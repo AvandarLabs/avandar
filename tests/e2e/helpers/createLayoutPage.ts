@@ -5,8 +5,8 @@ import {
   getColumnWidths,
   getPointIn,
   makeSampleGadgets,
-} from "./dataPageLayout";
-import type { LayoutOutline } from "./dataPageLayout";
+} from "./dataPageLayoutHelpers";
+import type { LayoutOutline } from "./dataPageLayoutHelpers";
 import type { DevDataPage } from "./openDevDataPage";
 import type { Locator, Page } from "@playwright/test";
 

@@ -1,5 +1,5 @@
 import { startBlockDrag } from "@/views/DataPageView/editor/interactions/startBlockDrag";
-import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
+import { BoxNodeView } from "@/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import type { BlockDragPreview } from "@/views/DataPageView/editor/interactions/startBlockDrag";
@@ -80,19 +80,20 @@ function _closeAddLine(options: {
   return mapped?.deleted ? undefined : (mapped?.pos ?? position);
 }
 
-type PressGripOptions = Parameters<PageInteractions["pressGrip"]>[0] & {
-  update: (changes: Partial<PageInteractionState>) => void;
-};
-
-function _pressGrip(options: PressGripOptions): void {
-  const { view, event, update } = options;
-  commitFocusedBoxTitle(view);
+function _pressGrip(
+  options: Parameters<PageInteractions["pressGrip"]>[0] & {
+    update: (changes: Partial<PageInteractionState>) => void;
+    beginDrag: typeof startBlockDrag;
+  },
+): void {
+  const { view, event, update, beginDrag } = options;
+  BoxNodeView.commitFocusedTitle(view);
   const position = _closeAddLine(options);
   if (position === undefined) {
     return;
   }
   update({ isMenuOpen: false });
-  startBlockDrag({
+  beginDrag({
     view,
     position,
     event,
@@ -107,7 +108,9 @@ function _pressGrip(options: PressGripOptions): void {
 }
 
 /** Creates the shared interaction state for one open page. */
-export function createPageInteractions(): PageInteractions {
+export function createPageInteractions(
+  beginDrag: typeof startBlockDrag = startBlockDrag,
+): PageInteractions {
   const listeners = new Set<() => void>();
   let state = NOTHING;
   const update = (changes: Partial<PageInteractionState>) => {
@@ -139,7 +142,7 @@ export function createPageInteractions(): PageInteractions {
       update({ announcement: { id: state.announcement.id + 1, text } });
     },
     pressGrip: (options) => {
-      _pressGrip({ ...options, update });
+      _pressGrip({ ...options, update, beginDrag });
     },
   };
 }

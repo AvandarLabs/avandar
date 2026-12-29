@@ -1,10 +1,6 @@
 import { closeHistory } from "@tiptap/pm/history";
 import { getBlockLabel } from "@/views/DataPageView/editor/getBlockLabel/getBlockLabel";
-import {
-  getPageDirection,
-  measureNode,
-  measurePage,
-} from "@/views/DataPageView/editor/interactions/measurePage";
+import { PageMeasure } from "@/views/DataPageView/editor/interactions/PageMeasure";
 import { scrollNearEdges } from "@/views/DataPageView/editor/interactions/scrollNearEdges";
 import { trackPointer } from "@/views/DataPageView/editor/interactions/trackPointer";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
@@ -57,15 +53,15 @@ function _findDrop(options: {
 }): FoundDrop {
   const { view, position, pointer } = options;
   const drop = findDropTarget({
-    page: measurePage(view),
+    page: PageMeasure.measurePage(view),
     pointer,
-    direction: getPageDirection(view),
+    direction: PageMeasure.getPageDirection(view),
     checkMove: (target) => {
       const { doc } = view.state;
       return BlockMoves.checkMove({ doc, from: position, target });
     },
   });
-  const source = measureNode({ view, position });
+  const source = PageMeasure.measureNode({ view, position });
   return {
     target: drop?.target,
     preview: { source, pointer, line: drop?.indicator },
@@ -184,7 +180,7 @@ function _trackBlockDrag(options: TrackBlockDragOptions): void {
     onMove: (moveEvent) => {
       _onDragMove({ drag: options, session, refresh, moveEvent });
     },
-    onEnd: ({ isCanceled }) => {
+    onEnd: (isCanceled) => {
       onPreview(undefined);
       session.stopScrolling?.();
       _finishBlockDrag({

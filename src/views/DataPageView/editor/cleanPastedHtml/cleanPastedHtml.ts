@@ -34,7 +34,10 @@ function _unwrapOpenLevels(options: {
   if (remaining <= 0) {
     return;
   }
-  const only = body.children.length === 1 ? body.firstElementChild : null;
+  const only =
+    body.children.length === 1
+      ? (body.firstElementChild ?? undefined)
+      : undefined;
   if (!only?.matches(LAYOUT_SELECTOR)) {
     return;
   }
@@ -48,7 +51,7 @@ function _unwrapOpenLevels(options: {
  */
 function _unwrapOpenLayout(options: {
   body: HTMLElement;
-  marker: string | null | undefined;
+  marker: string | undefined;
 }): void {
   const [openStart = 0, openEnd = 0] = (options.marker ?? "")
     .split(" ")
@@ -194,7 +197,7 @@ export function cleanPastedHtml(html: string): string {
     ) === null;
   _unwrapOpenLayout({
     body,
-    marker: body.firstElementChild?.getAttribute(SLICE_ATTRIBUTE),
+    marker: body.firstElementChild?.getAttribute(SLICE_ATTRIBUTE) ?? undefined,
   });
   slices.forEach((element) => {
     element.removeAttribute(SLICE_ATTRIBUTE);

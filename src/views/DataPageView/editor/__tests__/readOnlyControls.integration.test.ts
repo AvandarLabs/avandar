@@ -8,7 +8,7 @@ import { ColumnGap } from "@/views/DataPageView/editor/interactions/ColumnGap";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { startBlockDrag } from "@/views/DataPageView/editor/interactions/startBlockDrag";
 import { startLayoutDrag } from "@/views/DataPageView/editor/interactions/startLayoutDrag";
-import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
+import { BoxNodeView } from "@/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
@@ -226,7 +226,7 @@ function _runAction(options: {
     "focused title commit": () => {
       title.focus();
       title.value = "Changed";
-      commitFocusedBoxTitle(editor.view);
+      BoxNodeView.commitFocusedTitle(editor.view);
     },
   };
   const runDom = domActions[options.action];

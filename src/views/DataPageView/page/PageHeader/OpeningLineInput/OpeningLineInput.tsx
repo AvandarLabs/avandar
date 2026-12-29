@@ -3,9 +3,9 @@ import { Textarea } from "@mantine/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { TextSelection } from "@tiptap/pm/state";
 import { useRef } from "react";
-import { pasteAtPageStart } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
+import { PageStartPaste } from "@/views/DataPageView/editor/BlockGuards/PageStartPaste";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
-import css from "@/views/DataPageView/page/PageHeader/PageHeader.module.css";
+import css from "@/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.module.css";
 import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
 
@@ -36,7 +36,7 @@ function _onPasteOpening(options: {
 }): void {
   const { event, editor, close } = options;
   event.preventDefault();
-  if (pasteAtPageStart(editor.view, event.nativeEvent)) {
+  if (PageStartPaste.pasteAtPageStart(editor.view, event.nativeEvent)) {
     close();
     focusDataPage(editor);
   }
@@ -87,12 +87,15 @@ function _createHandlers(options: {
 }
 
 /** Input shown when starting a new opening paragraph above the first block. */
-export function OpeningLineInput(options: {
+export function OpeningLineInput({
+  editor,
+  titleRef,
+  onClose,
+}: {
   editor: Editor;
   titleRef: React.RefObject<HTMLTextAreaElement | null>;
   onClose: () => void;
 }): ReactNode {
-  const { editor, titleRef, onClose } = options;
   const { t } = useLingui();
   const composing = useRef(false);
   const handlers = _createHandlers({ editor, titleRef, composing, onClose });
@@ -101,7 +104,10 @@ export function OpeningLineInput(options: {
       autoFocus
       rows={1}
       variant="unstyled"
-      classNames={{ input: css.pageOpeningInput }}
+      classNames={{
+        root: css.openingLineInput,
+        input: css.openingLineInputField,
+      }}
       aria-label={t`Opening line`}
       placeholder={t`Write, or press / to add something`}
       {...handlers}

@@ -4,20 +4,15 @@ import { Editor } from "@tiptap/core";
 import { closeHistory, undo, undoDepth } from "@tiptap/pm/history";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
+import { BlockActionRunner } from "@/views/DataPageView/editor/BlockActions/BlockActionRunner";
 import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
-import { runBlockAction } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
 import { createArrangeKeys } from "@/views/DataPageView/editor/createArrangeKeys/createArrangeKeys";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
-import { startBlockDrag } from "@/views/DataPageView/editor/interactions/startBlockDrag";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
-
-vi.mock("@/views/DataPageView/editor/interactions/startBlockDrag", () => {
-  return { startBlockDrag: vi.fn() };
-});
 
 const START = ["a", "b", "c", "d"];
 const editors: Editor[] = [];
@@ -27,7 +22,6 @@ beforeAll(() => {
 });
 
 afterEach(() => {
-  vi.mocked(startBlockDrag).mockClear();
   editors.splice(0).forEach((editor) => {
     editor.destroy();
   });
@@ -35,13 +29,14 @@ afterEach(() => {
 
 /** Four lines, with one edit in each of two of them that undo can take back. */
 function _open() {
-  const interactions = createPageInteractions();
+  const startBlockDrag = vi.fn();
+  const interactions = createPageInteractions(startBlockDrag);
   const editor = new Editor({
     element: document.createElement("div"),
     extensions: [
       ...createDataPageNodes(),
       DataPageUpkeep,
-      createArrangeKeys({ interactions }),
+      createArrangeKeys(interactions),
       createSlashMenuExtension(),
     ],
     content: LayoutPages.make(START).toJSON(),
@@ -57,12 +52,13 @@ function _open() {
   return {
     view,
     interactions,
+    startBlockDrag,
     find,
     run: (id: string) => {
       const action = BlockActions.all.find((candidate) => {
         return candidate.id === id;
       })!;
-      return runBlockAction({ view, interactions, action });
+      return BlockActionRunner.run({ view, interactions, action });
     },
     getLines: () => {
       return view.state.doc.children.map((node) => {
@@ -126,7 +122,7 @@ describe("arranging blocks while the plus has a line open", () => {
   });
 
   it("takes the line away before a drag, and drags the right block", () => {
-    const { view, interactions, find, getLines } = _open();
+    const { view, interactions, find, getLines, startBlockDrag } = _open();
     AddLine.open(view, find("b"));
     interactions.pressGrip({
       view,
@@ -163,7 +159,7 @@ describe("arranging blocks while the plus has a line open", () => {
   );
 
   it("does not drag the line itself", () => {
-    const { view, interactions, find, getLines } = _open();
+    const { view, interactions, find, getLines, startBlockDrag } = _open();
     AddLine.open(view, find("b"));
     interactions.pressGrip({
       view,

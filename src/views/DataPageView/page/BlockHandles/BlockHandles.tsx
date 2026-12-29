@@ -1,7 +1,7 @@
-import { BlockGrip } from "@/views/DataPageView/page/BlockHandles/BlockGrip";
+import { BlockGrip } from "@/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip";
 import css from "@/views/DataPageView/page/BlockHandles/BlockHandles.module.css";
-import { LineHandles } from "@/views/DataPageView/page/BlockHandles/LineHandles";
-import { SpaceHandle } from "@/views/DataPageView/page/BlockHandles/SpaceHandle";
+import { LineHandles } from "@/views/DataPageView/page/BlockHandles/LineHandles/LineHandles";
+import { SpaceHandle } from "@/views/DataPageView/page/BlockHandles/SpaceHandle/SpaceHandle";
 import type { HandledBlock } from "@/views/DataPageView/page/BlockHandles/measureHandledBlock";
 import type { CSSProperties, ReactNode } from "react";
 

@@ -1,10 +1,7 @@
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { ReplaceAroundStep } from "@tiptap/pm/transform";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import {
-  canLeaveCell,
-  isBox,
-} from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import { ColumnWidths } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type { BlockSide } from "@/views/DataPageView/layout/PageGeometry.types";
@@ -89,7 +86,7 @@ function _repairRow(options: { tr: Transaction; rowPosition: number }): void {
   const { tr, rowPosition } = options;
   const row = tr.doc.nodeAt(rowPosition)!;
   if (row.childCount === 1) {
-    if (canLeaveCell(row.child(0))) {
+    if (BlockFit.canLeaveCell(row.child(0))) {
       _unwrapRow(options);
     } else {
       _addBlankColumn(options);
@@ -118,7 +115,7 @@ function _findPositions(options: {
     if (node.type.name === options.name) {
       positions.push(position);
     }
-    return isBox(node);
+    return BlockFit.isBox(node);
   });
   return positions;
 }

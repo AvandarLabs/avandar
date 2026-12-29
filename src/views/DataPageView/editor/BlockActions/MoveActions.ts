@@ -1,4 +1,4 @@
-import { msg } from "@lingui/core/macro";
+import { msg, t } from "@lingui/core/macro";
 import {
   IconArrowDown,
   IconArrowLeft,
@@ -7,16 +7,36 @@ import {
   IconColumnInsertRight,
 } from "@tabler/icons-react";
 import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
-import { describePlace } from "@/views/DataPageView/editor/BlockActions/describeBlock";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import type {
   BlockAction,
   BlockActionContext,
 } from "@/views/DataPageView/editor/BlockActions/BlockAction.types";
 
+/** Says where a block is, after it has moved. */
+function _describePlace({ state, position }: BlockActionContext): string {
+  const $position = state.doc.resolve(position);
+  const { parent } = $position;
+  const place = $position.index() + 1;
+  const count = parent.childCount;
+  if (parent.type.name === "column") {
+    const { row, index } = BlockMoves.getColumnPlace(state.doc, position)!;
+    const column = index + 1;
+    const columnCount = row.childCount;
+    return t`Column ${column} of ${columnCount}, block ${place} of ${count}`;
+  }
+  if (!BlockFit.isBox(parent)) {
+    return t`Block ${place} of ${count}`;
+  }
+  return ["info", "warning"].includes(parent.attrs.surface)
+    ? t`In the callout, block ${place} of ${count}`
+    : t`In the box, block ${place} of ${count}`;
+}
+
 const SHARED = {
   group: "move",
-  announce: describePlace,
+  announce: _describePlace,
 } as const;
 
 function _isInRow({ state, position }: BlockActionContext): boolean {

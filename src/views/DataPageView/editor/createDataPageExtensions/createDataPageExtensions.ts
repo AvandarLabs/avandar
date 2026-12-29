@@ -10,7 +10,7 @@ import { createTitleKeys } from "@/views/DataPageView/editor/createTitleKeys";
 import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { KeptSelection } from "@/views/DataPageView/editor/KeptSelection";
-import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles";
+import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
 import { createDataPageNodeViews } from "@/views/DataPageView/editor/nodeViews/createDataPageNodeViews";
 import { createSlashMenuExtension } from "@/views/DataPageView/editor/SlashMenu/createSlashMenuExtension";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
@@ -195,7 +195,7 @@ export function createDataPageExtensions(
     BlockGuards,
     KeptSelection,
     LayoutStyles.extension,
-    createArrangeKeys({ interactions }),
+    createArrangeKeys(interactions),
     createBlockSelectionKeys({ onEnterGadget }),
     createTitleKeys({ onEnterTitle }),
     createSlashMenuExtension(),

@@ -6,13 +6,13 @@ import { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { afterEach, expect, it } from "vitest";
 import { i18n } from "@/i18n/i18n";
+import { BlockActionRunner } from "@/views/DataPageView/editor/BlockActions/BlockActionRunner";
 import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
-import { getBlockActionContext } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
-import { SpaceHandle } from "@/views/DataPageView/page/BlockHandles/SpaceHandle";
+import { SpaceHandle } from "@/views/DataPageView/page/BlockHandles/SpaceHandle/SpaceHandle";
 import { BlockMenu } from "@/views/DataPageView/page/BlockMenu/BlockMenu";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
@@ -111,7 +111,9 @@ it("keeps the menu open when the repeatable move remains available", async () =>
   const action = BlockActions.all.find(({ id }) => {
     return id === "moveLeft";
   })!;
-  expect(action.getState(getBlockActionContext(editor.state)!)).toBe("enabled");
+  expect(action.getState(BlockActionRunner.getContext(editor.state)!)).toBe(
+    "enabled",
+  );
   expect(view.container.querySelector("[data-block-menu-open]")).not.toBeNull();
 });
 
@@ -187,7 +189,7 @@ it("keeps the menu open when a repeatable action becomes disabled", async () => 
   const action = BlockActions.all.find(({ id }) => {
     return id === "moveUp";
   })!;
-  expect(action.getState(getBlockActionContext(editor.state)!)).toBe(
+  expect(action.getState(BlockActionRunner.getContext(editor.state)!)).toBe(
     "disabled",
   );
 });

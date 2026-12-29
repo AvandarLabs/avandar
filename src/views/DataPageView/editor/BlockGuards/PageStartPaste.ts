@@ -5,18 +5,11 @@ import type { EditorView } from "@tiptap/pm/view";
 
 const pageStartPastes = new WeakSet<ClipboardEvent>();
 
-/** Checks whether a paste event was started at the top of the page. */
-export function isPageStartPaste(event: ClipboardEvent): boolean {
+function _isPageStartPaste(event: ClipboardEvent): boolean {
   return pageStartPastes.has(event);
 }
 
-/**
- * Pastes into a new first block using the editor's clipboard parser and hooks.
- */
-export function pasteAtPageStart(
-  view: EditorView,
-  event: ClipboardEvent,
-): boolean {
+function _pasteAtPageStart(view: EditorView, event: ClipboardEvent): boolean {
   const clipboard = event.clipboardData;
   const html = clipboard?.getData("text/html");
   const text = clipboard?.getData("text/plain");
@@ -43,8 +36,7 @@ export function pasteAtPageStart(
   return view.state.doc !== doc;
 }
 
-/** Inserts the parsed clipboard contents before the first block in one step. */
-export function insertPageStartSlice(options: {
+function _insertPageStartSlice(options: {
   view: EditorView;
   slice: Slice;
 }): boolean {
@@ -65,3 +57,20 @@ export function insertPageStartSlice(options: {
   }
   return true;
 }
+
+/** Pastes clipboard content into a new first block at the top of a page. */
+export const PageStartPaste = {
+  /** Checks whether a paste event was started at the top of the page. */
+  isPageStartPaste: _isPageStartPaste,
+
+  /**
+   * Pastes into a new first block using the editor's clipboard parser and
+   * hooks.
+   */
+  pasteAtPageStart: _pasteAtPageStart,
+
+  /**
+   * Inserts the parsed clipboard contents before the first block in one step.
+   */
+  insertSlice: _insertPageStartSlice,
+};

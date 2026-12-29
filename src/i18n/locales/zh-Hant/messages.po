@@ -2900,7 +2900,7 @@ msgstr "密碼"
 msgid "Exposure sites"
 msgstr "暴露地點"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "Block {place} of {count}"
 msgstr "第 {place} 個區塊，共 {count} 個"
 
@@ -3533,7 +3533,7 @@ msgstr "電子郵件地址"
 msgid "Smooth"
 msgstr "平滑"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag the callout to move it, or click to change its look"
 msgstr "拖曳標註框即可移動，按一下即可變更外觀"
 
@@ -3815,7 +3815,7 @@ msgstr "{datasetName}（目標值）"
 msgid "Map deleted"
 msgstr "地圖已刪除"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move callout or change its look"
 msgstr "移動標註框或變更外觀"
 
@@ -3889,7 +3889,7 @@ msgstr "FROM 子句不是純資料表參照。"
 msgid "Sign Out"
 msgstr "登出"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag the row to move it, or click for options"
 msgstr "拖曳資料列以移動，或按一下以查看選項"
 
@@ -3960,7 +3960,7 @@ msgstr "未知群組"
 msgid "Paragraph"
 msgstr "段落"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move row and options"
 msgstr "移動資料列與選項"
 
@@ -4144,7 +4144,7 @@ msgstr "使用的建議"
 msgid "Fix the statuses above before you create this case type."
 msgstr "請先修正上方的狀態，再建立此案件類型。"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag to move, or click for options"
 msgstr "拖曳以移動，或點擊查看選項"
 
@@ -5052,7 +5052,7 @@ msgstr "在表格、圖表、地圖或文字區塊周圍框選，以擷取內容
 msgid "Listing tables..."
 msgstr "正在列出資料表…"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
 msgid "Column width {share}"
 msgstr "欄寬 {share}"
 
@@ -5687,7 +5687,7 @@ msgstr "輸入值"
 msgid "Opens on"
 msgstr "開啟於"
 
-#: src/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView.ts
+#: src/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView.ts
 msgid "Column width. Arrow keys go to the next stop, and Shift with an arrow "
 "key moves 1%."
 msgstr "欄寬。方向鍵移至下一個刻度，Shift 加方向鍵移動 1%。"
@@ -6325,7 +6325,7 @@ msgstr "值"
 msgid "Approximate region location"
 msgstr "地區層級的近似位置"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "提示框中，第 {place} 個區塊，共 {count} 個"
 
@@ -7527,7 +7527,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 "doesn't rename any column in your data."
 msgstr "此項目在字典中顯示的名稱。變更此名稱不會重新命名資料中的任何欄位。"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "第 {column} 欄，共 {columnCount} 欄，第 {place} 個區塊，共 {count} 個"
 
@@ -8836,7 +8836,7 @@ msgstr "我已在數據探索器中套用該查詢。"
 msgid " Not published yet."
 msgstr " 尚未發布。"
 
-#: src/views/DataPageView/page/BlockHandles/LineHandles.tsx
+#: src/views/DataPageView/page/BlockHandles/LineHandles/LineHandles.tsx
 msgid "Add below"
 msgstr "在下方新增"
 
@@ -9448,7 +9448,7 @@ msgstr "繪製箭頭"
 msgid "Purple"
 msgstr "紫色"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move and options"
 msgstr "移動與選項"
 
@@ -11273,7 +11273,7 @@ msgid "Mean"
 msgstr "平均值"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "輸入內容，或按 / 新增內容"
 
@@ -12570,7 +12570,7 @@ msgstr "小數"
 msgid "Error"
 msgstr "錯誤"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "In the box, block {place} of {count}"
 msgstr "方框中，第 {place} 個區塊，共 {count} 個"
 
@@ -15200,7 +15200,7 @@ msgstr "您的工作區已使用所有 {currentSeatUsage} 的 {totalSeats} 座�
 msgid "There's your answer"
 msgstr "這就是您的答案"
 
-#: src/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView.ts
+#: src/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView.ts
 msgid "Title of the box"
 msgstr "方框標題"
 
@@ -16097,7 +16097,7 @@ msgid "Maps are published as what they show: each layer's shapes and popup "
 "data behind them is not published."
 msgstr "地圖會以其顯示的內容發布：每個圖層的形狀和快顯欄位，以及已受到保護的位移與彙總圖層。其背後的資料不會發布。"
 
-#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "開頭一行"
 

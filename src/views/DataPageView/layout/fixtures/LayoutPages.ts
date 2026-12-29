@@ -3,7 +3,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
-import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import { ColumnWidths } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Selection } from "@tiptap/pm/state";
@@ -28,6 +28,8 @@ function _toBlock(
 ): DataPageDocument.Block {
   const { part, path } = options;
   if (typeof part === "string" && part.startsWith("?")) {
+    // Deliberately construct an unregistered block shape to test locked-block
+    // fallback in DataPageEditorAdapter.toEditor.
     return { type: "mystery", id: part } as object as DataPageDocument.Block;
   }
   if (typeof part === "string") {
@@ -74,7 +76,7 @@ function _toBlocks(
 }
 
 /** The id of a block. One that cannot be read holds it inside. */
-export function getLayoutBlockId(node: ProseMirrorNode): string {
+function _getLayoutBlockId(node: ProseMirrorNode): string {
   return node.attrs.id ?? node.attrs.block?.id;
 }
 
@@ -86,10 +88,10 @@ function _describe(node: ProseMirrorNode): LayoutPart {
       }),
     };
   }
-  return isBox(node)
+  return BlockFit.isBox(node)
     ? { box: node.children.map(_describe) }
     : node.isAtom
-      ? getLayoutBlockId(node)
+      ? _getLayoutBlockId(node)
       : node.textContent;
 }
 
@@ -99,6 +101,9 @@ function _open(page: DataPageDocument.T): ProseMirrorNode {
 
 /** Builds pages for layout tests, and describes them after a change. */
 export const LayoutPages = {
+  /** The id of a block. One that cannot be read holds it inside. */
+  getBlockId: _getLayoutBlockId,
+
   /** A stored page as an editor document. */
   open: _open,
 
@@ -119,7 +124,7 @@ export const LayoutPages = {
   find: (doc: ProseMirrorNode, id: string): number => {
     let found = -1;
     doc.descendants((node, position) => {
-      if (getLayoutBlockId(node) === id) {
+      if (_getLayoutBlockId(node) === id) {
         found = position;
       }
     });

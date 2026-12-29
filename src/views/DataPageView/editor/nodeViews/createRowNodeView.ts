@@ -1,5 +1,5 @@
 import rowCss from "@/views/DataPageView/blocks/RowBlock.module.css";
-import { refreshRowColumnGaps } from "@/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView";
+import { ColumnNodeView } from "@/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView";
 import { createSelectionMark } from "@/views/DataPageView/editor/nodeViews/createSelectionMark";
 import type { NodeViewRenderer } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
@@ -18,7 +18,7 @@ function _setRowAttributes(options: {
 export function createRowNodeView(): NodeViewRenderer {
   return ({ node }) => {
     const dom = document.createElement("div");
-    dom.className = rowCss.row ?? "";
+    dom.className = rowCss.rowBlock ?? "";
     dom.dataset.pageRow = "";
     _setRowAttributes({ dom, node });
     return {
@@ -30,7 +30,7 @@ export function createRowNodeView(): NodeViewRenderer {
           return false;
         }
         _setRowAttributes({ dom, node: updated });
-        refreshRowColumnGaps(dom);
+        ColumnNodeView.refreshRowGaps(dom);
         return true;
       },
     };

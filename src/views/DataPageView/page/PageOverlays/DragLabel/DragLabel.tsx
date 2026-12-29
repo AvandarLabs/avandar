@@ -1,4 +1,4 @@
-import css from "@/views/DataPageView/page/PageOverlays/PageOverlays.module.css";
+import css from "@/views/DataPageView/page/PageOverlays/DragLabel/DragLabel.module.css";
 import type { BlockDragPreview } from "@/views/DataPageView/editor/interactions/startBlockDrag";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -41,7 +41,7 @@ export function DragLabel({ drag }: Props): ReactNode {
       data-is-above={isAbove ? "" : undefined}
       data-line-side={lineSide}
       aria-hidden
-      className={css.pageOverlaysDragLabel}
+      className={css.dragLabel}
       style={
         {
           "--pointer-x": `${pointer.x}px`,

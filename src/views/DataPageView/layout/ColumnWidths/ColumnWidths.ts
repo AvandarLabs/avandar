@@ -1,3 +1,4 @@
+import { constant, prop, valEq } from "@avandar/utils";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 
 const FULL_ROW = DataPageDocument.WIDTH_UNITS;
@@ -32,9 +33,7 @@ function _sum(widths: readonly number[]): number {
 
 /** Takes from the widest column what the ones scaled to nothing need. */
 function _withoutZeros(widths: readonly number[]): number[] {
-  const missing = widths.filter((width) => {
-    return width === 0;
-  }).length;
+  const missing = widths.filter(valEq(0)).length;
   const widestIndex = widths.indexOf(Math.max(...widths));
   return widths.map((width, index) => {
     return index === widestIndex ? width - missing : Math.max(width, 1);
@@ -63,9 +62,7 @@ function _scaleToTotal(options: {
     .sort((first, second) => {
       return second.loss - first.loss;
     })
-    .map(({ index }) => {
-      return index;
-    });
+    .map(prop("index"));
   return _withoutZeros(
     wholeShares.map((share, index) => {
       return indexesByLoss.indexOf(index) < leftover ? share + 1 : share;
@@ -147,9 +144,7 @@ export const ColumnWidths = {
   /** The same width for every column, as closely as whole numbers allow. */
   makeEqual: (count: number): number[] => {
     return _scaleToTotal({
-      widths: Array.from({ length: count }, () => {
-        return 1;
-      }),
+      widths: Array.from({ length: count }, constant(1)),
       total: FULL_ROW,
     });
   },
@@ -202,13 +197,9 @@ export const ColumnWidths = {
   ): number | undefined => {
     const { snapPoints, side } = options;
     const { boundary } = _getRange(options);
-    const stops = snapPoints
-      .map((point) => {
-        return point.boundary;
-      })
-      .sort((first, second) => {
-        return first - second;
-      });
+    const stops = snapPoints.map(prop("boundary")).sort((first, second) => {
+      return first - second;
+    });
     return side === "after"
       ? stops.find((stop) => {
           return stop > boundary;

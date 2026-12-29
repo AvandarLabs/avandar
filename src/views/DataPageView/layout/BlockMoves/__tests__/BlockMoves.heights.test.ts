@@ -354,7 +354,7 @@ describe("BlockMoves into an empty column", () => {
     expect(_fill({ state, id: "#moved", spotId })).toEqual(expected);
   });
 
-  it("works the same from the block menu", () => {
+  it("moves a gadget sideways into an empty column from the block menu and matches its taller neighbor", () => {
     const { tr } = SizedGadgets.open({
       page: [{ row: [["#chart", "words"], [""], ["#map"]] }],
       sizes: { "#chart": CHART, "#map": MAP },

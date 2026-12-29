@@ -1,12 +1,9 @@
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import {
-  getNodeElement,
-  getPageDirection,
-} from "@/views/DataPageView/editor/interactions/measurePage";
+import { PageMeasure } from "@/views/DataPageView/editor/interactions/PageMeasure";
 import { startLayoutDrag } from "@/views/DataPageView/editor/interactions/startLayoutDrag";
-import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles";
+import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
 import { BlockSizes } from "@/views/DataPageView/layout/BlockSizes/BlockSizes";
 import { ColumnWidths } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
@@ -42,12 +39,12 @@ type Gap = {
   index: number;
 };
 
-type GapOptions = Readonly<{
+type GapOptions = {
   view: EditorView;
 
   /** Where the column after the gap starts. */
   columnPosition: number;
-}>;
+};
 
 /** A gap on screen when a drag starts, and how width units map to pixels. */
 type MeasuredGap = Gap & {
@@ -95,7 +92,7 @@ function _measureGap(
   const { view, gap } = options;
   const { doc } = view.state;
   const { rowPosition, index } = _findGap(options);
-  const row = getNodeElement({ view, position: rowPosition });
+  const row = PageMeasure.getNodeElement({ view, position: rowPosition });
   if (!row) {
     return undefined;
   }
@@ -112,7 +109,7 @@ function _measureGap(
     rowPosition,
     index,
     widths,
-    inlineDirection: getPageDirection(view) === "rtl" ? -1 : 1,
+    inlineDirection: PageMeasure.getPageDirection(view) === "rtl" ? -1 : 1,
     boundary: ColumnWidths.getBoundaries(widths)[index]!,
     centerX: gapBox.left + gapBox.width / 2,
     box: row.getBoundingClientRect(),
@@ -196,7 +193,8 @@ function _moveByKey(options: GapOptions & { event: KeyboardEvent }): boolean {
   const { rowPosition, index } = _findGap(options);
   const widths = _getWidths({ doc, rowPosition });
   const isTowardsEnd =
-    (event.key === "ArrowRight") === (getPageDirection(view) === "ltr");
+    (event.key === "ArrowRight") ===
+    (PageMeasure.getPageDirection(view) === "ltr");
   const current = ColumnWidths.getBoundaries(widths)[index]!;
   const boundary = event.shiftKey
     ? current + (isTowardsEnd ? SMALL_STEP : -SMALL_STEP)
@@ -222,17 +220,33 @@ function _moveByKey(options: GapOptions & { event: KeyboardEvent }): boolean {
 /**
  * What the gap between two columns does. A drag stops at quarters and thirds
  * unless Alt is held, and arrow keys go from one stop to the next.
- * `createColumnNodeView` draws it.
+ * `ColumnNodeView` draws it.
  */
 export const ColumnGap = {
   /** Follows a press on the gap until it is released. */
-  startDrag: _startDrag,
+  startDrag: (
+    options: Readonly<
+      GapOptions & {
+        gap: HTMLElement;
+        event: PointerEvent;
+        interactions: PageInteractions;
+      }
+    >,
+  ): void => {
+    _startDrag(options);
+  },
 
   /** Moves the gap for an arrow key. False for any other key. */
-  moveByKey: _moveByKey,
+  moveByKey: (
+    options: Readonly<GapOptions & { event: KeyboardEvent }>,
+  ): boolean => {
+    return _moveByKey(options);
+  },
 
   /** Where the gap is, in percent and in words, for assistive technology. */
-  describe: (options: GapOptions): { percent: number; text: string } => {
+  describe: (
+    options: Readonly<GapOptions>,
+  ): { percent: number; text: string } => {
     const { rowPosition, index } = _findGap(options);
     const widths = _getWidths({ doc: options.view.state.doc, rowPosition });
     const boundary = ColumnWidths.getBoundaries(widths)[index] ?? 0;

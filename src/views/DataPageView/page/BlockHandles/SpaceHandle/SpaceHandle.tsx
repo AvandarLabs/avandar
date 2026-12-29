@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { startLayoutDrag } from "@/views/DataPageView/editor/interactions/startLayoutDrag";
 import { BlockSizes } from "@/views/DataPageView/layout/BlockSizes/BlockSizes";
-import css from "@/views/DataPageView/page/BlockHandles/BlockHandles.module.css";
+import css from "@/views/DataPageView/page/BlockHandles/SpaceHandle/SpaceHandle.module.css";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { HandledBlock } from "@/views/DataPageView/page/BlockHandles/measureHandledBlock";
 import type { PointerEvent, ReactNode } from "react";
@@ -47,7 +47,7 @@ export function SpaceHandle({ block }: Props): ReactNode {
       aria-hidden
       data-space-handle=""
       data-dragging={isDragging || undefined}
-      className={css.blockHandlesSpace}
+      className={css.spaceHandle}
       style={{ top }}
       onPointerDown={onPointerDown}
     />

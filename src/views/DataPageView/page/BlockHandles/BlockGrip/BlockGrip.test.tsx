@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
-import { BlockGrip } from "@/views/DataPageView/page/BlockHandles/BlockGrip";
+import { BlockGrip } from "@/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 

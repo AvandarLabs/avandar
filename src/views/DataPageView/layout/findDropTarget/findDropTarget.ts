@@ -1,3 +1,4 @@
+import { constant, matchLiteral } from "@avandar/utils";
 import { LogicalAxis } from "@/views/DataPageView/layout/LogicalAxis/LogicalAxis";
 import type { PageDirection } from "@/views/DataPageView/layout/LogicalAxis/LogicalAxis";
 import type {
@@ -48,11 +49,11 @@ function _toFound(
 ): Found {
   const { target, indicator, checkMove } = options;
   const result = checkMove(target);
-  return result === "ok"
-    ? { target, indicator }
-    : result === "same"
-      ? "stay"
-      : undefined;
+  return matchLiteral(result, {
+    ok: { target, indicator },
+    same: "stay" as const,
+    impossible: constant(undefined),
+  });
 }
 
 /** A drop above the line at `index` of a stack, or below the last one. */
@@ -233,16 +234,13 @@ function _findInLine(options: LineOptions): Found {
     return inside;
   }
   const edge = _findBetween({ ...options, index: isLower ? index + 1 : index });
-  if (
-    edge === "stay" &&
+  return edge === "stay" &&
     !isWithin &&
     line.kind === "row" &&
     inner !== undefined &&
     _isInsideRect({ rect: line.rect, pointer })
-  ) {
-    return _findInStack({ ...options, stack: inner }) ?? edge;
-  }
-  return edge;
+    ? (_findInStack({ ...options, stack: inner }) ?? edge)
+    : edge;
 }
 
 function _findInStack(options: StackOptions): Found {

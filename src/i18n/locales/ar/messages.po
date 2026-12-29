@@ -2985,7 +2985,7 @@ msgstr "كلمة المرور"
 msgid "Exposure sites"
 msgstr "مواقع التعرّض"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "Block {place} of {count}"
 msgstr "الكتلة {place} من {count}"
 
@@ -3635,7 +3635,7 @@ msgstr "عنوان البريد الإلكتروني"
 msgid "Smooth"
 msgstr "سلس"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag the callout to move it, or click to change its look"
 msgstr "اسحب مربع التنبيه لنقله، أو انقر لتغيير مظهره"
 
@@ -3924,7 +3924,7 @@ msgstr "{datasetName} (قيم الهدف)"
 msgid "Map deleted"
 msgstr "تم حذف الخريطة"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move callout or change its look"
 msgstr "انقل مربع التنبيه أو غيّر مظهره"
 
@@ -4000,7 +4000,7 @@ msgstr "عبارة FROM ليست مرجعًا لجدول عادي."
 msgid "Sign Out"
 msgstr "تسجيل الخروج"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag the row to move it, or click for options"
 msgstr "اسحب الصف لنقله، أو انقر لعرض الخيارات"
 
@@ -4074,7 +4074,7 @@ msgstr "مجموعة غير معروفة"
 msgid "Paragraph"
 msgstr "فقرة"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move row and options"
 msgstr "نقل الصف والخيارات"
 
@@ -4264,7 +4264,7 @@ msgstr "اقتراح مستخدم"
 msgid "Fix the statuses above before you create this case type."
 msgstr "أصلح الحالات أعلاه قبل إنشاء نوع الحالة هذا."
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag to move, or click for options"
 msgstr "اسحب للتحريك، أو انقر لعرض الخيارات"
 
@@ -5198,7 +5198,7 @@ msgstr "ارسم مربعًا حول جدول أو مخطط أو خريطة أو
 msgid "Listing tables..."
 msgstr "جارٍ إدراج الجداول..."
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
 msgid "Column width {share}"
 msgstr "عرض العمود {share}"
 
@@ -5857,7 +5857,7 @@ msgstr "اكتب قيمة"
 msgid "Opens on"
 msgstr "تُفتح في"
 
-#: src/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView.ts
+#: src/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView.ts
 msgid "Column width. Arrow keys go to the next stop, and Shift with an arrow "
 "key moves 1%."
 msgstr "عرض العمود. تنقل مفاتيح الأسهم إلى المحطة التالية، وينقل Shift مع مفتاح "
@@ -6515,7 +6515,7 @@ msgstr "القيم"
 msgid "Approximate region location"
 msgstr "موقع تقريبي على مستوى المنطقة"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "في مربع التنبيه، الكتلة {place} من {count}"
 
@@ -7750,7 +7750,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 msgstr "الاسم الذي يظهر به هذا الإدخال في القاموس. لا يؤدي تغييره إلى إعادة "
 "تسمية أي عمود في بياناتك."
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "العمود {column} من {columnCount}، الكتلة {place} من {count}"
 
@@ -9100,7 +9100,7 @@ msgstr "طبّقت الاستعلام في مستكشف البيانات."
 msgid " Not published yet."
 msgstr " لم يتم النشر بعد."
 
-#: src/views/DataPageView/page/BlockHandles/LineHandles.tsx
+#: src/views/DataPageView/page/BlockHandles/LineHandles/LineHandles.tsx
 msgid "Add below"
 msgstr "إضافة أدناه"
 
@@ -9727,7 +9727,7 @@ msgstr "رسم سهم"
 msgid "Purple"
 msgstr "بنفسجي"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move and options"
 msgstr "تحريك وخيارات"
 
@@ -11595,7 +11595,7 @@ msgid "Mean"
 msgstr "المتوسط"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "اكتب، أو اضغط / لإضافة شيء"
 
@@ -12941,7 +12941,7 @@ msgstr "عشري"
 msgid "Error"
 msgstr "خطأ"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "In the box, block {place} of {count}"
 msgstr "في المربع، الكتلة {place} من {count}"
 
@@ -15645,7 +15645,7 @@ msgstr "لقد استخدمت مساحتك جميع {currentSeatUsage} من مق
 msgid "There's your answer"
 msgstr "ها هي إجابتك"
 
-#: src/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView.ts
+#: src/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView.ts
 msgid "Title of the box"
 msgstr "عنوان المربع"
 
@@ -16564,7 +16564,7 @@ msgstr "تُنشر الخرائط كما تظهر: أشكال كل طبقة وأ
 "حماية الطبقات المُزاحة والمجمّعة مسبقًا. ولا تُنشر البيانات التي تستند "
 "إليها."
 
-#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "السطر الافتتاحي"
 

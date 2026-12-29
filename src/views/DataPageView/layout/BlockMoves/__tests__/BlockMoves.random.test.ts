@@ -2,11 +2,9 @@ import { EditorState } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
 import { createChooser } from "$/models/DataPage/DataPageDocument/fixtures/createChooser";
 import { makeRandomDataPage } from "$/models/DataPage/DataPageDocument/fixtures/makeRandomDataPage";
+import { findLayoutBlocks } from "@/views/DataPageView/layout/fixtures/findLayoutBlocks";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
-import {
-  findLayoutBlocks,
-  makeRandomMove,
-} from "@/views/DataPageView/layout/fixtures/makeRandomMove";
+import { makeRandomMove } from "@/views/DataPageView/layout/fixtures/makeRandomMove";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 const PAGE_COUNT = 150;

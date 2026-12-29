@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Menu } from "@mantine/core";
 import { useEditorState } from "@tiptap/react";
 import { useSyncExternalStore } from "react";
-import { getBlockActionContext } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
+import { BlockActionRunner } from "@/views/DataPageView/editor/BlockActions/BlockActionRunner";
 import { measureHandledBlock } from "@/views/DataPageView/page/BlockHandles/measureHandledBlock";
 import css from "@/views/DataPageView/page/BlockMenu/BlockMenu.module.css";
 import { BlockMenuItems } from "@/views/DataPageView/page/BlockMenu/BlockMenuItems";
@@ -28,7 +28,9 @@ function useMenuTarget(): {
       return transactionNumber;
     },
   });
-  const context = isMenuOpen ? getBlockActionContext(editor.state) : undefined;
+  const context = isMenuOpen
+    ? BlockActionRunner.getContext(editor.state)
+    : undefined;
   const { view } = editor;
   return {
     context,

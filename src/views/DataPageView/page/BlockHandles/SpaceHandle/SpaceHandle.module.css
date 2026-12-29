@@ -1,0 +1,38 @@
+/* Taller than the bar it shows, so that it can be hit. */
+.spaceHandle {
+  block-size: 12px;
+  cursor: row-resize;
+  inline-size: 40px;
+  inset-inline-start: calc(50% - 20px);
+  margin-block-start: -12px;
+  position: absolute;
+  touch-action: none;
+}
+
+.spaceHandle::after {
+  animation: appear 140ms ease-out;
+  background: var(--ava-border-strong);
+  block-size: 4px;
+  border-radius: 2px;
+  content: "";
+  inset-block-start: 4px;
+  inset-inline: 0;
+  position: absolute;
+}
+
+.spaceHandle:hover::after,
+.spaceHandle[data-dragging]::after {
+  background: var(--ava-border-focus);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spaceHandle::after {
+    animation: none;
+  }
+}

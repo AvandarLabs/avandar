@@ -38,13 +38,13 @@ const COMMON_ACTIONS: readonly BlockAction[] = [
   }),
 ];
 
-const GROUPS: readonly BlockActionGroup[] = [
+const GROUPS = [
   "move",
   "size",
   "arrange",
   "look",
   "block",
-];
+] as const satisfies readonly BlockActionGroup[];
 
 /**
  * Everything the block menu can do, group by group. To offer something new,
@@ -52,6 +52,9 @@ const GROUPS: readonly BlockActionGroup[] = [
  * readers hear all come from here.
  */
 export const BlockActions = {
+  /** The parts of the block menu, in display order. */
+  groups: GROUPS,
+
   /** Every action, in the order the menu shows them. */
   all: [
     ...MoveActions,

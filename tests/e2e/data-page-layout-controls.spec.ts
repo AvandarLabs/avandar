@@ -1,6 +1,5 @@
 import { expect, test } from "./fixtures/e2e.fixture";
 import { FOUR_GADGETS, createLayoutPage } from "./helpers/createLayoutPage";
-import { dragBlock, dragMouse, getPointIn } from "./helpers/dataPageLayout";
 import {
   CALLOUT_SPACING_BLOCKS,
   OPENING_LINE_FIRST_BLOCKS,
@@ -8,7 +7,12 @@ import {
   expectFocusOutlineAcrossSchemes,
   getVerticalDistance,
   selectBlockNode,
-} from "./helpers/dataPageLayoutControls";
+} from "./helpers/dataPageLayoutControlHelpers";
+import {
+  dragBlock,
+  dragMouse,
+  getPointIn,
+} from "./helpers/dataPageLayoutHelpers";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 
 test.describe("Data page: column gaps, callouts, and menus", () => {

@@ -3,7 +3,7 @@ import { closeHistory } from "@tiptap/pm/history";
 import boxCss from "@/views/DataPageView/blocks/ContainerBlock.module.css";
 import rowCss from "@/views/DataPageView/blocks/RowBlock.module.css";
 import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
-import css from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView.module.css";
+import css from "@/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView.module.css";
 import { createSelectionMark } from "@/views/DataPageView/editor/nodeViews/createSelectionMark";
 import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type { NodeViewRenderer, NodeViewRendererProps } from "@tiptap/core";
@@ -67,8 +67,7 @@ function _showBox(options: {
   title.value = node.attrs.title ?? "";
 }
 
-/** Saves and blurs a focused box title before a drag or resize starts. */
-export function commitFocusedBoxTitle(view: EditorView): void {
+function _commitFocusedBoxTitle(view: EditorView): void {
   if (view.isDestroyed || !view.editable) {
     return;
   }
@@ -86,15 +85,14 @@ export function commitFocusedBoxTitle(view: EditorView): void {
   }
 }
 
-/** Draws a box around other blocks, such as a callout. */
-export function createBoxNodeView(): NodeViewRenderer {
+function _createBoxNodeView(): NodeViewRenderer {
   return ({ node, view, getPos }) => {
     const dom = document.createElement("div");
-    dom.className = boxCss.box ?? "";
+    dom.className = boxCss.containerBlock ?? "";
     dom.dataset.pageBox = "";
     const title = _createTitle({ view, getPos });
     const contentDOM = document.createElement("div");
-    contentDOM.className = rowCss.stack ?? "";
+    contentDOM.className = rowCss.rowBlockStack ?? "";
     dom.append(title, contentDOM);
     _showBox({ dom, title, node, isEditable: view.editable });
     const stopWatching = DataPageEditability.subscribe({
@@ -124,3 +122,12 @@ export function createBoxNodeView(): NodeViewRenderer {
     };
   };
 }
+
+/** Draws a box around other blocks and commits focused box titles on drag. */
+export const BoxNodeView = {
+  /** Draws a box around other blocks, such as a callout. */
+  create: _createBoxNodeView,
+
+  /** Saves and blurs a focused box title before a drag or resize starts. */
+  commitFocusedTitle: _commitFocusedBoxTitle,
+};

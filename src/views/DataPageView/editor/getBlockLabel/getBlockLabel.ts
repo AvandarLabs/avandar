@@ -1,3 +1,4 @@
+import { makeMap } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { IconColumns2, IconLock } from "@tabler/icons-react";
@@ -5,7 +6,7 @@ import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEdi
 import { InsertItems } from "@/views/DataPageView/editor/InsertItems/InsertItems";
 import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
 import { getSampleGadgetLabel } from "@/views/DataPageView/gadgets/SampleGadget/getSampleGadgetLabel";
-import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import type { InsertItem } from "@/views/DataPageView/editor/InsertItems/InsertItem.types";
 import type { Icon } from "@tabler/icons-react";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
@@ -25,30 +26,27 @@ function _getKey(node: {
   return `${node.type} ${node.level ?? ""} ${node.surface ?? ""}`;
 }
 
-const ITEMS: ReadonlyMap<string, InsertItem> = new Map(
-  InsertItems.all.map((item) => {
+const ITEMS: ReadonlyMap<string, InsertItem> = makeMap(InsertItems.all, {
+  keyFn: (item) => {
     const block = item.makeBlock();
     const { type, attrs } = DataPageEditorAdapter.toEditorBlock(block, "page");
-    return [
-      _getKey({
-        type: String(type),
-        level: attrs?.level,
-        surface: attrs?.surface,
-      }),
-      item,
-    ];
-  }),
-);
+    return _getKey({
+      type: String(type),
+      level: attrs?.level,
+      surface: attrs?.surface,
+    });
+  },
+});
 
 function _getItem(node: ProseMirrorNode): InsertItem | undefined {
-  const type = isBox(node) ? "container" : node.type.name;
+  const type = BlockFit.isBox(node) ? "container" : node.type.name;
   const plainText = _getKey({ type: "paragraph" });
   const defaultBox = _getKey({ type: "container", surface: "info" });
   return (
     ITEMS.get(
       _getKey({ type, level: node.attrs.level, surface: node.attrs.surface }),
     ) ??
-    (isBox(node)
+    (BlockFit.isBox(node)
       ? ITEMS.get(defaultBox)
       : node.isTextblock
         ? ITEMS.get(plainText)

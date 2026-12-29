@@ -1,10 +1,7 @@
 import { NodeSelection } from "@tiptap/pm/state";
 import { useEditorState } from "@tiptap/react";
 import { useState } from "react";
-import {
-  getPageDirection,
-  measurePage,
-} from "@/views/DataPageView/editor/interactions/measurePage";
+import { PageMeasure } from "@/views/DataPageView/editor/interactions/PageMeasure";
 import { findBlockAtPoint } from "@/views/DataPageView/layout/findBlockAtPoint/findBlockAtPoint";
 import { measureHandledBlock } from "@/views/DataPageView/page/BlockHandles/measureHandledBlock";
 import type { HandledBlock } from "@/views/DataPageView/page/BlockHandles/measureHandledBlock";
@@ -48,9 +45,9 @@ function _updateHovered(options: {
   const { current, view, point } = options;
   const { doc } = view.state;
   const found = findBlockAtPoint({
-    page: measurePage(view),
+    page: PageMeasure.measurePage(view),
     point,
-    direction: getPageDirection(view),
+    direction: PageMeasure.getPageDirection(view),
   });
   const line = found.line?.position;
   const inner = found.inner?.position;

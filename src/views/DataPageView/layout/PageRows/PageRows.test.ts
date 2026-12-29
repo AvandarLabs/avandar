@@ -7,7 +7,7 @@ import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEdi
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
-import { fitBlock } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import type { Json } from "$/types/database.types";
 
 /** A row in a column, which this version keeps and cannot read there. */
@@ -91,7 +91,7 @@ describe("PageRows", () => {
     const column = doc.child(0).child(1);
 
     expect(
-      fitBlock({ node: column.child(0), parent: doc, origin: column }),
+      BlockFit.fitBlock({ node: column.child(0), parent: doc, origin: column }),
     ).toBeUndefined();
   });
 });

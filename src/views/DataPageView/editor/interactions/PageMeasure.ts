@@ -1,4 +1,4 @@
-import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import type { PageDirection } from "@/views/DataPageView/layout/LogicalAxis/LogicalAxis";
 import type {
   BoxRect,
@@ -10,15 +10,14 @@ import type { EditorView } from "@tiptap/pm/view";
 
 const EMPTY_RECT: BoxRect = { left: 0, top: 0, width: 0, height: 0 };
 
-/** The element a page node is drawn in. */
-export function getNodeElement(
+function _getNodeElement(
   options: Readonly<{ view: EditorView; position: number }>,
 ): HTMLElement | undefined {
   const element = options.view.nodeDOM(options.position);
   return element instanceof HTMLElement ? element : undefined;
 }
 
-function _measure(element: Node | null | undefined): BoxRect {
+function _measure(element: Node | undefined): BoxRect {
   if (!(element instanceof HTMLElement)) {
     return EMPTY_RECT;
   }
@@ -26,11 +25,10 @@ function _measure(element: Node | null | undefined): BoxRect {
   return { left, top, width, height };
 }
 
-/** Where a page node is on screen. All zeros when it is not drawn. */
-export function measureNode(
+function _measureNode(
   options: Readonly<{ view: EditorView; position: number }>,
 ): BoxRect {
-  return _measure(getNodeElement(options));
+  return _measure(_getNodeElement(options));
 }
 
 function _measureLine(options: {
@@ -42,9 +40,9 @@ function _measureLine(options: {
   const line = {
     position,
     nodeSize: node.nodeSize,
-    rect: measureNode({ view, position }),
+    rect: _measureNode({ view, position }),
   };
-  if (isBox(node)) {
+  if (BlockFit.isBox(node)) {
     const inside = view.domAtPos(position + 1).node;
     const stack = _measureStack({ view, parent: node, start: position + 1 });
     return {
@@ -61,7 +59,7 @@ function _measureLine(options: {
     const start = position + offset + 2;
     stacks.push({
       ..._measureStack({ view, parent: column, start }),
-      rect: measureNode({ view, position: start - 1 }),
+      rect: _measureNode({ view, position: start - 1 }),
       canHoldRows: false,
     });
   });
@@ -84,15 +82,24 @@ function _measureStack(options: {
   return { rect: _measure(view.dom), lines, canHoldRows };
 }
 
-/**
- * Measures every block of a page as it is on screen now, for finding what is
- * under the pointer and where a dragged block lands.
- */
-export function measurePage(view: EditorView): StackBox {
-  return _measureStack({ view, parent: view.state.doc, start: 0 });
-}
+/** Measures page nodes and layout geometry on screen. */
+export const PageMeasure = {
+  /** The element a page node is drawn in. */
+  getNodeElement: _getNodeElement,
 
-/** Which way the page reads, from the language the app is shown in. */
-export function getPageDirection(view: EditorView): PageDirection {
-  return getComputedStyle(view.dom).direction === "rtl" ? "rtl" : "ltr";
-}
+  /** Where a page node is on screen. All zeros when it is not drawn. */
+  measureNode: _measureNode,
+
+  /**
+   * Measures every block of a page as it is on screen now, for finding what is
+   * under the pointer and where a dragged block lands.
+   */
+  measurePage: (view: EditorView): StackBox => {
+    return _measureStack({ view, parent: view.state.doc, start: 0 });
+  },
+
+  /** Which way the page reads, from the language the app is shown in. */
+  getPageDirection: (view: EditorView): PageDirection => {
+    return getComputedStyle(view.dom).direction === "rtl" ? "rtl" : "ltr";
+  },
+};

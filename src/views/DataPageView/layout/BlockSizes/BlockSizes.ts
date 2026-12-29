@@ -1,3 +1,4 @@
+import { match } from "ts-pattern";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { getBlockHeights } from "@/views/DataPageView/layout/BlockSizes/getBlockHeights";
@@ -147,32 +148,38 @@ function _getStepChanges(
   const { position, step } = options;
   const { height = 0 } = getBlockHeights(doc.nodeAt(position)!) ?? {};
   const spaceAbove = _getSpaceAbove(doc, position) ?? 0;
-  switch (step) {
-    case "wider":
+  return match(step)
+    .with("wider", () => {
       return _getColumnStepChanges({ doc, position, delta: WIDTH_STEP });
-    case "narrower":
+    })
+    .with("narrower", () => {
       return _getColumnStepChanges({ doc, position, delta: -WIDTH_STEP });
-    case "taller":
+    })
+    .with("taller", () => {
       return _getHeightChanges(doc, {
         position,
         height: height + HEIGHT_STEP_PX,
       });
-    case "shorter":
+    })
+    .with("shorter", () => {
       return _getHeightChanges(doc, {
         position,
         height: height - HEIGHT_STEP_PX,
       });
-    case "moreSpace":
+    })
+    .with("moreSpace", () => {
       return _getSpaceChanges(doc, {
         position,
         spaceAbove: spaceAbove + SPACE_STEP_PX,
       });
-    case "lessSpace":
+    })
+    .with("lessSpace", () => {
       return _getSpaceChanges(doc, {
         position,
         spaceAbove: spaceAbove - SPACE_STEP_PX,
       });
-  }
+    })
+    .exhaustive();
 }
 
 /**

@@ -13,40 +13,33 @@ import type { EditorView } from "@tiptap/pm/view";
 
 const BLOCK_MENU_META = "dataPageBlockMenuAction";
 
-/** Whether this transaction belongs to an open block menu action. */
-export function isBlockMenuTransaction(tr: Transaction): boolean {
-  return tr.getMeta(BLOCK_MENU_META) === true;
-}
-
-/** The block that actions apply to: the one selected, or around the caret. */
-export function getBlockActionContext(
-  state: EditorState,
-): BlockActionContext | undefined {
-  const position = getDataPageBlockPosition(state.selection);
-  const node = position === undefined ? null : state.doc.nodeAt(position);
-  if (
-    position === undefined ||
-    !node ||
-    state.selection.to > position + node.nodeSize
-  ) {
-    return undefined;
-  }
-  return { state, position, node };
-}
-
-/**
- * Does something to the selected block, as one undo step, and has screen
- * readers say what changed. False when there was nothing to change. The block
- * menu and the shortcuts both use it. A line that the plus beside a block has
- * open goes away first, because it is not in the undo history.
- */
-export type RunBlockActionOptions = Readonly<{
+/** Inputs for running a block action from the block menu or shortcuts. */
+export type RunBlockActionOptions = {
   view: EditorView;
   interactions: PageInteractions;
   action: BlockAction;
   getTargetPosition?: (context: BlockActionContext) => number;
   keepMenuOpen?: boolean;
-}>;
+};
+
+function _isBlockMenuTransaction(tr: Transaction): boolean {
+  return tr.getMeta(BLOCK_MENU_META) === true;
+}
+
+function _getBlockActionContext(
+  state: EditorState,
+): BlockActionContext | undefined {
+  const position = getDataPageBlockPosition(state.selection);
+  const node =
+    position === undefined
+      ? undefined
+      : (state.doc.nodeAt(position) ?? undefined);
+  return position !== undefined &&
+    node !== undefined &&
+    state.selection.to <= position + node.nodeSize
+    ? { state, position, node }
+    : undefined;
+}
 
 function _restoreTextSelection(options: {
   tr: Transaction;
@@ -89,22 +82,25 @@ function _announceAction(options: AnnounceActionOptions): void {
     return;
   }
   const movedNode =
-    restoredAt !== undefined ? view.state.doc.nodeAt(restoredAt) : null;
+    restoredAt !== undefined
+      ? (view.state.doc.nodeAt(restoredAt) ?? undefined)
+      : undefined;
   const after =
-    movedNode && movedNode.attrs.id === context.node.attrs.id
-      ? { state: view.state, position: restoredAt!, node: movedNode }
-      : getBlockActionContext(view.state);
+    restoredAt !== undefined &&
+    movedNode !== undefined &&
+    movedNode.attrs.id === context.node.attrs.id
+      ? { state: view.state, position: restoredAt, node: movedNode }
+      : _getBlockActionContext(view.state);
   if (after) {
     interactions.announce(action.announce(after));
   }
 }
 
-/** Applies a block action and announces its result. */
-export function runBlockAction(options: RunBlockActionOptions): boolean {
+function _runBlockAction(options: Readonly<RunBlockActionOptions>): boolean {
   const { view, interactions, action, getTargetPosition } = options;
-  const asked = getBlockActionContext(view.state);
+  const asked = _getBlockActionContext(view.state);
   AddLine.close({ view });
-  const baseContext = getBlockActionContext(view.state);
+  const baseContext = _getBlockActionContext(view.state);
   if (!baseContext || baseContext.node.attrs.id !== asked?.node.attrs.id) {
     return false;
   }
@@ -138,3 +134,20 @@ export function runBlockAction(options: RunBlockActionOptions): boolean {
   _announceAction({ view, interactions, action, context, restoredAt });
   return true;
 }
+
+/** Runs block menu and keyboard actions against the selected block. */
+export const BlockActionRunner = {
+  /** Whether this transaction belongs to an open block menu action. */
+  isBlockMenuTransaction: _isBlockMenuTransaction,
+
+  /** The block that actions apply to: the one selected, or around the caret. */
+  getContext: _getBlockActionContext,
+
+  /**
+   * Does something to the selected block, as one undo step, and has screen
+   * readers say what changed. False when there was nothing to change. The
+   * block menu and the shortcuts both use it. A line that the plus beside a
+   * block has open goes away first, because it is not in the undo history.
+   */
+  run: _runBlockAction,
+};

@@ -1,11 +1,5 @@
-import type { ResolvedPos } from "@tiptap/pm/model";
+import { isAloneInColumn } from "@/views/DataPageView/layout/BlockMoves/isAloneInColumn";
 import type { Transaction } from "@tiptap/pm/state";
-
-/** Whether the block at a position is all there is in its column. */
-export function isAloneInColumn($position: ResolvedPos): boolean {
-  const { parent } = $position;
-  return parent.type.name === "column" && parent.childCount === 1;
-}
 
 /**
  * Takes a block away, along with the column that has nothing else in it. An

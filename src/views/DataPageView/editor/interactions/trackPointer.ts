@@ -19,13 +19,6 @@ function _listen(options: {
   });
 }
 
-function _addShield(cursor: string): HTMLElement {
-  const shield = document.createElement("div");
-  shield.style.cssText = `${SHIELD_CSS};cursor:${cursor}`;
-  document.body.appendChild(shield);
-  return shield;
-}
-
 function _createWindowListeners(options: {
   pointerId: number;
   onMove: (event: PointerEvent) => void;
@@ -78,12 +71,14 @@ export function trackPointer(
     event: PointerEvent;
     cursor: string;
     onMove: (event: PointerEvent) => void;
-    onEnd: (options: { isCanceled: boolean }) => void;
+    onEnd: (isCanceled: boolean) => void;
   }>,
 ): () => void {
   const { event, cursor, onMove, onEnd } = options;
   const controller = new AbortController();
-  const shield = _addShield(cursor);
+  const shield = document.createElement("div");
+  shield.style.cssText = `${SHIELD_CSS};cursor:${cursor}`;
+  document.body.appendChild(shield);
   let isEnded = false;
   const end = (isCanceled: boolean) => {
     if (isEnded) {
@@ -92,7 +87,7 @@ export function trackPointer(
     isEnded = true;
     controller.abort();
     shield.remove();
-    onEnd({ isCanceled });
+    onEnd(isCanceled);
   };
   const listeners = _createWindowListeners({
     pointerId: event.pointerId,

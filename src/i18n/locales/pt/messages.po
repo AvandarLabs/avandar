@@ -3040,7 +3040,7 @@ msgstr "Senha"
 msgid "Exposure sites"
 msgstr "Locais de exposição"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "Block {place} of {count}"
 msgstr "Bloco {place} de {count}"
 
@@ -3697,7 +3697,7 @@ msgstr "Endereço de e-mail"
 msgid "Smooth"
 msgstr "Suave"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag the callout to move it, or click to change its look"
 msgstr "Arraste o destaque para movê-lo ou clique para alterar sua aparência"
 
@@ -3996,7 +3996,7 @@ msgstr "{datasetName} (valores de destino)"
 msgid "Map deleted"
 msgstr "Mapa excluído"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move callout or change its look"
 msgstr "Mover o destaque ou alterar sua aparência"
 
@@ -4073,7 +4073,7 @@ msgstr "A cláusula FROM não é uma referência simples de tabela."
 msgid "Sign Out"
 msgstr "Sair"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag the row to move it, or click for options"
 msgstr "Arraste a linha para movê-la ou clique para ver as opções"
 
@@ -4149,7 +4149,7 @@ msgstr "Grupo desconhecido"
 msgid "Paragraph"
 msgstr "Parágrafo"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move row and options"
 msgstr "Mover linha e opções"
 
@@ -4341,7 +4341,7 @@ msgstr "Sugestão usada"
 msgid "Fix the statuses above before you create this case type."
 msgstr "Corrija os status acima antes de criar este tipo de caso."
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag to move, or click for options"
 msgstr "Arraste para mover ou clique para ver as opções"
 
@@ -5289,7 +5289,7 @@ msgstr "Desenhe uma caixa ao redor de uma tabela, gráfico, mapa ou bloco de "
 msgid "Listing tables..."
 msgstr "Listando tabelas..."
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
 msgid "Column width {share}"
 msgstr "Largura da coluna: {share}"
 
@@ -5961,7 +5961,7 @@ msgstr "Digite um valor"
 msgid "Opens on"
 msgstr "Abre em"
 
-#: src/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView.ts
+#: src/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView.ts
 msgid "Column width. Arrow keys go to the next stop, and Shift with an arrow "
 "key moves 1%."
 msgstr "Largura da coluna. As setas avançam para o próximo ponto e Shift com "
@@ -6628,7 +6628,7 @@ msgstr "Valores"
 msgid "Approximate region location"
 msgstr "Localização aproximada da região"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "No destaque, bloco {place} de {count}"
 
@@ -7874,7 +7874,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 msgstr "O nome sob o qual esta entrada é exibida no dicionário. Alterá-lo não "
 "renomeia nenhuma coluna nos seus dados."
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "Coluna {column} de {columnCount}, bloco {place} de {count}"
 
@@ -9246,7 +9246,7 @@ msgstr "Apliquei a consulta no Explorador de Dados."
 msgid " Not published yet."
 msgstr " Ainda não publicado."
 
-#: src/views/DataPageView/page/BlockHandles/LineHandles.tsx
+#: src/views/DataPageView/page/BlockHandles/LineHandles/LineHandles.tsx
 msgid "Add below"
 msgstr "Adicionar abaixo"
 
@@ -9884,7 +9884,7 @@ msgstr "Desenhar uma seta"
 msgid "Purple"
 msgstr "Roxo"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move and options"
 msgstr "Mover e opções"
 
@@ -11781,7 +11781,7 @@ msgid "Mean"
 msgstr "Média"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "Escreva ou pressione / para adicionar algo"
 
@@ -13149,7 +13149,7 @@ msgstr "Decimal"
 msgid "Error"
 msgstr "Erro"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "In the box, block {place} of {count}"
 msgstr "Na caixa, bloco {place} de {count}"
 
@@ -15893,7 +15893,7 @@ msgstr "Seu espaço de trabalho utilizou todos os {currentSeatUsage} de seus "
 msgid "There's your answer"
 msgstr "Aqui está sua resposta"
 
-#: src/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView.ts
+#: src/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView.ts
 msgid "Title of the box"
 msgstr "Título da caixa"
 
@@ -16830,7 +16830,7 @@ msgstr "Os mapas são publicados conforme o que exibem: as formas de cada camada
 "e as colunas dos pop-ups, com as camadas deslocadas e agregadas já "
 "protegidas. Os dados por trás delas não são publicados."
 
-#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "Linha de abertura"
 

@@ -2,7 +2,7 @@ import { t } from "@lingui/core/macro";
 import rowCss from "@/views/DataPageView/blocks/RowBlock.module.css";
 import { DataPageEditability } from "@/views/DataPageView/editor/DataPageEditability";
 import { ColumnGap } from "@/views/DataPageView/editor/interactions/ColumnGap";
-import css from "@/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView.module.css";
+import css from "@/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView.module.css";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
 import type { NodeViewRenderer, NodeViewRendererProps } from "@tiptap/core";
@@ -96,11 +96,11 @@ function _createColumnDom(options: { tileId: string; gap: HTMLElement }): {
 } {
   const { tileId, gap } = options;
   const dom = document.createElement("div");
-  dom.className = rowCss.column ?? "";
+  dom.className = rowCss.rowBlockColumn ?? "";
   dom.dataset.pageColumn = "";
   dom.dataset.tileId = tileId;
   const contentDOM = document.createElement("div");
-  contentDOM.className = rowCss.stack ?? "";
+  contentDOM.className = rowCss.rowBlockStack ?? "";
   contentDOM.dataset.pageColumnContent = "";
   dom.append(gap, contentDOM);
   return { dom, contentDOM };
@@ -189,28 +189,34 @@ function _createColumnView(
 }
 
 /**
- * Draws a column of a row, with the gap before it, which changes its width
- * against the column before. CSS hides the gap of the first column.
+ * Draws a column of a row and refreshes column gap descriptions when a row
+ * updates.
  */
-export function createColumnNodeView(
-  context: Readonly<Pick<DataPageNodeViewContext, "interactions">>,
-): NodeViewRenderer {
-  return ({ node, view, getPos }) => {
-    return _createColumnView({
-      node,
-      view,
-      getPos,
-      interactions: context.interactions,
-    });
-  };
-}
+export const ColumnNodeView = {
+  /**
+   * Draws a column of a row, with the gap before it, which changes its width
+   * against the column before. CSS hides the gap of the first column.
+   */
+  create: (
+    context: Readonly<Pick<DataPageNodeViewContext, "interactions">>,
+  ): NodeViewRenderer => {
+    return ({ node, view, getPos }) => {
+      return _createColumnView({
+        node,
+        view,
+        getPos,
+        interactions: context.interactions,
+      });
+    };
+  },
 
-/**
- * Refreshes direct column gap descriptions after createRowNodeView updates
- * a row.
- */
-export function refreshRowColumnGaps(rowElement: Element): void {
-  [...rowElement.children].forEach((child) => {
-    columnGapDescribers.get(child)?.();
-  });
-}
+  /**
+   * Refreshes direct column gap descriptions after createRowNodeView updates
+   * a row.
+   */
+  refreshRowGaps: (rowElement: Element): void => {
+    [...rowElement.children].forEach((child) => {
+      columnGapDescribers.get(child)?.();
+    });
+  },
+};

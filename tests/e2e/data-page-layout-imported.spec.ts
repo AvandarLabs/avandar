@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures/e2e.fixture";
 import { createLayoutPage } from "./helpers/createLayoutPage";
-import { dragBlock, getPointIn } from "./helpers/dataPageLayout";
+import { dragBlock, getPointIn } from "./helpers/dataPageLayoutHelpers";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
 import type { LayoutPage } from "./helpers/createLayoutPage";
@@ -239,9 +239,7 @@ async function _assertRtlResize(ctx: GripCtx): Promise<void> {
   );
   expect(adaptedGrip.width).toBeLessThan(gripBox.width);
   await grip.click();
-  await expect(
-    page.getByRole("menu", { name: "خيارات الكتلة" }),
-  ).toBeVisible();
+  await expect(page.getByRole("menu", { name: "خيارات الكتلة" })).toBeVisible();
 }
 
 async function _openImportedRow(options: {
@@ -263,7 +261,10 @@ async function _openImportedRow(options: {
     e2eWorkerDb,
     language,
     width,
-    blocks: [_makeParagraph("source"), { type: "row", id: "dense-row", columns }],
+    blocks: [
+      _makeParagraph("source"),
+      { type: "row", id: "dense-row", columns },
+    ],
   });
   const layout = createLayoutPage({ page, devPage });
   const row = layout.getBlock("dense-row");

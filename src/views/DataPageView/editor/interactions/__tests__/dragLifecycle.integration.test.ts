@@ -7,7 +7,7 @@ import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataP
 import { startBlockDrag } from "@/views/DataPageView/editor/interactions/startBlockDrag";
 import { startHeightDrag } from "@/views/DataPageView/editor/interactions/startHeightDrag";
 import { trackPointer } from "@/views/DataPageView/editor/interactions/trackPointer";
-import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles";
+import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { BlockDragPreview } from "@/views/DataPageView/editor/interactions/startBlockDrag";
 
@@ -159,7 +159,7 @@ describe("pointer lifecycle", () => {
       onMove: (event) => {
         moves.push(event.clientY);
       },
-      onEnd: ({ isCanceled }) => {
+      onEnd: (isCanceled) => {
         endings.push({ isCanceled, y: moves.at(-1) });
       },
     });
@@ -193,7 +193,7 @@ describe("pointer lifecycle", () => {
     window.dispatchEvent(_pointer({ type: "pointermove" }));
     window.dispatchEvent(_pointer({ type: "pointerup" }));
 
-    expect(onEnd).toHaveBeenCalledExactlyOnceWith({ isCanceled: true });
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith(true);
     expect(onMove).not.toHaveBeenCalled();
     expect(shield.isConnected).toBe(false);
   });
@@ -214,7 +214,7 @@ describe("pointer lifecycle", () => {
     window.dispatchEvent(_pointer({ type: "pointerup" }));
 
     expect(shield.isConnected).toBe(false);
-    expect(onEnd).toHaveBeenCalledExactlyOnceWith({ isCanceled: true });
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith(true);
     expect(onMove).not.toHaveBeenCalled();
   });
 
@@ -236,7 +236,7 @@ describe("pointer lifecycle", () => {
       Object.defineProperty(cancelEvent, "target", { value: window });
     }
     window.dispatchEvent(cancelEvent);
-    expect(onEnd).toHaveBeenCalledExactlyOnceWith({ isCanceled: true });
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith(true);
     expect(shield.isConnected).toBe(false);
   });
 });

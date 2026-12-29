@@ -6,7 +6,7 @@ import {
   getDistance,
   getPointIn,
   makeSampleGadgets,
-} from "./helpers/dataPageLayout";
+} from "./helpers/dataPageLayoutHelpers";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 
 test.describe("Data page: arranging blocks", () => {

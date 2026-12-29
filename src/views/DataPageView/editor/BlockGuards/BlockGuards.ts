@@ -15,15 +15,11 @@ import {
   isGuardedSelection,
   isTooWideForCell,
 } from "@/views/DataPageView/editor/BlockGuards/blockGuardHelpers";
-import {
-  insertPageStartSlice,
-  isPageStartPaste,
-  pasteAtPageStart,
-} from "@/views/DataPageView/editor/BlockGuards/pasteAtPageStart";
+import { PageStartPaste } from "@/views/DataPageView/editor/BlockGuards/PageStartPaste";
 import { joinAdjacentListItem } from "@/views/DataPageView/editor/joinAdjacentListItem/joinAdjacentListItem";
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
-import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import type { Slice } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
@@ -32,8 +28,6 @@ import type { EditorView } from "@tiptap/pm/view";
 const PRIORITY = 1000;
 
 type Dispatch = (tr: Transaction) => void;
-
-export { pasteAtPageStart };
 
 /**
  * Where to add something below a selected block. A block that its column or
@@ -122,7 +116,8 @@ function _editText(options: {
   const { state, dispatch } = options;
   const selected = getSelectedBlock(state);
   const isLayout =
-    selected?.node.type.name === "row" || (selected && isBox(selected.node));
+    selected?.node.type.name === "row" ||
+    (selected && BlockFit.isBox(selected.node));
   if (!selected || selected.node.isAtom || isLayout) {
     return false;
   }
@@ -356,8 +351,8 @@ export const BlockGuards = Extension.create({
             return !moved && hasLockedBlock(slice.content);
           },
           handlePaste: (view, event, slice) => {
-            return isPageStartPaste(event)
-              ? insertPageStartSlice({ view, slice })
+            return PageStartPaste.isPageStartPaste(event)
+              ? PageStartPaste.insertSlice({ view, slice })
               : _pasteBelow({ view, slice });
           },
           handleDOMEvents: {

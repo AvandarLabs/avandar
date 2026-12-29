@@ -2987,7 +2987,7 @@ msgstr "Password"
 msgid "Exposure sites"
 msgstr "Exposure sites"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "Block {place} of {count}"
 msgstr "Block {place} of {count}"
 
@@ -3638,7 +3638,7 @@ msgstr "Email address"
 msgid "Smooth"
 msgstr "Smooth"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag the callout to move it, or click to change its look"
 msgstr "Drag the callout to move it, or click to change its look"
 
@@ -3928,7 +3928,7 @@ msgstr "{datasetName} (target values)"
 msgid "Map deleted"
 msgstr "Map deleted"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move callout or change its look"
 msgstr "Move callout or change its look"
 
@@ -4004,7 +4004,7 @@ msgstr "FROM clause is not a plain table reference."
 msgid "Sign Out"
 msgstr "Sign Out"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag the row to move it, or click for options"
 msgstr "Drag the row to move it, or click for options"
 
@@ -4078,7 +4078,7 @@ msgstr "Unknown group"
 msgid "Paragraph"
 msgstr "Paragraph"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move row and options"
 msgstr "Move row and options"
 
@@ -4266,7 +4266,7 @@ msgstr "Used suggestion"
 msgid "Fix the statuses above before you create this case type."
 msgstr "Fix the statuses above before you create this case type."
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag to move, or click for options"
 msgstr "Drag to move, or click for options"
 
@@ -5202,7 +5202,7 @@ msgstr "Draw a box around a table, chart, map or block of text to extract it."
 msgid "Listing tables..."
 msgstr "Listing tables..."
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
 msgid "Column width {share}"
 msgstr "Column width {share}"
 
@@ -5862,7 +5862,7 @@ msgstr "Type a value"
 msgid "Opens on"
 msgstr "Opens on"
 
-#: src/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView.ts
+#: src/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView.ts
 msgid "Column width. Arrow keys go to the next stop, and Shift with an arrow "
 "key moves 1%."
 msgstr "Column width. Arrow keys go to the next stop, and Shift with an arrow "
@@ -6520,7 +6520,7 @@ msgstr "Values"
 msgid "Approximate region location"
 msgstr "Approximate region location"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "In the callout, block {place} of {count}"
 
@@ -7754,7 +7754,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 msgstr "The name this entry is shown under in the dictionary. Changing it "
 "doesn't rename any column in your data."
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "Column {column} of {columnCount}, block {place} of {count}"
 
@@ -9104,7 +9104,7 @@ msgstr "I applied the query in the Data Explorer."
 msgid " Not published yet."
 msgstr " Not published yet."
 
-#: src/views/DataPageView/page/BlockHandles/LineHandles.tsx
+#: src/views/DataPageView/page/BlockHandles/LineHandles/LineHandles.tsx
 msgid "Add below"
 msgstr "Add below"
 
@@ -9732,7 +9732,7 @@ msgstr "Draw an arrow"
 msgid "Purple"
 msgstr "Purple"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move and options"
 msgstr "Move and options"
 
@@ -11608,7 +11608,7 @@ msgid "Mean"
 msgstr "Mean"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "Write, or press / to add something"
 
@@ -12956,7 +12956,7 @@ msgstr "Decimal"
 msgid "Error"
 msgstr "Error"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "In the box, block {place} of {count}"
 msgstr "In the box, block {place} of {count}"
 
@@ -15665,7 +15665,7 @@ msgstr "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 msgid "There's your answer"
 msgstr "There's your answer"
 
-#: src/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView.ts
+#: src/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView.ts
 msgid "Title of the box"
 msgstr "Title of the box"
 
@@ -16585,7 +16585,7 @@ msgstr "Maps are published as what they show: each layer's shapes and popup "
 "columns, with displaced and aggregated layers already protected. The "
 "data behind them is not published."
 
-#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "Opening line"
 

@@ -1,4 +1,5 @@
-import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import { prop } from "@avandar/utils";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import type {
   BoxRect,
   LineBox,
@@ -72,18 +73,14 @@ function _layLine(options: StackOptions & { position: number }): LineBox {
   }
   if (node.type.name === "row") {
     const stacks = _layColumns(inside);
-    const height = Math.max(
-      ...stacks.map(({ rect }) => {
-        return rect.height;
-      }),
-    );
+    const height = Math.max(...stacks.map(prop("rect.height")));
     // A column is as tall as its row, however little is in it.
     stacks.forEach(({ rect }) => {
       rect.height = height;
     });
     return { ...line, kind: "row", rect: { left, top, width, height }, stacks };
   }
-  if (isBox(node)) {
+  if (BlockFit.isBox(node)) {
     const stack = _layStack({
       ...inside,
       left: left + BOX_PADDING,

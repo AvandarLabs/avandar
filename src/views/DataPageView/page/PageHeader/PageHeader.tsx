@@ -3,7 +3,7 @@ import { Selection, TextSelection } from "@tiptap/pm/state";
 import { useRef, useState } from "react";
 import { focusDataPage } from "@/views/DataPageView/editor/focusDataPage";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
-import { OpeningLineInput } from "@/views/DataPageView/page/PageHeader/OpeningLineInput";
+import { OpeningLineInput } from "@/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput";
 import { PageByline } from "@/views/DataPageView/page/PageHeader/PageByline";
 import { PageCover } from "@/views/DataPageView/page/PageHeader/PageCover";
 import css from "@/views/DataPageView/page/PageHeader/PageHeader.module.css";
@@ -11,11 +11,6 @@ import { PageLogo } from "@/views/DataPageView/page/PageHeader/PageLogo";
 import { PageTitle } from "@/views/DataPageView/page/PageHeader/PageTitle/PageTitle";
 import type { Editor } from "@tiptap/core";
 import type { ReactNode } from "react";
-
-function _hasEmptyFirstParagraph(editor: Editor): boolean {
-  const first = editor.state.doc.firstChild;
-  return first?.type.name === "paragraph" && first.content.size === 0;
-}
 
 function useOpeningLine(options: { editor: Editor; isReadOnly: boolean }) {
   const { editor, isReadOnly } = options;
@@ -32,7 +27,8 @@ function useOpeningLine(options: { editor: Editor; isReadOnly: boolean }) {
     if (isReadOnly) {
       return;
     }
-    if (_hasEmptyFirstParagraph(editor)) {
+    const first = editor.state.doc.firstChild;
+    if (first?.type.name === "paragraph" && first.content.size === 0) {
       focusDataPage(editor, "start");
       return;
     }

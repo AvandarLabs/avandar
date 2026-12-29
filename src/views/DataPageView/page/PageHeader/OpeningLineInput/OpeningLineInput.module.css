@@ -1,0 +1,7 @@
+.openingLineInput .openingLineInputField {
+  border: 0;
+  font: inherit;
+  margin-block-end: 24px;
+  min-block-size: 0;
+  padding: 0;
+}

@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { msg, t } from "@lingui/core/macro";
 import {
   IconArrowAutofitHeight,
@@ -8,39 +9,32 @@ import {
   IconColumns,
   IconViewportShort,
 } from "@tabler/icons-react";
-import {
-  applyLayoutChanges,
-  createBlockAction,
-} from "@/views/DataPageView/editor/BlockActions/createBlockAction";
-import { describeWidth } from "@/views/DataPageView/editor/BlockActions/describeBlock";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { createBlockAction } from "@/views/DataPageView/editor/BlockActions/createBlockAction";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
 import { BlockSizes } from "@/views/DataPageView/layout/BlockSizes/BlockSizes";
+import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
+import { setBlockAttributes } from "@/views/DataPageView/layout/setBlockAttributes/setBlockAttributes";
 import type {
   BlockAction,
   BlockActionContext,
 } from "@/views/DataPageView/editor/BlockActions/BlockAction.types";
 import type { SizeStep } from "@/views/DataPageView/layout/BlockSizes/BlockSizes";
+import type { LayoutChange } from "@/views/DataPageView/layout/LayoutChange.types";
+import type { Transaction } from "@tiptap/pm/state";
 
-function _isInRow({ state, position }: BlockActionContext): boolean {
-  return BlockMoves.getColumnPlace(state.doc, position) !== undefined;
-}
-
-function _hasHeight({ node }: BlockActionContext): boolean {
-  return BlockSizes.getHeight(node) !== undefined;
-}
-
-function _hasSpaceAbove({ state, position }: BlockActionContext): boolean {
-  return BlockSizes.getSpaceAbove(state.doc, position) !== undefined;
-}
-
-function _describeHeight({ node }: BlockActionContext): string {
-  const height = BlockSizes.getHeight(node) ?? 0;
-  return t`Height ${height} pixels`;
-}
-
-function _describeSpace({ state, position }: BlockActionContext): string {
-  const space = BlockSizes.getSpaceAbove(state.doc, position) ?? 0;
-  return t`Space above ${space} pixels`;
+/** Saves new sizes to a transaction. False when there are none. */
+function _applyLayoutChanges({
+  tr,
+  changes,
+}: Readonly<{
+  tr: Transaction;
+  changes: readonly LayoutChange[];
+}>): boolean {
+  changes.forEach((change) => {
+    setBlockAttributes(tr, change);
+  });
+  return changes.length > 0;
 }
 
 type StepOptions = Pick<BlockAction, "id" | "label" | "icon"> &
@@ -56,17 +50,49 @@ function _createStep({ step, ...action }: StepOptions): BlockAction {
     isRepeatable: true,
     isOneUndo: true,
     apply: (tr, { position }) => {
-      return applyLayoutChanges(
+      return _applyLayoutChanges({
         tr,
-        BlockSizes.getStepChanges(tr.doc, { position, step }),
-      );
+        changes: BlockSizes.getStepChanges(tr.doc, { position, step }),
+      });
     },
   });
 }
 
-const WIDTH = { isShown: _isInRow, announce: describeWidth };
-const HEIGHT = { isShown: _hasHeight, announce: _describeHeight };
-const SPACE = { isShown: _hasSpaceAbove, announce: _describeSpace };
+const WIDTH = {
+  isShown: ({ state, position }: BlockActionContext): boolean => {
+    return BlockMoves.getColumnPlace(state.doc, position) !== undefined;
+  },
+  announce: ({ state, position }: BlockActionContext): string => {
+    const place = BlockMoves.getColumnPlace(state.doc, position);
+    const width = place
+      ? PageRows.getColumnWidths(place.row)[place.index]!
+      : DataPageDocument.WIDTH_UNITS;
+    const share = i18n.number(width / DataPageDocument.WIDTH_UNITS, {
+      style: "percent",
+    });
+    return t`Column width ${share}`;
+  },
+};
+
+const HEIGHT = {
+  isShown: ({ node }: BlockActionContext): boolean => {
+    return BlockSizes.getHeight(node) !== undefined;
+  },
+  announce: ({ node }: BlockActionContext): string => {
+    const height = BlockSizes.getHeight(node) ?? 0;
+    return t`Height ${height} pixels`;
+  },
+};
+
+const SPACE = {
+  isShown: ({ state, position }: BlockActionContext): boolean => {
+    return BlockSizes.getSpaceAbove(state.doc, position) !== undefined;
+  },
+  announce: ({ state, position }: BlockActionContext): string => {
+    const space = BlockSizes.getSpaceAbove(state.doc, position) ?? 0;
+    return t`Space above ${space} pixels`;
+  },
+};
 
 /** The row a block is in, or the row itself. */
 function _getRowPosition(context: BlockActionContext): number | undefined {
@@ -132,10 +158,13 @@ export const SizeActions: readonly BlockAction[] = [
       return _getRowPosition(context) !== undefined;
     },
     apply: (tr, context) => {
-      return applyLayoutChanges(
+      return _applyLayoutChanges({
         tr,
-        BlockSizes.getEqualWidthChanges(tr.doc, _getRowPosition(context)!),
-      );
+        changes: BlockSizes.getEqualWidthChanges(
+          tr.doc,
+          _getRowPosition(context)!,
+        ),
+      });
     },
   }),
 ];

@@ -2,7 +2,7 @@
 import { Editor } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
-import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles";
+import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { LayoutChange } from "@/views/DataPageView/layout/LayoutChange.types";
 

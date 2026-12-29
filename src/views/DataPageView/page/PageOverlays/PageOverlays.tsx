@@ -1,7 +1,7 @@
 import { Portal, VisuallyHidden } from "@mantine/core";
 import { useSyncExternalStore } from "react";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
-import { DragLabel } from "@/views/DataPageView/page/PageOverlays/DragLabel";
+import { DragLabel } from "@/views/DataPageView/page/PageOverlays/DragLabel/DragLabel";
 import css from "@/views/DataPageView/page/PageOverlays/PageOverlays.module.css";
 import type { ReactNode } from "react";
 

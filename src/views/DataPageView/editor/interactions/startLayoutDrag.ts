@@ -1,6 +1,6 @@
 import { trackPointer } from "@/views/DataPageView/editor/interactions/trackPointer";
-import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles";
-import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
+import { LayoutStyles } from "@/views/DataPageView/editor/LayoutStyles/LayoutStyles";
+import { BoxNodeView } from "@/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView";
 import type { LayoutChange } from "@/views/DataPageView/layout/LayoutChange.types";
 import type { EditorView } from "@tiptap/pm/view";
 
@@ -39,7 +39,7 @@ export function startLayoutDrag(
   if (view.isDestroyed || !view.editable) {
     return;
   }
-  commitFocusedBoxTitle(view);
+  BoxNodeView.commitFocusedTitle(view);
   const startDoc = view.state.doc;
   const isStale = () => {
     return view.isDestroyed || !view.editable || view.state.doc !== startDoc;
@@ -61,7 +61,7 @@ export function startLayoutDrag(
       });
       LayoutStyles.preview(view, changes);
     },
-    onEnd: ({ isCanceled }) => {
+    onEnd: (isCanceled) => {
       onEnd?.();
       if (view.isDestroyed) {
         return;

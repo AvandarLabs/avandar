@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { expect, it } from "vitest";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
-import { createColumnNodeView } from "@/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView";
+import { ColumnNodeView } from "@/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView";
 
 it("keeps the column identity in its DOM as the node changes", () => {
   const type = {};
   const node = { type, attrs: { id: "first" } };
-  const render = createColumnNodeView({
+  const render = ColumnNodeView.create({
     interactions: createPageInteractions(),
   });
   const result = render({
@@ -35,7 +35,7 @@ it("updates gap values on mount, undo, equal widths, and becoming editable", asy
   const { createDataPageExtensions } =
     await import("@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions");
   const { LayoutStyles } =
-    await import("@/views/DataPageView/editor/LayoutStyles");
+    await import("@/views/DataPageView/editor/LayoutStyles/LayoutStyles");
   const { LayoutPages } =
     await import("@/views/DataPageView/layout/fixtures/LayoutPages");
   const { BlockSizes } =
@@ -98,7 +98,7 @@ it.each(["ltr", "rtl"] as const)(
     const { createDataPageExtensions } =
       await import("@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions");
     const { LayoutStyles } =
-      await import("@/views/DataPageView/editor/LayoutStyles");
+      await import("@/views/DataPageView/editor/LayoutStyles/LayoutStyles");
     const { LayoutPages } =
       await import("@/views/DataPageView/layout/fixtures/LayoutPages");
     const { BlockSizes } =

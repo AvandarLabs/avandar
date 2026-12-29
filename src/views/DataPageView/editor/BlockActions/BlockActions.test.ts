@@ -9,8 +9,8 @@ import { createDataPageNodes } from "@/views/DataPageView/document/createDataPag
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
+import { findLayoutBlocks } from "@/views/DataPageView/layout/fixtures/findLayoutBlocks";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
-import { findLayoutBlocks } from "@/views/DataPageView/layout/fixtures/makeRandomMove";
 import type { LayoutPart } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorState } from "@tiptap/pm/state";

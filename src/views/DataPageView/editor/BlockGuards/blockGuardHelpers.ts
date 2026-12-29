@@ -1,3 +1,4 @@
+import { isDefined } from "@avandar/utils";
 import { NodeSelection } from "@tiptap/pm/state";
 import type {
   Fragment,
@@ -69,9 +70,7 @@ export function isTooWideForCell(options: {
   const cells = [
     _findIsolatingAncestor(selection.$from),
     _findIsolatingAncestor(selection.$to),
-  ].filter((cell) => {
-    return cell !== undefined;
-  });
+  ].filter(isDefined);
   return slice.content.content.some(({ type }) => {
     return (
       !type.isInline &&

@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
 import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { startLayoutDrag } from "@/views/DataPageView/editor/interactions/startLayoutDrag";
-import { commitFocusedBoxTitle } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
+import { BoxNodeView } from "@/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView";
 import { LayoutPages } from "@/views/DataPageView/layout/fixtures/LayoutPages";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 
@@ -216,7 +216,7 @@ it("does not blur an unrelated input inside the editor", () => {
     const input = document.createElement("input");
     editor.view.dom.append(input);
     input.focus();
-    commitFocusedBoxTitle(editor.view);
+    BoxNodeView.commitFocusedTitle(editor.view);
     expect(document.activeElement).toBe(input);
   } finally {
     close();

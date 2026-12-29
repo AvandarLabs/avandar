@@ -4,7 +4,7 @@ import {
   dragMouse,
   getColumnWidths,
   getPointIn,
-} from "./helpers/dataPageLayout";
+} from "./helpers/dataPageLayoutHelpers";
 import { openDevDataPage } from "./helpers/openDevDataPage";
 import type { E2EWorkerDb } from "./fixtures/e2e.fixture";
 import type { Page } from "@playwright/test";
@@ -212,17 +212,19 @@ test.describe("Data page: dense rows and RTL gaps", () => {
     e2eWorkerDb,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const columns = Array.from({ length: 6 }, (_, index) => {return {
-      id: `column-${index}`,
-      width: 200,
-      blocks: [
-        {
-          type: "paragraph",
-          id: `text-${index}`,
-          content: [{ type: "text", text: "Word" }],
-        },
-      ],
-    }});
+    const columns = Array.from({ length: 6 }, (_, index) => {
+      return {
+        id: `column-${index}`,
+        width: 200,
+        blocks: [
+          {
+            type: "paragraph",
+            id: `text-${index}`,
+            content: [{ type: "text", text: "Word" }],
+          },
+        ],
+      };
+    });
     const devPage = await openDevDataPage(page, {
       e2eWorkerDb,
       blocks: [
@@ -309,7 +311,9 @@ test.describe("Data page: dense rows and RTL gaps", () => {
     });
     const layout = createLayoutPage({ page, devPage });
     const row = layout.getBlock("padded-row");
-    const track = (index: number) => {return layout.getBlock(`column-${index}`)};
+    const track = (index: number) => {
+      return layout.getBlock(`column-${index}`);
+    };
     for (const index of [17, 19]) {
       const column = (await track(index).boundingBox())!;
       for (const id of [`box-${index}`, `text-${index}`]) {
@@ -356,7 +360,9 @@ test.describe("Data page: dense rows and RTL gaps", () => {
     ).toBeVisible();
     await expect(row.locator(":scope > [data-page-column]")).toHaveCount(20);
     expect(await layout.getWidths()).toEqual([
-      Array.from({ length: 20 }, () => {return 60}),
+      Array.from({ length: 20 }, () => {
+        return 60;
+      }),
     ]);
   });
 
@@ -369,5 +375,4 @@ test.describe("Data page: dense rows and RTL gaps", () => {
       await _verifyScrolledCompactColumn({ page, e2eWorkerDb, language });
     });
   });
-
 });

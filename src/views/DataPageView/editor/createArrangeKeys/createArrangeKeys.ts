@@ -1,14 +1,11 @@
+import { propEq } from "@avandar/utils";
 import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+import { BlockActionRunner } from "@/views/DataPageView/editor/BlockActions/BlockActionRunner";
 import { BlockActions } from "@/views/DataPageView/editor/BlockActions/BlockActions";
-import {
-  getBlockActionContext,
-  isBlockMenuTransaction,
-  runBlockAction,
-} from "@/views/DataPageView/editor/BlockActions/runBlockAction";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
-import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import type { PageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
@@ -40,7 +37,7 @@ function _getOutermostSingleBox(options: {
 }): number | undefined {
   const { doc, position } = options;
   const $position = doc.resolve(position);
-  if (!isBox($position.parent) || $position.parent.childCount !== 1) {
+  if (!BlockFit.isBox($position.parent) || $position.parent.childCount !== 1) {
     return undefined;
   }
   const box = $position.before();
@@ -53,7 +50,7 @@ function _openMenu(options: {
   interactions: PageInteractions;
 }): boolean {
   const { view, interactions } = options;
-  const original = getBlockActionContext(view.state)?.position;
+  const original = BlockActionRunner.getContext(view.state)?.position;
   const mapping = AddLine.close({ view });
   if (original === undefined) {
     return false;
@@ -83,7 +80,7 @@ function _createArrangePlugin(interactions: PageInteractions): Plugin<boolean> {
         const original = tr.getMeta("appendedTransaction") ?? tr;
         return (
           (tr.docChanged || tr.selectionSet) &&
-          !isBlockMenuTransaction(original) &&
+          !BlockActionRunner.isBlockMenuTransaction(original) &&
           !AddLine.isTemporaryTransaction(original)
         );
       },
@@ -117,10 +114,7 @@ function _createArrangePlugin(interactions: PageInteractions): Plugin<boolean> {
  * Arranges blocks from the keyboard. Alt and Shift with an arrow move the
  * block up or down, and the menu keys open the block menu for the rest.
  */
-export function createArrangeKeys(
-  options: Readonly<{ interactions: PageInteractions }>,
-): Extension {
-  const { interactions } = options;
+export function createArrangeKeys(interactions: PageInteractions): Extension {
   return Extension.create({
     name: "arrangeKeys",
     priority: PRIORITY,
@@ -128,10 +122,8 @@ export function createArrangeKeys(
       const { view } = this.editor;
       const run = (id: string) => {
         return () => {
-          const action = BlockActions.all.find((candidate) => {
-            return candidate.id === id;
-          })!;
-          runBlockAction({
+          const action = BlockActions.all.find(propEq("id", id))!;
+          BlockActionRunner.run({
             view,
             interactions,
             action,

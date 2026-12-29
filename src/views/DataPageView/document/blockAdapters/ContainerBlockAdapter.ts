@@ -86,7 +86,7 @@ export const ContainerBlockAdapter: DataPageBlockAdapter<ContainerBlock> = {
       surface,
       ...(title === null ? {} : { title }),
       ...(maxWidth === null ? {} : { maxWidth }),
-      blocks: makeBlocks(content) as DataPageDocument.CellBlock[],
+      blocks: makeBlocks(content),
     };
   },
 };

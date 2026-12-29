@@ -3029,7 +3029,7 @@ msgstr "Nenosiri"
 msgid "Exposure sites"
 msgstr "Maeneo ya kukabiliwa"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "Block {place} of {count}"
 msgstr "Kizuizi {place} kati ya {count}"
 
@@ -3687,7 +3687,7 @@ msgstr "Anwani ya barua pepe"
 msgid "Smooth"
 msgstr "Laini"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag the callout to move it, or click to change its look"
 msgstr "Buruta wito wa kuzingatia ili kuusogeza au ubofye ili kubadilisha "
 "mwonekano wake"
@@ -3983,7 +3983,7 @@ msgstr "{datasetName} (thamani lengwa)"
 msgid "Map deleted"
 msgstr "Ramani imefutwa"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move callout or change its look"
 msgstr "Sogeza wito wa kuzingatia au badilisha mwonekano wake"
 
@@ -4062,7 +4062,7 @@ msgstr "Kifungu cha FROM si rejeleo la jedwali tambarare."
 msgid "Sign Out"
 msgstr "Toka"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag the row to move it, or click for options"
 msgstr "Buruta safu ili kuisogeza, au ubofye kwa chaguo"
 
@@ -4136,7 +4136,7 @@ msgstr "Kikundi kisichojulikana"
 msgid "Paragraph"
 msgstr "Aya"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move row and options"
 msgstr "Sogeza safu na chaguo"
 
@@ -4328,7 +4328,7 @@ msgstr "Pendekezo lililotumika"
 msgid "Fix the statuses above before you create this case type."
 msgstr "Rekebisha hali zilizo hapo juu kabla ya kuunda aina hii ya kesi."
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Drag to move, or click for options"
 msgstr "Buruta kusogeza, au bofya kuona chaguo"
 
@@ -5275,7 +5275,7 @@ msgstr "Chora kisanduku kuzunguka jedwali, chati, ramani au kipande cha "
 msgid "Listing tables..."
 msgstr "Inaorodhesha majedwali..."
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
 msgid "Column width {share}"
 msgstr "Upana wa safu wima {share}"
 
@@ -5945,7 +5945,7 @@ msgstr "Andika thamani"
 msgid "Opens on"
 msgstr "Hufunguka"
 
-#: src/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView.ts
+#: src/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView.ts
 msgid "Column width. Arrow keys go to the next stop, and Shift with an arrow "
 "key moves 1%."
 msgstr "Upana wa safu wima. Vitufe vya mishale huenda kwenye kituo "
@@ -6607,7 +6607,7 @@ msgstr "Thamani"
 msgid "Approximate region location"
 msgstr "Eneo la makadirio la mkoa"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "In the callout, block {place} of {count}"
 msgstr "Katika kisanduku cha taarifa, kizuizi {place} kati ya {count}"
 
@@ -7852,7 +7852,7 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 msgstr "Jina ambalo ingizo hili linaonyeshwa chini yake kwenye kamusi. "
 "Kulibadilisha hakutabadilisha jina la safu yoyote kwenye data yako."
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "Column {column} of {columnCount}, block {place} of {count}"
 msgstr "Safu wima {column} kati ya {columnCount}, kizuizi {place} kati ya "
 "{count}"
@@ -9220,7 +9220,7 @@ msgstr "Nimetumia hoja katika Mchambuzi wa Data."
 msgid " Not published yet."
 msgstr " Bado haijachapishwa."
 
-#: src/views/DataPageView/page/BlockHandles/LineHandles.tsx
+#: src/views/DataPageView/page/BlockHandles/LineHandles/LineHandles.tsx
 msgid "Add below"
 msgstr "Ongeza chini"
 
@@ -9854,7 +9854,7 @@ msgstr "Chora mshale"
 msgid "Purple"
 msgstr "Zambarau"
 
-#: src/views/DataPageView/page/BlockHandles/BlockGrip.tsx
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
 msgid "Move and options"
 msgstr "Sogeza na chaguo"
 
@@ -11749,7 +11749,7 @@ msgid "Mean"
 msgstr "Kati"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
-#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "Andika, au bonyeza / kuongeza kitu"
 
@@ -13113,7 +13113,7 @@ msgstr "Decimal"
 msgid "Error"
 msgstr "Kosa"
 
-#: src/views/DataPageView/editor/BlockActions/describeBlock.ts
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
 msgid "In the box, block {place} of {count}"
 msgstr "Katika kisanduku, kizuizi {place} kati ya {count}"
 
@@ -15845,7 +15845,7 @@ msgstr "Eneo lako la kazi limetumia {currentSeatUsage} ya viti vyake "
 msgid "There's your answer"
 msgstr "Hilo ndilo jibu lako"
 
-#: src/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView.ts
+#: src/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView.ts
 msgid "Title of the box"
 msgstr "Kichwa cha kisanduku"
 
@@ -16775,7 +16775,7 @@ msgstr "Ramani huchapishwa kama zinavyoonekana: maumbo ya kila tabaka na safu "
 "zilizojumlishwa zikiwa tayari zimelindwa. Data iliyo nyuma yake "
 "haichapishwi."
 
-#: src/views/DataPageView/page/PageHeader/OpeningLineInput.tsx
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Opening line"
 msgstr "Mstari wa mwanzo"
 

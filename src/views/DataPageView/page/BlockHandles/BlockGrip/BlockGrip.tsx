@@ -2,8 +2,8 @@ import { useLingui } from "@lingui/react/macro";
 import { ActionIcon, Tooltip } from "@mantine/core";
 import { IconGripVertical } from "@tabler/icons-react";
 import { useSyncExternalStore } from "react";
-import { isBox } from "@/views/DataPageView/layout/BlockMoves/fitBlock";
-import css from "@/views/DataPageView/page/BlockHandles/BlockHandles.module.css";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
+import css from "@/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.module.css";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { ReactNode } from "react";
@@ -13,12 +13,12 @@ type Props = {
   position: number;
 };
 
-function useGripLabels(block: ProseMirrorNode | null): {
+function useGripLabels(block: ProseMirrorNode | undefined): {
   tooltip: string;
   ariaLabel: string;
 } {
   const { t } = useLingui();
-  const isCallout = block !== null && isBox(block);
+  const isCallout = block !== undefined && BlockFit.isBox(block);
   const isRow = block?.type.name === "row";
   return {
     tooltip: isCallout
@@ -42,7 +42,9 @@ export function BlockGrip({ position }: Props): ReactNode {
     interactions.getSnapshot,
   );
   const { view } = editor;
-  const { tooltip, ariaLabel } = useGripLabels(view.state.doc.nodeAt(position));
+  const { tooltip, ariaLabel } = useGripLabels(
+    view.state.doc.nodeAt(position) ?? undefined,
+  );
   return (
     <Tooltip label={tooltip} disabled={isMenuOpen}>
       <ActionIcon
@@ -50,7 +52,7 @@ export function BlockGrip({ position }: Props): ReactNode {
         color="neutral"
         size="var(--block-grip-inline-size, var(--block-grip-size))"
         tabIndex={-1}
-        className={css.blockHandlesGrip}
+        className={css.blockGrip}
         aria-label={ariaLabel}
         aria-haspopup="menu"
         onPointerDown={(event) => {

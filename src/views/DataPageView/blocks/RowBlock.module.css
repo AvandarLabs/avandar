@@ -10,7 +10,7 @@
   syntax: "<number>";
 }
 
-.row {
+.rowBlock {
   --block-gap: 24px;
   --column-gap: 32px;
   --number-line: 1px;
@@ -19,7 +19,7 @@
   gap: var(--column-gap);
 }
 
-.row > .column {
+.rowBlock > .rowBlockColumn {
   flex: 0 0
     calc(
       (100% + var(--column-gap)) * var(--column-width) / 1200 -
@@ -31,9 +31,9 @@
 }
 
 /* A line between two numbers, which have no frame of their own. */
-.row
-  > .column:has([data-page-gadget="number"]:only-child)
-  + .column:has([data-page-gadget="number"]:only-child)::before {
+.rowBlock
+  > .rowBlockColumn:has([data-page-gadget="number"]:only-child)
+  + .rowBlockColumn:has([data-page-gadget="number"]:only-child)::before {
   background: var(--ava-border-default);
   content: "";
   inline-size: var(--number-line);
@@ -45,34 +45,35 @@
 }
 
 /*
- * The element right around the blocks of a column or a box. The first has no
- * default gap above it, while explicit space above still applies inside a box.
- * A column's top space belongs to its row instead.
+ * The element right around the blocks of a column or a box. Without padding, a
+ * box would swallow the space above its first block.
  */
-
-/* Without padding, a box would swallow the space above its first block. */
-.stack {
+.rowBlockStack {
   display: flow-root;
 }
 
-.stack > :first-child {
+/*
+ * The first block has no default gap above it, while explicit space above still
+ * applies inside a box. A column's top space belongs to its row instead.
+ */
+.rowBlockStack > :first-child {
   margin-block-start: var(--block-space-above);
 }
 
-.column > .stack > :first-child {
+.rowBlockColumn > .rowBlockStack > :first-child {
   margin-block-start: 0;
 }
 
 /* `DataPageFrame` is the container. Readers on phones get the same. */
 @container page (width < 600px) {
-  .row {
+  .rowBlock {
     --number-line: 0;
 
     flex-direction: column;
     gap: 24px;
   }
 
-  .row > .column {
+  .rowBlock > .rowBlockColumn {
     flex: none;
   }
 }

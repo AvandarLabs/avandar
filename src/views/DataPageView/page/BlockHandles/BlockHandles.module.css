@@ -1,62 +1,13 @@
-.blockHandlesLine,
+/* Beside the block, in the margin, the gap between columns or a box's edge. */
 .blockHandlesInner {
   align-items: center;
   animation: appear 140ms ease-out;
   display: flex;
-  position: absolute;
-}
-
-.blockHandlesLine {
-  inset-inline-end: calc(100% + 8px);
-}
-
-.blockHandlesLine[data-outside] {
-  inset-inline-end: calc(100% + 24px);
-}
-
-/* Beside the block, in the margin, the gap between columns or a box's edge. */
-.blockHandlesInner {
   margin-inline-start: calc(
     -1 * var(--block-grip-inline-size, var(--block-grip-size))
   );
+  position: absolute;
   z-index: 1;
-}
-
-.blockHandlesGrip {
-  cursor: grab;
-  min-block-size: var(--block-grip-size);
-  touch-action: none;
-}
-
-.blockHandlesGrip svg {
-  max-inline-size: 100%;
-}
-
-/* Taller than the bar it shows, so that it can be hit. */
-.blockHandlesSpace {
-  block-size: 12px;
-  cursor: row-resize;
-  inline-size: 40px;
-  inset-inline-start: calc(50% - 20px);
-  margin-block-start: -12px;
-  position: absolute;
-  touch-action: none;
-}
-
-.blockHandlesSpace::after {
-  animation: appear 140ms ease-out;
-  background: var(--ava-border-strong);
-  block-size: 4px;
-  border-radius: 2px;
-  content: "";
-  inset-block-start: 4px;
-  inset-inline: 0;
-  position: absolute;
-}
-
-.blockHandlesSpace:hover::after,
-.blockHandlesSpace[data-dragging]::after {
-  background: var(--ava-border-focus);
 }
 
 @keyframes appear {
@@ -65,21 +16,8 @@
   }
 }
 
-/* The margin only has room for the grip. Typing `/` still adds. */
-@container page (max-width: 720px) {
-  .blockHandlesAdd {
-    display: none;
-  }
-
-  .blockHandlesLine[data-outside] {
-    inset-inline-end: calc(100% + 18px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .blockHandlesLine,
-  .blockHandlesInner,
-  .blockHandlesSpace::after {
+  .blockHandlesInner {
     animation: none;
   }
 }

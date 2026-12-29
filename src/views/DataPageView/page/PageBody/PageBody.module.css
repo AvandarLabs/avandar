@@ -39,7 +39,7 @@
     flex: var(--column-width) 0 0px;
   }
 
-  /* Leave at least a quarter of the actual row width for the column contents. */
+  /* Keep at least a quarter of the row width for column contents. */
   .pageBodyEditor
     [aria-readonly="false"]
     [data-page-row]

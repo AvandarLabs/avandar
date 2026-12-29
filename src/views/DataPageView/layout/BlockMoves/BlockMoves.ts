@@ -1,12 +1,8 @@
 import { NodeSelection } from "@tiptap/pm/state";
-import {
-  cutBlock,
-  isAloneInColumn,
-} from "@/views/DataPageView/layout/BlockMoves/cutBlock";
-import {
-  fitBlock,
-  isBox,
-} from "@/views/DataPageView/layout/BlockMoves/fitBlock";
+import { match } from "ts-pattern";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
+import { cutBlock } from "@/views/DataPageView/layout/BlockMoves/cutBlock";
+import { isAloneInColumn } from "@/views/DataPageView/layout/BlockMoves/isAloneInColumn";
 import { placeBlock } from "@/views/DataPageView/layout/BlockMoves/placeBlock";
 import { MAX_ROW_COLUMNS } from "@/views/DataPageView/layout/ColumnWidths/ColumnWidths";
 import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
@@ -31,21 +27,21 @@ function _getOwnColumnIndex(move: Move): number | undefined {
 function _isSamePlace(move: Move): boolean {
   const { doc, from, target } = move;
   const node = doc.nodeAt(from)!;
-  switch (target.type) {
-    case "insert":
-      return (
-        target.position === from || target.position === from + node.nodeSize
-      );
-    case "besideBlock":
-      return target.position === from;
-    case "besideColumn": {
+  return match(target)
+    .with({ type: "insert" }, ({ position }) => {
+      return position === from || position === from + node.nodeSize;
+    })
+    .with({ type: "besideBlock" }, ({ position }) => {
+      return position === from;
+    })
+    .with({ type: "besideColumn" }, ({ columnIndex }) => {
       const ownIndex = _getOwnColumnIndex(move);
       return (
         ownIndex !== undefined &&
-        (target.columnIndex === ownIndex || target.columnIndex === ownIndex + 1)
+        (columnIndex === ownIndex || columnIndex === ownIndex + 1)
       );
-    }
-  }
+    })
+    .exhaustive();
 }
 
 /** The block as it would be at a target, or undefined if it cannot go there. */
@@ -54,33 +50,38 @@ function _getFittedBlock(move: Move): ProseMirrorNode | undefined {
   const node = doc.nodeAt(from)!;
   const origin = doc.resolve(from).parent;
   const column = doc.type.schema.nodes.column!.createAndFill()!;
-  switch (target.type) {
-    case "insert": {
-      const { parent } = doc.resolve(target.position);
-      return fitBlock({ node, parent, origin });
-    }
-    case "besideBlock": {
-      const { parent, nodeAfter } = doc.resolve(target.position);
+  return match(target)
+    .with({ type: "insert" }, ({ position }) => {
+      const { parent } = doc.resolve(position);
+      return BlockFit.fitBlock({ node, parent, origin });
+    })
+    .with({ type: "besideBlock" }, ({ position }) => {
+      const { parent, nodeAfter } = doc.resolve(position);
       const canHoldRow = parent.type.contentMatch.matchType(
         doc.type.schema.nodes.row!,
       );
       const canShare =
         nodeAfter !== null &&
-        fitBlock({ node: nodeAfter, parent: column, origin: parent }) !==
-          undefined;
+        BlockFit.fitBlock({
+          node: nodeAfter,
+          parent: column,
+          origin: parent,
+        }) !== undefined;
       return canHoldRow && canShare
-        ? fitBlock({ node, parent: column, origin })
+        ? BlockFit.fitBlock({ node, parent: column, origin })
         : undefined;
-    }
-    case "besideColumn": {
-      const row = doc.nodeAt(target.rowPosition);
+    })
+    .with({ type: "besideColumn" }, ({ rowPosition }) => {
+      const row = doc.nodeAt(rowPosition);
       const hasRoom =
         row !== null &&
         (row.childCount < MAX_ROW_COLUMNS ||
           _getOwnColumnIndex(move) !== undefined);
-      return hasRoom ? fitBlock({ node, parent: column, origin }) : undefined;
-    }
-  }
+      return hasRoom
+        ? BlockFit.fitBlock({ node, parent: column, origin })
+        : undefined;
+    })
+    .exhaustive();
 }
 
 /** What would come of moving the block at `from` to a target. */
@@ -170,7 +171,7 @@ function _getVerticalTarget(options: {
         offset === -1 ? siblingStart + sibling.nodeSize - 1 : siblingStart + 1,
     };
     const canEnter =
-      isBox(sibling) &&
+      BlockFit.isBox(sibling) &&
       _checkMove({ doc: tr.doc, from: position, target: inside }) === "ok";
     return canEnter
       ? inside

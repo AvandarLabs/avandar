@@ -1,6 +1,6 @@
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { createBoxNodeView } from "@/views/DataPageView/editor/nodeViews/createBoxNodeView/createBoxNodeView";
-import { createColumnNodeView } from "@/views/DataPageView/editor/nodeViews/createColumnNodeView/createColumnNodeView";
+import { BoxNodeView } from "@/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView";
+import { ColumnNodeView } from "@/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView";
 import { createGadgetNodeView } from "@/views/DataPageView/editor/nodeViews/createGadgetNodeView/createGadgetNodeView";
 import { createRowNodeView } from "@/views/DataPageView/editor/nodeViews/createRowNodeView";
 import { LockedBlockNodeView } from "@/views/DataPageView/editor/nodeViews/LockedBlockNodeView/LockedBlockNodeView";
@@ -16,9 +16,9 @@ export function createDataPageNodeViews(
 ): Record<string, NodeViewRenderer> {
   return {
     row: createRowNodeView(),
-    column: createColumnNodeView(context),
-    container: createBoxNodeView(),
-    cellContainer: createBoxNodeView(),
+    column: ColumnNodeView.create(context),
+    container: BoxNodeView.create(),
+    cellContainer: BoxNodeView.create(),
     gadget: createGadgetNodeView(context),
     lockedBlock: ReactNodeViewRenderer(LockedBlockNodeView),
   };

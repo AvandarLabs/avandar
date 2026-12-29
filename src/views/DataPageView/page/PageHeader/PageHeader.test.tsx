@@ -3,7 +3,7 @@ import { MantineProvider } from "@mantine/core";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
 import { closeHistory, redoDepth, undoDepth } from "@tiptap/pm/history";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { i18n } from "@/i18n/i18n";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
@@ -233,12 +233,15 @@ it.each([
 
 it("focuses an empty first paragraph instead of creating an opening input", () => {
   const { editor, view } = _renderHeader({ content: [{ type: "paragraph" }] });
+  const focusSpy = vi.spyOn(editor.view, "focus");
   try {
     fireEvent.click(
       view.getByRole("button", { name: "Write above the first block" }),
     );
     expect(view.queryByRole("textbox", { name: "Opening line" })).toBeNull();
     expect(editor.state.doc.childCount).toBe(1);
+    expect(focusSpy).toHaveBeenCalledTimes(1);
+    expect(editor.state.selection.from).toBe(1);
   } finally {
     cleanup();
     editor.destroy();

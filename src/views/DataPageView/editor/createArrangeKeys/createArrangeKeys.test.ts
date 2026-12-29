@@ -3,7 +3,7 @@ import { i18n } from "@lingui/core";
 import { Editor } from "@tiptap/core";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
-import { getBlockActionContext } from "@/views/DataPageView/editor/BlockActions/runBlockAction";
+import { BlockActionRunner } from "@/views/DataPageView/editor/BlockActions/BlockActionRunner";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
 import { createArrangeKeys } from "@/views/DataPageView/editor/createArrangeKeys/createArrangeKeys";
 import { createBlockSelectionKeys } from "@/views/DataPageView/editor/createBlockSelectionKeys";
@@ -30,7 +30,7 @@ function _open(parts: readonly LayoutPart[]) {
     extensions: [
       ...createDataPageNodes(),
       BlockGuards,
-      createArrangeKeys({ interactions }),
+      createArrangeKeys(interactions),
       createBlockSelectionKeys({
         onEnterGadget: () => {
           return false;
@@ -78,7 +78,7 @@ describe("arranging from the keyboard", () => {
   it("leaves multiple selected blocks unchanged and closes the menu", () => {
     const page = _open(["one", "two", "three"]);
     page.editor.commands.setTextSelection({ from: 2, to: 7 });
-    expect(getBlockActionContext(page.editor.state)).toBeUndefined();
+    expect(BlockActionRunner.getContext(page.editor.state)).toBeUndefined();
     page.press("ArrowDown", { altKey: true, shiftKey: true });
     page.press("/", { ctrlKey: true });
     expect(page.describe()).toEqual(["one", "two", "three"]);
