@@ -17,6 +17,12 @@ export const MAX_GEOCODE_BATCH_SIZE = 1000;
 /** Default per-request deadline covering both fetch and body reading. */
 export const GEOAPIFY_BATCH_REQUEST_TIMEOUT_MS = 30_000;
 
+/** Maximum UTF-8 byte length accepted for a batch submit response body. */
+export const MAX_SUBMIT_RESPONSE_BYTES = 64 * 1024;
+
+/** Maximum UTF-8 byte length accepted for a batch read response body. */
+export const MAX_READ_RESPONSE_BYTES = 16 * 1024 * 1024;
+
 const BATCH_ENDPOINT_SUFFIX = "/v1/batch/geocode/search";
 const MAX_SET_TIMEOUT_MS = 2_147_483_647;
 const TWO_LETTER_LOWERCASE_PATTERN = /^[a-z]{2}$/;
@@ -26,6 +32,8 @@ type CreateGeoapifyBatchProviderOptions = {
   baseUrl: string;
   fetchFn?: typeof fetch;
   requestTimeoutMs?: number;
+  maxSubmitResponseBytes?: number;
+  maxReadResponseBytes?: number;
   isCertifiedRefusal?: CertifiedRefusalPredicate;
 };
 
@@ -34,6 +42,8 @@ type ResolvedProviderConfig = {
   baseUrl: string;
   fetchFn: typeof fetch;
   requestTimeoutMs: number;
+  maxSubmitResponseBytes: number;
+  maxReadResponseBytes: number;
   isCertifiedRefusal: CertifiedRefusalPredicate;
 };
 
@@ -83,7 +93,19 @@ function _validateProviderConfig(
     Number.isFinite(options.config.requestTimeoutMs) &&
     options.config.requestTimeoutMs > 0 &&
     options.config.requestTimeoutMs <= MAX_SET_TIMEOUT_MS;
-  if (apiKey.length === 0 || endpointUrl === undefined || !isValidTimeout) {
+  const isValidMaxSubmitBytes =
+    Number.isSafeInteger(options.config.maxSubmitResponseBytes) &&
+    options.config.maxSubmitResponseBytes > 0;
+  const isValidMaxReadBytes =
+    Number.isSafeInteger(options.config.maxReadResponseBytes) &&
+    options.config.maxReadResponseBytes > 0;
+  if (
+    apiKey.length === 0 ||
+    endpointUrl === undefined ||
+    !isValidTimeout ||
+    !isValidMaxSubmitBytes ||
+    !isValidMaxReadBytes
+  ) {
     throw createGeocodeBatchProviderError({
       code: "geoapify_not_dispatched",
       classification: options.classification,
@@ -176,6 +198,7 @@ async function _submitBatch(
     },
     fetchFn: config.fetchFn,
     requestTimeoutMs: config.requestTimeoutMs,
+    maxResponseBytes: config.maxSubmitResponseBytes,
     callerSignal: request.signal,
     postDispatchClassification: "ambiguous",
     isCertifiedRefusal: config.isCertifiedRefusal,
@@ -219,10 +242,15 @@ async function _readBatch(
     },
     fetchFn: config.fetchFn,
     requestTimeoutMs: config.requestTimeoutMs,
+    maxResponseBytes: config.maxReadResponseBytes,
     callerSignal: request.signal,
     postDispatchClassification: "read_failed",
   });
-  return parseGeoapifyBatchReadBody(response);
+  return parseGeoapifyBatchReadBody({
+    status: response.status,
+    body: response.body,
+    maxItems: MAX_GEOCODE_BATCH_SIZE,
+  });
 }
 
 /**
@@ -241,6 +269,10 @@ export function createGeoapifyBatchProvider(
     fetchFn: options.fetchFn ?? fetch,
     requestTimeoutMs:
       options.requestTimeoutMs ?? GEOAPIFY_BATCH_REQUEST_TIMEOUT_MS,
+    maxSubmitResponseBytes:
+      options.maxSubmitResponseBytes ?? MAX_SUBMIT_RESPONSE_BYTES,
+    maxReadResponseBytes:
+      options.maxReadResponseBytes ?? MAX_READ_RESPONSE_BYTES,
     isCertifiedRefusal:
       options.isCertifiedRefusal ??
       (() => {

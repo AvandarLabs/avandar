@@ -5,6 +5,7 @@ import type {
   GeocodeBatchProviderError,
 } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 
+const BODY_SIZE_EXCEEDED_ERROR = new Error("body_size_exceeded");
 const CONTRADICTORY_ERROR_KEYS = [
   "error",
   "errors",
@@ -61,66 +62,89 @@ function _releaseReaderLockSafely(
   }
 }
 
-function _decodeStreamChunk(
+function _abortReaderSafely(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+): void {
+  _cancelReaderSafely(reader);
+  _releaseReaderLockSafely(reader);
+}
+
+type PumpStreamOptions = {
+  reader: ReadableStreamDefaultReader<Uint8Array>;
+  deadline: BatchRequestDeadline;
+  maxResponseBytes: number;
+  onComplete: (text: string) => void;
+  onOverflow: () => void;
+  onFailure: () => void;
+};
+
+function _decodeNonFinalChunk(
   options: Readonly<{
-    chunk: ReadableStreamReadResult<Uint8Array>;
+    value: Uint8Array;
     decoder: TextDecoder;
     chunks: string[];
   }>,
-): { ok: true; done: boolean } | { ok: false } {
+): boolean {
   try {
-    if (options.chunk.done) {
-      options.chunks.push(options.decoder.decode());
-      return { ok: true, done: true };
-    }
     options.chunks.push(
-      options.decoder.decode(options.chunk.value, { stream: true }),
+      options.decoder.decode(options.value, { stream: true }),
     );
-    return { ok: true, done: false };
+    return true;
   } catch {
-    return { ok: false };
+    return false;
   }
 }
 
-function _pumpStreamChunks(
-  options: Readonly<{
-    reader: ReadableStreamDefaultReader<Uint8Array>;
-    deadline: BatchRequestDeadline;
-    onComplete: (text: string) => void;
-    onFailure: () => void;
-  }>,
-): void {
+function _joinDecodedChunks(
+  options: Readonly<{ decoder: TextDecoder; chunks: string[] }>,
+): string | undefined {
+  try {
+    options.chunks.push(options.decoder.decode());
+    return options.chunks.join("");
+  } catch {
+    return undefined;
+  }
+}
+
+function _pumpStreamChunks(options: Readonly<PumpStreamOptions>): void {
   const decoder = new TextDecoder();
   const chunks: string[] = [];
-  const readChunk = () => {
-    let readPromise: Promise<ReadableStreamReadResult<Uint8Array>>;
-    try {
-      readPromise = options.reader.read();
-    } catch {
+  let totalBytes = 0;
+  const onChunk = (chunk: ReadableStreamReadResult<Uint8Array>) => {
+    if (options.deadline.isExpiredOrAborted()) {
       options.onFailure();
       return;
     }
-    void readPromise.then(
-      (chunk) => {
-        if (options.deadline.isExpiredOrAborted()) {
-          options.onFailure();
-          return;
-        }
-        const decoded = _decodeStreamChunk({ chunk, decoder, chunks });
-        if (!decoded.ok) {
-          options.onFailure();
-          return;
-        }
-        if (decoded.done) {
-          options.onComplete(chunks.join(""));
-          return;
-        }
-        readChunk();
-      },
-      () => {
+    if (chunk.done) {
+      const text = _joinDecodedChunks({ decoder, chunks });
+      if (text === undefined) {
         options.onFailure();
-      },
-    );
+        return;
+      }
+      options.onComplete(text);
+      return;
+    }
+    if (!(chunk.value instanceof Uint8Array)) {
+      options.onFailure();
+      return;
+    }
+    totalBytes += chunk.value.byteLength;
+    if (totalBytes > options.maxResponseBytes) {
+      options.onOverflow();
+      return;
+    }
+    if (!_decodeNonFinalChunk({ value: chunk.value, decoder, chunks })) {
+      options.onFailure();
+      return;
+    }
+    readChunk();
+  };
+  const readChunk = () => {
+    try {
+      void options.reader.read().then(onChunk, options.onFailure);
+    } catch {
+      options.onFailure();
+    }
   };
   readChunk();
 }
@@ -129,40 +153,43 @@ function _readStreamText(
   options: Readonly<{
     body: ReadableStream<Uint8Array>;
     deadline: BatchRequestDeadline;
+    maxResponseBytes: number;
   }>,
 ): Promise<string> {
   const reader = options.body.getReader();
   if (options.deadline.isExpiredOrAborted()) {
-    _cancelReaderSafely(reader);
-    _releaseReaderLockSafely(reader);
+    _abortReaderSafely(reader);
     return Promise.reject(new Error("aborted"));
   }
   return new Promise<string>((resolve, reject) => {
     let isSettled = false;
-    const finish = (text: string | undefined) => {
+    const finish = (outcome: string | Error) => {
       if (isSettled) {
         return;
       }
       isSettled = true;
-      options.deadline.signal.removeEventListener("abort", onAbort);
-      if (text === undefined) {
-        _cancelReaderSafely(reader);
+      options.deadline.signal.removeEventListener("abort", onFailure);
+      if (typeof outcome === "string") {
         _releaseReaderLockSafely(reader);
-        reject(new Error("stream_failed"));
+        resolve(outcome);
         return;
       }
-      _releaseReaderLockSafely(reader);
-      resolve(text);
+      _abortReaderSafely(reader);
+      reject(outcome);
     };
-    const onAbort = () => {
-      finish(undefined);
+    const onFailure = () => {
+      finish(new Error("stream_failed"));
     };
-    options.deadline.signal.addEventListener("abort", onAbort, { once: true });
+    options.deadline.signal.addEventListener("abort", onFailure, { once: true });
     _pumpStreamChunks({
       reader,
       deadline: options.deadline,
+      maxResponseBytes: options.maxResponseBytes,
       onComplete: finish,
-      onFailure: onAbort,
+      onOverflow: () => {
+        finish(BODY_SIZE_EXCEEDED_ERROR);
+      },
+      onFailure,
     });
   });
 }
@@ -178,7 +205,11 @@ function _selectReadableStreamBody(
 }
 
 function _startResponseTextRead(
-  options: Readonly<{ response: Response; deadline: BatchRequestDeadline }>,
+  options: Readonly<{
+    response: Response;
+    deadline: BatchRequestDeadline;
+    maxResponseBytes: number;
+  }>,
 ): { promise: Promise<string>; usesStreamReader: boolean } {
   const streamBody = _selectReadableStreamBody(options.response);
   if (streamBody !== undefined) {
@@ -186,14 +217,22 @@ function _startResponseTextRead(
       promise: _readStreamText({
         body: streamBody,
         deadline: options.deadline,
+        maxResponseBytes: options.maxResponseBytes,
       }),
       usesStreamReader: true,
     };
   }
   return {
-    promise: Promise.resolve().then(() => {
-      return options.response.text();
-    }),
+    promise: Promise.resolve()
+      .then(() => {
+        return options.response.text();
+      })
+      .then((text) => {
+        if (Buffer.byteLength(text, "utf8") > options.maxResponseBytes) {
+          throw BODY_SIZE_EXCEEDED_ERROR;
+        }
+        return text;
+      }),
     usesStreamReader: false,
   };
 }
@@ -267,8 +306,8 @@ export function makeGeoapifyFailureFromAbortCause(
 }
 
 /**
- * Reads a response body as UTF-8 text under the shared request deadline,
- * racing non-cooperative streams and cancelling unread bytes on abort.
+ * Reads a response body as bounded UTF-8 text under the shared request
+ * deadline, cancelling unread bytes on abort or byte-cap overflow.
  *
  * Called exclusively by `executeGeoapifyBatchRequest`.
  */
@@ -277,21 +316,32 @@ export async function readGeoapifyResponseText(
     response: Response;
     deadline: BatchRequestDeadline;
     classification: PostDispatchClassification;
+    maxResponseBytes: number;
   }>,
 ): Promise<string> {
-  const { response, deadline, classification } = options;
+  const { response, deadline, classification, maxResponseBytes } = options;
   let usesStreamReader = false;
   let raced: { aborted: true } | { aborted: false; value: string };
   try {
-    const started = _startResponseTextRead({ response, deadline });
+    const started = _startResponseTextRead({
+      response,
+      deadline,
+      maxResponseBytes,
+    });
     usesStreamReader = started.usesStreamReader;
     raced = await AbortRaceHelpers.awaitOrAbort({
       promise: started.promise,
       signal: deadline.signal,
     });
-  } catch {
+  } catch (error) {
     if (!usesStreamReader) {
       cancelGeoapifyResponseBody(response);
+    }
+    if (error === BODY_SIZE_EXCEEDED_ERROR) {
+      throw createGeocodeBatchProviderError({
+        code: "geoapify_invalid_response",
+        classification,
+      });
     }
     throw makeGeoapifyFailureFromAbortCause({
       abortCause: deadline.getAbortCause(),

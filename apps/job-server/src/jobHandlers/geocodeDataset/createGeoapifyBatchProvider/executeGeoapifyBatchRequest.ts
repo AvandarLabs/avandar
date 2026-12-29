@@ -18,6 +18,7 @@ type ExecuteGeoapifyBatchRequestOptions = {
   init: Omit<RequestInit, "signal">;
   fetchFn: typeof fetch;
   requestTimeoutMs: number;
+  maxResponseBytes: number;
   callerSignal?: AbortSignal;
   postDispatchClassification: PostDispatchClassification;
   isCertifiedRefusal?: CertifiedRefusalPredicate;
@@ -326,6 +327,7 @@ export async function executeGeoapifyBatchRequest(
       response,
       deadline,
       classification: options.postDispatchClassification,
+      maxResponseBytes: options.maxResponseBytes,
     });
     return {
       status,

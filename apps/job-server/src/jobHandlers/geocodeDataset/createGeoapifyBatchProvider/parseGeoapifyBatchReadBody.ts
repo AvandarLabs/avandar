@@ -4,6 +4,9 @@ import { isNonBlankGeocodeText } from "@job-server/jobHandlers/geocodeDataset/ge
 import type { GeocodeLookupResult } from "$/utils/geocoding/geocodeResolution.types";
 import type { GeocodeBatchProviderError } from "@job-server/jobHandlers/geocodeDataset/GeocodeBatchProvider.types";
 
+/** Maximum number of candidates accepted inside one wrapped read item. */
+export const MAX_READ_CANDIDATES_PER_ITEM = 50;
+
 const RESULT_TYPE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 function _isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -119,6 +122,7 @@ function _parseWrappedItem(
   if (
     !Array.isArray(item.results) ||
     item.results.length === 0 ||
+    item.results.length > MAX_READ_CANDIDATES_PER_ITEM ||
     Object.hasOwn(item, "lat") ||
     Object.hasOwn(item, "lon")
   ) {
@@ -190,7 +194,7 @@ function _parseReadItem(rawItem: unknown): GeocodeLookupResult {
  * ambiguous, partial, or malformed provider wire payloads.
  */
 export function parseGeoapifyBatchReadBody(
-  options: Readonly<{ status: 200 | 202; body: unknown }>,
+  options: Readonly<{ status: 200 | 202; body: unknown; maxItems: number }>,
 ): GeocodeLookupResult[] | undefined {
   if (options.status === 202) {
     if (_isPendingPayload(options.body)) {
@@ -201,7 +205,7 @@ export function parseGeoapifyBatchReadBody(
   if (_isPendingPayload(options.body)) {
     return undefined;
   }
-  if (!Array.isArray(options.body)) {
+  if (!Array.isArray(options.body) || options.body.length > options.maxItems) {
     throw _invalidReadError();
   }
   return options.body.map(_parseReadItem);

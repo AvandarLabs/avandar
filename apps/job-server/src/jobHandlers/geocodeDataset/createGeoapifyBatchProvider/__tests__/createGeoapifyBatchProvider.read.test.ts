@@ -324,4 +324,36 @@ describe("createGeoapifyBatchProvider readBatch validation and mapping", () => {
       code: "geoapify_invalid_response",
     });
   });
+
+  it("parses all 1,000 valid read items under default response byte limits", async () => {
+    const items = Array.from({ length: 1_000 }, (_, index) => {
+      return {
+        query: { text: `Av. Ejemplo ${index + 1}, Lima, Peru` },
+        lat: -12.04,
+        lon: -77.04,
+        formatted: `Av. Ejemplo ${index + 1}, Lima, Peru`,
+        result_type: "building",
+        rank: { confidence: 0.9 },
+      };
+    });
+    const provider = createGeoapifyBatchProvider({
+      apiKey: SECRET_API_KEY,
+      baseUrl: BASE_URL,
+      fetchFn: vi.fn<typeof fetch>(async () => {
+        return makeJsonResponse({ body: items, status: 200 });
+      }),
+    });
+
+    const parsed = await provider.readBatch({ batchId: SECRET_BATCH_ID });
+
+    expect(parsed).toHaveLength(1_000);
+    expect(parsed?.[0]).toMatchObject({
+      text: "Av. Ejemplo 1, Lima, Peru",
+      isFound: true,
+    });
+    expect(parsed?.[999]).toMatchObject({
+      text: "Av. Ejemplo 1000, Lima, Peru",
+      isFound: true,
+    });
+  });
 });

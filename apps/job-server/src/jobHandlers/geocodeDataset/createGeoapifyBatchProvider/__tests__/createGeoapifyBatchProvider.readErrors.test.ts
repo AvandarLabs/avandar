@@ -187,6 +187,29 @@ describe("createGeoapifyBatchProvider readBatch fail-closed errors", () => {
         },
       ],
     },
+    {
+      label: "HTTP 200 array exceeding 1,000 items",
+      status: 200,
+      body: Array.from({ length: 1_001 }, (_, index) => {
+        return {
+          query: { text: `Address ${index}` },
+          lat: -12.04,
+          lon: -77.04,
+        };
+      }),
+    },
+    {
+      label: "wrapped item exceeding 50 candidates",
+      status: 200,
+      body: [
+        {
+          query: { text: SECRET_ADDRESS },
+          results: Array.from({ length: 51 }, () => {
+            return { lat: -12.04, lon: -77.04 };
+          }),
+        },
+      ],
+    },
   ])("fails closed with read_failed on $label", async ({ status, body }) => {
     const provider = createGeoapifyBatchProvider({
       apiKey: SECRET_API_KEY,

@@ -9,7 +9,10 @@ import {
   SECRET_API_KEY,
   SECRET_BATCH_ID,
 } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/__tests__/createGeoapifyBatchProvider.fixtures";
-import { createGeoapifyBatchProvider } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
+import {
+  createGeoapifyBatchProvider,
+  MAX_READ_RESPONSE_BYTES,
+} from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/createGeoapifyBatchProvider";
 import { executeGeoapifyBatchRequest } from "@job-server/jobHandlers/geocodeDataset/createGeoapifyBatchProvider/executeGeoapifyBatchRequest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -251,6 +254,7 @@ describe("createGeoapifyBatchProvider response shims and direct request guards",
         init: { method: "GET", redirect: "manual" },
         fetchFn,
         requestTimeoutMs: 5_000,
+        maxResponseBytes: MAX_READ_RESPONSE_BYTES,
         callerSignal: caller.signal,
         postDispatchClassification: "read_failed",
       }),
