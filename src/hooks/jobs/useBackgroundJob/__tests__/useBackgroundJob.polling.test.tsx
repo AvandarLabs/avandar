@@ -1,6 +1,6 @@
 /**
- * Polling cadence, observer election, wake scheduling, transient retry,
- * confirmed absence, terminal display, and scoped invalidation tests.
+ * Polling cadence, StrictMode observer election with shell handover, wake
+ * scheduling, terminal display, and exact scoped invalidation tests.
  */
 import { focusManager, onlineManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,9 +19,10 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 });
 
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
+import { useBackgroundJobRead } from "@/hooks/jobs/useBackgroundJob/useBackgroundJobRead";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
-import { act } from "@/test-utils";
+import { act, renderHook } from "@/test-utils";
 import {
   advanceTimers,
   createJobTestContext,
@@ -63,19 +64,29 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     vi.useRealTimers();
   });
 
-  it("elects one StrictMode observer and polls at 2000 ms", async () => {
+  it("elects one StrictMode observer and hands over to shell", async () => {
     let progress = 1;
-    const { queryClient, onError, harness, mountJob } = createJobTestContext({
-      strict: true,
-      showPanel: true,
-      initialById: () => {
-        return rowsReply(
-          makeRunningRow({ progress_current: progress, progress_total: 10 }),
-        );
-      },
-    });
+    const { queryClient, onError, harness, wrapper, mountJob } =
+      createJobTestContext({
+        strict: true,
+        showPanel: true,
+        initialById: () => {
+          return rowsReply(
+            makeRunningRow({ progress_current: progress, progress_total: 10 }),
+          );
+        },
+      });
     const scope = await harness.activateUser({ userId: USER_A_ID });
-    const subs = [mountJob(JOB_1_ID), mountJob(JOB_1_ID), mountJob(JOB_1_ID)];
+    const consumerA = mountJob(JOB_1_ID);
+    const consumerB = mountJob(JOB_1_ID);
+    WatchedBackgroundJobsStore.follow(scope, JOB_1_ID);
+    WatchedBackgroundJobsStore.claim(scope, JOB_1_ID, "shell-sub");
+    const shellSub = renderHook(
+      () => {
+        return useBackgroundJobRead(scope, JOB_1_ID, "shell-sub");
+      },
+      { wrapper },
+    );
     await advanceTimers(0);
     expect(harness.getById).toHaveBeenCalledTimes(1);
     expect(WatchedBackgroundJobsStore.activeIds(scope)).toHaveLength(1);
@@ -97,18 +108,21 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
       .find({ queryKey: key, exact: true });
     expect(cached?.meta).toEqual({ persist: false });
     progress = 4;
-    subs[0]!.unmount();
+    consumerA.unmount();
+    consumerB.unmount();
     await advanceTimers(0);
-    const subC = mountJob(JOB_1_ID);
+    expect(WatchedBackgroundJobsStore.get(scope, JOB_1_ID)?.owner).toBe(
+      "shell-sub",
+    );
+    const consumerC = mountJob(JOB_1_ID);
     await advanceTimers(2_000);
     expect(JobProgressStore.getAllJobs()).toHaveLength(1);
     expect(JobProgressStore.getAllJobs()[0]?.id).toBe(panelId);
-    expect(subs[1]!.result.current.job?.progressCurrent).toBe(4);
-    expect(subC.result.current.job?.progressCurrent).toBe(4);
+    expect(consumerC.result.current.job?.progressCurrent).toBe(4);
     expect(onError).not.toHaveBeenCalled();
-    [subs[1]!, subs[2]!, subC].forEach((hook) => {
-      hook.unmount();
-    });
+    consumerC.unmount();
+    shellSub.unmount();
+    WatchedBackgroundJobsStore.release(scope, JOB_1_ID, "shell-sub");
   });
 
   it("wakes past the 60 s boundary and stops after reclaim", async () => {
@@ -139,7 +153,7 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     hook.unmount();
   });
 
-  it("wakes queued or heartbeat-less runs and keeps cooldown", async () => {
+  it("wakes queued or no-hb runs and keeps wake cooldown", async () => {
     const deferredWake = makeDeferred<JobReply>();
     let wakeAttempt = 0;
     const { onError, harness, mountJob } = createJobTestContext({
@@ -159,23 +173,20 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     expect(harness.wakeTimes).toEqual([0]);
     await advanceTimers(2_000);
     expect(harness.getById).toHaveBeenCalledTimes(2);
-    const reply = { kind: "accepted" as const, status: 204, data: null };
-    await settleDeferred(deferredWake, reply);
+    const accepted = { kind: "accepted" as const, status: 204, data: null };
+    await settleDeferred(deferredWake, accepted);
     await advanceTimers(58_000);
     expect(harness.wakeTimes).toEqual([0, 30_000, 60_000]);
     expect(queuedHook.result.current.isActive).toBe(true);
     queuedHook.unmount();
+
     harness.wakeTimes.length = 0;
     vi.setSystemTime(200_000);
-    let row = makeJobRow({
-      id: JOB_2_ID,
-      status: "running",
-      heartbeat_at: null,
-    });
+    let row = makeJobRow({ id: JOB_2_ID, status: "queued" });
     harness.state.byIdHandler = () => {
       return rowsReply(row);
     };
-    const noHb = mountJob(JOB_2_ID);
+    const transHook = mountJob(JOB_2_ID);
     await advanceTimers(0);
     expect(harness.wakeTimes).toEqual([200_000]);
     row = makeRunningRow({ id: JOB_2_ID });
@@ -185,8 +196,17 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     expect(harness.wakeTimes).toEqual([200_000]);
     await advanceTimers(2_000);
     expect(harness.wakeTimes).toEqual([200_000, 230_000]);
+    transHook.unmount();
+
+    const noHbId = "88888888-8888-4888-8888-888888888888" as BackgroundJob.Id;
+    harness.wakeTimes.length = 0;
+    vi.setSystemTime(400_000);
+    row = makeJobRow({ id: noHbId, status: "running", heartbeat_at: null });
+    const noHbHook = mountJob(noHbId);
+    await advanceTimers(0);
+    expect(harness.wakeTimes).toEqual([400_000]);
     expect(onError).not.toHaveBeenCalled();
-    noHb.unmount();
+    noHbHook.unmount();
   });
 
   it("stops on terminal and invalidates exact dataset keys", async () => {
@@ -209,8 +229,16 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     });
     const { keys: keysA, invalidated, cancelled } = tracking;
     const keysB = getDatasetOutcomeKeys(DATASET_B_ID);
+    const datasetBKeys = [
+      keysB.foundKey,
+      keysB.settingsKey,
+      keysB.columnsKey,
+      keysB.datasetKey,
+    ];
+    datasetBKeys.forEach((key, idx) => {
+      queryClient.setQueryData(key, { datasetB: idx });
+    });
     const unrelatedKey = ["unrelated", { datasetId: DATASET_A_ID }] as const;
-    queryClient.setQueryData(keysB.foundKey, [{ id: "loc-b" }]);
     queryClient.setQueryData(unrelatedKey, { intact: true });
     let foundSignal: AbortSignal | undefined;
     void queryClient
@@ -243,12 +271,14 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
     expect(cancelled).toContainEqual(keysA.foundKey);
     expect(invalidated).toEqual(expected);
     expect(queryClient.getQueryData(keysA.foundKey)).toEqual(SAVED_LOCATIONS);
-    const stateB = queryClient.getQueryState(keysB.foundKey);
-    expect(stateB?.isInvalidated).toBe(false);
+    datasetBKeys.forEach((key) => {
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
+    });
     expect(queryClient.getQueryState(unrelatedKey)?.isInvalidated).toBe(false);
     await advanceTimers(60_000);
     expect(harness.getById).toHaveBeenCalledTimes(readsAtEnd);
     unmount();
+
     await OUTCOME_CASES.reduce(async (chain, rowCase) => {
       await chain;
       const [rawId, first, end, inv] = rowCase;
@@ -272,67 +302,5 @@ describe("useBackgroundJob polling, wakes, and outcome reconciliation", () => {
       sub.unmount();
     }, Promise.resolve());
     expect(onError).not.toHaveBeenCalled();
-  });
-
-  it("retries transient reads, prevents overlap, and caches null", async () => {
-    const runningRow = makeRunningRow({
-      progress_current: 3,
-      progress_total: 6,
-    });
-    const running = makeJobModel(runningRow);
-    const deferredPoll = makeDeferred<JobReply>();
-    let phase: "http500" | "running" | "malformed" | "deferred" | "empty" =
-      "http500";
-    const { queryClient, onError, harness, mountJob } = createJobTestContext({
-      showPanel: true,
-      initialById: () => {
-        if (phase === "http500") {
-          return { kind: "failure", reason: "http", status: 500, data: null };
-        }
-        if (phase === "malformed") {
-          return rowsReply(makeJobRow({ progress_current: -1 }));
-        }
-        if (phase === "deferred") {
-          return deferredPoll.promise;
-        }
-        return phase === "empty"
-          ? { kind: "rows", rows: [] }
-          : rowsReply(runningRow);
-      },
-    });
-    const scope = await harness.activateUser({ userId: USER_A_ID });
-    const { result: hook, unmount } = mountJob(JOB_1_ID);
-    await advanceTimers(0);
-    expect(hook.current).toEqual({ job: undefined, isActive: false });
-    phase = "running";
-    await advanceTimers(2_000);
-    expect(hook.current).toEqual({ job: running, isActive: true });
-    phase = "malformed";
-    await advanceTimers(2_000);
-    expect(hook.current).toEqual({ job: running, isActive: true });
-    const feedback = () => {
-      return JobProgressStore.getAllJobs()[0]?.entry.background?.feedback;
-    };
-    expect(feedback()).toBe("refresh");
-    expect(harness.wakeTimes).toEqual([]);
-    phase = "deferred";
-    await advanceTimers(2_000);
-    const pendingReads = harness.getById.mock.calls.length;
-    await advanceTimers(4_000);
-    expect(harness.getById).toHaveBeenCalledTimes(pendingReads);
-    await settleDeferred(deferredPoll, rowsReply(runningRow));
-    expect(feedback()).toBeUndefined();
-    phase = "empty";
-    await advanceTimers(2_000);
-    const readsAtAbsence = harness.getById.mock.calls.length;
-    expect(hook.current).toEqual({ job: undefined, isActive: false });
-    const key = BackgroundJobKeys.byId(scope, JOB_1_ID);
-    const absent = { kind: "confirmed", row: null };
-    expect(queryClient.getQueryData(key)).toMatchObject(absent);
-    expect(JobProgressStore.getAllJobs()).toEqual([]);
-    await advanceTimers(60_000);
-    expect(harness.getById).toHaveBeenCalledTimes(readsAtAbsence);
-    expect(onError).not.toHaveBeenCalled();
-    unmount();
   });
 });

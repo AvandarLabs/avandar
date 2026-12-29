@@ -85,12 +85,11 @@ function _readDesktopSession(state: HarnessState) {
   if (!state.userId || !state.ipcAvailable) {
     return { kind: "signedOut" as const };
   }
-  return {
-    kind: "session" as const,
-    owner: { userId: state.userId, generation: state.mainGen },
-    mode: state.sessionOffline ? ("offline" as const) : ("online" as const),
-    expiresAt: FUTURE_MS,
-  };
+  const mode = state.sessionOffline
+    ? ("offline-cached" as const)
+    : ("online" as const);
+  const owner = { userId: state.userId, generation: state.mainGen };
+  return { kind: "session" as const, owner, mode, expiresAt: FUTURE_MS };
 }
 function _configureSeams(options: {
   state: HarnessState;

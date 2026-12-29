@@ -91,14 +91,6 @@ function _cleanupSubscription(options: {
   subscriber: string;
 }): void {
   const { queryClient, scope, id, subscriber } = options;
-  const wasOwner =
-    WatchedBackgroundJobsStore.get(scope, id)?.owner === subscriber;
-  if (wasOwner) {
-    void queryClient.cancelQueries({
-      queryKey: BackgroundJobKeys.byId(scope, id),
-      exact: true,
-    });
-  }
   WatchedBackgroundJobsStore.release(scope, id, subscriber);
   if (
     !WatchedBackgroundJobsStoreScopeHelpers.isScopeAllowedByLiveSession(scope)

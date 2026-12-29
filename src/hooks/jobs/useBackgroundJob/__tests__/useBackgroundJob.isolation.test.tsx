@@ -67,27 +67,20 @@ describe("useBackgroundJob session isolation and lifecycle fencing", () => {
       mainGeneration: 1,
     });
     const { result, rerender, unmount } = mountJob(JOB_1_ID);
-
     await advanceTimers(0);
     expect(harness.getById).toHaveBeenCalledTimes(1);
     expect(result.current.job?.createdBy).toBe(USER_A_ID);
     expect(JobProgressStore.getAllJobs()).toHaveLength(1);
-
     await harness.activateUser({ userId: USER_B_ID, mainGeneration: 2 });
     await advanceTimers(4_000);
     expect(result.current).toEqual({ job: undefined, isActive: false });
     expect(harness.getById).toHaveBeenCalledTimes(1);
     expect(JobProgressStore.getAllJobs()).toEqual([]);
-    expect(
-      queryClient.getQueryData(BackgroundJobKeys.byId(scopeA, JOB_1_ID)),
-    ).toBeUndefined();
-
-    // Same-ID ABA back to A (new generation) keeps unchanged prop blocked.
+    const keyA = BackgroundJobKeys.byId(scopeA, JOB_1_ID);
+    expect(queryClient.getQueryData(keyA)).toBeUndefined();
     await harness.activateUser({ userId: USER_A_ID, mainGeneration: 3 });
     await advanceTimers(4_000);
     expect(harness.getById).toHaveBeenCalledTimes(1);
-
-    // Fresh explicit request in B (undefined -> JOB_1) reads under B's RLS.
     await harness.activateUser({ userId: USER_B_ID, mainGeneration: 4 });
     rerender({ jobId: undefined });
     await advanceTimers(0);
@@ -104,6 +97,10 @@ describe("useBackgroundJob session isolation and lifecycle fencing", () => {
 
   it("blocks undefined, signed-out, offline, and 403 reads", async () => {
     const { queryClient, onError, harness, mountJob } = createJobTestContext();
+    const { invalidated } = setupDatasetInvalidationTracking({
+      queryClient,
+      datasetId: DATASET_A_ID,
+    });
     const checkingHook = mountJob(JOB_1_ID);
     await advanceTimers(4_000);
     harness.signOut();
@@ -126,24 +123,31 @@ describe("useBackgroundJob session isolation and lifecycle fencing", () => {
         hook.unmount();
       },
     );
-
+    let forbid = false;
     harness.state.byIdHandler = () => {
-      return { kind: "failure", reason: "http", status: 403, data: null };
+      return forbid
+        ? { kind: "failure", reason: "http", status: 403, data: null }
+        : rowsReply(makeRunningRow());
     };
     const deniedHook = mountJob(JOB_1_ID);
     await advanceTimers(0);
+    forbid = true;
+    await advanceTimers(2_000);
     expect(deniedHook.result.current).toEqual({
       job: undefined,
       isActive: false,
     });
-    expect(
-      queryClient.getQueryData(BackgroundJobKeys.byId(scope, JOB_1_ID)),
-    ).toMatchObject({ kind: "confirmed", row: null });
+    const key = BackgroundJobKeys.byId(scope, JOB_1_ID);
+    expect(queryClient.getQueryData(key)).toMatchObject({
+      kind: "confirmed",
+      row: null,
+    });
+    expect(invalidated).toEqual([]);
     deniedHook.unmount();
-
+    const callsAtRetire = harness.getById.mock.calls.length;
     const replayHook = mountJob(JOB_1_ID);
     await advanceTimers(4_000);
-    expect(harness.getById).toHaveBeenCalledTimes(1);
+    expect(harness.getById).toHaveBeenCalledTimes(callsAtRetire);
     expect(onError).not.toHaveBeenCalled();
     replayHook.unmount();
   });
