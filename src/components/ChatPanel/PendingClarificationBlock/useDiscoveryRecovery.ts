@@ -1,8 +1,9 @@
 import { useThreadRuntime } from "@assistant-ui/react";
-import { useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
 import { useCallback } from "react";
 import { ClarificationAuditEntryClient } from "@/clients/privacy/ClarificationAuditEntryClient/ClarificationAuditEntryClient";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
+import { useConversationI18n } from "@/components/ChatPanel/conversationLanguage/useConversationI18n";
 import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatClarify.types";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
 
@@ -14,7 +15,7 @@ export function useDiscoveryRecovery(
 ): () => Promise<void> {
   const dispatch = ChatPanelStateManager.useDispatch();
   const runtime = useThreadRuntime();
-  const { t } = useLingui();
+  const conversationI18n = useConversationI18n();
 
   return useCallback(async () => {
     if (!request || runtime.getState().isRunning) {
@@ -22,7 +23,9 @@ export function useDiscoveryRecovery(
     }
     dispatch.setPendingClarification(undefined);
     runtime?.append(
-      t`[The local discovery lookup failed. Try a different column or lookup query without asking me to select from the failed catalog.]`,
+      conversationI18n._(
+        msg`[The local discovery lookup failed. Try a different column or lookup query without asking me to select from the failed catalog.]`,
+      ),
     );
     if (request.auditId) {
       await ClarificationAuditEntryClient.recordOutcome({
@@ -30,5 +33,5 @@ export function useDiscoveryRecovery(
         outcome: "cancelled",
       });
     }
-  }, [dispatch, request, runtime, t]);
+  }, [conversationI18n, dispatch, request, runtime]);
 }

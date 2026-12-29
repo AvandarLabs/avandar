@@ -1,11 +1,16 @@
 import { useAui, useThread } from "@assistant-ui/react";
 import { prop } from "@avandar/utils";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { msg } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { Button, Group, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
+import { useConversationI18n } from "@/components/ChatPanel/conversationLanguage/useConversationI18n";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { useQueryErrorExplanation } from "@/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation";
 import css from "./RegenerateErrorBanner.module.css";
+
+/** Sent as if the user typed it, so it is in the chat's language. */
+const FIX_QUERY_PROMPT = msg`That query failed. Please fix the SQL and try again.`;
 
 function _submitRegeneratePrompt(options: {
   dispatch: ReturnType<typeof DataExplorerStateManager.useDispatch>;
@@ -36,14 +41,14 @@ export function RegenerateErrorBanner(): React.ReactNode {
   const dispatch = DataExplorerStateManager.useDispatch();
   const aui = useAui();
   const isRunning = useThread(prop("isRunning"));
-  const { t } = useLingui();
+  const conversationI18n = useConversationI18n();
   const explanation = useQueryErrorExplanation(lastQueryError);
 
   if (!lastQueryError || !rawSql) {
     return null;
   }
 
-  const promptText = t`That query failed. Please fix the SQL and try again.`;
+  const promptText = conversationI18n._(FIX_QUERY_PROMPT);
   return (
     <Stack gap="xs" px="md" py="sm" bg="danger.0" className={css.root}>
       <Group gap="xs" wrap="nowrap" align="flex-start">

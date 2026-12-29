@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { RegenerateErrorBanner } from "@/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
-import { render, screen } from "@/test-utils";
+import { fireEvent, render, screen, waitFor } from "@/test-utils";
 
 const explorerState = vi.hoisted(() => {
   return {
@@ -10,18 +10,24 @@ const explorerState = vi.hoisted(() => {
   };
 });
 const threadState = vi.hoisted(() => {
-  return { isRunning: false };
+  return {
+    isRunning: false,
+    messages: [] as Array<{ role: string; content: string }>,
+  };
+});
+const appendMock = vi.hoisted(() => {
+  return vi.fn();
 });
 
 vi.mock("@assistant-ui/react", () => {
   return {
-    useThread: (selector: (state: typeof threadState) => boolean) => {
+    useThread: (selector: (state: typeof threadState) => unknown) => {
       return selector(threadState);
     },
     useAui: () => {
       return {
         thread: () => {
-          return { append: vi.fn() };
+          return { append: appendMock };
         },
       };
     },
@@ -73,6 +79,36 @@ describe("RegenerateErrorBanner", () => {
       ).toBeDisabled();
     } finally {
       threadState.isRunning = false;
+    }
+  });
+
+  it("asks for a fix in the language of the conversation", async () => {
+    threadState.messages = [
+      { role: "user", content: "cuantas solicitudes hubo?" },
+    ];
+    try {
+      render(
+        <AvandarAppProvider>
+          <RegenerateErrorBanner />
+        </AvandarAppProvider>,
+      );
+      const button = screen.getByRole("button", {
+        name: "Regenerate with the error",
+      });
+      await waitFor(() => {
+        fireEvent.click(button);
+        expect(appendMock).toHaveBeenLastCalledWith({
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "Esa consulta falló. Por favor, corrige el SQL y vuelve a intentarlo.",
+            },
+          ],
+        });
+      });
+    } finally {
+      threadState.messages = [];
     }
   });
 });

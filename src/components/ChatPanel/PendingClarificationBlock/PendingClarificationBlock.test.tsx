@@ -39,6 +39,11 @@ const {
 
 vi.mock("@assistant-ui/react", () => {
   return {
+    useThread: (
+      selector: (state: { messages: readonly unknown[] }) => unknown,
+    ) => {
+      return selector({ messages: [] });
+    },
     useThreadRuntime: vi.fn(),
   };
 });
