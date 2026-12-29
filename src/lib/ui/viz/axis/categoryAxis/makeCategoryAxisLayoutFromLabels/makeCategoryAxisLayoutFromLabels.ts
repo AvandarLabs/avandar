@@ -144,18 +144,17 @@ function _makeFlatLayout({
   };
 }
 
-function _makeWrappedLayout(
-  context: Readonly<LayoutContext>,
-): CategoryAxisLayout | undefined {
-  const { labels, maxHeight, measureText } = context;
-  const extraLines = Math.floor(
-    (maxHeight - MIN_AXIS_HEIGHT) / LABEL_LINE_HEIGHT,
-  );
-  const maxWidth = _getFlatLabelRoom(context);
-  const maxLines = Math.min(MAX_WRAPPED_LINES, 1 + extraLines);
-  if (maxWidth <= 0 || maxLines < 1) {
-    return undefined;
-  }
+function _wrapAllLabels({
+  labels,
+  maxWidth,
+  maxLines,
+  measureText,
+}: Readonly<{
+  labels: readonly string[];
+  maxWidth: number;
+  maxLines: number;
+  measureText: (text: string) => number;
+}>): string[][] | undefined {
   const fittingLabels: string[][] = [];
   const allFit = labels.every((text) => {
     const wrapped = wrapLabel({
@@ -170,7 +169,28 @@ function _makeWrappedLayout(
     fittingLabels.push(wrapped);
     return true;
   });
-  if (!allFit) {
+  return allFit ? fittingLabels : undefined;
+}
+
+function _makeWrappedLayout(
+  context: Readonly<LayoutContext>,
+): CategoryAxisLayout | undefined {
+  const { labels, maxHeight, measureText } = context;
+  const extraLines = Math.floor(
+    (maxHeight - MIN_AXIS_HEIGHT) / LABEL_LINE_HEIGHT,
+  );
+  const maxWidth = _getFlatLabelRoom(context);
+  const maxLines = Math.min(MAX_WRAPPED_LINES, 1 + extraLines);
+  if (maxWidth <= 0 || maxLines < 1) {
+    return undefined;
+  }
+  const fittingLabels = _wrapAllLabels({
+    labels,
+    maxWidth,
+    maxLines,
+    measureText,
+  });
+  if (fittingLabels === undefined) {
     return undefined;
   }
   const lineCount = Math.max(

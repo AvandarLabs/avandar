@@ -108,6 +108,19 @@ function _getBoundDecimals({
   return isExplicit ? exact : Math.min(exact, derivedCap);
 }
 
+function _getStepDecimalsFromRange(
+  range: Readonly<AxisRange> | undefined,
+): number {
+  const span = range === undefined ? 0 : range.high - range.low;
+  const singleAbs = range === undefined ? 0 : Math.abs(range.low);
+  if (span > 0) {
+    return _getStepDecimals(span / DEFAULT_TICK_GAPS);
+  }
+  return singleAbs > 0 && singleAbs < 1
+    ? -Math.floor(Math.log10(singleAbs))
+    : 0;
+}
+
 /**
  * Decimals that tell every tick apart, negative when ticks are round. Recharts
  * chooses steps with at most 2 significant figures.
@@ -138,14 +151,7 @@ function _getTickDecimals({
     return Math.max(_getExactDecimals(explicitInterval), startDecimals);
   }
 
-  const span = range === undefined ? 0 : range.high - range.low;
-  const singleAbs = range === undefined ? 0 : Math.abs(range.low);
-  const stepDecimals =
-    span > 0
-      ? _getStepDecimals(span / DEFAULT_TICK_GAPS)
-      : singleAbs > 0 && singleAbs < 1
-        ? -Math.floor(Math.log10(singleAbs))
-        : 0;
+  const stepDecimals = _getStepDecimalsFromRange(range);
 
   if (domain === undefined) {
     return stepDecimals;

@@ -39,7 +39,9 @@ function _findCompositeSourceSeries<T extends XYSeries["renderAs"]>({
   renderAs,
   series,
   seriesByItem,
-}: Readonly<CompositeLookup<T>>): Extract<XYSeries, { renderAs: T }> | undefined {
+}: Readonly<CompositeLookup<T>>):
+  | Extract<XYSeries, { renderAs: T }>
+  | undefined {
   const byIdentity = seriesByItem.get(item);
   if (byIdentity !== undefined && byIdentity.renderAs === renderAs) {
     return byIdentity as Extract<XYSeries, { renderAs: T }>;
@@ -133,6 +135,30 @@ function _getCompositeAreaProps({
   };
 }
 
+function _buildCompositeSeries(series: readonly XYSeries[]): {
+  compositeSeries: CompositeChartSeries[];
+  seriesByItem: Map<CompositeChartSeries, XYSeries>;
+} {
+  const pairedSeries = series.map(
+    (source): [CompositeChartSeries, XYSeries] => {
+      return [
+        {
+          name: source.key,
+          label: source.label,
+          color: source.color,
+          type: source.renderAs,
+        },
+        source,
+      ];
+    },
+  );
+  const compositeSeries = pairedSeries.map(([item]) => {
+    return item;
+  });
+  const seriesByItem = new Map<CompositeChartSeries, XYSeries>(pairedSeries);
+  return { compositeSeries, seriesByItem };
+}
+
 /**
  * Renders an XY chart whose series mix `renderAs` types (bar / line /
  * area), via Mantine's CompositeChart. Series-specific settings
@@ -142,21 +168,7 @@ function _getCompositeAreaProps({
  */
 export function renderXYComposite(props: Props): JSX.Element {
   const { series, styleProps, chartStyle, barGap } = props;
-  const pairedSeries = series.map((source): [CompositeChartSeries, XYSeries] => {
-    return [
-      {
-        name: source.key,
-        label: source.label,
-        color: source.color,
-        type: source.renderAs,
-      },
-      source,
-    ];
-  });
-  const compositeSeries = pairedSeries.map(([item]) => {
-    return item;
-  });
-  const seriesByItem = new Map<CompositeChartSeries, XYSeries>(pairedSeries);
+  const { compositeSeries, seriesByItem } = _buildCompositeSeries(series);
   const { chartMargin, xAxisProps, yAxisProps, restStyleProps } =
     buildMantineAxisLabelProps(styleProps, chartStyle);
 

@@ -50,7 +50,11 @@ function _buildScatterSeries({
 }: {
   data: UnknownDataFrame;
   series: readonly ScatterSeries[];
-}): Array<{ name: string; color: string; data: Array<{ x: number; y: number }> }> {
+}): Array<{
+  name: string;
+  color: string;
+  data: Array<{ x: number; y: number }>;
+}> {
   return series.map((s, idx) => {
     const color =
       s.color ?? CHART_COLOR_SWATCHES[idx % CHART_COLOR_SWATCHES.length]!;

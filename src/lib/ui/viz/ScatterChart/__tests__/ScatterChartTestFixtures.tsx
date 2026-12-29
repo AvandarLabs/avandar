@@ -75,10 +75,11 @@ beforeEach(() => {
 function _renderScatter(
   chartStyle?: ChartStyle,
   series: ScatterSeries[] = [{ key: "w", xKey: "v" }],
+  data: Array<Record<string, unknown>> = DATA,
 ): void {
   render(
     <AvandarAppProvider>
-      <ScatterChart data={DATA} series={series} chartStyle={chartStyle} />
+      <ScatterChart data={data} series={series} chartStyle={chartStyle} />
     </AvandarAppProvider>,
   );
 }

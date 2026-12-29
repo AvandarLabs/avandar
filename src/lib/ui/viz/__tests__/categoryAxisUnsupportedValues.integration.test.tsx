@@ -18,35 +18,32 @@ const CHART_RECT = {
   },
 } satisfies DOMRect;
 
-class FakeResizeObserver {
-  private readonly callback: ResizeObserverCallback;
-
-  constructor(callback: ResizeObserverCallback) {
-    this.callback = callback;
-  }
-
-  observe(target: Element): void {
-    this.callback(
-      [
-        {
-          target,
-          contentRect: CHART_RECT,
-          borderBoxSize: [],
-          contentBoxSize: [],
-          devicePixelContentBoxSize: [],
-        },
-      ],
-      this,
-    );
-  }
-
-  unobserve(): void {
-    // No-op in test observer.
-  }
-
-  disconnect(): void {
-    // No-op in test observer.
-  }
+function _createFakeResizeObserver(
+  callback: ResizeObserverCallback,
+): ResizeObserver {
+  const observer: ResizeObserver = {
+    observe(target: Element): void {
+      callback(
+        [
+          {
+            target,
+            contentRect: CHART_RECT,
+            borderBoxSize: [],
+            contentBoxSize: [],
+            devicePixelContentBoxSize: [],
+          },
+        ],
+        observer,
+      );
+    },
+    unobserve(): void {
+      // No-op in test observer.
+    },
+    disconnect(): void {
+      // No-op in test observer.
+    },
+  };
+  return observer;
 }
 
 function _getXAxisTickTexts(container: Readonly<HTMLElement>): string[] {
@@ -60,7 +57,7 @@ function _getXAxisTickTexts(container: Readonly<HTMLElement>): string[] {
 }
 
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  vi.stubGlobal("ResizeObserver", _createFakeResizeObserver);
   const originalGetBoundingClientRect =
     HTMLElement.prototype.getBoundingClientRect;
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
