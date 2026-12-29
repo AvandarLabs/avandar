@@ -1,3 +1,4 @@
+import { Model } from "@avandar/models";
 import { expect, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createTestAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/__tests__/createChatModelAdapter.fixtures";
@@ -18,6 +19,8 @@ type OuterRefs = {
   contextTrayRef: { current: readonly Gadget.Ref[] };
   sessionKindRef: CreateChatModelAdapterOptions["sessionKindRef"];
   lastTurnRef: CreateChatModelAdapterOptions["lastTurnRef"];
+  pageContextRef: CreateChatModelAdapterOptions["pageContextRef"];
+  titleMaskRef: NonNullable<CreateChatModelAdapterOptions["titleMaskRef"]>;
 };
 type OuterAdapterOptions = {
   refs: OuterRefs;
@@ -82,6 +85,8 @@ function _createOuterAdapter(options: OuterAdapterOptions): ChatModelAdapter {
       contextTrayRef: refs.contextTrayRef,
       sessionKindRef: refs.sessionKindRef,
       lastTurnRef: refs.lastTurnRef,
+      pageContextRef: refs.pageContextRef,
+      titleMaskRef: refs.titleMaskRef,
       dataExplorerDispatch: { applyChatQueryViz: vi.fn() },
       chatPanelDispatch: dispatch,
       ..._outerEditorBindings(editor),
@@ -130,6 +135,10 @@ export function makeOuterEntryHarness(): OuterEntryHarness {
     contextTrayRef: { current: [] },
     sessionKindRef: { current: "data" },
     lastTurnRef: { current: undefined },
+    pageContextRef: {
+      current: Model.make("ChatPageContext", { app: "data-explorer" }),
+    },
+    titleMaskRef: { current: undefined },
   };
   const editor = makeOuterEditor();
   const dispatch: OuterAdapterOptions["dispatch"] = {

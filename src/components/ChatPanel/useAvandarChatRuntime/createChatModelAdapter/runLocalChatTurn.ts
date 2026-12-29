@@ -18,6 +18,8 @@ export type LocalChatTurnOptions = {
   dataAgentTurn: DataAgentTurnOptions;
   /** Acquires an adapter-origin fallback before the offline runner starts. */
   acquireOfflineOwnershipClaim?: () => DataAgentTurnOptions["ownershipClaim"];
+  /** Lets this device title the reply. Called once the turn may answer. */
+  markOfflineTitleMask?: () => void;
   /** What is on screen, for the offline agent's page block. */
   page?: AgentPageInputs;
   /** A case-design session keeps today's offline pipeline. */
@@ -33,6 +35,22 @@ export type LocalChatTurnOptions = {
     response: ChatResponse.T,
   ) => Promise<ChatModelRunResult>;
 };
+
+/** Whether the turn may answer, claiming a data fallback that has no claim. */
+function _acquireTurnOwnership(
+  options: Readonly<LocalChatTurnOptions>,
+): boolean {
+  const { dataAgentTurn, acquireOfflineOwnershipClaim } = options;
+  if (
+    options.isCaseDesign ||
+    dataAgentTurn.ownershipClaim ||
+    !acquireOfflineOwnershipClaim
+  ) {
+    return true;
+  }
+  dataAgentTurn.ownershipClaim = acquireOfflineOwnershipClaim();
+  return dataAgentTurn.ownershipClaim !== undefined;
+}
 
 /** The multi-pass offline pipeline, for a case-design session. */
 async function _runOfflinePipelineTurn(
@@ -75,16 +93,6 @@ async function _runTurnOnPage(
   // Loaded on first use so the agent stays out of the main bundle.
   const { runOfflineDataAgentTurn } =
     await import("@/components/ChatPanel/useAvandarChatRuntime/runOfflineDataAgentTurn/runOfflineDataAgentTurn");
-  if (
-    !options.dataAgentTurn.ownershipClaim &&
-    options.acquireOfflineOwnershipClaim
-  ) {
-    const claim = options.acquireOfflineOwnershipClaim();
-    if (!claim) {
-      return { content: [] };
-    }
-    options.dataAgentTurn.ownershipClaim = claim;
-  }
   return options.finishIfCurrent(
     await runOfflineDataAgentTurn(options.dataAgentTurn, options.page),
   );
@@ -100,9 +108,12 @@ async function _runTurnOnPage(
 export async function runLocalChatTurn(
   options: Readonly<LocalChatTurnOptions>,
 ): Promise<ChatModelRunResult> {
-  if (options.isGenerationStale()) {
+  if (options.isGenerationStale() || !_acquireTurnOwnership(options)) {
     return { content: [] };
   }
+  // The whole chat session shares one title mask, so an overtaken turn must
+  // return before this and leave the newer turn's mask in place.
+  options.markOfflineTitleMask?.();
   if (!LocalChatModelStore.isBundleDownloaded()) {
     return options.finishIfCurrent({
       content: [{ type: "text", text: options.copy.offlineModelRequired }],

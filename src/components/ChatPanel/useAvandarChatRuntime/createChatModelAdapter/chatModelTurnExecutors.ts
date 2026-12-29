@@ -225,14 +225,15 @@ type RunOfflineModelTurnOptions = {
   ) => Promise<ChatModelRunResult>;
 };
 
-/** Runs the offline chat turn and marks its result as an offline answer. */
+/**
+ * Runs the offline chat turn for `createChatModelAdapter`, chosen up front or
+ * as a fallback, and marks its reply as an offline answer. A turn a newer one
+ * overtook has no reply, so its empty result stays unmarked.
+ */
 export async function runOfflineModelTurn(
   options: Readonly<RunOfflineModelTurnOptions>,
 ): Promise<ChatModelRunResult> {
   const { adapterOptions, pageContext } = options;
-  if (adapterOptions.titleMaskRef && pageContext.app !== "data-explorer") {
-    adapterOptions.titleMaskRef.current = _identityTitleMask;
-  }
   const result = await runLocalChatTurn({
     dataAgentTurn: {
       ...options.dataAgentTurn,
@@ -241,6 +242,11 @@ export async function runOfflineModelTurn(
     },
     pipelineMessages: options.turnMessages.localMessages,
     acquireOfflineOwnershipClaim: options.acquireOfflineOwnershipClaim,
+    markOfflineTitleMask: () => {
+      if (adapterOptions.titleMaskRef && pageContext.app !== "data-explorer") {
+        adapterOptions.titleMaskRef.current = _identityTitleMask;
+      }
+    },
     isCaseDesign: options.sessionKind === "case-design",
     page: {
       pathname: options.pathname,
@@ -254,7 +260,7 @@ export async function runOfflineModelTurn(
     finishIfCurrent: options.finishIfCurrent,
     applyResponseIfCurrent: options.applyResponseIfCurrent,
   });
-  return OfflineAnswerMessage.mark(result);
+  return result.content?.length ? OfflineAnswerMessage.mark(result) : result;
 }
 
 const VIEW_CHANGE_PREFIX = "[View changed:";
