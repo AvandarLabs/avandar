@@ -112,10 +112,30 @@ describe("JobTransport and refresher hardening regressions", () => {
       rejectedAccessToken: "tok-2",
     });
     refreshGate.resolve();
-
     const [session1, session2] = await Promise.all([caller1, caller2]);
     expect(session1?.access_token).toBe("tok-2");
     expect(session2?.access_token).toBe("tok-3");
+    expect(fakeAuth.refreshSession).toHaveBeenCalledTimes(1);
+
+    // Same-tick caller with rejectedAccessToken joins sync-registered flight.
+    fakeAuth.getSession.mockClear();
+    fakeAuth.refreshSession.mockClear();
+    sessionRef.current = makeFakeSession(USER_A_ID, "tok-3");
+    const syncGate = makeDeferred();
+    fakeAuth.refreshSession.mockImplementationOnce(async () => {
+      await syncGate.promise;
+      sessionRef.current = makeFakeSession(USER_A_ID, "tok-4");
+      return { data: { session: sessionRef.current }, error: null };
+    });
+    const first = ServerApiSessionRefresher.refreshForJobs(ticket);
+    const second = ServerApiSessionRefresher.refreshForJobs(ticket, {
+      rejectedAccessToken: "tok-1",
+    });
+    syncGate.resolve();
+    const [sync1, sync2] = await Promise.all([first, second]);
+    expect(sync1?.access_token).toBe("tok-4");
+    expect(sync2?.access_token).toBe("tok-4");
+    expect(fakeAuth.getSession).toHaveBeenCalledTimes(1);
     expect(fakeAuth.refreshSession).toHaveBeenCalledTimes(1);
   });
 
@@ -144,12 +164,15 @@ describe("JobTransport and refresher hardening regressions", () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(null, { status: 401 }));
+    const expectSuspended = () => {
+      expect(JobSession.getSnapshot().state).toBe("suspended");
+    };
     const ticket1 = await initWeb({ sessionRef, fetchImpl });
     fakeAuth.getSession.mockResolvedValueOnce(null);
     await expect(JobTransport.wake(ticket1)).rejects.toBeInstanceOf(
       JobUnavailableError,
     );
-    expect(JobSession.getSnapshot().state).toBe("suspended");
+    expectSuspended();
 
     JobSession.__resetForTests();
     const ticket2 = await initWeb({ sessionRef, fetchImpl });
@@ -160,7 +183,7 @@ describe("JobTransport and refresher hardening regressions", () => {
     await expect(JobTransport.wake(ticket2)).rejects.toMatchObject({
       name: "SessionExpiredError",
     });
-    expect(JobSession.getSnapshot().state).toBe("suspended");
+    expectSuspended();
 
     JobSession.__resetForTests();
     const ticket3 = await initWeb({ sessionRef, fetchImpl });
@@ -174,11 +197,24 @@ describe("JobTransport and refresher hardening regressions", () => {
     await expect(JobTransport.wake(ticket3)).rejects.toMatchObject({
       name: "SessionExpiredError",
     });
-    expect(JobSession.getSnapshot().state).toBe("suspended");
+    expectSuspended();
+
+    JobSession.__resetForTests();
+    const ticket4 = await initWeb({ sessionRef, fetchImpl });
+    fakeAuth.getSession.mockResolvedValueOnce({
+      data: { session: makeFakeSession("   ", "tok-blank-uid") },
+      error: null,
+    });
+    await expect(JobTransport.wake(ticket4)).rejects.toMatchObject({
+      name: "JobUnavailableError",
+      reason: "unavailable",
+    });
+    expectSuspended();
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
   it("enforces offline and platform fences on retry/publication", async () => {
+    const unavailable = { name: "JobUnavailableError", reason: "unavailable" };
     const sessionRef = { current: null as Session | null };
     let online = true;
     let desktopHost = false;
@@ -207,10 +243,7 @@ describe("JobTransport and refresher hardening regressions", () => {
       sessionRef.current = makeFakeSession(USER_A_ID, "test-fresh");
       return { data: { session: sessionRef.current }, error: null };
     });
-    await expect(JobTransport.wake(ticket1)).rejects.toMatchObject({
-      name: "JobUnavailableError",
-      reason: "unavailable",
-    });
+    await expect(JobTransport.wake(ticket1)).rejects.toMatchObject(unavailable);
     expect(JobSession.getSnapshot().state).toBe("suspended");
 
     // Going offline during the 401 retry fetch preserves unavailable.
@@ -228,10 +261,7 @@ describe("JobTransport and refresher hardening regressions", () => {
     });
     online = false;
     retryGate.resolve(new Response(null, { status: 204 }));
-    await expect(pendingRetry).rejects.toMatchObject({
-      name: "JobUnavailableError",
-      reason: "unavailable",
-    });
+    await expect(pendingRetry).rejects.toMatchObject(unavailable);
     expect(JobSession.getSnapshot().state).toBe("suspended");
 
     online = true;
@@ -266,7 +296,6 @@ describe("JobTransport and refresher hardening regressions", () => {
     });
     JobSession.observe("SIGNED_IN", USER_A_ID);
     await JobSession.recheck();
-
     const pendingOffline = JobTransport.wake(readReadyTicket());
     await Promise.resolve();
     online = false;
@@ -293,13 +322,11 @@ describe("JobTransport and refresher hardening regressions", () => {
     JobSession.observe("SIGNED_IN", USER_A_ID);
     await JobSession.recheck();
     const ticket = readReadyTicket();
-
-    expect(
-      await JobTransport.execute(
-        { kind: "byId", jobId: JOB_1_ID.toUpperCase() },
-        ticket,
-      ),
-    ).toEqual({ kind: "rows", rows: [row] });
+    const byId = await JobTransport.execute(
+      { kind: "byId", jobId: JOB_1_ID.toUpperCase() },
+      ticket,
+    );
+    expect(byId).toEqual({ kind: "rows", rows: [row] });
     await expect(JobTransport.wake(ticket)).rejects.toMatchObject({
       name: "SessionExpiredError",
     });

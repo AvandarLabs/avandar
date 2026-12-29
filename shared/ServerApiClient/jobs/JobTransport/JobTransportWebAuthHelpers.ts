@@ -67,7 +67,11 @@ function _validateScopedSession(options: {
   }
   if (typeof session === "object" && session !== null) {
     const rawUser = (session as { user?: { id?: unknown } }).user;
-    if (typeof rawUser?.id === "string" && rawUser.id !== ticket.scope.userId) {
+    if (
+      typeof rawUser?.id === "string" &&
+      rawUser.id.trim().length > 0 &&
+      rawUser.id !== ticket.scope.userId
+    ) {
       JobSession.suspend(ticket);
       return { kind: "failure", reply: JobTransportHelpers.staleFailure() };
     }

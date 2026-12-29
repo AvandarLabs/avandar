@@ -221,21 +221,22 @@ async function _tryReuseRotatedBearer(options: {
   return { kind: "refresh", preProbed: true };
 }
 
-async function _resolvePreFlightReuse(
-  options: Readonly<JobRefreshFlightContext>,
-): Promise<PreFlightReuseOutcome> {
-  const { ticket, flightKey, rejected, checkCurrent, notifyExpired } = options;
-  if (
-    rejected === undefined ||
-    inFlightJobRefreshes.get(flightKey) !== undefined
-  ) {
-    return { kind: "refresh", preProbed: false };
-  }
-  return await _tryReuseRotatedBearer({
+async function _refreshAfterReuseProbe(
+  options: Readonly<JobRefreshFlightContext & { rejected: string }>,
+): Promise<Session | undefined> {
+  const { ticket, rejected, checkCurrent, notifyExpired } = options;
+  const pre = await _tryReuseRotatedBearer({
     ticket,
     rejected,
     checkCurrent,
     notifyExpired,
+  });
+  if (pre.kind === "done") {
+    return pre.session;
+  }
+  return await _runFlightAvoidingRejected({
+    ...options,
+    preProbed: pre.preProbed,
   });
 }
 
@@ -276,14 +277,14 @@ async function _runFlightAvoidingRejected(
   return joined;
 }
 
-async function _refreshForJobs(options: {
+function _refreshForJobs(options: {
   ticket: Readonly<JobTicket>;
   refreshOptions?: Readonly<JobRefreshOptions>;
   notifyExpired: () => void;
 }): Promise<Session | undefined> {
   const { ticket, refreshOptions, notifyExpired } = options;
   if (ticket.scope.platform !== "web") {
-    return undefined;
+    return Promise.resolve(undefined);
   }
   const checkCurrent = () => {
     return refreshOptions?.isCurrent !== undefined
@@ -291,7 +292,7 @@ async function _refreshForJobs(options: {
       : JobSession.isCurrent(ticket.scope, ticket.revision);
   };
   if (!checkCurrent()) {
-    return undefined;
+    return Promise.resolve(undefined);
   }
   const flightKey =
     `web:${ticket.scope.userId}:${ticket.scope.generation}:${ticket.revision}`;
@@ -305,14 +306,13 @@ async function _refreshForJobs(options: {
     checkCurrent,
     notifyExpired,
   };
-  const pre = await _resolvePreFlightReuse(context);
-  if (pre.kind === "done") {
-    return pre.session;
+  if (
+    rejected !== undefined &&
+    inFlightJobRefreshes.get(flightKey) === undefined
+  ) {
+    return _refreshAfterReuseProbe({ ...context, rejected });
   }
-  return await _runFlightAvoidingRejected({
-    ...context,
-    preProbed: pre.preProbed,
-  });
+  return _runFlightAvoidingRejected({ ...context, preProbed: false });
 }
 
 /**
