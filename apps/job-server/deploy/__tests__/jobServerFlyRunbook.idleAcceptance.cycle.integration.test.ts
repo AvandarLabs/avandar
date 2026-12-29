@@ -1,4 +1,7 @@
-/** Tests for Fly idle sentinels, astral log parsing, and post-baseline cycles. */
+/**
+ * Tests for Fly idle sentinels, astral log parsing, and post-baseline
+ * cycles.
+ */
 import { rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { createDeployCheckoutFixture } from "./deployScripts.fixtures";

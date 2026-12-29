@@ -241,7 +241,10 @@ describe("job-server-fly-runbook.md canonical provenance and rollback guards", (
 
     it.each([
       { label: "with explicit MACHINE_ID", passMachineId: true },
-      { label: "resolving singleton MACHINE_ID from machine list", passMachineId: false },
+      {
+        label: "resolving singleton MACHINE_ID from machine list",
+        passMachineId: false,
+      },
     ])(
       "round-trips Step 6 provenance output into digest-only direct-image rollback $label",
       ({ passMachineId }) => {

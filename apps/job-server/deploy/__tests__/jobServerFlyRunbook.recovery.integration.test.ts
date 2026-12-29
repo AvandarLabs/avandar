@@ -315,7 +315,11 @@ describe("job-server-fly-runbook.md snapshots, restore, and rotation", () => {
       });
       const fixture = createDeployCheckoutFixture({ tempDirs });
       const cli = installRecoveryClis({ tempDirs, flyImportRc: 1 });
-      const { env } = createRunbookTestEnv({ tempDirs, binDir: cli.binDir, extra: RECOVERY_ENV });
+      const { env } = createRunbookTestEnv({
+        tempDirs,
+        binDir: cli.binDir,
+        extra: RECOVERY_ENV,
+      });
       const result = runShellSnippet({
         shell: "bash",
         cwd: fixture.rootDir,
@@ -341,7 +345,11 @@ describe("job-server-fly-runbook.md snapshots, restore, and rotation", () => {
         });
         const fixture = createDeployCheckoutFixture({ tempDirs });
         const cli = installRecoveryClis({ tempDirs, supabaseSetRc: 1 });
-        const { env } = createRunbookTestEnv({ tempDirs, binDir: cli.binDir, extra: RECOVERY_ENV });
+        const { env } = createRunbookTestEnv({
+          tempDirs,
+          binDir: cli.binDir,
+          extra: RECOVERY_ENV,
+        });
         const rotateResult = runShellSnippet({
           shell,
           cwd: fixture.rootDir,
@@ -355,7 +363,11 @@ describe("job-server-fly-runbook.md snapshots, restore, and rotation", () => {
           tempDirs,
           flyListOut: JSON.stringify([{ Name: "AVA_JOB_SERVER_SECRET" }]),
         });
-        const restoreEnv = createRunbookTestEnv({ tempDirs, binDir: restoreCli.binDir, extra: RECOVERY_ENV });
+        const restoreEnv = createRunbookTestEnv({
+          tempDirs,
+          binDir: restoreCli.binDir,
+          extra: RECOVERY_ENV,
+        });
         const restoreResult = runShellSnippet({
           shell,
           cwd: fixture.rootDir,

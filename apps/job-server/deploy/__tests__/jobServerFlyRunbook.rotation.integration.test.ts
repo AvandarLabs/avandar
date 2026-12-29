@@ -2,7 +2,10 @@
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { createDeployCheckoutFixture, createTempDir } from "./deployScripts.fixtures";
+import {
+  createDeployCheckoutFixture,
+  createTempDir,
+} from "./deployScripts.fixtures";
 import {
   AVAILABLE_SHELLS,
   createRunbookTestEnv,

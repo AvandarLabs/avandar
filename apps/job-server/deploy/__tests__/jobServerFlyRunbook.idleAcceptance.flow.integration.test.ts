@@ -73,7 +73,7 @@ function _buildStatefulFlySource(
     "  writeFileSync(statePath, JSON.stringify(data)); process.exit(0);",
     "}",
     'if (args[0] === "logs") { process.stdout.write(`${data.logs.join("\\n")}\\n`); process.exit(0); }',
-    'console.log(data.state); process.exit(0);',
+    "console.log(data.state); process.exit(0);",
     "",
   ].join("\n");
 }
@@ -154,7 +154,9 @@ function _buildIdleCycleLogs(
 
 function _simulateCleanIdleExit(statePath: string): void {
   const data = JSON.parse(readFileSync(statePath, "utf8")) as MachineStateFile;
-  const lastStart = data.events.findLast((ev) => ev.type === "start");
+  const lastStart = data.events.findLast((ev) => {
+    return ev.type === "start";
+  });
   const startMs =
     typeof lastStart?.timestamp === "number" ? lastStart.timestamp : Date.now();
   const exitMs = startMs + 300_000;
@@ -247,8 +249,7 @@ describe("job-server-fly-runbook.md Step 8a-8d lifecycle flow", () => {
       });
       const startIdx = calls.findIndex((line) => {
         return (
-          line.includes("fly machine start mach-01") &&
-          line.includes("--wait")
+          line.includes("fly machine start mach-01") && line.includes("--wait")
         );
       });
       expect(startIdx).toBeGreaterThanOrEqual(0);

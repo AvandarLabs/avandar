@@ -12,10 +12,17 @@ import { createTempDir, DEPLOY_DIR } from "./deployScripts.fixtures";
 import type { SpawnSyncReturns } from "node:child_process";
 
 /** Absolute path of `docs/architecture/job-server-fly-runbook.md`. */
-export const RUNBOOK_PATH = join(DEPLOY_DIR, "../../../docs/architecture/job-server-fly-runbook.md");
+export const RUNBOOK_PATH = join(
+  DEPLOY_DIR,
+  "../../../docs/architecture/job-server-fly-runbook.md",
+);
 
 /** Absolute path of the upstream-faithful dotenv fixture parser CLI. */
-export const PARSE_DOTENV_FIXTURE = join(DEPLOY_DIR, "__tests__", "parseDotenvFixture.mjs");
+export const PARSE_DOTENV_FIXTURE = join(
+  DEPLOY_DIR,
+  "__tests__",
+  "parseDotenvFixture.mjs",
+);
 
 function _isExecutableFile(filePath: string): boolean {
   try {

@@ -85,7 +85,11 @@ function _runInteractiveZsh(
       `Failed to spawn zsh: ${result.error?.message ?? result.signal ?? "unknown"}`,
     );
   }
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+  return {
+    status: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+  };
 }
 
 describe("job-server-fly-runbook.md env loader and shell portability", () => {

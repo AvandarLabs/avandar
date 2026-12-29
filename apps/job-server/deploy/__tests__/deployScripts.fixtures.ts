@@ -210,6 +210,32 @@ function _initTempGitRepo(rootDir: string): string {
   return runIsolatedGit({ cwd: rootDir, args: ["rev-parse", "HEAD"] });
 }
 
+/** Creates a clean two-commit temp git repo on `main` for rollback tests. */
+export function createTwoCommitRepo(tempDirs: string[]): {
+  repoDir: string;
+  firstSha: string;
+  originalBranch: string;
+} {
+  const repoDir = createTempDir(tempDirs);
+  runIsolatedGit({ cwd: repoDir, args: ["init", "-q", "-b", "main"] });
+  runIsolatedGit({ cwd: repoDir, args: ["config", "user.name", "Test User"] });
+  runIsolatedGit({
+    cwd: repoDir,
+    args: ["config", "user.email", "test@example.com"],
+  });
+  writeFileSync(join(repoDir, "version.txt"), "v1\n");
+  runIsolatedGit({ cwd: repoDir, args: ["add", "."] });
+  runIsolatedGit({ cwd: repoDir, args: ["commit", "-q", "-m", "v1"] });
+  const firstSha = runIsolatedGit({
+    cwd: repoDir,
+    args: ["rev-parse", "HEAD"],
+  });
+  writeFileSync(join(repoDir, "version.txt"), "v2\n");
+  runIsolatedGit({ cwd: repoDir, args: ["add", "."] });
+  runIsolatedGit({ cwd: repoDir, args: ["commit", "-q", "-m", "v2"] });
+  return { repoDir, firstSha, originalBranch: "main" };
+}
+
 /**
  * Copies the deploy scripts and template into an isolated temp checkout,
  * optionally creating an initial git commit and a dirty file. Used by deploy

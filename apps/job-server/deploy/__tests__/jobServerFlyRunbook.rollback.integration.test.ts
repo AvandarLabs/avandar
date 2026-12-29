@@ -1,4 +1,4 @@
-/** Behavioral tests for Fly runbook commit and direct-image rollback blocks. */
+/** Behavioral tests for Fly runbook direct-image rollback blocks. */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,14 +19,11 @@ import {
   runShellSnippet,
   writeMockCli,
 } from "./jobServerFlyRunbook.fixtures";
-import {
-  createTwoCommitRepo,
-  installRecoveryClis,
-  runIsolatedGit,
-} from "./jobServerFlyRunbook.recovery.fixtures";
 
-const COMMIT_ROLLBACK_QUERY = { heading: "Rolling back", contains: "git switch --detach" };
-const IMAGE_ROLLBACK_QUERY = { heading: "Rolling back", contains: '--image "$IMAGE_REF"' };
+const IMAGE_ROLLBACK_QUERY = {
+  heading: "Rolling back",
+  contains: '--image "$IMAGE_REF"',
+};
 const CLEAN_SHA = "0123456789abcdef0123456789abcdef01234567";
 const VALID_DIGEST = `sha256:${"a".repeat(64)}`;
 const VALID_IMAGE_REF = `registry.fly.io/example-job-server@${VALID_DIGEST}`;
@@ -77,7 +74,11 @@ function _setupDirectImageRollback(
     tempDirs: options.tempDirs,
     gitCommit: true,
   });
-  writeEnvFile({ dir: rootDir, fileName: ".env.job-server.staging", values: FLY_ENV });
+  writeEnvFile({
+    dir: rootDir,
+    fileName: ".env.job-server.staging",
+    values: FLY_ENV,
+  });
   const fakeFly = _createRollbackFlyCli(options.tempDirs);
   const { env } = createRunbookTestEnv({
     tempDirs: options.tempDirs,
@@ -137,45 +138,11 @@ function _runInteractiveZsh(
     env: options.env,
   });
   if (res.error !== undefined || res.status === null) {
-    throw new Error(`Failed to spawn zsh: ${res.error?.message ?? res.signal ?? "unknown"}`);
+    throw new Error(
+      `Failed to spawn zsh: ${res.error?.message ?? res.signal ?? "unknown"}`,
+    );
   }
   return { status: res.status, stdout: res.stdout, stderr: res.stderr };
-}
-
-type CommitRollbackOptions = Readonly<{
-  tempDirs: string[];
-  shell?: "bash" | "zsh";
-  targetCommit?: string;
-  pnpmRc?: number;
-  dirty?: boolean;
-}>;
-
-type CommitRollbackResult = {
-  status: number;
-  repoDir: string;
-  firstSha: string;
-  originalBranch: string;
-  cli: ReturnType<typeof installRecoveryClis>;
-};
-
-function _runCommitRollback(options: CommitRollbackOptions): CommitRollbackResult {
-  const { repoDir, firstSha, originalBranch } = createTwoCommitRepo(options.tempDirs);
-  if (options.dirty) {
-    writeFileSync(join(repoDir, "dirty.txt"), "uncommitted\n");
-  }
-  const cli = installRecoveryClis({ tempDirs: options.tempDirs, pnpmRc: options.pnpmRc });
-  const { env } = createRunbookTestEnv({
-    tempDirs: options.tempDirs,
-    binDir: cli.binDir,
-    extra: { ENVIRONMENT: "staging", TARGET_COMMIT: options.targetCommit ?? firstSha },
-  });
-  const result = runShellSnippet({
-    shell: options.shell ?? "bash",
-    cwd: repoDir,
-    code: findRunbookBashBlock(COMMIT_ROLLBACK_QUERY).code,
-    env,
-  });
-  return { status: result.status, repoDir, firstSha, originalBranch, cli };
 }
 
 describe("job-server-fly-runbook.md rollback", () => {
@@ -185,82 +152,6 @@ describe("job-server-fly-runbook.md rollback", () => {
     tempDirs.splice(0).forEach((dir) => {
       rmSync(dir, { recursive: true, force: true });
     });
-  });
-
-  describe("guarded commit rollback", () => {
-    it("halts before git switch or deploy on a dirty working tree", () => {
-      const { status, repoDir, originalBranch, cli } = _runCommitRollback({
-        tempDirs,
-        dirty: true,
-      });
-
-      expect(status).toBeGreaterThan(0);
-      expect(existsSync(cli.argvLog)).toBe(false);
-      expect(
-        runIsolatedGit({ cwd: repoDir, args: ["branch", "--show-current"] }),
-      ).toBe(originalBranch);
-    });
-
-    it("halts non-zero before git switch or pnpm deploy when git status --porcelain exits non-zero", () => {
-      const repoDir = createTempDir(tempDirs);
-      const cli = installRecoveryClis({ tempDirs });
-      const gitBinDir = createTempDir(tempDirs);
-      const gitLogPath = join(createTempDir(tempDirs), "git.log");
-      writeMockCli({
-        binDir: gitBinDir,
-        name: "git",
-        scriptBody: `#!/bin/sh\nprintf "%s\\n" "$*" >> "${gitLogPath}"\nif [ "$1" = "status" ]; then exit 128; fi\nexit 0\n`,
-      });
-      const { env } = createRunbookTestEnv({
-        tempDirs,
-        binDir: `${gitBinDir}:${cli.binDir}`,
-        extra: { ENVIRONMENT: "staging", TARGET_COMMIT: CLEAN_SHA },
-      });
-      const result = runShellSnippet({
-        shell: "bash",
-        cwd: repoDir,
-        code: findRunbookBashBlock(COMMIT_ROLLBACK_QUERY).code,
-        env,
-      });
-
-      expect(result.status).toBeGreaterThan(0);
-      expect(existsSync(cli.argvLog)).toBe(false);
-      expect(readFileSync(gitLogPath, "utf8")).not.toContain("switch");
-    });
-
-    it("halts before deploy on an invalid target commit SHA and stays on original branch", () => {
-      const { status, repoDir, originalBranch, cli } = _runCommitRollback({
-        tempDirs,
-        targetCommit: "deadbeefdeadbeef",
-      });
-
-      expect(status).toBeGreaterThan(0);
-      expect(existsSync(cli.argvLog)).toBe(false);
-      expect(
-        runIsolatedGit({ cwd: repoDir, args: ["branch", "--show-current"] }),
-      ).toBe(originalBranch);
-    });
-
-    it.each(
-      AVAILABLE_SHELLS.flatMap((shell) => {
-        return [
-          { shell, label: "fails", pnpmRc: 1 },
-          { shell, label: "succeeds", pnpmRc: 0 },
-        ];
-      }),
-    )(
-      "deploys at target SHA, returns to original branch, and preserves exit code in $shell when deploy $label",
-      ({ shell, pnpmRc }) => {
-        const { status, repoDir, firstSha, originalBranch, cli } =
-          _runCommitRollback({ tempDirs, shell, pnpmRc });
-
-        expect(status).toBe(pnpmRc);
-        expect(readFileSync(cli.pnpmHeadLog, "utf8").trim()).toBe(firstSha);
-        expect(
-          runIsolatedGit({ cwd: repoDir, args: ["branch", "--show-current"] }),
-        ).toBe(originalBranch);
-      },
-    );
   });
 
   it("clears inherited Fly auth overrides and verifies provenance in direct-image rollback", () => {
@@ -288,9 +179,9 @@ describe("job-server-fly-runbook.md rollback", () => {
     expect(result.stdout).toContain(VALID_IMAGE_REF);
     const expectedTokenLine =
       "api=unset\taccess=unset\ttoken_file=unset\tconfig_dir=unset";
-    expect(readFileSync(fakeFly.tokenLogPath, "utf8").trim().split("\n")).toEqual(
-      [expectedTokenLine, expectedTokenLine, expectedTokenLine],
-    );
+    expect(
+      readFileSync(fakeFly.tokenLogPath, "utf8").trim().split("\n"),
+    ).toEqual([expectedTokenLine, expectedTokenLine, expectedTokenLine]);
   });
 
   it.runIf(HAS_ZSH)(
@@ -318,9 +209,18 @@ describe("job-server-fly-runbook.md rollback", () => {
   );
 
   it.each([
-    { label: "mutable tag", imageRef: "registry.fly.io/example-job-server:deployment-01" },
-    { label: "other app repository", imageRef: `registry.fly.io/other-app@${VALID_DIGEST}` },
-    { label: "short digest", imageRef: "registry.fly.io/example-job-server@sha256:abc123" },
+    {
+      label: "mutable tag",
+      imageRef: "registry.fly.io/example-job-server:deployment-01",
+    },
+    {
+      label: "other app repository",
+      imageRef: `registry.fly.io/other-app@${VALID_DIGEST}`,
+    },
+    {
+      label: "short digest",
+      imageRef: "registry.fly.io/example-job-server@sha256:abc123",
+    },
   ])(
     "rejects direct-image rollback for $label before invoking fly deploy",
     ({ imageRef }) => {
@@ -348,14 +248,20 @@ describe("job-server-fly-runbook.md rollback", () => {
   it.each(AVAILABLE_SHELLS)(
     "rejects malformed unquoted FLY_API_TOKEN in direct-image rollback under outer set -x in %s without leaking or invoking fly",
     (shell) => {
-      const { rootDir, fakeFly, env } = _createFakeFlyRollbackEnv({ tempDirs, imageRef: VALID_IMAGE_REF });
+      const { rootDir, fakeFly, env } = _createFakeFlyRollbackEnv({
+        tempDirs,
+        imageRef: VALID_IMAGE_REF,
+      });
       const rawEnvLines = [
         ...Object.entries(FLY_ENV).map(([name, value]) => {
           return `${name}=${value}`;
         }),
         "FLY_API_TOKEN=FlyV1 synthetic-rollback-leak",
       ];
-      writeFileSync(join(rootDir, ".env.job-server.staging"), `${rawEnvLines.join("\n")}\n`);
+      writeFileSync(
+        join(rootDir, ".env.job-server.staging"),
+        `${rawEnvLines.join("\n")}\n`,
+      );
       const result = runShellSnippet({
         shell,
         cwd: rootDir,

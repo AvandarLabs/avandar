@@ -77,7 +77,7 @@ function _buildStatefulSupabaseSource(
     "  if (setRc !== 0) { process.exit(setRc); }",
     '  const idx = args.indexOf("--env-file");',
     '  const text = idx >= 0 ? readFileSync(args[idx + 1], "utf8") : "";',
-    '  parseGodotenvDotenv({ rawText: text, env: process.env }).forEach(({ key, value }) => { state[key] = value; });',
+    "  parseGodotenvDotenv({ rawText: text, env: process.env }).forEach(({ key, value }) => { state[key] = value; });",
     "  writeFileSync(statePath, JSON.stringify(state));",
     '  appendFileSync(historyPath, `${JSON.stringify({ op: "set", state })}\\n`);',
     "  process.exit(0);",

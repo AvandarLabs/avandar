@@ -1,10 +1,11 @@
-/** Shared fake CLI and git repo helpers for Fly runbook recovery tests. */
+/** Shared fake CLI helpers for Fly runbook recovery tests. */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createTempDir, runIsolatedGit } from "./deployScripts.fixtures";
-import { PARSE_DOTENV_FIXTURE, writeMockCli } from "./jobServerFlyRunbook.fixtures";
-
-export { runIsolatedGit };
+import { createTempDir } from "./deployScripts.fixtures";
+import {
+  PARSE_DOTENV_FIXTURE,
+  writeMockCli,
+} from "./jobServerFlyRunbook.fixtures";
 
 /** Options for installing fake `fly`, `supabase`, and `pnpm` recovery CLIs. */
 export type RecoveryCliOptions = {
@@ -172,32 +173,6 @@ export function installRecoveryClis(options: Readonly<RecoveryCliOptions>): {
   });
 
   return { binDir, argvLog, payloadLog, pnpmHeadLog };
-}
-
-/** Creates a clean two-commit temp git repo on `main` for rollback tests. */
-export function createTwoCommitRepo(tempDirs: string[]): {
-  repoDir: string;
-  firstSha: string;
-  originalBranch: string;
-} {
-  const repoDir = createTempDir(tempDirs);
-  runIsolatedGit({ cwd: repoDir, args: ["init", "-q", "-b", "main"] });
-  runIsolatedGit({ cwd: repoDir, args: ["config", "user.name", "Test User"] });
-  runIsolatedGit({
-    cwd: repoDir,
-    args: ["config", "user.email", "test@example.com"],
-  });
-  writeFileSync(join(repoDir, "version.txt"), "v1\n");
-  runIsolatedGit({ cwd: repoDir, args: ["add", "."] });
-  runIsolatedGit({ cwd: repoDir, args: ["commit", "-q", "-m", "v1"] });
-  const firstSha = runIsolatedGit({
-    cwd: repoDir,
-    args: ["rev-parse", "HEAD"],
-  });
-  writeFileSync(join(repoDir, "version.txt"), "v2\n");
-  runIsolatedGit({ cwd: repoDir, args: ["add", "."] });
-  runIsolatedGit({ cwd: repoDir, args: ["commit", "-q", "-m", "v2"] });
-  return { repoDir, firstSha, originalBranch: "main" };
 }
 
 /** Options for synthesizing `fly machine status --json` test payloads. */

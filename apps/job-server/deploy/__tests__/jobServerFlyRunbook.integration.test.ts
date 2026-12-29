@@ -179,7 +179,9 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
       stdin: `${SB_SECRET_SENTINEL}\n${JOB_SECRET_SENTINEL}\n`,
       blankStdin: "   \n   \n",
       expectedPayload: [SB_SECRET_SENTINEL, JOB_SECRET_SENTINEL],
-      expectedArgvSnippets: ["fly secrets import --app example-job-server --stage"],
+      expectedArgvSnippets: [
+        "fly secrets import --app example-job-server --stage",
+      ],
     },
     {
       name: "Step 7 pre-config 503 wake curl",
@@ -195,11 +197,16 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
       stdin: `${JOB_SECRET_SENTINEL}\n`,
       blankStdin: "\n",
       expectedPayload: [`AVA_JOB_SERVER_SECRET=${JOB_SECRET_SENTINEL}`],
-      expectedArgvSnippets: ["supabase secrets set --project-ref proj-ref-1 --env-file"],
+      expectedArgvSnippets: [
+        "supabase secrets set --project-ref proj-ref-1 --env-file",
+      ],
     },
     {
       name: "Step 8b cold wake curl",
-      query: _stepQuery({ step: "8.", contains: "%{http_code} %{time_total}s" }),
+      query: _stepQuery({
+        step: "8.",
+        contains: "%{http_code} %{time_total}s",
+      }),
       stdin: `${USER_JWT_SENTINEL}\n`,
       blankStdin: "   \n",
       expectedPayload: [`Authorization: Bearer ${USER_JWT_SENTINEL}`],
@@ -207,7 +214,10 @@ describe("job-server-fly-runbook.md setup, secrets, and CI", () => {
     },
     {
       name: "Rotating shared secret",
-      query: { heading: "Rotating the shared secret", contains: "New AVA_JOB_SERVER_SECRET:" },
+      query: {
+        heading: "Rotating the shared secret",
+        contains: "New AVA_JOB_SERVER_SECRET:",
+      },
       stdin: `${JOB_SECRET_SENTINEL}\n`,
       blankStdin: " \t \n",
       expectedPayload: [`AVA_JOB_SERVER_SECRET=${JOB_SECRET_SENTINEL}`],

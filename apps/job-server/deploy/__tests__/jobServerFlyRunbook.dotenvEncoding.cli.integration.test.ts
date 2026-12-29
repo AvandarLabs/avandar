@@ -1,0 +1,147 @@
+/** Tests for the mock dotenv parser and the `format-dotenv-entry.mjs` CLI. */
+import { spawnSync } from "node:child_process";
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { createTempDir, DEPLOY_DIR } from "./deployScripts.fixtures";
+import { PARSE_DOTENV_FIXTURE } from "./jobServerFlyRunbook.fixtures";
+
+const LITERAL_SECRET = "prior #keep $WORD literal";
+const EXPANSION_SENTINEL = "SHOULD_NOT_EXPAND";
+const ENCODER_SCRIPT = join(DEPLOY_DIR, "format-dotenv-entry.mjs");
+
+describe("job-server-fly-runbook.md dotenv literal encoding", () => {
+  const tempDirs: string[] = [];
+
+  afterEach(() => {
+    tempDirs.splice(0).forEach((dir) => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+  });
+
+  describe("upstream-faithful mock parser negative verification", () => {
+    it("truncates unquoted comments in fly mode and expands/truncates/fails trailing backslash in godotenv mode", () => {
+      const flyRes = spawnSync(
+        process.execPath,
+        [PARSE_DOTENV_FIXTURE, "fly"],
+        {
+          encoding: "utf8",
+          input: `AVA_JOB_SERVER_SECRET=${LITERAL_SECRET}\n`,
+          env: { ...process.env, WORD: EXPANSION_SENTINEL },
+        },
+      );
+      expect(flyRes.status).toBe(0);
+      expect(flyRes.stdout.trim()).toBe("AVA_JOB_SERVER_SECRET=prior");
+
+      const dir = createTempDir(tempDirs);
+      const commentFile = join(dir, "comment.env");
+      writeFileSync(commentFile, "AVA_JOB_SERVER_SECRET=prior #keep\n");
+      const gdComment = spawnSync(
+        process.execPath,
+        [PARSE_DOTENV_FIXTURE, "godotenv", commentFile],
+        {
+          encoding: "utf8",
+          env: { ...process.env, WORD: EXPANSION_SENTINEL },
+        },
+      );
+      expect(gdComment.status).toBe(0);
+      expect(gdComment.stdout.trim()).toBe("AVA_JOB_SERVER_SECRET=prior");
+
+      const expandFile = join(dir, "expand.env");
+      writeFileSync(expandFile, "AVA_JOB_SERVER_SECRET=prior $WORD literal\n");
+      const gdExpand = spawnSync(
+        process.execPath,
+        [PARSE_DOTENV_FIXTURE, "godotenv", expandFile],
+        {
+          encoding: "utf8",
+          env: { ...process.env, WORD: EXPANSION_SENTINEL },
+        },
+      );
+      expect(gdExpand.status).toBe(0);
+      expect(gdExpand.stdout.trim()).toBe(
+        `AVA_JOB_SERVER_SECRET=prior ${EXPANSION_SENTINEL} literal`,
+      );
+
+      const trailingFile = join(dir, "trailing.env");
+      writeFileSync(trailingFile, "KEY='trailing\\'\n");
+      const gdTrailing = spawnSync(
+        process.execPath,
+        [PARSE_DOTENV_FIXTURE, "godotenv", trailingFile],
+        {
+          encoding: "utf8",
+        },
+      );
+      expect(gdTrailing.status).toBeGreaterThan(0);
+    });
+  });
+
+  describe("format-dotenv-entry.mjs direct CLI behavior", () => {
+    it("encodes valid values containing comments, vars, quotes, and mid-string backslashes literally", () => {
+      const value = 'prior #keep $WORD "double" \\mid';
+      const result = spawnSync(
+        process.execPath,
+        [ENCODER_SCRIPT, "--key", "AVA_JOB_SERVER_SECRET"],
+        {
+          encoding: "utf8",
+          input: value,
+        },
+      );
+
+      expect(result.status).toBe(0);
+      expect(result.stdout).toBe(`AVA_JOB_SERVER_SECRET='${value}'\n`);
+    });
+
+    it.each([
+      { label: "empty value", key: "AVA_JOB_SERVER_SECRET", value: "" },
+      {
+        label: "whitespace-only value",
+        key: "AVA_JOB_SERVER_SECRET",
+        value: "  \t ",
+      },
+      {
+        label: "LF newline",
+        key: "AVA_JOB_SERVER_SECRET",
+        value: "secret\nline2",
+      },
+      {
+        label: "CR newline",
+        key: "AVA_JOB_SERVER_SECRET",
+        value: "secret\rline2",
+      },
+      {
+        label: "single quote",
+        key: "AVA_JOB_SERVER_SECRET",
+        value: "bad'quote",
+      },
+      {
+        label: "trailing backslash",
+        key: "AVA_JOB_SERVER_SECRET",
+        value: "trailing\\",
+      },
+      {
+        label: "invalid lowercase key",
+        key: "bad_key",
+        value: "valid-secret-99",
+      },
+    ])(
+      "exits non-zero for $label without echoing secret bytes",
+      ({ key, value }) => {
+        const result = spawnSync(
+          process.execPath,
+          [ENCODER_SCRIPT, "--key", key],
+          {
+            encoding: "utf8",
+            input: value,
+          },
+        );
+
+        expect(result.status).toBeGreaterThan(0);
+        expect(result.stdout).toBe("");
+        expect(result.stderr).toMatch(/Value for|--key/);
+        if (value.trim().length > 0) {
+          expect(result.stderr).not.toContain(value);
+        }
+      },
+    );
+  });
+});
