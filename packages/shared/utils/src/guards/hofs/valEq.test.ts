@@ -22,4 +22,17 @@ describe("valEq", () => {
 
     expectTypeOf(statuses.filter(valEq(""))).toEqualTypeOf<Array<"">>();
   });
+
+  it("does not narrow when the value is not a single literal", () => {
+    const statuses = ["draft"] as Array<"" | "draft" | "open">;
+    const status = "" as "" | "draft";
+    const text = "draft" as string;
+
+    expectTypeOf(statuses.filter(valEq(status))).toEqualTypeOf<
+      Array<"" | "draft" | "open">
+    >();
+    expectTypeOf(statuses.filter(valEq(text))).toEqualTypeOf<
+      Array<"" | "draft" | "open">
+    >();
+  });
 });

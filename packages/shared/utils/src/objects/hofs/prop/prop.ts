@@ -1,28 +1,31 @@
 import { getValue } from "@utils/objects/getValue/getValue.ts";
-import type { PathValue } from "@utils/objects/getValue/getValue.ts";
-import type { ObjectPaths } from "@utils/objects/ObjectPaths/ObjectPaths.types.ts";
+import type {
+  PropPath,
+  PropValue,
+} from "@utils/objects/hofs/PropHelpers/PropHelpers.types.ts";
 
 /**
  * Returns a getter function that returns the value of a property at a given
- * key path in dot notation.
+ * key path in dot notation. Use it, for example, to list one field of every
+ * row, as in `rows.map(prop("id"))`.
  *
  * @param path The path of the property to get.
  * @returns A function that returns the value at the given key path.
  */
+export function prop<T extends object, K extends keyof T>(
+  path: K,
+): (obj: T) => T[K];
 export function prop<
   T extends object,
-  K extends ([ObjectPaths<T>] extends [never] ? keyof T : ObjectPaths<T>),
-  V extends (K extends keyof T
-    ? T[K]
-    : K extends ObjectPaths<T>
-      ? PathValue<T, K>
-      : never),
->(path: K): (obj: T) => V {
-  return (obj: T) => {
+  K extends PropPath<T>,
+  V extends PropValue<T, K>,
+>(path: K): (obj: T) => V;
+export function prop(path: PropertyKey): (obj: object) => unknown {
+  return (obj: object) => {
     if (String(path).includes(".")) {
-      return getValue(obj, path);
+      return getValue(obj, path as never);
     }
-    return obj[path as keyof T] as V;
+    return obj[path as keyof typeof obj];
   };
 }
 

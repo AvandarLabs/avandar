@@ -1,0 +1,28 @@
+import type { IsSingleLiteral } from "@utils/types/IsSingleLiteral/IsSingleLiteral.types.ts";
+import { describe, expectTypeOf, it } from "vitest";
+
+describe("IsSingleLiteral", () => {
+  it("is true for a type with exactly one value", () => {
+    expectTypeOf<IsSingleLiteral<"draft">>().toEqualTypeOf<true>();
+    expectTypeOf<IsSingleLiteral<3>>().toEqualTypeOf<true>();
+    expectTypeOf<IsSingleLiteral<true>>().toEqualTypeOf<true>();
+    expectTypeOf<IsSingleLiteral<null>>().toEqualTypeOf<true>();
+    expectTypeOf<IsSingleLiteral<undefined>>().toEqualTypeOf<true>();
+  });
+
+  it("is false for unions and wide types", () => {
+    type ItemId = string & { readonly brand: "ItemId" };
+
+    expectTypeOf<IsSingleLiteral<"a" | "b">>().toEqualTypeOf<false>();
+    expectTypeOf<IsSingleLiteral<string>>().toEqualTypeOf<false>();
+    expectTypeOf<IsSingleLiteral<number>>().toEqualTypeOf<false>();
+    expectTypeOf<IsSingleLiteral<boolean>>().toEqualTypeOf<false>();
+    expectTypeOf<IsSingleLiteral<`id-${string}`>>().toEqualTypeOf<false>();
+    expectTypeOf<IsSingleLiteral<ItemId>>().toEqualTypeOf<false>();
+    expectTypeOf<IsSingleLiteral<Date>>().toEqualTypeOf<false>();
+    expectTypeOf<IsSingleLiteral<unknown>>().toEqualTypeOf<false>();
+    // oxlint-disable-next-line typescript/no-explicit-any -- `any` is the case
+    expectTypeOf<IsSingleLiteral<any>>().toEqualTypeOf<false>();
+    expectTypeOf<IsSingleLiteral<never>>().toEqualTypeOf<false>();
+  });
+});

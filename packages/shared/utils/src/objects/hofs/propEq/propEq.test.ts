@@ -1,5 +1,5 @@
 import { propEq } from "@utils/objects/hofs/propEq/propEq.ts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 describe("propEq", () => {
   it("returns true when the property equals the value", () => {
@@ -38,5 +38,38 @@ describe("propEq", () => {
 
     expect(isLevel2({ meta: { level: 2 } })).toBe(true);
     expect(isLevel2({ meta: { level: 3 } })).toBe(false);
+  });
+
+  it("accepts any value the property can equal, and rejects others", () => {
+    type Item = { id: number; ownerId: string | null };
+    const items: Item[] = [{ id: 1, ownerId: "a" }];
+    const ownerId = "a" as string | undefined;
+
+    expect(items.some(propEq("ownerId", ownerId))).toBe(true);
+    // @ts-expect-error -- a number property never equals a string
+    items.some(propEq("id", "1"));
+  });
+
+  it("narrows a union when compared with a single literal", () => {
+    type Shape =
+      | { kind: "circle"; radius: number }
+      | { kind: "square"; side: number };
+    const shapes: Shape[] = [];
+
+    expectTypeOf(shapes.filter(propEq("kind", "circle"))).toEqualTypeOf<
+      Array<Extract<Shape, { kind: "circle" }>>
+    >();
+  });
+
+  it("does not narrow when the value is not a single literal", () => {
+    type Shape = { kind: "circle" } | { kind: "square" } | { kind: "line" };
+    const shapes: Shape[] = [{ kind: "line" }];
+    const kind = "circle" as Shape["kind"];
+    const other = "circle" as "circle" | "square";
+
+    expectTypeOf(shapes.filter(propEq("kind", kind))).toEqualTypeOf<Shape[]>();
+    expectTypeOf(shapes.filter(propEq("kind", other))).toEqualTypeOf<
+      Shape[]
+    >();
   });
 });

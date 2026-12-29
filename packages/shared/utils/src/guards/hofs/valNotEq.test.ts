@@ -19,4 +19,17 @@ describe("valNotEq", () => {
       Array<"sum" | "count">
     >();
   });
+
+  it("keeps the list's type when the value is not a single literal", () => {
+    const names: string[] = ["a", "b"];
+    const name = "a" as string;
+    const statuses = ["open"] as Array<"open" | "closed" | "draft">;
+    const status = "open" as "open" | "closed";
+
+    expect(names.filter(valNotEq(name))).toEqual(["b"]);
+    expectTypeOf(names.filter(valNotEq(name))).toEqualTypeOf<string[]>();
+    expectTypeOf(statuses.filter(valNotEq(status))).toEqualTypeOf<
+      Array<"open" | "closed" | "draft">
+    >();
+  });
 });
