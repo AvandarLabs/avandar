@@ -1283,6 +1283,21 @@ async function _directChange(sql, { table, kind, data, key }) {
   );
 }
 
+/**
+ * The reason `sync_apply` gives for each way ordinary DML refuses a write in
+ * the inventory. A code without an entry here fails the comparison.
+ */
+const REFUSAL_REASONS = {
+  // Ordinary UPDATE and DELETE skip a row that the caller cannot see, and one
+  // they can see but not change. Neither path says which.
+  "no rows": "unavailable",
+  // A row policy, a missing column grant or a trigger's role check. An upsert
+  // onto a hidden row raises this too, where an UPDATE would skip the row.
+  42501: "forbidden",
+  // A trigger's business rule.
+  P0001: "constraint_violation",
+};
+
 /** Roll both paths back to precisely the same row, roles and trigger state. */
 async function _compareWrite(transaction, role, changes) {
   const [{ table, kind, key }] = changes;
@@ -1290,6 +1305,7 @@ async function _compareWrite(transaction, role, changes) {
   const done = new Error("rollback comparison");
   async function run(direct) {
     let accepted = false;
+    let reason;
     let rows = [];
     await transaction`savepoint comparison`;
     try {
@@ -1316,6 +1332,7 @@ async function _compareWrite(transaction, role, changes) {
             await sql`select public.sync_apply(${sql.json(operation)}) as reply`;
           assert.ok(["accepted", "refused"].includes(reply.status), context);
           accepted = reply.status === "accepted";
+          reason = reply.reason;
           rows = reply.rows?.[table] ?? [];
         }
         const read =
@@ -1351,7 +1368,7 @@ async function _compareWrite(transaction, role, changes) {
       // Release nested savepoints as well as rolling back each comparison.
       await transaction`release savepoint comparison`;
     }
-    return accepted ? { accepted, rows } : { accepted };
+    return accepted ? { accepted, rows } : { accepted, reason };
   }
   const ordinary = await run(true);
   const applied = await run(false);
@@ -1360,6 +1377,14 @@ async function _compareWrite(transaction, role, changes) {
     ordinary.accepted,
     `${context}: decision matches ordinary DML`,
   );
+  if (!ordinary.accepted) {
+    const refusal = ordinary.code ?? "no rows";
+    assert.equal(
+      applied.reason,
+      REFUSAL_REASONS[refusal],
+      `${context}: reason matches ordinary ${refusal}`,
+    );
+  }
   const fields = Object.keys(ordinary.rows?.[0] ?? {}).filter(
     (field) =>
       !isDeepStrictEqual(applied.rows?.[0]?.[field], ordinary.rows[0][field]),
