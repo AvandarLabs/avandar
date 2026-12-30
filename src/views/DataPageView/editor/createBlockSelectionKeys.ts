@@ -6,9 +6,17 @@ import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageB
 /** After every open menu, so that Escape closes one before anything else. */
 const PRIORITY = 10;
 
+/** Where the row or box around a selected block starts. */
+function _getOuterPosition({ $from }: NodeSelection): number | undefined {
+  const depth =
+    $from.parent.type.name === "column" ? $from.depth - 1 : $from.depth;
+  return depth > 0 ? $from.before(depth) : undefined;
+}
+
 /**
  * Selects whole blocks from the keyboard. Escape selects the block around the
- * caret. Tab goes from a selected gadget into it.
+ * caret, and then the row or box around that. Tab goes from a selected gadget
+ * into it.
  */
 export function createBlockSelectionKeys(
   options: Readonly<{
@@ -24,8 +32,11 @@ export function createBlockSelectionKeys(
       return {
         Escape: () => {
           const { selection } = editor.state;
-          const position = getDataPageBlockPosition(selection);
-          if (position === undefined || selection instanceof NodeSelection) {
+          const position =
+            selection instanceof NodeSelection
+              ? _getOuterPosition(selection)
+              : getDataPageBlockPosition(selection);
+          if (position === undefined) {
             return false;
           }
           selectDataPageBlock(editor.view, position);

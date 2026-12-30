@@ -3,6 +3,7 @@ import { Editor } from "@tiptap/core";
 import { Fragment } from "@tiptap/pm/model";
 import { expect, it, vi } from "vitest";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
+import { createPageInteractions } from "@/views/DataPageView/editor/interactions/createPageInteractions";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { EditorOptions, JSONContent } from "@tiptap/core";
 
@@ -13,6 +14,7 @@ function _openEditor(options: Pick<EditorOptions, "content" | "editable">) {
     ...options,
     element,
     extensions: createDataPageExtensions({
+      interactions: createPageInteractions(),
       onEnterGadget: () => {
         return false;
       },

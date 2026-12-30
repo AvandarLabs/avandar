@@ -728,6 +728,10 @@ msgstr "{0, plural, zero {لم يتم العثور على عناوين} one {ت�
 msgid "Avandar"
 msgstr "أفاندار"
 
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "alert caution callout box note"
+msgstr "تنبيه تحذير مربع استدعاء ملاحظة"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/fileUrlErrorMessage.ts
 msgid "Avandar can't download from a private or local address."
 msgstr "لا يمكن لـ Avandar التنزيل من عنوان خاص أو محلي."
@@ -768,6 +772,7 @@ msgstr "توسيع"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "Callout"
 msgstr "مربع تنبيه"
 
@@ -1210,6 +1215,10 @@ msgstr "لم يتم إنشاء أي شيء أو مشاركته معك بعد. أ
 msgid "Save: {0}"
 msgstr "حفظ: {0}"
 
+#: src/views/DataPageView/page/BlockMenu/BlockMenuItems.tsx
+msgid "Alt+Shift+"
+msgstr "Alt+Shift+"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/ChangePlanPriceInfo.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/PlanCardPricingSection.tsx
@@ -1377,6 +1386,10 @@ msgstr "يمكن لبعض الأشخاص فقط فتح لوحة المعلوما
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Entries · {entryCount}"
 msgstr "الإدخالات · {entryCount}"
+
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Move down"
+msgstr "تحريك لأسفل"
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -2121,6 +2134,10 @@ msgstr "البروتوكول"
 msgid "Build your first dashboard"
 msgstr "أنشئ لوحة معلوماتك الأولى"
 
+#: src/views/DataPageView/editor/interactions/ColumnGap.ts
+msgid "{first} and {second}"
+msgstr "{first} و{second}"
+
 #: src/components/layouts/AppSlate/AppToolbar/NavbarSidebarToggle/NavbarSidebarToggle.tsx
 msgid "Close sidebar"
 msgstr "إغلاق الشريط الجانبي"
@@ -2302,6 +2319,10 @@ msgstr "أضف رسمًا بيانيًا عموديًا لعدد الصفوف ف
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnButton.tsx
 msgid "Add a column to the combined dataset"
 msgstr "إضافة عمود إلى مجموعة البيانات المجمعة"
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Shorter"
+msgstr "أقصر"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/EditStatusesForm.tsx
 msgid "Save statuses"
@@ -2635,6 +2656,10 @@ msgstr "لا تزال النسخة المنشورة متاحة للجمهور ا
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide tutorial"
 msgstr "إخفاء البرنامج التعليمي"
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Wider"
+msgstr "أعرض"
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionCredentialsRow/PostgresConnectionCredentialsRow.tsx
 msgid "Username"
@@ -2978,6 +3003,10 @@ msgstr "كلمة المرور"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceDatasetStep.tsx
 msgid "Exposure sites"
 msgstr "مواقع التعرّض"
+
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Block {place} of {count}"
+msgstr "الكتلة {place} من {count}"
 
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "Show the first 20 rows of {datasetName}"
@@ -3639,6 +3668,10 @@ msgstr "عنوان البريد الإلكتروني"
 msgid "Smooth"
 msgstr "سلس"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
+msgid "Drag the callout to move it, or click to change its look"
+msgstr "اسحب مربع التنبيه لنقله، أو انقر لتغيير مظهره"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
 msgstr "أدخل اسمًا للحقل"
@@ -3924,6 +3957,10 @@ msgstr "{datasetName} (قيم الهدف)"
 msgid "Map deleted"
 msgstr "تم حذف الخريطة"
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
+msgid "Move callout or change its look"
+msgstr "انقل مربع التنبيه أو غيّر مظهره"
+
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Another value in this list already uses this target value or spelling."
 msgstr "تستخدم قيمة أخرى في هذه القائمة قيمة الهدف هذه أو الصياغة نفسها بالفعل."
@@ -3980,6 +4017,10 @@ msgstr "استبدال SQL بتغييرات النموذج"
 msgid "Chosen from the data: these are target values."
 msgstr "مُختارة من البيانات: هذه هي قيم الهدف."
 
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+msgid "Gray background"
+msgstr "خلفية رمادية"
+
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset did not match the expected schema"
 msgstr "لم تتطابق مجموعة البيانات مع المخطط المتوقع"
@@ -3991,6 +4032,10 @@ msgstr "عبارة FROM ليست مرجعًا لجدول عادي."
 #: src/components/AppShell/Navbar/NavbarWorkspaceMenu.tsx
 msgid "Sign Out"
 msgstr "تسجيل الخروج"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
+msgid "Drag the row to move it, or click for options"
+msgstr "اسحب الصف لنقله، أو انقر لعرض الخيارات"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
 msgid "Section"
@@ -4061,6 +4106,10 @@ msgstr "مجموعة غير معروفة"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 msgid "Paragraph"
 msgstr "فقرة"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
+msgid "Move row and options"
+msgstr "نقل الصف والخيارات"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalFooter.tsx
 msgid "Payment Methods"
@@ -4248,6 +4297,10 @@ msgstr "اقتراح مستخدم"
 msgid "Fix the statuses above before you create this case type."
 msgstr "أصلح الحالات أعلاه قبل إنشاء نوع الحالة هذا."
 
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
+msgid "Drag to move, or click for options"
+msgstr "اسحب للتحريك، أو انقر لعرض الخيارات"
+
 #. placeholder {0}: diagnostics.duplicateBoundaryKeyCount ?? 0
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 msgid "{0} duplicate boundary keys"
@@ -4293,6 +4346,10 @@ msgstr "مرفقة كمرجع"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/ConvertedTypeNote.tsx
 msgid "Set by a conversion"
 msgstr "تم تعيينها بواسطة تحويل"
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Taller"
+msgstr "أطول"
 
 #: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus.tsx
 msgid "By default we use a direct UUID-based link."
@@ -4348,6 +4405,10 @@ msgstr "هناك حالتان تحملان الاسم نفسه. امنح كل و
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallModalBody.tsx
 msgid "Its features are removed from this workspace."
 msgstr "تمت إزالة ميزاته من مساحة العمل هذه."
+
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Put beside the block above"
+msgstr "ضع بجانب الكتلة أعلاه"
 
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 msgid "Made from"
@@ -4509,6 +4570,7 @@ msgid "Could not create the places dataset."
 msgstr "تعذّر إنشاء مجموعة بيانات الأماكن."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
 msgid "Info"
 msgstr "معلومات"
 
@@ -4656,6 +4718,7 @@ msgstr "{keyboardShortcut} للحفظ"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
+#: src/views/DataPageView/editor/BlockActions/BlockActions.ts
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerActionsMenu/LayerActionItems.tsx
@@ -4997,6 +5060,10 @@ msgstr "الأضيق"
 msgid "Graphite"
 msgstr "جرافيت"
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Space above {space} pixels"
+msgstr "المسافة أعلاه {space} بكسل"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceUsersHeader.tsx
 msgid "{usedSeats} of {maxSeats} seat used · {remainingSeats} remaining"
 msgstr "{usedSeats} من {maxSeats} مقعد مستخدم · {remainingSeats} متبقي"
@@ -5170,6 +5237,10 @@ msgstr "ارسم مربعًا حول جدول أو مخطط أو خريطة أو
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/useLoadPostgresTable/testAndSavePostgresConnection.ts
 msgid "Listing tables..."
 msgstr "جارٍ إدراج الجداول..."
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Column width {share}"
+msgstr "عرض العمود {share}"
 
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/NoDatasetsYet.tsx
 msgid "Datasets with the same columns are mapped once, together."
@@ -5388,6 +5459,10 @@ msgid "\"{0}\" is being prepared. Large datasets can take a few minutes to open 
 "the first time."
 msgstr "جارٍ تجهيز \"{0}\". قد تستغرق مجموعات البيانات الكبيرة بضع دقائق لفتحها "
 "في المرة الأولى."
+
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
+msgid "box note info highlight container"
+msgstr "مربع ملاحظة معلومات تمييز حاوية"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListsToLabelNav.tsx
 msgid "Code lists to map"
@@ -5682,6 +5757,10 @@ msgstr "تعذّر حفظ لوحة المعلومات: {0}"
 msgid "Publish"
 msgstr "نشر"
 
+#: src/views/DataPageView/editor/BlockActions/BlockActions.ts
+msgid "Copy added below"
+msgstr "أُضيفت نسخة أدناه"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/DictionaryUsedByTable.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTable.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveSummary.tsx
@@ -5817,6 +5896,12 @@ msgstr "اكتب قيمة"
 #: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "Opens on"
 msgstr "تُفتح في"
+
+#: src/views/DataPageView/editor/nodeViews/ColumnNodeView/ColumnNodeView.ts
+msgid "Column width. Arrow keys go to the next stop, and Shift with an arrow "
+"key moves 1%."
+msgstr "عرض العمود. تنقل مفاتيح الأسهم إلى المحطة التالية، وينقل Shift مع مفتاح "
+"السهم بنسبة 1%."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 msgid "Column 11"
@@ -5977,6 +6062,7 @@ msgstr "الوصف"
 msgid "Min"
 msgstr "الأدنى"
 
+#: src/views/DataPageView/editor/BlockActions/BlockActions.ts
 #: src/views/GisApp/panels/LayerPanel/LayerActionsMenu/LayerActionItems.tsx
 msgid "Duplicate"
 msgstr "تكرار"
@@ -6451,6 +6537,10 @@ msgstr "تم الاختيار من البيانات"
 msgid "Target value {rowNumber}"
 msgstr "القيمة المستهدفة {rowNumber}"
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Height {height} pixels"
+msgstr "الارتفاع {height} بكسل"
+
 #: src/components/privacy/ConsentModal/ConsentModalPanel.tsx
 #: src/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary.tsx
 msgid "Consider rephrasing"
@@ -6477,6 +6567,10 @@ msgstr "القيم"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 msgid "Approximate region location"
 msgstr "موقع تقريبي على مستوى المنطقة"
+
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "In the callout, block {place} of {count}"
+msgstr "في مربع التنبيه، الكتلة {place} من {count}"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label color"
@@ -6998,6 +7092,10 @@ msgstr "م"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Keeps the original values in {originalName}"
 msgstr "يُبقي القيم الأصلية في {originalName}"
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "More space above"
+msgstr "مسافة أكبر أعلاه"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "does not start with"
@@ -7548,6 +7646,10 @@ msgstr "التالي"
 msgid "Fields that come from datasets"
 msgstr "الحقول التي تأتي من مجموعات البيانات"
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Narrower"
+msgstr "أضيق"
+
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionServerRow/PostgresConnectionServerRow.tsx
 msgid "Port"
 msgstr "المنفذ"
@@ -7705,6 +7807,10 @@ msgid "The name this entry is shown under in the dictionary. Changing it "
 "doesn't rename any column in your data."
 msgstr "الاسم الذي يظهر به هذا الإدخال في القاموس. لا يؤدي تغييره إلى إعادة "
 "تسمية أي عمود في بياناتك."
+
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Column {column} of {columnCount}, block {place} of {count}"
+msgstr "العمود {column} من {columnCount}، الكتلة {place} من {count}"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingModalContent.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotsSection.tsx
@@ -7932,6 +8038,10 @@ msgid "{datasetName} is already a linked dataset, so its conversions stay live."
 msgstr "مجموعة البيانات {datasetName} مرتبطة بالفعل، لذا تظل تحويلاتها محدثة "
 "باستمرار."
 
+#: src/views/DataPageView/editor/getBlockLabel/getBlockLabel.ts
+msgid "Row"
+msgstr "صف"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogAboutGroup.tsx
 msgid "License"
 msgstr "الرخصة"
@@ -7951,6 +8061,10 @@ msgstr "ما هو المتوسط {averageColumn} في {datasetName}؟"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionOverlay/PdfRegionOverlay.tsx
 msgid "Draw a region on the page"
 msgstr "ارسم منطقة على الصفحة"
+
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Move left"
+msgstr "تحريك لليسار"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorAction.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFormFooter.tsx
@@ -8947,6 +9061,7 @@ msgstr "{displayLabel}: {0} قيمة"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
 msgid "Card"
 msgstr "بطاقة"
 
@@ -9069,7 +9184,7 @@ msgstr "يحتوي التخطيط المرجعي على مجموعات بيان�
 msgid " Not published yet."
 msgstr " لم يتم النشر بعد."
 
-#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
+#: src/views/DataPageView/page/BlockHandles/LineHandles/LineHandles.tsx
 msgid "Add below"
 msgstr "إضافة أدناه"
 
@@ -9374,6 +9489,10 @@ msgstr "اختيار خريطة"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntryKindCell.tsx
 msgid "Any value"
 msgstr "أي قيمة"
+
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+msgid "Plain"
+msgstr "بسيط"
 
 #: src/routes/update-password.tsx
 #: src/views/RegisterView/useRegistrationForm.ts
@@ -9691,6 +9810,10 @@ msgstr "رسم سهم"
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Purple"
 msgstr "بنفسجي"
+
+#: src/views/DataPageView/page/BlockHandles/BlockGrip/BlockGrip.tsx
+msgid "Move and options"
+msgstr "تحريك وخيارات"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/ResolutionControl.tsx
 msgid "{value} is already in the list, with no target value. Add one on the "
@@ -11022,6 +11145,10 @@ msgstr "اكتملت مزامنة {0} سجلًا"
 msgid "No dashboards match “{searchQuery}”."
 msgstr "لا توجد لوحات تحكم تطابق “{searchQuery}”."
 
+#: src/views/DataPageView/page/PageHeader/PageHeader.tsx
+msgid "Write above the first block"
+msgstr "اكتب فوق الكتلة الأولى"
+
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendPositionSelect.tsx
 msgid "Position"
 msgstr "الموضع"
@@ -11568,6 +11695,7 @@ msgid "Mean"
 msgstr "المتوسط"
 
 #: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
 msgid "Write, or press / to add something"
 msgstr "اكتب، أو اضغط / لإضافة شيء"
 
@@ -11990,6 +12118,10 @@ msgstr "تمت إضافة \"{prompt}\" إلى لوحة المعلومات كمخ
 msgid "Yellow"
 msgstr "أصفر"
 
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Move up"
+msgstr "تحريك لأعلى"
+
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "You can't edit any dataset in this workspace"
 msgstr "لا يمكنك تعديل أي مجموعة بيانات في مساحة العمل هذه"
@@ -12068,6 +12200,8 @@ msgstr "لا تسمح خطتك بمشاركة المزيد من لوحات ال�
 
 #: src/utils/notifications/notify.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+#: src/views/DataPageView/editor/InsertItems/LayoutInsertItems.ts
 msgid "Warning"
 msgstr "تحذير"
 
@@ -12236,10 +12370,6 @@ msgstr "إعادة تعيين كلمة المرور"
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 msgid "Boundary match report"
 msgstr "تقرير مطابقة الحدود"
-
-#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
-msgid "Select"
-msgstr "تحديد"
 
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset Name"
@@ -12811,6 +12941,10 @@ msgstr "لا تحتوي هذه المساحة على اشتراك صالح."
 msgid "Dataset"
 msgstr "مجموعة البيانات"
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Columns are equal"
+msgstr "الأعمدة متساوية"
+
 #: src/lib/plugins/PluginMenuSlot/usePluginCommandRunner/usePluginCommandRunner.ts
 msgid "Try again. If it keeps failing, contact the plugin's publisher."
 msgstr "حاول مرة أخرى. إذا استمر الفشل، فتواصل مع ناشر المكوّن الإضافي."
@@ -12927,6 +13061,10 @@ msgstr "عشري"
 #: src/utils/notifications/notify.tsx
 msgid "Error"
 msgstr "خطأ"
+
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "In the box, block {place} of {count}"
+msgstr "في المربع، الكتلة {place} من {count}"
 
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "dictionary name"
@@ -13773,6 +13911,10 @@ msgstr "محرر"
 msgid "Open chart settings"
 msgstr "فتح إعدادات المخطط"
 
+#: src/views/DataPageView/editor/BlockActions/MoveActions.ts
+msgid "Move right"
+msgstr "تحريك لليمين"
+
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeAttributesList/CaseTypeAttributeChips.tsx
 msgid "Entered manually"
 msgstr "تم الإدخال يدويًا"
@@ -14305,6 +14447,10 @@ msgstr "عنوان أصغر"
 msgid "Fields"
 msgstr "الحقول"
 
+#: src/views/DataPageView/editor/getBlockLabel/getBlockLabel.ts
+msgid "Part that can't be changed"
+msgstr "جزء لا يمكن تغييره"
+
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/AggregateSensitivityControls.tsx
 msgid "Areas with fewer records are drawn as Not reported, never as zero."
 msgstr "تُعرض المناطق التي تحتوي على عدد أقل من السجلات على أنها غير مُبلّغ "
@@ -14329,6 +14475,10 @@ msgstr "مخطط العمود"
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/DatasetImportForm.tsx
 msgid "What is in this dataset?"
 msgstr "ما محتوى مجموعة البيانات هذه؟"
+
+#: src/views/DataPageView/editor/BlockActions/BlockActions.ts
+msgid "Deleted"
+msgstr "تم الحذف"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/PdfRegionListPanel.tsx
 msgid "Nothing selected yet"
@@ -14494,6 +14644,10 @@ msgstr "لا توجد إدخالات حتى الآن. يتم ملء السجل �
 msgid "No disputed-status column. Outlines render as settled."
 msgstr "لا يوجد عمود لحالة التنازع. ستظهر الحدود على أنها مستقرة."
 
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Less space above"
+msgstr "مسافة أقل أعلاه"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{describedCount, plural, one {# described} other {# described}}"
 msgstr "{describedCount, plural, one {# موصوف} other {# موصوفة}}"
@@ -14599,6 +14753,14 @@ msgstr "مفقود"
 #: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
 msgid "Back to layers"
 msgstr "العودة إلى الطبقات"
+
+#: src/views/DataPageView/editor/BlockActions/BoxActions.ts
+msgid "Light background"
+msgstr "خلفية فاتحة"
+
+#: src/views/DataPageView/page/BlockMenu/BlockMenu.tsx
+msgid "Block options"
+msgstr "خيارات الكتلة"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
@@ -15664,6 +15826,10 @@ msgstr "لقد استخدمت مساحتك جميع {currentSeatUsage} من مق
 msgid "There's your answer"
 msgstr "ها هي إجابتك"
 
+#: src/views/DataPageView/editor/nodeViews/BoxNodeView/BoxNodeView.ts
+msgid "Title of the box"
+msgstr "عنوان المربع"
+
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 msgid "Expand the legend"
 msgstr "توسيع وسيلة الإيضاح"
@@ -16327,6 +16493,10 @@ msgstr "تتطلب هذه الخيارات دعم الأشكال الهندسي�
 msgid "High"
 msgstr "مرتفع"
 
+#: src/views/DataPageView/page/BlockMenu/BlockMenuItems.tsx
+msgid "Look"
+msgstr "المظهر"
+
 #: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
 msgid "This query needs more memory than your browser has available. Try a "
 "narrower question, such as a shorter date range or fewer places."
@@ -16424,6 +16594,10 @@ msgstr "امتداد الشريط الجانبي"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "matches pattern (legacy)"
 msgstr "يطابق النمط (قديم)"
+
+#: src/views/DataPageView/editor/BlockActions/SizeActions.ts
+msgid "Make columns equal"
+msgstr "مساواة الأعمدة"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
 msgid "Max width"
@@ -16574,6 +16748,10 @@ msgid "Maps are published as what they show: each layer's shapes and popup "
 msgstr "تُنشر الخرائط كما تظهر: أشكال كل طبقة وأعمدة النوافذ المنبثقة فيها، مع "
 "حماية الطبقات المُزاحة والمجمّعة مسبقًا. ولا تُنشر البيانات التي تستند "
 "إليها."
+
+#: src/views/DataPageView/page/PageHeader/OpeningLineInput/OpeningLineInput.tsx
+msgid "Opening line"
+msgstr "السطر الافتتاحي"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisCalibration.tsx
 msgid "Click a labelled tick on the y-axis."

@@ -5,11 +5,87 @@
 }
 
 .pageBodyEditorBox {
+  --block-grip-size: 24px;
+
   position: relative;
 }
 
 .pageBodyEditor [class~="ProseMirror"] {
   outline: none;
+}
+
+@property --column-gap-inset {
+  inherits: true;
+  initial-value: 0;
+  syntax: "<length>";
+}
+
+@property --column-gutter {
+  inherits: true;
+  initial-value: 0;
+  syntax: "<length>";
+}
+
+@container page (width >= 600px) {
+  .pageBodyEditor [aria-readonly="false"] [data-page-row] {
+    --column-gap-inset: 0px;
+
+    column-gap: 0;
+    container-type: inline-size;
+  }
+
+  .pageBodyEditor [aria-readonly="false"] [data-page-row] > [data-page-column] {
+    container: editor-column / inline-size;
+    flex: var(--column-width) 0 0px;
+  }
+
+  /* Keep at least a quarter of the row width for column contents. */
+  .pageBodyEditor
+    [aria-readonly="false"]
+    [data-page-row]
+    > [data-page-column]
+    + [data-page-column] {
+    --column-gutter: min(56px, calc(75cqi / var(--column-gap-count)));
+    --column-gap-inset: min(
+      var(--block-grip-size),
+      calc(var(--column-gutter) / 2)
+    );
+    --column-gap: calc(var(--column-gutter) - var(--column-gap-inset));
+
+    margin-inline-start: var(--column-gutter);
+  }
+}
+
+@container editor-column (width < 96px) {
+  /* Keep wide glyphs and other content inside the track's hit bounds. */
+  .pageBodyEditor [aria-readonly="false"] [data-page-column-content] {
+    overflow-x: auto;
+  }
+
+  .pageBodyEditor
+    [aria-readonly="false"]
+    [data-page-column-content]
+    [data-page-box]:is(
+      [data-surface="card"],
+      [data-surface="info"],
+      [data-surface="warning"]
+    ) {
+    padding-inline: 0;
+  }
+
+  /* In tight columns the callout icon sits above the text. */
+  .pageBodyEditor
+    [aria-readonly="false"]
+    [data-page-column-content]
+    [data-page-box]:is(
+      [data-surface="info"],
+      [data-surface="warning"]
+    )::before {
+    display: block;
+    inline-size: min(20px, 100%);
+    margin-block-end: 4px;
+    position: static;
+  }
 }
 
 /* Blank lines and lines made up of a slash search follow the app direction. */
@@ -37,8 +113,11 @@
   outline-offset: 4px;
 }
 
-/* A page nobody is in has a selection, but should not show it. */
-.pageBody:not(:focus-within)
+/*
+ * A page nobody is in has a selection, but should not show it. The block menu
+ * is outside the page, and its block stays marked.
+ */
+.pageBody:not(:focus-within, :has([data-block-menu-open]))
   .pageBodyEditor
   [class~="ProseMirror-selectednode"] {
   --selected-border: transparent;

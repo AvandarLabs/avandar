@@ -13,10 +13,13 @@ import {
   hasKeptBlock,
   hasLockedBlock,
   isGuardedSelection,
+  isTooWideForCell,
 } from "@/views/DataPageView/editor/BlockGuards/blockGuardHelpers";
+import { PageStartPaste } from "@/views/DataPageView/editor/BlockGuards/PageStartPaste";
 import { joinAdjacentListItem } from "@/views/DataPageView/editor/joinAdjacentListItem/joinAdjacentListItem";
 import { removeDataPageBlock } from "@/views/DataPageView/editor/removeDataPageBlock";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
+import { BlockFit } from "@/views/DataPageView/layout/BlockMoves/BlockFit";
 import type { Slice } from "@tiptap/pm/model";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
@@ -44,7 +47,10 @@ function _getPositionBelow(options: {
 function _pasteBelow(options: { view: EditorView; slice: Slice }): boolean {
   const { view, slice } = options;
   const { selection } = view.state;
-  if (!isGuardedSelection(view.state)) {
+  if (
+    !isGuardedSelection(view.state) &&
+    !isTooWideForCell({ doc: view.state.doc, selection, slice })
+  ) {
     return false;
   }
   if (slice.size === 0) {
@@ -98,14 +104,21 @@ function _startTextBelow(options: {
   return true;
 }
 
-/** Puts the caret at the end of a selected block that holds text. */
+/**
+ * Puts the caret at the end of a selected block that holds text. A row or a
+ * box holds blocks instead, and Enter starts a line below it, which is the
+ * way out of one at the end of a page.
+ */
 function _editText(options: {
   state: EditorState;
   dispatch: Dispatch;
 }): boolean {
   const { state, dispatch } = options;
   const selected = getSelectedBlock(state);
-  if (!selected || selected.node.isAtom) {
+  const isLayout =
+    selected?.node.type.name === "row" ||
+    (selected && BlockFit.isBox(selected.node));
+  if (!selected || selected.node.isAtom || isLayout) {
     return false;
   }
   const inside = Selection.findFrom(
@@ -205,7 +218,13 @@ function _copyInsteadOfCut(options: {
 }): boolean {
   const { view, event } = options;
   const selected = getSelectedBlock(view.state);
-  if (!selected?.node.isAtom && !hasKeptBlock(view.state)) {
+  // A row or a box with only supported blocks is cut as usual, and undo
+  // returns it. Locked blocks cannot round-trip through HTML, so any container
+  // holding one stays in place.
+  const staysInPlace = selected
+    ? selected.node.isAtom || hasLockedBlock(selected.node.content)
+    : hasKeptBlock(view.state);
+  if (!staysInPlace) {
     return false;
   }
   event.preventDefault();
@@ -276,8 +295,8 @@ function _refuseComposition(view: EditorView): boolean {
  * Keeps blocks from being lost by accident. While a whole block is selected,
  * typing does nothing and pasting adds below it. Backspace and Delete remove
  * it, but only select a gadget that is next to the caret. Cutting a gadget
- * copies it. Enter goes into a selected text block, or starts a line below a
- * gadget.
+ * copies it. Enter goes into a selected text block, or starts a line below
+ * anything else.
  */
 export const BlockGuards = Extension.create({
   name: "blockGuards",
@@ -331,8 +350,10 @@ export const BlockGuards = Extension.create({
           handleDrop: (_view, _event, slice, moved) => {
             return !moved && hasLockedBlock(slice.content);
           },
-          handlePaste: (view, _event, slice) => {
-            return _pasteBelow({ view, slice });
+          handlePaste: (view, event, slice) => {
+            return PageStartPaste.isPageStartPaste(event)
+              ? PageStartPaste.insertSlice({ view, slice })
+              : _pasteBelow({ view, slice });
           },
           handleDOMEvents: {
             cut: (view, event) => {

@@ -13,6 +13,7 @@ import { cleanPastedHtml } from "@/views/DataPageView/editor/cleanPastedHtml/cle
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
 import { getDataPageBlockPosition } from "@/views/DataPageView/editor/getDataPageBlockPosition";
 import { insertDataPageBlock } from "@/views/DataPageView/editor/insertDataPageBlock";
+import { makeRandomMove } from "@/views/DataPageView/layout/fixtures/makeRandomMove";
 import type { Chooser } from "$/models/DataPage/DataPageDocument/fixtures/createChooser";
 import type { Json } from "$/types/database.types";
 
@@ -85,6 +86,12 @@ function _copyAndPaste({ editor, choose }: EditOptions): void {
   editor.view.pasteHTML(dom.innerHTML);
 }
 
+function _move({ editor, choose }: EditOptions): void {
+  const { tr } = editor.state;
+  makeRandomMove(tr, choose);
+  editor.view.dispatch(tr);
+}
+
 const EDITS: ReadonlyArray<(options: EditOptions) => void> = [
   ({ editor }) => {
     editor.view.dispatch(editor.state.tr.insertText("Fresno"));
@@ -112,6 +119,9 @@ const EDITS: ReadonlyArray<(options: EditOptions) => void> = [
     );
   },
   _copyAndPaste,
+  _move,
+  _move,
+  _move,
   ({ editor, choose }) => {
     const { tr, selection } = editor.state;
     const position = getDataPageBlockPosition(selection);

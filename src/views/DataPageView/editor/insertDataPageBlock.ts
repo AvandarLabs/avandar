@@ -2,6 +2,8 @@ import { NodeSelection, Selection } from "@tiptap/pm/state";
 import { Transform } from "@tiptap/pm/transform";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
+import { fillOpenSpot } from "@/views/DataPageView/layout/BlockMoves/fillOpenSpot";
+import { PageRows } from "@/views/DataPageView/layout/PageRows/PageRows";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 
@@ -135,7 +137,11 @@ export function insertDataPageBlock(
   ) {
     return undefined;
   }
-  tr.replaceWith(start, end, node);
+  if (PageRows.isOpenSpot($position.parent)) {
+    fillOpenSpot(tr, { position, node, preserveHeight: true });
+  } else {
+    tr.replaceWith(start, end, node);
+  }
   _selectInserted({ tr, position: start });
   return start;
 }

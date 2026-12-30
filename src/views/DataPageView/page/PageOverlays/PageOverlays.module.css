@@ -1,0 +1,30 @@
+.pageOverlaysSource,
+.pageOverlaysLine,
+.pageOverlaysBadge {
+  pointer-events: none;
+  position: fixed;
+  z-index: var(--mantine-z-index-popover);
+}
+
+/* The block being moved fades, but stays in its place. */
+.pageOverlaysSource {
+  background: var(--ava-surface-raised);
+  opacity: 0.6;
+}
+
+.pageOverlaysLine {
+  background: var(--mantine-color-primary-6);
+  border-radius: 2px;
+}
+
+.pageOverlaysBadge {
+  background: var(--mantine-color-neutral-palette-9);
+  border-radius: var(--mantine-radius-xs);
+  color: var(--mantine-color-white);
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  padding: 6px 8px;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+}
