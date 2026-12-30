@@ -29,6 +29,7 @@ import { assertWorkspaceRelations } from "@/clients/qetl/assertWorkspaceRelation
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { authorizeDatasetOnlyLocationRead } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsAuthorization";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { getNullableDatasetByIdQueryKey } from "@/clients/qetl/QueryMediator/CatalogReads/readNullableDatasetById";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -328,7 +329,7 @@ describe("workspace auth revocation epoch guards across warm refetches", () => {
     async (_label, revokedWorkspaceId) => {
       await seedInvalidatedQuery({
         queryClient: AvaQueryClient,
-        queryKey: DatasetClient.QueryKeys.getById({ id: CATALOG_DATASET_1 }),
+        queryKey: getNullableDatasetByIdQueryKey(CATALOG_DATASET_1),
         data: DATASET_RECORD,
       });
       const byId = createTwoAttemptDeferred<Dataset.T | undefined>();
@@ -370,7 +371,7 @@ describe("workspace auth revocation epoch guards across warm refetches", () => {
     fetchDatasetsMock.mockClear();
 
     await AvaQueryClient.invalidateQueries({
-      queryKey: DatasetClient.QueryKeys.getById({ id: CATALOG_DATASET_1 }),
+      queryKey: getNullableDatasetByIdQueryKey(CATALOG_DATASET_1),
       refetchType: "none",
     });
     const byId = createTwoAttemptDeferred<Dataset.T | undefined>();

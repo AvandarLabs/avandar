@@ -53,6 +53,7 @@ function _buildFetchQueryMethods(
 }
 
 type CachedListClientDouble = {
+  getById?: (params: unknown) => Promise<unknown>;
   QueryKeys: {
     getAll: (params: unknown) => [string, "getAll", unknown];
     getById: (params: unknown) => [string, "getById", unknown];
@@ -96,6 +97,7 @@ export function createCachedListClientDouble(
 ): CachedListClientDouble {
   const { prefix, fetchAll, fetchById } = options;
   return {
+    ...(fetchById !== undefined ? { getById: fetchById } : {}),
     QueryKeys: {
       getAll: (params: unknown) => {
         return [prefix, "getAll", params];

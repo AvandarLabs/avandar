@@ -12,6 +12,7 @@ import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRel
 import {
   LOCATED_DATASET_ID,
   LOCATED_STREET_COLUMN_ID,
+  LOCATED_USER_ID,
   LOCATED_WORKSPACE_ID,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
@@ -264,6 +265,36 @@ describe("collectAddressChains post-queue and mid-query catalog TOCTOU", () => {
     getColumnsMock.mockRejectedValueOnce(new Error("column fetch failed"));
 
     await expect(collectAddressChains(request)).rejects.toThrow(/catalog/i);
+    expect(runQuerySpy).not.toHaveBeenCalled();
+    expect(withConnectionMock).not.toHaveBeenCalled();
+    expect(readDistinctAddressesMock).not.toHaveBeenCalled();
+  });
+
+  it("throws WorkspaceRelationsDeniedError and revokes dataset scope when DatasetClient.getById resolves to undefined through real QueryClient", async () => {
+    const { runQuery, runQuerySpy } = createStubRunQueryForTest();
+    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
+    const ticket = LocationReadScope.capture({
+      userId: LOCATED_USER_ID,
+      workspaceId: LOCATED_WORKSPACE_ID,
+      datasetId: LOCATED_DATASET_ID,
+    });
+    datasetGetByIdMock.mockResolvedValueOnce(undefined);
+    const thrown = await collectAddressChains({
+      runnerOptions,
+      runQuery,
+      collectOptions: {
+        datasetId: LOCATED_DATASET_ID,
+        addressColumnOriginalNames: ["street", "city"],
+        countryName: "United Kingdom",
+        onlyMissing: true,
+      },
+    }).catch((error: unknown) => {
+      return error;
+    });
+
+    expect(thrown).toBeInstanceOf(WorkspaceRelationsDeniedError);
+    expect(String(thrown)).not.toContain("Query data cannot be undefined");
+    expect(LocationReadScope.isCurrent(ticket)).toBe(false);
     expect(runQuerySpy).not.toHaveBeenCalled();
     expect(withConnectionMock).not.toHaveBeenCalled();
     expect(readDistinctAddressesMock).not.toHaveBeenCalled();

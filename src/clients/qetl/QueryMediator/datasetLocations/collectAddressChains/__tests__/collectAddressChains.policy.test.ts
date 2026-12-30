@@ -17,6 +17,7 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { getNullableDatasetByIdQueryKey } from "@/clients/qetl/QueryMediator/CatalogReads/readNullableDatasetById";
 import {
   createDeferred,
   createStubDuckDbConnection,
@@ -313,7 +314,7 @@ describe("collectAddressChains policy and authorization guards", () => {
   it("rejects warm-invalidated DatasetClient.getById when another workspace revokes mid-flight", async () => {
     const { runQuery, runQuerySpy } = createStubRunQueryForTest();
     const runnerOptions = makeWorkspaceRunnerOptionsForTest();
-    const datasetKey = ["DatasetClient", "getById", { id: LOCATED_DATASET_ID }];
+    const datasetKey = getNullableDatasetByIdQueryKey(LOCATED_DATASET_ID);
     AvaQueryClient.setQueryData(datasetKey, makeCollectorDatasetForTest());
     await AvaQueryClient.invalidateQueries({
       queryKey: ["DatasetClient"],

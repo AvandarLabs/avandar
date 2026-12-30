@@ -25,6 +25,7 @@ import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMe
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { getNullableDatasetByIdQueryKey } from "@/clients/qetl/QueryMediator/CatalogReads/readNullableDatasetById";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -112,6 +113,9 @@ vi.mock("@/clients/WorkspaceClient", () => {
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
+      getById: (params: Readonly<{ id: Dataset.Id }>) => {
+        return fetchDatasetByIdMock(params);
+      },
       QueryKeys: {
         getById: (params: Readonly<{ id: Dataset.Id }>) => {
           return ["DatasetClient", "getById", params];
@@ -341,11 +345,12 @@ describe("locationCatalog fresh-hit authorization (staleTime 6m, production auth
   );
 
   it("rejects and clears warm snapshots when DatasetClient.getById refetches mismatched workspace or dataset ID, or session clears", async () => {
+    const nullableKey = getNullableDatasetByIdQueryKey(CATALOG_DATASET_1);
     await _warmBothSnapshots();
-    AvaQueryClient.setQueryData(
-      DatasetClient.QueryKeys.getById({ id: CATALOG_DATASET_1 }),
-      { id: CATALOG_DATASET_1, workspaceId: FOREIGN_WORKSPACE_ID },
-    );
+    AvaQueryClient.setQueryData(nullableKey, {
+      id: CATALOG_DATASET_1,
+      workspaceId: FOREIGN_WORKSPACE_ID,
+    });
     await expect(
       AvaQueryClient.fetchQuery(
         CatalogReads.getGeocodingBindingQuery(CATALOG_DATASET_1),
@@ -353,15 +358,15 @@ describe("locationCatalog fresh-hit authorization (staleTime 6m, production auth
     ).rejects.toBeInstanceOf(WorkspaceMembershipDeniedError);
     _expectLocationCachesCleared();
 
-    AvaQueryClient.setQueryData(
-      DatasetClient.QueryKeys.getById({ id: CATALOG_DATASET_1 }),
-      { id: CATALOG_DATASET_1, workspaceId: CATALOG_WORKSPACE_1 },
-    );
+    AvaQueryClient.setQueryData(nullableKey, {
+      id: CATALOG_DATASET_1,
+      workspaceId: CATALOG_WORKSPACE_1,
+    });
     await _warmBothSnapshots();
-    AvaQueryClient.setQueryData(
-      DatasetClient.QueryKeys.getById({ id: CATALOG_DATASET_1 }),
-      { id: CATALOG_DATASET_2, workspaceId: CATALOG_WORKSPACE_1 },
-    );
+    AvaQueryClient.setQueryData(nullableKey, {
+      id: CATALOG_DATASET_2,
+      workspaceId: CATALOG_WORKSPACE_1,
+    });
     await expect(
       AvaQueryClient.fetchQuery(
         CatalogReads.getFoundLocationsQuery(CATALOG_DATASET_1),
@@ -369,10 +374,10 @@ describe("locationCatalog fresh-hit authorization (staleTime 6m, production auth
     ).rejects.toBeInstanceOf(WorkspaceRelationsDeniedError);
     _expectLocationCachesCleared();
 
-    AvaQueryClient.setQueryData(
-      DatasetClient.QueryKeys.getById({ id: CATALOG_DATASET_1 }),
-      { id: CATALOG_DATASET_1, workspaceId: CATALOG_WORKSPACE_1 },
-    );
+    AvaQueryClient.setQueryData(nullableKey, {
+      id: CATALOG_DATASET_1,
+      workspaceId: CATALOG_WORKSPACE_1,
+    });
     await _warmBothSnapshots();
     getCurrentSessionMock.mockResolvedValue(null);
     const observer = new QueryObserver(

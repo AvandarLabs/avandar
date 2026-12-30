@@ -6,7 +6,6 @@
  * freshness against original transport `fetchedAt`.
  */
 
-import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { runWithAuthorizingLocationQuery } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
 import {
@@ -14,6 +13,7 @@ import {
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { revokeDatasetScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
+import { readNullableDatasetById } from "@/clients/qetl/QueryMediator/CatalogReads/readNullableDatasetById";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
@@ -118,9 +118,10 @@ async function _readAuthenticatedDataset(
       queryClient: options.queryClient,
     });
   }
-  return await DatasetClient.withCache(options.queryClient)
-    .withFetchQuery()
-    .getById({ id: options.datasetId });
+  return await readNullableDatasetById({
+    datasetId: options.datasetId,
+    queryClient: options.queryClient,
+  });
 }
 
 function _requireVerifiedWorkspaceId(
