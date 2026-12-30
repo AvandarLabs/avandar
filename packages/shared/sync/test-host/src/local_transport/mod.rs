@@ -160,7 +160,7 @@ fn is_loopback_host(host: &str) -> bool {
     )
 }
 
-/// Local `PostgreSQL` transport executing `private.sync_apply` and `public.sync_pull`
+/// Local `PostgreSQL` transport executing `public.sync_apply` and `public.sync_pull`
 /// under a verified caller's transaction-scoped `authenticated` role and JWT claims.
 pub struct LocalPostgresTransport {
     db_config: Config,
@@ -324,7 +324,7 @@ impl LocalPostgresTransport {
                 .map_err(|_| DeliveryError::never_sent("invalid pull snapshot"))?
         } else {
             tx.query_one(
-                "SELECT private.sync_apply(($1::text)::jsonb)::text",
+                "SELECT public.sync_apply(($1::text)::jsonb)::text",
                 &[&payload_str],
             )
             .map_err(|error| local_rpc_error(&error))?

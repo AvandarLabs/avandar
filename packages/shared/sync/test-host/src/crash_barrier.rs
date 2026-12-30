@@ -15,7 +15,7 @@ pub enum BarrierPoint {
     AfterLocalCommit,
     /// After the operation is marked `sending` and dispatched, before `PostgreSQL` commits.
     AfterDispatch,
-    /// After `PostgreSQL` commits `private.sync_apply`, before returning the reply to `sync-core`.
+    /// After `PostgreSQL` commits `public.sync_apply`, before returning the reply to `sync-core`.
     AfterServerCommit,
 }
 

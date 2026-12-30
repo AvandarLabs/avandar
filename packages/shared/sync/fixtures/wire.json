@@ -330,6 +330,24 @@
         }
       ],
       "digest": "0bf83a23be15067d4e587fe97ee3db04ab471b9872f94932e81e0a55af62b08e"
+    },
+    "publicApplyUpdateRequest": {
+      "contract": 1,
+      "workspaceId": "22222222-2222-4222-8222-222222222222",
+      "operationId": "55555555-5555-4555-8555-555555555553",
+      "changes": [
+        {
+          "table": "comments",
+          "key": "33333333-3333-4333-8333-333333333331",
+          "kind": "update",
+          "from": {
+            "body_text": "once"
+          },
+          "data": {
+            "body_text": "updated from observed text"
+          }
+        }
+      ]
     }
   }
 }

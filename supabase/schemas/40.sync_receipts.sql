@@ -1,14 +1,14 @@
 /**
- * Caller-scoped idempotency receipts for `private.sync_apply`.
+ * Caller-scoped idempotency receipts for `public.sync_apply`.
  *
  * Each row binds one `(user_id, operation_id)` pair to the SHA-256 digest of
  * the canonical request JSONB and a content-free settlement status. Receipts
- * never store row bodies or user text: on replay, `private.sync_apply`
+ * never store row bodies or user text: on replay, `public.sync_apply`
  * recomputes readable rows under the caller's own row policies.
  *
  * The table lives in `private`, which PostgREST does not serve, and grants no
  * privileges to any Data API role. Only the private helpers below touch it,
- * and only when invoked directly by `private.sync_apply`.
+ * and only when invoked directly by `public.sync_apply`.
  */
 create table private.sync_receipts (
   -- Authenticated caller who owns this operation receipt
@@ -51,7 +51,7 @@ alter table private.sync_receipts enable row level security;
  * metadata for that caller.
  *
  * Scoped strictly to `auth.uid()` and refuses any call that did not originate
- * directly from `private.sync_apply(jsonb)`, preventing direct receipt reads
+ * directly from `public.sync_apply(jsonb)`, preventing direct receipt reads
  * or fabrication.
  *
  * @param p_operation_id Client-generated operation UUID.
@@ -75,8 +75,10 @@ begin
   -- `search_path = ''` guarantees Postgres always schema-qualifies the caller.
   -- Because `sync_apply` invokes this helper via PL/pgSQL assignment, line 2
   -- is directly the caller frame with no intervening SQL text frame.
+  -- The database must use lc_messages = 'C' (the managed default), because
+  -- PostgreSQL formats PG_CONTEXT in the server message locale.
   if split_part(v_stack, E'\n', 2) !~
-    '^PL/pgSQL function private\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
   then
     raise exception 'Direct receipt helper access is not permitted'
       using errcode = '42501';
@@ -111,6 +113,7 @@ begin
     on conflict (user_id, operation_id) do nothing;
 
     if found then
+      perform private.sync_replaced_versions__cleanup();
       return jsonb_build_object(
         'claimed', true,
         'status', 'pending',
@@ -166,7 +169,7 @@ execute on function private.sync_receipts__claim (uuid, text) to authenticated;
  * `'refused'`.
  *
  * Refuses any call that did not originate directly from
- * `private.sync_apply(jsonb)`, and only transitions a `'pending'` receipt
+ * `public.sync_apply(jsonb)`, and only transitions a `'pending'` receipt
  * matching the same digest, so settled receipts remain immutable.
  *
  * @param p_operation_id Client-generated operation UUID.
@@ -190,7 +193,7 @@ begin
   get diagnostics v_stack = pg_context;
 
   if split_part(v_stack, E'\n', 2) !~
-    '^PL/pgSQL function private\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
   then
     raise exception 'Direct receipt helper access is not permitted'
       using errcode = '42501';

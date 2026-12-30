@@ -12,7 +12,7 @@ begin;
 
 set search_path to extensions, public;
 
-select plan(6);
+select plan(11);
 
 with public_tables as (
   select
@@ -30,6 +30,7 @@ with public_tables as (
     public_tables
   where
     table_name not in (
+      'sync_replaced_versions',
       'activity_events',
       'background_jobs',
       'comment_gadget_refs',
@@ -107,6 +108,7 @@ with public_tables as (
     public_tables
   where
     table_name in (
+      'sync_replaced_versions',
       'activity_events',
       'background_jobs',
       'comment_gadget_refs',
@@ -227,6 +229,9 @@ select is(
 );
 
 with expected_column_privileges as (
+  select 'sync_replaced_versions'::text as table_name,'reviewed_at'::text as column_name,
+    'authenticated'::text as grantee,'UPDATE'::text as privilege_type,false as is_grantable
+  union all
   select
     'usage_analytics_events'::text as table_name,
     column_name,
@@ -480,6 +485,41 @@ select is(
   'the server identity grants only non-grantable authenticated SELECT'
 );
 
+select set_eq(
+  $q$select acl.grantee::regrole::text,acl.privilege_type,acl.is_grantable
+    from pg_namespace n cross join lateral aclexplode(n.nspacl) acl
+    where n.nspname='private'
+      and (acl.grantee=0 or acl.grantee::regrole::text in ('anon','authenticated','service_role'))$q$,
+  $q$values ('authenticated'::text,'USAGE'::text,false)$q$,
+  'private schema grants only authenticated USAGE, without a grant option');
+
+select set_eq(
+  $q$select format('%I.%I(%s)',n.nspname,p.proname,oidvectortypes(p.proargtypes)),
+      acl.grantee::regrole::text,acl.privilege_type,acl.is_grantable
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) acl
+    where (n.nspname='private' or (n.nspname='public' and p.proname like 'sync\_%'))
+      and (acl.grantee=0 or acl.grantee::regrole::text in ('anon','authenticated','service_role'))$q$,
+  $q$select signature,'authenticated'::text as grantee,'EXECUTE'::text as privilege_type,false as is_grantable from (values
+    ('public.sync_pull(jsonb)'), ('public.sync_apply(jsonb)'),
+    ('private.util__auth_user_can_write_dashboard_snapshot_object(text, text)'),
+    ('private.util__auth_user_can_delete_dashboard_snapshot_object(text, text)'),
+    ('private.sync_receipts__claim(uuid, text)'), ('private.sync_receipts__settle(uuid, text, text, text)'),
+    ('private.sync_last_writers__record(text, uuid, text, uuid)'), ('private.sync_last_writers__get(text, uuid, text)'),
+    ('private.sync_replaced_versions__record(uuid, text, uuid, text, jsonb, uuid, uuid)'),
+    ('private.sync_replaced_versions__readable(text, uuid, text)')) as expected(signature)$q$,
+  'public sync RPCs and private helpers have exact non-grantable execution privileges');
+select is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  cross join lateral aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a
+  where n.nspname='private' and c.relname in ('sync_receipts','sync_last_writers')
+  and (a.grantee=0 or a.grantee::regrole::text in ('anon','authenticated','service_role'))),0::bigint,
+  'protected sync metadata has no direct Data API grants');
+set local role authenticated;
+select throws_ok($q$select private.sync_receipts__claim(gen_random_uuid(),repeat('0',64))$q$,
+  '42501','Direct receipt helper access is not permitted','direct claim returns exact privilege error');
+select throws_ok($q$select private.sync_receipts__settle(gen_random_uuid(),repeat('0',64),'accepted',null)$q$,
+  '42501','Direct receipt helper access is not permitted','direct settle returns exact privilege error');
+reset role;
 select * from finish();
 
 rollback;

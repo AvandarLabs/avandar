@@ -13,10 +13,10 @@
  * privilege, and every function defined here revokes it explicitly.
  * `authenticated` needs it because two of these helpers are called from
  * storage RLS policies (`99.storage.sql`) that are evaluated as the calling
- * role rather than as the policy's owner. Those two, and only those two, are
- * granted EXECUTE individually in `16.utils.resource-permissions.sql`.
- * Everything else is reached only through the trigger machinery, which does
- * not consult EXECUTE at all.
+ * role rather than as the policy's owner. Sync invoker functions also need
+ * explicitly granted helpers for receipt and replacement metadata. The
+ * metadata writers verify their direct caller and cannot be used alone.
+ * Other helpers are reached through triggers, which do not consult EXECUTE.
  *
  * `service_role` is intentionally NOT granted usage. It bypasses RLS, so it
  * never needs to resolve these helpers, and leaving it out keeps the schema

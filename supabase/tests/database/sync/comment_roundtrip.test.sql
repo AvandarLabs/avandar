@@ -183,7 +183,7 @@ select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-0000000
 insert into sync_test_state (label, payload)
 values (
   'insert_c1_first',
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -244,7 +244,7 @@ select is(
 -- 3. Identical replay settles again.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -274,7 +274,7 @@ select is(
 -- 4. Key-reordered canonical JSONB also settles as identical.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       '{"changes":[{"data":{"body_schema_version":1,"body_text":"first @teammate","body":{"content":[{"content":[{"text":"first ","type":"text"},{"attrs":{"id":"f1000002-0000-4000-8000-000000000002"},"type":"userMention"}],"type":"paragraph"}],"type":"doc"},"individual_id":"f1400001-0000-4000-8000-000000000001","workspace_id":"f1100001-0000-4000-8000-000000000001","id":"f1500001-0000-4000-8000-000000000001"},"kind":"insert","key":"f1500001-0000-4000-8000-000000000001","table":"comments"}],"operationId":"f1900001-0000-4000-8000-000000000001","workspaceId":"f1100001-0000-4000-8000-000000000001","contract":1}'::jsonb
     ) ->> 'status'
   ),
@@ -321,7 +321,7 @@ select is(
 insert into sync_test_state (label, payload)
 values (
   'edit_c1_first',
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -364,7 +364,7 @@ select is(
 -- 9
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -391,7 +391,7 @@ select is(
 -- 10. Replay of the original insert operation returns the CURRENT edited row.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -495,7 +495,7 @@ select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-0000000
 -- 15. Insert c2 then soft-delete it.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -535,7 +535,7 @@ from (
     ('f1900106-0000-4000-8000-000000000106', '2026-12-29T12:00:00+20:00'),
     ('f1900107-0000-4000-8000-000000000107', '2026-12-29T12:00:00+99:00')
 ) as invalid(operation_id, deleted_at)
-cross join lateral private.sync_apply(
+cross join lateral public.sync_apply(
   jsonb_build_object(
     'contract', 1,
     'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -585,7 +585,7 @@ select is(
       'textCleared', (res -> 'rows' -> 'comments' -> 0 -> 'body_text') = 'null'::jsonb
     )
     from (
-      select private.sync_apply(
+      select public.sync_apply(
         jsonb_build_object(
           'contract', 1,
           'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -616,7 +616,7 @@ select is(
 -- 17
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -648,7 +648,7 @@ select is(
 -- ---------------------------------------------------------------------------
 -- 18
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -681,7 +681,7 @@ select is(
 -- 19
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100002-0000-4000-8000-000000000002',
@@ -709,7 +709,7 @@ select is(
 select set_config('request.jwt.claims', '{"sub":"f1000002-0000-4000-8000-000000000002","role":"authenticated"}', true);
 
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -741,7 +741,7 @@ select is(
 
 -- 21. Teammate cannot read or replay author's edit receipt.
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -772,7 +772,7 @@ select is(
 select set_config('request.jwt.claims', '{"sub":"f1000003-0000-4000-8000-000000000003","role":"authenticated"}', true);
 
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -797,9 +797,9 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900001-0000-4000-8000-000000000001',
     'status', 'refused',
-    'reason', 'unavailable'
+    'reason', 'forbidden'
   ),
-  'outsider sending author operation ID receives unavailable with no leaked rows'
+  'outsider sending author operation ID is refused with no leaked rows'
 );
 
 -- ---------------------------------------------------------------------------
@@ -810,7 +810,7 @@ select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-0000000
 -- 23. Author posts in `ws_revoked` while a member.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100004-0000-4000-8000-000000000004',
@@ -844,7 +844,7 @@ select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-0000000
 
 -- 24. Replaying the accepted operation after losing access leaks zero rows.
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100004-0000-4000-8000-000000000004',
@@ -876,7 +876,7 @@ select is(
 -- ---------------------------------------------------------------------------
 -- 25. Constraint-failing insert refuses cleanly.
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -915,7 +915,7 @@ select is(
 
 -- 27. Replaying the refused insert returns the stored refusal.
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -944,7 +944,7 @@ select is(
 
 -- 28. Multi-change operation rolls back earlier changes when a later one fails.
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1009,7 +1009,7 @@ select throws_ok(
   $t$
   set local role authenticated;
   select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
-  select private.sync_apply(
+  select public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1055,7 +1055,7 @@ select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-0000000
 
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1084,7 +1084,7 @@ select is(
 -- ---------------------------------------------------------------------------
 -- 33. Author in ws_a cannot attach a comment to a case in ws_b.
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1106,7 +1106,7 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900010-0000-4000-8000-000000000010',
     'status', 'refused',
-    'reason', 'unavailable'
+    'reason', 'constraint_violation'
   ),
   'attaching a comment to a case in another workspace is refused'
 );
@@ -1117,7 +1117,7 @@ select is(
 select set_config('request.jwt.claims', '{"sub":"f1000002-0000-4000-8000-000000000002","role":"authenticated"}', true);
 
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1139,7 +1139,7 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900011-0000-4000-8000-000000000011',
     'status', 'refused',
-    'reason', 'unavailable'
+    'reason', 'constraint_violation'
   ),
   'same-workspace enforcement refuses cross-workspace case even for a dual member'
 );
@@ -1148,7 +1148,7 @@ select is(
 select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
 
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100003-0000-4000-8000-000000000003',
@@ -1170,14 +1170,14 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900012-0000-4000-8000-000000000012',
     'status', 'refused',
-    'reason', 'unavailable'
+    'reason', 'forbidden'
   ),
   'posting into a denied workspace is refused'
 );
 
 -- 36. Author cannot spoof author_user_id on insert.
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1210,7 +1210,7 @@ select set_config('request.jwt.claims', '{"sub":"f1000002-0000-4000-8000-0000000
 
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1236,7 +1236,7 @@ select is(
 
 -- 38. Teammate cannot edit author's comment.
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1266,7 +1266,7 @@ select is(
 select set_config('request.jwt.claims', '{"sub":"f1000001-0000-4000-8000-000000000001","role":"authenticated"}', true);
 
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 1,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1294,7 +1294,7 @@ select is(
 -- ---------------------------------------------------------------------------
 -- 40. Unsupported contract version refuses without storing a receipt.
 select is(
-  private.sync_apply(
+  public.sync_apply(
     jsonb_build_object(
       'contract', 2,
       'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1304,8 +1304,7 @@ select is(
   ),
   jsonb_build_object(
     'operationId', 'f1900017-0000-4000-8000-000000000017',
-    'status', 'refused',
-    'reason', 'unsupported_contract'
+    'status', 'update_required'
   ),
   'unsupported contract version is refused cleanly'
 );
@@ -1313,7 +1312,7 @@ select is(
 -- 41. Unknown top-level field rejected.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1330,7 +1329,7 @@ select is(
 -- 42. Unknown change-level field rejected.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1351,10 +1350,10 @@ select is(
   'unknown change field is refused'
 );
 
--- 43. Unknown / server-managed field on insert data rejected.
+-- 43. The insert trigger stamps the creation time.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1373,16 +1372,16 @@ select is(
           )
         )
       )
-    ) ->> 'reason'
-  ),
-  'unknown_field',
-  'server-managed or unknown field in insert data is refused'
+    ) #>> '{rows,comments,0,created_at}'
+  )::timestamptz,
+  now(),
+  'ordinary insert triggers normalize server-managed fields'
 );
 
 -- 44. Disallowed column in update data rejected.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1408,7 +1407,7 @@ select is(
 -- 45. Arbitrary / SQL-injection table identifier rejected.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1428,10 +1427,10 @@ select is(
   'arbitrary table identifier is refused'
 );
 
--- 46. Read-only catalog table `individuals` is not writable.
+-- 46. The ordinary caller grant now governs individual writes.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1445,16 +1444,16 @@ select is(
           )
         )
       )
-    ) ->> 'reason'
+    ) #>> '{rows,individuals,0,name}'
   ),
-  'table_not_writable',
-  'read-only individuals table cannot be written through sync_apply'
+  'renamed',
+  'individual writes use ordinary caller privileges'
 );
 
 -- 47. Read-only catalog table `activity_events` is not writable.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1477,7 +1476,7 @@ select is(
 -- 48. Hard delete kind is refused.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1493,14 +1492,14 @@ select is(
       )
     ) ->> 'reason'
   ),
-  'unsupported_kind',
-  'unsupported change kind delete is refused'
+  'forbidden',
+  'hard delete without an ordinary DELETE grant is refused'
 );
 
 -- 49. Mismatched data.workspace_id vs envelope workspaceId is refused.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1528,7 +1527,7 @@ select is(
 -- 50. Mismatched data.id vs change.key is refused.
 select is(
   (
-    private.sync_apply(
+    public.sync_apply(
       jsonb_build_object(
         'contract', 1,
         'workspaceId', 'f1100001-0000-4000-8000-000000000001',
@@ -1556,7 +1555,7 @@ select is(
 -- 51. Non-UUID operationId is rejected.
 select throws_ok(
   $t$
-  select private.sync_apply(
+  select public.sync_apply(
     '{"contract":1,"workspaceId":"f1100001-0000-4000-8000-000000000001","operationId":"not-a-uuid","changes":[]}'::jsonb
   );
   $t$,
@@ -1569,7 +1568,7 @@ select throws_ok(
 select throws_ok(
   $t$
   select set_config('request.jwt.claims', '{}', true);
-  select private.sync_apply(
+  select public.sync_apply(
     '{"contract":1,"workspaceId":"f1100001-0000-4000-8000-000000000001","operationId":"f1900028-0000-4000-8000-000000000028","changes":[]}'::jsonb
   );
   $t$,
@@ -1886,7 +1885,7 @@ with sync_functions as (
     ) as grants
   from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
-  where (n.nspname = 'public' and p.proname = 'sync_pull') or
+  where (n.nspname = 'public' and p.proname in ('sync_pull','sync_apply')) or
     (n.nspname = 'private' and p.proname in (
       'sync_apply',
       'sync_pull',
@@ -1921,14 +1920,6 @@ select is(
   jsonb_build_object(
     'functions', jsonb_build_array(
       jsonb_build_object(
-        'fn', 'private.sync_apply(p_request jsonb)',
-        'is_security_definer', false,
-        'volatility', 'v',
-        'grants', jsonb_build_array(
-          jsonb_build_object('grantee', 'authenticated', 'privilege', 'EXECUTE', 'grantable', false)
-        )
-      ),
-      jsonb_build_object(
         'fn', 'private.sync_receipts__claim(p_operation_id uuid, p_request_digest text)',
         'is_security_definer', true,
         'volatility', 'v',
@@ -1939,6 +1930,14 @@ select is(
       jsonb_build_object(
         'fn', 'private.sync_receipts__settle(p_operation_id uuid, p_request_digest text, p_status text, p_reason text)',
         'is_security_definer', true,
+        'volatility', 'v',
+        'grants', jsonb_build_array(
+          jsonb_build_object('grantee', 'authenticated', 'privilege', 'EXECUTE', 'grantable', false)
+        )
+      ),
+      jsonb_build_object(
+        'fn', 'public.sync_apply(p_request jsonb)',
+        'is_security_definer', false,
         'volatility', 'v',
         'grants', jsonb_build_array(
           jsonb_build_object('grantee', 'authenticated', 'privilege', 'EXECUTE', 'grantable', false)

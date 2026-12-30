@@ -3411,6 +3411,48 @@ export type Database = {
           },
         ]
       }
+      sync_replaced_versions: {
+        Row: {
+          created_at: string
+          field_name: string
+          id: string
+          operation_id: string
+          previous_user_id: string | null
+          replacing_user_id: string
+          reviewed_at: string | null
+          row_id: string
+          table_id: string
+          value: Json
+          workspace_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          field_name: string
+          id?: string
+          operation_id: string
+          previous_user_id?: string | null
+          replacing_user_id: string
+          reviewed_at?: string | null
+          row_id: string
+          table_id: string
+          value: Json
+          workspace_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          field_name?: string
+          id?: string
+          operation_id?: string
+          previous_user_id?: string | null
+          replacing_user_id?: string
+          reviewed_at?: string | null
+          row_id?: string
+          table_id?: string
+          value?: Json
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
       tokens__google: {
         Row: {
           access_token: string
@@ -5295,6 +5337,7 @@ export type Database = {
         }
         Returns: number
       }
+      sync_apply: { Args: { p_request: Json }; Returns: Json }
       sync_pull: { Args: { p_request: Json }; Returns: Json }
       util__analytics_event_category: {
         Args: { p_event_name: string }

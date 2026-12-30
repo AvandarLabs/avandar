@@ -1,4 +1,4 @@
-/** Signed-in public pull parity, wire examples and live writer comparisons. */
+/** Signed-in pull, apply and ordinary caller comparisons on local Supabase. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import postgres from "postgres";
+import { assembleKit } from "../../sql/assemble.mjs";
 
 const settings = JSON.parse(
   execFileSync("supabase", ["status", "-o", "json"], {
@@ -187,8 +188,8 @@ function _sorted(rows) {
 }
 
 for (const role of Object.keys(roles)) {
-  test(`${role}: public pull matches ordinary reads of all 60 tables`, async () => {
-    assert.equal(scopes.size, 60);
+  test(`${role}: public pull matches ordinary reads of all 61 tables`, async () => {
+    assert.equal(scopes.size, 61);
     for (const [table, { columns, scope }] of scopes) {
       const query = new URLSearchParams({ select: columns.join(",") });
       if (scope.through) {
@@ -446,5 +447,568 @@ test("three REST readers converge within ten requests during 729 separate commit
     t.diagnostic(
       `${reader.role} completed ${intermediate} live comparisons, max ${reader.maxRequests} requests, peak ${reader.peakBytes} reply bytes`,
     );
+  }
+});
+
+async function _apply(role, operation) {
+  return _request("/rest/v1/rpc/sync_apply", { p_request: operation }, tokens[role]);
+}
+
+async function _seedApplyCase() {
+  const concept = randomUUID();
+  const status = randomUUID();
+  const id = randomUUID();
+  await db.begin(async (sql) => {
+    await sql`insert into public.concepts (id,owner_id,workspace_id,name,allow_manual_creation,default_status_id)
+      values (${concept},${ids.get(_userId(roles.owner))},${workspaceId},'Apply case',true,${status})`;
+    await sql`insert into public.concept_statuses (id,workspace_id,concept_id,name,color,position)
+      values (${status},${workspaceId},${concept},'Open','#40c057',0)`;
+    await sql`insert into public.individuals (id,workspace_id,concept_id,name,external_id,status_id)
+      values (${id},${workspaceId},${concept},'Apply record',${id},${status})`;
+  });
+  return { id, concept, status };
+}
+
+test("apply: five concurrent REST copies commit one comment and one receipt", async () => {
+  const record = await _seedApplyCase();
+  const key = randomUUID();
+  const operation = {
+    contract: 1, workspaceId, operationId: randomUUID(),
+    changes: [{ table: "comments", key, kind: "insert", data: {
+      individual_id: record.id, body: { type: "doc", content: [{type:"paragraph"}] }, body_text: "once",
+    } }],
+  };
+  const replies = await Promise.all(Array.from({length:5}, () => _apply("owner", operation)));
+  replies.forEach((reply) => {
+    assert.equal(reply.status, 200);
+    assert.equal(reply.body.status, "accepted");
+    assert.equal(reply.body.rows.comments.length, 1);
+  });
+  const [counts] = await db`select
+    (select count(*)::int from public.comments where id=${key}) as comments,
+    (select count(*)::int from public.activity_events where comment_id=${key} and kind='comment_created') as events,
+    (select count(*)::int from private.sync_receipts where operation_id=${operation.operationId}) as receipts`;
+  assert.deepEqual(counts, { comments:1, events:1, receipts:1 });
+  const reused = await _apply("owner", {...operation, changes:[{...operation.changes[0],data:{...operation.changes[0].data,body_text:"different"}}]});
+  assert.equal(reused.body.reason, "id_reused");
+  const observedEdit = { ...examples.publicApplyUpdateRequest, workspaceId, operationId:randomUUID(),
+    changes: examples.publicApplyUpdateRequest.changes.map((change) => ({...change,key})) };
+  assert.equal((await _apply("owner",observedEdit)).body.status,"accepted","shared from fixture applies through public REST");
+  await _asCaller("owner", (sql) => sql`update public.comments set body_text='current' where id=${key}`);
+  const replay = await _apply("owner", operation);
+  assert.equal(replay.body.rows.comments[0].body_text, "current", "lost reply replays current permitted rows");
+  assert.equal((await _request("/rest/v1/rpc/sync_apply", {p_request:operation})).status,401);
+});
+
+test("apply: writes match ordinary caller outcomes for every role", async () => {
+  for (const role of Object.keys(roles)) {
+    const record = await _seedApplyCase();
+    let direct;
+    try {
+      direct = await _asCaller(role, (sql) => sql`update public.individuals set name='role edit' where id=${record.id} returning id`);
+    } catch (error) {
+      assert.equal(error.code, "42501");
+      direct = [];
+    }
+    const response = await _apply(role, {contract:1,workspaceId,operationId:randomUUID(),
+      changes:[{table:"individuals",key:record.id,kind:"update",from:{name:"Apply record"},data:{name:"role edit"}}]});
+    assert.equal(response.status,200);
+    assert.equal(response.body.status,direct.length ? "accepted" : "refused",`${role} update parity`);
+    const key = randomUUID();
+    const data = { id:key,workspace_id:workspaceId,individual_id:record.id,body:{type:"doc"},body_text:"role insert" };
+    let inserted = false;
+    try {
+      await _asCaller(role, (sql) => sql`insert into public.comments ${sql(data)}`);
+      inserted = true;
+    } catch (error) {
+      assert.ok(["42501","23514"].includes(error.code));
+    }
+    const insert = await _apply(role, {contract:1,workspaceId,operationId:randomUUID(),
+      changes:[{table:"comments",key:randomUUID(),kind:"insert",data:{...data,id:undefined}}]});
+    assert.equal(insert.body.status,inserted ? "accepted" : "refused",`${role} insert parity`);
+    const upsertData = {id:record.id,workspace_id:workspaceId,concept_id:record.concept,status_id:record.status,name:"role upsert",external_id:record.id};
+    let upserted = false;
+    try {
+      await _asCaller(role,(sql) => sql`insert into public.individuals ${sql(upsertData)} on conflict(id) do update set name=excluded.name`);
+      upserted = true;
+    } catch (error) { assert.equal(error.code,"42501"); }
+    const upsert = await _apply(role,{contract:1,workspaceId,operationId:randomUUID(),
+      changes:[{table:"individuals",key:record.id,kind:"upsert",data:upsertData}]});
+    assert.equal(upsert.body.status,upserted ? "accepted" : "refused",`${role} upsert parity`);
+    const deletion = await _seedApplyCase();
+    const removed = await _asCaller(role,(sql) => sql`delete from public.individuals where id=${record.id} returning id`);
+    const remove = await _apply(role,{contract:1,workspaceId,operationId:randomUUID(),
+      changes:[{table:"individuals",key:deletion.id,kind:"delete",from:{name:"Apply record"}}]});
+    assert.equal(remove.body.status,removed.length ? "accepted" : "refused",`${role} delete parity`);
+  }
+});
+
+test("apply: a real row lock timeout leaves no receipt or partial update", async () => {
+  const record = await _seedApplyCase();
+  const operation = {contract:1,workspaceId,operationId:randomUUID(),changes:[
+    {table:"individuals",key:record.id,kind:"update",from:{name:"Apply record"},data:{name:"locked"}},
+  ]};
+  const blocker = postgres(settings.DB_URL, {max:1});
+  try {
+    await blocker.begin(async (locked) => {
+      await locked`select id from public.individuals where id=${record.id} for update`;
+      await assert.rejects(_asCaller("owner", async (sql) => {
+        await sql`set local lock_timeout='50ms'`;
+        await sql`select public.sync_apply(${sql.json(operation)})`;
+      }), (error) => error.code === "55P03");
+    });
+    const [count] = await db`select count(*)::int as receipts from private.sync_receipts where operation_id=${operation.operationId}`;
+    assert.equal(count.receipts,0);
+    const reply = await _apply("owner",operation);
+    assert.equal(reply.body.status,"accepted","unchanged retry succeeds after the lock releases");
+  } finally {
+    await blocker.end();
+  }
+});
+
+test("apply: a real deadlock rolls back the victim receipt and every write", async () => {
+  const first = await _seedApplyCase();
+  const second = await _seedApplyCase();
+  const [a,b] = [first.id,second.id].sort();
+  const operation = {contract:1,workspaceId,operationId:randomUUID(),changes:[a,b].map((key) =>
+    ({table:"individuals",key,kind:"update",from:{name:"Apply record"},data:{name:"deadlock edit"}}))};
+  const name = `sync-apply-deadlock-${randomUUID()}`;
+  const victim = postgres(settings.DB_URL,{max:1});
+  const blocker = postgres(settings.DB_URL,{max:1});
+  const observer = postgres(settings.DB_URL,{max:1});
+  try {
+    await blocker.begin(async (locked) => {
+      await locked`select id from public.individuals where id=${b} for update`;
+      const pending = victim.begin(async (sql) => {
+        await sql`set local statement_timeout='5s'`;
+        await sql`select set_config('application_name',${name},true)`;
+        await sql`set local role authenticated`;
+        await sql`select set_config('request.jwt.claims',${JSON.stringify({sub:ids.get(_userId(roles.owner)),role:"authenticated"})},true)`;
+        await sql`select public.sync_apply(${sql.json(operation)})`;
+      }).then(() => ({code:"accepted"}), (error) => ({code:error.code}));
+      let waiting = false;
+      for (let attempt=0;attempt<100;attempt++) {
+        const [state] = await observer`select exists(select 1 from pg_stat_activity where application_name=${name} and wait_event_type='Lock') as waiting`;
+        if (state.waiting) { waiting=true; break; }
+        await new Promise((resolve) => setTimeout(resolve,10));
+      }
+      if (!waiting) {
+        assert.fail(`apply did not reach the row lock: ${(await pending).code}`);
+      }
+      await locked`select id from public.individuals where id=${a} for update`;
+      assert.deepEqual(await pending,{code:"40P01"});
+    });
+    const [result] = await db`select
+      (select count(*)::int from private.sync_receipts where operation_id=${operation.operationId}) as receipts,
+      (select count(*)::int from public.individuals where id in (${a},${b}) and name='deadlock edit') as edits`;
+    assert.deepEqual(result,{receipts:0,edits:0});
+    assert.equal((await _apply("owner",operation)).body.status,"accepted");
+  } finally {
+    await victim.end(); await blocker.end(); await observer.end();
+  }
+});
+
+/**
+ * Fresh writable rows, in parent order. Real grants below decide which
+ * actions to compare, including column-only writes and read-only children.
+ */
+async function _writeFixtures(sql) {
+  const owner = ids.get(_userId(roles.owner));
+  const profile = _fixtureId("c2300001-0000-4000-8000-000000000001");
+  const dataset = _fixtureId("c2450001-0000-4000-8000-000000000001");
+  const key = (name) => _fixtureId(`write-${name}`);
+  const member = key("new-member");
+  const listing = key("listing");
+  const connection = key("connection");
+  const account = key("sheet-account");
+  // Only a foreign-key target. No connection leaves this local transaction.
+  await sql`insert into public.tokens__google
+    (user_id,expiry_date,google_account_id,google_email,access_token,refresh_token,scope)
+    values (${owner},now(),${account},'local@test.dev','','','')`;
+  await sql`insert into auth.users(id, email, aud, role)
+    values (${member}, ${`sync-${member}@test.dev`}, 'authenticated', 'authenticated')`;
+  await sql`insert into public.connections(id,workspace_id,connection_type,name)
+    values (${connection},${workspaceId},'postgres','Test')`;
+  await sql`insert into public.data_catalog_listings
+    (id, display_name, organization1_name, access_kind, api_service,
+      api_base_url, external_dataset_id, api_resource_id, api_resource_format,
+      date_column_type_last_verified)
+    values (${listing},'Example','Fixture','api_resource','socrata',
+      'https://catalog.invalid',${listing},'r1','CSV',now())`;
+  const owned = { owner_id: owner, owner_profile_id: profile };
+  const attribute = {
+    concept_id: key("concepts"), mapping_type: "dataset_column",
+    is_label: false, is_identifier: false, is_array: false,
+    allow_manual_edit: false, data_type: "varchar",
+  };
+  const fixtures = new Map();
+  function add(table, data, edit) {
+    const row = { id: key(table), ...data };
+    if (scopes.get(table).scope.column && !scopes.get(table).scope.through) {
+      row.workspace_id = workspaceId;
+    }
+    fixtures.set(table, { row, edit });
+  }
+  add("workspaces", { owner_id: owner, name: "Example", slug: `sync-${randomUUID()}` }, { name: "Changed" });
+  add("role_groups", { name: "Extra" }, { name: "Custom" });
+  add("role_group_app_roles", {
+    role_group_id: key("role_groups"), app: "case_types", role: "viewer",
+  }, { role: "editor" });
+  add("user_groups", { name: "Extra", color: "red" }, { color: "green" });
+  add("user_group_memberships", { user_group_id: key("user_groups"), user_id: owner });
+  add("workspace_memberships", { user_id: member }, { role_group_id: key("role_groups") });
+  add("user_profiles", {
+    membership_id: key("workspace_memberships"), user_id: member, full_name: "New", display_name: "New",
+  }, { display_name: "Changed" });
+  add("workspace_invites", {
+    invited_by: ids.get(_userId(roles.admin)), email: "invited@test.dev", role: "member", invite_status: "pending",
+  }, { role: "admin" });
+  add("user_nux_progress", { user_id: owner, tutorial_key: "sample" }, { status: "in_progress" });
+  add("resource_shares", {
+    resource_type: "dataset", resource_id: dataset, principal_type: "user",
+    principal_id: ids.get(_userId(roles.viewer)), role: "viewer",
+  }, { role: "editor" });
+  for (const table of ["dashboards", "maps"]) {
+    add(table, { ...owned, name: "Example", slug: randomUUID(), config: {} }, { name: "Edited" });
+  }
+  for (const table of ["data_dictionaries", "crosswalks"]) {
+    add(table, { ...owned, name: "Example" }, { name: "Edited" });
+  }
+  add("datasets", { ...owned, name: "Example", source_type: "csv_file" }, { name: "Edited" });
+  add("dataset_columns", {
+    dataset_id: dataset, name: "Code", original_name: "Code", column_idx: 0,
+    original_data_type: "text", data_type: "varchar", detected_data_type: "VARCHAR",
+  }, { description: "Edited" });
+  for (const [type, data, edit] of [
+    ["csv_file", { size_in_bytes: "42", delimiter: "," }, { delimiter: "|" }],
+    ["xlsx_file", { size_in_bytes: "42" }, { sheet_name: "Edited" }],
+    ["pdf_file", { size_in_bytes: "42", regions: [], fingerprint: {} }, { has_original_file: true }],
+    ["google_sheets", { google_account_id: account, google_document_id: "doc" }, { rows_to_skip: 1 }],
+    ["open_data", { catalog_listing_id: listing }, { catalog_listing_id: listing }],
+    ["postgres_table", {
+      connection_id: connection, schema_name: "public", table_name: "example", relation_kind: "table",
+    }],
+    ["virtual", { raw_sql: "select 1" }, { raw_sql: "select 2" }],
+  ]) {
+    const datasetId = randomUUID();
+    await sql`insert into public.datasets (id,workspace_id,owner_id,owner_profile_id,name,source_type)
+      values (${datasetId},${workspaceId},${owner},${profile},${type},${type})`;
+    add(`datasets__${type}`, { dataset_id: datasetId, ...data }, edit);
+  }
+  add("concepts", {
+    owner_id: owner, name: "Example", default_status_id: key("default-status"), allow_manual_creation: true,
+  }, { name: "Edited" });
+  add("concept_statuses", {
+    concept_id: key("concepts"), name: "Next", color: "#ff0000", position: 1,
+  }, { name: "Updated" });
+  add("concept_attributes", { ...attribute, is_label: true, is_identifier: true, name: "Attribute" }, { name: "Edited" });
+  add("attribute_mappings__dataset_column", {
+    concept_attribute_id: key("concept_attributes"), dataset_id: dataset,
+    dataset_column_id: key("dataset_columns"),
+  }, { value_picker_rule_type: "first" });
+  add("attribute_mappings__manual_entry", {
+    concept_attribute_id: key("manual-attribute"),
+  }, { concept_attribute_id: key("second-manual-attribute") });
+  add("individuals", {
+    concept_id: key("concepts"), status_id: key("default-status"), name: "Example", external_id: "test",
+  }, { name: "Edited" });
+  add("comments", {
+    author_user_id: owner, individual_id: key("individuals"), body: { type: "doc" }, body_text: "Example",
+  }, { body_text: "Edited" });
+  add("comment_reactions", {
+    comment_id: key("comments"), user_id: owner, kind: "like",
+  }, { kind: "celebrate" });
+  add("plugin_installations", {
+    plugin_id: "test.example", installed_version: "1.0.0", installed_by: owner,
+  }, { is_enabled: false });
+  add("plugin_content_imports", {
+    plugin_id: "test.example", content_id: "example", dataset_id: dataset, imported_by: owner,
+  });
+  add("plugin_data_slot_bindings", {
+    installation_id: key("plugin_installations"), slot_id: "example",
+    source_type: "dataset", dataset_id: dataset,
+  }, { attribute_map: { code: "id" } });
+  add("sync_replaced_versions", {
+    table_id: "individuals", row_id: key("individuals"), field_name: "name", value: "Before",
+    replacing_user_id: owner, operation_id: randomUUID(),
+  }, { reviewed_at: "2000-01-01T00:00:00Z" });
+  // The default status and case type reference each other.
+  fixtures.get("concepts").companion = {
+    table: "concept_statuses", key: key("default-status"), kind: "insert",
+    data: {
+      id: key("default-status"), workspace_id: workspaceId, concept_id: key("concepts"),
+      name: "First", color: "#00ff00", position: 0,
+    },
+  };
+  fixtures.get("concept_attributes").extraRows = ["manual-attribute", "second-manual-attribute"].map(
+    (name) => ({
+      ...attribute, id: key(name), name, workspace_id: workspaceId, mapping_type: "manual_entry",
+    }),
+  );
+  return fixtures;
+}
+
+/** Plain DML oracle using only identifiers from the fixture definitions. */
+async function _directChange(sql, { table, kind, data, key }) {
+  if (kind === "delete") {
+    return sql`delete from public.${sql(table)} where id=${key}`;
+  }
+  const fields = Object.keys(data);
+  const values = fields.map((field) => {
+    const value = data[field];
+    return typeof value === "object" || field === "value" ? sql.json(value) : value;
+  });
+  const parameters = fields.map((_, i) => `$${i + 1}`);
+  const names = fields.map((field) => `"${field}"`);
+  if (kind === "update") {
+    const sets = names.map((name, i) => `${name}=${parameters[i]}`);
+    return sql.unsafe(`update public."${table}" set ${sets} where id=$${values.length + 1}`, [...values, key]);
+  }
+  const assignments = fields.filter((name) => name !== "id").map((name) => `"${name}"=excluded."${name}"`);
+  const upsert = kind === "upsert" ? `on conflict(id) do update set ${assignments}` : "";
+  return sql.unsafe(`insert into public."${table}" (${names}) values (${parameters}) ${upsert}`, values);
+}
+
+/** Roll both paths back to precisely the same row, roles and trigger state. */
+async function _compareWrite(transaction, role, changes) {
+  const [{ table, kind, key }] = changes;
+  const context = `${role} ${kind} ${table}`;
+  const done = new Error("rollback comparison");
+  async function run(direct) {
+    let accepted = false;
+    let rows = [];
+    await transaction`savepoint comparison`;
+    try {
+      await transaction.savepoint(async (sql) => {
+        await sql`set constraints all deferred`;
+        await sql`set local role authenticated`;
+        await sql`select set_config('request.jwt.claims',
+          ${JSON.stringify({ sub: ids.get(_userId(roles[role])), role: "authenticated" })}, true)`;
+        if (direct) {
+          for (const change of changes) {
+            accepted = (await _directChange(sql, change)).count === 1;
+            if (!accepted) break;
+          }
+          await sql`set constraints all immediate`;
+        } else {
+          const operation = {
+            contract: 1, workspaceId: scopes.get(table).scope === "account" ? null : workspaceId,
+            operationId: randomUUID(), changes,
+          };
+          const [{ reply }] = await sql`select public.sync_apply(${sql.json(operation)}) as reply`;
+          assert.ok(["accepted", "refused"].includes(reply.status), context);
+          accepted = reply.status === "accepted";
+          rows = reply.rows?.[table] ?? [];
+        }
+        const read = await sql`select to_jsonb(t) as row from public.${sql(table)} t where id=${key}`;
+        const visible = _wireRows(table, read.map(({ row }) => row));
+        if (accepted && !direct) {
+          assert.ok(isDeepStrictEqual(rows, visible), `${context}: reply equals current read`);
+        }
+        rows = visible;
+        // Review timestamps come from clock_timestamp() independently on both paths.
+        if (table === "sync_replaced_versions" && rows[0]?.reviewed_at) {
+          rows[0].reviewed_at = true;
+        }
+        throw done;
+      });
+    } catch (error) {
+      if (error !== done) {
+        if (direct && ["42501", "23514", "P0001"].includes(error.code)) {
+          return { accepted: false, code: error.code };
+        }
+        throw new Error(`${context} ${direct ? "direct" : "apply"}: ${error.code ?? "invalid result"} ${error.constraint_name ?? ""}`);
+      }
+    } finally {
+      // Release nested savepoints as well as rolling back each comparison.
+      await transaction`release savepoint comparison`;
+    }
+    return accepted ? { accepted, rows } : { accepted };
+  }
+  const ordinary = await run(true);
+  const applied = await run(false);
+  assert.equal(applied.accepted, ordinary.accepted, `${context}: decision matches ordinary DML`);
+  const fields = Object.keys(ordinary.rows?.[0] ?? {}).filter(
+    (field) => !isDeepStrictEqual(applied.rows?.[0]?.[field], ordinary.rows[0][field]),
+  );
+  assert.ok(isDeepStrictEqual(applied.rows, ordinary.rows), `${context}: current rows differ in ${fields}`);
+  return ordinary;
+}
+
+test("apply inventory matches ordinary writes for every eligible table and role", async (t) => {
+  const done = new Error("rollback write inventory");
+  await assert.rejects(db.begin(async (sql) => {
+    const fixtures = await _writeFixtures(sql);
+    const inventory = await sql`
+      select relname as relation, has_any_column_privilege('authenticated',oid,'INSERT') as can_insert,
+        has_any_column_privilege('authenticated',oid,'UPDATE') as can_update,
+        has_table_privilege('authenticated',oid,'DELETE') as can_delete
+      from pg_class where relnamespace='public'::regnamespace and relkind in ('r','p')
+        and has_any_column_privilege('authenticated',oid,'SELECT')
+        and (has_any_column_privilege('authenticated',oid,'INSERT,UPDATE')
+          or has_table_privilege('authenticated',oid,'DELETE'))`;
+    // The pull inventory marks browser tracking, provider credentials and
+    // telemetry as excluded from offline copies. None is a sync edit.
+    const excluded = ["dexie_dbs", "tokens__google", "usage_analytics_events"];
+    assert.deepEqual(inventory.map(({ relation }) => relation).sort(), [...fixtures.keys(), ...excluded].sort());
+    let comparisons = 0;
+    let successes = 0;
+    for (const [table, { row, edit, companion, extraRows }] of fixtures) {
+      const grants = inventory.find(({ relation }) => relation === table);
+      const insert = { table, key: row.id, kind: "insert", data: row };
+      const create = companion ? [insert, companion] : [insert];
+      async function compare(changes, refusal) {
+        let accepted = 0;
+        const denials = new Set();
+        for (const role of Object.keys(roles)) {
+          const result = await _compareWrite(sql, role, changes);
+          if (result.accepted) accepted++;
+          else denials.add(result.code ?? "no rows");
+          comparisons++;
+        }
+        successes += accepted;
+        const context = `${table} ${changes[0].kind}`;
+        if (refusal) {
+          assert.equal(accepted, 0, context);
+          assert.ok(denials.has(refusal), `${context} reaches ${refusal}`);
+        } else {
+          assert.ok(accepted > 0, `${context} needs an allowed example (${[...denials]})`);
+        }
+      }
+      if (grants.can_insert) await compare(create);
+      await sql`set constraints all deferred`;
+      for (const change of create) await _directChange(sql, change);
+      if (table === "workspaces") {
+        await sql`insert into public.workspace_memberships (workspace_id,user_id) values (${row.id},${row.owner_id})`;
+      }
+      for (const data of extraRows ?? []) await _directChange(sql, { ...insert, data });
+      if (grants.can_update) {
+        assert.ok(edit, `${table} needs an update fixture`);
+        const from = Object.fromEntries(Object.keys(edit).map((field) => [field, row[field] ?? null]));
+        await compare([{ table, kind: "update", key: row.id, from, data: edit }]);
+      }
+      if (grants.can_insert && grants.can_update) {
+        // Full-row upserts also update immutable parent columns on these
+        // two tables. Ordinary INSERT and the permitted column UPDATE both
+        // have positive examples above.
+        const restricted = ["comments", "plugin_data_slot_bindings"].includes(table);
+        await compare([{ ...insert, kind: "upsert", from: row, data: { ...row, ...edit } }],
+          restricted ? "42501" : undefined);
+      }
+      if (table === "concept_attributes") {
+        // The ordinary label trigger refuses the last label being unset.
+        await compare([{ table, key: row.id, kind: "update", from: { is_label: true }, data: { is_label: false } }], "P0001");
+      }
+      if (table === "dashboards") {
+        await compare([{ table, key: row.id, kind: "delete", from: row }], "no rows");
+        await sql`update public.dashboards
+          set snapshot_transition_kind='delete',snapshot_transition_revision=gen_random_uuid(),
+            snapshot_transition_prior_revision=snapshot_revision,snapshot_transition_prior_visibility=visibility
+          where id=${row.id}`;
+      }
+      if (grants.can_delete) {
+        // Ordinary DELETE reaches no workspace for these six identities,
+        // including the member who owns the newly created workspace.
+        await compare([{ table, key: row.id, kind: "delete", from: row }],
+          table === "workspaces" ? "no rows" : undefined);
+      }
+    }
+    // A case type editor can rename a record, but the status trigger
+    // additionally requires the Case Records role.
+    const group = fixtures.get("role_groups").row.id;
+    await sql`update public.role_group_app_roles set role='editor' where role_group_id=${group}`;
+    await sql`update public.workspace_memberships set role_group_id=${group}
+      where workspace_id=${workspaceId} and user_id=${ids.get(_userId(roles.editor))}`;
+    const individual = fixtures.get("individuals").row;
+    const update = { table: "individuals", key: individual.id, kind: "update" };
+    assert.ok((await _compareWrite(sql, "editor", [{
+      ...update, from: { name: individual.name }, data: { name: "Allowed" },
+    }])).accepted);
+    const statusEdit = await _compareWrite(sql, "editor", [{
+      ...update, from: { status_id: individual.status_id },
+      data: { status_id: fixtures.get("concept_statuses").row.id },
+    }]);
+    assert.deepEqual(statusEdit, { accepted: false, code: "42501" });
+    t.diagnostic(`${fixtures.size} tables × 6 roles, ${comparisons} writes, ${successes} accepted`);
+    throw done;
+  }), (error) => {
+    if (error !== done) throw error;
+    return true;
+  });
+});
+
+
+/** A clean local database exposes only the host's Supabase identity contract. */
+test("assembled kit installs without app tables or deletion hooks and replays as caller", async () => {
+  const name = `sync_test_${randomUUID().replaceAll("-", "")}`;
+  const endpoint = new URL(settings.DB_URL);
+  endpoint.pathname = `/${name}`;
+  await db`create database ${db(name)} template template0`;
+  const clean = postgres(endpoint.href, { max: 1, onnotice: () => {} });
+  try {
+    await clean.unsafe(`
+      create schema auth;
+      create table auth.users(id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as $$
+        select (current_setting('request.jwt.claims',true)::jsonb->>'sub')::uuid
+      $$;
+      grant usage on schema public, auth to authenticated;
+      create table public.notes(id uuid primary key, title text not null);
+      grant select,insert,update,delete on public.notes to authenticated;
+    `);
+    // Supabase projects can grant table DML to every API role by default.
+    await clean.unsafe(`alter default privileges in schema public
+      grant all on tables to anon,authenticated,service_role`);
+    await clean.unsafe(assembleKit(process.cwd()));
+    const [permissions] = await clean`select
+      has_table_privilege('anon','public.sync_replaced_versions','SELECT') as anonymous,
+      has_column_privilege('authenticated','public.sync_replaced_versions','value','UPDATE') as rewrite,
+      has_column_privilege('authenticated','public.sync_replaced_versions','reviewed_at','UPDATE') as review`;
+    assert.deepEqual(permissions, { anonymous: false, rewrite: false, review: true });
+    const caller = randomUUID();
+    const key = randomUUID();
+    const operationId = randomUUID();
+    const operation = {
+      contract: 1, workspaceId: null, operationId,
+      changes: [{ table: "notes", key, kind: "insert", data: { title: "First" } }],
+    };
+    await clean`insert into auth.users values (${caller})`;
+    await clean.begin(async (sql) => {
+      await sql`set local role authenticated`;
+      await sql`select set_config('request.jwt.claims',${JSON.stringify({ sub: caller })},true)`;
+      const apply = async (body) => {
+        const [result] = await sql`select public.sync_apply(${sql.json(body)}) as reply`;
+        return result.reply;
+      };
+      const first = await apply(operation);
+      assert.deepEqual(first, { status: "accepted", operationId, rows: { notes: [{ id: key, title: "First" }] } });
+      await sql`update public.notes set title='Current' where id=${key}`;
+      assert.equal((await apply(operation)).rows.notes[0].title, "Current");
+      const [identity] = await sql`select server_id from private.sync_state`;
+      const [pull] = await sql`select public.sync_pull(${sql.json({
+        contract: 1, workspaceId: null, serverId: identity.server_id,
+        groups: { notes: { scope: "account", columns: ["id","title"], digests: {} } },
+        keys: { notes: {} },
+      })}) as reply`;
+      assert.equal(pull.reply.changes.notes[0].row.title, "Current");
+      const remove = {
+        ...operation, operationId: randomUUID(),
+        changes: [{ table: "notes", kind: "delete", key, from: { title: "Current" } }],
+      };
+      assert.equal((await apply(remove)).status, "accepted");
+      assert.equal((await apply({ ...remove, operationId: randomUUID() })).reason, "unavailable");
+      for (const invoke of [
+        (tx) => tx`select private.sync_receipts__claim(${operationId},repeat('0',64))`,
+        (tx) => tx`select private.sync_receipts__settle(${operationId},repeat('0',64),'accepted')`,
+      ]) {
+        await assert.rejects(sql.savepoint(invoke), (error) => error.code === "42501");
+      }
+    });
+    const [receipt] = await clean`select count(*)::int as settled from private.sync_receipts
+      where user_id=${caller} and operation_id=${operationId} and status='accepted'`;
+    assert.equal(receipt.settled, 1);
+  } finally {
+    await clean.end();
+    await db`drop database ${db(name)}`;
   }
 });

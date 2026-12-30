@@ -408,6 +408,9 @@ insert into pull_inventory values
   ('data_catalog_listings__relation_columns', '{"scope":"account"}', 'true'),
   ('data_catalog_facet_counts', '{"scope":"account"}', 'true'),
   ('user_nux_progress', '{"scope":"account"}', 'true'),
+  -- Replacement rows can belong to workspace or account records. Their RLS
+  -- requires an involved person and current read access to the source row.
+  ('sync_replaced_versions', '{"scope":"account"}', 'true'),
   -- These are excluded from offline copies. Test only key visibility.
   -- Browser database tracking has no native equivalent.
   ('dexie_dbs', '{"scope":"account","columns":["id"]}', 'true'),
