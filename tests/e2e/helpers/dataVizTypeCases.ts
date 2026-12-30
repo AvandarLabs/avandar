@@ -147,4 +147,3 @@ export const VIZ_TYPE_CASES: readonly VizTypeCase[] = [
     visibleSelector: ".recharts-scatter",
   },
 ];
-

@@ -68,6 +68,8 @@ export async function openDevDataPage(
     e2eWorkerDb: E2EWorkerDb;
     blocks?: readonly object[];
     language?: "ar" | "fr" | "sw";
+    /** An authenticated tab in the same context when opening a fresh editor tab. */
+    authenticatedTab?: Page;
   }>,
 ): Promise<DevDataPage> {
   const { e2eWorkerDb, blocks, language } = options;
@@ -75,17 +77,23 @@ export async function openDevDataPage(
   const workspaceId = await _getWorkspaceId(workspaceSlug);
   const key = `avandar:dev-data-page:${workspaceId}`;
   const editorPath = `/${workspaceSlug}/page-editor-dev`;
-  await page.goto(`/signin?redirect=${encodeURIComponent(editorPath)}`, {
-    waitUntil: "domcontentloaded",
-  });
+  if (!options.authenticatedTab) {
+    await page.goto(`/signin?redirect=${encodeURIComponent(editorPath)}`, {
+      waitUntil: "domcontentloaded",
+    });
+  }
   await _store({
-    page,
+    page: options.authenticatedTab ?? page,
     items: [
       [key, _makeStoredPage(blocks)],
       [`avandar:workspace-language:${workspaceId}`, language],
     ],
   });
-  await submitSignInForm(page, primaryUser);
+  if (options.authenticatedTab) {
+    await page.goto(editorPath, { waitUntil: "domcontentloaded" });
+  } else {
+    await submitSignInForm(page, primaryUser);
+  }
   await page.locator("[data-page-title]").waitFor({ timeout: LONG_WAIT });
   await dismissBillingModalIfVisible(page);
   return {

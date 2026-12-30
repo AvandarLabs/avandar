@@ -79,10 +79,12 @@ export async function setGeneralAccess(
     name: "Role for everyone in the workspace",
   });
   await expect(roleSelect).toBeVisible({ timeout: MEDIUM_WAIT });
-  await roleSelect.click();
-  await page
-    .getByRole("option", { name: new RegExp(`^${workspaceRole}$`, "i") })
-    .click();
+  if ((await roleSelect.inputValue()).toLowerCase() !== workspaceRole) {
+    await roleSelect.click();
+    await page
+      .getByRole("option", { name: new RegExp(`^${workspaceRole}$`, "i") })
+      .click();
+  }
 
   await expect(dialog).toContainText(/anyone with/i, { timeout: MEDIUM_WAIT });
 }
