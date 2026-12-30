@@ -2415,6 +2415,10 @@ msgstr "Regular expression"
 msgid "edited {editedDate}"
 msgstr "edited {editedDate}"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by quarter"
+msgstr "{name} by quarter"
+
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 msgid "Skip"
 msgstr "Skip"
@@ -5071,6 +5075,10 @@ msgstr "{convertedCount, plural, one {# converted} other {# converted}}"
 msgid "No change"
 msgstr "No change"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by week"
+msgstr "{name} by week"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMeasureSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Measure"
@@ -6773,6 +6781,7 @@ msgid "Preparing offline models"
 msgstr "Preparing offline models"
 
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Lowest {name}"
 msgstr "Lowest {name}"
 
@@ -9762,6 +9771,10 @@ msgstr "Access"
 msgid "Number of rows to skip"
 msgstr "Number of rows to skip"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by day"
+msgstr "{name} by day"
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From CSV"
 msgstr "From CSV"
@@ -10126,6 +10139,7 @@ msgid "Edit map"
 msgstr "Edit map"
 
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Highest {name}"
 msgstr "Highest {name}"
 
@@ -10852,6 +10866,10 @@ msgstr "Some datasets are not synced online yet or failed to publish. "
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from this chart"
 msgstr "Rows from this chart"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by year"
+msgstr "{name} by year"
 
 #: src/components/RichText/UserMention/UserMentionChip.tsx
 msgid "member"

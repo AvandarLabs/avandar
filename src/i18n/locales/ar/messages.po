@@ -2411,6 +2411,10 @@ msgstr "تعبير نمطي"
 msgid "edited {editedDate}"
 msgstr "تم التعديل في {editedDate}"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by quarter"
+msgstr "{name} حسب الربع"
+
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 msgid "Skip"
 msgstr "تخطٍّ"
@@ -5071,6 +5075,10 @@ msgstr "{convertedCount, plural, one {تم تحويل #} other {تم تحويل 
 msgid "No change"
 msgstr "لا تغيير"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by week"
+msgstr "{name} حسب الأسبوع"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMeasureSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Measure"
@@ -5693,7 +5701,7 @@ msgstr "النماذج غير المتصلة موجودة على هذا الكم
 
 #: src/views/DataPageView/gadgets/GadgetFrame/DataFrameSetup.tsx
 msgid "Set up this block."
-msgstr ""
+msgstr "إعداد هذه الكتلة."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
@@ -6768,6 +6776,7 @@ msgid "Preparing offline models"
 msgstr "جارٍ إعداد النماذج غير المتصلة"
 
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Lowest {name}"
 msgstr "أدنى قيمة لـ {name}"
 
@@ -9757,6 +9766,10 @@ msgstr "الوصول"
 msgid "Number of rows to skip"
 msgstr "عدد الصفوف التي سيتم تخطيها"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by day"
+msgstr "{name} حسب اليوم"
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From CSV"
 msgstr "من CSV"
@@ -10058,7 +10071,7 @@ msgstr "أنت غير متصل بالإنترنت، لذا تجري الدردش
 
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
 msgid "Edit block"
-msgstr ""
+msgstr "تعديل الكتلة"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "What does this case type represent?"
@@ -10121,6 +10134,7 @@ msgid "Edit map"
 msgstr "تعديل الخريطة"
 
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Highest {name}"
 msgstr "أعلى قيمة لـ {name}"
 
@@ -10845,6 +10859,10 @@ msgstr "لم تتم مزامنة بعض مجموعات البيانات عبر �
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from this chart"
 msgstr "الصفوف من هذا المخطط"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by year"
+msgstr "{name} حسب السنة"
 
 #: src/components/RichText/UserMention/UserMentionChip.tsx
 msgid "member"

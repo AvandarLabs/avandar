@@ -2337,6 +2337,10 @@ msgstr "正規表示式"
 msgid "edited {editedDate}"
 msgstr "編輯於 {editedDate}"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by quarter"
+msgstr "{name}（按季度）"
+
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 msgid "Skip"
 msgstr "略過"
@@ -4919,6 +4923,10 @@ msgstr "{convertedCount, plural, one {已轉換 # 個} other {已轉換 # 個}}"
 msgid "No change"
 msgstr "沒有變更"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by week"
+msgstr "{name}（按週）"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMeasureSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Measure"
@@ -5520,7 +5528,7 @@ msgstr "離線模型已在這台電腦上。"
 
 #: src/views/DataPageView/gadgets/GadgetFrame/DataFrameSetup.tsx
 msgid "Set up this block."
-msgstr ""
+msgstr "設定此區塊。"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
@@ -6562,6 +6570,7 @@ msgid "Preparing offline models"
 msgstr "正在準備離線模型"
 
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Lowest {name}"
 msgstr "{name}的最小值"
 
@@ -9462,6 +9471,10 @@ msgstr "存取權限"
 msgid "Number of rows to skip"
 msgstr "要跳過的行數"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by day"
+msgstr "{name}（按日）"
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From CSV"
 msgstr "從 CSV"
@@ -9755,7 +9768,7 @@ msgstr "您目前未連線至網際網路，因此聊天會在這台電腦上使
 
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
 msgid "Edit block"
-msgstr ""
+msgstr "編輯區塊"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "What does this case type represent?"
@@ -9818,6 +9831,7 @@ msgid "Edit map"
 msgstr "編輯地圖"
 
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Highest {name}"
 msgstr "{name}的最大值"
 
@@ -10523,6 +10537,10 @@ msgstr "部分資料集尚未同步至線上，或發布失敗。{errorMessage}"
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from this chart"
 msgstr "來自這張圖表的列"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by year"
+msgstr "{name}（按年）"
 
 #: src/components/RichText/UserMention/UserMentionChip.tsx
 msgid "member"

@@ -2451,6 +2451,10 @@ msgstr "Usemi wa kawaida"
 msgid "edited {editedDate}"
 msgstr "imehaririwa {editedDate}"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by quarter"
+msgstr "{name} kwa robo mwaka"
+
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 msgid "Skip"
 msgstr "Ruka"
@@ -5145,6 +5149,10 @@ msgstr "{convertedCount, plural, one {# imebadilishwa} other {# "
 msgid "No change"
 msgstr "Hakuna mabadiliko"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by week"
+msgstr "{name} kwa wiki"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMeasureSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Measure"
@@ -5776,7 +5784,7 @@ msgstr "Modeli za nje ya mtandao ziko kwenye kompyuta hii."
 
 #: src/views/DataPageView/gadgets/GadgetFrame/DataFrameSetup.tsx
 msgid "Set up this block."
-msgstr ""
+msgstr "Sanidi kizuizi hiki."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
@@ -6865,6 +6873,7 @@ msgid "Preparing offline models"
 msgstr "Inaandaa modeli za nje ya mtandao"
 
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Lowest {name}"
 msgstr "Thamani ya chini zaidi ya {name}"
 
@@ -9886,6 +9895,10 @@ msgstr "Ufikiaji"
 msgid "Number of rows to skip"
 msgstr "Idadi ya safu za kupuuzia"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by day"
+msgstr "{name} kwa siku"
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From CSV"
 msgstr "Kutoka CSV"
@@ -10190,7 +10203,7 @@ msgstr "Hujaunganishwa kwenye intaneti, kwa hiyo mazungumzo yanaendeshwa kwenye 
 
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
 msgid "Edit block"
-msgstr ""
+msgstr "Hariri kizuizi"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "What does this case type represent?"
@@ -10253,6 +10266,7 @@ msgid "Edit map"
 msgstr "Hariri ramani"
 
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Highest {name}"
 msgstr "Thamani ya juu zaidi ya {name}"
 
@@ -10988,6 +11002,10 @@ msgstr "Baadhi ya seti za data bado hazijasawazishwa mtandaoni au zimeshindwa "
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from this chart"
 msgstr "Mistari kutoka kwenye chati hii"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by year"
+msgstr "{name} kwa mwaka"
 
 #: src/components/RichText/UserMention/UserMentionChip.tsx
 msgid "member"

@@ -2458,6 +2458,10 @@ msgstr "Expressão regular"
 msgid "edited {editedDate}"
 msgstr "editado em {editedDate}"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by quarter"
+msgstr "{name} por trimestre"
+
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 msgid "Skip"
 msgstr "Ignorar"
@@ -5155,6 +5159,10 @@ msgstr "{convertedCount, plural, one {# convertido} other {# convertidos}}"
 msgid "No change"
 msgstr "Sem alteração"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by week"
+msgstr "{name} por semana"
+
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMeasureSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Measure"
@@ -5791,7 +5799,7 @@ msgstr "Os modelos offline estão neste computador."
 
 #: src/views/DataPageView/gadgets/GadgetFrame/DataFrameSetup.tsx
 msgid "Set up this block."
-msgstr ""
+msgstr "Configure este bloco."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
@@ -6885,6 +6893,7 @@ msgid "Preparing offline models"
 msgstr "Preparando os modelos offline"
 
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Lowest {name}"
 msgstr "Mínimo de {name}"
 
@@ -9916,6 +9925,10 @@ msgstr "Acesso"
 msgid "Number of rows to skip"
 msgstr "Número de linhas a serem ignoradas"
 
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by day"
+msgstr "{name} por dia"
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From CSV"
 msgstr "De CSV"
@@ -10222,7 +10235,7 @@ msgstr "Você não está conectado à internet, então o chat é executado neste
 
 #: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
 msgid "Edit block"
-msgstr ""
+msgstr "Editar bloco"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "What does this case type represent?"
@@ -10286,6 +10299,7 @@ msgid "Edit map"
 msgstr "Editar mapa"
 
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Highest {name}"
 msgstr "Máximo de {name}"
 
@@ -11020,6 +11034,10 @@ msgstr "Alguns conjuntos de dados ainda não foram sincronizados online ou não 
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from this chart"
 msgstr "Linhas deste gráfico"
+
+#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+msgid "{name} by year"
+msgstr "{name} por ano"
 
 #: src/components/RichText/UserMention/UserMentionChip.tsx
 msgid "member"
