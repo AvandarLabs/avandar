@@ -62,3 +62,49 @@ it("offers a retry while there is no connection even before a save has failed", 
   expect(view.getByText("Not saved yet", { selector: "p" })).toBeTruthy();
   expect(view.getByRole("button", { name: "Try again" })).toBeTruthy();
 });
+
+it("keeps a failed save visibly unsaved throughout its retry until storage is confirmed", async () => {
+  vi.useFakeTimers();
+  const view = render(_render(_saving("unsaved")));
+  view.rerender(_render(_saving("saving")));
+  expect(view.getByText("Not saved yet", { selector: "p" })).toBeTruthy();
+  expect(view.queryByText("Saved", { selector: "p" })).toBeNull();
+  await act(async () => { await vi.advanceTimersByTimeAsync(399); });
+  expect(view.getByText("Not saved yet", { selector: "p" })).toBeTruthy();
+  await act(async () => { await vi.advanceTimersByTimeAsync(601); });
+  expect(view.getByText("Not saved yet", { selector: "p" })).toBeTruthy();
+  view.rerender(_render(_saving("saved")));
+  expect(view.getByText("Saved", { selector: "p" })).toBeTruthy();
+});
+
+it("announces one failure episode across repeated retries and one confirmed recovery", async () => {
+  const view = render(_render(_saving("saved")));
+  const live = view.getByRole("status");
+  const announcements: string[] = [];
+  const observer = new MutationObserver(() => { announcements.push(live.textContent ?? ""); });
+  observer.observe(live, { childList: true, characterData: true, subtree: true });
+  try {
+    await act(async () => { view.rerender(_render(_saving("unsaved"))); });
+    await act(async () => { view.rerender(_render(_saving("saving"))); });
+    await act(async () => { view.rerender(_render(_saving("unsaved"))); });
+    await act(async () => { view.rerender(_render(_saving("saving"))); });
+    await act(async () => { view.rerender(_render(_saving("unsaved"))); });
+    await act(async () => { view.rerender(_render(_saving("saved"))); });
+    expect(announcements.filter(Boolean)).toEqual(["Not saved yet", "Saved"]);
+  } finally {
+    observer.disconnect();
+  }
+});
+
+it.each(["online", "offline"] as const)("describes the %s failure reason when the retry action receives keyboard focus", async (connection) => {
+  const view = render(_render(_saving("unsaved")));
+  if (connection === "offline") {
+    act(() => window.dispatchEvent(new Event("offline")));
+  }
+  const reason = connection === "offline" ? "No connection" : "Avandar did not answer";
+  const retry = view.getByRole("button", { name: "Try again" });
+  act(() => retry.focus());
+  expect(document.activeElement).toBe(retry);
+  expect(view.getByRole("button", { name: "Try again", description: reason })).toBe(retry);
+  expect(await view.findByRole("tooltip", { name: reason })).toBeTruthy();
+});

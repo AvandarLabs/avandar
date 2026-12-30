@@ -15,7 +15,12 @@ export type SavedHeldVersion = { dataPageId: DataPage.Id; name: string };
 
 const LEAVE_LIMIT_MS = 2000;
 type Choice = "stay" | "leave";
-type PendingQuestion = { promise: Promise<Choice>; resolve: (choice: Choice) => void };
+type QuestionScope = "row" | "navigation";
+type PendingQuestion = {
+  scope: QuestionScope;
+  promise: Promise<Choice>;
+  resolve: (choice: Choice) => void;
+};
 
 /** Saves before navigation and asks before any held version can be lost. */
 export function useGuardUnsavedPage(options: Readonly<{
@@ -32,6 +37,7 @@ export function useGuardUnsavedPage(options: Readonly<{
   latest.current = options;
   const mounted = useRef(true);
   const pending = useRef<PendingQuestion | undefined>(undefined);
+  const navigationPending = useRef(false);
   const [question, setQuestion] = useState<LeavePageQuestion>();
   const [isWorking, setIsWorking] = useState(false);
   const [error, setError] = useState<string>();
@@ -50,55 +56,66 @@ export function useGuardUnsavedPage(options: Readonly<{
   }, [isActive]);
   const finish = useCallback((choice: Choice, close = true) => {
     pending.current?.resolve(choice);
-    pending.current = undefined;
+    if (close) {
+      pending.current = undefined;
+    }
     if (mounted.current && close) {
       setQuestion(undefined);
       setError(undefined);
     }
   }, []);
-  const ask = useCallback((next: LeavePageQuestion) => {
-    if (!mounted.current) {
+  const ask = useCallback((next: { question: LeavePageQuestion; scope: QuestionScope }) => {
+    if (!mounted.current || pending.current) {
+      // Consent belongs to exactly one row or navigation attempt.
       return Promise.resolve<Choice>("stay");
     }
-    if (pending.current) {
-      return pending.current.promise;
-    }
     const request = Promise.withResolvers<Choice>();
-    pending.current = request;
+    pending.current = { ...request, scope: next.scope };
     setError(undefined);
-    setQuestion(next);
+    setQuestion(next.question);
     return request.promise;
   }, []);
   const askAboutHeldVersions = useCallback(() => {
     const ids = latest.current.heldVersions.versions.map((version) => version.id);
-    return ids.length === 0 ? Promise.resolve<Choice>("leave") : ask({ kind: "held", ids });
+    return ids.length === 0 ? Promise.resolve<Choice>("leave") : ask({ question: { kind: "held", ids }, scope: "navigation" });
   }, [ask]);
   const shouldBlockFn = useCallback(async () => {
-    if (!mounted.current) {
+    if (!mounted.current || pending.current || navigationPending.current) {
       return true;
     }
-    if (latest.current.heldVersions.versions.length > 0) {
-      return (await askAboutHeldVersions()) === "stay";
+    navigationPending.current = true;
+    try {
+      const heldChoice = await askAboutHeldVersions();
+      if (heldChoice === "stay" || latest.current.heldVersions.versions.length > 0) {
+        return true;
+      }
+      if (latest.current.saving.status === "stale") {
+        // The on-screen version was among the held versions just settled.
+        return false;
+      }
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), LEAVE_LIMIT_MS);
+      });
+      const result = await Promise.race([latest.current.saving.saveNow(), timeout]);
+      clearTimeout(timer);
+      if (!mounted.current) {
+        return true;
+      }
+      if (result?.status === "stale") {
+        latest.current.holdCurrentVersion();
+      } else if (result?.status !== "saved") {
+        const choice = await ask({ question: { kind: "unsaved" }, scope: "navigation" });
+        if (choice === "stay") {
+          return true;
+        }
+      }
+      // A background save may have found another conflict during the question.
+      const finalHeldChoice = await askAboutHeldVersions();
+      return finalHeldChoice === "stay" || latest.current.heldVersions.versions.length > 0;
+    } finally {
+      navigationPending.current = false;
     }
-    if (latest.current.saving.status === "stale") {
-      return false;
-    }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<undefined>((resolve) => {
-      timer = setTimeout(() => resolve(undefined), LEAVE_LIMIT_MS);
-    });
-    const result = await Promise.race([latest.current.saving.saveNow(), timeout]);
-    clearTimeout(timer);
-    if (!mounted.current) {
-      return true;
-    }
-    if (result?.status === "stale") {
-      latest.current.holdCurrentVersion();
-    }
-    if (latest.current.heldVersions.versions.length > 0) {
-      return (await askAboutHeldVersions()) === "stay";
-    }
-    return result?.status === "saved" ? false : (await ask({ kind: "unsaved" })) === "stay";
   }, [ask, askAboutHeldVersions]);
   const enableBeforeUnload = useCallback(() => latest.current.heldVersions.versions.length > 0, []);
   useBlocker({ shouldBlockFn, enableBeforeUnload, disabled: !isActive });
@@ -143,7 +160,11 @@ export function useGuardUnsavedPage(options: Readonly<{
     finish("leave");
   };
   return {
-    askToDrop: (id) => { void ask({ kind: "held", ids: [id] }); },
+    askToDrop: (id) => {
+      if (!navigationPending.current) {
+        void ask({ question: { kind: "held", ids: [id] }, scope: "row" });
+      }
+    },
     dialogProps: {
       question,
       canCopy: options.canCopy,

@@ -295,3 +295,82 @@ it("does not open a late copy in another account's editor", async () => {
   expect(onOpenCopy).not.toHaveBeenCalled();
   expect(screen.queryByRole("textbox", { name: "Page title" })).toBeNull();
 });
+
+it("keeps newer dirty edits after a held copy is stored until the author saves or discards them", async () => {
+  const save = vi.fn<DataPageStore["save"]>()
+    .mockResolvedValueOnce({ status: "stale" })
+    .mockResolvedValue({ status: "failed" });
+  const { router } = await _open({ save });
+  await _conflict("Held version A");
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await screen.findByText("This is the newer version. Yours is still here.");
+  act(() => { state.session!.editor.commands.insertContent("Newer edit B"); });
+  await act(async () => { await state.session!.saving.saveNow(); });
+  vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValueOnce("copy-a" as DataPageIdentity["dataPageId"]);
+
+  act(() => { void router.navigate({ to: "/next" }); });
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Keep mine as a copy" }));
+  const unsaved = await screen.findByRole("dialog", { name: "Your last changes are not saved" });
+  expect(screen.queryByText("Destination")).toBeNull();
+  expect(state.session!.heldVersions.versions).toHaveLength(0);
+  expect(JSON.stringify(vi.mocked(DataPageDraftClient.createPageCopy).mock.calls[0]?.[0].document)).toContain("Held version A");
+  expect(JSON.stringify(save.mock.calls.at(-1)?.[0])).toContain("Newer edit B");
+  fireEvent.click(within(unsaved).getByRole("button", { name: "Stay" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(state.session!.editor.getText()).toContain("Newer edit B");
+  expect(screen.queryByText("Destination")).toBeNull();
+
+  act(() => { void router.navigate({ to: "/next" }); });
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Leave anyway" }));
+  await screen.findByText("Destination");
+});
+
+it("saves newer dirty edits separately after the author deletes an older held version", async () => {
+  const save = vi.fn<DataPageStore["save"]>()
+    .mockResolvedValueOnce({ status: "stale" })
+    .mockResolvedValue({ status: "failed" });
+  const { router } = await _open({ save });
+  await _conflict("Held version A");
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await screen.findByText("This is the newer version. Yours is still here.");
+  act(() => { state.session!.editor.commands.insertContent("Newer edit B"); });
+  await act(async () => { await state.session!.saving.saveNow(); });
+
+  act(() => { void router.navigate({ to: "/next" }); });
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete my version" }));
+  const unsaved = await screen.findByRole("dialog", { name: "Your last changes are not saved" });
+  fireEvent.click(within(unsaved).getByRole("button", { name: "Stay" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(state.session!.editor.getText()).toContain("Newer edit B");
+  expect(screen.queryByText("Destination")).toBeNull();
+
+  save.mockResolvedValue({ status: "saved", revision: 2 });
+  act(() => { void router.navigate({ to: "/next" }); });
+  await screen.findByText("Destination");
+  expect(JSON.stringify(save.mock.calls.at(-1)?.[0])).toContain("Newer edit B");
+});
+
+it("never lets consent to close one held row authorize navigation over another", async () => {
+  const { router } = await _open();
+  await _conflict("Held version A");
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await screen.findByText("This is the newer version. Yours is still here.");
+  await _conflict("Held version B");
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await waitFor(() => expect(screen.getAllByRole("button", { name: "Close my version" })).toHaveLength(2));
+  const [versionA, versionB] = state.session!.heldVersions.versions;
+  fireEvent.click(screen.getAllByRole("button", { name: "Close my version" })[1]!);
+  const rowDialog = await screen.findByRole("dialog", { name: "Keep your version?" });
+  act(() => { void router.navigate({ to: "/next" }); });
+  fireEvent.click(within(rowDialog).getByRole("button", { name: "Delete my version" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(state.session!.heldVersions.versions.map((version) => version.id)).toEqual([versionB!.id]);
+  expect(state.session!.heldVersions.versions.some((version) => version.id === versionA!.id)).toBe(false);
+  expect(screen.queryByText("Destination")).toBeNull();
+
+  act(() => { void router.navigate({ to: "/next" }); });
+  const leaveDialog = await screen.findByRole("dialog", { name: "Keep your version?" });
+  expect(screen.queryByText("Destination")).toBeNull();
+  fireEvent.click(within(leaveDialog).getByRole("button", { name: "Delete my version" }));
+  await screen.findByText("Destination");
+});
