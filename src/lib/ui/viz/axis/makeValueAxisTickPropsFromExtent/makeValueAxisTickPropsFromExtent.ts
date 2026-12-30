@@ -28,6 +28,8 @@ const MAX_FRACTION_DIGITS = 20;
 /** Where along an axis to sample labels for sizing it. */
 const SAMPLE_POSITIONS = [0, 0.25, 0.5, 0.75, 1] as const;
 
+const compactUnitProbes = new Map<string | undefined, Intl.NumberFormat>();
+
 /**
  * How a value axis reads its numbers. `"percent"` is for 100% stacked
  * charts, where the axis runs from 0 to 1.
@@ -224,14 +226,25 @@ function _formatNumberTick({
   const thousandsPower = _getThousandsPower(value);
   const isShort =
     allowCompact && thousandsPower > 0 && _canFormatShort({ value, decimals });
+  let fractionDigits = decimals;
+  if (isShort && Number.isFinite(value)) {
+    const exponent = Number(value.toExponential().split("e")[1]);
+    const options = { notation: "compact", useGrouping: false } as const;
+    const probe =
+      compactUnitProbes.get(locale) ?? new Intl.NumberFormat(locale, options);
+    compactUnitProbes.set(locale, probe);
+    const integer = probe.formatToParts(10 ** exponent).find((part) => {
+      return part.type === "integer";
+    });
+    // A power of ten has exponent + 1 digits before shortening.
+    fractionDigits += integer ? exponent + 1 - [...integer.value].length : 0;
+  }
   return formatNumber(value, {
     ...(locale !== undefined ? { locale } : {}),
     ...(isShort ? { notation: "compact", compactDisplay: "short" } : {}),
     signDisplay: "negative",
     minimumFractionDigits: 0,
-    maximumFractionDigits: _toFractionDigits(
-      isShort ? decimals + thousandsPower * 3 : decimals,
-    ),
+    maximumFractionDigits: _toFractionDigits(fractionDigits),
   });
 }
 
