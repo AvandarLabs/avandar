@@ -298,9 +298,9 @@ export const DATA_AGENT_TOOLS_BY_PROMPT_ID: Readonly<
 
 /**
  * The version of the data agent's prompt this build uses. The browser names
- * it in the proxy URL. v7 adds saved-map discovery and Map dashboard blocks.
+ * it in the proxy URL. v8 adds `describe_columns` and the rules for using it.
  */
-export const DATA_AGENT_PROMPT_ID: DataAgentPromptId = "data-agent-v7";
+export const DATA_AGENT_PROMPT_ID: DataAgentPromptId = "data-agent-v8";
 
 /**
  * The prompt versions whose TOOLS section describes plugin tools. The proxy

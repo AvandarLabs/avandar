@@ -74,8 +74,8 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
     expect(serialized).not.toContain('"mapId"');
   });
 
-  it("defaults to data-agent-v7", () => {
-    expect(DATA_AGENT_PROMPT_ID).toBe("data-agent-v7");
+  it("defaults to data-agent-v8", () => {
+    expect(DATA_AGENT_PROMPT_ID).toBe("data-agent-v8");
   });
 
   it("adds describe_columns to v7's tools in v8, and keeps plugin tools and saved maps", () => {

@@ -357,10 +357,10 @@ describe("runDataAgentTurn", () => {
     expect(showQueryInChatMock).toHaveBeenCalled();
   });
 
-  it("uses the v7 prompt on web", async () => {
+  it("uses the v8 prompt on web", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
-    await runDataAgentTurn(makeDataAgentTurn("workspace-web-v7", "How many?"));
-    expect(_lastAgentOptions().promptId).toBe("data-agent-v7");
+    await runDataAgentTurn(makeDataAgentTurn("workspace-web-v8", "How many?"));
+    expect(_lastAgentOptions().promptId).toBe("data-agent-v8");
   });
 
   it("falls back to the v6 prompt on desktop", async () => {
