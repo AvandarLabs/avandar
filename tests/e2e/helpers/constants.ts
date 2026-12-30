@@ -68,6 +68,19 @@ export const MEASLES_LINE_LIST_CSV_PATH = path.join(
 export const MEASLES_LINE_LIST_CSV_EXPECTED_ROW_COUNT = 24;
 
 /**
+ * 86 invented community requests in Spanish, all text columns, whose `Estado`
+ * column words "pending" in three ways. For sharing a column's labels with
+ * the agent.
+ */
+export const COMMUNITY_REQUESTS_CSV_PATH = path.join(
+  process.cwd(),
+  "tests/data/community-requests-small/community-requests-small.csv",
+);
+
+/** Row count DuckDB reports once it parses the community requests CSV. */
+export const COMMUNITY_REQUESTS_CSV_EXPECTED_ROW_COUNT = 86;
+
+/**
  * Two Kings measles line lists with one column layout (`CaseNo`, `GENDER`
  * coded 1/2/9, ISO `onset_dt`, `zip`), for combining datasets with a
  * crosswalk.
