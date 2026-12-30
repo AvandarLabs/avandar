@@ -1,7 +1,7 @@
 /**
- * Tests `DesktopAuthProvider` IPC propagation for sign-in, sign-out, and
- * committed `auth.refreshIfNeeded` transitions without mutating main-process
- * session storage.
+ * Tests `DesktopAuthProvider` IPC propagation for sign-in, sign-out,
+ * committed `auth.refreshIfNeeded` transitions, concurrent transition guards,
+ * and refresh coalescing without mutating main-process session storage.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -22,7 +22,64 @@ const COMMITTED_SESSION: Session = {
   mode: "online",
 };
 
+const SECOND_USER_SESSION: Session = {
+  userId: "22222222-2222-4222-8222-222222222222",
+  email: "second@avandarlabs.com",
+  accessToken: "second-access-token",
+  accessTokenExpiresAt: 1_900_000_000_000,
+  mode: "online",
+};
+
 type FakeIpcHandlers = Readonly<Record<string, (payload: unknown) => unknown>>;
+
+type RecordedAuthEvent = Readonly<{
+  session: Session | undefined;
+  reason: AuthChangeReason | undefined;
+}>;
+
+const activeUnsubscribes: Array<() => void> = [];
+
+function _subscribeForTest(
+  listener: (
+    session: Session | undefined,
+    reason?: AuthChangeReason,
+  ) => void,
+): void {
+  activeUnsubscribes.push(DesktopAuthProvider.onAuthChange(listener));
+}
+
+function _recordAuthEvents(): RecordedAuthEvent[] {
+  const events: RecordedAuthEvent[] = [];
+  _subscribeForTest((session, reason) => {
+    events.push({ session, reason });
+  });
+  return events;
+}
+
+function _makeSignInReply(session: Session) {
+  return {
+    userId: session.userId,
+    email: session.email,
+    accessToken: session.accessToken,
+    accessTokenExpiresAt: session.accessTokenExpiresAt,
+  };
+}
+
+function _createDeferred<T>(): Readonly<{
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+}> {
+  let resolveFn: ((value: T) => void) | undefined;
+  const promise = new Promise<T>((resolve) => {
+    resolveFn = resolve;
+  });
+  return {
+    promise,
+    resolve: (value: T) => {
+      resolveFn?.(value);
+    },
+  };
+}
 
 function _dispatchFakeIpcMessage(
   options: Readonly<{
@@ -49,12 +106,19 @@ function _dispatchFakeIpcMessage(
     });
     return;
   }
-  try {
-    replyCb({ id: envelope.id, ok: true, result: handler(envelope.payload) });
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    replyCb({ id: envelope.id, ok: false, error: msg });
-  }
+  void Promise.resolve()
+    .then(() => {
+      return handler(envelope.payload);
+    })
+    .then(
+      (result) => {
+        replyCb({ id: envelope.id, ok: true, result });
+      },
+      (error: unknown) => {
+        const msg = error instanceof Error ? error.message : String(error);
+        replyCb({ id: envelope.id, ok: false, error: msg });
+      },
+    );
 }
 
 function _installFakeIpcBridge(handlers: FakeIpcHandlers): {
@@ -80,6 +144,9 @@ function _installFakeIpcBridge(handlers: FakeIpcHandlers): {
 }
 
 afterEach(() => {
+  activeUnsubscribes.splice(0).forEach((unsub) => {
+    unsub();
+  });
   __setIpcBridgeForTests(undefined);
 });
 
@@ -93,22 +160,8 @@ describe("DesktopAuthProvider", () => {
         return { session: COMMITTED_SESSION };
       },
     });
-    const events: Array<{
-      session: Session | undefined;
-      reason: AuthChangeReason | undefined;
-    }> = [];
-    const unsubscribe = DesktopAuthProvider.onAuthChange(
-      (session, reason?: AuthChangeReason) => {
-        events.push({ session, reason });
-      },
-    );
-
-    try {
-      await DesktopAuthProvider.refreshIfNeeded();
-    } finally {
-      unsubscribe();
-    }
-
+    const events = _recordAuthEvents();
+    await DesktopAuthProvider.refreshIfNeeded();
     expect(sentChannels).toEqual([
       AuthContracts.refreshIfNeeded.name,
       AuthContracts.getSession.name,
@@ -129,21 +182,15 @@ describe("DesktopAuthProvider", () => {
       [AuthContracts.getSession.name]: getSessionSpy,
     });
     const listener = vi.fn();
-    const unsubscribe = DesktopAuthProvider.onAuthChange(listener);
-
-    try {
-      await DesktopAuthProvider.refreshIfNeeded();
-    } finally {
-      unsubscribe();
-    }
-
+    _subscribeForTest(listener);
+    await DesktopAuthProvider.refreshIfNeeded();
     expect(sentChannels).toEqual([AuthContracts.refreshIfNeeded.name]);
     expect(getSessionSpy).not.toHaveBeenCalled();
     expect(listener).not.toHaveBeenCalled();
   });
 
   it("does not emit token-refreshed if getSession returns null after refreshIfNeeded", async () => {
-    _installFakeIpcBridge({
+    const { sentChannels } = _installFakeIpcBridge({
       [AuthContracts.refreshIfNeeded.name]: () => {
         return { refreshed: true };
       },
@@ -152,55 +199,173 @@ describe("DesktopAuthProvider", () => {
       },
     });
     const listener = vi.fn();
-    const unsubscribe = DesktopAuthProvider.onAuthChange(listener);
+    _subscribeForTest(listener);
+    await DesktopAuthProvider.refreshIfNeeded();
+    expect(sentChannels).toEqual([
+      AuthContracts.refreshIfNeeded.name,
+      AuthContracts.getSession.name,
+    ]);
+    expect(listener).not.toHaveBeenCalled();
+  });
 
-    try {
-      await DesktopAuthProvider.refreshIfNeeded();
-    } finally {
-      unsubscribe();
-    }
-
+  it("does not emit token-refreshed when getSession returns an offline-cached session", async () => {
+    const offlineSession: Session = {
+      ...COMMITTED_SESSION,
+      mode: "offline-cached",
+    };
+    const { sentChannels } = _installFakeIpcBridge({
+      [AuthContracts.refreshIfNeeded.name]: () => {
+        return { refreshed: true };
+      },
+      [AuthContracts.getSession.name]: () => {
+        return { session: offlineSession };
+      },
+    });
+    const listener = vi.fn();
+    _subscribeForTest(listener);
+    await DesktopAuthProvider.refreshIfNeeded();
+    expect(sentChannels).toEqual([
+      AuthContracts.refreshIfNeeded.name,
+      AuthContracts.getSession.name,
+    ]);
     expect(listener).not.toHaveBeenCalled();
   });
 
   it("notifies onAuthChange with signed-in on signIn and signed-out on signOut", async () => {
     _installFakeIpcBridge({
       [AuthContracts.signIn.name]: () => {
-        return {
-          userId: COMMITTED_SESSION.userId,
-          email: COMMITTED_SESSION.email,
-          accessToken: COMMITTED_SESSION.accessToken,
-          accessTokenExpiresAt: COMMITTED_SESSION.accessTokenExpiresAt,
-        };
+        return _makeSignInReply(COMMITTED_SESSION);
       },
       [AuthContracts.signOut.name]: () => {
         return { ok: true };
       },
     });
-    const events: Array<{
-      session: Session | undefined;
-      reason: AuthChangeReason | undefined;
-    }> = [];
-    const unsubscribe = DesktopAuthProvider.onAuthChange(
-      (session, reason?: AuthChangeReason) => {
-        events.push({ session, reason });
-      },
-    );
-
-    try {
-      await DesktopAuthProvider.signIn({
-        kind: "password",
-        email: COMMITTED_SESSION.email,
-        password: "secret",
-      });
-      await DesktopAuthProvider.signOut();
-    } finally {
-      unsubscribe();
-    }
-
+    const events = _recordAuthEvents();
+    await DesktopAuthProvider.signIn({
+      kind: "password",
+      email: COMMITTED_SESSION.email,
+      password: "secret",
+    });
+    await DesktopAuthProvider.signOut();
     expect(events).toEqual([
       { session: COMMITTED_SESSION, reason: "signed-in" },
       { session: undefined, reason: "signed-out" },
     ]);
+  });
+
+  it("never emits token-refreshed when concurrent signOut supersedes an in-flight refreshIfNeeded", async () => {
+    const getSessionStarted = _createDeferred<void>();
+    const getSessionDeferred = _createDeferred<{ session: Session | null }>();
+    const { sentChannels } = _installFakeIpcBridge({
+      [AuthContracts.refreshIfNeeded.name]: () => {
+        return { refreshed: true };
+      },
+      [AuthContracts.getSession.name]: () => {
+        getSessionStarted.resolve();
+        return getSessionDeferred.promise;
+      },
+      [AuthContracts.signOut.name]: () => {
+        return { ok: true };
+      },
+    });
+    const events = _recordAuthEvents();
+    const refreshPromise = DesktopAuthProvider.refreshIfNeeded();
+    await getSessionStarted.promise;
+    await DesktopAuthProvider.signOut();
+    getSessionDeferred.resolve({ session: COMMITTED_SESSION });
+    await refreshPromise;
+    expect(sentChannels).toContain(AuthContracts.getSession.name);
+    expect(events).toEqual([{ session: undefined, reason: "signed-out" }]);
+  });
+
+  it("never emits spurious token-refreshed when concurrent signIn supersedes an in-flight refreshIfNeeded", async () => {
+    const getSessionStarted = _createDeferred<void>();
+    const getSessionDeferred = _createDeferred<{ session: Session | null }>();
+    const { sentChannels } = _installFakeIpcBridge({
+      [AuthContracts.refreshIfNeeded.name]: () => {
+        return { refreshed: true };
+      },
+      [AuthContracts.getSession.name]: () => {
+        getSessionStarted.resolve();
+        return getSessionDeferred.promise;
+      },
+      [AuthContracts.signIn.name]: () => {
+        return _makeSignInReply(SECOND_USER_SESSION);
+      },
+    });
+    const events = _recordAuthEvents();
+    const refreshPromise = DesktopAuthProvider.refreshIfNeeded();
+    await getSessionStarted.promise;
+    await DesktopAuthProvider.signIn({
+      kind: "password",
+      email: SECOND_USER_SESSION.email,
+      password: "secret",
+    });
+    getSessionDeferred.resolve({ session: SECOND_USER_SESSION });
+    await refreshPromise;
+    expect(sentChannels).toContain(AuthContracts.getSession.name);
+    expect(events).toEqual([
+      { session: SECOND_USER_SESSION, reason: "signed-in" },
+    ]);
+  });
+
+  it("coalesces overlapping refreshIfNeeded calls into a single IPC refresh and one token-refreshed notification", async () => {
+    const refreshDeferred = _createDeferred<{ refreshed: boolean }>();
+    const { sentChannels } = _installFakeIpcBridge({
+      [AuthContracts.refreshIfNeeded.name]: () => {
+        return refreshDeferred.promise;
+      },
+      [AuthContracts.getSession.name]: () => {
+        return { session: COMMITTED_SESSION };
+      },
+    });
+    const events = _recordAuthEvents();
+    const first = DesktopAuthProvider.refreshIfNeeded();
+    const second = DesktopAuthProvider.refreshIfNeeded();
+    refreshDeferred.resolve({ refreshed: true });
+    await Promise.all([first, second]);
+    expect(sentChannels).toEqual([
+      AuthContracts.refreshIfNeeded.name,
+      AuthContracts.getSession.name,
+    ]);
+    expect(events).toEqual([
+      { session: COMMITTED_SESSION, reason: "token-refreshed" },
+    ]);
+  });
+
+  it("propagates IPC rejections without notifying listeners and snapshots listeners during notify", async () => {
+    let failMode: "refresh" | "session" | "none" = "refresh";
+    _installFakeIpcBridge({
+      [AuthContracts.refreshIfNeeded.name]: () => {
+        if (failMode === "refresh") {
+          throw new Error("refresh ipc failed");
+        }
+        return { refreshed: true };
+      },
+      [AuthContracts.getSession.name]: () => {
+        if (failMode === "session") {
+          throw new Error("getSession ipc failed");
+        }
+        return { session: COMMITTED_SESSION };
+      },
+    });
+    const listener = vi.fn();
+    const lateListener = vi.fn();
+    _subscribeForTest((session, reason) => {
+      listener(session, reason);
+      _subscribeForTest(lateListener);
+    });
+    await expect(DesktopAuthProvider.refreshIfNeeded()).rejects.toThrow(
+      "refresh ipc failed",
+    );
+    failMode = "session";
+    await expect(DesktopAuthProvider.refreshIfNeeded()).rejects.toThrow(
+      "getSession ipc failed",
+    );
+    expect(listener).not.toHaveBeenCalled();
+    failMode = "none";
+    await DesktopAuthProvider.refreshIfNeeded();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(lateListener).not.toHaveBeenCalled();
   });
 });

@@ -1,9 +1,4 @@
-/**
- * Tests `useAuth` integration with `waitForPlatform`, `isDesktop`, and
- * `LocationReadScope`: hooking auth callbacks before offline early returns,
- * ignoring late initial session reads, JWT `session_id` tracking, and desktop
- * vs web `TOKEN_REFRESHED` propagation.
- */
+/** Tests `useAuth` platform readiness and `LocationReadScope` wiring. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -88,14 +83,15 @@ function _makeSession(
     refreshToken?: string;
   }>,
 ): Session {
+  const { userId, accessToken = "token", refreshToken = "refresh" } = options;
   return {
-    access_token: options.accessToken ?? "token",
-    refresh_token: options.refreshToken ?? "refresh",
+    access_token: accessToken,
+    refresh_token: refreshToken,
     expires_in: 3600,
     token_type: "bearer",
     user: {
-      id: options.userId,
-      email: `${options.userId}@example.com`,
+      id: userId,
+      email: `${userId}@example.com`,
       app_metadata: {},
       user_metadata: {},
       aud: "authenticated",
@@ -107,10 +103,8 @@ function _makeSession(
 function _makeJwtSession(sessionId: string): Session {
   const header = _toBase64Url({ alg: "HS256", typ: "JWT" });
   const payload = _toBase64Url({ sub: USER_A, session_id: sessionId });
-  return _makeSession({
-    userId: USER_A,
-    accessToken: `${header}.${payload}.sig`,
-  });
+  const accessToken = `${header}.${payload}.sig`;
+  return _makeSession({ userId: USER_A, accessToken });
 }
 
 const SESSION_A = _makeSession({ userId: USER_A });
@@ -155,9 +149,9 @@ async function _mountWithPendingInitialSession() {
   return { initialSession, ...hook };
 }
 
-let authCallback:
-  | ((event: AuthChangeEvent, session: Session | null) => void)
-  | undefined;
+type AuthCallback = (event: AuthChangeEvent, session: Session | null) => void;
+
+let authCallback: AuthCallback | undefined;
 let originalOnLineDescriptor: PropertyDescriptor | undefined;
 
 function _emitAuth(
@@ -182,12 +176,10 @@ beforeEach(() => {
   isDesktopMock.mockReturnValue(false);
   isManuallySignedOutMock.mockReturnValue(false);
   getCurrentSessionMock.mockResolvedValue(SESSION_A);
-  onAuthStateChangeMock.mockImplementation(
-    (cb: (event: AuthChangeEvent, session: Session | null) => void) => {
-      authCallback = cb;
-      return { id: "sub-1", callback: cb, unsubscribe: vi.fn() };
-    },
-  );
+  onAuthStateChangeMock.mockImplementation((cb: AuthCallback) => {
+    authCallback = cb;
+    return { id: "sub-1", callback: cb, unsubscribe: vi.fn() };
+  });
 });
 
 afterEach(() => {
@@ -312,23 +304,27 @@ describe("useAuth LocationReadScope integration", () => {
   });
 
   it("never triggers false session replacement when opaque tokens rotate on TOKEN_REFRESHED", async () => {
-    getCurrentSessionMock.mockResolvedValueOnce(
-      _makeSession({
-        userId: USER_A,
-        accessToken: "opaque-a1",
-        refreshToken: "opaque-r1",
-      }),
-    );
+    const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
     const { unmount } = await _mountUseAuth();
     const genAfterInit = LocationReadScope.getSessionGeneration();
-    _emitAuth({
-      event: "TOKEN_REFRESHED",
-      session: _makeSession({
-        userId: USER_A,
-        accessToken: "opaque-a2",
-        refreshToken: "opaque-r2",
-      }),
+    const rotated = _makeSession({
+      userId: USER_A,
+      accessToken: "a2",
+      refreshToken: "r2",
     });
+    _emitAuth({ event: "TOKEN_REFRESHED", session: rotated });
+    expect(onAuthChangeSpy.mock.lastCall).toEqual([
+      "TOKEN_REFRESHED",
+      USER_A,
+      { mirrorRefreshed: false },
+    ]);
+    isDesktopMock.mockReturnValue(true);
+    _emitAuth({ event: "TOKEN_REFRESHED", session: rotated });
+    expect(onAuthChangeSpy.mock.lastCall).toEqual([
+      "TOKEN_REFRESHED",
+      USER_A,
+      { mirrorRefreshed: true },
+    ]);
     expect(LocationReadScope.getSessionGeneration()).toBe(genAfterInit);
     unmount();
   });
@@ -348,7 +344,7 @@ describe("useAuth LocationReadScope integration", () => {
       workspaceId: WORKSPACE_ID,
       datasetId: DATASET_A,
     });
-    AvaQueryClient.setQueryData(BINDING_KEY_A, { id: "binding-a" });
+    AvaQueryClient.setQueryData(BINDING_KEY_A, { id: "b" });
     const query = AvaQueryClient.getQueryCache().find({
       queryKey: BINDING_KEY_A,
     });
@@ -360,31 +356,30 @@ describe("useAuth LocationReadScope integration", () => {
 
     // Web TOKEN_REFRESHED passes mirrorRefreshed: false and preserves caches.
     _emitAuth({ event: "TOKEN_REFRESHED", session: jwtSess1 });
-    expect(onAuthChangeSpy).toHaveBeenLastCalledWith(
+    expect(onAuthChangeSpy.mock.lastCall).toEqual([
       "TOKEN_REFRESHED",
       USER_A,
       { sessionId: "jwt-sess-1", mirrorRefreshed: false },
-    );
-    expect(AvaQueryClient.getQueryData(BINDING_KEY_A)).toEqual({
-      id: "binding-a",
-    });
+    ]);
+    expect(AvaQueryClient.getQueryData(BINDING_KEY_A)).toEqual({ id: "b" });
     expect(LocationReadScope.getQueryScope(query)).toBeDefined();
     expect(dropTableMock).not.toHaveBeenCalled();
-    // Failed offline refresh emits no event, preserving offline cached access.
+    // Ticket stays current across web TOKEN_REFRESHED.
     expect(LocationReadScope.isCurrent(ticket)).toBe(true);
 
-    // Desktop TOKEN_REFRESHED passes mirrorRefreshed: true, clears proofs, and
-    // queues joined-view cleanup without advancing sessionGeneration.
+    // Desktop TOKEN_REFRESHED passes mirrorRefreshed: true, retires tracked
+    // joined datasets, and clears proofs without advancing sessionGeneration.
     isDesktopMock.mockReturnValue(true);
     const genBeforeDesktop = LocationReadScope.getSessionGeneration();
     _emitAuth({ event: "TOKEN_REFRESHED", session: jwtSess1 });
     await LocationReadScope.flushPendingCleanups();
-    expect(onAuthChangeSpy).toHaveBeenLastCalledWith(
+    expect(onAuthChangeSpy.mock.lastCall).toEqual([
       "TOKEN_REFRESHED",
       USER_A,
       { sessionId: "jwt-sess-1", mirrorRefreshed: true },
-    );
+    ]);
     expect(LocationReadScope.getSessionGeneration()).toBe(genBeforeDesktop);
+    expect(LocationReadScope.isCurrent(ticket)).toBe(false);
     expect(AvaQueryClient.getQueryData(BINDING_KEY_A)).toBeUndefined();
     expect(LocationReadScope.getQueryScope(query)).toBeUndefined();
     expect(dropTableMock).toHaveBeenCalledTimes(1);

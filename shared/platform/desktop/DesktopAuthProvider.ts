@@ -14,6 +14,8 @@ type DesktopAuthListener = (
 ) => void;
 
 const listeners = new Set<DesktopAuthListener>();
+let authTransitionSeq = 0;
+let inFlightRefresh: Promise<void> | undefined;
 
 function _notify(
   options: Readonly<{
@@ -21,8 +23,10 @@ function _notify(
     reason: AuthChangeReason;
   }>,
 ): void {
-  listeners.forEach((cb) => {
-    cb(options.session, options.reason);
+  Array.from(listeners).forEach((listener) => {
+    if (listeners.has(listener)) {
+      listener(options.session, options.reason);
+    }
   });
 }
 
@@ -37,6 +41,8 @@ async function _signIn(credentials: AuthCredentials): Promise<Session> {
       "DesktopAuthProvider only supports password sign-in for now",
     );
   }
+  authTransitionSeq += 1;
+  inFlightRefresh = undefined;
   const reply = await callIpc(AuthContracts.signIn, {
     email: credentials.email,
     password: credentials.password,
@@ -48,24 +54,49 @@ async function _signIn(credentials: AuthCredentials): Promise<Session> {
     accessTokenExpiresAt: reply.accessTokenExpiresAt,
     mode: "online",
   };
+  authTransitionSeq += 1;
+  inFlightRefresh = undefined;
   _notify({ session, reason: "signed-in" });
   return session;
 }
 
 async function _signOut(): Promise<void> {
+  authTransitionSeq += 1;
+  inFlightRefresh = undefined;
   await callIpc(AuthContracts.signOut, {});
+  authTransitionSeq += 1;
+  inFlightRefresh = undefined;
   _notify({ session: undefined, reason: "signed-out" });
 }
 
-async function _refreshIfNeeded(): Promise<void> {
+async function _runRefreshIfNeeded(seqBefore: number): Promise<void> {
   const reply = await callIpc(AuthContracts.refreshIfNeeded, {});
-  if (!reply.refreshed) {
+  if (!reply.refreshed || authTransitionSeq !== seqBefore) {
     return;
   }
   const session = await _getSession();
-  if (session !== undefined) {
-    _notify({ session, reason: "token-refreshed" });
+  if (
+    authTransitionSeq !== seqBefore ||
+    session === undefined ||
+    session.mode !== "online"
+  ) {
+    return;
   }
+  _notify({ session, reason: "token-refreshed" });
+}
+
+function _refreshIfNeeded(): Promise<void> {
+  if (inFlightRefresh !== undefined) {
+    return inFlightRefresh;
+  }
+  const seqBefore = authTransitionSeq;
+  const refreshPromise = _runRefreshIfNeeded(seqBefore).finally(() => {
+    if (inFlightRefresh === refreshPromise) {
+      inFlightRefresh = undefined;
+    }
+  });
+  inFlightRefresh = refreshPromise;
+  return refreshPromise;
 }
 
 function _onAuthChange(callback: DesktopAuthListener): Unsubscribe {

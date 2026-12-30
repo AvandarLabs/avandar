@@ -3,6 +3,7 @@ import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformReg
 import { AuthClient } from "./AuthClient";
 import type {
   AuthChangeReason,
+  AuthCredentials,
   AuthProvider,
   Session as PlatformSession,
 } from "$/platform/types/AuthProvider.types";
@@ -56,19 +57,25 @@ type FakeAuthProvider = AuthProvider & {
       reason?: AuthChangeReason;
     }>,
   ) => void;
+  getListenerCount: () => number;
 };
 
-function _makeFakeSignInSession(email: string): PlatformSession {
+function _makeFakeSignInSession(
+  credentials: AuthCredentials,
+): PlatformSession {
+  if (credentials.kind !== "password") {
+    throw new Error("only password sign-in supported in test");
+  }
   return {
     userId: "user-1",
-    email,
+    email: credentials.email,
     accessToken: "access-1",
     accessTokenExpiresAt: Date.now() + 3600_000,
     mode: "online",
   };
 }
 
-function createFakeAuthProvider(
+function _createFakeAuthProvider(
   session: PlatformSession | undefined,
 ): FakeAuthProvider {
   const listeners = new Set<FakeAuthListener>();
@@ -89,10 +96,7 @@ function createFakeAuthProvider(
       return current;
     }),
     signIn: vi.fn(async (credentials) => {
-      if (credentials.kind !== "password") {
-        throw new Error("only password sign-in supported in test");
-      }
-      const authSession = _makeFakeSignInSession(credentials.email);
+      const authSession = _makeFakeSignInSession(credentials);
       emit({ session: authSession, reason: "signed-in" });
       return authSession;
     }),
@@ -107,10 +111,13 @@ function createFakeAuthProvider(
       };
     },
     emitAuthChange: emit,
+    getListenerCount: () => {
+      return listeners.size;
+    },
   };
 }
 
-function installPlatformImpls(authProvider: AuthProvider): void {
+function _installPlatformImpls(authProvider: AuthProvider): void {
   PlatformRegistry.setImpls({
     authProvider,
     duckDb: {} as PlatformImpls["duckDb"],
@@ -128,7 +135,7 @@ describe("AuthClient (desktop polyfill)", () => {
   });
 
   it("getCurrentSession returns undefined when keychain is empty", async () => {
-    installPlatformImpls(createFakeAuthProvider(undefined));
+    _installPlatformImpls(_createFakeAuthProvider(undefined));
     const session = await AuthClient.getCurrentSession();
     expect(session).toBeUndefined();
   });
@@ -141,7 +148,7 @@ describe("AuthClient (desktop polyfill)", () => {
       accessTokenExpiresAt: Date.now() + 60_000,
       mode: "online",
     };
-    installPlatformImpls(createFakeAuthProvider(platformSession));
+    _installPlatformImpls(_createFakeAuthProvider(platformSession));
     const session = await AuthClient.getCurrentSession();
     expect(session).toBeDefined();
     expect(session?.access_token).toBe("tok-abc");
@@ -150,8 +157,8 @@ describe("AuthClient (desktop polyfill)", () => {
   });
 
   it("signIn routes through the keychain-backed AuthProvider", async () => {
-    const provider = createFakeAuthProvider(undefined);
-    installPlatformImpls(provider);
+    const provider = _createFakeAuthProvider(undefined);
+    _installPlatformImpls(provider);
     const { user, session } = await AuthClient.signIn({
       email: "demo@avandarlabs.com",
       password: "hunter2",
@@ -166,14 +173,14 @@ describe("AuthClient (desktop polyfill)", () => {
   });
 
   it("signOut clears the keychain and emits SIGNED_OUT", async () => {
-    const provider = createFakeAuthProvider({
+    const provider = _createFakeAuthProvider({
       userId: "u",
       email: "e",
       accessToken: "t",
       accessTokenExpiresAt: Date.now() + 60_000,
       mode: "online",
     });
-    installPlatformImpls(provider);
+    _installPlatformImpls(provider);
     const events: Array<{ event: string; signed: boolean }> = [];
     const sub = AuthClient.onAuthStateChange((event, sess) => {
       events.push({ event, signed: sess !== null });
@@ -195,8 +202,8 @@ describe("AuthClient (desktop polyfill)", () => {
       accessTokenExpiresAt: Date.now() + 60_000,
       mode: "online",
     };
-    const provider = createFakeAuthProvider(platformSession);
-    installPlatformImpls(provider);
+    const provider = _createFakeAuthProvider(platformSession);
+    _installPlatformImpls(provider);
     const events: Array<{ event: string; accessToken: string | undefined }> =
       [];
     const sub = AuthClient.onAuthStateChange((event, sess) => {
@@ -224,5 +231,60 @@ describe("AuthClient (desktop polyfill)", () => {
       { event: "TOKEN_REFRESHED", accessToken: "refreshed-tok" },
       { event: "SIGNED_OUT", accessToken: undefined },
     ]);
+  });
+
+  it("detaches provider listener on last unsubscribe, recovers from subscribe throw, and snapshots listeners", () => {
+    const session: PlatformSession = {
+      userId: "user-42",
+      email: "pablo@avandarlabs.com",
+      accessToken: "tok",
+      accessTokenExpiresAt: Date.now() + 60_000,
+      mode: "online",
+    };
+    const firstProvider = _createFakeAuthProvider(session);
+    _installPlatformImpls(firstProvider);
+    const lateListener = vi.fn();
+    let lateSub: { unsubscribe: () => void } | undefined;
+    const firstSub = AuthClient.onAuthStateChange(() => {
+      lateSub = AuthClient.onAuthStateChange(lateListener);
+    });
+    expect(firstProvider.getListenerCount()).toBe(1);
+    firstProvider.emitAuthChange({ session, reason: "token-refreshed" });
+    expect(lateListener).not.toHaveBeenCalled();
+
+    firstSub.unsubscribe();
+    expect(firstProvider.getListenerCount()).toBe(1);
+    lateSub?.unsubscribe();
+    expect(firstProvider.getListenerCount()).toBe(0);
+
+    const flakyBase = _createFakeAuthProvider(session);
+    let shouldThrow = true;
+    const flakyProvider: FakeAuthProvider = {
+      ...flakyBase,
+      onAuthChange: (cb) => {
+        if (shouldThrow) {
+          shouldThrow = false;
+          throw new Error("subscribe failed");
+        }
+        return flakyBase.onAuthChange(cb);
+      },
+    };
+    const firstSubAgain = AuthClient.onAuthStateChange(vi.fn());
+    _installPlatformImpls(flakyProvider);
+    expect(() => {
+      AuthClient.onAuthStateChange(vi.fn());
+    }).toThrow("subscribe failed");
+    expect(firstProvider.getListenerCount()).toBe(0);
+
+    const recoveredListener = vi.fn();
+    const recoveredSub = AuthClient.onAuthStateChange(recoveredListener);
+    try {
+      flakyProvider.emitAuthChange({ session, reason: "token-refreshed" });
+    } finally {
+      firstSubAgain.unsubscribe();
+      recoveredSub.unsubscribe();
+    }
+    expect(recoveredListener).toHaveBeenCalledTimes(1);
+    expect(flakyProvider.getListenerCount()).toBe(0);
   });
 });

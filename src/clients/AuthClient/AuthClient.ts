@@ -13,7 +13,11 @@ import {
 } from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { notifyExpiredSession } from "@/utils/notifications/notifyExpiredSession";
-import type { AuthProvider } from "$/platform/types/AuthProvider.types";
+import type {
+  AuthChangeReason,
+  AuthProvider,
+  Session as PlatformSession,
+} from "$/platform/types/AuthProvider.types";
 import type { AuthClientState } from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
 import type {
   AuthChangeEvent,
@@ -74,6 +78,31 @@ type AuthChangeCallback = (
   session: Session | null,
 ) => void;
 
+function _notifyDesktopAuthListeners(
+  options: Readonly<{
+    listeners: ReadonlySet<AuthChangeCallback>;
+    platformSession: PlatformSession | undefined;
+    reason: AuthChangeReason | undefined;
+  }>,
+): void {
+  const { listeners, platformSession, reason } = options;
+  const supabaseSession =
+    platformSession === undefined
+      ? null
+      : platformSessionToSupabaseSession(platformSession);
+  const event: AuthChangeEvent =
+    platformSession === undefined
+      ? "SIGNED_OUT"
+      : reason === "token-refreshed"
+        ? "TOKEN_REFRESHED"
+        : "SIGNED_IN";
+  Array.from(listeners).forEach((cb) => {
+    if (listeners.has(cb)) {
+      cb(event, supabaseSession);
+    }
+  });
+}
+
 function _createDesktopAuthSubscriptionFactory(): (
   callback: AuthChangeCallback,
 ) => Subscription {
@@ -81,26 +110,21 @@ function _createDesktopAuthSubscriptionFactory(): (
   let unsub: (() => void) | undefined;
   let subscribedProvider: AuthProvider | undefined;
 
+  const detachProvider = (): void => {
+    const previousUnsub = unsub;
+    unsub = undefined;
+    subscribedProvider = undefined;
+    previousUnsub?.();
+  };
+
   return (callback: AuthChangeCallback): Subscription => {
     const activeProvider = PlatformRegistry.getImpls().authProvider;
     if (unsub === undefined || subscribedProvider !== activeProvider) {
-      unsub?.();
-      subscribedProvider = activeProvider;
+      detachProvider();
       unsub = activeProvider.onAuthChange((platformSession, reason) => {
-        const supabaseSession =
-          platformSession === undefined
-            ? null
-            : platformSessionToSupabaseSession(platformSession);
-        const event: AuthChangeEvent =
-          platformSession === undefined
-            ? "SIGNED_OUT"
-            : reason === "token-refreshed"
-              ? "TOKEN_REFRESHED"
-              : "SIGNED_IN";
-        listeners.forEach((cb) => {
-          cb(event, supabaseSession);
-        });
+        _notifyDesktopAuthListeners({ listeners, platformSession, reason });
       });
+      subscribedProvider = activeProvider;
     }
     listeners.add(callback);
     return {
@@ -108,6 +132,9 @@ function _createDesktopAuthSubscriptionFactory(): (
       callback,
       unsubscribe: () => {
         listeners.delete(callback);
+        if (listeners.size === 0) {
+          detachProvider();
+        }
       },
     };
   };
