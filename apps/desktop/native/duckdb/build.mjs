@@ -22,6 +22,7 @@ import {
 import {
   detectToolchain,
   extractGeosCapiVersionFromArchive,
+  getExtensionClassesFromSymbols,
   getTargetConfigFromTarget,
   inspectDefinedSymbols,
   inspectMachOArchs,
@@ -70,12 +71,6 @@ export const DEFAULT_EXTENSIONS_CMAKE_PATH = path.join(
 );
 
 export { REQUIRED_EXTENSIONS, SUPPORTED_TARGETS };
-
-const LOAD_STATIC_EXTENSION_PATTERN =
-  /^_?_ZN6duckdb6DuckDB19LoadStaticExtensionINS_(\d+)([A-Za-z0-9_]+)EEEvv$/;
-
-const EXTENSION_LOAD_PATTERN =
-  /^_?_ZN6duckdb(\d+)([A-Za-z0-9_]+)4LoadERNS_15ExtensionLoaderE$/;
 
 const LOCK_POLL_MS = 250;
 const STALE_OWNERLESS_LOCK_MS = 5000;
@@ -221,21 +216,6 @@ function _makeArtifactDigest(kitDir) {
     );
   });
   return hash.digest("hex");
-}
-
-function _extractExtensionClassesFromSymbols(symbols) {
-  const classes = symbols.flatMap((symbol) => {
-    const staticMatch = symbol.match(LOAD_STATIC_EXTENSION_PATTERN);
-    if (staticMatch && staticMatch[2].length === Number(staticMatch[1])) {
-      return [staticMatch[2]];
-    }
-    const loadMatch = symbol.match(EXTENSION_LOAD_PATTERN);
-    if (loadMatch && loadMatch[2].length === Number(loadMatch[1])) {
-      return [loadMatch[2]];
-    }
-    return [];
-  });
-  return [...new Set(classes)].sort();
 }
 
 function _getArchivePathsFromKit(kit) {
@@ -671,7 +651,7 @@ function _assertKitSymbols(
   }
 
   const loaderSymbols = getSymbols("libduckdb_generated_extension_loader.a");
-  const linkedClasses = _extractExtensionClassesFromSymbols(loaderSymbols);
+  const linkedClasses = getExtensionClassesFromSymbols(loaderSymbols);
   const allowedClasses = Object.values(REQUIRED_EXTENSION_CLASSES).sort();
 
   const unexpectedClasses = linkedClasses.filter(

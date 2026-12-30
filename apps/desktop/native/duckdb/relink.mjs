@@ -30,6 +30,7 @@ import {
   detectToolchain,
   extractGeosCapiVersionFromArchive,
   GEOS_CAPI_VERSION_EXACT,
+  getExtensionClassesFromSymbols,
   getTargetConfigFromTarget,
   inspectDefinedSymbols,
   inspectLinkedDylibs,
@@ -54,12 +55,6 @@ const REQUIRED_LINKED_GEOS_SYMBOLS = [
   "_GEOSBuffer_r",
   "_GEOSIntersects_r",
 ];
-
-const LOAD_STATIC_EXTENSION_PATTERN =
-  /^_?_ZN6duckdb6DuckDB19LoadStaticExtensionINS_(\d+)([A-Za-z0-9_]+)EEEvv$/;
-
-const EXTENSION_LOAD_PATTERN =
-  /^_?_ZN6duckdb(\d+)([A-Za-z0-9_]+)4LoadERNS_15ExtensionLoaderE$/;
 
 const EMBEDDED_VERSION_PATTERNS = {
   "libduckdb_static.a": /^v(\d+\.\d+\.\d+)$/gm,
@@ -121,22 +116,6 @@ function _extractEmbeddedVersionFromArchive(archiveName, archivePath) {
     throw new Error(`Missing embedded version string in ${archiveName}`);
   }
   return match[1];
-}
-
-function _extractExtensionClassesFromArchive(archivePath) {
-  const symbols = inspectDefinedSymbols(archivePath);
-  const classes = symbols.flatMap((symbol) => {
-    const staticMatch = symbol.match(LOAD_STATIC_EXTENSION_PATTERN);
-    if (staticMatch && staticMatch[2].length === Number(staticMatch[1])) {
-      return [staticMatch[2]];
-    }
-    const loadMatch = symbol.match(EXTENSION_LOAD_PATTERN);
-    if (loadMatch && loadMatch[2].length === Number(loadMatch[1])) {
-      return [loadMatch[2]];
-    }
-    return [];
-  });
-  return [...new Set(classes)].sort();
 }
 
 function _readMachOSection(binaryPath, segmentName, sectionName) {
@@ -643,7 +622,7 @@ export function getArtifactInventoryFromKit(kit) {
     const version = _extractEmbeddedVersionFromArchive(name, archivePath);
     const extensionClasses =
       name === "libduckdb_generated_extension_loader.a"
-        ? _extractExtensionClassesFromArchive(archivePath)
+        ? getExtensionClassesFromSymbols(inspectDefinedSymbols(archivePath))
         : undefined;
 
     return {
@@ -660,8 +639,7 @@ export function getArtifactInventoryFromKit(kit) {
  * on-disk `ar -t` archive member lists, embedded library version strings,
  * extension loader classes, and GEOS CAPI alignment rather than signed bytes.
  */
-export function compareCleanBuilds(kitA, kitB, options = {}) {
-  const { probeA, probeB } = options;
+export function compareCleanBuilds(kitA, kitB) {
   const left = getComponentInventoryFromKit(kitA);
   const right = getComponentInventoryFromKit(kitB);
   const artifactsLeft = getArtifactInventoryFromKit(kitA);
@@ -815,19 +793,6 @@ export function compareCleanBuilds(kitA, kitB, options = {}) {
       }
     }
   });
-
-  if (probeA && probeB) {
-    if (probeA.duckdbVersion !== probeB.duckdbVersion) {
-      differences.push(
-        `Probe DuckDB version differs: '${probeA.duckdbVersion}' vs '${probeB.duckdbVersion}'`,
-      );
-    }
-    if (probeA.projData?.projVersion !== probeB.projData?.projVersion) {
-      differences.push(
-        `Probe PROJ version differs: '${probeA.projData?.projVersion ?? ""}' vs '${probeB.projData?.projVersion ?? ""}'`,
-      );
-    }
-  }
 
   return {
     matches: differences.length === 0,
@@ -1434,7 +1399,7 @@ function _formatUsage() {
     "  node apps/desktop/native/duckdb/relink.mjs --target <triple> --geos <lib-or-dir> [--out <probe>] [--cache-dir <dir>] [--no-verify]",
     "  node apps/desktop/native/duckdb/relink.mjs --kit <kit.json> [--target <triple>] --geos <lib-or-dir> [--out <probe>] [--no-verify]",
     "  node apps/desktop/native/duckdb/relink.mjs --inspect <relinked-probe>",
-    "  node apps/desktop/native/duckdb/relink.mjs --compare <kit-a.json> <kit-b.json>",
+    "  node apps/desktop/native/duckdb/relink.mjs --compare <kit-a.json> <kit-b.json> [--target <triple>]",
     "",
     `Supported targets: ${SUPPORTED_TARGETS.join(", ")}`,
     "",
@@ -1472,8 +1437,12 @@ export async function runRelinkCli(argv, options = {}) {
   }
 
   if (args.comparePaths.length === 2) {
-    const kitA = loadKitFn(args.comparePaths[0]);
-    const kitB = loadKitFn(args.comparePaths[1]);
+    const kitA = loadKitFn(args.comparePaths[0], {
+      expectedTarget: args.target,
+    });
+    const kitB = loadKitFn(args.comparePaths[1], {
+      expectedTarget: args.target,
+    });
     const comparison = compareCleanBuilds(kitA, kitB);
     writeStdout(`${JSON.stringify(comparison, null, 2)}\n`);
     if (!comparison.matches) {

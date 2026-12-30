@@ -560,14 +560,6 @@ export function classifyProbeFailure(failureInput) {
     };
   }
 
-  if (exitCode === 10 || /PROJ_DATA_ERROR:/i.test(combined)) {
-    return {
-      category: "proj_data",
-      reason: combined || `Probe exited with PROJ_DATA failure (${exitCode})`,
-      unsignedDylibs: [],
-    };
-  }
-
   if (SANDBOX_FAILURE_PATTERNS.some((pattern) => pattern.test(combined))) {
     return {
       category: "sandbox",
@@ -753,7 +745,8 @@ export async function runSignedProbeVerification(options) {
     binaryPath ? path.dirname(binaryPath) : "",
   ]);
 
-  const projPrecheck = verifyExternalProjDatabase(kit.projData);
+  const projPrecheck =
+    options?.projPrecheck ?? verifyExternalProjDatabase(kit.projData);
   const baseContext = {
     target: kit.target,
     executionMode,
@@ -1103,16 +1096,7 @@ export async function runSignedProbeVerification(options) {
       failures.calculation.push(detail);
     });
 
-    const embeddedProjConfirmed =
-      payload.projData?.source === "embedded_memvfs";
-    if (!embeddedProjConfirmed) {
-      failures.projData.push(
-        "Probe did not confirm embedded memvfs PROJ database source",
-      );
-    }
-
     const offlineTransformVerified =
-      embeddedProjConfirmed &&
       numericFields.x.withinTolerance &&
       numericFields.y.withinTolerance &&
       numericFields.projectedCrsX.withinTolerance &&
@@ -1207,6 +1191,7 @@ export async function verifyKit(kit, options = {}) {
     keepWorkDir = false,
     validateOptions,
     compileProbeFn = compileProbe,
+    verifyProjFn = verifyExternalProjDatabase,
     signRunner,
   } = options ?? {};
 
@@ -1219,7 +1204,7 @@ export async function verifyKit(kit, options = {}) {
       : "native";
   const staticArchives = _getStaticArchiveNamesFromKit(kit);
   const redactedPaths = _getRedactedPathsFromKit(kit);
-  const projPrecheck = verifyExternalProjDatabase(kit.projData);
+  const projPrecheck = verifyProjFn(kit.projData);
 
   if (!projPrecheck.projDbValidSqlite || !projPrecheck.requiredCrsPresent) {
     const failures = _emptyFailures();
@@ -1253,6 +1238,7 @@ export async function verifyKit(kit, options = {}) {
       signRunner,
       keepWorkDir,
       redactedPaths,
+      projPrecheck,
       totalStart,
     });
   }
@@ -1281,6 +1267,7 @@ export async function verifyKit(kit, options = {}) {
       signRunner,
       keepWorkDir,
       redactedPaths: [...redactedPaths, compileDir],
+      projPrecheck,
       totalStart,
     });
   } finally {

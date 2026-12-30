@@ -31,6 +31,12 @@ export const TARGET_CONFIG = {
  */
 export const SUPPORTED_TARGETS = Object.keys(TARGET_CONFIG);
 
+const LOAD_STATIC_EXTENSION_PATTERN =
+  /^_?_ZN6duckdb6DuckDB19LoadStaticExtensionINS_(\d+)([A-Za-z0-9_]+)EEEvv$/;
+
+const EXTENSION_LOAD_PATTERN =
+  /^_?_ZN6duckdb(\d+)([A-Za-z0-9_]+)4LoadERNS_15ExtensionLoaderE$/;
+
 /**
  * Matches an exact GEOS CAPI version string embedded inside `libgeos_c.a`,
  * such as `3.14.2dev-CAPI-1.20.5`. Used during kit validation and relinking.
@@ -282,4 +288,32 @@ export function extractGeosCapiVersionFromArchive(archivePath) {
     );
   }
   return versions[0];
+}
+
+/**
+ * Extracts sorted unique DuckDB static extension class names from defined
+ * loader symbols (an array of symbol names or newline-delimited `nm` output).
+ * Use it to validate or compare statically linked extension sets.
+ */
+export function getExtensionClassesFromSymbols(symbolOutput) {
+  const symbols = Array.isArray(symbolOutput)
+    ? symbolOutput
+    : String(symbolOutput ?? "")
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+
+  const classes = symbols.flatMap((symbol) => {
+    const staticMatch = symbol.match(LOAD_STATIC_EXTENSION_PATTERN);
+    if (staticMatch && staticMatch[2].length === Number(staticMatch[1])) {
+      return [staticMatch[2]];
+    }
+    const loadMatch = symbol.match(EXTENSION_LOAD_PATTERN);
+    if (loadMatch && loadMatch[2].length === Number(loadMatch[1])) {
+      return [loadMatch[2]];
+    }
+    return [];
+  });
+
+  return [...new Set(classes)].sort();
 }

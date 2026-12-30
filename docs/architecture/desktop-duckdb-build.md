@@ -454,8 +454,11 @@ node apps/desktop/native/duckdb/relink.mjs \
   --inspect /tmp/geos-relink/probe-relinked
 ```
 
-`relink.mjs` validates the base kit with `validateKit` before linking, then
-performs five checks automatically before returning:
+`relink.mjs` validates the base kit with `validateKit` before linking, prints
+sanitized JSON to stdout (omitting absolute paths and reporting `outputName`,
+`outputSpecified`, and `provenance`: pass `--out <path>` when you need the
+relinked binary at a fixed location), and performs five checks automatically
+before returning:
 
 1. Verifies the replacement GEOS archives match the kit's target Mach-O
    architecture (`lipo -archs`) and define `_GEOSversion` and C++ GEOS symbols.
@@ -724,16 +727,48 @@ the same manifest schema as macOS:
 
 ### Pre-Link Windows CRT Uniformity Check
 
-Before linking `probe.exe` or the Rust query helper on Windows CI, inspect
-every staged `.lib` archive with `dumpbin /directives` to confirm every object
-targets the dynamic Release CRT (`MSVCRT` / `/MD`) and zero objects request
-static CRT (`LIBCMT` or `LIBCMTD`):
+Before linking `probe.exe` or the Rust query helper on Windows CI, inspect all
+14 expected staged `.lib` archives with `dumpbin /directives` to confirm every
+archive exists, `dumpbin` succeeds, zero objects request static or debug CRT
+directives (`LIBCMT`, `LIBCMTD`, `MSVCRTD`) or non-`MD_DynamicRelease`
+`RuntimeLibrary` records (`MT`, `MTd`, `MDd`), and every archive carries
+positive dynamic Release CRT (`MSVCRT`) evidence:
 
 ```powershell
-Get-ChildItem "$Kit\lib\*.lib" | ForEach-Object {
-  $directives = dumpbin /directives $_.FullName
-  if ($directives -match "/DEFAULTLIB:LIBCMT") {
-    throw "Static CRT directive detected in $($_.Name); verify duckdb-msvc-runtime-library.patch was applied."
+$ExpectedArchives = @(
+  "duckdb_static.lib",
+  "duckdb_generated_extension_loader.lib",
+  "core_functions_extension.lib",
+  "parquet_extension.lib",
+  "json_extension.lib",
+  "icu_extension.lib",
+  "spatial_extension.lib",
+  "gdal.lib",
+  "proj.lib",
+  "geos_c.lib",
+  "geos.lib",
+  "libexpatMD.lib",
+  "sqlite3.lib",
+  "zlibstatic.lib"
+)
+
+foreach ($archiveName in $ExpectedArchives) {
+  $archivePath = Join-Path "$Kit\lib" $archiveName
+  if (-not (Test-Path $archivePath)) {
+    throw "Missing expected Windows static archive: $archiveName"
+  }
+  $directives = dumpbin /directives $archivePath | Out-String
+  if ($LASTEXITCODE -ne 0) {
+    throw "dumpbin /directives failed for $archiveName (exit $LASTEXITCODE)"
+  }
+  if ($directives -match '(?i)/DEFAULTLIB:"?(?:LIBCMT|LIBCMTD|MSVCRTD)(?:\.lib)?"?') {
+    throw "Forbidden static or debug CRT directive detected in $archiveName; verify duckdb-msvc-runtime-library.patch was applied."
+  }
+  if ($directives -match '(?i)/FAILIFMISMATCH:"?RuntimeLibrary=(?:MT|MTd|MDd)[^"\s]*"?') {
+    throw "Conflicting RuntimeLibrary directive detected in $archiveName; expected MD_DynamicRelease."
+  }
+  if ($directives -notmatch '(?i)/DEFAULTLIB:"?MSVCRT(?:\.lib)?"?') {
+    throw "Missing dynamic Release CRT (/DEFAULTLIB:MSVCRT) directive in $archiveName."
   }
 }
 ```

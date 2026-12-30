@@ -20,6 +20,7 @@ import {
   makeExpectedLinkFlagsFromKitRoot,
 } from "./recipeHelpers.mjs";
 import {
+  classifyProbeFailure,
   makeSafeProbeReport,
   runSignedProbeVerification,
   verifyKit,
@@ -695,5 +696,74 @@ describe("verifyKit validation, compile-time denials, post-sign sizing, and reda
     assert.equal(combined.includes("Client Alpha"), false);
     assert.equal(combined.includes("/Volumes/"), false);
     assert.equal(combined.includes(os.homedir()), false);
+  });
+
+  it("classifies exitCode 10 without PROJ_DATA special-casing as calculation", () => {
+    const result = classifyProbeFailure({
+      exitCode: 10,
+      stdout: "",
+      stderr: "",
+    });
+    assert.equal(result.category, "calculation");
+  });
+
+  it("reuses projPrecheck in runSignedProbeVerification and skips probe compile on damaged proj.db", async (t) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-proj-reuse-"));
+    t.after(() => {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    });
+
+    const damagedKit = _makeFixtureKit(path.join(tmp, "damaged-kit"), {
+      junkProjDb: true,
+    });
+    let compileCalls = 0;
+    const damagedReport = await verifyKit(damagedKit, {
+      validateOptions: _makeValidateOptions(),
+      compileProbeFn: async () => {
+        compileCalls += 1;
+        throw new Error("compileProbe must not run when proj.db is damaged");
+      },
+    });
+    assert.equal(damagedReport.ok, false);
+    assert.equal(damagedReport.failureCategory, "proj_data");
+    assert.equal(compileCalls, 0);
+
+    const validKit = _makeFixtureKit(path.join(tmp, "valid-kit"));
+    const stubBin = _compileStubProbeBinary(tmp, { name: "reuse_probe" });
+
+    let projCheckCalls = 0;
+    const validReport = await verifyKit(validKit, {
+      validateOptions: _makeValidateOptions(),
+      probeBinaryOverride: stubBin,
+      verifyProjFn: () => {
+        projCheckCalls += 1;
+        return {
+          projDbExists: true,
+          projDbValidSqlite: true,
+          requiredCrsPresent: true,
+          projDbBytes: 4096,
+          errorCode: null,
+          errorMessage: "",
+        };
+      },
+    });
+    assert.equal(validReport.ok, true);
+    assert.equal(projCheckCalls, 1);
+
+    // Passing projPrecheck directly to runSignedProbeVerification must skip
+    // re-checking kit.projData even if kit.projData points to a missing path.
+    const directReport = await runSignedProbeVerification({
+      kit: { ...validKit, projData: path.join(tmp, "does-not-exist") },
+      binaryPath: stubBin,
+      projPrecheck: {
+        projDbExists: true,
+        projDbValidSqlite: true,
+        requiredCrsPresent: true,
+        projDbBytes: 4096,
+        errorCode: null,
+        errorMessage: "",
+      },
+    });
+    assert.equal(directReport.ok, true);
   });
 });

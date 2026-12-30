@@ -139,4 +139,46 @@ describe("Windows recipe patch and desktop DuckDB documentation accuracy", () =>
       /whose upstream notices are preserved inside\s+the pinned DuckDB/,
     );
   });
+
+  it("documents a strict 14-archive Windows CRT dumpbin check and relink CLI --out note", () => {
+    const doc = fs.readFileSync(DOC_PATH, "utf8");
+    const crtStart = doc.indexOf("### Pre-Link Windows CRT Uniformity Check");
+    const crtEnd = doc.indexOf(
+      "### Windows Probe Compilation and Offline Verification",
+    );
+    assert.ok(crtStart !== -1 && crtEnd > crtStart);
+    const crtSection = doc.slice(crtStart, crtEnd);
+
+    const expectedWindowsArchives = [
+      "duckdb_static.lib",
+      "duckdb_generated_extension_loader.lib",
+      "core_functions_extension.lib",
+      "parquet_extension.lib",
+      "json_extension.lib",
+      "icu_extension.lib",
+      "spatial_extension.lib",
+      "gdal.lib",
+      "proj.lib",
+      "geos_c.lib",
+      "geos.lib",
+      "libexpatMD.lib",
+      "sqlite3.lib",
+      "zlibstatic.lib",
+    ];
+    expectedWindowsArchives.forEach((archiveName) => {
+      assert.ok(
+        crtSection.includes(archiveName),
+        `Windows CRT check must list ${archiveName} explicitly`,
+      );
+    });
+
+    assert.match(crtSection, /Test-Path/);
+    assert.match(crtSection, /\$LASTEXITCODE\s*-ne\s*0/);
+    assert.match(crtSection, /LIBCMT\|LIBCMTD\|MSVCRTD/);
+    assert.match(crtSection, /RuntimeLibrary=\(\?:MT\|MTd\|MDd\)/);
+    assert.match(crtSection, /\/DEFAULTLIB:"\?MSVCRT/);
+
+    assert.match(doc, /relink\.mjs.*--out/s);
+    assert.match(doc, /sanitized JSON|omits absolute paths/i);
+  });
 });

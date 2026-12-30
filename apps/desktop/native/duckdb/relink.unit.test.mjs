@@ -640,4 +640,62 @@ describe("relink safety guards, flag parity, validation, and artifact-backed cle
     assert.equal(capturedStdout.includes("/Volumes/"), false);
     assert.equal(capturedStdout.includes(os.homedir()), false);
   });
+
+  it("enforces --target in relink.mjs --compare mode", (t) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-compare-tgt-"));
+    t.after(() => {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    });
+
+    const kitADir = path.join(tmp, "kit-a");
+    const kitBDir = path.join(tmp, "kit-b");
+    _createRealArchiveKit(kitADir, tmp, {
+      target: "aarch64-apple-darwin",
+      includeRelinkSymbols: true,
+    });
+    _createRealArchiveKit(kitBDir, tmp, {
+      target: "aarch64-apple-darwin",
+      includeRelinkSymbols: true,
+    });
+    const kitAPath = path.join(kitADir, "kit.json");
+    const kitBPath = path.join(kitBDir, "kit.json");
+
+    const mismatchRun = spawnSync(
+      process.execPath,
+      [
+        RELINK_CLI_PATH,
+        "--compare",
+        kitAPath,
+        kitBPath,
+        "--target",
+        "x86_64-apple-darwin",
+      ],
+      { encoding: "utf8" },
+    );
+    assert.notEqual(mismatchRun.status, 0);
+    assert.match(mismatchRun.stderr, /target/i);
+
+    const noTargetRun = spawnSync(
+      process.execPath,
+      [RELINK_CLI_PATH, "--compare", kitAPath, kitBPath],
+      { encoding: "utf8" },
+    );
+    assert.equal(noTargetRun.status, 0);
+    assert.equal(JSON.parse(noTargetRun.stdout).matches, true);
+
+    const matchingTargetRun = spawnSync(
+      process.execPath,
+      [
+        RELINK_CLI_PATH,
+        "--compare",
+        kitAPath,
+        kitBPath,
+        "--target",
+        "aarch64-apple-darwin",
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(matchingTargetRun.status, 0);
+    assert.equal(JSON.parse(matchingTargetRun.stdout).matches, true);
+  });
 });
