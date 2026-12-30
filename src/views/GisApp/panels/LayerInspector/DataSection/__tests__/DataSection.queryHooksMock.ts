@@ -4,6 +4,7 @@ type MockQueryState = {
   data: unknown;
   isSuccess: boolean;
   isError: boolean;
+  fetchStatus: "fetching" | "idle";
 };
 
 /** Lightweight useQuery stand-in used by DataSection tests. */
@@ -19,6 +20,7 @@ export function useMockDataSectionQuery(options: {
     data: undefined,
     isSuccess: false,
     isError: false,
+    fetchStatus: enabled ? "fetching" : "idle",
   });
   const queryKey = JSON.stringify(options.queryKey);
   useEffect(() => {
@@ -29,12 +31,22 @@ export function useMockDataSectionQuery(options: {
     void queryFnRef.current({ signal: new AbortController().signal }).then(
       (data) => {
         if (!isCancelled) {
-          setState({ data, isSuccess: true, isError: false });
+          setState({
+            data,
+            isSuccess: true,
+            isError: false,
+            fetchStatus: "idle",
+          });
         }
       },
       () => {
         if (!isCancelled) {
-          setState({ data: undefined, isSuccess: false, isError: true });
+          setState({
+            data: undefined,
+            isSuccess: false,
+            isError: true,
+            fetchStatus: "idle",
+          });
         }
       },
     );
