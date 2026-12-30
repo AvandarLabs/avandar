@@ -92,21 +92,23 @@ type RenameContext = Readonly<{
   edits: Edit[];
 }>;
 
-function _recordEdit(
-  options: Readonly<{
-    ctx: RenameContext;
-    start: number;
-    end: number;
-    rename: (text: string) => string;
-    isText?: boolean;
-  }>,
-): void {
+type RecordEditOptions = {
+  ctx: RenameContext;
+  start: number;
+  end: number;
+  rename: (text: string) => string;
+  isText?: boolean;
+};
+
+function _recordEdit(options: Readonly<RecordEditOptions>): void {
   const { ctx, end, isText, rename, start } = options;
   const before = ctx.source.slice(start, end);
   const text =
     isText && ctx.fileName.startsWith(SERVER_CHAT_PATH)
-      ? rename(before.replace(SERVER_CHAT_TOOL_REGEX, "\u0001"))
-          .replaceAll("\u0001", "addDashboardBlock")
+      ? rename(before.replace(SERVER_CHAT_TOOL_REGEX, "\u0001")).replaceAll(
+          "\u0001",
+          "addDashboardBlock",
+        )
       : rename(before);
   if (text !== before) {
     ctx.edits.push({ start, end, text });

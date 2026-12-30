@@ -105,8 +105,7 @@ export async function makeRoleGroupIdFromAcceptedInvite(
     supabaseAdminClient,
     baseGroupId,
   });
-  const { role_overrides: overrides } =
-    InviteRoleOverridesSchema.parse(invite);
+  const { role_overrides: overrides } = InviteRoleOverridesSchema.parse(invite);
   const merged =
     overrides.length === 0
       ? baseMatrix

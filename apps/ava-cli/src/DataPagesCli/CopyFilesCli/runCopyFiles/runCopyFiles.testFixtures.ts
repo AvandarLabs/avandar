@@ -198,6 +198,23 @@ function _canVisitorOpenStoreFile(
   );
 }
 
+function _deleteStoreFiles(
+  options: Readonly<{
+    files: Map<string, string>;
+    state: CopyFilesTestState;
+    bucket: string;
+    paths: readonly string[];
+  }>,
+): { removedPaths: string[] } {
+  const { files, state, bucket, paths } = options;
+  _failWhenAsked({ state, call: `delete from ${bucket}` });
+  const removedPaths = paths.filter((path) => {
+    const key = `${bucket}/${path}`;
+    return !state.stuck.has(key) && files.delete(key);
+  });
+  return { removedPaths };
+}
+
 function _createInMemoryStore(
   options: Readonly<{
     files: Map<string, string>;
@@ -228,12 +245,7 @@ function _createInMemoryStore(
       _copyStoreFile({ files, state, bucket, from, to });
     },
     deleteFiles: async ({ bucket, paths }) => {
-      _failWhenAsked({ state, call: `delete from ${bucket}` });
-      const removedPaths = paths.filter((path) => {
-        const key = `${bucket}/${path}`;
-        return !state.stuck.has(key) && files.delete(key);
-      });
-      return { removedPaths };
+      return _deleteStoreFiles({ files, state, bucket, paths });
     },
     readHash: async ({ bucket, folder, path }) => {
       _failWhenAsked({ state, call: `download ${bucket}/${folder}/${path}` });

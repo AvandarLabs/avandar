@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "$/types/database.types.ts";
 import type { WorkspacesRoutes } from "@sbfn/workspaces/WorkspacesRoutes.ts";
 
@@ -19,43 +19,36 @@ export type CannedResponse = {
  */
 export function createRecordingSupabaseClient(
   responses: Readonly<Record<string, CannedResponse>>,
-) {
+): { client: SupabaseClient<Database>; sent: SentRequest[] } {
   const sent: SentRequest[] = [];
-  const client = createClient<Database>(
-    "http://supabase.invalid",
-    "test-key",
-    {
-      auth: { persistSession: false, autoRefreshToken: false },
-      global: {
-        fetch: async (input, init) => {
-          const method = init?.method ?? "GET";
-          const target = new URL(String(input)).pathname.replace(
-            "/rest/v1/",
-            "",
-          );
-          sent.push({
-            method,
-            target,
-            body: init?.body ? JSON.parse(String(init.body)) : undefined,
-          });
-          const canned = responses[`${method} ${target}`] ?? {
-            status: 400,
-            body: { message: `Unexpected request: ${method} ${target}` },
-          };
-          return new Response(
-            method === "HEAD" ? null : JSON.stringify(canned.body ?? null),
-            {
-              status: canned.status ?? 200,
-              headers: {
-                "Content-Type": "application/json",
-                ...canned.headers,
-              },
+  const client = createClient<Database>("http://supabase.invalid", "test-key", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: async (input, init) => {
+        const method = init?.method ?? "GET";
+        const target = new URL(String(input)).pathname.replace("/rest/v1/", "");
+        sent.push({
+          method,
+          target,
+          body: init?.body ? JSON.parse(String(init.body)) : undefined,
+        });
+        const canned = responses[`${method} ${target}`] ?? {
+          status: 400,
+          body: { message: `Unexpected request: ${method} ${target}` },
+        };
+        return new Response(
+          method === "HEAD" ? null : JSON.stringify(canned.body ?? null),
+          {
+            status: canned.status ?? 200,
+            headers: {
+              "Content-Type": "application/json",
+              ...canned.headers,
             },
-          );
-        },
+          },
+        );
       },
     },
-  );
+  });
   return { client, sent };
 }
 
@@ -66,10 +59,25 @@ export function getSentWrites(sent: readonly SentRequest[]): SentRequest[] {
   });
 }
 
+type MiniRouteHandler = {
+  action: (action: unknown) => { state: { action: unknown } };
+  bodySchema: () => MiniRouteHandler;
+  querySchema: () => MiniRouteHandler;
+};
+
+type MiniServerStandIn = {
+  defineRoutes: (
+    functionName: string,
+    routes: Record<string, unknown>,
+  ) => Record<string, Record<string, unknown>>;
+  GET: () => MiniRouteHandler;
+  POST: () => MiniRouteHandler;
+};
+
 /** Stands in for the server framework, keeping each route's action callable. */
-export function makeMiniServerStandIn() {
-  const route = () => {
-    const handler = {
+export function makeMiniServerStandIn(): MiniServerStandIn {
+  const route = (): MiniRouteHandler => {
+    const handler: MiniRouteHandler = {
       action: (action: unknown) => {
         return { state: { action } };
       },
@@ -83,7 +91,10 @@ export function makeMiniServerStandIn() {
     return handler;
   };
   return {
-    defineRoutes: (functionName: string, routes: Record<string, unknown>) => {
+    defineRoutes: (
+      functionName: string,
+      routes: Record<string, unknown>,
+    ): Record<string, Record<string, unknown>> => {
       return { [functionName]: routes };
     },
     GET: route,
@@ -94,21 +105,15 @@ export function makeMiniServerStandIn() {
 /** The signed-in person accepting the invite. */
 export const USER_ID = "00000000-0000-4000-8000-000000000001";
 
-/**
- * Runs the accept action against a pending invite whose base group grants
- * admin on data pages. The caller passes the routes so that its module mocks
- * apply to them.
- */
-export async function acceptInvite(
-  routes: typeof WorkspacesRoutes,
+function _buildAcceptInviteResponses(
   options: Readonly<{
     roleOverrides: unknown;
-    roleGroupId?: string | null;
+    roleGroupId: string | null;
     responses?: Record<string, CannedResponse>;
   }>,
-) {
-  const { roleOverrides, roleGroupId = "base-group", responses } = options;
-  const { client, sent } = createRecordingSupabaseClient({
+): Record<string, CannedResponse> {
+  const { roleOverrides, roleGroupId, responses } = options;
+  return {
     "GET workspaces": { body: { id: "workspace-1" } },
     [`GET /auth/v1/admin/users/${USER_ID}`]: {
       body: { id: USER_ID, email: "invitee@example.com" },
@@ -136,7 +141,26 @@ export async function acceptInvite(
     "POST user_profiles": { status: 201, body: { id: "profile-1" } },
     "POST user_group_memberships": { status: 201 },
     ...responses,
-  });
+  };
+}
+
+/**
+ * Runs the accept action against a pending invite whose base group grants
+ * admin on data pages. The caller passes the routes so that its module mocks
+ * apply to them.
+ */
+export async function acceptInvite(
+  routes: typeof WorkspacesRoutes,
+  options: Readonly<{
+    roleOverrides: unknown;
+    roleGroupId?: string | null;
+    responses?: Record<string, CannedResponse>;
+  }>,
+): Promise<{ result: Promise<unknown>; sent: SentRequest[] }> {
+  const { roleOverrides, roleGroupId = "base-group", responses } = options;
+  const { client, sent } = createRecordingSupabaseClient(
+    _buildAcceptInviteResponses({ roleOverrides, roleGroupId, responses }),
+  );
   const result = routes.workspaces[
     "/invites/:inviteId/accept"
   ].POST.state.action({
