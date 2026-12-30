@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { GadgetSettingsContext } from "@/views/DataPageView/gadgets/GadgetSettingsContext";
 import { GadgetTitleSwitch } from "./GadgetTitleSwitch";
 import { GadgetToolbar } from "./GadgetToolbar";
+import { ResettableGadgetBoundary } from "./ResettableGadgetBoundary";
 import type { Json } from "$/types/database.types";
 import type { GadgetFrameProps } from "./GadgetFrame.types";
 import type { GadgetFrameState } from "./getGadgetFrameState/getGadgetFrameState";
@@ -19,6 +20,14 @@ export type DataFrameToolbarProps = Pick<
   setSettingsOpen: (open: boolean) => void;
   saveSettings: (settings: Json) => void;
 };
+
+function SettingsContent({ drawing, settings, onChange }: {
+  drawing: Extract<AnyGadgetView["drawing"], { type: "data" }>;
+  settings: Json;
+  onChange: (settings: Json) => void;
+}): ReactNode {
+  return drawing.renderSettings({ settings, onChange });
+}
 
 /** Provides the editable settings popover for a ready data gadget. */
 export function DataFrameToolbar(props: DataFrameToolbarProps): ReactNode {
@@ -58,12 +67,11 @@ export function DataFrameToolbar(props: DataFrameToolbarProps): ReactNode {
           showTitleControl: <GadgetTitleSwitch {...{ block, onChange }} />,
         }}
       >
-        <Suspense fallback={null}>
-          {drawing.renderSettings({
-            settings: block.settings,
-            onChange: saveSettings,
-          })}
-        </Suspense>
+        <ResettableGadgetBoundary kind={block.kind} mode={mode} retry={() => {}}>
+          <Suspense fallback={null}>
+            <SettingsContent drawing={drawing} settings={block.settings} onChange={saveSettings} />
+          </Suspense>
+        </ResettableGadgetBoundary>
       </GadgetSettingsContext.Provider>
     </GadgetToolbar>
   );

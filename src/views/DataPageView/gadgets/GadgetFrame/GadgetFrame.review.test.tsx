@@ -1,11 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@/test-utils";
+import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import { GadgetFrame } from "./GadgetFrame";
 import { EMPTY_FILTER_SCOPE } from "./GadgetFrame.constants";
 import type { GadgetDataSource } from "../GadgetDataSource.types";
 
 const mock = vi.hoisted(() => {
-  return { throws: false, retry: vi.fn() };
+  return { throws: false, settingsThrows: false, retry: vi.fn() };
 });
 vi.mock(
   "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult",
@@ -35,7 +35,10 @@ vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => {
                   return <Flaky />;
                 },
                 renderSettings: () => {
-                  return null;
+                  if (mock.settingsThrows) {
+                    throw new Error("settings failure");
+                  }
+                  return <div>Settings ready</div>;
                 },
               },
             };
@@ -66,6 +69,7 @@ const block = {
 } as const;
 beforeEach(() => {
   mock.throws = false;
+  mock.settingsThrows = false;
   mock.retry.mockClear();
   load.mockClear();
 });
@@ -147,4 +151,16 @@ it("edits a plain sample title without loading data or offering settings", () =>
   expect(onChange).toHaveBeenCalledWith({ name: "New name" }, "name");
   expect(screen.queryByRole("button", { name: /Edit/ })).toBeNull();
   expect(load).not.toHaveBeenCalled();
+});
+
+it("contains a settings failure while keeping the drawing available", async () => {
+  mock.settingsThrows = true;
+  render(<GadgetFrame block={block} data={data} mode="edit" scope={EMPTY_FILTER_SCOPE} />);
+  expect(screen.getByRole("button", { name: "Pressed 0 times" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Edit block" }));
+  await waitFor(() => expect(screen.getByText("This couldn't load.")).toBeVisible());
+  expect(screen.getByRole("button", { name: "Pressed 0 times" })).toBeVisible();
+  mock.settingsThrows = false;
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Settings ready")).toBeVisible();
 });
