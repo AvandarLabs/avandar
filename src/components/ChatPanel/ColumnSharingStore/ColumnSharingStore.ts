@@ -49,8 +49,16 @@ const refusalsSchema = z.array(
 
 type StoredRefusals = z.infer<typeof refusalsSchema>;
 
-/** Records storage refused to keep, which last until the page closes. */
+type PendingAgreements = {
+  additions: SharedDataset[];
+  withdrawnDatasetIds: string[];
+};
+
+/** Refusals storage refused to keep, which last until the page closes. */
 const unsavedRecords = new Map<string, string>();
+
+/** Only local changes, so a stale snapshot cannot restore other tabs' removals. */
+const pendingAgreements = new Map<string, PendingAgreements>();
 
 const listeners = new Set<() => void>();
 
@@ -62,12 +70,18 @@ function _refusalsKey(identity: ColumnSharingIdentity): string {
   return `ava.chat.sharedColumnRefusals.${identity.workspaceId}.${identity.userId}`;
 }
 
-function _readRaw(key: string): string | null {
+function _readPersistedRaw(key: string): string | null {
   try {
-    return unsavedRecords.get(key) ?? window.localStorage.getItem(key);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
   }
+}
+
+function _notify(): void {
+  listeners.forEach((listener) => {
+    listener();
+  });
 }
 
 function _writeRaw({ key, value }: { key: string; value: unknown }): void {
@@ -78,9 +92,7 @@ function _writeRaw({ key, value }: { key: string; value: unknown }): void {
   } catch {
     unsavedRecords.set(key, raw);
   }
-  listeners.forEach((listener) => {
-    listener();
-  });
+  _notify();
 }
 
 /** A stored record, or an empty list when it is missing or damaged. */
@@ -99,16 +111,90 @@ function _parseList<Item>({
   }
 }
 
-function _listSharedDatasets(identity: ColumnSharingIdentity): SharedDataset[] {
+function _readPersistedAgreements(key: string): SharedDataset[] {
+  const withdrawn = pendingAgreements.get(key)?.withdrawnDatasetIds ?? [];
+  // Read storage again so another tab's withdrawals replace older agreements.
   return _parseList({
-    raw: _readRaw(_agreementsKey(identity)),
+    raw: _readPersistedRaw(key),
     schema: agreementsSchema,
+  }).filter((dataset) => {
+    return !withdrawn.includes(dataset.datasetId);
   });
 }
 
+function _mergeAgreement({
+  datasets,
+  shared,
+}: {
+  datasets: readonly SharedDataset[];
+  shared: Readonly<SharedDataset>;
+}): SharedDataset[] {
+  const earlier = datasets.find((dataset) => {
+    return dataset.datasetId === shared.datasetId;
+  });
+  const others = datasets.filter((dataset) => {
+    return dataset.datasetId !== shared.datasetId;
+  });
+  const columnNames = new Set([
+    ...(earlier?.columnNames ?? []),
+    ...shared.columnNames,
+  ]);
+  return [
+    ...others,
+    {
+      datasetId: shared.datasetId,
+      datasetName: shared.datasetName,
+      columnNames: [...columnNames],
+    },
+  ];
+}
+
+function _listSharedDatasets(identity: ColumnSharingIdentity): SharedDataset[] {
+  const key = _agreementsKey(identity);
+  const additions = pendingAgreements.get(key)?.additions ?? [];
+  return additions.reduce((datasets, shared) => {
+    return _mergeAgreement({ datasets, shared });
+  }, _readPersistedAgreements(key));
+}
+
+function _writeAgreements({
+  key,
+  datasets,
+}: {
+  key: string;
+  datasets: readonly SharedDataset[];
+}): boolean {
+  try {
+    if (datasets.length === 0) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(datasets));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function _setPendingAgreements({
+  key,
+  changes,
+}: {
+  key: string;
+  changes: PendingAgreements;
+}): void {
+  if (changes.additions.length === 0 && changes.withdrawnDatasetIds.length === 0) {
+    pendingAgreements.delete(key);
+  } else {
+    pendingAgreements.set(key, changes);
+  }
+  _notify();
+}
+
 function _listRefusals(identity: ColumnSharingIdentity): StoredRefusals {
+  const key = _refusalsKey(identity);
   return _parseList({
-    raw: _readRaw(_refusalsKey(identity)),
+    raw: unsavedRecords.get(key) ?? _readPersistedRaw(key),
     schema: refusalsSchema,
   });
 }
@@ -129,27 +215,45 @@ function _share(
   identity: ColumnSharingIdentity,
   shared: Readonly<SharedDataset>,
 ): void {
-  const datasets = _listSharedDatasets(identity);
-  const earlier = datasets.find((dataset) => {
+  const key = _agreementsKey(identity);
+  const changes = pendingAgreements.get(key) ?? {
+    additions: [],
+    withdrawnDatasetIds: [],
+  };
+  const pending = changes.additions.find((dataset) => {
     return dataset.datasetId === shared.datasetId;
   });
-  const others = datasets.filter((dataset) => {
+  const persisted = _readPersistedAgreements(key);
+  const earlier = persisted.find((dataset) => {
+    return dataset.datasetId === shared.datasetId;
+  });
+  const agreement = {
+    datasetId: shared.datasetId,
+    datasetName: shared.datasetName,
+    columnNames: [...new Set([...(pending?.columnNames ?? []), ...shared.columnNames])],
+  };
+  const didWrite = _writeAgreements({
+    key,
+    datasets: _mergeAgreement({
+      datasets: persisted,
+      shared: agreement,
+    }),
+  });
+  const additions = changes.additions.filter((dataset) => {
     return dataset.datasetId !== shared.datasetId;
   });
-  const columnNames = new Set([
-    ...(earlier?.columnNames ?? []),
-    ...shared.columnNames,
-  ]);
-  _writeRaw({
-    key: _agreementsKey(identity),
-    value: [
-      ...others,
-      {
-        datasetId: shared.datasetId,
-        datasetName: shared.datasetName,
-        columnNames: [...columnNames],
-      },
-    ],
+  const newColumnNames = agreement.columnNames.filter((name) => {
+    return !earlier?.columnNames.includes(name);
+  });
+  if (!didWrite && newColumnNames.length > 0) {
+    additions.push({ ...agreement, columnNames: newColumnNames });
+  }
+  _setPendingAgreements({
+    key,
+    changes: {
+      additions,
+      withdrawnDatasetIds: didWrite ? [] : changes.withdrawnDatasetIds,
+    },
   });
 }
 
@@ -245,11 +349,28 @@ function _stopSharing(options: {
       columnNames: withdrawn.columnNames,
     });
   }
-  _writeRaw({
-    key: _agreementsKey(identity),
-    value: datasets.filter((dataset) => {
+  const key = _agreementsKey(identity);
+  const changes = pendingAgreements.get(key) ?? {
+    additions: [],
+    withdrawnDatasetIds: [],
+  };
+  const didWrite = _writeAgreements({
+    key,
+    // Pending additions cannot block withdrawal by exceeding the storage quota.
+    datasets: _readPersistedAgreements(key).filter((dataset) => {
       return dataset.datasetId !== datasetId;
     }),
+  });
+  _setPendingAgreements({
+    key,
+    changes: {
+      additions: changes.additions.filter((dataset) => {
+        return dataset.datasetId !== datasetId;
+      }),
+      withdrawnDatasetIds: didWrite
+        ? []
+        : [...new Set([...changes.withdrawnDatasetIds, datasetId])],
+    },
   });
 }
 
@@ -317,7 +438,7 @@ export function useSharedDatasets(
   identity: ColumnSharingIdentity | undefined,
 ): readonly SharedDataset[] {
   const raw = useSyncExternalStore(ColumnSharingStore.subscribe, () => {
-    return identity ? _readRaw(_agreementsKey(identity)) : null;
+    return identity ? JSON.stringify(_listSharedDatasets(identity)) : null;
   });
   return useMemo(() => {
     return _parseList({ raw, schema: agreementsSchema });
