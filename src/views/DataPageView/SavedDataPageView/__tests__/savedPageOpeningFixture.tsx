@@ -9,21 +9,21 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
-import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { DataPageDocument as draftDocumentModel } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
-import { DataPageSaveOrder } from "@/clients/dataPages/DataPageSaveOrder/DataPageSaveOrder";
-import { DataPageAccessDenials } from "@/clients/dataPages/drafts/DataPageAccessDenials/DataPageAccessDenials";
+import { DataPageSaveOrder as legacySaveOrder } from "@/clients/dataPages/DataPageSaveOrder/DataPageSaveOrder";
+import { DataPageAccessDenials as draftAccessDenials } from "@/clients/dataPages/drafts/DataPageAccessDenials/DataPageAccessDenials";
 import {
   createTestClient,
-  makeSession,
-  DATA_PAGE_ID,
-  WORKSPACE_ID,
-  USER_ID,
+  makeSession as makeDraftSession,
+  DATA_PAGE_ID as DRAFT_PAGE_ID,
+  WORKSPACE_ID as DRAFT_WORKSPACE_ID,
+  USER_ID as DRAFT_USER_ID,
 } from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
-import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { DataPageDraftClient as draftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
-import { Route } from "@/routes/_auth/$workspaceSlug/dashboards/edit/$dataPageId";
+import { Route as savedPageRoute } from "@/routes/_auth/$workspaceSlug/dashboards/edit/$dataPageId";
 import { createSavedDraftFetch } from "./createSavedDraftFetch";
 import { openSavedPageWithUser } from "./savedPageOpeningRouter";
 import type { DataPage } from "$/models/DataPage/DataPage";
@@ -33,6 +33,35 @@ import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEd
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+
+/** Document model loaded with the saved-page fixture's mocks. */
+export const DataPageDocument: typeof draftDocumentModel = draftDocumentModel;
+
+/** Legacy save ordering used by the real editor route. */
+export const DataPageSaveOrder: typeof legacySaveOrder = legacySaveOrder;
+
+/** Access records used by the saved-page route tests. */
+export const DataPageAccessDenials: typeof draftAccessDenials =
+  draftAccessDenials;
+
+/** Draft client loaded with the saved-page fixture's mocks. */
+export const DataPageDraftClient: typeof draftClient = draftClient;
+
+/** Editor route loaded with the saved-page fixture's mocks. */
+export const Route: typeof savedPageRoute = savedPageRoute;
+
+/** Creates the test session used by the draft API fixture. */
+export const makeSession: typeof makeDraftSession = makeDraftSession;
+
+/** Identifies the page shared by the saved-page suites. */
+export const DATA_PAGE_ID: typeof DRAFT_PAGE_ID = DRAFT_PAGE_ID;
+
+/** Identifies the workspace shared by the saved-page suites. */
+export const WORKSPACE_ID: typeof DRAFT_WORKSPACE_ID = DRAFT_WORKSPACE_ID;
+
+/** Identifies the editor account shared by the saved-page suites. */
+export const USER_ID: typeof DRAFT_USER_ID = DRAFT_USER_ID;
+
 /** Shares test authentication, access, and rendered session state. */
 const mocks = vi.hoisted(() => {
   return {
@@ -376,15 +405,4 @@ export const preloadSavedPageLists: typeof _preloadPageLists =
 export const stayAfterCopyingOneVersion: typeof _stayAfterCopyingOneVersion =
   _stayAfterCopyingOneVersion;
 
-export {
-  mocks,
-  Route,
-  DataPageSaveOrder,
-  DATA_PAGE_ID,
-  USER_ID,
-  DataPageDraftClient,
-  DataPageDocument,
-  WORKSPACE_ID,
-  DataPageAccessDenials,
-  makeSession,
-};
+export { mocks };

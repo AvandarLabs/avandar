@@ -12,15 +12,9 @@ import {
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import {
-  createTestClient,
-  USER_ID,
-} from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
-import { CopyNeedsWebError } from "@/clients/dataPages/drafts/DataPageDraftClient/CopyNeedsWebError";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { i18n } from "@/i18n/i18n";
 import { DataPageView } from "@/views/DataPageView/DataPageView";
-import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
@@ -223,11 +217,11 @@ export const triggerEditorConflict: typeof _conflict = _conflict;
 /** Supplies the active test account and mounted editor session. */
 export const conflictFixtureState: typeof state = state;
 
+export { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 export {
-  CopyNeedsWebError,
-  DataPageDraftClient,
-  AddLine,
   createTestClient,
   USER_ID,
-  DataPageDocument,
-};
+} from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
+export { CopyNeedsWebError } from "@/clients/dataPages/drafts/DataPageDraftClient/CopyNeedsWebError";
+export { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+export { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
