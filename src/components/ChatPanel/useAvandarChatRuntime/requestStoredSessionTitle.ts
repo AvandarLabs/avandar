@@ -32,7 +32,9 @@ export function requestStoredSessionTitle(
   const assistant = [...options.messages].reverse().find((message) => {
     return message.role === "assistant";
   });
-  if (!session?.titleIsPlaceholder || !assistant) {
+  // A canceled turn leaves an empty reply that carries no offline mark, so
+  // titling from it could send an offline question to the hosted model.
+  if (!session?.titleIsPlaceholder || !assistant?.content.length) {
     return;
   }
   const placeholder = options.placeholders[session.kind];

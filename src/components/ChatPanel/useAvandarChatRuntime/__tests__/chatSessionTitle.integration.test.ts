@@ -121,4 +121,62 @@ describe("stored chat session titles", () => {
     expect(JSON.stringify(messages)).not.toContain("Jane Doe");
     expect(apiPostMock).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { form: "no parts", content: [] },
+    { form: "empty text", content: "" },
+  ])(
+    "asks no model for a title when the latest reply has $form",
+    ({ content }) => {
+      const setSessionTitle = vi.fn();
+
+      requestStoredSessionTitle({
+        messages: [
+          { role: "user", content: "Cases for Jane Doe" },
+          { role: "assistant", content },
+        ],
+        mask: (text) => {
+          return text;
+        },
+        sessionId: "s1",
+        workspaceId: "ws-1",
+        sessions: _sessions(setSessionTitle),
+        locale: "en",
+        placeholders: { data: "New chat", "case-design": "New case type" },
+      });
+
+      expect(apiPostMock).not.toHaveBeenCalled();
+      expect(completeOfflineMock).not.toHaveBeenCalled();
+      expect(setSessionTitle).not.toHaveBeenCalled();
+    },
+  );
+
+  it("titles on the device from a kept offline reply that follows an empty one", async () => {
+    const setSessionTitle = vi.fn();
+
+    requestStoredSessionTitle({
+      messages: [
+        { role: "user", content: "Canceled question" },
+        { role: "assistant", content: [] },
+        ..._messages({ userText: "Cases for Jane Doe", isOffline: true }),
+      ],
+      mask: (text) => {
+        return text;
+      },
+      sessionId: "s1",
+      workspaceId: "ws-1",
+      sessions: _sessions(setSessionTitle),
+      locale: "en",
+      placeholders: { data: "New chat", "case-design": "New case type" },
+    });
+
+    await vi.waitFor(() => {
+      expect(setSessionTitle).toHaveBeenCalledWith("s1", "Case counts");
+    });
+    expect(completeOfflineMock).toHaveBeenCalledOnce();
+    expect(
+      JSON.stringify(completeOfflineMock.mock.calls[0]![0].messages),
+    ).toContain("Cases for Jane Doe");
+    expect(apiPostMock).not.toHaveBeenCalled();
+  });
 });

@@ -38,6 +38,8 @@ type OuterEntryHarness = OuterRefs &
     "payloads" | "replies" | "agents" | "setModel"
   > & {
     dispatch: OuterAdapterOptions["dispatch"];
+    /** The adapter itself, for a suite that mounts a real chat thread. */
+    adapter: ChatModelAdapter;
     runMessages: (messages: ThreadMessages) => Promise<ChatModelRunResult>;
     run: (
       question: string,
@@ -150,6 +152,7 @@ export function makeOuterEntryHarness(): OuterEntryHarness {
   return {
     ...refs,
     dispatch,
+    adapter,
     initial: editor.initial,
     submit: editor.submit,
     read: editor.read,
