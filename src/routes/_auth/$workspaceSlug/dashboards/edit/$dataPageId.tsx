@@ -93,7 +93,10 @@ export const Route = createFileRoute(
         replace: true,
       });
     }
-    return { draftAccessDenied: canEdit === "draft-denied" };
+    if (isFlagEnabled(FeatureFlag.EnableDataPages)) {
+      return { draftAccessDenied: canEdit === "draft-denied" };
+    }
+    return undefined;
   },
   loader: async ({ params, context }) => {
     if (context?.draftAccessDenied) {
