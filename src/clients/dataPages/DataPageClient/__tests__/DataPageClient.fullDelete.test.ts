@@ -202,7 +202,7 @@ describe("DataPageClient.fullDelete", () => {
     expect(uploadDatasetMock).not.toHaveBeenCalled();
 
     releaseCleanup();
-    await expect(publishPromise).rejects.toThrow("Expected data_page");
+    await expect(publishPromise).rejects.toThrow("Expected data page");
     await deletePromise;
     expect(dbDeleteMock).toHaveBeenCalled();
   });

@@ -84,7 +84,7 @@ function _isShownToPeople(
   return (
     name === "dashboard" &&
     ((text.charAt(offset - 1) === "[" && after.startsWith("]")) ||
-      after.startsWith(".pdf"))
+      /^\.pdf(?![\w-])/u.test(after))
   );
 }
 

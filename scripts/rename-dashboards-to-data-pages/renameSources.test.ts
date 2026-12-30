@@ -179,6 +179,25 @@ describe("renameTypeScript", () => {
     );
   });
 
+  it("renames the events of the PDF export, whose names go on after .pdf", () => {
+    expect(
+      renameTypeScript(
+        "example.ts",
+        [
+          '/** Sends `dashboard.pdf_exported`. */',
+          'log("dashboard.pdf_exported");',
+          'log("dashboard.pdf_export_opened");',
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        '/** Sends `data_page.pdf_exported`. */',
+        'log("data_page.pdf_exported");',
+        'log("data_page.pdf_export_opened");',
+      ].join("\n"),
+    );
+  });
+
   it("renames a comment wherever it stands", () => {
     expect(
       renameTypeScript(

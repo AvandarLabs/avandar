@@ -168,16 +168,16 @@ async function _seedV9DatabaseWithParquetData(
 }
 
 /**
- * A v10 database holding relation-cache rows written before cached rows
- * carried a stale-at time, plus one row in every other table (among them a
- * resumable-upload staging row), so the v11 upgrade can be shown to clear
- * the relation cache and keep everything else.
+ * A database as v10 and v11 lay it out, with one row in every table: among
+ * them relation-cache rows and a resumable-upload staging row.
  */
-async function _seedV10DatabaseWithRelationCache(
+async function _seedRowInEveryTable(
   legacyDatabase: Dexie,
+  version: 10 | 11,
 ): Promise<void> {
-  legacyDatabase.version(10).stores({
+  legacyDatabase.version(version).stores({
     meta: "&key",
+    LocalDatasetEntry: "&datasetId",
     LocalDataset: "&datasetId,userId,workspaceId",
     LocalPublicDataset: "&[dashboardId+datasetId],dashboardId",
     ConsentAuditEntry: "&id,workspaceId,userId,timestamp,context,decision",
@@ -197,6 +197,10 @@ async function _seedV10DatabaseWithRelationCache(
     identityKey: "w:ws:u|sheet|v0|d0",
     payload: new Blob(["parquet-bytes"]),
   });
+  await legacyDatabase.table("meta").put({ key: "kept-meta" });
+  await legacyDatabase
+    .table("LocalDatasetEntry")
+    .put({ datasetId: "kept-entry" });
   await legacyDatabase.table("LocalDataset").put({
     datasetId: "staged-dataset",
     parquetData: new Blob(["parquet-bytes"]),
@@ -209,6 +213,21 @@ async function _seedV10DatabaseWithRelationCache(
   await legacyDatabase
     .table("ClarificationAuditEntry")
     .put({ id: "kept-clarification" });
+}
+
+/**
+ * A v10 database, whose relation-cache rows were written before cached rows
+ * carried a stale-at time.
+ */
+async function _seedV10DatabaseWithRelationCache(
+  legacyDatabase: Dexie,
+): Promise<void> {
+  await _seedRowInEveryTable(legacyDatabase, 10);
+}
+
+/** A v11 database, which is what browsers hold before this upgrade. */
+async function _seedV11Database(legacyDatabase: Dexie): Promise<void> {
+  await _seedRowInEveryTable(legacyDatabase, 11);
 }
 
 /**
@@ -262,6 +281,31 @@ describe("AvaDexie v13 schema", () => {
     await expect(db.table("LocalPublicDataset").count()).resolves.toBe(0);
     await _assertCompoundKeyRoundTrips();
   });
+
+  it("upgrades a v11 database and keeps the rows of every other table", async () => {
+    await _upgradeFromLegacyDatabase(_seedV11Database);
+
+    await expect(
+      db.table("LocalDataset").get("staged-dataset"),
+    ).resolves.toBeDefined();
+    await expect(
+      db.table("ConsentAuditEntry").get("kept-consent"),
+    ).resolves.toBeDefined();
+    await expect(
+      db.table("ClarificationAuditEntry").get("kept-clarification"),
+    ).resolves.toBeDefined();
+    await expect(
+      db.table("RelationCacheEntry").get("w:ws:u|sheet|v0|d0"),
+    ).resolves.toBeDefined();
+    await expect(
+      db.table("RelationCachePayload").get("w:ws:u|sheet|v0|d0"),
+    ).resolves.toBeDefined();
+    expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
+      "dataPageId",
+      "datasetId",
+    ]);
+    await _assertCompoundKeyRoundTrips();
+  });
 });
 
 describe("AvaDexie tables", () => {
@@ -313,9 +357,9 @@ describe("AvaDexie tables", () => {
   });
 
   it("keys the public snapshot cache by data page and dataset together", () => {
-    // Two dashboards can publish the same dataset with different slices. Keyed
+    // Two data pages can publish the same dataset with different slices. Keyed
     // by datasetId alone they overwrite each other, so a private snapshot can
-    // be served into a public dashboard's render.
+    // be served into a public data page's render.
     expect(db.LocalPublicDataset.schema.primKey.keyPath).toEqual([
       "dataPageId",
       "datasetId",

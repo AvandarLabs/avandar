@@ -62,12 +62,12 @@ async function _getDataPageForPublish(
   }>,
 ): Promise<DataPage.T> {
   const dataPage = await options.context.getDataPageById(options.dataPageId);
-  assertIsDefined(dataPage, { name: "data_page" });
+  assertIsDefined(dataPage, { name: "data page" });
   if (dataPage.snapshotTransitionKind === undefined) {
     return dataPage;
   }
   const recoveredDataPage = await recoverTransition({ ...options, dataPage });
-  assertIsDefined(recoveredDataPage, { name: "data_page" });
+  assertIsDefined(recoveredDataPage, { name: "data page" });
   return recoveredDataPage;
 }
 async function _validatePublishSlug({

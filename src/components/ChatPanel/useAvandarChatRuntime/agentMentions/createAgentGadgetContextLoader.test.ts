@@ -6,7 +6,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 
 const clients = vi.hoisted(() => {
   return {
-    data_page: { getById: vi.fn() },
+    dataPage: { getById: vi.fn() },
     dataset: { getById: vi.fn() },
     map: { getById: vi.fn() },
     concept: { getById: vi.fn() },
@@ -15,7 +15,7 @@ const clients = vi.hoisted(() => {
 });
 
 vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => {
-  return { DataPageClient: clients.data_page };
+  return { DataPageClient: clients.dataPage };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: clients.dataset };
@@ -97,7 +97,7 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("loads a dashboard's charts", async () => {
-    clients.data_page.getById.mockResolvedValue(_dataPageRow());
+    clients.dataPage.getById.mockResolvedValue(_dataPageRow());
 
     expect(await _loadOne(DATA_PAGE_REF)).toEqual({
       kind: "data_page",
@@ -108,7 +108,7 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("loads one tile with its dashboard's name", async () => {
-    clients.data_page.getById.mockResolvedValue(_dataPageRow());
+    clients.dataPage.getById.mockResolvedValue(_dataPageRow());
 
     expect(await _loadOne(TILE_REF)).toEqual({
       kind: "data_page_tile",
@@ -176,7 +176,7 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("is unavailable for another workspace's row", async () => {
-    clients.data_page.getById.mockResolvedValue(_dataPageRow(OTHER_WORKSPACE));
+    clients.dataPage.getById.mockResolvedValue(_dataPageRow(OTHER_WORKSPACE));
 
     expect(await _loadOne(DATA_PAGE_REF)).toEqual({
       kind: "unavailable",
@@ -185,7 +185,7 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("is unavailable for a missing row", async () => {
-    clients.data_page.getById.mockResolvedValue(undefined);
+    clients.dataPage.getById.mockResolvedValue(undefined);
 
     expect(await _loadOne(DATA_PAGE_REF)).toEqual({
       kind: "unavailable",
@@ -194,7 +194,7 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("is unavailable for a removed tile", async () => {
-    clients.data_page.getById.mockResolvedValue(_dataPageRow());
+    clients.dataPage.getById.mockResolvedValue(_dataPageRow());
     const goneRef: Gadget.Ref = { ...TILE_REF, subId: "gone" };
 
     expect(await _loadOne(goneRef)).toEqual({
@@ -204,7 +204,7 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("is unavailable when the load fails", async () => {
-    clients.data_page.getById.mockRejectedValue(new Error("RLS"));
+    clients.dataPage.getById.mockRejectedValue(new Error("RLS"));
 
     expect(await _loadOne(DATA_PAGE_REF)).toEqual({
       kind: "unavailable",
@@ -231,14 +231,14 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("loads each ref once", async () => {
-    clients.data_page.getById.mockResolvedValue(_dataPageRow());
+    clients.dataPage.getById.mockResolvedValue(_dataPageRow());
 
     const contexts = await createAgentGadgetContextLoader(WORKSPACE).load([
       DATA_PAGE_REF,
       DATA_PAGE_REF,
     ]);
 
-    expect(clients.data_page.getById).toHaveBeenCalledTimes(1);
+    expect(clients.dataPage.getById).toHaveBeenCalledTimes(1);
     expect(contexts.size).toBe(1);
   });
 });

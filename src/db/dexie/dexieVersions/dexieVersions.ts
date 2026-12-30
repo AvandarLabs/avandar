@@ -240,10 +240,10 @@ const DBDefinitions = [
   }),
 
   // Recreates the public snapshot cache keyed on [dashboardId+datasetId]. A
-  // dataset ID cannot identify a dashboard snapshot because dashboards may
+  // dataset ID cannot identify a data page snapshot because data pages may
   // publish different slices of the same dataset, so keying by dataset alone
-  // lets one dashboard's snapshot overwrite another's, including serving a
-  // private snapshot into a public dashboard's render.
+  // lets one data page's snapshot overwrite another's, including serving a
+  // private snapshot into a public data page's render.
   AvaDexieVersionManager.defineVersion<9>({
     db,
     version: 9,

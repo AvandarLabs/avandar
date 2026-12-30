@@ -19,13 +19,13 @@ export async function unpublishDataPage(
   const initialDataPage = await options.context.getDataPageById(
     options.dataPageId,
   );
-  assertIsDefined(initialDataPage, { name: "data_page" });
+  assertIsDefined(initialDataPage, { name: "data page" });
   if (initialDataPage.snapshotTransitionKind === "unpublish") {
     const resumedDataPage = await finishCleanupTransition({
       context: options.context,
       dataPage: initialDataPage,
     });
-    assertIsDefined(resumedDataPage, { name: "data_page" });
+    assertIsDefined(resumedDataPage, { name: "data page" });
     return resumedDataPage;
   }
   const dataPageForClaim =
@@ -36,7 +36,7 @@ export async function unpublishDataPage(
           dataPage: initialDataPage,
           logger,
         });
-  assertIsDefined(dataPageForClaim, { name: "data_page" });
+  assertIsDefined(dataPageForClaim, { name: "data page" });
   const claimedDataPage = await createTransitionClaim({
     context: options.context,
     dataPage: dataPageForClaim,
@@ -46,7 +46,7 @@ export async function unpublishDataPage(
     context: options.context,
     dataPage: claimedDataPage,
   });
-  assertIsDefined(updatedDataPage, { name: "data_page" });
+  assertIsDefined(updatedDataPage, { name: "data page" });
   return updatedDataPage;
 }
 
@@ -62,7 +62,7 @@ export async function fullDeleteDataPage(
   const initialDataPage = await options.context.getDataPageById(
     options.dataPageId,
   );
-  assertIsDefined(initialDataPage, { name: "data_page" });
+  assertIsDefined(initialDataPage, { name: "data page" });
   if (initialDataPage.snapshotTransitionKind === "delete") {
     await finishCleanupTransition({
       context: options.context,

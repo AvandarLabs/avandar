@@ -17,7 +17,7 @@
  *
  * Today's split (every entry is a judgment call, review in the PR):
  *   - ACTIVE: dataset definitions and their per-format detail rows,
- *     catalog listings and their drives, dashboards, concepts + their
+ *     catalog listings and their drives, data pages, concepts + their
  *     statuses, attributes, and attribute mappings, data dictionaries and
  *     their contents, the dictionary bindings of dataset columns, the
  *     location settings and found locations of datasets, crosswalks and

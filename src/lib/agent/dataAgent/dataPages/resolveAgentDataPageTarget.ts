@@ -38,7 +38,10 @@ function _normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
-/** The forms a requested name matches: as written, and without the word for this kind of page at its end. */
+/**
+ * The forms a requested name matches: as written, and without a last word that
+ * only says what kind of page it is, so `Sales dashboard` also matches `Sales`.
+ */
 function _requestedForms(requested: string): ReadonlySet<string> {
   const unquoted = requested.trim().replace(/^["'“”]+|["'“”]+$/g, "");
   const normalized = _normalizeName(unquoted);
