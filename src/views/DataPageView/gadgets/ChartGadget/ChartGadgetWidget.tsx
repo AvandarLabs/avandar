@@ -31,7 +31,7 @@ function ChartResult({ blockId, settings, result }: Readonly<{ blockId: string; 
   const candidateInput = useCategorySplitChartInput({ columns: bound.columns, data: [...candidate.rows], dateColumns, vizConfig: bound.vizConfig });
   let finalCount = count;
   let oversizedFirstGroup = false;
-  if (count !== undefined && groupColumn !== undefined && limit !== undefined && candidateInput.splitColumnName === undefined && candidateInput.data.length > limit) {
+  if (count !== undefined && groupColumn !== undefined && limit !== undefined && candidateInput.data.length > limit) {
     const sizes = new Map<unknown, number>();
     for (const row of candidate.rows) {
       const group = row[groupColumn];

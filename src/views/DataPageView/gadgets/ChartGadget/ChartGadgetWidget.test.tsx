@@ -56,6 +56,26 @@ describe("ChartGadgetWidget group cut", () => {
     expect(screen.getByText(`Showing the top ${limit} of ${limit + 1}`)).toBeTruthy();
     mock.pivot = false;
   });
+  it("keeps complete ranked groups when a pivot on the question's split column exceeds the row limit", () => {
+    const limit = VIZ_RENDER_LIMITS.bar.max;
+    mock.rows = Array.from({ length: limit + 1 }, (_, i) => ({
+      county: `county ${i}`,
+      district: i < limit - 1 ? "first" : "second",
+      cases: 1,
+    }));
+    mock.date = false;
+    mock.pivot = true;
+    draw({
+      ...base,
+      query: {
+        ...base.query,
+        form: { ...base.query.form!, by: { columnName: "district" }, splitBy: "county" },
+      },
+    });
+    expect(screen.getByTestId("rows").textContent).toBe(String(limit - 1));
+    expect(screen.getByText("Showing the top 1 of 2")).toBeTruthy();
+    mock.pivot = false;
+  });
   it("leaves an oversized first group to the renderer without a cut note", () => {
     const limit = VIZ_RENDER_LIMITS.pie.max;
     mock.rows = Array.from({ length: limit + 1 }, (_, i) => [{ county: "first", cases: i }, ...(i === 1 ? [{ county: "second", cases: 1 }] : [])]).flat(); mock.date = false; mock.pivot = false;
