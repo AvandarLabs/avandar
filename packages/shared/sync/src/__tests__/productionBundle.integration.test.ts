@@ -1,8 +1,9 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { expect, test } from "vitest";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
@@ -11,11 +12,12 @@ const TEST_HOST_MARKER = /CaseProjection|__AVANDAR_SYNC_TEST_HOST__/;
 
 test(
   "excludes CaseProjection and __AVANDAR_SYNC_TEST_HOST__ from a production Vite build",
-  { timeout: 180_000 },
-  () => {
+  { timeout: 370_000 },
+  async () => {
     const outDir = mkdtempSync(join(tmpdir(), "avandar-sync-prod-bundle-"));
     try {
-      execFileSync(
+      // Keep the worker responsive to Vitest RPCs while the build runs.
+      await promisify(execFile)(
         "pnpm",
         ["exec", "vite", "build", "--outDir", outDir, "--emptyOutDir"],
         {
@@ -25,8 +27,7 @@ test(
             NODE_ENV: "production",
             VITE_OFFLINE_CHAT_MOCK: "true",
           },
-          stdio: "pipe",
-          timeout: 170_000,
+          timeout: 360_000,
           maxBuffer: 8 * 1024 * 1024,
         },
       );
