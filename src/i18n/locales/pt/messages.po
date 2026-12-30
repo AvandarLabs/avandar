@@ -856,7 +856,7 @@ msgstr "Segundo ponto"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This sheet is too large"
-msgstr ""
+msgstr "Esta planilha é grande demais"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the value that comes first alphabetically"
@@ -1758,7 +1758,7 @@ msgstr "Pesquisar tabelas e visualizações"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Sheet not found"
-msgstr ""
+msgstr "Planilha não encontrada"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
@@ -2231,7 +2231,7 @@ msgstr "Metadados"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Could not load the Excel reader"
-msgstr ""
+msgstr "Não foi possível carregar o leitor de Excel"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
@@ -2953,12 +2953,16 @@ msgstr "Intervalo das marcações do eixo Y"
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The sheet you chose is not in this workbook. It may have been renamed or "
 "deleted. Choose another sheet, or check that this is the right file."
-msgstr ""
+msgstr "A planilha escolhida não está nesta pasta de trabalho. Ela pode ter "
+"sido renomeada ou excluída. Escolha outra planilha ou verifique se este "
+"é o arquivo correto."
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
 "smaller files, or save the sheet you need as a CSV file, then upload it."
-msgstr ""
+msgstr "O Avandar pode importar arquivos do Excel de até 200 MB. Divida a pasta "
+"de trabalho em arquivos menores ou salve a planilha necessária como um "
+"arquivo CSV e faça o upload."
 
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records have these statuses"
@@ -3354,7 +3358,8 @@ msgstr "Conjunto de dados atualizado com sucesso!"
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
 "then upload the copy."
-msgstr ""
+msgstr "O Avandar não conseguiu ler esta pasta de trabalho. Abra-a no Excel, "
+"salve uma nova cópia e faça o upload da cópia."
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 msgid "Excel file"
@@ -5546,7 +5551,7 @@ msgstr "Primeiras {rowCountText} linhas"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "No rows to import"
-msgstr ""
+msgstr "Não há linhas para importar"
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
@@ -6574,7 +6579,7 @@ msgstr "Esta tabela é grande demais para ser importada"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Could not read this file"
-msgstr ""
+msgstr "Não foi possível ler este arquivo"
 
 #: src/views/RegisterView/DisabledRegistrationNotice.tsx
 msgid "Please <0>email us</0> if you would like access."
@@ -7153,10 +7158,6 @@ msgstr "Aplicar todos os filtros globais no painel."
 msgid "Collapse"
 msgstr "Colapsar"
 
-#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
-#~ msgid "\"{displayName}\" could not be parsed."
-#~ msgstr "\"{displayName}\" não pôde ser analisado."
-
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
 msgstr "Limite alcançado"
@@ -7682,7 +7683,9 @@ msgstr "Lendo as colunas de {datasetName} neste dispositivo"
 msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
 "columns you do not need, or save the sheet as a CSV file, then upload "
 "it."
-msgstr ""
+msgstr "O Avandar pode importar até 20 milhões de células de uma única "
+"planilha. Remova as linhas ou colunas desnecessárias ou salve a "
+"planilha como um arquivo CSV e faça o upload."
 
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "{filterCount} filters are active on this layer. They may be excluding "
@@ -8784,7 +8787,8 @@ msgstr "Agregação"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
 msgid "Avandar could not read this file. Check that the file is valid and try "
 "uploading it again."
-msgstr ""
+msgstr "O Avandar não conseguiu ler este arquivo. Verifique se o arquivo é "
+"válido e tente fazer o upload novamente."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Letter case"
@@ -9454,7 +9458,9 @@ msgstr "Nenhuma linha"
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar needs an internet connection the first time it opens an Excel "
 "file. Check your connection, then choose the file again."
-msgstr ""
+msgstr "O Avandar precisa de uma conexão com a internet na primeira vez que "
+"abre um arquivo do Excel. Verifique sua conexão e escolha o arquivo "
+"novamente."
 
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
@@ -9888,7 +9894,8 @@ msgstr "Criar conjunto de dados vinculado"
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This sheet has no rows below its header. Check that you picked the right "
 "sheet and the right number of rows to skip."
-msgstr ""
+msgstr "Esta planilha não tem linhas abaixo do cabeçalho. Verifique se você "
+"escolheu a planilha correta e o número correto de linhas a ignorar."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingCell.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
@@ -11590,7 +11597,7 @@ msgstr "Descrições sugeridas preenchidas. Verifique-as antes de salvar."
 
 #: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Could not import \"{displayName}\""
-msgstr ""
+msgstr "Não foi possível importar \"{displayName}\""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useSaveApply.ts
 msgid "Created {linkedName}. The code lists are attached to {datasetName} for "
@@ -12601,7 +12608,8 @@ msgstr "Todo valor precisa de um valor de origem."
 #: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "\"{displayName}\" could not be parsed. Check the file format and upload "
 "it again."
-msgstr ""
+msgstr "Não foi possível analisar \"{displayName}\". Verifique o formato do "
+"arquivo e faça o upload novamente."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
@@ -13910,7 +13918,9 @@ msgstr "Organização"
 msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
 "it in the program that created it, save it as an Excel workbook (.xlsx) "
 "without a password, then upload it again."
-msgstr ""
+msgstr "O arquivo está danificado, protegido por senha ou não é uma pasta de "
+"trabalho do Excel. Abra-o no programa que o criou, salve-o como uma "
+"pasta de trabalho do Excel (.xlsx) sem senha e faça o upload novamente."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 msgid "Type a column name and press Enter"
@@ -14182,7 +14192,9 @@ msgstr "Excluir a visualização {0}"
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
 "it as an Excel workbook (.xlsx), then upload it again."
-msgstr ""
+msgstr "O Avandar não consegue ler o formato .xls antigo. Abra o arquivo no "
+"Excel, salve-o como uma pasta de trabalho do Excel (.xlsx) e faça o "
+"upload novamente."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "This record's fields failed to load"
@@ -16017,7 +16029,7 @@ msgstr "Excluir {0}"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This file is too large"
-msgstr ""
+msgstr "Este arquivo é grande demais"
 
 #: src/components/VisualizationContainer/VizSettingsForm/FunnelChartForm/FunnelChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
@@ -16555,7 +16567,7 @@ msgstr "Compartilhado com você"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The columns do not match"
-msgstr ""
+msgstr "As colunas não correspondem"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/VizTabPanel/VizTabPanel.tsx
 msgid "Run a query to configure a chart."
@@ -16760,7 +16772,11 @@ msgid "The column names in this workbook do not match the dataset you are "
 "updating. Check that you picked the right file and sheet. If this "
 "workbook has dates or percentages as column names, import it as a new "
 "dataset instead."
-msgstr ""
+msgstr "Os nomes das colunas nesta pasta de trabalho não correspondem ao "
+"conjunto de dados que você está atualizando. Verifique se escolheu o "
+"arquivo e a planilha corretos. Se esta pasta de trabalho tiver datas ou "
+"porcentagens como nomes de colunas, importe-a como um novo conjunto de "
+"dados."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

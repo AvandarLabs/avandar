@@ -861,7 +861,7 @@ msgstr "Deuxième point"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This sheet is too large"
-msgstr ""
+msgstr "Cette feuille est trop volumineuse"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the value that comes first alphabetically"
@@ -1773,7 +1773,7 @@ msgstr "Rechercher dans les tables et les vues"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Sheet not found"
-msgstr ""
+msgstr "Feuille introuvable"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
@@ -2252,7 +2252,7 @@ msgstr "Métadonnées"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Could not load the Excel reader"
-msgstr ""
+msgstr "Impossible de charger le lecteur Excel"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
@@ -2981,12 +2981,16 @@ msgstr "Intervalle des graduations de l’axe Y"
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The sheet you chose is not in this workbook. It may have been renamed or "
 "deleted. Choose another sheet, or check that this is the right file."
-msgstr ""
+msgstr "La feuille que vous avez choisie ne se trouve pas dans ce classeur. "
+"Elle a peut-être été renommée ou supprimée. Choisissez une autre "
+"feuille ou vérifiez qu’il s’agit du bon fichier."
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
 "smaller files, or save the sheet you need as a CSV file, then upload it."
-msgstr ""
+msgstr "Avandar peut importer des fichiers Excel jusqu’à 200 Mo. Divisez le "
+"classeur en fichiers plus petits ou enregistrez la feuille dont vous "
+"avez besoin au format CSV, puis importez-la."
 
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records have these statuses"
@@ -3385,7 +3389,8 @@ msgstr "Jeu de données mis à jour avec succès !"
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
 "then upload the copy."
-msgstr ""
+msgstr "Avandar n’a pas pu lire ce classeur. Ouvrez-le dans Excel, "
+"enregistrez-en une nouvelle copie, puis importez cette copie."
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 msgid "Excel file"
@@ -5601,7 +5606,7 @@ msgstr "Premières lignes : {rowCountText}"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "No rows to import"
-msgstr ""
+msgstr "Aucune ligne à importer"
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
@@ -6641,7 +6646,7 @@ msgstr "Cette table est trop volumineuse pour être importée"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Could not read this file"
-msgstr ""
+msgstr "Impossible de lire ce fichier"
 
 #: src/views/RegisterView/DisabledRegistrationNotice.tsx
 msgid "Please <0>email us</0> if you would like access."
@@ -7229,10 +7234,6 @@ msgstr "Appliquer chaque filtre global sur le tableau de bord."
 msgid "Collapse"
 msgstr "Réduire"
 
-#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
-#~ msgid "\"{displayName}\" could not be parsed."
-#~ msgstr "\"{displayName}\" n'a pas pu être analysé."
-
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
 msgstr "Limite atteinte"
@@ -7762,7 +7763,9 @@ msgstr "Lecture des colonnes de {datasetName} sur cet appareil"
 msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
 "columns you do not need, or save the sheet as a CSV file, then upload "
 "it."
-msgstr ""
+msgstr "Avandar peut importer jusqu’à 20 millions de cellules à partir d’une "
+"seule feuille. Supprimez les lignes ou les colonnes dont vous n’avez "
+"pas besoin ou enregistrez la feuille au format CSV, puis importez-la."
 
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "{filterCount} filters are active on this layer. They may be excluding "
@@ -8875,7 +8878,8 @@ msgstr "Agrégation"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
 msgid "Avandar could not read this file. Check that the file is valid and try "
 "uploading it again."
-msgstr ""
+msgstr "Avandar n’a pas pu lire ce fichier. Vérifiez que le fichier est valide, "
+"puis essayez de l’importer à nouveau."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Letter case"
@@ -9552,7 +9556,9 @@ msgstr "Aucune ligne"
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar needs an internet connection the first time it opens an Excel "
 "file. Check your connection, then choose the file again."
-msgstr ""
+msgstr "Avandar a besoin d’une connexion Internet lors de la première ouverture "
+"d’un fichier Excel. Vérifiez votre connexion, puis sélectionnez à "
+"nouveau le fichier."
 
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
@@ -9991,7 +9997,9 @@ msgstr "Créer un jeu de données associé"
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This sheet has no rows below its header. Check that you picked the right "
 "sheet and the right number of rows to skip."
-msgstr ""
+msgstr "Cette feuille ne contient aucune ligne sous son en-tête. Vérifiez que "
+"vous avez sélectionné la bonne feuille et indiqué le bon nombre de "
+"lignes à ignorer."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingCell.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
@@ -11710,7 +11718,7 @@ msgstr "Les descriptions suggérées ont été renseignées. Vérifiez-les avant
 
 #: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Could not import \"{displayName}\""
-msgstr ""
+msgstr "Impossible d’importer « {displayName} »"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useSaveApply.ts
 msgid "Created {linkedName}. The code lists are attached to {datasetName} for "
@@ -12732,7 +12740,8 @@ msgstr "Chaque valeur nécessite une valeur source."
 #: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "\"{displayName}\" could not be parsed. Check the file format and upload "
 "it again."
-msgstr ""
+msgstr "« {displayName} » n’a pas pu être analysé. Vérifiez le format du "
+"fichier, puis importez-le à nouveau."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
@@ -14053,7 +14062,10 @@ msgstr "Organisation"
 msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
 "it in the program that created it, save it as an Excel workbook (.xlsx) "
 "without a password, then upload it again."
-msgstr ""
+msgstr "Le fichier est endommagé, protégé par mot de passe ou n’est pas un "
+"classeur Excel. Ouvrez-le dans le programme qui l’a créé, "
+"enregistrez-le comme classeur Excel (.xlsx) sans mot de passe, puis "
+"importez-le à nouveau."
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 msgid "Type a column name and press Enter"
@@ -14327,7 +14339,9 @@ msgstr "Supprimer la vue {0}"
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
 "it as an Excel workbook (.xlsx), then upload it again."
-msgstr ""
+msgstr "Avandar ne peut pas lire l’ancien format .xls. Ouvrez le fichier dans "
+"Excel, enregistrez-le comme classeur Excel (.xlsx), puis importez-le à "
+"nouveau."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "This record's fields failed to load"
@@ -16185,7 +16199,7 @@ msgstr "Supprimer {0}"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This file is too large"
-msgstr ""
+msgstr "Ce fichier est trop volumineux"
 
 #: src/components/VisualizationContainer/VizSettingsForm/FunnelChartForm/FunnelChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
@@ -16724,7 +16738,7 @@ msgstr "Partagé avec vous"
 
 #: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The columns do not match"
-msgstr ""
+msgstr "Les colonnes ne correspondent pas"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/VizTabPanel/VizTabPanel.tsx
 msgid "Run a query to configure a chart."
@@ -16930,7 +16944,11 @@ msgid "The column names in this workbook do not match the dataset you are "
 "updating. Check that you picked the right file and sheet. If this "
 "workbook has dates or percentages as column names, import it as a new "
 "dataset instead."
-msgstr ""
+msgstr "Les noms de colonnes de ce classeur ne correspondent pas à ceux du jeu "
+"de données que vous mettez à jour. Vérifiez que vous avez sélectionné "
+"le bon fichier et la bonne feuille. Si ce classeur contient des dates "
+"ou des pourcentages comme noms de colonnes, importez-le plutôt comme un "
+"nouveau jeu de données."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

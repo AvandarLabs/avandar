@@ -7040,10 +7040,6 @@ msgstr "Apply every global filter on the dashboard."
 msgid "Collapse"
 msgstr "Collapse"
 
-#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
-#~ msgid "\"{displayName}\" could not be parsed."
-#~ msgstr "\"{displayName}\" could not be parsed."
-
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
 msgstr "Cap reached"
