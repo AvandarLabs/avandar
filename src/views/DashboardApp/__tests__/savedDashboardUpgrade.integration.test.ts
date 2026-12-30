@@ -1,6 +1,6 @@
 /** A chart's settings keep only its current query. */
 import { expect, it } from "vitest";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers/DashboardParsers";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageGenericData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
@@ -66,7 +66,7 @@ function _makeSavedRow(config: Dashboard.T["config"]): Dashboard.T<"DBRead"> {
 }
 
 it("a chart's settings keep only its current query when a version 1 dashboard is saved and opened again", () => {
-  const upgraded = upgradeAvaPageData(VERSION_1_PAGE as AvaPageGenericData);
+  const upgraded = upgradeAvaPageData(VERSION_1_PAGE);
   const saved = DashboardParsers.fromDBReadToModelRead(
     _makeSavedRow(upgraded as Dashboard.T["config"]),
   );

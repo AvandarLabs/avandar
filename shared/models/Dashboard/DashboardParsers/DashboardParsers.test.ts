@@ -1,11 +1,12 @@
 /** A chart's settings keep only its current query. */
+import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers.ts";
+import { DashboardParsers } from "$/models/Dashboard/DashboardParsers/DashboardParsers.ts";
 import type { Dashboard } from "$/models/Dashboard/Dashboard.ts";
 
 const SQL = `select "Case_Count" from "cases"`;
 
-function _makeChart(id: string): Record<string, unknown> {
+function _makeChart(id: string): Dashboard.T["config"] {
   return {
     type: "DataViz",
     props: {
@@ -22,7 +23,7 @@ function _makeChart(id: string): Record<string, unknown> {
 }
 
 /** The chart of `_makeChart` in the form `dashboards.config` stores. */
-function _makeStoredChart(id: string): Record<string, unknown> {
+function _makeStoredChart(id: string): Dashboard.T["config"] {
   return {
     type: "DataViz",
     props: {
@@ -36,7 +37,7 @@ function _makeStoredChart(id: string): Record<string, unknown> {
 
 /** Page data with a chart at the top, one inside layouts, and one in a zone. */
 function _makePageData(
-  makeChart: (id: string) => Record<string, unknown>,
+  makeChart: (id: string) => Dashboard.T["config"],
 ): Dashboard.T["config"] {
   const card = {
     type: "Card",
@@ -51,7 +52,7 @@ function _makePageData(
       { type: "Section", props: { id: "section", content: [columns] } },
     ],
     zones: { legacy: [makeChart("zone")] },
-  } as Dashboard.T["config"];
+  };
 }
 
 describe("DashboardParsers", () => {
@@ -64,25 +65,24 @@ describe("DashboardParsers", () => {
   });
 
   it("a chart's settings keep only its current query when a dashboard is created", () => {
-    const inserted = DashboardParsers.fromModelInsertToDBInsert({
-      __type: "Dashboard",
-      config: _makePageData(_makeChart),
-      description: undefined,
-      name: "Cases",
-      ownerId: "22222222-2222-4222-8222-222222222222" as Dashboard.T["ownerId"],
-      ownerProfileId:
-        "33333333-3333-4333-8333-333333333333" as Dashboard.T["ownerProfileId"],
-      slug: undefined,
-      workspaceId:
-        "44444444-4444-4444-8444-444444444444" as Dashboard.T["workspaceId"],
-    });
+    const inserted = DashboardParsers.fromModelInsertToDBInsert(
+      Model.make("Dashboard", {
+        config: _makePageData(_makeChart),
+        description: undefined,
+        name: "Cases",
+        ownerId: "22222222-2222-4222-8222-222222222222" as Dashboard.T["ownerId"],
+        ownerProfileId:
+          "33333333-3333-4333-8333-333333333333" as Dashboard.T["ownerProfileId"],
+        slug: undefined,
+        workspaceId:
+          "44444444-4444-4444-8444-444444444444" as Dashboard.T["workspaceId"],
+      }),
+    );
     expect(inserted.config).toEqual(_makePageData(_makeStoredChart));
   });
 
   it("retains other dashboard settings", () => {
-    const config = JSON.parse(
-      '{"settings":{"__proto__":"custom value"}}',
-    ) as Dashboard.T["config"];
+    const config = { settings: { ["__proto__"]: "custom value" } };
     expect(DashboardParsers.fromModelUpdateToDBUpdate({ config })).toEqual({
       config: { settings: { proto: "custom value" } },
     });

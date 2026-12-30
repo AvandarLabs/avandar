@@ -16,7 +16,7 @@ A dashboard's page data is a tree of blocks. A chart is a `DataViz` block, and i
 
 | Part | What it does |
 | --- | --- |
-| `shared/models/Dashboard/DashboardParsers.ts` | Walks the page data on insert and update, and sets `generations` to an empty list in every chart |
+| `shared/models/Dashboard/DashboardParsers/DashboardParsers.ts` | Walks the page data on insert and update, and sets `generations` to an empty list in every chart |
 | `NLQueryPField.tsx` | Replaces the chart's SQL when a prompt generates a query |
 | `buildPendingDashboardBlock.ts`, `createDataVizBlock.ts` | Create charts with an empty `generations` list |
 | `AvaPageDataMigrationV1.ts` | Upgrades a chart to version 1 with an empty `generations` list |
