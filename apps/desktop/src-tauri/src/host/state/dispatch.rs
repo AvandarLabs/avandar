@@ -143,7 +143,7 @@ impl HostState {
                 .part_errors
                 .get(&request.part)
                 .is_some_and(|error| error.retryable);
-        if !is_retryable {
+        if self.closed || !is_retryable {
             let error = HostError::part_not_retryable_with_failed(is_failed);
             self.record_diagnostic("retry_rejected", Some(error.code), None, None);
             return Err(error);

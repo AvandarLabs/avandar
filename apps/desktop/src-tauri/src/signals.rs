@@ -2,7 +2,10 @@
 
 use crate::profile::Lease;
 use crossbeam_channel::{Receiver, Sender, TrySendError, bounded};
+use futures_util::{FutureExt as _, Stream, StreamExt as _};
+use if_watch::{IfEvent, IpNet};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Instant;
 
@@ -44,6 +47,8 @@ pub struct Signal {
     /// Native lifecycle transition.
     pub kind: SignalKind,
 }
+const QUEUE_CAPACITY: usize = 64;
+
 struct Subscriber {
     sender: Sender<Signal>,
     lease: Option<Weak<Lease>>,
@@ -53,26 +58,31 @@ struct BusState {
     seq: u64,
     last: [Option<u64>; 6],
     subscribers: Vec<Subscriber>,
+    closed: bool,
 }
 
 /// Native event broadcaster independent from the sync implementation.
 pub struct SignalBus {
     state: Mutex<BusState>,
     started: Instant,
+    require_start: bool,
 }
 impl Default for SignalBus {
     fn default() -> Self {
         Self {
             state: Mutex::new(BusState::default()),
             started: Instant::now(),
+            require_start: false,
         }
     }
 }
 impl SignalBus {
     fn add_subscriber(&self, lease: Option<Weak<Lease>>) -> Receiver<Signal> {
-        let (sender, receiver) = bounded(64);
+        let (sender, receiver) = bounded(QUEUE_CAPACITY);
         if let Ok(mut state) = self.state.lock() {
-            state.subscribers.push(Subscriber { sender, lease });
+            if !state.closed {
+                state.subscribers.push(Subscriber { sender, lease });
+            }
         }
         receiver
     }
@@ -88,22 +98,55 @@ impl SignalBus {
     }
     /// Records a native event using the app's monotonic clock.
     pub fn record_now(&self, kind: SignalKind) {
-        self.record(
-            kind,
-            u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX),
-        );
+        self.record(kind, self.millis());
     }
+
+    fn millis(&self) -> u64 {
+        u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX)
+    }
+
+    /// Seal the source and send the terminal suffix as one operation.
+    pub(crate) fn finish_close(&self, updating: bool) {
+        let Ok(mut state) = self.state.lock() else {
+            return;
+        };
+        if state.closed {
+            return;
+        }
+        state.closed = true;
+        let millis = self.millis();
+        state.send(SignalKind::BeforeClose, millis);
+        if updating {
+            state.send(SignalKind::BeforeUpdate, millis);
+        }
+    }
+
     /// Records a native event at a monotonic millisecond timestamp.
     /// Duplicate system notifications within 250 ms coalesce without hiding gaps.
     pub fn record(&self, kind: SignalKind, millis: u64) {
         let Ok(mut state) = self.state.lock() else {
             return;
         };
-        let Some(seq) = state.seq.checked_add(1) else {
+        if state.closed
+            || (self.require_start
+                && kind != SignalKind::Start
+                && state.last[SignalKind::Start.index()].is_none())
+            || (kind != SignalKind::BeforeUpdate
+                && state.last[SignalKind::BeforeClose.index()].is_some())
+        {
+            return;
+        }
+        state.send(kind, millis);
+    }
+}
+
+impl BusState {
+    fn send(&mut self, kind: SignalKind, millis: u64) {
+        let Some(seq) = self.seq.checked_add(1) else {
             return;
         };
-        state.seq = seq;
-        let last = &mut state.last[kind.index()];
+        self.seq = seq;
+        let last = &mut self.last[kind.index()];
         if last.is_some_and(|previous| {
             matches!(
                 kind,
@@ -113,7 +156,7 @@ impl SignalBus {
             return;
         }
         *last = Some(millis);
-        state.subscribers.retain(|subscriber| {
+        self.subscribers.retain(|subscriber| {
             if let Some(lease) = &subscriber.lease {
                 let Some(lease) = lease.upgrade() else {
                     return false;
@@ -122,10 +165,14 @@ impl SignalBus {
                     return false;
                 }
             }
-            // Keep two slots available for the one-shot terminal events.
-            if !matches!(kind, SignalKind::BeforeClose | SignalKind::BeforeUpdate)
-                && subscriber.sender.len() >= 62
-            {
+            // Ordinary traffic cannot consume the last wake slot. Both
+            // terminal events fit even when a wake is already pending.
+            let reserve = match kind {
+                SignalKind::BeforeClose | SignalKind::BeforeUpdate => 0,
+                SignalKind::Wake => 2,
+                _ => 3,
+            };
+            if subscriber.sender.len() >= QUEUE_CAPACITY - reserve {
                 return true;
             }
             !matches!(
@@ -140,12 +187,41 @@ impl SignalBus {
 #[must_use]
 pub fn app_signals() -> &'static Arc<SignalBus> {
     static BUS: OnceLock<Arc<SignalBus>> = OnceLock::new();
-    BUS.get_or_init(|| Arc::new(SignalBus::default()))
+    BUS.get_or_init(|| {
+        Arc::new(SignalBus {
+            require_start: true,
+            ..SignalBus::default()
+        })
+    })
 }
 /// Subscribes to the application's production signal source.
 #[must_use]
 pub fn subscribe_signals() -> Receiver<Signal> {
     app_signals().subscribe()
+}
+
+async fn observe_network<W>(
+    mut watcher: W,
+    inventory: impl FnOnce(&W) -> HashSet<IpNet>,
+    mut on_change: impl FnMut(),
+) where
+    W: Stream<Item = std::io::Result<IfEvent>> + Unpin,
+{
+    // Windows populates iter() and queues existing addresses on the first
+    // poll. If it returns Pending, keep the first future change observable.
+    if matches!(watcher.next().now_or_never(), Some(None | Some(Err(_)))) {
+        return;
+    }
+    let mut addresses = inventory(&watcher);
+    while let Some(Ok(event)) = watcher.next().await {
+        let changed = match event {
+            IfEvent::Up(address) => addresses.insert(address),
+            IfEvent::Down(address) => addresses.remove(&address),
+        };
+        if changed {
+            on_change();
+        }
+    }
 }
 
 /// Native source tasks retained by the application until shutdown.
@@ -161,21 +237,16 @@ impl SystemSignals {
         #[cfg(windows)]
         start_windows_wake(Arc::clone(&stopped));
         let network = tauri::async_runtime::spawn(async {
-            use futures_util::StreamExt as _;
-            let Ok(mut watcher) = if_watch::tokio::IfWatcher::new() else {
+            let Ok(watcher) = if_watch::tokio::IfWatcher::new() else {
                 eprintln!("native network observation unavailable");
                 return;
             };
-            let mut addresses: std::collections::HashSet<_> = watcher.iter().copied().collect();
-            while let Some(Ok(event)) = watcher.next().await {
-                let changed = match event {
-                    if_watch::IfEvent::Up(address) => addresses.insert(address),
-                    if_watch::IfEvent::Down(address) => addresses.remove(&address),
-                };
-                if changed {
-                    app_signals().record_now(SignalKind::Network);
-                }
-            }
+            observe_network(
+                watcher,
+                |watcher| watcher.iter().copied().collect(),
+                || app_signals().record_now(SignalKind::Network),
+            )
+            .await;
         });
         Self { network, stopped }
     }
@@ -213,7 +284,6 @@ pub fn attach_wake_monitor() -> Option<nsworkspace::Monitor> {
 #[cfg(windows)]
 fn start_windows_wake(stopped: Arc<std::sync::atomic::AtomicBool>) {
     std::thread::spawn(move || {
-        use futures_util::StreamExt as _;
         let Ok(connection) = wmi::WMIConnection::new() else {
             eprintln!("native wake observation unavailable");
             return;
@@ -244,4 +314,51 @@ fn start_windows_wake(stopped: Arc<std::sync::atomic::AtomicBool>) {
             }
         });
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    #[tokio::test]
+    async fn an_initially_empty_watcher_reports_the_first_later_address() {
+        let first = futures_util::stream::once(async {
+            tokio::task::yield_now().await;
+            Ok(IfEvent::Up("192.0.2.1/24".parse().expect("address")))
+        });
+        let mut changes = 0;
+        observe_network(Box::pin(first), |_| HashSet::new(), || changes += 1).await;
+        assert_eq!(changes, 1);
+    }
+
+    #[tokio::test]
+    async fn first_poll_inventory_is_silent_until_an_address_actually_changes() {
+        let first: IpNet = "192.0.2.1/24".parse().expect("first address");
+        let second: IpNet = "192.0.2.2/24".parse().expect("second address");
+        let polls = Cell::new(0);
+        let watcher = futures_util::stream::iter([
+            Ok(IfEvent::Up(first)),
+            Ok(IfEvent::Up(second)),
+            Ok(IfEvent::Down(second)),
+            Ok(IfEvent::Down(second)),
+            Ok(IfEvent::Up(second)),
+        ])
+        .inspect(|_| polls.set(polls.get() + 1));
+        let mut changes = Vec::new();
+        observe_network(
+            watcher,
+            |_| {
+                // Windows fills the full address set on the first poll and queues each Up.
+                if polls.get() == 0 {
+                    HashSet::new()
+                } else {
+                    HashSet::from([first, second])
+                }
+            },
+            || changes.push(polls.get()),
+        )
+        .await;
+        assert_eq!(changes, [3, 5]);
+    }
 }

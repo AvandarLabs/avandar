@@ -79,6 +79,16 @@ impl ManagedHost {
             let part = work.part;
             let generation = work.generation;
             let result = (self.spawn)(Box::new(move || {
+                // Dispatch releases the state lock before spawning. Close or
+                // replacement may have won the race to start this attempt.
+                let admitted = state.upgrade().is_some_and(|state| {
+                    state
+                        .lock()
+                        .is_ok_and(|guard| guard.accepts_launch(part, generation))
+                });
+                if !admitted {
+                    return;
+                }
                 let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work.run))
                     .unwrap_or_else(|_| {
                         crate::window::startup::LaunchedPart::new(

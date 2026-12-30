@@ -153,13 +153,17 @@ impl HostState {
         std::mem::take(&mut self.pending_launches)
     }
 
+    pub(super) fn accepts_launch(&self, part: Part, generation: u64) -> bool {
+        !self.closed && self.generations.get(&part) == Some(&generation)
+    }
+
     pub(crate) fn finish_launch(
         &mut self,
         part: Part,
         generation: u64,
         outcome: LaunchedPart,
     ) -> Result<(), HostError> {
-        if self.closed || self.generations.get(&part) != Some(&generation) {
+        if !self.accepts_launch(part, generation) {
             return Ok(());
         }
         let LaunchedPart {
@@ -182,14 +186,19 @@ impl HostState {
         Ok(())
     }
 
+    /// Reject new and unfinished work while active services keep their guards.
+    pub(crate) fn stop_launches(&mut self) {
+        self.closed = true;
+        self.pending_launches.clear();
+    }
+
     /// Invalidates every outstanding attempt and releases current native resource guards.
     /// This never waits for a launcher that is still running.
     ///
     /// # Errors
     /// Returns a redacted sequence-overflow error after ownership is invalidated.
     pub fn close_parts(&mut self) -> Result<(), HostError> {
-        self.closed = true;
-        self.pending_launches.clear();
+        self.stop_launches();
         self.resources.clear();
         for part in [Part::Session, Part::Database, Part::Query] {
             self.set_part_state(part, PartState::Inactive)?;

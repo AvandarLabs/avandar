@@ -80,20 +80,44 @@ impl TempFile<'_> {
             .map_err(storage_error)
     }
 
+    // A writer denies deletion. Open a move-compatible identity while that
+    // writer still pins the name so a failed move can safely clean up on drop.
+    #[cfg(any(windows, test))]
+    fn move_staged(
+        &mut self,
+        move_file: impl FnOnce(&Path, &Path) -> io::Result<()>,
+    ) -> Result<(), HostError> {
+        let source = self.parent.join(&self.temporary_name);
+        let mut options = File::options();
+        options.read(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            // Share read, write and delete. Never follow a reparse point.
+            options
+                .share_mode(0x1 | 0x2 | 0x4)
+                .custom_flags(0x0020_0000);
+        }
+        let reader = options.open(&source).map_err(storage_error)?;
+        let writer = self.file.as_ref().ok_or_else(HostError::internal)?;
+        if identity(&reader)? != identity(writer)? {
+            return Err(HostError::invalid_payload());
+        }
+        self.file = Some(reader);
+        self.ensure_owned()?;
+        move_file(&source, &self.parent.join(self.id.name())).map_err(storage_error)
+    }
+
     fn ensure_owned(&self) -> Result<(), HostError> {
         self.lease.ensure_active()?;
         validate_path(&self.parent)?;
-        let expected = Handle::from_file(self.directory.try_clone().map_err(storage_error)?)
-            .map_err(storage_error)?;
-        if expected != Handle::from_path(&self.parent).map_err(storage_error)? {
+        if identity(&self.directory)? != Handle::from_path(&self.parent).map_err(storage_error)? {
             return Err(HostError::invalid_payload());
         }
         let path = self.parent.join(&self.temporary_name);
         checked_metadata(&path)?;
         let file = self.file.as_ref().ok_or_else(HostError::internal)?;
-        if Handle::from_file(file.try_clone().map_err(storage_error)?).map_err(storage_error)?
-            != Handle::from_path(path).map_err(storage_error)?
-        {
+        if identity(file)? != Handle::from_path(path).map_err(storage_error)? {
             return Err(HostError::invalid_payload());
         }
         Ok(())
@@ -129,6 +153,10 @@ impl Drop for TempFile<'_> {
             let _ = fs::remove_file(self.parent.join(&self.temporary_name));
         }
     }
+}
+
+fn identity(file: &File) -> Result<Handle, HostError> {
+    Handle::from_file(file.try_clone().map_err(storage_error)?).map_err(storage_error)
 }
 
 fn open_directory(path: &Path) -> Result<File, HostError> {
@@ -256,13 +284,7 @@ fn publish_observed(
     #[cfg(windows)]
     {
         // The safe wrapper uses same-volume MoveFileExW with WRITE_THROUGH only.
-        // Closing the staging handle permits its move. The directory stays pinned.
-        drop(temp.file.take());
-        atomicwrites::move_atomic(
-            &temp.parent.join(&temp.temporary_name),
-            &temp.parent.join(temp.id.name()),
-        )
-        .map_err(storage_error)?;
+        temp.move_staged(|source, target| atomicwrites::move_atomic(source, target))?;
     }
     temp.published = true;
     boundary(PublishBoundary::Renamed)?;
@@ -336,5 +358,48 @@ pub fn remove(lease: &Lease, id: FileId) -> Result<(), HostError> {
         Ok(()) => sync_directory(&parent),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(storage_error(error)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::profile::Profile;
+
+    #[test]
+    fn failed_move_after_closing_the_writer_cleans_only_the_owned_stage() {
+        let temp = tempfile::tempdir().expect("private fixture");
+        let root = temp.path().canonicalize().expect("fixture path");
+        let lease = Profile::open(&root, Uuid::new_v4(), Uuid::new_v4()).expect("profile");
+        let mut staged = stage(&lease, Uuid::new_v4()).expect("stage");
+        let partial = staged.parent.join(&staged.temporary_name);
+        let destination = staged.parent.join(staged.id.name());
+        std::fs::write(&destination, b"old").expect("existing name");
+        let result = staged.move_staged(|source, target| {
+            assert_eq!(source, partial);
+            assert_eq!(target, destination);
+            Err(io::ErrorKind::AlreadyExists.into())
+        });
+        assert!(result.is_err());
+        drop(staged);
+        assert!(!partial.exists(), "owned staging was left behind");
+        assert_eq!(std::fs::read(destination).expect("original"), b"old");
+    }
+
+    #[test]
+    fn failed_move_cannot_remove_a_replacement_at_the_staging_name() {
+        let temp = tempfile::tempdir().expect("private fixture");
+        let root = temp.path().canonicalize().expect("fixture path");
+        let lease = Profile::open(&root, Uuid::new_v4(), Uuid::new_v4()).expect("profile");
+        let mut staged = stage(&lease, Uuid::new_v4()).expect("stage");
+        let partial = staged.parent.join(&staged.temporary_name);
+        let result = staged.move_staged(|source, _| {
+            std::fs::rename(source, source.with_extension("displaced")).expect("displace");
+            std::fs::write(source, b"replacement").expect("replace");
+            Err(io::ErrorKind::Interrupted.into())
+        });
+        assert!(result.is_err());
+        drop(staged);
+        assert_eq!(std::fs::read(partial).expect("replacement"), b"replacement");
     }
 }

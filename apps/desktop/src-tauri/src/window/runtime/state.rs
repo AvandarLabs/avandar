@@ -137,10 +137,13 @@ impl ManagedWindowState {
         if self.cleanup_finished.swap(true, Ordering::AcqRel) {
             return;
         }
-        signals.record_now(crate::signals::SignalKind::BeforeClose);
-        if reason == CloseReason::Update {
-            signals.record_now(crate::signals::SignalKind::BeforeUpdate);
-        }
+        // Reject launches before subscribers can observe close. Release the
+        // host lock before checking each subscriber's lease and draining.
+        let _ = host.with_state(|state| {
+            state.stop_launches();
+            Ok(())
+        });
+        signals.finish_close(reason == CloseReason::Update);
         let tasks = self
             .close_tasks
             .lock()

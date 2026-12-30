@@ -197,3 +197,113 @@ async fn accepted_quit_does_not_wait_for_an_awaited_retry() {
         PartState::Inactive
     );
 }
+
+#[test]
+fn a_late_attempt_cannot_install_its_resource_while_current_services_drain() {
+    use crate::host::CloseReason;
+    use crate::signals::SignalBus;
+    use crate::window::ManagedWindowState;
+    use std::sync::mpsc;
+
+    let (started, waiting) = mpsc::channel();
+    let (release, resume) = mpsc::channel();
+    let resume = Mutex::new(resume);
+    let mut state = failed_host();
+    state.set_background_launcher(move |_, _| {
+        let resource = Arc::new(());
+        started.send(Arc::downgrade(&resource)).expect("attempt");
+        resume
+            .lock()
+            .expect("gate")
+            .recv_timeout(Duration::from_secs(5))
+            .expect("resume attempt");
+        LaunchedPart::with_resource(PartTransition::from_state(PartState::Ready), resource)
+    });
+    let host = Arc::new(ManagedHost::new(state));
+    let (_, mut attempts) = host
+        .with_state_and_completions(|state| {
+            state.dispatch_raw(&caller(), "host_retry", r#"{"part":"database"}"#)
+        })
+        .expect("retry accepted");
+    let resource = waiting
+        .recv_timeout(Duration::from_secs(2))
+        .expect("attempt started");
+    let window = ManagedWindowState::new(None);
+    let (report, observed) = mpsc::channel();
+    let draining = Arc::clone(&host);
+    window.add_close_task(move |_| {
+        release.send(()).expect("release late launch");
+        attempts
+            .pop()
+            .expect("attempt")
+            .blocking_recv()
+            .expect("attempt settled");
+        let snapshot = draining
+            .with_state(|state| Ok(state.snapshot()))
+            .expect("snapshot");
+        report
+            .send((resource.upgrade().is_some(), snapshot.parts.database))
+            .expect("observed");
+        true
+    });
+    window.finish_native_close(&host, &SignalBus::default(), CloseReason::Quit);
+    let (retained, status) = observed.try_recv().expect("cleanup ran");
+    assert!(!retained, "late resource was retained during cleanup");
+    assert_ne!(status, PartState::Ready);
+}
+
+#[test]
+fn a_new_retry_during_drain_is_rejected_before_any_work_starts() {
+    let launched = Arc::new(AtomicBool::new(false));
+    let started = Arc::clone(&launched);
+    let mut state = failed_host();
+    state.set_background_launcher(move |_, _| {
+        started.store(true, Ordering::Release);
+        LaunchedPart::new(PartTransition::from_state(PartState::Ready))
+    });
+    let host = Arc::new(ManagedHost::new(state));
+    let draining = Arc::clone(&host);
+    let window = crate::window::ManagedWindowState::new(None);
+    let (report, observed) = std::sync::mpsc::channel();
+    window.add_close_task(move |_| {
+        let result = draining.with_state(|state| {
+            state.dispatch_raw(&caller(), "host_retry", r#"{"part":"database"}"#)
+        });
+        report.send(result.err().map(|e| e.code)).expect("observed");
+        true
+    });
+    window.finish_native_close(
+        &host,
+        &crate::signals::SignalBus::default(),
+        crate::host::CloseReason::Quit,
+    );
+    assert_eq!(
+        observed.try_recv().expect("cleanup ran"),
+        Some(HostErrorCode::PartNotRetryable)
+    );
+    assert!(!launched.load(Ordering::Acquire));
+}
+
+#[test]
+fn a_queued_worker_cannot_start_after_close_wins_admission() {
+    let launched = Arc::new(AtomicBool::new(false));
+    let started = Arc::clone(&launched);
+    let mut state = failed_host();
+    state.set_background_launcher(move |_, _| {
+        started.store(true, Ordering::Release);
+        LaunchedPart::new(PartTransition::from_state(PartState::Ready))
+    });
+    state
+        .dispatch_raw(&caller(), "host_retry", r#"{"part":"database"}"#)
+        .expect("retry");
+    let work = state.take_launches();
+    let host = ManagedHost::new(state);
+    crate::window::ManagedWindowState::new(None).finish_native_close(
+        &host,
+        &crate::signals::SignalBus::default(),
+        crate::host::CloseReason::Quit,
+    );
+    let mut pending = host.spawn_launches(work);
+    let _ = pending.pop().expect("one pending worker").blocking_recv();
+    assert!(!launched.load(Ordering::Acquire));
+}

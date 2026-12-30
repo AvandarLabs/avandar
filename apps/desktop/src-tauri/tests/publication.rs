@@ -1,10 +1,14 @@
 //! Filesystem publication faults and native lifecycle observation.
-use avandar_desktop::files::{self, Digest, FileId, PublishBoundary};
+#[cfg(debug_assertions)]
+use avandar_desktop::files::PublishBoundary;
+use avandar_desktop::files::{self, Digest, FileId};
 use avandar_desktop::host::HostErrorCode;
 use avandar_desktop::profile::{Lease, Profile};
 use avandar_desktop::signals::{SignalBus, SignalKind};
 use std::fs;
-use std::io::{self, Write};
+#[cfg(debug_assertions)]
+use std::io;
+use std::io::Write;
 use std::sync::Arc;
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -27,6 +31,7 @@ fn path(lease: &Lease, id: FileId) -> std::path::PathBuf {
         .join(WORKSPACE.to_string())
         .join(id.name())
 }
+#[cfg(debug_assertions)]
 #[test]
 fn each_interrupted_publish_has_only_old_or_complete_bytes() {
     let results = [
@@ -93,9 +98,13 @@ fn complete_publication_preserves_existing_names_and_delete_is_retryable() {
         fs::read(path(&lease, id)).expect("old remains"),
         b"old complete"
     );
+    let blob = path(&lease, id);
+    let mut entries = fs::read_dir(blob.parent().expect("workspace")).expect("entries");
+    assert_eq!(entries.next().expect("blob").expect("file").path(), blob);
+    assert!(entries.next().is_none(), "collision left staging behind");
 }
 #[test]
-fn wrong_length_digest_and_no_space_never_publish_a_file() {
+fn wrong_length_or_digest_never_publish_a_file() {
     let (_temp, lease) = fixture();
     for (len, digest) in [
         (1, Digest::of(BYTES)),
@@ -107,6 +116,13 @@ fn wrong_length_digest_and_no_space_never_publish_a_file() {
         assert!(files::publish(staged, len, digest).is_err());
         assert!(!path(&lease, id).exists());
     }
+    assert!(files::free_bytes(&lease).expect("available bytes") > 0);
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn insufficient_space_before_rename_never_publishes_a_file() {
+    let (_temp, lease) = fixture();
     let mut staged = files::stage(&lease, WORKSPACE).expect("stage");
     let id = staged.id();
     staged.write_all(BYTES).expect("write");
@@ -120,7 +136,6 @@ fn wrong_length_digest_and_no_space_never_publish_a_file() {
     .expect_err("full volume");
     assert_eq!(error.code, HostErrorCode::InsufficientSpace);
     assert!(!path(&lease, id).exists());
-    assert!(files::free_bytes(&lease).expect("available bytes") > 0);
 }
 #[test]
 fn opaque_identifiers_refuse_paths_and_symlink_workspaces() {
@@ -326,6 +341,81 @@ fn a_full_signal_queue_preserves_both_shutdown_notifications() {
         SignalKind::BeforeUpdate
     );
     assert_eq!(observed.last().expect("sequence").seq, 102);
+}
+
+#[test]
+fn ordinary_backlog_retains_a_wake_for_the_active_lease_and_both_terminal_events() {
+    let (_temp, lease) = fixture();
+    let lease = Arc::new(lease);
+    let bus = SignalBus::default();
+    let receiver = bus.subscribe_for_lease(&lease);
+    for index in 0..50 {
+        bus.record(SignalKind::Foreground, index * 250);
+        bus.record(SignalKind::Network, index * 250);
+    }
+    bus.record(SignalKind::Wake, 13000);
+    receiver.try_recv().expect("consumer resumes");
+    bus.record(SignalKind::Wake, 13001);
+    bus.record(SignalKind::BeforeClose, 13002);
+    bus.record(SignalKind::BeforeUpdate, 13003);
+    let events: Vec<_> = receiver.try_iter().map(|s| (s.kind, s.seq)).collect();
+    assert_eq!(
+        events
+            .iter()
+            .filter(|(kind, _)| *kind == SignalKind::Wake)
+            .count(),
+        1
+    );
+    assert!(events.ends_with(&[
+        (SignalKind::Wake, 101),
+        (SignalKind::BeforeClose, 103),
+        (SignalKind::BeforeUpdate, 104)
+    ]));
+}
+
+#[test]
+fn native_callbacks_during_and_after_drain_cannot_follow_the_terminal_pair() {
+    use avandar_desktop::host::{CloseReason, HostState, ManagedHost};
+    use avandar_desktop::window::ManagedWindowState;
+    let host = ManagedHost::new(HostState::default());
+    let bus = Arc::new(SignalBus::default());
+    let receiver = bus.subscribe();
+    let window = ManagedWindowState::new(None);
+    let callback = Arc::clone(&bus);
+    let (sent, confirmation) = std::sync::mpsc::channel();
+    window.add_close_task(move |_| {
+        callback.record_now(SignalKind::Network);
+        callback.record_now(SignalKind::Wake);
+        sent.send(()).expect("cleanup callback");
+        true
+    });
+    window.finish_native_close(&host, &bus, CloseReason::Update);
+    confirmation.try_recv().expect("callback ran during drain");
+    bus.record_now(SignalKind::Foreground);
+    window.finish_native_close(&host, &bus, CloseReason::Quit);
+    assert_eq!(
+        receiver
+            .try_iter()
+            .map(|s| (s.kind, s.seq))
+            .collect::<Vec<_>>(),
+        [(SignalKind::BeforeClose, 1), (SignalKind::BeforeUpdate, 2)]
+    );
+}
+
+#[test]
+fn start_is_the_first_application_event_even_when_a_callback_arrives_early() {
+    use avandar_desktop::signals::{app_signals, subscribe_signals};
+    let receiver = subscribe_signals();
+    app_signals().record_now(SignalKind::Foreground);
+    app_signals().record_now(SignalKind::Start);
+    app_signals().record_now(SignalKind::Foreground);
+    assert_eq!(
+        receiver
+            .try_iter()
+            .map(|s| (s.kind, s.seq))
+            .collect::<Vec<_>>(),
+        [(SignalKind::Start, 1), (SignalKind::Foreground, 2)]
+    );
 }
 
 #[test]

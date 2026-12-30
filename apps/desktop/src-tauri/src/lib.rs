@@ -13,6 +13,7 @@ use std::sync::Arc;
 use tauri::{Emitter, EventTarget, Manager};
 
 fn setup_app(app: &tauri::App) {
+    signals::app_signals().record_now(signals::SignalKind::Start);
     app.manage(profile::ProfileRoot::from_app(app.handle()));
     let app_name = app.config().product_name.as_deref().unwrap_or("Avandar");
     let initial_labels = window::default_bootstrap_menu_labels(app_name);
@@ -29,7 +30,6 @@ fn setup_app(app: &tauri::App) {
     let window_state = window::ManagedWindowState::new(geometry_path);
     app.manage(window_state);
     app.manage(signals::SystemSignals::start());
-    signals::app_signals().record_now(signals::SignalKind::Start);
 
     let policy = host::policy_from_config(app.config());
     let mut host_state = window::build_host_state(Arc::new(window::DefaultPartLauncher), policy);
