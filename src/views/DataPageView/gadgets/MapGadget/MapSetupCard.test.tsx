@@ -1,6 +1,6 @@
 /** The setup card offers saved maps in last-edited order. */
 import { expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@/test-utils";
+import { fireEvent, render, screen, within } from "@/test-utils";
 import { MapSetupCard } from "./MapSetupCard";
 
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => ({ useCurrentWorkspace: () => ({ id: "workspace" }) }));
@@ -12,7 +12,8 @@ it("lists newest first and chooses a map", () => {
   const onChange = vi.fn();
   const onAdded = vi.fn();
   render(<MapSetupCard onChange={onChange} onAdded={onAdded} />);
-  expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(["Newer map", "Older map"]);
+  const group = screen.getByRole("group", { name: "Which map?" });
+  expect(within(group).getAllByRole("button").map(button => button.textContent)).toEqual(["Newer map", "Older map"]);
   fireEvent.click(screen.getByRole("button", { name: "Newer map" }));
   expect(onChange).toHaveBeenCalledWith({ mapId: "new", view: { type: "saved" }, showLegend: true, isInteractive: true });
   expect(onAdded).toHaveBeenCalledWith("Newer map added");
