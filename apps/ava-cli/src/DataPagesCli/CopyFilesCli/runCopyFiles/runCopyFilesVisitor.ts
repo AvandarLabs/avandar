@@ -2,9 +2,9 @@ import {
   deleteAllFiles,
   describeBucketFile,
   flattenBucketFiles,
+  mapInParallel,
   NEXT_STEPS,
 } from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFilesHelpers";
-import { MAX_PARALLEL_CALLS } from "@ava-cli/DataPagesCli/CopyFilesCli/limitParallel/limitParallel";
 import { isDefined, prop } from "@avandar/utils";
 import type { FilesFolder } from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles/PublishedPageFiles";
 import type {
@@ -26,21 +26,7 @@ type CheckFolderAccessOptions = Readonly<{
   mustOpen: boolean;
 }>;
 
-async function _mapInParallel<Item, Result>(
-  options: Readonly<{
-    items: readonly Item[];
-    run: (item: Item) => Promise<Result>;
-  }>,
-): Promise<Result[]> {
-  const { items, run } = options;
-  const results: Result[] = [];
-  for (let start = 0; start < items.length; start += MAX_PARALLEL_CALLS) {
-    const group = items.slice(start, start + MAX_PARALLEL_CALLS);
-    results.push(...(await Promise.all(group.map(run))));
-  }
-  return results;
-}
-
+/** No problem when the folder answers as it must. */
 async function _checkFolderAccess(
   options: CheckFolderAccessOptions,
 ): Promise<Problem | undefined> {
@@ -74,7 +60,7 @@ export async function checkFilesAsVisitor(
   const { sourceFolder, store, targetFolder } = folders;
   const closedFolder =
     openFolder === sourceFolder ? targetFolder : sourceFolder;
-  const results = await _mapInParallel({
+  const results = await mapInParallel({
     items: files,
     run: async ({ bucket, path }) => {
       const [open, closed] = await Promise.all([
@@ -105,9 +91,6 @@ export async function checkFilesAsVisitor(
   };
 }
 
-/** Formats a page file for visitor-check diagnostics. */
-export { describeBucketFile };
-
 /** Options for pruning outdated target-folder copies. */
 export type PruneOutdatedOptions = Readonly<{
   isDryRun: boolean;
@@ -137,6 +120,7 @@ export async function pruneOutdatedCopies(
     });
     return [];
   }
+  // So far every problem is a copy or a compare that did not work out
   if (hasProblems) {
     if (outdated.length > 0) {
       writeLine(

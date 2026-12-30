@@ -118,6 +118,7 @@ type CollectCommentsOptions = Readonly<{
  */
 function _collectComments(options: CollectCommentsOptions): void {
   const { comments, file, node, screenTexts, source } = options;
+  // Text on the screen holds no comments, whatever it looks like.
   if (ts.isJsxText(node)) {
     screenTexts.push(node);
     return;
@@ -129,6 +130,7 @@ function _collectComments(options: CollectCommentsOptions): void {
     comments.set(pos, end);
   });
   node.getChildren(file).forEach((child) => {
+    // What looks like a comment inside a doc comment is a part of it.
     if (!ts.isJSDoc(child)) {
       _collectComments({ node: child, file, source, comments, screenTexts });
     }

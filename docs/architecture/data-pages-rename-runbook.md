@@ -343,28 +343,27 @@ in place.`. **This cannot be undone.**
 
 The first rename stays recorded as applied, so `supabase db push` does not run
 it a second time. Make a branch from `main` and revert the restore commit
-there. Two things from that commit have to stay: its migration file, which the
-database has applied, and the browser database versions 14 and 15, which
-browsers have opened.
+there. Its migration file has to stay, because the database has applied it.
 
 ```bash
 # The commit that restored the dashboard names, not a merge commit
 RESTORE=<commit on main>
 git fetch origin && git switch -c fix/rename-to-data-pages-again origin/main
 git revert --no-commit "${RESTORE}"
-git checkout "${RESTORE}" -- 'supabase/migrations/*_restore_dashboard_names.sql' \
-  src/db/dexie/dexieVersions/avaDexieDatabase.ts \
-  src/db/dexie/dexieVersions/publicDatasetRekeyVersions.ts \
-  src/db/dexie/dexieVersions/dexieVersions.ts \
-  src/db/dexie/dexieVersions/dexieVersions.types.ts
+git checkout "${RESTORE}" -- 'supabase/migrations/*_restore_dashboard_names.sql'
 ```
+
+This compiles, but it is the first rename again plus that file. **It cannot be
+released yet:** browsers have opened database versions 14 and 15, which it does
+not have. Do not copy the restore commit's browser database files over it. They
+are written for the old names and do not type check against the new ones.
 
 Before this can be released it needs all of these:
 
 | What | Value |
 | --- | --- |
 | A new migration file with the same rename | A time later than every other migration. Then run `pnpm desktop:sqlite:gen-migrations` |
-| Browser database versions | Keep 14 and 15. Add 16 and 17, which key the public snapshot cache by `dataPageId` again |
+| Browser database versions | Add 14 and 15 as the restore commit has them (`git show "${RESTORE}:src/db/dexie/dexieVersions/publicDatasetRekeyVersions.ts"`), typed like versions 9 to 11. Then 16 and 17, which key the public snapshot cache by `dataPageId` again |
 | `CACHE_SCHEMA_VERSION` in `queryPersister.ts` | Higher than `v14` |
 | The database reply cache name in `vite.config.ts` | Higher than `supabase-rest-v3` |
 | `skipWaiting: true` in `vite.config.ts` | Present: the version that went back cannot work with the renamed database |

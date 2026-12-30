@@ -99,6 +99,7 @@ async function _listFolder(options: ListFolderOptions): Promise<StoredFile[]> {
   const files = await Promise.all(
     data.map(async (entry): Promise<StoredFile[]> => {
       const path = `${folderPath}/${entry.name}`;
+      // A folder has no id
       return entry.id === null
         ? await _listFolder({ adminClient, runList, bucket, folderPath: path })
         : [
@@ -321,6 +322,8 @@ export function createPublishedFilesStore(
   const visitorClient = createClient(options.apiUrl, options.visitorKey, {
     auth,
     global: {
+      // One byte proves that a visitor may open the file. Not more: the local
+      // Storage API never finishes an answer that is shorter than the range.
       fetch: (input, init) => {
         const headers = new Headers(init?.headers);
         headers.set("Range", "bytes=0-0");

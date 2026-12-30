@@ -65,7 +65,10 @@ export const NEXT_STEPS = {
   callFailed:
     "fix what the line names, then run this again. It continues from what " +
     "is already stored.",
-  /** Next step when a visitor check fails. */
+  /**
+   * Next step when a visitor check fails. A wrong public key reads as a
+   * bucket that is not there.
+   */
   checkFailed:
     "check the connection and VITE_SUPABASE_ANON_KEY in the env file, then " +
     "run this again.",
@@ -75,7 +78,7 @@ export const NEXT_STEPS = {
 } as const;
 
 /** Runs `run` for every item, a few at a time, and keeps the order. */
-async function _mapInParallel<Item, Result>(
+export async function mapInParallel<Item, Result>(
   options: Readonly<{
     items: readonly Item[];
     run: (item: Item) => Promise<Result>;
@@ -264,7 +267,7 @@ export async function compareFiles(
   Readonly<{ same: PageFile[]; different: PageFile[]; problems: Problem[] }>
 > {
   const { files, folders } = options;
-  const results = await _mapInParallel({
+  const results = await mapInParallel({
     items: files,
     run: async (file) => {
       try {
@@ -316,7 +319,7 @@ export async function copyAndCompareFiles(
   options: Readonly<{ folders: Folders; files: readonly PageFile[] }>,
 ): Promise<Problem[]> {
   const { files, folders } = options;
-  const results = await _mapInParallel({
+  const results = await mapInParallel({
     items: files,
     run: async (file) => {
       try {
@@ -352,5 +355,3 @@ export async function copyAndCompareFiles(
     }),
   ];
 }
-
-export { checkFilesAsVisitor } from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFilesVisitor";

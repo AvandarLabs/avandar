@@ -91,11 +91,17 @@ export type CopyFilesTestState = {
   missing: string[];
   lines: string[];
   files: Map<string, string>;
+  /** Changes a file while it is copied. */
   corrupt: string | undefined;
+  /** Files a visitor gets an error for. */
   blocked: Set<string>;
+  /** Files a visitor can open whatever folder the rules look at. */
   exposed: Set<string>;
+  /** Calls that fail, as `copy published/data-pages/...`. */
   failing: Set<string>;
+  /** Files that storage does not remove, without saying why. */
   stuck: Set<string>;
+  /** Happens after the first answer, so in the middle of a run. */
   meanwhile: (() => void) | undefined;
 };
 
@@ -120,6 +126,7 @@ function _failWhenAsked(
 async function _answer<Result>(
   options: Readonly<{ state: CopyFilesTestState; result: Result }>,
 ): Promise<Result> {
+  // Calls made at the same moment all see the state before the change
   await Promise.resolve();
   options.state.meanwhile?.();
   options.state.meanwhile = undefined;
@@ -160,6 +167,7 @@ function _listStoreFiles(
       return key.startsWith(start);
     })
     .map(([key, content]) => {
+      // Tags differ per file, as they do for large files
       return {
         path: key.slice(start.length),
         size: content.length,
@@ -244,6 +252,7 @@ function _createInitialState(
         [`published/dashboards/${MAP_FILE}`]: "map",
         [`published/dashboards/${LEGACY_FILE}`]: "legacy",
         [`published-private/dashboards/${TEAM_FILE}`]: "team",
+        // An earlier publication, and a publish that never finished
         "published/dashboards/public-page/revisions/r0/datasets/x.parquet": "a",
         "published/dashboards/draft/revisions/r9/datasets/x.parquet": "b",
       },

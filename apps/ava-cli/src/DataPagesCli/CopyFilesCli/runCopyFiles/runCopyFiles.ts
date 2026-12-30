@@ -265,6 +265,7 @@ async function _executeCopyPlan(
     pagesCount: params.pagesCount,
     writeLine,
   });
+  // Only copying deletes outdated copies: going back deletes nothing.
   if (mode === "copy") {
     const pruneProblems = await pruneOutdatedCopies({
       isDryRun,
@@ -309,6 +310,8 @@ export async function runCopyFiles(options: CopyFilesOptions): Promise<0 | 1> {
     mode === "reverse"
       ? ["data-pages", "dashboards"]
       : ["dashboards", "data-pages"];
+  // Files before pages: the files of a page that is published meanwhile are
+  // then not in the lists, instead of looking like files nobody needs.
   const [sources, targets] = await Promise.all([
     listByPath({ store, folder: sourceFolder }),
     listByPath({ store, folder: targetFolder }),
