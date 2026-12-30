@@ -49,16 +49,25 @@ begin
       using errcode = 'insufficient_privilege', hint = 'data_page_not_editable';
   end if;
 
+  -- Keep the source and its cascading settings alive until the copy commits.
+  -- SHARE also orders first drafts and config saves, while allowing copies to
+  -- read the same source together.
+  select p.*
+  into v_source
+  from public.data_pages p
+  where p.id = p_source_data_page_id
+  for share;
+
+  if not found then
+    raise exception 'You cannot copy this page'
+      using errcode = 'insufficient_privilege', hint = 'data_page_not_editable';
+  end if;
+
   if p_document is null and
     exists (select 1 from public.data_pages__drafts d where d.data_page_id = p_source_data_page_id) then
     raise exception 'This page is in a newer format'
       using errcode = 'check_violation', hint = 'data_page_has_draft';
   end if;
-
-  select p.*
-  into strict v_source
-  from public.data_pages p
-  where p.id = p_source_data_page_id;
 
   select up.id
   into v_profile_id
