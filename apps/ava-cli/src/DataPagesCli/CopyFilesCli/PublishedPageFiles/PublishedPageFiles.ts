@@ -49,6 +49,21 @@ function _getDatasetIds(sql: string): string[] {
   }
 }
 
+/**
+ * The query a chart runs. Content in the first format holds it as `sql`, which
+ * the app turns into `nlQuery` when it reads the page.
+ */
+function _getChartSql(props: Record<string, unknown>): string | undefined {
+  const query = props["nlQuery"];
+  const rawSql =
+    query === undefined
+      ? props["sql"]
+      : isPlainObject(query)
+        ? query["rawSql"]
+        : undefined;
+  return isString(rawSql) ? rawSql : undefined;
+}
+
 /** The files a page's content needs, such as `datasets/<id>.parquet`. */
 function _getNamesInContent(config: unknown): string[] {
   const names = new Set<string>();
@@ -59,13 +74,9 @@ function _getNamesInContent(config: unknown): string[] {
       return;
     }
     const props = node["props"];
-    const query = props["nlQuery"];
-    if (
-      node["type"] === "DataViz" &&
-      isPlainObject(query) &&
-      isString(query["rawSql"])
-    ) {
-      _getDatasetIds(query["rawSql"]).forEach((datasetId) => {
+    const rawSql = node["type"] === "DataViz" ? _getChartSql(props) : undefined;
+    if (rawSql !== undefined) {
+      _getDatasetIds(rawSql).forEach((datasetId) => {
         // Files are named in lower case, however the query spells the id
         names.add(`datasets/${datasetId.toLowerCase()}.parquet`);
       });

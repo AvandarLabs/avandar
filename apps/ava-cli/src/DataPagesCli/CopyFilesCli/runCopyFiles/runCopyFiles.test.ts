@@ -427,6 +427,48 @@ describe("runCopyFiles, which files a page needs", () => {
   });
 });
 
+describe("runCopyFiles, charts in the first content format", () => {
+  /** An oldest-form page whose only chart has these stored props. */
+  function _makeOldPage(props: Record<string, unknown>): PublishedPage {
+    return {
+      ...PAGES[1]!,
+      config: {
+        root: { props: {} },
+        content: [{ type: "DataViz", props: { id: "DataViz-1", ...props } }],
+      },
+    };
+  }
+
+  it("needs the dataset of a chart that holds its query as `sql`", async () => {
+    const page = _makeOldPage({
+      prompt: "count the rows",
+      sql: `SELECT * FROM "${DATASET}"`,
+      sql_generated_from_prompt: `SELECT * FROM "${DATASET}"`,
+      sql_error: "",
+      generate_sql_request_id: "",
+    });
+    const { run, state } = _setUp({
+      openFolder: "data-pages",
+      pages: [page],
+      files: {},
+    });
+
+    await expect(run("copy")).resolves.toBe(1);
+
+    expect(state.lines).toContain(`Missing: published/${LEGACY_FILE}`);
+  });
+
+  it("does not read `sql` from a chart that has a newer query", async () => {
+    const page = _makeOldPage({
+      sql: `SELECT * FROM "${MAP}"`,
+      nl_query: { raw_sql: `SELECT * FROM "${DATASET}"` },
+    });
+    const { run } = _setUp({ openFolder: "data-pages", pages: [page] });
+
+    await expect(run("copy")).resolves.toBe(0);
+  });
+});
+
 describe("runCopyFiles, what to do about a problem", () => {
   it("says it after a file that is gone", async () => {
     const { run, state } = _setUp({ openFolder: "data-pages" });
