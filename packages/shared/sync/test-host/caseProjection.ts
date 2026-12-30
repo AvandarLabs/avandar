@@ -1,5 +1,3 @@
-/* oxlint-disable max-lines -- Self-contained projection, zero app imports */
-const SYNC_TEST_HOST_GLOBAL_KEY = "__AVANDAR_SYNC_TEST_HOST__" as const;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RFC3339_PATTERN =
@@ -95,51 +93,8 @@ export type CaseActivityJoinedRow = CaseActivityRawEventRow & {
   comment: (CaseActivityRawCommentRow & { reactions: never[] }) | null;
 };
 
-/** Camel-cased comment shape returned by standalone `caseProjection`. */
-export type CaseActivityProjectedComment = {
-  authorUserId: string | undefined;
-  body: CaseProjectionJson | undefined;
-  bodySchemaVersion: number;
-  bodyText: string | undefined;
-  createdAt: string;
-  deletedAt: string | undefined;
-  editedAt: string | undefined;
-  id: string;
-  individualId: string;
-  updatedAt: string;
-  workspaceId: string;
-};
-
-/** Camel-cased feed entry returned by standalone `caseProjection`. */
-export type CaseActivityProjectedEntry = {
-  actorUserId: string | undefined;
-  commentId: string | undefined;
-  id: string;
-  individualId: string;
-  kind: CaseActivityEventKind;
-  occurredAt: string;
-  payload: Readonly<Record<string, unknown>>;
-  payloadVersion: number;
-  recordedAt: string;
-  source: CaseActivityEventSource;
-  workspaceId: string;
-  comment: CaseActivityProjectedComment | undefined;
-  reactions: never[];
-};
-
-/** Page returned by standalone `caseProjection`, oldest entry first. */
-export type CaseActivityProjectedPage = {
-  entries: CaseActivityProjectedEntry[];
-  hasMore: boolean;
-};
-
 type ParsedUtcInstant = { epochSeconds: bigint; subsecNanos: number };
 type RawRow = Readonly<Record<string, unknown>>;
-type TestHostRegistry = {
-  host?: CaseProjectionSyncHost;
-  getHostForTable?: (tableName: string) => CaseProjectionSyncHost | undefined;
-};
-
 const OBSERVED_HOSTS = new WeakSet<CaseProjectionSyncHost>();
 
 function _isRecord(value: unknown): value is Record<string, unknown> {
@@ -299,42 +254,6 @@ function _parseEventRow(raw: unknown): CaseActivityRawEventRow {
   };
 }
 
-function _mapJoinedRowToProjectedEntry(
-  row: Readonly<CaseActivityJoinedRow>,
-): CaseActivityProjectedEntry {
-  const src = row.comment;
-  const comment = src
-    ? {
-        authorUserId: src.author_user_id ?? undefined,
-        body: src.body ?? undefined,
-        bodySchemaVersion: src.body_schema_version,
-        bodyText: src.body_text ?? undefined,
-        createdAt: src.created_at,
-        deletedAt: src.deleted_at ?? undefined,
-        editedAt: src.edited_at ?? undefined,
-        id: src.id,
-        individualId: src.individual_id ?? "",
-        updatedAt: src.updated_at,
-        workspaceId: src.workspace_id,
-      }
-    : undefined;
-  return {
-    actorUserId: row.actor_user_id ?? undefined,
-    commentId: row.comment_id ?? undefined,
-    id: row.id,
-    individualId: row.individual_id ?? "",
-    kind: row.kind,
-    occurredAt: row.occurred_at,
-    payload: _isRecord(row.payload) ? row.payload : {},
-    payloadVersion: row.payload_version,
-    recordedAt: row.recorded_at,
-    source: row.source,
-    workspaceId: row.workspace_id,
-    comment,
-    reactions: [],
-  };
-}
-
 function _combineRows(options: {
   events: readonly CaseActivityRawEventRow[];
   comments: readonly CaseActivityRawCommentRow[];
@@ -463,32 +382,4 @@ export function createCaseProjection<TEntry>(options: {
     });
     return { hasMore: page.hasMore, entries: page.rows.map(options.mapRow) };
   };
-}
-
-/**
- * Projects one case activity feed page from the injected local sync test host,
- * preserving RFC 3339 keyset precision and replacing pending comment entries
- * with trigger-written `activity_events` rows once pulled.
- */
-export function caseProjection(
-  input: Readonly<CaseActivityPageInput>,
-): Promise<CaseActivityProjectedPage> {
-  const registry = (
-    globalThis as Partial<
-      Record<typeof SYNC_TEST_HOST_GLOBAL_KEY, TestHostRegistry>
-    >
-  )[SYNC_TEST_HOST_GLOBAL_KEY];
-  const host = registry?.getHostForTable
-    ? (registry.getHostForTable("activity_events") ??
-      registry.getHostForTable("comments"))
-    : registry?.host;
-  if (!host) {
-    throw new Error(
-      "No injected sync test host is registered for caseProjection.",
-    );
-  }
-  return createCaseProjection({
-    host,
-    mapRow: _mapJoinedRowToProjectedEntry,
-  })(input);
 }

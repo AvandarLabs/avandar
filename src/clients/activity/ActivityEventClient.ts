@@ -5,12 +5,7 @@ import {
   createRdbCrudClient,
   SYNC_TEST_HOST_GLOBAL_KEY,
 } from "$/RdbCrudClient/createRdbCrudClient";
-import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
-import {
-  createCaseProjection,
-  observeCaseActivityHost,
-} from "../../../packages/shared/sync/test-host/caseProjection";
 import type { ActivityEvent } from "$/models/activity/ActivityEvent/ActivityEvent";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction";
@@ -70,14 +65,14 @@ function _mapActivityFeedRow(
   };
 }
 
-function _readProjectedCaseActivityPage(
+async function _readProjectedCaseActivityPage(
   params: Readonly<{
     individualId: Individual.Id;
     kinds: readonly ActivityEvent.Kind[];
     limit: number;
     before: ActivityFeedCursor | undefined;
   }>,
-): Promise<ActivityFeedPage> | undefined {
+): Promise<ActivityFeedPage | undefined> {
   const registry = (
     globalThis as Partial<
       Record<typeof SYNC_TEST_HOST_GLOBAL_KEY, SyncTestHostRegistry>
@@ -89,6 +84,11 @@ function _readProjectedCaseActivityPage(
   if (injectedSyncHost === undefined) {
     return undefined;
   }
+  const [{ AvaQueryClient }, { createCaseProjection, observeCaseActivityHost }] =
+    await Promise.all([
+      import("@/config/AvaQueryClient"),
+      import("../../../packages/shared/sync/test-host/caseProjection"),
+    ]);
   observeCaseActivityHost({
     host: injectedSyncHost,
     onInvalidate: () => {
@@ -132,7 +132,7 @@ export const ActivityEventClient = createUsableServiceClient(
             (import.meta.env.MODE === "test" ||
               import.meta.env.VITE_OFFLINE_CHAT_MOCK === "true")
           ) {
-            const projectedPage = _readProjectedCaseActivityPage(params);
+            const projectedPage = await _readProjectedCaseActivityPage(params);
             if (projectedPage !== undefined) {
               return projectedPage;
             }

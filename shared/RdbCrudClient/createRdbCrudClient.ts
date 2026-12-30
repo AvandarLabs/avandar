@@ -47,9 +47,11 @@ export async function getSyncPendingOutcomesForTable(
   tableName: string,
 ): Promise<readonly SyncPendingOutcome[]> {
   if (
-    !import.meta.env?.PROD &&
-    (import.meta.env?.MODE === "test" ||
-      import.meta.env?.VITE_OFFLINE_CHAT_MOCK === "true")
+    typeof import.meta !== "undefined" &&
+    import.meta.env !== undefined &&
+    !import.meta.env.PROD &&
+    (import.meta.env.MODE === "test" ||
+      import.meta.env.VITE_OFFLINE_CHAT_MOCK === "true")
   ) {
     const registry = (
       globalThis as Partial<
@@ -79,9 +81,11 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
 ): () => Promise<RdbCrudFunctions<M>> {
   const { modelName, tableName, parsers, dbTablePrimaryKey } = modelSpec;
   if (
-    !import.meta.env?.PROD &&
-    (import.meta.env?.MODE === "test" ||
-      import.meta.env?.VITE_OFFLINE_CHAT_MOCK === "true")
+    typeof import.meta !== "undefined" &&
+    import.meta.env !== undefined &&
+    !import.meta.env.PROD &&
+    (import.meta.env.MODE === "test" ||
+      import.meta.env.VITE_OFFLINE_CHAT_MOCK === "true")
   ) {
     const injectedSyncHost = (
       globalThis as Partial<
