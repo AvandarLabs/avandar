@@ -14,11 +14,12 @@ const MAP_FILE = `public-page/revisions/r1/maps/${MAP}.json`;
 const LEGACY_FILE = `old-page/datasets/${DATASET}.parquet`;
 const TEAM_FILE = `team-page/revisions/r1/datasets/${DATASET}.parquet`;
 
+// Page content as the database stores it: the app writes its keys in snake case
 const CONFIG = {
   content: [
     {
       type: "DataViz",
-      props: { nlQuery: { rawSql: `SELECT * FROM "${DATASET}"` } },
+      props: { nl_query: { raw_sql: `SELECT * FROM "${DATASET}"` } },
     },
   ],
 };
@@ -29,7 +30,7 @@ const PAGES: PublishedPage[] = [
     visibility: "public",
     snapshotRevision: "r1",
     config: {
-      content: [...CONFIG.content, { type: "Map", props: { mapId: MAP } }],
+      content: [...CONFIG.content, { type: "Map", props: { map_id: MAP } }],
     },
   },
   {
@@ -51,7 +52,7 @@ function _makePageWithSql(rawSql: string): PublishedPage {
   return {
     ...PAGES[0]!,
     config: {
-      content: [{ type: "DataViz", props: { nlQuery: { rawSql } } }],
+      content: [{ type: "DataViz", props: { nl_query: { raw_sql: rawSql } } }],
     },
   };
 }
@@ -385,7 +386,7 @@ describe("runCopyFiles, which files a page needs", () => {
   it("needs no map file for a page published to a workspace", async () => {
     const teamPage: PublishedPage = {
       ...PAGES[2]!,
-      config: { content: [{ type: "Map", props: { mapId: MAP } }] },
+      config: { content: [{ type: "Map", props: { map_id: MAP } }] },
     };
     const { run } = _setUp({ openFolder: "data-pages", pages: [teamPage] });
 

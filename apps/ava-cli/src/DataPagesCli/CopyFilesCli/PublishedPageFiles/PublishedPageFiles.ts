@@ -1,4 +1,9 @@
-import { isPlainObject, isString, traverse } from "@avandar/utils";
+import {
+  camelCaseKeysDeep,
+  isPlainObject,
+  isString,
+  traverse,
+} from "@avandar/utils";
 import { Parser } from "node-sql-parser";
 
 /** A folder that holds published files, one folder per page inside it. */
@@ -47,7 +52,9 @@ function _getDatasetIds(sql: string): string[] {
 /** The files a page's content needs, such as `datasets/<id>.parquet`. */
 function _getNamesInContent(config: unknown): string[] {
   const names = new Set<string>();
-  traverse(config, (node) => {
+  // The database stores keys in snake case. The app reads them in camel case.
+  const content = isPlainObject(config) ? camelCaseKeysDeep(config) : config;
+  traverse(content, (node) => {
     if (!isPlainObject(node) || !isPlainObject(node["props"])) {
       return;
     }
