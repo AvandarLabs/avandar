@@ -220,6 +220,12 @@ async function _reconcileAfterWebSignOut(options: {
   }
 }
 
+/** Reads the live browser Supabase session without modifying client state. */
+export const readLiveWebSession = _readLiveWebSession;
+
+/** Queues a web GoTrue reconciliation pass toward the winning target. */
+export const reconcileWebSession = _enqueueReconcile;
+
 /** Options for executing and fencing a web password sign-in through GoTrue. */
 export type SignInWebSdkOptions = {
   email: string;

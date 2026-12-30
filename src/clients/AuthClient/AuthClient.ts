@@ -304,17 +304,23 @@ function _createWebAuthSubscriptionFactory(state: AuthClientState): {
   };
 }
 
-function _createAuthClient(): AuthClient {
-  const desktopAuth = _createDesktopAuthSubscriptionFactory();
-  const state: AuthClientState = {
+function _createInitialAuthState(
+  onDesktopSessionSync: AuthClientState["onDesktopSessionSync"],
+): AuthClientState {
+  return {
     isManuallySignedOut: false,
     transitionSequence: 0,
     activeTransitionCount: 0,
     activeSignInCount: 0,
     activeSignOutCount: 0,
     reconcilingCount: 0,
-    onDesktopSessionSync: desktopAuth.emit,
+    onDesktopSessionSync,
   };
+}
+
+function _createAuthClient(): AuthClient {
+  const desktopAuth = _createDesktopAuthSubscriptionFactory();
+  const state = _createInitialAuthState(desktopAuth.emit);
   const webAuth = _createWebAuthSubscriptionFactory(state);
   state.onWebSessionSync = webAuth.emit;
 
@@ -322,8 +328,12 @@ function _createAuthClient(): AuthClient {
     requestPasswordResetEmail,
     updatePassword,
     updateEmail,
-    getCurrentSession,
-    readSessionForAuth,
+    getCurrentSession: () => {
+      return getCurrentSession(state);
+    },
+    readSessionForAuth: () => {
+      return readSessionForAuth(state);
+    },
     signIn: (signInParams) => {
       return signInWithPassword(signInParams, state);
     },
@@ -332,10 +342,9 @@ function _createAuthClient(): AuthClient {
       return signOutUser(state);
     },
     onAuthStateChange: (callback): Subscription => {
-      if (isDesktopHost()) {
-        return desktopAuth.subscribe(callback);
-      }
-      return webAuth.subscribe(callback);
+      return isDesktopHost()
+        ? desktopAuth.subscribe(callback)
+        : webAuth.subscribe(callback);
     },
     isManuallySignedOut: (): boolean => {
       return state.isManuallySignedOut;

@@ -2,6 +2,7 @@ import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
+import { readFencedWebSessionForAuth } from "./authWebReadHelpers";
 import {
   clearDirtyWebSession,
   signInWebSdk,
@@ -82,12 +83,39 @@ function _publishReprobedSession(options: {
   _emitSessionSync({ state, event: "SIGNED_IN", session });
 }
 
+async function _readRawSessionForAuth(): Promise<AuthSessionReadResult> {
+  if (isDesktopHost()) {
+    try {
+      const platformSession =
+        await PlatformRegistry.getImpls().authProvider.getSession();
+      if (platformSession === undefined) {
+        return { kind: "known", session: undefined };
+      }
+      return {
+        kind: "known",
+        session: platformSessionToSupabaseSession(platformSession),
+      };
+    } catch {
+      return { kind: "unavailable" };
+    }
+  }
+  try {
+    const { data, error } = await AvaSupabase.db().auth.getSession();
+    if (error) {
+      return { kind: "unavailable" };
+    }
+    return { kind: "known", session: data.session ?? undefined };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
 async function _reprobeAfterFailedTransition(options: {
   state: AuthClientState;
   transitionSequence: number;
 }): Promise<void> {
   const { state, transitionSequence } = options;
-  const result = await readSessionForAuth();
+  const result = await _readRawSessionForAuth();
   if (state.transitionSequence !== transitionSequence) {
     return;
   }
@@ -236,36 +264,20 @@ export async function updateEmail(email: string): Promise<{ user: User }> {
  * Distinguishes a confirmed empty session from an unavailable SDK or IPC
  * lookup so `useAuth` can retry bootstrap without falsely signing out.
  */
-export async function readSessionForAuth(): Promise<AuthSessionReadResult> {
-  if (isDesktopHost()) {
-    try {
-      const platformSession =
-        await PlatformRegistry.getImpls().authProvider.getSession();
-      if (platformSession === undefined) {
-        return { kind: "known", session: undefined };
-      }
-      return {
-        kind: "known",
-        session: platformSessionToSupabaseSession(platformSession),
-      };
-    } catch {
-      return { kind: "unavailable" };
-    }
+export async function readSessionForAuth(
+  state?: AuthClientState,
+): Promise<AuthSessionReadResult> {
+  if (!isDesktopHost() && state !== undefined) {
+    return readFencedWebSessionForAuth(state);
   }
-  try {
-    const { data, error } = await AvaSupabase.db().auth.getSession();
-    if (error) {
-      return { kind: "unavailable" };
-    }
-    return { kind: "known", session: data.session ?? undefined };
-  } catch {
-    return { kind: "unavailable" };
-  }
+  return _readRawSessionForAuth();
 }
 
 /** Reads the current session from desktop keychain or Supabase Auth. */
-export async function getCurrentSession(): Promise<Session | undefined> {
-  const result = await readSessionForAuth();
+export async function getCurrentSession(
+  state?: AuthClientState,
+): Promise<Session | undefined> {
+  const result = await readSessionForAuth(state);
   return result.kind === "known" ? result.session : undefined;
 }
 
