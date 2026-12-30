@@ -104,26 +104,31 @@ function _objectValues(
   return _values(context, _property(expression, property));
 }
 
-function _nativeInvoke(node: ts.CallExpression): boolean {
-  let receiver = node.expression;
-  if (/\b__TAURI__\b/.test(receiver.getText())) {
-    return true;
-  }
-  if (ts.isPropertyAccessExpression(receiver)) {
-    receiver = receiver.expression;
-  }
-  if (!ts.isIdentifier(receiver)) {
+function _isNativeModuleImport(node: ts.Node): boolean {
+  return ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) &&
+    node.moduleSpecifier.text.startsWith("@tauri-apps/");
+}
+
+function _isNativeImport(declaration: ts.Declaration): boolean {
+  const statement = ts.isImportSpecifier(declaration) ? declaration.parent.parent.parent
+    : ts.isNamespaceImport(declaration) ? declaration.parent.parent : undefined;
+  return statement !== undefined && _isNativeModuleImport(statement);
+}
+
+function _nativeInvoke(context: Readonly<CoverageContext>, node: ts.CallExpression): boolean {
+  const explicitGlobal = /\b__TAURI__\b/.test(node.expression.getText());
+  if (!explicitGlobal && !node.getSourceFile().statements.some(_isNativeModuleImport)) {
     return false;
   }
-  const name = receiver.text;
-  return node.getSourceFile().statements.some((statement) => {
-    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || !statement.moduleSpecifier.text.startsWith("@tauri-apps/")) {
-      return false;
+  const receiver = ts.isPropertyAccessExpression(node.expression)
+    ? node.expression.expression : node.expression;
+  if (ts.isIdentifier(receiver)) {
+    const symbol = context.checker.getSymbolAtLocation(receiver);
+    if (symbol) {
+      return (symbol.declarations ?? []).some(_isNativeImport);
     }
-    const bindings = statement.importClause?.namedBindings;
-    return bindings && (ts.isNamespaceImport(bindings) ? bindings.name.text === name
-      : bindings.elements.some((binding) => { return binding.name.text === name; }));
-  });
+  }
+  return explicitGlobal;
 }
 
 function _isAccessHelper(file: string, target: string): boolean {
@@ -196,7 +201,7 @@ export const CoverageOperations = {
   from: _from,
   /** Reads SQL text from literal or conditional query options. */
   objectValues: _objectValues,
-  /** Recognizes invocation imports from the native adapter SDK. */
+  /** Recognizes native SDK calls from their resolved import bindings. */
   nativeInvoke: _nativeInvoke,
   /** Records database queries, writes, projections and access helpers. */
   database: _database,

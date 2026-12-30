@@ -106,7 +106,7 @@ function _sqlite(context: Readonly<CoverageContext>, node: ts.CallExpression): v
 function _directCall(context: Readonly<CoverageContext>, node: ts.CallExpression): void {
   const method = _method(node);
   const expression = node.expression.getText();
-  if (CoverageOperations.nativeInvoke(node)) {
+  if (CoverageOperations.nativeInvoke(context, node)) {
     context.calls.push(_site(context, node, {
       method, target: _values(context, node.arguments[0]).join(" | ") || expression,
       kind: _isNativeAdapter(relative(context.root, context.source.fileName)) ? "registered" : "live",

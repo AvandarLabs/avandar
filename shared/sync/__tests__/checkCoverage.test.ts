@@ -96,6 +96,27 @@ export const load = () => fetch("https://fixture.invalid/rows", { method: "POST"
     expect(() => { checkCoverage(sites, []); }).toThrow(/unclassified live.*Http\.ts.*POST/);
   });
 
+  describe.each(["src/desktop", "shared/platform"])("shadowed native imports in %s", (directory) => {
+    it.each([
+      ["a fetch parameter", "{ fetch }", "function load(fetch) { return fetch(URL); }"],
+      ["a local fetch", "{ fetch }", "function load() { const fetch = request; return fetch(URL); }"],
+      ["an alias parameter", "{ fetch as doFetch }", "function load(doFetch) { return doFetch(URL); }"],
+      ["a namespace parameter", "* as http", "function load(http) { return http.fetch(URL); }"],
+      ["a local namespace", "* as http", "function load() { const http = { fetch: request }; return http.fetch(URL); }"],
+      ["a native-global-spelled namespace parameter", "* as __TAURI__", "function load(__TAURI__) { return __TAURI__.fetch(URL); }"],
+    ])("keeps %s classified as ordinary HTTP", (_label, binding, body) => {
+      const root = _fixture({ [`${directory}/Shadow.ts`]: `import ${binding} from "@tauri-apps/plugin-http";
+const URL = "https://fixture.invalid/rows";
+export ${body}` });
+      const sites = inventory(root);
+      expect(sites).toContainEqual(expect.objectContaining({
+        file: `${directory}/Shadow.ts`, symbol: "load", method: "GET",
+        target: "https://fixture.invalid/rows", kind: "live", transport: "fetch",
+      }));
+      expect(() => { checkCoverage(sites, []); }).toThrow(/unclassified live.*Shadow\.ts.*GET/);
+    });
+  });
+
   it("retains privacy restrictions beside feature data import restrictions", () => {
     const diagnostics = CoverageFixtures.lintImports();
     ["issueAckToken", "registerAck", "@supabase/supabase-js", "dexie", "@tauri-apps/api/core"].forEach((name) => {
