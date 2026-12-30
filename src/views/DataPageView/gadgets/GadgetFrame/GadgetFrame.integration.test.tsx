@@ -55,6 +55,7 @@ vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => {
         return {
           defaultHeight: 120,
           label: { id: "Number" },
+          editLabel: { id: "Edit number" },
           drawing: {
             type: "data",
             renderWidget: ({ block }: { block: { id: string } }) => {

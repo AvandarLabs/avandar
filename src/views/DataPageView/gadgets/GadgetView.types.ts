@@ -32,10 +32,16 @@ export type GadgetView<Settings> = {
   defaultHeight: number;
   minHeight: number;
   Widget: ComponentType<GadgetWidgetProps<Settings>>;
+  Setup?: ComponentType<{
+    settings: Settings;
+    onChange: (nextSettings: Settings) => void;
+    onAdded: (message: string) => void;
+  }>;
   Settings: ComponentType<{
     settings: Settings;
     onChange: (nextSettings: Settings) => void;
   }>;
+  editLabel?: MessageDescriptor;
   keywords?: MessageDescriptor;
   canAdd?: false;
   keepsHeight?: true;
@@ -49,6 +55,7 @@ export type AnyGadgetView = {
   defaultSettings: Json;
   defaultHeight: number;
   minHeight: number;
+  editLabel?: MessageDescriptor;
   keywords?: MessageDescriptor;
   canAdd?: false;
   keepsHeight?: true;
@@ -58,6 +65,11 @@ export type AnyGadgetView = {
         renderWidget: (
           props: Omit<GadgetWidgetProps<never>, "settings">,
         ) => ReactNode;
+        renderSetup?: (props: {
+          settings: Json;
+          onChange: (nextSettings: Json) => void;
+          onAdded: (message: string) => void;
+        }) => ReactNode;
         renderSettings: (props: {
           settings: Json;
           onChange: (nextSettings: Json) => void;

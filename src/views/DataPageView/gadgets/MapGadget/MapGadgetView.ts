@@ -1,3 +1,4 @@
+import { MapSetupCard } from "./MapSetupCard";
 import { msg } from "@lingui/core/macro";
 import { IconMap } from "@tabler/icons-react";
 import { lazy } from "react";
@@ -14,6 +15,8 @@ const Settings = lazy(async () => {
 export const MapGadgetView = defineGadgetView<MapGadgetSettings>({
   kind: "map",
   label: msg`Map`,
+  editLabel: msg`Edit map`,
+  Setup: MapSetupCard,
   icon: IconMap,
   defaultSettings: {
     view: { type: "saved" },

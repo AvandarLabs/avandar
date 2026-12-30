@@ -8,12 +8,17 @@ import type {
 export function defineGadgetView<Settings>(
   view: Readonly<GadgetView<Settings>>,
 ): AnyGadgetView {
-  const { Widget, Settings: SettingsForm, defaultSettings, ...metadata } = view;
+  const { Widget, Setup, Settings: SettingsForm, defaultSettings, ...metadata } = view;
   return {
     ...metadata,
     defaultSettings: defaultSettings as Json,
     drawing: {
       type: "data",
+      renderSetup: Setup
+        ? ({ settings, onChange, onAdded }) => (
+            <Setup settings={settings as Settings} onChange={(next) => onChange(next as Json)} onAdded={onAdded} />
+          )
+        : undefined,
       renderWidget: (props) => {
         return (
           <Widget {...props} settings={props.block.settings as Settings} />

@@ -24,6 +24,8 @@ export const MapGadgetDescriptor = defineGadgetDescriptor<MapGadgetSettings>({
   isReady: ({ mapId }) => {
     return mapId !== undefined;
   },
+  getLoadRequest: ({ mapId }) =>
+    mapId ? { type: "map", mapId } : { type: "unsupported" },
   getSources: ({ mapId }) => {
     return { datasetIds: [], caseTypeIds: [], mapIds: mapId ? [mapId] : [] };
   },

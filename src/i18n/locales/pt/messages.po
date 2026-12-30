@@ -1649,7 +1649,7 @@ msgstr "Qual dashboard?"
 msgid "Cases"
 msgstr "Casos"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetView.ts
 msgid "Edit chart"
 msgstr "Editar gráfico"
 
@@ -5789,6 +5789,10 @@ msgstr "{listCount, plural, one {{doneCount} de # concluído} other {{doneCount}
 msgid "The offline models are on this computer."
 msgstr "Os modelos offline estão neste computador."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrameSetup.tsx
+msgid "Set up this block."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
 msgstr "{pluginName} deixa de lê-los até que alguém escolha os registros "
@@ -8711,6 +8715,10 @@ msgid "The plugin behind this chart is not available, so its settings cannot be 
 msgstr "O plugin associado a este gráfico não está disponível, portanto suas "
 "configurações não podem ser exibidas."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
+#~ msgid "Fixture number"
+#~ msgstr ""
+
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "The original values are kept beside it, in a column ending in _original."
 msgstr "Os valores originais são mantidos ao lado, em uma coluna que termina em "
@@ -10212,6 +10220,10 @@ msgid "You are not connected to the internet, so chat runs on this computer "
 msgstr "Você não está conectado à internet, então o chat é executado neste "
 "computador com os modelos offline."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+msgid "Edit block"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "What does this case type represent?"
 msgstr "O que esse tipo de caso representa?"
@@ -10269,7 +10281,7 @@ msgstr "Tempo de resposta"
 msgid "Create linked dataset"
 msgstr "Criar conjunto de dados vinculado"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetView.ts
 msgid "Edit map"
 msgstr "Editar mapa"
 
@@ -10797,7 +10809,7 @@ msgid "What this column means, so teammates read it the same way"
 msgstr "O significado desta coluna, para que os colegas o interpretem da mesma "
 "forma"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetView.ts
 msgid "Edit number"
 msgstr "Editar número"
 
@@ -16042,6 +16054,10 @@ msgstr "Ler como"
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeEmpty.tsx
 msgid "Nothing is assigned to you."
 msgstr "Nada foi atribuído a você."
+
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
+#~ msgid "Edit fixture number"
+#~ msgstr ""
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/DataPageConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"

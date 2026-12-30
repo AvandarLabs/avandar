@@ -1,3 +1,4 @@
+import { NumberSetupCard } from "./NumberSetupCard";
 import { msg } from "@lingui/core/macro";
 import { IconNumber } from "@tabler/icons-react";
 import { lazy } from "react";
@@ -14,6 +15,8 @@ const Settings = lazy(async () => {
 export const NumberGadgetView = defineGadgetView<NumberGadgetSettings>({
   kind: "number",
   label: msg`Number`,
+  editLabel: msg`Edit number`,
+  Setup: NumberSetupCard,
   icon: IconNumber,
   defaultSettings: { query: { sql: "" } },
   defaultHeight: 120,

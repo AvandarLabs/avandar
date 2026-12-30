@@ -14,6 +14,7 @@ const Descriptor = defineGadgetDescriptor<{
   isReady: (settings) => {
     return settings.datasetId !== "";
   },
+  getLoadRequest: () => ({ type: "unsupported" }),
   getSources: ({ datasetId }) => {
     return { datasetIds: [datasetId], caseTypeIds: [], mapIds: [] };
   },
@@ -42,6 +43,7 @@ describe("defineGadgetDescriptor", () => {
   it("opens settings that fit and answers from them", () => {
     const opened = Descriptor.open({ datasetId: "d1", secret: "s" });
     expect(opened?.isReady).toBe(true);
+    expect(opened?.loadRequest).toEqual({ type: "unsupported" });
     expect(
       opened?.getFilterFields({ datasets: { d1: ["county"] }, caseTypes: {} }),
     ).toEqual([{ datasetId: "d1", columnName: "county" }]);

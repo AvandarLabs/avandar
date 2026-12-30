@@ -1,6 +1,7 @@
+import { GadgetSetupCard } from "../GadgetSetup/GadgetSetupCard";
 import { msg } from "@lingui/core/macro";
 import { IconChartBar } from "@tabler/icons-react";
-import { lazy } from "react";
+import { lazy, createElement } from "react";
 import { ChartGadgetWidget } from "@/views/DataPageView/gadgets/ChartGadget/ChartGadgetWidget";
 import { defineGadgetView } from "@/views/DataPageView/gadgets/defineGadgetView/defineGadgetView";
 import { emptyChartSettings } from "./applyDataQuestion/applyDataQuestion";
@@ -15,6 +16,8 @@ const SettingsForm = lazy(async () => {
 export const ChartGadgetView = defineGadgetView<ChartGadgetSettings>({
   kind: "chart",
   label: msg`Chart`,
+  editLabel: msg`Edit chart`,
+  Setup: (props) => createElement(GadgetSetupCard, { ...props, kind: "chart" }),
   icon: IconChartBar,
   defaultSettings: emptyChartSettings,
   defaultHeight: 320,

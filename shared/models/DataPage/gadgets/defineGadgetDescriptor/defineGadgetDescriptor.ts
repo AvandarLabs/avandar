@@ -1,6 +1,7 @@
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import type {
   GadgetDescriptor,
+  GadgetLoadRequest,
   GadgetSources,
   PublishNeeds,
   SourceFields,
@@ -18,6 +19,7 @@ export type OpenedGadgetDescriptor = {
   kind: string;
   isReady: boolean;
   sources: GadgetSources;
+  loadRequest: GadgetLoadRequest;
   getFilterFields: (fields: SourceFields) => DataPageDocument.FieldTarget[];
   selectFields: DataPageDocument.FieldTarget[];
   getPublishNeeds: (fields: SourceFields) => PublishNeeds;
@@ -43,6 +45,7 @@ export function defineGadgetDescriptor<Settings extends Json>(
         kind: descriptor.kind,
         isReady: descriptor.isReady(settings),
         sources: descriptor.getSources(settings),
+        loadRequest: descriptor.getLoadRequest(settings),
         selectFields: descriptor.getSelectFields(settings),
         getFilterFields: (fields) => {
           return descriptor.getFilterFields(settings, fields);

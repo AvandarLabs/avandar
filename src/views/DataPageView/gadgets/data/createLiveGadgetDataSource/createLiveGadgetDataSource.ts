@@ -8,9 +8,7 @@ import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQ
 import { getMissingSourceReasons } from "@/clients/workspaces/getMissingSourceReasons/getMissingSourceReasons";
 import { Logger } from "@/utils/Logger";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { OpenedGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor";
-import type { NumberGadgetSettings } from "$/models/DataPage/gadgets/NumberGadgetDescriptor/NumberGadgetDescriptor";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   GadgetDataSource,
@@ -85,20 +83,18 @@ async function _loadGadget({
     if (reason) {
       return { status: "unavailable", reason };
     }
-    if (block.kind === "map") {
+    const request = descriptor.loadRequest;
+    if (request.type === "map") {
       return { status: "ready", result: { type: "map" } };
     }
-    if (block.kind !== "chart" && block.kind !== "number") {
+    if (request.type !== "rows") {
       return { status: "unavailable", reason: "failed" };
     }
-    const settings = block.settings as
-      | ChartGadgetSettings
-      | NumberGadgetSettings;
     const { result } = await runStructuredQueryWithMetadata({
       auth: "workspace",
       workspaceId,
       query: StructuredQuery.makeEmpty(),
-      rawSql: settings.query.sql,
+      rawSql: request.sql,
     });
     return result.data.length === 0
       ? { status: "empty" }

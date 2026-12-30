@@ -37,6 +37,15 @@ vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => {
               label: { id: "Number" },
               drawing: {
                 type: "data",
+                renderSetup: ({ onChange, onAdded }: {
+                  onChange: (value: { query: { sql: string } }) => void;
+                  onAdded: (value: string) => void;
+                }) => (
+                  <button onClick={() => {
+                    onChange({ query: { sql: "SELECT 1" } });
+                    onAdded("Number added");
+                  }}>Choose number</button>
+                ),
                 renderWidget: () => {
                   return <div data-testid="drawing" />;
                 },
@@ -46,28 +55,6 @@ vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => {
               },
             };
       },
-    },
-  };
-});
-vi.mock("@/views/DataPageView/gadgets/NumberGadget/NumberSetupCard", () => {
-  return {
-    NumberSetupCard: ({
-      onChange,
-      onAdded,
-    }: {
-      onChange: (value: { query: { sql: string } }) => void;
-      onAdded: (value: string) => void;
-    }) => {
-      return (
-        <button
-          onClick={() => {
-            onChange({ query: { sql: "SELECT 1" } });
-            onAdded("Number added");
-          }}
-        >
-          Choose number
-        </button>
-      );
     },
   };
 });

@@ -1617,7 +1617,7 @@ msgstr "أي لوحة معلومات؟"
 msgid "Cases"
 msgstr "الحالات"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetView.ts
 msgid "Edit chart"
 msgstr "تعديل الرسم البياني"
 
@@ -5691,6 +5691,10 @@ msgstr "{listCount, plural, one {{doneCount} من # مكتمل} other {{doneCoun
 msgid "The offline models are on this computer."
 msgstr "النماذج غير المتصلة موجودة على هذا الكمبيوتر."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrameSetup.tsx
+msgid "Set up this block."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
 msgstr "يتوقف {pluginName} عن قراءتها إلى أن يختار أحدهم السجلات مرة أخرى."
@@ -8572,6 +8576,10 @@ msgid "The plugin behind this chart is not available, so its settings cannot be 
 msgstr "المكوّن الإضافي الذي يعتمد عليه هذا المخطط غير متاح، لذا لا يمكن عرض "
 "إعداداته."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
+#~ msgid "Fixture number"
+#~ msgstr ""
+
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "The original values are kept beside it, in a column ending in _original."
 msgstr "يتم الاحتفاظ بالقيم الأصلية بجانبها، في عمود ينتهي بـ _original."
@@ -10048,6 +10056,10 @@ msgid "You are not connected to the internet, so chat runs on this computer "
 msgstr "أنت غير متصل بالإنترنت، لذا تجري الدردشة على هذا الكمبيوتر باستخدام "
 "النماذج غير المتصلة."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+msgid "Edit block"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "What does this case type represent?"
 msgstr "ماذا يمثّل نوع الحالة هذا؟"
@@ -10104,7 +10116,7 @@ msgstr "وقت الرد"
 msgid "Create linked dataset"
 msgstr "إنشاء مجموعة بيانات مرتبطة"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetView.ts
 msgid "Edit map"
 msgstr "تعديل الخريطة"
 
@@ -10624,7 +10636,7 @@ msgstr "رسم تخطيطي"
 msgid "What this column means, so teammates read it the same way"
 msgstr "ما يعنيه هذا العمود، لكي يقرأه أعضاء الفريق بالطريقة نفسها"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetView.ts
 msgid "Edit number"
 msgstr "تعديل الرقم"
 
@@ -15786,6 +15798,10 @@ msgstr "يُقرأ كـ"
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeEmpty.tsx
 msgid "Nothing is assigned to you."
 msgstr "لا يوجد شيء مُسنَد إليك."
+
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
+#~ msgid "Edit fixture number"
+#~ msgstr ""
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/DataPageConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"

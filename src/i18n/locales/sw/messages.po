@@ -1645,7 +1645,7 @@ msgstr "Dashibodi ipi?"
 msgid "Cases"
 msgstr "Kesi"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetView.ts
 msgid "Edit chart"
 msgstr "Hariri chati"
 
@@ -5774,6 +5774,10 @@ msgstr "{listCount, plural, one {{doneCount} kati ya # imekamilika} other "
 msgid "The offline models are on this computer."
 msgstr "Modeli za nje ya mtandao ziko kwenye kompyuta hii."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrameSetup.tsx
+msgid "Set up this block."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
 msgstr "{pluginName} itaacha kuzisoma hadi mtu achague rekodi tena."
@@ -8686,6 +8690,10 @@ msgid "The plugin behind this chart is not available, so its settings cannot be 
 msgstr "Plugin iliyo nyuma ya chati hii haipatikani, kwa hiyo mipangilio yake "
 "haiwezi kuonyeshwa."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
+#~ msgid "Fixture number"
+#~ msgstr ""
+
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "The original values are kept beside it, in a column ending in _original."
 msgstr "Thamani asili huhifadhiwa kando yake, katika safu inayoishia kwa "
@@ -10180,6 +10188,10 @@ msgid "You are not connected to the internet, so chat runs on this computer "
 msgstr "Hujaunganishwa kwenye intaneti, kwa hiyo mazungumzo yanaendeshwa kwenye "
 "kompyuta hii kwa kutumia modeli za nje ya mtandao."
 
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+msgid "Edit block"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "What does this case type represent?"
 msgstr "Aina hii ya kesi inawakilisha nini?"
@@ -10236,7 +10248,7 @@ msgstr "Wakati wa kujibu"
 msgid "Create linked dataset"
 msgstr "Unda seti ya data iliyounganishwa"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetView.ts
 msgid "Edit map"
 msgstr "Hariri ramani"
 
@@ -10764,7 +10776,7 @@ msgstr "Mchoro"
 msgid "What this column means, so teammates read it the same way"
 msgstr "Maana ya safu hii, ili washiriki wa timu waielewe kwa njia ileile"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetView.ts
 msgid "Edit number"
 msgstr "Hariri namba"
 
@@ -15991,6 +16003,10 @@ msgstr "Soma kama"
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeEmpty.tsx
 msgid "Nothing is assigned to you."
 msgstr "Hujakabidhiwa chochote."
+
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
+#~ msgid "Edit fixture number"
+#~ msgstr ""
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/DataPageConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"

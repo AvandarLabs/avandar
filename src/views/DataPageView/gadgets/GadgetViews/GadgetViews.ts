@@ -4,9 +4,10 @@ import { NumberGadgetView } from "@/views/DataPageView/gadgets/NumberGadget/Numb
 import { SampleGadgetView } from "@/views/DataPageView/gadgets/SampleGadget/SampleGadgetView";
 import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";
 
+const PRODUCTION_VIEWS: readonly AnyGadgetView[] = [ChartGadgetView, NumberGadgetView, MapGadgetView];
 const ALL_VIEWS: readonly AnyGadgetView[] = import.meta.env.DEV
-  ? [ChartGadgetView, NumberGadgetView, MapGadgetView, SampleGadgetView]
-  : [ChartGadgetView, NumberGadgetView, MapGadgetView];
+  ? [...PRODUCTION_VIEWS, SampleGadgetView]
+  : PRODUCTION_VIEWS;
 
 /** Every kind of gadget this version of the app can draw. */
 export const GadgetViews = {

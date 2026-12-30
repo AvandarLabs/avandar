@@ -24,6 +24,12 @@ export type PublishNeeds =
     }
   | { type: "refused"; reason: "reads_cases" };
 
+/** The data requested by a gadget when it is ready to load. */
+export type GadgetLoadRequest =
+  | { type: "rows"; sql: string }
+  | { type: "map"; mapId: string }
+  | { type: "unsupported" };
+
 /**
  * Describes how a gadget interprets its settings for reading and publishing.
  */
@@ -32,6 +38,7 @@ export type GadgetDescriptor<Settings> = {
   settingsSchema: ZodType<Settings>;
   isReady: (settings: Settings) => boolean;
   getSources: (settings: Settings) => GadgetSources;
+  getLoadRequest: (settings: Settings) => GadgetLoadRequest;
   getFilterFields: (
     settings: Settings,
     fields: SourceFields,

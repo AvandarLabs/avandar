@@ -28,6 +28,7 @@ export const NumberGadgetDescriptor =
     isReady: ({ query }) => {
       return query.sql.trim() !== "";
     },
+    getLoadRequest: ({ query }) => ({ type: "rows", sql: query.sql }),
     getSources: ({ query }) => {
       return { ...GadgetSql.getSources(query.sql), mapIds: [] };
     },

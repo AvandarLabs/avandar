@@ -1,16 +1,9 @@
+import { msg } from "@lingui/core/macro";
+import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import { useLingui } from "@lingui/react/macro";
 import { Button, Popover } from "@mantine/core";
 import css from "./GadgetToolbar.module.css";
 import type { KeyboardEvent, ReactNode } from "react";
-
-function useToolbarLabel(kind: string): string {
-  const { t } = useLingui();
-  return kind === "number"
-    ? t`Edit number`
-    : kind === "map"
-      ? t`Edit map`
-      : t`Edit chart`;
-}
 
 function _closeOnEscape({
   event,
@@ -40,7 +33,8 @@ export function GadgetToolbar({
   setOpened: (open: boolean) => void;
   children: ReactNode;
 }>): ReactNode {
-  const label = useToolbarLabel(kind);
+  const { i18n } = useLingui();
+  const label = i18n._(GadgetViews.get(kind)?.editLabel ?? msg`Edit block`);
   return (
     <div className={css.toolbar} data-gadget-toolbar="">
       <Popover

@@ -1571,7 +1571,7 @@ msgstr "哪个仪表板？"
 msgid "Cases"
 msgstr "案例"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetView.ts
 msgid "Edit chart"
 msgstr "编辑图表"
 
@@ -5519,6 +5519,10 @@ msgstr "{listCount, plural, one {{doneCount} 已完成 # 项} other {{doneCount}
 msgid "The offline models are on this computer."
 msgstr "离线模型已在此计算机上。"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrameSetup.tsx
+msgid "Set up this block."
+msgstr ""
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 msgid "{pluginName} stops reading them until someone chooses records again."
 msgstr "在有人重新选择记录之前，{pluginName} 将停止读取这些记录。"
@@ -8309,6 +8313,10 @@ msgid "The plugin behind this chart is not available, so its settings cannot be 
 "shown."
 msgstr "此图表所依赖的插件不可用，因此无法显示其设置。"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
+#~ msgid "Fixture number"
+#~ msgstr ""
+
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "The original values are kept beside it, in a column ending in _original."
 msgstr "原始值会保留在旁边的列中，该列以 _original 结尾。"
@@ -9747,6 +9755,10 @@ msgid "You are not connected to the internet, so chat runs on this computer "
 "with the offline models."
 msgstr "您未连接到互联网，因此聊天会使用此计算机上的离线模型运行。"
 
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+msgid "Edit block"
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "What does this case type represent?"
 msgstr "此案例类型代表什么？"
@@ -9803,7 +9815,7 @@ msgstr "回答时间"
 msgid "Create linked dataset"
 msgstr "创建关联数据集"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetView.ts
 msgid "Edit map"
 msgstr "编辑地图"
 
@@ -10308,7 +10320,7 @@ msgstr "草图"
 msgid "What this column means, so teammates read it the same way"
 msgstr "此列的含义，确保团队成员以相同方式理解"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetToolbar.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetView.ts
 msgid "Edit number"
 msgstr "编辑数值"
 
@@ -15321,6 +15333,10 @@ msgstr "读取为"
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeEmpty.tsx
 msgid "Nothing is assigned to you."
 msgstr "没有分配给你的内容。"
+
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
+#~ msgid "Edit fixture number"
+#~ msgstr ""
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/DataPageConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
