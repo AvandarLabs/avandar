@@ -18,25 +18,50 @@ User copy never says geocode, binding, job, or provider.
 
 ## Current state
 
-The database, the shared modules, the models, and the clients exist. No
-screen calls the save RPC yet, and nothing fills the three location
-columns when a dataset loads. Until the load step fills them, a dataset
-with location settings has three `dataset_columns` rows that its stored
-file does not have. These readers treat every catalog column as a column
-of the stored data, so they must skip the three location columns before
-the save is reachable from a screen:
+The database tables and RPCs, shared modules, models, clients, QETL load-time
+location filling, stored-column readers, and browser address-chain collection
+are implemented:
 
-- the dataset load step that projects a stored file's columns into DuckDB;
-- the server route that reads rows of a Postgres table dataset;
-- the dictionary apply RPCs, which convert a column's stored values.
+- When a workspace dataset with valid location settings loads into DuckDB,
+  QETL imports its deduplicated found locations data-only into a private
+  `ava_geo_<datasetId>` lookup table and left-joins it onto the bare dataset
+  view and `ava_rows_<datasetId>`, leaving `ava_raw_<datasetId>` unjoined.
+- Every stored-data reader excludes the three bound location output columns by
+  exact column ID (`getStoredDatasetColumns`) or validates physical headers
+  directly (`readStoredHeaders`, `readPostgresCsvHeader`,
+  `getPostgresDatasetRelation`):
+  - QETL dataset projection, replacement loading, and Parquet loading
+    (`loadColumnReplacements`, `getParquetColumnNamesFromNeeded`,
+    `loadRelationBytes`, `loadParquetIntoDuckDb`);
+  - the Postgres connector dataset rows route
+    (`supabase/functions/connectors/postgres/createPostgresConnector/getPostgresDatasetRelation.ts`)
+    and client CSV reader (`readRelationCsv` / `readPostgresCsvHeader`);
+  - background upload type reconciliation (`runBackgroundParquetTranscoding` /
+    `getReconcilableColumnsByOriginalName`);
+  - dashboard snapshot publishing (`preparePublishSnapshot` /
+    `getLocatedDatasetIds`, which queries located datasets through
+    `WorkspaceQuerySession.runQuery` instead of copying raw Parquet);
+  - app-level dictionary flows (`getDictionaryTargetColumns`,
+    `useApplyDictionariesData`, `useDatasetProfiles`, `usePreviewRows`,
+    `useUnmatchedValues`, `useUnlabeledValueCount`, reading `ava_raw_<id>`).
+- `WorkspaceQuerySession.collectAddressChains` and
+  `IQueryMediator.collectAddressChains` collect authorized distinct addresses,
+  full dataset totals, and lookup chains directly from a dataset's registered
+  Parquet file.
 
-`rpc_datasets__save_geocoding_binding` is granted to `authenticated` now,
-before those readers skip the three location columns. Direct Data API
-calls during this temporary window are reachable only by signed-in
-editors acting on datasets they can already see and edit, and a dataset
-admin can remove any created settings, location columns, and found
-locations by deleting one of the three location columns (triggering the
-cascade and cleanup trigger).
+Out of scope and not yet wired: no UI screen calls
+`rpc_datasets__save_geocoding_binding` yet, no server geocoding job runner or
+external lookup provider integration exists yet, and deployment orchestration
+and downstream UI work (settings screens, lookup progress, manual placement
+review, and map layers) live outside this layer.
+
+`rpc_datasets__save_geocoding_binding` is granted to `authenticated`. Direct
+Data API calls are reachable only by signed-in editors acting on datasets they
+can already see and edit, and a dataset admin can remove any created settings,
+location columns, and found locations by deleting one of the three location
+columns (triggering the cascade and cleanup trigger). See "App-level filtering
+and database-side dictionary limitations" below for the remaining SQL-level
+dictionary caveat.
 
 ## Tables
 
@@ -82,10 +107,28 @@ remains online only.
 
 `address_column_ids` lists one to six address columns, most specific
 first. The order is part of the address key. `address_column_ids` does
-not block deleting an address input column from `dataset_columns`;
-readers that collect addresses or join found locations when a dataset
-loads must treat missing `address_column_ids` as a broken binding and
-report the condition without failing the dataset load. `country_code` is
+not block deleting an address input column from `dataset_columns`. At
+load time, `getDatasetLocationColumns`
+(`src/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns.ts`)
+resolves all three distinct output column IDs and every ordered
+`address_column_ids` entry strictly by column ID within the binding's
+`datasetId` and `workspaceId`, returning `undefined` rather than
+shortening a broken binding or guessing by column spelling. When a
+binding is broken (an address input or output column is missing or
+drifted, or the column catalog is unavailable), `loadDatasetLocations`
+marks the dataset `state: "broken"`, logs a PII-free warning
+(`{ datasetId, state: "broken" }`), keeps the known binding so
+`loadColumnReplacements` still excludes the bound output column IDs,
+requests `"all"` physical headers when a bound output was named, checks
+physical headers through `ParquetLoadContext`, and loads the dataset
+unjoined without failing the query. Separately, if catalog settings are
+valid (`state: "ready"`) but a required stored address column is absent
+from the registered Parquet file, `loadParquetIntoDuckDb` detects the
+physical drift via `readStoredHeaders` and `hasMissingRequiredHeaders`,
+drops any tracked `ava_geo_<datasetId>` lookup, logs
+`{ tableName, status: "missing-inputs" }`, loads unjoined views, and
+records `loadState: "missing-inputs"` in `LocationProjectionKey` so
+later recovery rebuilds the joined views. `country_code` is
 ISO 3166-1 alpha-2 and `language` is ISO 639-1, both lowercase.
 `consented_by` and `consented_at` record who first agreed to send the
 dataset's addresses to the lookup service. `consented_by` has no foreign
@@ -225,9 +268,36 @@ loading desktop page by `window.__electrobunWebviewId`, which Electrobun
 sets before any page script runs. Custom queries and mutations that use
 the Supabase client directly still reach REST on both platforms.
 
-`GeocodedAddressClient` is not built by that factory. It evaluates
-`isDesktop()` per read without waiting, so a read made before the
-platform marker appears uses REST.
+`GeocodedAddressClient` is not built by `createRdbCrudClient`, but
+`GeocodedAddressClient.getAllByDatasetId`
+(`src/clients/datasets/GeocodedAddressClient/GeocodedAddressClient.ts`,
+`readAllFoundLocations.ts`) awaits `waitForPlatform()` before reading
+the first page and pins that single backend (`desktop` SQLite IPC or
+`web` Supabase REST) for the entire keyset pagination loop. Before
+committing each page, `readAllFoundLocations` validates page size
+(`<= pageSize`), canonical UUIDs, matching `datasetId`, non-blank
+`addressKey` within `MAX_ADDRESS_KEY_BYTES`, non-blank `addressText`,
+legal `status`/`source`/coordinate/score fields, strictly ascending `id`
+order with consistent boundary rows, and global `addressKey` uniqueness.
+On web, `awaitSanitizedFoundLocationWebCall` classifies positively
+identified transient transport loss
+(`FoundLocationTransientTransportError` with reason `"offline"`,
+`"network"`, or `"timeout"`) only on the initial page
+(`lastId === undefined`); mid-pagination failures, server/auth errors,
+and aborts are never eligible for fallback and throw fixed messages
+retaining only vetted SQLSTATE/PostgREST codes and manual-location RPC
+hints.
+
+QETL and React location readers share both clients through
+`CatalogReads` (`CatalogReads.getGeocodingBindingQuery`,
+`getFoundLocationsQuery`, `readGeocodingBinding`, `readFoundLocations`)
+with `LocationReadScope` and `LocationSnapshots`
+(`src/clients/qetl/QueryMediator/CatalogReads/`): location queries set
+`meta: { persist: false }`, verify platform readiness, live session,
+membership, and per-dataset relation access on every read, withhold
+unverified observer data synchronously, and allow warm-snapshot fallback
+only on web for non-invalidated queries under an unchanged scope when an
+initial request hits a positively identified transient transport error.
 
 ## Monthly allowance
 
@@ -241,23 +311,215 @@ month's rows.
 
 ## Address keys
 
-The browser query engine builds the DuckDB SQL for an address key, so the read
-that collects distinct addresses and the load step that joins found
-locations back to rows agree. For each address column, most specific
-first: cast to text, turn every run of ASCII whitespace into one space,
-trim both ends. Drop blank parts, join the rest with `", "` (the address
-text), and lowercase it (the key). A row whose address columns are all
-blank has no key. Build the SQL over the stored column names, before any
-rename, so editing a column never changes a key.
+The browser query engine builds the DuckDB SQL for an address key
+(`LocationJoinSql.buildRowAddressKeySql` in
+`src/clients/DuckDbClient/LocationJoinSql/LocationJoinSql.ts`, which
+quotes every stored column name and delegates to `buildAddressKeySql` in
+`src/clients/qetl/QueryMediator/datasetLocations/buildAddressKeySql/buildAddressKeySql.ts`),
+so `AddressChainSql.buildDistinctAddresses` and the load step that joins
+found locations back to rows execute the exact same expression. For each
+address column, most specific first: cast to text, turn every run of
+ASCII whitespace into one space, trim both ends. Drop blank parts, join
+the rest with `", "` (the address text), and lowercase it (the key). A
+row whose address columns are all blank has no key (`NULL`). Both
+paths evaluate the SQL over the stored Parquet column names before any
+rename, cast, or conversion, so editing a column never changes a key.
 
-## Lookup chains
+## Lookup chains and address collection
 
-`createGeocodeChainFromParts` turns one distinct address into up to three
-texts to look up. Level N leaves out the first N address columns and ends
-with the country's name. A level with no address part is dropped, and
-when two levels have the same text only the higher level is kept. The
-shared constants in `shared/utils/geocoding/geocoding.constants.ts` set
-the limits the server applies.
-`MIN_ADDRESS_LEVEL_CONFIDENCE` (0.4) is the lowest confidence a
-full-address (level 0) match needs, and `MAX_CHAINS_PER_JOB` (10,000) is
-the most addresses one run sends.
+### Entry points and types
+
+Callers collect authorized lookup chains through:
+
+- `WorkspaceQuerySession.collectAddressChains`
+  (`src/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession.ts`):
+  awaits `waitForPlatform()`, verifies workspace membership
+  (`assertWorkspaceMembership`), checks `LocationReadScope` session
+  entry (`verifyWorkspaceSessionEntry`), authorizes dataset access
+  (`assertWorkspaceRelations`), and delegates to the workspace's cached
+  `IQueryMediator`.
+- `IQueryMediator.collectAddressChains`
+  (`src/clients/qetl/QueryMediator/QueryMediator.ts`, implemented in
+  `src/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChains.ts`).
+- `DuckDbClient.readDistinctAddresses`
+  (`src/clients/DuckDbClient/readDistinctAddresses/readDistinctAddresses.ts`),
+  which runs `AddressChainSql.buildDistinctAddresses` and
+  `AddressChainSql.buildRowCount` directly over `read_parquet(...)` under
+  the dataset's `DatasetDuckDbLease` with `TRUSTED_INTERNAL_SQL` and
+  `SANITIZE_RAW_QUERY_ERRORS`.
+
+Key exported types (`src/clients/qetl/QueryMediator/QueryMediator.types.ts`,
+`src/clients/DuckDbClient/readDistinctAddresses/readDistinctAddresses.ts`,
+`shared/utils/geocoding/geocoding.types.ts`):
+
+- `CollectAddressChainsOptions`: `{ datasetId, addressColumnOriginalNames, countryName, onlyMissing, limit? }`.
+- `CollectAddressChainsResult`: `{ chains, rowCountByAddressKey, rowCount, distinctAddressCount, missingAddressCount }`.
+- `DistinctAddresses`: `{ addresses: DistinctAddressRow[], rowCount }` where `DistinctAddressRow` extends `AddressPartsRow` (`{ addressKey, addressText, parts }`) with `rowCount`.
+- `GeocodeChain`: `{ addressKey, addressText, levels: GeocodeChainLevel[] }` (`GeocodeChainLevel = { level, text }`).
+
+### Chain construction and fallback rules
+
+`createGeocodeChainFromParts`
+(`src/clients/qetl/QueryMediator/datasetLocations/createGeocodeChainFromParts/createGeocodeChainFromParts.ts`)
+turns one distinct address into up to `MAX_CHAIN_LEVELS` (3) texts to
+look up. Level N leaves out the first N address columns and ends with
+the trimmed country name (a blank country name adds nothing). A level
+with no address part is dropped, and when two levels have the same text
+only the higher (less specific) level is kept so a blank street starts
+at its district or area. The shared constants in
+`shared/utils/geocoding/geocoding.constants.ts` set the limits:
+`MAX_ADDRESS_COLUMNS` (6), `MAX_ADDRESS_KEY_BYTES` (2,000),
+`MAX_CHAIN_LEVELS` (3), `MIN_ADDRESS_LEVEL_CONFIDENCE` (0.4) as the
+lowest confidence a full-address (level 0) match needs, and
+`MAX_CHAINS_PER_JOB` (10,000) as the most addresses one run sends.
+
+Fallback rules differ strictly by path:
+
+- **Workspace query loads** degrade ordinary location-catalog failures
+  per dataset (`unread-settings`, `broken`, `unread-rows`, and physical
+  `missing-inputs` at load time) so queries continue serving stored
+  columns unjoined without failing. Scope revocations, membership or
+  relation denials, and fatal server auth codes (`42501`, `PGRST301`,
+  `PGRST302`, `PGRST303`) abort immediately without degrading.
+- **Warm snapshot fallback** in `CatalogReads` is web-only, restricted
+  to non-invalidated queries under an unchanged scope with a matching
+  prior `LocationSnapshotProof`, and triggers only on positively
+  identified transient transport loss on the initial request
+  (`offline`, `network`, or `timeout`), preserving the original
+  `fetchedAt`. Mid-pagination failures, validation errors, auth/server
+  errors, aborts, and desktop reads never fall back.
+- **`collectAddressChains`** fails closed with zero stale-catalog
+  fallback (`allowStaleFallback: false`): it refuses public sessions,
+  `stored` sessions, unverified mediators, mismatched principals,
+  `virtual` datasets, invalid option counts/limits, non-physical
+  selected columns (including bound location outputs or dictionary
+  keep-original copies, rejected before taking any DuckDB lease),
+  missing physical Parquet headers (`readStoredHeaders`), and mid-flight
+  settings or scope changes (`"Location settings changed while
+  collecting addresses"`). When the selected stored columns do not match
+  the active saved binding in exact order, found locations are treated
+  as empty (`[]`) rather than matching keys from a different column set
+  or order.
+
+### Missing versus attempted addresses
+
+In `buildCollectAddressChainsResult`
+(`src/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/buildCollectAddressChainsResult.ts`),
+every row in `datasets__geocoded_addresses` counts as **attempted**,
+whether its `status` is `found` (provider or manual) or `not_found`. A
+distinct non-blank address is **missing** ("not located yet") only when
+its `addressKey` does not appear in that attempted set. Passing
+`onlyMissing: true` filters out both `found` and `not_found` keys so
+confirmed `not_found` addresses are not re-sent; passing
+`onlyMissing: false` keeps every distinct non-blank address. Rows whose
+address columns are all blank have `address_key IS NULL` and are never
+included in distinct addresses, missing addresses, or chains.
+
+### Full totals before limits
+
+`buildCollectAddressChainsResult` computes all three totals across the
+entire dataset before applying `onlyMissing` filtering or `limit`
+slicing:
+
+- `rowCount`: exact physical row count of the registered Parquet file
+  (`AddressChainSql.buildRowCount`), including rows with blank
+  addresses;
+- `distinctAddressCount`: total distinct non-blank `address_key` values
+  across the dataset;
+- `missingAddressCount`: total distinct non-blank `address_key` values
+  absent from `attemptedKeys`.
+
+`limit` slices only the returned `chains` array and
+`rowCountByAddressKey` map in deterministic ascending `addressKey` order
+(with each key's representative `addressText` and positional `parts`
+selected deterministically by `row_number() OVER (PARTITION BY
+__ava_address_key ORDER BY __ava_address_text ASC, __ava_part_0 ASC,
+...)`). Callers checking monthly allowance or chunking up to
+`MAX_CHAINS_PER_JOB` always receive full dataset totals regardless of
+`limit`.
+
+## Load behavior, stored readers, and limitations
+
+See [`docs/architecture/qetl-architecture.md`](./qetl-architecture.md)
+for full QETL pipeline, lease, cache-tier, and invariant details. Key
+guarantees and current limitations for location columns:
+
+- **File order via numbered rows.** `createJoinedParquetViews` builds
+  both the bare dataset view (`<datasetId>`) and `ava_rows_<datasetId>`
+  (over `read_parquet(<datasetId>, file_row_number = true)`) left-joined
+  one-to-one (`SELECT DISTINCT ON (address_key)`) with the private
+  `ava_geo_<datasetId>` lookup table. Every row keeps its physical
+  `file_row_number` order alongside its filled location columns (used by
+  concept views and `first` pickers), while `ava_raw_<datasetId>`
+  remains unjoined and exposes stored columns only.
+- **Fixed output types.** Joined location columns always carry fixed
+  DuckDB types from `ava_geo_<datasetId>` (`DOUBLE` for latitude and
+  longitude, `VARCHAR` for location match) and never run through
+  `loadColumnReplacements` casts or dictionary conversions. Renaming a
+  bound location column changes only its output alias in the joined
+  views.
+- **App-level filtering and unchanged database-side dictionary
+  limitations.** App-level dictionary UI and raw-read hooks filter out
+  bound location output columns by exact column ID
+  (`getDictionaryTargetColumns` / `getStoredDatasetColumns`) and gate
+  `ava_raw_<id>` reads (`useApplyDictionariesData`, `useDatasetProfiles`,
+  `usePreviewRows`, `useUnmatchedValues`, `useUnlabeledValueCount`) on
+  verified location settings and active `LocationReadScope`. The
+  database-side dictionary RPCs
+  (`rpc_dataset_columns__apply_dictionaries`,
+  `rpc_dataset_columns__apply_dictionaries_as_linked_dataset`, and
+  `rpc_dataset_columns__reapply_dictionary` in
+  `supabase/schemas/50.rpc_dataset_columns__reapply_dictionary.sql`,
+  `51.rpc_dataset_columns__apply_dictionaries.sql`, and
+  `52.rpc_dataset_columns__apply_dictionaries_as_linked_dataset.sql`)
+  are unchanged and do not reject bound location output column IDs in
+  `dataset_columns__dictionary_bindings__check`. A direct database API
+  call bypassing the UI can still write a dictionary binding onto a
+  bound location column, though `loadColumnReplacements` ignores bound
+  outputs on load and `ava_raw_<id>` omits them.
+- **Full distinct-set memory cost.** `DuckDbClient.readDistinctAddresses`
+  materializes every distinct non-blank address in JS memory in one
+  query, and `GeocodedAddressClient.getAllByDatasetId`,
+  `CatalogReads.readFoundLocations`, and `LocationLookup.buildCsvText`
+  load a dataset's complete found-location set into JS memory and stage
+  it into `ava_geo_<datasetId>`. Because `collectAddressChains` computes
+  full totals before applying `limit`, peak browser memory scales with
+  the full distinct address and found-location counts.
+- **Virtual dataset TTL.** Virtual datasets cannot save location
+  settings (`dataset_source_unsupported`) or run `collectAddressChains`,
+  but a virtual dataset's SQL can select filled location columns from a
+  located base dataset. `VirtualDatasetWrapper` inherits TTL only from
+  underlying live sources (`QueryableRelationColumns.getEarliestStaleAt`
+  into `maxAgeMs`), so a virtual dataset over a live located source
+  (Google Sheets, Postgres) re-materializes when that source's TTL
+  expires. A virtual dataset over a non-live located source (such as an
+  uploaded file with `staleAt: undefined`) does not automatically
+  invalidate its cached Parquet materialization when underlying found
+  locations or location settings change until its cache entry is evicted
+  or its defining SQL changes.
+- **Owner-scoped offline limits.** On desktop, the SQLite mirror of
+  `datasets__geocoding_bindings` and `datasets__geocoded_addresses` is
+  scoped to one local owner marker (refreshed atomically on
+  authenticated bootstrap, cleared on owner change, missing owner, or
+  sign-out; offline revocation is not learned until the next
+  authenticated bootstrap, and desktop save/manual mutations remain
+  unsupported). On web, location settings and found locations never
+  persist to IndexedDB (`AvandarQueryClientProvider` excludes
+  `meta.persist === false`, `DatasetGeocodingBindingClient`, and
+  `GeocodedAddressClient`); warm in-memory web fallback serves only the
+  active tab's exact authenticated scope on transient transport loss and
+  clears on page reload, sign-out, account switch, or revocation,
+  degrading located views to unjoined stored columns until online again.
+  `workspaces__geocoding_usage` remains online only.
+- **Compatible edge and web versions.** Located Postgres datasets rely
+  on the edge connector (`getPostgresDatasetRelation`) excluding bound
+  location output column IDs and dictionary copies from remote Postgres
+  queries, paired with the web CSV reader (`readRelationCsv` /
+  `readPostgresCsvHeader`) typing Postgres CSV strictly from the
+  returned header rather than browser `dataset_columns`. Deploying an
+  older edge function against a located Postgres dataset fails when
+  Postgres rejects nonexistent location columns; deploying an older web
+  client against a newer edge function fails with a CSV column-count
+  mismatch. Compatible edge and web versions must therefore ship
+  together (deployment coordination and downstream UI work remain out of
+  scope here).
