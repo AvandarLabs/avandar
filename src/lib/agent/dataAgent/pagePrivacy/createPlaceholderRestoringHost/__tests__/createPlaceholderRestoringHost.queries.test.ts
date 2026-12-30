@@ -153,6 +153,35 @@ describe("createPlaceholderRestoringHost (queries and lookups)", () => {
     expect(values).toEqual({ error: expect.stringContaining("unknown") });
   });
 
+  it("leaves out a label list that holds a hidden value", async () => {
+    const column = { filledCount: 90, distinctCount: 2, isDistinctExact: true };
+    const host = createPlaceholderRestoringHost(
+      createInnerHost({
+        readColumnDetails: vi.fn().mockResolvedValue({
+          rowCount: 90,
+          columns: [
+            { ...column, name: "county", labels: ["Kings", "Queens"] },
+            { ...column, name: "status", labels: ["Closed", "Open"] },
+          ],
+        }),
+      }),
+      createVault(),
+    );
+
+    const details = await host.readColumnDetails!({
+      tableName: "t",
+      columns: [],
+      includesLabels: true,
+    });
+
+    expect(details).toMatchObject({
+      columns: [
+        { name: "county", labels: undefined },
+        { name: "status", labels: ["Closed", "Open"] },
+      ],
+    });
+  });
+
   it("tells tools which placeholders it holds", () => {
     const host = createPlaceholderRestoringHost(
       createInnerHost({}),

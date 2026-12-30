@@ -1,4 +1,7 @@
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { ColumnDetails } from "@/lib/agent/dataAgent/columnDetails/ColumnDetails";
+import type { DetailedColumn } from "@/lib/agent/dataAgent/columnDetails/ColumnDetailsSql/ColumnDetailsSql";
+import type { ColumnLabelList } from "@/lib/agent/dataAgent/columnLabels/ColumnLabelList";
 
 /** How a query the agent ran for the user ended. */
 export type DataAgentQueryOutcome =
@@ -34,6 +37,25 @@ export type DataAgentDashboardBlockOutcome =
   | { kind: "map_unavailable" }
   | { kind: "network_error" }
   | { kind: "stale" };
+
+/** Which columns to read, and whether to list their labels. */
+export type ReadColumnDetailsRequest = Readonly<{
+  /** The dataset's table name in the SQL that runs. */
+  tableName: string;
+  columns: readonly DetailedColumn[];
+  includesLabels: boolean;
+  /** Aborts when the user stops the run, to cancel the queries. */
+  signal?: AbortSignal;
+}>;
+
+/** The label lists of one dataset that need the user's agreement. */
+export type ApproveColumnLabelsRequest = Readonly<{
+  datasetId: string;
+  datasetName: string;
+  lists: readonly ColumnLabelList[];
+  /** Aborts when the user stops the run, to close the prompt. */
+  signal?: AbortSignal;
+}>;
 
 /**
  * Everything the data agent's tools need from the place they run: the browser
@@ -128,6 +150,31 @@ export type DataAgentHost = {
       signal?: AbortSignal;
     }>,
   ) => Promise<DataAgentDashboardBlockOutcome>;
+  /**
+   * Reads what columns hold: counts, formats, and, when asked, the labels of
+   * short text columns. Nothing it returns has left this device. Absent on a
+   * host that cannot describe columns.
+   */
+  readColumnDetails?: (
+    request: ReadColumnDetailsRequest,
+  ) => Promise<ColumnDetails | { error: string }>;
+  /**
+   * Returns the names of the columns whose labels may reach the model,
+   * asking the user about columns they have not agreed to yet. The lists
+   * are exactly what would be sent. Absent on a host that cannot describe
+   * columns.
+   */
+  approveColumnLabels?: (
+    request: ApproveColumnLabelsRequest,
+  ) => Promise<readonly string[]>;
+  /**
+   * Whether the user's agreement to share a column's labels still stands.
+   * Read again before every model request, so a withdrawn list stops being
+   * sent. Absent on a host that cannot describe columns.
+   */
+  isColumnShared?: (
+    column: Readonly<{ datasetId: string; columnName: string }>,
+  ) => boolean;
   /**
    * True when `text` is exactly a page placeholder (`<value 1>`) this host
    * restores before SQL runs. A lookup treats such a value as already
