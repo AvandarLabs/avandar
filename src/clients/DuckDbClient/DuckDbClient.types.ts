@@ -107,7 +107,7 @@ export type DuckDbLoadParquetResult = {
 };
 
 /**
- * Result of loading a normalized Excel workbook into DuckDB.
+ * Result of loading an Excel workbook into DuckDB.
  * DuckDB does not support legacy `.xls` (BIFF) workbooks.
  */
 export type DuckDbLoadXlsxResult = {

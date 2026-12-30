@@ -576,7 +576,7 @@ agnostic.
 ```mermaid
 flowchart TD
   U["Rows 1 and 5: new enum<br/>value, then pnpm<br/>db:gen-types widens the<br/>datasets__source_type#nbsp;union"]
-  G["Compiler reports until<br/>handled: rows 9 to 11,<br/>13, 14, 19 to 24,<br/>28 to 33, 37 to 39<br/>41 and 42"]
+  G["Compiler reports until<br/>handled: rows 9 to 11,<br/>13, 14, 19 to 24,<br/>28 to 33, 37 to 39,<br/>41 and 42"]
   T["Contract tests check every<br/>source type the same way:<br/>publishing, staleness,<br/>refresh, column types and<br/>credential reuse"]
   E["The live connector e2e<br/>spec runs the same UI<br/>flows for every live<br/>source in its registry"]
   U -->|"exhaustive Record or<br/>match on the union"| G
