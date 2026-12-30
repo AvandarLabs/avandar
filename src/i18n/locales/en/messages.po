@@ -870,6 +870,12 @@ msgid "The place is removed from its dataset, so it disappears from every map "
 msgstr "The place is removed from its dataset, so it disappears from every map "
 "and chart that uses it."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "You are offline, so progress cannot update. Reconnect to the internet to "
+"see the latest progress."
+msgstr "You are offline, so progress cannot update. Reconnect to the internet "
+"to see the latest progress."
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar layout"
 msgstr "Sidebar layout"
@@ -4266,12 +4272,6 @@ msgstr "Manual"
 msgid "Understanding your question…"
 msgstr "Understanding your question…"
 
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "You are offline, so progress cannot update. Finding locations keeps "
-"going. Reconnect to the internet to see the latest progress."
-msgstr "You are offline, so progress cannot update. Finding locations keeps "
-"going. Reconnect to the internet to see the latest progress."
-
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Your plan's dataset limit is reached, so a linked dataset can't be "
 "added."
@@ -5780,12 +5780,6 @@ msgid "Please use a permanent email address. Temporary email services are not "
 "supported."
 msgstr "Please use a permanent email address. Temporary email services are not "
 "supported."
-
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "Could not get the latest progress. Finding locations keeps going, and "
-"progress will try to update again in a few seconds."
-msgstr "Could not get the latest progress. Finding locations keeps going, and "
-"progress will try to update again in a few seconds."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
@@ -14689,6 +14683,12 @@ msgstr "This dataset is fully available offline"
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendTextControls.tsx
 msgid "Leave empty when the value has none"
 msgstr "Leave empty when the value has none"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not get the latest progress. We will keep trying. If this message "
+"stays, check your internet connection."
+msgstr "Could not get the latest progress. We will keep trying. If this message "
+"stays, check your internet connection."
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "Value distribution"

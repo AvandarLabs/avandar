@@ -19,8 +19,8 @@ export const BACKGROUND_JOB_FEEDBACK_MESSAGES: Record<
   BackgroundJobFeedback,
   MessageDescriptor
 > = {
-  offline: msg`You are offline, so progress cannot update. Finding locations keeps going. Reconnect to the internet to see the latest progress.`,
-  refresh: msg`Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.`,
+  offline: msg`You are offline, so progress cannot update. Reconnect to the internet to see the latest progress.`,
+  refresh: msg`Could not get the latest progress. We will keep trying. If this message stays, check your internet connection.`,
   refused: msg`Could not cancel. Only the person who started this run, or someone who can edit this dataset, can cancel it. Ask one of them to cancel it.`,
   cancelFailed: msg`We could not confirm that this run was cancelled. Progress here will update if it stopped. If it keeps running, check your internet connection and select Cancel again.`,
 };

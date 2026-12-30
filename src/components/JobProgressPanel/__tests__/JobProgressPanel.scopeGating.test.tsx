@@ -205,7 +205,7 @@ describe("JobProgressPanel scope gating", () => {
     );
     expect(
       screen.getByText(
-        "Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.",
+        "Could not get the latest progress. We will keep trying. If this message stays, check your internet connection.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -222,7 +222,7 @@ describe("JobProgressPanel scope gating", () => {
 
     const pausedHtml = _renderMarkupWithoutEffects();
     expect(pausedHtml).toContain(
-      "Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.",
+      "Could not get the latest progress. We will keep trying. If this message stays, check your internet connection.",
     );
     expect(pausedHtml).not.toContain("Cancel");
 
@@ -237,7 +237,7 @@ describe("JobProgressPanel scope gating", () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByText(
-        "Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.",
+        "Could not get the latest progress. We will keep trying. If this message stays, check your internet connection.",
       ),
     ).not.toBeInTheDocument();
   });
@@ -267,7 +267,7 @@ describe("JobProgressPanel scope gating", () => {
 
     expect(
       screen.getByText(
-        "You are offline, so progress cannot update. Finding locations keeps going. Reconnect to the internet to see the latest progress.",
+        "You are offline, so progress cannot update. Reconnect to the internet to see the latest progress.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /cancel/i })).toBeNull();

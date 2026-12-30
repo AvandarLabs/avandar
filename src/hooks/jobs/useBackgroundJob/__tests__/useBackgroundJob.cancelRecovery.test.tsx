@@ -178,14 +178,52 @@ describe("useBackgroundJob cancel failure recovery and races", () => {
     await advanceTimers(0);
     expect(panelText()).toContain("Cancelling…");
     expect(panelText()).toContain(
-      "Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.",
+      "Could not get the latest progress. We will keep trying. If this message stays, check your internet connection.",
     );
+    expect(panelText()).not.toContain("Finding locations keeps going");
+    expect(panelText()).not.toContain("in a few seconds");
     expect(cancelButton()).toBeNull();
 
     shouldFailPostCancelRead = false;
     await advanceTimers(2_000);
     expect(readStep).toBe(3);
     expect(panelText()).not.toContain("Cancelling…");
+    expect(cancelButton()).not.toBeNull();
+    expect(hook.result.current.isActive).toBe(true);
+    expect(onError).not.toHaveBeenCalled();
+    hook.unmount();
+  });
+
+  it("shows neutral refresh copy and hides cancel when both cancel and immediate read fail until active is confirmed", async () => {
+    let reads = 0;
+    const { state, onError, activateUser, mountJob } =
+      createCancelTestContext();
+    state.onCancel = () => {
+      return { kind: "failure", reason: "http", status: 500, data: null };
+    };
+    state.onById = ({ defaultRead }) => {
+      reads += 1;
+      if (reads === 2) {
+        return { kind: "failure", reason: "http", status: 500, data: null };
+      }
+      return defaultRead();
+    };
+
+    await activateUser({ userId: CREATOR_NO_DATASET_ID });
+    const hook = mountJob(JOB_1_ID);
+    await advanceTimers(0);
+
+    clickCancelTwice();
+    await advanceTimers(0);
+    expect(reads).toBe(2);
+    expect(panelText()).toContain(
+      "Could not get the latest progress. We will keep trying. If this message stays, check your internet connection.",
+    );
+    expect(panelText()).not.toContain("Finding locations keeps going");
+    expect(cancelButton()).toBeNull();
+
+    await advanceTimers(2_000);
+    expect(reads).toBe(3);
     expect(cancelButton()).not.toBeNull();
     expect(hook.result.current.isActive).toBe(true);
     expect(onError).not.toHaveBeenCalled();

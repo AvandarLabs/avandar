@@ -894,6 +894,11 @@ msgid "The place is removed from its dataset, so it disappears from every map "
 msgstr "Le lieu est supprimé de son jeu de données et disparaît donc de toutes "
 "les cartes et de tous les graphiques qui l’utilisent."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "You are offline, so progress cannot update. Reconnect to the internet to "
+"see the latest progress."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar layout"
 msgstr "Mise en page avec barre latérale"
@@ -4379,11 +4384,6 @@ msgstr "Manuel"
 msgid "Understanding your question…"
 msgstr "Compréhension de votre question…"
 
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "You are offline, so progress cannot update. Finding locations keeps "
-"going. Reconnect to the internet to see the latest progress."
-msgstr ""
-
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Your plan's dataset limit is reached, so a linked dataset can't be "
 "added."
@@ -5925,11 +5925,6 @@ msgid "Please use a permanent email address. Temporary email services are not "
 "supported."
 msgstr "Veuillez utiliser une adresse e-mail permanente. Les services "
 "d’adresses e-mail temporaires ne sont pas pris en charge."
-
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "Could not get the latest progress. Finding locations keeps going, and "
-"progress will try to update again in a few seconds."
-msgstr ""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
@@ -15046,6 +15041,11 @@ msgstr "Cet ensemble de données est entièrement disponible hors ligne"
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendTextControls.tsx
 msgid "Leave empty when the value has none"
 msgstr "Laissez vide lorsque la valeur n’en contient aucune"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not get the latest progress. We will keep trying. If this message "
+"stays, check your internet connection."
+msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "Value distribution"

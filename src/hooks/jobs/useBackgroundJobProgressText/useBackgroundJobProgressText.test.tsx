@@ -186,12 +186,12 @@ describe("useBackgroundJobProgressText", () => {
     {
       feedback: "offline",
       expected:
-        "You are offline, so progress cannot update. Finding locations keeps going. Reconnect to the internet to see the latest progress.",
+        "You are offline, so progress cannot update. Reconnect to the internet to see the latest progress.",
     },
     {
       feedback: "refresh",
       expected:
-        "Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.",
+        "Could not get the latest progress. We will keep trying. If this message stays, check your internet connection.",
     },
     {
       feedback: "refused",

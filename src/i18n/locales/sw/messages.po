@@ -885,6 +885,11 @@ msgid "The place is removed from its dataset, so it disappears from every map "
 msgstr "Eneo limeondolewa kwenye mkusanyiko wake wa data, kwa hivyo linatoweka "
 "kwenye kila ramani na chati inayolitumia."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "You are offline, so progress cannot update. Reconnect to the internet to "
+"see the latest progress."
+msgstr ""
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar layout"
 msgstr "Mpangilio wa upau wa pembeni"
@@ -4321,11 +4326,6 @@ msgstr "Mkononi"
 msgid "Understanding your question…"
 msgstr "Inaelewa swali lako…"
 
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "You are offline, so progress cannot update. Finding locations keeps "
-"going. Reconnect to the internet to see the latest progress."
-msgstr ""
-
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Your plan's dataset limit is reached, so a linked dataset can't be "
 "added."
@@ -5850,11 +5850,6 @@ msgid "Please use a permanent email address. Temporary email services are not "
 "supported."
 msgstr "Tafadhali tumia anwani ya barua pepe ya kudumu. Huduma za barua pepe za "
 "muda hazitumiki."
-
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "Could not get the latest progress. Finding locations keeps going, and "
-"progress will try to update again in a few seconds."
-msgstr ""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
@@ -14846,6 +14841,11 @@ msgstr "Huu dataset upo kikamilifu mtandaoni"
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendTextControls.tsx
 msgid "Leave empty when the value has none"
 msgstr "Acha wazi wakati thamani haina kitu"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not get the latest progress. We will keep trying. If this message "
+"stays, check your internet connection."
+msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "Value distribution"
