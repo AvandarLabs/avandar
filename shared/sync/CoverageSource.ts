@@ -317,10 +317,10 @@ function _access(
 function _binding(
   context: Readonly<CoverageContext>,
   expression: ts.Expression,
-  seen = new Set<ts.Node>(),
+  bindings = new Map<ts.Expression, ts.Expression>(),
 ): ts.Expression {
   const node = _unwrap(expression);
-  const binding = ts.isIdentifier(node)
+  const binding = ts.isIdentifier(node) && !bindings.has(node)
     ? context.checker.getSymbolAtLocation(node)?.valueDeclaration
     : undefined;
   const parents = (entry: ts.Node | undefined): ts.Node[] => {
@@ -331,36 +331,43 @@ function _binding(
   const declaration = declarations[0];
   if (!declaration || !ts.isVariableDeclaration(declaration) ||
     !declaration.initializer || !(declaration.parent.flags & ts.NodeFlags.Const) ||
-    declaration.getSourceFile() !== context.source || seen.has(declaration) ||
+    declaration.getSourceFile() !== context.source ||
     declarations.some(entry => ts.isBindingElement(entry) && entry.dotDotDotToken)) {
-    return node;
+    return bindings.get(node) ?? node;
   }
   const value = declarations.slice(1).reduce((value, entry) => ts.isBindingElement(entry)
     ? ts.factory.createPropertyAccessExpression(value, _name(entry.propertyName ?? entry.name) ?? "")
     : value, declaration.initializer);
-  const nextSeen = new Set(seen).add(declaration);
-  return /^(?:(?:APIClient|AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?|AvaDexie|Dexie|AvaDexieVersionManager|DexieDBVersionManager|localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$)|window\.(?:localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$))/.test(_path(context, value, nextSeen))
-    ? _binding(context, value, nextSeen) : node;
+  // Break cycles before following the initializer, then cache its origin.
+  bindings.set(node, node);
+  const bound = /^(?:(?:APIClient|AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?|AvaDexie|Dexie|AvaDexieVersionManager|DexieDBVersionManager|localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$)|window\.(?:localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$))/.test(_path(context, value, bindings))
+    ? _binding(context, value, bindings) : node;
+  bindings.set(node, bound);
+  return bound;
 }
 
 function _path(
   context: Readonly<CoverageContext>,
   expression: ts.Expression,
-  seen = new Set<ts.Node>(),
-  target = false,
+  bindings = new Map<ts.Expression, ts.Expression>(),
+  target?: ReadonlySet<ts.CallExpression>,
 ): string {
-  const node = _binding(context, expression, seen);
+  const node = _binding(context, expression, bindings);
   if (_isMember(node)) {
     const name = _memberName({ context, node });
     return name === undefined
-      ? `${_path(context, node.expression, seen, target)}[?]`
-      : `${_path(context, node.expression, seen, target)}.${name}`;
+      ? `${_path(context, node.expression, bindings, target)}[?]`
+      : `${_path(context, node.expression, bindings, target)}.${name}`;
   }
   if (ts.isCallExpression(node)) {
-    return `${_path(context, node.expression, seen, target)}(${target ? node.arguments.map(argument => JSON.stringify(_values(context, argument))).join(",") : ""})`;
+    const args = target && !target.has(node) ? node.arguments.map((argument) => {
+      const values = _values(context, argument);
+      return values.length ? JSON.stringify(values) : _path(context, argument, bindings, new Set(target).add(node));
+    }) : [];
+    return `${_path(context, node.expression, bindings, target)}(${args.join(",")})`;
   }
   if (ts.isBinaryExpression(node)) {
-    return `${_path(context, node.left, seen, target)} ${ts.tokenToString(node.operatorToken.kind)} ${_path(context, node.right, seen, target)}`;
+    return `${_path(context, node.left, bindings, target)} ${ts.tokenToString(node.operatorToken.kind)} ${_path(context, node.right, bindings, target)}`;
   }
   if (ts.isIdentifier(node)) {
     const declaration = context.checker.getSymbolAtLocation(node)?.declarations?.[0];
@@ -424,7 +431,7 @@ export const CoverageSource = {
   /** Gives equivalent dotted and statically indexed paths the same identity. */
   path: _path,
   /** Keeps literal target segments when identifying dynamic URLs or buckets. */
-  target: (context: Readonly<CoverageContext>, node: ts.Expression): string => _path(context, node, new Set(), true),
+  target: (context: Readonly<CoverageContext>, node: ts.Expression): string => _path(context, node, new Map(), new Set()),
   /** Finds the exported name of a named import. */
   importedName: _importedName,
   /** Stable site identity, excluding source line and column. */

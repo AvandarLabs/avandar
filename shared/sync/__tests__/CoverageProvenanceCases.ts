@@ -54,6 +54,23 @@ const CASES = [
 afterEach(CoverageFixtures.removeAll);
 
 describe("transport provenance", () => {
+  it("retains the auth operation through a long chain of const aliases", () => {
+    const aliases = Array.from({ length: 21 }, (_, index) => {
+      return `const auth${index + 1} = auth${index};`;
+    });
+    const sites = _sites(`
+      const auth0 = AvaSupabase.db().auth;
+      ${aliases.join("\n")}
+      auth21.getUser();
+    `);
+    expect(sites).toMatchObject([{
+      method: "getUser",
+      target: "AvaSupabase.db().auth.getUser",
+      transport: "supabase",
+      kind: "live",
+    }]);
+  });
+
   it.each(CASES)("keeps %s identical through const bindings", (_label, direct, alias, method, transport, kind) => {
     const baseline = _sites(direct);
     expect(baseline).toHaveLength(1);
@@ -83,6 +100,10 @@ describe("transport provenance", () => {
   it.each([
     ["AvaDexie.DB.LocalDataset.where('id').equals(id).toArray()", "AvaDexie . DB . LocalDataset . where ( 'other' )\n . equals ( different ) . toArray ( )"],
     ["fetch(buildUrl(a,b))", "fetch((buildUrl( a,\n b )))"],
+    [
+      "function read(id: string) { fetch(buildUrl('/inbox/' + id)); }",
+      "function read(id: string) { fetch(buildUrl(\n  '/inbox/'\n    + (id) )); }",
+    ],
     ["fetch(url + '/rows')", "fetch( url\n + '/rows' )"],
     ["fetch(flag ? one : two)", "fetch(flag\n ? one\n : two)"],
     ["AvaSupabase.db().storage.from(bucket + '/images').download('x')", "AvaSupabase.db().storage.from(bucket\n + '/images').download('x')"],
@@ -104,6 +125,10 @@ describe("transport provenance", () => {
 
   it.each([
     ["fetch(base.concat('/inbox'))", "fetch(base.concat('/outbox'))"],
+    [
+      "function read(id: string) { fetch(buildUrl('/inbox/' + id)); }",
+      "function read(id: string) { fetch(buildUrl('/outbox/' + id)); }",
+    ],
     ["AvaDexie.DB.LocalDataset.get(id)", "AvaDexie.DB.LocalPublicDataset.get(id)"],
     ["AvaDexie.DB.LocalDataset.get(id)", "AvaDexie.DB.LocalDataset.put(row)"],
     ["AvaSupabase.db().storage.from('avatars').download('x')", "AvaSupabase.db().storage.from('docs').download('x')"],

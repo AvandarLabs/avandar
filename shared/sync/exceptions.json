@@ -4007,7 +4007,7 @@
     "symbol": "downloadOpenDataParquetPart",
     "owner": "fetchOpenDataParquetCopy",
     "method": "GET",
-    "target": "dynamic:AvaSupabase.db().storage.from([\"opendata\"]).getPublicUrl([]).data.publicUrl",
+    "target": "dynamic:AvaSupabase.db().storage.from([\"opendata\"]).getPublicUrl(partPath).data.publicUrl",
     "kind": "live",
     "transport": "fetch"
   },
