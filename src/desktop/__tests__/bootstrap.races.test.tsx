@@ -56,6 +56,11 @@ import {
   expectUnconfirmedRetryUsesCheckStatus,
 } from "./bootstrap.races.fixtures";
 import {
+  expectChangedDetailsPreRetrySnapshotDoesNotBlockHealthyRejection,
+  expectChangedDetailsPreRetrySnapshotKeepsCheckStatus,
+  expectOvertakenPostAckSnapshotConfirmsFollowUpCopy,
+} from "./bootstrap.races.ordering.fixtures";
+import {
   expectOverlappingRetriesReconcileLostResult,
   expectPreRetryGapSnapshotDoesNotMaskLostRetry,
   expectStaleThenAdvancingPostAckSnapshot,
@@ -357,5 +362,19 @@ describe("desktop retryability races and diagnostic integrity", () => {
 
   it("keeps Check status on a non-advancing post-ack snapshot until an advancing refresh confirms retryable failure", async () => {
     await expectStaleThenAdvancingPostAckSnapshot(hostController);
+  });
+
+  it("keeps Check status when a pre-retry snapshot with changed error details precedes a failing post-ack refresh", async () => {
+    await expectChangedDetailsPreRetrySnapshotKeepsCheckStatus(hostController);
+  });
+
+  it("reconciles healthy state on is_failed false after a pre-retry snapshot with changed error details", async () => {
+    await expectChangedDetailsPreRetrySnapshotDoesNotBlockHealthyRejection(
+      hostController,
+    );
+  });
+
+  it("confirms follow-up failure copy when a post-ack snapshot is overtaken by a newer unrelated parts event", async () => {
+    await expectOvertakenPostAckSnapshotConfirmsFollowUpCopy(hostController);
   });
 });

@@ -139,18 +139,14 @@ async function _recordRetryFailure(options: {
   if (
     session.disposed ||
     !session.reconciler ||
-    session.reconciler.snapshot.parts[part] !== "failed" ||
-    session.reconciler.partVersions[part] !== attempt.startPartVersion
+    session.reconciler.snapshot.parts[part] !== "failed"
   ) {
     return;
   }
-  const failure = getPartRetryFailureFromError(error);
-  recordDesktopPartRetryDiagnostic({
-    part,
-    code: failure.code,
-    retryable: failure.retryable,
-  });
-  if (failure.code === "part_not_retryable" && failure.isFailed === false) {
+  const { code, retryable, isFailed } = getPartRetryFailureFromError(error);
+  const diagnostic = { part, code, retryable };
+  if (code === "part_not_retryable" && isFailed === false) {
+    recordDesktopPartRetryDiagnostic(diagnostic);
     await _reconcileAfterRetrySettlement({
       session,
       part,
@@ -159,10 +155,14 @@ async function _recordRetryFailure(options: {
     });
     return;
   }
+  if (session.reconciler.partVersions[part] !== attempt.startPartVersion) {
+    return;
+  }
+  recordDesktopPartRetryDiagnostic(diagnostic);
   session.pendingRetryConfirmations.delete(part);
   session.partRetryStates = {
     ...session.partRetryStates,
-    [part]: { retryable: failure.retryable, hasFailedAttempt: true },
+    [part]: { retryable, hasFailedAttempt: true },
   };
   session.renderStart?.();
 }
