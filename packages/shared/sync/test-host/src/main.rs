@@ -22,7 +22,7 @@ use std::thread;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sync_core::{
     Catalog, Change, ChangeEvent, ColumnDefault, ColumnSpec, ColumnType, ColumnWritePolicy, Core,
     DeliveryError, Filter, Host, HostStatus, Operation, OperationRecord, OperationState, OrderBy,
@@ -638,7 +638,7 @@ fn handle_control_route(
                     let _ = respond_json(
                         request,
                         500,
-                        &json!({ "code": "storage_error", "error": err.to_string() }),
+                        &json!({ "code": "storage_error", "error": safe_sync_error_detail(&err) }),
                         cors_origin,
                     );
                 }
@@ -731,6 +731,37 @@ fn sanitized_json_parse_error(err: &serde_json::Error) -> String {
     )
 }
 
+const fn safe_sync_error_detail(err: &SyncError) -> &'static str {
+    match err {
+        SyncError::InvalidCatalog { .. } => "invalid catalog",
+        SyncError::IdentityMismatch { .. } => "database identity mismatch",
+        SyncError::CorruptState { .. } => "corrupt local state",
+        SyncError::InvalidUuid { .. } => "invalid UUID value",
+        SyncError::WorkspaceMismatch { .. } => "operation workspace mismatch",
+        SyncError::EmptyChanges => "operation must include at least one change",
+        SyncError::EmptyUpdate => "update must include at least one writable column",
+        SyncError::UnknownTable { .. } => "unknown catalog table",
+        SyncError::TableNotWritable { .. } => "table is not writable",
+        SyncError::UnknownColumn { .. } => "unknown catalog column",
+        SyncError::ColumnNotWritable { .. } => "column is not writable",
+        SyncError::MissingRequiredColumn { .. } => "missing required column",
+        SyncError::InvalidValue { .. } => "invalid column value",
+        SyncError::KeyMismatch { .. } => "change key mismatch",
+        SyncError::RowAlreadyExists { .. } => "target row already exists",
+        SyncError::RowNotFound { .. } => "target row not found",
+        SyncError::OperationIdReused { .. } => "operation ID reused with different request payload",
+        SyncError::UnknownOperationInFlight { .. } => {
+            "cannot pull while an operation has an unconfirmed delivery outcome"
+        }
+        SyncError::IncompletePull { .. } => "incomplete pull response",
+        SyncError::Delivery(DeliveryError::NeverSent { .. }) => "upstream request not sent",
+        SyncError::Delivery(DeliveryError::Unknown { .. }) => "upstream delivery outcome unknown",
+        SyncError::InvalidResponse { .. } => "invalid server response",
+        SyncError::Storage(_) => "local storage error",
+        SyncError::Json(_) => "JSON encoding error",
+    }
+}
+
 fn handle_page_operation(
     state: &HostState,
     request: Request,
@@ -749,7 +780,9 @@ fn handle_page_operation(
             return;
         }
     };
-    let op_id = parsed.operation_id.clone();
+    let validated_op_id = Uuid::parse_str(&parsed.operation_id)
+        .ok()
+        .map(|id| id.to_string());
     let submit_result = state
         .core
         .lock()
@@ -779,16 +812,17 @@ fn handle_page_operation(
             let _ = respond_json(request, 200, &receipt, cors_origin);
         }
         Err(err) => {
-            let _ = respond_json(
-                request,
-                422,
-                &json!({
-                    "code": "local_commit_failed",
-                    "operationId": op_id,
-                    "error": err.to_string(),
-                }),
-                cors_origin,
-            );
+            let mut body = Map::from_iter([
+                ("code".to_owned(), Value::from("local_commit_failed")),
+                (
+                    "error".to_owned(),
+                    Value::from(safe_sync_error_detail(&err)),
+                ),
+            ]);
+            if let Some(valid_id) = validated_op_id {
+                body.insert("operationId".to_owned(), Value::from(valid_id));
+            }
+            let _ = respond_json(request, 422, &body, cors_origin);
         }
     }
 }
@@ -834,7 +868,7 @@ fn handle_page_read(
             let _ = respond_json(
                 request,
                 400,
-                &json!({ "code": "invalid_read", "error": err.to_string() }),
+                &json!({ "code": "invalid_read", "error": safe_sync_error_detail(&err) }),
                 cors_origin,
             );
         }
@@ -858,7 +892,7 @@ fn handle_status(state: &HostState, request: Request, cors_origin: Option<&str>)
             let _ = respond_json(
                 request,
                 500,
-                &json!({ "code": "storage_error", "error": err.to_string() }),
+                &json!({ "code": "storage_error", "error": safe_sync_error_detail(&err) }),
                 cors_origin,
             );
         }
@@ -922,31 +956,31 @@ fn respond_sync_result(
         Ok(payload) => {
             let _ = respond_json(request, 200, &payload, cors_origin);
         }
-        Err(SyncError::UnknownOperationInFlight { operation_id }) => {
+        Err(err @ SyncError::UnknownOperationInFlight { operation_id }) => {
             let _ = respond_json(
                 request,
                 409,
                 &json!({
                     "code": "unconfirmed_send",
                     "operationId": operation_id.to_string(),
-                    "error": "cannot pull while an operation has an unconfirmed delivery outcome",
+                    "error": safe_sync_error_detail(&err),
                 }),
                 cors_origin,
             );
         }
-        Err(SyncError::Delivery(DeliveryError::NeverSent { detail })) => {
+        Err(err @ SyncError::Delivery(DeliveryError::NeverSent { .. })) => {
             let _ = respond_json(
                 request,
                 503,
-                &json!({ "code": "upstream_disconnected", "error": detail }),
+                &json!({ "code": "upstream_disconnected", "error": safe_sync_error_detail(&err) }),
                 cors_origin,
             );
         }
-        Err(SyncError::Delivery(DeliveryError::Unknown { detail })) => {
+        Err(err @ SyncError::Delivery(DeliveryError::Unknown { .. })) => {
             let _ = respond_json(
                 request,
                 502,
-                &json!({ "code": "unconfirmed_send", "error": detail }),
+                &json!({ "code": "unconfirmed_send", "error": safe_sync_error_detail(&err) }),
                 cors_origin,
             );
         }
@@ -954,7 +988,7 @@ fn respond_sync_result(
             let _ = respond_json(
                 request,
                 500,
-                &json!({ "code": "sync_failed", "error": err.to_string() }),
+                &json!({ "code": "sync_failed", "error": safe_sync_error_detail(&err) }),
                 cors_origin,
             );
         }

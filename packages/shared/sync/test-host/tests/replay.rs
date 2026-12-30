@@ -1411,6 +1411,94 @@ fn assert_empty_local_state_after_restart(restarted: &SpawnedHost) {
 }
 
 #[test]
+fn validation_errors_never_echo_unknown_tables_columns_or_invalid_operation_ids() {
+    const MARKER: &str = "PRIVATE_PAGE_MARKER_84721";
+
+    let fixture = LocalDbFixture::create();
+    let dir = TempDir::new().expect("tempdir");
+    let host = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &dir.path().join("validation.sqlite"),
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &format!("page-{}", Uuid::new_v4().simple()),
+        control_token: &format!("ctrl-{}", Uuid::new_v4().simple()),
+        port: 0,
+        dispatch_log: &dir.path().join("dispatch-validation.jsonl"),
+        barrier: None,
+        start_disconnected: false,
+    });
+
+    for (label, read) in [
+        ("unknown table", json!({ "table": MARKER })),
+        (
+            "unknown filter column",
+            json!({
+                "table": "comments",
+                "filters": [{ "column": MARKER, "op": { "type": "is_null" } }]
+            }),
+        ),
+        (
+            "unknown orderBy column",
+            json!({
+                "table": "comments",
+                "orderBy": [{ "column": MARKER, "direction": "asc" }]
+            }),
+        ),
+    ] {
+        let (status, body) = host.page_request(&read);
+        assert_eq!(status, 400, "{label}: {body}");
+        assert_eq!(body["code"], "invalid_read", "{label}: {body}");
+        assert!(!body.to_string().contains(MARKER), "{label}: {body}");
+    }
+
+    let (status, body) = host.page_request(&json!({
+        "operationId": MARKER,
+        "changes": [{
+            "table": "comments",
+            "key": Uuid::new_v4().to_string(),
+            "kind": "update",
+            "data": { "body_text": "x" }
+        }]
+    }));
+    assert_eq!(status, 422);
+    assert_eq!(body["code"], "local_commit_failed");
+    assert!(body.get("operationId").is_none(), "{body}");
+    assert!(!body.to_string().contains(MARKER), "{body}");
+
+    let valid_op_id = Uuid::new_v4().to_string();
+    let (status, body) = host.page_request(&json!({
+        "operationId": valid_op_id.to_ascii_uppercase(),
+        "changes": [{
+            "table": MARKER,
+            "key": Uuid::new_v4().to_string(),
+            "kind": "update",
+            "data": { (MARKER): "x" }
+        }]
+    }));
+    assert_eq!(status, 422);
+    assert_eq!(body["operationId"], valid_op_id);
+    assert!(!body.to_string().contains(MARKER), "{body}");
+
+    let valid_op_id = Uuid::new_v4().to_string();
+    let (status, body) = host.page_request(&json!({
+        "operationId": valid_op_id,
+        "changes": [{
+            "table": "comments",
+            "key": Uuid::new_v4().to_string(),
+            "kind": "update",
+            "data": { "body_text": "x" }
+        }]
+    }));
+    assert_eq!(status, 422);
+    assert_eq!(body["code"], "local_commit_failed");
+    assert_eq!(body["operationId"], valid_op_id);
+    assert_eq!(body["error"], "target row not found");
+
+    host.shutdown();
+}
+
+#[test]
 fn failed_local_commit_returns_typed_error_and_saves_nothing_through_restart() {
     let fixture = LocalDbFixture::create();
     let dir = TempDir::new().expect("tempdir");
