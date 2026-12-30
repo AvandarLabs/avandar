@@ -184,7 +184,8 @@
     "applyRefusedResponse": {
       "operationId": "55555555-5555-4555-8555-555555555552",
       "status": "refused",
-      "reason": "unavailable"
+      "reason": "unavailable",
+      "change": 0
     },
     "pullRequest": {
       "contract": 1,

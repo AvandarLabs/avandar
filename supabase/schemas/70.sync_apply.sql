@@ -1,6 +1,7 @@
 /**
  * Applies a catalog-checked batch once with the caller's ordinary privileges.
  * Receipts contain only settlement metadata. Accepted replays read current rows.
+ * A replay refused as `deleted` asks for proof again and stores nothing.
  * Transient failures escape the function and roll back the claim and all writes.
  *
  * The whole operation works from one snapshot, so a save never removes
@@ -12,6 +13,8 @@
  *
  * @param p_request Contract, operationId, workspaceId, changes and requires.
  * @returns Status, operationId, a safe refusal reason or current readable rows.
+ *   `change` is the position in `changes`, from 0, of the change refused as
+ *   `deleted` or `unavailable`.
  */
 create or replace function public.sync_apply (p_request jsonb) returns jsonb language plpgsql security invoker
 set
@@ -28,6 +31,7 @@ declare
   v_claim jsonb;
   v_done boolean;
   v_reason text;
+  v_position integer;
   v_change jsonb;
   v_requirement jsonb;
   v_changes jsonb := '[]';
@@ -93,7 +97,17 @@ begin
   end if;
   v_replay := not (v_claim->>'claimed')::boolean;
   if v_replay and v_claim->>'status'='refused' then
-    return jsonb_build_object('operationId',v_operation,'status','refused','reason',v_claim->>'reason');
+    v_reason := v_claim->>'reason';
+    v_position := (v_claim->>'change')::integer;
+    if v_reason='deleted' then
+      -- The digest matches, so this is the change that was refused.
+      v_change := p_request->'changes'->v_position;
+      v_reason := 'unavailable';
+      if to_regprocedure('private.sync_missing_reason(text,uuid)') is not null then
+        v_reason := private.sync_missing_reason(v_change->>'table',(v_change->>'key')::uuid);
+      end if;
+    end if;
+    return jsonb_strip_nulls(jsonb_build_object('operationId',v_operation,'status','refused','reason',v_reason,'change',v_position));
   elsif v_replay and v_claim->>'status'<>'accepted' then
     raise exception 'Operation is already in progress in this transaction' using errcode='55000';
   end if;
@@ -266,7 +280,7 @@ begin
       end loop;
     end if;
 
-    for v_change in select value from jsonb_array_elements(v_changes) where not v_replay loop
+    for v_change,v_position in select value,ordinality-1 from jsonb_array_elements(v_changes) with ordinality where not v_replay loop
       v_table := v_change->>'table'; v_key := (v_change->>'key')::uuid;
       v_pk := v_change->>'pk'; v_rel := (v_change->>'rel')::oid;
       v_kind := v_change->>'kind'; v_data := v_change->'data';
@@ -449,9 +463,10 @@ begin
   if v_replay then
     return jsonb_build_object('operationId',v_operation,'status','accepted','rows',case when v_reason is null then v_rows else '{}'::jsonb end);
   end if;
-  v_done := private.sync_receipts__settle(v_operation,v_digest,case when v_reason is null then 'accepted' else 'refused' end,v_reason);
+  if v_reason is null or v_reason not in ('deleted','unavailable') then v_position := null; end if;
+  v_done := private.sync_receipts__settle(v_operation,v_digest,case when v_reason is null then 'accepted' else 'refused' end,v_reason,v_position);
   if v_reason is not null then
-    return jsonb_build_object('operationId',v_operation,'status','refused','reason',v_reason);
+    return jsonb_strip_nulls(jsonb_build_object('operationId',v_operation,'status','refused','reason',v_reason,'change',v_position));
   end if;
   return jsonb_build_object('operationId',v_operation,'status','accepted','rows',v_rows);
 end;

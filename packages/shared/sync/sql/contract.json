@@ -26,6 +26,7 @@
     "children"
   ],
   "kinds": ["insert", "update", "delete", "upsert"],
+  "refusal": { "change": "position from 0, for deleted and unavailable" },
   "requires": {
     "table": "public relation",
     "key": "UUID",

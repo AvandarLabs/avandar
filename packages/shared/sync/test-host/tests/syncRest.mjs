@@ -628,6 +628,49 @@ async function _seedApplyCase(id = randomUUID()) {
   return { id, concept, status };
 }
 
+test("apply: a repeated save checks the proof of deletion again", async () => {
+  const removed = await _seedApplyCase();
+  const { id: kept } = await _seedApplyCase();
+  const edits = [kept, removed.id].map((key) => ({
+    table: "individuals",
+    key,
+    kind: "update",
+    data: { name: "Offline rename" },
+  }));
+  const operation = {
+    contract: 1,
+    workspaceId,
+    operationId: randomUUID(),
+    changes: edits,
+  };
+  const refused = {
+    ...examples.applyRefusedResponse,
+    operationId: operation.operationId,
+    change: 1,
+  };
+  const deletion = await _apply("owner", {
+    ...operation,
+    operationId: randomUUID(),
+    changes: [{ table: "individuals", key: removed.id, kind: "delete" }],
+  });
+  assert.equal(deletion.body.status, "accepted");
+  for (const attempt of ["first answer", "repeat"]) {
+    const reply = await _apply("owner", operation);
+    assert.equal(reply.status, 200);
+    assert.deepEqual(reply.body, { ...refused, reason: "deleted" }, attempt);
+  }
+  await db`delete from private.sync_deletion_evidence where row_id=${removed.id}`;
+  const reply = await _apply("owner", operation);
+  assert.deepEqual(reply.body, refused, "a repeat without the proof");
+  const [row] = await db`select name from public.individuals where id=${kept}`;
+  assert.equal(row.name, "Apply record", "no part of the save was written");
+  assert.deepEqual(await _storedBy(operation), {
+    receipts: 1,
+    writers: 0,
+    replacements: 0,
+  });
+});
+
 test("apply: five concurrent REST copies commit one comment and one receipt", async (t) => {
   const record = await _seedApplyCase();
   const key = randomUUID();
@@ -1644,10 +1687,15 @@ test("assembled kit installs without app tables or deletion hooks and replays as
         ],
       };
       assert.equal((await apply(remove)).status, "accepted");
-      assert.equal(
-        (await apply({ ...remove, operationId: randomUUID() })).reason,
-        "unavailable",
-      );
+      // Without a deletion hook, the first answer and its repeat both say only
+      // that the record is not available.
+      const missing = { ...remove, operationId: randomUUID() };
+      for (const reply of [await apply(missing), await apply(missing)]) {
+        assert.deepEqual(reply, {
+          ...examples.applyRefusedResponse,
+          operationId: missing.operationId,
+        });
+      }
       for (const invoke of [
         (tx) =>
           tx`select private.sync_receipts__claim(${operationId},repeat('0',64))`,
@@ -2311,6 +2359,7 @@ for (const onlyIfUnchanged of [true, false]) {
             operationId: operation.operationId,
             status: "refused",
             reason: "unavailable",
+            change: 0,
           });
         },
         { connection: caller, isolation: REPEATABLE_READ },

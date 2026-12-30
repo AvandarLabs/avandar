@@ -499,6 +499,120 @@ select is(pg_temp.reason_for('admin', 'individuals', id), 'unavailable', 'its la
 from seeded where name = 'case';
 rollback to savepoint scenario;
 
+/** One stored request, so a repeat can send the same bytes again. */
+create temporary table sent (name text primary key, request jsonb not null);
+create function pg_temp.remember (p_name text, p_changes jsonb) returns void language sql as $$
+  insert into sent values (p_name, jsonb_build_object('contract', 1, 'operationId', gen_random_uuid(),
+    'workspaceId', 'd7100001-0000-4000-8000-000000000001', 'changes', p_changes));
+$$;
+create function pg_temp.send (p_person text, p_name text) returns jsonb language plpgsql as $$
+declare v_request jsonb := (select request from sent where name = p_name); v_reply jsonb;
+begin
+  perform pg_temp.sign_in(p_person);
+  set local role authenticated;
+  v_reply := public.sync_apply(v_request);
+  reset role;
+  return v_reply - 'operationId';
+end;
+$$;
+/** Every stored field of the receipt, to show that a repeat writes nothing. */
+create function pg_temp.receipt_of (p_name text) returns text language sql as $$
+  select r.xmin::text || ' ' || to_jsonb(r)::text from private.sync_receipts r
+  where r.operation_id = (select (request ->> 'operationId')::uuid from sent where name = p_name);
+$$;
+create function pg_temp.edit (p_table text, p_key uuid) returns jsonb language sql as $$
+  select jsonb_build_object('table', p_table, 'key', p_key, 'kind', 'update', 'data', '{"name": "Offline"}'::jsonb);
+$$;
+
+-- A repeated request. "deleted" is checked again, every other answer stays.
+savepoint scenario;
+select pg_temp.remember('dataset', jsonb_build_array(pg_temp.edit('datasets', 'd7500002-0000-4000-8000-000000000002')));
+select pg_temp.remember('other id', jsonb_build_array(pg_temp.edit('datasets', 'd7500002-0000-4000-8000-000000000002')));
+select pg_temp.delete_as('owner', 'datasets', 'd7500002-0000-4000-8000-000000000002');
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "deleted", "change": 0}'::jsonb,
+  'a proved deletion names the refused change');
+create temporary table receipts as select pg_temp.receipt_of('dataset') as before;
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "deleted", "change": 0}'::jsonb,
+  format('repeat %s with nothing changed gets the same answer', n)) from generate_series(1, 3) n;
+
+savepoint repeat;
+delete from public.workspace_memberships where user_id = 'd7000005-0000-4000-8000-000000000005';
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+  'a repeat after the person lost access is unavailable');
+select is(pg_temp.receipt_of('dataset'), (select before from receipts), 'the repeat leaves the receipt as it was');
+rollback to savepoint repeat;
+
+delete from private.sync_deletion_evidence;
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+  'a repeat after the proof was erased is unavailable');
+select is(pg_temp.receipt_of('dataset'), (select before from receipts), 'erased proof does not change the receipt either');
+rollback to savepoint repeat;
+
+set local session_replication_role = replica;
+delete from public.subscriptions where workspace_id = 'd7100001-0000-4000-8000-000000000001';
+set local session_replication_role = origin;
+delete from public.data_dictionaries where workspace_id = 'd7100001-0000-4000-8000-000000000001';
+delete from public.workspaces where id = 'd7100001-0000-4000-8000-000000000001';
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+  'a repeat after the workspace was removed is unavailable');
+select is(pg_temp.receipt_of('dataset'), (select before from receipts), 'removing the workspace does not change the receipt');
+rollback to savepoint repeat;
+
+insert into public.datasets (id, workspace_id, owner_id, owner_profile_id, name, source_type)
+values ('d7500002-0000-4000-8000-000000000002', 'd7100001-0000-4000-8000-000000000001', 'd7000005-0000-4000-8000-000000000005',
+  'd7300005-0000-4000-8000-000000000005', 'Again', 'csv_file');
+select is(pg_temp.send('single-share', 'dataset') ->> 'reason', 'unavailable', 'a record that exists again is not called deleted');
+select is((select name from public.datasets where id = 'd7500002-0000-4000-8000-000000000002'), 'Again', 'the repeat does not apply the edit to it');
+rollback to savepoint repeat;
+
+-- A receipt without a position cannot say which record it means.
+update private.sync_receipts set refused_change = null where user_id = 'd7000005-0000-4000-8000-000000000005';
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "unavailable"}'::jsonb,
+  'a receipt without a position answers unavailable');
+rollback to savepoint repeat;
+
+update sent set request = jsonb_set(request, '{changes,0,data,name}', '"Different"') where name = 'dataset';
+select is(pg_temp.send('single-share', 'dataset'), '{"status": "refused", "reason": "id_reused"}'::jsonb,
+  'different bytes under the same id are refused before any proof is checked');
+rollback to savepoint repeat;
+
+select is(pg_temp.send('no-role', 'other id'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+  'a person without access gets unavailable');
+insert into public.user_group_memberships (user_group_id, user_id, created_at)
+values ('d7400001-0000-4000-8000-000000000001', 'd7000007-0000-4000-8000-000000000007', now() - interval '1 day');
+select is(pg_temp.reason_for('no-role', 'datasets', 'd7500002-0000-4000-8000-000000000002'), 'deleted',
+  'the same person now has proof for a new request');
+select is(pg_temp.send('no-role', 'other id'), '{"status": "refused", "reason": "unavailable", "change": 0}'::jsonb,
+  'a stored unavailable never becomes deleted');
+rollback to savepoint scenario;
+
+-- Other refusals keep the stored reason and name no change.
+savepoint scenario;
+select pg_temp.remember('strict', jsonb_build_array(pg_temp.edit('datasets', 'd7500002-0000-4000-8000-000000000002')
+  || '{"onlyIfUnchanged": true, "from": {"name": "Stale"}}'));
+select is(pg_temp.send('single-share', 'strict'), '{"status": "refused", "reason": "changed"}'::jsonb, 'a stale strict edit is refused as changed');
+delete from public.workspace_memberships where user_id = 'd7000005-0000-4000-8000-000000000005';
+select is(pg_temp.send('single-share', 'strict'), '{"status": "refused", "reason": "changed"}'::jsonb, 'its repeat keeps the stored reason');
+rollback to savepoint scenario;
+
+-- A save of three records whose second one was deleted.
+savepoint scenario;
+select pg_temp.remember('three', jsonb_build_array(
+  pg_temp.edit('maps', 'd7600002-0000-4000-8000-000000000002'),
+  pg_temp.edit('datasets', 'd7500002-0000-4000-8000-000000000002'),
+  pg_temp.edit('maps', 'd7600001-0000-4000-8000-000000000001')));
+select pg_temp.delete_as('owner', 'datasets', 'd7500002-0000-4000-8000-000000000002');
+select is(pg_temp.send('single-share', 'three'), '{"status": "refused", "reason": "deleted", "change": 1}'::jsonb,
+  'the answer names the second of three changes');
+select is((select name from public.maps where id = 'd7600002-0000-4000-8000-000000000002'), 'Shared', 'nothing before the refused change is written');
+-- The first record is deleted later and stays provable. The second does not.
+select pg_temp.delete_as('owner', 'maps', 'd7600002-0000-4000-8000-000000000002');
+delete from private.sync_deletion_evidence where table_id = 'datasets';
+select is(pg_temp.reason_for('single-share', 'maps', 'd7600002-0000-4000-8000-000000000002'), 'deleted', 'the first record has proof of its own');
+select is(pg_temp.send('single-share', 'three'), '{"status": "refused", "reason": "unavailable", "change": 1}'::jsonb,
+  'proof of another record in the save does not answer for the refused one');
+rollback to savepoint scenario;
+
 -- The same id can return as a record the person may not see.
 savepoint scenario;
 select pg_temp.delete_as('owner', 'datasets', 'd7500001-0000-4000-8000-000000000001');

@@ -504,7 +504,7 @@ select set_eq(
     ('public.sync_pull(jsonb)'), ('public.sync_apply(jsonb)'),
     ('private.util__auth_user_can_write_dashboard_snapshot_object(text, text)'),
     ('private.util__auth_user_can_delete_dashboard_snapshot_object(text, text)'),
-    ('private.sync_receipts__claim(uuid, text)'), ('private.sync_receipts__settle(uuid, text, text, text)'),
+    ('private.sync_receipts__claim(uuid, text)'), ('private.sync_receipts__settle(uuid, text, text, text, integer)'),
     ('private.sync_last_writers__record(text, uuid, text, uuid)'), ('private.sync_last_writers__get(text, uuid, text)'),
     ('private.sync_replaced_versions__record(uuid, text, uuid, text, jsonb, uuid, uuid)'),
     ('private.sync_replaced_versions__readable(text, uuid, text)'),
@@ -518,7 +518,7 @@ select is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnam
 set local role authenticated;
 select throws_ok($q$select private.sync_receipts__claim(gen_random_uuid(),repeat('0',64))$q$,
   '42501','Direct receipt helper access is not permitted','direct claim returns exact privilege error');
-select throws_ok($q$select private.sync_receipts__settle(gen_random_uuid(),repeat('0',64),'accepted',null)$q$,
+select throws_ok($q$select private.sync_receipts__settle(gen_random_uuid(),repeat('0',64),'refused','deleted',0)$q$,
   '42501','Direct receipt helper access is not permitted','direct settle returns exact privilege error');
 reset role;
 select * from finish();

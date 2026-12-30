@@ -462,7 +462,7 @@ select is(
     where table_schema = 'private'
       and table_name = 'sync_receipts'
   ),
-  array['user_id', 'operation_id', 'request_digest', 'status', 'reason', 'created_at', 'updated_at'],
+  array['user_id', 'operation_id', 'request_digest', 'status', 'reason', 'created_at', 'updated_at', 'refused_change'],
   'private.sync_receipts stores only content-free receipt metadata'
 );
 
@@ -638,7 +638,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900005-0000-4000-8000-000000000005',
     'status', 'refused',
-    'reason', 'unavailable'
+    'reason', 'unavailable',
+    'change', 0
   ),
   'editing a deleted comment is refused because RLS hides it from UPDATE'
 );
@@ -763,7 +764,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900002-0000-4000-8000-000000000002',
     'status', 'refused',
-    'reason', 'unavailable'
+    'reason', 'unavailable',
+    'change', 0
   ),
   'teammate cannot replay author edit operation ID to read receipt or modify comment'
 );
@@ -972,7 +974,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900008-0000-4000-8000-000000000008',
     'status', 'refused',
-    'reason', 'unavailable'
+    'reason', 'unavailable',
+    'change', 1
   ),
   'a multi-change operation refuses when a later change misses its target row'
 );
@@ -1257,7 +1260,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900015-0000-4000-8000-000000000015',
     'status', 'refused',
-    'reason', 'unavailable'
+    'reason', 'unavailable',
+    'change', 0
   ),
   'a teammate cannot edit another member comment'
 );
@@ -1284,7 +1288,8 @@ select is(
   jsonb_build_object(
     'operationId', 'f1900016-0000-4000-8000-000000000016',
     'status', 'refused',
-    'reason', 'unavailable'
+    'reason', 'unavailable',
+    'change', 0
   ),
   'updating a missing comment row is refused as unavailable'
 );
@@ -1928,7 +1933,7 @@ select is(
         )
       ),
       jsonb_build_object(
-        'fn', 'private.sync_receipts__settle(p_operation_id uuid, p_request_digest text, p_status text, p_reason text)',
+        'fn', 'private.sync_receipts__settle(p_operation_id uuid, p_request_digest text, p_status text, p_reason text, p_refused_change integer)',
         'is_security_definer', true,
         'volatility', 'v',
         'grants', jsonb_build_array(

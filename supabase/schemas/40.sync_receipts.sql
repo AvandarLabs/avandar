@@ -22,6 +22,9 @@ create table private.sync_receipts (
   status text not null,
   -- Content-free refusal code when `status = 'refused'`; null otherwise
   reason text,
+  -- Position in `changes`, from 0, of a change refused as 'deleted' or
+  -- 'unavailable'. The digest proves which record that is, so no id is kept
+  refused_change integer,
   -- When the receipt was first claimed
   created_at timestamptz not null default now(),
   -- When the receipt was last settled
@@ -41,6 +44,13 @@ create table private.sync_receipts (
       status <> 'refused' and
       reason is null
     )
+  ),
+  constraint sync_receipts__refused_change_has_reason check (
+    refused_change is null or
+    (
+      refused_change >= 0 and
+      coalesce(reason in ('deleted', 'unavailable'), false)
+    )
   )
 );
 
@@ -56,7 +66,7 @@ alter table private.sync_receipts enable row level security;
  *
  * @param p_operation_id Client-generated operation UUID.
  * @param p_request_digest Lowercase hex SHA-256 digest of the request JSONB.
- * @returns JSONB object `{claimed, status, reason, digestMatches}`.
+ * @returns JSONB object `{claimed, status, reason, change, digestMatches}`.
  */
 create or replace function private.sync_receipts__claim (
   p_operation_id uuid,
@@ -126,7 +136,8 @@ begin
   select
     r.request_digest,
     r.status,
-    r.reason
+    r.reason,
+    r.refused_change
   into strict v_existing
   from private.sync_receipts r
   where
@@ -138,6 +149,7 @@ begin
     'claimed', false,
     'status', v_existing.status,
     'reason', v_existing.reason,
+    'change', v_existing.refused_change,
     'digestMatches', v_existing.request_digest = p_request_digest
   );
 end;
@@ -165,13 +177,15 @@ execute on function private.sync_receipts__claim (uuid, text) to authenticated;
  * @param p_request_digest Lowercase hex SHA-256 digest of the request JSONB.
  * @param p_status Final status: `'accepted'` or `'refused'`.
  * @param p_reason Content-free refusal code when `p_status = 'refused'`.
+ * @param p_refused_change Position of a deleted or unavailable change.
  * @returns True once settled.
  */
 create or replace function private.sync_receipts__settle (
   p_operation_id uuid,
   p_request_digest text,
   p_status text,
-  p_reason text default null
+  p_reason text default null,
+  p_refused_change integer default null
 ) returns boolean language plpgsql security definer
 set
   search_path = '' as $$
@@ -207,6 +221,7 @@ begin
   set
     status = p_status,
     reason = p_reason,
+    refused_change = p_refused_change,
     updated_at = now()
   where
     user_id = v_uid and
@@ -223,7 +238,7 @@ begin
 end;
 $$;
 
-revoke all on function private.sync_receipts__settle (uuid, text, text, text)
+revoke all on function private.sync_receipts__settle (uuid, text, text, text, integer)
 from
   public,
   anon,
@@ -231,4 +246,4 @@ from
   service_role;
 
 grant
-execute on function private.sync_receipts__settle (uuid, text, text, text) to authenticated;
+execute on function private.sync_receipts__settle (uuid, text, text, text, integer) to authenticated;
