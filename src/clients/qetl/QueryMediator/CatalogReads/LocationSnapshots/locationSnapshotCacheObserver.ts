@@ -6,6 +6,7 @@
  */
 
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { isInCatalogOnlyCacheTransition } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import {
   cancelAndClearQueryData,
   cancelAndRemoveFoundQueriesForDataset,
@@ -58,8 +59,22 @@ function _ensureScopeSubscription(): void {
       clearLatestRequestId({ kind: "found", datasetId: event.datasetId });
       return;
     }
+    if (event.scope === "catalog") {
+      advanceAllTrackedSnapshotEpochs();
+      return;
+    }
     advanceAllTrackedSnapshotEpochs();
   });
+}
+
+function _invalidateProjectionForCacheEvent(datasetId: Dataset.Id): void {
+  if (isInCatalogOnlyCacheTransition()) {
+    if (LocationReadScope.getTrackedJoinedDatasetIds().includes(datasetId)) {
+      invalidateLocationProjection(datasetId);
+    }
+    return;
+  }
+  invalidateLocationProjection(datasetId);
 }
 
 function _getAffectedDatasetIds(query: Query): Dataset.Id[] {
@@ -92,7 +107,7 @@ function _advanceEpochsAndInvalidate(
       kind: clearBothRequestSlots ? "found" : kind,
       datasetId,
     });
-    invalidateLocationProjection(datasetId);
+    _invalidateProjectionForCacheEvent(datasetId);
   });
 }
 
@@ -298,7 +313,9 @@ function _onQueryCacheEvent(
       event.type === "removed" ||
       (event.type === "updated" && event.action.type === "invalidate")
     ) {
-      _getAffectedDatasetIds(event.query).forEach(invalidateLocationProjection);
+      _getAffectedDatasetIds(event.query).forEach(
+        _invalidateProjectionForCacheEvent,
+      );
     }
     return;
   }

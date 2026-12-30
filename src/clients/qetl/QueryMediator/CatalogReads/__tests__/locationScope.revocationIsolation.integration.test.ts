@@ -354,13 +354,14 @@ describe("locationScope revocation and isolation regressions", () => {
       workspaceId: WORKSPACE_1,
     });
     await workspacesStarted.promise;
-    // Refresh the token after membership passes, before session entry resumes.
+    // New same-user login after membership passes, before session entry
+    // resumes, advances generation and rejects before running DuckDB.
     const workspacesQuery = AvaQueryClient.getQueryCache().find({
       queryKey: WORKSPACES_KEY,
     });
     deferredWorkspaces.resolve([{ id: WORKSPACE_1 }]);
     void Promise.resolve(workspacesQuery?.promise).then(() => {
-      LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A);
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
     });
 
     await expect(entryPromise).rejects.toBeInstanceOf(LocationReadScopeError);

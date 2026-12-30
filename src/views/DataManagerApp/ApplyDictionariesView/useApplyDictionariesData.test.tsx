@@ -301,7 +301,7 @@ describe("useApplyDictionariesData", () => {
     },
   );
 
-  it.each(["SIGNED_IN", "TOKEN_REFRESHED", "onReconnect"] as const)(
+  it.each(["SIGNED_IN", "mirror-refresh", "onReconnect"] as const)(
     "recovers columns and clears loading cleanly after same-user %s",
     async (trigger) => {
       const { result } = renderHook(
@@ -319,8 +319,12 @@ describe("useApplyDictionariesData", () => {
       act(() => {
         if (trigger === "onReconnect") {
           LocationReadScope.onReconnect();
+        } else if (trigger === "mirror-refresh") {
+          LocationReadScope.onAuthChange("TOKEN_REFRESHED", APPLY_USER_A, {
+            mirrorRefreshed: true,
+          });
         } else {
-          LocationReadScope.onAuthChange(trigger, APPLY_USER_A);
+          LocationReadScope.onAuthChange("SIGNED_IN", APPLY_USER_A);
         }
       });
 
@@ -335,4 +339,21 @@ describe("useApplyDictionariesData", () => {
       ).toEqual([APPLY_COLUMN_IDS.street, APPLY_COLUMN_IDS.realLat]);
     },
   );
+
+  it("keeps loaded columns intact without refetching on bare web TOKEN_REFRESHED", async () => {
+    const { result } = renderHook(
+      () => {
+        return useApplyDictionariesData(APPLY_DATASET_ID);
+      },
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    act(() => {
+      LocationReadScope.onAuthChange("TOKEN_REFRESHED", APPLY_USER_A);
+    });
+    expect(getBindingMock).toHaveBeenCalledTimes(1);
+    expect(result.current.isLoading).toBe(false);
+  });
 });

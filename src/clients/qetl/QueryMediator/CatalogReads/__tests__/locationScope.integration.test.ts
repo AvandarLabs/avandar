@@ -28,6 +28,7 @@ import {
   getFoundKey,
   getTableOrViewNamesMock,
   locationTransportMock,
+  makeCachedWorkspaceClientMock,
   makeCachedWorkspaceListClient,
   readScopedLocation,
   resetLocationScopeIntegrationState,
@@ -49,7 +50,6 @@ import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/Work
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
-import type { QueryClient } from "@tanstack/react-query";
 
 vi.mock("@/config/AvaQueryClient", async () => {
   const { QueryClient: TanstackQueryClient } =
@@ -83,34 +83,7 @@ vi.mock("@/clients/AuthClient/AuthClient", () => {
   };
 });
 vi.mock("@/clients/WorkspaceClient", () => {
-  return {
-    WorkspaceClient: {
-      getClientName: () => {
-        return "WorkspaceClient";
-      },
-      QueryKeys: {
-        getWorkspacesOfCurrentUser: () => {
-          return WORKSPACES_KEY;
-        },
-      },
-      withCache: (queryClient: QueryClient) => {
-        return {
-          withFetchQuery: () => {
-            return {
-              getWorkspacesOfCurrentUser: () => {
-                return queryClient.fetchQuery({
-                  queryKey: WORKSPACES_KEY,
-                  queryFn: () => {
-                    return fetchWorkspacesMock();
-                  },
-                });
-              },
-            };
-          },
-        };
-      },
-    },
-  };
+  return { WorkspaceClient: makeCachedWorkspaceClientMock() };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
@@ -376,7 +349,17 @@ describe("locationScope integration", () => {
     expect((await _readDataset1("found")).reused).toBe(false);
     expect((await _readDataset1("found")).reused).toBe(true);
 
+    // Bare web TOKEN_REFRESHED preserves warm tickets and cached reads;
+    // desktop mirrorRefreshed invalidates the cache for a fresh mirror read.
+    const genBeforeRefresh = LocationReadScope.getSessionGeneration();
     LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A);
+    expect(LocationReadScope.getSessionGeneration()).toBe(genBeforeRefresh);
+    expect((await _readDataset1("found")).reused).toBe(true);
+
+    LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A, {
+      mirrorRefreshed: true,
+    });
+    expect(LocationReadScope.getSessionGeneration()).toBe(genBeforeRefresh);
     expect((await _readDataset1("found")).reused).toBe(false);
 
     const datasetsStarted = createDeferred<void>();

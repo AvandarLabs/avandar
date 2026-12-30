@@ -7,6 +7,7 @@
 
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { flushMacrotask } from "@/clients/__tests__/locationCatalog.authCancel.fixtures";
 import {
   CATALOG_DATASET_1,
   CATALOG_DATASET_2,
@@ -68,14 +69,11 @@ function _createOnlineRetryQueryClient(): QueryClient {
         networkMode: "offlineFirst",
         retryDelay: 0,
         retry: (failureCount, error) => {
-          if (
+          const isAuthDenial =
             error instanceof WorkspaceMembershipDeniedError ||
             error instanceof WorkspaceRelationsDeniedError ||
-            error instanceof LocationReadScopeError
-          ) {
-            return false;
-          }
-          return failureCount < 1;
+            error instanceof LocationReadScopeError;
+          return !isAuthDenial && failureCount < 1;
         },
       },
     },
@@ -101,6 +99,15 @@ function _setBindingForDatasets(
       ? makeCatalogBinding({ datasetId })
       : options.dataset1Binding;
   });
+}
+
+function _mountDataset1BindingObserver(activeHarness: LocationCatalogHarness) {
+  const observer = new QueryObserver(
+    activeHarness.queryClient,
+    CatalogReads.getGeocodingBindingQuery(CATALOG_DATASET_1),
+  );
+  const unsub = observer.subscribe(() => {});
+  return { observer, unsub };
 }
 
 afterEach(async () => {
@@ -208,11 +215,8 @@ describe("locationCatalog boot and USER_UPDATED purge preservation", () => {
       },
     });
 
-    const bindingObserver = new QueryObserver(
-      harness.queryClient,
-      CatalogReads.getGeocodingBindingQuery(CATALOG_DATASET_1),
-    );
-    const unsubBinding = bindingObserver.subscribe(() => {});
+    const { observer: bindingObserver, unsub: unsubBinding } =
+      _mountDataset1BindingObserver(harness);
     const foundPromise = CatalogReads.readFoundLocations(
       _captureTicketForUserA(),
       BINDING_GB,
@@ -279,11 +283,8 @@ describe("locationCatalog ALWAYS_REFETCH_ON_MOUNT revalidation", () => {
     harness.setBindingResult(async () => {
       return BINDING_US;
     });
-    const defaultObserver = new QueryObserver(
-      harness.queryClient,
-      CatalogReads.getGeocodingBindingQuery(CATALOG_DATASET_1),
-    );
-    const unsubDefault = defaultObserver.subscribe(() => {});
+    const { observer: defaultObserver, unsub: unsubDefault } =
+      _mountDataset1BindingObserver(harness);
     await vi.waitFor(() => {
       expect(defaultObserver.getCurrentResult().fetchStatus).toBe("idle");
       expect(defaultObserver.getCurrentResult().data).toEqual(BINDING_GB);
@@ -310,11 +311,7 @@ describe("locationCatalog observer retention across scope revocations", () => {
     const cache = harness.queryClient.getQueryCache();
     _setBindingForDatasets({ harness, dataset1Binding: BINDING_GB });
 
-    const observer = new QueryObserver(
-      harness.queryClient,
-      CatalogReads.getGeocodingBindingQuery(CATALOG_DATASET_1),
-    );
-    const unsub = observer.subscribe(() => {});
+    const { observer, unsub } = _mountDataset1BindingObserver(harness);
     await vi.waitFor(() => {
       expect(observer.getCurrentResult().data).toEqual(BINDING_GB);
     });
@@ -325,14 +322,23 @@ describe("locationCatalog observer retention across scope revocations", () => {
     LocationReadScope.onReconnect();
     expect(observer.getCurrentResult().data).toBeUndefined();
     expect(cache.find({ queryKey: BINDING_KEY_1 })).toBe(liveQuery);
-    expect(cache.find({ queryKey: BINDING_KEY_2 })).toBeUndefined();
+    expect(cache.find({ queryKey: BINDING_KEY_2 })?.state.data).toBeUndefined();
+    expect(cache.find({ queryKey: BINDING_KEY_2 })?.state.isInvalidated).toBe(
+      true,
+    );
     await vi.waitFor(() => {
       expect(observer.getCurrentResult().data).toEqual(BINDING_US);
     });
 
+    // Bare web TOKEN_REFRESHED preserves mounted observer without clearing it.
+    LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_A);
+    expect(observer.getCurrentResult().data).toEqual(BINDING_US);
+
     await harness.readBinding("runner", CATALOG_DATASET_2);
     _setBindingForDatasets({ harness, dataset1Binding: BINDING_FR });
-    LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_A);
+    LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_A, {
+      mirrorRefreshed: true,
+    });
     expect(observer.getCurrentResult().data).toBeUndefined();
     expect(cache.find({ queryKey: BINDING_KEY_1 })).toBe(liveQuery);
     expect(cache.find({ queryKey: BINDING_KEY_2 })).toBeUndefined();
@@ -367,11 +373,7 @@ describe("locationCatalog observer retention across scope revocations", () => {
       return Promise.resolve(BINDING_US);
     });
 
-    const observer = new QueryObserver(
-      harness.queryClient,
-      CatalogReads.getGeocodingBindingQuery(CATALOG_DATASET_1),
-    );
-    const unsub = observer.subscribe(() => {});
+    const { observer, unsub } = _mountDataset1BindingObserver(harness);
     await startedA.promise;
     const liveQuery = observer.getCurrentQuery();
 
@@ -386,9 +388,7 @@ describe("locationCatalog observer retention across scope revocations", () => {
     expect(observer.getCurrentResult().data).toEqual(BINDING_US);
 
     deferredA.resolve(BINDING_GB);
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 0);
-    });
+    await flushMacrotask();
     expect(harness.queryClient.getQueryData(BINDING_KEY_1)).toEqual(BINDING_US);
     expect(observer.getCurrentResult().data).toEqual(BINDING_US);
     unsub();

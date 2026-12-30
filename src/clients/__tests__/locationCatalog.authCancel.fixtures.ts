@@ -6,7 +6,10 @@
 
 import { QueryObserver } from "@tanstack/react-query";
 import {
+  CATALOG_DATASET_1,
+  CATALOG_USER_A,
   CATALOG_USER_B,
+  CATALOG_WORKSPACE_1,
   createDeferred,
 } from "@/clients/__tests__/locationCatalog.fixtures";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
@@ -136,5 +139,55 @@ export function fireNonRestartTrigger(
     LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_B);
   } else {
     LocationReadScope.revokeWorkspace(options.workspaceId);
+  }
+}
+
+/** Triggers that clear location observers without auto-restarting fetches. */
+export const NON_RESTART_LOCATION_TRIGGERS = [
+  "SIGNED_OUT",
+  "missing-identity",
+  "account-switch",
+  "post-signout-same-user",
+  "initial-session",
+  "sync-authenticated-user",
+  "revoke-session",
+  "revoke-dataset",
+  "revoke-workspace",
+] as const;
+
+/** Union of location scope triggers that must never auto-restart observers. */
+export type NonRestartLocationTrigger =
+  (typeof NON_RESTART_LOCATION_TRIGGERS)[number];
+
+/** Runs one non-restarting location revocation trigger on `queryClient`. */
+export function fireNonRestartLocationTrigger(
+  options: Readonly<{
+    trigger: NonRestartLocationTrigger;
+    queryClient: QueryClient;
+  }>,
+): void {
+  const { trigger, queryClient } = options;
+  if (trigger === "SIGNED_OUT") {
+    LocationReadScope.onAuthChange("SIGNED_OUT", null);
+  } else if (trigger === "missing-identity") {
+    LocationReadScope.onAuthChange("USER_UPDATED", "   ");
+  } else if (trigger === "account-switch") {
+    LocationReadScope.onAuthChange("SIGNED_IN", CATALOG_USER_B);
+  } else if (trigger === "post-signout-same-user") {
+    LocationReadScope.onAuthChange("SIGNED_OUT", null);
+    LocationReadScope.onAuthChange("SIGNED_IN", CATALOG_USER_A);
+  } else if (trigger === "initial-session") {
+    LocationReadScope.resetForTest();
+    LocationReadScope.setDependenciesForTest({ queryClient });
+    LocationReadScope.onAuthChange("INITIAL_SESSION", CATALOG_USER_A);
+  } else if (trigger === "sync-authenticated-user") {
+    LocationReadScope.onAuthChange("SIGNED_OUT", null);
+    LocationReadScope.syncAuthenticatedUser(CATALOG_USER_A);
+  } else if (trigger === "revoke-session") {
+    LocationReadScope.revoke();
+  } else if (trigger === "revoke-dataset") {
+    LocationReadScope.revoke(CATALOG_DATASET_1);
+  } else {
+    LocationReadScope.revokeWorkspace(CATALOG_WORKSPACE_1);
   }
 }

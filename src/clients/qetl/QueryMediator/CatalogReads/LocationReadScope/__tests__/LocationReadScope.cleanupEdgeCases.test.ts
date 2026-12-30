@@ -285,9 +285,9 @@ describe("LocationReadScope back-to-back cleanups and public snapshot isolation"
           return "web";
         },
         assertMembershipFn: async () => {
-          // Multi-hop: TOKEN_REFRESHED(A) advances generation before a
+          // Multi-hop: a new same-user SIGNED_IN advances generation before a
           // concurrent syncAuthenticatedUser(B) advances it again.
-          LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A);
+          LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
           LocationReadScope.syncAuthenticatedUser(USER_B);
           return USER_B;
         },

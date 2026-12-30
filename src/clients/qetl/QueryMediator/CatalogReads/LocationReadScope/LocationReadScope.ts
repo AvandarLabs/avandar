@@ -26,6 +26,7 @@ import {
   normalizeScopeId,
   rememberWorkspaceDataset,
   resetScopeStateForTest,
+  revalidateCatalogOnReconnect,
   revokeDatasetScope,
   revokeWorkspaceScope,
   scopeState,
@@ -43,6 +44,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
 import type {
   AuthorizeDatasetReadOptions,
+  LocationReadScopeAuthChangeOptions,
   LocationReadScopeTestDependencies,
   LocationReadScopeTicket,
   TrackJoinedDatasetOptions,
@@ -55,6 +57,8 @@ export type { LocationReadScopeErrorCode } from "@/clients/qetl/QueryMediator/Ca
 export type { LocationQueryScopeRecord } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
 export type {
   AuthorizeDatasetReadOptions,
+  LocationReadScopeAuthChangeOptions,
+  LocationReadScopeCatalogReason,
   LocationReadScopeEvent,
   LocationReadScopeListener,
   LocationReadScopeSessionReason,
@@ -210,26 +214,19 @@ export const LocationReadScope = {
     revokeWorkspaceScope(workspaceId);
   },
   /**
-   * Advances scope generations and revokes obsolete caches on auth transitions.
+   * Advances scope generations on session changes and preserves ordinary
+   * sessions across unchanged same-session auth notifications.
    */
   onAuthChange: (
     event: AuthChangeEvent,
     userId: User.Id | string | null | undefined,
+    options?: LocationReadScopeAuthChangeOptions,
   ): void => {
-    applyScopeAuthChange({ event, userId });
+    applyScopeAuthChange({ event, userId, authOptions: options });
   },
-  /** Requires fresh reads after reconnect without clearing offline mirrors. */
+  /** Revalidates location, auth, and column caches on reconnect. */
   onReconnect: (): void => {
-    if (
-      scopeState.isSignedOut ||
-      scopeState.authenticatedUserId === undefined
-    ) {
-      return;
-    }
-    advanceSessionGeneration({
-      reason: "reconnect",
-      invalidateAuthAndColumns: true,
-    });
+    revalidateCatalogOnReconnect();
   },
   /**
    * Authorizes a dataset location read after platform readiness with epoch

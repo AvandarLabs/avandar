@@ -12,30 +12,20 @@ import {
   markLocationLookupTracked,
   resetTrackedLocationLookupsForTest,
 } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
+import {
+  createDeferred,
+  DASHBOARD_ID,
+  DATASET_A,
+  USER_A,
+  USER_B,
+  WORKSPACE_ID,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/__tests__/LocationReadScope.fixtures";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
-import type { Workspace } from "$/models/Workspace/Workspace";
 
-const USER_A = "11111111-1111-4111-8111-111111111111" as User.Id;
-const USER_B = "22222222-2222-4222-8222-222222222222" as User.Id;
-const WORKSPACE_ID = "33333333-3333-4333-8333-333333333333" as Workspace.Id;
-const DATASET_A = "44444444-4444-4444-8444-444444444444" as Dataset.Id;
-const DASHBOARD_ID = "66666666-6666-4666-8666-666666666666" as Dashboard.Id;
 const EMPTY_PROJECTION_KEY = getProjectionKey([]);
-
-function _createDeferred() {
-  let resolve!: () => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<void>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
 
 function _seedTrackedDatasetA(userId: User.Id = USER_A): void {
   LocationReadScope.onAuthChange("SIGNED_IN", userId);
@@ -75,8 +65,8 @@ function _reloadDatasetA(
 async function _holdDatasetALease(
   onRelease?: () => void,
 ): Promise<{ releaseAndAwait: () => Promise<void> }> {
-  const leaseEntered = _createDeferred();
-  const releaseLease = _createDeferred();
+  const leaseEntered = createDeferred();
+  const releaseLease = createDeferred();
   const activeWork =
     DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
       datasetIds: [DATASET_A],
@@ -358,7 +348,7 @@ describe("LocationReadScope physical invalidation", () => {
 
       // Lease-acquisition error after a newer-generation reload must not
       // poison the freshly reloaded dataset or report a stale error.
-      const leaseFailureDeferred = _createDeferred();
+      const leaseFailureDeferred = createDeferred();
       coordinatorSpy.mockImplementationOnce(() => {
         return leaseFailureDeferred.promise;
       });

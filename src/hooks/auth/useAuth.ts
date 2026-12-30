@@ -16,6 +16,75 @@ import type {
 import type { AnyRouter } from "@tanstack/react-router";
 import type { RefObject } from "react";
 
+function _decodeJwtSessionId(accessToken: string): string | undefined {
+  const parts = accessToken.split(".");
+  if (parts.length !== 3 || !parts[1]) {
+    return undefined;
+  }
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const binary = globalThis.atob(padded);
+    const bytes = Uint8Array.from(binary, (char) => {
+      return char.charCodeAt(0);
+    });
+    const payload: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (
+      typeof payload === "object" &&
+      payload !== null &&
+      "session_id" in payload &&
+      typeof payload.session_id === "string"
+    ) {
+      const trimmed = payload.session_id.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function _getSessionIdFromSession(
+  options: Readonly<{
+    session: Session | null | undefined;
+    event: AuthChangeEvent;
+  }>,
+): string | undefined {
+  const { session, event } = options;
+  if (!session) {
+    return undefined;
+  }
+  if (typeof session.access_token === "string") {
+    const jwtSessionId = _decodeJwtSessionId(session.access_token);
+    if (jwtSessionId !== undefined) {
+      return jwtSessionId;
+    }
+  }
+  if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
+    const fallback = session.refresh_token || session.access_token;
+    if (typeof fallback === "string") {
+      const trimmed = fallback.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    }
+  }
+  return undefined;
+}
+
+function _notifyLocationScopeAuthChange(
+  options: Readonly<{
+    event: AuthChangeEvent;
+    session: Session | null | undefined;
+  }>,
+): void {
+  const userId = options.session?.user?.id as User.Id | undefined;
+  const sessionId = _getSessionIdFromSession(options);
+  if (sessionId !== undefined) {
+    LocationReadScope.onAuthChange(options.event, userId, { sessionId });
+    return;
+  }
+  LocationReadScope.onAuthChange(options.event, userId);
+}
+
 function _createAuthStateChangeHandler(options: {
   router: AnyRouter;
   pendingRedirectRef: RefObject<string | null>;
@@ -28,10 +97,7 @@ function _createAuthStateChangeHandler(options: {
     markAuthEventObserved();
     // Notify LocationReadScope before any UI-only offline early return so
     // revoked scopes and caches clear synchronously on every auth transition.
-    LocationReadScope.onAuthChange(
-      event,
-      newSession?.user?.id as User.Id | undefined,
-    );
+    _notifyLocationScopeAuthChange({ event, session: newSession });
 
     if (event === "SIGNED_OUT") {
       if (!AuthClient.isManuallySignedOut() && !navigator.onLine) {
@@ -76,10 +142,10 @@ async function _loadInitialSession(options: {
   ) {
     return;
   }
-  LocationReadScope.onAuthChange(
-    "INITIAL_SESSION",
-    currentSession?.user?.id as User.Id | undefined,
-  );
+  _notifyLocationScopeAuthChange({
+    event: "INITIAL_SESSION",
+    session: currentSession,
+  });
   options.onUserChange(currentSession?.user ?? undefined);
 }
 

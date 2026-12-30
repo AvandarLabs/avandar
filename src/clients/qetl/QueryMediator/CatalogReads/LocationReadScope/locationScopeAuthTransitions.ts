@@ -12,12 +12,13 @@ import {
   getScopeDependencies,
   getWorkspaceEpoch,
   normalizeScopeId,
+  refreshDesktopLocationMirror,
   scopeState,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import { isTicketCurrent } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeTicketHelpers";
 import type { User } from "$/models/User/User";
 import type {
-  LocationReadScopeSessionReason,
+  LocationReadScopeAuthChangeOptions,
   VerifyWorkspaceSessionEntryOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
 import type { AuthChangeEvent } from "@supabase/supabase-js";
@@ -33,6 +34,7 @@ function _hasDifferentPreviousOwner(normalizedUserId: User.Id): boolean {
 
 function _applySignedOutOrMissingIdentity(event: AuthChangeEvent): void {
   scopeState.authenticatedUserId = undefined;
+  scopeState.authenticatedSessionId = undefined;
   scopeState.isSignedOut = true;
   scopeState.signOutSequence += 1;
   advanceSessionGeneration({
@@ -41,11 +43,20 @@ function _applySignedOutOrMissingIdentity(event: AuthChangeEvent): void {
   });
 }
 
-function _applyInitialSession(normalizedUserId: User.Id): void {
+function _applyInitialSession(
+  options: Readonly<{
+    normalizedUserId: User.Id;
+    normalizedSessionId: string | undefined;
+  }>,
+): void {
+  const { normalizedUserId, normalizedSessionId } = options;
   if (
     scopeState.authenticatedUserId === normalizedUserId &&
     !scopeState.isSignedOut
   ) {
+    if (normalizedSessionId !== undefined) {
+      scopeState.authenticatedSessionId = normalizedSessionId;
+    }
     purgeUnownedLocationQueries({
       queryClient: getScopeDependencies().queryClient,
       isTicketCurrent,
@@ -55,6 +66,7 @@ function _applyInitialSession(normalizedUserId: User.Id): void {
   const hadDifferentOwner = _hasDifferentPreviousOwner(normalizedUserId);
   scopeState.authenticatedUserId = normalizedUserId;
   scopeState.lastAuthenticatedUserId = normalizedUserId;
+  scopeState.authenticatedSessionId = normalizedSessionId;
   scopeState.isSignedOut = false;
   advanceSessionGeneration({
     reason: hadDifferentOwner ? "account-switch" : "initial-session",
@@ -62,27 +74,95 @@ function _applyInitialSession(normalizedUserId: User.Id): void {
   });
 }
 
-function _applyAuthenticatedEvent(
-  options: Readonly<{ event: AuthChangeEvent; normalizedUserId: User.Id }>,
+function _applySameUserSignedIn(
+  options: Readonly<{
+    hadSameSignedInUser: boolean;
+    previousSessionId: string | undefined;
+    normalizedSessionId: string | undefined;
+  }>,
 ): void {
-  const { event, normalizedUserId } = options;
-  const isOwnerReplacement =
-    scopeState.isSignedOut || _hasDifferentPreviousOwner(normalizedUserId);
-  scopeState.authenticatedUserId = normalizedUserId;
-  scopeState.lastAuthenticatedUserId = normalizedUserId;
-  scopeState.isSignedOut = false;
+  const { hadSameSignedInUser, previousSessionId, normalizedSessionId } =
+    options;
   if (
-    event === "SIGNED_IN" ||
-    event === "TOKEN_REFRESHED" ||
-    isOwnerReplacement
+    hadSameSignedInUser &&
+    normalizedSessionId !== undefined &&
+    previousSessionId !== undefined &&
+    normalizedSessionId === previousSessionId
   ) {
-    const reason: LocationReadScopeSessionReason = isOwnerReplacement
-      ? "account-switch"
-      : event === "SIGNED_IN"
-        ? "signed-in"
-        : "token-refreshed";
-    advanceSessionGeneration({ reason, invalidateAuthAndColumns: true });
+    purgeUnownedLocationQueries({
+      queryClient: getScopeDependencies().queryClient,
+      isTicketCurrent,
+    });
     return;
+  }
+  scopeState.authenticatedSessionId = normalizedSessionId;
+  advanceSessionGeneration({
+    reason: "signed-in",
+    invalidateAuthAndColumns: true,
+  });
+}
+
+function _applySameUserTokenRefresh(
+  options: Readonly<{
+    hadSameSignedInUser: boolean;
+    previousSessionId: string | undefined;
+    normalizedSessionId: string | undefined;
+    mirrorRefreshed: boolean;
+  }>,
+): void {
+  const {
+    hadSameSignedInUser,
+    previousSessionId,
+    normalizedSessionId,
+    mirrorRefreshed,
+  } = options;
+  if (
+    !hadSameSignedInUser ||
+    (normalizedSessionId !== undefined &&
+      previousSessionId !== undefined &&
+      normalizedSessionId !== previousSessionId)
+  ) {
+    scopeState.authenticatedSessionId = normalizedSessionId;
+    advanceSessionGeneration({
+      reason: "token-refreshed",
+      invalidateAuthAndColumns: true,
+    });
+    return;
+  }
+  if (mirrorRefreshed) {
+    if (normalizedSessionId !== undefined) {
+      scopeState.authenticatedSessionId = normalizedSessionId;
+    }
+    refreshDesktopLocationMirror();
+    return;
+  }
+  if (previousSessionId === undefined && normalizedSessionId !== undefined) {
+    scopeState.authenticatedSessionId = normalizedSessionId;
+  }
+}
+
+type AuthenticatedDispatchOptions = Readonly<{
+  event: AuthChangeEvent;
+  hadSameSignedInUser: boolean;
+  previousSessionId: string | undefined;
+  normalizedSessionId: string | undefined;
+  mirrorRefreshed: boolean;
+}>;
+
+function _dispatchSameOwnerAuthEvent(
+  options: AuthenticatedDispatchOptions,
+): void {
+  const { event, previousSessionId, normalizedSessionId } = options;
+  if (event === "SIGNED_IN") {
+    _applySameUserSignedIn(options);
+    return;
+  }
+  if (event === "TOKEN_REFRESHED") {
+    _applySameUserTokenRefresh(options);
+    return;
+  }
+  if (previousSessionId === undefined && normalizedSessionId !== undefined) {
+    scopeState.authenticatedSessionId = normalizedSessionId;
   }
   purgeUnownedLocationQueries({
     queryClient: getScopeDependencies().queryClient,
@@ -90,33 +170,40 @@ function _applyAuthenticatedEvent(
   });
 }
 
-/** Applies auth callbacks synchronously while ignoring late initial reads. */
-export function applyScopeAuthChange(
+function _applyAuthenticatedEvent(
   options: Readonly<{
     event: AuthChangeEvent;
-    userId: User.Id | string | null | undefined;
+    normalizedUserId: User.Id;
+    normalizedSessionId: string | undefined;
+    mirrorRefreshed: boolean;
   }>,
 ): void {
-  const { event, userId } = options;
-  if (
-    event === "INITIAL_SESSION" &&
-    scopeState.hasObservedNonInitialAuthEvent
-  ) {
+  const { event, normalizedUserId, normalizedSessionId, mirrorRefreshed } =
+    options;
+  const hadSameSignedInUser =
+    !scopeState.isSignedOut &&
+    scopeState.authenticatedUserId === normalizedUserId;
+  const isOwnerReplacement =
+    scopeState.isSignedOut || _hasDifferentPreviousOwner(normalizedUserId);
+  const previousSessionId = scopeState.authenticatedSessionId;
+  scopeState.authenticatedUserId = normalizedUserId;
+  scopeState.lastAuthenticatedUserId = normalizedUserId;
+  scopeState.isSignedOut = false;
+  if (isOwnerReplacement) {
+    scopeState.authenticatedSessionId = normalizedSessionId;
+    advanceSessionGeneration({
+      reason: "account-switch",
+      invalidateAuthAndColumns: true,
+    });
     return;
   }
-  if (event !== "INITIAL_SESSION") {
-    scopeState.hasObservedNonInitialAuthEvent = true;
-  }
-  const normalizedUserId = normalizeScopeId(userId) as User.Id | undefined;
-  if (event === "SIGNED_OUT" || normalizedUserId === undefined) {
-    _applySignedOutOrMissingIdentity(event);
-    return;
-  }
-  if (event === "INITIAL_SESSION") {
-    _applyInitialSession(normalizedUserId);
-    return;
-  }
-  _applyAuthenticatedEvent({ event, normalizedUserId });
+  _dispatchSameOwnerAuthEvent({
+    event,
+    hadSameSignedInUser,
+    previousSessionId,
+    normalizedSessionId,
+    mirrorRefreshed,
+  });
 }
 
 function _applyMissingIdentitySync(): Readonly<{
@@ -126,6 +213,7 @@ function _applyMissingIdentitySync(): Readonly<{
   const hadOwner =
     scopeState.authenticatedUserId !== undefined || !scopeState.isSignedOut;
   scopeState.authenticatedUserId = undefined;
+  scopeState.authenticatedSessionId = undefined;
   scopeState.isSignedOut = true;
   scopeState.signOutSequence += 1;
   scopeState.lastAdoptedSyncTransition = undefined;
@@ -142,6 +230,42 @@ function _applyMissingIdentitySync(): Readonly<{
   };
 }
 
+/** Applies auth callbacks synchronously while ignoring late initial reads. */
+export function applyScopeAuthChange(
+  options: Readonly<{
+    event: AuthChangeEvent;
+    userId: User.Id | string | null | undefined;
+    authOptions?: LocationReadScopeAuthChangeOptions;
+  }>,
+): void {
+  const { event, userId, authOptions } = options;
+  if (
+    event === "INITIAL_SESSION" &&
+    scopeState.hasObservedNonInitialAuthEvent
+  ) {
+    return;
+  }
+  if (event !== "INITIAL_SESSION") {
+    scopeState.hasObservedNonInitialAuthEvent = true;
+  }
+  const normalizedUserId = normalizeScopeId(userId) as User.Id | undefined;
+  const normalizedSessionId = normalizeScopeId(authOptions?.sessionId);
+  if (event === "SIGNED_OUT" || normalizedUserId === undefined) {
+    _applySignedOutOrMissingIdentity(event);
+    return;
+  }
+  if (event === "INITIAL_SESSION") {
+    _applyInitialSession({ normalizedUserId, normalizedSessionId });
+    return;
+  }
+  _applyAuthenticatedEvent({
+    event,
+    normalizedUserId,
+    normalizedSessionId,
+    mirrorRefreshed: authOptions?.mirrorRefreshed === true,
+  });
+}
+
 /** Syncs an observed session user and invalidates caches on owner switches. */
 export function syncScopeAuthenticatedUser(
   userId: User.Id | string | null | undefined,
@@ -156,6 +280,7 @@ export function syncScopeAuthenticatedUser(
   scopeState.lastAuthenticatedUserId = normalizedUserId;
   scopeState.isSignedOut = false;
   if (ownerChanged || wasSignedOut) {
+    scopeState.authenticatedSessionId = undefined;
     const adoptOwnerSwitch = !wasSignedOut && ownerChanged;
     const fromGeneration = scopeState.sessionGeneration;
     scopeState.lastAdoptedSyncTransition = adoptOwnerSwitch

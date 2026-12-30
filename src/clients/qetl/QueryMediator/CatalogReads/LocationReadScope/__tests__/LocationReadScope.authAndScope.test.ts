@@ -6,50 +6,26 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  BINDING_KEY_A,
+  COLUMNS_KEY,
+  CONCEPTS_KEY,
+  createDeferred,
+  DATASET_A,
+  DATASET_B,
+  DATASETS_KEY,
+  FOUND_KEY_A,
+  FOUND_KEY_B,
+  USER_A,
+  USER_B,
+  WORKSPACE_ID,
+  WORKSPACES_KEY,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/__tests__/LocationReadScope.fixtures";
+import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { User } from "$/models/User/User";
-import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LocationReadScopeEvent } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Platform } from "$/platform/types/Platform.types";
-
-const USER_A = "11111111-1111-4111-8111-111111111111" as User.Id;
-const USER_B = "22222222-2222-4222-8222-222222222222" as User.Id;
-const WORKSPACE_ID = "33333333-3333-4333-8333-333333333333" as Workspace.Id;
-const DATASET_A = "44444444-4444-4444-8444-444444444444" as Dataset.Id;
-const DATASET_B = "55555555-5555-4555-8555-555555555555" as Dataset.Id;
-const BINDING_KEY_A = [
-  "DatasetGeocodingBindingClient",
-  "getByDatasetId",
-  { datasetId: DATASET_A },
-] as const;
-const FOUND_KEY_A = [
-  "GeocodedAddressClient",
-  "getAllByDatasetId",
-  { datasetId: DATASET_A },
-] as const;
-const FOUND_KEY_B = [
-  "GeocodedAddressClient",
-  "getAllByDatasetId",
-  { datasetId: DATASET_B },
-] as const;
-const WORKSPACES_KEY = [
-  "WorkspaceClient",
-  "getWorkspacesOfCurrentUser",
-] as const;
-const DATASETS_KEY = ["DatasetClient", "getAll", WORKSPACE_ID] as const;
-const COLUMNS_KEY = ["DatasetColumnClient", "getAll", DATASET_A] as const;
-const CONCEPTS_KEY = ["ConceptClient", "getAll", WORKSPACE_ID] as const;
-function _createDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
 
 let queryClient: QueryClient;
 
@@ -184,31 +160,50 @@ describe("LocationReadScope auth generations and tickets", () => {
     expect(LocationReadScope.isSignedOut()).toBe(true);
   });
 
-  it("advances generation on reconnect and authenticated refresh while keeping offline same-account scope intact otherwise", () => {
-    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-    const ticketBeforeRefresh = LocationReadScope.capture({
+  it("clears location caches on desktop mirrorRefreshed while preserving ordinary tickets on bare web TOKEN_REFRESHED", () => {
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_A, {
+      sessionId: "sess-1",
+    });
+    const ticket = LocationReadScope.capture({
       userId: USER_A,
       workspaceId: WORKSPACE_ID,
       datasetId: DATASET_A,
       platform: "desktop",
     });
+    queryClient.setQueryData(BINDING_KEY_A, { id: "binding-a" });
+    const genBefore = LocationReadScope.getSessionGeneration();
 
-    // An unrelated offline refresh failure emits no auth/reconnect event, so
-    // the same-account ticket remains usable for local mirror reads.
-    expect(LocationReadScope.isCurrent(ticketBeforeRefresh)).toBe(true);
-
-    // Desktop authenticated refresh invalidates prior cached reads.
+    // Bare web TOKEN_REFRESHED preserves ticket and cached location query.
     LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A);
-    expect(LocationReadScope.isCurrent(ticketBeforeRefresh)).toBe(false);
-
-    const ticketAfterRefresh = LocationReadScope.capture({
-      userId: USER_A,
-      workspaceId: WORKSPACE_ID,
-      datasetId: DATASET_A,
-      platform: "desktop",
+    expect(LocationReadScope.getSessionGeneration()).toBe(genBefore);
+    expect(LocationReadScope.isCurrent(ticket)).toBe(true);
+    expect(queryClient.getQueryData(BINDING_KEY_A)).toEqual({
+      id: "binding-a",
     });
-    LocationReadScope.onReconnect();
-    expect(LocationReadScope.isCurrent(ticketAfterRefresh)).toBe(false);
+
+    // Desktop mirror refresh clears location caches and emits catalog event.
+    const events: LocationReadScopeEvent[] = [];
+    const unsub = LocationReadScope.subscribe((event) => {
+      events.push(event);
+    });
+    try {
+      LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A, {
+        mirrorRefreshed: true,
+      });
+      expect(LocationReadScope.getSessionGeneration()).toBe(genBefore);
+      expect(LocationReadScope.isCurrent(ticket)).toBe(true);
+      expect(queryClient.getQueryData(BINDING_KEY_A)).toBeUndefined();
+      expect(events).toEqual([
+        {
+          scope: "catalog",
+          reason: "mirror-refresh",
+          sessionGeneration: genBefore,
+          authenticatedUserId: USER_A,
+        },
+      ]);
+    } finally {
+      unsub();
+    }
   });
 });
 
@@ -244,7 +239,7 @@ describe("LocationReadScope query cache cleanup and observer clearing", () => {
       id: "binding-a",
     });
 
-    const deferredFound = _createDeferred<Array<{ id: string }>>();
+    const deferredFound = createDeferred<Array<{ id: string }>>();
     const pendingFoundFetch = queryClient
       .fetchQuery({
         queryKey: FOUND_KEY_A,
@@ -326,7 +321,7 @@ describe("LocationReadScope query cache cleanup and observer clearing", () => {
   });
 
   it("waits for platform readiness and rejects sign-out while waiting for IPC before any auth or backend transport", async () => {
-    const platformDeferred = _createDeferred<Platform>();
+    const platformDeferred = createDeferred<Platform>();
     const assertMembershipFn = vi.fn(async () => {
       return USER_A;
     });
@@ -386,7 +381,7 @@ describe("LocationReadScope query cache cleanup and observer clearing", () => {
     }).toThrow(LocationReadScopeError);
 
     const epochAfterRevoke = LocationReadScope.getWorkspaceEpoch(WORKSPACE_ID);
-    LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A);
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
     expect(() => {
       LocationReadScope.verifyWorkspaceSessionEntry({
         workspaceId: WORKSPACE_ID,

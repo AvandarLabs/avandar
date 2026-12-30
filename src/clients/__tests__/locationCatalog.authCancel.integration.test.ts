@@ -32,7 +32,6 @@ import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { QueryClient } from "@tanstack/react-query";
 
 const WS_2 = "55555555-5555-4555-8555-555555555552" as Workspace.Id;
 const WS_3 = "55555555-5555-4555-8555-555555555553" as Workspace.Id;
@@ -80,58 +79,19 @@ vi.mock("@/clients/AuthClient/AuthClient", () => {
   return { AuthClient: { getCurrentSession: getCurrentSessionMock } };
 });
 
-vi.mock("@/clients/WorkspaceClient", () => {
-  const key = ["WorkspaceClient", "getWorkspacesOfCurrentUser"];
+vi.mock("@/clients/WorkspaceClient", async () => {
+  const { createCachedWorkspaceClientMock } =
+    await import("@/clients/__tests__/locationCatalog.cachedClientMocks.fixtures");
   return {
-    WorkspaceClient: {
-      QueryKeys: {
-        getWorkspacesOfCurrentUser: () => {
-          return key;
-        },
-      },
-      withCache: (qc: QueryClient) => {
-        return {
-          withFetchQuery: () => {
-            return {
-              getWorkspacesOfCurrentUser: () => {
-                return qc.fetchQuery({
-                  queryKey: key,
-                  queryFn: fetchWorkspacesMock,
-                });
-              },
-            };
-          },
-        };
-      },
-    },
+    WorkspaceClient: createCachedWorkspaceClientMock(fetchWorkspacesMock),
   };
 });
 
-vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", async () => {
+  const { createCachedDatasetClientMock } =
+    await import("@/clients/__tests__/locationCatalog.cachedClientMocks.fixtures");
   return {
-    DatasetClient: {
-      QueryKeys: {
-        getAll: (params: unknown) => {
-          return ["DatasetClient", "getAll", params];
-        },
-      },
-      withCache: (qc: QueryClient) => {
-        return {
-          withFetchQuery: () => {
-            return {
-              getAll: (params: unknown) => {
-                return qc.fetchQuery({
-                  queryKey: ["DatasetClient", "getAll", params],
-                  queryFn: () => {
-                    return fetchDatasetsMock(params);
-                  },
-                });
-              },
-            };
-          },
-        };
-      },
-    },
+    DatasetClient: createCachedDatasetClientMock(fetchDatasetsMock),
   };
 });
 
@@ -303,7 +263,7 @@ describe("auth and column query cancellation without silent chaining", () => {
     await membershipB;
   });
 
-  it.each(["SIGNED_IN", "TOKEN_REFRESHED", "onReconnect"] as const)(
+  it.each(["SIGNED_IN", "mirror-refresh"] as const)(
     "recovers actively fetching DatasetClient observers across %s without refetching idle ones",
     async (triggerKind) => {
       const idleFn = vi.fn(async () => {
@@ -330,10 +290,12 @@ describe("auth and column query cancellation without silent chaining", () => {
       });
       await active.startedFirst.promise;
 
-      if (triggerKind === "onReconnect") {
-        LocationReadScope.onReconnect();
+      if (triggerKind === "mirror-refresh") {
+        LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_A, {
+          mirrorRefreshed: true,
+        });
       } else {
-        LocationReadScope.onAuthChange(triggerKind, CATALOG_USER_A);
+        LocationReadScope.onAuthChange("SIGNED_IN", CATALOG_USER_A);
       }
       await vi.waitFor(() => {
         expect(mounted.observer.getCurrentResult().fetchStatus).toBe("idle");
@@ -352,6 +314,38 @@ describe("auth and column query cancellation without silent chaining", () => {
       idle.unsub();
     },
   );
+
+  it("keeps in-flight DatasetClient fetches alive on bare web TOKEN_REFRESHED and onReconnect while invalidating on reconnect", async () => {
+    const active = createTwoAttemptDeferred<Array<{ id: string }>>();
+    const mounted = mountDatasetObserver({
+      queryClient: AvaQueryClient,
+      workspaceId: CATALOG_WORKSPACE_1,
+      queryFn: active.handler,
+    });
+    await active.startedFirst.promise;
+
+    LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_A);
+    expect(mounted.observer.getCurrentResult().fetchStatus).toBe("fetching");
+    expect(
+      AvaQueryClient.getQueryCache().find({ queryKey: mounted.queryKey })?.state
+        .isInvalidated,
+    ).toBe(false);
+
+    LocationReadScope.onReconnect();
+    expect(mounted.observer.getCurrentResult().fetchStatus).toBe("fetching");
+    expect(
+      AvaQueryClient.getQueryCache().find({ queryKey: mounted.queryKey })?.state
+        .isInvalidated,
+    ).toBe(true);
+
+    active.first.resolve([{ id: "in-flight-ok" }]);
+    await vi.waitFor(() => {
+      expect(mounted.observer.getCurrentResult().data).toEqual([
+        { id: "in-flight-ok" },
+      ]);
+    });
+    mounted.unsub();
+  });
 
   it.each([
     ["SIGNED_OUT", CATALOG_WORKSPACE_1],

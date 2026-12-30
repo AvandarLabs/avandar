@@ -328,8 +328,8 @@ describe("CodeListPopover unlabeled value count scope isolation", () => {
     );
   });
 
-  it.each(["SIGNED_IN", "TOKEN_REFRESHED", "onReconnect"] as const)(
-    "recovers the unlabeled count cleanly after same-user %s",
+  it.each(["SIGNED_IN", "mirror-refresh", "onReconnect"] as const)(
+    "recovers location settings and count state cleanly after same-user %s",
     async (trigger) => {
       _renderPopover();
       const dialog = await screen.findByRole("dialog");
@@ -345,18 +345,45 @@ describe("CodeListPopover unlabeled value count scope isolation", () => {
       act(() => {
         if (trigger === "onReconnect") {
           LocationReadScope.onReconnect();
+        } else if (trigger === "mirror-refresh") {
+          LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A, {
+            mirrorRefreshed: true,
+          });
         } else {
-          LocationReadScope.onAuthChange(trigger, USER_A);
+          LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
         }
       });
 
       await waitFor(() => {
-        expect(dialog).toHaveTextContent(
-          "5 values in the data have no target value.",
-        );
+        expect(getBindingMock).toHaveBeenCalledTimes(2);
       });
-      expect(getBindingMock).toHaveBeenCalledTimes(2);
-      expect(mocks.runQuery).toHaveBeenCalledTimes(2);
+      if (trigger === "SIGNED_IN") {
+        await waitFor(() => {
+          expect(dialog).toHaveTextContent(
+            "5 values in the data have no target value.",
+          );
+        });
+        expect(mocks.runQuery).toHaveBeenCalledTimes(2);
+      } else {
+        expect(dialog).toHaveTextContent(
+          "3 values in the data have no target value.",
+        );
+      }
     },
   );
+
+  it("preserves binding and count cache without refetching on bare web TOKEN_REFRESHED", async () => {
+    _renderPopover();
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => {
+      expect(dialog).toHaveTextContent(
+        "3 values in the data have no target value.",
+      );
+    });
+    act(() => {
+      LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A);
+    });
+    expect(getBindingMock).toHaveBeenCalledTimes(1);
+    expect(mocks.runQuery).toHaveBeenCalledTimes(1);
+  });
 });

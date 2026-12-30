@@ -22,6 +22,15 @@ export type LocationReadScopeTicket = Readonly<{
   platform: Platform;
 }>;
 
+/** Options refining how an auth event updates location read scopes. */
+export type LocationReadScopeAuthChangeOptions = Readonly<{
+  sessionId?: string;
+  mirrorRefreshed?: boolean;
+}>;
+
+/** Reason a catalog revalidation ran without advancing session generation. */
+export type LocationReadScopeCatalogReason = "reconnect" | "mirror-refresh";
+
 /** Reason a session-wide location read scope generation advanced. */
 export type LocationReadScopeSessionReason =
   | "revoke"
@@ -38,6 +47,12 @@ export type LocationReadScopeEvent =
   | Readonly<{
       scope: "session";
       reason: LocationReadScopeSessionReason;
+      sessionGeneration: number;
+      authenticatedUserId: User.Id | undefined;
+    }>
+  | Readonly<{
+      scope: "catalog";
+      reason: LocationReadScopeCatalogReason;
       sessionGeneration: number;
       authenticatedUserId: User.Id | undefined;
     }>

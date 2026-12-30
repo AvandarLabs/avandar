@@ -229,3 +229,41 @@ export function resetLocationScopeIntegrationState(): void {
     },
   );
 }
+
+/** Builds a cached `WorkspaceClient` mock backed by `fetchWorkspacesMock`. */
+export function makeCachedWorkspaceClientMock(): Readonly<{
+  getClientName: () => string;
+  QueryKeys: Readonly<{ getWorkspacesOfCurrentUser: () => string[] }>;
+  withCache: (queryClient: QueryClient) => Readonly<{
+    withFetchQuery: () => Readonly<{
+      getWorkspacesOfCurrentUser: () => Promise<unknown>;
+    }>;
+  }>;
+}> {
+  return {
+    getClientName: () => {
+      return "WorkspaceClient";
+    },
+    QueryKeys: {
+      getWorkspacesOfCurrentUser: () => {
+        return WORKSPACES_KEY;
+      },
+    },
+    withCache: (queryClient: QueryClient) => {
+      return {
+        withFetchQuery: () => {
+          return {
+            getWorkspacesOfCurrentUser: () => {
+              return queryClient.fetchQuery({
+                queryKey: WORKSPACES_KEY,
+                queryFn: () => {
+                  return fetchWorkspacesMock();
+                },
+              });
+            },
+          };
+        },
+      };
+    },
+  };
+}

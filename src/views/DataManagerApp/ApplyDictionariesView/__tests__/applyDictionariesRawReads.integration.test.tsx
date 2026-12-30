@@ -155,6 +155,7 @@ function useApplyRawReads() {
 }
 
 let queryClient: QueryClient;
+let getBindingMock: ReturnType<typeof vi.fn>;
 let wrapper: (props: Readonly<{ children: ReactNode }>) => ReactNode;
 
 beforeEach(() => {
@@ -166,6 +167,7 @@ beforeEach(() => {
     return mocks.dataset;
   });
   queryClient = harness.queryClient;
+  getBindingMock = harness.getBindingMock;
   wrapper = harness.wrapper;
 });
 
@@ -337,7 +339,7 @@ describe("ApplyDictionaries raw reads gating", () => {
     },
   );
 
-  it.each(["SIGNED_IN", "TOKEN_REFRESHED", "onReconnect"] as const)(
+  it.each(["SIGNED_IN", "mirror-refresh", "onReconnect"] as const)(
     "recovers targets, profiles, and preview cleanly after same-user %s",
     async (trigger) => {
       _mockRawReadResults();
@@ -350,16 +352,38 @@ describe("ApplyDictionaries raw reads gating", () => {
       act(() => {
         if (trigger === "onReconnect") {
           LocationReadScope.onReconnect();
+        } else if (trigger === "mirror-refresh") {
+          LocationReadScope.onAuthChange("TOKEN_REFRESHED", APPLY_USER_A, {
+            mirrorRefreshed: true,
+          });
         } else {
-          LocationReadScope.onAuthChange(trigger, APPLY_USER_A);
+          LocationReadScope.onAuthChange("SIGNED_IN", APPLY_USER_A);
         }
       });
       await waitFor(() => {
-        expect(mocks.runQuery.mock.calls.length).toBeGreaterThan(callsBefore);
+        expect(getBindingMock).toHaveBeenCalledTimes(2);
         expect(result.current.data.isLoading).toBe(false);
         expect(result.current.profiles.status).toBe("ready");
         expect(result.current.preview.status).toBe("ready");
       });
+      if (trigger === "SIGNED_IN") {
+        expect(mocks.runQuery.mock.calls.length).toBeGreaterThan(callsBefore);
+      }
     },
   );
+
+  it("preserves raw reads without extra fetches on bare web TOKEN_REFRESHED", async () => {
+    _mockRawReadResults();
+    const { result } = renderHook(useApplyRawReads, { wrapper });
+    await waitFor(() => {
+      expect(result.current.profiles.status).toBe("ready");
+      expect(result.current.preview.status).toBe("ready");
+    });
+    const callsBefore = mocks.runQuery.mock.calls.length;
+    act(() => {
+      LocationReadScope.onAuthChange("TOKEN_REFRESHED", APPLY_USER_A);
+    });
+    expect(getBindingMock).toHaveBeenCalledTimes(1);
+    expect(mocks.runQuery.mock.calls.length).toBe(callsBefore);
+  });
 });

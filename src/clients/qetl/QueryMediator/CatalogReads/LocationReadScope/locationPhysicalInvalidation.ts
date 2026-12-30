@@ -15,57 +15,23 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbTableMethods } from "@/clients/DuckDbClient/duckDbClientMethods.types";
-
-type TrackedJoinedDatasetRecord = Readonly<{
-  workspaceId: Workspace.Id | undefined;
-  loadedSessionGeneration: number;
-  loadedDatasetEpoch: number;
-}>;
-
-type CleanupScopeKind = "session" | "workspace" | "dataset";
-
-type CleanupErrorCallback = (
-  options: Readonly<{ datasetId: Dataset.Id; error: unknown }>,
-) => void;
-
-type QueuedCleanupOptions = Readonly<{
-  datasetId: Dataset.Id;
-  scope: CleanupScopeKind;
-  obsoleteGeneration: number;
-  obsoleteDatasetEpoch: number;
-  duckDbClient: Pick<DuckDbTableMethods, "dropTableViewAndFile">;
-  onCleanupError?: CleanupErrorCallback;
-}>;
-
-type FinalizeDropOptions = Readonly<{
-  datasetId: Dataset.Id;
-  scope: CleanupScopeKind;
-  obsoleteGeneration: number;
-  obsoleteDatasetEpoch: number;
-  revocationSeq: number;
-}>;
-
-type InvalidateDatasetCleanupOptions = Readonly<{
-  datasetId: Dataset.Id;
-  obsoleteGeneration: number;
-  obsoleteDatasetEpoch: number;
-  duckDbClient: Pick<DuckDbTableMethods, "dropTableViewAndFile">;
-  onCleanupError?: CleanupErrorCallback;
-}>;
-
-type InvalidateWorkspaceCleanupOptions = Readonly<{
-  workspaceId: Workspace.Id;
-  workspaceDatasetIds: readonly Dataset.Id[];
-  obsoleteGeneration: number;
-  getObsoleteDatasetEpoch: (datasetId: Dataset.Id) => number;
-  duckDbClient: Pick<DuckDbTableMethods, "dropTableViewAndFile">;
-  onCleanupError?: CleanupErrorCallback;
-}>;
+import type {
+  CleanupErrorCallback,
+  FinalizeDropOptions,
+  InvalidateDatasetCleanupOptions,
+  InvalidateJoinedDatasetsCleanupOptions,
+  InvalidateWorkspaceCleanupOptions,
+  QueuedCleanupOptions,
+  QueueJoinedDatasetCleanupsOptions,
+  ReloadCheckOptions,
+  TrackedJoinedDatasetRecord,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationPhysicalInvalidation.types";
 
 const joinedDatasetsById = new Map<Dataset.Id, TrackedJoinedDatasetRecord>();
 const revocationSeqByDatasetId = new Map<Dataset.Id, number>();
 const failedDropDatasetIds = new Set<Dataset.Id>();
 const pendingCleanups = new Set<Promise<void>>();
+let joinedLoadSequence = 0;
 
 function _nextRevocationSeq(datasetId: Dataset.Id): number {
   const nextSeq = (revocationSeqByDatasetId.get(datasetId) ?? 0) + 1;
@@ -73,19 +39,15 @@ function _nextRevocationSeq(datasetId: Dataset.Id): number {
   return nextSeq;
 }
 
-function _wasReloadedAfterRevocation(
-  options: Readonly<{
-    datasetId: Dataset.Id;
-    scope: CleanupScopeKind;
-    obsoleteGeneration: number;
-    obsoleteDatasetEpoch: number;
-  }>,
-): boolean {
+function _wasReloadedAfterRevocation(options: ReloadCheckOptions): boolean {
   const current = joinedDatasetsById.get(options.datasetId);
   if (current === undefined) {
     return false;
   }
   if (current.loadedSessionGeneration > options.obsoleteGeneration) {
+    return true;
+  }
+  if (options.scope === "joined" && current.loadSeq > options.obsoleteLoadSeq) {
     return true;
   }
   return (
@@ -224,9 +186,27 @@ function _queueDatasetPhysicalCleanup(options: QueuedCleanupOptions): void {
   pendingCleanups.add(cleanupPromise);
 }
 
-/**
- * Records a dataset loaded with location views for later revocation cleanup.
- */
+function _getObsoleteLoadSeq(datasetId: Dataset.Id): number {
+  return joinedDatasetsById.get(datasetId)?.loadSeq ?? joinedLoadSequence;
+}
+
+function _queueJoinedDatasetCleanups(
+  options: QueueJoinedDatasetCleanupsOptions,
+): void {
+  options.datasetIds.forEach((datasetId) => {
+    _queueDatasetPhysicalCleanup({
+      datasetId,
+      scope: options.scope,
+      obsoleteGeneration: options.obsoleteGeneration,
+      obsoleteDatasetEpoch: options.getDatasetEpoch(datasetId),
+      obsoleteLoadSeq: _getObsoleteLoadSeq(datasetId),
+      duckDbClient: options.duckDbClient,
+      onCleanupError: options.onCleanupError,
+    });
+  });
+}
+
+/** Records a dataset loaded with location views for later cleanup. */
 export function trackJoinedDatasetLoad(
   options: Readonly<{
     datasetId: Dataset.Id;
@@ -236,12 +216,14 @@ export function trackJoinedDatasetLoad(
   }>,
 ): void {
   failedDropDatasetIds.delete(options.datasetId);
+  joinedLoadSequence += 1;
   joinedDatasetsById.set(
     options.datasetId,
     Object.freeze({
       workspaceId: options.workspaceId,
       loadedSessionGeneration: options.sessionGeneration,
       loadedDatasetEpoch: options.datasetEpoch,
+      loadSeq: joinedLoadSequence,
     }),
   );
 }
@@ -276,7 +258,27 @@ export function invalidateAndQueueDatasetCleanup(
   ) {
     return;
   }
-  _queueDatasetPhysicalCleanup({ ...options, scope: "dataset" });
+  _queueDatasetPhysicalCleanup({
+    ...options,
+    scope: "dataset",
+    obsoleteLoadSeq: _getObsoleteLoadSeq(datasetId),
+  });
+}
+
+/**
+ * Invalidates projections and queues leased cleanup strictly for tracked
+ * joined datasets, leaving ordinary unjoined recorded tables untouched.
+ */
+export function invalidateAndQueueJoinedDatasetsCleanup(
+  options: InvalidateJoinedDatasetsCleanupOptions,
+): void {
+  const joinedTargets = getTrackedJoinedDatasetIds();
+  joinedTargets.forEach(_markDatasetInvalidIfNotPublic);
+  _queueJoinedDatasetCleanups({
+    ...options,
+    datasetIds: joinedTargets,
+    scope: "joined",
+  });
 }
 
 /**
@@ -284,29 +286,17 @@ export function invalidateAndQueueDatasetCleanup(
  * for every tracked joined dataset when the authenticated session changes.
  */
 export function invalidateAndQueueSessionCleanup(
-  options: Readonly<{
-    obsoleteGeneration: number;
-    getDatasetEpoch: (datasetId: Dataset.Id) => number;
-    duckDbClient: Pick<DuckDbTableMethods, "dropTableViewAndFile">;
-    onCleanupError?: CleanupErrorCallback;
-  }>,
+  options: InvalidateJoinedDatasetsCleanupOptions,
 ): void {
   const joinedTargets = getTrackedJoinedDatasetIds();
-  const recordedTargets = QueryableRelationColumns.getRecordedDatasetIds();
-  const allTargets = new Set<Dataset.Id>([
+  new Set<Dataset.Id>([
     ...joinedTargets,
-    ...recordedTargets,
-  ]);
-  allTargets.forEach(_markDatasetInvalidIfNotPublic);
-  joinedTargets.forEach((datasetId) => {
-    _queueDatasetPhysicalCleanup({
-      datasetId,
-      scope: "session",
-      obsoleteGeneration: options.obsoleteGeneration,
-      obsoleteDatasetEpoch: options.getDatasetEpoch(datasetId),
-      duckDbClient: options.duckDbClient,
-      onCleanupError: options.onCleanupError,
-    });
+    ...QueryableRelationColumns.getRecordedDatasetIds(),
+  ]).forEach(_markDatasetInvalidIfNotPublic);
+  _queueJoinedDatasetCleanups({
+    ...options,
+    datasetIds: joinedTargets,
+    scope: "session",
   });
 }
 
@@ -327,20 +317,17 @@ export function invalidateAndQueueWorkspaceCleanup(
       );
     },
   );
-  const allTargets = new Set<Dataset.Id>([
+  new Set<Dataset.Id>([
     ...options.workspaceDatasetIds,
     ...matchingJoinedTargets,
-  ]);
-  allTargets.forEach(_markDatasetInvalidIfNotPublic);
-  matchingJoinedTargets.forEach((datasetId) => {
-    _queueDatasetPhysicalCleanup({
-      datasetId,
-      scope: "workspace",
-      obsoleteGeneration: options.obsoleteGeneration,
-      obsoleteDatasetEpoch: options.getObsoleteDatasetEpoch(datasetId),
-      duckDbClient: options.duckDbClient,
-      onCleanupError: options.onCleanupError,
-    });
+  ]).forEach(_markDatasetInvalidIfNotPublic);
+  _queueJoinedDatasetCleanups({
+    datasetIds: matchingJoinedTargets,
+    scope: "workspace",
+    obsoleteGeneration: options.obsoleteGeneration,
+    getDatasetEpoch: options.getObsoleteDatasetEpoch,
+    duckDbClient: options.duckDbClient,
+    onCleanupError: options.onCleanupError,
   });
 }
 
@@ -361,4 +348,5 @@ export function resetPhysicalInvalidationForTest(): void {
   revocationSeqByDatasetId.clear();
   failedDropDatasetIds.clear();
   pendingCleanups.clear();
+  joinedLoadSequence = 0;
 }

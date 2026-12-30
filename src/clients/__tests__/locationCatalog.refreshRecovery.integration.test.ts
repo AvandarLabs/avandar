@@ -9,8 +9,10 @@ import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createTwoAttemptDeferred,
+  fireNonRestartLocationTrigger,
   flushMacrotask,
   mountDatasetObserver,
+  NON_RESTART_LOCATION_TRIGGERS,
 } from "@/clients/__tests__/locationCatalog.authCancel.fixtures";
 import {
   CATALOG_DATASET_1,
@@ -53,7 +55,7 @@ const ROW_2 = makeCatalogDbRow({
   addressKey: "221b baker st",
 });
 
-type RefreshTrigger = "SIGNED_IN" | "TOKEN_REFRESHED" | "onReconnect";
+type RefreshTrigger = "SIGNED_IN" | "mirror-refresh" | "onReconnect";
 
 let harness: LocationCatalogHarness | undefined;
 
@@ -62,53 +64,18 @@ function _fireSameUserRefresh(trigger: RefreshTrigger): void {
     LocationReadScope.onReconnect();
     return;
   }
-  LocationReadScope.onAuthChange(trigger, CATALOG_USER_A);
-}
-
-const NON_RESTART_TRIGGER_ACTIONS = {
-  SIGNED_OUT: () => {
-    LocationReadScope.onAuthChange("SIGNED_OUT", null);
-  },
-  "missing-identity": () => {
-    LocationReadScope.onAuthChange("USER_UPDATED", "   ");
-  },
-  "account-switch": () => {
-    LocationReadScope.onAuthChange("SIGNED_IN", CATALOG_USER_B);
-  },
-  "post-signout-same-user": () => {
-    LocationReadScope.onAuthChange("SIGNED_OUT", null);
-    LocationReadScope.onAuthChange("SIGNED_IN", CATALOG_USER_A);
-  },
-  "initial-session": () => {
-    LocationReadScope.resetForTest();
-    LocationReadScope.setDependenciesForTest({
-      queryClient: harness!.queryClient,
+  if (trigger === "mirror-refresh") {
+    LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_A, {
+      mirrorRefreshed: true,
     });
-    LocationReadScope.onAuthChange("INITIAL_SESSION", CATALOG_USER_A);
-  },
-  "sync-authenticated-user": () => {
-    LocationReadScope.onAuthChange("SIGNED_OUT", null);
-    LocationReadScope.syncAuthenticatedUser(CATALOG_USER_A);
-  },
-  "revoke-session": () => {
-    LocationReadScope.revoke();
-  },
-  "revoke-dataset": () => {
-    LocationReadScope.revoke(CATALOG_DATASET_1);
-  },
-  "revoke-workspace": () => {
-    LocationReadScope.revokeWorkspace(CATALOG_WORKSPACE_1);
-  },
-} as const;
-
-type NonRestartLocationTrigger = keyof typeof NON_RESTART_TRIGGER_ACTIONS;
-const NON_RESTART_TRIGGERS = Object.keys(
-  NON_RESTART_TRIGGER_ACTIONS,
-) as NonRestartLocationTrigger[];
+    return;
+  }
+  LocationReadScope.onAuthChange("SIGNED_IN", CATALOG_USER_A);
+}
 
 function _mountBindingAndFoundObservers(
   activeHarness: LocationCatalogHarness,
-): MountedLocationObservers {
+) {
   const bindingObs = new QueryObserver(
     activeHarness.queryClient,
     CatalogReads.getGeocodingBindingQuery(CATALOG_DATASET_1),
@@ -137,6 +104,10 @@ function _mountBindingAndFoundObservers(
     },
   };
 }
+
+type MountedLocationObservers = ReturnType<
+  typeof _mountBindingAndFoundObservers
+>;
 
 function _recordEmitAndRefetchOrder(
   queryClient: LocationCatalogHarness["queryClient"],
@@ -179,25 +150,6 @@ function _setDatasetSnapshots(
   options.activeHarness.setFoundClientOptions({ pages: [[options.pageRow]] });
 }
 
-type MountedLocationObservers = Readonly<{
-  bindingObs: QueryObserver<
-    DatasetGeocodingBinding.T | null,
-    Error,
-    DatasetGeocodingBinding.T | null | undefined
-  >;
-  foundObs: QueryObserver<
-    ReturnType<typeof parseDbRows>,
-    Error,
-    ReturnType<typeof parseDbRows> | undefined
-  >;
-  inactiveObs: QueryObserver<
-    DatasetGeocodingBinding.T | null,
-    Error,
-    DatasetGeocodingBinding.T | null | undefined
-  >;
-  unsubAll: () => void;
-}>;
-
 async function _waitForBindingAndFound(
   options: Readonly<{
     observers: MountedLocationObservers;
@@ -238,8 +190,8 @@ afterEach(async () => {
 });
 
 describe("locationCatalog same-user refresh observer recovery", () => {
-  it.each(["SIGNED_IN", "TOKEN_REFRESHED", "onReconnect"] as const)(
-    "recovers mounted binding and found observers on same-user %s while removing unobserved queries",
+  it.each(["SIGNED_IN", "mirror-refresh", "onReconnect"] as const)(
+    "recovers mounted binding and found observers on same-user %s without refetching unobserved queries",
     async (trigger) => {
       harness = createLocationCatalogHarness({ staleTime: SIX_MINUTES_MS });
       const fetchedDatasetIds: Dataset.Id[] = [];
@@ -259,9 +211,15 @@ describe("locationCatalog same-user refresh observer recovery", () => {
         _fireSameUserRefresh(trigger);
         expect(observers.bindingObs.getCurrentResult().data).toBeUndefined();
         expect(observers.foundObs.getCurrentResult().data).toBeUndefined();
-        expect(
-          harness.queryClient.getQueryCache().find({ queryKey: BINDING_KEY_2 }),
-        ).toBeUndefined();
+        const unobserved = harness.queryClient
+          .getQueryCache()
+          .find({ queryKey: BINDING_KEY_2 });
+        if (trigger === "onReconnect") {
+          expect(unobserved?.state.data).toBeUndefined();
+          expect(unobserved?.state.isInvalidated).toBe(true);
+        } else {
+          expect(unobserved).toBeUndefined();
+        }
         await _waitForBindingAndFound({
           observers,
           binding: BINDING_US,
@@ -275,7 +233,7 @@ describe("locationCatalog same-user refresh observer recovery", () => {
     },
   );
 
-  it.each(["SIGNED_IN", "TOKEN_REFRESHED", "onReconnect"] as const)(
+  it.each(["SIGNED_IN", "mirror-refresh", "onReconnect"] as const)(
     "restarts an actively fetching location binding observer on same-user %s",
     async (trigger) => {
       harness = createLocationCatalogHarness({ staleTime: SIX_MINUTES_MS });
@@ -341,7 +299,7 @@ describe("locationCatalog same-user refresh observer recovery", () => {
     }
   });
 
-  it.each(NON_RESTART_TRIGGERS)(
+  it.each(NON_RESTART_LOCATION_TRIGGERS)(
     "never auto-refetches mounted location observers on %s",
     async (trigger) => {
       harness = createLocationCatalogHarness({ staleTime: SIX_MINUTES_MS });
@@ -358,7 +316,10 @@ describe("locationCatalog same-user refresh observer recovery", () => {
       });
       const callsBefore = harness.getBindingCalls();
 
-      NON_RESTART_TRIGGER_ACTIONS[trigger]();
+      fireNonRestartLocationTrigger({
+        trigger,
+        queryClient: harness.queryClient,
+      });
       await flushMacrotask();
 
       expect(harness.getBindingCalls()).toBe(callsBefore);
@@ -390,5 +351,25 @@ describe("locationCatalog same-user refresh observer recovery", () => {
     expect(mounted.observer.getCurrentResult().fetchStatus).toBe("idle");
     active.first.resolve([{ id: "late" }]);
     mounted.unsub();
+  });
+
+  it("preserves mounted observers and ordinary tickets on bare web TOKEN_REFRESHED", async () => {
+    harness = createLocationCatalogHarness({ staleTime: SIX_MINUTES_MS });
+    const observers = await _primeDataset1Observers({ activeHarness: harness });
+    const ticket = LocationReadScope.capture({
+      userId: CATALOG_USER_A,
+      workspaceId: CATALOG_WORKSPACE_1,
+      datasetId: CATALOG_DATASET_1,
+    });
+    const callsBefore = harness.getBindingCalls();
+    try {
+      LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_A);
+      await flushMacrotask();
+      expect(LocationReadScope.isCurrent(ticket)).toBe(true);
+      expect(observers.bindingObs.getCurrentResult().data).toEqual(BINDING_GB);
+      expect(harness.getBindingCalls()).toBe(callsBefore);
+    } finally {
+      observers.unsubAll();
+    }
   });
 });
