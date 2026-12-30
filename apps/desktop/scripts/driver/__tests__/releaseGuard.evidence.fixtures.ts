@@ -249,7 +249,8 @@ type SymlinkCaseEntry = {
   error?: RegExp;
 };
 
-const CLEAN_JS_SOURCE = 'export const apiUrl = "https://app.standin.invalid/";\n';
+const CLEAN_JS_SOURCE =
+  'export const apiUrl = "https://app.standin.invalid/";\n';
 const CLEAN_ACL_JSON = JSON.stringify({
   identifier: "main",
   permissions: ["core:default"],

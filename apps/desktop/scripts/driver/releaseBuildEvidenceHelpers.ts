@@ -40,6 +40,12 @@ type MatchedAssetScan = {
   violations: string[];
 };
 
+type CargoBuildEvidence = {
+  foundAcl: boolean;
+  foundFrontend: boolean;
+  violations: string[];
+};
+
 async function _listSortedRegularFiles(dirPath: string): Promise<string[]> {
   const entries = await readdir(dirPath, { withFileTypes: true }).catch(() => {
     return [];
@@ -304,40 +310,21 @@ async function _inspectCargoOutFrontend(
   return { foundFrontend: htmlAssets.length > 0, violations };
 }
 
-/**
- * Audits every sibling Cargo `out/` directory whose embedded Brotli HTML
- * matches `primaryExecutablePath` verbatim, requiring complete clean ACL and
- * frontend evidence across all matches.
- */
-export async function inspectSiblingCargoBuildEvidence(
-  options: Readonly<{ bundlePath: string; primaryExecutablePath: string }>,
-): Promise<{
-  foundAcl: boolean;
-  foundFrontend: boolean;
-  violations: string[];
-}> {
-  let binaryBytes: Buffer;
-  try {
-    binaryBytes = await readFile(options.primaryExecutablePath);
-  } catch {
-    return { foundAcl: false, foundFrontend: false, violations: [] };
-  }
-  const matches = await _findMatchingCargoOutDirs({
-    bundlePath: options.bundlePath,
-    binaryBytes,
-  });
-  if (matches.length === 0) {
-    return { foundAcl: false, foundFrontend: false, violations: [] };
-  }
+async function _auditMatchingCargoOutDirs(
+  options: Readonly<{
+    matches: readonly CargoOutCandidate[];
+    binaryBytes: Buffer;
+  }>,
+): Promise<CargoBuildEvidence> {
   const audits = await mapWithConcurrency({
-    items: matches,
+    items: options.matches,
     limit: ASSET_SCAN_CONCURRENCY,
     worker: async (match) => {
       const [acl, frontend] = await Promise.all([
         _inspectCargoOutAcl(match.outDir),
         _inspectCargoOutFrontend({
           assetFiles: match.assetFiles,
-          binaryBytes,
+          binaryBytes: options.binaryBytes,
         }),
       ]);
       return { acl, frontend };
@@ -354,4 +341,28 @@ export async function inspectSiblingCargoBuildEvidence(
       return [...audit.acl.violations, ...audit.frontend.violations];
     }),
   };
+}
+
+/**
+ * Audits every sibling Cargo `out/` directory whose embedded Brotli HTML
+ * matches `primaryExecutablePath` verbatim, requiring complete clean ACL and
+ * frontend evidence across all matches.
+ */
+export async function inspectSiblingCargoBuildEvidence(
+  options: Readonly<{ bundlePath: string; primaryExecutablePath: string }>,
+): Promise<CargoBuildEvidence> {
+  let binaryBytes: Buffer;
+  try {
+    binaryBytes = await readFile(options.primaryExecutablePath);
+  } catch {
+    return { foundAcl: false, foundFrontend: false, violations: [] };
+  }
+  const matches = await _findMatchingCargoOutDirs({
+    bundlePath: options.bundlePath,
+    binaryBytes,
+  });
+  if (matches.length === 0) {
+    return { foundAcl: false, foundFrontend: false, violations: [] };
+  }
+  return _auditMatchingCargoOutDirs({ matches, binaryBytes });
 }

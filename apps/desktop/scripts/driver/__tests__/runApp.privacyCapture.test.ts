@@ -168,7 +168,7 @@ describe("diagnostic privacy redaction and tail-preserving log capture", () => {
     const repoRoot = "/Users/alpha/src/avandar";
     const raw = [
       'apostrophe "/Users/demo/O\'Brien/MARKER_PATH.csv" done',
-      'single \'/Volumes/O"Brien/MARKER_V.csv\' done',
+      "single '/Volumes/O\"Brien/MARKER_V.csv' done",
       "opened /Volumes/Case Files/MARKER_VOLUME.csv",
       'sibling "/Users/alphabet/Case Files/Private.csv"',
       `spec ${repoRoot}/apps/desktop/tests/launch.spec.ts:42`,

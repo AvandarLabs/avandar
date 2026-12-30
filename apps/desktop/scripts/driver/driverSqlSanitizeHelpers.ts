@@ -133,7 +133,7 @@ function _redactSqlStartLine(
     : undefined;
 }
 
-function _handleActiveSqlState(
+function _consumeActiveSqlLine(
   options: Readonly<{ state: SqlScanState; prefix: string; body: string }>,
 ): boolean {
   const { state, prefix, body } = options;
@@ -184,7 +184,7 @@ export function redactSqlStatements(text: string): string {
       state.mode = "after-truncation";
       return;
     }
-    if (_handleActiveSqlState({ state, prefix, body })) {
+    if (_consumeActiveSqlLine({ state, prefix, body })) {
       return;
     }
     const started = _redactSqlStartLine({ lines, index, body });
