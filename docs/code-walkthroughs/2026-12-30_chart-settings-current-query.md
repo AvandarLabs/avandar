@@ -21,7 +21,7 @@ A dashboard's page data is a tree of blocks. A chart is a `DataViz` block, and i
 | `buildPendingDashboardBlock.ts`, `createDataVizBlock.ts` | Create charts with an empty `generations` list |
 | `AvaPageDataMigrationV1.ts` | Upgrades a chart to version 1 with an empty `generations` list |
 
-The list has the type `readonly never[]`, so adding an entry is a type error. The saved shape and its schema version stay the same.
+In the current data version the list has the type `readonly never[]`, so adding an entry there is a type error. The saved shape and its schema version stay the same.
 
 ## 4. Tests
 
