@@ -13,6 +13,9 @@
     "40001": "another save met this one, nothing was stored and the same bytes may be sent again"
   },
   "maxRequestBytes": 4194304,
+  "requestBytes": "octet_length(p_request::text). maxRequestBytes is for sync_apply",
+  "maxPullRequestBytes": 16777216,
+  "maxPullChangesBytes": 4194304,
   "maxChanges": 1000,
   "key": "single UUID primary key",
   "request": ["contract", "workspaceId", "operationId", "changes", "requires"],

@@ -385,6 +385,28 @@ test("REST continuation returns missing rows and resets after server replacement
   assert.deepEqual(restored, { ...examples.pullIdentityResponse, serverId });
 });
 
+test("REST pull answers 100,000 listed keys and refuses more than 16 MiB", async (t) => {
+  const listed = (count, version) =>
+    _envelope(
+      "individuals",
+      Object.fromEntries(
+        Array.from({ length: count }, (_, index) => [
+          `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+          version,
+        ]),
+      ),
+    );
+  const started = performance.now();
+  const reply = await _pull("owner", listed(100_000, "4294967295"));
+  t.diagnostic(`100,000 keys in ${Math.round(performance.now() - started)} ms`);
+  assert.equal(reply.complete, true);
+  assert.equal(reply.gone.individuals.length, 100_000);
+  assert.deepEqual(await _pull("owner", listed(1, "x".repeat(16_777_216))), {
+    status: "error",
+    reason: "request_too_large",
+  });
+});
+
 const REPEATABLE_READ = "isolation level repeatable read";
 
 async function _asCaller(role, run, { connection = db, isolation = "" } = {}) {
@@ -430,11 +452,23 @@ function _comparison(staged, more, allKeys) {
   });
 }
 
+/**
+ * Whether the size limits ended a reply early. It then names a group that the
+ * request listed or left empty, because only a digest can fail to match.
+ */
+function _isCutShort(payload, reply) {
+  const { digests } = payload.groups.individuals;
+  return reply.more.individuals.some((group) => !(group in digests));
+}
+
 async function _reconcile(reader) {
   const staged = new Map(reader.rows);
   let more = [];
+  let finished = 0;
   for (let round = 1; round <= 10; round++) {
-    const payload = _comparison(staged, more, round > 3);
+    const isBusy = finished >= 3;
+    reader.busyComparisons += isBusy ? 1 : 0;
+    const payload = _comparison(staged, more, isBusy);
     const reply = await _pull(reader.role, payload, reader);
     assert.equal(reply.serverId, serverId);
     assert.ok(reply.changes.individuals.length <= 1000, "page change count");
@@ -452,6 +486,7 @@ async function _reconcile(reader) {
       more.length > 0,
       "an incomplete reply specifies unfinished groups",
     );
+    finished += _isCutShort(payload, reply) ? 0 : 1;
   }
   assert.fail("one comparison took more than ten requests");
 }
@@ -478,6 +513,7 @@ test("three REST readers converge within ten requests during 729 separate commit
     rows: new Map(),
     snapshots: [],
     maxRequests: 0,
+    busyComparisons: 0,
     peakBytes: 0,
   }));
   const initial = await _ordinarySnapshot("owner");
@@ -552,7 +588,7 @@ test("three REST readers converge within ten requests during 729 separate commit
     }
     assert.ok(intermediate > 0, "reader completed while commits were arriving");
     assert.ok(
-      reader.maxRequests >= 4,
+      reader.busyComparisons > 0,
       "a busy comparison reached the all-keys request",
     );
     await _reconcile(reader);

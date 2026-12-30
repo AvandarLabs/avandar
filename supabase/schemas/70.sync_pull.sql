@@ -6,8 +6,10 @@
  * Each key's first SHA-256 byte selects a group. The group digest hashes
  * key, space, version and newline for each row in UTF-8 byte order. Listed
  * keys override the digest for their group. Omitted groups start empty.
- * Clients stage changes until complete. After three busy rounds they list
- * all keys without digests to compare the entire table in one request.
+ * Clients stage changes until complete. A table is busy after three replies
+ * that the size limits did not cut short. A cut reply names in `more` a group
+ * that the request listed or left empty. Clients then list all keys without
+ * digests to compare the entire table in one request.
  */
 create or replace function public.sync_pull (p_request jsonb) returns jsonb language plpgsql stable security invoker
 set
@@ -15,7 +17,8 @@ set
 set
   timezone = 'UTC' as $$
 declare
-  v_limit constant integer := 4194304;
+  v_max_request_bytes constant integer := 16777216;
+  v_max_changes_bytes constant integer := 4194304;
   v_server uuid;
   v_workspace uuid;
   v_client_server uuid;
@@ -61,7 +64,7 @@ begin
   if p_request->'contract' is distinct from '1'::jsonb then
     return jsonb_build_object('status', 'update_required');
   end if;
-  if octet_length(p_request::text) > v_limit then
+  if octet_length(p_request::text) > v_max_request_bytes then
     return jsonb_build_object('status', 'error', 'reason', 'request_too_large');
   end if;
   if not p_request ?& array['serverId','workspaceId']
@@ -314,13 +317,13 @@ begin
         v_item := jsonb_build_object('key', v_result.key,
           'version', v_result.version, 'row', v_result.body);
         v_item_bytes := octet_length(v_item::text);
-        if v_empty_bytes + v_item_bytes > v_limit then
+        if v_empty_bytes + v_item_bytes > v_max_changes_bytes then
           return jsonb_build_object('status', 'error', 'reason', 'response_too_large');
         end if;
         if cardinality(v_added) > 0 then
           v_item_bytes := v_item_bytes + 2;
         end if;
-        if not v_stopped and v_count < 1000 and v_bytes + v_item_bytes <= v_limit then
+        if not v_stopped and v_count < 1000 and v_bytes + v_item_bytes <= v_max_changes_bytes then
           v_added := array_append(v_added, v_item);
           v_bytes := v_bytes + v_item_bytes;
           v_count := v_count + 1;

@@ -667,10 +667,18 @@ select is(pg_temp.pull_table('pull_typed','{}','{"serverId":null}'),
   jsonb_build_object('serverId',(select server_id from private.sync_state),
     'changes','{}'::jsonb,'gone','{}'::jsonb,'more','{}'::jsonb,'complete',false),
   'the initial request establishes the server identity without installing rows');
-select is(public.sync_pull(pg_temp.pull_request('pull_typed',
-  jsonb_build_object('large',repeat('x',4194304)))),
-  '{"status":"error","reason":"request_too_large"}'::jsonb,
-  'oversized requests return a stable reason without any data');
+-- One listed key pads the request text to an exact size.
+create temporary table sized as
+select bytes, pg_temp.pull_request('pull_typed', jsonb_build_object('large', repeat('x',
+  bytes - octet_length(pg_temp.pull_request('pull_typed', '{"large": ""}')::text)))) as request
+from unnest(array[16777216, 16777217]) bytes;
+select is(octet_length(request::text), bytes, format('a request of %s bytes', bytes)) from sized;
+select is(public.sync_pull(request) - 'serverId' - 'changes',
+  '{"gone": {"pull_typed": ["large"]}, "more": {}, "complete": true}'::jsonb, 'a request may be exactly 16 MiB')
+from sized where bytes = 16777216;
+select is(public.sync_pull(request), '{"status":"error","reason":"request_too_large"}'::jsonb,
+  'one more byte returns a stable reason without any data')
+from sized where bytes = 16777217;
 reset role;
 
 
@@ -726,6 +734,25 @@ select unnest(array[
   is(next_reply->>'complete','true','the last page completes the comparison')
 ]) from continuation;
 reset role;
+
+-- A copy can list every key of a large table in one request.
+savepoint large_table;
+create table public.pull_many (id uuid primary key default gen_random_uuid(), workspace_id uuid not null);
+insert into public.pull_many (workspace_id)
+  select 'c2100001-0000-4000-8000-000000000001' from generate_series(1, 100000);
+grant select on public.pull_many to authenticated;
+create temporary table every_key as
+select pg_temp.pull_request('pull_many', jsonb_object_agg(id, xmin::text)) as request from public.pull_many;
+grant select on every_key to authenticated;
+set local role authenticated;
+select cmp_ok(octet_length(request::text), '>', 4194304, 'listing 100,000 keys takes more than a reply may hold') from every_key;
+with answer as materialized (select public.sync_pull(request) as reply from every_key)
+select unnest(array[
+  is(reply->'changes', '{"pull_many": []}'::jsonb, '100,000 listed keys leave nothing to send'),
+  is(reply->>'complete', 'true', 'one reply completes the comparison of 100,000 keys')
+]) from answer;
+reset role;
+rollback to savepoint large_table;
 
 -- Size two rows so their UTF-8 JSON text exactly fills the budget, including
 -- the empty array for the later table. The third row then needs a new page.
