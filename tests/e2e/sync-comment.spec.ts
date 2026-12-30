@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
 import { buildSyncTestHostBinary, startSyncHost } from "./helpers/syncTestHost";
+import { expectCommentAdapterRestartOutcomes } from "./helpers/syncTestHostCaseAdapterOracles";
 import {
   captureSyncCaseScreenshot,
   cleanupSyncCaseTest,
@@ -16,7 +17,6 @@ import {
 } from "./helpers/syncTestHostCaseHelpers";
 import {
   countServerCaseComments,
-  expectCommentAdapterRestartOutcomes,
   expectCommentEditAudit,
   makeDeniedCommentOperation,
   readLocalCaseComments,

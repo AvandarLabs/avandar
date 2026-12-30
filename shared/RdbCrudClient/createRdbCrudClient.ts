@@ -42,7 +42,7 @@ export type SyncTestHostRegistry = {
   getHostForTable: (tableName: string) => SyncHost | undefined;
 };
 
-/** Reads the injected test host's validated pending outcomes for a bound table. */
+/** Reads validated pending outcomes for a bound table from the test host. */
 export async function getSyncPendingOutcomesForTable(
   tableName: string,
 ): Promise<readonly SyncPendingOutcome[]> {

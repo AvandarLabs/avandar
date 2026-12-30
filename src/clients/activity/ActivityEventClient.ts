@@ -84,11 +84,13 @@ async function _readProjectedCaseActivityPage(
   if (injectedSyncHost === undefined) {
     return undefined;
   }
-  const [{ AvaQueryClient }, { createCaseProjection, observeCaseActivityHost }] =
-    await Promise.all([
-      import("@/config/AvaQueryClient"),
-      import("../../../packages/shared/sync/test-host/caseProjection"),
-    ]);
+  const [
+    { AvaQueryClient },
+    { createCaseProjection, observeCaseActivityHost },
+  ] = await Promise.all([
+    import("@/config/AvaQueryClient"),
+    import("../../../packages/shared/sync/test-host/caseProjection"),
+  ]);
   observeCaseActivityHost({
     host: injectedSyncHost,
     onInvalidate: () => {

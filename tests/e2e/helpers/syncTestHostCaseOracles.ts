@@ -1,23 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { expect } from "../fixtures/e2e.fixture";
 import { createCaseProjection } from "../../../packages/shared/sync/test-host/caseProjection";
+import { expect } from "../fixtures/e2e.fixture";
 import {
   getSupabaseAnonKeyFromEnv,
   getSupabaseUrlFromEnv,
 } from "./supabaseEnv";
-import { startSyncHost } from "./syncTestHost";
-import {
-  cleanupSyncCaseTest,
-  insertAdapterCaseComment,
-  openSyncCasePage,
-  seedSyncCaseContext,
-  SYNC_CASE_ADAPTER_MODULE_URLS,
-} from "./syncTestHostCaseHelpers";
-import type { Comment } from "$/models/comments/Comment/Comment";
 import type { SyncRow } from "../../../packages/shared/sync/src/bindCrud";
 import type {
   CaseActivityCursor,
@@ -25,11 +13,7 @@ import type {
 } from "../../../packages/shared/sync/test-host/caseProjection";
 import type { createSupabaseAdminClient } from "./supabaseAdminClient";
 import type { TestHost } from "./syncTestHost";
-import type {
-  OpenSyncCasePageOptions,
-  SeedSyncCaseContextResult,
-} from "./syncTestHostCaseHelpers";
-import type { BrowserContext, Page } from "@playwright/test";
+import type { SeedSyncCaseContextResult } from "./syncTestHostCaseHelpers";
 
 /** Database oracle summary for a synced comment's events and edit revision. */
 export type SyncedCommentAuditResult = {
@@ -225,174 +209,4 @@ export async function expectCommentEditAudit(options: {
   });
   expect(audit.editedCount).toBe(1);
   expect(audit.revision).toMatchObject({ reason: "edit", body_text: "first" });
-}
-
-const ADAPTER_COMMENT_TEXT = "adapter unconfirmed reply";
-
-async function _readAdapterComment({ page, id }: { page: Page; id: Comment.Id }) {
-  return page.evaluate(
-    async ({ commentUrl, crudUrl, id }) => {
-      const { CommentClient } = (await import(commentUrl)) as typeof import(
-        "@/clients/comments/CommentClient"
-      );
-      const { getSyncPendingOutcomesForTable } = (await import(
-        crudUrl
-      )) as typeof import("$/RdbCrudClient/createRdbCrudClient");
-      return {
-        comment: await CommentClient.getById({ id }),
-        outcomes: await getSyncPendingOutcomesForTable("comments"),
-      };
-    },
-    { ...SYNC_CASE_ADAPTER_MODULE_URLS, id },
-  );
-}
-
-async function _expectFailedAdapterCommit(
-  { page, host }: { page: Page; host: TestHost },
-): Promise<void> {
-  const missingId = randomUUID() as Comment.Id;
-  const failure = await page.evaluate(
-    async ({ commentUrl, bindCrudUrl, id }) => {
-      const { CommentClient } = (await import(commentUrl)) as typeof import(
-        "@/clients/comments/CommentClient"
-      );
-      const { isSyncBindError } = (await import(bindCrudUrl)) as typeof import(
-        "../../../packages/shared/sync/src/bindCrud"
-      );
-      try {
-        await CommentClient.update({ id, data: { bodyText: "missing" } });
-        return undefined;
-      } catch (error) {
-        if (!isSyncBindError(error)) {
-          throw error;
-        }
-        const { code, operationId, table } = error;
-        return { code, operationId, table };
-      }
-    },
-    {
-      commentUrl: SYNC_CASE_ADAPTER_MODULE_URLS.commentUrl,
-      bindCrudUrl: "/packages/shared/sync/src/bindCrud.ts",
-      id: missingId,
-    },
-  );
-  expect(failure).toEqual({
-    code: "local_commit_failed",
-    operationId: expect.stringMatching(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
-    ),
-    table: "comments",
-  });
-  await host.kill();
-  await host.restart();
-  await page.reload({ waitUntil: "domcontentloaded" });
-  expect(await _readAdapterComment({ page, id: missingId })).toEqual({
-    comment: undefined,
-    outcomes: [],
-  });
-}
-
-async function _killAfterServerCommit({ host, dir }: { host: TestHost; dir: string }) {
-  const syncPromise = host.sync().catch(() => {
-    // Killing the host at the barrier closes the in-flight request.
-  });
-  try {
-    await expect
-      .poll(() => existsSync(join(dir, "reached")), { timeout: 10_000 })
-      .toBe(true);
-  } finally {
-    await host.kill();
-    await syncPromise;
-  }
-}
-
-async function _expectUnconfirmedSend({ page, host, setup }: {
-  page: Page;
-  host: TestHost;
-  setup: SeedSyncCaseContextResult;
-}): Promise<string> {
-  const dir = mkdtempSync(join(tmpdir(), "sync-comment-barrier-"));
-  try {
-    await host.restart({ barrier: { point: "after_server_commit", dir } });
-    await page.reload({ waitUntil: "domcontentloaded" });
-    const { id, outcomes } = await insertAdapterCaseComment({
-      page,
-      setup,
-      text: ADAPTER_COMMENT_TEXT,
-    });
-    const operationId = outcomes[0]?.operationId;
-    expect(operationId).toBeDefined();
-    expect(outcomes).toEqual([
-      { operationId, state: "waiting", outcome: "queued_local" },
-    ]);
-    await _killAfterServerCommit({ host, dir });
-    await host.restart();
-    await page.reload({ waitUntil: "domcontentloaded" });
-    const afterRestart = await _readAdapterComment({ page, id });
-    expect(afterRestart.comment?.bodyText).toBe(ADAPTER_COMMENT_TEXT);
-    expect(afterRestart.outcomes).toEqual([
-      { operationId, state: "sending", outcome: "unconfirmed_send" },
-    ]);
-    expect(await host.getPendingOutcomes()).toEqual(afterRestart.outcomes);
-    await host.sync();
-    const confirmed = await _readAdapterComment({ page, id });
-    expect(confirmed.comment?.bodyText).toBe(ADAPTER_COMMENT_TEXT);
-    expect(confirmed.outcomes).toEqual([]);
-    return id;
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-async function _expectOneCreatedComment(
-  options: Parameters<typeof readCommentActivityAudit>[0],
-): Promise<void> {
-  expect(await countServerCaseComments(options)).toBe(1);
-  const audit = await readCommentActivityAudit(options);
-  expect(audit.created).toHaveLength(1);
-}
-
-/** Exercises pending outcomes through the actual browser comment adapter. */
-export async function expectCommentAdapterRestartOutcomes(
-  options: Omit<OpenSyncCasePageOptions, "casePath" | "host" | "withGate"> & {
-    admin: ReturnType<typeof createSupabaseAdminClient>;
-    workspaceSlug: string;
-  },
-): Promise<void> {
-  const { admin, workspaceSlug, baseURL } = options;
-  const setup = await seedSyncCaseContext({
-    admin,
-    workspaceSlug,
-    ownerEmail: options.email,
-    caseTypeName: "E2E pending comment outcomes",
-    recordName: "E2E pending comment case",
-  });
-  let host: TestHost | undefined;
-  let context: BrowserContext | undefined;
-  try {
-    host = await startSyncHost({
-      workspaceId: setup.workspaceId,
-      personId: setup.ownerId,
-      allowedOrigin: baseURL ? new URL(baseURL).origin : undefined,
-      pollIntervalMs: 0,
-    });
-    await host.pull();
-    const offline = await openSyncCasePage({
-      ...options,
-      casePath: setup.casePath,
-      host,
-    });
-    context = offline.context;
-    const { page } = offline;
-    await _expectFailedAdapterCommit({ page, host });
-    const commentId = await _expectUnconfirmedSend({ page, host, setup });
-    await _expectOneCreatedComment({ admin, individualId: setup.individualId, commentId });
-  } finally {
-    await cleanupSyncCaseTest({
-      contexts: [context],
-      hosts: [host],
-      admin,
-      conceptId: setup.conceptId,
-    });
-  }
 }

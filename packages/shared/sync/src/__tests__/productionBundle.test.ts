@@ -34,10 +34,18 @@ test(
         recursive: true,
         withFileTypes: true,
       })
-        .filter((entry) => entry.isFile() && BUNDLE_FILE.test(entry.name))
-        .map((entry) => join(entry.parentPath, entry.name))
-        .filter((path) => TEST_HOST_MARKER.test(readFileSync(path, "utf8")))
-        .map((path) => relative(outDir, path))
+        .filter((entry) => {
+          return entry.isFile() && BUNDLE_FILE.test(entry.name);
+        })
+        .map((entry) => {
+          return join(entry.parentPath, entry.name);
+        })
+        .filter((path) => {
+          return TEST_HOST_MARKER.test(readFileSync(path, "utf8"));
+        })
+        .map((path) => {
+          return relative(outDir, path);
+        })
         .sort();
 
       expect(matches).toEqual([]);
@@ -47,28 +55,25 @@ test(
   },
 );
 
-test(
-  "loads caseProjection and AvaQueryClient dynamically only inside the test-guarded branch",
-  () => {
-    const source = readFileSync(
-      join(REPO_ROOT, "src/clients/activity/ActivityEventClient.ts"),
-      "utf8",
-    );
+test("loads caseProjection and AvaQueryClient dynamically only inside the test-guarded branch", () => {
+  const source = readFileSync(
+    join(REPO_ROOT, "src/clients/activity/ActivityEventClient.ts"),
+    "utf8",
+  );
 
-    expect(source).not.toMatch(
-      /^import\s+(?:[^;"']*?\sfrom\s*)?["'][^"']+\/(?:caseProjection|AvaQueryClient)["']/m,
-    );
-    const projectionReader = source.match(
-      /^async function _readProjectedCaseActivityPage\([\s\S]*?^}/m,
-    )?.[0];
-    expect(projectionReader).toMatch(/import\(["'][^"']+\/caseProjection["']\)/);
-    expect(projectionReader).toMatch(/import\(["'][^"']+\/AvaQueryClient["']\)/);
-    const guardedCall = source.match(
-      /if\s*\(\s*(!import\.meta\.env\.PROD[^{}]+)\)\s*\{\s*const projectedPage = await _readProjectedCaseActivityPage\(params\)/,
-    );
-    expect(guardedCall?.[1]?.replace(/\s/g, "")).toBe(
-      '!import.meta.env.PROD&&(import.meta.env.MODE==="test"||import.meta.env.VITE_OFFLINE_CHAT_MOCK==="true")',
-    );
-    expect(source.match(/\b_readProjectedCaseActivityPage\(/g)).toHaveLength(2);
-  },
-);
+  expect(source).not.toMatch(
+    /^import\s+(?:[^;"']*?\sfrom\s*)?["'][^"']+\/(?:caseProjection|AvaQueryClient)["']/m,
+  );
+  const projectionReader = source.match(
+    /^async function _readProjectedCaseActivityPage\([\s\S]*?^}/m,
+  )?.[0];
+  expect(projectionReader).toMatch(/import\(["'][^"']+\/caseProjection["']\)/);
+  expect(projectionReader).toMatch(/import\(["'][^"']+\/AvaQueryClient["']\)/);
+  const guardedCall = source.match(
+    /if\s*\(\s*(!import\.meta\.env\.PROD[^{}]+)\)\s*\{\s*const projectedPage = await _readProjectedCaseActivityPage\(params\)/,
+  );
+  expect(guardedCall?.[1]?.replace(/\s/g, "")).toBe(
+    '!import.meta.env.PROD&&(import.meta.env.MODE==="test"||import.meta.env.VITE_OFFLINE_CHAT_MOCK==="true")',
+  );
+  expect(source.match(/\b_readProjectedCaseActivityPage\(/g)).toHaveLength(2);
+});

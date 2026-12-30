@@ -120,7 +120,7 @@ function _isSyncOperationState(value: unknown): value is SyncOperationState {
   );
 }
 
-/** Validates the pending queue outcomes returned by the page status endpoint. */
+/** Validates pending queue outcomes returned by the page status endpoint. */
 export function getSyncPendingOutcomesFromStatusPayload(
   payload: unknown,
 ): SyncPendingOutcome[] {
@@ -143,7 +143,11 @@ export function getSyncPendingOutcomesFromStatusPayload(
         message: "Sync host status returned an invalid pending outcome.",
       });
     }
-    return { operationId: operationId.toLowerCase(), state, outcome };
+    return {
+      operationId: operationId.toLowerCase(),
+      state,
+      outcome: getSyncOperationOutcomeFromState(state),
+    };
   });
 }
 

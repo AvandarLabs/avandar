@@ -13,8 +13,6 @@ import { getWorkspaceIdBySlug } from "./supabaseAdminClient";
 import { getSupabaseUrlFromEnv } from "./supabaseEnv";
 import { installOfflineSupabaseGate, startSyncHost } from "./syncTestHost";
 import { LONG_WAIT, MEDIUM_WAIT } from "./timeouts";
-import type { Individual } from "$/models/ontology/Individual/Individual";
-import type { Workspace } from "$/models/Workspace/Workspace";
 import type { createSupabaseAdminClient } from "./supabaseAdminClient";
 import type { OfflineSupabaseGate, TestHost } from "./syncTestHost";
 import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
@@ -240,23 +238,27 @@ export async function cleanupSyncCaseTest(
   }
 }
 
-/** Opens a case with polling disabled so the test can control send and pull. */
-export async function openCaseForCommentRefusal(
-  options: Readonly<{
-    admin: ReturnType<typeof createSupabaseAdminClient>;
-    browser: Browser;
-    baseURL: string | undefined;
-    workspaceSlug: string;
-    email: string;
-    password: string;
-  }>,
-): Promise<{
+type OpenCaseForCommentRefusalOptions = {
+  admin: ReturnType<typeof createSupabaseAdminClient>;
+  browser: Browser;
+  baseURL: string | undefined;
+  workspaceSlug: string;
+  email: string;
+  password: string;
+};
+
+type OpenCaseForCommentRefusalResult = {
   admin: ReturnType<typeof createSupabaseAdminClient>;
   host: TestHost;
   offline: Awaited<ReturnType<typeof openSyncCasePage>>;
   individualId: string;
   cleanup: () => Promise<void>;
-}> {
+};
+
+/** Opens a case with polling disabled so the test can control send and pull. */
+export async function openCaseForCommentRefusal(
+  options: Readonly<OpenCaseForCommentRefusalOptions>,
+): Promise<OpenCaseForCommentRefusalResult> {
   const { admin, browser, baseURL, workspaceSlug, email, password } = options;
   const setup = await seedSyncCaseContext({
     admin,
@@ -301,13 +303,15 @@ export async function openCaseForCommentRefusal(
   }
 }
 
-/** Asserts the pending card disappears when its send is refused and pull fails. */
-export async function expectOfflineCommentRefusal(options: Readonly<{
-  admin: ReturnType<typeof createSupabaseAdminClient>;
-  host: TestHost;
-  offline: Awaited<ReturnType<typeof openSyncCasePage>>;
-  individualId: string;
-}>): Promise<void> {
+/** Asserts a refused comment card disappears when the following pull fails. */
+export async function expectOfflineCommentRefusal(
+  options: Readonly<{
+    admin: ReturnType<typeof createSupabaseAdminClient>;
+    host: TestHost;
+    offline: Awaited<ReturnType<typeof openSyncCasePage>>;
+    individualId: string;
+  }>,
+): Promise<void> {
   const { admin, host, offline, individualId } = options;
   const { page, gate } = offline;
   await expect(page.getByText("No activity on this case yet")).toBeVisible({
@@ -332,50 +336,4 @@ export async function expectOfflineCommentRefusal(options: Readonly<{
   });
   await expectCaseCommentCardCount({ page, text, count: 0 });
   expect((await host.status()).status.refusedCount).toBe(1);
-}
-
-/** Vite module URLs for the case adapter APIs exercised in browser callbacks. */
-export const SYNC_CASE_ADAPTER_MODULE_URLS = {
-  commentUrl: "/src/clients/comments/CommentClient.ts",
-  crudUrl: "/shared/RdbCrudClient/createRdbCrudClient.ts",
-};
-
-/** Inserts through the browser comment client and reads its pending outcomes. */
-export function insertAdapterCaseComment(options: {
-  page: Page;
-  setup: Pick<SeedSyncCaseContextResult, "workspaceId" | "individualId">;
-  text: string;
-}) {
-  return options.page.evaluate(
-    async ({ commentUrl, crudUrl, workspaceId, individualId, text }) => {
-      const { CommentClient } = (await import(commentUrl)) as typeof import(
-        "@/clients/comments/CommentClient"
-      );
-      const { getSyncPendingOutcomesForTable } = (await import(
-        crudUrl
-      )) as typeof import("$/RdbCrudClient/createRdbCrudClient");
-      const inserted = await CommentClient.insert({
-        data: {
-          workspaceId,
-          individualId,
-          body: {
-            type: "doc",
-            content: [{ type: "paragraph", content: [{ type: "text", text }] }],
-          },
-          bodyText: text,
-          bodySchemaVersion: 1,
-        },
-      });
-      return {
-        id: inserted.id,
-        outcomes: await getSyncPendingOutcomesForTable("comments"),
-      };
-    },
-    {
-      ...SYNC_CASE_ADAPTER_MODULE_URLS,
-      workspaceId: options.setup.workspaceId as Workspace.Id,
-      individualId: options.setup.individualId as Individual.Id,
-      text: options.text,
-    },
-  );
 }

@@ -286,7 +286,10 @@ function _createHostRequestMethods(
 
 function _createHostPageMethods(
   state: Readonly<MutableHostState>,
-): Pick<TestHost, "buildBrowserConfig" | "installInPage" | "getPendingOutcomes"> {
+): Pick<
+  TestHost,
+  "buildBrowserConfig" | "installInPage" | "getPendingOutcomes"
+> {
   const buildBrowserConfig = (
     tables: readonly string[] = DEFAULT_BOUND_TABLES,
   ): BrowserSyncHostConfig => {
