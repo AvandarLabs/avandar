@@ -24,9 +24,12 @@ export function propLt<T extends object, K extends PropPath<T>>(
   threshold: ComparableKind<PropValue<T, K>>,
 ): (obj: T) => boolean {
   return (obj: T) => {
-    const value = String(path).includes(".")
-      ? getValue(obj, path)
-      : obj[path as keyof T];
-    return (value as Comparable) < threshold;
+    // Keep the cast out of the comparison. Babel drops the parentheses in
+    // `(value as Comparable) < threshold`, and the `<` that follows the
+    // type then reads as the start of type arguments.
+    const value = (
+      String(path).includes(".") ? getValue(obj, path) : obj[path as keyof T]
+    ) as Comparable;
+    return value < threshold;
   };
 }
