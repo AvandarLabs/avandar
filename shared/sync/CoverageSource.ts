@@ -320,28 +320,49 @@ function _binding(
   bindings = new Map<ts.Expression, ts.Expression>(),
 ): ts.Expression {
   const node = _unwrap(expression);
-  const binding = ts.isIdentifier(node) && !bindings.has(node)
-    ? context.checker.getSymbolAtLocation(node)?.valueDeclaration
-    : undefined;
+  const binding =
+    ts.isIdentifier(node) && !bindings.has(node)
+      ? context.checker.getSymbolAtLocation(node)?.valueDeclaration
+      : undefined;
   const parents = (entry: ts.Node | undefined): ts.Node[] => {
-    return entry && ts.isBindingElement(entry) && ts.isObjectBindingPattern(entry.parent)
-      ? [...parents(entry.parent.parent), entry] : entry ? [entry] : [];
+    return entry &&
+      ts.isBindingElement(entry) &&
+      ts.isObjectBindingPattern(entry.parent)
+      ? [...parents(entry.parent.parent), entry]
+      : entry
+        ? [entry]
+        : [];
   };
   const declarations = parents(binding);
   const declaration = declarations[0];
-  if (!declaration || !ts.isVariableDeclaration(declaration) ||
-    !declaration.initializer || !(declaration.parent.flags & ts.NodeFlags.Const) ||
+  if (
+    !declaration ||
+    !ts.isVariableDeclaration(declaration) ||
+    !declaration.initializer ||
+    !(declaration.parent.flags & ts.NodeFlags.Const) ||
     declaration.getSourceFile() !== context.source ||
-    declarations.some(entry => ts.isBindingElement(entry) && entry.dotDotDotToken)) {
+    declarations.some((entry) => {
+      return ts.isBindingElement(entry) && entry.dotDotDotToken;
+    })
+  ) {
     return bindings.get(node) ?? node;
   }
-  const value = declarations.slice(1).reduce((value, entry) => ts.isBindingElement(entry)
-    ? ts.factory.createPropertyAccessExpression(value, _name(entry.propertyName ?? entry.name) ?? "")
-    : value, declaration.initializer);
+  const value = declarations.slice(1).reduce<ts.Expression>((built, entry) => {
+    return ts.isBindingElement(entry)
+      ? ts.factory.createPropertyAccessExpression(
+          built,
+          _name(entry.propertyName ?? entry.name) ?? "",
+        )
+      : built;
+  }, declaration.initializer);
   // Break cycles before following the initializer, then cache its origin.
   bindings.set(node, node);
-  const bound = /^(?:(?:APIClient|AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?|AvaDexie|Dexie|AvaDexieVersionManager|DexieDBVersionManager|localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$)|window\.(?:localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$))/.test(_path(context, value, bindings))
-    ? _binding(context, value, bindings) : node;
+  const bound =
+    /^(?:(?:APIClient|AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?|AvaDexie|Dexie|AvaDexieVersionManager|DexieDBVersionManager|localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$)|window\.(?:localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$))/.test(
+      _path(context, value, bindings),
+    )
+      ? _binding(context, value, bindings)
+      : node;
   bindings.set(node, bound);
   return bound;
 }
@@ -360,29 +381,46 @@ function _path(
       : `${_path(context, node.expression, bindings, target)}.${name}`;
   }
   if (ts.isCallExpression(node)) {
-    const args = target && !target.has(node) ? node.arguments.map((argument) => {
-      const values = _values(context, argument);
-      return values.length ? JSON.stringify(values) : _path(context, argument, bindings, new Set(target).add(node));
-    }) : [];
+    const args =
+      target && !target.has(node)
+        ? node.arguments.map((argument) => {
+            const values = _values(context, argument);
+            return values.length
+              ? JSON.stringify(values)
+              : _path(context, argument, bindings, new Set(target).add(node));
+          })
+        : [];
     return `${_path(context, node.expression, bindings, target)}(${args.join(",")})`;
   }
   if (ts.isBinaryExpression(node)) {
     return `${_path(context, node.left, bindings, target)} ${ts.tokenToString(node.operatorToken.kind)} ${_path(context, node.right, bindings, target)}`;
   }
   if (ts.isIdentifier(node)) {
-    const declaration = context.checker.getSymbolAtLocation(node)?.declarations?.[0];
-    if (declaration && (ts.isBindingElement(declaration) && declaration.dotDotDotToken ||
-      ts.isVariableDeclaration(declaration) && declaration.initializer)) {
+    const declaration =
+      context.checker.getSymbolAtLocation(node)?.declarations?.[0];
+    if (
+      declaration &&
+      ((ts.isBindingElement(declaration) && declaration.dotDotDotToken) ||
+        (ts.isVariableDeclaration(declaration) && declaration.initializer))
+    ) {
       return `local:${node.text}`;
     }
     return declaration && ts.isImportSpecifier(declaration)
-      ? (declaration.propertyName ?? declaration.name).text : node.text;
+      ? (declaration.propertyName ?? declaration.name).text
+      : node.text;
   }
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard,
-    ts.createPrinter({ removeComments: true }).printNode(ts.EmitHint.Expression, node, context.source));
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.Latest,
+    true,
+    ts.LanguageVariant.Standard,
+    ts
+      .createPrinter({ removeComments: true })
+      .printNode(ts.EmitHint.Expression, node, context.source),
+  );
   const tokens = (): string[] => {
     return scanner.scan() === ts.SyntaxKind.EndOfFileToken
-      ? [] : [scanner.getTokenText(), ...tokens()];
+      ? []
+      : [scanner.getTokenText(), ...tokens()];
   };
   return tokens().join(" ");
 }
@@ -431,7 +469,9 @@ export const CoverageSource = {
   /** Gives equivalent dotted and statically indexed paths the same identity. */
   path: _path,
   /** Keeps literal target segments when identifying dynamic URLs or buckets. */
-  target: (context: Readonly<CoverageContext>, node: ts.Expression): string => _path(context, node, new Map(), new Set()),
+  target: (context: Readonly<CoverageContext>, node: ts.Expression): string => {
+    return _path(context, node, new Map(), new Set());
+  },
   /** Finds the exported name of a named import. */
   importedName: _importedName,
   /** Stable site identity, excluding source line and column. */

@@ -171,9 +171,11 @@ it("accepts an explicit reason for excluding the constructor column", () => {
     ...spec,
     serverOnly: { columns: { constructor: "Provider metadata" } },
   });
-  expect(collect(schema).tables[0]?.columns.map(({ name }) => {
-    return name;
-  })).toEqual(["id", "label", "workspace_id"]);
+  expect(
+    collect(schema).tables[0]?.columns.map(({ name }) => {
+      return name;
+    }),
+  ).toEqual(["id", "label", "workspace_id"]);
 });
 
 it("rejects unknown parser keys and unreadable columns", () => {

@@ -26,7 +26,11 @@ it(
       return "account" in scope && scope.account ? [name] : [];
     });
     expect([...workspace, ...account].sort()).toEqual(
-      catalog.tables.map(({ name }) => name).sort(),
+      catalog.tables
+        .map(({ name }) => {
+          return name;
+        })
+        .sort(),
     );
     expect(account).toEqual([
       "data_catalog_drives",

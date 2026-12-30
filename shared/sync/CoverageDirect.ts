@@ -1,8 +1,8 @@
 import { relative } from "node:path";
+import ts from "typescript";
 import { CoverageOperations } from "$/sync/CoverageOperations.ts";
 import { CoverageSource } from "$/sync/CoverageSource.ts";
 import type { CoverageContext } from "$/sync/CoverageSource.ts";
-import ts from "typescript";
 
 const {
   values: _values,
@@ -54,7 +54,9 @@ function _recordLocalOrClientCall(options: {
   if (
     /^(?:(?:AvaDexie|Dexie|AvaDexieVersionManager|DexieDBVersionManager|(?:window\.)?(?:localStorage|sessionStorage|indexedDB))\.|getFilteredDexieCollection\(\)\.)/.test(
       expression,
-    ) && method !== "some" && method !== "syncDBVersion"
+    ) &&
+    method !== "some" &&
+    method !== "syncDBVersion"
   ) {
     context.calls.push(
       _site(context, node, {
@@ -66,7 +68,11 @@ function _recordLocalOrClientCall(options: {
     );
   } else if (/sqliteTransport\.query$/.test(expression)) {
     _sqlite({ context, node });
-  } else if (/^(?:AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?)(?=[.(]).*(?:\.auth\.|\.channel$|\.functions\.)/.test(expression)) {
+  } else if (
+    /^(?:AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?)(?=[.(]).*(?:\.auth\.|\.channel$|\.functions\.)/.test(
+      expression,
+    )
+  ) {
     context.calls.push(
       _site(context, node, {
         method,
@@ -107,14 +113,29 @@ function _directCall(options: {
     );
     return;
   }
-  const nativeFetchShadow = expression === "local:fetch" && context.source.statements.some(statement => {
-    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || !statement.moduleSpecifier.text.startsWith("@tauri-apps/")) {
-      return false;
-    }
-    const bindings = statement.importClause?.namedBindings;
-    return bindings && ts.isNamedImports(bindings) && bindings.elements.some(binding => binding.name.text === "fetch");
-  });
-  if (/(?:^|\.)fetch$|^(?:local:)?doFetch$/.test(expression) || nativeFetchShadow) {
+  const nativeFetchShadow =
+    expression === "local:fetch" &&
+    context.source.statements.some((statement) => {
+      if (
+        !ts.isImportDeclaration(statement) ||
+        !ts.isStringLiteral(statement.moduleSpecifier) ||
+        !statement.moduleSpecifier.text.startsWith("@tauri-apps/")
+      ) {
+        return false;
+      }
+      const bindings = statement.importClause?.namedBindings;
+      return (
+        bindings &&
+        ts.isNamedImports(bindings) &&
+        bindings.elements.some((binding) => {
+          return binding.name.text === "fetch";
+        })
+      );
+    });
+  if (
+    /(?:^|\.)fetch$|^(?:local:)?doFetch$/.test(expression) ||
+    nativeFetchShadow
+  ) {
     const targets = _values(context, node.arguments[0]);
     context.calls.push(
       _site(context, node, {

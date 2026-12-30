@@ -93,23 +93,51 @@ function _routeValues(
     return [];
   }
   const node = _unwrap(expression);
-  const next = new Set(seen).add(expression);
-  const alternatives = (arms: readonly (ts.Expression | undefined)[]) => {
-    const values = arms.map((arm) => _routeValues(context, arm, next));
-    return values.every((arm) => arm.length) ? values.flat() : [];
+  const seenWithCurrent = new Set(seen).add(expression);
+  const alternatives = (arms: ReadonlyArray<ts.Expression | undefined>) => {
+    const values = arms.map((arm) => {
+      return _routeValues(context, arm, seenWithCurrent);
+    });
+    return values.every((arm) => {
+      return arm.length;
+    })
+      ? values.flat()
+      : [];
   };
   if (ts.isConditionalExpression(node)) {
     return alternatives([node.whenTrue, node.whenFalse]);
   }
-  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) {
+  if (
+    ts.isBinaryExpression(node) &&
+    node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken
+  ) {
     return alternatives([node.left, node.right]);
   }
-  if (ts.isCallExpression(node) && _access(context, node).method === "matchLiteral") {
+  if (
+    ts.isCallExpression(node) &&
+    _access(context, node).method === "matchLiteral"
+  ) {
     const cases = node.arguments[1] && _unwrap(node.arguments[1]);
-    return cases && ts.isObjectLiteralExpression(cases) ? alternatives(cases.properties.map((entry) => ts.isPropertyAssignment(entry) ? entry.initializer : undefined)) : [];
+    return cases && ts.isObjectLiteralExpression(cases)
+      ? alternatives(
+          cases.properties.map((entry) => {
+            return ts.isPropertyAssignment(entry)
+              ? entry.initializer
+              : undefined;
+          }),
+        )
+      : [];
   }
-  const source = ts.isShorthandPropertyAssignment(node.parent) ? context.checker.getShorthandAssignmentValueSymbol(node.parent)?.valueDeclaration : CoverageSource.declarations(context, node)[0];
-  return source && ts.isVariableDeclaration(source) && source.initializer && source.parent.flags & ts.NodeFlags.Const ? _routeValues(context, source.initializer, next) : _values(context, node);
+  const source = ts.isShorthandPropertyAssignment(node.parent)
+    ? context.checker.getShorthandAssignmentValueSymbol(node.parent)
+        ?.valueDeclaration
+    : CoverageSource.declarations(context, node)[0];
+  return source &&
+    ts.isVariableDeclaration(source) &&
+    source.initializer &&
+    source.parent.flags & ts.NodeFlags.Const
+    ? _routeValues(context, source.initializer, seenWithCurrent)
+    : _values(context, node);
 }
 
 function _route(

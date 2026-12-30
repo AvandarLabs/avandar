@@ -38,7 +38,9 @@ export const PublicMapSnapshotStorageClient = AuthClient;`;
 
 function _unsupportedFactory(node: ts.Node): never {
   const source = node.getSourceFile();
-  throw new Error(`Unsupported factory at ${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}. Use a named createRdbCrudClient import and call it directly at module scope.`);
+  throw new Error(
+    `Unsupported factory at ${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}. Use a named createRdbCrudClient import and call it directly at module scope.`,
+  );
 }
 
 function _factoryNames(source: ts.SourceFile): Map<string, ts.Identifier> {
@@ -64,7 +66,7 @@ function _factoryNames(source: ts.SourceFile): Map<string, ts.Identifier> {
               return (
                 !binding.isTypeOnly &&
                 (binding.propertyName ?? binding.name).text ===
-                "createRdbCrudClient"
+                  "createRdbCrudClient"
               );
             })
             .map((binding) => {

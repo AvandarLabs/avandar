@@ -1,7 +1,7 @@
 import { relative } from "node:path";
+import ts from "typescript";
 import { CoverageSource } from "$/sync/CoverageSource.ts";
 import type { CoverageContext } from "$/sync/CoverageSource.ts";
-import ts from "typescript";
 
 const WRITES = new Set([
   "insert",
@@ -102,8 +102,12 @@ function _database(options: {
   chain: readonly ts.CallExpression[];
 }): void {
   const { context, node, selected, chain } = options;
-  if (!selected && !chain.length &&
-    (ts.isVariableDeclaration(node.parent) || CoverageSource.isMember(node.parent))) {
+  if (
+    !selected &&
+    !chain.length &&
+    (ts.isVariableDeclaration(node.parent) ||
+      CoverageSource.isMember(node.parent))
+  ) {
     return;
   }
   const source = _access(context, node).receiver;
@@ -126,15 +130,17 @@ function _database(options: {
   }
   const operations =
     selected ??
-    (storage ? chain.slice(0, 1) : chain.filter((call) => {
-      const { method } = _access(context, call);
-      return (
-        WRITES.has(method) ||
-        method === "select" ||
-        (storage && method === "list") ||
-        /download|createSigned|getPublicUrl/.test(method)
-      );
-    }));
+    (storage
+      ? chain.slice(0, 1)
+      : chain.filter((call) => {
+          const { method } = _access(context, call);
+          return (
+            WRITES.has(method) ||
+            method === "select" ||
+            (storage && method === "list") ||
+            /download|createSigned|getPublicUrl/.test(method)
+          );
+        }));
   _recordDatabaseSites({
     context,
     node,

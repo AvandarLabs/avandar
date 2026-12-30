@@ -153,18 +153,24 @@ const rows = remote.from("workspace_invites"); return rows.delete(); }`,
   it.each([
     ["'chat/:workspaceId/messages'", ["chat/:workspaceId/messages"]],
     ["`chat/${id}/messages`", ["chat/:workspaceId/messages"]],
-    ["flag ? 'chat/:workspaceId/messages' : 'chat/:workspaceId/title/:promptId'",
-      ["chat/:workspaceId/messages", "chat/:workspaceId/title/:promptId"]],
-    ["matchLiteral(kind, {first:'chat/:workspaceId/messages', second:'chat/:workspaceId/title/:promptId'})",
-      ["chat/:workspaceId/messages", "chat/:workspaceId/title/:promptId"]],
+    [
+      "flag ? 'chat/:workspaceId/messages' : 'chat/:workspaceId/title/:promptId'",
+      ["chat/:workspaceId/messages", "chat/:workspaceId/title/:promptId"],
+    ],
+    [
+      "matchLiteral(kind, {first:'chat/:workspaceId/messages', second:'chat/:workspaceId/title/:promptId'})",
+      ["chat/:workspaceId/messages", "chat/:workspaceId/title/:promptId"],
+    ],
   ] as const)("keeps known routes from %s", (expression, expected) => {
     const root = _fixture({
       "supabase/functions/chat/ChatRoutes.ts": CoverageFixtures.routes,
       "src/features/Routes.ts": `export function send(id: string) { const route = ${expression}; APIClient.post({ route }); }`,
     });
-    expect(inventory(root).flatMap((site) => {
-      return site.transport === "api" ? [site.target] : [];
-    })).toEqual(expected);
+    expect(
+      inventory(root).flatMap((site) => {
+        return site.transport === "api" ? [site.target] : [];
+      }),
+    ).toEqual(expected);
   });
 
   it("preserves both dynamic typed routes and their HTTP operation", () => {
@@ -185,19 +191,22 @@ const rows = remote.from("workspace_invites"); return rows.delete(); }`,
     ]);
   });
 
-  it.each(["src/clients/APIClient.ts", "shared/ServerApiClient/send.ts"])("keeps a generic transport method dynamic in %s", (file) => {
-    const root = _fixture({
-      [file]: `export function send(route, method) {
+  it.each(["src/clients/APIClient.ts", "shared/ServerApiClient/send.ts"])(
+    "keeps a generic transport method dynamic in %s",
+    (file) => {
+      const root = _fixture({
+        [file]: `export function send(route, method) {
 return client.invokeFunction({ route, method }); }`,
-    });
-    expect(inventory(root)).toContainEqual(
-      expect.objectContaining({
-        method: "request.method",
-        target: "request.route",
-        transport: "api",
-      }),
-    );
-  });
+      });
+      expect(inventory(root)).toContainEqual(
+        expect.objectContaining({
+          method: "request.method",
+          target: "request.route",
+          transport: "api",
+        }),
+      );
+    },
+  );
 
   it("accepts matching entries after moving source lines", () => {
     expect(() => {
