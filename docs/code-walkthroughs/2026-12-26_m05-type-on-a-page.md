@@ -737,12 +737,11 @@ Live screenshots are blocked because no development server is running in this en
 |                                                                              |     (empty page only)
 +------------------------------------------------------------------------------+
 
-PageBar when another tab saved a newer revision (SaveStatus stale state):
+App toolbar excerpt when another tab saved a newer revision (SaveStatus stale state, schematic: exact word breaks vary by width and language):
 +------------------------------------------------------------------------------+
-| Page  [ Not saved. This page was changed somewhere else. ]                   |
-|       [ Copy anything you want to keep, then reload.     ]                   |
-|       [ Reloading loses your unsaved changes.            ] [ Undo ] [ Redo ] |
+| Page  [ Not saved. This page was changed somewhere else. Copy ... ] [ Undo ] [ Redo ] |
 +------------------------------------------------------------------------------+
+Full status text: "Not saved. This page was changed somewhere else. Copy anything you want to keep, then reload. Reloading loses your unsaved changes." The status wraps inside its max width of 380 beside Undo and Redo on one toolbar row at the checked window size, so the toolbar is taller in stale only and its height varies by language. The full toolbar row also holds the sidebar toggle, the Page title, the offline indicator, Send feedback when enabled, and Chat when available.
 
 Wireframe key:
   A  PageBar inside AppSlate toolbarButtonSection: SaveStatus + UndoRedoButtons
@@ -767,9 +766,9 @@ DataPageMessage (full-page error, invalid-document, or unreadable-newer state):
 |   | (!) failed:  This page couldn't be loaded.           [ Try again ]   |   |  <- DataPageProblem
 |   |     invalid: This page can't be opened because its saved copy can't  |   |     (one alert rendered
 |   |              be read. Nothing in it was changed. Email               |   |      per load failure
-|   |              support@avandarlabs.com for help with it.               |   |
+|   |              support@avandarlabs.com for help with it.               |   |      reason)
 |   |     newer:   This page was made with a newer version of Avandar.     |   |
-|   |              Reload to edit it.                      [ Reload ]      |   |      reason)
+|   |              Reload to edit it.                      [ Reload ]      |   |
 |   +----------------------------------------------------------------------+   |
 |                                                                              |
 +------------------------------------------------------------------------------+
