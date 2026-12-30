@@ -59,6 +59,43 @@ export const load = () => read("read_rows");` });
     expect(inventory(root).map((site) => { return site.kind; })).toEqual(["import", "live"]);
   });
 
+  describe.each(["src/desktop", "shared/platform", "src/components"])("Tauri HTTP in %s", (directory) => {
+    it.each([
+      ["{ fetch }", "fetch"],
+      ["{ fetch as doFetch }", "doFetch"],
+      ["* as http", "http.fetch"],
+    ])("classifies %s calls by their SDK origin", (binding, call) => {
+      const root = _fixture({ [`${directory}/Http.ts`]: `import ${binding} from "@tauri-apps/plugin-http";
+export const load = () => ${call}("https://fixture.invalid/rows", { method: "POST" });` });
+      const sites = inventory(root);
+      const adapter = directory !== "src/components";
+      expect(sites).toContainEqual(expect.objectContaining({
+        method: "fetch", target: "https://fixture.invalid/rows", transport: "tauri",
+        kind: adapter ? "registered" : "live",
+      }));
+      expect(sites).toContainEqual(expect.objectContaining({
+        method: "import", target: "@tauri-apps/plugin-http",
+        kind: adapter ? "registered" : "import",
+      }));
+      if (adapter) {
+        expect(() => { checkCoverage(sites, []); }).not.toThrow();
+      } else {
+        const imports = sites.filter((site) => { return site.kind === "import"; });
+        expect(() => { checkCoverage(sites, imports); }).toThrow(/unclassified live.*Http\.ts.*fetch/);
+      }
+    });
+  });
+
+  it.each(["src/desktop", "shared/platform"])("keeps unshadowed ordinary fetch live in %s", (directory) => {
+    const root = _fixture({ [`${directory}/Http.ts`]: `import { fetch as nativeFetch } from "@tauri-apps/plugin-http";
+export const load = () => fetch("https://fixture.invalid/rows", { method: "POST" });` });
+    const sites = inventory(root);
+    expect(sites).toContainEqual(expect.objectContaining({
+      method: "POST", target: "https://fixture.invalid/rows", kind: "live", transport: "fetch",
+    }));
+    expect(() => { checkCoverage(sites, []); }).toThrow(/unclassified live.*Http\.ts.*POST/);
+  });
+
   it("retains privacy restrictions beside feature data import restrictions", () => {
     const diagnostics = CoverageFixtures.lintImports();
     ["issueAckToken", "registerAck", "@supabase/supabase-js", "dexie", "@tauri-apps/api/core"].forEach((name) => {

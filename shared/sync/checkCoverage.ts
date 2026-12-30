@@ -106,7 +106,13 @@ function _sqlite(context: Readonly<CoverageContext>, node: ts.CallExpression): v
 function _directCall(context: Readonly<CoverageContext>, node: ts.CallExpression): void {
   const method = _method(node);
   const expression = node.expression.getText();
-  if (/(?:^|\.)fetch$|^doFetch$/.test(expression)) {
+  if (CoverageOperations.nativeInvoke(node)) {
+    context.calls.push(_site(context, node, {
+      method, target: _values(context, node.arguments[0]).join(" | ") || expression,
+      kind: _isNativeAdapter(relative(context.root, context.source.fileName)) ? "registered" : "live",
+      transport: "tauri",
+    }));
+  } else if (/(?:^|\.)fetch$|^doFetch$/.test(expression)) {
     const targets = _values(context, node.arguments[0]);
     context.calls.push(_site(context, node, {
       method: _values(context, _property(node.arguments[1], "method"))[0] ?? "GET",
@@ -116,12 +122,6 @@ function _directCall(context: Readonly<CoverageContext>, node: ts.CallExpression
   } else if (/AvaDexie|dexie|Dexie|localStorage|sessionStorage|indexedDB/.test(expression)) {
     context.calls.push(_site(context, node, {
       method, target: expression.replace(/\([^)]*\)/g, "()"), kind: "local", transport: "dexie",
-    }));
-  } else if (CoverageOperations.nativeInvoke(node)) {
-    context.calls.push(_site(context, node, {
-      method, target: _values(context, node.arguments[0]).join(" | ") || expression,
-      kind: _isNativeAdapter(relative(context.root, context.source.fileName)) ? "registered" : "live",
-      transport: "tauri",
     }));
   } else if (/sqliteTransport\.query$/.test(expression)) {
     _sqlite(context, node);
