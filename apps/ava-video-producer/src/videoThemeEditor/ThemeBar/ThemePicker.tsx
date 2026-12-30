@@ -38,6 +38,11 @@ export function ThemePicker({
         )}
         value={themeId}
         disabled={isDisabled}
+        onOptionSubmit={(id) => {
+          if (id === themeId) {
+            onSelectTheme(id);
+          }
+        }}
         onChange={(id) => {
           return id && onSelectTheme(id);
         }}
