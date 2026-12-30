@@ -56,4 +56,8 @@ describe("getGadgetFrameState", () => {
       ).toEqual({ kind: "unavailable", reason });
     });
   });
+  it("keeps placeholder provenance beside visibly retained rows", () => {
+    const result = { type: "map" } as const;
+    expect(getGadgetFrameState({ opened, load: { status: "ready", result }, isLoading: true, isPlaceholderData: true })).toEqual({ kind: "ready", result, isRefreshing: true, isPlaceholderData: true });
+  });
 });

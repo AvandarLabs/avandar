@@ -225,12 +225,15 @@ describe("useGadgetResult", () => {
     await waitFor(() => {
       return expect(result.current.load).toEqual(ready);
     });
+    expect(result.current.isPlaceholderData).toBe(false);
     const changed = { ...block, settings: { query: { sql: "second" } } };
     rerender({ block: changed, data: first });
     expect(result.current.load).toEqual(ready);
     expect(result.current.isLoading).toBe(true);
+    expect(result.current.isPlaceholderData).toBe(true);
     rerender({ block: changed, data: second });
     expect(result.current.load).toBeUndefined();
+    expect(result.current.isPlaceholderData).toBe(false);
   });
   it("does not load an unready block", () => {
     const data = _source({ key: "workspace", load: vi.fn() });

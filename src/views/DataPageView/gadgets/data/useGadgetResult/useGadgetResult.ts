@@ -34,6 +34,7 @@ export function useGadgetResult({
 }: GadgetResultOptions): {
   load: GadgetLoad | undefined;
   isLoading: boolean;
+  isPlaceholderData: boolean;
   retry: () => void;
 } {
   const { user } = ROOT_ROUTE.useRouteContext();
@@ -62,6 +63,7 @@ export function useGadgetResult({
   return {
     load,
     isLoading: isReady && query.isFetching,
+    isPlaceholderData: query.isPlaceholderData,
     retry: () => {
       void query.refetch();
     },

@@ -9,6 +9,7 @@ export type GadgetFrameState =
       kind: "ready";
       result: GadgetResult;
       isRefreshing: boolean;
+      isPlaceholderData?: boolean;
       paused?: "limit" | "unavailable";
     };
 
@@ -17,10 +18,12 @@ export function getGadgetFrameState({
   opened,
   load,
   isLoading,
+  isPlaceholderData,
 }: Readonly<{
   opened: OpenedGadgetDescriptor | undefined;
   load: GadgetLoad | undefined;
   isLoading: boolean;
+  isPlaceholderData?: boolean;
 }>): GadgetFrameState {
   if (!opened) {
     return { kind: "locked" };
@@ -32,7 +35,12 @@ export function getGadgetFrameState({
     return { kind: "loading" };
   }
   if (load.status === "ready") {
-    return { kind: "ready", result: load.result, isRefreshing: isLoading };
+    return {
+      kind: "ready",
+      result: load.result,
+      isRefreshing: isLoading,
+      ...(isPlaceholderData ? { isPlaceholderData: true } : {}),
+    };
   }
   if (load.status === "paused") {
     return load.result
@@ -41,6 +49,7 @@ export function getGadgetFrameState({
           result: load.result,
           isRefreshing: isLoading,
           paused: load.reason,
+          ...(isPlaceholderData ? { isPlaceholderData: true } : {}),
         }
       : { kind: "unavailable", reason: "failed" };
   }

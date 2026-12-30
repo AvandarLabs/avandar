@@ -8,5 +8,6 @@ import type { ReactNode } from "react";
 export const GadgetSettingsContext = createContext<{
   blockId?: string;
   result?: QueryResult.T;
+  isPlaceholderData?: boolean;
   showTitleControl?: ReactNode;
 }>({});

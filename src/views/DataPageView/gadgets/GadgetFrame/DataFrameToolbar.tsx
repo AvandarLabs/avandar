@@ -49,6 +49,8 @@ export function DataFrameToolbar(props: DataFrameToolbarProps): ReactNode {
       <GadgetSettingsContext.Provider
         value={{
           blockId: block.id,
+          isPlaceholderData:
+            state.kind === "ready" && state.isPlaceholderData,
           result:
             state.kind === "ready" && state.result.type === "rows"
               ? state.result.rows

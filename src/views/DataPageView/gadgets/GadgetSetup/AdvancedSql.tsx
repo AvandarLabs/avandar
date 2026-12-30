@@ -3,6 +3,7 @@ import { Button, Stack } from "@mantine/core";
 import { useState } from "react";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { SqlField } from "./SqlField";
+import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { ReactNode } from "react";
 
 /**
@@ -19,7 +20,10 @@ export function AdvancedSql({
    * independently of the SQL.
    */
   baseQueryKey?: string;
-  onChange: (query: { sql: string }) => void;
+  onChange: (
+    query: { sql: string },
+    columns?: readonly QueryResult.Column[],
+  ) => void;
 }>): ReactNode {
   const { id: workspaceId } = useCurrentWorkspace();
   const [open, setOpen] = useState(false);

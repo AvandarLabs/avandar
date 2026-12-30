@@ -14,6 +14,7 @@ import { ChartExtraSettings } from "./ChartExtraSettings";
 import type { ChartGadgetSettings as Settings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
+import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { ReactNode } from "react";
 
 type ChartGadgetSettingsProps = Readonly<{
@@ -25,7 +26,7 @@ function useBoundChartSettings({
   settings,
   onChange,
 }: ChartGadgetSettingsProps) {
-  const { blockId, result, showTitleControl } = useContext(
+  const { blockId, result, isPlaceholderData, showTitleControl } = useContext(
     GadgetSettingsContext,
   );
   const bound = useMemo(() => {
@@ -37,8 +38,9 @@ function useBoundChartSettings({
       blockId: blockId ?? registry?.scopeKey ?? "",
       settings,
       columns: result?.columns ?? registry?.columns ?? [],
+      columnsAreCurrent: result !== undefined && !isPlaceholderData,
     });
-  }, [settings, result, blockId]);
+  }, [settings, result, blockId, isPlaceholderData]);
   const writeConfig = (config: AvaVizConfig.T, pickedDrawing = false): void => {
     const chosen =
       pickedDrawing ||
@@ -84,9 +86,37 @@ export function ChartGadgetSettings({
     setChooseData(false);
     onChange(applyDataQuestion({ settings, question }));
   };
-  const writeQuery = (query: Settings["query"]): void => {
+  const writeQuery = (
+    query: Settings["query"],
+    columns?: readonly QueryResult.Column[],
+  ): void => {
     setChooseData(false);
-    onChange(withChartGroupLimit({ ...settings, query }));
+    const next = { ...settings, query };
+    const boundQuery = columns
+      ? bindChartColumns({
+          blockId: blockId ?? bound.registry.scopeKey,
+          settings: next,
+          columns,
+          refitInvalidColumnNames: true,
+        })
+      : undefined;
+    onChange(
+      withChartGroupLimit(
+        boundQuery
+          ? {
+              ...next,
+              columns: {
+                keyedBy: "columnId",
+                vizConfig: boundQuery.vizConfig,
+                registry: {
+                  ...boundQuery.registry,
+                  columns: [...boundQuery.registry.columns],
+                },
+              },
+            }
+          : next,
+      ),
+    );
   };
   return (
     <Stack gap="sm">

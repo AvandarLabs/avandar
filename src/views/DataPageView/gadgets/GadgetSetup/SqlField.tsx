@@ -9,12 +9,16 @@ import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer
 import { Logger } from "@/utils/Logger";
 import { SqlFieldError } from "./SqlFieldError";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { ReactNode } from "react";
 
 type SqlFieldProps = Readonly<{
   sql: string;
   workspaceId: Workspace.Id;
-  onChange: (query: { sql: string }) => void;
+  onChange: (
+    query: { sql: string },
+    columns?: readonly QueryResult.Column[],
+  ) => void;
 }>;
 
 function useSqlDraft({ sql, workspaceId, onChange }: SqlFieldProps) {
@@ -40,12 +44,12 @@ function useSqlDraft({ sql, workspaceId, onChange }: SqlFieldProps) {
     setPending(true);
     setFailure(false);
     try {
-      await WorkspaceQuerySession.runQuery({
+      const result = await WorkspaceQuerySession.runQuery({
         workspaceId,
         rawSql: draft,
         includeStatementDiagnostics: true,
       });
-      save.current?.({ sql: draft });
+      save.current?.({ sql: draft }, result?.columns);
     } catch (error) {
       Logger.error(error, {
         devMsg: "Running author-written chart SQL failed",

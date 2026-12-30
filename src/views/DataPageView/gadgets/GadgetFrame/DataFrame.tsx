@@ -83,13 +83,13 @@ function useDataFrame({
 }: DataFrameProps) {
   const { t, i18n } = useLingui();
   const opened = GadgetDescriptors.openBlock(block);
-  const { load, isLoading, retry } = useGadgetResult({
+  const { load, isLoading, isPlaceholderData, retry } = useGadgetResult({
     block,
     data,
     filters: scope.applied,
     isReady: opened?.isReady ?? false,
   });
-  const state = getGadgetFrameState({ opened, load, isLoading });
+  const state = getGadgetFrameState({ opened, load, isLoading, isPlaceholderData });
   const drawing = view?.drawing.type === "data" ? view.drawing : undefined;
   const automatic = _getAutomaticTitle({
     block,

@@ -14,7 +14,10 @@ type ChartExtraSettingsProps = Readonly<{
   blockId?: string;
   baseQueryKey: string;
   query: Settings["query"];
-  writeQuery: (query: Settings["query"]) => void;
+  writeQuery: (
+    query: Settings["query"],
+    columns?: readonly QueryResult.Column[],
+  ) => void;
   bound: ReturnType<typeof bindChartColumns>;
   rows?: QueryResult.T["data"];
   writeConfig: (config: AvaVizConfig.T) => void;
