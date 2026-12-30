@@ -156,7 +156,7 @@ msgstr "{count, plural, one {# valeur dans les données n’a pas de valeur "
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not add the block to the dashboard."
-msgstr ""
+msgstr "Impossible d’ajouter le bloc au tableau de bord."
 
 #. placeholder {0}: counts.attachedCount
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryText.tsx
@@ -294,7 +294,8 @@ msgstr "Libellé {0}"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Ready to rename the dashboard to \"{title}\". Confirm below to save."
-msgstr ""
+msgstr "Prêt à renommer le tableau de bord en « {title} ». Confirmez ci-dessous "
+"pour enregistrer."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Monthly"
@@ -658,10 +659,6 @@ msgstr "H4"
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawer.tsx
 msgid "Query"
 msgstr "Requête"
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Already in the open editor. Save the dashboard to keep it."
-#~ msgstr ""
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets.tsx
 msgid "Hide datasets that can't be loaded"
@@ -1284,7 +1281,7 @@ msgstr "Supprimer la carte ?"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That dashboard is no longer available to rename."
-msgstr ""
+msgstr "Ce tableau de bord n’est plus disponible pour être renommé."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapActions.tsx
 msgid "Use this basemap"
@@ -1417,11 +1414,6 @@ msgstr "Seules certaines personnes peuvent ouvrir ce tableau de bord. Les "
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Entries · {entryCount}"
 msgstr "Entrées · {entryCount}"
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Already has that title in the open editor. Save the dashboard to keep "
-#~ "it."
-#~ msgstr ""
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -1562,7 +1554,7 @@ msgstr "Tous les champs"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Open that dashboard first to rename it."
-msgstr ""
+msgstr "Ouvrez d’abord ce tableau de bord pour le renommer."
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -2203,7 +2195,8 @@ msgstr "Supprimer l'accès pour {displayName}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Renamed in the open editor. Save the dashboard to keep it."
-msgstr ""
+msgstr "Renommé dans l’éditeur ouvert. Enregistrez le tableau de bord pour "
+"conserver cette modification."
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveMenu.tsx
 msgid "Run a query first."
@@ -3349,7 +3342,7 @@ msgstr "Données qu’il peut lire"
 #. placeholder {0}: placement.ordinal
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
 msgid "Placement: before block #{0}"
-msgstr ""
+msgstr "Emplacement : avant le bloc n°{0}"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/HowAppliedCell.tsx
 msgid "Changed the data"
@@ -3530,7 +3523,7 @@ msgstr "Aucune entrée pour le moment. Ajoutez-en une pour chaque type de "
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not rename the dashboard."
-msgstr ""
+msgstr "Impossible de renommer le tableau de bord."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
@@ -3731,7 +3724,8 @@ msgstr "Lissé"
 #: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
 msgid "This dashboard changed since you opened it. Copy your changes, then "
 "reopen it before saving."
-msgstr ""
+msgstr "Ce tableau de bord a été modifié depuis que vous l’avez ouvert. Copiez "
+"vos modifications, puis rouvrez-le avant de l’enregistrer."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
@@ -4836,7 +4830,7 @@ msgstr "Votre mise à jour n’a pas été publiée. Elle se trouve toujours dan
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query failed. The dashboard was not renamed."
-msgstr ""
+msgstr "La requête a échoué. Le tableau de bord n’a pas été renommé."
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
@@ -4946,7 +4940,7 @@ msgstr "Filtrer les entrées"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query failed. No block was added to the dashboard."
-msgstr ""
+msgstr "La requête a échoué. Aucun bloc n’a été ajouté au tableau de bord."
 
 #: src/components/RichText/RichTextComposer/RichTextComposerToolbar.tsx
 msgid "Mention a teammate or link a dashboard, dataset, or case"
@@ -6123,7 +6117,8 @@ msgstr "Donnez un nom à cette liste de codes."
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query returned no rows. No block was added to the dashboard."
-msgstr ""
+msgstr "La requête n’a renvoyé aucune ligne. Aucun bloc n’a été ajouté au "
+"tableau de bord."
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Bring a spreadsheet into Avandar."
@@ -6446,7 +6441,7 @@ msgstr "Revenir aux valeurs d’origine"
 #. placeholder {0}: card.proposal.title
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
 msgid "New title: \"{0}\""
-msgstr ""
+msgstr "Nouveau titre : « {0} »"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDescription.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedRecordGroups/AssignedRecordGroups.tsx
@@ -6815,7 +6810,7 @@ msgstr "{0} valeurs distinctes"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Dashboard already had that title."
-msgstr ""
+msgstr "Le tableau de bord avait déjà ce titre."
 
 #: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
@@ -6995,7 +6990,8 @@ msgstr "Aucun enregistrement {conceptName} pour le moment"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Renamed this dashboard to \"{title}\". Remember to Save your changes."
-msgstr ""
+msgstr "Ce tableau de bord a été renommé en « {title} ». N’oubliez pas "
+"d’enregistrer vos modifications."
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChartPreview.tsx
 msgid "This chart has no rows yet."
@@ -8229,7 +8225,7 @@ msgstr "Comptez combien de lignes il y a dans {datasetName}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Dashboard renamed."
-msgstr ""
+msgstr "Tableau de bord renommé."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/AddColumnForm.tsx
 msgid "Column name"
@@ -8353,7 +8349,8 @@ msgstr "{0} détecté"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query result is shown. The dashboard was not renamed."
-msgstr ""
+msgstr "Le résultat de la requête est affiché. Le tableau de bord n’a pas été "
+"renommé."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceDangerZone.tsx
 msgid "Delete this workspace"
@@ -8944,7 +8941,7 @@ msgstr "Segment {0} sur {1}, {value}"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That dashboard is no longer available to edit."
-msgstr ""
+msgstr "Ce tableau de bord n’est plus disponible pour être modifié."
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "Blocks:"
@@ -9174,7 +9171,8 @@ msgstr "Colonne temporelle"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Added the block to your dashboard. Remember to Save your changes."
-msgstr ""
+msgstr "Le bloc a été ajouté à votre tableau de bord. N’oubliez pas "
+"d’enregistrer vos modifications."
 
 #. placeholder {0}: entry.count
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
@@ -10182,7 +10180,7 @@ msgstr "Il s’agit d’une feuille Google. Ajoutez-la depuis Connecteurs pour "
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPart.tsx
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPlaceholder.tsx
 msgid "Rename dashboard"
-msgstr ""
+msgstr "Renommer le tableau de bord"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogTable.tsx
 msgid "Detected"
@@ -10504,7 +10502,7 @@ msgstr "Inférieur à {threshold}%"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Already on the dashboard."
-msgstr ""
+msgstr "Déjà sur le tableau de bord."
 
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "All changes saved"
@@ -10979,7 +10977,8 @@ msgstr "{entryName} · {codeListName}"
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Open that dashboard first so I can place the block relative to its "
 "content."
-msgstr ""
+msgstr "Ouvrez d’abord ce tableau de bord afin que je puisse placer le bloc par "
+"rapport à son contenu."
 
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodePairRow/CodePairOptions.tsx
 msgid "Also accept"
@@ -11168,7 +11167,8 @@ msgstr "{totalCount, plural, one {# entité} other {# entités}} dans {layerName
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query result is shown. No block was added to the dashboard."
-msgstr ""
+msgstr "Le résultat de la requête est affiché. Aucun bloc n’a été ajouté au "
+"tableau de bord."
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's let others see your dashboard"
@@ -11527,7 +11527,7 @@ msgstr "Copié !"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "This dashboard is already named \"{title}\"."
-msgstr ""
+msgstr "Ce tableau de bord s’appelle déjà « {title} »."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
 msgid "date"
@@ -11541,7 +11541,7 @@ msgstr "Ce tableau de bord ne fait référence à aucun jeu de données : rien �
 #. placeholder {0}: placement.ordinal
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
 msgid "Placement: after block #{0}"
-msgstr ""
+msgstr "Emplacement : après le bloc n°{0}"
 
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "does not match regex"
@@ -12340,7 +12340,10 @@ msgstr "La latitude et la longitude doivent toutes deux être des nombres."
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Confirmed the item matched the open editor draft while the editor had "
 "unsaved changes. Save the dashboard to keep unsaved changes."
-msgstr ""
+msgstr "La correspondance avec le brouillon ouvert dans l’éditeur a été "
+"confirmée alors que celui-ci comportait des modifications non "
+"enregistrées. Enregistrez le tableau de bord pour conserver ces "
+"modifications."
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
@@ -12719,7 +12722,7 @@ msgstr "Couleurs personnalisées"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "The dashboard was not renamed."
-msgstr ""
+msgstr "Le tableau de bord n’a pas été renommé."
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/UploadedFileBar/UploadedFileBar.tsx
 msgid "Use a link"
@@ -14131,7 +14134,8 @@ msgstr "Colonne 2"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Could not find that position, so it was added at the bottom of the "
 "dashboard."
-msgstr ""
+msgstr "Impossible de trouver cet emplacement ; l’élément a donc été ajouté en "
+"bas du tableau de bord."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/useAddCatalogListing/useRequestCatalogParquetCopy.ts
 msgid "Data not ready"
@@ -14211,11 +14215,6 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "Impossible d’accéder à la recherche d’adresses. Réessayez ou choisissez "
 "un point sur la carte."
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Confirmed while the open editor had that unsaved title. Save the "
-#~ "dashboard to keep unsaved changes."
-#~ msgstr ""
-
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "carte"
@@ -14248,7 +14247,7 @@ msgstr "Avandar n’a pas pu vérifier votre accès à {existingName}. Rechargez
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPreview.tsx
 msgid "Placement: top"
-msgstr ""
+msgstr "Emplacement : en haut"
 
 #. placeholder {0}: vizTypeLabel(vizType)
 #. placeholder {1}: limit.max
@@ -14294,11 +14293,6 @@ msgstr "Certaines mises en page contiennent uniquement des jeux de données que 
 "vous ne pouvez pas ouvrir, et cette modification les affecterait ; rien "
 "n’a donc été enregistré. Rechargez la table de correspondance pour "
 "revenir à la dernière version enregistrée."
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Confirmed while it was already unsaved in the open editor. Save the "
-#~ "dashboard to keep unsaved changes."
-#~ msgstr ""
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -14394,7 +14388,9 @@ msgstr "Attribuez à chaque valeur source sa valeur cible. Les suggestions ne "
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not find that position, so I added the block at the bottom of your "
 "dashboard. Remember to Save your changes."
-msgstr ""
+msgstr "Impossible de trouver cet emplacement ; le bloc a donc été ajouté en "
+"bas de votre tableau de bord. N’oubliez pas d’enregistrer vos "
+"modifications."
 
 #. placeholder {0}: bookmark.name
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
@@ -14764,10 +14760,6 @@ msgstr "H2"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillExampleTable.tsx
 msgid "In the combined dataset"
 msgstr "Dans le jeu de données combiné"
-
-#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
-#~ msgid "Failed to save dashboard: {msg}"
-#~ msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/EntrySelect.tsx
 msgid "Entry no longer available"
@@ -16314,7 +16306,8 @@ msgstr "Posez votre première question"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query returned no rows. The dashboard was not renamed."
-msgstr ""
+msgstr "La requête n’a renvoyé aucune ligne. Le tableau de bord n’a pas été "
+"renommé."
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dataset"
@@ -16772,7 +16765,9 @@ msgstr "Fermer"
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Could not find that position, so it was added at the bottom of the open "
 "editor. Save the dashboard to keep it."
-msgstr ""
+msgstr "Impossible de trouver cet emplacement ; l’élément a donc été ajouté en "
+"bas de l’éditeur ouvert. Enregistrez le tableau de bord pour le "
+"conserver."
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 msgid "Link"
@@ -16841,7 +16836,7 @@ msgstr "Tuile de tableau de bord indisponible"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That block is already on your dashboard."
-msgstr ""
+msgstr "Ce bloc se trouve déjà sur votre tableau de bord."
 
 #: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
@@ -17047,7 +17042,8 @@ msgstr "Seules les {MAX_DESCRIBED_MENTIONS} premières mentions sont décrites �
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Ready to add the block to the dashboard. Confirm below to save."
-msgstr ""
+msgstr "Prêt à ajouter le bloc au tableau de bord. Confirmez ci-dessous pour "
+"enregistrer."
 
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsForm.tsx
 msgid "Loading chart settings"
@@ -17136,7 +17132,10 @@ msgstr "L’expression SELECT de type « {exprType} » n’est pas prise en char
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Confirmed the title matched the open editor draft while the editor had "
 "unsaved changes. Save the dashboard to keep unsaved changes."
-msgstr ""
+msgstr "La correspondance du titre avec le brouillon ouvert dans l’éditeur a "
+"été confirmée alors que celui-ci comportait des modifications non "
+"enregistrées. Enregistrez le tableau de bord pour conserver ces "
+"modifications."
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"
@@ -17228,10 +17227,6 @@ msgstr "Permuter la latitude et la longitude"
 #: src/views/GisApp/panels/LayerInspector/DataSection/BufferOfLayerFields/BufferDistanceInput.tsx
 msgid "Distance ({unitLabel})"
 msgstr "Distance ({unitLabel})"
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Dashboard already has that title."
-#~ msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/usePluginContentImports/usePluginContentImports.ts
 msgid "This plugin no longer includes {filePath}."

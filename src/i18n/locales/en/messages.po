@@ -639,10 +639,6 @@ msgstr "H4"
 msgid "Query"
 msgstr "Query"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Already in the open editor. Save the dashboard to keep it."
-#~ msgstr "Already in the open editor. Save the dashboard to keep it."
-
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets.tsx
 msgid "Hide datasets that can't be loaded"
 msgstr "Hide datasets that can't be loaded"
@@ -1380,12 +1376,6 @@ msgstr "Only some people can open this dashboard. Teammates on this case "
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Entries · {entryCount}"
 msgstr "Entries · {entryCount}"
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Already has that title in the open editor. Save the dashboard to keep "
-#~ "it."
-#~ msgstr "Already has that title in the open editor. Save the dashboard to keep "
-#~ "it."
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -13863,12 +13853,6 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "We couldn’t reach address search. Try again or choose a point on the "
 "map."
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Confirmed while the open editor had that unsaved title. Save the "
-#~ "dashboard to keep unsaved changes."
-#~ msgstr "Confirmed while the open editor had that unsaved title. Save the "
-#~ "dashboard to keep unsaved changes."
-
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "map"
@@ -13944,12 +13928,6 @@ msgid "Some layouts hold only datasets you can't open, and this change would "
 msgstr "Some layouts hold only datasets you can't open, and this change would "
 "affect them, so nothing was saved. Reload the crosswalk to go back to "
 "what was last saved."
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Confirmed while it was already unsaved in the open editor. Save the "
-#~ "dashboard to keep unsaved changes."
-#~ msgstr "Confirmed while it was already unsaved in the open editor. Save the "
-#~ "dashboard to keep unsaved changes."
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -14407,10 +14385,6 @@ msgstr "H2"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillExampleTable.tsx
 msgid "In the combined dataset"
 msgstr "In the combined dataset"
-
-#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
-#~ msgid "Failed to save dashboard: {msg}"
-#~ msgstr "Failed to save dashboard: {msg}"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/EntrySelect.tsx
 msgid "Entry no longer available"
@@ -16811,10 +16785,6 @@ msgstr "Swap latitude and longitude"
 #: src/views/GisApp/panels/LayerInspector/DataSection/BufferOfLayerFields/BufferDistanceInput.tsx
 msgid "Distance ({unitLabel})"
 msgstr "Distance ({unitLabel})"
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Dashboard already has that title."
-#~ msgstr "Dashboard already has that title."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/usePluginContentImports/usePluginContentImports.ts
 msgid "This plugin no longer includes {filePath}."

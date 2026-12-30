@@ -658,10 +658,6 @@ msgstr "H4"
 msgid "Query"
 msgstr "Consulta"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Already in the open editor. Save the dashboard to keep it."
-#~ msgstr "Ya está en el editor abierto. Guarda el tablero para conservarlo."
-
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogRefinementFacets.tsx
 msgid "Hide datasets that can't be loaded"
 msgstr "Ocultar conjuntos de datos que no se pueden cargar"
@@ -1410,12 +1406,6 @@ msgstr "Solo algunas personas pueden abrir este panel. Los compañeros de equipo
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Entries · {entryCount}"
 msgstr "Entradas · {entryCount}"
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Already has that title in the open editor. Save the dashboard to keep "
-#~ "it."
-#~ msgstr "Ya tiene ese título en el editor abierto. Guarda el tablero para "
-#~ "conservarlo."
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
 msgid "Hide the tutorial?"
@@ -3704,7 +3694,8 @@ msgstr "Suave"
 #: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
 msgid "This dashboard changed since you opened it. Copy your changes, then "
 "reopen it before saving."
-msgstr ""
+msgstr "Este panel cambió desde que lo abrió. Copie sus cambios y vuelva a "
+"abrirlo antes de guardarlo."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Enter a name for the field"
@@ -4795,7 +4786,7 @@ msgstr "No se publicó su actualización. Aún está en el cuadro, así que pued
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query failed. The dashboard was not renamed."
-msgstr ""
+msgstr "La consulta falló. No se cambió el nombre del panel."
 
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
@@ -4905,7 +4896,7 @@ msgstr "Filtrar entradas"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query failed. No block was added to the dashboard."
-msgstr ""
+msgstr "La consulta falló. No se agregó ningún bloque al panel."
 
 #: src/components/RichText/RichTextComposer/RichTextComposerToolbar.tsx
 msgid "Mention a teammate or link a dashboard, dataset, or case"
@@ -6075,7 +6066,7 @@ msgstr "Asigne un nombre a esta lista de códigos."
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query returned no rows. No block was added to the dashboard."
-msgstr ""
+msgstr "La consulta no devolvió filas. No se agregó ningún bloque al panel."
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Bring a spreadsheet into Avandar."
@@ -8284,7 +8275,8 @@ msgstr "{0} detectado"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query result is shown. The dashboard was not renamed."
-msgstr ""
+msgstr "Se muestra el resultado de la consulta. No se cambió el nombre del "
+"panel."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceDangerZone.tsx
 msgid "Delete this workspace"
@@ -11076,7 +11068,8 @@ msgstr "{totalCount, plural, one {# entidad} other {# entidades}} en "
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query result is shown. No block was added to the dashboard."
-msgstr ""
+msgstr "Se muestra el resultado de la consulta. No se agregó ningún bloque al "
+"panel."
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Let's let others see your dashboard"
@@ -12239,7 +12232,9 @@ msgstr "La latitud y la longitud deben ser números."
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Confirmed the item matched the open editor draft while the editor had "
 "unsaved changes. Save the dashboard to keep unsaved changes."
-msgstr ""
+msgstr "Se confirmó que el elemento coincidía con el borrador abierto en el "
+"editor mientras este tenía cambios sin guardar. Guarde el panel para "
+"conservar los cambios sin guardar."
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
@@ -14102,12 +14097,6 @@ msgid "We couldn’t reach address search. Try again or choose a point on the "
 msgstr "No pudimos acceder a la búsqueda de direcciones. Inténtalo de nuevo o "
 "elige un punto en el mapa."
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Confirmed while the open editor had that unsaved title. Save the "
-#~ "dashboard to keep unsaved changes."
-#~ msgstr "Confirmado mientras el editor abierto tenía ese título sin guardar. "
-#~ "Guarda el panel para conservar los cambios sin guardar."
-
 #: shared/copy/resourceTypeLabel.ts
 msgid "map"
 msgstr "mapa"
@@ -14185,12 +14174,6 @@ msgid "Some layouts hold only datasets you can't open, and this change would "
 msgstr "Algunos diseños solo contienen conjuntos de datos que no puede abrir y "
 "este cambio los afectaría, por lo que no se guardó nada. Vuelva a "
 "cargar el mapeo para regresar a la última versión guardada."
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Confirmed while it was already unsaved in the open editor. Save the "
-#~ "dashboard to keep unsaved changes."
-#~ msgstr "Confirmado mientras ya estaba sin guardar en el editor abierto. Guarda "
-#~ "el panel para conservar los cambios sin guardar."
 
 #: src/views/GisApp/panels/MapStatusCard/MapPartialMappingStatus.tsx
 msgid "Some rows have an empty latitude or longitude."
@@ -14657,10 +14640,6 @@ msgstr "H2"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/FillExampleTable.tsx
 msgid "In the combined dataset"
 msgstr "En el conjunto de datos combinado"
-
-#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
-#~ msgid "Failed to save dashboard: {msg}"
-#~ msgstr ""
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/EntrySelect.tsx
 msgid "Entry no longer available"
@@ -16193,7 +16172,7 @@ msgstr "Haga su primera pregunta"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query returned no rows. The dashboard was not renamed."
-msgstr ""
+msgstr "La consulta no devolvió filas. No se cambió el nombre del panel."
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dataset"
@@ -17010,7 +16989,9 @@ msgstr "La expresión SELECT de tipo \"{exprType}\" no es compatible con el "
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Confirmed the title matched the open editor draft while the editor had "
 "unsaved changes. Save the dashboard to keep unsaved changes."
-msgstr ""
+msgstr "Se confirmó que el título coincidía con el borrador abierto en el "
+"editor mientras este tenía cambios sin guardar. Guarde el panel para "
+"conservar los cambios sin guardar."
 
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceMapTool.tsx
 msgid "Add a place"
@@ -17101,10 +17082,6 @@ msgstr "Intercambiar latitud y longitud"
 #: src/views/GisApp/panels/LayerInspector/DataSection/BufferOfLayerFields/BufferDistanceInput.tsx
 msgid "Distance ({unitLabel})"
 msgstr "Distancia ({unitLabel})"
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
-#~ msgid "Dashboard already has that title."
-#~ msgstr "El tablero ya tiene ese título."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/pluginContent/usePluginContentImports/usePluginContentImports.ts
 msgid "This plugin no longer includes {filePath}."
