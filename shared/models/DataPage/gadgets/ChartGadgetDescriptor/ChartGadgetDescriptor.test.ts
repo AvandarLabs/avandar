@@ -45,23 +45,36 @@ describe("ChartGadgetDescriptor", () => {
     ]);
   });
 
-  it.each([`SELECT * FROM "${A}"`, `SELECT * FROM "${A}" GROUP BY ALL`])(
-    "excludes list result columns from filter choices for %s",
-    (sql) => {
-      const settings = makeChartSettings({ sql });
-      if (settings.columns.keyedBy !== "columnId") {
-        throw new Error("Expected a registry fixture");
-      }
-      settings.columns.registry.columns = settings.columns.registry.columns.map((column) => ({
-        ...column, isArray: column.name === "month",
-      }));
-      expect(GadgetDescriptors.openBlock({ kind: "chart", settings })?.getFilterFields(FIELDS)).toEqual(
-        sql.includes("GROUP BY ALL")
-          ? [{ datasetId: A, columnName: "cases" }]
-          : [{ datasetId: A, columnName: "cases" }, { datasetId: A, columnName: "county" }],
-      );
-    },
-  );
+  it("excludes list result columns from fallback filter choices", () => {
+    const settings = makeChartSettings({ sql: `SELECT * FROM "${A}" GROUP BY ALL` });
+    if (settings.columns.keyedBy !== "columnId") {
+      throw new Error("Expected a registry fixture");
+    }
+    settings.columns.registry.columns = settings.columns.registry.columns.map((column) => ({
+      ...column, isArray: column.name === "month",
+    }));
+    expect(GadgetDescriptors.openBlock({ kind: "chart", settings })?.getFilterFields(FIELDS)).toEqual([
+      { datasetId: A, columnName: "cases" },
+    ]);
+  });
+
+  it("offers a scalar source column when a list result reuses its name", () => {
+    const settings = makeChartSettings({
+      sql: `SELECT list("county") AS "county" FROM "${A}"`,
+      resultColumnNames: ["county"],
+    });
+    if (settings.columns.keyedBy !== "columnId") {
+      throw new Error("Expected a registry fixture");
+    }
+    settings.columns.registry.columns = settings.columns.registry.columns.map((column) => ({
+      ...column, isArray: true,
+    }));
+    expect(GadgetDescriptors.openBlock({ kind: "chart", settings })?.getFilterFields(FIELDS)).toEqual([
+      { datasetId: A, columnName: "month" },
+      { datasetId: A, columnName: "cases" },
+      { datasetId: A, columnName: "county" },
+    ]);
+  });
 
   it.each([
     ["bar", { vizType: "bar", xAxisKey: "month", series: [{ key: "cases", label: "county" }] }, ["month", "cases"]],

@@ -64,9 +64,11 @@ const Schema: z.ZodType<ChartGadgetSettings> = z.strictObject({
   topGroups: z.number().optional(),
 });
 
-function _getResultColumnNames(columns: Readonly<ChartGadgetSettings["columns"]>): string[] {
+function _getFilterableResultColumnNames(columns: Readonly<ChartGadgetSettings["columns"]>): string[] {
   if (columns.keyedBy === "columnId") {
-    return columns.registry.columns.map((column) => column.name);
+    return columns.registry.columns
+      .filter((column) => !QueryResult.isListColumn(column))
+      .map((column) => column.name);
   }
   try {
     return makeColumnSlotsFromAvaVizConfig(columns.vizConfig)
@@ -93,14 +95,11 @@ export const ChartGadgetDescriptor = defineGadgetDescriptor<ChartGadgetSettings>
   },
   getFilterFields: ({ query, columns }, fields) => {
     const canFilterSourceRows = GadgetSql.canFilterSourceRows(query.sql);
-    const resultNames = canFilterSourceRows ? undefined : new Set(_getResultColumnNames(columns));
-    const listNames = new Set(columns.keyedBy === "columnId"
-      ? columns.registry.columns.filter(QueryResult.isListColumn).map((column) => column.name)
-      : []);
+    const resultNames = canFilterSourceRows ? undefined : new Set(_getFilterableResultColumnNames(columns));
     return GadgetSql.getSources(query.sql).datasetIds.flatMap((datasetId) => {
       return (fields.datasets[datasetId] ?? [])
         .filter((columnName) => {
-          return !listNames.has(columnName) && (resultNames === undefined || resultNames.has(columnName));
+          return resultNames === undefined || resultNames.has(columnName);
         })
         .map((columnName) => {
           return { datasetId, columnName };
