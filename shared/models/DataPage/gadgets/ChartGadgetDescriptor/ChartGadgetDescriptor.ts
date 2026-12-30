@@ -4,6 +4,7 @@ import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestio
 import { defineGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor.ts";
 import { GadgetSql } from "$/models/DataPage/gadgets/GadgetSql/GadgetSql.ts";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
+import { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult.ts";
 import { VizTypes } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs.ts";
 import { makeColumnSlotsFromAvaVizConfig } from "$/models/vizs/AvaVizConfig/makeColumnSlotsFromAvaVizConfig.ts";
@@ -52,6 +53,10 @@ const Schema: z.ZodType<ChartGadgetSettings> = z.strictObject({
           id: brandedStringType<QueryColumn.Id>(),
           name: z.string(),
           dataType: z.enum(AvaDataType.Types),
+          isArray: z.boolean().optional(),
+          bucketGrain: z.enum(ConceptAttribute.BUCKET_GRAINS).optional(),
+          expressionKey: z.string().optional(),
+          sqlExpressionKey: z.string().optional(),
         })),
       }),
     }),

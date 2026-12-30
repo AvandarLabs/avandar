@@ -1,6 +1,7 @@
 /** Chart descriptors keep stored settings, filter choices and publication safe. */
 import { describe, expect, it } from "vitest";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors.ts";
+import { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute.ts";
 import { VizTypes } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs.ts";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types.ts";
 import type { Json } from "$/types/database.types.ts";
@@ -162,6 +163,45 @@ describe("ChartGadgetDescriptor", () => {
       },
     };
     expect(GadgetDescriptors.openBlock({ kind: "chart", settings })?.toPublished()).toEqual(settings);
+  });
+
+  it.each(ConceptAttribute.BUCKET_GRAINS)("preserves valid optional column metadata for %s buckets", (bucketGrain) => {
+    const settings = {
+      query: { sql: "SELECT 1" },
+      columns: {
+        keyedBy: "columnId",
+        vizConfig: { vizType: "table" },
+        registry: {
+          version: 1, scopeKey: "chart", sqlKey: "SELECT 1",
+          columns: [{
+            id: "one", name: "one", dataType: "varchar", isArray: true,
+            bucketGrain, expressionKey: "one", sqlExpressionKey: "list(one)",
+            extra: { kept: true },
+          }],
+        },
+      },
+    };
+    expect(GadgetDescriptors.openBlock({ kind: "chart", settings })?.toPublished()).toEqual(settings);
+  });
+
+  it.each([
+    ["isArray", "true"],
+    ["bucketGrain", "hour"],
+    ["expressionKey", 1],
+    ["sqlExpressionKey", false],
+  ] satisfies Array<[string, Json]>)("locks malformed optional column metadata %s", (key, value) => {
+    const settings = {
+      query: { sql: "SELECT 1" },
+      columns: {
+        keyedBy: "columnId",
+        vizConfig: { vizType: "table" },
+        registry: {
+          version: 1, scopeKey: "chart", sqlKey: "SELECT 1",
+          columns: [{ id: "one", name: "one", dataType: "varchar", [key]: value }],
+        },
+      },
+    };
+    expect(GadgetDescriptors.openBlock({ kind: "chart", settings })).toBeUndefined();
   });
 
   it.each([
