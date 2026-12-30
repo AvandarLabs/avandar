@@ -104,7 +104,7 @@ and a working desktop app.
 | [Browser database](../../src/db/dexie/dexieVersions/dexieVersions.ts), [query cache](../../src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts) | Datasets, snapshots and consent records can vanish without SQLite knowing. A saved cache can outlive a person's access | Nothing private stays in browser storage. See [below](#the-private-folder-and-browser-storage) |
 | [HTML](../../index.html), [Vite](../../vite.config.ts) | Fonts, the feedback widget, the service worker and remote extensions assume a web address. A developer's cache hides what is missing | A desktop page with its own fonts, workers and icons. Test on a clean profile with no network |
 
-Use one build configuration for the app identifier, Supabase project, public key, OAuth client, link scheme, web address and update key. The window asks the native side for the values it may show. Share links and QR codes always use the web address.
+Set each value once. The Tauri configuration holds the app identifier and the link scheme. The build variables hold the Supabase address, its public key, the OAuth client and the web address, and one build gives the same variables to the window's files and to the native side. The update key is built in as well. The native side uses only its own copy, never an address that the window supplies. Share links and QR codes always use the web address.
 
 ## The window
 
@@ -115,7 +115,7 @@ Use one build configuration for the app identifier, Supabase project, public key
 T35 provides a way to start native parts without blocking the main thread
 or holding the host lock.
 Retry uses the same path. A slow part must leave the window responsive and
-the other parts usable. T06 and T05 use that path for sessions and queries.
+the other parts usable. T06 uses that path for sessions and T10 for queries.
 T25 offers the same problem report if the window cannot get its first snapshot.
 
 **Choosing a recovery step.** Follow the [error message rules](../rules/error-messages.md) for the text and the code that selects it. Use a stable code or error type to choose [translated copy](../rules/i18n.md), with a useful fallback for an unknown cause. Never match or display an arbitrary error string. Log the original error where it is caught, including custom mutation error handlers, through the [restricted logger](#logs-crashes-and-problem-reports). Only safe diagnostic fields may be recorded.
@@ -308,7 +308,7 @@ The core owns its databases, their versions, upgrades and safety copies. The she
 
 ### The private folder and browser storage
 
-- **Place.** The system's local application data folder, under one stable app identifier. Development and automated tests use a second identifier with its own folder, link scheme and credential entry.
+- **Place.** The system's local application data folder, under one stable app identifier. Development and automated tests use their own identifiers, each with its own folder, link scheme and credential entry. The project part of a folder's name comes from the Supabase address. From the first signed test version on, that address changes only in a version that also moves the folder and the stored identity.
 - **Access.** Only the person's own system account can read it. Keep it out of backups and search indexing where the system allows.
 - **Not encrypted by us.** Say so plainly before a person stores data. The system's disk encryption protects a lost computer. An administrator or anyone using the same system account can read the files. Credentials are in the credential store, not in the folder.
 - **Uninstalling keeps local work.** Removing everything is a separate, explicit action inside the app (T27).
