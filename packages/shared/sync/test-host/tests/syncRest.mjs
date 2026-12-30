@@ -1379,6 +1379,10 @@ async function _compareWrite(transaction, role, changes) {
   );
   if (!ordinary.accepted) {
     const refusal = ordinary.code ?? "no rows";
+    assert.ok(
+      Object.hasOwn(REFUSAL_REASONS, refusal),
+      `${context}: ordinary ${refusal} has an expected reason`,
+    );
     assert.equal(
       applied.reason,
       REFUSAL_REASONS[refusal],
