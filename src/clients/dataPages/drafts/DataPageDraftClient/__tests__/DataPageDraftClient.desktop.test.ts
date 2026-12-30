@@ -242,20 +242,72 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     });
   });
 
-  it("rejects an already-started save when the account changes during platform readiness", async () => {
+  it.each([true, false])("rejects A's save when B signs in during platform readiness (first request: %s)", async (firstRequest) => {
     db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'a-time', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
-    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    if (!firstRequest) {
+      await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    }
     const ready = Promise.withResolvers<"desktop">();
     waitForPlatform.mockReturnValueOnce(ready.promise);
-    const saving = harness.client.saveDraft({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 });
+    const save = { dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 };
+    const saving = harness.client.saveDraft(save);
     const rejected = expect(saving).rejects.toThrow("account");
     sessionUserId = "account-b";
     db.prepare("update _data_page_drafts_owner set account_id = ?").run(sessionUserId);
+    db.prepare("update data_pages__drafts set document = ?, updated_by = ?")
+      .run(JSON.stringify({ header: { title: "B private draft" } }), sessionUserId);
+    const draftBefore = db.prepare("select * from data_pages__drafts").get();
+    const pageBefore = db.prepare("select * from data_pages").get();
     const session = makeSession();
     harness.authChanged("SIGNED_IN", { ...session, user: { ...session.user, id: sessionUserId } });
     ready.resolve("desktop");
     await rejected;
     expect(transaction).not.toHaveBeenCalled();
+    expect(db.prepare("select * from data_pages__drafts").get()).toEqual(draftBefore);
+    expect(db.prepare("select * from data_pages").get()).toEqual(pageBefore);
+    expect(harness.client.saveDraftWhileClosing(save)).toBe(false);
+    await expect(harness.client.saveDraft(save)).resolves.toEqual({ status: "saved", revision: 2 });
+    expect(db.prepare("select updated_by from data_pages__drafts").get()).toEqual({ updated_by: sessionUserId });
+  });
+
+  it.each([
+    { marker: false, bridge: false },
+    { marker: false, bridge: true },
+    { marker: true, bridge: false },
+  ])("refuses an unbound save during desktop startup (marker: $marker, bridge: $bridge)", async ({ marker, bridge }) => {
+    const ready = Promise.withResolvers<"desktop">();
+    waitForPlatform.mockReturnValueOnce(ready.promise);
+    const isDesktop = vi.fn(() => marker);
+    const isDesktopAuthReady = vi.fn(() => bridge);
+    const getDbClient = vi.fn<DataPageDraftClientDependencies["getDbClient"]>();
+    const onAuthStateChange = vi.fn<DataPageDraftClientDependencies["onAuthStateChange"]>();
+    const { client } = createTestClient({
+      waitForPlatform,
+      isDesktop,
+      isElectrobunPage: () => true,
+      isDesktopAuthReady,
+      getDbClient,
+      onAuthStateChange,
+      getCurrentSession,
+      transaction,
+    });
+    const save = { dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 0 };
+    const saving = client.saveDraft(save);
+    const rejected = expect(saving).rejects.toThrow("account");
+    expect(waitForPlatform).toHaveBeenCalledOnce();
+    expect(getCurrentSession).not.toHaveBeenCalled();
+    expect(onAuthStateChange).not.toHaveBeenCalled();
+    sessionUserId = "account-b";
+    db.prepare("update _data_page_drafts_owner set account_id = ?").run(sessionUserId);
+    isDesktop.mockReturnValue(true);
+    isDesktopAuthReady.mockReturnValue(true);
+    ready.resolve("desktop");
+    await rejected;
+    expect(getDbClient).not.toHaveBeenCalled();
+    expect(getCurrentSession).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
+    await expect(client.saveDraft(save)).resolves.toEqual({ status: "saved", revision: 1 });
+    expect(db.prepare("select updated_by from data_pages__drafts").get()).toEqual({ updated_by: sessionUserId });
   });
 
   it("allows B's new read and save without reviving A's pending operation", async () => {

@@ -180,10 +180,12 @@ describe("DataPageDraftClient on the web", () => {
     expect(queryOps.length).toBeGreaterThan(0);
   });
 
-  it("does not send A's already-started save as B after platform readiness", async () => {
-    const { client, response, waitForPlatform, getSession, authChanged, rpc } = createTestClient();
-    response.data = { data_page_id: DATA_PAGE_ID, document: STORED, revision: 3, updated_at: "today", updated_by: null };
-    await client.getDraft({ dataPageId: DATA_PAGE_ID });
+  it.each([true, false])("rejects A's save when B signs in during platform readiness (first request: %s)", async (firstRequest) => {
+    const { client, response, waitForPlatform, getSession, authChanged, rpc, requestHeaders } = createTestClient();
+    if (!firstRequest) {
+      response.data = { data_page_id: DATA_PAGE_ID, document: STORED, revision: 3, updated_at: "today", updated_by: null };
+      await client.getDraft({ dataPageId: DATA_PAGE_ID });
+    }
     const ready = Promise.withResolvers<"web">();
     waitForPlatform.mockReturnValueOnce(ready.promise);
     const saving = client.saveDraft(SAVE);
@@ -194,6 +196,26 @@ describe("DataPageDraftClient on the web", () => {
     ready.resolve("web");
     await rejected;
     expect(rpc).not.toHaveBeenCalled();
+    expect(client.saveDraftWhileClosing(SAVE)).toBe(false);
+    response.data = 4;
+    await expect(client.saveDraft(SAVE)).resolves.toEqual({ status: "saved", revision: 4 });
+    expect(requestHeaders.at(-1)).toEqual(["Authorization", "Bearer b-token"]);
+  });
+
+  it("accepts the initial web session and its same-account refresh during platform readiness", async () => {
+    const { client, response, waitForPlatform, authChanged, requestHeaders, getSession } = createTestClient();
+    const ready = Promise.withResolvers<"web">();
+    waitForPlatform.mockReturnValueOnce(ready.promise);
+    response.data = 4;
+    const saving = client.saveDraft(SAVE);
+    authChanged("INITIAL_SESSION", makeSession());
+    authChanged("SIGNED_IN", makeSession());
+    const refreshed = makeSession("refreshed-token");
+    authChanged("TOKEN_REFRESHED", refreshed);
+    getSession.mockResolvedValue({ data: { session: refreshed }, error: null });
+    ready.resolve("web");
+    await expect(saving).resolves.toEqual({ status: "saved", revision: 4 });
+    expect(requestHeaders).toEqual([["Authorization", "Bearer refreshed-token"]]);
   });
 
   it("hands a closing save to fetch with keepalive and named arguments", async () => {

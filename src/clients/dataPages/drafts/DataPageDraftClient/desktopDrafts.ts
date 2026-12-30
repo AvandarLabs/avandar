@@ -95,12 +95,6 @@ export function createDesktopDrafts(
   };
 
   const getUserId = async (request: Readonly<AccountRequest>) => {
-    if (!subscribed) {
-      dependencies.onAuthStateChange((event, session) => {
-        rememberAccount({ accountId: session?.user.id, event });
-      });
-      subscribed = true;
-    }
     assertRequestAccount(request);
     const session = await dependencies.getCurrentSession();
     // A late lookup must not replace an account learned from a newer auth event.
@@ -165,7 +159,12 @@ export function createDesktopDrafts(
   };
 
   const createRequest = (): DataPageDraftClientApi => {
-    // Capture before the public client waits for platform or session readiness.
+    if (!subscribed) {
+      dependencies.onAuthStateChange((event, session) => {
+        rememberAccount({ accountId: session?.user.id, event });
+      });
+      subscribed = true;
+    }
     const scope = { accountId: currentAccountId, generation: accountGeneration };
     return {
     getDraft: async ({ dataPageId }) => {

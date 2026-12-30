@@ -2,7 +2,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
-import type { Session } from "@supabase/supabase-js";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import type { DataPageDraftClientApi, DataPageDraftClientDependencies, DataPageDraftSummary, SaveDraftOptions } from "./DataPageDraftClient.types";
 
 const MAX_BYTES_WHILE_CLOSING = 60_000;
@@ -39,9 +39,14 @@ export function createWebDrafts(
   let subscribed = false;
   const pageAccounts = new Map<DataPage.Id, string>();
 
-  const rememberSession = (options: { session: Session | null; signedOut?: boolean }) => {
-    const { session, signedOut } = options;
-    if (signedOut || (hasKnownAccount && currentAccountId !== session?.user.id)) {
+  const rememberSession = (options: { session: Session | null; event?: AuthChangeEvent }) => {
+    const { session, event } = options;
+    // SIGNED_IN can arrive before INITIAL_SESSION. A pending request cannot
+    // assume that the newly signed-in account was its original caller.
+    if (
+      event === "SIGNED_OUT" ||
+      ((hasKnownAccount || event === "SIGNED_IN") && currentAccountId !== session?.user.id)
+    ) {
       accountGeneration += 1;
       pageAccounts.clear();
     }
@@ -55,17 +60,20 @@ export function createWebDrafts(
   const getDb = () => {
     const db = dependencies.getDbClient();
     if (!subscribed) {
-      subscribed = true;
       db.auth.onAuthStateChange((event, session) => {
         authGeneration += 1;
-        rememberSession({ session, signedOut: event === "SIGNED_OUT" });
+        rememberSession({ session, event });
       });
+      subscribed = true;
     }
     return db;
   };
 
-  const getPageRequest = async (startingAccountGeneration: number): Promise<PageRequest> => {
-    const db = getDb();
+  const getPageRequest = async (options: {
+    db: AvaSupabaseDBClient;
+    startingAccountGeneration: number;
+  }): Promise<PageRequest> => {
+    const { db, startingAccountGeneration } = options;
     const generation = authGeneration;
     if (startingAccountGeneration !== accountGeneration) {
       throw new Error("The account changed during the draft request");
@@ -135,8 +143,9 @@ export function createWebDrafts(
   };
 
   const createRequest = (): DataPageDraftClientApi => {
-    const generation = accountGeneration;
-    const getRequest = () => getPageRequest(generation);
+    const db = getDb();
+    const startingAccountGeneration = accountGeneration;
+    const getRequest = () => getPageRequest({ db, startingAccountGeneration });
     return {
     getDraft: async ({ dataPageId }) => {
       const request = await getRequest();

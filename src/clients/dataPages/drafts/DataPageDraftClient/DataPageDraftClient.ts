@@ -1,11 +1,14 @@
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { getSupabaseApiKey } from "$/env/getSupabaseApiKey";
-import { callIpc, handoffIpcRequest } from "$/platform/ipc/client";
+import { DesktopAuthProvider } from "$/platform/desktop/DesktopAuthProvider";
+import { callIpc, handoffIpcRequest, isIpcBridgeAvailable } from "$/platform/ipc/client";
 import { RdbContracts } from "$/platform/ipc/contracts/RdbContracts";
 import { isDesktop } from "$/platform/isDesktop";
+import { isElectrobunPage } from "$/platform/isElectrobunPage/isElectrobunPage";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { createDesktopDrafts } from "./desktopDrafts";
 import { createWebDrafts } from "./webDrafts";
 import type { DataPageDraftClientApi, DataPageDraftClientDependencies } from "./DataPageDraftClient.types";
@@ -16,12 +19,22 @@ export type { DataPageDraft, DataPageDraftSummary, SaveDraftOptions, SaveDraftRe
 export function createDataPageDraftClient(
   dependencies: Readonly<DataPageDraftClientDependencies>,
 ): DataPageDraftClientApi {
-  const web = createWebDrafts(dependencies);
-  const desktop = createDesktopDrafts(dependencies);
+  const transports = {
+    web: createWebDrafts(dependencies),
+    desktop: createDesktopDrafts(dependencies),
+  };
   const getTransport = async () => {
-    const desktopRequest = desktop.createRequest();
-    const webRequest = web.createRequest();
-    return await dependencies.waitForPlatform() === "desktop" ? desktopRequest : webRequest;
+    // A loading Electrobun page must never subscribe to web auth. Until the
+    // native session is observable we cannot establish who began the request.
+    const hasDesktopMarker = dependencies.isDesktop();
+    const platform = hasDesktopMarker || dependencies.isElectrobunPage() ? "desktop" : "web";
+    const canObserveAccount = platform === "web" || (hasDesktopMarker && dependencies.isDesktopAuthReady());
+    const request = canObserveAccount ? transports[platform].createRequest() : undefined;
+    const readyPlatform = await dependencies.waitForPlatform();
+    if (request === undefined || readyPlatform !== platform) {
+      throw new Error("The draft account could not be verified during platform startup");
+    }
+    return request;
   };
   return {
     getDraft: async (options) => (await getTransport()).getDraft(options),
@@ -31,7 +44,7 @@ export function createDataPageDraftClient(
     createPage: async (options) => (await getTransport()).createPage(options),
     createPageCopy: async (options) => (await getTransport()).createPageCopy(options),
     saveDraftWhileClosing: (options) => {
-      return (dependencies.isDesktop() ? desktop : web).saveDraftWhileClosing(options);
+      return (dependencies.isDesktop() ? transports.desktop : transports.web).saveDraftWhileClosing(options);
     },
   };
 }
@@ -49,4 +62,6 @@ export const DataPageDraftClient = createDataPageDraftClient({
   handoffTransaction: (request) => handoffIpcRequest(RdbContracts.transaction, request),
   waitForPlatform,
   isDesktop,
+  isElectrobunPage,
+  isDesktopAuthReady: () => isIpcBridgeAvailable() && PlatformRegistry.getImpls().authProvider === DesktopAuthProvider,
 });

@@ -107,6 +107,8 @@ export function createTestClient(
     },
     waitForPlatform,
     isDesktop: () => false,
+    isElectrobunPage: () => false,
+    isDesktopAuthReady: () => true,
     ...overrides,
   });
   return {

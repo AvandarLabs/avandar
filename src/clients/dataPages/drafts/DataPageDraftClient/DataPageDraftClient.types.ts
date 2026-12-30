@@ -67,4 +67,6 @@ export type DataPageDraftClientDependencies = {
   onAuthStateChange: (callback: (event: AuthChangeEvent, session: Session | null) => void) => Subscription;
   waitForPlatform: () => Promise<Platform>;
   isDesktop: () => boolean;
+  isElectrobunPage: () => boolean;
+  isDesktopAuthReady: () => boolean;
 };
