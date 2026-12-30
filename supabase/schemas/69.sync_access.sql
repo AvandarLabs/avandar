@@ -821,27 +821,41 @@ add constraint sync_replaced_versions__workspace_id_fkey foreign key (workspace_
 create index sync_replaced_versions__workspace on public.sync_replaced_versions (workspace_id);
 
 /**
- * Removes the kept versions of a workspace's own record. An edit of a
- * workspace is stored without a workspace id, so the foreign key cannot.
+ * Files a kept version under the workspace of its record, whatever scope the
+ * request named. A record outside every workspace keeps a version without one.
+ *
+ * The record is read at the moment its version is stored: after an edit and
+ * before a delete. A record that an edit moves to another workspace therefore
+ * leaves its version with the new one. A version whose record cannot be found
+ * keeps the workspace it was given.
  */
-create or replace function private.sync_replaced_versions__remove_workspace () returns trigger language plpgsql security definer
+create or replace function private.sync_replaced_versions__set_workspace () returns trigger language plpgsql security definer
 set
   search_path = '' as $$
+declare
+  v_row jsonb;
 begin
-  delete from public.sync_replaced_versions v
-  where v.table_id = 'workspaces' and v.row_id = old.id;
-  return null;
+  execute format(
+    'select to_jsonb(t) from public.%I t where t.%I = $1',
+    new.table_id,
+    private.sync_access__key_column (new.table_id)
+  )
+  into v_row
+  using new.row_id;
+  if v_row is not null then
+    new.workspace_id := private.sync_access__workspace_id (new.table_id, v_row);
+  end if;
+  return new;
 end;
 $$;
 
 revoke
-execute on function private.sync_replaced_versions__remove_workspace ()
+execute on function private.sync_replaced_versions__set_workspace ()
 from
   public,
   anon,
   authenticated,
   service_role;
 
-create trigger tr__workspaces__remove_replaced_versions
-after delete on public.workspaces for each row
-execute function private.sync_replaced_versions__remove_workspace ();
+create trigger tr__sync_replaced_versions__set_workspace before insert on public.sync_replaced_versions for each row
+execute function private.sync_replaced_versions__set_workspace ();

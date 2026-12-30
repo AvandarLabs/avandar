@@ -848,8 +848,8 @@ select is((select count(*) from private.sync_deletion_roles where workspace_owne
 rollback to savepoint scenario;
 
 savepoint scenario;
--- Kept versions go with their workspace. An edit of the workspace itself is
--- stored without a workspace id.
+-- Kept versions go with their workspace, including those of the workspace's
+-- own record.
 select is(pg_temp.apply_as('owner', jsonb_build_object('table', 'individuals', 'key', id, 'kind', 'update',
   'from', '{"name": "Older"}'::jsonb, 'data', '{"name": "Mine"}'::jsonb)) ->> 'status', 'accepted', 'an edit replaces a case name')
 from seeded where name = 'case';
@@ -862,7 +862,7 @@ values ('d7100002-0000-4000-8000-000000000002', 'individuals', gen_random_uuid()
   'd7000008-0000-4000-8000-000000000008', gen_random_uuid());
 select results_eq(
   $q$select table_id, workspace_id is null, count(*)::int from public.sync_replaced_versions group by 1, 2 order by 1$q$,
-  $q$values ('individuals', false, 2), ('workspaces', true, 2)$q$, 'each workspace has a kept version of a case and of itself');
+  $q$values ('individuals', false, 2), ('workspaces', false, 2)$q$, 'each workspace has a kept version of a case and of itself');
 create temporary table elsewhere as
 select id from public.sync_replaced_versions
 where workspace_id = 'd7100002-0000-4000-8000-000000000002' or row_id = 'd7100002-0000-4000-8000-000000000002';
@@ -878,13 +878,105 @@ select set_eq('select id from public.sync_replaced_versions', 'select id from el
   'removing a workspace removes its kept versions and no others');
 rollback to savepoint scenario;
 
+-- A kept version belongs to the workspace of its record, whatever scope the
+-- request names.
+savepoint scenario;
+update public.workspace_memberships set role_group_id = (select id from public.role_groups
+  where workspace_id = 'd7100001-0000-4000-8000-000000000001' and name = 'Global Admin')
+where user_id = 'd7000001-0000-4000-8000-000000000001';
+insert into public.workspace_memberships (workspace_id, user_id, role_group_id)
+select workspace_id, 'd7000002-0000-4000-8000-000000000002', id from public.role_groups
+where workspace_id = 'd7100002-0000-4000-8000-000000000002' and name = 'Global Admin';
+insert into public.role_groups (id, workspace_id, name) values
+  ('d7800001-0000-4000-8000-000000000001', 'd7100001-0000-4000-8000-000000000001', 'Custom'),
+  ('d7800002-0000-4000-8000-000000000002', 'd7100002-0000-4000-8000-000000000002', 'Elsewhere');
+insert into public.role_group_app_roles (id, role_group_id, app, role)
+values ('d7810001-0000-4000-8000-000000000001', 'd7800001-0000-4000-8000-000000000001', 'data_sources', 'viewer');
+create temporary table scopes (position int, name text, workspace text);
+insert into scopes values
+  (1, 'its own workspace', 'd7100001-0000-4000-8000-000000000001'), (2, 'no scope', null),
+  (3, 'another workspace', 'd7100002-0000-4000-8000-000000000002'), (4, 'an unknown scope', 'd71fffff-0000-4000-8000-00000000000f');
+create temporary table conflicts (position int, name text, person text, change jsonb);
+insert into conflicts values
+  (1, 'a role right', 'admin', '{"table": "role_group_app_roles", "key": "d7810001-0000-4000-8000-000000000001", "kind": "update",
+    "from": {"role": "admin"}, "data": {"role": "editor"}}'),
+  (3, 'a workspace name', 'owner', '{"table": "workspaces", "key": "d7100001-0000-4000-8000-000000000001", "kind": "update",
+    "from": {"name": "Older"}, "data": {"name": "Mine"}}');
+insert into conflicts
+select 2, 'a group membership', 'admin', jsonb_build_object('table', 'user_group_memberships', 'key', id, 'kind', 'delete',
+  'from', '{"created_at": "2020-01-01T00:00:00Z"}'::jsonb) from public.user_group_memberships;
+insert into conflicts
+select 4, 'tutorial progress', 'viewer', jsonb_build_object('table', 'user_nux_progress', 'key', id, 'kind', 'update',
+  'from', '{"completed_milestones": ["one"]}'::jsonb, 'data', '{"completed_milestones": ["two"]}'::jsonb)
+from public.user_nux_progress where tutorial_key = 'deletion';
+
+/** Removes a workspace and returns how many kept versions remain. */
+create function pg_temp.versions_without (p_workspace uuid) returns bigint language plpgsql as $$
+declare v_count bigint;
+begin
+  begin
+    set local session_replication_role = replica;
+    delete from public.subscriptions where workspace_id = p_workspace;
+    set local session_replication_role = origin;
+    delete from public.data_dictionaries where workspace_id = p_workspace;
+    delete from public.workspaces where id = p_workspace;
+    select count(*) into v_count from public.sync_replaced_versions;
+    raise exception using errcode = 'AV002';
+  exception when sqlstate 'AV002' then return v_count;
+  end;
+end;
+$$;
+
+/** Sends one conflicting save, reports on its version and undoes it. */
+create function pg_temp.kept_version (p_person text, p_workspace text, p_change jsonb) returns jsonb language plpgsql as $$
+declare v_reply jsonb; v_result jsonb;
+begin
+  begin
+    v_reply := pg_temp.apply_as(p_person, p_change, p_workspace);
+    select jsonb_build_object('answer', coalesce(v_reply ->> 'reason', v_reply ->> 'status'), 'versions', count(*),
+      'workspaces', jsonb_agg(distinct w.name)) into v_result
+    from public.sync_replaced_versions v left join public.workspaces w on w.id = v.workspace_id;
+    v_result := v_result || jsonb_build_object(
+      'without first', pg_temp.versions_without('d7100001-0000-4000-8000-000000000001'),
+      'without second', pg_temp.versions_without('d7100002-0000-4000-8000-000000000002'));
+    raise exception using errcode = 'AV003';
+  exception when sqlstate 'AV003' then return v_result;
+  end;
+end;
+$$;
+update public.workspaces set name = 'First' where id = 'd7100001-0000-4000-8000-000000000001';
+select is(
+  pg_temp.kept_version(c.person, s.workspace, c.change),
+  case c.name
+    when 'tutorial progress' then
+      '{"answer": "accepted", "versions": 1, "workspaces": [null], "without first": 1, "without second": 1}'::jsonb
+    when 'a workspace name' then
+      '{"answer": "accepted", "versions": 1, "workspaces": ["Mine"], "without first": 0, "without second": 1}'::jsonb
+    else '{"answer": "accepted", "versions": 1, "workspaces": ["First"], "without first": 0, "without second": 1}'::jsonb
+  end,
+  format('a version of %s, saved with %s, follows its record', c.name, s.name))
+from scopes s cross join conflicts c order by s.position, c.position;
+select is(
+  pg_temp.kept_version('admin', workspace, '{"table": "user_groups", "key": "d7400001-0000-4000-8000-000000000001", "kind": "update",
+    "from": {"name": "Older"}, "data": {"name": "Mine"}}') - 'workspaces' - 'without first' - 'without second',
+  jsonb_build_object('answer', case when workspace is null then 'invalid_workspace' else 'unavailable' end, 'versions', 0),
+  format('a table with its own workspace still refuses %s', name))
+from scopes where position > 1 order by position;
+select is(
+  pg_temp.kept_version('owner', 'd7100001-0000-4000-8000-000000000001', jsonb_build_object('table', 'individuals', 'key', id,
+    'kind', 'delete', 'from', '{"name": "Older"}'::jsonb)) - 'versions',
+  '{"answer": "accepted", "workspaces": ["First"], "without first": 0, "without second": 1}'::jsonb,
+  'every part of a deleted case is kept with its workspace')
+from seeded where name = 'case';
+rollback to savepoint scenario;
+
 -- Clients cannot reach the proof, the rules or the hooks.
 select pg_temp.sign_in('owner');
 select is_empty(
   $q$select p.oid::regprocedure from pg_proc p
     where p.pronamespace = 'private'::regnamespace
       and (p.proname like 'sync\_access\_\_%' or p.proname like 'sync\_deletion\_%' or p.proname like 'util\_\_person\_%'
-        or p.proname in ('util__resource_access_facts', 'sync_replaced_versions__remove_workspace'))
+        or p.proname in ('util__resource_access_facts', 'sync_replaced_versions__set_workspace'))
       and (has_function_privilege('authenticated', p.oid, 'EXECUTE') or has_function_privilege('anon', p.oid, 'EXECUTE')
         or has_function_privilege('service_role', p.oid, 'EXECUTE'))$q$,
   'no client role can ask what another person may read');

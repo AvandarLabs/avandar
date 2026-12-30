@@ -1946,6 +1946,72 @@ test("apply: strict self-delete never removes a membership edited meanwhile", ()
 test("apply: self-delete retains the membership version it actually removed", () =>
   _meetMembershipEdit(false));
 
+test("apply: kept versions go with their workspace", async () => {
+  const workspace = randomUUID();
+  const group = randomUUID();
+  const right = randomUUID();
+  const admin = ids.get(_userId(roles.admin));
+  try {
+    await db`insert into public.workspaces (id,owner_id,name,slug)
+      values (${workspace},${admin},'Kept versions',${workspace})`;
+    await db`insert into public.workspace_memberships (workspace_id,user_id,role_group_id)
+      select ${workspace},${admin},id from public.role_groups
+      where workspace_id=${workspace} and name='Global Admin'`;
+    await db`insert into public.role_groups (id,workspace_id,name)
+      values (${group},${workspace},'Custom')`;
+    await db`insert into public.role_group_app_roles (id,role_group_id,app,role)
+      values (${right},${group},'data_sources','viewer')`;
+
+    const operationIds = [];
+    for (const scope of [workspace, null, workspaceId, randomUUID()]) {
+      const operationId = randomUUID();
+      const { body } = await _applyUntilSettled("admin", {
+        contract: 1,
+        workspaceId: scope,
+        operationId,
+        changes: [
+          {
+            table: "role_group_app_roles",
+            key: right,
+            kind: "update",
+            from: { role: "admin" },
+            data: { role: operationIds.length % 2 ? "viewer" : "editor" },
+          },
+          {
+            table: "workspaces",
+            key: workspace,
+            kind: "update",
+            from: { name: "Older" },
+            data: { name: `Renamed ${operationIds.length}` },
+          },
+        ],
+      });
+      assert.equal(body.status, "accepted");
+      operationIds.push(operationId);
+    }
+    const kept = await db`select id, table_id, workspace_id
+      from public.sync_replaced_versions where operation_id in ${db(operationIds)}`;
+    assert.equal(kept.length, operationIds.length * 2);
+    assert.ok(kept.every((version) => version.workspace_id === workspace));
+
+    const pulled = await _pull("admin", _envelope("sync_replaced_versions"));
+    const received = new Set(
+      pulled.changes.sync_replaced_versions.map(({ key }) => key),
+    );
+    assert.ok(
+      kept.every(({ id }) => received.has(id)),
+      "an account pull still returns them",
+    );
+
+    await db`delete from public.workspaces where id=${workspace}`;
+    const remaining = await db`select id from public.sync_replaced_versions
+      where operation_id in ${db(operationIds)}`;
+    assert.equal(remaining.length, 0);
+  } finally {
+    await db`delete from public.workspaces where id=${workspace}`;
+  }
+});
+
 test("apply: upsert retries after an ordinary same-key insert and keeps the inserted value", async () => {
   const record = await _seedApplyCase();
   const key = randomUUID();
