@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock";
+import { getDashboardTargetFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/getDashboardTargetFromTurn";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
@@ -32,6 +33,11 @@ vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
 vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
   return { readChatMap: readChatMapMock };
 });
+
+vi.mock(
+  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/getDashboardTargetFromTurn",
+  { spy: true },
+);
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
   return { AnalyticsClient: { logEvent: vi.fn() } };
@@ -117,6 +123,40 @@ describe("addAgentDashboardBlock maps", () => {
       expect(readChatMapMock).toHaveBeenCalledTimes(1);
       expect(canEditWorkspaceDashboardMock).toHaveBeenCalledTimes(1);
       expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      { canEdit: false, expectedOutcome: "no_current", deliveries: 0 },
+      { canEdit: true, expectedOutcome: "added_to_editor", deliveries: 1 },
+    ])("returns $expectedOutcome for a resolved map editor", async ({
+      canEdit,
+      expectedOutcome,
+      deliveries,
+    }) => {
+      const turn = _turn({});
+      const cards: AgentDashboardBlockData[] = [];
+      vi.mocked(getDashboardTargetFromTurn).mockResolvedValueOnce({
+        kind: "editor",
+        dashboardId: "d-open",
+      });
+      canEditWorkspaceDashboardMock.mockResolvedValue(canEdit);
+
+      const outcome = await addAgentDashboardBlock({
+        turn,
+        cards,
+        request: { dashboard: "Sales overview", block: MAP },
+      });
+
+      expect(canEditWorkspaceDashboardMock).toHaveBeenCalledWith({
+        workspaceId: "ws-1",
+        dashboardId: "d-open",
+      });
+      expect(outcome).toEqual({ kind: expectedOutcome });
+      expect(
+        turn.dashboardEditor?.dispatch.queuePendingBlock,
+      ).toHaveBeenCalledTimes(deliveries);
+      expect(cards).toEqual([]);
+      expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(deliveries);
     });
 
     it("shows a pending card for a verified Map on another dashboard", async () => {

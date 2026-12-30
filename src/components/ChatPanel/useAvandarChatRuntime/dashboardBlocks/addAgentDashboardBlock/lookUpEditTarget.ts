@@ -11,8 +11,8 @@ type EditTargetLookup =
   | { kind: "failed"; outcome: DataAgentDashboardBlockOutcome };
 
 /**
- * The dashboard a saved map goes to. An open editor asked for as "current"
- * comes back without an access check, so it is checked here.
+ * Finds the dashboard for a saved map and checks workspace edit access
+ * before allowing delivery to the open editor.
  */
 async function _findMapTarget(
   options: Readonly<{ turn: DataAgentTurnOptions; requested: string }>,
@@ -23,14 +23,13 @@ async function _findMapTarget(
     requested,
     isMap: true,
   });
-  const isUncheckedEditor =
-    target.kind === "editor" && requested.trim().toLowerCase() === "current";
-  const canEdit =
-    !isUncheckedEditor ||
-    (await AgentDashboards.canEditWorkspaceDashboard({
-      workspaceId: turn.workspaceId,
-      dashboardId: target.dashboardId,
-    }));
+  if (target.kind !== "editor") {
+    return target;
+  }
+  const canEdit = await AgentDashboards.canEditWorkspaceDashboard({
+    workspaceId: turn.workspaceId,
+    dashboardId: target.dashboardId,
+  });
   return canEdit ? target : { kind: "no_current" };
 }
 
