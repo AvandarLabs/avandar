@@ -2575,3 +2575,81 @@ fn refusal_publishes_change_event_on_send_next_and_when_later_send_or_pull_fails
         host.shutdown();
     }
 }
+
+#[test]
+fn restarted_host_returns_reload_event_for_lagging_cursor_without_waiting() {
+    let fixture = LocalDbFixture::create();
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("restart-cursor.sqlite");
+    let dispatch_log = dir.path().join("dispatch-restart-cursor.jsonl");
+    let page_token = format!("page-{}", Uuid::new_v4().simple());
+    let control_token = format!("ctrl-{}", Uuid::new_v4().simple());
+
+    let first_host = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &db_path,
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &page_token,
+        control_token: &control_token,
+        port: 0,
+        dispatch_log: &dispatch_log,
+        barrier: None,
+        start_disconnected: true,
+    });
+    submit_comment(&first_host, &fixture, fixture.individual_id);
+    let saved_seq = get_changes(&first_host, 0)["changeSeq"]
+        .as_u64()
+        .expect("saved changeSeq after local commit");
+    assert!(saved_seq >= 1, "local commit must advance changeSeq");
+    first_host.shutdown();
+
+    let restarted = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &db_path,
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &page_token,
+        control_token: &control_token,
+        port: 0,
+        dispatch_log: &dispatch_log,
+        barrier: None,
+        start_disconnected: true,
+    });
+
+    let started_at = Instant::now();
+    let (lagging_status, lagging_body) = http_json(
+        restarted.port,
+        "GET",
+        &format!("/changes?since={}&waitMs=5000", saved_seq - 1),
+        &[("X-Sync-Host-Token", &page_token)],
+        None,
+    );
+    let elapsed = started_at.elapsed();
+    assert_eq!(lagging_status, 200);
+    assert!(
+        elapsed < Duration::from_secs(2),
+        "lagging cursor after restart must return reload event without waiting full waitMs (took {elapsed:?})"
+    );
+    assert_eq!(lagging_body["changeSeq"], json!(saved_seq));
+    assert_eq!(
+        lagging_body["events"],
+        json!([{
+            "seq": saved_seq,
+            "tables": ["activity_events", "comments", "individuals"]
+        }])
+    );
+
+    let (current_status, current_body) = http_json(
+        restarted.port,
+        "GET",
+        &format!("/changes?since={saved_seq}&waitMs=50"),
+        &[("X-Sync-Host-Token", &page_token)],
+        None,
+    );
+    assert_eq!(current_status, 200);
+    assert_eq!(current_body["changeSeq"], json!(saved_seq));
+    assert_eq!(current_body["events"], json!([]));
+
+    restarted.shutdown();
+}

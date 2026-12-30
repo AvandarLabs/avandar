@@ -116,6 +116,14 @@ struct ChangeFeed {
 }
 
 impl ChangeFeed {
+    const fn new(initial_seq: u64) -> Self {
+        Self {
+            change_seq: initial_seq,
+            evicted_through_seq: initial_seq,
+            events: VecDeque::new(),
+        }
+    }
+
     fn push(&mut self, event: ChangeEvent) {
         if self.events.len() >= MAX_RETAINED_CHANGE_EVENTS {
             if let Some(evicted) = self.events.pop_front() {
@@ -126,8 +134,16 @@ impl ChangeFeed {
         self.events.push_back(event);
     }
 
+    fn has_events_since(&self, since: u64) -> bool {
+        self.has_gap_since(since) || self.events.iter().any(|ev| ev.seq > since)
+    }
+
+    const fn has_gap_since(&self, since: u64) -> bool {
+        since < self.evicted_through_seq && since < self.change_seq
+    }
+
     fn events_since(&self, since: u64) -> Vec<ChangeEvent> {
-        if since < self.evicted_through_seq && since < self.change_seq {
+        if self.has_gap_since(since) {
             return vec![ChangeEvent {
                 seq: self.change_seq,
                 tables: ["activity_events", "comments", "individuals"]
@@ -432,11 +448,7 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
         control_token: config.control_token,
         allowed_origin: config.allowed_origin,
         barrier: config.barrier,
-        change_feed: Mutex::new(ChangeFeed {
-            change_seq: initial_seq,
-            evicted_through_seq: 0,
-            events: VecDeque::new(),
-        }),
+        change_feed: Mutex::new(ChangeFeed::new(initial_seq)),
         change_cond: Condvar::new(),
         shutdown: AtomicBool::new(false),
     });
@@ -915,13 +927,10 @@ fn handle_changes(state: &HostState, request: Request, query_str: &str, cors_ori
         return;
     };
 
-    if wait_ms > 0
-        && !feed.events.iter().any(|ev| ev.seq > since)
-        && !state.shutdown.load(Ordering::SeqCst)
-    {
+    if wait_ms > 0 && !feed.has_events_since(since) && !state.shutdown.load(Ordering::SeqCst) {
         let timeout = Duration::from_millis(wait_ms);
         if let Ok((guard, _)) = state.change_cond.wait_timeout_while(feed, timeout, |f| {
-            !state.shutdown.load(Ordering::SeqCst) && !f.events.iter().any(|ev| ev.seq > since)
+            !state.shutdown.load(Ordering::SeqCst) && !f.has_events_since(since)
         }) {
             feed = guard;
         } else {
@@ -1273,12 +1282,54 @@ mod tests {
     use super::*;
 
     #[test]
+    fn restarted_change_feed_flags_lagging_cursor_and_stays_quiet_for_current_cursor() {
+        let fresh = ChangeFeed::new(0);
+        assert!(!fresh.has_events_since(0));
+        assert!(fresh.events_since(0).is_empty());
+
+        let mut feed = ChangeFeed::new(5);
+        let expected_reload = vec![ChangeEvent {
+            seq: 5,
+            tables: ["activity_events", "comments", "individuals"]
+                .map(str::to_owned)
+                .to_vec(),
+        }];
+
+        assert!(feed.has_events_since(4));
+        assert_eq!(feed.events_since(4), expected_reload);
+        assert!(feed.has_events_since(0));
+        assert_eq!(feed.events_since(0), expected_reload);
+        assert!(!feed.has_events_since(5));
+        assert!(feed.events_since(5).is_empty());
+        assert!(!feed.has_events_since(6));
+        assert!(feed.events_since(6).is_empty());
+
+        feed.push(ChangeEvent {
+            seq: 6,
+            tables: vec!["comments".to_owned()],
+        });
+        assert!(feed.has_events_since(5));
+        assert_eq!(
+            feed.events_since(5),
+            vec![ChangeEvent {
+                seq: 6,
+                tables: vec!["comments".to_owned()],
+            }]
+        );
+        assert_eq!(
+            feed.events_since(4),
+            vec![ChangeEvent {
+                seq: 6,
+                tables: ["activity_events", "comments", "individuals"]
+                    .map(str::to_owned)
+                    .to_vec(),
+            }]
+        );
+    }
+
+    #[test]
     fn stale_change_cursor_invalidates_all_synced_tables() {
-        let mut feed = ChangeFeed {
-            change_seq: 0,
-            evicted_through_seq: 0,
-            events: VecDeque::new(),
-        };
+        let mut feed = ChangeFeed::new(0);
         feed.push(ChangeEvent {
             seq: 1,
             tables: vec!["comments".to_owned()],
