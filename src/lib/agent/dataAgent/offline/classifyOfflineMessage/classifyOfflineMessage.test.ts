@@ -58,9 +58,15 @@ describe("dashboard layout intent", () => {
     ["Pin this onto Budget dashboard", true],
     ["Pin this to the Q4 regional Budget review dashboard", true],
     ["How many users pin this to the Budget dashboard?", false],
-    ["How many customers entered an invalid PIN this week on the support dashboard?", false],
+    [
+      "How many customers entered an invalid PIN this week on the support dashboard?",
+      false,
+    ],
     ["Pin this dashboard", false],
-    ["How many users pin this dashboard? Pin this to the Budget dashboard.", true],
+    [
+      "How many users pin this dashboard? Pin this to the Budget dashboard.",
+      true,
+    ],
   ])("classifies %s", (message, expected) => {
     expect(isDashboardEditRequest(message)).toBe(expected);
   });
