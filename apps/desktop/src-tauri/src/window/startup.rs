@@ -18,9 +18,45 @@ pub trait PartLauncher: Send + Sync + 'static {
     /// Launches `part` during desktop host startup.
     fn launch(&self, part: Part) -> PartTransition;
 
+    /// Starts one attempt whose native resource is retained only while current.
+    fn launch_owned(&self, part: Part) -> LaunchedPart {
+        LaunchedPart::new(self.launch(part))
+    }
+
+    /// Retries one attempt with ownership separate from any earlier attempt.
+    fn retry_owned(&self, part: Part) -> LaunchedPart {
+        LaunchedPart::new(self.retry(part))
+    }
+
     /// Retries `part` after a failed launch.
     fn retry(&self, part: Part) -> PartTransition {
         self.launch(part)
+    }
+}
+
+/// Completed native launch with an optional resource guard, such as a profile lease.
+/// Stale outcomes drop only their own guard. Current guards live until close or replacement.
+pub struct LaunchedPart {
+    pub transition: PartTransition,
+    pub(crate) resource: Option<Box<dyn Send>>,
+}
+
+impl LaunchedPart {
+    /// Reports a part with no retained native resource.
+    #[must_use]
+    pub fn new(transition: PartTransition) -> Self {
+        Self {
+            transition,
+            resource: None,
+        }
+    }
+
+    /// Transfers a resource guard to the host for this attempt's lifetime.
+    pub fn with_resource<T: Send + 'static>(transition: PartTransition, resource: T) -> Self {
+        Self {
+            transition,
+            resource: Some(Box::new(resource)),
+        }
     }
 }
 
@@ -80,15 +116,22 @@ pub fn bootstrap_host_parts<L: PartLauncher>(launcher: &L) -> HostParts {
     bootstrap_host_parts_with_errors(launcher).0
 }
 
-/// Builds a [`HostState`] initialized from `launcher` with typed errors and retry wired.
+/// Builds starting states and deferred native work with typed retry outcomes.
+/// Work begins when `ManagedHost` takes ownership of the returned state.
 #[must_use]
 pub fn build_host_state<L: PartLauncher>(
     launcher: Arc<L>,
     policy: TrustedOriginPolicy,
 ) -> HostState {
-    let (parts, part_errors) = bootstrap_host_parts_with_errors(launcher.as_ref());
-    let mut state = HostState::with_part_errors(parts, part_errors, policy);
-    state.set_retry_handler(move |part| launcher.retry(part));
+    let mut state = HostState::new(HostParts::default(), policy);
+    state.set_background_launcher(move |part, retry| {
+        if retry {
+            launcher.retry_owned(part)
+        } else {
+            launcher.launch_owned(part)
+        }
+    });
+    state.start_parts();
     state
 }
 

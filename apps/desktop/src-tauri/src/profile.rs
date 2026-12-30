@@ -1,0 +1,434 @@
+//! Native, per-person storage ownership and interrupted-removal recovery.
+
+use std::fs::{self, File};
+use std::io;
+use std::path::{Component, Path, PathBuf};
+
+use fs2::FileExt;
+use same_file::Handle;
+use uuid::Uuid;
+
+use crate::host::{HostError, HostErrorCode};
+
+/// Opens the local storage belonging to a verified project and person.
+pub struct Profile;
+
+/// Separate storage identities for installed, development, and test applications.
+#[derive(Clone, Copy)]
+pub enum ProfileEnvironment {
+    Production,
+    Development,
+    Test,
+}
+
+/// Exclusive lifetime of one person's local storage.
+///
+/// Native storage services must drop their open files before consuming the lease.
+/// Paths are deliberately excluded from Debug and all IPC errors.
+pub struct Lease {
+    root: PathBuf,
+    project_root: PathBuf,
+    marker: PathBuf,
+    lock_path: PathBuf,
+    lock: ProfileLock,
+    root_identity: Option<Handle>,
+}
+
+struct ProfileLock(File);
+
+impl Drop for ProfileLock {
+    fn drop(&mut self) {
+        // Explicit unlock also releases ownership during an unrelated child fork.
+        let _ = FileExt::unlock(&self.0);
+    }
+}
+
+impl Profile {
+    /// Selects a stable, isolated application directory beneath OS local app data.
+    #[must_use]
+    pub fn app_root(local_data: &Path, environment: ProfileEnvironment) -> PathBuf {
+        let identifier = match environment {
+            ProfileEnvironment::Production => crate::window::APP_IDENTIFIER.to_owned(),
+            ProfileEnvironment::Development => format!("{}.dev", crate::window::APP_IDENTIFIER),
+            ProfileEnvironment::Test => format!("{}.test", crate::window::APP_IDENTIFIER),
+        };
+        local_data.join(identifier)
+    }
+
+    /// Opens storage after taking its process lock and finishing any pending removal.
+    /// Only validated UUIDs can select a project or person directory.
+    ///
+    /// # Errors
+    /// Returns typed contention, storage, space, or invalid-path errors.
+    pub fn open(root: &Path, project: Uuid, person: Uuid) -> Result<Lease, HostError> {
+        if project.is_nil() || person.is_nil() {
+            return Err(HostError::invalid_payload());
+        }
+        ensure_private_directory(root)?;
+        let project_root = root.join(project.to_string());
+        ensure_private_directory(&project_root)?;
+        let lock_path = project_root.join(format!(".{person}.lock"));
+        let lock = private_file(&lock_path, false)?;
+        FileExt::try_lock_exclusive(&lock).map_err(|error| {
+            if error.raw_os_error() == fs2::lock_contended_error().raw_os_error() {
+                HostError::simple(HostErrorCode::ProfileInUse, true)
+            } else {
+                storage_error(error)
+            }
+        })?;
+        let lock = ProfileLock(lock);
+        let profile_root = project_root.join(person.to_string());
+        let marker = project_root.join(format!(".{person}.delete"));
+        if checked_metadata(&marker)?.is_some() {
+            finish_deletion(&profile_root, &marker, &project_root)?;
+        }
+        ensure_private_directory(&profile_root)?;
+        ensure_private_directory(&profile_root.join("workspaces"))?;
+        exclude_from_search_and_backups(&profile_root)?;
+        let root_identity = Handle::from_path(&profile_root).map_err(storage_error)?;
+        Ok(Lease {
+            root: profile_root,
+            project_root,
+            marker,
+            lock_path,
+            lock,
+            root_identity: Some(root_identity),
+        })
+    }
+}
+
+impl Lease {
+    /// Native-only path for storage services. Never send this over IPC.
+    #[must_use]
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// Canonical account database location. The core owns its contents and schema.
+    ///
+    /// # Errors
+    /// Returns an error if ownership was lost or the location is a link.
+    pub fn account_path(&self) -> Result<PathBuf, HostError> {
+        self.ensure_active()?;
+        let path = self.root.join("account.sqlite");
+        checked_metadata(&path)?;
+        Ok(path)
+    }
+
+    /// Prepares a private workspace directory and returns its database location.
+    ///
+    /// # Errors
+    /// Returns an error if ownership was lost, the id is invalid, or storage is unavailable.
+    pub fn workspace_path(&self, workspace: Uuid) -> Result<PathBuf, HostError> {
+        self.ensure_active()?;
+        if workspace.is_nil() {
+            return Err(HostError::invalid_payload());
+        }
+        let directory = self.root.join("workspaces").join(workspace.to_string());
+        ensure_private_directory(&directory)?;
+        let path = directory.join("data.sqlite");
+        checked_metadata(&path)?;
+        Ok(path)
+    }
+
+    /// Refuses operations if the locked file or profile directory was replaced.
+    ///
+    /// # Errors
+    /// Returns non-retryable `ProfileLeaseLost` without changing any stored data.
+    pub fn ensure_active(&self) -> Result<(), HostError> {
+        let matches = || -> Result<bool, HostError> {
+            validate_path(&self.root)?;
+            checked_metadata(&self.lock_path)?;
+            let lock = Handle::from_file(self.lock.0.try_clone().map_err(storage_error)?)
+                .map_err(storage_error)?;
+            Ok(
+                lock == Handle::from_path(&self.lock_path).map_err(storage_error)?
+                    && self.root_identity.as_ref()
+                        == Some(&Handle::from_path(&self.root).map_err(storage_error)?),
+            )
+        };
+        if matches().unwrap_or(false) {
+            Ok(())
+        } else {
+            Err(HostError::simple(HostErrorCode::ProfileLeaseLost, false))
+        }
+    }
+
+    /// Releases storage ownership after its users have released their handles.
+    pub fn close(self) {
+        drop(self);
+    }
+
+    /// Durably records removal intent outside the profile before deleting any bytes.
+    ///
+    /// # Errors
+    /// Returns an ownership or storage error. Interrupted deletion retains its marker.
+    pub fn request_delete(mut self) -> Result<(), HostError> {
+        self.ensure_active()?;
+        let marker = private_file(&self.marker, false)?;
+        marker.sync_all().map_err(storage_error)?;
+        drop(marker);
+        sync_directory(&self.project_root)?;
+        drop(self.root_identity.take());
+        finish_deletion(&self.root, &self.marker, &self.project_root)
+    }
+}
+
+pub(crate) fn storage_error(error: io::Error) -> HostError {
+    let no_space = error.kind() == io::ErrorKind::StorageFull
+        || matches!(error.raw_os_error(), Some(28 | 112));
+    drop(error);
+    HostError::simple(
+        if no_space {
+            HostErrorCode::InsufficientSpace
+        } else {
+            HostErrorCode::StorageUnavailable
+        },
+        true,
+    )
+}
+
+fn finish_deletion(root: &Path, marker: &Path, parent: &Path) -> Result<(), HostError> {
+    if checked_metadata(root)?.is_some() {
+        fs::remove_dir_all(root).map_err(storage_error)?;
+        sync_directory(parent)?;
+    }
+    fs::remove_file(marker).map_err(storage_error)?;
+    sync_directory(parent)
+}
+
+pub(crate) fn validate_path(path: &Path) -> Result<(), HostError> {
+    if !path.is_absolute()
+        || path
+            .components()
+            .any(|part| matches!(part, Component::ParentDir | Component::CurDir))
+    {
+        return Err(HostError::invalid_payload());
+    }
+    let mut current = PathBuf::new();
+    for component in path.components() {
+        current.push(component);
+        checked_metadata(&current)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn checked_metadata(path: &Path) -> Result<Option<fs::Metadata>, HostError> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) => {
+            if metadata.file_type().is_symlink() || is_reparse_point(&metadata) {
+                return Err(HostError::invalid_payload());
+            }
+            Ok(Some(metadata))
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(storage_error(error)),
+    }
+}
+
+#[cfg(windows)]
+fn is_reparse_point(metadata: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    metadata.file_attributes() & 0x400 != 0
+}
+#[cfg(not(windows))]
+const fn is_reparse_point(_: &fs::Metadata) -> bool {
+    false
+}
+
+fn ensure_private_directory(path: &Path) -> Result<(), HostError> {
+    validate_path(path)?;
+    if checked_metadata(path)?.is_none() {
+        if let Some(parent) = path.parent() {
+            if !parent.exists() {
+                ensure_private_directory(parent)?;
+            }
+        }
+        #[cfg(unix)]
+        let mut builder = fs::DirBuilder::new();
+        #[cfg(windows)]
+        let builder = fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        match builder.create(path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(storage_error(error)),
+        }
+    }
+    let metadata = checked_metadata(path)?
+        .ok_or_else(|| HostError::simple(HostErrorCode::StorageUnavailable, true))?;
+    if !metadata.is_dir() {
+        return Err(HostError::invalid_payload());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        if metadata.uid() != rustix::process::geteuid().as_raw() {
+            return Err(HostError::simple(HostErrorCode::StorageUnavailable, false));
+        }
+        #[cfg(target_os = "macos")]
+        {
+            use std::process::{Command, Stdio};
+            if !Command::new("/bin/chmod")
+                .arg("-N")
+                .arg(path)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .map_err(storage_error)?
+                .success()
+            {
+                return Err(HostError::simple(HostErrorCode::StorageUnavailable, false));
+            }
+        }
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).map_err(storage_error)?;
+    }
+    #[cfg(windows)]
+    restrict_windows_directory(path)?;
+    Ok(())
+}
+
+pub(crate) fn private_file(path: &Path, create_new: bool) -> Result<File, HostError> {
+    validate_path(path)?;
+    if let Some(metadata) = checked_metadata(path)? {
+        if !metadata.is_file() {
+            return Err(HostError::invalid_payload());
+        }
+    }
+    #[cfg(unix)]
+    {
+        use rustix::fs::{Mode, OFlags, open};
+        use std::os::unix::fs::PermissionsExt;
+        let flags = OFlags::RDWR
+            | OFlags::CREATE
+            | OFlags::NOFOLLOW
+            | OFlags::CLOEXEC
+            | if create_new {
+                OFlags::EXCL
+            } else {
+                OFlags::empty()
+            };
+        let file = File::from(
+            open(path, flags, Mode::RUSR | Mode::WUSR)
+                .map_err(io::Error::from)
+                .map_err(storage_error)?,
+        );
+        file.set_permissions(fs::Permissions::from_mode(0o600))
+            .map_err(storage_error)?;
+        Ok(file)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(!create_new)
+            .create_new(create_new)
+            .custom_flags(0x0020_0000)
+            .open(path)
+            .map_err(storage_error)
+    }
+}
+
+pub(crate) fn sync_directory(path: &Path) -> Result<(), HostError> {
+    #[cfg(unix)]
+    {
+        File::open(path)
+            .and_then(|file| file.sync_all())
+            .map_err(storage_error)?;
+    }
+    #[cfg(windows)]
+    {
+        let _ = path;
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn exclude_from_search_and_backups(root: &Path) -> Result<(), HostError> {
+    let marker = private_file(&root.join(".metadata_never_index"), false)?;
+    marker.sync_all().map_err(storage_error)?;
+    // The Time Machine exclusion value is a binary plist containing one string.
+    let value = b"bplist00_\x10\x11com.apple.backupd\x08\0\0\0\0\0\0\x01\x01\0\0\0\0\0\0\0\x01\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x1c";
+    xattr::set(
+        root,
+        "com.apple.metadata:com_apple_backup_excludeItem",
+        value,
+    )
+    .map_err(storage_error)?;
+    sync_directory(root)
+}
+#[cfg(not(target_os = "macos"))]
+fn exclude_from_search_and_backups(_: &Path) -> Result<(), HostError> {
+    Ok(())
+}
+
+#[cfg(windows)]
+fn restrict_windows_directory(path: &Path) -> Result<(), HostError> {
+    use std::io::Write;
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    // A fixed script receives the path as data and creates a protected DACL
+    // containing only the current account. No localized account-name parsing.
+    let script = r#"try {
+$ErrorActionPreference = 'Stop'
+$p = $env:AVANDAR_PRIVATE_DIRECTORY
+$sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+$acl = New-Object System.Security.AccessControl.DirectorySecurity
+$acl.SetOwner($sid)
+$acl.SetAccessRuleProtection($true, $false)
+$rule = New-Object System.Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
+$acl.AddAccessRule($rule)
+Set-Acl -LiteralPath $p -AclObject $acl
+[System.IO.File]::SetAttributes($p, ([System.IO.File]::GetAttributes($p) -bor [System.IO.FileAttributes]::NotContentIndexed))
+exit 0
+} catch { exit 1 }
+"#;
+    let mut child = Command::new("powershell.exe")
+        .creation_flags(0x0800_0000)
+        .args(["-NoProfile", "-NonInteractive", "-Command", "-"])
+        .env("AVANDAR_PRIVATE_DIRECTORY", path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(storage_error)?;
+    child
+        .stdin
+        .take()
+        .ok_or_else(HostError::internal)?
+        .write_all(script.as_bytes())
+        .map_err(storage_error)?;
+    if child.wait().map_err(storage_error)?.success() {
+        Ok(())
+    } else {
+        Err(HostError::simple(HostErrorCode::StorageUnavailable, false))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_space_is_distinct_from_unavailable_storage_without_private_details() {
+        let full = storage_error(io::Error::from(io::ErrorKind::StorageFull));
+        let unavailable = storage_error(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "private location and identity",
+        ));
+        assert_eq!(full.code, HostErrorCode::InsufficientSpace);
+        assert_eq!(unavailable.code, HostErrorCode::StorageUnavailable);
+        assert!(full.details.is_empty() && unavailable.details.is_empty());
+        assert!(
+            !serde_json::to_string(&unavailable)
+                .expect("safe error")
+                .contains("private")
+        );
+    }
+}

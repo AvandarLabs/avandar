@@ -1,7 +1,7 @@
 //! Thin Tauri command handlers, managed host state, and navigation/window guard plugin.
 
 use std::io::{self, Write};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use tauri::{Emitter, EventTarget, Manager, Url};
 
@@ -13,17 +13,79 @@ use super::protocol::{
 };
 use super::state::{HostResponse, HostState};
 
-/// Thread-safe Tauri-managed wrapper around [`HostState`].
+type EventSink = Arc<dyn Fn(&HostEvent) -> Result<(), HostError> + Send + Sync>;
+
+/// Thread-safe host state that executes native launches outside its state lock.
 pub struct ManagedHost {
-    state: Mutex<HostState>,
+    state: Arc<Mutex<HostState>>,
+    sink: Option<EventSink>,
 }
 
 impl ManagedHost {
     /// Creates a managed host instance wrapping `state`.
     #[must_use]
-    pub const fn new(state: HostState) -> Self {
-        Self {
-            state: Mutex::new(state),
+    pub fn new(state: HostState) -> Self {
+        Self::from_state(state, None)
+    }
+
+    /// Connects background completions to the ordered renderer event stream.
+    pub fn with_event_sink<F>(state: HostState, sink: F) -> Self
+    where
+        F: Fn(&HostEvent) -> Result<(), HostError> + Send + Sync + 'static,
+    {
+        Self::from_state(state, Some(Arc::new(sink)))
+    }
+
+    fn from_state(state: HostState, sink: Option<EventSink>) -> Self {
+        let host = Self {
+            state: Arc::new(Mutex::new(state)),
+            sink,
+        };
+        let _ = host.with_state(|_| Ok(()));
+        host
+    }
+
+    fn spawn_launches(&self, launches: Vec<super::state::PartLaunchWork>) {
+        for work in launches {
+            let state = Arc::downgrade(&self.state);
+            let sink = self.sink.clone();
+            let part = work.part;
+            let generation = work.generation;
+            let result = std::thread::Builder::new()
+                .name("avandar-part-launch".into())
+                .spawn(move || {
+                    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work.run))
+                        .unwrap_or_else(|_| {
+                            crate::window::startup::LaunchedPart::new(
+                                super::state::PartTransition::failed(HostError::internal()),
+                            )
+                        });
+                    let Some(state) = state.upgrade() else {
+                        return;
+                    };
+                    let Ok(mut state) = state.lock() else {
+                        return;
+                    };
+                    let _ = state.finish_launch(part, generation, outcome);
+                    if let Some(sink) = sink {
+                        for event in state.drain_events() {
+                            if sink(&event).is_err() {
+                                state.record_emit_failure(event.seq);
+                            }
+                        }
+                    }
+                });
+            if result.is_err() {
+                let _ = self.with_state(|state| {
+                    state.finish_launch(
+                        part,
+                        generation,
+                        crate::window::startup::LaunchedPart::new(
+                            super::state::PartTransition::failed(HostError::internal()),
+                        ),
+                    )
+                });
+            }
         }
     }
 
@@ -37,7 +99,11 @@ impl ManagedHost {
         F: FnOnce(&mut HostState) -> Result<T, HostError>,
     {
         let mut guard = self.state.lock().map_err(|_| HostError::internal())?;
-        operation(&mut guard)
+        let result = operation(&mut guard);
+        let launches = guard.take_launches();
+        drop(guard);
+        self.spawn_launches(launches);
+        result
     }
 
     /// Drains queued events and emits them synchronously in strict monotonic order while serialized.

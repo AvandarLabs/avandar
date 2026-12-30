@@ -1,12 +1,14 @@
 #![forbid(unsafe_code)]
 
 pub mod host;
+pub mod profile;
+pub mod settings;
 pub mod spike;
 pub mod window;
 
 use std::sync::Arc;
 
-use tauri::Manager;
+use tauri::{Emitter, EventTarget, Manager};
 
 fn setup_app(app: &tauri::App) {
     let app_name = app.config().product_name.as_deref().unwrap_or("Avandar");
@@ -35,7 +37,19 @@ fn setup_app(app: &tauri::App) {
         window::apply_close_reply(&close_app_handle, id, allow)
     });
 
-    app.manage(host::ManagedHost::new(host_state));
+    let event_app = app.handle().clone();
+    app.manage(host::ManagedHost::with_event_sink(
+        host_state,
+        move |event| {
+            event_app
+                .emit_to(
+                    EventTarget::webview(host::MAIN_WEBVIEW_LABEL),
+                    host::HOST_EVENT_CHANNEL,
+                    event,
+                )
+                .map_err(|_| host::HostError::internal())
+        },
+    ));
 }
 
 /// Runs the Avandar desktop application with its Tauri configuration.
@@ -67,6 +81,11 @@ pub fn run() -> tauri::Result<()> {
         .build(tauri::generate_context!())?;
 
     app.run(|app_handle, event| {
+        if matches!(event, tauri::RunEvent::Exit) {
+            if let Some(host) = app_handle.try_state::<host::ManagedHost>() {
+                let _ = host.with_state(host::HostState::close_parts);
+            }
+        }
         window::handle_run_event(app_handle, &event);
     });
     Ok(())

@@ -321,3 +321,59 @@ export async function expectNotRetryableHealthyPartReconciles(
   });
   expect(hostController.snapshotCalls).toBe(2);
 }
+
+/** Verifies a changed pre-retry snapshot cannot hide a rejected retry. */
+export async function expectChangedDetailsRetryFailureReconciles(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  const { preRetryGapSnap, pendingRetry } =
+    await _startDbFailureWithDeferredGapAndRetry({
+      hostController,
+      onPostAckSnapshot: () => {
+        return Promise.resolve(
+          _makeRetryableDbSnapshot({ seq: 4, details: { attempt: 1 } }),
+        );
+      },
+    });
+  await settleSnapshotInAct({
+    deferred: preRetryGapSnap,
+    snapshot: _makeRetryableDbSnapshot({ seq: 3, details: { attempt: 1 } }),
+  });
+  await act(async () => {
+    pendingRetry.reject({ code: "internal_error", retryable: true, details: {} });
+  });
+  await waitFor(() => {
+    expect(findAlertForPart("database")).toHaveTextContent(
+      /Local storage still could not open on the last attempt/i,
+    );
+  });
+  expect(hostController.snapshotCalls).toBe(3);
+  expectNoVisibleErrorCodes(findAlertForPart("database"));
+}
+
+/** Verifies a background error change cannot confirm a missing retry result. */
+export async function expectBackgroundChangeRequiresRetrySnapshot(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  const pendingRetry = makeDeferred<undefined>();
+  let snapshots = 0;
+  hostController.setSnapshotHandler(() => {
+    snapshots += 1;
+    return Promise.resolve(snapshots === 1
+      ? _makeRetryableDbSnapshot({ seq: 1 })
+      : makeHostSnapshot({ seq: 3, parts: READY_HOST_PARTS }));
+  });
+  hostController.setRetryHandler(() => pendingRetry.promise);
+  await startDesktopInAct();
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  await waitFor(() => { expect(hostController.retried).toEqual(["database"]); });
+  await emitPartsEventInAct({
+    hostController,
+    seq: 2,
+    parts: FAILED_DB_PARTS,
+    partErrors: { database: { ...makeRetryablePartError(), details: { attempt: 1 } } },
+  });
+  await act(async () => { pendingRetry.resolve(undefined); await pendingRetry.promise; });
+  await waitFor(() => { expect(screen.queryByRole("alert")).not.toBeInTheDocument(); });
+  expect(hostController.snapshotCalls).toBe(2);
+}

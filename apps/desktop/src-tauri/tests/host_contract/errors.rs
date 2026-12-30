@@ -408,3 +408,38 @@ fn typed_part_errors_preserve_retryability_across_events_and_resnapshot() {
         resnapshot
     );
 }
+
+#[test]
+fn profile_recovery_errors_remain_distinct_and_loss_of_ownership_is_not_retryable() {
+    for (code, wire, retryable) in [
+        (HostErrorCode::ProfileInUse, "profile_in_use", true),
+        (
+            HostErrorCode::StorageUnavailable,
+            "storage_unavailable",
+            true,
+        ),
+        (HostErrorCode::InsufficientSpace, "insufficient_space", true),
+        (HostErrorCode::ProfileLeaseLost, "profile_lease_lost", false),
+    ] {
+        let error = HostError::simple(code, retryable);
+        let value = serde_json::to_value(&error).expect("error wire value");
+        assert_eq!(
+            value,
+            serde_json::json!({"code": wire, "retryable": retryable, "details": {}})
+        );
+        let mut host = HostState::default();
+        host.set_part_failed(Part::Database, error.clone())
+            .expect("failure event");
+        assert_eq!(
+            host.snapshot().part_errors.get(&Part::Database),
+            Some(&error)
+        );
+        let result = host.dispatch(
+            &main_frame(),
+            HostRequest::Retry(HostRetryRequest {
+                part: Part::Database,
+            }),
+        );
+        assert_eq!(result.is_ok(), retryable);
+    }
+}

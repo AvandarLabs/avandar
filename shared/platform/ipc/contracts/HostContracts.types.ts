@@ -87,7 +87,10 @@ export type HostEvent =
 /** Safe scalar value allowed inside a `HostError` details map. */
 export type HostErrorDetailValue = number | boolean;
 
-/** Machine-readable error code returned across the desktop host boundary. */
+/**
+ * Machine-readable desktop failure, including profile contention, unavailable
+ * storage, insufficient space, and lost ownership as distinct recovery causes.
+ */
 export type HostErrorCode = (typeof HOST_ERROR_CODES)[number];
 
 /** Structured host IPC error carrying only safe scalar metadata. */

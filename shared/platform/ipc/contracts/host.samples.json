@@ -102,6 +102,70 @@
             }
           }
         }
+      },
+      {
+        "seq": 40,
+        "platform": "desktop",
+        "parts": {
+          "session": "ready",
+          "database": "failed",
+          "query": "ready"
+        },
+        "partErrors": {
+          "database": {
+            "code": "profile_in_use",
+            "retryable": true,
+            "details": {}
+          }
+        }
+      },
+      {
+        "seq": 40,
+        "platform": "desktop",
+        "parts": {
+          "session": "ready",
+          "database": "failed",
+          "query": "ready"
+        },
+        "partErrors": {
+          "database": {
+            "code": "storage_unavailable",
+            "retryable": true,
+            "details": {}
+          }
+        }
+      },
+      {
+        "seq": 40,
+        "platform": "desktop",
+        "parts": {
+          "session": "ready",
+          "database": "failed",
+          "query": "ready"
+        },
+        "partErrors": {
+          "database": {
+            "code": "insufficient_space",
+            "retryable": true,
+            "details": {}
+          }
+        }
+      },
+      {
+        "seq": 40,
+        "platform": "desktop",
+        "parts": {
+          "session": "ready",
+          "database": "failed",
+          "query": "ready"
+        },
+        "partErrors": {
+          "database": {
+            "code": "profile_lease_lost",
+            "retryable": false,
+            "details": {}
+          }
+        }
       }
     ],
     "events": [
@@ -184,6 +248,70 @@
         "payload": {
           "action": "about"
         }
+      },
+      {
+        "seq": 41,
+        "kind": "parts",
+        "payload": {
+          "session": "ready",
+          "database": "failed",
+          "query": "ready",
+          "partErrors": {
+            "database": {
+              "code": "profile_in_use",
+              "retryable": true,
+              "details": {}
+            }
+          }
+        }
+      },
+      {
+        "seq": 41,
+        "kind": "parts",
+        "payload": {
+          "session": "ready",
+          "database": "failed",
+          "query": "ready",
+          "partErrors": {
+            "database": {
+              "code": "storage_unavailable",
+              "retryable": true,
+              "details": {}
+            }
+          }
+        }
+      },
+      {
+        "seq": 41,
+        "kind": "parts",
+        "payload": {
+          "session": "ready",
+          "database": "failed",
+          "query": "ready",
+          "partErrors": {
+            "database": {
+              "code": "insufficient_space",
+              "retryable": true,
+              "details": {}
+            }
+          }
+        }
+      },
+      {
+        "seq": 41,
+        "kind": "parts",
+        "payload": {
+          "session": "ready",
+          "database": "failed",
+          "query": "ready",
+          "partErrors": {
+            "database": {
+              "code": "profile_lease_lost",
+              "retryable": false,
+              "details": {}
+            }
+          }
+        }
       }
     ],
     "errors": [
@@ -221,6 +349,26 @@
           "attempt": 1,
           "recovered": false
         }
+      },
+      {
+        "code": "profile_in_use",
+        "retryable": true,
+        "details": {}
+      },
+      {
+        "code": "storage_unavailable",
+        "retryable": true,
+        "details": {}
+      },
+      {
+        "code": "insufficient_space",
+        "retryable": true,
+        "details": {}
+      },
+      {
+        "code": "profile_lease_lost",
+        "retryable": false,
+        "details": {}
       }
     ],
     "retryRequests": [

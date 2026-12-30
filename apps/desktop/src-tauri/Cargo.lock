@@ -475,9 +475,12 @@ dependencies = [
  "calamine",
  "crossbeam-channel",
  "duckdb",
+ "fs2",
  "keyring",
  "reqwest",
  "rusqlite",
+ "rustix",
+ "same-file",
  "serde",
  "serde_json",
  "tauri",
@@ -492,6 +495,7 @@ dependencies = [
  "tokio",
  "uuid",
  "wiremock",
+ "xattr",
 ]
 
 [[package]]
@@ -1226,7 +1230,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -1602,6 +1606,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
 dependencies = [
  "percent-encoding",
+]
+
+[[package]]
+name = "fs2"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9564fc758e15025b46aa6643b1b77d047d1a56a1aea6e01002ac0c7026876213"
+dependencies = [
+ "libc",
+ "winapi",
 ]
 
 [[package]]

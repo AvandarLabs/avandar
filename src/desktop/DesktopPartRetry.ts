@@ -151,6 +151,15 @@ async function _recordRetryFailure(options: {
     return;
   }
   if (session.reconciler.partVersions[part] !== attempt.startPartVersion) {
+    if (session.partRetryStates[part] === undefined) {
+      DesktopDiagnostics.recordPartRetry(diagnostic);
+      await _reconcileAfterRetrySettlement({
+        session,
+        part,
+        startLastSeq: attempt.startLastSeq,
+        hadOverlap: attempt.hadOverlap,
+      });
+    }
     return;
   }
   DesktopDiagnostics.recordPartRetry(diagnostic);
@@ -197,8 +206,7 @@ function _wasResolvedDuringRetry(options: {
   const { snapshot, part, attempt } = options;
   return (
     snapshot.parts[part] !== "failed" ||
-    attempt.confirmedByUnambiguousEvent ||
-    (attempt.changedTargetPart && !attempt.hadConcurrentResnapshot)
+    attempt.confirmedByUnambiguousEvent
   );
 }
 

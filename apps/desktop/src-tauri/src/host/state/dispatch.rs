@@ -148,6 +148,9 @@ impl HostState {
             self.record_diagnostic("retry_rejected", Some(error.code), None, None);
             return Err(error);
         }
+        if self.background_launcher.is_some() {
+            return self.begin_part_launch(request.part, true);
+        }
         let transition = self.retry_handler.as_ref().map_or_else(
             || PartTransition::from_state(PartState::Starting),
             |handler| handler(request.part),
@@ -208,6 +211,9 @@ impl HostState {
                 );
                 return Err(error);
             }
+        }
+        if request.allow {
+            self.close_parts()?;
         }
         self.pending_close_id = None;
         self.pending_close_reemitted_at_seq = None;

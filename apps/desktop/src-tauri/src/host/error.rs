@@ -33,6 +33,14 @@ pub enum HostErrorCode {
     PartNotRetryable,
     /// Close reply did not match an active close confirmation request.
     CloseReplyUnknown,
+    /// Another process holds this person's storage.
+    ProfileInUse,
+    /// Local storage cannot currently be accessed.
+    StorageUnavailable,
+    /// The storage volume has insufficient space.
+    InsufficientSpace,
+    /// Storage ownership changed. Never reset or delete in response.
+    ProfileLeaseLost,
     /// Internal host state failure.
     InternalError,
 }

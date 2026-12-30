@@ -50,6 +50,8 @@ import {
   expectUnconfirmedRetryUsesCheckStatus,
 } from "./bootstrap.races.fixtures";
 import {
+  expectBackgroundChangeRequiresRetrySnapshot,
+  expectChangedDetailsRetryFailureReconciles,
   expectChangedDetailsPreRetrySnapshotDoesNotBlockHealthyRejection,
   expectChangedDetailsPreRetrySnapshotKeepsCheckStatus,
   expectNotRetryableHealthyPartReconciles,
@@ -373,6 +375,14 @@ describe("desktop retryability races and diagnostic integrity", () => {
     await expectChangedDetailsPreRetrySnapshotDoesNotBlockHealthyRejection(
       hostController,
     );
+  });
+
+  it("reconciles a rejected retry after a changed pre-retry snapshot", async () => {
+    await expectChangedDetailsRetryFailureReconciles(hostController);
+  });
+
+  it("reads one snapshot for a lost retry result after a background error change", async () => {
+    await expectBackgroundChangeRequiresRetrySnapshot(hostController);
   });
 
   it("confirms follow-up failure copy when a post-ack snapshot is overtaken by a newer unrelated parts event", async () => {
