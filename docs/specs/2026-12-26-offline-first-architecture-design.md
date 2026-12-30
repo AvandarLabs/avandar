@@ -57,7 +57,7 @@ Actions that reach other people or cost money are different. They can be prepare
 
 ## What was checked
 
-### The current code
+### Code at the start of the migration
 
 | Checked in this branch | What it means |
 | --- | --- |
@@ -83,7 +83,7 @@ A throwaway proof ran the two server functions on Postgres 15 with the 60 tables
 | Do row triggers see the real caller? | Yes. A trigger that depends on the caller's role refused an edit the same way through `sync_apply` and directly. |
 | What is slow? | Policies that call a function for each row. Comparing 40,000 dataset columns took 0.5 to 3.1 seconds. With the policy written as one set test on the datasets the person can see, it took 0.06 to 0.18 seconds. The database stops a signed-in person's statement after 8 seconds, so S04 rewrites those policies. |
 
-Not tested yet: the REST layer in front of the functions, a real network, SQLite, the Rust core, and the billing and email providers.
+That proof did not cover the REST layer, a real network, SQLite, the Rust core or the billing and email providers. S01 exercises Rust and SQLite with a local Postgres connection for comments. S02 checks the public functions through REST.
 
 ## Boundaries
 
@@ -112,6 +112,8 @@ The core defines six small ports. The [desktop design](2026-08-11-tauri-desktop-
 | **Files** | Write to a private temporary file, check length and digest, flush, and publish it under a permanent name in one step. Upload and download in pieces that can resume. Report free space. |
 | **Signals** | Start, foreground, wake, network change, before close, before update. |
 | **Local data engine** | Import a file to Parquet and query complete local files. The desktop design owns DuckDB. This layer only says which files are complete and allowed. |
+
+**Local work continues during a request.** Prepare a pull or claim a send while holding the core lock. Finish the transaction and release the lock before contacting the server. Pulls and sends still take turns within a workspace, in the [order of a sync](#pulling-what-this-person-may-see). Take the lock again before applying a reply. Apply it only if the same person is still signed in, the workspace it was for is still on this computer and no newer request has replaced it. Renewing the session does not make a reply stale. A dropped send reply is an unknown result, so the same bytes are sent again. Install a complete pull underneath any edits made while it was in flight. A newly saved edit does not invalidate the pull.
 
 Until a client has moved to the binding, the desktop may send its old calls through the shell's checked transport as **online only** calls with a clear offline message. The list of these calls is checked in and may only get shorter. A call that has moved cannot use the old route.
 
@@ -606,8 +608,8 @@ The other milestones, 18 of the 23, need nothing from the shell.
 | ID | Outcome | Depends on | Shell |
 | --- | --- | --- | --- |
 | S01 | One comment makes the whole trip: offline, restart, server, web and back | None | No |
-| S02 | The server functions are complete and tested for every role | S01 | No |
-| S03 | Every client is found by itself, and the exceptions are listed | S01 | No |
+| S02 | The server functions are complete and tested for every role | S01, T03 | No |
+| S03 | Every client is found by itself, and the exceptions are listed | S01, T01 | No |
 | S04 | A whole workspace arrives and stays correct | S02, S03 | No |
 | S05 | The queue survives refusals, lost answers and crashes | S02, S03, S04 | No |
 | S06 | Conflicts keep both versions, from the web too | S05 | No |
@@ -669,7 +671,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
 ### S02. The server functions are complete
 
 - **Outcome:** For every role and every table that can sync, pulling returns exactly what a normal read returns, and applying allows exactly what a normal write allows.
-- **Depends on:** S01.
+- **Depends on:** S01 and T03 for the generated database types and grant checks.
 - **Scope:** `sync_pull` for all column types, views, tables without a workspace column and children by parent, with limits by rows and bytes. `sync_apply` for insert, update, delete, upsert, bulk changes, `onlyIfUnchanged` and `requires`. Stored answers, last writer per field, replaced versions and the 30 day cleanup. Contract number, server id and **Update required**. The kit as SQL that another project can install.
 - **Out of scope:** Named procedures (S12). Any screen.
 - **Done when:**
@@ -685,7 +687,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
 ### S03. Every client is found by itself
 
 - **Outcome:** Adding a normal model, parser and client is enough for it to be in the catalog. Nothing else is registered.
-- **Depends on:** S01.
+- **Depends on:** S01 and T01 for the workspace lockfile.
 - **Scope:** The build step that imports the clients and joins them with schema facts from the existing generator. The generated catalog and local tables from it, replacing the hand-kept table list. `serverOnly` marks. The list of tables that decide access and its test. The generated standard tests. The checked-in list of exceptions: every custom query, custom write, procedure call, server route and direct import that has not moved yet.
 - **Out of scope:** Moving those exceptions.
 - **Package.** Use `@avandar/sync` at the public boundary. Keep dynamic defaults in the catalog as expressions evaluated on insert.
@@ -716,6 +718,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
   6. For a dashboard that references a map with separate source and boundary
      datasets, each record follows its own visibility rules.
   7. After a grant or withdrawal, the offline copy has exactly the layouts, memberships and mappings the server returns. Test an empty layout, a mixed layout and one with no readable dataset.
+  8. While the server delays a pull on a previously downloaded workspace, a local read and a new save each finish within 250 ms. When the pull completes, the saved edit is still visible.
 
 ### S05. The queue survives anything
 
@@ -730,6 +733,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
   4. The lost answer, reload and send again case makes one comment.
   5. With a full disk, a save fails with a clear reason and earlier work is intact.
   6. A slow reader can detect a gap and refresh after the event buffer fills. The change sequence never goes backwards.
+  7. With a send held open, a local read and a new save each finish within 250 ms. Release that request and stop before the next dispatch. The original edit settles once and the new one is still waiting.
 
 ### S06. Conflicts keep both versions
 
@@ -786,6 +790,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
   4. Killing the app and reloading its window during a save both end correctly.
   5. Open a synced crosswalk offline after restarting the app. Only permitted mappings appear, even without a fresh hidden-layout count.
   6. An update without a workspace ID uses the active workspace. An update naming another workspace is refused before it is queued.
+  7. Repeat the S04 and S05 delayed-request checks through the packaged app. A reply from a previous session cannot change the current workspace.
 
 ### S10. Records for this computer only
 

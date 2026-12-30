@@ -302,6 +302,8 @@ The core is a Rust library that runs inside the host. These are its [six ports](
 | **Signals** | Start, foreground, wake, network change, before close, before update | T35 |
 | **Local data engine** | Import a file to Parquet. Query complete local files | T05, T07 |
 
+S09 connects these ports. Release the host and core locks before any network request, including session refresh and file transfer. Before accepting a reply, make the [checks in the offline design](2026-12-26-offline-first-architecture-design.md#what-the-desktop-shell-must-supply). A renewed session belongs to the person, so keep it when the workspace changes. Renewing replaces the stored refresh token. Run the [delayed pull](2026-12-26-offline-first-architecture-design.md#s04-a-whole-workspace-arrives-and-stays-correct) and [delayed send](2026-12-26-offline-first-architecture-design.md#s05-the-queue-survives-anything) checks through the main window.
+
 The core owns its databases, their versions, upgrades and safety copies. The shell has no migration code, no frozen schema and no backup format of its own. A changed schema rebuilds the synced tables, as [the offline design](2026-12-26-offline-first-architecture-design.md#the-web-upgrades-and-later-schema-changes) describes.
 
 ### The private folder and browser storage

@@ -163,8 +163,10 @@ Owner       U1 -> U2 (merge feat/tauri into develop) -> U3
 Start wave 2 with T35, S02 and S03. T35 brings the packaged driver and host
 together before T06. S02 needs T03’s database changes and S03 needs T01’s
 package lock. In wave 3, S04 updates the shared store before S05. Keep the
-pull and send paths separate. S16 needs both the desktop file path through
-T11 and the offline work through S12.
+pull and send paths separate. Neither path holds the core lock during a
+network request. S09 repeats the 250 ms read and save checks in the packaged
+app. S16 needs both the desktop file path through T11 and the offline work
+through S12.
 
 ### When each offline milestone can start in the app
 
@@ -1227,8 +1229,9 @@ are separate from the owner's decisions above.
   - The DuckDB build from T34 for Windows, and the confined helper there.
     Verify the runtime library in every archive, compare offline results with
     the reference and repeat T29’s relinking check on Windows.
-  - Before U2, make the web checks build the sync test host before using it
-    or keep its specs in a separate job with Rust.
+  - Before U2, verify that the web jobs running the comment sync test have
+    Rust for its automatic host build, or run those specs in a separate job
+    with Rust. Check a clean run with no prebuilt binary.
   - Every automated test, the T31 feature list, the update test and the installer and signing tests on each target.
   - The release rehearsal from T32 on all targets, through the release workflow. Its files stay with the GitHub run
     and are never published as a release. The repository is public, so anyone signed in to GitHub can download them for
