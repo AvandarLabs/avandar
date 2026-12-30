@@ -158,6 +158,22 @@ impl LocalDbFixture {
         }
     }
 
+    fn idle_in_transaction_count(&self) -> i64 {
+        let mut client =
+            Client::connect(&self.db_url, NoTls).expect("connect for pg_stat_activity");
+        let app_name = format!("sync-test-host-{}", self.author_id.simple());
+        client
+            .query_one(
+                "SELECT COUNT(*)::bigint
+                 FROM pg_stat_activity
+                 WHERE application_name = $1
+                   AND state = 'idle in transaction'",
+                &[&app_name],
+            )
+            .expect("query pg_stat_activity")
+            .get(0)
+    }
+
     fn comment_count(&self, comment_id: Uuid) -> i64 {
         let mut client = Client::connect(&self.db_url, NoTls).expect("connect for count");
         client
@@ -717,9 +733,14 @@ fn trigger_crash_at_barrier(
 
             if point == CrashPoint::AfterDispatch {
                 assert_eq!(
+                    fixture.idle_in_transaction_count(),
+                    1,
+                    "Postgres must hold an open idle-in-transaction backend for this host at AfterDispatch"
+                );
+                assert_eq!(
                     fixture.comment_count(comment_id),
                     0,
-                    "server must have 0 rows when killed at AfterDispatch"
+                    "server must have 0 committed rows when killed at AfterDispatch"
                 );
             } else {
                 assert_eq!(

@@ -329,6 +329,7 @@ impl LocalPostgresTransport {
             .map_err(|_| DeliveryError::never_sent("failed to assume authenticated role"))?;
 
         let person_str = self.person_id.to_string();
+        let app_name = format!("sync-test-host-{}", self.person_id.simple());
         let claims_json = json!({
             "sub": person_str,
             "role": "authenticated",
@@ -340,8 +341,9 @@ impl LocalPostgresTransport {
             "SELECT
                set_config('request.jwt.claims', $1, true),
                set_config('request.jwt.claim.sub', $2, true),
-               set_config('request.jwt.claim.role', 'authenticated', true)",
-            &[&claims_json, &person_str],
+               set_config('request.jwt.claim.role', 'authenticated', true),
+               set_config('application_name', $3, true)",
+            &[&claims_json, &person_str, &app_name],
         )
         .map_err(|_| DeliveryError::never_sent("failed to configure caller JWT claims"))?;
 
@@ -360,6 +362,11 @@ impl LocalPostgresTransport {
         })?;
 
         let response_text: String = row.get(0);
+        if route == Route::Apply {
+            if let Some(barrier) = &self.barrier {
+                barrier.trigger_if(BarrierPoint::AfterDispatch);
+            }
+        }
         tx.commit().map_err(|err| {
             err.as_db_error().map_or_else(
                 || DeliveryError::unknown("upstream connection dropped during commit"),
@@ -390,11 +397,6 @@ impl Transport for LocalPostgresTransport {
 
         self.record_dispatch(route, bytes);
 
-        let apply_barrier = self.barrier.as_ref().filter(|_| route == Route::Apply);
-        if let Some(barrier) = apply_barrier {
-            barrier.trigger_if(BarrierPoint::AfterDispatch);
-        }
-
         let response_bytes = self.execute_private_rpc(route, payload_str)?;
 
         if route == Route::Apply
@@ -404,7 +406,7 @@ impl Transport for LocalPostgresTransport {
         {
             self.set_connected(false);
         }
-        if let Some(barrier) = apply_barrier {
+        if let Some(barrier) = self.barrier.as_ref().filter(|_| route == Route::Apply) {
             barrier.trigger_if(BarrierPoint::AfterServerCommit);
         }
 
