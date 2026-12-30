@@ -1,4 +1,5 @@
 import { prop } from "@avandar/utils";
+import { translateStoredNames } from "$/models/DataPage/oldNames/oldNames";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import type {
   ChatClarifyRequest,
@@ -134,7 +135,7 @@ export const ChatThreadStore = {
       if (!raw) {
         return { messages: [] };
       }
-      return _parseStoredThread(JSON.parse(raw));
+      return _parseStoredThread(JSON.parse(translateStoredNames(raw)));
     } catch {
       return { messages: [] };
     }

@@ -1,3 +1,4 @@
+import { translateStoredNames } from "$/models/DataPage/oldNames/oldNames";
 import {
   isRichTextDocument,
   richTextToPlainText,
@@ -27,7 +28,9 @@ export function loadCaseActivityDraft(
     if (storedValue === null) {
       return undefined;
     }
-    const parsedValue: unknown = JSON.parse(storedValue);
+    const parsedValue: unknown = JSON.parse(
+      translateStoredNames(storedValue),
+    );
     return isRichTextDocument(parsedValue) ? parsedValue : undefined;
   } catch {
     return undefined;

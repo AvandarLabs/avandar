@@ -1,5 +1,6 @@
 import { prop } from "@avandar/utils";
 import { readAllRows } from "$/db/supabase/readAllRows.ts";
+import { OLD_SNAPSHOT_FOLDER } from "$/models/DataPage/oldNames/oldNames.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 
 /** Entries per `storage.list()` page. */
@@ -17,6 +18,9 @@ const WORKSPACES_BUCKET = "workspaces";
  * `workspaces` bucket sweep never reaches one.
  */
 const DATA_PAGE_SNAPSHOT_BUCKETS = ["published", "published-private"] as const;
+
+/** The folders a page's published files can be in, in each of the buckets. */
+const DATA_PAGE_SNAPSHOT_FOLDERS = ["data-pages", OLD_SNAPSHOT_FOLDER] as const;
 
 /** Stored files in one bucket. */
 export type WorkspaceFileList = Readonly<{
@@ -132,15 +136,17 @@ async function _listSnapshotFiles(
   const dataPageIds = await _listDataPageIds(options);
   const fileLists = await Promise.all(
     dataPageIds.flatMap((dataPageId) => {
-      return DATA_PAGE_SNAPSHOT_BUCKETS.map(async (bucket) => {
-        return {
-          bucket,
-          paths: await _listFilePaths({
-            supabaseAdminClient,
+      return DATA_PAGE_SNAPSHOT_BUCKETS.flatMap((bucket) => {
+        return DATA_PAGE_SNAPSHOT_FOLDERS.map(async (folder) => {
+          return {
             bucket,
-            prefix: `data-pages/${dataPageId}`,
-          }),
-        };
+            paths: await _listFilePaths({
+              supabaseAdminClient,
+              bucket,
+              prefix: `${folder}/${dataPageId}`,
+            }),
+          };
+        });
       });
     }),
   );

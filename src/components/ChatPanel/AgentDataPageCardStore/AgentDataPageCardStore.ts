@@ -1,4 +1,8 @@
 import { useMemo, useSyncExternalStore } from "react";
+import {
+  OLD_PAGE_CARDS_KEY,
+  translateStoredNames,
+} from "$/models/DataPage/oldNames/oldNames";
 
 /** The workspace, user, and session a data page card belongs to. */
 export type AgentDataPageCardIdentity = Readonly<{
@@ -42,6 +46,15 @@ const listeners = new Set<() => void>();
 function _storageKey(identity: AgentDataPageCardIdentity): string {
   const { workspaceId, userId, sessionId } = identity;
   return `ava.chat.dataPageCards.${workspaceId}.${userId}.${sessionId}`;
+}
+
+/**
+ * Where an older version of the app kept a session's record. It is read until
+ * the first write, which moves everything to the current key.
+ */
+function _oldStorageKey(identity: AgentDataPageCardIdentity): string {
+  const { workspaceId, userId, sessionId } = identity;
+  return `${OLD_PAGE_CARDS_KEY}.${workspaceId}.${userId}.${sessionId}`;
 }
 
 function _hasIdentity(identity: AgentDataPageCardIdentity): boolean {
@@ -94,7 +107,12 @@ function _parseCards(raw: string | null): StoredCards {
 
 function _readRaw(identity: AgentDataPageCardIdentity): string | null {
   try {
-    return window.localStorage.getItem(_storageKey(identity));
+    const current = window.localStorage.getItem(_storageKey(identity));
+    const old =
+      current === null
+        ? window.localStorage.getItem(_oldStorageKey(identity))
+        : null;
+    return old === null ? current : translateStoredNames(old);
   } catch {
     return null;
   }
@@ -122,6 +140,7 @@ function _write({
   }
   try {
     window.localStorage.setItem(_storageKey(identity), JSON.stringify(cards));
+    window.localStorage.removeItem(_oldStorageKey(identity));
   } catch {
     return false;
   }
@@ -200,6 +219,7 @@ export const AgentDataPageCardStore = {
   clear: (identity: AgentDataPageCardIdentity): void => {
     try {
       window.localStorage.removeItem(_storageKey(identity));
+      window.localStorage.removeItem(_oldStorageKey(identity));
     } catch {
       // A failed delete leaves a record no index names. It is harmless.
     }

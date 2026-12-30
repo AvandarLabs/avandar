@@ -189,6 +189,7 @@ describe("PluginManifestSchema contributes.aiTools", () => {
     ["askUser", "ask_user"],
     ["planQuery", "plan_query"],
     ["addDashboardBlock", "add_dashboard_block"],
+    ["addDataPageBlock", "add_data_page_block"],
   ])(
     "rejects the tool name %s, which only differs from %s in case and underscores",
     (name, reservedName) => {

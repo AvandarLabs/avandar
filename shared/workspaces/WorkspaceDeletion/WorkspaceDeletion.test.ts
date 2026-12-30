@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { OLD_SNAPSHOT_FOLDER } from "$/models/DataPage/oldNames/oldNames.ts";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import { WorkspaceDeletion } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
@@ -214,6 +215,32 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
       "remove:published:1",
       "delete:workspaces",
     ]);
+  });
+
+  it("removes the closed copies in the folder pages were published to before", async () => {
+    const store = _createStore({
+      dataPageIds: [DATA_PAGE_ID],
+      filesByBucket: {
+        published: [
+          `data-pages/${DATA_PAGE_ID}/snapshot.json`,
+          `${OLD_SNAPSHOT_FOLDER}/${DATA_PAGE_ID}/snapshot.json`,
+        ],
+        "published-private": [
+          `${OLD_SNAPSHOT_FOLDER}/${DATA_PAGE_ID}/snapshot.json`,
+        ],
+      },
+    });
+
+    await WorkspaceDeletion.deleteWorkspace({
+      supabaseAdminClient: _createFakeClient(store),
+      workspaceId: WORKSPACE_ID,
+      revokePolarSubscription: _createRevoker(store),
+    });
+
+    expect(store.filesByBucket).toEqual({
+      published: [],
+      "published-private": [],
+    });
   });
 
   it("removes more than 1,000 files in calls of at most 1,000 paths", async () => {

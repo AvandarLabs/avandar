@@ -1,5 +1,6 @@
 import { MAX_ATTACHED_GADGETS } from "$/agent/mentions/AgentGadgetContext";
 import { isChatMentionType } from "$/agent/mentions/ChatMentionToken";
+import { translateStoredNames } from "$/models/DataPage/oldNames/oldNames";
 import { isGadgetRef } from "$/models/gadgets/Gadget/Gadget";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 
@@ -35,7 +36,9 @@ function _toPlainRef(ref: Gadget.Ref): Gadget.Ref {
 }
 
 function _refsFromStored(raw: string | null): Gadget.Ref[] {
-  const parsed: unknown = raw ? JSON.parse(raw) : undefined;
+  const parsed: unknown = raw
+    ? JSON.parse(translateStoredNames(raw))
+    : undefined;
   const refs: unknown =
     typeof parsed === "object" && parsed !== null && "refs" in parsed
       ? parsed.refs
