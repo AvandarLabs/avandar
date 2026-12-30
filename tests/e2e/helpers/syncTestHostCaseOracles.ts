@@ -229,7 +229,7 @@ export async function expectCommentEditAudit(options: {
 
 const ADAPTER_COMMENT_TEXT = "adapter unconfirmed reply";
 
-async function _readAdapterComment(page: Page, id: Comment.Id) {
+async function _readAdapterComment({ page, id }: { page: Page; id: Comment.Id }) {
   return page.evaluate(
     async ({ commentUrl, crudUrl, id }) => {
       const { CommentClient } = (await import(commentUrl)) as typeof import(
@@ -248,28 +248,33 @@ async function _readAdapterComment(page: Page, id: Comment.Id) {
 }
 
 async function _expectFailedAdapterCommit(
-  page: Page,
-  host: TestHost,
+  { page, host }: { page: Page; host: TestHost },
 ): Promise<void> {
   const missingId = randomUUID() as Comment.Id;
   const failure = await page.evaluate(
-    async ({ url, id }) => {
-      const { CommentClient } = (await import(url)) as typeof import(
+    async ({ commentUrl, bindCrudUrl, id }) => {
+      const { CommentClient } = (await import(commentUrl)) as typeof import(
         "@/clients/comments/CommentClient"
+      );
+      const { isSyncBindError } = (await import(bindCrudUrl)) as typeof import(
+        "../../../packages/shared/sync/src/bindCrud"
       );
       try {
         await CommentClient.update({ id, data: { bodyText: "missing" } });
         return undefined;
       } catch (error) {
-        const { code, operationId, table } = error as {
-          code?: string;
-          operationId?: string;
-          table?: string;
-        };
+        if (!isSyncBindError(error)) {
+          throw error;
+        }
+        const { code, operationId, table } = error;
         return { code, operationId, table };
       }
     },
-    { url: SYNC_CASE_ADAPTER_MODULE_URLS.commentUrl, id: missingId },
+    {
+      commentUrl: SYNC_CASE_ADAPTER_MODULE_URLS.commentUrl,
+      bindCrudUrl: "/packages/shared/sync/src/bindCrud.ts",
+      id: missingId,
+    },
   );
   expect(failure).toEqual({
     code: "local_commit_failed",
@@ -281,16 +286,13 @@ async function _expectFailedAdapterCommit(
   await host.kill();
   await host.restart();
   await page.reload({ waitUntil: "domcontentloaded" });
-  expect(await _readAdapterComment(page, missingId)).toEqual({
+  expect(await _readAdapterComment({ page, id: missingId })).toEqual({
     comment: undefined,
     outcomes: [],
   });
 }
 
-async function _killAfterServerCommit(
-  host: TestHost,
-  dir: string,
-): Promise<void> {
+async function _killAfterServerCommit({ host, dir }: { host: TestHost; dir: string }) {
   const syncPromise = host.sync().catch(() => {
     // Killing the host at the barrier closes the in-flight request.
   });
@@ -304,11 +306,11 @@ async function _killAfterServerCommit(
   }
 }
 
-async function _expectUnconfirmedSend(
-  page: Page,
-  host: TestHost,
-  setup: SeedSyncCaseContextResult,
-): Promise<string> {
+async function _expectUnconfirmedSend({ page, host, setup }: {
+  page: Page;
+  host: TestHost;
+  setup: SeedSyncCaseContextResult;
+}): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), "sync-comment-barrier-"));
   try {
     await host.restart({ barrier: { point: "after_server_commit", dir } });
@@ -323,17 +325,17 @@ async function _expectUnconfirmedSend(
     expect(outcomes).toEqual([
       { operationId, state: "waiting", outcome: "queued_local" },
     ]);
-    await _killAfterServerCommit(host, dir);
+    await _killAfterServerCommit({ host, dir });
     await host.restart();
     await page.reload({ waitUntil: "domcontentloaded" });
-    const afterRestart = await _readAdapterComment(page, id);
+    const afterRestart = await _readAdapterComment({ page, id });
     expect(afterRestart.comment?.bodyText).toBe(ADAPTER_COMMENT_TEXT);
     expect(afterRestart.outcomes).toEqual([
       { operationId, state: "sending", outcome: "unconfirmed_send" },
     ]);
     expect(await host.getPendingOutcomes()).toEqual(afterRestart.outcomes);
     await host.sync();
-    const confirmed = await _readAdapterComment(page, id);
+    const confirmed = await _readAdapterComment({ page, id });
     expect(confirmed.comment?.bodyText).toBe(ADAPTER_COMMENT_TEXT);
     expect(confirmed.outcomes).toEqual([]);
     return id;
@@ -381,10 +383,10 @@ export async function expectCommentAdapterRestartOutcomes(
       host,
     });
     context = offline.context;
-    await _expectFailedAdapterCommit(offline.page, host);
-    const commentId = await _expectUnconfirmedSend(offline.page, host, setup);
-    const { individualId } = setup;
-    await _expectOneCreatedComment({ admin, individualId, commentId });
+    const { page } = offline;
+    await _expectFailedAdapterCommit({ page, host });
+    const commentId = await _expectUnconfirmedSend({ page, host, setup });
+    await _expectOneCreatedComment({ admin, individualId: setup.individualId, commentId });
   } finally {
     await cleanupSyncCaseTest({
       contexts: [context],

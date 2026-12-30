@@ -26,34 +26,53 @@ import {
 } from "./bindCrudWireFixture.ts";
 
 describe("bindCrud", () => {
+  const pendingOutcome = {
+    operationId: "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+    state: "sending",
+    outcome: "unconfirmed_send",
+  };
+
   it("validates typed pending outcomes from a host /status payload", () => {
-    const entry = {
-      operationId: "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
-      state: "sending",
-      outcome: "unconfirmed_send",
-    };
     expect(
       getSyncPendingOutcomesFromStatusPayload({
         connected: false,
-        pendingOutcomes: [entry],
+        pendingOutcomes: [pendingOutcome],
       }),
-    ).toEqual([{ ...entry, operationId: entry.operationId.toLowerCase() }]);
+    ).toEqual([
+      {
+        ...pendingOutcome,
+        operationId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      },
+    ]);
+  });
 
-    const malformed = [
-      {},
-      { pendingOutcomes: [{ ...entry, operationId: "not-a-uuid" }] },
-      { pendingOutcomes: [{ ...entry, state: "unknown" }] },
-      { pendingOutcomes: [{ ...entry, outcome: "queued_local" }] },
-    ];
-    for (const payload of malformed) {
-      const read = () => {
-        return getSyncPendingOutcomesFromStatusPayload(payload);
-      };
-      expect(read).toThrow(SyncBindError);
-      expect(read).toThrow(
-        expect.objectContaining({ code: "host_protocol_error" }),
-      );
-    }
+  it.each([
+    { name: "a missing array", payload: {} },
+    { name: "a sparse array", payload: { pendingOutcomes: Array<unknown>(1) } },
+    {
+      name: "an invalid operation ID",
+      payload: {
+        pendingOutcomes: [{ ...pendingOutcome, operationId: "not-a-uuid" }],
+      },
+    },
+    {
+      name: "an unknown state",
+      payload: { pendingOutcomes: [{ ...pendingOutcome, state: "unknown" }] },
+    },
+    {
+      name: "an outcome that mismatches the state",
+      payload: {
+        pendingOutcomes: [{ ...pendingOutcome, outcome: "queued_local" }],
+      },
+    },
+  ])("rejects $name in the host /status payload", ({ payload }) => {
+    const read = () => {
+      return getSyncPendingOutcomesFromStatusPayload(payload);
+    };
+    expect(read).toThrow(SyncBindError);
+    expect(read).toThrow(
+      expect.objectContaining({ code: "host_protocol_error" }),
+    );
   });
 
   it("routes CRUD insert, update, getById, getPage, and getCount through SyncHost", async () => {

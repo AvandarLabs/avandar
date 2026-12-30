@@ -130,7 +130,7 @@ export function getSyncPendingOutcomesFromStatusPayload(
       message: "Sync host status did not return a pending outcome array.",
     });
   }
-  return payload.pendingOutcomes.map((entry: unknown) => {
+  return Array.from(payload.pendingOutcomes, (entry: unknown) => {
     const { operationId, state, outcome } = _isPlainObject(entry) ? entry : {};
     if (
       typeof operationId !== "string" ||
