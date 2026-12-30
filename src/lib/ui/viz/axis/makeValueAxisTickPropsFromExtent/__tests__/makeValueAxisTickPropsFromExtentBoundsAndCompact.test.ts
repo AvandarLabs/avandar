@@ -335,7 +335,7 @@ describe("makeValueAxisTickPropsFromExtent: axis-level compact guards", () => {
     },
   );
 
-  it("falls back to distinct full labels when Indian compact units collide", () => {
+  it("keeps lakh and kharab tick labels distinct in compact notation", () => {
     const enIn = _makeTicks({
       extent: { min: 100_000, max: 100_400 },
       areValuesWhole: true,
@@ -345,7 +345,7 @@ describe("makeValueAxisTickPropsFromExtent: axis-level compact guards", () => {
     const lakhLabels = [100_000, 100_100, 100_200, 100_300, 100_400].map(
       enIn.axisProps.tickFormatter,
     );
-    expect(new Set(lakhLabels).size).toBe(5);
+    expect(lakhLabels).toEqual(["1L", "1.001L", "1.002L", "1.003L", "1.004L"]);
     expect(enIn.sampleLabels).toEqual(lakhLabels);
 
     const hiIn = _makeTicks({
@@ -358,7 +358,13 @@ describe("makeValueAxisTickPropsFromExtent: axis-level compact guards", () => {
       100_000_000_000, 100_010_000_000, 100_020_000_000, 100_030_000_000,
       100_040_000_000,
     ].map(hiIn.axisProps.tickFormatter);
-    expect(new Set(kharabLabels).size).toBe(5);
+    expect(kharabLabels).toEqual([
+      "1\u00a0ख॰",
+      "1.0001\u00a0ख॰",
+      "1.0002\u00a0ख॰",
+      "1.0003\u00a0ख॰",
+      "1.0004\u00a0ख॰",
+    ]);
     expect(hiIn.sampleLabels).toEqual(kharabLabels);
   });
 

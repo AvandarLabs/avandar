@@ -251,34 +251,14 @@ function _formatNumberTick({
 function _shouldAllowCompact({
   sampleValues,
   decimals,
-  locale,
 }: Readonly<{
   sampleValues: readonly number[];
   decimals: number;
-  locale: string | undefined;
 }>): boolean {
-  const uniqueValues = [...new Set(sampleValues)];
-  if (uniqueValues.length === 0) {
-    return true;
-  }
-  const maxAbs = uniqueValues.reduce((largest, value) => {
+  const maxAbs = sampleValues.reduce((largest, value) => {
     return Math.max(largest, Math.abs(value));
   }, 0);
-  if (!_canFormatShort({ value: maxAbs, decimals })) {
-    return false;
-  }
-  if (uniqueValues.length < 2) {
-    return true;
-  }
-  const compactLabels = uniqueValues.map((value) => {
-    return _formatNumberTick({
-      value,
-      decimals,
-      allowCompact: true,
-      locale,
-    });
-  });
-  return new Set(compactLabels).size === uniqueValues.length;
+  return _canFormatShort({ value: maxAbs, decimals });
 }
 
 function _makeTickFormatter({
@@ -373,8 +353,7 @@ export function makeValueAxisTickPropsFromExtent({
   const decimals = _getTickDecimals({ ticks, domain, range, axisStyle });
   const sampleValues = _getSampleValues({ ticks, range });
   const allowCompact =
-    scale === "number" &&
-    _shouldAllowCompact({ sampleValues, decimals, locale });
+    scale === "number" && _shouldAllowCompact({ sampleValues, decimals });
   const tickFormatter = _makeTickFormatter({
     scale,
     decimals,
