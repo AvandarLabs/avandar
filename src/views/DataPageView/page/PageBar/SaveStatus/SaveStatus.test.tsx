@@ -124,6 +124,21 @@ it("offers a retry while there is no connection even before a save has failed", 
   expect(view.getByRole("button", { name: "Try again" })).toBeTruthy();
 });
 
+it("keeps a pending desktop save healthy when the browser goes offline", async () => {
+  platform.value = "desktop";
+  vi.useFakeTimers();
+  const view = render(_render({ saving: _saving("saving") }));
+  act(() => {
+    return window.dispatchEvent(new Event("offline"));
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(400);
+  });
+  expect(view.queryByText("Not saved yet", { selector: "p" })).toBeNull();
+  expect(view.queryByRole("button", { name: "Try again" })).toBeNull();
+  expect(view.getByText("Saving")).toBeTruthy();
+});
+
 it("keeps a failed save visibly unsaved throughout its retry until storage is confirmed", async () => {
   vi.useFakeTimers();
   const view = render(_render({ saving: _saving("unsaved") }));

@@ -56,7 +56,7 @@ type SaveStatusState = {
   labelWidth: string;
   announcement: string;
   failureEpisode: boolean;
-  failureReason: string;
+  failureReason: string | undefined;
 };
 
 function useSaveStatus(
@@ -76,9 +76,14 @@ function useSaveStatus(
     : platform === "desktop"
       ? t`Saved on this computer`
       : t`Saved`;
-  const failed = status === "unsaved" || (!online && status !== "saved");
+  const noConnection = platform !== "desktop" && !online;
+  const failed = status === "unsaved" || (noConnection && status !== "saved");
   const failureEpisode = failed || (hadFailure.current && status !== "saved");
-  const failureReason = !online ? t`No connection` : t`Avandar did not answer`;
+  const failureReason = noConnection
+    ? t`No connection`
+    : platform === "desktop"
+      ? undefined
+      : t`Avandar did not answer`;
   const showSaving = useDelayedSaving({ status, failureEpisode });
   useEffect(() => {
     if (failureEpisode) {
@@ -126,18 +131,20 @@ export function SaveStatus(): ReactNode {
       </Text>
       {failureEpisode ? (
         <>
-          <Tooltip label={failureReason}>
+          <Tooltip label={failureReason} disabled={failureReason === undefined}>
             <Button
               variant="subtle"
               color="neutral"
               size="compact-sm"
-              aria-describedby={reasonId}
+              aria-describedby={failureReason === undefined ? undefined : reasonId}
               onClick={() => {
                 void saving.saveNow();
               }}
             >{t`Try again`}</Button>
           </Tooltip>
-          <VisuallyHidden id={reasonId}>{failureReason}</VisuallyHidden>
+          {failureReason === undefined ? null : (
+            <VisuallyHidden id={reasonId}>{failureReason}</VisuallyHidden>
+          )}
         </>
       ) : null}
       <VisuallyHidden role="status" aria-live="polite">
