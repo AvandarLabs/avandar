@@ -11,6 +11,9 @@ use uuid::Uuid;
 
 use crate::host::{HostError, HostErrorCode};
 
+#[cfg(all(test, unix))]
+mod recovery_tests;
+
 /// Opens the local storage belonging to a verified project and person.
 pub struct Profile;
 
@@ -60,6 +63,12 @@ pub struct Lease {
 
 struct ProfileLock(File);
 
+impl ProfileLock {
+    fn identity(&self) -> Result<Handle, HostError> {
+        Handle::from_file(self.0.try_clone().map_err(storage_error)?).map_err(storage_error)
+    }
+}
+
 impl Drop for ProfileLock {
     fn drop(&mut self) {
         // Explicit unlock also releases ownership during an unrelated child fork.
@@ -108,6 +117,15 @@ impl Profile {
     /// # Errors
     /// Returns typed contention, storage, space, or invalid-path errors.
     pub fn open(root: &Path, project: Uuid, person: Uuid) -> Result<Lease, HostError> {
+        Self::open_with_recovery(root, project, person, || {})
+    }
+
+    fn open_with_recovery(
+        root: &Path,
+        project: Uuid,
+        person: Uuid,
+        after_marker_validated: impl FnOnce(),
+    ) -> Result<Lease, HostError> {
         if project.is_nil() || person.is_nil() {
             return Err(HostError::invalid_payload());
         }
@@ -118,12 +136,29 @@ impl Profile {
         let lock = acquire_lock(private_file(&lock_path, false)?)?;
         let profile_root = project_root.join(person.to_string());
         let marker = project_root.join(format!(".{person}.delete"));
+        let observed_root = checked_metadata(&profile_root)?;
         #[cfg(unix)]
-        let mut directory_lock = checked_metadata(&profile_root)?
+        let mut directory_lock = observed_root
             .map(|_| lock_directory(&profile_root))
             .transpose()?;
         if has_deletion_marker(&marker)? {
-            finish_deletion(&profile_root, &marker, &project_root)?;
+            #[cfg(unix)]
+            let deletion_target = directory_lock
+                .as_ref()
+                .map(ProfileLock::identity)
+                .transpose()?;
+            #[cfg(windows)]
+            let deletion_target = observed_root
+                .map(|_| Handle::from_path(&profile_root))
+                .transpose()
+                .map_err(storage_error)?;
+            finish_deletion(
+                &profile_root,
+                &marker,
+                &project_root,
+                deletion_target,
+                after_marker_validated,
+            )?;
             #[cfg(unix)]
             drop(directory_lock.take());
         }
@@ -191,11 +226,9 @@ impl Lease {
         let matches = || -> Result<bool, HostError> {
             validate_path(&self.root)?;
             checked_metadata(&self.lock_path)?;
-            let lock = Handle::from_file(self.lock.0.try_clone().map_err(storage_error)?)
-                .map_err(storage_error)?;
+            let lock = self.lock.identity()?;
             #[cfg(unix)]
-            if Handle::from_file(self.directory_lock.0.try_clone().map_err(storage_error)?)
-                .map_err(storage_error)?
+            if self.directory_lock.identity()?
                 != Handle::from_path(&self.root).map_err(storage_error)?
             {
                 return Ok(false);
@@ -228,8 +261,14 @@ impl Lease {
         marker.sync_all().map_err(storage_error)?;
         drop(marker);
         sync_directory(&self.project_root)?;
-        drop(self.root_identity.take());
-        finish_deletion(&self.root, &self.marker, &self.project_root)
+        let deletion_target = self.root_identity.take();
+        finish_deletion(
+            &self.root,
+            &self.marker,
+            &self.project_root,
+            deletion_target,
+            || {},
+        )
     }
 }
 
@@ -257,11 +296,29 @@ fn has_deletion_marker(marker: &Path) -> Result<bool, HostError> {
     }
 }
 
-fn finish_deletion(root: &Path, marker: &Path, parent: &Path) -> Result<(), HostError> {
+fn finish_deletion(
+    root: &Path,
+    marker: &Path,
+    parent: &Path,
+    deletion_target: Option<Handle>,
+    after_marker_validated: impl FnOnce(),
+) -> Result<(), HostError> {
     if !has_deletion_marker(marker)? {
         return Err(HostError::invalid_payload());
     }
-    if checked_metadata(root)?.is_some() {
+    after_marker_validated();
+    // An absent target permits only marker cleanup, even if a new directory now exists.
+    if let Some(expected) = deletion_target {
+        validate_path(root)?;
+        let current = checked_metadata(root)?
+            .map(|_| Handle::from_path(root))
+            .transpose()
+            .map_err(storage_error)?;
+        if current.as_ref() != Some(&expected) {
+            return Err(HostError::simple(HostErrorCode::ProfileLeaseLost, false));
+        }
+        drop(current);
+        drop(expected);
         fs::remove_dir_all(root).map_err(storage_error)?;
         sync_directory(parent)?;
     }
