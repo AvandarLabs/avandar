@@ -16,6 +16,8 @@ import {
 import {
   compileProbe,
   DEFAULT_PROBE_SOURCE_PATH,
+  getCliPathsFromArgv,
+  makeSafeDiagnosticValue,
   sanitizeDiagnosticText,
   signAndInspectProbe,
 } from "./probeRunnerHelpers.mjs";
@@ -1439,24 +1441,41 @@ function _formatUsage() {
   ].join("\n");
 }
 
-async function _main() {
-  const args = _parseCliArgs(process.argv.slice(2));
+/**
+ * Runs the `relink.mjs` command-line workflow for inspecting, comparing, or
+ * relinking a DuckDB kit, writing sanitized JSON output to stdout.
+ */
+export async function runRelinkCli(argv, options = {}) {
+  const {
+    loadKitFn = loadAndValidateKitFromPath,
+    buildKitFn = buildKit,
+    relinkFn = relink,
+    inspectFn = getLinkedGeosFromBinary,
+    writeStdout = (chunk) => {
+      process.stdout.write(chunk);
+    },
+    writeStderr = (chunk) => {
+      process.stderr.write(chunk);
+    },
+  } = options;
+
+  const args = _parseCliArgs(argv);
   if (args.help) {
-    process.stdout.write(_formatUsage());
+    writeStdout(_formatUsage());
     return;
   }
 
   if (args.inspectPath) {
-    const info = await getLinkedGeosFromBinary(args.inspectPath);
-    process.stdout.write(`${JSON.stringify(info, null, 2)}\n`);
+    const info = await inspectFn(args.inspectPath);
+    writeStdout(`${JSON.stringify(info, null, 2)}\n`);
     return;
   }
 
   if (args.comparePaths.length === 2) {
-    const kitA = loadAndValidateKitFromPath(args.comparePaths[0]);
-    const kitB = loadAndValidateKitFromPath(args.comparePaths[1]);
+    const kitA = loadKitFn(args.comparePaths[0]);
+    const kitB = loadKitFn(args.comparePaths[1]);
     const comparison = compareCleanBuilds(kitA, kitB);
-    process.stdout.write(`${JSON.stringify(comparison, null, 2)}\n`);
+    writeStdout(`${JSON.stringify(comparison, null, 2)}\n`);
     if (!comparison.matches) {
       process.exitCode = 1;
     }
@@ -1464,38 +1483,53 @@ async function _main() {
   }
 
   if ((!args.target && !args.kitPath) || !args.geosPath) {
-    process.stderr.write(_formatUsage());
+    writeStderr(_formatUsage());
     process.exitCode = 1;
     return;
   }
 
   const kit = args.kitPath
-    ? loadAndValidateKitFromPath(args.kitPath, {
+    ? loadKitFn(args.kitPath, {
         expectedTarget: args.target,
       })
-    : await buildKit({
+    : await buildKitFn({
         target: args.target,
         cacheDir: args.cacheDir,
         offline: true,
       });
 
-  const rebuiltPath = await relink(kit, args.geosPath, {
+  const rebuiltPath = await relinkFn(kit, args.geosPath, {
     outputPath: args.outPath,
     verifyOffline: args.verifyOffline,
   });
-  const provenance = await getLinkedGeosFromBinary(rebuiltPath);
+  const provenance = await inspectFn(rebuiltPath);
 
-  process.stdout.write(
-    `${JSON.stringify({ binaryPath: rebuiltPath, provenance }, null, 2)}\n`,
+  const safeOutput = makeSafeDiagnosticValue(
+    {
+      ok: true,
+      outputName: path.basename(rebuiltPath),
+      outputSpecified: Boolean(args.outPath),
+      provenance,
+    },
+    [
+      ...getCliPathsFromArgv(argv),
+      rebuiltPath,
+      path.dirname(path.resolve(rebuiltPath)),
+    ],
   );
+  writeStdout(`${JSON.stringify(safeOutput, null, 2)}\n`);
 }
 
 if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  _main().catch((error) => {
-    const message = sanitizeDiagnosticText(error?.message ?? String(error));
+  const cliArgv = process.argv.slice(2);
+  runRelinkCli(cliArgv).catch((error) => {
+    const message = sanitizeDiagnosticText(
+      error?.message ?? String(error),
+      getCliPathsFromArgv(cliArgv),
+    );
     process.stderr.write(`${message}\n`);
     process.exitCode = 1;
   });

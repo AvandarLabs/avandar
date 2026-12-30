@@ -11,6 +11,8 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import {
   buildOfflineProbeEnv,
+  getCliPathsFromArgv,
+  makeSafeDiagnosticValue,
   runSandboxedProbe,
   sanitizeDiagnosticText,
   signAndInspectProbe,
@@ -224,5 +226,143 @@ describe("shared sandboxed probe runner helpers", () => {
     assert.match(runResult.stdout, /PROJ_NETWORK=OFF/);
     assert.match(runResult.stdout, /ARG=--dummy-ext/);
     assert.match(runResult.stdout, /dummy\.duckdb_extension/);
+  });
+
+  it("redacts spaced home paths, compiler diagnostics with spaces, and /Volumes paths", () => {
+    const homeSpaced = `Kit manifest not found: ${os.homedir()}/Library/Mobile Documents/Client Alpha/kit.json`;
+    assert.equal(
+      sanitizeDiagnosticText(homeSpaced),
+      "Kit manifest not found: <redacted-path>",
+    );
+
+    const compilerDiag =
+      "/Users/alice/My Work/file.cpp:12:3: error: bad thing";
+    assert.equal(
+      sanitizeDiagnosticText(compilerDiag),
+      "<redacted-path>:12:3: error: bad thing",
+    );
+
+    const volumesPath = "/Volumes/Private Drive/Client Kit/kit.json";
+    assert.equal(sanitizeDiagnosticText(volumesPath), "<redacted-path>");
+
+    const payload = makeSafeDiagnosticValue(
+      {
+        message: `Failed at ${volumesPath}`,
+        nested: [homeSpaced, 42],
+      },
+      [volumesPath],
+    );
+    assert.equal(payload.message, "Failed at <redacted-path>");
+    assert.deepEqual(payload.nested, [
+      "Kit manifest not found: <redacted-path>",
+      42,
+    ]);
+  });
+
+  it("extracts spaced CLI path flags and compare arguments in getCliPathsFromArgv", () => {
+    const argv = [
+      "--kit",
+      "/Volumes/Private Drive/Client A/kit.json",
+      "--cache-dir=/Volumes/Private Drive/Cache Dir",
+      "--out",
+      "/Volumes/Private Drive/Out Dir/probe",
+      "--geos=/Volumes/Private Drive/Geos Dir",
+      "--inspect",
+      "/Volumes/Private Drive/Inspect Dir/bin",
+      "--reference=/Volumes/Private Drive/Ref Dir/ref.json",
+      "--compare",
+      "/Volumes/Private Drive/Kit One/kit.json",
+      "/Volumes/Private Drive/Kit Two/kit.json",
+    ];
+
+    const paths = getCliPathsFromArgv(argv);
+    [
+      "/Volumes/Private Drive/Client A/kit.json",
+      "/Volumes/Private Drive/Client A",
+      "/Volumes/Private Drive/Cache Dir",
+      "/Volumes/Private Drive/Out Dir/probe",
+      "/Volumes/Private Drive/Geos Dir",
+      "/Volumes/Private Drive/Inspect Dir/bin",
+      "/Volumes/Private Drive/Ref Dir/ref.json",
+      "/Volumes/Private Drive/Kit One/kit.json",
+      "/Volumes/Private Drive/Kit Two/kit.json",
+    ].forEach((expected) => {
+      assert.ok(
+        paths.includes(expected),
+        `Expected CLI paths to include ${expected}`,
+      );
+    });
+  });
+
+  it("validates external proj.db even when HOME contains a .sqliterc that alters formatting", (t) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-sqliterc-"));
+    t.after(() => {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    });
+
+    const fakeHome = path.join(tmp, "home");
+    fs.mkdirSync(fakeHome, { recursive: true });
+    fs.writeFileSync(
+      path.join(fakeHome, ".sqliterc"),
+      ".headers on\n.mode column\n",
+      "utf8",
+    );
+
+    const validDir = path.join(tmp, "proj");
+    fs.mkdirSync(validDir, { recursive: true });
+    execFileSync("/usr/bin/sqlite3", [
+      "-init",
+      "/dev/null",
+      "-batch",
+      path.join(validDir, "proj.db"),
+      [
+        "CREATE TABLE geodetic_crs (auth_name TEXT, code TEXT);",
+        "INSERT INTO geodetic_crs VALUES ('EPSG', '4326');",
+        "CREATE TABLE projected_crs (auth_name TEXT, code TEXT);",
+        "INSERT INTO projected_crs VALUES ('EPSG', '3857'), ('EPSG', '2263');",
+      ].join(" "),
+    ]);
+
+    const prevHome = process.env.HOME;
+    process.env.HOME = fakeHome;
+    t.after(() => {
+      if (prevHome === undefined) {
+        delete process.env.HOME;
+      } else {
+        process.env.HOME = prevHome;
+      }
+    });
+
+    const result = verifyExternalProjDatabase(validDir);
+    assert.equal(result.projDbValidSqlite, true);
+    assert.equal(result.requiredCrsPresent, true);
+    assert.equal(result.errorCode, null);
+  });
+
+  it("rejects proj.db with duplicate EPSG:3857 rows and missing EPSG:2263", (t) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-proj-dup-"));
+    t.after(() => {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    });
+
+    const dupDir = path.join(tmp, "dup-crs");
+    fs.mkdirSync(dupDir, { recursive: true });
+    execFileSync("/usr/bin/sqlite3", [
+      "-init",
+      "/dev/null",
+      "-batch",
+      path.join(dupDir, "proj.db"),
+      [
+        "CREATE TABLE geodetic_crs (auth_name TEXT, code TEXT);",
+        "INSERT INTO geodetic_crs VALUES ('EPSG', '4326');",
+        "CREATE TABLE projected_crs (auth_name TEXT, code TEXT);",
+        "INSERT INTO projected_crs VALUES ('EPSG', '3857'), ('EPSG', '3857');",
+      ].join(" "),
+    ]);
+
+    const result = verifyExternalProjDatabase(dupDir);
+    assert.equal(result.projDbValidSqlite, true);
+    assert.equal(result.requiredCrsPresent, false);
+    assert.equal(result.errorCode, "invalid_sqlite_or_crs");
   });
 });

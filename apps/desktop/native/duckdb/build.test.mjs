@@ -2303,4 +2303,24 @@ describe("native DuckDB kit builder and validator", () => {
     assert.ok(fs.existsSync(dropboxNotice.path));
     assert.ok(fs.statSync(dropboxNotice.path).size > 0);
   });
+
+  it("redacts spaced /Volumes paths in build.mjs CLI errors", () => {
+    const buildCliPath = path.join(MODULE_DIR, "build.mjs");
+    const spacedCacheDir = "/Volumes/Private Drive/Client Alpha";
+
+    [
+      ["--target", "aarch64-apple-darwin", "--cache-dir", spacedCacheDir, "--cache-only"],
+      ["--target", "aarch64-apple-darwin", "--cache-dir", spacedCacheDir, "--offline"],
+    ].forEach((cliArgs) => {
+      const run = spawnSync(process.execPath, [buildCliPath, ...cliArgs], {
+        encoding: "utf8",
+      });
+      assert.notEqual(run.status, 0);
+      const combined = `${run.stdout}\n${run.stderr}`;
+      assert.equal(combined.includes("Private Drive"), false);
+      assert.equal(combined.includes("Client Alpha"), false);
+      assert.equal(combined.includes("/Volumes/"), false);
+      assert.equal(combined.includes(os.homedir()), false);
+    });
+  });
 });

@@ -6,6 +6,10 @@ import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { buildNativeKit } from "./buildNativeKit.mjs";
 import {
+  getCliPathsFromArgv,
+  sanitizeDiagnosticText,
+} from "./probeRunnerHelpers.mjs";
+import {
   FORBIDDEN_GEOS_HOST_ARCHIVES,
   getExpectedLicenseEntriesFromInputs,
   getRecipeSha256,
@@ -1530,8 +1534,13 @@ const isEntrypoint =
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isEntrypoint) {
+  const cliArgv = process.argv.slice(2);
   _main().catch((error) => {
-    process.stderr.write(`${error.stack ?? error.message}\n`);
+    const message = sanitizeDiagnosticText(
+      error?.message ?? String(error),
+      getCliPathsFromArgv(cliArgv),
+    );
+    process.stderr.write(`${message}\n`);
     process.exitCode = 1;
   });
 }

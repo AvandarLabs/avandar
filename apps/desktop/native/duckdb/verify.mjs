@@ -17,6 +17,7 @@ import {
   DEFAULT_PROBE_SOURCE_PATH,
   DEFAULT_PROBE_SQL_PATH,
   DEFAULT_SANDBOX_PROFILE_PATH,
+  getCliPathsFromArgv,
   runSandboxedProbe,
   sanitizeDiagnosticText,
   signAndInspectProbe,
@@ -1439,8 +1440,12 @@ const isEntrypoint =
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isEntrypoint) {
+  const cliArgv = process.argv.slice(2);
   _main().catch((error) => {
-    const message = sanitizeDiagnosticText(error?.message ?? String(error));
+    const message = sanitizeDiagnosticText(
+      error?.message ?? String(error),
+      getCliPathsFromArgv(cliArgv),
+    );
     process.stderr.write(`${message}\n`);
     process.exitCode = 1;
   });

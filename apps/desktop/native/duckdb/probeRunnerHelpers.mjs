@@ -18,6 +18,22 @@ import {
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const SQLITE_HEADER = Buffer.from("SQLite format 3\0", "ascii");
+const SQLITE_FLAGS = [
+  "-init",
+  "/dev/null",
+  "-batch",
+  "-readonly",
+  "-noheader",
+  "-list",
+];
+const CLI_PATH_FLAGS = [
+  "--kit",
+  "--cache-dir",
+  "--out",
+  "--geos",
+  "--inspect",
+  "--reference",
+];
 
 /** Default C++ source file for the standalone DuckDB verification probe. */
 export const DEFAULT_PROBE_SOURCE_PATH = path.join(MODULE_DIR, "probe.cpp");
@@ -390,7 +406,7 @@ export function verifyExternalProjDatabase(projDataDir) {
   try {
     quickCheck = execFileSync(
       "/usr/bin/sqlite3",
-      ["-readonly", projDbPath, "PRAGMA quick_check;"],
+      [...SQLITE_FLAGS, projDbPath, "PRAGMA quick_check;"],
       {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
@@ -421,15 +437,18 @@ export function verifyExternalProjDatabase(projDataDir) {
   }
 
   const crsSql = [
-    "SELECT (SELECT COUNT(*) FROM geodetic_crs WHERE auth_name = 'EPSG' AND code = '4326'),",
-    "(SELECT COUNT(*) FROM projected_crs WHERE auth_name = 'EPSG' AND code IN ('3857', '2263'));",
+    "SELECT CASE WHEN",
+    "EXISTS (SELECT 1 FROM geodetic_crs WHERE auth_name = 'EPSG' AND code = '4326')",
+    "AND EXISTS (SELECT 1 FROM projected_crs WHERE auth_name = 'EPSG' AND code = '3857')",
+    "AND EXISTS (SELECT 1 FROM projected_crs WHERE auth_name = 'EPSG' AND code = '2263')",
+    "THEN 1 ELSE 0 END;",
   ].join(" ");
 
   let crsOutput;
   try {
     crsOutput = execFileSync(
       "/usr/bin/sqlite3",
-      ["-readonly", projDbPath, crsSql],
+      [...SQLITE_FLAGS, projDbPath, crsSql],
       {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
@@ -447,7 +466,7 @@ export function verifyExternalProjDatabase(projDataDir) {
     };
   }
 
-  if (crsOutput !== "1|2") {
+  if (crsOutput !== "1") {
     return {
       projDbExists: true,
       projDbValidSqlite: true,
@@ -471,8 +490,8 @@ export function verifyExternalProjDatabase(projDataDir) {
 
 /**
  * Redacts private host paths (home directory, supplied scratch/worktree paths,
- * `/Users/...`, `/tmp/...`, `/var/folders/...`) and SQL excerpts from
- * diagnostic strings before returning or printing verification output.
+ * `/Users/...`, `/Volumes/...`, `/tmp/...`, `/var/folders/...`) and SQL
+ * excerpts from diagnostic strings before returning or printing output.
  */
 export function sanitizeDiagnosticText(text, redactedPaths = []) {
   if (typeof text !== "string" || text.length === 0) {
@@ -482,19 +501,101 @@ export function sanitizeDiagnosticText(text, redactedPaths = []) {
   const variants = _collectRedactedPathVariants(redactedPaths);
   const withoutExplicitPaths = variants.reduce((current, variant) => {
     const pattern = new RegExp(
-      `${_escapeRegExp(variant)}(?:/[^\\s"'\`,;:)]*)?`,
+      `${_escapeRegExp(variant)}(?:/[^\\n\\r\\t"'\`,;:)]*)?`,
       "g",
     );
     return current.replace(pattern, "<redacted-path>");
   }, text);
 
   return withoutExplicitPaths
-    .replace(/\/Users\/[^/\s"'`,;:)]+(?:\/[^\s"'`,;:)]*)?/g, "<redacted-path>")
-    .replace(/\/(?:private\/)?var\/folders\/[^\s"'`,;:)]+/g, "<redacted-path>")
-    .replace(/\/(?:private\/)?tmp\/[^\s"'`,;:)]+/g, "<redacted-path>")
+    .replace(
+      /\/Users\/[^/\n\r\t"'`,;:)]+(?:\/[^\n\r\t"'`,;:)]*)?/g,
+      "<redacted-path>",
+    )
+    .replace(/\/Volumes\/[^\n\r\t"'`,;:)]+/g, "<redacted-path>")
+    .replace(
+      /\/(?:private\/)?var\/folders\/[^\n\r\t"'`,;:)]+/g,
+      "<redacted-path>",
+    )
+    .replace(/\/(?:private\/)?tmp\/[^\n\r\t"'`,;:)]+/g, "<redacted-path>")
     .replace(/LINE \d+:[\s\S]*/g, "[redacted sql]")
     .replace(/\b(?:SELECT|INSTALL|LOAD|COPY|SET)\s+[^\n]*/g, "[redacted sql]")
     .replace(/\bread_parquet\b[^\n]*/gi, "[redacted sql]");
+}
+
+/**
+ * Recursively redacts private host paths and SQL excerpts from strings inside
+ * a diagnostic payload so CLI JSON output cannot disclose filesystem paths.
+ */
+export function makeSafeDiagnosticValue(value, redactedPaths = []) {
+  if (typeof value === "string") {
+    return sanitizeDiagnosticText(value, redactedPaths);
+  }
+  if (Array.isArray(value)) {
+    return value.map((entry) => makeSafeDiagnosticValue(entry, redactedPaths));
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [
+        key,
+        makeSafeDiagnosticValue(entry, redactedPaths),
+      ]),
+    );
+  }
+  return value;
+}
+
+/**
+ * Extracts raw, resolved, and parent directory paths from DuckDB CLI path
+ * flags (`--kit`, `--cache-dir`, `--out`, `--geos`, `--inspect`,
+ * `--reference`, and both `--compare` arguments) for diagnostic redaction.
+ */
+export function getCliPathsFromArgv(argv) {
+  if (!Array.isArray(argv) || argv.length === 0) {
+    return [];
+  }
+
+  const rawTokens = [];
+  argv.reduce((pending, token) => {
+    if (typeof token !== "string") {
+      return undefined;
+    }
+    if (pending === "--compare-1") {
+      rawTokens.push(token);
+      return "--compare-2";
+    }
+    if (pending === "--compare-2") {
+      rawTokens.push(token);
+      return undefined;
+    }
+    if (pending) {
+      rawTokens.push(token);
+      return undefined;
+    }
+    if (token === "--compare") {
+      return "--compare-1";
+    }
+    if (CLI_PATH_FLAGS.includes(token)) {
+      return token;
+    }
+    const matchedPrefix = CLI_PATH_FLAGS.find((flag) =>
+      token.startsWith(`${flag}=`),
+    );
+    if (matchedPrefix) {
+      rawTokens.push(token.slice(matchedPrefix.length + 1));
+    }
+    return undefined;
+  }, undefined);
+
+  const expanded = rawTokens
+    .filter((token) => token.length > 0)
+    .flatMap((token) => {
+      const resolved = path.resolve(token);
+      const parent = path.dirname(resolved);
+      return [token, resolved, ...(parent !== "/" ? [parent] : [])];
+    });
+
+  return [...new Set(expanded)];
 }
 
 /**

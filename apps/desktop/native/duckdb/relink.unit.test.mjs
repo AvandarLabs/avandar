@@ -23,6 +23,7 @@ import {
   compareCleanBuilds,
   getArtifactInventoryFromKit,
   relink,
+  runRelinkCli,
 } from "./relink.mjs";
 import { getTargetConfigFromTarget } from "./toolchainHelpers.mjs";
 
@@ -122,7 +123,11 @@ function _compileObjectFile(workDir, name, cSource, arch = "arm64") {
 }
 
 function _createRealArchiveKit(rootDir, scratchDir, options = {}) {
-  const { target = "aarch64-apple-darwin", geosDeclaredVersion } = options;
+  const {
+    target = "aarch64-apple-darwin",
+    geosDeclaredVersion,
+    includeRelinkSymbols = false,
+  } = options;
   const arch = target === "aarch64-apple-darwin" ? "arm64" : "x86_64";
 
   const includeDir = path.join(rootDir, "include");
@@ -161,10 +166,27 @@ function _createRealArchiveKit(rootDir, scratchDir, options = {}) {
             "void _ZN6duckdb6DuckDB19LoadStaticExtensionINS_16SpatialExtensionEEEvv(void) {}",
           ].join("\n")
         : "";
+    const relinkSymbolMap = {
+      "libduckdb_static.a":
+        "void duckdb_open(void) {}\nvoid duckdb_query(void) {}\n",
+      "libspatial_extension.a": "void spatial_duckdb_cpp_init(void) {}\n",
+      "libgdal.a": "void GDALAllRegister(void) {}\n",
+      "libgeos.a": "void _ZN4geos4geom8GeometryC2Ev(void) {}\n",
+      "libgeos_c.a": [
+        "extern void _ZN4geos4geom8GeometryC2Ev(void);",
+        'const char *GEOSversion(void) { _ZN4geos4geom8GeometryC2Ev(); return "3.14.2dev-CAPI-1.20.5"; }',
+        "void *GEOS_init_r(void) { return 0; }",
+        "void *GEOSBuffer_r(void) { return 0; }",
+        "int GEOSIntersects_r(void) { return 0; }",
+      ].join("\n"),
+    };
+    const relinkExtra = includeRelinkSymbols
+      ? (relinkSymbolMap[archiveName] ?? "")
+      : "";
     const obj1 = _compileObjectFile(
       objScratch,
       `${baseStem}_a`,
-      `${stringFuncs}\n${extraSymbol}\n`,
+      `${stringFuncs}\n${extraSymbol}\n${relinkExtra}\n`,
       arch,
     );
     const objs = [obj1];
@@ -538,5 +560,84 @@ describe("relink safety guards, flag parity, validation, and artifact-backed cle
     assert.ok(
       memberMismatch.differences.some((entry) => /libgdal\.a/i.test(entry)),
     );
+  });
+
+  it("redacts spaced /Volumes paths in relink.mjs CLI errors", () => {
+    const missingKitPath = "/Volumes/Private Drive/Client Alpha/kit.json";
+    const missingGeosPath = "/Volumes/Private Drive/Client Alpha/geos";
+    const run = spawnSync(
+      process.execPath,
+      [RELINK_CLI_PATH, "--kit", missingKitPath, "--geos", missingGeosPath],
+      { encoding: "utf8" },
+    );
+
+    assert.notEqual(run.status, 0);
+    const combined = `${run.stdout}\n${run.stderr}`;
+    assert.equal(combined.includes("Private Drive"), false);
+    assert.equal(combined.includes("Client Alpha"), false);
+    assert.equal(combined.includes("/Volumes/"), false);
+    assert.equal(combined.includes(os.homedir()), false);
+  });
+
+  it("omits raw binaryPath from relink.mjs CLI stdout while programmatic relink() returns exact outputPath", async (t) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-relink-out-"));
+    t.after(() => {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    });
+
+    const kitDir = path.join(tmp, "kit");
+    const kit = _createRealArchiveKit(kitDir, tmp, {
+      target: "aarch64-apple-darwin",
+      includeRelinkSymbols: true,
+    });
+    const stubProbe = path.join(tmp, "stub_probe.cpp");
+    fs.writeFileSync(stubProbe, "int main() { return 0; }\n", "utf8");
+    const outBinary = path.join(tmp, "out", "relinked-probe");
+
+    const rebuiltPath = await relink(kit, path.dirname(kit.library), {
+      outputPath: outBinary,
+      probeSourcePath: stubProbe,
+      verifyOffline: false,
+    });
+    assert.equal(rebuiltPath, path.resolve(outBinary));
+    assert.equal(fs.existsSync(rebuiltPath), true);
+
+    let capturedStdout = "";
+    await runRelinkCli(
+      [
+        "--kit",
+        "/Volumes/Private Drive/Client Alpha/kit.json",
+        "--geos",
+        "/Volumes/Private Drive/Client Alpha/geos",
+        "--out",
+        "/Volumes/Private Drive/Client Alpha/out/relinked-probe",
+        "--no-verify",
+      ],
+      {
+        loadKitFn: () => kit,
+        relinkFn: async () =>
+          "/Volumes/Private Drive/Client Alpha/out/relinked-probe",
+        inspectFn: async () => ({
+          schemaVersion: 1,
+          target: "aarch64-apple-darwin",
+          geosDigest: "c".repeat(64),
+          geosVersion: "3.14.2dev-CAPI-1.20.5",
+        }),
+        writeStdout: (chunk) => {
+          capturedStdout += chunk;
+        },
+      },
+    );
+
+    const parsed = JSON.parse(capturedStdout);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.binaryPath, undefined);
+    assert.equal(parsed.outputName, "relinked-probe");
+    assert.equal(parsed.outputSpecified, true);
+    assert.equal(parsed.provenance.geosVersion, "3.14.2dev-CAPI-1.20.5");
+    assert.equal(capturedStdout.includes("Private Drive"), false);
+    assert.equal(capturedStdout.includes("Client Alpha"), false);
+    assert.equal(capturedStdout.includes("/Volumes/"), false);
+    assert.equal(capturedStdout.includes(os.homedir()), false);
   });
 });

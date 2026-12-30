@@ -680,4 +680,20 @@ describe("verifyKit validation, compile-time denials, post-sign sizing, and reda
       assert.equal(json.includes("SELECT "), false);
     });
   });
+
+  it("redacts spaced /Volumes paths in verify.mjs CLI errors", () => {
+    const missingKitPath = "/Volumes/Private Drive/Client Alpha/kit.json";
+    const run = spawnSync(
+      process.execPath,
+      [VERIFY_CLI_PATH, "--kit", missingKitPath],
+      { encoding: "utf8" },
+    );
+
+    assert.notEqual(run.status, 0);
+    const combined = `${run.stdout}\n${run.stderr}`;
+    assert.equal(combined.includes("Private Drive"), false);
+    assert.equal(combined.includes("Client Alpha"), false);
+    assert.equal(combined.includes("/Volumes/"), false);
+    assert.equal(combined.includes(os.homedir()), false);
+  });
 });
