@@ -202,8 +202,7 @@ function _formatNumberTick({
     thousandsPower > 1
       ? MAX_LARGE_SHORT_DECIMALS
       : MAX_THOUSANDS_SHORT_DECIMALS;
-  const isShort =
-    thousandsPower > 0 && shortFormDecimals <= maxShortDecimals;
+  const isShort = thousandsPower > 0 && shortFormDecimals <= maxShortDecimals;
   return formatNumber(value, {
     ...(isShort ? { notation: "compact", compactDisplay: "short" } : {}),
     signDisplay: "negative",

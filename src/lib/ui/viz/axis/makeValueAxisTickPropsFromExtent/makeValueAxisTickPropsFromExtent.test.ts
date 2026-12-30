@@ -195,6 +195,7 @@ describe("makeValueAxisTickPropsFromExtent: sample labels", () => {
 
 describe("makeValueAxisTickPropsFromExtent: negative automatic ranges", () => {
   it("formats narrow unstacked all-negative integers as five distinct exact labels", () => {
+    const expected = ["-10,004", "-10,003", "-10,002", "-10,001", "-10,000"];
     const result = _makeTicks({
       extent: { min: -10_004, max: -10_000 },
       areValuesWhole: true,
@@ -203,14 +204,8 @@ describe("makeValueAxisTickPropsFromExtent: negative automatic ranges", () => {
       [-10_004, -10_003, -10_002, -10_001, -10_000].map(
         result.axisProps.tickFormatter,
       ),
-    ).toEqual(["-10,004", "-10,003", "-10,002", "-10,001", "-10,000"]);
-    expect(result.sampleLabels).toEqual([
-      "-10,004",
-      "-10,003",
-      "-10,002",
-      "-10,001",
-      "-10,000",
-    ]);
+    ).toEqual(expected);
+    expect(result.sampleLabels).toEqual(expected);
   });
 
   it("formats narrow unstacked all-negative decimals at step 0.01 distinctly", () => {
@@ -331,9 +326,9 @@ describe("makeValueAxisTickPropsFromExtent: typed bounds and raw data starts", (
       extent: { min: -0.125, max: 199.875 },
       axisStyle: { tickInterval: 100 },
     });
-    expect(
-      eighth.axisProps.ticks?.map(eighth.axisProps.tickFormatter),
-    ).toEqual(["-0.125", "99.875", "199.875"]);
+    expect(eighth.axisProps.ticks?.map(eighth.axisProps.tickFormatter)).toEqual(
+      ["-0.125", "99.875", "199.875"],
+    );
   });
 
   it("still caps a four-decimal data start on a wide typed tick interval", () => {
@@ -341,9 +336,9 @@ describe("makeValueAxisTickPropsFromExtent: typed bounds and raw data starts", (
       extent: { min: -0.0001, max: 99.9999 },
       axisStyle: { tickInterval: 100 },
     });
-    expect(
-      result.axisProps.ticks?.map(result.axisProps.tickFormatter),
-    ).toEqual(["0", "100"]);
+    expect(result.axisProps.ticks?.map(result.axisProps.tickFormatter)).toEqual(
+      ["0", "100"],
+    );
   });
 
   it("keeps compact labels consistent across thousands and millions with a typed minimum", () => {
