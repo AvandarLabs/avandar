@@ -294,6 +294,56 @@ describe("a blank reply above a pending clarification", () => {
   });
 });
 
+describe("a skipped blank reply that opened a question card", () => {
+  it("hides a skipped blank reply marked askedOnCard while keeping later answers retryable", async () => {
+    render(
+      <Transcript
+        messages={[
+          { role: "user", content: [{ type: "text", text: "Show cases" }] },
+          {
+            role: "assistant",
+            content: [],
+            metadata: { custom: { askedOnCard: true } },
+          },
+          {
+            role: "user",
+            content: [{ type: "text", text: "Something else" }],
+          },
+          _reply("42 rows."),
+        ]}
+      />,
+    );
+
+    expect(await screen.findByText("42 rows.")).toBeVisible();
+    expect(screen.queryByText(FAILED_REPLY)).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(
+      1,
+    );
+  });
+
+  it("still shows the failure notice for an unmarked earlier blank reply", async () => {
+    render(
+      <Transcript
+        messages={[
+          { role: "user", content: [{ type: "text", text: "Show cases" }] },
+          { role: "assistant", content: [] },
+          {
+            role: "user",
+            content: [{ type: "text", text: "Something else" }],
+          },
+          _reply("42 rows."),
+        ]}
+      />,
+    );
+
+    expect(await screen.findByText("42 rows.")).toBeVisible();
+    expect(screen.getByText(FAILED_REPLY)).toBeVisible();
+    expect(screen.getAllByRole("button", { name: "Try again" })).toHaveLength(
+      2,
+    );
+  });
+});
+
 describe("live blank and data-part replies", () => {
   it.each([
     ["empty text", ""],

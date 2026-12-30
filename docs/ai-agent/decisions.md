@@ -994,6 +994,13 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
 - **Cost.** An answer saved before this has no stored question, so it shows
   only the answer. A reply that asks the question among other text shows the
   question twice.
+- **Updated (2026-12-30, product owner).** Completed blank replies whose turn
+  only opened a question card are marked at turn completion with browser-only
+  `metadata.custom.askedOnCard: true` so skipping the card hides them live and
+  after a reload, while failed or stopped turns keep the failure notice and
+  "Try again", repeated-question prose replies still hide at draw time, and
+  the mark never reaches hosted requests or logs. Rejected alternative: leave
+  it to a later issue.
 
 ## D47. The chat says what it is doing, from steps the browser sees (built)
 

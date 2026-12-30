@@ -139,6 +139,14 @@ An assistant message is not drawn when all of these are true:
 On a reply marked as an offline answer, the status lines that older offline
 replies start with (`_(Writing query…)_`) are removed before step 3.
 
+When a completed turn has no text or card parts of its own and only opened a
+question card (on any chat path), the browser marks that assistant message
+with browser-only `metadata.custom.askedOnCard: true` (never sent to a model,
+logged, or included in a title request). That blank settled reply is not
+drawn while the card is open or if the user skips the card by sending
+something else, live and after a reload. Repeated-question replies that carry
+text are still hidden at draw time without altering stored text.
+
 What stays, and why:
 
 - A reply that has the question plus other text stays, because hiding it
@@ -229,14 +237,18 @@ contain them. Older saved replies keep theirs.
 
 ## 5. A reply that fails
 
-An assistant message with no parts, that is not running and that section 3 does
-not hide, shows:
+A blank assistant reply (no parts or only whitespace text) that is not
+running, is not hidden by section 3, and is neither waiting above its own
+active question card nor marked `metadata.custom.askedOnCard: true` shows:
 
 > Avandar could not answer this time. Try again in a moment.
 
-"Try again" is below it. This also covers saved chats, where the reason was
-never stored, and a reply that stopped because the user switched to another
-chat while it ran. The text names no cause, because none is known.
+"Try again" is below it. Turns that really failed or were stopped
+(`incomplete`, or blank without `askedOnCard`) still show the failure text
+and "Try again", live and after a reload. This also covers saved chats, where
+the reason was never stored, and a reply that stopped because the user
+switched to another chat while it ran. The text names no cause, because none
+is known.
 
 It is display only. The message stays empty, so nothing about the failure
 reaches a model or the chat's title. The hosted data agent already replies
@@ -314,7 +326,7 @@ none, such as an eval or a unit test, behaves as it does today.
 ## 11. Decisions
 
 Pablo made every choice below on 2026-12-29, except the ones marked
-"Author".
+"Author" or carrying another date.
 
 | Decision | Chosen | Rejected |
 | --- | --- | --- |
@@ -334,3 +346,4 @@ Pablo made every choice below on 2026-12-29, except the ones marked
 | Decision log | Author: two entries, D46 and D47, because each has its own rejected alternatives. The issue named only D46 | One entry for both |
 | An empty reply that was stopped, not failed | Author: shows the same text as a failed one. A saved chat cannot tell them apart, and "Try again" is right for both | A second message that a reload would lose |
 | The offer to answer offline | Author: also shows "Waiting for your OK…", because the turn waits for the user | Leaving the opening words over an open offer |
+| A blank reply that only asked a question card, once skipped | Product owner (2026-12-30): mark completed blank question-card replies with browser-only `metadata.custom.askedOnCard: true` across every chat path so skipping the card draws nothing live and after a reload; failed or stopped turns keep the failure text and "Try again" | Leave it to a later issue |

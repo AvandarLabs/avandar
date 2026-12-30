@@ -18,6 +18,7 @@ type TurnChatPanelDispatchParams = {
   userId: string | undefined;
   sessionId: string | undefined;
   assistantMessageId: string | undefined;
+  onClarificationChange?: (isShown: boolean) => void;
 };
 
 /**
@@ -41,6 +42,7 @@ export function buildTurnChatPanelDispatch(
       if (isTurnAbandoned()) {
         return;
       }
+      params.onClarificationChange?.(clarification !== undefined);
       const nextClarification =
         clarification && assistantMessageId
           ? { ...clarification, assistantMessageId }
@@ -148,8 +150,12 @@ export function captureTurnSnapshot(
   const workspaceId = options.workspaceIdRef.current;
   const currentUser = options.userRef.current;
   const sessionId = options.activeSessionIdRef.current;
+  let didShowQuestionCard = false;
   return {
     ...guards,
+    didShowQuestionCard: () => {
+      return didShowQuestionCard;
+    },
     workspaceId,
     workspaceSlug: options.workspaceRef.current.slug,
     currentUser,
@@ -167,6 +173,9 @@ export function captureTurnSnapshot(
       userId: currentUser?.id,
       sessionId,
       assistantMessageId,
+      onClarificationChange: (isShown) => {
+        didShowQuestionCard = isShown;
+      },
     }),
     progress: createOptionalTurnProgressReporter({
       assistantMessageId,

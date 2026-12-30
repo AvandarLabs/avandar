@@ -1,3 +1,4 @@
+import { QuestionCardReplyMessage } from "@/components/ChatPanel/QuestionCardReplyMessage/QuestionCardReplyMessage";
 import {
   createApplyResponseIfCurrent,
   makeDataAgentTurnOptionsFromDispatch,
@@ -100,6 +101,7 @@ export type TurnContextSnapshot = {
   generation: number;
   isGenerationStale: () => boolean;
   isTurnAbandoned: () => boolean;
+  didShowQuestionCard: () => boolean;
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
   workspaceId: Workspace.Id;
   workspaceSlug: string;
@@ -303,7 +305,12 @@ async function _runChatModelTurn(
     if (dispatched.isLocalMode) {
       tracker.clear();
     }
-    return tracker.wrap(snapshot.finishIfCurrent(dispatched.result));
+    const finished = snapshot.finishIfCurrent(dispatched.result);
+    const marked =
+      !snapshot.isTurnAbandoned() && snapshot.didShowQuestionCard()
+        ? QuestionCardReplyMessage.markIfBlank(finished)
+        : finished;
+    return tracker.wrap(marked);
   } catch (error) {
     if (snapshot.isTurnAbandoned()) {
       return tracker.wrap({ content: [] });

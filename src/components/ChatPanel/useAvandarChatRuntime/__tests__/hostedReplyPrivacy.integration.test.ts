@@ -18,7 +18,9 @@ import {
   vi,
 } from "vitest";
 import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
+import { QuestionCardReplyMessage } from "@/components/ChatPanel/QuestionCardReplyMessage/QuestionCardReplyMessage";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
+import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import {
   DASHBOARD_ID,
   makeChatSessions,
@@ -194,6 +196,7 @@ describe("hosted reply privacy", () => {
   beforeEach(() => {
     askMock.mockReset();
     apiPostMock.mockReset().mockResolvedValue({ title: "Visits" });
+    vi.mocked(AnalyticsClient.logEvent).mockReset();
     getAllDatasetsMock.mockReset().mockResolvedValue([DATASET]);
     createAgentPageContextMock.mockReset();
     createDataAgentMock.mockReset().mockImplementation(() => {
@@ -384,5 +387,48 @@ describe("hosted reply privacy", () => {
       text: "<value 9> had 2 visits.",
     });
     expect(result.metadata?.custom).toBeUndefined();
+  });
+
+  it("keeps askedOnCard metadata out of hosted turns, reload recaps, title requests, and analytics", async () => {
+    const fixture = makeHostedReplyPrivacyFixture();
+    const skippedCardReply = _storedReply(
+      QuestionCardReplyMessage.markIfBlank({
+        content: [{ type: "text", text: "" }],
+      }),
+    );
+    const messages = [
+      _userMessage("Show cases"),
+      skippedCardReply,
+      _userMessage("Show total visits"),
+    ];
+    createAgentPageContextMock.mockResolvedValue(PAGE_WITHOUT_VALUES);
+    askMock.mockResolvedValue({ text: "42 visits." });
+
+    const reply = await _run({ fixture, messages });
+    fixture.chatGenerationRef.current += 1;
+    await _run({
+      fixture,
+      messages: [...messages, _storedReply(reply), LAST_WEEK_QUESTION],
+    });
+
+    requestStoredSessionTitle({
+      messages: [...messages, _storedReply(reply)],
+      mask: fixture.titleMaskRef.current,
+      sessionId: "s1",
+      workspaceId: "ws-1",
+      sessions: makeChatSessions(),
+      locale: "en",
+      placeholders: { data: "New chat", "case-design": "New case type" },
+    });
+
+    await vi.waitFor(() => {
+      expect(apiPostMock).toHaveBeenCalledOnce();
+    });
+    expect(askMock).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(askMock.mock.calls)).not.toContain("askedOnCard");
+    expect(JSON.stringify(apiPostMock.mock.calls)).not.toContain("askedOnCard");
+    expect(
+      JSON.stringify(vi.mocked(AnalyticsClient.logEvent).mock.calls),
+    ).not.toContain("askedOnCard");
   });
 });

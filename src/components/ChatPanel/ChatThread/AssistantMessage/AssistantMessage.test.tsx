@@ -325,4 +325,76 @@ describe("AssistantMessage", () => {
 
     expect(screen.queryByTestId("message-root")).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["empty content", []],
+    ["live empty text", [{ type: "text" as const, text: "" }]],
+  ])(
+    "omits a blank settled %s reply marked askedOnCard when skipped with no pending clarification",
+    (_label, content) => {
+      messageState.content = content;
+      messageState.status = { type: "complete" };
+      messageState.metadata = { custom: { askedOnCard: true } };
+      threadMessages.current = [
+        messageState,
+        {
+          id: "user-2",
+          index: 1,
+          role: "user",
+          content: [{ type: "text", text: "Show something else" }],
+          metadata: { custom: {} },
+        },
+      ];
+
+      render(<AssistantMessage />);
+
+      expect(screen.queryByTestId("message-root")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["error", "cancelled"] as const)(
+    "keeps a blank %s incomplete reply visible even when marked askedOnCard",
+    (reason) => {
+      messageState.content = [];
+      messageState.status = { type: "incomplete", reason };
+      messageState.metadata = { custom: { askedOnCard: true } };
+
+      render(<AssistantMessage />);
+
+      expect(screen.getByTestId("message-root")).toBeVisible();
+      expect(
+        screen.getByText(
+          "Avandar could not answer this time. Try again in a moment.",
+        ),
+      ).toBeVisible();
+    },
+  );
+
+  it("keeps a reply with non-blank text visible even when marked askedOnCard", () => {
+    messageState.content = [{ type: "text", text: "Which region?" }];
+    messageState.status = { type: "complete" };
+    messageState.metadata = { custom: { askedOnCard: true } };
+
+    render(<AssistantMessage />);
+
+    expect(screen.getByText("Message content")).toBeVisible();
+  });
+
+  it("keeps a reply with a query result part visible even when marked askedOnCard", () => {
+    messageState.content = [
+      { type: "text", text: "" },
+      { type: "data", name: AgentQueryResult.PART_NAME, data: {} },
+    ];
+    messageState.status = { type: "complete" };
+    messageState.metadata = { custom: { askedOnCard: true } };
+
+    render(<AssistantMessage />);
+
+    expect(screen.getByText("Message content")).toBeVisible();
+    expect(
+      screen.queryByText(
+        "Avandar could not answer this time. Try again in a moment.",
+      ),
+    ).toBeNull();
+  });
 });

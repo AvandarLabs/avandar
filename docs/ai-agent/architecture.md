@@ -114,7 +114,13 @@ inside the tool call. Both cost the same number of model calls.
 stores a `ChatActionRecord` at `metadata.custom.actionRecord`: the question
 on the card and what the user picked or typed. `UserMessage` draws it as a
 dimmed record instead of a bubble, and `isReplyCoveredByAnswer` leaves out a
-reply that only asks the same question. The record can hold real values, so
+reply that only asks the same question. When a completed turn's reply has no
+text or card parts of its own and only opened a question card,
+`createChatModelAdapter` marks it with browser-only
+`metadata.custom.askedOnCard: true` (`QuestionCardReplyMessage`) so
+`AssistantMessage` draws nothing for it even if the user skips the card
+(live and after a reload), while failed or stopped turns still show the
+failure notice and "Try again". The record can hold real values, so
 it stays in the thread's metadata in the browser. Requests to a hosted model
 are built from message content only, which keeps the
 `[Clarification answer: ...]` line with its placeholders (D46).
