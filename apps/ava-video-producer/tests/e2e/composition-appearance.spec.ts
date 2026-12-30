@@ -99,3 +99,36 @@ for (const [section, id] of [
     });
   }
 }
+
+test("scene download waits for the current acknowledgement after a stale reply", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    window.addEventListener("message", (event) => {
+      if (event.isTrusted && event.data?.type === "film-theme" && event.data.fitOk && event.data.fontsReady) {
+        event.stopImmediatePropagation();
+        (window as unknown as { heldThemeReply: MessageEvent }).heldThemeReply = event;
+      }
+    }, true);
+  });
+  await page.route("**/api/exports", (route) => route.fulfill({ status: 409, json: { message: "Captured export options" } }));
+  await page.goto("/motion.html?section=compositions&film=brand-lockup&theme=avandar-night");
+  const download = page.getByRole("dialog").getByRole("button", { name: /Applying design tokens|Download MP4/ });
+  await expect(download).toBeDisabled();
+  await page.waitForFunction(() => Boolean((window as unknown as { heldThemeReply?: MessageEvent }).heldThemeReply));
+  await page.evaluate(() => {
+    const event = (window as unknown as { heldThemeReply: MessageEvent }).heldThemeReply;
+    window.dispatchEvent(new MessageEvent("message", { data: { ...event.data, requestKey: `${event.data.requestKey}-stale` }, origin: event.origin, source: event.source }));
+  });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(download).toBeDisabled();
+  await page.evaluate(() => {
+    const event = (window as unknown as { heldThemeReply: MessageEvent }).heldThemeReply;
+    window.dispatchEvent(new MessageEvent("message", { data: event.data, origin: event.origin, source: event.source }));
+  });
+  await expect(download).toBeEnabled();
+  const exporting = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/exports");
+  await download.click();
+  const body = (await exporting).postDataJSON();
+  expect(body.id).toBe("brand-lockup");
+  expect(body.options).toEqual({ captions: true, theme: { id: "avandar-night" } });
+});
