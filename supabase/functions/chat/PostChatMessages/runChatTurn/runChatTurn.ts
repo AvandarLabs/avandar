@@ -109,74 +109,53 @@ function _buildRequestBody(
   };
 }
 
-function _buildAssistantText({
-  parsed,
-  app,
-  supportsDashboardMaps,
-}: {
+/**
+ * Builds the assistant text and names any server-authored fixed sentence so
+ * the browser can show it in the user's language.
+ */
+function _buildAssistantReply(options: {
   parsed: ParsedAttempt;
   app: ChatPageContext.T["app"];
   supportsDashboardMaps: boolean;
-}): string {
+}): { assistantText: string; fixedReply?: ChatResponse.T["fixedReply"] } {
+  const { parsed, app, supportsDashboardMaps } = options;
   if (parsed.mapUnavailable) {
-    return supportsDashboardMaps ? "" : LEGACY_MAP_FALLBACK;
+    return supportsDashboardMaps
+      ? { assistantText: "" }
+      : { assistantText: LEGACY_MAP_FALLBACK, fixedReply: "map_not_added" };
   }
-  const { text, generatedSql, clarification, dashboardBlock } = parsed;
-  if (text) {
-    return text;
+  if (parsed.text) {
+    return { assistantText: parsed.text };
   }
-  if (generatedSql) {
-    return "";
+  if (parsed.generatedSql || parsed.dashboardBlock) {
+    return { assistantText: "" };
   }
-  if (clarification) {
-    return clarification.question;
+  if (parsed.clarification) {
+    return { assistantText: parsed.clarification.question };
   }
-  if (dashboardBlock) {
-    return "";
-  }
-  if (parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0) {
-    return parsed.createdCaseTypes
-      .map((caseType) => {
-        return caseType.name;
-      })
-      .join(", ");
+  if (parsed.createdCaseTypes?.length) {
+    const names = parsed.createdCaseTypes.map((caseType) => {
+      return caseType.name;
+    });
+    return { assistantText: names.join(", ") };
   }
   if (parsed.proposedCaseType) {
-    return caseTypeDraftIntro(parsed.proposedCaseType.name);
+    return {
+      assistantText: caseTypeDraftIntro(parsed.proposedCaseType.name),
+      fixedReply: "case_type_draft_ready",
+    };
   }
   return app === "case-manager"
-    ? "I could not create those case types. Try choosing again or describing what you want."
-    : "I could not generate a query for that. Try rephrasing.";
-}
-
-/**
- * Names the sentence `_buildAssistantText` wrote itself, so the browser can
- * show it in the user's language. Undefined when the reply holds anything
- * the model produced.
- */
-function _getFixedReply({
-  parsed,
-  app,
-}: {
-  parsed: ParsedAttempt;
-  app: ChatPageContext.T["app"];
-}): ChatResponse.T["fixedReply"] {
-  const hasModelContent =
-    parsed.mapUnavailable ||
-    parsed.text ||
-    parsed.generatedSql ||
-    parsed.clarification ||
-    parsed.dashboardBlock ||
-    parsed.createdCaseTypes?.length;
-  if (hasModelContent) {
-    return undefined;
-  }
-  if (parsed.proposedCaseType) {
-    return "case_type_draft_ready";
-  }
-  return app === "case-manager"
-    ? "case_types_not_created"
-    : "query_not_generated";
+    ? {
+        assistantText:
+          "I could not create those case types. Try choosing again or describing what you want.",
+        fixedReply: "case_types_not_created",
+      }
+    : {
+        assistantText:
+          "I could not generate a query for that. Try rephrasing.",
+        fixedReply: "query_not_generated",
+      };
 }
 
 function _toChatResponse({
@@ -189,13 +168,13 @@ function _toChatResponse({
   supportsDashboardMaps: boolean;
 }): ChatResponse.T {
   const { generatedSql, clarification, dashboardBlock } = parsed;
-  const fixedReply = _getFixedReply({ parsed, app });
+  const { assistantText, fixedReply } = _buildAssistantReply({
+    parsed,
+    app,
+    supportsDashboardMaps,
+  });
   return Model.make("ChatResponse", {
-    assistantText: _buildAssistantText({
-      parsed,
-      app,
-      supportsDashboardMaps,
-    }),
+    assistantText,
     ...(fixedReply ? { fixedReply } : {}),
     ...(generatedSql ? { generatedSql: generatedSql } : {}),
     ...(clarification ? { clarification } : {}),

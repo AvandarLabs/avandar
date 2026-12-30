@@ -11467,6 +11467,10 @@ msgstr "正在轉換的值"
 msgid "Data processing failed"
 msgstr "資料處理失敗"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not add a map to your dashboard."
+msgstr "我無法將地圖新增至您的儀表板。"
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "且"

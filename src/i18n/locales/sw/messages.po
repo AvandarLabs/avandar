@@ -11965,6 +11965,10 @@ msgstr "Thamani zinazobadilishwa"
 msgid "Data processing failed"
 msgstr "Usindikaji wa data umeshindwa"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not add a map to your dashboard."
+msgstr "Sikuweza kuongeza ramani kwenye dashibodi yako."
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "Na"

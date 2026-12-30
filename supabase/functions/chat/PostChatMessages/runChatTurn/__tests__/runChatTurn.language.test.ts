@@ -7,6 +7,7 @@ import { Model } from "@avandar/models";
 import { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DashboardMapContext } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 
 type ToolCallStub = { function: { name: string; arguments: string } };
@@ -55,6 +56,7 @@ function _mockReply(options: { text?: string; toolCall?: ToolCallStub }): void {
 async function _runSpanishTurn(options: {
   context: ChatPageContext.T;
   appLocale?: string;
+  dashboardMaps?: DashboardMapContext;
 }) {
   return await runChatTurn({
     messages: [
@@ -65,6 +67,7 @@ async function _runSpanishTurn(options: {
     ],
     context: options.context,
     appLocale: options.appLocale,
+    dashboardMaps: options.dashboardMaps,
     model: "test-model",
     retryContext: undefined,
     schema: {
@@ -166,5 +169,44 @@ describe("runChatTurn language", () => {
 
     expect(result.clarification).toBeDefined();
     expect(result.fixedReply).toBeUndefined();
+  });
+
+  it("names the legacy map fallback as map_not_added without dashboardMaps", async () => {
+    _mockReply({
+      toolCall: {
+        function: {
+          name: "addDashboardBlock",
+          arguments: JSON.stringify({ kind: "Map", mapId: DATASET_ID }),
+        },
+      },
+    });
+
+    const { result } = await _runSpanishTurn({ context: DATA_EXPLORER });
+
+    expect(result.fixedReply).toBe("map_not_added");
+    expect(result.assistantText).toBe(
+      "I could not add a map to your dashboard.",
+    );
+    expect(result.mapUnavailable).toBeUndefined();
+  });
+
+  it("leaves fixedReply undefined when dashboardMaps is enabled and a map is unavailable", async () => {
+    _mockReply({
+      toolCall: {
+        function: {
+          name: "addDashboardBlock",
+          arguments: JSON.stringify({ kind: "Map", mapId: DATASET_ID }),
+        },
+      },
+    });
+
+    const { result } = await _runSpanishTurn({
+      context: DATA_EXPLORER,
+      dashboardMaps: { status: "available", maps: [], links: [] },
+    });
+
+    expect(result.mapUnavailable).toBe(true);
+    expect(result.fixedReply).toBeUndefined();
+    expect(result.assistantText).toBe("");
   });
 });

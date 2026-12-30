@@ -11809,6 +11809,10 @@ msgstr "القيم التي يتم تحويلها"
 msgid "Data processing failed"
 msgstr "فشل معالجة البيانات"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not add a map to your dashboard."
+msgstr "تعذّرت إضافة خريطة إلى لوحة المعلومات لديك."
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "و"

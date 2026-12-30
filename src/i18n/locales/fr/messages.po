@@ -12126,6 +12126,10 @@ msgstr "Valeurs en cours de conversion"
 msgid "Data processing failed"
 msgstr "Le traitement des données a échoué"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not add a map to your dashboard."
+msgstr "Je n’ai pas pu ajouter de carte à votre tableau de bord."
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "Et"

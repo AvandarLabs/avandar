@@ -29,6 +29,9 @@ function _getReplyText({ response, copy }: LocalizedReply): string {
         return copy.formatCaseTypeDraftReady(proposedCaseType.name);
       },
     )
+    .with({ fixedReply: "map_not_added" }, () => {
+      return copy.mapNotAdded;
+    })
     .otherwise(() => {
       return response.assistantText;
     });

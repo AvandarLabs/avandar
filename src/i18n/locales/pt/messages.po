@@ -12000,6 +12000,10 @@ msgstr "Valores sendo convertidos"
 msgid "Data processing failed"
 msgstr "Falha no processamento de dados"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n.ts
+msgid "I could not add a map to your dashboard."
+msgstr "Não foi possível adicionar um mapa ao seu painel."
+
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/QueryFiltersField.tsx
 msgid "And"
 msgstr "E"

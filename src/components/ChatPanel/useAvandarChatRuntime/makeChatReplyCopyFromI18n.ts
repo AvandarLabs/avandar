@@ -115,6 +115,7 @@ function _makeMapReplyCopy(i18n: I18n): ReplyCopyWithPrefix<"map"> {
     mapUnavailable: i18n._(
       msg`That map is no longer available in this workspace.`,
     ),
+    mapNotAdded: i18n._(msg`I could not add a map to your dashboard.`),
   };
 }
 

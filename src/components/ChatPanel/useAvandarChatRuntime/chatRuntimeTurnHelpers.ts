@@ -56,6 +56,8 @@ export type ChatReplyCopy = Pick<
   mapsUnavailableOffline: string;
   /** The saved map is gone or cannot be opened. */
   mapUnavailable: string;
+  /** A map could not be added to the dashboard on a client without map placement. */
+  mapNotAdded: string;
   /** The hosted model wrote no query and no text. */
   queryNotGenerated: string;
   /** The hosted model made no case type and wrote no text. */

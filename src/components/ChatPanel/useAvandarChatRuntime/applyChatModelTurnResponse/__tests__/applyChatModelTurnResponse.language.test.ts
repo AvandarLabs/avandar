@@ -4,7 +4,7 @@ import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { makeChatReplyCopyFromI18n } from "@/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n";
-import { activateLocale, i18n } from "@/i18n/i18n";
+import { activateLocale, i18n, loadLocaleI18n } from "@/i18n/i18n";
 import { applyChatModelTurnResponse } from "../applyChatModelTurnResponse";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 
@@ -213,5 +213,22 @@ describe("applyChatModelTurnResponse language", () => {
         },
       }),
     ).resolves.toBe("I could not generate a query for that. Try rephrasing.");
+  });
+
+  it("says the server's map_not_added sentence in Spanish", async () => {
+    const reply = await _getReplyText({
+      question: "agrega un mapa al tablero",
+      app: "dashboards",
+      dashboardId: "dashboard-1",
+      response: {
+        assistantText: "I could not add a map to your dashboard.",
+        fixedReply: "map_not_added",
+      },
+    });
+    const spanishI18n = await loadLocaleI18n("es");
+    const expected = makeChatReplyCopyFromI18n(spanishI18n).mapNotAdded;
+
+    expect(reply).toBe(expected);
+    expect(reply).not.toBe("I could not add a map to your dashboard.");
   });
 });

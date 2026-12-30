@@ -21,11 +21,14 @@ export type ChatGeneratedSql = {
  * - `query_not_generated`: the turn produced no query, block or question.
  * - `case_types_not_created`: the case type wizard produced no case type.
  * - `case_type_draft_ready`: introduces the draft in `proposedCaseType`.
+ * - `map_not_added`: a Map tool call was rejected on a client that does not
+ *   accept dashboard maps.
  */
 export type ChatFixedReply =
   | "query_not_generated"
   | "case_types_not_created"
-  | "case_type_draft_ready";
+  | "case_type_draft_ready"
+  | "map_not_added";
 
 /** Public type for chat response ID. */
 export type ChatResponseId = UUID<ModelType>;
