@@ -143,7 +143,7 @@ describe("useUnmatchedValues", () => {
   });
 
   it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
-    "drops open and ready unmatched reads and starts no new query on %s",
+    "drops an open unmatched read and starts no new query on %s",
     async (transition) => {
       LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
       let finishFirst: (value: {

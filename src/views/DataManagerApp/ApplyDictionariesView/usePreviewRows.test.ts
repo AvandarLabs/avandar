@@ -125,8 +125,9 @@ describe("usePreviewRows", () => {
   });
 
   it("drops preview results and runs no query when target columns clear", async () => {
-    let finishFirst: (value: { data: Record<string, unknown>[] }) => void =
-      () => {};
+    let finishFirst: (value: {
+      data: ReadonlyArray<Record<string, unknown>>;
+    }) => void = () => {};
     mocks.runQueryMock.mockReturnValueOnce(
       new Promise((resolve) => {
         finishFirst = resolve;
@@ -152,8 +153,9 @@ describe("usePreviewRows", () => {
     "drops an open preview read and starts no new query on %s with non-empty columns",
     async (transition) => {
       LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-      let finishFirst: (value: { data: Record<string, unknown>[] }) => void =
-        () => {};
+      let finishFirst: (value: {
+        data: ReadonlyArray<Record<string, unknown>>;
+      }) => void = () => {};
       mocks.runQueryMock.mockReturnValueOnce(
         new Promise((resolve) => {
           finishFirst = resolve;

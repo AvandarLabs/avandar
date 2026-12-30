@@ -123,6 +123,7 @@ function _createScopeGuard(
 ): Readonly<{
   signal: AbortSignal;
   isCurrent: () => boolean;
+  stopListening: () => void;
   dispose: () => void;
 }> {
   let isActive = true;
@@ -134,11 +135,13 @@ function _createScopeGuard(
     if (!isCurrent()) {
       isActive = false;
       controller.abort();
+      unsubscribe();
     }
   });
   return {
     signal: controller.signal,
     isCurrent,
+    stopListening: unsubscribe,
     dispose: () => {
       isActive = false;
       controller.abort();
@@ -152,6 +155,9 @@ function _createScopeGuard(
  * invalidated by an access change before completion.
  */
 function _startProfileRead(options: StartProfileReadOptions): () => void {
+  if (!options.isScopeCurrent()) {
+    return () => {};
+  }
   const guard = _createScopeGuard(options.isScopeCurrent);
   profileDatasetColumns({
     workspaceId: options.workspaceId,
@@ -173,8 +179,45 @@ function _startProfileRead(options: StartProfileReadOptions): () => void {
       }
       Logger.error(error, { devMsg: "Reading a dataset to apply failed" });
       options.onRead({ status: "failed" });
-    });
+    })
+    .finally(guard.stopListening);
   return guard.dispose;
+}
+
+type ProfileReadEffectOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  dataset: Dataset.T | undefined;
+  profileColumns: readonly ProfileColumn[] | undefined;
+  key: string | undefined;
+  isScopeCurrent: () => boolean;
+}>;
+
+function useProfileRead(options: ProfileReadEffectOptions): DatasetProfiles {
+  const { workspaceId, dataset, profileColumns, key, isScopeCurrent } = options;
+  const [read, setRead] = useState<TaggedRead>({
+    key: undefined,
+    profiles: { status: "reading" },
+  });
+  useEffect(() => {
+    if (!dataset || !profileColumns || key === undefined) {
+      return;
+    }
+    // Each read is tagged with its scoped key, so a late reply cannot land.
+    return _startProfileRead({
+      workspaceId,
+      dataset,
+      profileColumns,
+      isScopeCurrent,
+      onRead: (profiles) => {
+        setRead({ key, profiles });
+      },
+    });
+    // `key` stands for the scoped workspace, dataset, and columns to profile.
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [key]);
+  return key !== undefined && read.key === key
+    ? read.profiles
+    : { status: "reading" };
 }
 
 /**
@@ -198,38 +241,20 @@ export function useDatasetProfiles(
     columns: options.columns,
     bindings: options.bindings,
   });
-  const inputSignature = _buildInputSignature({
-    workspaceId: workspace.id,
-    dataset,
-    profileColumns,
-  });
   const { key, isScopeCurrent } = useLocationScopedReadKey({
     workspaceId: workspace.id,
     datasetId: dataset?.id,
-    inputSignature,
-  });
-  const [read, setRead] = useState<TaggedRead>({
-    key: undefined,
-    profiles: { status: "reading" },
-  });
-  useEffect(() => {
-    if (!dataset || !profileColumns || key === undefined) {
-      return;
-    }
-    // Each read is tagged with its scoped key, so a late reply cannot land.
-    return _startProfileRead({
+    inputSignature: _buildInputSignature({
       workspaceId: workspace.id,
       dataset,
       profileColumns,
-      isScopeCurrent,
-      onRead: (profiles) => {
-        setRead({ key, profiles });
-      },
-    });
-    // `key` stands for the scoped workspace, dataset, and columns to profile.
-    // oxlint-disable-next-line react/exhaustive-deps
-  }, [key]);
-  return key !== undefined && read.key === key
-    ? read.profiles
-    : { status: "reading" };
+    }),
+  });
+  return useProfileRead({
+    workspaceId: workspace.id,
+    dataset,
+    profileColumns,
+    key,
+    isScopeCurrent,
+  });
 }

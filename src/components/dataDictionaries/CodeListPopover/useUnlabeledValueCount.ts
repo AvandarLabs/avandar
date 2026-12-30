@@ -12,6 +12,7 @@ import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCo
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 type VerifiedCountSqlOptions = Readonly<{
   datasetId: Dataset.Id;
@@ -68,6 +69,45 @@ function _buildVerifiedCountSql(
   });
 }
 
+async function _runUnlabeledValueCountQuery(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    rawSql: string;
+    signal: AbortSignal;
+  }>,
+): Promise<number> {
+  const result = await WorkspaceQuerySession.runQuery({
+    workspaceId: options.workspaceId,
+    rawSql: options.rawSql,
+    signal: options.signal,
+  });
+  return Number(result.data[0]?.unlabeled_count ?? 0);
+}
+
+function useVerifiedCountSql(
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    columnName: string;
+    codes: ColumnCodes.T;
+  }>,
+): string | undefined {
+  const { datasetId, columnName, codes } = options;
+  const [bindings] = DictionaryBindingClient.useGetAll(
+    where("dataset_column_id", "eq", codes.datasetColumnId),
+  );
+  const locationQuery = useQuery({
+    ...CatalogReads.getGeocodingBindingQuery(datasetId),
+    ...ALWAYS_REFETCH_ON_MOUNT,
+  });
+  return _buildVerifiedCountSql({
+    datasetId,
+    columnName,
+    codes,
+    binding: bindings?.[0],
+    locationSettings: locationQuery.isError ? undefined : locationQuery.data,
+  });
+}
+
 /**
  * How many distinct values of a converted column have no label, read on
  * this device when it is first asked for. Gated on verified location
@@ -84,26 +124,10 @@ export function useUnlabeledValueCount(
   }>,
 ): { count: number | undefined } {
   const workspace = useCurrentWorkspace();
-  const { datasetId, columnName, codes } = options;
-  const [bindings] = DictionaryBindingClient.useGetAll(
-    where("dataset_column_id", "eq", codes.datasetColumnId),
-  );
-  const locationQuery = useQuery({
-    ...CatalogReads.getGeocodingBindingQuery(datasetId),
-    ...ALWAYS_REFETCH_ON_MOUNT,
-  });
-  const locationSettings = locationQuery.isError
-    ? undefined
-    : locationQuery.data;
+  const { datasetId } = options;
   // The SQL carries the pairs and overrides, so a changed binding or code
   // list is a new query key.
-  const rawSql = _buildVerifiedCountSql({
-    datasetId,
-    columnName,
-    codes,
-    binding: bindings?.[0],
-    locationSettings,
-  });
+  const rawSql = useVerifiedCountSql(options);
   const { data } = useQuery({
     queryKey: [
       DatasetQueryClient.getClientName(),
@@ -112,13 +136,14 @@ export function useUnlabeledValueCount(
       datasetId,
       rawSql,
     ],
+    meta: { persist: false },
     enabled: rawSql !== undefined,
-    queryFn: async () => {
-      const result = await WorkspaceQuerySession.runQuery({
+    queryFn: ({ signal }) => {
+      return _runUnlabeledValueCountQuery({
         workspaceId: workspace.id,
         rawSql: rawSql ?? "",
+        signal,
       });
-      return Number(result.data[0]?.unlabeled_count ?? 0);
     },
   });
   return { count: rawSql !== undefined ? data : undefined };

@@ -260,8 +260,12 @@ describe("ApplyDictionaries raw reads gating", () => {
   it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
     "drops targets, preview, and delayed profile reads on %s without starting new reads",
     async (transition) => {
-      const pendingProfile = _deferred<{ data: Record<string, unknown>[] }>();
-      const pendingPreview = _deferred<{ data: Record<string, unknown>[] }>();
+      const pendingProfile = _deferred<{
+        data: ReadonlyArray<Record<string, unknown>>;
+      }>();
+      const pendingPreview = _deferred<{
+        data: ReadonlyArray<Record<string, unknown>>;
+      }>();
       mocks.runQuery.mockImplementation((params: { rawSql: string }) => {
         return params.rawSql.includes('AS "r0"')
           ? pendingPreview.promise

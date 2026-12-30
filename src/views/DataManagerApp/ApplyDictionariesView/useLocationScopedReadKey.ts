@@ -3,15 +3,9 @@ import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/Loc
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
-type AcceptedReadScope = Readonly<{
-  inputSignature: string | undefined;
-  scopeToken: string | undefined;
-}>;
-
 /** Scoped key and liveness check returned by `useLocationScopedReadKey`. */
 export type LocationScopedReadKey = Readonly<{
   key: string | undefined;
-  scopeToken: string | undefined;
   isScopeCurrent: () => boolean;
 }>;
 
@@ -36,6 +30,22 @@ function _getScopeToken(
   return `${generation}:${userId}:${workspaceEpoch}:${datasetEpoch}`;
 }
 
+function useCurrentScopeToken(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id | undefined;
+  }>,
+): string | undefined {
+  const getSnapshot = (): string | undefined => {
+    return _getScopeToken(options);
+  };
+  return useSyncExternalStore(
+    LocationReadScope.subscribe,
+    getSnapshot,
+    getSnapshot,
+  );
+}
+
 /**
  * Binds a raw-read input signature to the `LocationReadScope` generation it
  * arrived under. A later sign-out, membership revocation, or owner switch
@@ -53,15 +63,8 @@ export function useLocationScopedReadKey(
   }>,
 ): LocationScopedReadKey {
   const { workspaceId, datasetId, inputSignature } = options;
-  const getSnapshot = (): string | undefined => {
-    return _getScopeToken({ workspaceId, datasetId });
-  };
-  const scopeToken = useSyncExternalStore(
-    LocationReadScope.subscribe,
-    getSnapshot,
-    getSnapshot,
-  );
-  const [accepted, setAccepted] = useState<AcceptedReadScope>(() => {
+  const scopeToken = useCurrentScopeToken({ workspaceId, datasetId });
+  const [accepted, setAccepted] = useState(() => {
     return { inputSignature, scopeToken };
   });
   let acceptedScopeToken = accepted.scopeToken;
@@ -79,7 +82,6 @@ export function useLocationScopedReadKey(
       : undefined;
   return {
     key,
-    scopeToken: activeScopeToken,
     isScopeCurrent: () => {
       return (
         activeScopeToken !== undefined &&
