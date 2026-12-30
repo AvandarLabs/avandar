@@ -259,9 +259,9 @@ describe("getSupportedLocaleFromText", () => {
     expect(getLanguageDetectionFromText("e-mail per day")).toEqual({
       kind: "unknown",
     });
-    expect(
-      getLanguageDetectionFromText("e-commerce orders per month"),
-    ).toEqual({ kind: "unknown" });
+    expect(getLanguageDetectionFromText("e-commerce orders per month")).toEqual(
+      { kind: "unknown" },
+    );
     expect(getLanguageDetectionFromText("non-profit e-commerce")).toEqual({
       kind: "unknown",
     });
