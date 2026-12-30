@@ -156,13 +156,14 @@ export function BubbleChart(props: Props): JSX.Element {
           <ZAxis dataKey="z" type="number" range={BUBBLE_SIZE_RANGE} />
           <Tooltip cursor={TOOLTIP_CURSOR} formatter={_formatTooltipValue} />
           {series.length > 1 ? <Legend {...styleProps.legendProps} /> : null}
-          {seriesData.map(({ series: s, points: seriesPoints }, idx) => {
+          {seriesData.map(({ series: bubble, points: pointData }, idx) => {
+            const { key, xKey, label } = bubble;
             return (
               <Scatter
-                key={`${s.key}-${idx}`}
-                name={s.label ?? `${s.key} vs ${s.xKey}`}
-                data={seriesPoints}
-                fill={_resolveBubbleSeriesColor({ series: s, idx })}
+                key={`${key}-${idx}`}
+                name={label ?? `${key} vs ${xKey}`}
+                data={pointData}
+                fill={_resolveBubbleSeriesColor({ series: bubble, idx })}
               />
             );
           })}

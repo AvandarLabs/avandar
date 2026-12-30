@@ -105,7 +105,7 @@ export function useCategoryAxisLayout({
   xAxisLayoutProps: Omit<XAxisProps, "ref"> | undefined;
 
   /** Must be rendered inside the chart, or the layout never arrives. */
-  geometryObserver: JSX.Element | null;
+  geometryObserver: JSX.Element | undefined;
 } {
   const [geometry, setGeometry] = useState<ChartGeometry | undefined>(
     undefined,
@@ -138,7 +138,7 @@ export function useCategoryAxisLayout({
 
   return {
     xAxisLayoutProps,
-    geometryObserver: isHidden ? null : (
+    geometryObserver: isHidden ? undefined : (
       <ChartGeometryObserver onGeometryChange={setGeometry} />
     ),
   };

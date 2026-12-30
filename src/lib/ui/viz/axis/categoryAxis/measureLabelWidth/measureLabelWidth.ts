@@ -3,16 +3,18 @@ import {
   AXIS_TICK_FONT_SIZE,
 } from "@/lib/ui/viz/ChartConstants";
 
-let canvasContext: CanvasRenderingContext2D | null | undefined;
+let canvasContext: { value: CanvasRenderingContext2D | undefined } | undefined;
 
-function _getCanvasContext(): CanvasRenderingContext2D | null {
+function _getCanvasContext(): CanvasRenderingContext2D | undefined {
   if (typeof document === "undefined") {
-    return null;
+    return undefined;
   }
   if (canvasContext === undefined) {
-    canvasContext = document.createElement("canvas").getContext("2d");
+    canvasContext = {
+      value: document.createElement("canvas").getContext("2d") ?? undefined,
+    };
   }
-  return canvasContext;
+  return canvasContext.value;
 }
 
 /**
@@ -25,7 +27,7 @@ export function measureLabelWidth({
   font,
 }: Readonly<{ text: string; font: string }>): number {
   const context = _getCanvasContext();
-  if (context === null) {
+  if (context === undefined) {
     return text.length * AXIS_TICK_FONT_SIZE * AXIS_TICK_CHAR_WIDTH_RATIO;
   }
   context.font = font;

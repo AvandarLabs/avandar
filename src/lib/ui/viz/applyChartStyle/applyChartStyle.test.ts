@@ -27,7 +27,7 @@ describe("applyChartStyle: no axis scale settings", () => {
 });
 
 describe("applyChartStyle: value labels", () => {
-  it("formats every Y tick with the decimals its axis needs", () => {
+  it("disallows fractional Y ticks and leaves decimals off whole labels", () => {
     const result = applyChartStyle({ yAxisData: _makeAxisData() });
     expect(result.yAxisProps?.tickFormatter?.(25, 0)).toBe("25");
     expect(result.yAxisProps?.allowDecimals).toBe(false);

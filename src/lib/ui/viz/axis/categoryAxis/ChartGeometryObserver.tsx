@@ -58,14 +58,17 @@ export function ChartGeometryObserver({
   // shows its labels in the wrong place first.
   useLayoutEffect(reportGeometry, [reportGeometry]);
 
-  useEffect(() => {
-    // Some browsers and test environments have no font loading API.
-    const fonts = elementRef.current?.ownerDocument.fonts;
-    fonts?.addEventListener("loadingdone", reportGeometry);
-    return () => {
-      fonts?.removeEventListener("loadingdone", reportGeometry);
-    };
-  }, [reportGeometry]);
+  useEffect(
+    function observeFontLoading() {
+      // Some browsers and test environments have no font loading API.
+      const fonts = elementRef.current?.ownerDocument.fonts;
+      fonts?.addEventListener("loadingdone", reportGeometry);
+      return () => {
+        fonts?.removeEventListener("loadingdone", reportGeometry);
+      };
+    },
+    [reportGeometry],
+  );
 
   return <g ref={elementRef} />;
 }

@@ -33,7 +33,7 @@ function _cutMiddle({
   return `${head}${ELLIPSIS}${tail}`;
 }
 
-/** Finds the largest count from `low` to `high` that fits. `low` must fit. */
+/** Finds the most characters that fit. The lower bound must fit. */
 function _findLargestFit({
   low,
   high,
@@ -41,7 +41,7 @@ function _findLargestFit({
 }: Readonly<{
   low: number;
   high: number;
-  doesFit: (count: number) => boolean;
+  doesFit: (characterCount: number) => boolean;
 }>): number {
   if (low >= high) {
     return low;
@@ -68,8 +68,11 @@ function _shortenAll({
     const keptCount = _findLargestFit({
       low: 0,
       high: characters.length - 1,
-      doesFit: (count) => {
-        return measureText(cut({ characters, keptCount: count })) <= maxWidth;
+      doesFit: (characterCount) => {
+        return (
+          measureText(cut({ characters, keptCount: characterCount })) <=
+          maxWidth
+        );
       },
     });
     return { text: cut({ characters, keptCount }), isShortened: true };

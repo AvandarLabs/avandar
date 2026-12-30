@@ -64,16 +64,16 @@ function _getFlatLabelRoom({
   minPadding,
   slotType,
 }: Readonly<LayoutContext>): number {
-  const count = labels.length;
+  const labelCount = labels.length;
   const { plotWidth } = geometry;
-  if (slotType === "band" || count === 1) {
-    return (plotWidth - 2 * minPadding) / count - LABEL_GAP;
+  if (slotType === "band" || labelCount === 1) {
+    return (plotWidth - 2 * minPadding) / labelCount - LABEL_GAP;
   }
-  const gaps = LABEL_GAP * (count - 1);
+  const gaps = LABEL_GAP * (labelCount - 1);
   return Math.min(
-    (plotWidth - 2 * minPadding - gaps) / (count - 1),
-    (plotWidth - minPadding - gaps) / (count - 0.5),
-    (plotWidth + leftRoom - gaps) / count,
+    (plotWidth - 2 * minPadding - gaps) / (labelCount - 1),
+    (plotWidth - minPadding - gaps) / (labelCount - 0.5),
+    (plotWidth + leftRoom - gaps) / labelCount,
   );
 }
 

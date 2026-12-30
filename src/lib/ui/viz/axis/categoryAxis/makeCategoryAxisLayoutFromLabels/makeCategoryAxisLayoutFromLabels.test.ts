@@ -41,8 +41,8 @@ function _measureText(text: string): number {
   return text.length * CHAR_WIDTH;
 }
 
-function _makeNames(count: number): string[] {
-  return Array.from({ length: count }, (_unused, index) => {
+function _makeNames(labelCount: number): string[] {
+  return Array.from({ length: labelCount }, (_unused, index) => {
     return `${NAMES[index % NAMES.length]} ${index}`;
   });
 }
@@ -71,11 +71,13 @@ function _getDrawnLabels({
   geometry: PlotGeometry;
   slotType: LayoutOptions["slotType"];
 }>): DrawnLabel[] {
-  const count = layout.labels.length;
+  const labelCount = layout.labels.length;
   const { left, right } = layout.padding;
   const innerWidth = geometry.plotWidth - left - right;
-  const isBand = slotType === "band" || count === 1;
-  const slotWidth = isBand ? innerWidth / count : innerWidth / (count - 1);
+  const isBand = slotType === "band" || labelCount === 1;
+  const slotWidth = isBand
+    ? innerWidth / labelCount
+    : innerWidth / (labelCount - 1);
   return layout.labels
     .map(({ lines }, index) => {
       return {
@@ -312,12 +314,12 @@ describe("makeCategoryAxisLayoutFromLabels: labels always fit", () => {
   it.each(cases)(
     "with no label clipped or touching another: %j",
     ({ geometry, slotType, fixedAngle, isOrdered }) => {
-      [1, 2, 3, 5, 8, 18, 54, 200, 500].forEach((count) => {
+      [1, 2, 3, 5, 8, 18, 54, 200, 500].forEach((labelCount) => {
         const labels = isOrdered
-          ? Array.from({ length: count }, (_unused, index) => {
+          ? Array.from({ length: labelCount }, (_unused, index) => {
               return `21 sept, ${index}`;
             })
-          : _makeNames(count);
+          : _makeNames(labelCount);
         const layout = _makeLayout({
           labels,
           geometry,

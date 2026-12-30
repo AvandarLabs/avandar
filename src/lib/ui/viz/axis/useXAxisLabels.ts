@@ -4,9 +4,6 @@ import { useCategoryAxisLayout } from "@/lib/ui/viz/axis/categoryAxis/useCategor
 import { useDateAxisFormatters } from "@/lib/ui/viz/axis/useDateAxisFormatters";
 import type { XYChartProps } from "@/lib/ui/viz/ChartTypes";
 
-type XAxisLabels = ReturnType<typeof useDateAxisFormatters> &
-  ReturnType<typeof useCategoryAxisLayout>;
-
 /**
  * Labels the X axis of a bar, line, area, or mixed chart. Dates show in the
  * language of the app, and every label is laid out to fit the chart. Render
@@ -18,7 +15,8 @@ export function useXAxisLabels({
   xAxisKey,
   series,
   chartStyle,
-}: Readonly<XYChartProps>): XAxisLabels {
+}: Readonly<XYChartProps>): ReturnType<typeof useDateAxisFormatters> &
+  ReturnType<typeof useCategoryAxisLayout> {
   const dateFormatters = useDateAxisFormatters({
     data,
     dateColumns,

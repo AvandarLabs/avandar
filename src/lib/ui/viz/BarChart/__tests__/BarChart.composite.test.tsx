@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { BarChartTestFixtures } from "./BarChartTestFixtures";
 
 const {
@@ -27,9 +28,7 @@ it("applies default linear and explicit step curve when bar and line share a fie
   const barFirstDefault = lastProps<CompositeMockProps>(
     mantineCompositeChartMock,
   );
-  const barFirstLine = barFirstDefault.series.find((s) => {
-    return s.type === "line";
-  })!;
+  const barFirstLine = barFirstDefault.series.find(propEq("type", "line"))!;
   expect(barFirstDefault.curveType).toBe("linear");
   expect(barFirstDefault.lineProps(barFirstLine).type).toBe("linear");
 
@@ -43,12 +42,8 @@ it("applies default linear and explicit step curve when bar and line share a fie
   const lineFirstDefault = lastProps<CompositeMockProps>(
     mantineCompositeChartMock,
   );
-  const lineFirstLine = lineFirstDefault.series.find((s) => {
-    return s.type === "line";
-  })!;
-  const lineFirstBar = lineFirstDefault.series.find((s) => {
-    return s.type === "bar";
-  })!;
+  const lineFirstLine = lineFirstDefault.series.find(propEq("type", "line"))!;
+  const lineFirstBar = lineFirstDefault.series.find(propEq("type", "bar"))!;
   expect(lineFirstDefault.curveType).toBe("linear");
   expect(lineFirstDefault.lineProps(lineFirstLine).type).toBe("linear");
   expect(lineFirstDefault.barProps(lineFirstBar).fillOpacity).toBe(0.4);
@@ -61,9 +56,7 @@ it("applies default linear and explicit step curve when bar and line share a fie
     ],
   });
   const barFirstStep = lastProps<CompositeMockProps>(mantineCompositeChartMock);
-  const barFirstStepLine = barFirstStep.series.find((s) => {
-    return s.type === "line";
-  })!;
+  const barFirstStepLine = barFirstStep.series.find(propEq("type", "line"))!;
   expect(barFirstStep.lineProps(barFirstStepLine).type).toBe("step");
 
   renderBar({
@@ -76,9 +69,7 @@ it("applies default linear and explicit step curve when bar and line share a fie
   const lineFirstStep = lastProps<CompositeMockProps>(
     mantineCompositeChartMock,
   );
-  const lineFirstStepLine = lineFirstStep.series.find((s) => {
-    return s.type === "line";
-  })!;
+  const lineFirstStepLine = lineFirstStep.series.find(propEq("type", "line"))!;
   expect(lineFirstStep.lineProps(lineFirstStepLine).type).toBe("step");
 });
 
@@ -98,9 +89,7 @@ it("applies default linear and explicit step curve when bar and area share a fie
   const barFirstDefault = lastProps<CompositeMockProps>(
     mantineCompositeChartMock,
   );
-  const barFirstArea = barFirstDefault.series.find((s) => {
-    return s.type === "area";
-  })!;
+  const barFirstArea = barFirstDefault.series.find(propEq("type", "area"))!;
   expect(barFirstDefault.areaProps(barFirstArea).type).toBe("linear");
 
   renderBar({
@@ -113,9 +102,7 @@ it("applies default linear and explicit step curve when bar and area share a fie
   const areaFirstDefault = lastProps<CompositeMockProps>(
     mantineCompositeChartMock,
   );
-  const areaFirstArea = areaFirstDefault.series.find((s) => {
-    return s.type === "area";
-  })!;
+  const areaFirstArea = areaFirstDefault.series.find(propEq("type", "area"))!;
   expect(areaFirstDefault.areaProps(areaFirstArea).type).toBe("linear");
 
   renderBar({
@@ -126,9 +113,7 @@ it("applies default linear and explicit step curve when bar and area share a fie
     ],
   });
   const barFirstStep = lastProps<CompositeMockProps>(mantineCompositeChartMock);
-  const barFirstStepArea = barFirstStep.series.find((s) => {
-    return s.type === "area";
-  })!;
+  const barFirstStepArea = barFirstStep.series.find(propEq("type", "area"))!;
   expect(barFirstStep.areaProps(barFirstStepArea).type).toBe("step");
 
   renderBar({
@@ -141,8 +126,6 @@ it("applies default linear and explicit step curve when bar and area share a fie
   const areaFirstStep = lastProps<CompositeMockProps>(
     mantineCompositeChartMock,
   );
-  const areaFirstStepArea = areaFirstStep.series.find((s) => {
-    return s.type === "area";
-  })!;
+  const areaFirstStepArea = areaFirstStep.series.find(propEq("type", "area"))!;
   expect(areaFirstStep.areaProps(areaFirstStepArea).type).toBe("step");
 });

@@ -1,4 +1,4 @@
-import { formatNumber } from "@avandar/utils";
+import { formatNumber, propEq } from "@avandar/utils";
 import { makeAxisScalePropsFromBounds } from "@/lib/ui/viz/axis/makeAxisScalePropsFromBounds/makeAxisScalePropsFromBounds";
 import type { AxisStyle } from "$/models/vizs/ChartStyle.types";
 import type { ValueExtent } from "@/lib/ui/viz/axis/getValueExtentFromSeries/getValueExtentFromSeries";
@@ -226,19 +226,21 @@ function _formatNumberTick({
   const thousandsPower = _getThousandsPower(value);
   const isShort =
     allowCompact && thousandsPower > 0 && _canFormatShort({ value, decimals });
-  let fractionDigits = decimals;
-  if (isShort && Number.isFinite(value)) {
+  const fractionDigits = (() => {
+    if (!isShort || !Number.isFinite(value)) {
+      return decimals;
+    }
     const exponent = Number(value.toExponential().split("e")[1]);
     const options = { notation: "compact", useGrouping: false } as const;
     const probe =
       compactUnitProbes.get(locale) ?? new Intl.NumberFormat(locale, options);
     compactUnitProbes.set(locale, probe);
-    const integer = probe.formatToParts(10 ** exponent).find((part) => {
-      return part.type === "integer";
-    });
+    const integer = probe
+      .formatToParts(10 ** exponent)
+      .find(propEq("type", "integer"));
     // A power of ten has exponent + 1 digits before shortening.
-    fractionDigits += integer ? exponent + 1 - [...integer.value].length : 0;
-  }
+    return decimals + (integer ? exponent + 1 - [...integer.value].length : 0);
+  })();
   return formatNumber(value, {
     ...(locale !== undefined ? { locale } : {}),
     ...(isShort ? { notation: "compact", compactDisplay: "short" } : {}),

@@ -1,36 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { makeValueAxisDataFromSeries } from "@/lib/ui/viz/axis/makeValueAxisDataFromSeries";
 import { makeValueAxisTickPropsFromExtent } from "@/lib/ui/viz/axis/makeValueAxisTickPropsFromExtent/makeValueAxisTickPropsFromExtent";
-import type { AxisStyle } from "$/models/vizs/ChartStyle.types";
-import type { ValueAxisData } from "@/lib/ui/viz/axis/makeValueAxisTickPropsFromExtent/makeValueAxisTickPropsFromExtent";
-
-function _makeTicks(
-  options: Partial<ValueAxisData> & {
-    axisStyle?: AxisStyle;
-    locale?: string;
-  },
-): ReturnType<typeof makeValueAxisTickPropsFromExtent> {
-  return makeValueAxisTickPropsFromExtent({
-    extent: { min: 0, max: 24 },
-    areValuesWhole: false,
-    scale: "number",
-    axisStyle: undefined,
-    ...options,
-  });
-}
-
-function _formatAll({
-  values,
-  ...options
-}: Parameters<typeof _makeTicks>[0] & {
-  values: readonly number[];
-}): string[] {
-  return values.map(_makeTicks(options).axisProps.tickFormatter);
-}
+import { ValueAxisTickTestFixtures } from "./ValueAxisTickTestFixtures";
 
 describe("makeValueAxisTickPropsFromExtent: whole data", () => {
   it("allows only whole ticks", () => {
-    const { axisProps } = _makeTicks({ areValuesWhole: true });
+    const { axisProps } = ValueAxisTickTestFixtures.makeTickProps({
+      areValuesWhole: true,
+    });
     expect(axisProps.allowDecimals).toBe(false);
     expect(axisProps.tickCount).toBeUndefined();
   });
@@ -41,7 +18,7 @@ describe("makeValueAxisTickPropsFromExtent: whole data", () => {
     [2, 3],
     [3, 4],
   ])("gives a largest count of %i exactly %i ticks", (max, tickCount) => {
-    const { axisProps } = _makeTicks({
+    const { axisProps } = ValueAxisTickTestFixtures.makeTickProps({
       extent: { min: 0, max },
       areValuesWhole: true,
     });
@@ -49,7 +26,7 @@ describe("makeValueAxisTickPropsFromExtent: whole data", () => {
   });
 
   it("leaves the tick count alone when a value is negative", () => {
-    const { axisProps } = _makeTicks({
+    const { axisProps } = ValueAxisTickTestFixtures.makeTickProps({
       extent: { min: -2, max: 2 },
       areValuesWhole: true,
     });
@@ -58,7 +35,7 @@ describe("makeValueAxisTickPropsFromExtent: whole data", () => {
   });
 
   it("follows a typed fractional interval", () => {
-    const { axisProps } = _makeTicks({
+    const { axisProps } = ValueAxisTickTestFixtures.makeTickProps({
       extent: { min: 0, max: 2 },
       areValuesWhole: true,
       axisStyle: { tickInterval: 0.5 },
@@ -74,7 +51,7 @@ describe("makeValueAxisTickPropsFromExtent: whole data", () => {
   });
 
   it("allows fractional ticks when a typed bound is fractional", () => {
-    const { axisProps } = _makeTicks({
+    const { axisProps } = ValueAxisTickTestFixtures.makeTickProps({
       areValuesWhole: true,
       axisStyle: { max: 7.5 },
     });
@@ -85,19 +62,22 @@ describe("makeValueAxisTickPropsFromExtent: whole data", () => {
 describe("makeValueAxisTickPropsFromExtent: tick labels", () => {
   it("shows whole ticks without decimals", () => {
     expect(
-      _formatAll({ values: [0, 6, 12, 18, 24], areValuesWhole: true }),
+      ValueAxisTickTestFixtures.formatTickLabels({
+        values: [0, 6, 12, 18, 24],
+        areValuesWhole: true,
+      }),
     ).toEqual(["0", "6", "12", "18", "24"]);
   });
 
   it("shows only the decimals each tick needs", () => {
     expect(
-      _formatAll({
+      ValueAxisTickTestFixtures.formatTickLabels({
         values: [0, 2.5, 5, 7.5, 10],
         extent: { min: 0, max: 9.8 },
       }),
     ).toEqual(["0", "2.5", "5", "7.5", "10"]);
     expect(
-      _formatAll({
+      ValueAxisTickTestFixtures.formatTickLabels({
         values: [0, 0.0095, 0.019],
         extent: { min: 0, max: 0.037 },
       }),
@@ -106,13 +86,13 @@ describe("makeValueAxisTickPropsFromExtent: tick labels", () => {
 
   it("shortens ticks of 1,000 or more", () => {
     expect(
-      _formatAll({
+      ValueAxisTickTestFixtures.formatTickLabels({
         values: [0, 500, 1000, 1500, 2000],
         extent: { min: 0, max: 1900 },
       }),
     ).toEqual(["0", "500", "1K", "1.5K", "2K"]);
     expect(
-      _formatAll({
+      ValueAxisTickTestFixtures.formatTickLabels({
         values: [600_000, 2_300_000],
         extent: { min: 0, max: 2.4e6 },
       }),
@@ -121,7 +101,7 @@ describe("makeValueAxisTickPropsFromExtent: tick labels", () => {
 
   it("uses full numbers when the short form would repeat a label", () => {
     expect(
-      _formatAll({
+      ValueAxisTickTestFixtures.formatTickLabels({
         values: [10_000, 10_003, 10_006, 10_009, 10_010],
         extent: { min: 10_000, max: 10_010 },
         areValuesWhole: true,
@@ -131,7 +111,7 @@ describe("makeValueAxisTickPropsFromExtent: tick labels", () => {
   });
 
   it("shortens typed ticks that need at most 2 decimals", () => {
-    const { axisProps } = _makeTicks({
+    const { axisProps } = ValueAxisTickTestFixtures.makeTickProps({
       extent: { min: 0, max: 2500 },
       axisStyle: { tickInterval: 1250 },
     });
@@ -143,14 +123,16 @@ describe("makeValueAxisTickPropsFromExtent: tick labels", () => {
   });
 
   it("never prints a negative zero", () => {
-    expect(_formatAll({ values: [-0] })).toEqual(["0"]);
+    expect(
+      ValueAxisTickTestFixtures.formatTickLabels({ values: [-0] }),
+    ).toEqual(["0"]);
   });
 });
 
 describe("makeValueAxisTickPropsFromExtent: percent scale", () => {
   it("shows percentages", () => {
     expect(
-      _formatAll({
+      ValueAxisTickTestFixtures.formatTickLabels({
         values: [0, 0.25, 0.5, 0.75, 1],
         extent: { min: 0, max: 1 },
         scale: "percent",
@@ -159,7 +141,7 @@ describe("makeValueAxisTickPropsFromExtent: percent scale", () => {
   });
 
   it("shows the decimals a typed percent interval needs", () => {
-    const { axisProps } = _makeTicks({
+    const { axisProps } = ValueAxisTickTestFixtures.makeTickProps({
       extent: { min: 0, max: 1 },
       scale: "percent",
       axisStyle: { tickInterval: 0.125 },
@@ -172,7 +154,7 @@ describe("makeValueAxisTickPropsFromExtent: percent scale", () => {
   });
 
   it("allows fractional percent ticks even when raw series values are whole", () => {
-    const { axisProps } = _makeTicks({
+    const { axisProps } = ValueAxisTickTestFixtures.makeTickProps({
       extent: { min: 0, max: 1 },
       areValuesWhole: true,
       scale: "percent",
@@ -184,7 +166,7 @@ describe("makeValueAxisTickPropsFromExtent: percent scale", () => {
 
 describe("makeValueAxisTickPropsFromExtent: sample labels", () => {
   it("covers the longest label the axis can show", () => {
-    const { sampleLabels } = _makeTicks({
+    const { sampleLabels } = ValueAxisTickTestFixtures.makeTickProps({
       extent: { min: 1_000_000, max: 1_000_010 },
       axisStyle: { min: 1_000_000 },
     });
@@ -192,14 +174,17 @@ describe("makeValueAxisTickPropsFromExtent: sample labels", () => {
   });
 
   it("is empty when there are no numbers to show", () => {
-    expect(_makeTicks({ extent: undefined }).sampleLabels).toEqual([]);
+    expect(
+      ValueAxisTickTestFixtures.makeTickProps({ extent: undefined })
+        .sampleLabels,
+    ).toEqual([]);
   });
 });
 
 describe("makeValueAxisTickPropsFromExtent: negative automatic ranges", () => {
   it("formats narrow unstacked all-negative integers as five distinct exact labels", () => {
     const expected = ["-10,004", "-10,003", "-10,002", "-10,001", "-10,000"];
-    const result = _makeTicks({
+    const result = ValueAxisTickTestFixtures.makeTickProps({
       extent: { min: -10_004, max: -10_000 },
       areValuesWhole: true,
     });
@@ -213,31 +198,32 @@ describe("makeValueAxisTickPropsFromExtent: negative automatic ranges", () => {
 
   it("formats narrow unstacked all-negative decimals at step 0.01 distinctly", () => {
     expect(
-      _formatAll({
+      ValueAxisTickTestFixtures.formatTickLabels({
         extent: { min: -100.04, max: -100 },
         values: [-100.04, -100.03, -100.02, -100.01, -100],
       }),
     ).toEqual(["-100.04", "-100.03", "-100.02", "-100.01", "-100"]);
   });
 
-  it("keeps zero in the automatic upper range when series are stacked", () => {
+  it("includes zero at the top of the sampled range when series are stacked", () => {
     const axisData = makeValueAxisDataFromSeries({
       data: [{ v: -10_004 }, { v: -10_000 }],
       series: [{ key: "v", stackId: "stack" }],
     });
     expect(axisData.isStacked).toBe(true);
-    const { axisProps } = makeValueAxisTickPropsFromExtent({
+    const { axisProps, sampleLabels } = makeValueAxisTickPropsFromExtent({
       ...axisData,
       axisStyle: undefined,
     });
     expect(
       [-12_000, -9_000, -6_000, -3_000, 0].map(axisProps.tickFormatter),
     ).toEqual(["-12K", "-9K", "-6K", "-3K", "0"]);
+    expect(sampleLabels.at(-1)).toBe("0");
   });
 
   it("preserves fractional precision for a single negative fractional value", () => {
     expect(
-      _formatAll({
+      ValueAxisTickTestFixtures.formatTickLabels({
         extent: { min: -0.005, max: -0.005 },
         values: [-0.007, -0.006, -0.005, -0.004, -0.003],
       }),
