@@ -19,7 +19,7 @@ export function createLiveGadgetDataSource({ workspaceId }: Readonly<{ workspace
   return {
     key: `live:${workspaceId}`,
     load: async (block, _filters) => {
-      // Filters are accepted here so the same source can support filter controls.
+      // Filters are currently ignored by the live source.
       try {
         const descriptor = GadgetDescriptors.openBlock(block);
         if (!descriptor || !descriptor.isReady) {

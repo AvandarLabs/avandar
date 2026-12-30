@@ -32,7 +32,7 @@ describe("live gadget data", () => {
   });
   it("returns empty and retries failed queries on another load", async () => {
     mocks.datasets.mockResolvedValue([{ id: A }]);
-    mocks.query.mockResolvedValueOnce({ result: { data: [] } }).mockRejectedValueOnce(new Error("failed")).mockResolvedValueOnce({ result: { data: [{ x: 1 }] } });
+    mocks.query.mockResolvedValueOnce({ result: { id: "result", columns: [], data: [], numRows: 0 }, didAutoLimit: false, executedSql: undefined }).mockRejectedValueOnce(new Error("failed")).mockResolvedValueOnce({ result: { id: "result", columns: [{ name: "x", dataType: "integer" }], data: [{ x: 1 }], numRows: 1 }, didAutoLimit: false, executedSql: undefined });
     const block = _chart(`SELECT * FROM "${A}"`);
     expect(await source.load(block, [])).toEqual({ status: "empty" });
     expect(await source.load(block, [])).toEqual({ status: "unavailable", reason: "failed" });
@@ -41,6 +41,13 @@ describe("live gadget data", () => {
   it("returns a live map for a readable map", async () => {
     mocks.map.mockResolvedValue({ id: A, workspaceId });
     expect(await source.load(_map(), [])).toEqual({ status: "ready", result: { type: "map" } });
+  });
+  it("classifies a missing map and one belonging to another workspace", async () => {
+    mocks.map.mockResolvedValueOnce(undefined).mockResolvedValueOnce({ id: A, workspaceId: B });
+    mocks.reasons.mockResolvedValueOnce(new Map([[A, "deleted"]])).mockResolvedValueOnce(new Map([[A, "restricted"]]));
+    expect(await source.load(_map(), [])).toEqual({ status: "unavailable", reason: "deleted" });
+    expect(await source.load(_map(), [])).toEqual({ status: "unavailable", reason: "restricted" });
+    expect(mocks.reasons).toHaveBeenCalledWith({ workspaceId, datasetIds: [], mapIds: [A] });
   });
   it("excludes list columns and unreadable datasets from fields", async () => {
     mocks.datasets.mockResolvedValue([{ id: A }]);
