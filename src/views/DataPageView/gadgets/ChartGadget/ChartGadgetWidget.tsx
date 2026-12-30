@@ -27,7 +27,25 @@ function ChartResult({ blockId, settings, result }: Readonly<{ blockId: string; 
   const limit = bound.vizConfig.vizType === "plugin" ? undefined : VIZ_RENDER_LIMITS[bound.vizConfig.vizType]?.max;
   const requested = ranked && !isDateGroup ? settings.topGroups : undefined;
   const count = requested === undefined ? undefined : Math.min(requested, limit ?? requested);
-  const cut = cutToTopGroups({ rows: result.data, groupColumn, count });
+  const candidate = cutToTopGroups({ rows: result.data, groupColumn, count });
+  const candidateInput = useCategorySplitChartInput({ columns: bound.columns, data: [...candidate.rows], dateColumns, vizConfig: bound.vizConfig });
+  let finalCount = count;
+  if (count !== undefined && groupColumn !== undefined && limit !== undefined && candidateInput.splitColumnName === undefined && candidateInput.data.length > limit) {
+    const sizes = new Map<unknown, number>();
+    for (const row of candidate.rows) {
+      const group = row[groupColumn];
+      sizes.set(group, (sizes.get(group) ?? 0) + 1);
+    }
+    let rowCount = 0;
+    let groupCount = 0;
+    for (const size of sizes.values()) {
+      if (rowCount + size > limit) break;
+      rowCount += size;
+      groupCount += 1;
+    }
+    finalCount = groupCount === 0 ? undefined : groupCount;
+  }
+  const cut = finalCount === count ? candidate : cutToTopGroups({ rows: result.data, groupColumn, count: finalCount });
   const period = getResultPeriod(result.data, dateColumns);
   const input = useCategorySplitChartInput({ columns: bound.columns, data: [...cut.rows], dateColumns, vizConfig: bound.vizConfig });
   const formatter = new Intl.DateTimeFormat(i18n.locale, { dateStyle: "medium", timeZone: "UTC" });
