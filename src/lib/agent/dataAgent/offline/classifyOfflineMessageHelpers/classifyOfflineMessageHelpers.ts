@@ -43,12 +43,47 @@ const DASHBOARD_RENAME_PATTERN =
 const DASHBOARD_LAYOUT_PATTERN =
   /\b(insert|ins[eé]rt(?:ar|a(?:d|n|me|le|lo|la|los|las)?|e(?:n|me|le|lo|la|los|las)?)|f[ií]j(?:ar|a(?:d|n|me|le|lo|la|los|las)?|e(?:n|me|le|lo|la|los|las)?))\b[^.?;]*\b(dashboard|panel|tablero|heading|note|block|chart|graph|table|card|content|text|at\s+the\s+top|at\s+the\s+bottom|encabezado|nota|bloque|gr[aá]fico|tabla|tarjeta|contenido|arriba|abajo)\b|(?<!\b(?:a|an|the|their|his|her|your|my|our)\s)\bpin\s+(?:this|that|the|a|an)\s+(?:new\s+)?(?:heading|note|block|chart|graph|table|card|content|text)\b|(?<!\b(?:a|an|the|their|his|her|your|my|our)\s)\bpin\s+(?:this|that|it)\b[^.?;]*\b(?:(?:to|on|onto)\s+(?:(?:the|this|that|my|our)\s+)?(?:dashboard|panel|tablero)|at\s+the\s+(?:top|bottom))\b|(?:^|[.!?;])\s*(?:please\s+)?pin\s+(?:the|a|an)\s+(?:[\p{L}\p{N}_-]+\s+){1,3}(?:heading|note|block|chart|graph|table|card|content|text)\s+(?:to|on|onto)\s+(?:(?:the|this|that|my|our)\s+)?(?:dashboard|panel|tablero)\b|(?:^|[.!?;])\s*(?:please\s+)?pin\s+(?:this|that|it|the|a|an)\b[^.?;]*?\b(?:to|on|onto)\b[^.?;]*\b(?:dashboard|panel|tablero)\b|\b(add|put|place)\s+(?:a|an|the|this|some)?\s*(?:new\s+)?(heading|section\s+heading|note|callout|paragraph|text|divider|quote|list|code|card|chart|graph|table|block|summary|kpi|metric)\b|\b(put|place|move)\s+(it|this|that)\s+(at\s+the\s+top|at\s+the\s+bottom|above|below|before|after)\b|\b((?:put|place|arrange|split|organize|lay\s*out)\b[^.?]*\b(?:(?:in|into)\s+two\s+columns?|side\s+by\s+side)|(?:show|display|make|m(?:ostr|u[eé]str)\w*|ver)\b(?=[^.?;]*\b(?:dashboard|panel|tablero|charts?|graphs?|cards?|blocks?|gr[aá]ficos?|tarjetas?|bloques?)\b)[^.?;]*\b(?:(?:in|into)\s+two\s+columns?|side\s+by\s+side|(?:en\s+)?dos\s+columnas?|lado\s+a\s+lado)|(?<!\b(?:show|display|make|m(?:ostr|u[eé]str)\w*|ver)\b[^.?;]*)side\s+by\s+side|inside\s+(?:a|the|this)\s+card|nested\s+(?:layout|block|card)|(?:pon\w*|coloc\w*|divid\w*|organiz\w*|distribuy\w*|acomod\w*)\b[^.?]*\b(?:en\s+)?dos\s+columnas?|(?<!\b(?:show|display|make|m(?:ostr|u[eé]str)\w*|ver)\b[^.?;]*)lado\s+a\s+lado|dentro\s+de\s+(?:una?\s+)?(?:tarjeta|card|columna))\b|\b(agreg\w*|a[nñ]ad\w*|coloc\w*|pon(?:er)?)\s+(?:un|una|el|la|este|esta)?\s*(encabezad\w*|nota|bloque|gr[aá]fic\w*|tabla|tarjet\w*|p[aá]rraf\w*|divisor|lista|c[oó]digo|cita|resumen|total)\b/iu;
 
+const WORD_END = "(?![\\p{L}\\p{N}_])";
+const WORD_CHAR = "[\\p{L}\\p{N}_'-]";
+
+/** Separates words in a phrase, stopping at sentence ends and quotes. */
+const WORD_GAP = "[^\\p{L}\\p{N}_'.!?;\"“”-]+";
+const MAP_WORD = `(?:maps?|mapas?)${WORD_END}`;
+const ARTICLE =
+  "(?:the|an?|this|that|my|our|your|el|la|los|las|una?|est[ea]|es[ea]|mi|nuestr[oa])";
+
+/** Words that place a block beside a map ("under the map"). */
+const PLACEMENT_WORD =
+  "(?:above|below|before|after|under|underneath|beneath|beside|next|near|between|over|arriba|abajo|debajo|encima|bajo|junto|entre|antes|despu[eé]s)";
+
+/**
+ * Where a map's name cannot continue. Spanish articles count only right before
+ * "mapa", because place names use them too ("Los Angeles map").
+ */
+const MAP_NAME_STOP = [
+  `(?:the|this|that|these|those|my|our|your|titled|named|called|label+ed|saying|titulad[oa]|llamad[oa])${WORD_END}`,
+  `${PLACEMENT_WORD}${WORD_GAP}${MAP_WORD}`,
+  `(?:del|al|el|los|las|un|este|ese|mi|nuestro)${WORD_GAP}(?:${WORD_CHAR}+${WORD_GAP})?mapas?${WORD_END}`,
+].join("|");
+
+/** One word of a map's name, including "PM2.5", "St.", and "in the Bronx". */
+const MAP_NAME_WORD = `(?:in${WORD_GAP}the${WORD_GAP}(?!${MAP_WORD})|(?!${MAP_NAME_STOP})(?:(?:\\p{L}{1,2}\\.)+|${WORD_CHAR}+(?:\\.${WORD_CHAR}+)*)${WORD_GAP})`;
+
+/** The rest of a map's name after a block word ("group density map"). */
+const REST_OF_MAP_NAME = `(?!(?:${PLACEMENT_WORD}|al)${WORD_END})${MAP_NAME_WORD}{0,12}${MAP_WORD}`;
+
+/** "with the", "of my": the block holds or describes the map that follows. */
+const MAP_HOLDER = `(?:(?:with|containing|showing|displaying|holding|for|of|about|in|and|con|para|de|y)${WORD_GAP}${ARTICLE}|del)${WORD_GAP}`;
+
 /**
  * Signals adding a block other than a map, such as a heading, even when the
- * message also names a map ("add a heading above the map").
+ * message also names a map ("add a heading above the map"). A block word that
+ * belongs to a map's name does not count ("add the block group map").
  */
-const ADD_NON_MAP_BLOCK_PATTERN =
-  /(?<![\p{L}\p{N}_])(?:add|put|place|insert|pin|agr[eé]g\p{L}*|a[nñ][aá]d\p{L}*|coloc\p{L}*|pon\p{L}*|ins[eé]rt\p{L}*|f[ií]j\p{L}*)\s+(?:(?!(?:maps?|mapas?)(?!\p{L}))[\p{L}\p{N}_'-]+\s+){0,3}?(?:heading|callout|note|paragraph|text|quote|divider|list|chart|graph|table|encabezad\p{L}*|nota|p[aá]rrafo|texto|cita|lista|tabla|gr[aá]fic\p{L}*|(?:code|card|block|summary|kpi|metric|bloque|tarjet\p{L}*|divisor|c[oó]digo|resumen|total)(?![\p{L}\p{N}_])(?!\s+(?:(?!(?:above|below|before|after|titled|named|arriba|debajo)(?!\p{L}))[\p{L}\p{N}_'-]+\s+){0,2}(?:maps?|mapas?)(?!\p{L})))(?![\p{L}\p{N}_])/iu;
+const ADD_NON_MAP_BLOCK_PATTERN = new RegExp(
+  `(?<![\\p{L}\\p{N}_])(?:add|put|place|insert|pin|agr[eé]g\\p{L}*|a[nñ][aá]d\\p{L}*|coloc\\p{L}*|pon\\p{L}*|ins[eé]rt\\p{L}*|f[ií]j\\p{L}*)\\s+(?:(?!(?:maps?|mapas?)(?!\\p{L}))${WORD_CHAR}+\\s+){0,3}?(?:heading|callout|note|paragraph|text|quote|divider|list|chart|graph|table|encabezad\\p{L}*|nota|p[aá]rrafo|texto|cita|lista|tabla|gr[aá]fic\\p{L}*|code(?!${WORD_CHAR}*${WORD_GAP}${REST_OF_MAP_NAME})|(?:card|block|summary|kpi|metric|bloque|tarjet\\p{L}*|divisor|c[oó]digo|resumen|total)${WORD_END}(?!${WORD_CHAR}*${WORD_GAP}(?:${MAP_HOLDER})?${REST_OF_MAP_NAME}))${WORD_END}`,
+  "iu",
+);
 
 /** A standalone map word in English or Spanish (never `map_type`). */
 const MAP_WORD_PATTERN = /(?<![\p{L}\p{N}_])(maps?|mapas?)(?![\p{L}\p{N}_])/iu;

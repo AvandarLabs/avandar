@@ -180,6 +180,9 @@ describe("offline map intent classification and Unicode follow-ups", () => {
   it.each([
     ["Add a heading named Map of cases to this dashboard", true],
     ["Add the Origins map to this dashboard", false],
+    ["Add code under the map", true],
+    ["Add code beneath the map", true],
+    ["Add the Block Group Population Density map to this dashboard", false],
   ])(
     "offers the same follow-up tools live and restored after %j",
     async (previous, offered) => {

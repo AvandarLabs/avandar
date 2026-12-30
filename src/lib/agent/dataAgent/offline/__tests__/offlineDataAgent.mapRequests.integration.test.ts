@@ -25,6 +25,9 @@ describe("offline map requests", () => {
     ["Add the KPI map to the dashboard", false],
     ["Put the map inside a card", false],
     ["Add the block group map to this dashboard", false],
+    ["Add code under the map", true],
+    ["Add code beneath the map", true],
+    ["Add the Block Group Population Density map to this dashboard", false],
   ])("routes %j to block tools: %s", async (message, isBlock) => {
     const addDashboardBlock = vi
       .fn()
