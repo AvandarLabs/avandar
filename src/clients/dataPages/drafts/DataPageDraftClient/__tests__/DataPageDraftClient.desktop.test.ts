@@ -198,9 +198,16 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 
-  it.each(["save", "create", "draft", "presence", "summaries"])("rejects A's %s when its pending session lookup resolves B", async (operation) => {
+  it.each(
+    ["save", "create", "draft", "presence", "summaries"].flatMap((operation) => [
+      { operation, firstRequest: true },
+      { operation, firstRequest: false },
+    ]),
+  )("rejects A's $operation when B signs in during session lookup (first request: $firstRequest)", async ({ operation, firstRequest }) => {
     db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'a-time', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
-    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    if (!firstRequest) {
+      await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    }
     const pending = Promise.withResolvers<Awaited<ReturnType<typeof getCurrentSession>>>();
     getCurrentSession.mockClear();
     getCurrentSession.mockReturnValueOnce(pending.promise);
@@ -213,8 +220,9 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     const rejected = expect(result).rejects.toThrow("account");
     await vi.waitFor(() => expect(getCurrentSession).toHaveBeenCalledOnce());
     sessionUserId = "account-b";
+    const documentB = { header: { title: "B private draft" } };
     db.prepare("update _data_page_drafts_owner set account_id = ?").run(sessionUserId);
-    db.prepare("update data_pages__drafts set document = ?, updated_by = ?").run(JSON.stringify({ header: { title: "B private draft" } }), sessionUserId);
+    db.prepare("update data_pages__drafts set document = ?, updated_by = ?").run(JSON.stringify(documentB), sessionUserId);
     db.prepare("insert into user_profiles values ('b-profile', ?, ?)").run(WORKSPACE_ID, sessionUserId);
     const session = makeSession();
     const sessionB = { ...session, user: { ...session.user, id: sessionUserId } };
@@ -228,6 +236,10 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     expect(db.prepare("select * from data_pages").all()).toEqual(pagesBefore);
     expect(db.prepare("select * from data_pages__drafts").all()).toEqual(draftsBefore);
     expect(harness.client.saveDraftWhileClosing({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 })).toBe(false);
+    await expect(harness.client.getDraft({ dataPageId: DATA_PAGE_ID })).resolves.toMatchObject({
+      document: documentB,
+      updatedBy: sessionUserId,
+    });
   });
 
   it("rejects an already-started save when the account changes during platform readiness", async () => {
@@ -298,9 +310,11 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 
-  it("preserves a pending save when the same account refreshes its session", async () => {
+  it.each([true, false])("preserves a pending save when the same account refreshes its session (first request: %s)", async (firstRequest) => {
     db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'a-time', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
-    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    if (!firstRequest) {
+      await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    }
     const pending = Promise.withResolvers<Awaited<ReturnType<typeof getCurrentSession>>>();
     getCurrentSession.mockClear();
     getCurrentSession.mockReturnValueOnce(pending.promise);

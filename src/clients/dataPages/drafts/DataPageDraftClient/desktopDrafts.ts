@@ -3,6 +3,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { CopyNeedsWebError } from "./CopyNeedsWebError";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
+import type { AuthChangeEvent } from "@supabase/supabase-js";
 import type { DataPageDraftClientApi, DataPageDraftClientDependencies, SaveDraftOptions, SaveDraftResult } from "./DataPageDraftClient.types";
 
 const DraftRow = z.object({
@@ -70,8 +71,13 @@ export function createDesktopDrafts(
   let hasKnownAccount = false;
   let subscribed = false;
 
-  const rememberAccount = (options: { accountId: string | undefined; signedOut?: boolean }) => {
-    if (options.signedOut || (hasKnownAccount && currentAccountId !== options.accountId)) {
+  const rememberAccount = (options: { accountId: string | undefined; event?: AuthChangeEvent }) => {
+    // Desktop emits SIGNED_IN only on sign-in. It can invalidate a request
+    // before the first session lookup has established an account.
+    if (
+      options.event === "SIGNED_OUT" ||
+      ((hasKnownAccount || options.event === "SIGNED_IN") && currentAccountId !== options.accountId)
+    ) {
       accountGeneration += 1;
       pageAccounts.clear();
     }
@@ -91,7 +97,7 @@ export function createDesktopDrafts(
   const getUserId = async (request: Readonly<AccountRequest>) => {
     if (!subscribed) {
       dependencies.onAuthStateChange((event, session) => {
-        rememberAccount({ accountId: session?.user.id, signedOut: event === "SIGNED_OUT" });
+        rememberAccount({ accountId: session?.user.id, event });
       });
       subscribed = true;
     }
