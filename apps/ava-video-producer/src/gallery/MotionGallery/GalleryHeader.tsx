@@ -1,12 +1,14 @@
+import { atlasThemeHref, useAtlasTheme } from "../atlasThemeHref";
 import { Icon } from "./Icon";
 import type { ReactNode } from "react";
 
 /** Navigation to the motion library and other showcases. */
 export function GalleryHeader(): ReactNode {
+  const theme = useAtlasTheme();
   return (
     <header className="site-header">
       <a
-        href="motion.html"
+        href={atlasThemeHref("motion.html", theme)}
         className="brand"
         aria-label="Avandar Motion Atlas home"
       >

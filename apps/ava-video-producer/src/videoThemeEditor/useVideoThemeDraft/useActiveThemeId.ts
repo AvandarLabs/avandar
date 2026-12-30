@@ -1,3 +1,4 @@
+import { ATLAS_THEME_CHANGE } from "../../gallery/atlasThemeHref";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ATLAS_PRESET_THEME_IDS, BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { ThemeDraftStorage } from "../ThemeDraftStorage/ThemeDraftStorage";
@@ -15,6 +16,29 @@ function _getRememberableKey(library: VideoThemeLibrary): string {
     .join(",");
 }
 
+function writePickedTheme(id: string): void {
+  const url = new URL(location.href);
+  url.searchParams.set("theme", id);
+  try {
+    history.replaceState(history.state, "", url);
+    window.dispatchEvent(new window.Event(ATLAS_THEME_CHANGE));
+  } catch {
+    // A sandboxed frame can refuse URL changes. The choice still applies.
+  }
+}
+
+function useChosenTheme() {
+  const chosen = useRef<string | null>(null);
+  useEffect(() => {
+    const restorePick = () => {
+      if (chosen.current !== null) writePickedTheme(chosen.current);
+    };
+    window.addEventListener("popstate", restorePick);
+    return () => window.removeEventListener("popstate", restorePick);
+  }, []);
+  return chosen;
+}
+
 /**
  * The theme being edited and a way to switch it. Reads `?theme=` and the
  * viewer's last choice; a URL theme that loads after the built-ins is
@@ -27,7 +51,7 @@ export function useActiveThemeId(
   const { library, storage } = options;
   const availableKey = [...library.keys()].join(",");
   const rememberableKey = _getRememberableKey(library);
-  const hasChosen = useRef(false);
+  const chosen = useChosenTheme();
   const [themeId, setThemeId] = useState(() => {
     return ThemeDraftStorage.getActiveThemeIdFromLocation({
       search: location.search,
@@ -38,7 +62,7 @@ export function useActiveThemeId(
     });
   });
   useEffect(() => {
-    if (!hasChosen.current) {
+    if (chosen.current === null) {
       setThemeId(
         ThemeDraftStorage.getActiveThemeIdFromLocation({
           search: location.search,
@@ -49,21 +73,15 @@ export function useActiveThemeId(
         }),
       );
     }
-  }, [availableKey, rememberableKey, storage]);
+  }, [availableKey, chosen, rememberableKey, storage]);
   const selectTheme = useCallback(
     (id: string) => {
-      hasChosen.current = true;
+      chosen.current = id;
       setThemeId(id);
       ThemeDraftStorage.rememberActiveThemeId({ storage, themeId: id });
-      const url = new URL(location.href);
-      url.searchParams.set("theme", id);
-      try {
-        history.replaceState(history.state, "", url);
-      } catch {
-        // A sandboxed frame can refuse URL changes. The choice still applies.
-      }
+      writePickedTheme(id);
     },
-    [storage],
+    [chosen, storage],
   );
   return [themeId, selectTheme] as const;
 }

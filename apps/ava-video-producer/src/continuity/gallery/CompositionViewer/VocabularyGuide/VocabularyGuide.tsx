@@ -1,3 +1,4 @@
+import { atlasThemeHref, useAtlasTheme } from "../../../../gallery/atlasThemeHref";
 import { CONTINUITY_CATALOG, isSceneEntry } from "../../../isSceneEntry";
 import { VocabularyControl } from "./VocabularyControl";
 import css from "./VocabularyGuide.module.css";
@@ -6,11 +7,18 @@ import type { ReactNode } from "react";
 
 type Props = { entry: ContinuityVocabularyEntry };
 
+function useSourceFilm(id: string) {
+  const source = CONTINUITY_CATALOG.find((film) => {
+    return film.family === "films" && film.id === id;
+  });
+  const theme = useAtlasTheme();
+  const href = atlasThemeHref(`?film=${encodeURIComponent(id)}`, theme);
+  return { source, href };
+}
+
 /** Practical reuse guidance linked to the study's complete source argument. */
 export function VocabularyGuide({ entry }: Props): ReactNode {
-  const source = CONTINUITY_CATALOG.find((film) => {
-    return film.family === "films" && film.id === entry.sourceFilm;
-  });
+  const { source, href } = useSourceFilm(entry.sourceFilm);
   return (
     <section className={css.vocabularyGuide} aria-label="Reuse this study">
       <h3>{"Reuse this study"}</h3>
@@ -46,7 +54,7 @@ export function VocabularyGuide({ entry }: Props): ReactNode {
       {source && (
         <p className={css.vocabularyGuideSource}>
           {"See it in a full film:"}{" "}
-          <a href={`?film=${encodeURIComponent(source.id)}`}>{source.title}</a>
+          <a href={href}>{source.title}</a>
         </p>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { atlasThemeHref } from "../../gallery/atlasThemeHref";
 import { propEq } from "@avandar/utils";
 import { useCallback, useReducer } from "react";
 import { ALL_ATLAS_CATEGORIES } from "../../gallery/AtlasLayout/AtlasCategoryNav/AtlasCategoryNav";
@@ -64,7 +65,7 @@ function _replaceUrl(
   if (selection.openId) {
     parameters.set("film", selection.openId);
   }
-  history.replaceState(null, "", `?${parameters.toString()}`);
+  history.replaceState(null, "", atlasThemeHref(`?${parameters.toString()}`));
 }
 
 /** The open preview and its neighbours within the active catalog filter. */
