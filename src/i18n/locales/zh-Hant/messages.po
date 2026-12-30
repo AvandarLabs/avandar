@@ -9554,6 +9554,11 @@ msgstr "省或地區、名稱或代碼"
 msgid "Created {0}"
 msgstr "建立於 {0}"
 
+#: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
+msgid "This query reads a dataset that is built from itself. Change that "
+"dataset's SQL so it no longer reads its own rows."
+msgstr "此查詢讀取由自身建立的資料集。請修改該資料集的 SQL，使其不再讀取自己的資料列。"
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesFieldsetControls.tsx
 msgid "Add series"
