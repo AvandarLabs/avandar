@@ -177,8 +177,9 @@ impl Drop for TempFile<'_> {
 
 #[cfg(windows)]
 fn open_directory(path: &Path) -> Result<File, HostError> {
-    validate_path(path)?;
     use std::os::windows::fs::OpenOptionsExt;
+
+    validate_path(path)?;
     fs::OpenOptions::new()
         .read(true)
         .share_mode(0x1 | 0x2)

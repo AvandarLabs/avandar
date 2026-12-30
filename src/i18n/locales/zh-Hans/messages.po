@@ -2813,6 +2813,10 @@ msgstr "对于表示未记录答案的值（例如“未知”或 99），请开
 msgid "Let's save your results now"
 msgstr "现在保存您的结果"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local storage status is unconfirmed"
+msgstr "本地存储状态尚未确认"
+
 #: src/components/caseStatuses/StatusColorPicker/StatusColorPicker.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
@@ -6926,6 +6930,10 @@ msgstr "折叠"
 #: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
 msgid "\"{displayName}\" could not be parsed."
 msgstr "\"{displayName}\" 无法解析。"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Local query status is unconfirmed"
+msgstr "本地查询状态尚未确认"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
@@ -11142,6 +11150,10 @@ msgstr "{crosswalkName}已删除。"
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/DirectionSwitch.tsx
 msgid "Source → Target"
 msgstr "源值 → 目标值"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Account session status is unconfirmed"
+msgstr "账户会话状态尚未确认"
 
 #: src/routes/_auth/$workspaceSlug/individual-manager/$conceptId/$individualId.tsx
 #: src/routes/_auth/$workspaceSlug/individual-manager/$conceptId/route.tsx

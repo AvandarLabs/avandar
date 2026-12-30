@@ -134,7 +134,6 @@ fn insufficient_space_before_rename_never_publishes_a_file() {
 }
 #[test]
 fn opaque_identifiers_refuse_paths_and_symlink_workspaces() {
-    let (_temp, lease) = fixture();
     for invalid in [
         "../escape",
         "/tmp/escape",
@@ -147,6 +146,7 @@ fn opaque_identifiers_refuse_paths_and_symlink_workspaces() {
     assert!(WorkspaceId::try_from(Uuid::nil()).is_err());
     #[cfg(unix)]
     {
+        let (_temp, lease) = fixture();
         let outside = TempDir::new().expect("outside");
         std::os::unix::fs::symlink(
             outside.path(),

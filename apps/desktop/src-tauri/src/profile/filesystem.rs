@@ -9,7 +9,7 @@ use same_file::Handle;
 use super::storage_error;
 use crate::host::{HostError, HostErrorCode};
 
-pub(crate) fn validate_path(path: &Path) -> Result<(), HostError> {
+pub fn validate_path(path: &Path) -> Result<(), HostError> {
     if !path.is_absolute()
         || path
             .components()
@@ -25,7 +25,7 @@ pub(crate) fn validate_path(path: &Path) -> Result<(), HostError> {
     Ok(())
 }
 
-pub(crate) fn checked_metadata(path: &Path) -> Result<Option<fs::Metadata>, HostError> {
+pub fn checked_metadata(path: &Path) -> Result<Option<fs::Metadata>, HostError> {
     match fs::symlink_metadata(path) {
         Ok(metadata) => {
             if metadata.file_type().is_symlink() || is_reparse_point(&metadata) {
@@ -104,7 +104,7 @@ pub(super) fn ensure_private_directory(path: &Path) -> Result<(), HostError> {
     Ok(())
 }
 
-pub(crate) fn private_file(path: &Path, create_new: bool) -> Result<File, HostError> {
+pub fn private_file(path: &Path, create_new: bool) -> Result<File, HostError> {
     validate_path(path)?;
     if let Some(metadata) = checked_metadata(path)? {
         if !metadata.is_file() {
@@ -150,7 +150,7 @@ pub(crate) fn private_file(path: &Path, create_new: bool) -> Result<File, HostEr
     }
 }
 
-pub(crate) fn open_existing_private_file(path: &Path) -> Result<Option<File>, HostError> {
+pub fn open_existing_private_file(path: &Path) -> Result<Option<File>, HostError> {
     validate_path(path)?;
     let Some(metadata) = checked_metadata(path)? else {
         return Ok(None);
@@ -200,7 +200,7 @@ pub(crate) fn open_existing_private_file(path: &Path) -> Result<Option<File>, Ho
     }
 }
 
-pub(crate) fn sync_directory(path: &Path) -> Result<(), HostError> {
+pub fn sync_directory(path: &Path) -> Result<(), HostError> {
     #[cfg(unix)]
     {
         File::open(path)
@@ -231,12 +231,12 @@ pub(super) fn exclude_from_backups(_: &Path) -> Result<(), HostError> {
     Ok(())
 }
 
-pub(crate) fn file_identity(file: &File) -> Result<Handle, HostError> {
+pub fn file_identity(file: &File) -> Result<Handle, HostError> {
     Handle::from_file(file.try_clone().map_err(storage_error)?).map_err(storage_error)
 }
 
 #[cfg(unix)]
-pub(crate) fn open_directory(path: &Path) -> Result<File, HostError> {
+pub fn open_directory(path: &Path) -> Result<File, HostError> {
     use rustix::fs::{Mode, OFlags, open};
 
     validate_path(path)?;
