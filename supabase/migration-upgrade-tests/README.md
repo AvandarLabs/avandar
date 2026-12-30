@@ -42,6 +42,9 @@ Each scenario is three pieces concatenated into **one** psql invocation:
 Because the runner uses `set -euo pipefail` and `ON_ERROR_STOP=on`, any raised
 exception fails the run.
 
+The rename to data pages is the exception. It runs the way back first, because
+the local database is already renamed, and checks both directions.
+
 ## Adding a scenario
 
 1. Write `<name>.prelude.sql` and `<name>.assertions.sql` here.

@@ -1117,105 +1117,6 @@ export type Database = {
           },
         ]
       }
-      data_pages: {
-        Row: {
-          config: Json
-          created_at: string
-          description: string | null
-          id: string
-          is_public: boolean
-          is_restricted: boolean
-          name: string
-          owner_id: string
-          owner_profile_id: string
-          slug: string | null
-          snapshot_revision: string | null
-          snapshot_transition_kind:
-            | Database["public"]["Enums"]["data_page_snapshot_transition_kind"]
-            | null
-          snapshot_transition_prior_revision: string | null
-          snapshot_transition_prior_visibility:
-            | Database["public"]["Enums"]["data_page_visibility"]
-            | null
-          snapshot_transition_revision: string | null
-          snapshot_transition_target_visibility:
-            | Database["public"]["Enums"]["data_page_visibility"]
-            | null
-          updated_at: string
-          visibility: Database["public"]["Enums"]["data_page_visibility"]
-          workspace_id: string
-        }
-        Insert: {
-          config: Json
-          created_at?: string
-          description?: string | null
-          id?: string
-          is_public?: boolean
-          is_restricted?: boolean
-          name: string
-          owner_id?: string
-          owner_profile_id: string
-          slug?: string | null
-          snapshot_revision?: string | null
-          snapshot_transition_kind?:
-            | Database["public"]["Enums"]["data_page_snapshot_transition_kind"]
-            | null
-          snapshot_transition_prior_revision?: string | null
-          snapshot_transition_prior_visibility?:
-            | Database["public"]["Enums"]["data_page_visibility"]
-            | null
-          snapshot_transition_revision?: string | null
-          snapshot_transition_target_visibility?:
-            | Database["public"]["Enums"]["data_page_visibility"]
-            | null
-          updated_at?: string
-          visibility?: Database["public"]["Enums"]["data_page_visibility"]
-          workspace_id: string
-        }
-        Update: {
-          config?: Json
-          created_at?: string
-          description?: string | null
-          id?: string
-          is_public?: boolean
-          is_restricted?: boolean
-          name?: string
-          owner_id?: string
-          owner_profile_id?: string
-          slug?: string | null
-          snapshot_revision?: string | null
-          snapshot_transition_kind?:
-            | Database["public"]["Enums"]["data_page_snapshot_transition_kind"]
-            | null
-          snapshot_transition_prior_revision?: string | null
-          snapshot_transition_prior_visibility?:
-            | Database["public"]["Enums"]["data_page_visibility"]
-            | null
-          snapshot_transition_revision?: string | null
-          snapshot_transition_target_visibility?:
-            | Database["public"]["Enums"]["data_page_visibility"]
-            | null
-          updated_at?: string
-          visibility?: Database["public"]["Enums"]["data_page_visibility"]
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "data_pages_owner_profile_id_fkey"
-            columns: ["owner_profile_id"]
-            isOneToOne: false
-            referencedRelation: "user_profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "data_pages_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       data_catalog_drives: {
         Row: {
           created_at: string
@@ -1726,6 +1627,105 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "data_dictionaries__entries"
             referencedColumns: ["id", "dictionary_id"]
+          },
+        ]
+      }
+      data_pages: {
+        Row: {
+          config: Json
+          created_at: string
+          description: string | null
+          id: string
+          is_public: boolean
+          is_restricted: boolean
+          name: string
+          owner_id: string
+          owner_profile_id: string
+          slug: string | null
+          snapshot_revision: string | null
+          snapshot_transition_kind:
+            | Database["public"]["Enums"]["data_page_snapshot_transition_kind"]
+            | null
+          snapshot_transition_prior_revision: string | null
+          snapshot_transition_prior_visibility:
+            | Database["public"]["Enums"]["data_page_visibility"]
+            | null
+          snapshot_transition_revision: string | null
+          snapshot_transition_target_visibility:
+            | Database["public"]["Enums"]["data_page_visibility"]
+            | null
+          updated_at: string
+          visibility: Database["public"]["Enums"]["data_page_visibility"]
+          workspace_id: string
+        }
+        Insert: {
+          config: Json
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_public?: boolean
+          is_restricted?: boolean
+          name: string
+          owner_id?: string
+          owner_profile_id: string
+          slug?: string | null
+          snapshot_revision?: string | null
+          snapshot_transition_kind?:
+            | Database["public"]["Enums"]["data_page_snapshot_transition_kind"]
+            | null
+          snapshot_transition_prior_revision?: string | null
+          snapshot_transition_prior_visibility?:
+            | Database["public"]["Enums"]["data_page_visibility"]
+            | null
+          snapshot_transition_revision?: string | null
+          snapshot_transition_target_visibility?:
+            | Database["public"]["Enums"]["data_page_visibility"]
+            | null
+          updated_at?: string
+          visibility?: Database["public"]["Enums"]["data_page_visibility"]
+          workspace_id: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_public?: boolean
+          is_restricted?: boolean
+          name?: string
+          owner_id?: string
+          owner_profile_id?: string
+          slug?: string | null
+          snapshot_revision?: string | null
+          snapshot_transition_kind?:
+            | Database["public"]["Enums"]["data_page_snapshot_transition_kind"]
+            | null
+          snapshot_transition_prior_revision?: string | null
+          snapshot_transition_prior_visibility?:
+            | Database["public"]["Enums"]["data_page_visibility"]
+            | null
+          snapshot_transition_revision?: string | null
+          snapshot_transition_target_visibility?:
+            | Database["public"]["Enums"]["data_page_visibility"]
+            | null
+          updated_at?: string
+          visibility?: Database["public"]["Enums"]["data_page_visibility"]
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_pages_owner_profile_id_fkey"
+            columns: ["owner_profile_id"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "data_pages_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -5574,12 +5574,6 @@ export type Database = {
         | "similar_layout"
         | "meaning"
       crosswalks__mapping_status: "suggested" | "confirmed"
-      data_page_snapshot_transition_kind:
-        | "publish"
-        | "abort_publish"
-        | "unpublish"
-        | "delete"
-      data_page_visibility: "draft" | "workspace" | "public"
       data_catalog_listings__access_kind: "pipeline_parquet" | "api_resource"
       data_catalog_listings__api_service: "ckan" | "socrata" | "odata"
       data_catalog_listings__invalid_dataset_reason:
@@ -5601,6 +5595,12 @@ export type Database = {
         | "date"
         | "text"
         | "identifier"
+      data_page_snapshot_transition_kind:
+        | "publish"
+        | "abort_publish"
+        | "unpublish"
+        | "delete"
+      data_page_visibility: "draft" | "workspace" | "public"
       dataset_columns__binding_direction: "decode" | "encode"
       dataset_columns__binding_mode: "reference" | "convert"
       datasets__ava_data_type:
@@ -5913,13 +5913,6 @@ export const Constants = {
         "meaning",
       ],
       crosswalks__mapping_status: ["suggested", "confirmed"],
-      data_page_snapshot_transition_kind: [
-        "publish",
-        "abort_publish",
-        "unpublish",
-        "delete",
-      ],
-      data_page_visibility: ["draft", "workspace", "public"],
       data_catalog_listings__access_kind: ["pipeline_parquet", "api_resource"],
       data_catalog_listings__api_service: ["ckan", "socrata", "odata"],
       data_catalog_listings__invalid_dataset_reason: [
@@ -5944,6 +5937,13 @@ export const Constants = {
         "text",
         "identifier",
       ],
+      data_page_snapshot_transition_kind: [
+        "publish",
+        "abort_publish",
+        "unpublish",
+        "delete",
+      ],
+      data_page_visibility: ["draft", "workspace", "public"],
       dataset_columns__binding_direction: ["decode", "encode"],
       dataset_columns__binding_mode: ["reference", "convert"],
       datasets__ava_data_type: [

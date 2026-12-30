@@ -439,7 +439,7 @@ values
     true
   );
 
-select plan(20);
+select plan(22);
 
 -- 1 Owner
 set local role authenticated;
@@ -1423,6 +1423,28 @@ select is(
   )::text,
   'admin'::text,
   'P1: settings admin regains admin once the resource is shared with anyone'
+);
+
+set local role postgres;
+
+select is(
+  public.util__resource_type_to_app_type (
+    'data_page'::public.resource_type
+  )::text,
+  'data_pages'::text,
+  'a data page belongs to the data pages app'
+);
+
+set local role authenticated;
+
+select ok(
+  public.util__auth_user_can_access_resource_in_workspace (
+    'data_page'::public.resource_type,
+    '90005090-0000-4000-8000-000000000090'::uuid,
+    '90001001-0000-4000-8000-000000000001'::uuid,
+    'admin'::public.role_level
+  ),
+  'a data page is found in its own workspace'
 );
 
 set local role postgres;

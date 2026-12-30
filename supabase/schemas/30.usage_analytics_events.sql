@@ -111,6 +111,7 @@ with
       'query.failed',
       'data_page.published',
       'data_page.share_settings_updated',
+      'data_page.unpublished',
       'data_page.block_added_via_chat',
       'data_page.filter_changed',
       'data_page.pdf_export_opened',
