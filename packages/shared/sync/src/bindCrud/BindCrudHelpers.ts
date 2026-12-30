@@ -32,7 +32,7 @@ export const SYNC_OPERATION_OUTCOME_BY_STATE: Readonly<
 } as const;
 
 function _isPlainObject(value: unknown): value is SyncRow {
-  if (typeof value !== "object" || value === null) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return false;
   }
   const proto: unknown = Object.getPrototypeOf(value);
@@ -236,7 +236,16 @@ function _validateSyncRows<DBRead extends SyncRow>(options: {
       table,
     });
   }
-  return Array.from(rows, (row: unknown) => {
+  return Array.from({ length: rows.length }, (_unused, index) => {
+    if (!Object.hasOwn(rows, index)) {
+      failSyncBind({
+        code: "host_protocol_error",
+        message: `Sync host on ${table} returned a sparse row array.`,
+        operationId,
+        table,
+      });
+    }
+    const row: unknown = rows[index];
     if (!_isPlainObject(row)) {
       failSyncBind({
         code: "host_protocol_error",

@@ -79,7 +79,21 @@ describe("bindCrud", () => {
     { name: "a Set row", rows: [new Set()] },
     { name: "a RegExp row", rows: [/re/] },
     { name: "a Uint8Array row", rows: [new Uint8Array(1)] },
+    {
+      name: "a null-prototype array row",
+      rows: [Object.setPrototypeOf([], null)],
+    },
     { name: "a sparse row array", rows: Array<unknown>(1) },
+    {
+      name: "a sparse array with an inherited prototype row",
+      rows: Object.setPrototypeOf(
+        Array<unknown>(1),
+        Object.assign(
+          Object.create(Array.prototype) as Record<number, unknown>,
+          { 0: { id: TEST_INDIVIDUAL_ID, body_text: "inherited" } },
+        ),
+      ),
+    },
   ])("when the host returns $name", ({ rows }) => {
     it.each(["getPage", "getById", "getCount", "insert", "update"] as const)(
       "%s rejects with a host protocol error",
@@ -88,17 +102,16 @@ describe("bindCrud", () => {
         const crud = BindCrudWireFixture.bindNoteCrud({
           ...host,
           request: async (request) => {
-            return BindCrudTestHarness.isSyncOperation(request)
-              ? { rows }
-              : rows;
+            return BindCrudTestHarness.isSyncOperation(request) ? { rows } : rows;
           },
         });
+        const id = TEST_INDIVIDUAL_ID;
         const call = {
           getPage: () => {
             return crud.getPage({ pageSize: 10, pageNum: 0 });
           },
           getById: () => {
-            return crud.getById({ id: TEST_INDIVIDUAL_ID });
+            return crud.getById({ id });
           },
           getCount: () => {
             return crud.getCount({});
@@ -107,7 +120,7 @@ describe("bindCrud", () => {
             return crud.insert({
               data: {
                 workspace_id: TEST_WORKSPACE_ID,
-                parent_id: TEST_INDIVIDUAL_ID,
+                parent_id: id,
                 author_id: TEST_AUTHOR_ID,
                 body: null,
                 body_text: "ok",
@@ -117,14 +130,12 @@ describe("bindCrud", () => {
             });
           },
           update: () => {
-            return crud.update({
-              id: TEST_INDIVIDUAL_ID,
-              data: { body_text: "ok" },
-            });
+            return crud.update({ id, data: { body_text: "ok" } });
           },
         }[method];
 
-        const result = call();
+        // Vitest cannot format an array with a null prototype.
+        const result = call().then(() => undefined);
         await expect(result).rejects.toBeInstanceOf(SyncBindError);
         await expect(result).rejects.toMatchObject({
           code: "host_protocol_error",
@@ -136,6 +147,7 @@ describe("bindCrud", () => {
   it.each([
     { name: "a Date", row: new Date() },
     { name: "a Map", row: new Map() },
+    { name: "a null-prototype array", row: Object.setPrototypeOf([], null) },
   ])("rejects $name as input with an invalid input error", ({ row }) => {
     const clean = () => {
       return BindCrudHelpers.makeCleanSyncRowFromInput({ row, table: "notes" });
@@ -143,6 +155,51 @@ describe("bindCrud", () => {
 
     expect(clean).toThrow(SyncBindError);
     expect(clean).toThrow(expect.objectContaining({ code: "invalid_input" }));
+  });
+
+  it("accepts a genuine null-prototype record from the host and in input", async () => {
+    const nullProtoRow = Object.assign(
+      Object.create(null) as Record<string, unknown>,
+      {
+        id: TEST_INDIVIDUAL_ID,
+        workspace_id: TEST_WORKSPACE_ID,
+        parent_id: TEST_INDIVIDUAL_ID,
+        author_id: TEST_AUTHOR_ID,
+        body: null,
+        body_text: "ok",
+        body_schema_version: 1,
+        deleted_at: null,
+      },
+    );
+    const rows = [nullProtoRow];
+    expect(
+      BindCrudHelpers.validateSyncRows({
+        rows,
+        table: "notes",
+        expectedCount: 1,
+      }),
+    ).toEqual(rows);
+    expect(
+      BindCrudHelpers.makeCleanSyncRowFromInput({
+        row: nullProtoRow,
+        table: "notes",
+      }),
+    ).toEqual({ ...nullProtoRow });
+
+    const { host } = BindCrudTestHarness.createInMemorySyncHost();
+    const crud = BindCrudWireFixture.bindNoteCrud({
+      ...host,
+      request: async (request) => {
+        return BindCrudTestHarness.isSyncOperation(request) ? { rows } : rows;
+      },
+    });
+
+    const id = TEST_INDIVIDUAL_ID;
+    expect(await crud.getPage({ pageSize: 10, pageNum: 0 })).toEqual(rows);
+    expect(await crud.getById({ id })).toBe(nullProtoRow);
+    expect(await crud.getCount({})).toBe(1);
+    expect(await crud.insert({ data: nullProtoRow })).toBe(nullProtoRow);
+    expect(await crud.update({ id, data: nullProtoRow })).toBe(nullProtoRow);
   });
 
   it("keeps __proto__ as an own enumerable input field", () => {
