@@ -55,6 +55,8 @@ type RawCell = {
   isDate1904: boolean;
 };
 
+const DECIMAL_NUMBER =
+  /^[ \t\r\n]*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?[ \t\r\n]*$/;
 const ISO_DATE =
   /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}:\d{2}(?:\.\d+)?)(?:Z|[+-]\d{2}:\d{2})?)?$/;
 const MIDNIGHT = /^00:00:00(?:\.0+)?$/;
@@ -90,8 +92,11 @@ function _getNumberKind({
   format: XlsxNumberFormatKind;
   isDate1904: boolean;
 }): XlsxCellKind {
+  if (!DECIMAL_NUMBER.test(value)) {
+    return CELL_KIND.text;
+  }
   const number = Number(value);
-  if (value.trim() === "" || !Number.isFinite(number)) {
+  if (!Number.isFinite(number)) {
     return CELL_KIND.text;
   }
   if (format === "number" || !_isDateSerial({ value: number, isDate1904 })) {
@@ -147,6 +152,8 @@ export function getXlsxCellKindFromCell(cell: Readonly<RawCell>): XlsxCellKind {
       return /^(?:[01]|true|false)$/.test(value)
         ? CELL_KIND.boolean
         : CELL_KIND.text;
+    case "s":
+      return value.trim() === "" ? CELL_KIND.blank : CELL_KIND.text;
     default:
       return CELL_KIND.text;
   }

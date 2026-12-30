@@ -96,6 +96,7 @@ function _makeTableScan({
     lastColumn: 0,
     columns: new Map(),
     headerKinds: new Map(),
+    misreadColumns: new Set(),
   };
 }
 
@@ -199,14 +200,24 @@ function _readCell({
     scan.firstDataRow = scan.tableRow + Number(scan.hasHeader);
     scan.lastDataRow = scan.firstDataRow - 1;
   }
-  if (scan.row < scan.tableRow || !content) {
+  if (scan.row < scan.tableRow) {
+    return;
+  }
+  const type = CELL_TYPE.exec(attributes)?.[1] ?? "n";
+  const value = content ? CELL_VALUE.exec(content)?.[1] : undefined;
+  if (type === "s" && (value === undefined || value.trim() === "")) {
+    if (scan.row >= scan.firstDataRow) {
+      scan.misreadColumns.add(scan.column);
+    }
+    return;
+  }
+  if (!content) {
     return;
   }
   const { isDate1904, styleKinds } = scan.workbook;
-  const value = CELL_VALUE.exec(content)?.[1];
   const styleIndex = Number(CELL_STYLE.exec(attributes)?.[1] ?? 0);
   const kind = getXlsxCellKindFromCell({
-    type: CELL_TYPE.exec(attributes)?.[1] ?? "n",
+    type,
     value,
     isInline: value === undefined && INLINE_TEXT.test(content),
     format: styleKinds[styleIndex] ?? "general",
@@ -277,16 +288,25 @@ function _makeTableColumn({
 }): XlsxTableColumn {
   const letters = _getColumnLetters(columnNumber);
   const headerKind = scan.headerKinds.get(columnNumber) ?? CELL_KIND.blank;
+  const isMisread = scan.misreadColumns.has(columnNumber);
   const column = scan.columns.get(columnNumber);
   if (!column) {
-    return { letters, type: "VARCHAR", headerKind, cellKinds: undefined };
+    return {
+      letters,
+      type: "VARCHAR",
+      headerKind,
+      cellKinds: isMisread
+        ? new Uint8Array(rowCount).fill(BLANK_KIND_CODE)
+        : undefined,
+    };
   }
   const type = getXlsxColumnTypeFromEvidence(column);
   const isRewritten =
-    type === "VARCHAR" &&
-    Array.from(column.kinds).some((kind) => {
-      return kind !== CELL_KIND.text;
-    });
+    isMisread ||
+    (type === "VARCHAR" &&
+      Array.from(column.kinds).some((kind) => {
+        return kind !== CELL_KIND.text;
+      }));
   if (!isRewritten) {
     return { letters, type, headerKind, cellKinds: undefined };
   }

@@ -12,8 +12,8 @@ export type XlsxTableColumn = {
   /** What the column's header cell holds. */
   headerKind: XlsxCellKind;
   /**
-   * What each data row holds, as `CELL_KIND` character codes. Only set for a
-   * text column that also holds other kinds, which are rewritten as text.
+   * What each data row holds, as `CELL_KIND` character codes. Set for mixed
+   * text columns and any column with blank cells DuckDB misreads.
    */
   cellKinds: Uint8Array | undefined;
 };
@@ -63,4 +63,5 @@ export type TableScan = Pick<
   lastColumn: number;
   columns: Map<number, ColumnScan>;
   headerKinds: Map<number, XlsxCellKind>;
+  misreadColumns: Set<number>;
 };

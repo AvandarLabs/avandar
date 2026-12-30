@@ -76,8 +76,9 @@ function _makeTextSql({
     case CELL_KIND.number:
     case CELL_KIND.measure:
       return `CASE WHEN ${number} = trunc(${number}) AND abs(${number}) <= ${Number.MAX_SAFE_INTEGER} THEN CAST(CAST(${number} AS BIGINT) AS VARCHAR) ELSE CAST(${number} AS VARCHAR) END`;
-    case CELL_KIND.text:
     case CELL_KIND.blank:
+      return "CAST(NULL AS VARCHAR)";
+    case CELL_KIND.text:
       // Excel writes a carriage return inside a cell as this escape.
       return `replace(${value}, '_x000D_', chr(13))`;
   }
@@ -94,6 +95,7 @@ function _makeMixedTextSql({
   isDate1904: boolean;
 }): string {
   const branches = [
+    CELL_KIND.blank,
     CELL_KIND.date,
     CELL_KIND.timestamp,
     CELL_KIND.boolean,
@@ -106,19 +108,16 @@ function _makeMixedTextSql({
   return `CASE ${kindSql} ${branches.join(" ")} ELSE ${text} END`;
 }
 
-function _makeCellSql({
-  column,
-  kindSql,
+function _makeTypedCellSql({
+  type,
+  value,
   isDate1904,
 }: {
-  column: XlsxTableColumn;
-  kindSql: string | undefined;
+  type: Exclude<XlsxTableColumn["type"], "VARCHAR">;
+  value: string;
   isDate1904: boolean;
 }): string {
-  const cell = quoteSqlIdentifier(column.letters);
-  // A cell with formatting but no value can arrive as an empty string.
-  const value = `nullif(${cell}, '')`;
-  switch (column.type) {
+  switch (type) {
     case "BIGINT":
       return `CAST(CAST(${value} AS DOUBLE) AS BIGINT)`;
     case "DOUBLE":
@@ -129,11 +128,34 @@ function _makeCellSql({
       return `CAST(${_makeTimestampSql({ value, isDate1904 })} AS DATE)`;
     case "TIMESTAMP":
       return _makeTimestampSql({ value, isDate1904 });
-    case "VARCHAR":
-      return kindSql
-        ? _makeMixedTextSql({ value: cell, kindSql, isDate1904 })
-        : _makeTextSql({ value: cell, kind: CELL_KIND.text, isDate1904 });
   }
+}
+
+function _makeCellSql({
+  column,
+  kindSql,
+  isDate1904,
+}: {
+  column: XlsxTableColumn;
+  kindSql: string | undefined;
+  isDate1904: boolean;
+}): string {
+  const cell = quoteSqlIdentifier(column.letters);
+  if (column.type === "VARCHAR") {
+    return kindSql
+      ? _makeMixedTextSql({ value: cell, kindSql, isDate1904 })
+      : _makeTextSql({ value: cell, kind: CELL_KIND.text, isDate1904 });
+  }
+  // A cell with formatting but no value can arrive as an empty string.
+  const value = `nullif(${cell}, '')`;
+  const typedSql = _makeTypedCellSql({
+    type: column.type,
+    value,
+    isDate1904,
+  });
+  return kindSql
+    ? `CASE WHEN ${kindSql} = '${CELL_KIND.blank}' THEN NULL ELSE ${typedSql} END`
+    : typedSql;
 }
 
 /** Reads the header row as text, one column per table column. */
@@ -157,8 +179,8 @@ function makeHeaderSql(source: Readonly<XlsxTableSource>): string {
 }
 
 /**
- * Lists what each cell holds, one line per data row, for the text columns
- * that need it. Returns `undefined` when no column does.
+ * Lists what each cell holds, one line per data row, for columns that need
+ * cell-kind masking or rewriting. Returns `undefined` when no column does.
  */
 function makeCellKindsFile(
   table: Readonly<XlsxTable>,
@@ -252,7 +274,7 @@ export const XlsxSql = {
   /** Reads the header row as text, one column per table column. */
   makeHeaderSql,
 
-  /** Lists what each cell holds, for the text columns that need it. */
+  /** Lists what each cell holds, for columns that need it. */
   makeCellKindsFile,
 
   /** Converts the table to Parquet in one pass, with strict casts. */

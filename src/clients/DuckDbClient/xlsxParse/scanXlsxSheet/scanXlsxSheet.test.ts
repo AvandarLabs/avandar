@@ -410,4 +410,81 @@ describe("scanXlsxSheet", () => {
       code: "not-a-workbook",
     });
   });
+
+  it("classifies non-decimal numeric literals and NBSP as text while keeping ASCII-padded decimals numeric", async () => {
+    const bytes = _zip(
+      [
+        '<row r="1"><c r="A1"><v>0x10</v></c><c r="B1"><v>0b10</v></c><c r="C1"><v>0o10</v></c><c r="D1"><v>\u00A042</v></c><c r="E1"><v> 42 </v></c><c r="F1"><v>\t1.5e2\r\n</v></c></row>',
+        '<row r="2"><c r="A2"><v>5</v></c><c r="B2"><v>5</v></c><c r="C2"><v>5</v></c><c r="D2"><v>5</v></c><c r="E2"><v>7</v></c><c r="F2"><v>3</v></c></row>',
+      ].join(""),
+    );
+    const table = await _scan({ bytes });
+    expect(
+      table?.columns.map((column) => {
+        return `${column.letters}:${column.type}`;
+      }),
+    ).toEqual([
+      "A:VARCHAR",
+      "B:VARCHAR",
+      "C:VARCHAR",
+      "D:VARCHAR",
+      "E:BIGINT",
+      "F:BIGINT",
+    ]);
+  });
+
+  it("emits blank cellKinds for valueless shared-string cells while preserving column types and blank headers", async () => {
+    const bytes = _zip(
+      [
+        '<row r="1"><c r="A1" t="s"><v>1</v></c><c r="B1" t="s"/><c r="C1" t="s"><v>2</v></c><c r="D1" t="s"><v>3</v></c></row>',
+        '<row r="2"><c r="A2"><v>1</v></c><c r="B2" t="s"/><c r="C2" t="s"><v>1</v></c><c r="D2"><v>10</v></c></row>',
+        '<row r="3"><c r="A3" t="s"/><c r="B3" t="s"></c><c r="C3" t="s"><v/></c><c r="D3"><v>20</v></c></row>',
+        '<row r="4"><c r="A4" t="s"><v></v></c><c r="B4" t="s"><v>   </v></c><c r="C4" t="s"><v>   </v></c><c r="D4"><v>30</v></c></row>',
+      ].join(""),
+    );
+    const table = await _scan({ bytes, hasHeader: true });
+    expect(table).toEqual({
+      headerRow: 1,
+      firstDataRow: 2,
+      rowCount: 3,
+      columns: [
+        {
+          letters: "A",
+          type: "BIGINT",
+          headerKind: CELL_KIND.text,
+          cellKinds: Uint8Array.from([
+            CELL_KIND.number.charCodeAt(0),
+            CELL_KIND.blank.charCodeAt(0),
+            CELL_KIND.blank.charCodeAt(0),
+          ]),
+        },
+        {
+          letters: "B",
+          type: "VARCHAR",
+          headerKind: CELL_KIND.blank,
+          cellKinds: Uint8Array.from([
+            CELL_KIND.blank.charCodeAt(0),
+            CELL_KIND.blank.charCodeAt(0),
+            CELL_KIND.blank.charCodeAt(0),
+          ]),
+        },
+        {
+          letters: "C",
+          type: "VARCHAR",
+          headerKind: CELL_KIND.text,
+          cellKinds: Uint8Array.from([
+            CELL_KIND.text.charCodeAt(0),
+            CELL_KIND.blank.charCodeAt(0),
+            CELL_KIND.blank.charCodeAt(0),
+          ]),
+        },
+        {
+          letters: "D",
+          type: "BIGINT",
+          headerKind: CELL_KIND.text,
+          cellKinds: undefined,
+        },
+      ],
+    });
+  });
 });

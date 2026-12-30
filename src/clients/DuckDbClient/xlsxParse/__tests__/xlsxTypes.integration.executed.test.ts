@@ -18,6 +18,7 @@ type Case = {
   name: string;
   cells: string[];
   formats?: Array<number | string>;
+  sharedStrings?: string[];
   isDate1904?: boolean;
   type: string;
   values: unknown[];
@@ -197,6 +198,41 @@ const CASES: Case[] = [
     type: "VARCHAR",
     values: ["a\r\nb", "café 😀 &#128512;"],
   },
+  {
+    name: "non-decimal numeric literals and NBSP beside numbers",
+    cells: [num("0x10"), num("0b10"), num("0o10"), num("\u00A042"), num(5)],
+    type: "VARCHAR",
+    values: ["0x10", "0b10", "0o10", "\u00A042", "5"],
+  },
+  {
+    name: "valueless shared-string cells in a numeric column",
+    cells: [
+      num(1),
+      '<c t="s"/>',
+      '<c t="s"></c>',
+      '<c t="s"><v/></c>',
+      '<c t="s"><v></v></c>',
+      '<c t="s"><v>   </v></c>',
+      num(2),
+    ],
+    sharedStrings: ["SST_ZERO"],
+    type: "BIGINT",
+    values: [1, null, null, null, null, null, 2],
+  },
+  {
+    name: "valueless shared-string cells in a pure-text column",
+    cells: ['<c t="s"><v>1</v></c>', '<c t="s"/>', '<c t="s"><v/></c>'],
+    sharedStrings: ["SST_ZERO", "real"],
+    type: "VARCHAR",
+    values: ["real", null, null],
+  },
+  {
+    name: "valueless shared-string cells in a mixed-text column",
+    cells: [num(1), '<c t="s"/>', '<c t="s"><v>1</v></c>'],
+    sharedStrings: ["SST_ZERO", "real"],
+    type: "VARCHAR",
+    values: ["1", null, "real"],
+  },
 ];
 
 let wasm: DuckDbWasm;
@@ -214,6 +250,7 @@ describe("sniffXlsx column types", () => {
       file: makeWorkbookFile({
         sheets: { Data: rows.join("") },
         formats: testCase.formats,
+        sharedStrings: testCase.sharedStrings,
         isDate1904: testCase.isDate1904,
       }),
       hasHeader: false,

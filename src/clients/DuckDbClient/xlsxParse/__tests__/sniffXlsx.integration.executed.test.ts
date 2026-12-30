@@ -201,6 +201,25 @@ describe("sniffXlsx column names", () => {
       }),
     ).rejects.toMatchObject({ code: "columns-changed" });
   });
+
+  it("masks valueless shared-string headers and all-blank columns as blank", async () => {
+    const file = makeWorkbookFile({
+      sheets: {
+        Data: [
+          '<row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c><c r="B1" t="s"/><c r="C1" t="inlineStr"><is><t>c</t></is></c></row>',
+          '<row r="2"><c r="A2"><v>1</v></c><c r="B2" t="s"/><c r="C2"><v>3</v></c></row>',
+        ].join(""),
+      },
+      sharedStrings: ["SST_ZERO"],
+    });
+    const result = await _sniff({ file });
+    expect(result.columns.map(prop("column_name"))).toEqual([
+      "a",
+      "column_2",
+      "c",
+    ]);
+    expect(result.previewRows).toEqual([{ a: 1, column_2: null, c: 3 }]);
+  });
 });
 
 describe("sniffXlsx worksheets", () => {
