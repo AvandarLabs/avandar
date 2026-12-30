@@ -49,7 +49,11 @@ from
  *   `{is_owner, app_roles: {app: role}}`. Null asks about today. The other
  *   functions here take it too.
  */
-create or replace function private.util__person_is_settings_admin (p_user_id uuid, p_workspace_id uuid, p_past jsonb default null) returns boolean language sql stable
+create or replace function private.util__person_is_settings_admin (
+  p_user_id uuid,
+  p_workspace_id uuid,
+  p_past jsonb default null
+) returns boolean language sql stable
 set
   search_path = '' as $$
   select exists (
@@ -244,7 +248,11 @@ execute on function public.util__auth_user_meets_min_app_role (
  * Whether a person may manage workspace-level settings. The workspace owner
  * and any Settings (global) admin may.
  */
-create or replace function private.util__person_can_manage_workspace_settings (p_user_id uuid, p_workspace_id uuid, p_past jsonb default null) returns boolean language sql stable
+create or replace function private.util__person_can_manage_workspace_settings (
+  p_user_id uuid,
+  p_workspace_id uuid,
+  p_past jsonb default null
+) returns boolean language sql stable
 set
   search_path = '' as $$
   select exists (

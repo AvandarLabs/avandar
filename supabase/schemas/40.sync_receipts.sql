@@ -49,7 +49,10 @@ create table private.sync_receipts (
     refused_change is null or
     (
       refused_change >= 0 and
-      coalesce(reason in ('deleted', 'unavailable'), false)
+      coalesce(
+        reason in ('deleted', 'unavailable'),
+        false
+      )
     )
   )
 );
