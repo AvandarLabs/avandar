@@ -12,6 +12,9 @@ describe("getNumberFromResult", () => {
     ["first row", [{ cases: 12 }, { cases: 30 }], undefined, 12],
     ["large bigint", [{ cases: 9007199254740993n }], undefined, "9007199254740993"],
     ["large integer text", [{ cases: "9007199254740993" }], undefined, "9007199254740993"],
+    ["large decimal integer text", [{ cases: "9007199254740993.0" }], undefined, "9007199254740993.0"],
+    ["large exponent integer text", [{ cases: "9.007199254740993e15" }], undefined, "9.007199254740993e15"],
+    ["nondecimal text", [{ cases: "0x10" }], undefined, undefined],
     ["blank", [{ cases: null }], undefined, undefined],
   ])("reads %s", (_name, data, column, expected) => { expect(read(data, column)).toBe(expected); });
 });

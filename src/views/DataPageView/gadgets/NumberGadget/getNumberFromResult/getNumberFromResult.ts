@@ -13,9 +13,10 @@ export function getNumberFromResult(result: QueryResult.T, valueColumn?: string)
     if (typeof value === "number" && Number.isFinite(value)) return value;
     if (typeof value === "string" && value.trim() !== "") {
       const text = value.trim();
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(text)) continue;
       const number = Number(text);
       if (!Number.isFinite(number)) continue;
-      if (/^[+-]?\d+$/.test(text) && !Number.isSafeInteger(number)) return text;
+      if (Number.isInteger(number) && !Number.isSafeInteger(number)) return text;
       return number;
     }
   }
