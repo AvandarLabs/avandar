@@ -31,6 +31,12 @@ const TRANSIENT_CAUSE_CODES: ReadonlySet<string> = new Set([
   "UND_ERR_SOCKET",
 ]);
 
+type PostgrestPageQuery<Response> =
+  | PromiseLike<Response>
+  | Readonly<{
+      throwOnError: () => PromiseLike<Response>;
+    }>;
+
 type PostgrestErrorFields = Readonly<{
   message: string;
   details: string;
@@ -87,14 +93,31 @@ function _reconstructPostgrestFetchRejection(
   return new Error("PostgREST transport error");
 }
 
+function _getPageQueryPromise<Response>(
+  request: PostgrestPageQuery<Response>,
+): PromiseLike<Response> {
+  const candidate = request as {
+    then?: unknown;
+    throwOnError?: () => PromiseLike<Response>;
+  };
+  if (typeof candidate.then === "function") {
+    return request as PromiseLike<Response>;
+  }
+  if (typeof candidate.throwOnError === "function") {
+    return candidate.throwOnError();
+  }
+  return request as PromiseLike<Response>;
+}
+
 /**
  * Internal helper for `readAllFoundLocations` that awaits a PostgREST query
  * without `.throwOnError()`. Reconstructs `status: 0` `fetch` rejections so
  * transient transport classification stays intact, and throws an error
  * carrying only allowlisted `response.error` string fields (`message`,
  * `details`, `hint`, `code`) plus numeric `response.status` on server errors.
- * Callers must wrap this promise in `awaitSanitizedFoundLocationWebCall`
- * before exposing any rejection.
+ * Falls back to `.throwOnError()` only for non-thenable test doubles. Callers
+ * must wrap this promise in `awaitSanitizedFoundLocationWebCall` before
+ * exposing any rejection.
  */
 export async function awaitPostgrestPageRequest<
   Response extends Readonly<{
@@ -102,8 +125,8 @@ export async function awaitPostgrestPageRequest<
     error?: unknown;
     status?: unknown;
   }>,
->(request: PromiseLike<Response>): Promise<Response> {
-  const response = await request;
+>(request: PostgrestPageQuery<Response>): Promise<Response> {
+  const response = await _getPageQueryPromise(request);
   if (typeof response !== "object" || response === null) {
     return response;
   }
