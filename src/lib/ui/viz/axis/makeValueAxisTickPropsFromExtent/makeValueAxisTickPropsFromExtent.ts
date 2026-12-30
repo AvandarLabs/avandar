@@ -223,9 +223,7 @@ function _formatNumberTick({
 }>): string {
   const thousandsPower = _getThousandsPower(value);
   const isShort =
-    allowCompact &&
-    thousandsPower > 0 &&
-    _canFormatShort({ value, decimals });
+    allowCompact && thousandsPower > 0 && _canFormatShort({ value, decimals });
   return formatNumber(value, {
     ...(locale !== undefined ? { locale } : {}),
     ...(isShort ? { notation: "compact", compactDisplay: "short" } : {}),
@@ -299,6 +297,24 @@ function _makeTickFormatter({
   };
 }
 
+function _getSampleValues({
+  ticks,
+  range,
+}: Readonly<{
+  ticks: AxisScaleProps["ticks"];
+  range: Readonly<AxisRange> | undefined;
+}>): number[] {
+  if (ticks !== undefined) {
+    return ticks;
+  }
+  if (range === undefined) {
+    return [];
+  }
+  return SAMPLE_POSITIONS.map((position) => {
+    return range.low + position * (range.high - range.low);
+  });
+}
+
 function _getWholeNumberProps({
   extent,
   domain,
@@ -342,13 +358,7 @@ export function makeValueAxisTickPropsFromExtent({
   const { domain, ticks } = scaleProps;
   const range = _getAxisRange({ extent, domain, isStacked });
   const decimals = _getTickDecimals({ ticks, domain, range, axisStyle });
-  const sampleValues =
-    ticks ??
-    (range === undefined
-      ? []
-      : SAMPLE_POSITIONS.map((position) => {
-          return range.low + position * (range.high - range.low);
-        }));
+  const sampleValues = _getSampleValues({ ticks, range });
   const allowCompact =
     scale === "number" &&
     _shouldAllowCompact({ sampleValues, decimals, locale });
