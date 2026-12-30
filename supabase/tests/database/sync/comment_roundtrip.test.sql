@@ -125,7 +125,7 @@ create temp table sync_test_state (
 
 grant all on table sync_test_state to authenticated;
 
-select plan(75);
+select plan(78);
 
 -- ---------------------------------------------------------------------------
 -- 1. Insert once, replay idempotently, single server audit event & mention
@@ -476,7 +476,7 @@ select is(
 select is(
   jsonb_build_object('status', response ->> 'status', 'reason', response ->> 'reason'),
   jsonb_build_object('status', 'refused', 'reason', 'invalid_data'),
-  format('sync_apply refuses deleted_at %s outside the supported UTC range', deleted_at)
+  format('sync_apply refuses invalid deleted_at %s', deleted_at)
 )
 from (
   values
@@ -484,7 +484,9 @@ from (
     ('f1900102-0000-4000-8000-000000000102', '-infinity'),
     ('f1900103-0000-4000-8000-000000000103', '10000-01-01T00:00:00Z'),
     ('f1900104-0000-4000-8000-000000000104', '0001-01-01T00:00:00+00:00 BC'),
-    ('f1900105-0000-4000-8000-000000000105', '9999-12-31T23:59:59-05:00')
+    ('f1900105-0000-4000-8000-000000000105', '9999-12-31T23:59:59-05:00'),
+    ('f1900106-0000-4000-8000-000000000106', '2026-12-29T12:00:00+20:00'),
+    ('f1900107-0000-4000-8000-000000000107', '2026-12-29T12:00:00+99:00')
 ) as invalid(operation_id, deleted_at)
 cross join lateral private.sync_apply(
   jsonb_build_object(
@@ -512,6 +514,19 @@ select ok(
   ),
   'the comment stays live after out-of-range deleted_at updates'
 );
+
+reset role;
+select is(
+  (
+    select jsonb_build_object('status', status, 'reason', reason)
+    from private.sync_receipts
+    where user_id = 'f1000001-0000-4000-8000-000000000001'::uuid
+      and operation_id = 'f1900106-0000-4000-8000-000000000106'::uuid
+  ),
+  jsonb_build_object('status', 'refused', 'reason', 'invalid_data'),
+  'sync_apply settles a refusal receipt for an invalid time zone displacement'
+);
+set local role authenticated;
 
 -- 16
 select is(

@@ -509,6 +509,7 @@ begin
       or numeric_value_out_of_range
       or invalid_datetime_format
       or datetime_field_overflow
+      or invalid_time_zone_displacement_value
       or string_data_right_truncation
       or string_data_length_mismatch
     then
