@@ -5,6 +5,7 @@ import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateMana
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { ChatSessionStrip } from "@/components/ChatPanel/ChatThread/ChatSessionStrip/ChatSessionStrip";
 import { ChatThread } from "@/components/ChatPanel/ChatThread/ChatThread";
+import { SharedColumnsMenu } from "@/components/ChatPanel/SharedColumnsMenu/SharedColumnsMenu";
 import { ChatSessionRuntimeProvider } from "@/components/ChatPanel/useAvandarChatRuntime/ChatSessionRuntimeProvider/ChatSessionRuntimeProvider";
 import { ChatViewTranscriptSync } from "@/components/ChatPanel/useChatViewTranscript/ChatViewTranscriptSync";
 import { NuxOpenChatPanelEffect } from "@/components/Nux/NuxTour/useNuxOpenChatPanel/NuxOpenChatPanelEffect";
@@ -43,6 +44,9 @@ export function ChatPanel(): React.ReactNode {
           <ChatPanelHeader
             onNewChatClick={onNewChatClick}
             onClose={dispatch.close}
+            extraActions={
+              <SharedColumnsMenu conversationId={sessions?.index.selectedId} />
+            }
           >
             <ChatSessionStrip />
           </ChatPanelHeader>
