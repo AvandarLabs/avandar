@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -61,17 +62,29 @@ type MutableHostState = {
   running: RunningSyncHostProcess | undefined;
 };
 
-function _buildHostProcessConfig(
-  options: Readonly<StartSyncHostOptions>,
-): SyncHostProcessConfig {
+function _getSyncTestHostPaths(): {
+  repoRoot: string;
+  manifestPath: string;
+  binaryPath: string;
+} {
   const repoRoot = resolve(
     fileURLToPath(new URL(".", import.meta.url)),
     "../../..",
   );
-  const binaryPath = join(
+  return {
     repoRoot,
-    "packages/shared/sync/test-host/target/debug/sync-test-host",
-  );
+    manifestPath: join(repoRoot, "packages/shared/sync/test-host/Cargo.toml"),
+    binaryPath: join(
+      repoRoot,
+      "packages/shared/sync/test-host/target/debug/sync-test-host",
+    ),
+  };
+}
+
+function _buildHostProcessConfig(
+  options: Readonly<StartSyncHostOptions>,
+): SyncHostProcessConfig {
+  const { repoRoot, binaryPath } = _getSyncTestHostPaths();
   if (!existsSync(binaryPath)) {
     throw new Error(`Missing sync-test-host binary at ${binaryPath}.`);
   }
@@ -275,6 +288,33 @@ function _createHostPageMethods(
       );
     },
   };
+}
+
+/**
+ * Compiles the local `sync-test-host` binary with `--locked` and returns its
+ * path.
+ *
+ * Call from E2E setup hooks (for example `test.beforeAll`) so specs that spawn
+ * `sync-test-host` do not require a manual `cargo build` first.
+ */
+export function buildSyncTestHostBinary(): string {
+  const { repoRoot, manifestPath, binaryPath } = _getSyncTestHostPaths();
+  execFileSync(
+    "cargo",
+    [
+      "build",
+      "--locked",
+      "--manifest-path",
+      manifestPath,
+      "--bin",
+      "sync-test-host",
+    ],
+    { cwd: repoRoot, stdio: "inherit" },
+  );
+  if (!existsSync(binaryPath)) {
+    throw new Error(`Missing sync-test-host binary at ${binaryPath}.`);
+  }
+  return binaryPath;
 }
 
 /**

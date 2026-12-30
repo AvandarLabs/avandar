@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { expect, test } from "./fixtures/e2e.fixture";
 import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
-import { startSyncHost } from "./helpers/syncTestHost";
+import { buildSyncTestHostBinary, startSyncHost } from "./helpers/syncTestHost";
 import {
   captureSyncCaseScreenshot,
   cleanupSyncCaseTest,
@@ -33,6 +33,11 @@ const SCREENSHOT_DIR = join(
   ".temp",
   "feat-desktop-s01-comment-sync",
 );
+
+test.beforeAll(() => {
+  test.setTimeout(180_000);
+  buildSyncTestHostBinary();
+});
 
 test("a local comment becomes one server card and shows a web edit", async ({
   browser,
