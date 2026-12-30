@@ -214,7 +214,9 @@ describe("desktop page draft ownership", () => {
 
   it("keeps local creation records only for the current draft account", () => {
     clearDraftsOfAnotherAccount({ db, accountId: "account-a" });
-    db.run("insert into _data_pages_local (data_page_id, account_id) values ('local-page', 'account-a');");
+    db.run(
+      "insert into _data_pages_local (data_page_id, account_id) values ('local-page', 'account-a');",
+    );
     clearDraftsOfAnotherAccount({ db, accountId: "account-a" });
     expect(db.query("select * from _data_pages_local").all()).toEqual([
       { data_page_id: "local-page", account_id: "account-a" },
@@ -228,7 +230,9 @@ describe("desktop page draft ownership", () => {
     clearDraftsOfAnotherAccount({ db, accountId: "account-a" });
     db.run("drop table _data_pages_local;");
     clearDraftsOfAnotherAccount({ db, accountId: "account-a" });
-    db.run("insert into _data_pages_local (data_page_id, account_id) values ('local-page', 'account-a');");
+    db.run(
+      "insert into _data_pages_local (data_page_id, account_id) values ('local-page', 'account-a');",
+    );
     expect(db.query("select * from _data_pages_local").all()).toEqual([
       { data_page_id: "local-page", account_id: "account-a" },
     ]);
@@ -238,7 +242,11 @@ describe("desktop page draft ownership", () => {
     clearDraftsOfAnotherAccount({ db, accountId: "account-a" });
     const { rest, calls } = makeRest({});
     await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
-      db, rest, accessToken: "token-a", accountId: "account-a", tables: SYNCABLE_TABLES,
+      db,
+      rest,
+      accessToken: "token-a",
+      accountId: "account-a",
+      tables: SYNCABLE_TABLES,
     });
     expect(calls).not.toContain("_data_pages_local");
     expect(db.query("select * from _data_pages_local").all()).toEqual([]);

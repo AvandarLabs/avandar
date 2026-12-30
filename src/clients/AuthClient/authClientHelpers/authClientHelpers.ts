@@ -199,9 +199,15 @@ export async function signOutUser(state: AuthClientState): Promise<void> {
   try {
     if (typeof caches !== "undefined") {
       const names = await caches.keys();
-      await Promise.allSettled(names.filter((name) => {
-        return name.startsWith("supabase-");
-      }).map((name) => caches.delete(name)));
+      await Promise.allSettled(
+        names
+          .filter((name) => {
+            return name.startsWith("supabase-");
+          })
+          .map((name) => {
+            return caches.delete(name);
+          }),
+      );
     }
   } catch {
     // CacheStorage can be unavailable even after authentication signs out.

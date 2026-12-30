@@ -21,10 +21,17 @@ create table public.data_pages__drafts (
 alter table public.data_pages__drafts enable row level security;
 
 grant
-select, insert, update on table public.data_pages__drafts to authenticated;
+select
+,
+  insert,
+update on table public.data_pages__drafts to authenticated;
 
 grant
-select, insert, update, delete on table public.data_pages__drafts to service_role;
+select
+,
+  insert,
+update,
+delete on table public.data_pages__drafts to service_role;
 
 /**
  * Accepts a new draft only as revision 1, and a changed one only as the stored
@@ -87,8 +94,9 @@ begin
 end;
 $$;
 
-create trigger tr__data_pages__drafts__guard_revision before insert or update on public.data_pages__drafts
-for each row execute function public.data_pages__drafts__guard_revision ();
+create trigger tr__data_pages__drafts__guard_revision before insert or
+update on public.data_pages__drafts for each row
+execute function public.data_pages__drafts__guard_revision ();
 
 /**
  * Refuses old-format content for a page that has a draft. A tab with an older
@@ -110,17 +118,16 @@ begin
 end;
 $$;
 
-create trigger tr__data_pages__keep_config_with_draft before update of config on public.data_pages
-for each row execute function public.data_pages__keep_config_with_draft ();
+create trigger tr__data_pages__keep_config_with_draft before
+update of config on public.data_pages for each row
+execute function public.data_pages__keep_config_with_draft ();
 
 /**
  * Whether the author has an ownership, settings, or sharing grant for a draft.
  * Public page visibility does not grant access to its unpublished content.
  * Callers must also check effective edit rights and page read access.
  */
-create or replace function public.data_pages__auth_user_has_draft_grant (
-  p_data_page_id uuid
-) returns boolean language sql security definer stable
+create or replace function public.data_pages__auth_user_has_draft_grant (p_data_page_id uuid) returns boolean language sql security definer stable
 set
   search_path = '' as $$
   select exists (
@@ -160,7 +167,10 @@ execute on function public.data_pages__auth_user_has_draft_grant (uuid) to authe
 create policy "People who can edit a page can read its draft" on public.data_pages__drafts for
 select
   to authenticated using (
-    public.util__auth_user_can_update_resource ('data_page'::public.resource_type, data_page_id) and
+    public.util__auth_user_can_update_resource (
+      'data_page'::public.resource_type,
+      data_page_id
+    ) and
     public.util__auth_user_may_select_data_page (data_page_id) and
     public.data_pages__auth_user_has_draft_grant (data_page_id)
   );
@@ -168,7 +178,10 @@ select
 create policy "People who can edit a page can add its draft" on public.data_pages__drafts for insert to authenticated
 with
   check (
-    public.util__auth_user_can_update_resource ('data_page'::public.resource_type, data_page_id) and
+    public.util__auth_user_can_update_resource (
+      'data_page'::public.resource_type,
+      data_page_id
+    ) and
     public.util__auth_user_may_select_data_page (data_page_id) and
     public.data_pages__auth_user_has_draft_grant (data_page_id)
   );
@@ -176,13 +189,19 @@ with
 create policy "People who can edit a page can change its draft" on public.data_pages__drafts
 for update
   to authenticated using (
-    public.util__auth_user_can_update_resource ('data_page'::public.resource_type, data_page_id) and
+    public.util__auth_user_can_update_resource (
+      'data_page'::public.resource_type,
+      data_page_id
+    ) and
     public.util__auth_user_may_select_data_page (data_page_id) and
     public.data_pages__auth_user_has_draft_grant (data_page_id)
   )
 with
   check (
-    public.util__auth_user_can_update_resource ('data_page'::public.resource_type, data_page_id) and
+    public.util__auth_user_can_update_resource (
+      'data_page'::public.resource_type,
+      data_page_id
+    ) and
     public.util__auth_user_may_select_data_page (data_page_id) and
     public.data_pages__auth_user_has_draft_grant (data_page_id)
   );

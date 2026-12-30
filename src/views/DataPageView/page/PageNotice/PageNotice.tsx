@@ -1,42 +1,34 @@
-import { ActionIcon } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
-import { Box, Button, Group, Stack, Text } from "@mantine/core";
+import { Text } from "@mantine/core";
 import { useElementSize, useMergedRef } from "@mantine/hooks";
-import { IconX } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { Logger } from "@/utils/Logger";
-import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import { ReloadNotice } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
+import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import { copyFailureMessage } from "@/views/DataPageView/storage/HeldVersions/copyFailureMessage";
-import css from "./PageNotice.module.css";
+import { DataPageConflictBand } from "./DataPageConflictBand";
+import { DataPageHeldVersionList } from "./DataPageHeldVersionList";
 import type { DataPage } from "$/models/DataPage/DataPage";
-import type { ReactNode } from "react";
+import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
+import type { ReactNode, Ref, RefObject } from "react";
 
-/** Holds the conflict choice above the sheet and keeps earlier versions visible. */
-export function PageNotice(): ReactNode {
-  const { i18n, t } = useLingui();
-  const user = useCurrentUser();
-  const { saving, isReadOnly, heldVersions, page, onOpenCopy, askToDropHeldVersion, isLeaveDialogActive } = useDataPageEditorSession();
+function useConflictBand(
+  options: Readonly<{ stale: boolean; isLeaveDialogActive: boolean }>,
+): Ref<HTMLDivElement> {
+  const { stale, isLeaveDialogActive } = options;
   const { ref, height } = useElementSize<HTMLDivElement>();
   const band = useRef<HTMLDivElement>(null);
   const bandRef = useMergedRef(ref, band);
-  const stale = saving.status === "stale";
-  const [copyingId, setCopyingId] = useState<string>();
-  const [error, setError] = useState<string>();
-  const mounted = useRef(true);
-  const copying = useRef(false);
   const focusedConflict = useRef(false);
-  const onScreen = heldVersions.versions.find((version) => version.isOnScreen);
-  const offScreen = heldVersions.versions.filter((version) => !version.isOnScreen).toReversed();
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
   useEffect(() => {
     if (!stale) {
       focusedConflict.current = false;
-    } else if (!isLeaveDialogActive && !focusedConflict.current && band.current) {
+    } else if (
+      !isLeaveDialogActive &&
+      !focusedConflict.current &&
+      band.current
+    ) {
       focusedConflict.current = true;
       band.current.focus();
     }
@@ -47,8 +39,42 @@ export function PageNotice(): ReactNode {
       return undefined;
     }
     scrollArea.style.setProperty("--data-page-sticky-offset", `${height}px`);
-    return () => { scrollArea.style.removeProperty("--data-page-sticky-offset"); };
+    return () => {
+      scrollArea.style.removeProperty("--data-page-sticky-offset");
+    };
   }, [height, stale, ref]);
+  return bandRef;
+}
+
+function useNoticeMountState(): RefObject<boolean> {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  return mounted;
+}
+
+type KeepHeldVersionState = {
+  copyingId: string | undefined;
+  error: string | undefined;
+  keep: (id: string) => Promise<void>;
+};
+
+function useKeepHeldVersion(
+  options: Readonly<{
+    keepAsCopy: HeldVersions["keepAsCopy"];
+    onOpenCopy: ((dataPageId: DataPage.Id) => void) | undefined;
+  }>,
+): KeepHeldVersionState {
+  const { keepAsCopy, onOpenCopy } = options;
+  const { i18n } = useLingui();
+  const [copyingId, setCopyingId] = useState<string>();
+  const [error, setError] = useState<string>();
+  const mounted = useNoticeMountState();
+  const copying = useRef(false);
   const keep = async (id: string) => {
     if (copying.current) {
       return;
@@ -58,9 +84,11 @@ export function PageNotice(): ReactNode {
     setError(undefined);
     let dataPageId: DataPage.Id;
     try {
-      dataPageId = await heldVersions.keepAsCopy(id);
+      dataPageId = await keepAsCopy(id);
     } catch (failure) {
-      Logger.error(failure, { devMsg: "A held page version could not be copied" });
+      Logger.error(failure, {
+        devMsg: "A held page version could not be copied",
+      });
       if (mounted.current) {
         setError(i18n._(copyFailureMessage(failure)));
       }
@@ -76,42 +104,73 @@ export function PageNotice(): ReactNode {
       onOpenCopy?.(dataPageId);
     }
   };
+  return { copyingId, error, keep };
+}
+
+function usePageNoticeState() {
+  const user = useCurrentUser();
+  const session = useDataPageEditorSession();
+  const { saving, heldVersions, page } = session;
+  const stale = saving.status === "stale";
+  const bandRef = useConflictBand({
+    stale,
+    isLeaveDialogActive: session.isLeaveDialogActive,
+  });
+  const { copyingId, error, keep } = useKeepHeldVersion({
+    keepAsCopy: heldVersions.keepAsCopy,
+    onOpenCopy: session.onOpenCopy,
+  });
+  const onScreen = heldVersions.versions.find((version) => {
+    return version.isOnScreen;
+  });
+  const isSameAuthor =
+    page !== undefined &&
+    user !== undefined &&
+    saving.conflictingAuthorId === user.id;
+  return {
+    session,
+    stale,
+    bandRef,
+    copyingId,
+    error,
+    keep,
+    onScreen,
+    isSameAuthor,
+  };
+}
+
+/** Shows the conflict choices and preserved versions above the page sheet. */
+export function PageNotice(): ReactNode {
+  const notice = usePageNoticeState();
+  const { isReadOnly, heldVersions, page } = notice.session;
   return (
     <>
-      {stale ? (
-        <Box ref={bandRef} className={css.band} tabIndex={-1} role="alert">
-          <div className={css.conflictContent}>
-            <Stack gap="xxs">
-              <Text size="sm" fw={650}>{page && user !== undefined && saving.conflictingAuthorId === user.id ? t`This page was changed in another tab or on another device.` : t`Someone else changed this page`}</Text>
-              <Text fz={13} c="var(--mantine-color-neutral-palette-7)">
-                {page && !heldVersions.canCopy
-                  ? t`Your last changes are not saved. Copy any text you need before switching versions.`
-                  : t`Your last changes are not saved.`}
-              </Text>
-            </Stack>
-            <Group gap="sm" className={css.actions}>
-              <Button variant="default" size="compact-sm" disabled={copyingId !== undefined} onClick={heldVersions.showTheirs}>{t`Show their version`}</Button>
-              {heldVersions.canCopy && onScreen ? <Button variant="default" size="compact-sm" loading={copyingId === onScreen.id} disabled={copyingId !== undefined && copyingId !== onScreen.id} onClick={() => { void keep(onScreen.id); }}>{t`Keep mine as a copy`}</Button> : null}
-            </Group>
-          </div>
-          {error ? <Text size="sm" mt="sm">{error}</Text> : null}
-        </Box>
-      ) : isReadOnly ? <ReloadNotice dataPageId={page?.dataPageId} canRead /> : null}
-      <div className={css.lines}>
-        {offScreen.map((version) => {
-          const time = i18n.date(version.heldAt ?? Date.now(), { hour: "2-digit", minute: "2-digit" });
-          return (
-            <Group key={version.id} className={css.line} justify="space-between" gap="sm">
-              <Text fz={13}>{heldVersions.versions.length > 1 ? t`Your version from ${time} is still here.` : t`This is the newer version. Yours is still here.`}</Text>
-              <Group gap="xs">
-                {heldVersions.canCopy ? <Button variant="default" size="compact-sm" loading={copyingId === version.id} disabled={copyingId !== undefined && copyingId !== version.id} onClick={() => { void keep(version.id); }}>{t`Keep mine as a copy`}</Button> : null}
-                <ActionIcon variant="subtle" color="neutral" aria-label={t`Close my version`} disabled={copyingId !== undefined} onClick={() => askToDropHeldVersion(version.id)}><IconX size={16} /></ActionIcon>
-              </Group>
-            </Group>
-          );
-        })}
-      </div>
-      {!stale && error ? <Text role="alert" size="sm" px="lg" py="sm">{error}</Text> : null}
+      {notice.stale ? (
+        <DataPageConflictBand
+          bandRef={notice.bandRef}
+          isSameAuthor={notice.isSameAuthor}
+          isSavedPage={page !== undefined}
+          canCopy={heldVersions.canCopy}
+          onScreenId={notice.onScreen?.id}
+          copyingId={notice.copyingId}
+          error={notice.error}
+          onShowTheirs={heldVersions.showTheirs}
+          onKeep={notice.keep}
+        />
+      ) : isReadOnly ? (
+        <ReloadNotice dataPageId={page?.dataPageId} canRead />
+      ) : null}
+      <DataPageHeldVersionList
+        heldVersions={heldVersions}
+        copyingId={notice.copyingId}
+        onKeep={notice.keep}
+        onDrop={notice.session.askToDropHeldVersion}
+      />
+      {!notice.stale && notice.error ? (
+        <Text role="alert" size="sm" px="lg" py="sm">
+          {notice.error}
+        </Text>
+      ) : null}
     </>
   );
 }

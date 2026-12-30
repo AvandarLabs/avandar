@@ -10,13 +10,23 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { createDraftRuntimeCaching } from "./createDraftRuntimeCaching";
 import type { VitePWAOptions } from "vite-plugin-pwa";
 
-const DRAFT_URL = "https://example.test/rest/v1/data_pages__drafts?data_page_id=eq.page";
+const DRAFT_URL =
+  "https://example.test/rest/v1/data_pages__drafts?data_page_id=eq.page";
 
-function _request(account: string | undefined, refresh = 1): Request {
+function _request({
+  account,
+  refresh = 1,
+}: {
+  account: string | undefined;
+  refresh?: number;
+}): Request {
   return new Request(DRAFT_URL, {
-    headers: account === undefined ? {} : {
-      authorization: `Bearer e30.${btoa(JSON.stringify({ sub: account, exp: refresh }))}.signature`,
-    },
+    headers:
+      account === undefined
+        ? {}
+        : {
+            authorization: `Bearer e30.${btoa(JSON.stringify({ sub: account, exp: refresh }))}.signature`,
+          },
   });
 }
 
@@ -24,35 +34,65 @@ describe("createDraftRuntimeCaching", () => {
   it("matches draft reads and leaves other REST routes alone", () => {
     const route = createDraftRuntimeCaching("https://example.test");
     expect(route.urlPattern.test(DRAFT_URL)).toBe(true);
-    expect(route.urlPattern.test("https://example.test/rest/v1/data_pages__drafts_other")).toBe(false);
-    expect(route.urlPattern.test("https://exampleXtest/rest/v1/data_pages__drafts")).toBe(false);
+    expect(
+      route.urlPattern.test(
+        "https://example.test/rest/v1/data_pages__drafts_other",
+      ),
+    ).toBe(false);
+    expect(
+      route.urlPattern.test("https://exampleXtest/rest/v1/data_pages__drafts"),
+    ).toBe(false);
     expect(route.handler).toBe("NetworkFirst");
     expect(route.options).not.toHaveProperty("networkTimeoutSeconds");
   });
 
   it("uses the same account key after a token refresh and different keys for other accounts", async () => {
-    const plugin = createDraftRuntimeCaching("https://example.test").options.plugins[0];
-    const key = (request: Request) => plugin.cacheKeyWillBeUsed({ request, state: {} });
-    expect(key(_request("account-a"))).toBe(key(_request("account-a", 2)));
-    expect(key(_request("account-a"))).not.toBe(key(_request("account-b")));
-    expect(key(_request("account-a"))).not.toContain("signature");
+    const plugin = createDraftRuntimeCaching("https://example.test").options
+      .plugins[0];
+    const key = (request: Request) => {
+      return plugin.cacheKeyWillBeUsed({ request, state: {} });
+    };
+    expect(await key(_request({ account: "account-a" }))).toBe(
+      await key(_request({ account: "account-a", refresh: 2 })),
+    );
+    expect(await key(_request({ account: "account-a" }))).not.toBe(
+      await key(_request({ account: "account-b" })),
+    );
+    expect(await key(_request({ account: "account-a" }))).not.toContain(
+      "signature",
+    );
   });
 
-  it.each([_request(undefined), new Request(DRAFT_URL, { headers: { authorization: "Bearer invalid" } })])
-    ("refuses to read or write cached drafts without an identifiable session", (request) => {
-      const plugin = createDraftRuntimeCaching("https://example.test").options.plugins[0];
+  it.each([
+    _request({ account: undefined }),
+    new Request(DRAFT_URL, { headers: { authorization: "Bearer invalid" } }),
+  ])(
+    "refuses to read or write cached drafts without an identifiable session",
+    async (request) => {
+      const plugin = createDraftRuntimeCaching("https://example.test").options
+        .plugins[0];
       const state = {};
-      plugin.cacheKeyWillBeUsed({ request, state });
+      await plugin.cacheKeyWillBeUsed({ request, state });
       const response = new Response("private draft");
-      expect(plugin.cacheWillUpdate({ response, state })).toBeNull();
-      expect(plugin.cachedResponseWillBeUsed({ cachedResponse: response, state })).toBeUndefined();
-    });
+      expect(await plugin.cacheWillUpdate({ response, state })).toBeNull();
+      expect(
+        await plugin.cachedResponseWillBeUsed({
+          cachedResponse: response,
+          state,
+        }),
+      ).toBeUndefined();
+    },
+  );
 
   it("serves only the account's own offline draft in the generated worker", async () => {
     const requireHere = createRequire(import.meta.url);
-    const requireFromPwa = createRequire(requireHere.resolve("vite-plugin-pwa"));
+    const requireFromPwa = createRequire(
+      requireHere.resolve("vite-plugin-pwa"),
+    );
     const { generateSW } = createPartialDoubleForTest<{
-      generateSW: (options: NonNullable<VitePWAOptions["workbox"]>) => Promise<unknown>;
+      generateSW: (
+        options: NonNullable<VitePWAOptions["workbox"]>,
+      ) => Promise<unknown>;
     }>(requireFromPwa("workbox-build"));
     const directory = await mkdtemp(join(tmpdir(), "draft-worker-"));
     try {
@@ -68,26 +108,56 @@ describe("createDraftRuntimeCaching", () => {
       const listeners = new Map<string, (event: unknown) => void>();
       const entries = new Map<string, Response>();
       const cache = {
-        match: async (request: Request) => entries.get(request.url)?.clone(),
-        put: async (request: Request, response: Response) => { entries.set(request.url, response.clone()); },
-        delete: async (request: Request) => entries.delete(request.url),
-        keys: async () => Array.from(entries.keys()).map((url) => new Request(url)),
+        match: async (request: Request) => {
+          return entries.get(request.url)?.clone();
+        },
+        put: async (request: Request, response: Response) => {
+          entries.set(request.url, response.clone());
+        },
+        delete: async (request: Request) => {
+          return entries.delete(request.url);
+        },
+        keys: async () => {
+          return Array.from(entries.keys()).map((url) => {
+            return new Request(url);
+          });
+        },
       };
       let online = true;
-      let answer = new Response(JSON.stringify({ document: "account-a draft" }));
-      let response: Promise<Response> | undefined;
-      const waits: Promise<unknown>[] = [];
+      let answer = new Response(
+        JSON.stringify({ document: "account-a draft" }),
+      );
+      const waits: Array<Promise<unknown>> = [];
       const self = {
         location: new URL("https://app.example.test/sw.js"),
-        addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener),
+        addEventListener: (
+          type: string,
+          listener: (event: unknown) => void,
+        ) => {
+          return listeners.set(type, listener);
+        },
         registration: { scope: "https://app.example.test/" },
-        caches: { open: async () => cache, match: cache.match },
+        caches: {
+          open: async () => {
+            return cache;
+          },
+          match: cache.match,
+        },
       };
       runInNewContext(source, {
         ...fakeIndexedDb,
-        self, location: self.location, URL, Request, Response, Headers, atob,
-        FetchEvent: Event, ExtendableEvent: Event,
-        setTimeout, clearTimeout, console,
+        self,
+        location: self.location,
+        URL,
+        Request,
+        Response,
+        Headers,
+        atob,
+        FetchEvent: Event,
+        ExtendableEvent: Event,
+        setTimeout,
+        clearTimeout,
+        console,
         caches: self.caches,
         fetch: async () => {
           if (!online) {
@@ -96,37 +166,59 @@ describe("createDraftRuntimeCaching", () => {
           return answer.clone();
         },
       });
-      const read = async (request: Request) => {
-        response = undefined;
+      const read = async (request: Request): Promise<Response | undefined> => {
+        const fetchEvent: { response?: Promise<Response> } = {};
         waits.length = 0;
         listeners.get("fetch")?.({
           request,
-          respondWith: (result: Promise<Response>) => { response = result; },
-          waitUntil: (result: Promise<unknown>) => { waits.push(result); },
+          respondWith: (result: Promise<Response>) => {
+            fetchEvent.response = result;
+          },
+          waitUntil: (result: Promise<unknown>) => {
+            waits.push(result);
+          },
         });
         try {
-          return await response;
+          return await fetchEvent.response;
         } finally {
           await Promise.allSettled(waits);
         }
       };
-      expect(await (await read(_request("account-a")))?.json()).toEqual({ document: "account-a draft" });
+      expect(
+        await (await read(_request({ account: "account-a" })))?.json(),
+      ).toEqual({
+        document: "account-a draft",
+      });
       online = false;
-      expect(await (await read(_request("account-a", 2)))?.json()).toEqual({ document: "account-a draft" });
-      await expect(read(_request("account-b"))).rejects.toThrow();
-      await expect(read(_request(undefined))).rejects.toThrow();
+      expect(
+        await (
+          await read(_request({ account: "account-a", refresh: 2 }))
+        )?.json(),
+      ).toEqual({
+        document: "account-a draft",
+      });
+      await expect(read(_request({ account: "account-b" }))).rejects.toThrow();
+      await expect(read(_request({ account: undefined }))).rejects.toThrow();
 
       online = true;
       answer = new Response("Forbidden", { status: 403 });
-      expect((await read(_request("account-a")))?.status).toBe(403);
+      expect((await read(_request({ account: "account-a" })))?.status).toBe(
+        403,
+      );
       online = false;
-      expect((await read(_request("account-a")))?.status).toBe(403);
+      expect((await read(_request({ account: "account-a" })))?.status).toBe(
+        403,
+      );
 
       online = true;
       answer = new Response("[]");
-      expect(await (await read(_request("account-a")))?.json()).toEqual([]);
+      expect(
+        await (await read(_request({ account: "account-a" })))?.json(),
+      ).toEqual([]);
       online = false;
-      expect(await (await read(_request("account-a")))?.json()).toEqual([]);
+      expect(
+        await (await read(_request({ account: "account-a" })))?.json(),
+      ).toEqual([]);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

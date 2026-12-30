@@ -3286,7 +3286,7 @@ msgstr "Lendo os valores de {datasetName} neste dispositivo"
 msgid "Buffer around a layer"
 msgstr "Buffer ao redor de uma camada"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
 msgid "Your version from {time} is still here."
 msgstr "Sua versão de {time} ainda está aqui."
 
@@ -3374,7 +3374,7 @@ msgstr "Multiplicar por"
 msgid "I understand this changes {datasetName} for the whole workspace"
 msgstr "Entendo que isso altera {datasetName} para todo o workspace"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Keep them as copies"
 msgstr "Manter como cópias"
 
@@ -3817,7 +3817,7 @@ msgid "Map settings decide what each map publishes from this dataset."
 msgstr "As configurações do mapa determinam o que cada mapa publica deste "
 "conjunto de dados."
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "Your last changes are not saved."
 msgstr "Suas últimas alterações não foram salvas."
 
@@ -4144,7 +4144,7 @@ msgid "You shared your first dashboard with your workspace. Anyone there can "
 msgstr "Você compartilhou seu primeiro painel com seu espaço de trabalho. "
 "Qualquer pessoa nele poderá abri-lo sempre que precisar."
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "Someone else changed this page"
 msgstr "Outra pessoa alterou esta página"
 
@@ -5149,7 +5149,7 @@ msgstr "O Avandar não consegue abrir este Google Sheet. Ele pode ter sido "
 msgid "Password updated successfully"
 msgstr "Senha atualizada com sucesso"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "This page was changed in another tab or on another device."
 msgstr "Esta página foi alterada em outra aba ou em outro dispositivo."
 
@@ -5582,7 +5582,7 @@ msgstr "Endereço"
 msgid "You can't save to a dashboard until you've run a query."
 msgstr "Você não pode salvar em um painel até executar uma consulta."
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Delete them"
 msgstr "Excluí-las"
 
@@ -5878,7 +5878,7 @@ msgstr "Falha ao salvar o dashboard: {0}"
 msgid "Publish"
 msgstr "Publicar"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
 msgid "Close my version"
 msgstr "Fechar minha versão"
 
@@ -6753,7 +6753,7 @@ msgstr "Procurando colunas com o mesmo significado"
 msgid "The exposure must end after it starts."
 msgstr "A exposição deve terminar depois de começar."
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "Your last changes are not saved. Copy any text you need before switching "
 "versions."
 msgstr "Suas últimas alterações não foram salvas. Copie o texto necessário "
@@ -6877,7 +6877,8 @@ msgstr "Engraçado"
 msgid "{0} distinct"
 msgstr "{0} distintos"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 msgid "Stay"
 msgstr "Ficar"
 
@@ -7654,7 +7655,7 @@ msgstr "Tipo de rótulo"
 msgid "Displace within"
 msgstr "Deslocar dentro de"
 
-#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Recarregar"
@@ -10604,7 +10605,7 @@ msgstr "{fieldName} por dia"
 msgid "Multi select"
 msgstr "Seleção múltipla"
 
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 msgid "Unable to load dashboard datasets"
 msgstr "Não foi possível carregar os conjuntos de dados do painel"
 
@@ -10944,7 +10945,7 @@ msgstr "Crescente"
 msgid "Suggested"
 msgstr "Sugerido"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 msgid "You changed this page, and someone else did too. Your version is not "
 "saved yet."
 msgstr "Você e outra pessoa alteraram esta página. Sua versão ainda não foi "
@@ -11958,7 +11959,7 @@ msgid "Import spreadsheets, connect to Google Sheets, or add data from other "
 msgstr "Importe planilhas, conecte-se ao Google Sheets ou adicione dados de "
 "outras fontes para começar a analisar suas informações."
 
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 msgid "Please try again later."
 msgstr "Por favor, tente novamente mais tarde."
 
@@ -12421,7 +12422,7 @@ msgstr "Falha no processamento de dados"
 msgid "And"
 msgstr "E"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "Sair mesmo assim"
@@ -13043,7 +13044,7 @@ msgstr "Bem-vindo de volta!"
 msgid "Dictionaries"
 msgstr "Dicionários"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Delete my version"
 msgstr "Excluir minha versão"
 
@@ -13921,7 +13922,7 @@ msgid "The dictionary could not be deleted. Please try again or reach out to "
 msgstr "Não foi possível excluir o dicionário. Tente novamente ou entre em "
 "contato com o suporte."
 
-#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
 msgid "No connection. Check your internet, then choose \"Reload\" again."
 msgstr "Sem conexão. Verifique sua internet e escolha «Recarregar» novamente."
 
@@ -14062,7 +14063,7 @@ msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 msgstr "Cada série é uma nuvem de pontos (X, Y). Adicione mais para comparar "
 "múltiplos pares de métricas no mesmo gráfico."
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 msgid "If you leave now, they are lost."
 msgstr "Se você sair agora, elas serão perdidas."
 
@@ -15873,7 +15874,7 @@ msgstr "Isso remove o grupo de usuários de membros e recursos que o utilizam."
 msgid "Largest radius"
 msgstr "Maior raio"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
 msgid "This is the newer version. Yours is still here."
 msgstr "Esta é a versão mais recente. A sua ainda está aqui."
 
@@ -16256,7 +16257,7 @@ msgstr "{columnCountText} · {codedText}"
 msgid "Click \"Save\" to open the menu."
 msgstr "Clique em \"Salvar\" para abrir o menu."
 
-#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
 msgid "Reload to edit"
 msgstr "Recarregar para editar"
 
@@ -16385,7 +16386,7 @@ msgid "It's time to create your first workspace. Don't think for too long; you "
 msgstr "É hora de criar seu primeiro workspace. Não pense por muito tempo; você "
 "sempre poderá alterar essas opções mais tarde!"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictBand.tsx
 msgid "Show their version"
 msgstr "Mostrar a versão da outra pessoa"
 
@@ -16646,8 +16647,8 @@ msgstr "Modo de cor"
 msgid "Suppressed"
 msgstr "Suprimido"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/page/PageNotice/KeepHeldVersionButton.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Keep mine as a copy"
 msgstr "Manter a minha como cópia"
 
@@ -16898,7 +16899,7 @@ msgstr "Sugerir valores de destino"
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 #: src/views/GisApp/export/AddMapToDataPageModal/AddMapToDataPageModal.tsx
 msgid "Untitled dashboard"
 msgstr "Painel sem título"

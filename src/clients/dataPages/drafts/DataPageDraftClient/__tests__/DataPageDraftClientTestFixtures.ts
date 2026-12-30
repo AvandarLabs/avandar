@@ -5,21 +5,34 @@ import { createDataPageDraftClient } from "../DataPageDraftClient";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
-import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import type { DataPageDraftClientDependencies } from "../DataPageDraftClient.types";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
-export const DATA_PAGE_ID = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
-export const WORKSPACE_ID = "34000000-0000-4000-8000-000000000002" as Workspace.Id;
+/** The page read, edited, or copied by the draft client tests. */
+export const DATA_PAGE_ID =
+  "34000000-0000-4000-8000-000000000001" as DataPage.Id;
+/** The workspace used by the draft transport fixtures. */
+export const WORKSPACE_ID =
+  "34000000-0000-4000-8000-000000000002" as Workspace.Id;
+/** The initial signed-in account in the draft client tests. */
 export const USER_ID = "34000000-0000-4000-8000-000000000003";
+/** The initial account's workspace profile in SQLite tests. */
 export const PROFILE_ID = "34000000-0000-4000-8000-000000000004";
+/** The edited draft a test sends to the save transport. */
 export const DOCUMENT = {
   ...DataPageDocument.makeEmpty(),
+  /** Title used for writes that update the draft. */
   header: { title: "New title" },
 };
+/** The stored fixture used to check that transport preserves JSON. */
 export const STORED = {
+  /** Title of the stored draft before an edit. */
   header: { title: "Stored title" },
+  /** A stored snake-case key. */
   case_type_id: "case-type",
+  /** A stored top-level null. */
   optional_value: null,
+  /** A nested object with a null value. */
   nested: { field_name: null },
 };
 
@@ -31,10 +44,7 @@ export function makeSession(accessToken = "test-token"): Session {
   });
 }
 
-/** Gives each client test isolated transport and authentication boundaries. */
-export function createTestClient(
-  overrides: Partial<DataPageDraftClientDependencies> = {},
-) {
+function _createRestRequests() {
   const queryOps: Array<[string, ...unknown[]]> = [];
   const requestHeaders: Array<[string, string]> = [];
   const response = { data: null as unknown, error: null as unknown };
@@ -73,7 +83,14 @@ export function createTestClient(
     },
     throwOnError: completeRequest,
   };
-  const listeners = new Set<(event: AuthChangeEvent, session: Session | null) => void>();
+  return { response, queryOps, requestHeaders, completeRequest, rpc, record };
+}
+
+function _createWebTransport() {
+  const { record, rpc, ...requests } = _createRestRequests();
+  const listeners = new Set<
+    (event: AuthChangeEvent, session: Session | null) => void
+  >();
   const getSession = vi.fn(async () => {
     return { data: { session: makeSession() }, error: null };
   });
@@ -82,49 +99,126 @@ export function createTestClient(
     rpc,
     auth: {
       getSession,
-      onAuthStateChange: (listener: (event: AuthChangeEvent, session: Session | null) => void) => {
+      onAuthStateChange: (
+        listener: (event: AuthChangeEvent, session: Session | null) => void,
+      ) => {
         listeners.add(listener);
-        return { data: { subscription: { unsubscribe: () => listeners.delete(listener) } } };
+        return {
+          data: {
+            subscription: {
+              unsubscribe: () => {
+                return listeners.delete(listener);
+              },
+            },
+          },
+        };
       },
     },
   });
-  const fetch = vi.fn(async () => new Response("1"));
-  const transaction = vi.fn(async () => ({ results: [{ changes: 1 }, { changes: 1 }] }));
-  const query = vi.fn(async () => ({ rows: [] as Array<Record<string, unknown>> }));
-  const waitForPlatform = vi.fn(async () => "web" as const);
+  const authChanged = (
+    event: AuthChangeEvent,
+    session: Session | null,
+  ): void => {
+    listeners.forEach((listener) => {
+      return listener(event, session);
+    });
+  };
+  return { ...requests, db, rpc, getSession, listeners, authChanged };
+}
+
+function _createNativeTransport() {
+  const fetch = vi.fn(async () => {
+    return new Response("1");
+  });
+  const transaction = vi.fn(async () => {
+    return {
+      results: [{ changes: 1 }, { changes: 1 }],
+    };
+  });
+  const query = vi.fn(async () => {
+    return {
+      rows: [] as Array<Record<string, unknown>>,
+    };
+  });
+  const waitForPlatform = vi.fn(async () => {
+    return "web" as const;
+  });
+  return { fetch, transaction, query, waitForPlatform };
+}
+
+function _makeAuthSubscription(
+  listeners: ReturnType<typeof _createWebTransport>["listeners"],
+): DataPageDraftClientDependencies["onAuthStateChange"] {
+  return (callback) => {
+    listeners.add(callback);
+    return {
+      id: "draft-test",
+      callback,
+      unsubscribe: () => {
+        listeners.delete(callback);
+      },
+    };
+  };
+}
+
+function _createTestDraftClient(
+  options: Readonly<{
+    transport: ReturnType<typeof _createWebTransport>;
+    native: ReturnType<typeof _createNativeTransport>;
+    overrides: Partial<DataPageDraftClientDependencies>;
+  }>,
+): ReturnType<typeof createDataPageDraftClient> {
+  const { transport, native, overrides } = options;
   const client = createDataPageDraftClient({
-    getDbClient: () => db,
-    getApiUrl: () => "https://example.test",
-    getApiKey: () => "test-api-key",
-    fetch,
-    transaction,
-    handoffTransaction: () => false,
-    sqliteTransport: { query, run: vi.fn() },
-    getCurrentSession: async () => makeSession(),
-    onAuthStateChange: (callback) => {
-      listeners.add(callback);
-      return { id: "draft-test", callback, unsubscribe: () => { listeners.delete(callback); } };
+    getDbClient: () => {
+      return transport.db;
     },
-    waitForPlatform,
-    isDesktop: () => false,
-    isElectrobunPage: () => false,
-    isDesktopAuthReady: () => true,
+    getApiUrl: () => {
+      return "https://example.test";
+    },
+    getApiKey: () => {
+      return "test-api-key";
+    },
+    fetch: native.fetch,
+    transaction: native.transaction,
+    handoffTransaction: () => {
+      return false;
+    },
+    sqliteTransport: { query: native.query, run: vi.fn() },
+    getCurrentSession: async () => {
+      return makeSession();
+    },
+    onAuthStateChange: _makeAuthSubscription(transport.listeners),
+    waitForPlatform: native.waitForPlatform,
+    isDesktop: () => {
+      return false;
+    },
+    isElectrobunPage: () => {
+      return false;
+    },
+    isDesktopAuthReady: () => {
+      return true;
+    },
     ...overrides,
   });
-  return {
-    client,
-    response,
-    queryOps,
-    requestHeaders,
-    completeRequest,
-    rpc,
-    fetch,
-    transaction,
-    query,
-    getSession,
-    waitForPlatform,
-    authChanged: (event: AuthChangeEvent, session: Session | null) => {
-      listeners.forEach((listener) => listener(event, session));
-    },
+  return client;
+}
+
+type ClientTestHarness = Omit<
+  ReturnType<typeof _createWebTransport>,
+  "db" | "listeners"
+> &
+  ReturnType<typeof _createNativeTransport> & {
+    client: ReturnType<typeof createDataPageDraftClient>;
   };
+
+/** Gives each draft client test isolated transport and authentication. */
+export function createTestClient(
+  overrides: Partial<DataPageDraftClientDependencies> = {},
+): ClientTestHarness {
+  const { db, listeners, ...requests } = _createWebTransport();
+  const transport = { ...requests, db, listeners };
+  const native = _createNativeTransport();
+  const client = _createTestDraftClient({ transport, native, overrides });
+  return { ...requests, ...native, client };
 }

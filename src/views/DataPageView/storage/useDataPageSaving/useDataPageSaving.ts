@@ -20,6 +20,48 @@ export type DataPageSaving = DataPageSavingState & {
   holdSaves: () => () => void;
 };
 
+function _saveBeforeUnload(
+  options: Readonly<{
+    event: BeforeUnloadEvent;
+    saver: ReturnType<typeof createDataPageSaver>;
+    requiresClosingSaveConfirmation: boolean;
+  }>,
+): void {
+  const { event, saver, requiresClosingSaveConfirmation } = options;
+  if (saver.getSnapshot().status === "saved") {
+    return;
+  }
+  // AppUpdateWait dispatches a synthetic event to check for unfinished work.
+  if (
+    !event.isTrusted ||
+    !saver.saveWhileClosing("beforeunload") ||
+    requiresClosingSaveConfirmation
+  ) {
+    event.preventDefault();
+  }
+}
+
+function _attachPageLifecycle(
+  saver: ReturnType<typeof createDataPageSaver>,
+): () => void {
+  const onPageHide = () => {
+    if (!saver.saveWhileClosing()) {
+      void saver.saveNow();
+    }
+  };
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) {
+      saver.markChanged();
+    }
+  };
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("pageshow", onPageShow);
+  return () => {
+    window.removeEventListener("pagehide", onPageHide);
+    window.removeEventListener("pageshow", onPageShow);
+  };
+}
+
 function _attachSaveListeners(options: {
   editor: Editor;
   saver: ReturnType<typeof createDataPageSaver>;
@@ -40,42 +82,39 @@ function _attachSaveListeners(options: {
   const onOnline = () => {
     void saver.saveNow();
   };
-  const onPageHide = () => {
-    if (!saver.saveWhileClosing()) {
-      void saver.saveNow();
-    }
-  };
-  const onPageShow = (event: PageTransitionEvent) => {
-    if (event.persisted) {
-      saver.markChanged();
-    }
-  };
   const onBeforeUnload = (event: BeforeUnloadEvent) => {
-    if (saver.getSnapshot().status === "saved") {
-      return;
-    }
-    // AppUpdateWait dispatches a synthetic event to check for unfinished work.
-    if (!event.isTrusted || !saver.saveWhileClosing("beforeunload") || requiresClosingSaveConfirmation) {
-      event.preventDefault();
-    }
+    _saveBeforeUnload({ event, saver, requiresClosingSaveConfirmation });
   };
   editor.on("update", onUpdate);
   document.addEventListener("visibilitychange", saveBeforeLeaving);
   window.addEventListener("online", onOnline);
-  window.addEventListener("pagehide", onPageHide);
-  window.addEventListener("pageshow", onPageShow);
+  const removePageLifecycle = _attachPageLifecycle(saver);
   window.addEventListener("beforeunload", onBeforeUnload);
   return () => {
     editor.off("update", onUpdate);
     document.removeEventListener("visibilitychange", saveBeforeLeaving);
     window.removeEventListener("online", onOnline);
-    window.removeEventListener("pagehide", onPageHide);
-    window.removeEventListener("pageshow", onPageShow);
+    removePageLifecycle();
     window.removeEventListener("beforeunload", onBeforeUnload);
     // Going to another view of the app neither hides nor closes the tab.
     saver.dispose();
     void saver.saveNow();
   };
+}
+
+function useReadOnlyWhenStale(
+  options: Readonly<{ editor: Editor; status: DataPageSavingState["status"] }>,
+): void {
+  const { editor, status } = options;
+  useEffect(
+    function makeStalePageReadOnly() {
+      if (status === "stale") {
+        editor.setEditable(false);
+        editor.view.dom.setAttribute("aria-readonly", "true");
+      }
+    },
+    [editor, status],
+  );
 }
 
 /**
@@ -93,7 +132,8 @@ export function useDataPageSaving(
   }>,
 ): DataPageSaving {
   const { editor, isReadOnly } = options;
-  const requiresClosingSaveConfirmation = options.store.requiresClosingSaveConfirmation === true;
+  const requiresClosingSaveConfirmation =
+    options.store.requiresClosingSaveConfirmation === true;
   const [saver] = useState(() => {
     return createDataPageSaver({
       store: options.store,
@@ -110,19 +150,20 @@ export function useDataPageSaving(
       if (isReadOnly) {
         return undefined;
       }
-      return _attachSaveListeners({ editor, saver, requiresClosingSaveConfirmation });
+      return _attachSaveListeners({
+        editor,
+        saver,
+        requiresClosingSaveConfirmation,
+      });
     },
     [editor, saver, isReadOnly, requiresClosingSaveConfirmation],
   );
   const state = useSyncExternalStore(saver.subscribe, saver.getSnapshot);
-  useEffect(
-    function makeStalePageReadOnly() {
-      if (state.status === "stale") {
-        editor.setEditable(false);
-        editor.view.dom.setAttribute("aria-readonly", "true");
-      }
-    },
-    [editor, state.status],
-  );
-  return { ...state, getSnapshot: saver.getSnapshot, saveNow: saver.saveNow, holdSaves: saver.holdSaves };
+  useReadOnlyWhenStale({ editor, status: state.status });
+  return {
+    ...state,
+    getSnapshot: saver.getSnapshot,
+    saveNow: saver.saveNow,
+    holdSaves: saver.holdSaves,
+  };
 }

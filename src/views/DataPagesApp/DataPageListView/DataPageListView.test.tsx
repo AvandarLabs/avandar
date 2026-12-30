@@ -1,13 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation } from "@avandar/query-hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
-import { getDataPageOfflineStatus } from "./getDataPageOfflineStatus";
-import { afterEach } from "vitest";
 import { fireEvent, waitFor, render, screen } from "@/test-utils";
 import { DataPageListView } from "@/views/DataPagesApp/DataPageListView/DataPageListView";
+import { getDataPageOfflineStatus } from "./getDataPageOfflineStatus";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
 
@@ -19,9 +18,14 @@ import type { ReactNode } from "react";
  */
 const mocks = vi.hoisted(() => {
   return {
-    userProfile: undefined as { userId: string; profileId?: string } | undefined,
+    userProfile: undefined as
+      | { userId: string; profileId?: string }
+      | undefined,
     isLoadingUserProfile: true,
-    insert: vi.fn(), navigate: vi.fn(), notifyError: vi.fn(), logError: vi.fn(),
+    insert: vi.fn(),
+    navigate: vi.fn(),
+    notifyError: vi.fn(),
+    logError: vi.fn(),
   };
 });
 
@@ -70,7 +74,9 @@ vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => {
         },
       },
       insert: mocks.insert,
-      useInsert: (options: Parameters<typeof useMutation>[0]) => useMutation({ ...options, mutationFn: mocks.insert }),
+      useInsert: (options: Parameters<typeof useMutation>[0]) => {
+        return useMutation({ ...options, mutationFn: mocks.insert });
+      },
     },
   };
 });
@@ -88,8 +94,19 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 
 vi.mock("@/components/layouts/AppSlate/AppSlate", () => {
   return {
-    AppSlate: ({ children, toolbarButtonSection }: { children: ReactNode; toolbarButtonSection: ReactNode }): ReactNode => {
-      return <>{toolbarButtonSection}{children}</>;
+    AppSlate: ({
+      children,
+      toolbarButtonSection,
+    }: {
+      children: ReactNode;
+      toolbarButtonSection: ReactNode;
+    }): ReactNode => {
+      return (
+        <>
+          {toolbarButtonSection}
+          {children}
+        </>
+      );
     },
   };
 });
@@ -107,9 +124,15 @@ function _makeDataPage(ownerId: string): DataPage.T {
 }
 
 function _renderList(dataPages: readonly DataPage.T[]) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   const invalidate = vi.spyOn(client, "invalidateQueries");
-  render(<QueryClientProvider client={client}><DataPageListView dataPages={[...dataPages]} workspaceSlug="acme" /></QueryClientProvider>);
+  render(
+    <QueryClientProvider client={client}>
+      <DataPageListView dataPages={[...dataPages]} workspaceSlug="acme" />
+    </QueryClientProvider>,
+  );
   return { client, invalidate };
 }
 
@@ -138,47 +161,109 @@ describe("DataPageListView", () => {
   });
 });
 
-vi.mock("@/utils/notifications/notify", () => ({ notifyError: mocks.notifyError }));
-vi.mock("@/utils/Logger", () => ({ Logger: { error: mocks.logError } }));
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
+vi.mock("@/utils/notifications/notify", () => {
+  return {
+    notifyError: mocks.notifyError,
+  };
+});
+vi.mock("@/utils/Logger", () => {
+  return { Logger: { error: mocks.logError } };
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
-it.each(["", "enable-data-pages"])("creates through the selected format and opens the title (flags: %s)", async (flags) => {
-  vi.stubEnv("VITE_FEATURE_FLAGS", flags);
-  mocks.userProfile = { userId: "me", profileId: "profile" };
-  mocks.isLoadingUserProfile = false;
-  mocks.insert.mockReset().mockResolvedValue({ id: "created-page" });
-  mocks.navigate.mockClear();
-  const create = vi.spyOn(DataPageDraftClient, "createPage").mockResolvedValue("created-page" as DataPage.Id);
-  const event = vi.spyOn(NuxEvents, "emit");
-  const { invalidate } = _renderList([_makeDataPage("me")]);
-  fireEvent.click(screen.getByRole("button", { name: "Create a dashboard" }));
-  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/$workspaceSlug/dashboards/edit/$dataPageId", params: { workspaceSlug: "acme", dataPageId: "created-page" }, state: { startInTitle: true } }));
-  if (flags) {
-    expect(create).toHaveBeenCalledWith({ workspaceId: "workspace-1", name: "Untitled dashboard", document: expect.objectContaining({ version: DataPageDocument.VERSION, header: { title: "" } }) });
-    expect(mocks.insert).not.toHaveBeenCalled();
-  } else { expect(mocks.insert).toHaveBeenCalledOnce(); expect(create).not.toHaveBeenCalled(); }
-  expect(event).toHaveBeenCalledWith("data_page.created", { dataPageId: "created-page" });
-  expect(invalidate).toHaveBeenCalledWith({ queryKey: ["data_pages"] });
-  expect(invalidate).toHaveBeenCalledWith({ queryKey: ["data-page-drafts", "summaries", "workspace-1"] });
-});
+it.each(["", "enable-data-pages"])(
+  "creates through the selected format and opens the title (flags: %s)",
+  async (flags) => {
+    vi.stubEnv("VITE_FEATURE_FLAGS", flags);
+    mocks.userProfile = { userId: "me", profileId: "profile" };
+    mocks.isLoadingUserProfile = false;
+    mocks.insert.mockReset().mockResolvedValue({ id: "created-page" });
+    mocks.navigate.mockClear();
+    const create = vi
+      .spyOn(DataPageDraftClient, "createPage")
+      .mockResolvedValue("created-page" as DataPage.Id);
+    const event = vi.spyOn(NuxEvents, "emit");
+    const { invalidate } = _renderList([_makeDataPage("me")]);
+    fireEvent.click(screen.getByRole("button", { name: "Create a dashboard" }));
+    await waitFor(() => {
+      return expect(mocks.navigate).toHaveBeenCalledWith({
+        to: "/$workspaceSlug/dashboards/edit/$dataPageId",
+        params: { workspaceSlug: "acme", dataPageId: "created-page" },
+        state: { startInTitle: true },
+      });
+    });
+    if (flags) {
+      expect(create).toHaveBeenCalledWith({
+        workspaceId: "workspace-1",
+        name: "Untitled dashboard",
+        document: expect.objectContaining({
+          version: DataPageDocument.VERSION,
+          header: { title: "" },
+        }),
+      });
+      expect(mocks.insert).not.toHaveBeenCalled();
+    } else {
+      expect(mocks.insert).toHaveBeenCalledOnce();
+      expect(create).not.toHaveBeenCalled();
+    }
+    expect(event).toHaveBeenCalledWith("data_page.created", {
+      dataPageId: "created-page",
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["data_pages"] });
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ["data-page-drafts", "summaries", "workspace-1"],
+    });
+  },
+);
 it.each([
-  ["Unknown failure", "We couldn't open a new dashboard. Check your connection, then try again."],
-  [new TypeError("Failed to fetch"), "We couldn't open a new dashboard. Check your connection, then try again."],
-  [Object.assign(new Error("permission"), { code: "42501" }), "You can't create dashboards in this workspace. Ask your workspace admin for access."],
-])("keeps the list and rereads it after an unconfirmed creation", async (failure, message) => {
-  vi.stubEnv("VITE_FEATURE_FLAGS", "enable-data-pages");
-  mocks.userProfile = { userId: "me", profileId: "profile" }; mocks.isLoadingUserProfile = false;
-  mocks.navigate.mockClear(); mocks.notifyError.mockClear(); mocks.logError.mockClear();
-  vi.spyOn(DataPageDraftClient, "createPage").mockRejectedValue(failure);
-  const { invalidate } = _renderList([_makeDataPage("me")]);
-  fireEvent.click(screen.getByRole("button", { name: "Create a dashboard" }));
-  await waitFor(() => expect(mocks.notifyError).toHaveBeenCalledWith(message));
-  expect(mocks.notifyError).toHaveBeenCalledOnce();
-  expect(mocks.navigate).not.toHaveBeenCalled();
-  expect(mocks.logError).toHaveBeenCalledWith(failure, expect.objectContaining({ devMsg: expect.any(String) }));
-  expect(invalidate).toHaveBeenCalledWith({ queryKey: ["data_pages"] });
-  expect(screen.getByRole("button", { name: "Create a dashboard" })).toBeEnabled();
-});
+  [
+    "Unknown failure",
+    "We couldn't open a new dashboard. Check your connection, then try again.",
+  ],
+  [
+    new TypeError("Failed to fetch"),
+    "We couldn't open a new dashboard. Check your connection, then try again.",
+  ],
+  [
+    Object.assign(new Error("permission"), { code: "42501" }),
+    "You can't create dashboards in this workspace. Ask your workspace admin for access.",
+  ],
+])(
+  "keeps the list and rereads it after an unconfirmed creation",
+  async (failure, message) => {
+    vi.stubEnv("VITE_FEATURE_FLAGS", "enable-data-pages");
+    mocks.userProfile = { userId: "me", profileId: "profile" };
+    mocks.isLoadingUserProfile = false;
+    mocks.navigate.mockClear();
+    mocks.notifyError.mockClear();
+    mocks.logError.mockClear();
+    vi.spyOn(DataPageDraftClient, "createPage").mockRejectedValue(failure);
+    const { invalidate } = _renderList([_makeDataPage("me")]);
+    fireEvent.click(screen.getByRole("button", { name: "Create a dashboard" }));
+    await waitFor(() => {
+      return expect(mocks.notifyError).toHaveBeenCalledWith(message);
+    });
+    expect(mocks.notifyError).toHaveBeenCalledOnce();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(mocks.logError).toHaveBeenCalledWith(
+      failure,
+      expect.objectContaining({ devMsg: expect.any(String) }),
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["data_pages"] });
+    expect(
+      screen.getByRole("button", { name: "Create a dashboard" }),
+    ).toBeEnabled();
+  },
+);
 it("does not call a new-format page fully available offline", () => {
-  expect(getDataPageOfflineStatus({ dataPage: _makeDataPage("me"), workspaceDatasetIds: [], localDatasetIds: new Set() })).toBe("none");
+  expect(
+    getDataPageOfflineStatus({
+      dataPage: _makeDataPage("me"),
+      workspaceDatasetIds: [],
+      localDatasetIds: new Set(),
+    }),
+  ).toBe("none");
 });

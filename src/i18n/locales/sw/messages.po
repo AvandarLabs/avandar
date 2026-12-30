@@ -3279,7 +3279,7 @@ msgstr "Inasoma thamani za {datasetName} kwenye kifaa hiki"
 msgid "Buffer around a layer"
 msgstr "Buffer kuzunguka tabaka"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
 msgid "Your version from {time} is still here."
 msgstr "Toleo lako la saa {time} bado liko hapa."
 
@@ -3367,7 +3367,7 @@ msgstr "Zidisha kwa"
 msgid "I understand this changes {datasetName} for the whole workspace"
 msgstr "Ninaelewa kuwa hii inabadilisha {datasetName} kwa workspace nzima"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Keep them as copies"
 msgstr "Yahifadhi kama nakala"
 
@@ -3806,7 +3806,7 @@ msgid "Map settings decide what each map publishes from this dataset."
 msgstr "Mipangilio ya ramani huamua kile ambacho kila ramani huchapisha kutoka "
 "kwenye seti hii ya data."
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "Your last changes are not saved."
 msgstr "Mabadiliko yako ya mwisho hayajahifadhiwa."
 
@@ -4134,7 +4134,7 @@ msgid "You shared your first dashboard with your workspace. Anyone there can "
 msgstr "Umeshiriki dashibodi yako ya kwanza na nafasi yako ya kazi. Mtu yeyote "
 "huko anaweza kuifungua wakati wowote anapoihitaji."
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "Someone else changed this page"
 msgstr "Mtu mwingine amebadilisha ukurasa huu"
 
@@ -5138,7 +5138,7 @@ msgstr "Avandar haiwezi kufungua Google Sheet hii. Huenda imefutwa, au huenda "
 msgid "Password updated successfully"
 msgstr "Nenosiri limeboreshwa kwa mafanikio"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "This page was changed in another tab or on another device."
 msgstr "Ukurasa huu ulibadilishwa katika kichupo kingine au kwenye kifaa "
 "kingine."
@@ -5568,7 +5568,7 @@ msgstr "Anwani"
 msgid "You can't save to a dashboard until you've run a query."
 msgstr "Huwezi kuhifadhi kwenye dashibodi hadi utekeleze swali."
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Delete them"
 msgstr "Yafute"
 
@@ -5864,7 +5864,7 @@ msgstr "Imeshindikana kuhifadhi dashibodi: {0}"
 msgid "Publish"
 msgstr "Chapisha"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
 msgid "Close my version"
 msgstr "Funga toleo langu"
 
@@ -6733,7 +6733,7 @@ msgstr "Inatafuta safu zenye maana sawa"
 msgid "The exposure must end after it starts."
 msgstr "Muda wa kukabiliwa lazima uishe baada ya kuanza."
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "Your last changes are not saved. Copy any text you need before switching "
 "versions."
 msgstr "Mabadiliko yako ya mwisho hayajahifadhiwa. Nakili maandishi unayohitaji "
@@ -6858,7 +6858,8 @@ msgstr "Inachekesha"
 msgid "{0} distinct"
 msgstr "{0} tofauti"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 msgid "Stay"
 msgstr "Baki"
 
@@ -7634,7 +7635,7 @@ msgstr "Aina ya lebo"
 msgid "Displace within"
 msgstr "Sambaza ndani ya"
 
-#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Pakia upya"
@@ -10573,7 +10574,7 @@ msgstr "{fieldName} kwa siku"
 msgid "Multi select"
 msgstr "Chaguo nyingi"
 
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 msgid "Unable to load dashboard datasets"
 msgstr "Haiwezekani kupakia datasets za dashibodi"
 
@@ -10914,7 +10915,7 @@ msgstr "Kuongeza"
 msgid "Suggested"
 msgstr "Imependekezwa"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 msgid "You changed this page, and someone else did too. Your version is not "
 "saved yet."
 msgstr "Wewe na mtu mwingine mmebadilisha ukurasa huu. Toleo lako bado "
@@ -11926,7 +11927,7 @@ msgid "Import spreadsheets, connect to Google Sheets, or add data from other "
 msgstr "Ingiza karatasi za kazi, ungana na Google Sheets, au ongeza data kutoka "
 "vyanzo vingine ili kuanza kuchambua taarifa zako."
 
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 msgid "Please try again later."
 msgstr "Tafadhali jaribu tena baadaye."
 
@@ -12387,7 +12388,7 @@ msgstr "Usindikaji wa data umeshindwa"
 msgid "And"
 msgstr "Na"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "Ondoka hata hivyo"
@@ -13006,7 +13007,7 @@ msgstr "Karibu tena!"
 msgid "Dictionaries"
 msgstr "Kamusi"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Delete my version"
 msgstr "Futa toleo langu"
 
@@ -13882,7 +13883,7 @@ msgid "The dictionary could not be deleted. Please try again or reach out to "
 msgstr "Kamusi haikuweza kufutwa. Tafadhali jaribu tena au wasiliana na "
 "usaidizi."
 
-#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
 msgid "No connection. Check your internet, then choose \"Reload\" again."
 msgstr "Hakuna muunganisho. Angalia intaneti yako, kisha uchague \"Pakia upya\" "
 "tena."
@@ -14022,7 +14023,7 @@ msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 msgstr "Kila series ni wingu moja la (X, Y) la alama. Ongeza zaidi ili "
 "kulinganisha jozi nyingi za metriki kwenye chati moja."
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 msgid "If you leave now, they are lost."
 msgstr "Ukiondoka sasa, yatapotea."
 
@@ -15824,7 +15825,7 @@ msgstr "Hii inatoa kundi la mtumiaji kutoka kwa wanachama na rasilimali "
 msgid "Largest radius"
 msgstr "Radi kubwa zaidi"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
 msgid "This is the newer version. Yours is still here."
 msgstr "Hili ndilo toleo jipya zaidi. Lako bado liko hapa."
 
@@ -16208,7 +16209,7 @@ msgstr "{columnCountText} · {codedText}"
 msgid "Click \"Save\" to open the menu."
 msgstr "Bofya \"Hifadhi\" ili kufungua menyu."
 
-#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
 msgid "Reload to edit"
 msgstr "Pakia upya ili kuhariri"
 
@@ -16339,7 +16340,7 @@ msgid "It's time to create your first workspace. Don't think for too long; you "
 msgstr "Ni wakati wa kuunda nafasi yako ya kwanza ya kazi. Usifikirie kwa muda "
 "mrefu sana; unaweza kubadilisha haya baadaye wakati wowote!"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictBand.tsx
 msgid "Show their version"
 msgstr "Onyesha toleo lao"
 
@@ -16597,8 +16598,8 @@ msgstr "Hali ya rangi"
 msgid "Suppressed"
 msgstr "Imekandamizwa"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/page/PageNotice/KeepHeldVersionButton.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Keep mine as a copy"
 msgstr "Hifadhi langu kama nakala"
 
@@ -16845,7 +16846,7 @@ msgstr "Pendekeza thamani lengwa"
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 #: src/views/GisApp/export/AddMapToDataPageModal/AddMapToDataPageModal.tsx
 msgid "Untitled dashboard"
 msgstr "Dashibodi isiyo na jina"

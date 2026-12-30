@@ -33,7 +33,10 @@ function _isIndependentField(options: {
  * for example in the title, or right after zooming a map. A field inside a
  * gadget keeps its own undo.
  */
-function _onUndoKeys(options: { session: DataPageEditorSession; event: KeyboardEvent }): void {
+function _onUndoKeys(options: {
+  session: DataPageEditorSession;
+  event: KeyboardEvent;
+}): void {
   const { session, event } = options;
   const { editor, isReadOnly, saving } = session;
   const { target, key, shiftKey } = event;
@@ -51,7 +54,11 @@ function _onUndoKeys(options: { session: DataPageEditorSession; event: KeyboardE
   event.preventDefault();
   // Commands can still edit a disabled editor. A save can also go stale
   // before React has updated the title and the rest of the sheet.
-  if (isReadOnly || !editor.isEditable || saving.getSnapshot().status === "stale") {
+  if (
+    isReadOnly ||
+    !editor.isEditable ||
+    saving.getSnapshot().status === "stale"
+  ) {
     return;
   }
   if (isRedo) {

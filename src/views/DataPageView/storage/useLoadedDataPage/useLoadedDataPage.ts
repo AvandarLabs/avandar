@@ -5,6 +5,7 @@ import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { Logger } from "@/utils/Logger";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
+import type { UseQueryResult } from "@tanstack/react-query";
 
 type LoadedDataPage = Awaited<ReturnType<DataPageStore["load"]>>;
 
@@ -14,20 +15,56 @@ export type DataPageLoading =
   | { status: "failed" }
   | { status: "loaded"; result: LoadedDataPage };
 
+function _getEditorQueryKey(
+  options: Readonly<{
+    dataPageId: DataPage.Id | undefined;
+    accountId: string | undefined;
+    attempt: number;
+    enabled: boolean;
+  }>,
+): readonly unknown[] {
+  const { dataPageId, accountId, attempt, enabled } = options;
+  return dataPageId === undefined
+    ? ["data-page-editor", "browser", attempt]
+    : [
+        ...dataPageDraftKeys.draft(dataPageId),
+        accountId,
+        "editor",
+        attempt,
+        enabled,
+      ];
+}
+
+function _getLoadingState(
+  options: Readonly<{
+    enabled: boolean;
+    query: UseQueryResult<LoadedDataPage>;
+  }>,
+): DataPageLoading {
+  const { enabled, query } = options;
+  return !enabled || query.isPending
+    ? { status: "loading" }
+    : query.isError
+      ? { status: "failed" }
+      : { status: "loaded", result: query.data };
+}
+
 /** Loads a fresh editor without sharing documents across signed-in accounts. */
-export function useLoadedDataPage(options: Readonly<{
-  store: DataPageStore;
-  dataPageId: DataPage.Id | undefined;
-}>): { loading: DataPageLoading; attempt: number; onLoadAgain: () => void } {
+export function useLoadedDataPage(
+  options: Readonly<{
+    store: DataPageStore;
+    dataPageId: DataPage.Id | undefined;
+  }>,
+): { loading: DataPageLoading; attempt: number; onLoadAgain: () => void } {
   const { store, dataPageId } = options;
   const user = useCurrentUser();
   const [accountId] = useState(user?.id);
   const [attempt, setAttempt] = useState(0);
-  const enabled = dataPageId === undefined || (accountId !== undefined && accountId === user?.id);
+  const enabled =
+    dataPageId === undefined ||
+    (accountId !== undefined && accountId === user?.id);
   const [, , query] = useQuery({
-    queryKey: dataPageId === undefined
-      ? ["data-page-editor", "browser", attempt]
-      : [...dataPageDraftKeys.draft(dataPageId), accountId, "editor", attempt, enabled],
+    queryKey: _getEditorQueryKey({ dataPageId, accountId, attempt, enabled }),
     queryFn: async ({ signal }) => {
       try {
         const result = await store.load();
@@ -47,12 +84,10 @@ export function useLoadedDataPage(options: Readonly<{
     meta: { persist: false },
   });
   const onLoadAgain = useCallback(() => {
-    setAttempt((current) => current + 1);
+    setAttempt((current) => {
+      return current + 1;
+    });
   }, []);
-  const loading: DataPageLoading = !enabled || query.isPending
-    ? { status: "loading" }
-    : query.isError
-      ? { status: "failed" }
-      : { status: "loaded", result: query.data };
+  const loading = _getLoadingState({ enabled, query });
   return { loading, attempt, onLoadAgain };
 }

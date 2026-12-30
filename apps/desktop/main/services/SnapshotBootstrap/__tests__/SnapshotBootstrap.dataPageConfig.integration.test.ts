@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DataPageParsers } from "$/models/DataPage/DataPageParsers.ts";
+import { DataPageParsers } from "$/models/DataPage/DataPageParsers";
 import { openSqliteDatabase } from "../../SqliteService/Sqlite";
 import { SnapshotBootstrap } from "../SnapshotBootstrap";
 import { makeRest } from "./SnapshotBootstrap.fixtures";

@@ -2,7 +2,10 @@ import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 
 type PageAccount = { accountId: User.Id; dataPageId: DataPage.Id };
-type ObservedDenial = { stored: string | undefined; memory: string | undefined };
+type ObservedDenial = {
+  stored: string | undefined;
+  memory: string | undefined;
+};
 const deniedInMemory = new Map<string, string>();
 
 function _key(options: Readonly<PageAccount>): string {
@@ -42,7 +45,9 @@ export const DataPageAccessDenials = {
    * Acknowledges the captured denial after live allowance. False means a newer
    * denial blocks this request. Failed storage keeps offline access denied.
    */
-  acknowledge: (options: Readonly<PageAccount & { observed: ObservedDenial }>): boolean => {
+  acknowledge: (
+    options: Readonly<PageAccount & { observed: ObservedDenial }>,
+  ): boolean => {
     const key = _key(options);
     const memory = deniedInMemory.get(key);
     if (memory !== undefined && memory !== options.observed.memory) {
@@ -81,8 +86,10 @@ export const DataPageAccessDenials = {
       if (token === null) {
         return false;
       }
-      return localStorage.getItem(`${key}:allowed`) !== token ||
-        localStorage.getItem(key) !== token;
+      return (
+        localStorage.getItem(`${key}:allowed`) !== token ||
+        localStorage.getItem(key) !== token
+      );
     } catch {
       return true;
     }

@@ -58,9 +58,7 @@ export function WorkspaceI18nProvider({ locale, children }: Props): ReactNode {
   // DirectionProvider observes `<html dir>` changes. Keep its subtree mounted
   // so changing the workspace language preserves unsaved and held editor state.
   return (
-    <DirectionProvider
-      initialDirection={getLocaleDirection(activeLocale)}
-    >
+    <DirectionProvider initialDirection={getLocaleDirection(activeLocale)}>
       <I18nProvider i18n={i18n}>{children}</I18nProvider>
     </DirectionProvider>
   );

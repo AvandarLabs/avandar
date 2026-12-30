@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DataPageParsers } from "./DataPageParsers.ts";
+import { DataPageParsers } from "$/models/DataPage/DataPageParsers.ts";
 
 const WEB_ROW = {
   id: "11111111-1111-4111-8111-111111111111",

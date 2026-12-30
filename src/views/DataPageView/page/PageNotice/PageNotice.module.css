@@ -1,10 +1,10 @@
 .band {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
   background: var(--ava-surface-raised);
   border-block-end: 1px solid var(--ava-border-default);
+  inset-block-start: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
+  position: sticky;
+  z-index: 2;
 }
 
 .band:focus-visible {
@@ -13,10 +13,10 @@
 }
 
 .conflictContent {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
+  display: flex;
   gap: var(--mantine-spacing-md);
+  justify-content: space-between;
 }
 
 .actions {
@@ -29,13 +29,13 @@
 }
 
 .line {
-  min-block-size: calc(2.5rem * var(--mantine-scale));
-  padding-inline: var(--mantine-spacing-lg);
-  padding-block: var(--mantine-spacing-xxs);
   border-block-end: 1px solid var(--ava-border-default);
+  min-block-size: calc(2.5rem * var(--mantine-scale));
+  padding-block: var(--mantine-spacing-xxs);
+  padding-inline: var(--mantine-spacing-lg);
 }
 
-@media (max-width: 48em) {
+@media (width <= 48em) {
   .conflictContent {
     align-items: flex-start;
     flex-direction: column;

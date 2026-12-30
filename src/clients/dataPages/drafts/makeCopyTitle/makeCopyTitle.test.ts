@@ -10,12 +10,27 @@ describe("makeCopyTitle", () => {
     ["   ", "Untitled page (copy)", ""],
     ["Meals (copy)", "Meals (copy) (copy)", "Meals (copy) (copy)"],
   ])("gives %j its own copy name and title", (title, name, copyTitle) => {
-    expect(makeCopyTitle({ title, translate: (message) => i18n._(message) })).toEqual({ name, title: copyTitle });
+    expect(
+      makeCopyTitle({
+        title,
+        translate: (message) => {
+          return i18n._(message);
+        },
+      }),
+    ).toEqual({ name, title: copyTitle });
   });
 
   it("keeps the copy suffix after a long title", () => {
-    expect(makeCopyTitle({ title: "M".repeat(200), translate: (message) => i18n._(message) })).toEqual({
-      name: `${"M".repeat(200)} (copy)`, title: `${"M".repeat(200)} (copy)`,
+    expect(
+      makeCopyTitle({
+        title: "M".repeat(200),
+        translate: (message) => {
+          return i18n._(message);
+        },
+      }),
+    ).toEqual({
+      name: `${"M".repeat(200)} (copy)`,
+      title: `${"M".repeat(200)} (copy)`,
     });
   });
 });

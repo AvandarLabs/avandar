@@ -177,12 +177,21 @@ function _findTarget(
       }
       // The open editor and workspace candidates already use legacy blocks.
       // Page context and mentions reach the resolver before that list.
-      const fromContext = pageDataPage?.id === dataPageId ||
-        contextDataPages.some((page) => page.id === dataPageId);
-      if (!fromContext || dataPageId === turn.dataPageEditor?.activeDataPageId) {
+      const fromContext =
+        pageDataPage?.id === dataPageId ||
+        contextDataPages.some((page) => {
+          return page.id === dataPageId;
+        });
+      if (
+        !fromContext ||
+        dataPageId === turn.dataPageEditor?.activeDataPageId
+      ) {
         return true;
       }
-      return isLegacyAgentDataPage({ workspaceId: turn.workspaceId, dataPageId });
+      return isLegacyAgentDataPage({
+        workspaceId: turn.workspaceId,
+        dataPageId,
+      });
     },
   });
 }

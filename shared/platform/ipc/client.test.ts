@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { __setIpcBridgeForTests, callIpc, handoffIpcRequest } from "$/platform/ipc/client.ts";
+import {
+  __setIpcBridgeForTests,
+  callIpc,
+  handoffIpcRequest,
+} from "$/platform/ipc/client.ts";
 import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
 import type { IpcBridge } from "$/platform/ipc/client.ts";
 import type {
@@ -104,23 +108,32 @@ describe("callIpc", () => {
   });
 
   it("hands off a closing request to the native bridge before returning true", () => {
-    const contract = defineIpcContract<{ a: number }, { b: number }>("test.closing");
+    const contract = defineIpcContract<{ a: number }, { b: number }>(
+      "test.closing",
+    );
     expect(handoffIpcRequest(contract, { a: 1 })).toBe(true);
     expect(sendMock).toHaveBeenCalledExactlyOnceWith("test.closing", {
-      id: expect.any(String), payload: { a: 1 },
+      id: expect.any(String),
+      payload: { a: 1 },
     });
     expect(onceMock).not.toHaveBeenCalled();
   });
 
   it("reports an unsent closing request when the native bridge rejects enqueueing", () => {
-    const contract = defineIpcContract<{ a: number }, { b: number }>("test.closing");
-    sendMock.mockImplementationOnce(() => { throw new Error("Bridge closed"); });
+    const contract = defineIpcContract<{ a: number }, { b: number }>(
+      "test.closing",
+    );
+    sendMock.mockImplementationOnce(() => {
+      throw new Error("Bridge closed");
+    });
     expect(handoffIpcRequest(contract, { a: 1 })).toBe(false);
     expect(onceMock).not.toHaveBeenCalled();
   });
 
   it("reports an unsent closing request when the bridge is unavailable", () => {
-    const contract = defineIpcContract<{ a: number }, { b: number }>("test.closing");
+    const contract = defineIpcContract<{ a: number }, { b: number }>(
+      "test.closing",
+    );
     __setIpcBridgeForTests(undefined);
     expect(handoffIpcRequest(contract, { a: 1 })).toBe(false);
     expect(sendMock).not.toHaveBeenCalled();

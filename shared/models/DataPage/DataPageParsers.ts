@@ -68,8 +68,11 @@ function _fromDesktopRow(
   if (typeof row !== "object" || row === null || Array.isArray(row)) {
     return row;
   }
-  const { is_public: isPublic, is_restricted: isRestricted, config } =
-    row as Record<string, unknown>;
+  const {
+    is_public: isPublic,
+    is_restricted: isRestricted,
+    config,
+  } = row as Record<string, unknown>;
   if (typeof isPublic !== "number" && typeof isRestricted !== "number") {
     return row;
   }

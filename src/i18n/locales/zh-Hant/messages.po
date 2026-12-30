@@ -3130,7 +3130,7 @@ msgstr "正在此裝置上讀取 {datasetName} 的值"
 msgid "Buffer around a layer"
 msgstr "圖層周圍的緩衝區"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
 msgid "Your version from {time} is still here."
 msgstr "您在 {time} 的版本仍在這裡。"
 
@@ -3213,7 +3213,7 @@ msgstr "乘以"
 msgid "I understand this changes {datasetName} for the whole workspace"
 msgstr "我瞭解這會變更整個工作區的 {datasetName}"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Keep them as copies"
 msgstr "儲存為副本"
 
@@ -3639,7 +3639,7 @@ msgstr "將其套用至資料集，以說明其值並描述其欄位。套用此
 msgid "Map settings decide what each map publishes from this dataset."
 msgstr "地圖設定決定每張地圖從此資料集發布哪些內容。"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "Your last changes are not saved."
 msgstr "您最近的變更尚未儲存。"
 
@@ -3949,7 +3949,7 @@ msgid "You shared your first dashboard with your workspace. Anyone there can "
 "open it whenever they need it."
 msgstr "您已與工作區分享第一個儀表板。工作區中的任何人都可以在需要時開啟它。"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "Someone else changed this page"
 msgstr "其他人變更了此頁面"
 
@@ -4907,7 +4907,7 @@ msgstr "Avandar 無法開啟此 Google Sheet。它可能已被刪除，或您可
 msgid "Password updated successfully"
 msgstr "密碼更新成功"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "This page was changed in another tab or on another device."
 msgstr "此頁面已在其他分頁或裝置上變更。"
 
@@ -5319,7 +5319,7 @@ msgstr "地址"
 msgid "You can't save to a dashboard until you've run a query."
 msgstr "執行查詢後才能儲存至儀表板。"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Delete them"
 msgstr "刪除它們"
 
@@ -5595,7 +5595,7 @@ msgstr "儀表板儲存失敗：{0}"
 msgid "Publish"
 msgstr "發布"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
 msgid "Close my version"
 msgstr "關閉我的版本"
 
@@ -6432,7 +6432,7 @@ msgstr "正在尋找意義相同的欄"
 msgid "The exposure must end after it starts."
 msgstr "暴露結束時間必須晚於開始時間。"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictMessage.tsx
 msgid "Your last changes are not saved. Copy any text you need before switching "
 "versions."
 msgstr "您最近的變更尚未儲存。切換版本前，請複製所需的文字。"
@@ -6545,7 +6545,8 @@ msgstr "好笑"
 msgid "{0} distinct"
 msgstr "{0} 個不同值"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 msgid "Stay"
 msgstr "留下"
 
@@ -7296,7 +7297,7 @@ msgstr "標籤類型"
 msgid "Displace within"
 msgstr "在範圍內位移"
 
-#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "重新載入"
@@ -10111,7 +10112,7 @@ msgstr "{fieldName}（每天）"
 msgid "Multi select"
 msgstr "多重選擇"
 
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 msgid "Unable to load dashboard datasets"
 msgstr "無法加載儀表板資料集"
 
@@ -10443,7 +10444,7 @@ msgstr "升序"
 msgid "Suggested"
 msgstr "建議"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 msgid "You changed this page, and someone else did too. Your version is not "
 "saved yet."
 msgstr "您和其他人都變更了此頁面。您的版本尚未儲存。"
@@ -11416,7 +11417,7 @@ msgid "Import spreadsheets, connect to Google Sheets, or add data from other "
 "sources to start analyzing your information."
 msgstr "導入電子表格，連接到 Google Sheets，或從其他來源添加數據以開始分析您的信息。"
 
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 msgid "Please try again later."
 msgstr "請稍後再試。"
 
@@ -11856,7 +11857,7 @@ msgstr "資料處理失敗"
 msgid "And"
 msgstr "且"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "仍然離開"
@@ -12440,7 +12441,7 @@ msgstr "歡迎回來！"
 msgid "Dictionaries"
 msgstr "字典"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Delete my version"
 msgstr "刪除我的版本"
 
@@ -13277,7 +13278,7 @@ msgid "The dictionary could not be deleted. Please try again or reach out to "
 "support."
 msgstr "無法刪除字典。請再試一次或聯絡支援團隊。"
 
-#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
 msgid "No connection. Check your internet, then choose \"Reload\" again."
 msgstr "無連線。請檢查網路，然後再次選擇「重新載入」。"
 
@@ -13412,7 +13413,7 @@ msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 "metric pairs on the same chart."
 msgstr "每個系列是一個 (X, Y) 點雲。添加更多以在同一圖表上比較多個指標對。"
 
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 msgid "If you leave now, they are lost."
 msgstr "如果現在離開，這些變更將會遺失。"
 
@@ -15145,7 +15146,7 @@ msgstr "這將從使用該用戶群組的成員和資源中移除該用戶群組
 msgid "Largest radius"
 msgstr "最大半徑"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageHeldVersionLine.tsx
 msgid "This is the newer version. Yours is still here."
 msgstr "這是較新的版本。您的版本仍在這裡。"
 
@@ -15506,7 +15507,7 @@ msgstr "{columnCountText} · {codedText}"
 msgid "Click \"Save\" to open the menu."
 msgstr "按一下「儲存」以開啟選單。"
 
-#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadAction.tsx
 msgid "Reload to edit"
 msgstr "重新載入以編輯"
 
@@ -15626,7 +15627,7 @@ msgid "It's time to create your first workspace. Don't think for too long; you "
 "can always change these later!"
 msgstr "是時候建立您的第一個工作區了。不用想太久；之後隨時都可以變更這些設定！"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/DataPageConflictBand.tsx
 msgid "Show their version"
 msgstr "顯示對方的版本"
 
@@ -15879,8 +15880,8 @@ msgstr "色彩模式"
 msgid "Suppressed"
 msgstr "已抑制"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
-#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+#: src/views/DataPageView/page/PageNotice/KeepHeldVersionButton.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/HeldPageDialogActions.tsx
 msgid "Keep mine as a copy"
 msgstr "將我的版本儲存為副本"
 
@@ -16113,7 +16114,7 @@ msgstr "建議目標值"
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageOldFormatViewer.tsx
 #: src/views/GisApp/export/AddMapToDataPageModal/AddMapToDataPageModal.tsx
 msgid "Untitled dashboard"
 msgstr "無標題儀表板"

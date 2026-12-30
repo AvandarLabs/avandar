@@ -10,6 +10,10 @@ import type { DataPage } from "$/models/DataPage/DataPage";
 export async function isLegacyAgentDataPage(
   options: Readonly<{ workspaceId: string; dataPageId: string }>,
 ): Promise<boolean> {
-  const page = await DataPageClient.getById({ id: options.dataPageId as DataPage.Id });
-  return page?.workspaceId === options.workspaceId && !isNewFormatConfig(page.config);
+  const page = await DataPageClient.getById({
+    id: options.dataPageId as DataPage.Id,
+  });
+  return (
+    page?.workspaceId === options.workspaceId && !isNewFormatConfig(page.config)
+  );
 }

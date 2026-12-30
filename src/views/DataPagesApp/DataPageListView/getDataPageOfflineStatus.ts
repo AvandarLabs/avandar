@@ -1,5 +1,5 @@
-import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import { collectDatasetIds } from "$/models/DataPage/collectDatasetIds/collectDatasetIds";
+import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DataPageOfflineStatus } from "@/views/DataPagesApp/DataPageListView/DataPageCard/DataPageCard";
@@ -24,7 +24,9 @@ export function getDataPageOfflineStatus(
 ): DataPageOfflineStatus {
   const { dataPage, workspaceDatasetIds, localDatasetIds } = options;
 
-  if (isNewFormatConfig(dataPage.config)) { return "none"; }
+  if (isNewFormatConfig(dataPage.config)) {
+    return "none";
+  }
 
   const referencedIds = collectDatasetIds(dataPage, workspaceDatasetIds);
   if (referencedIds.length === 0) {

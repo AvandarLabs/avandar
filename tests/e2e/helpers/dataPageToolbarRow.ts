@@ -141,7 +141,9 @@ function _getToolbarParts(options: {
   const { page, cell } = options;
   const { labels } = cell;
   const title = page.locator("main h2").first();
-  const toolbar = title.locator("xpath=ancestor::*[.//button[@aria-pressed]][1]");
+  const toolbar = title.locator(
+    "xpath=ancestor::*[.//button[@aria-pressed]][1]",
+  );
   const status = toolbar.getByText(labels.saved, { exact: true });
   return {
     status,
@@ -253,14 +255,13 @@ async function _expectOneRow(options: {
 }): Promise<void> {
   const { parts, savedHeight, stale } = options;
   const { title, status, undo, redo, chat, toolbar } = parts;
-  const [titleBox, undoBox, redoBox, chatBox, toolbarBox] =
-    await Promise.all([
-      _getBox(title),
-      _getBox(undo),
-      _getBox(redo),
-      _getBox(chat),
-      _getBox(toolbar),
-    ]);
+  const [titleBox, undoBox, redoBox, chatBox, toolbarBox] = await Promise.all([
+    _getBox(title),
+    _getBox(undo),
+    _getBox(redo),
+    _getBox(chat),
+    _getBox(toolbar),
+  ]);
   const sharedRows: Array<[first: Box, second: Box]> = [
     [titleBox, chatBox],
     [titleBox, undoBox],
@@ -273,7 +274,9 @@ async function _expectOneRow(options: {
   const statusBoxes: Box[] = [];
   if (!stale) {
     const statusBox = await _getBox(status);
-    expect(_getVerticalOverlap({ first: titleBox, second: statusBox })).toBeGreaterThan(0);
+    expect(
+      _getVerticalOverlap({ first: titleBox, second: statusBox }),
+    ).toBeGreaterThan(0);
     expect(await _isClipped(status)).toBe(false);
     statusBoxes.push(statusBox);
   }

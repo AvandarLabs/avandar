@@ -1,13 +1,13 @@
 import { useEditorState } from "@tiptap/react";
 import { createContext, useContext } from "react";
 import { getDataPageAttribute } from "@/views/DataPageView/editor/dataPageAttributes";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
 import type { DataPageAttributes } from "@/views/DataPageView/editor/dataPageAttributes";
+import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { Editor } from "@tiptap/react";
-import type { DataPage } from "$/models/DataPage/DataPage";
-import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
-import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 
 /** The loaded editor's save controls, kept by DataPageView across reloads. */
 export type DataPageEditorGuardControls = {

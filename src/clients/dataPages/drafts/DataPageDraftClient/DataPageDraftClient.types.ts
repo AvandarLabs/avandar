@@ -5,7 +5,11 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { SqliteTransport } from "@avandar/clients";
-import type { AuthChangeEvent, Session, Subscription } from "@supabase/supabase-js";
+import type {
+  AuthChangeEvent,
+  Session,
+  Subscription,
+} from "@supabase/supabase-js";
 
 /** Stored draft metadata and untouched JSON for the page document reader. */
 export type DataPageDraft = {
@@ -41,19 +45,42 @@ export type SaveDraftOptions = {
 /** Draft storage used by page editors on the web and desktop. */
 export type DataPageDraftClientApi = {
   /** Undefined means no readable row. Request failures reject. */
-  getDraft: (options: Readonly<{ dataPageId: DataPage.Id }>) => Promise<DataPageDraft | undefined>;
-  /** Confirms this account created the page locally, rather than mirroring it. */
-  isCreatedLocally: (options: Readonly<{ dataPageId: DataPage.Id; expectedAccountId: User.Id }>) => Promise<boolean>;
+  getDraft: (
+    options: Readonly<{ dataPageId: DataPage.Id }>,
+  ) => Promise<DataPageDraft | undefined>;
+  /**
+   * Confirms this account created the page locally, rather than mirroring it.
+   */
+  isCreatedLocally: (
+    options: Readonly<{ dataPageId: DataPage.Id; expectedAccountId: User.Id }>,
+  ) => Promise<boolean>;
   /** Checks for a readable draft without loading its document. */
-  hasDraft: (options: Readonly<{ dataPageId: DataPage.Id }>) => Promise<boolean>;
+  hasDraft: (
+    options: Readonly<{ dataPageId: DataPage.Id }>,
+  ) => Promise<boolean>;
   /** Reads the titles and dates of drafts editable in this workspace. */
-  getDraftSummaries: (options: Readonly<{ workspaceId: Workspace.Id }>) => Promise<DataPageDraftSummary[]>;
+  getDraftSummaries: (
+    options: Readonly<{ workspaceId: Workspace.Id }>,
+  ) => Promise<DataPageDraftSummary[]>;
   /** Saves only from the expected revision. Other failures reject. */
   saveDraft: (options: Readonly<SaveDraftOptions>) => Promise<SaveDraftResult>;
   /** Creates a private page and its first draft in one transaction. */
-  createPage: (options: Readonly<{ workspaceId: Workspace.Id; name: string; document: DataPageDocument.T }>) => Promise<DataPage.Id>;
+  createPage: (
+    options: Readonly<{
+      workspaceId: Workspace.Id;
+      name: string;
+      document: DataPageDocument.T;
+    }>,
+  ) => Promise<DataPage.Id>;
   /** Copies content and publish settings atomically. Available on the web. */
-  createPageCopy: (options: Readonly<{ sourceDataPageId: DataPage.Id; name: string; document: DataPageDocument.T | undefined; expectedAccountId?: User.Id }>) => Promise<DataPage.Id>;
+  createPageCopy: (
+    options: Readonly<{
+      sourceDataPageId: DataPage.Id;
+      name: string;
+      document: DataPageDocument.T | undefined;
+      expectedAccountId?: User.Id;
+    }>,
+  ) => Promise<DataPage.Id>;
   /** Hands off a closing save. False means it could not be sent. */
   saveDraftWhileClosing: (options: Readonly<SaveDraftOptions>) => boolean;
 };
@@ -65,10 +92,16 @@ export type DataPageDraftClientDependencies = {
   getApiKey: () => string;
   fetch: typeof fetch;
   sqliteTransport: SqliteTransport;
-  transaction: (request: { statements: Array<{ sql: string; params: unknown[] }> }) => Promise<{ results: Array<{ changes: number }> }>;
-  handoffTransaction: (request: Parameters<DataPageDraftClientDependencies["transaction"]>[0]) => boolean;
+  transaction: (request: {
+    statements: Array<{ sql: string; params: unknown[] }>;
+  }) => Promise<{ results: Array<{ changes: number }> }>;
+  handoffTransaction: (
+    request: Parameters<DataPageDraftClientDependencies["transaction"]>[0],
+  ) => boolean;
   getCurrentSession: () => Promise<Session | undefined>;
-  onAuthStateChange: (callback: (event: AuthChangeEvent, session: Session | null) => void) => Subscription;
+  onAuthStateChange: (
+    callback: (event: AuthChangeEvent, session: Session | null) => void,
+  ) => Subscription;
   waitForPlatform: () => Promise<Platform>;
   isDesktop: () => boolean;
   isElectrobunPage: () => boolean;

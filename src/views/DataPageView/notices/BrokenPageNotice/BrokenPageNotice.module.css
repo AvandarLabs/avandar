@@ -1,4 +1,4 @@
 .notice h2 {
-  text-wrap: balance;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }

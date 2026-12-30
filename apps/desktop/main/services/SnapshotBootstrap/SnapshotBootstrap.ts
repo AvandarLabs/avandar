@@ -229,6 +229,34 @@ function _buildBootstrapRunContext(
   };
 }
 
+function _clearPreviousAccountData(
+  options: Readonly<{
+    context: BootstrapRunContext;
+    liveNonLocationTables: readonly string[];
+    liveLocationTables: readonly string[];
+    effectiveAccountId: string | undefined;
+  }>,
+): void {
+  const {
+    context,
+    liveNonLocationTables,
+    liveLocationTables,
+    effectiveAccountId,
+  } = options;
+  if (liveNonLocationTables.includes(DRAFTS_TABLE) && context.shouldCommit()) {
+    clearDraftsOfAnotherAccount({
+      db: context.db,
+      accountId: effectiveAccountId,
+    });
+  }
+  if (liveLocationTables.length > 0 && context.shouldCommit()) {
+    SnapshotBootstrapLocationMirror.clearLocationMirrorIfAccountChanged({
+      db: context.db,
+      accountId: effectiveAccountId,
+    });
+  }
+}
+
 async function _bootstrapSnapshotIfNeeded(
   args: Readonly<BootstrapSnapshotArgs>,
 ): Promise<void> {
@@ -251,21 +279,12 @@ async function _bootstrapSnapshotIfNeeded(
 
   context.logger.log("[snapshot-bootstrap] starting");
   try {
-    if (
-      liveNonLocationTables.includes(DRAFTS_TABLE) &&
-      context.shouldCommit()
-    ) {
-      clearDraftsOfAnotherAccount({
-        db: context.db,
-        accountId: effectiveAccountId,
-      });
-    }
-    if (liveLocationTables.length > 0 && context.shouldCommit()) {
-      SnapshotBootstrapLocationMirror.clearLocationMirrorIfAccountChanged({
-        db: context.db,
-        accountId: effectiveAccountId,
-      });
-    }
+    _clearPreviousAccountData({
+      context,
+      liveNonLocationTables,
+      liveLocationTables,
+      effectiveAccountId,
+    });
     const nonLocationFailure = await _bootstrapNonLocationTables({
       context,
       tables: liveNonLocationTables,

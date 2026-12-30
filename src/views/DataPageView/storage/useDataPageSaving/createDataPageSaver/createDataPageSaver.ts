@@ -41,7 +41,9 @@ export type DataPageSaver = {
   /** Nothing is saved by itself until every returned function was called. */
   holdSaves: () => () => void;
 
-  /** Whether a waiting change could still be handed over while the tab closes. */
+  /**
+   * Whether a waiting change could still be handed over while the tab closes.
+   */
   canSaveWhileClosing: () => boolean;
 
   /**
@@ -60,7 +62,9 @@ type SaverState = {
   listeners: Set<() => void>;
   snapshot: DataPageSavingState;
   hasChanges: boolean;
-  running: { generation: number; result: Promise<SaveDataPageResult> } | undefined;
+  running:
+    | { generation: number; result: Promise<SaveDataPageResult> }
+    | undefined;
   timeoutId: ReturnType<typeof setTimeout> | undefined;
   disposed: boolean;
   finalRead:
@@ -159,7 +163,10 @@ async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
       _setSnapshot({ state, changes: { status, revision } });
     })
     .with({ status: "stale" }, ({ updatedBy }) => {
-      _setSnapshot({ state, changes: { status: "stale", conflictingAuthorId: updatedBy } });
+      _setSnapshot({
+        state,
+        changes: { status: "stale", conflictingAuthorId: updatedBy },
+      });
     })
     .with({ status: "failed" }, () => {
       state.hasChanges = true;
@@ -293,6 +300,43 @@ function _createSaverState(
   };
 }
 
+function _resumeSaver(state: SaverState): void {
+  state.disposed = false;
+  state.finalRead = undefined;
+  state.failures = 0;
+  if (state.hasChanges && state.snapshot.status !== "stale") {
+    _saveAfter({ state, delay: RETRY_DELAYS_MS[0] });
+  }
+}
+
+function _disposeSaver(state: SaverState): void {
+  clearTimeout(state.timeoutId);
+  if (state.running && state.hasChanges && !state.disposed) {
+    // The view can disappear before the earlier save returns its revision.
+    // Keep even a failed read so we never fall back to a detached editor.
+    state.finalRead = {
+      generation: state.generation,
+      document: _readDocument(state),
+    };
+  }
+  state.disposed = true;
+}
+
+function _saveWhileClosing(
+  options: Readonly<{
+    state: SaverState;
+    event: NonNullable<Parameters<DataPageSaver["saveWhileClosing"]>[0]>;
+  }>,
+): boolean {
+  const { state, event } = options;
+  const handedOver = _queueClosingSave(state);
+  if (handedOver && event === "pagehide") {
+    state.hasChanges = false;
+    clearTimeout(state.timeoutId);
+  }
+  return handedOver;
+}
+
 /**
  * Decides when an open page is stored: shortly after the last change, one save
  * at a time, and again after a failure. `useDataPageSaving` connects it to the
@@ -317,24 +361,10 @@ export function createDataPageSaver(
       };
     },
     resume: () => {
-      state.disposed = false;
-      state.finalRead = undefined;
-      state.failures = 0;
-      if (state.hasChanges && state.snapshot.status !== "stale") {
-        _saveAfter({ state, delay: RETRY_DELAYS_MS[0] });
-      }
+      _resumeSaver(state);
     },
     dispose: () => {
-      clearTimeout(state.timeoutId);
-      if (state.running && state.hasChanges && !state.disposed) {
-        // The view can disappear before the earlier save returns its revision.
-        // Keep even a failed read so we never fall back to a detached editor.
-        state.finalRead = {
-          generation: state.generation,
-          document: _readDocument(state),
-        };
-      }
-      state.disposed = true;
+      _disposeSaver(state);
     },
     markChanged: () => {
       _markChanged(state);
@@ -346,12 +376,7 @@ export function createDataPageSaver(
       return _canSaveWhileClosing(state);
     },
     saveWhileClosing: (event = "pagehide") => {
-      const handedOver = _queueClosingSave(state);
-      if (handedOver && event === "pagehide") {
-        state.hasChanges = false;
-        clearTimeout(state.timeoutId);
-      }
-      return handedOver;
+      return _saveWhileClosing({ state, event });
     },
     saveNow: () => {
       return _saveNow(state);

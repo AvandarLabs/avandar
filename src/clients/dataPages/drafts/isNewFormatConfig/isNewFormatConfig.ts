@@ -8,6 +8,10 @@ export function isNewFormatConfig(config: unknown): boolean {
       return false;
     }
   }
-  return value !== null && typeof value === "object" &&
-    !Array.isArray(value) && Object.keys(value).length === 0;
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 0
+  );
 }

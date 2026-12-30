@@ -60,20 +60,38 @@ describe("authClientHelpers on the web", () => {
     supabaseAuth.signOut.mockResolvedValue({ error: null });
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    return vi.unstubAllGlobals();
+  });
 
   it("removes every Supabase cache after a successful sign-out", async () => {
-    const deleteCache = vi.fn(async () => true);
+    const deleteCache = vi.fn(async () => {
+      return true;
+    });
     vi.stubGlobal("caches", {
-      keys: async () => ["supabase-rest", "supabase-rest-v2", "supabase-drafts", "app-wasm", "duckdb-extensions"],
+      keys: async () => {
+        return [
+          "supabase-rest",
+          "supabase-rest-v2",
+          "supabase-drafts",
+          "app-wasm",
+          "duckdb-extensions",
+        ];
+      },
       delete: deleteCache,
     });
     await signOutUser({ isManuallySignedOut: false });
-    expect(deleteCache.mock.calls).toEqual([["supabase-rest"], ["supabase-rest-v2"], ["supabase-drafts"]]);
+    expect(deleteCache.mock.calls).toEqual([
+      ["supabase-rest"],
+      ["supabase-rest-v2"],
+      ["supabase-drafts"],
+    ]);
   });
 
   it("does not clear caches when sign-out fails", async () => {
-    const keys = vi.fn(async () => ["supabase-drafts"]);
+    const keys = vi.fn(async () => {
+      return ["supabase-drafts"];
+    });
     vi.stubGlobal("caches", { keys });
     const error = new Error("Sign-out failed");
     supabaseAuth.signOut.mockResolvedValue({ error });
@@ -85,7 +103,9 @@ describe("authClientHelpers on the web", () => {
 
   it("signs out when CacheStorage is unavailable", async () => {
     vi.stubGlobal("caches", undefined);
-    await expect(signOutUser({ isManuallySignedOut: false })).resolves.toBeUndefined();
+    await expect(
+      signOutUser({ isManuallySignedOut: false }),
+    ).resolves.toBeUndefined();
   });
 
   it("keeps successful sign-out successful if clearing a cache fails", async () => {
@@ -95,7 +115,12 @@ describe("authClientHelpers on the web", () => {
       }
       return true;
     });
-    vi.stubGlobal("caches", { keys: async () => ["supabase-rest", "supabase-drafts"], delete: deleteCache });
+    vi.stubGlobal("caches", {
+      keys: async () => {
+        return ["supabase-rest", "supabase-drafts"];
+      },
+      delete: deleteCache,
+    });
     const state = { isManuallySignedOut: false };
     await expect(signOutUser(state)).resolves.toBeUndefined();
     expect(state.isManuallySignedOut).toBe(true);
@@ -103,8 +128,14 @@ describe("authClientHelpers on the web", () => {
   });
 
   it("keeps successful sign-out successful if listing caches fails", async () => {
-    vi.stubGlobal("caches", { keys: async () => { throw new Error("CacheStorage blocked"); } });
-    await expect(signOutUser({ isManuallySignedOut: false })).resolves.toBeUndefined();
+    vi.stubGlobal("caches", {
+      keys: async () => {
+        throw new Error("CacheStorage blocked");
+      },
+    });
+    await expect(
+      signOutUser({ isManuallySignedOut: false }),
+    ).resolves.toBeUndefined();
   });
 
   it("sends the captcha token with a registration", async () => {

@@ -1,5 +1,5 @@
-import type { User } from "$/models/User/User";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { User } from "$/models/User/User";
 
 /** What storing a page came to. */
 export type SaveDataPageResult =
@@ -18,8 +18,13 @@ export type DataPageStore = {
     revision: number,
   ) => Promise<SaveDataPageResult>;
 
-  /** Hands a change over while the tab closes. False or absent: it could not be. */
-  saveWhileClosing?: (document: DataPageDocument.T, revision: number) => boolean;
+  /**
+   * Hands a change over while the tab closes. False or absent: it could not be.
+   */
+  saveWhileClosing?: (
+    document: DataPageDocument.T,
+    revision: number,
+  ) => boolean;
 
   /** A queued closing save still needs confirmation before silently leaving. */
   requiresClosingSaveConfirmation?: boolean;

@@ -1,27 +1,27 @@
-import { useMutation } from "@avandar/query-hooks";
-import { useQueryClient } from "@tanstack/react-query";
-import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
-import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
-import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
-import { Logger } from "@/utils/Logger";
-import { notifyError } from "@/utils/notifications/notify";
 import { Model } from "@avandar/models";
+import { useMutation } from "@avandar/query-hooks";
 import { prop, where } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@mantine/core";
 import { IconPlus } from "@tabler/icons-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { DataPageConfigs } from "$/models/DataPage/DataPageConfig/DataPageConfigs";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
+import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { getNuxWorkspaceArtifactsQueryKey } from "@/clients/NuxProgressClient/NuxProgressClient";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import { NuxEvents } from "@/components/Nux/NuxEvents/NuxEvents";
+import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
 import { useCurrentUserProfile } from "@/hooks/users/useCurrentUserProfile";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { Logger } from "@/utils/Logger";
+import { notifyError } from "@/utils/notifications/notify";
 import { notifyDevAlert } from "@/utils/notifications/notifyDevAlert";
 import { DataPageGrid } from "@/views/DataPagesApp/DataPageListView/DataPageGrid";
 import { DataPageListEmptyState } from "@/views/DataPagesApp/DataPageListView/DataPageListEmptyState";
@@ -104,6 +104,49 @@ function useDataPageOfflineStatusLookup({
   };
 }
 
+async function _createDataPage(
+  options: Readonly<{
+    workspaceId: DataPage.T["workspaceId"];
+    userProfile: UserProfile.T;
+    name: string;
+  }>,
+): Promise<DataPage.Id> {
+  const { userProfile, name } = options;
+  if (isFlagEnabled(FeatureFlag.EnableDataPages)) {
+    return DataPageDraftClient.createPage({
+      workspaceId: options.workspaceId,
+      name,
+      document: DataPageDocument.makeEmpty(),
+    });
+  }
+  const created = await DataPageClient.insert({
+    data: _makeNewDataPage({
+      workspaceId: options.workspaceId,
+      userProfile,
+      name,
+    }),
+  });
+  return created.id;
+}
+
+function _refreshPageLists(
+  options: Readonly<{
+    queryClient: ReturnType<typeof useQueryClient>;
+    workspaceId: DataPage.T["workspaceId"];
+  }>,
+): void {
+  const { queryClient, workspaceId } = options;
+  // A lost response can hide a completed creation, so reread on failure
+  // too.
+  [
+    DataPageClient.QueryKeys.getAll(),
+    getNuxWorkspaceArtifactsQueryKey(),
+    dataPageDraftKeys.summaries(workspaceId),
+  ].forEach((queryKey) => {
+    void queryClient.invalidateQueries({ queryKey });
+  });
+}
+
 function useCreateDataPageAction(
   options: Readonly<{
     workspaceId: DataPage.T["workspaceId"];
@@ -113,14 +156,13 @@ function useCreateDataPageAction(
 ): { onCreateDataPage: () => void; isCreatePending: boolean } {
   const { t } = useLingui();
   const queryClient = useQueryClient();
-  const [createPage, isCreatePending] = useMutation<DataPage.Id, UserProfile.T, unknown>({
-    mutationFn: async (userProfile: UserProfile.T) => {
-      const name = t`Untitled dashboard`;
-      if (isFlagEnabled(FeatureFlag.EnableDataPages)) {
-        return DataPageDraftClient.createPage({ workspaceId: options.workspaceId, name, document: DataPageDocument.makeEmpty() });
-      }
-      const created = await DataPageClient.insert({ data: _makeNewDataPage({ workspaceId: options.workspaceId, userProfile, name }) });
-      return created.id;
+  const [createPage, isCreatePending] = useMutation({
+    mutationFn: (userProfile: UserProfile.T) => {
+      return _createDataPage({
+        workspaceId: options.workspaceId,
+        userProfile,
+        name: t`Untitled dashboard`,
+      });
     },
     onSuccess: (dataPageId) => {
       NuxEvents.emit("data_page.created", { dataPageId });
@@ -128,19 +170,24 @@ function useCreateDataPageAction(
     },
     onError: (error) => {
       Logger.error(error, { devMsg: "A new data page could not be confirmed" });
-      notifyError(typeof error === "object" && error !== null && "code" in error && error.code === "42501"
-        ? t`You can't create dashboards in this workspace. Ask your workspace admin for access.`
-        : t`We couldn't open a new dashboard. Check your connection, then try again.`);
+      notifyError(
+        typeof error === "object" &&
+          error !== null &&
+          "code" in error &&
+          error.code === "42501"
+          ? t`You can't create dashboards in this workspace. Ask your workspace admin for access.`
+          : t`We couldn't open a new dashboard. Check your connection, then try again.`,
+      );
     },
     onSettled: () => {
-      // A lost response can hide a completed creation, so reread on failure too.
-      [DataPageClient.QueryKeys.getAll(), getNuxWorkspaceArtifactsQueryKey(), dataPageDraftKeys.summaries(options.workspaceId)].forEach((queryKey) => {
-        void queryClient.invalidateQueries({ queryKey });
-      });
+      _refreshPageLists({ queryClient, workspaceId: options.workspaceId });
     },
   });
   const onCreateDataPage = (): void => {
-    if (!options.userProfile) { notifyDevAlert("User profile not loaded yet"); return; }
+    if (!options.userProfile) {
+      notifyDevAlert("User profile not loaded yet");
+      return;
+    }
     createPage(options.userProfile);
   };
 
@@ -170,7 +217,11 @@ function useDataPageListViewState(
     workspaceId: workspace.id,
     userProfile,
     onOpenDataPage: (dataPageId) => {
-      void navigate({ to: "/$workspaceSlug/dashboards/edit/$dataPageId", params: { workspaceSlug, dataPageId }, state: { startInTitle: true } });
+      void navigate({
+        to: "/$workspaceSlug/dashboards/edit/$dataPageId",
+        params: { workspaceSlug, dataPageId },
+        state: { startInTitle: true },
+      });
     },
   });
   const orderedDataPages = useMemo(() => {

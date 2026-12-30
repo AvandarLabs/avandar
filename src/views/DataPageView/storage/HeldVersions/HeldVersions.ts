@@ -22,10 +22,22 @@ export function reduceHeldVersions(
 ): HeldVersion[] {
   switch (action.type) {
     case "hold":
-      return [...versions, { id: action.id, document: action.document, isOnScreen: true, heldAt: action.heldAt }];
+      return [
+        ...versions,
+        {
+          id: action.id,
+          document: action.document,
+          isOnScreen: true,
+          heldAt: action.heldAt,
+        },
+      ];
     case "leaveScreen":
-      return versions.map((version) => ({ ...version, isOnScreen: false }));
+      return versions.map((version) => {
+        return { ...version, isOnScreen: false };
+      });
     case "letGo":
-      return versions.filter((version) => version.id !== action.id);
+      return versions.filter((version) => {
+        return version.id !== action.id;
+      });
   }
 }

@@ -57,10 +57,12 @@ function setup(options: { isReadOnly?: boolean; stale?: boolean } = {}) {
     editor,
     isReadOnly: options.isReadOnly ?? false,
     saving: {
-      getSnapshot: () => ({
-        status: options.stale ? "stale" : "saved",
-        revision: 1,
-      }),
+      getSnapshot: () => {
+        return {
+          status: options.stale ? "stale" : "saved",
+          revision: 1,
+        };
+      },
     },
   } as DataPageEditorSession;
   return render(
@@ -118,7 +120,9 @@ it.each(["[data-page-title]", "button"])(
     const target = view.container.querySelector(selector)!;
     expect(press({ target }).defaultPrevented).toBe(true);
     expect(editor.state.doc.textContent).not.toBe(before);
-    expect(press({ target, options: { shiftKey: true } }).defaultPrevented).toBe(true);
+    expect(
+      press({ target, options: { shiftKey: true } }).defaultPrevented,
+    ).toBe(true);
     expect(editor.state.doc.textContent).toBe(before);
   },
 );
@@ -127,15 +131,18 @@ it.each([
   { key: "z", shiftKey: false, redo: false },
   { key: "z", shiftKey: true, redo: true },
   { key: "y", shiftKey: false, redo: true },
-])("ignores page history on a read-only sheet for $key with shift=$shiftKey", ({ key, shiftKey, redo }) => {
-  const view = setup({ isReadOnly: true });
-  if (redo) {
-    editor.commands.undo();
-  }
-  const before = editor.state.doc.textContent;
-  press({ target: view.getByRole("button"), options: { key, shiftKey } });
-  expect(editor.state.doc.textContent).toBe(before);
-});
+])(
+  "ignores page history on a read-only sheet for $key with shift=$shiftKey",
+  ({ key, shiftKey, redo }) => {
+    const view = setup({ isReadOnly: true });
+    if (redo) {
+      editor.commands.undo();
+    }
+    const before = editor.state.doc.textContent;
+    press({ target: view.getByRole("button"), options: { key, shiftKey } });
+    expect(editor.state.doc.textContent).toBe(before);
+  },
+);
 
 it("stops title undo as soon as a save goes stale, before the sheet redraws", () => {
   const view = setup({ stale: true });

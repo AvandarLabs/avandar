@@ -1,23 +1,21 @@
 import { useLingui } from "@lingui/react/macro";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
+import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { PageBar } from "@/views/DataPageView/page/PageBar/PageBar";
 import { PageNotice } from "@/views/DataPageView/page/PageNotice/PageNotice";
 import { PageSheet } from "@/views/DataPageView/page/PageSheet/PageSheet";
 import { useDataPageEditor } from "@/views/DataPageView/page/useDataPageEditor";
 import { useDataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
-import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
-import type { ReactNode } from "react";
-
-import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
-import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
-import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
-
 import type { DataPageEditorGuardControls } from "@/views/DataPageView/page/DataPageEditorSession";
+import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
+import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
+import type { ContextType, ReactNode } from "react";
 
 type Props = {
   startInTitle?: boolean;
@@ -37,20 +35,105 @@ type Props = {
   isReadOnly?: boolean;
 };
 
+function useEditorGuardControls(
+  options: Readonly<{
+    editor: ReturnType<typeof useDataPageEditor>["editor"];
+    saving: ReturnType<typeof useDataPageSaving>;
+    heldVersions: HeldVersions;
+    onGuardControls: Props["onGuardControls"];
+  }>,
+): void {
+  const { editor, saving, heldVersions, onGuardControls } = options;
+  const heldCurrentVersion = useRef(false);
+  const holdCurrentVersion = useCallback(() => {
+    if (!heldCurrentVersion.current) {
+      heldCurrentVersion.current = true;
+      heldVersions.hold(
+        DataPageEditorAdapter.fromEditor(
+          AddLine.getCleanDoc(editor.view).toJSON(),
+        ),
+      );
+    }
+  }, [editor, heldVersions]);
+  useLayoutEffect(() => {
+    if (saving.status === "stale") {
+      holdCurrentVersion();
+    }
+  }, [saving.status, holdCurrentVersion]);
+  useLayoutEffect(() => {
+    onGuardControls({ saving, holdCurrentVersion });
+    return () => {
+      return onGuardControls(undefined);
+    };
+  }, [onGuardControls, saving, holdCurrentVersion]);
+}
+
+type EditorSessionOptions = {
+  startInTitle: boolean;
+  editor: ReturnType<typeof useDataPageEditor>["editor"];
+  widgetHosts: ReturnType<typeof useDataPageEditor>["widgetHosts"];
+  saving: ReturnType<typeof useDataPageSaving>;
+  isReadOnly: boolean;
+  page: Props["page"];
+  heldVersions: HeldVersions;
+  onOpenCopy: Props["onOpenCopy"];
+  askToDropHeldVersion: Props["askToDropHeldVersion"];
+  isLeaveDialogActive: boolean;
+};
+
+function useEditorSession(
+  options: Readonly<EditorSessionOptions>,
+): NonNullable<ContextType<typeof DataPageEditorSessionContext>> {
+  const {
+    startInTitle,
+    editor,
+    widgetHosts,
+    saving,
+    isReadOnly,
+    page,
+    heldVersions,
+    onOpenCopy,
+    askToDropHeldVersion,
+    isLeaveDialogActive,
+  } = options;
+  return useMemo(() => {
+    return {
+      startInTitle,
+      editor,
+      widgetHosts,
+      saving,
+      isReadOnly: isReadOnly || saving.status === "stale",
+      page,
+      heldVersions,
+      onOpenCopy,
+      askToDropHeldVersion,
+      isLeaveDialogActive,
+    };
+  }, [
+    startInTitle,
+    editor,
+    widgetHosts,
+    saving,
+    isReadOnly,
+    page,
+    heldVersions,
+    onOpenCopy,
+    askToDropHeldVersion,
+    isLeaveDialogActive,
+  ]);
+}
+
 /** An open page: its bar, its title and its blocks, all editable. */
-export function DataPageEditor({
-  document: pageDocument,
-  store,
-  revision,
-  isReadOnly = false,
-  startInTitle = false,
-  page,
-  heldVersions,
-  onOpenCopy,
-  onGuardControls,
-  askToDropHeldVersion,
-  isLeaveDialogActive,
-}: Props): ReactNode {
+export function DataPageEditor(props: Readonly<Props>): ReactNode {
+  const {
+    document: pageDocument,
+    store,
+    revision,
+    heldVersions,
+    onGuardControls,
+  } = props;
+  const isReadOnly = props.isReadOnly ?? false;
+  const startInTitle = props.startInTitle ?? false;
   const { t } = useLingui();
   const { editor, widgetHosts } = useDataPageEditor({
     document: pageDocument,
@@ -61,25 +144,17 @@ export function DataPageEditor({
     },
   });
   const saving = useDataPageSaving({ editor, store, revision, isReadOnly });
-  const heldCurrentVersion = useRef(false);
-  const holdCurrentVersion = () => {
-    if (!heldCurrentVersion.current) {
-      heldCurrentVersion.current = true;
-      heldVersions.hold(DataPageEditorAdapter.fromEditor(AddLine.getCleanDoc(editor.view).toJSON()));
-    }
-  };
-  useLayoutEffect(() => {
-    if (saving.status === "stale") {
-      holdCurrentVersion();
-    }
-  }, [saving.status, holdCurrentVersion]);
-  useLayoutEffect(() => {
-    onGuardControls({ saving, holdCurrentVersion });
-    return () => onGuardControls(undefined);
-  }, [onGuardControls, saving, holdCurrentVersion]);
-  const session = useMemo(() => {
-    return { startInTitle, editor, widgetHosts, saving, isReadOnly: isReadOnly || saving.status === "stale", page, heldVersions, onOpenCopy, askToDropHeldVersion, isLeaveDialogActive };
-  }, [startInTitle, editor, widgetHosts, saving, isReadOnly, page, heldVersions, onOpenCopy, askToDropHeldVersion, isLeaveDialogActive]);
+  useEditorGuardControls({ editor, saving, heldVersions, onGuardControls });
+  const session = useEditorSession({
+    ...props,
+    startInTitle,
+    editor,
+    widgetHosts,
+    saving,
+    isReadOnly,
+    page: props.page,
+    onOpenCopy: props.onOpenCopy,
+  });
   return (
     <DataPageEditorSessionContext.Provider value={session}>
       <AppSlate

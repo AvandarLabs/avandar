@@ -1,14 +1,16 @@
-import { useLingui } from "@lingui/react/macro";
 import { useBlocker } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { makeCopyTitle } from "@/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle";
+import { useCopyChoices } from "./useCopyChoices";
 import type { DataPage } from "$/models/DataPage/DataPage";
-import { Logger } from "@/utils/Logger";
-import { copyFailureMessage } from "@/views/DataPageView/storage/HeldVersions/copyFailureMessage";
+import type { LeavePageDialog, LeavePageQuestion } from "./LeavePageDialog";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
-import type { LeavePageDialog, LeavePageQuestion } from "./LeavePageDialog";
-import type { ComponentProps } from "react";
+import type {
+  ComponentProps,
+  Dispatch,
+  RefObject,
+  SetStateAction,
+} from "react";
 
 /** Stored copies the route can offer to open after a leave or close choice. */
 export type SavedHeldVersion = { dataPageId: DataPage.Id; name: string };
@@ -22,26 +24,75 @@ type PendingQuestion = {
   resolve: (choice: Choice) => void;
 };
 
-/** Saves before navigation and asks before any held version can be lost. */
-export function useGuardUnsavedPage(options: Readonly<{
+type UseGuardUnsavedPageOptions = {
   saving: DataPageSaving;
   heldVersions: HeldVersions;
   isActive?: boolean;
   onCopiesSaved?: (copies: SavedHeldVersion[]) => void;
   holdCurrentVersion: () => void;
-}>): { dialogProps: ComponentProps<typeof LeavePageDialog>; askToDrop: (id: string) => void; isDialogActive: boolean } {
-  const { i18n } = useLingui();
-  const { isActive = true } = options;
-  const latest = useRef(options);
-  latest.current = options;
+};
+
+type QuestionActions = {
+  ask: (options: {
+    question: LeavePageQuestion;
+    scope: QuestionScope;
+  }) => Promise<Choice>;
+  finish: (choice: Choice) => void;
+};
+
+type QuestionSlots = {
+  mounted: RefObject<boolean>;
+  pending: RefObject<PendingQuestion | undefined>;
+  setQuestion: Dispatch<SetStateAction<LeavePageQuestion | undefined>>;
+  setIsDialogActive: Dispatch<SetStateAction<boolean>>;
+  setError: Dispatch<SetStateAction<string | undefined>>;
+};
+
+/** Tracks the leave dialog and its current question for the copy choices. */
+export type QuestionState = QuestionSlots &
+  QuestionActions & {
+    question: LeavePageQuestion | undefined;
+    isDialogActive: boolean;
+    error: string | undefined;
+  };
+
+function useQuestionActions(slots: Readonly<QuestionSlots>): QuestionActions {
+  const { mounted, pending, setQuestion, setIsDialogActive, setError } = slots;
+  const finish = useCallback(
+    (choice: Choice) => {
+      pending.current?.resolve(choice);
+      pending.current = undefined;
+      if (mounted.current) {
+        setQuestion(undefined);
+        setError(undefined);
+      }
+    },
+    [pending, mounted, setQuestion, setError],
+  );
+  const ask = useCallback(
+    (nextQuestion: { question: LeavePageQuestion; scope: QuestionScope }) => {
+      if (!mounted.current || pending.current) {
+        // Consent belongs to exactly one row or navigation attempt.
+        return Promise.resolve<Choice>("stay");
+      }
+      const request = Promise.withResolvers<Choice>();
+      pending.current = { ...request, scope: nextQuestion.scope };
+      setError(undefined);
+      setIsDialogActive(true);
+      setQuestion(nextQuestion.question);
+      return request.promise;
+    },
+    [mounted, pending, setError, setIsDialogActive, setQuestion],
+  );
+  return { ask, finish };
+}
+
+function useQuestionState(isActive: boolean): QuestionState {
   const mounted = useRef(true);
   const pending = useRef<PendingQuestion | undefined>(undefined);
-  const navigationPending = useRef(false);
   const [question, setQuestion] = useState<LeavePageQuestion>();
   const [isDialogActive, setIsDialogActive] = useState(false);
-  const [isWorking, setIsWorking] = useState(false);
   const [error, setError] = useState<string>();
-  const working = useRef(false);
   useEffect(() => {
     mounted.current = isActive;
     if (!isActive) {
@@ -55,145 +106,226 @@ export function useGuardUnsavedPage(options: Readonly<{
       pending.current = undefined;
     };
   }, [isActive]);
-  const finish = useCallback((choice: Choice) => {
-    pending.current?.resolve(choice);
-    pending.current = undefined;
-    if (mounted.current) {
-      setQuestion(undefined);
-      setError(undefined);
+  const slots = { mounted, pending, setQuestion, setIsDialogActive, setError };
+  const actions = useQuestionActions(slots);
+  return { ...slots, ...actions, question, isDialogActive, error };
+}
+
+/** Gives asynchronous guard actions the latest editor and account state. */
+export type GuardOptionsRef = RefObject<Readonly<UseGuardUnsavedPageOptions>>;
+
+async function _saveBeforeLeaving(
+  options: Readonly<{
+    latest: GuardOptionsRef;
+    mounted: RefObject<boolean>;
+  }>,
+): Promise<Awaited<ReturnType<DataPageSaving["saveNow"]>> | undefined> {
+  const { latest, mounted } = options;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let waiting = true;
+  const timeout = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => {
+      waiting = false;
+      resolve(undefined);
+    }, LEAVE_LIMIT_MS);
+  });
+  const saveLatest = async () => {
+    let result = await latest.current.saving.saveNow();
+    // A stored request can still have newer edits waiting in the saver.
+    while (
+      waiting &&
+      mounted.current &&
+      result.status === "saved" &&
+      latest.current.saving.getSnapshot().status !== "saved"
+    ) {
+      result = await latest.current.saving.saveNow();
     }
-  }, []);
-  const ask = useCallback((next: { question: LeavePageQuestion; scope: QuestionScope }) => {
-    if (!mounted.current || pending.current) {
-      // Consent belongs to exactly one row or navigation attempt.
-      return Promise.resolve<Choice>("stay");
-    }
-    const request = Promise.withResolvers<Choice>();
-    pending.current = { ...request, scope: next.scope };
-    setError(undefined);
-    setIsDialogActive(true);
-    setQuestion(next.question);
-    return request.promise;
-  }, []);
-  const askAboutHeldVersions = useCallback(() => {
-    const ids = latest.current.heldVersions.versions.map((version) => version.id);
-    return ids.length === 0 ? Promise.resolve<Choice>("leave") : ask({ question: { kind: "held", ids }, scope: "navigation" });
-  }, [ask]);
-  const shouldBlockFn = useCallback(async () => {
-    if (!mounted.current || pending.current || navigationPending.current) {
+    return result;
+  };
+  const result = await Promise.race([saveLatest(), timeout]);
+  waiting = false;
+  clearTimeout(timer);
+  return result;
+}
+
+type NavigationGuardOptions = {
+  latest: GuardOptionsRef;
+  mounted: RefObject<boolean>;
+  pending: RefObject<PendingQuestion | undefined>;
+  navigationPending: RefObject<boolean>;
+  ask: QuestionActions["ask"];
+  askAboutHeldVersions: () => Promise<Choice>;
+};
+
+async function _shouldStayAfterSave(
+  options: Readonly<{
+    result: Awaited<ReturnType<DataPageSaving["saveNow"]>> | undefined;
+    latest: GuardOptionsRef;
+    ask: QuestionActions["ask"];
+  }>,
+): Promise<boolean> {
+  const { result, latest, ask } = options;
+  if (result?.status === "stale") {
+    latest.current.holdCurrentVersion();
+  } else if (result?.status !== "saved") {
+    const choice = await ask({
+      question: { kind: "unsaved" },
+      scope: "navigation",
+    });
+    if (choice === "stay") {
       return true;
     }
-    navigationPending.current = true;
-    try {
-      const heldChoice = await askAboutHeldVersions();
-      if (heldChoice === "stay" || latest.current.heldVersions.versions.length > 0) {
-        return true;
-      }
-      if (latest.current.saving.status === "stale") {
-        // The on-screen version was among the held versions just settled.
-        return false;
-      }
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      let waiting = true;
-      const timeout = new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => { waiting = false; resolve(undefined); }, LEAVE_LIMIT_MS);
-      });
-      const saveLatest = async () => {
-        let result = await latest.current.saving.saveNow();
-        // A stored request can still have newer edits waiting in the saver.
-        while (waiting && mounted.current && result.status === "saved" && latest.current.saving.getSnapshot().status !== "saved") {
-          result = await latest.current.saving.saveNow();
-        }
-        return result;
-      };
-      const result = await Promise.race([saveLatest(), timeout]);
-      waiting = false;
-      clearTimeout(timer);
-      if (!mounted.current) {
-        return true;
-      }
-      if (result?.status === "stale") {
-        latest.current.holdCurrentVersion();
-      } else if (result?.status !== "saved") {
-        const choice = await ask({ question: { kind: "unsaved" }, scope: "navigation" });
-        if (choice === "stay") {
-          return true;
-        }
-      }
-      // A background save may have found another conflict during the question.
-      const finalHeldChoice = await askAboutHeldVersions();
-      return finalHeldChoice === "stay" || latest.current.heldVersions.versions.length > 0;
-    } finally {
-      navigationPending.current = false;
+  }
+  return false;
+}
+
+async function _shouldBlockNavigation(
+  options: Readonly<NavigationGuardOptions>,
+): Promise<boolean> {
+  const {
+    latest,
+    mounted,
+    pending,
+    navigationPending,
+    ask,
+    askAboutHeldVersions,
+  } = options;
+  if (!mounted.current || pending.current || navigationPending.current) {
+    return true;
+  }
+  navigationPending.current = true;
+  try {
+    const heldChoice = await askAboutHeldVersions();
+    if (
+      heldChoice === "stay" ||
+      latest.current.heldVersions.versions.length > 0
+    ) {
+      return true;
     }
-  }, [ask, askAboutHeldVersions]);
-  const enableBeforeUnload = useCallback(() => latest.current.heldVersions.versions.length > 0, []);
-  useBlocker({ shouldBlockFn, enableBeforeUnload, disabled: !isActive });
-  const onKeep = async () => {
-    if (question?.kind !== "held" || working.current || !latest.current.heldVersions.canCopy) {
-      return;
+    if (latest.current.saving.status === "stale") {
+      // The on-screen version was among the held versions just settled.
+      return false;
     }
-    const request = pending.current;
-    working.current = true;
-    setIsWorking(true);
-    setError(undefined);
-    const results = await Promise.allSettled(question.ids.map(async (id) => {
-      const version = latest.current.heldVersions.versions.find((held) => held.id === id);
-      const { name } = makeCopyTitle({
-        translate: (message) => i18n._(message),
-        title: version?.document.header.title ?? "",
-      });
-      const dataPageId = await latest.current.heldVersions.keepAsCopy(id);
-      return { dataPageId, name };
-    }));
-    working.current = false;
-    const failed = results.filter((result) => result.status === "rejected");
-    failed.forEach((failure) => Logger.error(failure.reason, { devMsg: "A held page version could not be copied" }));
+    const result = await _saveBeforeLeaving({ latest, mounted });
     if (!mounted.current) {
-      return;
+      return true;
     }
-    setIsWorking(false);
-    const saved = results.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
-    if (saved.length > 0) {
-      latest.current.onCopiesSaved?.(saved);
+    if (await _shouldStayAfterSave({ result, latest, ask })) {
+      return true;
     }
-    if (pending.current !== request) {
-      return;
-    }
-    if (failed.length > 0) {
-      setError(i18n._(copyFailureMessage(failed[0]!.reason)));
-      const remaining = latest.current.heldVersions.versions.map((version) => version.id);
-      setQuestion({ kind: "held", ids: question.ids.filter((id) => remaining.includes(id)) });
-      return;
-    }
-    finish("leave");
-  };
+    // A background save may have found another conflict during the question.
+    const finalHeldChoice = await askAboutHeldVersions();
+    return (
+      finalHeldChoice === "stay" ||
+      latest.current.heldVersions.versions.length > 0
+    );
+  } finally {
+    navigationPending.current = false;
+  }
+}
+
+function useNavigationGuard(
+  options: Readonly<{
+    latest: GuardOptionsRef;
+    questionState: QuestionState;
+    isActive: boolean;
+  }>,
+): RefObject<boolean> {
+  const { latest, isActive, questionState } = options;
+  const { mounted, pending, ask } = questionState;
+  const navigationPending = useRef(false);
+  const askAboutHeldVersions = useCallback(() => {
+    const ids = latest.current.heldVersions.versions.map((version) => {
+      return version.id;
+    });
+    return ids.length === 0
+      ? Promise.resolve<Choice>("leave")
+      : ask({ question: { kind: "held", ids }, scope: "navigation" });
+  }, [ask, latest]);
+  const shouldBlockFn = useCallback(async () => {
+    return _shouldBlockNavigation({
+      latest,
+      mounted,
+      pending,
+      navigationPending,
+      ask,
+      askAboutHeldVersions,
+    });
+  }, [ask, askAboutHeldVersions, latest, mounted, pending]);
+  const enableBeforeUnload = useCallback(() => {
+    return latest.current.heldVersions.versions.length > 0;
+  }, [latest]);
+  useBlocker({ shouldBlockFn, enableBeforeUnload, disabled: !isActive });
+  return navigationPending;
+}
+
+function _buildDialogProps(
+  options: Readonly<{
+    latest: GuardOptionsRef;
+    questionState: QuestionState;
+    copyChoices: ReturnType<typeof useCopyChoices>;
+  }>,
+): ComponentProps<typeof LeavePageDialog> {
+  const { latest, questionState, copyChoices } = options;
+  const { question, error, mounted, pending, setIsDialogActive, finish } =
+    questionState;
+  const { onKeep, working, isWorking } = copyChoices;
   return {
-    isDialogActive,
+    question,
+    canCopy: latest.current.heldVersions.canCopy,
+    isWorking,
+    error,
+    onExitTransitionEnd: () => {
+      if (mounted.current && !pending.current) {
+        setIsDialogActive(false);
+      }
+    },
+    onStay: () => {
+      return finish("stay");
+    },
+    onKeep: () => {
+      void onKeep();
+    },
+    onDelete: () => {
+      if (question?.kind === "held" && !working.current) {
+        question.ids.forEach(latest.current.heldVersions.drop);
+        finish("leave");
+      }
+    },
+    onLeave: () => {
+      return finish("leave");
+    },
+  };
+}
+
+/** Saves before navigation and asks before any held version can be lost. */
+export function useGuardUnsavedPage(
+  options: Readonly<UseGuardUnsavedPageOptions>,
+): {
+  dialogProps: ComponentProps<typeof LeavePageDialog>;
+  askToDrop: (id: string) => void;
+  isDialogActive: boolean;
+} {
+  const { isActive = true } = options;
+  const latest = useRef(options);
+  latest.current = options;
+  const questionState = useQuestionState(isActive);
+  const navigationPending = useNavigationGuard({
+    latest,
+    questionState,
+    isActive,
+  });
+  const copyChoices = useCopyChoices({ latest, questionState });
+  return {
+    isDialogActive: questionState.isDialogActive,
     askToDrop: (id) => {
       if (!navigationPending.current) {
-        void ask({ question: { kind: "held", ids: [id] }, scope: "row" });
+        void questionState.ask({
+          question: { kind: "held", ids: [id] },
+          scope: "row",
+        });
       }
     },
-    dialogProps: {
-      question,
-      canCopy: options.heldVersions.canCopy,
-      isWorking,
-      error,
-      onExitTransitionEnd: () => {
-        if (mounted.current && !pending.current) {
-          setIsDialogActive(false);
-        }
-      },
-      onStay: () => finish("stay"),
-      onKeep: () => { void onKeep(); },
-      onDelete: () => {
-        if (question?.kind === "held" && !working.current) {
-          question.ids.forEach(latest.current.heldVersions.drop);
-          finish("leave");
-        }
-      },
-      onLeave: () => finish("leave"),
-    },
+    dialogProps: _buildDialogProps({ latest, questionState, copyChoices }),
   };
 }
