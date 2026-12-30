@@ -82,7 +82,7 @@ values
   ('dd005002-0000-4000-8000-000000000002', '{"version": 1}', 1),
   ('dd005005-0000-4000-8000-000000000005', '{"version": 1}', 1);
 
-select plan(49);
+select plan(50);
 
 -- What a change must carry. As the editor by share, on dd005002
 set local role authenticated;
@@ -274,6 +274,20 @@ select results_eq(
   $$select data_page_id from public.data_pages__drafts order by data_page_id$$,
   $$select null::uuid where false$$,
   'an unshared app editor sees only editable drafts'
+);
+select results_eq(
+  $$select
+    public.util__auth_user_can_access_resource(
+      'data_page', 'dd005005-0000-4000-8000-000000000005', 'editor'
+    ),
+    public.util__auth_user_may_select_data_page('dd005005-0000-4000-8000-000000000005'),
+    public.data_pages__auth_user_has_draft_grant('dd005005-0000-4000-8000-000000000005'),
+    exists (
+      select 1 from public.data_pages__drafts
+      where data_page_id = 'dd005005-0000-4000-8000-000000000005'
+    )$$,
+  $$values (true, true, false, false)$$,
+  'the permission RPCs distinguish editing a public page from reading its draft'
 );
 select throws_ok(
   $$update public.data_pages set config = '{"content": [1]}'

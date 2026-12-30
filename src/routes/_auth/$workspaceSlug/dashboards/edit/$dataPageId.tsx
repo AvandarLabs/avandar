@@ -7,6 +7,7 @@ import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/
 import { UserClient } from "@/clients/UserClient";
 import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
+import { DataPageAccessDeniedView } from "@/views/DataPagesApp/DataPageViewerView/DataPageAccessDeniedView/DataPageAccessDeniedView";
 import { DataPageEditorView } from "@/views/DataPagesApp/DataPageEditorView/DataPageEditorView";
 import { pageReloads } from "@/views/DataPageView/notices/ReloadNotice/pageReloads";
 import { ReloadNotice } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
@@ -34,7 +35,7 @@ async function _canEditPage(
     dataPageId: DataPage.Id;
     accountId: User.Id | undefined;
   }>,
-): Promise<boolean> {
+): Promise<boolean | "draft-denied"> {
   const { dataPageId, accountId } = options;
   if (isFlagEnabled(FeatureFlag.EnableDataPages)) {
     return canEditSavedDataPage(dataPageId);
@@ -92,8 +93,12 @@ export const Route = createFileRoute(
         replace: true,
       });
     }
+    return { draftAccessDenied: canEdit === "draft-denied" };
   },
   loader: async ({ params, context }) => {
+    if (context?.draftAccessDenied) {
+      return undefined;
+    }
     const dataPageId = params.dataPageId as DataPage.Id;
     // Imported here, because loaders are in the bundle every page starts with
     // and this module brings the editor's blocks.
@@ -124,14 +129,20 @@ export const Route = createFileRoute(
 
 function DataPageEditorPage(): JSX.Element {
   const { workspaceSlug } = Route.useParams();
-  const { dataPage, hasDraft, draftAccountId } = Route.useLoaderData();
+  const loaded = Route.useLoaderData();
   const user = useCurrentUser();
-  const isLegacy = !hasDraft && !isNewFormatConfig(dataPage.config);
+  const dataPageId = loaded?.dataPage.id;
+  const isLegacy = loaded !== undefined &&
+    !loaded.hasDraft && !isNewFormatConfig(loaded.dataPage.config);
   useEffect(() => {
-    if (isLegacy) {
-      pageReloads.clear(dataPage.id);
+    if (isLegacy && dataPageId !== undefined) {
+      pageReloads.clear(dataPageId);
     }
-  }, [isLegacy, dataPage.id]);
+  }, [isLegacy, dataPageId]);
+  if (loaded === undefined) {
+    return <DataPageAccessDeniedView />;
+  }
+  const { dataPage, hasDraft, draftAccountId } = loaded;
   // The auth owner invalidates routes on every identity change. Do not use
   // the previous account's draft-existence result while that load finishes.
   if (draftAccountId !== user?.id) {

@@ -1,3 +1,5 @@
+import { isDesktop } from "$/platform/isDesktop";
+import { createServerApiClient } from "$/ServerApiClient/createServerApiClient";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { UserClient } from "@/clients/UserClient";
 import { DataPageAccessDenials } from "./DataPageAccessDenials/DataPageAccessDenials";
@@ -5,6 +7,8 @@ import { DataPageDraftClient } from "./DataPageDraftClient/DataPageDraftClient";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { Session } from "@supabase/supabase-js";
+
+type EditorAccess = boolean | "draft-denied";
 
 async function _canUseOfflineDraft(
   options: Readonly<{
@@ -33,24 +37,32 @@ async function _canUseOfflineDraft(
   throw error;
 }
 
-function _readLivePermission(
+async function _readLivePermission(
   dataPageId: DataPage.Id,
+  mirroredDraft: boolean,
 ): Promise<
   | { kind: "checked"; allowed: boolean }
   | { kind: "unavailable"; error: unknown }
 > {
-  return UserClient.canAccessResource({
-    resourceType: "data_page",
-    resourceId: dataPageId,
-    minRole: "editor",
-  }).then(
-    (allowed) => {
-      return { kind: "checked", allowed } as const;
-    },
-    (error: unknown) => {
-      return { kind: "unavailable", error } as const;
-    },
-  );
+  try {
+    let allowed = await UserClient.canAccessResource({
+      resourceType: "data_page",
+      resourceId: dataPageId,
+      minRole: "editor",
+    });
+    if (allowed && mirroredDraft) {
+      const server = createServerApiClient();
+      const args = { p_data_page_id: dataPageId };
+      const [mayReadPage, hasDraftGrant] = await Promise.all([
+        server.rpc<boolean>("util__auth_user_may_select_data_page", args),
+        server.rpc<boolean>("data_pages__auth_user_has_draft_grant", args),
+      ]);
+      allowed = mayReadPage === true && hasDraftGrant === true;
+    }
+    return { kind: "checked", allowed };
+  } catch (error) {
+    return { kind: "unavailable", error };
+  }
 }
 
 async function _checkDraftAccess(
@@ -58,26 +70,48 @@ async function _checkDraftAccess(
     accountPage: Readonly<{ accountId: User.Id; dataPageId: DataPage.Id }>;
     assertCurrentAccount: (session: Session | undefined) => void;
   }>,
-): Promise<boolean> {
+): Promise<EditorAccess> {
   const { accountPage, assertCurrentAccount } = options;
   const { accountId, dataPageId } = accountPage;
   const observedDenial = DataPageAccessDenials.capture(accountPage);
+  const desktop = isDesktop();
+  const isLocalDraft =
+    desktop && (await DataPageDraftClient.hasDraft({ dataPageId }));
+  if (isLocalDraft) {
+    const createdHere = await DataPageDraftClient.isCreatedLocally({
+      dataPageId,
+      expectedAccountId: accountId,
+    });
+    assertCurrentAccount(await AuthClient.getCurrentSession());
+    if (createdHere) {
+      return true;
+    }
+  }
   // Only the permission request's rejection can use the offline fallback.
   // Identity failures stay outside this result and always reject the route.
-  const permission = await _readLivePermission(dataPageId);
+  const permission = await _readLivePermission(dataPageId, isLocalDraft);
   assertCurrentAccount(await AuthClient.getCurrentSession());
   if (permission.kind === "unavailable") {
-    return _canUseOfflineDraft({
+    const canUseDraft = await _canUseOfflineDraft({
       accountPage,
       assertCurrentAccount,
       error: permission.error,
     });
+    return !canUseDraft && isLocalDraft ? "draft-denied" : canUseDraft;
   }
   if (permission.allowed) {
-    return DataPageAccessDenials.acknowledge({
+    if (desktop && !isLocalDraft) {
+      return true;
+    }
+    const allowed = DataPageAccessDenials.acknowledge({
       ...accountPage,
       observed: observedDenial,
     });
+    return !allowed && isLocalDraft ? "draft-denied" : allowed;
+  }
+  if (isLocalDraft) {
+    DataPageAccessDenials.record(accountPage);
+    return "draft-denied";
   }
   const createdLocally = await DataPageDraftClient.isCreatedLocally({
     dataPageId,
@@ -100,7 +134,7 @@ async function _checkDraftAccess(
  */
 export async function canEditSavedDataPage(
   dataPageId: DataPage.Id,
-): Promise<boolean> {
+): Promise<EditorAccess> {
   let observedAccountId: string | undefined;
   let hasObservedSession = false;
   let hasCapturedAccount = false;
