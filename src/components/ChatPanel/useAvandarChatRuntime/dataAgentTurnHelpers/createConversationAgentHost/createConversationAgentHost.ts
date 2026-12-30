@@ -3,8 +3,8 @@ import {
   addAgentDashboardBlock,
   renameAgentDashboard,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
-import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
-import { resolveDashboardAliasText } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/attachDashboardInventory";
+import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshotHelpers/dashboardSnapshotHelpers";
+import { makeUnmaskedTextFromAliasedText } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/agentTurnDashboardHelpers/agentTurnDashboardHelpers";
 import {
   createExplorerShowQuery,
   getTurnQuestionLabel,
@@ -13,7 +13,7 @@ import {
   checkQueryOnDevice,
   showQueryInChat,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/showQueryInChat";
-import { ownsAgentTurnClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
+import { TurnOwnershipTracker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import { buildClarificationTurnNumber } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
 import { createBrowserDataAgentHost } from "@/lib/agent/dataAgent/browser/createBrowserDataAgentHost";
 import { createPlaceholderRestoringHost } from "@/lib/agent/dataAgent/pagePrivacy/createPlaceholderRestoringHost/createPlaceholderRestoringHost";
@@ -118,7 +118,7 @@ function _isTurnActive(options: {
 }): boolean {
   const { state, turn } = options;
   return (
-    ownsAgentTurnClaim(turn) &&
+    TurnOwnershipTracker.ownsAgentTurnClaim(turn) &&
     state.stoppedTurn !== turn &&
     state.turnRef.current === turn &&
     !turn.isStale?.() &&
@@ -229,8 +229,8 @@ export function createConversationAgentHost(
     _guardHostForTurn({ host: browserHost, state }),
     state.sqlVault,
     {
-      resolveDashboardAliasText: (text) => {
-        return resolveDashboardAliasText({
+      makeUnmaskedTextFromAliasedText: (text) => {
+        return makeUnmaskedTextFromAliasedText({
           registry: state.turnRef.current.dashboardAliases,
           text,
         });

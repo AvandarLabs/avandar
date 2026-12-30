@@ -1,3 +1,4 @@
+import { match, P } from "ts-pattern";
 import {
   extractDashboardTiles,
   extractSavedDashboardTiles,
@@ -21,6 +22,17 @@ import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEdit
 export type AgentLocalDashboardData = {
   readonly dashboardId: string;
   readonly data: AvaPageData;
+};
+
+/**
+ * What one read of the page on screen gives a chat turn. `pageContext` is
+ * the part the agent may be told about. `localDashboard` stays on the
+ * device, where the turn uses it to map the agent's references to real
+ * dashboard blocks.
+ */
+export type AgentPageContextWithLocalDashboard = {
+  pageContext: AgentPageContext;
+  localDashboard?: AgentLocalDashboardData;
 };
 
 /**
@@ -89,13 +101,15 @@ function _safeUpgradeSavedConfig(config: unknown): AvaPageData | undefined {
   }
 }
 
+type DashboardWithLocalData = {
+  dashboard: AgentPageContext["dashboard"];
+  localDashboard?: AgentLocalDashboardData;
+};
+
 async function _loadSavedDashboardWithData(options: {
   idOrSlug: string;
   loader: AgentPageNameLoader;
-}): Promise<{
-  dashboard: AgentPageContext["dashboard"];
-  localDashboard?: AgentLocalDashboardData;
-}> {
+}): Promise<DashboardWithLocalData> {
   const { idOrSlug, loader } = options;
   const loaded = await _tryLoad(async () => {
     const dashboard = await loader.getDashboard(idOrSlug);
@@ -120,10 +134,7 @@ async function _loadSavedDashboardWithData(options: {
 
 async function _readDashboardWithData(
   options: Readonly<CreateAgentPageContextOptions & { idOrSlug: string }>,
-): Promise<{
-  dashboard: AgentPageContext["dashboard"];
-  localDashboard?: AgentLocalDashboardData;
-}> {
+): Promise<DashboardWithLocalData> {
   const { idOrSlug } = options;
   const { activeDashboardId, editorData } = options.dashboardEditorState;
   if (activeDashboardId !== idOrSlug || !editorData) {
@@ -164,17 +175,33 @@ async function _readNamed(options: {
   return name ? { id, name } : undefined;
 }
 
-function _readCaseType(options: {
+type PageParts = {
+  parts: Omit<AgentPageContext, "app">;
+  localDashboard?: AgentLocalDashboardData;
+};
+
+async function _readDashboardParts(
+  options: Readonly<CreateAgentPageContextOptions & { idOrSlug: string }>,
+): Promise<PageParts> {
+  const read = await _readDashboardWithData(options);
+  return {
+    parts: { dashboard: read.dashboard },
+    localDashboard: read.localDashboard,
+  };
+}
+
+async function _readCaseTypeParts(options: {
   caseTypeId: string;
   loader: AgentPageNameLoader;
-}): Promise<AgentPageContext["caseType"]> {
+}): Promise<PageParts> {
   const { caseTypeId, loader } = options;
-  return _readNamed({
+  const caseType = await _readNamed({
     id: caseTypeId,
     load: (id) => {
       return loader.getCaseTypeName(id);
     },
   });
+  return { parts: { caseType } };
 }
 
 function _readExplorer(
@@ -188,41 +215,43 @@ function _readExplorer(
 
 async function _readPageParts(
   options: Readonly<CreateAgentPageContextOptions & { route: AgentPageRoute }>,
-): Promise<{
-  parts: Omit<AgentPageContext, "app">;
-  localDashboard?: AgentLocalDashboardData;
-}> {
+): Promise<PageParts> {
   const { route, chatPageContext, datasets, loader } = options;
-  if (route.app === "data-explorer") {
-    return {
-      parts: {
-        dataset: _findDataset({ datasets, id: chatPageContext.openDatasetId }),
-        explorer: _readExplorer(chatPageContext),
+  return await match(route)
+    .with({ app: "data-explorer" }, () => {
+      return {
+        parts: {
+          dataset: _findDataset({
+            datasets,
+            id: chatPageContext.openDatasetId,
+          }),
+          explorer: _readExplorer(chatPageContext),
+        },
+      };
+    })
+    .with({ app: "dataset" }, ({ id }) => {
+      return { parts: { dataset: _findDataset({ datasets, id }) } };
+    })
+    .with({ app: "dashboard" }, ({ id }) => {
+      return _readDashboardParts({ ...options, idOrSlug: id });
+    })
+    .with({ app: "map" }, async ({ id }) => {
+      const map = await _readNamed({ id, load: loader.getMapName });
+      return { parts: { map } };
+    })
+    .with({ app: "case-type" }, ({ id }) => {
+      return _readCaseTypeParts({ caseTypeId: id, loader });
+    })
+    .with({ app: "case" }, ({ parentId }) => {
+      return _readCaseTypeParts({ caseTypeId: parentId, loader });
+    })
+    .with(
+      { app: P.union("dashboards", "data-sources", "case-manager", "other") },
+      () => {
+        return { parts: {} };
       },
-    };
-  }
-  if (route.app === "dataset") {
-    return { parts: { dataset: _findDataset({ datasets, id: route.id }) } };
-  }
-  if (route.app === "dashboard") {
-    const read = await _readDashboardWithData({
-      ...options,
-      idOrSlug: route.id,
-    });
-    return {
-      parts: { dashboard: read.dashboard },
-      localDashboard: read.localDashboard,
-    };
-  }
-  if (route.app === "map") {
-    const map = await _readNamed({ id: route.id, load: loader.getMapName });
-    return { parts: { map } };
-  }
-  if (route.app === "case-type" || route.app === "case") {
-    const caseTypeId = route.app === "case" ? route.parentId : route.id;
-    return { parts: { caseType: await _readCaseType({ caseTypeId, loader }) } };
-  }
-  return { parts: {} };
+    )
+    .exhaustive();
 }
 
 /** Drops keys whose value is undefined, so contexts compare cleanly. */
@@ -240,10 +269,7 @@ function _withoutEmpty(context: AgentPageContext): AgentPageContext {
  */
 export async function createAgentPageContextWithLocalDashboard(
   options: Readonly<CreateAgentPageContextOptions>,
-): Promise<{
-  pageContext: AgentPageContext;
-  localDashboard?: AgentLocalDashboardData;
-}> {
+): Promise<AgentPageContextWithLocalDashboard> {
   const route = parseAgentPageRoute(options.pathname);
   const { parts, localDashboard } = await _readPageParts({ ...options, route });
   return {

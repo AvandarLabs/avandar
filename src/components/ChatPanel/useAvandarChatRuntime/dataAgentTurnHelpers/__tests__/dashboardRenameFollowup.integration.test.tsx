@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { saveDashboardEdit } from "@/clients/dashboards/agentDashboards/agentDashboards";
 import {
@@ -21,8 +22,8 @@ afterEach(() => {
 });
 
 describe("confirmed rename identity on the actual conversation host", () => {
-  it.each(["explorer", "shadowed editor", "cancelled"] as const)(
-    "keeps follow-up identity safe after a rename card on the Explorer: %s",
+  it.each(["explorer", "shadowed editor"] as const)(
+    "offers only the confirmed dashboard on a follow-up after a rename card: %s",
     async (mode) => {
       const {
         prompt,
@@ -31,7 +32,6 @@ describe("confirmed rename identity on the actual conversation host", () => {
         candidate,
         shadowSet,
         registryShadowSet,
-        activeAliasCount,
         before,
         after,
         submissionCount,
@@ -45,26 +45,39 @@ describe("confirmed rename identity on the actual conversation host", () => {
       );
       expect(submissionCount).toBe(0);
       expect(after).toBe(before);
-      if (mode === "cancelled") {
-        expect(line).toContain("Cancelled");
-        expect(activeAliasCount).toBe(0);
-        expect(outcome).toBe("not_found");
-        expect(saveDashboardEdit).not.toHaveBeenCalled();
-      } else {
-        expect(line.match(/\[dashboard \d+\]/g) ?? []).toHaveLength(1);
-        expect(line).toContain("Confirmed: renamed [dashboard 1]");
-        expect(outcome).toBe("card_shown");
-        expect(
-          result.content?.filter((part) => {
-            return part.type === "data";
-          }),
-        ).toEqual([
-          expect.objectContaining({
-            data: expect.objectContaining({ candidates: [candidate] }),
-          }),
-        ]);
-        expect(saveDashboardEdit).toHaveBeenCalledTimes(1);
-      }
+      expect(line.match(/\[dashboard \d+\]/g) ?? []).toHaveLength(1);
+      expect(line).toContain("Confirmed: renamed [dashboard 1]");
+      expect(outcome).toBe("card_shown");
+      expect(result.content?.filter(propEq("type", "data"))).toEqual([
+        expect.objectContaining({
+          data: expect.objectContaining({ candidates: [candidate] }),
+        }),
+      ]);
+      expect(saveDashboardEdit).toHaveBeenCalledTimes(1);
     },
   );
+
+  it("finds no dashboard on a follow-up after a cancelled rename card", async () => {
+    const {
+      prompt,
+      outcome,
+      shadowSet,
+      registryShadowSet,
+      activeAliasCount,
+      before,
+      after,
+      submissionCount,
+    } = await runRenameFollowupScenario("cancelled");
+    const line =
+      prompt.match(/<dashboard_card>[^\n]*<\/dashboard_card>/)?.[0] ?? "";
+    expect(line).not.toContain(RENAMED_DASHBOARD_TITLE);
+    expect(registryShadowSet).toBe(shadowSet);
+    expect([...(shadowSet ?? [])]).toEqual([]);
+    expect(submissionCount).toBe(0);
+    expect(after).toBe(before);
+    expect(line).toContain("Cancelled");
+    expect(activeAliasCount).toBe(0);
+    expect(outcome).toBe("not_found");
+    expect(saveDashboardEdit).not.toHaveBeenCalled();
+  });
 });

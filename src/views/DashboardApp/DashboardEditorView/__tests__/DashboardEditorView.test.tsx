@@ -2,7 +2,7 @@ import "./DashboardEditorView.persistence.setup";
 import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@/test-utils";
-import { resetDashboardSaveQueuesForTest } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import { DashboardEditorTestFixtures } from "./DashboardEditorTestFixtures";
 import {
   deferredSave,
@@ -130,7 +130,7 @@ beforeEach(() => {
   deferredSave.resolve = undefined;
   deferredSave.pending = false;
   storedRows.clear();
-  resetDashboardSaveQueuesForTest();
+  DashboardSaveQueue.resetDashboardSaveQueuesForTest();
   resetCurrentPuckMockData();
 });
 
@@ -228,7 +228,7 @@ describe("DashboardEditorView", () => {
     });
   });
 
-  it("follows a live rename in document.title, saves name with config, and restores title on unmount", async () => {
+  it("follows a live rename in document.title and restores the previous title on unmount", () => {
     const previousTitle = "Avandar";
     document.title = previousTitle;
     const view = renderWithProviders(
@@ -243,6 +243,19 @@ describe("DashboardEditorView", () => {
     fireEvent.click(screen.getByTestId("puck-rename-title"));
     expect(document.title).toBe("Solicitudes Fundacion Oli");
 
+    view.unmount();
+    expect(document.title).toBe(previousTitle);
+  });
+
+  it("saves the renamed draft title as the dashboard name", async () => {
+    renderWithProviders(
+      <DashboardEditorView
+        dashboard={_makeDashboard()}
+        workspaceSlug="test-workspace"
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("puck-rename-title"));
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
     await waitFor(() => {
       expect(saveDashboard).toHaveBeenCalledWith(
@@ -251,9 +264,6 @@ describe("DashboardEditorView", () => {
         }),
       );
     });
-
-    view.unmount();
-    expect(document.title).toBe(previousTitle);
   });
 
   it("keeps later edits dirty when an earlier Save finishes after a newer rename", async () => {

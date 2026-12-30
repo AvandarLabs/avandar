@@ -4,9 +4,11 @@ import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks
 describe("buildPendingDashboardBlock", () => {
   it("constructs a HeadingBlock Puck item", () => {
     const item = buildPendingDashboardBlock({
-      kind: "HeadingBlock",
-      text: "Hello world",
-      level: 1,
+      block: {
+        kind: "HeadingBlock",
+        text: "Hello world",
+        level: 1,
+      },
     });
     expect(item.type).toBe("HeadingBlock");
     const headingProps = item.props as { text: string; level: number };
@@ -16,10 +18,12 @@ describe("buildPendingDashboardBlock", () => {
 
   it("constructs a DataViz Puck item", () => {
     const item = buildPendingDashboardBlock({
-      kind: "DataViz",
-      prompt: "Monthly revenue",
-      sql: "SELECT 1",
-      vizType: "bar",
+      block: {
+        kind: "DataViz",
+        prompt: "Monthly revenue",
+        sql: "SELECT 1",
+        vizType: "bar",
+      },
     });
     expect(item.type).toBe("DataViz");
     const props = item.props as { nlQuery: { prompt: string } };
@@ -28,9 +32,11 @@ describe("buildPendingDashboardBlock", () => {
 
   it("keeps placement out of Puck props", () => {
     const item = buildPendingDashboardBlock({
-      kind: "HeadingBlock",
-      text: "Summary",
-      position: { before: "b2" },
+      block: {
+        kind: "HeadingBlock",
+        text: "Summary",
+        position: { before: "b2" },
+      },
     });
     expect(item.props).not.toHaveProperty("position");
   });

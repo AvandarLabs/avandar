@@ -1,3 +1,4 @@
+import { matchLiteral } from "@avandar/utils";
 import { parseDashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import { ADD_DASHBOARD_BLOCK_V7_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
@@ -139,12 +140,15 @@ function _nonAppliedToolResult(options: {
     invalid: "The dashboard edit contained invalid or unresolved values.",
     stale: "The dashboard view changed before the edit could be applied.",
   };
-  const flags =
-    outcome.kind === "unchanged" || outcome.kind === "stale"
-      ? { terminate: true }
-      : outcome.kind === "invalid"
-        ? { isError: true }
-        : {};
+  const flags = matchLiteral(outcome.kind, {
+    unchanged: { terminate: true },
+    stale: { terminate: true },
+    invalid: { isError: true },
+    open_dashboard: {},
+    no_current: {},
+    not_found: {},
+    unavailable: {},
+  });
   return _reply({
     text: textByKind[outcome.kind],
     outcome: outcome.kind,
@@ -190,10 +194,10 @@ type AddDashboardBlockToolSpec =
   | typeof ADD_DASHBOARD_BLOCK_V7_TOOL;
 
 /**
- * The tool that adds one block to a dashboard. It validates the block,
- * checks a chart's SQL on the device, and lets the host place it: unsaved
- * in the open editor, or on a card the user confirms. Either way the turn
- * ends and the tool's summary is the reply. One dashboard edit per answer.
+ * Returns the refusal to send the model when this turn cannot add a block:
+ * the host cannot edit dashboards, the answer already has a dashboard edit,
+ * or the turn has already ended. Undefined when `_executeAddBlock` may
+ * proceed.
  */
 function _precheckAddBlock(
   context: QueryToolContext,

@@ -40,13 +40,13 @@ function _options(): Parameters<typeof saveDashboardIfUnchanged>[0] {
 describe.each([false, true])(
   "conditional editor persistence, desktop=%s",
   (desktop) => {
-    function _boundary() {
+    const _boundary = () => {
       const boundary = makeConditionalSaveBoundary();
       doubles.db.mockReturnValue(boundary.dbClient);
       doubles.isDesktop.mockReturnValue(desktop);
       doubles.query.mockImplementation(boundary.sqliteQuery);
       return boundary;
-    }
+    };
 
     it.each([
       { updated_at: "2026-12-21T00:00:00.000002Z" },

@@ -2,13 +2,13 @@ import type {
   DashboardEditDeliveryOutcome,
   SubmitDashboardEditOptions,
 } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
-import type { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type {
+  DashboardEditorStateManager,
+  EditorRoute,
+} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
 /** Mutable route snapshot tracked by `DashboardEditBridge`. */
-export type BridgeRouteRef = React.MutableRefObject<{
-  dashboardId: string | undefined;
-  epoch: number;
-}>;
+export type BridgeRouteRef = React.MutableRefObject<EditorRoute>;
 
 /** Pending promise entry tracked by `DashboardEditBridge`. */
 export type BridgeWaiterEntry = {
@@ -47,11 +47,13 @@ export function settleBridgeWaiters(options: {
 }
 
 /** True when a submission or staged edit is no longer valid for delivery. */
-export function isBridgeSubmissionStale(options: {
-  submitOptions: Readonly<SubmitDashboardEditOptions>;
-  route: { dashboardId: string | undefined; epoch: number };
-  mounted: boolean;
-}): boolean {
+export function isBridgeSubmissionStale(
+  options: Readonly<{
+    submitOptions: Readonly<SubmitDashboardEditOptions>;
+    route: EditorRoute;
+    mounted: boolean;
+  }>,
+): boolean {
   const { submitOptions, route, mounted } = options;
   return (
     !mounted ||
@@ -62,9 +64,9 @@ export function isBridgeSubmissionStale(options: {
   );
 }
 
-type ResolveExistingOrStaleSubmissionOptions = {
+type KnownOutcomeLookupOptions = {
   submitOptions: Readonly<SubmitDashboardEditOptions>;
-  route: { dashboardId: string | undefined; epoch: number };
+  route: EditorRoute;
   mounted: boolean;
   latestState: ReturnType<typeof DashboardEditorStateManager.useState>;
   waiters: Map<string, BridgeWaiterEntry>;
@@ -72,8 +74,8 @@ type ResolveExistingOrStaleSubmissionOptions = {
 };
 
 /** Returns an immediate outcome or existing waiter promise if already known. */
-export function resolveExistingOrStaleSubmission(
-  options: ResolveExistingOrStaleSubmissionOptions,
+export function getKnownOutcomeFromSubmission(
+  options: Readonly<KnownOutcomeLookupOptions>,
 ): Promise<DashboardEditDeliveryOutcome> | undefined {
   if (
     isBridgeSubmissionStale({
@@ -85,10 +87,9 @@ export function resolveExistingOrStaleSubmission(
     return Promise.resolve("stale");
   }
   const existing = options.latestState.editReceipts?.[options.key];
-  if (existing) {
-    return Promise.resolve(existing.outcome);
-  }
-  return options.waiters.get(options.key)?.promise;
+  return existing
+    ? Promise.resolve(existing.outcome)
+    : options.waiters.get(options.key)?.promise;
 }
 
 type CreateBridgeWaiterEntryOptions = {

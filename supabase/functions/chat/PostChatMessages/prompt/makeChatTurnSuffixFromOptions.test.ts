@@ -1,9 +1,9 @@
-/** Volatile turn suffix vs frozen unified system prefix. */
 import { unifiedSystemPrefix } from "@sbfn/chat/PostChatMessages/prompt/buildSystemPrompts.ts";
-import { getLastUserPromptFromMessages } from "@sbfn/chat/PostChatMessages/prompt/getLastUserPromptFromMessages.ts";
 import { makeChatTurnSuffixFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatTurnSuffixFromOptions.ts";
 import { describe, expect, it } from "vitest";
 import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
+/** Volatile turn suffix vs frozen unified system prefix. */
+import { getLastUserPromptFromMessages } from "$/utils/chat/getLastUserPromptFromMessages.ts";
 
 describe("makeChatTurnSuffixFromOptions", () => {
   it("puts live SQL and errors in the suffix, not the frozen prefix", () => {

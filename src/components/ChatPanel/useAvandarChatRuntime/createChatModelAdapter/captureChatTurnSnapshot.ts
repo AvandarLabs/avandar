@@ -1,10 +1,4 @@
-import {
-  claimTurnAtAdapterEntry,
-  claimOfflineFallbackIfUnchanged,
-  ownsAgentTurnClaim,
-  peekLatestTurnClaim,
-  recordAdapterEntry,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
+import { TurnOwnershipTracker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import { resolveChatRuntimeMode } from "@/components/ChatPanel/useAvandarChatRuntime/resolveChatRuntimeMode/resolveChatRuntimeMode";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import { LocalChatModelStore } from "@/stores/LocalChatModelStore/LocalChatModelStore";
@@ -15,12 +9,14 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CreateChatModelAdapterOptions } from "./createChatModelAdapter";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
+import type { TurnOwnershipClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
+import type { DashboardEditRoute } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Captured page, editor route and ownership for one outer adapter ask. */
 export type TurnContextSnapshot = {
-  ownershipClaim?: { key: string; seq: number };
+  ownershipClaim?: TurnOwnershipClaim;
   isClaimedTurn: boolean;
   ownershipBaselineSeq?: number;
   adapterEntrySeq?: number;
@@ -28,7 +24,7 @@ export type TurnContextSnapshot = {
   acquireOfflineOwnershipClaim: () => TurnContextSnapshot["ownershipClaim"];
   generation: number;
   turnId: string;
-  editorRoute?: { dashboardId?: string; epoch: number };
+  editorRoute?: DashboardEditRoute;
   abortSignal?: AbortSignal;
   isGenerationStale: () => boolean;
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
@@ -55,7 +51,6 @@ type AdapterEntryOrder = {
   ownershipBaselineSeq?: number;
   adapterEntrySeq?: number;
 };
-type ClaimOptions = Parameters<typeof claimTurnAtAdapterEntry>[0];
 type OwnershipGuard = Pick<
   TurnContextSnapshot,
   | "ownershipClaim"
@@ -94,46 +89,56 @@ function _captureAdapterEntry(
     chatGeneration: options.generation,
   };
   return {
-    adapterEntrySeq: recordAdapterEntry(identity),
-    ownershipBaselineSeq: peekLatestTurnClaim(identity),
+    adapterEntrySeq: TurnOwnershipTracker.recordAdapterEntry(identity),
+    ownershipBaselineSeq: TurnOwnershipTracker.peekLatestTurnClaim(identity),
   };
 }
 
 function _claimOfflineFallback(options: {
   entry: AdapterEntryOrder;
-  claimOptions: ClaimOptions;
+  claimOptions: Parameters<
+    typeof TurnOwnershipTracker.claimTurnAtAdapterEntry
+  >[0];
 }): TurnContextSnapshot["ownershipClaim"] {
   const { entry, claimOptions } = options;
   return entry.adapterEntrySeq === undefined ||
     entry.ownershipBaselineSeq === undefined
     ? undefined
-    : claimOfflineFallbackIfUnchanged({
+    : TurnOwnershipTracker.claimOfflineFallbackIfUnchanged({
         ...claimOptions,
         expectedSeq: entry.ownershipBaselineSeq,
         expectedEntrySeq: entry.adapterEntrySeq,
       });
 }
 
-function _createGenerationGuard(
-  options: Pick<
-    CaptureOwnershipGuardOptions,
-    "adapterOptions" | "generation" | "abortSignal"
-  >,
-): () => boolean {
-  const { adapterOptions, generation, abortSignal } = options;
-  return (): boolean => {
-    return (
-      adapterOptions.chatGenerationRef.current !== generation ||
-      Boolean(abortSignal?.aborted)
-    );
-  };
+function _isClaimLost(
+  options: Readonly<{
+    isClaimedTurn: boolean;
+    ownershipClaim: TurnContextSnapshot["ownershipClaim"];
+    workspaceId: CaptureOwnershipGuardOptions["workspaceId"];
+  }>,
+): boolean {
+  const { isClaimedTurn, ownershipClaim, workspaceId } = options;
+  return (
+    (isClaimedTurn || ownershipClaim !== undefined) &&
+    (!ownershipClaim ||
+      !TurnOwnershipTracker.ownsAgentTurnClaim({
+        workspaceId,
+        ownershipClaim,
+      }))
+  );
 }
 
 function _captureOwnershipGuard(
   options: CaptureOwnershipGuardOptions,
 ): OwnershipGuard {
-  const { generation, abortSignal, workspaceId } = options;
-  const isGenerationStale = _createGenerationGuard(options);
+  const { adapterOptions, generation, abortSignal, workspaceId } = options;
+  const isGenerationStale = (): boolean => {
+    return (
+      adapterOptions.chatGenerationRef.current !== generation ||
+      Boolean(abortSignal?.aborted)
+    );
+  };
   const entry = _captureAdapterEntry(options);
   const isClaimedTurn = _isAgentReachable(options);
   const claimOptions = {
@@ -143,14 +148,12 @@ function _captureOwnershipGuard(
     isStale: isGenerationStale,
   };
   let ownershipClaim = isClaimedTurn
-    ? claimTurnAtAdapterEntry(claimOptions)
+    ? TurnOwnershipTracker.claimTurnAtAdapterEntry(claimOptions)
     : undefined;
   const isTurnStale = (): boolean => {
     return (
       isGenerationStale() ||
-      ((isClaimedTurn || ownershipClaim !== undefined) &&
-        (!ownershipClaim ||
-          !ownsAgentTurnClaim({ workspaceId, ownershipClaim })))
+      _isClaimLost({ isClaimedTurn, ownershipClaim, workspaceId })
     );
   };
   return {
@@ -192,11 +195,19 @@ function _capturePageContext(
   };
 }
 
-/** Captures the outer ask and any reachable-agent ownership before setup. */
-export function captureChatTurnSnapshot(options: {
-  adapterOptions: Readonly<CreateChatModelAdapterOptions>;
-  abortSignal?: AbortSignal;
-}): TurnContextSnapshot {
+/**
+ * Records the page, editor, and user state at the moment a chat turn starts,
+ * with guards that drop the turn's result once it is canceled or overtaken.
+ * The adapter built by `createChatModelAdapter` calls it before any
+ * asynchronous setup, so the whole turn works from the state the user sent
+ * it in.
+ */
+export function captureChatTurnSnapshot(
+  options: Readonly<{
+    adapterOptions: Readonly<CreateChatModelAdapterOptions>;
+    abortSignal?: AbortSignal;
+  }>,
+): TurnContextSnapshot {
   const { adapterOptions, abortSignal } = options;
   const generation = adapterOptions.chatGenerationRef.current;
   const sessionKind = adapterOptions.sessionKindRef.current;

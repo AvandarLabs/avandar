@@ -110,7 +110,7 @@ vi.mock("@/lib/agent/dataAgent/browser/DataAgentFeature", () => {
 });
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse",
+  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
   () => {
     return {
       applyChatModelTurnResponse: async (options: {

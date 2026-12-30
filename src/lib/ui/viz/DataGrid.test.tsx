@@ -210,15 +210,15 @@ describe("DataGrid", () => {
 
     // Delayed horizontal scrollbar at fixed outer width grows grid height.
     const beforeScroll = Number.parseInt(wrapper.style.height, 10);
-    const hScroll = container.querySelector<HTMLElement>(
+    const horizontalScrollbar = container.querySelector<HTMLElement>(
       ".ag-body-horizontal-scroll",
     );
-    expect(hScroll).not.toBeNull();
-    Object.defineProperty(hScroll!, "offsetHeight", {
+    expect(horizontalScrollbar).not.toBeNull();
+    Object.defineProperty(horizontalScrollbar!, "offsetHeight", {
       configurable: true,
       value: 16,
     });
-    hScroll!.classList.remove("ag-hidden");
+    horizontalScrollbar!.classList.remove("ag-hidden");
     await waitFor(() => {
       const after = Number.parseInt(wrapper.style.height, 10);
       expect(after).toBeGreaterThanOrEqual(beforeScroll + 16);

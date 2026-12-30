@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildTurnTexts,
@@ -125,9 +126,7 @@ describe("offline dashboard requests", () => {
     const reply = await agent.ask(text, { latestQuestion: message });
     expect(
       JSON.stringify(
-        requests.find((request) => {
-          return request.modelId === "answer";
-        })?.jsonSchema,
+        requests.find(propEq("modelId", "answer"))?.jsonSchema,
       ).includes('"reply"'),
     ).toBe(edit);
     if (edit) {

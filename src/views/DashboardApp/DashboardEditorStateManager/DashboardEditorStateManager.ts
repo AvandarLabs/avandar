@@ -2,30 +2,33 @@ import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/c
 import {
   applyOrBufferPendingEdit,
   areJsonValuesEqual,
-  buildStaleReceipts,
+  makeStaleReceiptsFromEdits,
   isGuardedUpdatePayload,
-  makeDashboardEditReceiptKey,
+  makeDashboardEditReceiptKeyFromIds,
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorPendingHelpers";
 import {
   activateDashboardSeed,
   markDashboardSaved,
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorSeedHelpers";
 import { compareDashboardSeedVersions } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DashboardSaveVersion } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 import type { ActiveDashboardSeed } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorSeedHelpers";
 
-export { makeDashboardEditReceiptKey };
+export { makeDashboardEditReceiptKeyFromIds };
 
 /** Persisted row identity used by editor seeds and queued saves. */
-export type DashboardEditorSeedVersion = Pick<
-  Dashboard.T,
-  | "updatedAt"
-  | "snapshotRevision"
-  | "snapshotTransitionKind"
-  | "snapshotTransitionRevision"
->;
+export type DashboardEditorSeedVersion = DashboardSaveVersion;
+
+/**
+ * One visit to the dashboard editor route: the open dashboard's ID, or
+ * `undefined` outside the editor, and an `epoch` that increases on every
+ * visit. `DashboardEditBridge` tracks it and records it in
+ * `DashboardEditorStateManager`, so edits meant for an earlier visit are
+ * dropped.
+ */
+export type EditorRoute = { dashboardId: string | undefined; epoch: number };
 
 /** Outcome recorded for a submitted dashboard edit. */
 export type DashboardEditOutcome =
@@ -42,7 +45,12 @@ export type DashboardEditorPendingEdit = {
   readonly epoch?: number | undefined;
 };
 
-/** Committed reducer receipt for one pending dashboard edit. */
+/**
+ * The recorded outcome of one chat edit handled by
+ * `DashboardEditorStateManager`. `DashboardEditBridge` reads it to settle the
+ * waiting submission and to answer a repeated submission without applying it
+ * twice.
+ */
 export type DashboardEditReceipt = {
   readonly pendingId: string;
   readonly dashboardId: string;
@@ -60,7 +68,11 @@ export type UpdateEditorDataPayload =
       readonly editorData: AvaPageData;
     };
 
-/** Public type for dashboard editor pending block (bottom-insert adapter). */
+/**
+ * A chat-generated block to append to the end of a dashboard draft through
+ * `DashboardEditorStateManager.queuePendingBlock`. `pendingId` keeps a repeated
+ * block from being added twice.
+ */
 export type DashboardEditorPendingBlock = {
   block: AvaPageData["content"][number];
   pendingId: string;
@@ -99,7 +111,7 @@ const INITIAL_STATE: DashboardEditorAppState = {
 
 function _setEditorRoute(
   state: DashboardEditorAppState,
-  route: { dashboardId: string | undefined; epoch: number },
+  route: EditorRoute,
 ): DashboardEditorAppState {
   if (
     state.routeDashboardId === route.dashboardId &&
@@ -213,28 +225,27 @@ export const DashboardEditorStateManager = createAppStateManager({
         if (pending.pendingId !== payload.pendingId) {
           return true;
         }
-        const sameDash =
+        const matchesDashboard =
           payload.dashboardId === undefined ||
           pending.dashboardId === payload.dashboardId;
         const sameEpoch =
           payload.epoch === undefined || pending.epoch === payload.epoch;
-        if (sameDash && sameEpoch) {
+        if (matchesDashboard && sameEpoch) {
           removed.push(pending);
           return false;
         }
         return true;
       });
-      if (removed.length === 0) {
-        return state;
-      }
-      return {
-        ...state,
-        pendingEdits: nextEdits,
-        editReceipts: {
-          ...buildStaleReceipts(removed),
-          ...(state.editReceipts ?? {}),
-        },
-      };
+      return removed.length === 0
+        ? state
+        : {
+            ...state,
+            pendingEdits: nextEdits,
+            editReceipts: {
+              ...makeStaleReceiptsFromEdits(removed),
+              ...(state.editReceipts ?? {}),
+            },
+          };
     },
 
     /** Append a generated block (thin bottom-insert adapter). */
@@ -273,7 +284,9 @@ export const DashboardEditorStateManager = createAppStateManager({
       }
       const pendingEdits = state.pendingEdits ?? [];
       const dropped =
-        pendingEdits.length > 0 ? buildStaleReceipts(pendingEdits) : undefined;
+        pendingEdits.length > 0
+          ? makeStaleReceiptsFromEdits(pendingEdits)
+          : undefined;
       const nextReceipts = dropped
         ? { ...dropped, ...(state.editReceipts ?? {}) }
         : state.editReceipts;

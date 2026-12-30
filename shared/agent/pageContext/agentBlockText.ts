@@ -81,6 +81,25 @@ const NON_PLACEHOLDER_LT = /<(?!value [1-9]\d*>)/g;
 /** A chart's title in a block when its own looks like personal data. */
 export const REDACTED_TILE_TITLE = "Untitled chart";
 
+/**
+ * One dashboard name that is about to be written into text for the model,
+ * with the dashboard it belongs to when that is known. Block builders pass
+ * it to a `FormatDashboardName` so the name can be masked or replaced.
+ */
+export type FormatDashboardNameInput = {
+  dashboardId?: string;
+  name: string;
+  /** The current page name wins over saved names for this turn. */
+  authoritative?: boolean;
+};
+
+/**
+ * Returns the text that stands for a dashboard's name in what the model
+ * reads. Supplied by a caller that needs its own masking, for example a
+ * hosted turn that shows an opaque `[dashboard N]` reference.
+ */
+export type FormatDashboardName = (options: FormatDashboardNameInput) => string;
+
 /** What rendering a block needs once every piece of its SQL is redacted. */
 export type BlockRenderOptions = Readonly<{
   aliases: readonly SqlTableAlias.T[];
@@ -92,27 +111,23 @@ export type BlockRenderOptions = Readonly<{
    * Formats a dashboard name for the model (e.g. assigning a scoped opaque
    * alias on hosted turns when safety cannot be proven).
    */
-  formatDashboardName?: (options: {
-    dashboardId?: string;
-    name: string;
-    /** The current page name wins over saved names for this turn. */
-    authoritative?: boolean;
-  }) => string;
+  formatDashboardName?: FormatDashboardName;
 }>;
 
 /**
  * Formats a dashboard name consistently across `<current_page>`, `<attached>`,
  * `<mentioned>`, tile parent lines, and mention pointers.
  */
-export function formatDashboardNameForBlock(options: {
-  dashboardId?: string;
-  name: string;
-  authoritative?: boolean;
-  render: Pick<
-    BlockRenderOptions,
-    "mask" | "isSensitive" | "formatDashboardName"
-  >;
-}): string {
+export function formatDashboardNameForBlock(
+  options: Readonly<
+    FormatDashboardNameInput & {
+      render: Pick<
+        BlockRenderOptions,
+        "mask" | "isSensitive" | "formatDashboardName"
+      >;
+    }
+  >,
+): string {
   const { dashboardId, name, authoritative, render } = options;
   if (render.formatDashboardName) {
     return render.formatDashboardName({ dashboardId, name, authoritative });
@@ -120,14 +135,11 @@ export function formatDashboardNameForBlock(options: {
   const masked = render.mask(name);
   const spacedMasked = masked.replaceAll("_", " ");
   const missedByUnderscore = render.mask(spacedMasked) !== spacedMasked;
-  if (
-    missedByUnderscore ||
+  return missedByUnderscore ||
     render.isSensitive?.(masked) ||
     render.isSensitive?.(spacedMasked)
-  ) {
-    return REDACTED_DASHBOARD_NAME;
-  }
-  return masked;
+    ? REDACTED_DASHBOARD_NAME
+    : masked;
 }
 
 /**

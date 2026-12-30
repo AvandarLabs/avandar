@@ -1,3 +1,4 @@
+import { assert } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import {
@@ -16,9 +17,6 @@ import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDat
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { JsonObject } from "@earendil-works/pi-ai";
 
-const TEST_POLICY = {
-  primary: { model: MODEL, thinkingLevel: "off" as const },
-};
 function _makeHost(overrides: Partial<DataAgentHost>): DataAgentHost {
   return {
     ...HOST,
@@ -81,13 +79,7 @@ describe("visible mixed query and dashboard outcomes", () => {
       },
     },
   };
-  function requireContent<T>(content: T | undefined): T {
-    if (!content) {
-      throw new Error("Expected visible conversation content");
-    }
-    return content;
-  }
-  async function run({
+  const run = async ({
     script,
     outcomes,
     chartOutcome,
@@ -97,7 +89,7 @@ describe("visible mixed query and dashboard outcomes", () => {
     outcomes: Array<typeof failed | typeof rows | typeof empty>;
     chartOutcome: typeof failed | typeof rows;
     target?: "not_found" | "added_to_editor";
-  }) {
+  }) => {
     const conversation = createFakeConversation();
     const showQuery = vi.fn(async () => {
       const outcome = outcomes.shift() ?? failed;
@@ -120,7 +112,7 @@ describe("visible mixed query and dashboard outcomes", () => {
         askUser: vi.fn().mockResolvedValue({ kind: "deferred" }),
         addDashboardBlock: vi.fn().mockResolvedValue({ kind: target }),
       }),
-      policy: TEST_POLICY,
+      policy: { primary: { model: MODEL, thinkingLevel: "off" as const } },
       streamFn: scriptedStream(script),
       today: "2026-12-21",
     });
@@ -129,8 +121,9 @@ describe("visible mixed query and dashboard outcomes", () => {
       new Map([["workspace-1:0", conversation]]),
       makeConversationTurn("Count and update dashboard"),
     );
-    return { content: requireContent(result.content), renameDashboard };
-  }
+    assert(result.content, "Expected visible conversation content");
+    return { content: result.content, renameDashboard };
+  };
   it("keeps final rows after an earlier failed chart", async () => {
     const { content } = await run({
       script: [

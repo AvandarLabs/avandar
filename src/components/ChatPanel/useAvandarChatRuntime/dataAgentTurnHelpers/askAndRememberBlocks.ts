@@ -1,6 +1,14 @@
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { DataAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
+type AskAndRememberBlocksOptions = {
+  conversation: DataAgentConversation;
+  blocks: AgentContextBlocks;
+  text: string;
+  signal?: AbortSignal;
+  latestQuestion?: string;
+};
+
 async function _askAgent(options: {
   conversation: DataAgentConversation;
   text: string;
@@ -8,14 +16,14 @@ async function _askAgent(options: {
   latestQuestion?: string;
 }): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
   const { conversation, text, signal, latestQuestion } = options;
-  const askOpts =
+  const askOptions =
     signal || latestQuestion !== undefined
       ? {
           ...(signal ? { signal } : {}),
           ...(latestQuestion !== undefined ? { latestQuestion } : {}),
         }
       : undefined;
-  const ask = conversation.dataAgent.ask(text, askOpts);
+  const ask = conversation.dataAgent.ask(text, askOptions);
   conversation.activeAsk = ask;
   try {
     return await ask;
@@ -46,12 +54,9 @@ function _countTranscriptMessages(conversation: DataAgentConversation): number {
  * records the user turn.
  */
 export async function askAndRememberBlocks(
-  conversation: DataAgentConversation,
-  blocks: AgentContextBlocks,
-  text: string,
-  signal?: AbortSignal,
-  latestQuestion?: string,
+  options: Readonly<AskAndRememberBlocksOptions>,
 ): Promise<Awaited<ReturnType<typeof _askAgent>>> {
+  const { conversation, blocks, text, signal, latestQuestion } = options;
   const transcriptLength = _countTranscriptMessages(conversation);
   try {
     const reply = await _askAgent({

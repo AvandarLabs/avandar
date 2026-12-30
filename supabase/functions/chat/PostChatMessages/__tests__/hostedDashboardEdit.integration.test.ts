@@ -3,6 +3,7 @@
  * tool config, turn suffix, OpenRouter parsing, and `runChatTurn`.
  */
 import { Model } from "@avandar/models";
+import { prop, propEq } from "@avandar/utils";
 import { ChatTurnAnalyticsPayloads } from "@sbfn/chat/PostChatMessages/analytics/ChatTurnAnalyticsPayloads/ChatTurnAnalyticsPayloads.ts";
 import { parseOpenRouterResponse } from "@sbfn/chat/PostChatMessages/parsing/parseOpenRouterResponse.ts";
 import { makeChatToolConfigFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatToolConfigFromOptions.ts";
@@ -47,21 +48,13 @@ describe("hostedDashboardEdit integration", () => {
       app: "dashboards",
     }).tools as Array<{ function: { name: string } }>;
 
-    expect(
-      editorTools.map((tool) => {
-        return tool.function.name;
-      }),
-    ).toContain("renameDashboard");
-    expect(
-      explorerTools.map((tool) => {
-        return tool.function.name;
-      }),
-    ).not.toContain("renameDashboard");
-    expect(
-      listTools.map((tool) => {
-        return tool.function.name;
-      }),
-    ).not.toContain("renameDashboard");
+    expect(editorTools.map(prop("function.name"))).toContain("renameDashboard");
+    expect(explorerTools.map(prop("function.name"))).not.toContain(
+      "renameDashboard",
+    );
+    expect(listTools.map(prop("function.name"))).not.toContain(
+      "renameDashboard",
+    );
   });
 
   it("accepts a tool-only rename in one attempt without escalating", async () => {
@@ -258,9 +251,9 @@ describe("hostedDashboardEdit integration", () => {
         };
       }>;
     };
-    const addTool = sentBody.tools.find((t) => {
-      return t.function.name === "addDashboardBlock";
-    });
+    const addTool = sentBody.tools.find(
+      propEq("function.name", "addDashboardBlock"),
+    );
     const kindDescription =
       addTool?.function.parameters.properties.kind?.description ?? "";
     expect(addTool?.function.description).not.toMatch(/^Append\b/);

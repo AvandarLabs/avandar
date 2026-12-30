@@ -312,9 +312,8 @@ describe("addAgentDashboardBlock", () => {
       );
     });
 
-    it("drops superseded lookups without submitting", async () => {
+    it("returns stale without adding a card when the turn is superseded during the permission check", async () => {
       let current = true;
-      const submit = vi.fn().mockResolvedValue("applied");
       canEditMock.mockImplementation(async () => {
         current = false;
         return true;
@@ -332,7 +331,6 @@ describe("addAgentDashboardBlock", () => {
       });
 
       expect(result).toEqual({ kind: "stale" });
-      expect(submit).not.toHaveBeenCalled();
       expect(cards).toHaveLength(0);
     });
   });

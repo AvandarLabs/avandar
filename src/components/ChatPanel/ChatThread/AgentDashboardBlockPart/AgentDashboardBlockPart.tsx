@@ -54,10 +54,11 @@ function _renderCardFooter(options: {
       />
     );
   }
-  if (identity) {
-    return <AgentDashboardPendingActions card={card} identity={identity} />;
-  }
-  return <AgentDashboardUnavailableNote />;
+  return identity ? (
+    <AgentDashboardPendingActions card={card} identity={identity} />
+  ) : (
+    <AgentDashboardUnavailableNote />
+  );
 }
 
 /**

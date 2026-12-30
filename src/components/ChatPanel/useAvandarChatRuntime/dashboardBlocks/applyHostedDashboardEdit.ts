@@ -1,15 +1,13 @@
-import { parseChatTitle } from "$/agent/dashboardBlocks/DashboardEditFields";
+import { parseChatTitle } from "$/agent/dashboardBlocks/dashboardEditFieldHelpers";
+import { dashboardEditCopy } from "@/components/ChatPanel/copy/dashboardEditCopy";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
-import {
-  dashboardEditCopy,
-  dashboardEditModelText,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
+import { makeModelTextFromDashboardEditOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditMaskHelpers";
 import {
   getPlacementFromPosition,
   type DashboardSnapshot,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
+} from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshotHelpers/dashboardSnapshotHelpers";
 import { shouldQueueDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/shouldQueueDashboardBlock/shouldQueueDashboardBlock";
-import { hideEarlierDashboardRefs } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
+import { hasDashboardRefsToHide } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
 import { deliverHostedEdit } from "./deliverHostedEdit";
@@ -21,6 +19,7 @@ import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDash
 import type {
   DashboardEditBridge,
   DashboardEditDeliveryOutcome,
+  DashboardEditRoute,
 } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type {
   DashboardEditorAppState,
@@ -30,20 +29,20 @@ import type { MutableRefObject } from "react";
 
 /** Result of applying a hosted dashboard rename or block insert. */
 export type HostedDashboardEditResult = {
-  readonly handled: boolean;
-  readonly stale?: boolean;
-  readonly overrideText?: string;
-  readonly modelText?: string;
-  readonly retrySource?: RetryContextSource;
+  handled: boolean;
+  stale?: boolean;
+  overrideText?: string;
+  modelText?: string;
+  retrySource?: RetryContextSource;
 };
 
 /** Inputs for applying a hosted dashboard edit response. */
-export type ApplyHostedDashboardEditOptions = Readonly<{
+export type ApplyHostedDashboardEditOptions = {
   response: ChatResponse.T;
   currentPageContext: ChatPageContext.T;
   workspaceId: Workspace.Id;
   turnId?: string;
-  editorRoute?: { dashboardId?: string; epoch: number };
+  editorRoute?: DashboardEditRoute;
   abortSignal?: AbortSignal;
   dashboardSnapshot?: DashboardSnapshot;
   isGenerationStale: () => boolean;
@@ -53,7 +52,7 @@ export type ApplyHostedDashboardEditOptions = Readonly<{
     typeof DashboardEditorStateManager.useDispatch
   >;
   dashboardEditBridge?: DashboardEditBridge;
-}>;
+};
 
 function _isTurnCanceled(options: ApplyHostedDashboardEditOptions): boolean {
   return options.isGenerationStale() || Boolean(options.abortSignal?.aborted);
@@ -84,14 +83,11 @@ function _getValidEditorDashboardId(
   options: ApplyHostedDashboardEditOptions,
 ): string | undefined {
   const dashboardId = options.currentPageContext.dashboardId;
-  if (
-    options.currentPageContext.app !== "dashboards" ||
-    !shouldQueueDashboardBlock(dashboardId) ||
-    !dashboardId
-  ) {
-    return undefined;
-  }
-  return dashboardId;
+  return options.currentPageContext.app === "dashboards" &&
+    shouldQueueDashboardBlock(dashboardId) &&
+    dashboardId
+    ? dashboardId
+    : undefined;
 }
 
 function _unavailableResult(options: {
@@ -111,7 +107,7 @@ function _unavailableResult(options: {
     }),
     ...(options.kind === "rename"
       ? {
-          modelText: dashboardEditModelText({
+          modelText: makeModelTextFromDashboardEditOutcome({
             kind: "rename",
             outcome: "unavailable",
           }),
@@ -129,15 +125,14 @@ async function _applyRename(
     return _unavailableResult({ kind: "rename" });
   }
   const title = parseChatTitle(options.response.dashboardRename?.title);
-  if (
-    !title ||
-    hideEarlierDashboardRefs(title) !== title ||
-    title.includes("[earlier dashboard]")
-  ) {
+  if (!title || hasDashboardRefsToHide(title)) {
     return {
       handled: true,
       overrideText: dashboardEditCopy({ kind: "rename", outcome: "failed" }),
-      modelText: dashboardEditModelText({ kind: "rename", outcome: "failed" }),
+      modelText: makeModelTextFromDashboardEditOutcome({
+        kind: "rename",
+        outcome: "failed",
+      }),
       retrySource: { dashboardAction: "rename:failed" },
     };
   }
@@ -156,7 +151,11 @@ async function _applyRename(
   return {
     handled: true,
     overrideText: dashboardEditCopy({ kind: "rename", title, outcome }),
-    modelText: dashboardEditModelText({ kind: "rename", title, outcome }),
+    modelText: makeModelTextFromDashboardEditOutcome({
+      kind: "rename",
+      title,
+      outcome,
+    }),
     retrySource: { dashboardAction: `rename:${outcome}` },
   };
 }
@@ -217,7 +216,7 @@ async function _deliverBlockInsert(
   };
 }
 
-type ResolveBlockPlacementResult =
+type BlockPlacementLookup =
   | {
       kind: "ready";
       placement: Extract<DashboardEdit, { kind: "insert" }>["placement"];
@@ -243,12 +242,12 @@ function _placementErrorResult(options: {
   };
 }
 
-async function _resolveBlockPlacement(options: {
+async function _getBlockPlacement(options: {
   editOptions: ApplyHostedDashboardEditOptions;
   dashboardId: string;
   turnId: string;
   block: NonNullable<ChatResponse.T["dashboardBlock"]>;
-}): Promise<ResolveBlockPlacementResult> {
+}): Promise<BlockPlacementLookup> {
   const { editOptions, dashboardId, turnId, block } = options;
   if (block.kind === "DataViz" && !(await editOptions.approveSql(block.sql))) {
     return {
@@ -274,13 +273,12 @@ async function _resolveBlockPlacement(options: {
     snapshot: editOptions.dashboardSnapshot,
     position: block.position,
   });
-  if (placement === "stale" || placement === "open_dashboard") {
-    return {
-      kind: "result",
-      result: _placementErrorResult({ placement, blockKind: block.kind }),
-    };
-  }
-  return { kind: "ready", placement };
+  return placement === "stale" || placement === "open_dashboard"
+    ? {
+        kind: "result",
+        result: _placementErrorResult({ placement, blockKind: block.kind }),
+      }
+    : { kind: "ready", placement };
 }
 
 async function _applyBlockInsert(
@@ -297,7 +295,7 @@ async function _applyBlockInsert(
       : _unavailableResult({ kind: "insert", blockKind: block.kind });
   }
   const turnId = options.turnId ?? crypto.randomUUID();
-  const resolved = await _resolveBlockPlacement({
+  const resolved = await _getBlockPlacement({
     editOptions: options,
     dashboardId,
     turnId,
@@ -306,7 +304,7 @@ async function _applyBlockInsert(
   if (resolved.kind === "result") {
     return resolved.result;
   }
-  const item = buildPendingDashboardBlock(block);
+  const item = buildPendingDashboardBlock({ block });
   return _deliverBlockInsert({
     editOptions: options,
     dashboardId,
@@ -321,7 +319,7 @@ async function _applyBlockInsert(
  * `DashboardEditBridge` and returns localized confirmation copy.
  */
 export async function applyHostedDashboardEdit(
-  options: ApplyHostedDashboardEditOptions,
+  options: Readonly<ApplyHostedDashboardEditOptions>,
 ): Promise<HostedDashboardEditResult> {
   if (options.response.dashboardEditRejected) {
     const { kind, reason } = options.response.dashboardEditRejected;
@@ -332,7 +330,10 @@ export async function applyHostedDashboardEdit(
           overrideText: dashboardEditCopy({ kind, outcome: "failed" }),
           ...(kind === "rename"
             ? {
-                modelText: dashboardEditModelText({ kind, outcome: "failed" }),
+                modelText: makeModelTextFromDashboardEditOutcome({
+                  kind,
+                  outcome: "failed",
+                }),
               }
             : {}),
           retrySource: { dashboardAction: `${kind}:failed` },

@@ -13,7 +13,7 @@ const SCREENSHOT_DIR =
   ".temp/feat-ava-873-dashboard-chat-title-placement/acceptance";
 
 test.describe("dashboard table sizing", () => {
-  test("sizes 0, 1, wide, 50, and 51 row tables accurately while keeping charts at 420px", async ({
+  test("fits dashboard table height to the visible rows up to 420px", async ({
     page,
     e2eWorkerDb,
   }) => {
@@ -239,12 +239,12 @@ test.describe("dashboard table sizing", () => {
         .toBeGreaterThanOrEqual(416);
 
       // Live column filter changes displayed rows (51 -> 1 -> 0 -> 51)
-      const labelFilterBtn = previewTile
+      const labelFilterButton = previewTile
         .locator(
           '.ag-header-cell[col-id="label"] .ag-header-cell-filter-button',
         )
         .first();
-      await labelFilterBtn.click();
+      await labelFilterButton.click();
       const filterInput = page
         .locator(
           '.ag-filter input[type="text"], .ag-filter input.ag-input-field-input',
@@ -323,17 +323,17 @@ test.describe("dashboard table sizing", () => {
               const row = tile.querySelector<HTMLElement>(
                 ".ag-center-cols-container .ag-row",
               );
-              const hScroll = tile.querySelector<HTMLElement>(
+              const horizontalScrollbar = tile.querySelector<HTMLElement>(
                 ".ag-body-horizontal-scroll",
               );
-              if (!viewport || !row || !hScroll) {
+              if (!viewport || !row || !horizontalScrollbar) {
                 return false;
               }
-              if (hScroll.classList.contains("ag-hidden")) {
+              if (horizontalScrollbar.classList.contains("ag-hidden")) {
                 return false;
               }
               const rowRect = row.getBoundingClientRect();
-              const scrollRect = hScroll.getBoundingClientRect();
+              const scrollRect = horizontalScrollbar.getBoundingClientRect();
               return (
                 viewport.scrollWidth > viewport.clientWidth &&
                 scrollRect.height > 0 &&

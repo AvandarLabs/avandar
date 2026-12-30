@@ -3,7 +3,7 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { applyDashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import type { DataAgentTurnOptions } from "../dataAgentConversation.types";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type { SubmitDashboardEditOptions } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type { Mock } from "vitest";
 
@@ -32,7 +32,12 @@ export function makeFollowupEditor(name: string): FollowupEditor {
   };
 }
 
-/** Opens the confirmed dashboard without replacing its real edit bridge. */
+/**
+ * Makes the given turn look as if the candidate dashboard is open in the
+ * editor, sending any direct edit to the fixture editor. Called by
+ * `runRenameFollowupScenario` in the "shadowed editor" mode to check that a
+ * follow-up does not edit that dashboard without confirmation.
+ */
 export function attachFollowupEditor(options: {
   turn: DataAgentTurnOptions;
   candidate: AgentDashboardCandidate;

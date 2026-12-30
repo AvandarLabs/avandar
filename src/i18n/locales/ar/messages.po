@@ -146,7 +146,7 @@ msgid "{count, plural, one {# value in the data has no target value.} other {# "
 msgstr "{count, plural, one {تفتقد قيمة واحدة في البيانات قيمة هدف.} other "
 "{تفتقد # قيم في البيانات قيمة هدف.}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not add the block to the dashboard."
 msgstr ""
 
@@ -271,7 +271,7 @@ msgstr "القيم المطلوب إضافتها"
 msgid "0 rows"
 msgstr "0 صفوف"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Ready to rename the dashboard to \"{title}\". Confirm below to save."
 msgstr ""
 
@@ -1216,7 +1216,7 @@ msgstr "حدود متنازع عليها أو غير محددة"
 msgid "Delete map?"
 msgstr "هل تريد حذف الخريطة؟"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That dashboard is no longer available to rename."
 msgstr ""
 
@@ -1485,7 +1485,7 @@ msgstr "فتح البيانات"
 msgid "All fields"
 msgstr "جميع الحقول"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Open that dashboard first to rename it."
 msgstr ""
 
@@ -3354,7 +3354,7 @@ msgid "No entries yet. Add one for each kind of column this dictionary "
 msgstr "لا توجد إدخالات بعد. أضف إدخالًا لكل نوع من الأعمدة التي يصفها هذا "
 "القاموس."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not rename the dashboard."
 msgstr ""
 
@@ -4602,7 +4602,7 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 msgstr "لم يتم نشر تحديثك. لا يزال في مربع الكتابة، لذا يمكنك المحاولة مرة "
 "أخرى."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query failed. The dashboard was not renamed."
 msgstr ""
 
@@ -4712,7 +4712,7 @@ msgstr "كل سلسلة هي عمود رقمي يتم رسمه على المحو
 msgid "Filter entries"
 msgstr "تصفية الإدخالات"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query failed. No block was added to the dashboard."
 msgstr ""
 
@@ -5809,7 +5809,7 @@ msgstr "تمت الإزالة"
 msgid "Untitled crosswalk"
 msgstr "جدول تحويل غير معنون"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.ts
 msgid "Could not create those case types"
 msgstr "تعذّر إنشاء أنواع الحالات هذه"
 
@@ -5844,7 +5844,7 @@ msgstr "ربما تم حذفها أو لا تملك صلاحية الوصول إ
 msgid "Give this code list a name."
 msgstr "أدخل اسمًا لقائمة الأكواد هذه."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query returned no rows. No block was added to the dashboard."
 msgstr ""
 
@@ -6668,7 +6668,7 @@ msgstr "شريط"
 msgid "No {conceptName} records yet"
 msgstr "لا توجد سجلات {conceptName} حتى الآن"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Renamed this dashboard to \"{title}\". Remember to Save your changes."
 msgstr ""
 
@@ -7997,7 +7997,7 @@ msgstr "{lengthValue} م"
 msgid "{0} detected"
 msgstr "تم اكتشاف {0}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query result is shown. The dashboard was not renamed."
 msgstr ""
 
@@ -8553,7 +8553,7 @@ msgstr "يحتاج {pluginName} إلى هذه السجلات قبل أن يمك�
 msgid "Break {0} of {1}, {value}"
 msgstr "التقسيم {0} من {1}، {value}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That dashboard is no longer available to edit."
 msgstr ""
 
@@ -8770,7 +8770,7 @@ msgstr "تعذّر فتح بوابة الفوترة. يُرجى المحاولة
 msgid "Time column"
 msgstr "عمود الوقت"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Added the block to your dashboard. Remember to Save your changes."
 msgstr ""
 
@@ -10499,7 +10499,7 @@ msgstr "من الأحمر إلى الأزرق"
 msgid "{entryName} · {codeListName}"
 msgstr "{entryName} · {codeListName}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Open that dashboard first so I can place the block relative to its "
 "content."
 msgstr ""
@@ -10669,7 +10669,7 @@ msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName} "
 msgstr "{totalCount, plural, one {# معلم} other {# معالم}} في {layerName} ضمن "
 "{distanceText} من {sourceLayerName}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query result is shown. No block was added to the dashboard."
 msgstr ""
 
@@ -11014,7 +11014,7 @@ msgstr "مسح عامل تصفية المساحة"
 msgid "Copied!"
 msgstr "تم النسخ!"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "This dashboard is already named \"{title}\"."
 msgstr ""
 
@@ -13727,7 +13727,7 @@ msgid "Give each source value its target value. Suggestions are only a starting 
 "point."
 msgstr "امنح كل قيمة مصدر قيمتها الهدف. الاقتراحات ليست سوى نقطة بداية."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not find that position, so I added the block at the bottom of your "
 "dashboard. Remember to Save your changes."
 msgstr ""
@@ -15537,7 +15537,7 @@ msgstr "تحتاج إلى صلاحية محرر سجلات الحالات لإس
 msgid "Ask your first question"
 msgstr "اطرح سؤالك الأول"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query returned no rows. The dashboard was not renamed."
 msgstr ""
 
@@ -16050,7 +16050,7 @@ msgstr "تم نشر هذه اللوحة للجمهور."
 msgid "Unavailable dashboard tile"
 msgstr "عنصر لوحة معلومات غير متاح"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That block is already on your dashboard."
 msgstr ""
 
@@ -16248,7 +16248,7 @@ msgid "Only the first {MAX_DESCRIBED_MENTIONS} mentions are described to the "
 "assistant."
 msgstr "يُوصَف للمساعد أول {MAX_DESCRIBED_MENTIONS} إشارات فقط."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Ready to add the block to the dashboard. Confirm below to save."
 msgstr ""
 

@@ -3,25 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { AgentDashboardChoice } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChoice";
 import { AgentDashboardPendingButtons } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons";
-import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard";
+import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard/confirmAgentDashboardCard";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type { ReactNode } from "react";
-
-function _sameCardIdentity(options: {
-  left: AgentDashboardCardIdentity;
-  right: AgentDashboardCardIdentity;
-}): boolean {
-  const { left, right } = options;
-  return (
-    left.workspaceId === right.workspaceId &&
-    left.userId === right.userId &&
-    left.sessionId === right.sessionId
-  );
-}
 
 function useIdentityValidity(identity: AgentDashboardCardIdentity): {
   mountedRef: React.MutableRefObject<boolean>;
@@ -30,7 +18,7 @@ function useIdentityValidity(identity: AgentDashboardCardIdentity): {
   const mountedRef = useRef(true);
   const latestIdentityRef = useRef(identity);
   latestIdentityRef.current = identity;
-  useEffect(() => {
+  useEffect(function trackMountedState() {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
@@ -39,12 +27,12 @@ function useIdentityValidity(identity: AgentDashboardCardIdentity): {
   return {
     mountedRef,
     isCurrent: () => {
+      const latest = latestIdentityRef.current;
       return (
         mountedRef.current &&
-        _sameCardIdentity({
-          left: latestIdentityRef.current,
-          right: identity,
-        })
+        latest.workspaceId === identity.workspaceId &&
+        latest.userId === identity.userId &&
+        latest.sessionId === identity.sessionId
       );
     },
   };

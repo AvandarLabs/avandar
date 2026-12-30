@@ -68,12 +68,12 @@ function _applyPostgrestUpdate(options: {
   const matches =
     row &&
     [...url.searchParams].every(([key, condition]) => {
-      if (key === "select") {
-        return true;
-      }
-      return condition === "is.null"
-        ? row[key] === null
-        : String(row[key]) === condition.slice(3);
+      return (
+        key === "select" ||
+        (condition === "is.null"
+          ? row[key] === null
+          : String(row[key]) === condition.slice(3))
+      );
     });
   if (!matches || !row) {
     return Response.json([]);

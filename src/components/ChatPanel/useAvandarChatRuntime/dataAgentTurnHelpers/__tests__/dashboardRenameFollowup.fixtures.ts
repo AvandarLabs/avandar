@@ -3,8 +3,8 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { loadWorkspaceDashboardCandidates } from "@/clients/dashboards/agentDashboards/agentDashboards";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
-import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard";
-import { buildAgentTurnInputs } from "../buildAgentTurnInputs";
+import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard/confirmAgentDashboardCard";
+import { buildAgentTurnInputs } from "../buildAgentTurnInputs/buildAgentTurnInputs";
 import {
   askRenameFollowup,
   createRenameFollowupConversation,
@@ -18,12 +18,13 @@ import type {
   DataAgentTurnOptions,
 } from "../dataAgentConversation.types";
 import type { RenameFollowupObservations } from "./dashboardRenameFollowup.agent.fixtures";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
+import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 type RenameMode = "explorer" | "shadowed editor" | "cancelled";
 type FollowupSetup = {
-  identity: { workspaceId: string; userId: string; sessionId: string };
+  identity: AgentDashboardCardIdentity;
   original: AgentDashboardCandidate;
   candidate: AgentDashboardCandidate;
   card: ReturnType<typeof AgentDashboardBlock.createEdit>;

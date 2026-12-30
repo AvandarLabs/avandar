@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BLOCK_TOKEN_PATTERN } from "$/agent/dashboardBlocks/dashboardEditFieldHelpers.ts";
 
 /** Maximum addressable top-level dashboard items sent per chat turn. */
 export const MAX_DASHBOARD_INVENTORY_ITEMS = 24;
@@ -59,7 +60,12 @@ export const DASHBOARD_INVENTORY_LABELS = [
 export type DashboardInventoryBlockLabel =
   (typeof DASHBOARD_INVENTORY_LABELS)[number];
 
-/** UTF-16 character span inside the user's current outgoing question. */
+/**
+ * Where the user's current question names a dashboard block, as a UTF-16
+ * character span. It lets a chat model tell which block the user means without
+ * receiving the block's saved name, for example when choosing the anchor for a
+ * relative block placement.
+ */
 export type DashboardInventoryMatch = {
   readonly start: number;
   readonly end: number;
@@ -75,13 +81,16 @@ export type DashboardInventoryItem = {
   readonly ambiguous?: boolean;
 };
 
-/** Bounded structural summary of a dashboard's top-level content. */
+/**
+ * A bounded description of a dashboard's top-level blocks that carries short
+ * tokens and structural labels in place of saved text and block IDs. Sent with
+ * a chat turn so the model can place a new block relative to existing content,
+ * for example in hosted chat or the Data Agent's page block.
+ */
 export type DashboardInventory = {
   readonly items: readonly DashboardInventoryItem[];
   readonly omitted: number;
 };
-
-const BLOCK_TOKEN_PATTERN = /^b[1-9][0-9]*$/;
 
 const DashboardInventoryMatchSchema = z
   .object({
@@ -124,12 +133,12 @@ export const DashboardInventorySchema: z.ZodType<DashboardInventory> = z
     omitted: z.number().int().min(0).safe(),
   })
   .strict()
-  .superRefine((inventory, ctx) => {
+  .superRefine((inventory, context) => {
     const seenIds = new Set<string>();
     let previousOrdinal = 0;
     inventory.items.forEach((item, index) => {
       if (seenIds.has(item.id)) {
-        ctx.addIssue({
+        context.addIssue({
           code: z.ZodIssueCode.custom,
           message: `Duplicate inventory item id: ${item.id}`,
           path: ["items", index, "id"],
@@ -137,7 +146,7 @@ export const DashboardInventorySchema: z.ZodType<DashboardInventory> = z
       }
       seenIds.add(item.id);
       if (item.ordinal <= previousOrdinal) {
-        ctx.addIssue({
+        context.addIssue({
           code: z.ZodIssueCode.custom,
           message: "Inventory ordinals must be strictly increasing",
           path: ["items", index, "ordinal"],
@@ -153,15 +162,17 @@ export const DashboardInventorySchema: z.ZodType<DashboardInventory> = z
  *
  * Use at request validation boundaries such as the hosted chat endpoint.
  */
-export function isDashboardInventoryValidForQuestion(options: {
-  inventory: DashboardInventory;
-  question: string;
-}): boolean {
+export function isDashboardInventoryValidForQuestion(
+  options: Readonly<{
+    inventory: DashboardInventory;
+    question: string;
+  }>,
+): boolean {
   const { inventory, question } = options;
   return inventory.items.every((item) => {
-    if (!item.match) {
-      return true;
-    }
-    return item.match.start >= 0 && item.match.end <= question.length;
+    return (
+      !item.match ||
+      (item.match.start >= 0 && item.match.end <= question.length)
+    );
   });
 }

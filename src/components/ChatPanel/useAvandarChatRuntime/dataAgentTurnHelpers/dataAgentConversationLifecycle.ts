@@ -1,16 +1,11 @@
-import { isTurnKept } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/recordConversationAsk";
+import { createAbortError } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createAbortError";
 
-export {
-  isTurnKept,
-  recordConversationAsk,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/recordConversationAsk";
+export { recordConversationAsk } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/recordConversationAsk";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { getAgentTurnKind } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
-import {
-  claimConversationTurnOwnership,
-  stillOwnsConversationTurn,
-  waitForSupersededTurnClaims,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
+import { isTurnKept } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/isTurnKept";
+import { makeConversationKeyFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeConversationKeyFromTurn";
+import { TurnOwnershipTracker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
@@ -19,6 +14,7 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { TurnOwnershipClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 
 export { askAndRememberBlocks } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/askAndRememberBlocks";
 
@@ -37,18 +33,11 @@ export type TurnConversation = {
 type ConversationLookupOptions = {
   conversations: Map<string, DataAgentConversation>;
   turn: Readonly<DataAgentTurnOptions>;
-  preclaimed?: { key: string; seq: number };
+  preclaimed?: TurnOwnershipClaim;
   createConversation: (
     turnRef: AgentConversationState["turnRef"],
   ) => Promise<DataAgentConversation>;
 };
-
-/** The map key of a turn's conversation: one per workspace and chat. */
-export function buildConversationKey(
-  turn: Readonly<Pick<DataAgentTurnOptions, "workspaceId" | "chatGeneration">>,
-): string {
-  return `${turn.workspaceId}:${turn.chatGeneration}`;
-}
 
 function _dropOtherChats(
   options: Readonly<{
@@ -57,7 +46,7 @@ function _dropOtherChats(
   }>,
 ): void {
   const { conversations, turn } = options;
-  const key = buildConversationKey(turn);
+  const key = makeConversationKeyFromTurn(turn);
   [...conversations.keys()].forEach((otherKey) => {
     if (otherKey !== key && otherKey.startsWith(`${turn.workspaceId}:`)) {
       const other = conversations.get(otherKey);
@@ -68,11 +57,13 @@ function _dropOtherChats(
   });
 }
 
-/** Stops an in-progress ask and waits for it to settle. */
-export async function stopActiveAsk(
-  conversation: DataAgentConversation,
-  activeAsk: Promise<unknown>,
+async function _stopActiveAsk(
+  options: Readonly<{
+    conversation: DataAgentConversation;
+    activeAsk: Promise<unknown>;
+  }>,
 ): Promise<void> {
+  const { conversation, activeAsk } = options;
   conversation.lastShownQuery = undefined;
   conversation.stoppedTurn = conversation.turnRef.current;
   if (!conversation.turnRef.current.turnCancelSignal?.aborted) {
@@ -96,21 +87,56 @@ async function _getConversation(
   owned: boolean;
 }> {
   const { conversations, turn, seq } = options;
-  const key = buildConversationKey(turn);
+  const key = makeConversationKeyFromTurn(turn);
   const existing = conversations.get(key);
   if (existing) {
     return {
       conversation: existing,
       isNew: false,
-      owned: stillOwnsConversationTurn({ conversations, key, turn, seq }),
+      owned: TurnOwnershipTracker.stillOwnsConversationTurn({
+        conversations,
+        key,
+        turn,
+        seq,
+      }),
     };
   }
   const conversation = await options.createConversation({ current: turn });
+  return _adoptCreatedConversation({
+    conversations,
+    turn,
+    seq,
+    conversation,
+  });
+}
+
+/** Stores a newly created conversation unless its turn was overtaken. */
+function _adoptCreatedConversation(
+  options: Readonly<{
+    conversations: Map<string, DataAgentConversation>;
+    turn: Readonly<DataAgentTurnOptions>;
+    seq: number;
+    conversation: DataAgentConversation;
+  }>,
+): {
+  conversation: DataAgentConversation;
+  isNew: boolean;
+  owned: boolean;
+} {
+  const { conversations, turn, seq, conversation } = options;
+  const key = makeConversationKeyFromTurn(turn);
   if (_isTurnCanceled(turn)) {
     conversation.dataAgent.agent.abort();
-    throw _createAbortError();
+    throw createAbortError();
   }
-  if (!stillOwnsConversationTurn({ conversations, key, turn, seq })) {
+  if (
+    !TurnOwnershipTracker.stillOwnsConversationTurn({
+      conversations,
+      key,
+      turn,
+      seq,
+    })
+  ) {
     conversation.dataAgent.agent.abort();
     return { conversation, isNew: false, owned: false };
   }
@@ -132,7 +158,7 @@ function _dropConversation(
   }>,
 ): void {
   const { conversations, conversation } = options;
-  const key = buildConversationKey(options.turn);
+  const key = makeConversationKeyFromTurn(options.turn);
   conversation.activeTurnController?.abort();
   conversation.dataAgent.agent.abort();
   if (conversations.get(key) === conversation) {
@@ -140,19 +166,33 @@ function _dropConversation(
   }
 }
 
-async function _stopActiveIfOwner(options: {
+type OwnedConversationOptions = {
   conversation: DataAgentConversation;
   turn: Readonly<DataAgentTurnOptions>;
   isOwner: () => boolean;
-}): Promise<boolean> {
+};
+
+/**
+ * Stops every ask still running in a conversation before a newer turn takes
+ * it over. Returns false once that turn loses ownership and throws an
+ * `AbortError` when the turn is canceled while waiting.
+ *
+ * Called by `resolveTurnConversation` and `askConversationDataAgent`.
+ */
+export async function stopActiveAskIfOwner(
+  options: Readonly<OwnedConversationOptions>,
+): Promise<boolean> {
   const { conversation, turn, isOwner } = options;
   while (conversation.activeAsk) {
     if (!isOwner()) {
       return false;
     }
-    await stopActiveAsk(conversation, conversation.activeAsk);
+    await _stopActiveAsk({
+      conversation,
+      activeAsk: conversation.activeAsk,
+    });
     if (_isTurnCanceled(turn)) {
-      throw _createAbortError();
+      throw createAbortError();
     }
     if (!isOwner()) {
       return false;
@@ -168,17 +208,15 @@ function _unownedConversation(options: {
   return { ...options, isNew: false, isRetry: false, owned: false };
 }
 
-async function _resolveExistingConversation(options: {
-  conversation: DataAgentConversation;
-  turn: Readonly<DataAgentTurnOptions>;
-  isOwner: () => boolean;
-}): Promise<TurnConversation | undefined> {
+async function _takeOverExistingConversation(
+  options: OwnedConversationOptions,
+): Promise<TurnConversation | undefined> {
   const { conversation, turn, isOwner } = options;
   if (!isOwner()) {
     return _unownedConversation({ conversation, isOwner });
   }
   if (conversation.activeAsk) {
-    const keptOwnership = await _stopActiveIfOwner(options);
+    const keptOwnership = await stopActiveAskIfOwner(options);
     if (!keptOwnership) {
       return _unownedConversation({ conversation, isOwner });
     }
@@ -203,6 +241,35 @@ async function _resolveExistingConversation(options: {
   };
 }
 
+/** Claims the turn, or keeps its earlier claim, for one conversation. */
+function _claimTurnOwnership(options: Readonly<ConversationLookupOptions>): {
+  key: string;
+  seq: number;
+  isOwner: () => boolean;
+} {
+  const { conversations, turn } = options;
+  const key = options.preclaimed?.key ?? makeConversationKeyFromTurn(turn);
+  const seq =
+    options.preclaimed?.seq ??
+    TurnOwnershipTracker.claimConversationTurnOwnership({
+      conversations,
+      key,
+      turn,
+    });
+  if (seq === undefined) {
+    throw createAbortError();
+  }
+  const isOwner = () => {
+    return TurnOwnershipTracker.stillOwnsConversationTurn({
+      conversations,
+      key,
+      turn,
+      seq,
+    });
+  };
+  return { key, seq, isOwner };
+}
+
 /**
  * Resolves the conversation for this turn, stopping any active run and
  * replacing the conversation when the thread rewound.
@@ -211,20 +278,11 @@ export async function resolveTurnConversation(
   options: Readonly<ConversationLookupOptions>,
 ): Promise<TurnConversation> {
   const { conversations, turn } = options;
-  const key = options.preclaimed?.key ?? buildConversationKey(turn);
-  const seq =
-    options.preclaimed?.seq ??
-    claimConversationTurnOwnership({ conversations, key, turn });
-  if (seq === undefined) {
-    throw _createAbortError();
-  }
-  const isOwner = () => {
-    return stillOwnsConversationTurn({ conversations, key, turn, seq });
-  };
-  await waitForSupersededTurnClaims(turn);
+  const { key, seq, isOwner } = _claimTurnOwnership(options);
+  await TurnOwnershipTracker.waitForSupersededTurnClaims(turn);
   const existing = conversations.get(key);
   if (existing) {
-    const resolved = await _resolveExistingConversation({
+    const resolved = await _takeOverExistingConversation({
       conversation: existing,
       turn,
       isOwner,
@@ -239,7 +297,7 @@ export async function resolveTurnConversation(
   }
   const found = await _getConversation({ ...options, seq });
   if (_isTurnCanceled(turn)) {
-    throw _createAbortError();
+    throw createAbortError();
   }
   return {
     ...found,
@@ -269,12 +327,6 @@ export function startConversationTurn(
   conversation.lastShownQuery = undefined;
   turn.chatPanelDispatch.setPendingClarification(undefined);
   return { results, dashboardCards };
-}
-
-function _createAbortError(): Error {
-  const error = new Error("Aborted");
-  error.name = "AbortError";
-  return error;
 }
 
 /** Logs `chat.sql_generated` once for a kept answer that displayed a query. */

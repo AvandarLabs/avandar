@@ -1,7 +1,7 @@
 /** Host, answer, and usage helpers for the Pi eval harness. */
 
 import { detectPii } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
-import { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import { getAgentDashboardTargetFromOptions } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import { runEvalSql } from "../../runtime/runEvalSql";
 import { SimulatedUser } from "../../runtime/SimulatedUser";
 import { EMPTY_EVAL_USAGE } from "../EvalHarness";
@@ -16,7 +16,7 @@ import type {
 import type {
   AgentDashboardCandidate,
   AgentDashboardTarget,
-} from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+} from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type {
   DataAgentDashboardBlockOutcome,
   DataAgentHost,
@@ -156,7 +156,7 @@ async function _addEvalDashboardBlock(
   const { database, recorder, request } = options;
   const question = recorder.question;
   const dashboards = question?.dashboards ?? [];
-  const target = await resolveAgentDashboardTarget({
+  const target = await getAgentDashboardTargetFromOptions({
     requested: request.dashboard,
     openEditorDashboardId: question?.openEditorDashboardId,
     pageDashboard: _pageDashboardOf(question),

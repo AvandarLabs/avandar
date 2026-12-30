@@ -1,13 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { buildChatSessionTitleExcerpt } from "$/agent/chatTitle/buildChatSessionTitleExcerpt";
-import { dashboardEditCopy } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
+import { dashboardEditCopy } from "@/components/ChatPanel/copy/dashboardEditCopy";
 import {
   activateDashboardRenameLocale,
   createAgentDashboardRenameReply,
   reloadDashboardRenameThread,
-} from "./dashboardRenameHistory.fixtures";
-
-const OFFLINE_ANSWER = "[An answer from the offline model, not shown]";
+} from "../../__tests__/dashboardRenameHistory.fixtures";
 
 afterEach(async () => {
   return activateDashboardRenameLocale("en");
@@ -28,7 +26,7 @@ describe("dashboard rename title excerpts from actual producer metadata", () => 
       const excerpt = buildChatSessionTitleExcerpt({
         messages: reloadDashboardRenameThread(produced.result),
         mask: produced.mask,
-        offlineAnswerText: OFFLINE_ANSWER,
+        offlineAnswerText: "[An answer from the offline model, not shown]",
       });
       const safe = dashboardEditCopy({
         kind: "rename",

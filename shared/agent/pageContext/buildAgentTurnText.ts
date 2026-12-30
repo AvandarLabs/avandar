@@ -29,10 +29,9 @@ function _pageText({
   if (pageBlock === undefined) {
     return undefined;
   }
-  if (hasFreshInventory) {
-    return pageBlock;
-  }
-  return pageBlock === previousPageBlock ? PAGE_UNCHANGED_BLOCK : pageBlock;
+  return !hasFreshInventory && pageBlock === previousPageBlock
+    ? PAGE_UNCHANGED_BLOCK
+    : pageBlock;
 }
 
 function _attachedText({

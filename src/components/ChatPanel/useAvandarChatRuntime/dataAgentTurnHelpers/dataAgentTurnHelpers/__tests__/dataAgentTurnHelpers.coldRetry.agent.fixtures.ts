@@ -22,15 +22,14 @@ export type ColdModelState = {
 };
 
 function _coldResponse(state: ColdModelState): AssistantMessage {
-  if (state.calls !== 1 || state.first !== "lookup") {
-    return textMessage(state.calls === 1 ? "Kept cold answer" : "Retry answer");
-  }
-  return toolCallMessage("lookup_values", {
-    table: "t0",
-    column: "status",
-    values: [{ named: state.lateValue, forms: [] }],
-    question: "Which status?",
-  });
+  return state.calls === 1 && state.first === "lookup"
+    ? toolCallMessage("lookup_values", {
+        table: "t0",
+        column: "status",
+        values: [{ named: state.lateValue, forms: [] }],
+        question: "Which status?",
+      })
+    : textMessage(state.calls === 1 ? "Kept cold answer" : "Retry answer");
 }
 
 function _createColdStream(state: ColdModelState): StreamFn {
@@ -49,7 +48,12 @@ function _createColdStream(state: ColdModelState): StreamFn {
   };
 }
 
-/** Builds a real Pi agent against the supplied production conversation host. */
+/**
+ * Builds a real data agent on the given host, driven by a scripted model that
+ * records every request it receives. Called by `_createColdConversation` so the
+ * cold retry harness can control how the first ask ends and inspect what each
+ * later ask sends.
+ */
 export function createColdRetryAgent(options: {
   host: DataAgentHost;
   datasets: readonly DataAgentDataset[];

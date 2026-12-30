@@ -1,5 +1,6 @@
+import { Model } from "@avandar/models";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { buildAgentTurnInputs } from "../../buildAgentTurnInputs";
+import { buildAgentTurnInputs } from "../../buildAgentTurnInputs/buildAgentTurnInputs";
 import { createAgentConversation } from "../../createConversationAgentHost/createConversationAgentHost";
 import { askConversationDataAgent } from "../dataAgentTurnHelpers";
 import { createColdRetryAgent } from "./dataAgentTurnHelpers.coldRetry.agent.fixtures";
@@ -39,32 +40,23 @@ type ColdHarnessState = {
   buildContexts: boolean[];
   model: ColdModelState;
 };
-type ColdRetryHarness = {
-  run: (
-    thread: readonly string[],
-    signal?: AbortSignal,
-  ) => Promise<ChatModelRunResult>;
-  payloads: string[];
-  buildContexts: boolean[];
-  readConversation: () => DataAgentConversation;
-};
-
-function _makeColdTurn(options: {
+type ColdTurnOptions = {
   state: ColdHarnessState;
   thread: readonly string[];
   signal?: AbortSignal;
-}): DataAgentTurnOptions {
+};
+
+function _makeColdTurn(options: ColdTurnOptions): DataAgentTurnOptions {
   return makeOwnershipTurn({
     workspaceId: options.state.workspaceId,
     chatGeneration: 0,
     abortSignal: options.signal,
     currentUser: createPartialDoubleForTest<User.T>({ id: "user-1" }),
     apiMessages: options.thread.map((content, index) => {
-      return {
-        __type: "ChatClientMessage",
+      return Model.make("ChatClientMessage", {
         role: index % 2 === 0 ? "user" : "assistant",
         content,
-      };
+      });
     }),
   });
 }
@@ -105,11 +97,9 @@ function _createColdConversation(options: {
   return state.conversation;
 }
 
-function _runColdQuestion(options: {
-  state: ColdHarnessState;
-  thread: readonly string[];
-  signal?: AbortSignal;
-}): Promise<ChatModelRunResult> {
+function _runColdQuestion(
+  options: ColdTurnOptions,
+): Promise<ChatModelRunResult> {
   const { state } = options;
   const turn = _makeColdTurn(options);
   return askConversationDataAgent({
@@ -124,10 +114,21 @@ function _runColdQuestion(options: {
   });
 }
 
-/** Retains the real conversation host, Pi request and lookup tool on retry. */
-export function makeColdRetryHarness(
-  first: ColdModelState["first"],
-): ColdRetryHarness {
+/**
+ * Builds a harness that runs successive asks in one chat through the real
+ * conversation host and data agent, with a chosen ending for the first ask. It
+ * records each model request, so tests can check that a recap of stored history
+ * is sent once after a canceled or failed first ask.
+ */
+export function makeColdRetryHarness(first: ColdModelState["first"]): {
+  run: (
+    thread: readonly string[],
+    signal?: AbortSignal,
+  ) => Promise<ChatModelRunResult>;
+  payloads: string[];
+  buildContexts: boolean[];
+  readConversation: () => DataAgentConversation;
+} {
   const state: ColdHarnessState = {
     workspaceId: `cold-retry-${crypto.randomUUID()}` as Workspace.Id,
     conversations: new Map(),

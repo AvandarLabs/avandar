@@ -94,10 +94,10 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
   it("does not report a failed chart when a cap-final query skips its add", async () => {
     const failures = Array.from(
       { length: MAX_QUERY_RUNS_PER_ANSWER - 1 },
-      (_, i) => {
+      (_, idx) => {
         return _batchCall([
           {
-            id: `f${i}`,
+            id: `f${idx}`,
             name: "run_query",
             arguments: { sql: "SELECT 1", summary: "Try" },
           },

@@ -1,3 +1,4 @@
+import { isDefined } from "@avandar/utils";
 import type { ChatRetryContext } from "$/types/chat.types.ts";
 
 /**
@@ -282,32 +283,23 @@ export function buildRetryContextNote(
   if (!retryContext) {
     return "";
   }
-  const lines: string[] = [];
-  if (retryContext.priorGeneratedSql) {
-    lines.push(
-      `Previously generated SQL:\n\`\`\`sql\n${retryContext.priorGeneratedSql}\n\`\`\``,
-    );
-  }
-  if (retryContext.priorClarificationQuestion) {
-    lines.push(
-      `Previously asked clarification: "${retryContext.priorClarificationQuestion}"`,
-    );
-  }
-  if (retryContext.priorDashboardBlockKind) {
-    lines.push(
-      `Previously appended dashboard block kind: ${retryContext.priorDashboardBlockKind}`,
-    );
-  }
-  if (retryContext.priorDashboardAction) {
-    lines.push(
-      `Previous dashboard action outcome: ${retryContext.priorDashboardAction}`,
-    );
-  }
-  if (retryContext.priorAssistantText) {
-    lines.push(
-      `Previous assistant message: "${retryContext.priorAssistantText}"`,
-    );
-  }
+  const lines = [
+    retryContext.priorGeneratedSql
+      ? `Previously generated SQL:\n\`\`\`sql\n${retryContext.priorGeneratedSql}\n\`\`\``
+      : undefined,
+    retryContext.priorClarificationQuestion
+      ? `Previously asked clarification: "${retryContext.priorClarificationQuestion}"`
+      : undefined,
+    retryContext.priorDashboardBlockKind
+      ? `Previously appended dashboard block kind: ${retryContext.priorDashboardBlockKind}`
+      : undefined,
+    retryContext.priorDashboardAction
+      ? `Previous dashboard action outcome: ${retryContext.priorDashboardAction}`
+      : undefined,
+    retryContext.priorAssistantText
+      ? `Previous assistant message: "${retryContext.priorAssistantText}"`
+      : undefined,
+  ].filter(isDefined);
   if (lines.length === 0) {
     return "";
   }

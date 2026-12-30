@@ -47,13 +47,15 @@ describe("AgentDashboardBlock", () => {
     ).toBeUndefined();
   });
 
-  it("round-trips a v2 rename card and rejects relative v2 cards with mismatched candidates", () => {
+  it("round-trips a v2 rename card through parse", () => {
     const renameCard = AgentDashboardBlock.createEdit({
       proposal: { kind: "rename", title: "Applications" },
       candidates: [COVID],
     });
     expect(AgentDashboardBlock.parse(renameCard)).toEqual(renameCard);
+  });
 
+  it("rejects a relative v2 insert card whose anchor dashboard is not among its candidates", () => {
     const badRelative = AgentDashboardBlock.createEdit({
       proposal: {
         kind: "insert",

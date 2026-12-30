@@ -17,7 +17,7 @@ import {
   abortMock,
 } from "./runOfflineDataAgentTurn.fixtures";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
-import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { CreateOfflineDataAgentOptions } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 
@@ -114,27 +114,24 @@ describe("runOfflineDataAgentTurn", () => {
         workspaceId:
           `workspace-offline-entry-${phase}` as DataAgentTurnOptions["workspaceId"],
         apiMessages: [
-          {
-            __type: "ChatClientMessage",
+          Model.make("ChatClientMessage", {
             role: "user",
             content: "Older question",
-          },
+          }),
         ],
       });
       const newerTurn = _createTurnOptions({
         ...olderTurn,
         apiMessages: [
           ...olderTurn.apiMessages,
-          {
-            __type: "ChatClientMessage",
+          Model.make("ChatClientMessage", {
             role: "assistant",
             content: "Earlier answer",
-          },
-          {
-            __type: "ChatClientMessage",
+          }),
+          Model.make("ChatClientMessage", {
             role: "user",
             content: "Newest question",
-          },
+          }),
         ],
       });
       const older = runOfflineDataAgentTurn(olderTurn, {

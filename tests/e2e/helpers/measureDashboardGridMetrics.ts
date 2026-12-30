@@ -23,7 +23,7 @@ export async function measureDashboardGridMetrics(
       const row = tile.querySelector<HTMLElement>(
         ".ag-center-cols-container .ag-row",
       );
-      const hScroll = tile.querySelector<HTMLElement>(
+      const horizontalScrollbar = tile.querySelector<HTMLElement>(
         ".ag-body-horizontal-scroll",
       );
       const viewport = tile.querySelector<HTMLElement>(
@@ -40,8 +40,9 @@ export async function measureDashboardGridMetrics(
         rowHeight: row?.getBoundingClientRect().height ?? 0,
         borders,
         scrollbarHeight:
-          hScroll && !hScroll.classList.contains("ag-hidden")
-            ? hScroll.getBoundingClientRect().height
+          horizontalScrollbar &&
+          !horizontalScrollbar.classList.contains("ag-hidden")
+            ? horizontalScrollbar.getBoundingClientRect().height
             : 0,
         scrollWidth: viewport?.scrollWidth ?? 0,
         clientWidth: viewport?.clientWidth ?? 0,

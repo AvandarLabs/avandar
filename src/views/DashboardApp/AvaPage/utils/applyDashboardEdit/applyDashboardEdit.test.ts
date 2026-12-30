@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import { CURRENT_SCHEMA_VERSION } from "@/views/DashboardApp/AvaPage/migrations/config";
 import {
@@ -62,9 +63,7 @@ function _makePage(options: {
 }
 
 function _ids(data: AvaPageData): string[] {
-  return data.content.map((item) => {
-    return item.props.id;
-  });
+  return data.content.map(prop("props.id"));
 }
 
 function _placeOnAB(placement: Placement): string {

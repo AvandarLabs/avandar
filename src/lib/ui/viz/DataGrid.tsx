@@ -8,7 +8,7 @@ import { makeDataGridColumnDefs } from "@/lib/ui/viz/makeDataGridColumnDefs/make
 import {
   DASHBOARD_TABLE_PAGE_SIZE,
   useDashboardGridHeight,
-} from "@/lib/ui/viz/useDashboardGridHeight";
+} from "@/lib/ui/viz/useDashboardGridHeight/useDashboardGridHeight";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 import type { DataGridPeriodFormatters } from "@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs";
 import type { FormattableTimezone, UnknownDataFrame } from "@avandar/utils";

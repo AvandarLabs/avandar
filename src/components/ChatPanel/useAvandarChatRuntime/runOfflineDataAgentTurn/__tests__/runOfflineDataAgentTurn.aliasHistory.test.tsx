@@ -1,5 +1,6 @@
 import "./runOfflineDataAgentTurn.setup";
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -84,11 +85,7 @@ describe("offline alias-shaped dashboard literals through the actual runner", ()
         "[earlier dashboard]",
       );
       expect(outcome).toBe("card_shown");
-      expect(
-        result.content?.filter((part) => {
-          return part.type === "data";
-        }),
-      ).toEqual([
+      expect(result.content?.filter(propEq("type", "data"))).toEqual([
         expect.objectContaining({
           data: expect.objectContaining({
             candidates: [{ id: "literal-dashboard", name: "[dashboard 1]" }],

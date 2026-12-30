@@ -69,10 +69,9 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
       if (isSuccessor) {
         successorMessages.push(JSON.stringify(args[1].messages));
       }
-      if (args[2]?.signal?.aborted) {
-        return abortedStream(...args);
-      }
-      return script(...args);
+      return args[2]?.signal?.aborted
+        ? abortedStream(...args)
+        : script(...args);
     };
     const dataAgent = createDataAgent({
       datasets: [
@@ -206,7 +205,7 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
     expect(reply.state.dashboardAction).toBeUndefined();
   });
 
-  it("enforces single terminating effect across [ask_user (deferred), rename_dashboard] and prioritizes rename over prior chart cap", async () => {
+  it("skips rename_dashboard after a deferred ask_user in the same batch", async () => {
     const askUser = vi.fn().mockResolvedValue({ kind: "deferred" });
     const renameDashboard = vi.fn();
     const agent = createDataAgent({
@@ -236,7 +235,9 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
     expect(askUser).toHaveBeenCalledTimes(1);
     expect(renameDashboard).not.toHaveBeenCalled();
     expect(deferredReply.state.isWaitingForUser).toBe(true);
+  });
 
+  it("reports no failure when a rename follows failed chart checks below the query cap", async () => {
     const checkQuery = vi.fn().mockResolvedValue({
       kind: "failed",
       error: "syntax error",
@@ -244,10 +245,10 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
     const renameOk = vi.fn().mockResolvedValue({ kind: "added_to_editor" });
     const failTurns = Array.from(
       { length: MAX_QUERY_RUNS_PER_ANSWER - 1 },
-      (_, i) => {
+      (_, idx) => {
         return _batchCall([
           {
-            id: `f${i}`,
+            id: `f${idx}`,
             name: "add_dashboard_block",
             arguments: {
               dashboard: "current",

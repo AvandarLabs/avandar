@@ -5,7 +5,7 @@ import {
   runHostedAgentTurn,
   runHostedChatPostTurn,
   runOfflineModelTurn,
-} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors";
+} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors/chatModelTurnExecutors";
 import {
   checkUserMessageConsent,
   collectPendingConsentAcks,
@@ -16,7 +16,7 @@ import {
   type ThreadMessages,
   type TurnMessages,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
-import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
+import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshotHelpers/dashboardSnapshotHelpers";
 import {
   captureChatTurnSnapshot,
   type TurnContextSnapshot,
@@ -211,7 +211,9 @@ async function _dispatchTurnByMode(
   const runOfflineTurn = _createOfflineTurnRunner({
     turnArgs: args,
     dataAgentTurn,
-    applyResponseIfCurrent,
+    applyResponseIfCurrent: (response) => {
+      return applyResponseIfCurrent({ response });
+    },
   });
   if (args.isLocalMode) {
     return runOfflineTurn();

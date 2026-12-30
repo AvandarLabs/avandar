@@ -1,5 +1,5 @@
 import { Model } from "@avandar/models";
-import { isNotNull, matchLiteral } from "@avandar/utils";
+import { isNotNull, matchLiteral, propEq } from "@avandar/utils";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
@@ -12,7 +12,7 @@ import {
   toLocalModelMessages,
 } from "@/components/ChatPanel/useAvandarChatRuntime/agentMentions/loadTurnGadgetContext";
 import { extractText } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
-import { maskLegacyDashboardRenameText } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy";
+import { maskLegacyDashboardRenameText } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditMaskHelpers";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
@@ -107,9 +107,7 @@ function _isEmptyCanceledAssistant(message: ThreadMessages[number]): boolean {
 export function excludeCanceledExchanges(
   messages: ThreadMessages,
 ): ThreadMessages {
-  const latestUser = messages.findLastIndex((message) => {
-    return message.role === "user";
-  });
+  const latestUser = messages.findLastIndex(propEq("role", "user"));
   let precedingUser = -1;
   const excluded = new Set<number>();
   messages.forEach((message, index) => {

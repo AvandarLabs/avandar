@@ -50,7 +50,7 @@ export function isDashboardEditRequest(message: string): boolean {
 }
 
 /** Strips any conversation recap so routing reads only the latest question. */
-export function extractLatestOfflineQuestion(question: string): string {
+export function getLatestQuestionFromPrompt(question: string): string {
   if (!question.startsWith("Earlier in this conversation:\n")) {
     return question;
   }

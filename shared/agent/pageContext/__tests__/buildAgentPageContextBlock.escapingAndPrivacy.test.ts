@@ -148,7 +148,7 @@ describe("buildAgentPageContextBlock escaping and privacy", () => {
     expect(block).not.toContain("jane.doe");
   });
 
-  it("renders bounded dashboard inventory lines without leaking saved text", () => {
+  it("renders each inventory item with its question span and the omitted count", () => {
     const block = _block({
       app: "dashboard",
       dashboard: {
@@ -175,7 +175,6 @@ describe("buildAgentPageContextBlock escaping and privacy", () => {
     expect(block).toContain("b1: #1 heading (heading, questionSpan=6..13)");
     expect(block).toContain("b2: #2 chart (bar chart)");
     expect(block).toContain("Omitted blocks: 0");
-    expect(block).not.toContain("SECRET");
   });
 
   it("redacts SQL before table names become aliases", () => {

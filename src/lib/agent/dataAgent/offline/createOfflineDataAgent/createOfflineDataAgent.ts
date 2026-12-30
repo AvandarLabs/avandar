@@ -6,13 +6,13 @@ import {
   buildOfflineQuestionMessage,
 } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/buildOfflineDataAgentSystemPrompt";
 import {
-  extractLatestOfflineQuestion,
+  getLatestQuestionFromPrompt,
   isDashboardEditRequest,
   namesDashboard,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
 import {
   loadOfflineProfilesIfNeeded,
-  resolveOfflineRouteForTurn,
+  getOfflineRouteFromQuestion,
   throwIfOfflineAborted,
   type OfflineSession,
 } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/offlineSessionHelpers";
@@ -177,7 +177,7 @@ async function _prepareQuestion(
   throwIfOfflineAborted(signal);
   const { blocks, message: question } = splitAgentTurnText(message);
   const latestQuestion =
-    params.latestQuestion ?? extractLatestOfflineQuestion(question);
+    params.latestQuestion ?? getLatestQuestionFromPrompt(question);
   const profilesPromise = loadOfflineProfilesIfNeeded(params);
   void profilesPromise.catch(() => {
     // Observe rejection during routing. The original await retains the error.
@@ -189,7 +189,7 @@ async function _prepareQuestion(
   });
   const isDashboardEditTurn =
     hasDashboardContext && isDashboardEditRequest(latestQuestion);
-  const route = await resolveOfflineRouteForTurn({
+  const route = await getOfflineRouteFromQuestion({
     ...params,
     question: latestQuestion,
     isDashboardEditTurn,
@@ -234,14 +234,7 @@ async function _buildDataQuestionMessage({
   });
 }
 
-type AskPreparedOptions = {
-  options: Readonly<CreateOfflineDataAgentOptions>;
-  session: OfflineSession;
-  dataAgent: DataAgent;
-  message: string;
-  latestQuestion?: string;
-  signal?: AbortSignal;
-};
+type AskPreparedOptions = PrepareQuestionOptions & { dataAgent: DataAgent };
 
 /**
  * Prepares the question, then hands it to the agent. The session takes the
@@ -281,16 +274,7 @@ function _createLocalChoice({
   };
 }
 
-/**
- * The data agent for offline mode: the same Pi agent, tools, and host as the
- * hosted agent, with its model calls answered on the device. Because the
- * model is local, it may see the data, so each question gets more help than
- * a hosted model would: a profile of every dataset, the question's values as
- * stored, the first rows of each result to check, and a router that makes a
- * data question run a query before the agent replies. Its dashboard tool and
- * rules come only on a turn that can use them, since a small model reads a
- * longer prompt and tool list less well.
- */
+/** The empty session an offline agent starts a conversation with. */
 function _createInitialSession(route: {
   current: OfflineMessageRoute;
 }): OfflineSession {
@@ -306,7 +290,15 @@ function _createInitialSession(route: {
   };
 }
 
-/** Creates the offline Pi data agent for one conversation. */
+/**
+ * Creates the offline data agent for one conversation: the same agent as the
+ * hosted one, with model calls answered on the device. The local model gets
+ * extra help, such as dataset profiles and stored values, and sees dashboard
+ * tools only on turns that can use them.
+ *
+ * Use it wherever a conversation runs on a local model, for example an
+ * offline chat in the browser or an eval of a local model.
+ */
 export function createOfflineDataAgent(
   options: Readonly<CreateOfflineDataAgentOptions>,
 ): DataAgent {

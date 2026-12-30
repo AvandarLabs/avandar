@@ -1,36 +1,31 @@
-import "./DashboardEditorReentry.setup";
+import "../../__tests__/DashboardEditorReentry.setup";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@/test-utils";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import {
-  enqueueDashboardSave,
-  getDashboardSeedVersion,
-  resetDashboardSaveQueuesForTest,
-  subscribeToDashboardSaveSettlement,
-  waitForPendingDashboardSaves,
-} from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import {
   createReentryDeferred,
   createReentryStore,
   DASHBOARD_ID,
-} from "./DashboardEditorReentry.fixtures";
+} from "../../__tests__/DashboardEditorReentry.fixtures";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
-import type { QueuedDashboardSave } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import type { QueuedDashboardSave } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import type { RenderHookResult } from "@testing-library/react";
 
 afterEach(() => {
-  resetDashboardSaveQueuesForTest();
+  DashboardSaveQueue.resetDashboardSaveQueuesForTest();
   vi.resetAllMocks();
 });
 
-type ManagerState = {
-  state: ReturnType<typeof DashboardEditorStateManager.useState>;
-  dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-};
-
-function _renderManager(): RenderHookResult<ManagerState, unknown> {
+function _renderManager(): RenderHookResult<
+  {
+    state: ReturnType<typeof DashboardEditorStateManager.useState>;
+    dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+  },
+  unknown
+> {
   return renderHook(
     () => {
       return {
@@ -51,7 +46,7 @@ function _createEntry(options: {
     workspaceId: row.workspaceId,
     dashboardId: DASHBOARD_ID,
     dashboardTitle: row.name ?? "Untitled",
-    seedVersion: getDashboardSeedVersion(row),
+    seedVersion: DashboardSaveQueue.getSeedVersionFromDashboard(row),
     conflictMessage: "Copy your changes",
     savedData: row.config as AvaPageData,
     epoch: 1,
@@ -73,9 +68,14 @@ describe("dashboard save settlement delivery", () => {
     const direct = vi.fn(result.current.dispatch.markSaved);
     const listener =
       vi.fn<
-        Parameters<typeof subscribeToDashboardSaveSettlement>[0]["listener"]
+        Parameters<
+          typeof DashboardSaveQueue.subscribeToDashboardSaveSettlement
+        >[0]["listener"]
       >();
-    subscribeToDashboardSaveSettlement({ dashboardId: DASHBOARD_ID, listener });
+    DashboardSaveQueue.subscribeToDashboardSaveSettlement({
+      dashboardId: DASHBOARD_ID,
+      listener,
+    });
     const dispatch = { ...result.current.dispatch, markSaved: direct };
     const first = createReentryDeferred<Dashboard.T>();
     const entry = {
@@ -87,10 +87,10 @@ describe("dashboard save settlement delivery", () => {
       saveIfUnchangedAsync: vi.fn().mockResolvedValue(store.read()),
     };
     await act(async () => {
-      enqueueDashboardSave(entry);
-      enqueueDashboardSave(nextEntry);
+      DashboardSaveQueue.enqueueDashboardSave(entry);
+      DashboardSaveQueue.enqueueDashboardSave(nextEntry);
       first.resolve(store.read());
-      await waitForPendingDashboardSaves(DASHBOARD_ID);
+      await DashboardSaveQueue.waitForPendingDashboardSaves(DASHBOARD_ID);
     });
     expect(
       direct.mock.calls.map(([payload]) => {
@@ -110,16 +110,21 @@ describe("dashboard save settlement delivery", () => {
     const direct = vi.fn(result.current.dispatch.markSaveFailed);
     const listener =
       vi.fn<
-        Parameters<typeof subscribeToDashboardSaveSettlement>[0]["listener"]
+        Parameters<
+          typeof DashboardSaveQueue.subscribeToDashboardSaveSettlement
+        >[0]["listener"]
       >();
-    subscribeToDashboardSaveSettlement({ dashboardId: DASHBOARD_ID, listener });
+    DashboardSaveQueue.subscribeToDashboardSaveSettlement({
+      dashboardId: DASHBOARD_ID,
+      listener,
+    });
     const entry = _createEntry({
       store,
       dispatch: { ...result.current.dispatch, markSaveFailed: direct },
     });
     await act(async () => {
-      enqueueDashboardSave(entry);
-      await waitForPendingDashboardSaves(DASHBOARD_ID);
+      DashboardSaveQueue.enqueueDashboardSave(entry);
+      await DashboardSaveQueue.waitForPendingDashboardSaves(DASHBOARD_ID);
     });
     expect(direct).toHaveBeenCalledWith({
       dashboardId: DASHBOARD_ID,

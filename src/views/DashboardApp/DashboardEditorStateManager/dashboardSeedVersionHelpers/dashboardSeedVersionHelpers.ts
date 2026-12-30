@@ -1,10 +1,12 @@
 import type { DashboardEditorSeedVersion } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
 /** Tests exact persisted version equality for save acknowledgments. */
-export function areDashboardSeedVersionsEqual(options: {
-  left: DashboardEditorSeedVersion | undefined;
-  right: DashboardEditorSeedVersion | undefined;
-}): boolean {
+export function areDashboardSeedVersionsEqual(
+  options: Readonly<{
+    left: DashboardEditorSeedVersion | undefined;
+    right: DashboardEditorSeedVersion | undefined;
+  }>,
+): boolean {
   const { left, right } = options;
   return (
     left?.updatedAt === right?.updatedAt &&
@@ -28,10 +30,12 @@ function _microseconds(timestamp: string): bigint {
  * At equal instants a changed snapshot is a new row version in either
  * direction.
  */
-export function compareDashboardSeedVersions(options: {
-  incoming: DashboardEditorSeedVersion;
-  current: DashboardEditorSeedVersion;
-}): number {
+export function compareDashboardSeedVersions(
+  options: Readonly<{
+    incoming: DashboardEditorSeedVersion;
+    current: DashboardEditorSeedVersion;
+  }>,
+): number {
   const { incoming, current } = options;
   const incomingTime = _microseconds(incoming.updatedAt);
   const currentTime = _microseconds(current.updatedAt);

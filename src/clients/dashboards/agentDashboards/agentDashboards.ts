@@ -1,3 +1,4 @@
+import { constant, matchLiteral } from "@avandar/utils";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
@@ -12,15 +13,11 @@ import {
 } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
-import {
-  runDashboardWrite,
-  trackDashboardWrite,
-  waitForPendingDashboardSaves,
-} from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type { AvaPageGenericData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 /** How saving a block to a dashboard ended. */
@@ -32,24 +29,18 @@ export type AppendDashboardBlockResult =
 
 /** How saving a resolved dashboard edit (rename or positioned insert) ended. */
 export type SaveDashboardEditResult = {
-  readonly kind:
-    | "saved"
-    | "unchanged"
-    | "stale"
-    | "failed"
-    | "unavailable"
-    | "editor";
-  readonly fallback?: boolean;
+  kind: "saved" | "unchanged" | "stale" | "failed" | "unavailable" | "editor";
+  fallback?: boolean;
 };
 
 /** Inputs for `saveDashboardEdit`. */
-export type SaveDashboardEditOptions = Readonly<{
+export type SaveDashboardEditOptions = {
   workspaceId: Workspace.Id;
   dashboardId: string;
   edit: DashboardEdit;
   isCurrent: () => boolean;
   isEditing: () => boolean;
-}>;
+};
 
 /**
  * Every dashboard in the workspace, as candidates for the agent's name
@@ -173,33 +164,39 @@ async function _trySaveEdit(
     dashboard,
     dbUpdate: built.dbUpdate,
   });
-  if (!updated) {
-    return undefined;
-  }
-  return { kind: "saved", ...(built.fallback ? { fallback: true } : {}) };
+  return updated
+    ? { kind: "saved", ...(built.fallback ? { fallback: true } : {}) }
+    : undefined;
 }
 
 async function _saveAttempt(
   options: SaveDashboardEditOptions,
 ): Promise<SaveDashboardEditResult | undefined> {
-  await waitForPendingDashboardSaves(options.dashboardId);
-  const work = runDashboardWrite({
+  await DashboardSaveQueue.waitForPendingDashboardSaves(options.dashboardId);
+  const work = DashboardSaveQueue.runDashboardWrite({
     dashboardId: options.dashboardId,
     work: () => {
       return _trySaveEdit(options);
     },
   });
-  await trackDashboardWrite({ dashboardId: options.dashboardId, work });
+  await DashboardSaveQueue.trackDashboardWrite({
+    dashboardId: options.dashboardId,
+    work,
+  });
   return await work;
 }
 
 /**
- * Applies a validated dashboard edit (rename or positioned insert) to a saved
- * dashboard with permission, route, and optimistic-concurrency checks,
- * retrying once on conflict and invalidating dashboard query caches.
+ * Saves a resolved rename or positioned block insert to a stored dashboard
+ * without overwriting a change someone else saved meanwhile. Returns how the
+ * save ended; `editor` means the dashboard is open in the editor and nothing
+ * was written.
+ *
+ * Use it to apply a chat edit outside the editor, for example when the user
+ * confirms a dashboard card.
  */
 export async function saveDashboardEdit(
-  options: SaveDashboardEditOptions,
+  options: Readonly<SaveDashboardEditOptions>,
 ): Promise<SaveDashboardEditResult> {
   try {
     if (!options.isCurrent()) {
@@ -242,24 +239,20 @@ export async function appendBlockToDashboard(
     dashboardId: options.dashboardId,
     edit: {
       kind: "insert",
-      item: buildPendingDashboardBlock(options.block),
+      item: buildPendingDashboardBlock({ block: options.block }),
       placement: { edge: "bottom", fallback: false },
     },
-    isCurrent: () => {
-      return true;
-    },
-    isEditing: () => {
-      return false;
-    },
+    isCurrent: constant(true),
+    isEditing: constant(false),
   });
-  if (result.kind === "saved" || result.kind === "unchanged") {
-    return { kind: "saved" };
-  }
-  if (result.kind === "unavailable") {
-    return { kind: "unavailable" };
-  }
-  if (result.kind === "stale" || result.kind === "editor") {
-    return { kind: "stale" };
-  }
-  return { kind: "failed" };
+  return {
+    kind: matchLiteral(result.kind, {
+      saved: "saved",
+      unchanged: "saved",
+      unavailable: "unavailable",
+      stale: "stale",
+      editor: "stale",
+      failed: "failed",
+    } as const),
+  };
 }

@@ -1,4 +1,5 @@
 import "./runDataAgentTurn.mentions.setup";
+import { makeMap } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { makeAliasHistoryHarness } from "./runDataAgentTurn.aliasHistory.fixtures";
@@ -12,14 +13,12 @@ vi.mock(
       createAgentGadgetContextLoader: () => {
         return {
           load: async (refs: readonly Gadget.Ref[]) => {
-            return new Map(
-              refs.map((ref) => {
-                return [
-                  ChatMentionToken.buildRefKey(ref),
-                  { kind: "dashboard", ref, name: "Saved", tiles: [] },
-                ];
-              }),
-            );
+            return makeMap(refs, {
+              keyFn: ChatMentionToken.buildRefKey,
+              valueFn: (ref) => {
+                return { kind: "dashboard", ref, name: "Saved", tiles: [] };
+              },
+            });
           },
         };
       },

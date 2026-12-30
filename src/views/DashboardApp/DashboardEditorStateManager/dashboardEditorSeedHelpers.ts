@@ -1,6 +1,6 @@
 import {
   areJsonValuesEqual,
-  buildStaleReceipts,
+  makeStaleReceiptsFromEdits,
   foldPendingEdits,
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorPendingHelpers";
 import { areDashboardSeedVersionsEqual } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
@@ -35,7 +35,7 @@ function _filterPendingEditsForDashboard(options: {
   pendingEdits: readonly DashboardEditorPendingEdit[];
   dashboardId: string;
   currentEpoch: number;
-}): readonly DashboardEditorPendingEdit[] {
+}): DashboardEditorPendingEdit[] {
   return options.pendingEdits.filter((pending) => {
     const matchesDashboard =
       pending.dashboardId === undefined ||
@@ -60,9 +60,9 @@ function _foldActiveDashboard(options: {
     currentEpoch: state.routeEpoch ?? 0,
   });
   const keptSet = new Set(pendingEdits);
-  const dropped = buildStaleReceipts(
-    allPending.filter((p) => {
-      return !keptSet.has(p);
+  const dropped = makeStaleReceiptsFromEdits(
+    allPending.filter((pendingEdit) => {
+      return !keptSet.has(pendingEdit);
     }),
   );
   const folded = foldPendingEdits({
@@ -74,10 +74,12 @@ function _foldActiveDashboard(options: {
 }
 
 /** Applies a versioned seed and its pending edits for `setActiveDashboard`. */
-export function activateDashboardSeed(options: {
-  state: DashboardEditorAppState;
-  activeDashboard: ActiveDashboardSeed;
-}): DashboardEditorAppState {
+export function activateDashboardSeed(
+  options: Readonly<{
+    state: DashboardEditorAppState;
+    activeDashboard: ActiveDashboardSeed;
+  }>,
+): DashboardEditorAppState {
   const { state, activeDashboard } = options;
   if (
     state.routeDashboardId !== undefined &&

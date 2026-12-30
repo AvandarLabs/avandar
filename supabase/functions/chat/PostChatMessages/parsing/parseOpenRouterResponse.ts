@@ -1,3 +1,4 @@
+import { canAddDashboardBlock } from "@sbfn/chat/PostChatMessages/canAddDashboardBlock.ts";
 import { parseClarify } from "@sbfn/chat/PostChatMessages/parsing/parseClarify.ts";
 import { parseCreateCaseTypes } from "@sbfn/chat/PostChatMessages/parsing/parseCreateCaseTypes.ts";
 import {
@@ -97,10 +98,9 @@ type SingleDashboardCallResult = {
   dashboardEditRejected?: ChatResponse.T["dashboardEditRejected"];
 };
 
-function _rejectedDashboardCall(options: {
-  kind: "rename" | "insert";
-  reason: "unavailable" | "invalid";
-}): SingleDashboardCallResult {
+function _rejectedDashboardCall(
+  options: NonNullable<ChatResponse.T["dashboardEditRejected"]>,
+): SingleDashboardCallResult {
   return { text: "", dashboardEditRejected: options };
 }
 
@@ -120,11 +120,7 @@ function _parseSingleDashboardCall(options: {
       ? { text: options.text, dashboardRename }
       : _rejectedDashboardCall({ kind: "rename", reason: "invalid" });
   }
-  const canAddBlock =
-    options.app === undefined ||
-    options.app === "data-explorer" ||
-    (options.app === "dashboards" && Boolean(options.dashboardId));
-  if (!canAddBlock) {
+  if (!canAddDashboardBlock(options)) {
     return _rejectedDashboardCall({ kind: "insert", reason: "unavailable" });
   }
   const dashboardBlock = parseDashboardBlock(args);
@@ -133,12 +129,8 @@ function _parseSingleDashboardCall(options: {
     : _rejectedDashboardCall({ kind: "insert", reason: "invalid" });
 }
 
-type ParseFallbackSqlAndBlockResult = {
-  text: string;
+type ParseFallbackSqlAndBlockResult = SingleDashboardCallResult & {
   generatedSql?: ChatResponse.GeneratedSql;
-  dashboardBlock?: ChatGeneratedDashboardBlock;
-  dashboardRename?: { title: string };
-  dashboardEditRejected?: ChatResponse.T["dashboardEditRejected"];
 };
 
 function _parseFallbackSqlAndBlock(

@@ -11,11 +11,7 @@ import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStat
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import { compareDashboardSeedVersions } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
-import {
-  enqueueDashboardSave,
-  getDashboardSeedVersion,
-  getLatestPendingDashboardSnapshot,
-} from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import {
   getDashboardTitleFromPuckData,
   useDashboardPuckConfig,
@@ -39,11 +35,13 @@ type Props = {
 function _getInitialEditorData(
   options: Readonly<{ dashboard: Dashboard.T; untitledDashboard: string }>,
 ): DashboardEditorSeed {
-  const pendingSnapshot = getLatestPendingDashboardSnapshot({
+  const pendingSnapshot = DashboardSaveQueue.getLatestPendingDashboardSnapshot({
     workspaceId: options.dashboard.workspaceId,
     dashboardId: options.dashboard.id,
   });
-  const loadedVersion = getDashboardSeedVersion(options.dashboard);
+  const loadedVersion = DashboardSaveQueue.getSeedVersionFromDashboard(
+    options.dashboard,
+  );
   const loadedRowIsNewer =
     pendingSnapshot &&
     compareDashboardSeedVersions({
@@ -77,16 +75,16 @@ function _getInitialEditorData(
   };
 }
 
-type SaveDashboardOptions = Readonly<{
+type SaveDashboardOptions = {
   dashboard: Dashboard.T;
   dashboardTitle: string;
   seedVersion: DashboardEditorSeedVersion;
   savedMessage: string;
   dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
-}>;
+};
 
 function useSaveDashboard(
-  options: SaveDashboardOptions,
+  options: Readonly<SaveDashboardOptions>,
 ): (savedData: AvaPageData) => void {
   const queryClient = useQueryClient();
   const { t } = useLingui();
@@ -101,7 +99,7 @@ function useSaveDashboard(
       const targetDashboardId = deps.options.dashboard.id;
       const targetEpoch = route.epoch;
       deps.options.dispatch.noteExplicitSaveAttempt();
-      enqueueDashboardSave({
+      DashboardSaveQueue.enqueueDashboardSave({
         workspaceId: deps.options.dashboard.workspaceId,
         dashboardId: targetDashboardId,
         dashboardTitle: deps.options.dashboardTitle,

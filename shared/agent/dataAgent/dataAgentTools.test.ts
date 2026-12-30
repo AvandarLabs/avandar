@@ -1,4 +1,5 @@
 import { RESERVED_AI_TOOL_NAMES } from "@avandar/plugin-manifest";
+import { propEq } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 import {
   ADD_DASHBOARD_BLOCK_TOOL,
@@ -61,9 +62,7 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
       ADD_DASHBOARD_BLOCK_TOOL.name,
     ]);
     const v6Add = DATA_AGENT_TOOLS_BY_PROMPT_ID["data-agent-v6"].find(
-      (tool) => {
-        return tool.name === ADD_DASHBOARD_BLOCK_TOOL.name;
-      },
+      propEq("name", ADD_DASHBOARD_BLOCK_TOOL.name),
     );
     const v6BlockProps = (
       v6Add?.parameters as {
@@ -82,9 +81,7 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
       "rename_dashboard",
     ]);
     const v7Add = DATA_AGENT_TOOLS_BY_PROMPT_ID["data-agent-v7"].find(
-      (tool) => {
-        return tool.name === ADD_DASHBOARD_BLOCK_TOOL.name;
-      },
+      propEq("name", ADD_DASHBOARD_BLOCK_TOOL.name),
     );
     const v7BlockProps = (
       v7Add?.parameters as {

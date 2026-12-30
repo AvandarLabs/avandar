@@ -152,7 +152,7 @@ describe("createDataAgent Pi batch tool termination", () => {
     const addDashboardBlock = vi
       .fn()
       .mockResolvedValue({ kind: "added_to_editor" });
-    const dupAgent = createDataAgent({
+    const duplicateToolsAgent = createDataAgent({
       datasets: [dataset],
       host: _makeHost({ addDashboardBlock, renameDashboard }),
       policy: TEST_POLICY,
@@ -176,7 +176,7 @@ describe("createDataAgent Pi batch tool termination", () => {
       ]),
       today: "2026-12-21",
     });
-    await dupAgent.ask("Add heading and rename");
+    await duplicateToolsAgent.ask("Add heading and rename");
     expect(addDashboardBlock).toHaveBeenCalledTimes(1);
     expect(renameDashboard).not.toHaveBeenCalled();
   });
@@ -188,10 +188,10 @@ describe("createDataAgent Pi batch tool termination", () => {
     });
     const badChartTurns = Array.from(
       { length: MAX_QUERY_RUNS_PER_ANSWER },
-      (_, i) => {
+      (_, idx) => {
         return _batchCall([
           {
-            id: `c${i}`,
+            id: `c${idx}`,
             name: "add_dashboard_block",
             arguments: {
               dashboard: "current",

@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
+import { getChatPanel } from "./helpers/chatPanelFlow";
 import { DashboardSeedHelpers } from "./helpers/DashboardSeedHelpers";
 import { deleteDashboardsByIds } from "./helpers/seedDashboard";
 import {
@@ -7,9 +8,6 @@ import {
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
-
-const SCREENSHOT_DIR =
-  ".temp/feat-ava-873-dashboard-chat-title-placement/acceptance";
 
 type PostedInventoryItem = {
   id: string;
@@ -177,9 +175,11 @@ test.describe("dashboard chat title and top-level placement", () => {
       await expect(
         editorFrame.getByText("Solicitudes Fundacion Oli"),
       ).toBeVisible({ timeout: MEDIUM_WAIT });
-      await expect(page.getByText(/Save/i).first()).toBeVisible({
-        timeout: MEDIUM_WAIT,
-      });
+      await expect(
+        getChatPanel(page).getByText(
+          'Renamed this dashboard to "Solicitudes Fundacion Oli". Remember to Save your changes.',
+        ),
+      ).toHaveCount(1, { timeout: MEDIUM_WAIT });
       // Still only the one seeded heading, no extra heading block added
       await expect(editorFrame.getByRole("heading", { level: 2 })).toHaveCount(
         1,
@@ -219,7 +219,7 @@ test.describe("dashboard chat title and top-level placement", () => {
       expect(boxFirst!.y).toBeLessThan(boxBottom!.y);
 
       await page.screenshot({
-        path: `${SCREENSHOT_DIR}/03-hosted-rename-and-placement.png`,
+        path: ".temp/feat-ava-873-dashboard-chat-title-placement/acceptance/03-hosted-rename-and-placement.png",
       });
 
       // Privacy: saved block text never leaves the browser in posted context
@@ -248,19 +248,21 @@ test.describe("dashboard chat title and top-level placement", () => {
           rootTitle: "Solicitudes Fundacion Oli",
         });
 
-      await page.goto(`/${e2eWorkerDb.workspaceSlug}/dashboards`);
-      await expect(
-        page.getByText("Solicitudes Fundacion Oli").first(),
-      ).toBeVisible({ timeout: LONG_WAIT });
+      await expect(page.getByText(/dashboard saved successfully/i)).toBeVisible(
+        { timeout: MEDIUM_WAIT },
+      );
+      await page.getByRole("link", { name: "Dashboards", exact: true }).click();
+      const savedCard = page
+        .locator(".mantine-Card-root")
+        .filter({ hasText: "Solicitudes Fundacion Oli" });
+      await expect(savedCard).toHaveCount(1, { timeout: LONG_WAIT });
 
       // 5. Discard: unsaved draft rename leaves persisted name unchanged
-      await page.goto(
-        `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${seededId}`,
-      );
+      await savedCard.click();
       await expect(
         editorFrame.getByText("Solicitudes Fundacion Oli"),
       ).toBeVisible({ timeout: LONG_WAIT });
-      if (await chatToggle.isVisible()) {
+      if ((await chatToggle.getAttribute("aria-pressed")) !== "true") {
         await chatToggle.click();
       }
       await composer.fill("Rename this dashboard to Discarded Draft Title");

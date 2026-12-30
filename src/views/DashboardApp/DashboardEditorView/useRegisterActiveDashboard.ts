@@ -1,16 +1,17 @@
 import { useEffect } from "react";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import { areDashboardSeedVersionsEqual } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
-import {
-  clearFailedDashboardSave,
-  subscribeToDashboardSaveSettlement,
-} from "./dashboardSaveQueue";
+import { DashboardSaveQueue } from "./DashboardSaveQueue/DashboardSaveQueue";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { SaveSettlement } from "./dashboardSaveQueue.types";
+import type { SaveSettlement } from "./DashboardSaveQueue/DashboardSaveQueue.types";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEditorSeedVersion } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
-/** An authoritative editor seed or recoverable pending document. */
+/**
+ * The document a dashboard editor opens with: the loaded row, or an unsaved
+ * draft recovered from a pending or failed save. Built by `DashboardEditorView`
+ * and handed to `useRegisterActiveDashboard`.
+ */
 export type DashboardEditorSeed = {
   editorData: AvaPageData;
   seedVersion: DashboardEditorSeedVersion;
@@ -41,7 +42,7 @@ function useRetireAuthoritativeRecovery(
           right: seed.seedVersion,
         })
       ) {
-        clearFailedDashboardSave({
+        DashboardSaveQueue.clearFailedDashboardSave({
           workspaceId: options.workspaceId,
           dashboardId,
         });
@@ -79,13 +80,15 @@ function useDashboardSaveSubscription(
 ): void {
   const { dashboardId, dispatch } = options;
   useEffect(
-    function registerActiveDashboard() {
-      const unsubscribe = subscribeToDashboardSaveSettlement({
-        dashboardId,
-        listener: (settlement) => {
-          _dispatchSaveSettlement({ dispatch, settlement });
+    function subscribeToSaveSettlements() {
+      const unsubscribe = DashboardSaveQueue.subscribeToDashboardSaveSettlement(
+        {
+          dashboardId,
+          listener: (settlement) => {
+            _dispatchSaveSettlement({ dispatch, settlement });
+          },
         },
-      });
+      );
       return () => {
         unsubscribe();
         dispatch.setActiveDashboard(undefined);
@@ -95,9 +98,13 @@ function useDashboardSaveSubscription(
   );
 }
 
-/** Reconciles the seed and subscribes to its editor save settlements. */
+/**
+ * Registers this dashboard as the active editor in
+ * `DashboardEditorStateManager` while it is mounted, and reflects finished
+ * saves in that state. Called by `DashboardEditorView`.
+ */
 export function useRegisterActiveDashboard(
-  options: RegisterActiveDashboardOptions,
+  options: Readonly<RegisterActiveDashboardOptions>,
 ): void {
   const { dashboardId, seed, dispatch } = options;
   useRetireAuthoritativeRecovery(options);

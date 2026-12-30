@@ -1,4 +1,5 @@
 import "./offlineDataAgent.agentAndRouting.setup";
+import { propEq, sleep } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
   createHost,
@@ -130,9 +131,7 @@ describe("createOfflineDataAgent", () => {
       previousMessage: "covid in a few words",
       message: "covid in georgia",
     });
-    const answers = requests.filter((request) => {
-      return request.modelId === "answer-model";
-    });
+    const answers = requests.filter(propEq("modelId", "answer-model"));
     expect(answers).toHaveLength(3);
     expect(JSON.stringify(answers[1]!.jsonSchema)).not.toContain('"reply"');
     expect(JSON.stringify(answers[1]!.jsonSchema)).not.toContain(
@@ -188,9 +187,7 @@ describe("createOfflineDataAgent", () => {
         return expect(requests).toHaveLength(1);
       });
       // Let Node report an unobserved rejection before routing ends.
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 0);
-      });
+      await sleep(0);
       if (isAborted) {
         controller.abort();
       }

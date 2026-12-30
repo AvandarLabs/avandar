@@ -11,12 +11,15 @@ type DeliverHostedEditResult = {
   shouldLogAnalytics?: boolean;
 };
 
-type DeliverToBridgeOptions = {
-  editOptions: ApplyHostedDashboardEditOptions;
-  bridge: DashboardEditBridge;
+type DeliverHostedEditOptions = {
+  editOptions: Readonly<ApplyHostedDashboardEditOptions>;
   dashboardId: string;
   pendingId: string;
   edit: DashboardEdit;
+};
+
+type DeliverToBridgeOptions = DeliverHostedEditOptions & {
+  bridge: DashboardEditBridge;
 };
 
 async function _deliverToBridge(
@@ -48,13 +51,14 @@ async function _deliverToBridge(
   };
 }
 
-/** Delivers a hosted edit to the active bridge or compatibility dispatcher. */
-export async function deliverHostedEdit(options: {
-  editOptions: ApplyHostedDashboardEditOptions;
-  dashboardId: string;
-  pendingId: string;
-  edit: DashboardEdit;
-}): Promise<DeliverHostedEditResult> {
+/**
+ * Puts a hosted chat edit into the open dashboard editor as an unsaved change
+ * and returns the outcome. Called by `applyHostedDashboardEdit` once a rename
+ * or block insert is ready for the editor.
+ */
+export async function deliverHostedEdit(
+  options: Readonly<DeliverHostedEditOptions>,
+): Promise<DeliverHostedEditResult> {
   const { editOptions, dashboardId, pendingId, edit } = options;
   if (editOptions.dashboardEditBridge) {
     return _deliverToBridge({

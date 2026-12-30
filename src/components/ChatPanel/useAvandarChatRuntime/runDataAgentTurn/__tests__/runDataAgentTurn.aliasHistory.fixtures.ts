@@ -24,7 +24,7 @@ import type { StoredChatThread } from "@/components/ChatPanel/ChatThreadStore/Ch
 import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type {
   ChatModelRunResult,
@@ -238,7 +238,13 @@ function _aliasHarnessControls(options: {
   };
 }
 
-/** Actual hosted adapter and tool path backed by a mutable document sink. */
+/**
+ * Builds a harness that runs hosted turns over stored chat history while a
+ * dashboard is open in an in-memory editor, recording prompts, tool outcomes,
+ * and edits. Use it to check how dashboard aliases in history are treated, for
+ * example that an alias from an earlier exchange cannot edit the open
+ * dashboard.
+ */
 export function makeAliasHistoryHarness(
   options: MakeAliasHistoryHarnessOptions,
 ): AliasHistoryHarness {

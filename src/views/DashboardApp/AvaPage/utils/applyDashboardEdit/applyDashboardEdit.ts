@@ -114,14 +114,13 @@ function _applyInsert(options: {
  * so every path shares identical placement and fallback behavior.
  */
 export function applyDashboardEdit(
-  input: Readonly<{ data: AvaPageData; edit: DashboardEdit }>,
+  options: Readonly<{ data: AvaPageData; edit: DashboardEdit }>,
 ): ApplyDashboardEditResult {
-  if (input.edit.kind === "rename") {
-    return _applyRename({ data: input.data, title: input.edit.title });
-  }
-  return _applyInsert({
-    data: input.data,
-    item: input.edit.item,
-    placement: input.edit.placement,
-  });
+  return options.edit.kind === "rename"
+    ? _applyRename({ data: options.data, title: options.edit.title })
+    : _applyInsert({
+        data: options.data,
+        item: options.edit.item,
+        placement: options.edit.placement,
+      });
 }

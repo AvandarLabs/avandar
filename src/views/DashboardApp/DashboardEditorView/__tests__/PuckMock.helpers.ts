@@ -11,18 +11,19 @@ export type TestHeadingBlock = {
   };
 };
 
-type PuckMockStoreData = {
+/** Editor document that `PuckMock` edits and the `usePuck` stub reads. */
+export type PuckMockData = {
   content: unknown[];
   root: { props: Record<string, unknown> };
 };
 
-let currentPuckMockData: PuckMockStoreData = {
+let currentPuckMockData: PuckMockData = {
   content: [],
   root: { props: {} },
 };
 
 /** Sets the current Puck mock store data read by `usePuck` selectors. */
-export function setCurrentPuckMockData(data: PuckMockStoreData): void {
+export function setCurrentPuckMockData(data: PuckMockData): void {
   currentPuckMockData = data;
 }
 

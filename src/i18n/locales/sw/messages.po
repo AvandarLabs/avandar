@@ -146,7 +146,7 @@ msgid "{count, plural, one {# value in the data has no target value.} other {# "
 msgstr "{count, plural, one {# thamani katika data haina thamani lengwa.} other "
 "{# thamani katika data hazina thamani lengwa.}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not add the block to the dashboard."
 msgstr ""
 
@@ -276,7 +276,7 @@ msgstr "Thamani za kuongeza"
 msgid "0 rows"
 msgstr "Safu 0"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Ready to rename the dashboard to \"{title}\". Confirm below to save."
 msgstr ""
 
@@ -1238,7 +1238,7 @@ msgstr "Mpaka unaobishaniwa au usioamuliwa"
 msgid "Delete map?"
 msgstr "Ungependa kufuta ramani?"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That dashboard is no longer available to rename."
 msgstr ""
 
@@ -1511,7 +1511,7 @@ msgstr "Fungua data"
 msgid "All fields"
 msgstr "Sehemu zote"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Open that dashboard first to rename it."
 msgstr ""
 
@@ -3406,7 +3406,7 @@ msgid "No entries yet. Add one for each kind of column this dictionary "
 msgstr "Bado hakuna maingizo. Ongeza moja kwa kila aina ya safu ambayo kamusi "
 "hii inaelezea."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not rename the dashboard."
 msgstr ""
 
@@ -4676,7 +4676,7 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 msgstr "Sasisho lako halikuchapishwa. Bado liko kwenye kisanduku, kwa hivyo "
 "unaweza kujaribu tena."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query failed. The dashboard was not renamed."
 msgstr ""
 
@@ -4786,7 +4786,7 @@ msgstr "Kila mfululizo ni safu ya nambari iliyopangwa kwenye mhimili wa Y. "
 msgid "Filter entries"
 msgstr "Chuja maingizo"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query failed. No block was added to the dashboard."
 msgstr ""
 
@@ -5897,7 +5897,7 @@ msgstr "Imeondolewa"
 msgid "Untitled crosswalk"
 msgstr "Crosswalk isiyo na kichwa"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.ts
 msgid "Could not create those case types"
 msgstr "Imeshindwa kuunda aina hizo za kesi"
 
@@ -5932,7 +5932,7 @@ msgstr "Huenda imefutwa, au huna ufikiaji. Mwombe mwandishi wa maoni ashiriki "
 msgid "Give this code list a name."
 msgstr "Ipe orodha hii ya misimbo jina."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query returned no rows. No block was added to the dashboard."
 msgstr ""
 
@@ -6766,7 +6766,7 @@ msgstr "Bar"
 msgid "No {conceptName} records yet"
 msgstr "Bado hakuna rekodi za {conceptName}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Renamed this dashboard to \"{title}\". Remember to Save your changes."
 msgstr ""
 
@@ -8101,7 +8101,7 @@ msgstr "{lengthValue} m"
 msgid "{0} detected"
 msgstr "{0} imegunduliwa"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query result is shown. The dashboard was not renamed."
 msgstr ""
 
@@ -8666,7 +8666,7 @@ msgstr "{pluginName} inahitaji rekodi hizi kabla ya kusakinishwa."
 msgid "Break {0} of {1}, {value}"
 msgstr "Sehemu {0} kati ya {1}, {value}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That dashboard is no longer available to edit."
 msgstr ""
 
@@ -8886,7 +8886,7 @@ msgstr "Imeshindikana kufungua tovuti ya malipo. Tafadhali jaribu tena baadaye."
 msgid "Time column"
 msgstr "Safu ya muda"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Added the block to your dashboard. Remember to Save your changes."
 msgstr ""
 
@@ -10633,7 +10633,7 @@ msgstr "Kutoka nyekundu hadi bluu"
 msgid "{entryName} · {codeListName}"
 msgstr "{entryName} · {codeListName}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Open that dashboard first so I can place the block relative to its "
 "content."
 msgstr ""
@@ -10806,7 +10806,7 @@ msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName} "
 msgstr "{totalCount, plural, one {# kipengele} other {# vipengele}} katika "
 "{layerName} ndani ya {distanceText} kutoka {sourceLayerName}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query result is shown. No block was added to the dashboard."
 msgstr ""
 
@@ -11159,7 +11159,7 @@ msgstr "Futa kichujio cha eneo"
 msgid "Copied!"
 msgstr "Imekopiwa!"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "This dashboard is already named \"{title}\"."
 msgstr ""
 
@@ -13909,7 +13909,7 @@ msgid "Give each source value its target value. Suggestions are only a starting 
 msgstr "Wape kila thamani ya chanzo thamani yake lengwa. Mapendekezo ni mwanzo "
 "tu."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not find that position, so I added the block at the bottom of your "
 "dashboard. Remember to Save your changes."
 msgstr ""
@@ -15737,7 +15737,7 @@ msgstr "Unahitaji ufikiaji wa kuhariri Case Records ili kukabidhi rekodi."
 msgid "Ask your first question"
 msgstr "Uliza swali lako la kwanza"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query returned no rows. The dashboard was not renamed."
 msgstr ""
 
@@ -16254,7 +16254,7 @@ msgstr "Dashibodi hii imechapishwa hadharani."
 msgid "Unavailable dashboard tile"
 msgstr "Kigae cha dashibodi hakipatikani"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That block is already on your dashboard."
 msgstr ""
 
@@ -16456,7 +16456,7 @@ msgid "Only the first {MAX_DESCRIBED_MENTIONS} mentions are described to the "
 msgstr "Ni mitajo {MAX_DESCRIBED_MENTIONS} ya kwanza tu inayoelezwa kwa "
 "msaidizi."
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Ready to add the block to the dashboard. Confirm below to save."
 msgstr ""
 

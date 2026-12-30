@@ -4,28 +4,105 @@ import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatR
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
-import type { Workspace } from "$/models/Workspace/Workspace";
+import { makeOwnershipTurn as _makeTurn } from "./dataAgentTurnHelpers.ownership.fixtures";
 import type {
   AgentConversationState,
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { LocalLlmCompletion } from "@/lib/agent/localModels/LocalLlm";
 
-function _makeTurn(
-  overrides: Partial<DataAgentTurnOptions> = {},
-): DataAgentTurnOptions {
+function _makeAbortableConversation(options: {
+  ask: ReturnType<typeof vi.fn>;
+  abort: ReturnType<typeof vi.fn>;
+}): DataAgentConversation {
   return {
-    apiMessages: [
-      { __type: "ChatClientMessage", role: "user", content: "Count rows" },
-    ],
-    workspaceId: "ws-1" as Workspace.Id,
-    currentUser: undefined,
-    chatGeneration: 1,
-    parseSqlRef: { current: (() => {}) as never },
-    dataExplorerDispatch: {} as never,
-    chatPanelDispatch: { setPendingClarification: vi.fn() } as never,
-    copy: { chartNotBuilt: "Chart could not be built." },
-    ...overrides,
+    sqlVault: {} as never,
+    turnRef: { current: _makeTurn() },
+    results: [],
+    resultsByTurn: [],
+    dashboardCards: [],
+    datasets: [],
+    dataAgent: {
+      agent: { abort: options.abort, state: { messages: [] } } as never,
+      ask: options.ask,
+    },
+  };
+}
+
+function _askAbortableTurn(options: {
+  conversations: Map<string, DataAgentConversation>;
+  conversation: DataAgentConversation;
+  turn: DataAgentTurnOptions;
+  onReplied: () => void;
+}): ReturnType<typeof askConversationDataAgent> {
+  const { conversations, conversation, turn, onReplied } = options;
+  return askConversationDataAgent({
+    conversations,
+    turn,
+    buildTurnInputs: () => {
+      return {
+        blocks: {},
+        nameOf: () => {
+          return "";
+        },
+        maskAssistantText: (text) => {
+          return text;
+        },
+        onReplied,
+      };
+    },
+    createConversation: async (turnRef) => {
+      conversation.turnRef = turnRef;
+      return conversation;
+    },
+  });
+}
+
+function _startAbortableTurn() {
+  const logSpy = vi
+    .spyOn(AnalyticsClient, "logEvent")
+    .mockResolvedValue(undefined);
+  const abort = vi.fn();
+  let resolveFirst!: (value: unknown) => void;
+  let markStarted!: () => void;
+  const started = new Promise<void>((resolve) => {
+    markStarted = resolve;
+  });
+  const ask = vi
+    .fn()
+    .mockImplementationOnce(() => {
+      markStarted();
+      return new Promise((resolve) => {
+        resolveFirst = resolve;
+      });
+    })
+    .mockResolvedValueOnce({ text: "Second answer", state: {} });
+  const conversations = new Map<string, DataAgentConversation>();
+  const conversation = _makeAbortableConversation({ ask, abort });
+  const onReplied = vi.fn();
+  const controller1 = new AbortController();
+  const turn1 = _makeTurn({ abortSignal: controller1.signal });
+
+  const firstPromise = _askAbortableTurn({
+    conversations,
+    conversation,
+    turn: turn1,
+    onReplied,
+  });
+
+  return {
+    logSpy,
+    abort,
+    started,
+    conversations,
+    conversation,
+    onReplied,
+    controller1,
+    firstPromise,
+    finishFirst: () => {
+      resolveFirst({ text: "Late first answer", state: {} });
+    },
   };
 }
 
@@ -44,75 +121,48 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
     expect(createConversation).not.toHaveBeenCalled();
   });
 
-  it("aborts the active turn, cleans listeners, skips analytics/onReplied, and never aborts a successor", async () => {
-    const logSpy = vi
-      .spyOn(AnalyticsClient, "logEvent")
-      .mockResolvedValue(undefined);
-    const abort = vi.fn();
-    let resolveFirst!: (value: unknown) => void;
-    let markStarted!: () => void;
-    const started = new Promise<void>((resolve) => {
-      markStarted = resolve;
-    });
-    const ask = vi
-      .fn()
-      .mockImplementationOnce(() => {
-        markStarted();
-        return new Promise((resolve) => {
-          resolveFirst = resolve;
-        });
-      })
-      .mockResolvedValueOnce({ text: "Second answer", state: {} });
-    const conversations = new Map<string, DataAgentConversation>();
-    const conversation: DataAgentConversation = {
-      sqlVault: {} as never,
-      turnRef: { current: _makeTurn() },
-      results: [],
-      resultsByTurn: [],
-      dashboardCards: [],
-      datasets: [],
-      dataAgent: {
-        agent: { abort, state: { messages: [] } } as never,
-        ask,
-      },
-    };
-    const onReplied = vi.fn();
-    const controller1 = new AbortController();
-    const turn1 = _makeTurn({ abortSignal: controller1.signal });
-
-    const firstPromise = askConversationDataAgent({
-      conversations,
-      turn: turn1,
-      buildTurnInputs: () => {
-        return {
-          blocks: {},
-          nameOf: () => {
-            return "";
-          },
-          maskAssistantText: (t) => {
-            return t;
-          },
-          onReplied,
-        };
-      },
-      createConversation: async (turnRef) => {
-        conversation.turnRef = turnRef;
-        return conversation;
-      },
-    });
+  it("aborts the agent and skips analytics and onReplied when the active turn is aborted", async () => {
+    const {
+      logSpy,
+      abort,
+      started,
+      conversation,
+      onReplied,
+      controller1,
+      firstPromise,
+      finishFirst,
+    } = _startAbortableTurn();
 
     await started;
     conversation.lastShownQuery = { sql: "SELECT 1", app: "dashboards" };
     controller1.abort();
     expect(abort).toHaveBeenCalledTimes(1);
 
-    resolveFirst({ text: "Late first answer", state: {} });
+    finishFirst();
     await expect(firstPromise).rejects.toMatchObject({ name: "AbortError" });
     expect(onReplied).not.toHaveBeenCalled();
     expect(logSpy).not.toHaveBeenCalled();
     expect(conversation.lastAsk?.isKept).toBe(false);
+    logSpy.mockRestore();
+  });
 
-    // Start successor turn 2; a stale controller must not abort turn 2.
+  it("answers the next turn without aborting the agent after an earlier turn was aborted", async () => {
+    const {
+      logSpy,
+      abort,
+      started,
+      conversations,
+      conversation,
+      controller1,
+      firstPromise,
+      finishFirst,
+    } = _startAbortableTurn();
+    await started;
+    conversation.lastShownQuery = { sql: "SELECT 1", app: "dashboards" };
+    controller1.abort();
+    finishFirst();
+    await expect(firstPromise).rejects.toMatchObject({ name: "AbortError" });
+
     abort.mockClear();
     const controller2 = new AbortController();
     const turn2 = _makeTurn({ abortSignal: controller2.signal });
@@ -147,7 +197,7 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
       },
     });
     const otherConversation = conversations.get("ws-1:99");
-    let resolveConv!: (conv: DataAgentConversation) => void;
+    let resolveConversation!: (conversation: DataAgentConversation) => void;
     let markCreationStarted!: () => void;
     const creationStarted = new Promise<void>((resolve) => {
       markCreationStarted = resolve;
@@ -165,7 +215,7 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
       turn,
       createConversation: () => {
         return new Promise((resolve) => {
-          resolveConv = resolve;
+          resolveConversation = resolve;
           markCreationStarted();
         });
       },
@@ -173,7 +223,7 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
 
     await creationStarted;
     controller.abort();
-    resolveConv({
+    resolveConversation({
       sqlVault: {} as never,
       turnRef: { current: turn },
       results: [],
@@ -200,15 +250,15 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
     let firstSignal: AbortSignal | undefined;
     const ask = vi
       .fn()
-      .mockImplementationOnce((_text, opts?: { signal?: AbortSignal }) => {
-        firstSignal = opts?.signal;
+      .mockImplementationOnce((_text, options?: { signal?: AbortSignal }) => {
+        firstSignal = options?.signal;
         return new Promise((resolve) => {
           resolveFirst = resolve;
         });
       })
       .mockResolvedValueOnce({ text: "Newer answer", state: {} });
     const conversations = new Map<string, DataAgentConversation>();
-    const conv: DataAgentConversation = {
+    const conversation: DataAgentConversation = {
       sqlVault: {} as never,
       turnRef: { current: _makeTurn() },
       results: [],
@@ -231,15 +281,15 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
           nameOf: () => {
             return "";
           },
-          maskAssistantText: (t) => {
-            return t;
+          maskAssistantText: (text) => {
+            return text;
           },
           onReplied: onReplied1,
         };
       },
       createConversation: async (turnRef) => {
-        conv.turnRef = turnRef;
-        return conv;
+        conversation.turnRef = turnRef;
+        return conversation;
       },
     });
 
@@ -251,7 +301,7 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
       conversations,
       turn: turn2,
       createConversation: async () => {
-        return conv;
+        return conversation;
       },
     });
 
@@ -270,24 +320,16 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
   });
 
   it("aborts offline preparation during deferred routing without calling the answer model", async () => {
-    let resolveRoute!: (value: {
-      text: string;
-      promptTokens: number;
-      completionTokens: number;
-    }) => void;
+    let resolveRoute!: (value: LocalLlmCompletion) => void;
     let routeStarted!: () => void;
     const routing = new Promise<void>((resolve) => {
       routeStarted = resolve;
     });
     const llm = {
-      complete: vi.fn((req: { modelId: string }) => {
-        if (req.modelId === "router-model") {
+      complete: vi.fn((request: { modelId: string }) => {
+        if (request.modelId === "router-model") {
           routeStarted();
-          return new Promise<{
-            text: string;
-            promptTokens: number;
-            completionTokens: number;
-          }>((resolve) => {
+          return new Promise<LocalLlmCompletion>((resolve) => {
             resolveRoute = resolve;
           });
         }
@@ -306,7 +348,7 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
     const agent = createOfflineDataAgent({
       datasets: [],
       host: host as never,
-      llm: llm as never,
+      llm: llm,
       models: { answer: "answer-model", router: "router-model" },
       contextWindow: 4096,
       today: "2026-12-21",

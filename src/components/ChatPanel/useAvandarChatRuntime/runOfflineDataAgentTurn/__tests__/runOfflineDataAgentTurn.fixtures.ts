@@ -49,14 +49,24 @@ vi.mock(
 );
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs",
   async (importOriginal) => {
     const original = await importOriginal<object>();
     return {
       ...original,
       readAgentPageContext: readAgentPageContextMock,
-      readAgentPageContextWithLocalDashboard: async (...args: unknown[]) => {
-        return { pageContext: await readAgentPageContextMock(...args) };
+      readAgentPageContextWithLocalDashboard: async (options: {
+        page: unknown;
+        datasets: unknown;
+        workspaceId: unknown;
+      }) => {
+        return {
+          pageContext: await readAgentPageContextMock(
+            options.page,
+            options.datasets,
+            options.workspaceId,
+          ),
+        };
       },
     };
   },

@@ -2,7 +2,6 @@ import { AvaModelSchema } from "@models/zod/index.ts";
 import { POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
 import { emitChatTurnAnalytics } from "@sbfn/chat/PostChatMessages/analytics/emitChatTurnAnalytics/emitChatTurnAnalytics.ts";
 import { verifyChatConsentAcks } from "@sbfn/chat/PostChatMessages/consent/verifyChatConsentAcks.ts";
-import { getLastUserPromptFromMessages } from "@sbfn/chat/PostChatMessages/prompt/getLastUserPromptFromMessages.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
 import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import { z } from "zod";
@@ -12,6 +11,7 @@ import {
 } from "$/agent/dashboardBlocks/DashboardInventory.ts";
 import { getAppURL } from "$/env/getAppURL.ts";
 import { ChatModelOption } from "$/models/chat/ChatModelOption/ChatModelOption.ts";
+import { getLastUserPromptFromMessages } from "$/utils/chat/getLastUserPromptFromMessages.ts";
 import { AvaHTTPError } from "$/utils/http/AvaHTTPError.ts";
 
 const openRouterApiKey = Deno.env.get("OPEN_ROUTER_API_KEY");

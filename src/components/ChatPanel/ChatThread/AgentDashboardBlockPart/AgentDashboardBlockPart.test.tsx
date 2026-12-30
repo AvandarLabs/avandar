@@ -82,7 +82,7 @@ vi.mock("@/components/ChatPanel/ChatSessionProvider/useChatSessions", () => {
 });
 
 vi.mock(
-  "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard",
+  "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard/confirmAgentDashboardCard",
   () => {
     return { confirmAgentDashboardCard: confirmMock };
   },

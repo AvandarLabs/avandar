@@ -1,3 +1,4 @@
+import { Model } from "@avandar/models";
 import { vi } from "vitest";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -25,7 +26,7 @@ export function makeOwnershipTurn(
 ): DataAgentTurnOptions {
   return {
     apiMessages: [
-      { __type: "ChatClientMessage", role: "user", content: "Count rows" },
+      Model.make("ChatClientMessage", { role: "user", content: "Count rows" }),
     ],
     workspaceId: "ws-1" as Workspace.Id,
     currentUser: undefined,

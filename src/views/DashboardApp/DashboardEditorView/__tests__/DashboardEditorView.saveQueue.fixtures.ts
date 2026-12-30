@@ -48,7 +48,7 @@ function _queueMockSave(
         const savedRow = {
           ...current,
           ...args.data,
-          config: args.data.config as Dashboard.T["config"],
+          config: args.data.config,
           updatedAt: new Date(Date.parse(current.updatedAt) + 1).toISOString(),
         };
         storedRows.set(args.id, savedRow);

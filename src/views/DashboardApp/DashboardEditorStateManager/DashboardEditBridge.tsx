@@ -1,3 +1,4 @@
+import { propNotEq } from "@avandar/utils";
 import {
   useCallback,
   useEffect,
@@ -10,12 +11,12 @@ import {
   DashboardEditBridgeContext,
   getEditorDashboardIdFromPathname,
   type DashboardEditBridge,
-  type SubmitDashboardEditOptions,
+  type DashboardEditKey,
 } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import {
   createBridgeWaiterEntry,
   flushStagedEditsForActive,
-  resolveExistingOrStaleSubmission,
+  getKnownOutcomeFromSubmission,
   settleBridgeWaiters,
   type BridgeRouteRef,
   type BridgeStagedRef,
@@ -23,8 +24,9 @@ import {
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditBridgeHelpers";
 import {
   DashboardEditorStateManager,
-  makeDashboardEditReceiptKey,
+  makeDashboardEditReceiptKeyFromIds,
 } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { EditorRoute } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { ReactElement, ReactNode } from "react";
 
 type Props = {
@@ -44,7 +46,7 @@ type BridgeRefs = {
 };
 
 function useBridgeRefs(routeDashboardId: string | undefined): BridgeRefs {
-  const routeRef = useRef<{ dashboardId: string | undefined; epoch: number }>({
+  const routeRef = useRef<EditorRoute>({
     dashboardId: routeDashboardId,
     epoch: 1,
   });
@@ -90,9 +92,7 @@ function useSyncRoute(options: {
       refs.stagedRef.current.clear();
       settleBridgeWaiters({
         waiters: refs.waitersRef.current,
-        predicate: (waiter) => {
-          return waiter.epoch !== nextEpoch;
-        },
+        predicate: propNotEq("epoch", nextEpoch),
       });
     }
     dispatch.setEditorRoute({
@@ -101,17 +101,20 @@ function useSyncRoute(options: {
     });
   }, [routeDashboardId, dispatch, refs]);
 
-  useEffect(() => {
-    const mountedRef = refs.mountedRef;
-    mountedRef.current = true;
-    const waiters = refs.waitersRef.current;
-    const staged = refs.stagedRef.current;
-    return () => {
-      mountedRef.current = false;
-      staged.clear();
-      settleBridgeWaiters({ waiters });
-    };
-  }, [refs]);
+  useEffect(
+    function releasePendingEditsOnUnmount() {
+      const mountedRef = refs.mountedRef;
+      mountedRef.current = true;
+      const waiters = refs.waitersRef.current;
+      const staged = refs.stagedRef.current;
+      return () => {
+        mountedRef.current = false;
+        staged.clear();
+        settleBridgeWaiters({ waiters });
+      };
+    },
+    [refs],
+  );
 }
 
 function useSettleReceipts(refs: BridgeRefs): void {
@@ -160,11 +163,11 @@ function useSubmitDashboardEdit(options: {
   const { refs, bumpStageTick } = options;
   const dispatch = DashboardEditorStateManager.useDispatch();
   return useCallback(
-    (submitOptions: Readonly<SubmitDashboardEditOptions>) => {
+    (submitOptions) => {
       const { dashboardId, epoch, pendingId, signal, isCurrent } =
         submitOptions;
-      const key = makeDashboardEditReceiptKey({ epoch, pendingId });
-      const early = resolveExistingOrStaleSubmission({
+      const key = makeDashboardEditReceiptKeyFromIds({ epoch, pendingId });
+      const early = getKnownOutcomeFromSubmission({
         submitOptions,
         route: refs.routeRef.current,
         mounted: refs.mountedRef.current,
@@ -206,15 +209,15 @@ function useBridgeReaders(refs: BridgeRefs) {
       : { dashboardId: undefined, epoch: refs.routeRef.current.epoch };
   }, [refs]);
   const getReceipt = useCallback(
-    (keyOptions: { epoch: number; pendingId: string }) => {
-      const key = makeDashboardEditReceiptKey(keyOptions);
+    (options: Readonly<DashboardEditKey>) => {
+      const key = makeDashboardEditReceiptKeyFromIds(options);
       return refs.latestStateRef.current.editReceipts?.[key];
     },
     [refs],
   );
   const claimAnalytics = useCallback(
-    (keyOptions: { epoch: number; pendingId: string }) => {
-      const key = makeDashboardEditReceiptKey(keyOptions);
+    (options: Readonly<DashboardEditKey>) => {
+      const key = makeDashboardEditReceiptKeyFromIds(options);
       if (refs.claimedAnalyticsRef.current.has(key)) {
         return false;
       }
@@ -230,8 +233,10 @@ function useBridgeReaders(refs: BridgeRefs) {
 }
 
 /**
- * Provides route-epoch tracking and promise-settled edit delivery inside
- * `DashboardEditorStateManager.Provider`.
+ * Lets chat deliver edits to the open dashboard editor and await each outcome.
+ * Edits meant for an earlier editor visit resolve as stale. Mounted by
+ * `WorkspaceLayoutContents` inside `DashboardEditorStateManager.Provider` and
+ * read through `useDashboardEditBridge`.
  */
 export function DashboardEditBridge({
   pathname,

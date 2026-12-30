@@ -192,7 +192,7 @@ test.describe("agent dashboard blocks", () => {
     }
   });
 
-  test("cancels and confirms v7 dashboard rename cards and persists both names", async ({
+  test("persists the new dashboard name and title only after the user confirms a rename", async ({
     page,
     e2eWorkerDb,
   }) => {

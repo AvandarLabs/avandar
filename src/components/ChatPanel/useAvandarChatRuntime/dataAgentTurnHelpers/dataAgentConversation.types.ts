@@ -11,10 +11,14 @@ import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStat
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
-import type { DashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
+import type { DashboardSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshotHelpers/dashboardSnapshotHelpers";
+import type { TurnOwnershipClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import type { DataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
-import type { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
+import type {
+  DashboardEditBridge,
+  DashboardEditRoute,
+} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type {
   DashboardEditorAppState,
   DashboardEditorStateManager,
@@ -60,7 +64,7 @@ export type HostedDashboardAliasRegistry = {
 /** The chat runtime pieces a data agent turn uses, online or offline. */
 export type DataAgentTurnOptions = {
   /** Validated outer-entry ask order, shared by hosted and offline runners. */
-  ownershipClaim?: { key: string; seq: number };
+  ownershipClaim?: TurnOwnershipClaim;
   /** Scoped opaque dashboard aliases for hosted turns. */
   dashboardAliases?: HostedDashboardAliasRegistry;
   /** Initial hosted ask stays guarded until a first ask commits. */
@@ -126,7 +130,7 @@ export type DataAgentTurnOptions = {
     /** Reads the editor's state now, for a block's analytics payload. */
     getState: () => DashboardEditorAppState;
     bridge?: DashboardEditBridge;
-    route?: { dashboardId?: string; epoch: number };
+    route?: DashboardEditRoute;
   };
   /** Turn-local identifier for dashboard edit delivery and snapshot binding. */
   turnId?: string;

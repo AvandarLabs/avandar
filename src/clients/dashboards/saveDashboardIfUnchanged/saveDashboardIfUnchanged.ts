@@ -5,7 +5,12 @@ import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport";
 import { updateDashboardRowIfUnchanged } from "@/clients/dashboards/updateDashboardRowIfUnchanged";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
-type DashboardSaveVersion = Pick<
+/**
+ * The version columns of a persisted dashboard row, taken from the row the
+ * caller loaded. A conditional save writes only while the stored row still
+ * has these values, for example when the dashboard editor saves a draft.
+ */
+export type DashboardSaveVersion = Pick<
   Dashboard.T,
   | "updatedAt"
   | "snapshotRevision"

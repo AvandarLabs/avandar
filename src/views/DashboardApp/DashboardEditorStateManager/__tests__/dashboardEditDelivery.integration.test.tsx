@@ -1,49 +1,17 @@
 import { act, renderHook } from "@testing-library/react";
 import { StrictMode, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import { CURRENT_SCHEMA_VERSION } from "@/views/DashboardApp/AvaPage/migrations/config";
 import { DashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridge";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import {
+  makeDeliveryHeading,
   deliveryContentIds as _ids,
-  makeDeliveryHeading as _makeHeading,
+  makeDeliveryPage as _makePage,
 } from "./dashboardEditDelivery.fixtures";
-import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
-const DASH_A = "11111111-1111-4111-8111-111111111111";
-const DASH_B = "22222222-2222-4222-8222-222222222222";
-
-type ContentItem = AvaPageData["content"][number];
-
-function _makePage(options?: {
-  title?: string;
-  content?: ContentItem[];
-}): AvaPageData {
-  return {
-    root: {
-      props: {
-        title: options?.title ?? "Original",
-        subtitle: "",
-        author: "",
-        publishedAt: "",
-        horizontalPadding: "md",
-        verticalPadding: "md",
-        containerMaxWidth: { unit: "%", value: 100 },
-        theme: "default",
-        typography: "system",
-        isAuthorHidden: true,
-        isPublishedAtHidden: true,
-        isSubtitleHidden: true,
-        isTitleHidden: false,
-        schemaVersion: CURRENT_SCHEMA_VERSION,
-      },
-    },
-    content: options?.content ?? [
-      _makeHeading({ id: "original", text: "One" }),
-    ],
-  };
-}
+const DASHBOARD_A_ID = "11111111-1111-4111-8111-111111111111";
+const DASHBOARD_B_ID = "22222222-2222-4222-8222-222222222222";
 
 function _renderBridge(initialPathname: string) {
   return renderHook(
@@ -79,9 +47,9 @@ function _renderBridge(initialPathname: string) {
 
 describe("dashboardEditDelivery", () => {
   it("folds buffered edits in arrival order across mount and StrictMode registration", async () => {
-    const { result } = _renderBridge(`/acme/dashboards/edit/${DASH_A}`);
+    const { result } = _renderBridge(`/acme/dashboards/edit/${DASHBOARD_A_ID}`);
     const route = result.current.bridge.getRoute();
-    expect(route.dashboardId).toBe(DASH_A);
+    expect(route.dashboardId).toBe(DASHBOARD_A_ID);
 
     let firstPromise: Promise<string> | undefined;
     let renamePromise: Promise<string> | undefined;
@@ -89,12 +57,12 @@ describe("dashboardEditDelivery", () => {
 
     act(() => {
       firstPromise = result.current.bridge.submit({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         epoch: route.epoch,
         pendingId: "p-1",
         edit: {
           kind: "insert",
-          item: _makeHeading({ id: "older", text: "Older" }),
+          item: makeDeliveryHeading({ id: "older", text: "Older" }),
           placement: { edge: "top", fallback: false },
         },
         isCurrent: () => {
@@ -102,7 +70,7 @@ describe("dashboardEditDelivery", () => {
         },
       });
       renamePromise = result.current.bridge.submit({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         epoch: route.epoch,
         pendingId: "p-rename",
         edit: { kind: "rename", title: "Applications" },
@@ -111,12 +79,12 @@ describe("dashboardEditDelivery", () => {
         },
       });
       secondPromise = result.current.bridge.submit({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         epoch: route.epoch,
         pendingId: "p-2",
         edit: {
           kind: "insert",
-          item: _makeHeading({ id: "newer", text: "Newer" }),
+          item: makeDeliveryHeading({ id: "newer", text: "Newer" }),
           placement: { edge: "top", fallback: false },
         },
         isCurrent: () => {
@@ -127,13 +95,13 @@ describe("dashboardEditDelivery", () => {
 
     act(() => {
       result.current.dispatch.setActiveDashboard({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         editorData: _makePage(),
       });
       // StrictMode cleanup and immediate re-register
       result.current.dispatch.setActiveDashboard(undefined);
       result.current.dispatch.setActiveDashboard({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         editorData: _makePage(),
       });
     });
@@ -151,13 +119,13 @@ describe("dashboardEditDelivery", () => {
     );
   });
 
-  it("does not replay a rename after manual title change and leaves a clean draft clean on no-op", async () => {
-    const { result } = _renderBridge(`/acme/dashboards/edit/${DASH_A}`);
+  it("leaves a clean draft clean when a rename repeats the current title", async () => {
+    const { result } = _renderBridge(`/acme/dashboards/edit/${DASHBOARD_A_ID}`);
     const route = result.current.bridge.getRoute();
 
     act(() => {
       result.current.dispatch.setActiveDashboard({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         editorData: _makePage({ title: "Original" }),
       });
     });
@@ -166,7 +134,7 @@ describe("dashboardEditDelivery", () => {
     let noOpPromise: Promise<string> | undefined;
     act(() => {
       noOpPromise = result.current.bridge.submit({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         epoch: route.epoch,
         pendingId: "noop-1",
         edit: { kind: "rename", title: "Original" },
@@ -178,11 +146,23 @@ describe("dashboardEditDelivery", () => {
     await expect(noOpPromise).resolves.toBe("unchanged");
     expect(result.current.state.editorRevision).toBe(beforeRevision);
     expect(result.current.state.hasUnsavedChanges).toBe(false);
+  });
+
+  it("keeps a manual title when an applied rename is delivered again", async () => {
+    const { result } = _renderBridge(`/acme/dashboards/edit/${DASHBOARD_A_ID}`);
+    const route = result.current.bridge.getRoute();
+
+    act(() => {
+      result.current.dispatch.setActiveDashboard({
+        dashboardId: DASHBOARD_A_ID,
+        editorData: _makePage({ title: "Original" }),
+      });
+    });
 
     let renamePromise: Promise<string> | undefined;
     act(() => {
       renamePromise = result.current.bridge.submit({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         epoch: route.epoch,
         pendingId: "rename-1",
         edit: { kind: "rename", title: "Applications" },
@@ -211,7 +191,7 @@ describe("dashboardEditDelivery", () => {
     let duplicatePromise: Promise<string> | undefined;
     act(() => {
       duplicatePromise = result.current.bridge.submit({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         epoch: route.epoch,
         pendingId: "rename-1",
         edit: { kind: "rename", title: "Applications" },
@@ -225,7 +205,7 @@ describe("dashboardEditDelivery", () => {
   });
 
   it("rejects an old visit to A after navigating A -> B -> A", async () => {
-    let pathname = `/acme/dashboards/edit/${DASH_A}`;
+    let pathname = `/acme/dashboards/edit/${DASHBOARD_A_ID}`;
     const { result, rerender } = renderHook(
       () => {
         return {
@@ -248,27 +228,27 @@ describe("dashboardEditDelivery", () => {
     );
 
     const firstVisitA = result.current.bridge.getRoute();
-    expect(firstVisitA.dashboardId).toBe(DASH_A);
+    expect(firstVisitA.dashboardId).toBe(DASHBOARD_A_ID);
 
     // Navigate A -> B -> A
-    pathname = `/acme/dashboards/edit/${DASH_B}`;
+    pathname = `/acme/dashboards/edit/${DASHBOARD_B_ID}`;
     rerender();
-    pathname = `/acme/dashboards/edit/${DASH_A}`;
+    pathname = `/acme/dashboards/edit/${DASHBOARD_A_ID}`;
     rerender();
 
     const secondVisitA = result.current.bridge.getRoute();
-    expect(secondVisitA.dashboardId).toBe(DASH_A);
+    expect(secondVisitA.dashboardId).toBe(DASHBOARD_A_ID);
     expect(secondVisitA.epoch).toBeGreaterThan(firstVisitA.epoch);
 
     act(() => {
       result.current.dispatch.setActiveDashboard({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         editorData: _makePage({ title: "Fresh A" }),
       });
     });
 
     const lateA = await result.current.bridge.submit({
-      dashboardId: DASH_A,
+      dashboardId: DASHBOARD_A_ID,
       epoch: firstVisitA.epoch,
       pendingId: "late-from-first-A",
       edit: { kind: "rename", title: "Stale Title" },
@@ -282,18 +262,18 @@ describe("dashboardEditDelivery", () => {
   });
 
   it("reports fallback when a buffered relative anchor is missing on mounted content", async () => {
-    const { result } = _renderBridge(`/acme/dashboards/edit/${DASH_A}`);
+    const { result } = _renderBridge(`/acme/dashboards/edit/${DASHBOARD_A_ID}`);
     const route = result.current.bridge.getRoute();
 
     let buffered: Promise<string> | undefined;
     act(() => {
       buffered = result.current.bridge.submit({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         epoch: route.epoch,
         pendingId: "missing-anchor",
         edit: {
           kind: "insert",
-          item: _makeHeading({ id: "inserted", text: "New" }),
+          item: makeDeliveryHeading({ id: "inserted", text: "New" }),
           placement: { side: "before", anchorId: "gone-id", ordinal: 1 },
         },
         isCurrent: () => {
@@ -304,7 +284,7 @@ describe("dashboardEditDelivery", () => {
 
     act(() => {
       result.current.dispatch.setActiveDashboard({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         editorData: _makePage(),
       });
     });
@@ -322,16 +302,16 @@ describe("dashboardEditDelivery", () => {
     ).toBe(2);
   });
 
-  it("preserves same-commit editor registration when DashboardEditBridge mounts with the editor", async () => {
-    const { result } = _renderBridge(`/acme/dashboards/edit/${DASH_A}`);
+  it("applies a rename to an editor registered after DashboardEditBridge mounts", async () => {
+    const { result } = _renderBridge(`/acme/dashboards/edit/${DASHBOARD_A_ID}`);
     act(() => {
       result.current.dispatch.setActiveDashboard({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         editorData: _makePage({ title: "Direct Entry" }),
       });
     });
 
-    expect(result.current.state.activeDashboardId).toBe(DASH_A);
+    expect(result.current.state.activeDashboardId).toBe(DASHBOARD_A_ID);
     expect(result.current.state.editorData?.root.props?.title).toBe(
       "Direct Entry",
     );
@@ -340,7 +320,7 @@ describe("dashboardEditDelivery", () => {
     let renamePromise!: Promise<string>;
     act(() => {
       renamePromise = result.current.bridge.submit({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         epoch: route.epoch,
         pendingId: "direct-rename",
         edit: { kind: "rename", title: "Renamed Direct" },
@@ -356,14 +336,14 @@ describe("dashboardEditDelivery", () => {
   });
 
   it("cancels a buffered edit on abort before mount so it never applies or dirties the draft", async () => {
-    const { result } = _renderBridge(`/acme/dashboards/edit/${DASH_A}`);
+    const { result } = _renderBridge(`/acme/dashboards/edit/${DASHBOARD_A_ID}`);
     const route = result.current.bridge.getRoute();
     const controller = new AbortController();
 
     let buffered: Promise<string> | undefined;
     act(() => {
       buffered = result.current.bridge.submit({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         epoch: route.epoch,
         pendingId: "aborted-edit",
         edit: { kind: "rename", title: "Should Never Apply" },
@@ -381,7 +361,7 @@ describe("dashboardEditDelivery", () => {
 
     act(() => {
       result.current.dispatch.setActiveDashboard({
-        dashboardId: DASH_A,
+        dashboardId: DASHBOARD_A_ID,
         editorData: _makePage({ title: "Clean Original" }),
       });
     });

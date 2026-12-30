@@ -91,7 +91,7 @@ vi.mock(
 // Today's chat applies its reply here. Only the request it posts is under
 // test, so the reply is shown as its text.
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse",
+  "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse",
   () => {
     return {
       applyChatModelTurnResponse: async (options: {

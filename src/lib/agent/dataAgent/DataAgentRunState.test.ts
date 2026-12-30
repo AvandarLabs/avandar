@@ -7,17 +7,21 @@ import {
 
 describe("beginDataAgentRun", () => {
   it("classifies the isolated latest question while retaining schema retries", () => {
-    const initial = beginDataAgentRun(
-      createDataAgentRunState(),
-      "List the columns",
-    );
-    const retry = beginDataAgentRun(initial, "Try again");
+    const initial = beginDataAgentRun({
+      previous: createDataAgentRunState(),
+      message: "List the columns",
+    });
+    const retry = beginDataAgentRun({
+      previous: initial,
+      message: "Try again",
+    });
     expect(isSchemaAnswerTurn(retry.userTexts)).toBe(true);
-    const nextState = beginDataAgentRun(
-      initial,
-      "Earlier in this conversation: List the columns\n\nShow null counts in these two columns",
-      "Show null counts in these two columns",
-    );
+    const nextState = beginDataAgentRun({
+      previous: initial,
+      message:
+        "Earlier in this conversation: List the columns\n\nShow null counts in these two columns",
+      latestQuestion: "Show null counts in these two columns",
+    });
     expect(nextState.userTexts).toEqual([
       "List the columns",
       "Show null counts in these two columns",
@@ -36,7 +40,7 @@ describe("beginDataAgentRun", () => {
       outcome: { kind: "rows", columns: [], rowCount: 1 },
     };
 
-    const nextState = beginDataAgentRun(previous, "Try again");
+    const nextState = beginDataAgentRun({ previous, message: "Try again" });
 
     expect(nextState.userTexts).toEqual([
       "Are the two datasets appendable?",
@@ -55,7 +59,13 @@ describe("beginDataAgentRun", () => {
       outcome: { kind: "rows", columns: [], rowCount: 1 },
     };
 
-    const merged = { ...previous, ...beginDataAgentRun(previous, "Again") };
+    const merged = {
+      ...previous,
+      ...beginDataAgentRun({
+        previous,
+        message: "Again",
+      }),
+    };
 
     expect(merged.lastQuery).toBeUndefined();
   });
@@ -64,7 +74,13 @@ describe("beginDataAgentRun", () => {
     const previous = createDataAgentRunState();
     previous.dashboardBlock = { summary: "Added a heading to COVID 2022." };
 
-    const merged = { ...previous, ...beginDataAgentRun(previous, "Again") };
+    const merged = {
+      ...previous,
+      ...beginDataAgentRun({
+        previous,
+        message: "Again",
+      }),
+    };
 
     expect(merged.dashboardBlock).toBeUndefined();
   });

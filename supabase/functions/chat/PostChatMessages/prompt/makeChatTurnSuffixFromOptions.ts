@@ -41,7 +41,7 @@ function formatToday(today: Date): string {
   return `Today's date: ${today.toISOString().slice(0, 10)}`;
 }
 
-function formatDashboardInventory(context: ChatPageContext.T): string {
+function _formatDashboardInventory(context: ChatPageContext.T): string {
   const inventory =
     context.app === "dashboards" && context.dashboardId
       ? context.dashboardInventory
@@ -81,7 +81,7 @@ export function makeChatTurnSuffixFromOptions(
     formatPreviousSql(context.lastSql),
     formatLastError(context.lastError),
     formatResultColumns(context.lastResultColumns),
-    formatDashboardInventory(context),
+    _formatDashboardInventory(context),
     makeSpatialSqlDocumentationFromPrompt(lastUserPrompt),
     buildRetryContextNote(retryContext).trim(),
   ].filter((section) => {

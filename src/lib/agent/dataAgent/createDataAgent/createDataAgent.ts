@@ -1,3 +1,4 @@
+import { isDefined, propEq } from "@avandar/utils";
 import { Agent } from "@earendil-works/pi-agent-core";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import {
@@ -12,18 +13,18 @@ import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
 import {
   getDataAgentReplyFailure,
   getDataAgentReplyText,
-} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReply";
+} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
 
 export {
   getDataAgentReplyFailure,
   getDataAgentReplyText,
-} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReply";
+} from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
-import { createRenameDashboardTool } from "@/lib/agent/dataAgent/createDataAgentTools/renameDashboardTool";
+import { createRenameDashboardTool } from "@/lib/agent/dataAgent/createDataAgentTools/renameDashboardTool/renameDashboardTool";
 import { createRunQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import {
   beginDataAgentRun,
@@ -152,24 +153,19 @@ function _createDashboardTools(options: {
   }
   const promptId = agentOptions.promptId ?? DATA_AGENT_PROMPT_ID;
   const specs = DATA_AGENT_TOOLS_BY_PROMPT_ID[promptId];
-  const tools: DataAgentTool[] = [];
-  const addSpec = specs.find((t) => {
-    return t.name === ADD_DASHBOARD_BLOCK_TOOL.name;
-  });
-  if (addSpec) {
-    const spec =
-      addSpec === ADD_DASHBOARD_BLOCK_TOOL
-        ? ADD_DASHBOARD_BLOCK_TOOL
-        : ADD_DASHBOARD_BLOCK_V7_TOOL;
-    tools.push(createAddDashboardBlockTool(queryContext, spec));
-  }
-  const hasRename = specs.some((t) => {
-    return t.name === RENAME_DASHBOARD_TOOL.name;
-  });
-  if (hasRename) {
-    tools.push(createRenameDashboardTool(queryContext));
-  }
-  return tools;
+  const addSpec = specs.find(propEq("name", ADD_DASHBOARD_BLOCK_TOOL.name));
+  const spec =
+    addSpec === ADD_DASHBOARD_BLOCK_TOOL
+      ? ADD_DASHBOARD_BLOCK_TOOL
+      : ADD_DASHBOARD_BLOCK_V7_TOOL;
+  const addTool = addSpec
+    ? createAddDashboardBlockTool(queryContext, spec)
+    : undefined;
+  const hasRename = specs.some(propEq("name", RENAME_DASHBOARD_TOOL.name));
+  const renameTool = hasRename
+    ? createRenameDashboardTool(queryContext)
+    : undefined;
+  return [addTool, renameTool].filter(isDefined);
 }
 
 /**
@@ -316,7 +312,11 @@ function _createAsk({
     const userTextsLength = state.userTexts.length;
     Object.assign(
       state,
-      beginDataAgentRun(state, message, askOptions?.latestQuestion),
+      beginDataAgentRun({
+        previous: state,
+        message,
+        latestQuestion: askOptions?.latestQuestion,
+      }),
     );
     turnCounter.turns = 0;
     agent.state.tools = createDataAgentToolList(options, aliases, state);

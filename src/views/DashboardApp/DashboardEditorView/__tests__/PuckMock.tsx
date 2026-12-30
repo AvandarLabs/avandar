@@ -3,12 +3,8 @@ import {
   createTestHeadingBlock,
   setCurrentPuckMockData,
 } from "./PuckMock.helpers";
+import type { PuckMockData } from "./PuckMock.helpers";
 import type { ReactElement } from "react";
-
-type PuckMockData = {
-  content: unknown[];
-  root: { props: Record<string, unknown> };
-};
 
 type Props = {
   data: PuckMockData;

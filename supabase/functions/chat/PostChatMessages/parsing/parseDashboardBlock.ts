@@ -1,6 +1,7 @@
+import { isPlainObject } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { parseDashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
-import { parseChatTitle } from "$/agent/dashboardBlocks/DashboardEditFields.ts";
+import { parseChatTitle } from "$/agent/dashboardBlocks/dashboardEditFieldHelpers.ts";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types.ts";
 
 /** Parses and validates a `renameDashboard` tool call. */
@@ -16,14 +17,14 @@ export function parseDashboardRename(
   } catch {
     return undefined;
   }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+  if (!isPlainObject(parsed)) {
     return undefined;
   }
   const keys = Object.keys(parsed);
   if (keys.length !== 1 || keys[0] !== "title") {
     return undefined;
   }
-  const title = parseChatTitle((parsed as { title?: unknown }).title);
+  const title = parseChatTitle(parsed.title);
   return title ? { title } : undefined;
 }
 

@@ -86,10 +86,13 @@ export function createDataAgentRunState(): DataAgentRunState {
  * still one.
  */
 export function beginDataAgentRun(
-  previous: DataAgentRunState,
-  message: string,
-  latestQuestion?: string,
+  options: Readonly<{
+    previous: DataAgentRunState;
+    message: string;
+    latestQuestion?: string;
+  }>,
 ): DataAgentRunState {
+  const { previous, message, latestQuestion = message } = options;
   return {
     ...createDataAgentRunState(),
     lastQuery: undefined,
@@ -97,6 +100,6 @@ export function beginDataAgentRun(
     dashboardAction: undefined,
     skippedDashboardAction: undefined,
     dashboardChartFailedAtCap: undefined,
-    userTexts: [...previous.userTexts, latestQuestion ?? message],
+    userTexts: [...previous.userTexts, latestQuestion],
   };
 }

@@ -1,4 +1,4 @@
-import { parsePosition } from "$/agent/dashboardBlocks/DashboardEditFields.ts";
+import { parsePosition } from "$/agent/dashboardBlocks/dashboardEditFieldHelpers.ts";
 import { cleanLlmGeneratedSql } from "$/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import type {
   ChatDashboardVizType,
@@ -248,10 +248,9 @@ export function parseDashboardBlockFields(raw: unknown): DashboardBlockParse {
     );
   }
   const parsed = PARSERS[kind](fields);
-  if (parsed.kind === "invalid" || !position) {
-    return parsed;
-  }
-  return _valid({ ...parsed.block, position });
+  return parsed.kind === "invalid" || !position
+    ? parsed
+    : _valid({ ...parsed.block, position });
 }
 
 /** How to rewrite a block's SQL and the text it shows. */

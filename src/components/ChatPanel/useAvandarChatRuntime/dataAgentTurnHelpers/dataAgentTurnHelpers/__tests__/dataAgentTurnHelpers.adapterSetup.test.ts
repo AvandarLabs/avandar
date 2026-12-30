@@ -1,3 +1,4 @@
+import { Model } from "@avandar/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { runDataAgentTurn } from "@/components/ChatPanel/useAvandarChatRuntime/runDataAgentTurn/runDataAgentTurn";
@@ -7,7 +8,7 @@ import {
 } from "./dataAgentTurnHelpers.ownership.fixtures";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import type { DataAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
 const { loadDatasets, readPage, createAgentOverride } = vi.hoisted(() => {
@@ -29,11 +30,11 @@ vi.mock(
   },
 );
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs",
   async (importOriginal) => {
     const actual =
       await importOriginal<
-        typeof import("@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs")
+        typeof import("@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs")
       >();
     return { ...actual, readAgentPageContextWithLocalDashboard: readPage };
   },
@@ -90,35 +91,34 @@ describe("dataAgentTurnHelpers adapter setup ownership", () => {
           return datasets.promise;
         });
       }
-      readPage.mockImplementation(async (input: AgentPageInputs) => {
-        return phase === "page" && input.pathname.endsWith("older")
-          ? await page.promise
-          : { pageContext: { app: "data-explorer" } };
-      });
+      readPage.mockImplementation(
+        async ({ page: input }: { page: AgentPageInputs }) => {
+          return phase === "page" && input.pathname.endsWith("older")
+            ? await page.promise
+            : { pageContext: { app: "data-explorer" } };
+        },
+      );
       const olderTurn = _makeTurn({
         workspaceId: `ws-online-entry-${phase}` as Workspace.Id,
         apiMessages: [
-          {
-            __type: "ChatClientMessage",
+          Model.make("ChatClientMessage", {
             role: "user",
             content: "Older question",
-          },
+          }),
         ],
       });
       const newerTurn = _makeTurn({
         ...olderTurn,
         apiMessages: [
           ...olderTurn.apiMessages,
-          {
-            __type: "ChatClientMessage",
+          Model.make("ChatClientMessage", {
             role: "assistant",
             content: "Earlier answer",
-          },
-          {
-            __type: "ChatClientMessage",
+          }),
+          Model.make("ChatClientMessage", {
             role: "user",
             content: "Newest question",
-          },
+          }),
         ],
       });
       const older = runDataAgentTurn(

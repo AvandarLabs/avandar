@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { buildDataAgentProxyContext } from "@sbfn/chat/PostAgentStream/buildDataAgentProxyContext.ts";
 import { describe, expect, it } from "vitest";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt.ts";
@@ -327,11 +328,7 @@ describe("buildDataAgentProxyContext", () => {
       promptId: "data-agent-v7",
       pluginTools: [EPIDEMIOLOGY_TOOL],
     });
-    expect(
-      v7.tools?.map((tool) => {
-        return tool.name;
-      }),
-    ).toEqual([
+    expect(v7.tools?.map(prop("name"))).toEqual([
       "run_query",
       "lookup_values",
       "ask_user",

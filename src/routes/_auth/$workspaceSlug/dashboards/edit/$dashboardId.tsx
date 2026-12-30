@@ -2,7 +2,7 @@ import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { UserClient } from "@/clients/UserClient";
 import { DashboardEditorView } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorView";
-import { waitForPendingDashboardSaves } from "@/views/DashboardApp/DashboardEditorView/dashboardSaveQueue";
+import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 
 /** Renders the dashboard editor for users with at least editor access. */
@@ -28,7 +28,7 @@ export const Route = createFileRoute(
     }
   },
   loader: async ({ params }) => {
-    await waitForPendingDashboardSaves(params.dashboardId);
+    await DashboardSaveQueue.waitForPendingDashboardSaves(params.dashboardId);
     const dashboard = await DashboardClient.getById({
       id: params.dashboardId as Dashboard.Id,
     });

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
@@ -22,7 +23,7 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
     { isOffline: false, rewound: true },
     { isOffline: true, rewound: true },
   ])(
-    "keeps the newest conversation after three waiting turns, offline=$isOffline rewound=$rewound",
+    "runs only the newest of three overlapping turns on the original conversation, offline=$isOffline rewound=$rewound",
     async ({ isOffline, rewound }) => {
       const active = _deferred<{ text: string; state: object }>();
       const newestReply = _deferred<{ text: string; state: object }>();
@@ -167,13 +168,7 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       stale = true;
       active.resolve({ text: "Retired first", state: {} });
       const results = await Promise.all([first, waiting]);
-      expect
-        .soft(
-          results.map((result) => {
-            return result.content;
-          }),
-        )
-        .toEqual([[], []]);
+      expect.soft(results.map(prop("content"))).toEqual([[], []]);
       expect.soft(ask).toHaveBeenCalledTimes(1);
       expect.soft(createConversation).toHaveBeenCalledTimes(1);
       expect.soft(conversations.get("ws-1:1")).toBe(originalConversation);
@@ -211,9 +206,9 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
     },
   );
 
-  it("prevents an older setup finishing second from stopping or dropping a newer turn (same and new generation)", async () => {
+  it("keeps a newer generation's conversation when an older generation's setup finishes last", async () => {
     const conversations = new Map<string, DataAgentConversation>();
-    let resolveOlder!: (conv: DataAgentConversation) => void;
+    let resolveOlder!: (conversation: DataAgentConversation) => void;
     const olderAbort = vi.fn();
     const newerAsk = vi
       .fn()
@@ -273,12 +268,12 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       })
       .mockResolvedValueOnce({ text: "Fresh answer", state: {} });
     const conversations = new Map<string, DataAgentConversation>();
-    const conv = _makeConversation({
+    const conversation = _makeConversation({
       turnRef: { current: _makeTurn() },
       ask,
     });
 
-    const p1 = askConversationDataAgent({
+    const olderPromise = askConversationDataAgent({
       conversations,
       turn: _makeTurn(),
       buildTurnInputs: () => {
@@ -287,21 +282,21 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
           nameOf: () => {
             return "";
           },
-          maskAssistantText: (t) => {
-            return t;
+          maskAssistantText: (text) => {
+            return text;
           },
         };
       },
       createConversation: async (ref) => {
-        conv.turnRef = ref;
-        return conv;
+        conversation.turnRef = ref;
+        return conversation;
       },
     });
     await vi.waitFor(() => {
       expect(resolveFirst).toBeDefined();
     });
 
-    const p2 = askConversationDataAgent({
+    const newerPromise = askConversationDataAgent({
       conversations,
       turn: _makeTurn(),
       buildTurnInputs: () => {
@@ -310,21 +305,28 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
           nameOf: () => {
             return "";
           },
-          maskAssistantText: (t) => {
-            return t;
+          maskAssistantText: (text) => {
+            return text;
           },
         };
       },
       createConversation: async () => {
-        return conv;
+        return conversation;
       },
     });
 
     resolveFirst({ text: "Stale answer", state: {} });
-    const [res1, res2] = await Promise.all([p1, p2]);
-    expect(res1.content).toEqual([]);
-    expect(res2.content).toEqual([{ type: "text", text: "Fresh answer" }]);
-    expect(conv.lastPageBlock).toBe("<current_page>Live page</current_page>");
+    const [olderResult, newerResult] = await Promise.all([
+      olderPromise,
+      newerPromise,
+    ]);
+    expect(olderResult.content).toEqual([]);
+    expect(newerResult.content).toEqual([
+      { type: "text", text: "Fresh answer" },
+    ]);
+    expect(conversation.lastPageBlock).toBe(
+      "<current_page>Live page</current_page>",
+    );
   });
 
   it("stops nonempty offline profiling on abort without caching partial profiles", async () => {

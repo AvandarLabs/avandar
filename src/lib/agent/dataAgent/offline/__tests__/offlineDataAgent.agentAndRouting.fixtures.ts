@@ -1,3 +1,4 @@
+import { propEq } from "@avandar/utils";
 import { expect, vi } from "vitest";
 import type { LocalLlmRequest } from "@/lib/agent/localModels/LocalLlm";
 
@@ -19,9 +20,7 @@ export function expectSuccessorRouterHistory(options: {
   previousMessage?: string;
   message: string;
 }): void {
-  const routes = options.requests.filter((request) => {
-    return request.modelId === "router-model";
-  });
+  const routes = options.requests.filter(propEq("modelId", "router-model"));
   expect(routes).toHaveLength(2);
   const previous = options.previousMessage
     ? `Previous message: ${options.previousMessage}\n`

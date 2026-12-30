@@ -10,22 +10,25 @@ import { useEffect, useRef } from "react";
 export function useDashboardDocumentTitle(title: string | undefined): void {
   const previousTitleRef = useRef<string | undefined>(undefined);
 
-  useEffect(() => {
-    const trimmed = title?.trim();
-    if (!trimmed) {
-      if (previousTitleRef.current !== undefined) {
-        document.title = previousTitleRef.current;
-        previousTitleRef.current = undefined;
+  useEffect(
+    function syncDocumentTitle() {
+      const trimmed = title?.trim();
+      if (!trimmed) {
+        if (previousTitleRef.current !== undefined) {
+          document.title = previousTitleRef.current;
+          previousTitleRef.current = undefined;
+        }
+        return;
       }
-      return;
-    }
-    if (previousTitleRef.current === undefined) {
-      previousTitleRef.current = document.title;
-    }
-    document.title = trimmed;
-  }, [title]);
+      if (previousTitleRef.current === undefined) {
+        previousTitleRef.current = document.title;
+      }
+      document.title = trimmed;
+    },
+    [title],
+  );
 
-  useEffect(() => {
+  useEffect(function restorePreviousTitleOnUnmount() {
     return () => {
       if (previousTitleRef.current !== undefined) {
         document.title = previousTitleRef.current;

@@ -1,7 +1,8 @@
 import { mapDashboardBlockText } from "$/agent/dashboardBlocks/DashboardBlockFields";
-import { parseChatTitle } from "$/agent/dashboardBlocks/DashboardEditFields";
+import { parseChatTitle } from "$/agent/dashboardBlocks/dashboardEditFieldHelpers";
 import {
   EARLIER_VALUE_TEXT,
+  hasDashboardRefsToHide,
   hideEarlierDashboardRefs,
 } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
 import { PLACEHOLDER_LIKE } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
@@ -13,7 +14,7 @@ import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlP
 
 const EVERY_PLACEHOLDER_LIKE = new RegExp(PLACEHOLDER_LIKE.source, "gi");
 
-type DashboardAliasTextResolver = (text: string) => {
+type DashboardAliasUnmasker = (text: string) => {
   text: string;
   unresolved: boolean;
 };
@@ -21,15 +22,13 @@ type DashboardAliasTextResolver = (text: string) => {
 function _restoreDashboardText(options: {
   text: string;
   vault: SqlPlaceholderVault;
-  resolveDashboardAliasText: DashboardAliasTextResolver | undefined;
-}): { text: string; unresolved: boolean } {
+  makeUnmaskedTextFromAliasedText: DashboardAliasUnmasker | undefined;
+}): ReturnType<DashboardAliasUnmasker> {
   const text = options.vault.unmaskText(options.text);
   return (
-    options.resolveDashboardAliasText?.(text) ?? {
+    options.makeUnmaskedTextFromAliasedText?.(text) ?? {
       text,
-      unresolved:
-        hideEarlierDashboardRefs(text) !== text ||
-        text.includes("[earlier dashboard]"),
+      unresolved: hasDashboardRefsToHide(text),
     }
   );
 }
@@ -39,16 +38,12 @@ function _hasUnresolvedPlaceholder(options: {
   vault: SqlPlaceholderVault;
 }): boolean {
   const { text, vault } = options;
-  if (text.includes(EARLIER_VALUE_TEXT)) {
-    return true;
-  }
-  const matches = text.match(EVERY_PLACEHOLDER_LIKE);
-  if (!matches) {
-    return false;
-  }
-  return matches.some((token) => {
-    return !vault.isHeldPlaceholder(token);
-  });
+  return (
+    text.includes(EARLIER_VALUE_TEXT) ||
+    (text.match(EVERY_PLACEHOLDER_LIKE) ?? []).some((token) => {
+      return !vault.isHeldPlaceholder(token);
+    })
+  );
 }
 
 /**
@@ -81,17 +76,13 @@ function _maskOutcome({
   };
 }
 
-const EARLIER_VALUE_SQL_ERROR =
-  "SQL cannot contain [earlier value] markers; ask the user or use a current placeholder.";
-
 function _getSqlPlaceholderError(options: {
   sql: string;
   vault: SqlPlaceholderVault;
 }): string | undefined {
-  if (options.sql.includes(EARLIER_VALUE_TEXT)) {
-    return EARLIER_VALUE_SQL_ERROR;
-  }
-  return options.vault.getPlaceholderError(options.sql);
+  return options.sql.includes(EARLIER_VALUE_TEXT)
+    ? "SQL cannot contain [earlier value] markers; ask the user or use a current placeholder."
+    : options.vault.getPlaceholderError(options.sql);
 }
 
 /** The host's chart check, with placeholders restored and the result masked. */
@@ -122,11 +113,11 @@ function _restoringCheckQuery({
 function _restoringAddDashboardBlock({
   addDashboardBlock,
   vault,
-  resolveDashboardAliasText,
+  makeUnmaskedTextFromAliasedText,
 }: {
   addDashboardBlock: NonNullable<DataAgentHost["addDashboardBlock"]>;
   vault: SqlPlaceholderVault;
-  resolveDashboardAliasText: DashboardAliasTextResolver | undefined;
+  makeUnmaskedTextFromAliasedText: DashboardAliasUnmasker | undefined;
 }): NonNullable<DataAgentHost["addDashboardBlock"]> {
   return async (request) => {
     let hasInvalidPlaceholder = _hasUnresolvedPlaceholder({
@@ -147,7 +138,7 @@ function _restoringAddDashboardBlock({
         const restored = _restoreDashboardText({
           text,
           vault,
-          resolveDashboardAliasText,
+          makeUnmaskedTextFromAliasedText,
         });
         hasInvalidPlaceholder ||= restored.unresolved;
         return restored.text;
@@ -167,11 +158,11 @@ function _restoringAddDashboardBlock({
 function _restoringRenameDashboard({
   renameDashboard,
   vault,
-  resolveDashboardAliasText,
+  makeUnmaskedTextFromAliasedText,
 }: {
   renameDashboard: NonNullable<DataAgentHost["renameDashboard"]>;
   vault: SqlPlaceholderVault;
-  resolveDashboardAliasText: DashboardAliasTextResolver | undefined;
+  makeUnmaskedTextFromAliasedText: DashboardAliasUnmasker | undefined;
 }): NonNullable<DataAgentHost["renameDashboard"]> {
   return async (request) => {
     if (
@@ -189,7 +180,7 @@ function _restoringRenameDashboard({
     const restored = _restoreDashboardText({
       text: request.title,
       vault,
-      resolveDashboardAliasText,
+      makeUnmaskedTextFromAliasedText,
     });
     const restoredTitle = restored.unresolved
       ? undefined
@@ -304,7 +295,7 @@ export function createPlaceholderRestoringHost(
   host: DataAgentHost,
   vault: SqlPlaceholderVault,
   options: Readonly<{
-    resolveDashboardAliasText?: DashboardAliasTextResolver;
+    makeUnmaskedTextFromAliasedText?: DashboardAliasUnmasker;
   }> = {},
 ): DataAgentHost {
   return {
@@ -320,14 +311,16 @@ export function createPlaceholderRestoringHost(
       ? _restoringAddDashboardBlock({
           addDashboardBlock: host.addDashboardBlock,
           vault,
-          resolveDashboardAliasText: options.resolveDashboardAliasText,
+          makeUnmaskedTextFromAliasedText:
+            options.makeUnmaskedTextFromAliasedText,
         })
       : undefined,
     renameDashboard: host.renameDashboard
       ? _restoringRenameDashboard({
           renameDashboard: host.renameDashboard,
           vault,
-          resolveDashboardAliasText: options.resolveDashboardAliasText,
+          makeUnmaskedTextFromAliasedText:
+            options.makeUnmaskedTextFromAliasedText,
         })
       : undefined,
   };

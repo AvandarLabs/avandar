@@ -2,7 +2,7 @@ import { vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
-import { buildAgentTurnInputs } from "../buildAgentTurnInputs";
+import { buildAgentTurnInputs } from "../buildAgentTurnInputs/buildAgentTurnInputs";
 import { createAgentConversation } from "../createConversationAgentHost/createConversationAgentHost";
 import { askConversationDataAgent } from "../dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type {
@@ -44,7 +44,12 @@ async function _askFollowupTool(options: {
   return { text: "Done", state };
 }
 
-/** Keeps the production conversation/restoring host and add-dashboard tool. */
+/**
+ * Creates a conversation on the production host whose agent tries to add a
+ * heading to the dashboard named in the latest card outcome, recording the
+ * prompt and the tool outcome. Called by `_initialFollowupConversation` to
+ * observe how a follow-up after a rename card targets that dashboard.
+ */
 export function createRenameFollowupConversation(options: {
   turn: DataAgentTurnOptions;
   observations: RenameFollowupObservations;

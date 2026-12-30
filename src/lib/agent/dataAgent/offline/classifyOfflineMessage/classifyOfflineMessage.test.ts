@@ -67,7 +67,7 @@ describe("dashboard layout intent", () => {
       "How many users pin this dashboard? Pin this to the Budget dashboard.",
       true,
     ],
-  ])("classifies %s", (message, expected) => {
+  ])("for %s, isDashboardEditRequest returns %s", (message, expected) => {
     expect(isDashboardEditRequest(message)).toBe(expected);
   });
 });

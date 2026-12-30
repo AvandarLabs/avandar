@@ -7,7 +7,7 @@ import {
 import {
   parseChatTitle,
   parsePosition,
-} from "$/agent/dashboardBlocks/DashboardEditFields.ts";
+} from "$/agent/dashboardBlocks/dashboardEditFieldHelpers.ts";
 import type { ChatDashboardPosition } from "$/types/chat.types.ts";
 
 describe("parseDashboardBlockFields", () => {

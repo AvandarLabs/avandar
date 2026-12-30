@@ -1,5 +1,6 @@
 import { propEq } from "@avandar/utils";
 import { buildDataExplorerToolDefinitions } from "@sbfn/chat/buildDataExplorerToolDefinitions/buildDataExplorerToolDefinitions.ts";
+import { canAddDashboardBlock } from "@sbfn/chat/PostChatMessages/canAddDashboardBlock.ts";
 import {
   CREATE_CASE_TYPES_TOOL_DEFINITIONS,
   PROPOSE_CASE_TYPE_TOOL_DEFINITIONS,
@@ -194,11 +195,9 @@ export function makeChatToolConfigFromOptions(
   const generateSqlTools = explorerTools.filter(
     propEq("function.name", "generateSql"),
   );
-  const canAddBlock =
-    options.app === undefined ||
-    options.app === "data-explorer" ||
-    (options.app === "dashboards" && Boolean(options.dashboardId));
-  const dashboardTools = canAddBlock ? DASHBOARD_TOOL_DEFINITIONS : [];
+  const dashboardTools = canAddDashboardBlock(options)
+    ? DASHBOARD_TOOL_DEFINITIONS
+    : [];
   const renameTools =
     options.app === "dashboards" && Boolean(options.dashboardId)
       ? RENAME_DASHBOARD_TOOL_DEFINITIONS

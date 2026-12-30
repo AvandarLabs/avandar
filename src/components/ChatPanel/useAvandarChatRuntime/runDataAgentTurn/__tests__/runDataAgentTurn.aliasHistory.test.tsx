@@ -1,4 +1,5 @@
 import "./runDataAgentTurn.mentions.setup";
+import { propEq } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clarificationAnswerToLine } from "$/utils/chat/clarificationAnswerFormat";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
@@ -111,11 +112,7 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
         expect(harness.submit).not.toHaveBeenCalled();
         expect(JSON.stringify(harness.read())).toBe(harness.initial);
       }
-      expect(
-        result?.content?.filter((part) => {
-          return part.type === "data";
-        }),
-      ).toEqual([
+      expect(result?.content?.filter(propEq("type", "data"))).toEqual([
         expect.objectContaining({
           data: expect.objectContaining({
             candidates: [{ id: DASHBOARD_ID, name: "Current dashboard" }],
@@ -158,11 +155,7 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
       expect(harness.outcomes).toEqual(["not_found"]);
       expect(harness.submit).not.toHaveBeenCalled();
       expect(JSON.stringify(harness.read())).toBe(harness.initial);
-      expect(
-        result.content?.filter((part) => {
-          return part.type === "data";
-        }),
-      ).toHaveLength(0);
+      expect(result.content?.filter(propEq("type", "data"))).toHaveLength(0);
     },
   );
 
@@ -200,11 +193,7 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
       expect(outcome).toBe("not_found");
       expect(harness.submit).not.toHaveBeenCalled();
       expect(JSON.stringify(harness.read())).toBe(harness.initial);
-      expect(
-        result.content?.filter((part) => {
-          return part.type === "data";
-        }),
-      ).toHaveLength(0);
+      expect(result.content?.filter(propEq("type", "data"))).toHaveLength(0);
     },
   );
 
@@ -255,11 +244,7 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
       expect(harness.outcomes).toEqual(["card_shown"]);
       expect(harness.submit).not.toHaveBeenCalled();
       expect(JSON.stringify(harness.read())).toBe(harness.initial);
-      expect(
-        result.content?.filter((part) => {
-          return part.type === "data";
-        }),
-      ).toEqual([
+      expect(result.content?.filter(propEq("type", "data"))).toEqual([
         expect.objectContaining({
           data: expect.objectContaining({
             candidates: [{ id: DASHBOARD_ID, name: "Current dashboard" }],
@@ -288,7 +273,7 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
     },
   );
 
-  it("keeps a cold retried typed literal while shadowing its earlier numeric alias", async () => {
+  it("keeps a typed alias verbatim but requires confirmation when earlier history used that alias", async () => {
     const harness = makeAliasHistoryHarness({});
     const question = 'Add a heading to "[dashboard 1]"';
     await harness.run(question);
@@ -319,11 +304,7 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
       expect(harness.prompts[0]).toContain(question);
       expect(harness.outcomes).toEqual(["card_shown"]);
       expect(harness.submit).not.toHaveBeenCalled();
-      expect(
-        result.content?.filter((part) => {
-          return part.type === "data";
-        }),
-      ).toEqual([
+      expect(result.content?.filter(propEq("type", "data"))).toEqual([
         expect.objectContaining({
           data: expect.objectContaining({
             candidates: [

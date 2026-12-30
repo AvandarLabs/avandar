@@ -1,3 +1,4 @@
+import { makeObject, propEq } from "@avandar/utils";
 import {
   applyDashboardEdit,
   type DashboardEdit,
@@ -12,18 +13,22 @@ import type {
 } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
 /** Builds the deterministic key for an edit receipt in `editReceipts`. */
-export function makeDashboardEditReceiptKey(options: {
-  epoch?: number | undefined;
-  pendingId: string;
-}): string {
+export function makeDashboardEditReceiptKeyFromIds(
+  options: Readonly<{
+    epoch?: number | undefined;
+    pendingId: string;
+  }>,
+): string {
   return `${options.epoch ?? 0}:${options.pendingId}`;
 }
 
 /** True when two JSON-like values have equal structure and primitive values. */
-export function areJsonValuesEqual(options: {
-  left: unknown;
-  right: unknown;
-}): boolean {
+export function areJsonValuesEqual(
+  options: Readonly<{
+    left: unknown;
+    right: unknown;
+  }>,
+): boolean {
   const { left, right } = options;
   if (Object.is(left, right)) {
     return true;
@@ -42,15 +47,15 @@ export function areJsonValuesEqual(options: {
   if (typeof left !== "object" || typeof right !== "object") {
     return false;
   }
-  const leftRec = left as Record<string, unknown>;
-  const rightRec = right as Record<string, unknown>;
-  const keys = Object.keys(leftRec);
+  const leftRecord = left as Record<string, unknown>;
+  const rightRecord = right as Record<string, unknown>;
+  const keys = Object.keys(leftRecord);
   return (
-    keys.length === Object.keys(rightRec).length &&
+    keys.length === Object.keys(rightRecord).length &&
     keys.every((key) => {
       return (
-        Object.prototype.hasOwnProperty.call(rightRec, key) &&
-        areJsonValuesEqual({ left: leftRec[key], right: rightRec[key] })
+        Object.prototype.hasOwnProperty.call(rightRecord, key) &&
+        areJsonValuesEqual({ left: leftRecord[key], right: rightRecord[key] })
       );
     })
   );
@@ -60,40 +65,48 @@ export function areJsonValuesEqual(options: {
 export function getBlockId(
   block: AvaPageData["content"][number],
 ): string | undefined {
-  const id: unknown = (block as { props?: { id?: unknown } }).props?.id;
+  const id = block.props?.id;
   return typeof id === "string" ? id : undefined;
 }
 
 /** True when `content` already contains a block with the given id. */
-export function contentHasBlockId(options: {
-  content: AvaPageData["content"] | undefined;
-  blockId: string | undefined;
-}): boolean {
-  if (!options.content || options.blockId === undefined) {
-    return false;
-  }
-  return options.content.some((item) => {
-    return getBlockId(item) === options.blockId;
-  });
+export function contentHasBlockId(
+  options: Readonly<{
+    content: AvaPageData["content"] | undefined;
+    blockId: string | undefined;
+  }>,
+): boolean {
+  return (
+    !!options.content &&
+    options.blockId !== undefined &&
+    options.content.some((item) => {
+      return getBlockId(item) === options.blockId;
+    })
+  );
 }
 
 /** Computes the delivery outcome for one `applyDashboardEdit` result. */
-export function getEditOutcomeFromResult(result: {
-  changed: boolean;
-  fallback: boolean;
-}): DashboardEditOutcome {
-  if (!result.changed) {
-    return "unchanged";
-  }
-  return result.fallback ? "fallback" : "applied";
+export function getEditOutcomeFromResult(
+  result: Readonly<{
+    changed: boolean;
+    fallback: boolean;
+  }>,
+): DashboardEditOutcome {
+  return !result.changed
+    ? "unchanged"
+    : result.fallback
+      ? "fallback"
+      : "applied";
 }
 
 /** Folds queued edits in arrival order against `initialData`. */
-export function foldPendingEdits(options: {
-  dashboardId: string;
-  initialData: AvaPageData;
-  pendingEdits: readonly DashboardEditorPendingEdit[];
-}): {
+export function foldPendingEdits(
+  options: Readonly<{
+    dashboardId: string;
+    initialData: AvaPageData;
+    pendingEdits: readonly DashboardEditorPendingEdit[];
+  }>,
+): {
   data: AvaPageData;
   anyChanged: boolean;
   appliedIds: string[];
@@ -110,7 +123,7 @@ export function foldPendingEdits(options: {
     if (result.changed) {
       anyChanged = true;
     }
-    const key = makeDashboardEditReceiptKey({
+    const key = makeDashboardEditReceiptKeyFromIds({
       epoch: pending.epoch,
       pendingId: pending.pendingId,
     });
@@ -130,11 +143,7 @@ export function foldPendingEdits(options: {
 /** Type guard for a revision-guarded `updateEditorData` payload. */
 export function isGuardedUpdatePayload(
   payload: UpdateEditorDataPayload,
-): payload is {
-  readonly dashboardId: string;
-  readonly revision: number;
-  readonly editorData: AvaPageData;
-} {
+): payload is Extract<UpdateEditorDataPayload, { editorData: AvaPageData }> {
   return (
     typeof payload === "object" &&
     payload !== null &&
@@ -151,9 +160,13 @@ type ApplyImmediatePendingEditOptions = {
   epoch?: number | undefined;
 };
 
-/** Applies one immediate edit and returns the updated state slice. */
+/**
+ * Applies one chat edit to the draft of an editor that is already open. Returns
+ * the resulting draft, whether it changed, and the receipt to record with its
+ * key. Used by `applyOrBufferPendingEdit`.
+ */
 export function applyImmediatePendingEdit(
-  options: ApplyImmediatePendingEditOptions,
+  options: Readonly<ApplyImmediatePendingEditOptions>,
 ): {
   data: AvaPageData;
   changed: boolean;
@@ -164,7 +177,7 @@ export function applyImmediatePendingEdit(
     data: options.editorData,
     edit: options.edit,
   });
-  const receiptKey = makeDashboardEditReceiptKey({
+  const receiptKey = makeDashboardEditReceiptKeyFromIds({
     epoch: options.epoch,
     pendingId: options.pendingId,
   });
@@ -183,40 +196,32 @@ export function applyImmediatePendingEdit(
 }
 
 /** Builds `"stale"` receipts for any buffered edits dropped or canceled. */
-export function buildStaleReceipts(
-  edits: ReadonlyArray<{
-    epoch?: number;
-    dashboardId?: string;
-    pendingId: string;
-  }>,
+export function makeStaleReceiptsFromEdits(
+  edits: ReadonlyArray<Omit<DashboardEditorPendingEdit, "edit">>,
 ): Record<string, DashboardEditReceipt> {
-  return Object.fromEntries(
-    edits.map((pending) => {
-      const key = makeDashboardEditReceiptKey({
-        epoch: pending.epoch,
+  return makeObject(edits, {
+    keyFn: makeDashboardEditReceiptKeyFromIds,
+    valueFn: (pending) => {
+      return {
         pendingId: pending.pendingId,
-      });
-      return [
-        key,
-        {
-          pendingId: pending.pendingId,
-          dashboardId: pending.dashboardId ?? "",
-          epoch: pending.epoch,
-          outcome: "stale" as const,
-        },
-      ];
-    }),
-  );
+        dashboardId: pending.dashboardId ?? "",
+        epoch: pending.epoch,
+        outcome: "stale" as const,
+      };
+    },
+  });
 }
 
 /** Finds any recorded receipt matching `pendingId` across epochs. */
-export function findExistingReceiptForPendingId(options: {
-  editReceipts: Readonly<Record<string, DashboardEditReceipt>> | undefined;
-  pendingId: string;
-}): DashboardEditReceipt | undefined {
-  return Object.values(options.editReceipts ?? {}).find((receipt) => {
-    return receipt.pendingId === options.pendingId;
-  });
+export function findExistingReceiptForPendingId(
+  options: Readonly<{
+    editReceipts: Readonly<Record<string, DashboardEditReceipt>> | undefined;
+    pendingId: string;
+  }>,
+): DashboardEditReceipt | undefined {
+  return Object.values(options.editReceipts ?? {}).find(
+    propEq("pendingId", options.pendingId),
+  );
 }
 
 function _withReceipt(options: {
@@ -303,15 +308,14 @@ function _terminalReceiptForDuplicateOrStale(options: {
 }
 
 /** Applies, buffers, or records a terminal receipt for one pending edit. */
-export function applyOrBufferPendingEdit(options: {
-  state: DashboardEditorAppState;
-  pendingEdit: DashboardEditorPendingEdit;
-}): DashboardEditorAppState {
+export function applyOrBufferPendingEdit(
+  options: Readonly<{
+    state: DashboardEditorAppState;
+    pendingEdit: DashboardEditorPendingEdit;
+  }>,
+): DashboardEditorAppState {
   const { state, pendingEdit } = options;
-  const receiptKey = makeDashboardEditReceiptKey({
-    epoch: pendingEdit.epoch,
-    pendingId: pendingEdit.pendingId,
-  });
+  const receiptKey = makeDashboardEditReceiptKeyFromIds(pendingEdit);
   const terminal = _terminalReceiptForDuplicateOrStale({
     state,
     pendingEdit,
@@ -321,9 +325,9 @@ export function applyOrBufferPendingEdit(options: {
     return terminal;
   }
   const pendingEdits = state.pendingEdits ?? [];
-  const existingIndex = pendingEdits.findIndex((p) => {
-    return p.pendingId === pendingEdit.pendingId;
-  });
+  const existingIndex = pendingEdits.findIndex(
+    propEq("pendingId", pendingEdit.pendingId),
+  );
   if (existingIndex >= 0) {
     const existing = pendingEdits[existingIndex]!;
     if (existing.epoch === undefined && pendingEdit.epoch !== undefined) {

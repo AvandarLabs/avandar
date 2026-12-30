@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   classifyOfflineMessage,
   type OfflineMessageRoute,
@@ -29,7 +30,7 @@ export function throwIfOfflineAborted(signal: AbortSignal | undefined): void {
   throw error;
 }
 
-type ResolveOfflineRouteForTurnOptions = {
+type OfflineRouteLookupOptions = {
   options: Readonly<CreateOfflineDataAgentOptions>;
   session: OfflineSession;
   question: string;
@@ -41,8 +42,8 @@ type ResolveOfflineRouteForTurnOptions = {
  * Resolves a question's route for `_prepareQuestion` without changing what its
  * session last handed to the model.
  */
-export async function resolveOfflineRouteForTurn(
-  params: ResolveOfflineRouteForTurnOptions,
+export async function getOfflineRouteFromQuestion(
+  params: Readonly<OfflineRouteLookupOptions>,
 ): Promise<OfflineMessageRoute> {
   const { options, session, question, isDashboardEditTurn, signal } = params;
   if (isDashboardEditTurn) {
@@ -54,9 +55,7 @@ export async function resolveOfflineRouteForTurn(
         modelId: options.models.router,
         message: question,
         previousMessage: session.previousMessage,
-        datasetNames: options.datasets.map((dataset) => {
-          return dataset.name;
-        }),
+        datasetNames: options.datasets.map(prop("name")),
       })
     : "data";
   throwIfOfflineAborted(signal);

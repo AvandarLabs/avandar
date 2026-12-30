@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { parseDashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
-import { parseChatTitle } from "$/agent/dashboardBlocks/DashboardEditFields";
+import { parseChatTitle } from "$/agent/dashboardBlocks/dashboardEditFieldHelpers";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type { Placement } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 
 const CandidateSchema = z.object({
@@ -127,15 +127,14 @@ function _parseV2(value: unknown): AgentDashboardBlockData | undefined {
   const { cardId, proposal, candidates } = parsed.data;
   if (proposal.kind === "rename") {
     const title = parseChatTitle(proposal.title);
-    if (!title) {
-      return undefined;
-    }
-    return {
-      version: 2,
-      cardId,
-      proposal: { kind: "rename", title },
-      candidates,
-    };
+    return title
+      ? {
+          version: 2,
+          cardId,
+          proposal: { kind: "rename", title },
+          candidates,
+        }
+      : undefined;
   }
   const blockResult = parseDashboardBlockFields(proposal.block);
   if (

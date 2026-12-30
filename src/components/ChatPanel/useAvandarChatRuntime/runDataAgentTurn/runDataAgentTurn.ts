@@ -9,26 +9,24 @@ import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/Work
 import {
   buildAgentTurnInputs,
   readAgentPageContextWithLocalDashboard,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import {
   askConversationDataAgent,
-  buildConversationKey,
   loadDataAgentDatasets,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
-import {
-  claimConversationTurnOwnership,
-  stillOwnsConversationTurn,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/turnOwnershipTracker";
+import { makeConversationKeyFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeConversationKeyFromTurn";
+import { TurnOwnershipTracker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import { createDataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
+import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import type {
   AgentConversationState,
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { TurnOwnershipClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import type { DataAgentModelPolicy } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { RunPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import type { ChatModelRunResult } from "@assistant-ui/react";
@@ -146,7 +144,7 @@ function _askPreparedTurn(options: {
   pageRead:
     | Awaited<ReturnType<typeof readAgentPageContextWithLocalDashboard>>
     | undefined;
-  preclaimed: { key: string; seq: number };
+  preclaimed: TurnOwnershipClaim;
 }): Promise<ChatModelRunResult> {
   const { turn, datasets, pageRead, preclaimed } = options;
   return askConversationDataAgent({
@@ -185,8 +183,8 @@ export async function runDataAgentTurn(
   options: Readonly<DataAgentTurnOptions>,
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
-  const key = buildConversationKey(options);
-  const seq = claimConversationTurnOwnership({
+  const key = makeConversationKeyFromTurn(options);
+  const seq = TurnOwnershipTracker.claimConversationTurnOwnership({
     conversations: conversationsByChat,
     key,
     turn: options,
@@ -198,20 +196,22 @@ export async function runDataAgentTurn(
     return { content: [] };
   }
   const preclaimed = { key, seq };
-  const existing = conversationsByChat.get(buildConversationKey(options));
+  const existing = conversationsByChat.get(
+    makeConversationKeyFromTurn(options),
+  );
   const datasets =
     existing?.datasets ?? (await loadDataAgentDatasets(options.workspaceId));
   const pageRead = page
-    ? await readAgentPageContextWithLocalDashboard(
+    ? await readAgentPageContextWithLocalDashboard({
         page,
         datasets,
-        options.workspaceId,
-      )
+        workspaceId: options.workspaceId,
+      })
     : undefined;
   const pageContext = pageRead?.pageContext;
   if (
     !options.abortSignal?.aborted &&
-    !stillOwnsConversationTurn({
+    !TurnOwnershipTracker.stillOwnsConversationTurn({
       conversations: conversationsByChat,
       ...preclaimed,
       turn: options,
@@ -219,6 +219,6 @@ export async function runDataAgentTurn(
   ) {
     return { content: [] };
   }
-  const turn: DataAgentTurnOptions = { ...options, pageContext };
+  const turn = { ...options, pageContext };
   return _askPreparedTurn({ turn, datasets, pageRead, preclaimed });
 }

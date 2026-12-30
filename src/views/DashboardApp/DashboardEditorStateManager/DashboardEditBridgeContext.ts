@@ -18,17 +18,35 @@ export type SubmitDashboardEditOptions = {
   signal?: AbortSignal;
 };
 
+/**
+ * Identifies one chat edit within one visit to the dashboard editor. Callers
+ * of `DashboardEditBridge` pass it to look up the edit's recorded outcome or
+ * to claim its one-time analytics event.
+ */
+export type DashboardEditKey = { epoch: number; pendingId: string };
+
+/**
+ * The dashboard editor visit that was open at one moment, as
+ * `DashboardEditBridge.getRoute` reports it. Chat keeps the value from when
+ * a turn or an edit began, so an edit meant for an earlier visit is dropped.
+ */
+export type DashboardEditRoute = {
+  /** Absent when no dashboard editor is open. */
+  dashboardId?: string;
+  /** Tells apart separate visits to the editor, even for one dashboard. */
+  epoch: number;
+};
+
 /** Workspace-scoped bridge for delivering chat edits to the active editor. */
 export type DashboardEditBridge = {
-  getRoute: () => { dashboardId?: string; epoch: number };
+  getRoute: () => DashboardEditRoute;
   submit: (
     options: Readonly<SubmitDashboardEditOptions>,
   ) => Promise<DashboardEditDeliveryOutcome>;
-  getReceipt?: (options: {
-    epoch: number;
-    pendingId: string;
-  }) => DashboardEditReceipt | undefined;
-  claimAnalytics?: (options: { epoch: number; pendingId: string }) => boolean;
+  getReceipt?: (
+    options: Readonly<DashboardEditKey>,
+  ) => DashboardEditReceipt | undefined;
+  claimAnalytics?: (options: Readonly<DashboardEditKey>) => boolean;
   isDirty?: () => boolean;
 };
 

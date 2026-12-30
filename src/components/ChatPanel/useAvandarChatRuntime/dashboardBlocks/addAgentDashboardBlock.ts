@@ -1,7 +1,7 @@
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
-import { getPlacementFromPosition } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshot/dashboardSnapshot";
-import { resolveDashboardTargetForTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/resolveDashboardTargetForTurn";
+import { getPlacementFromPosition } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshotHelpers/dashboardSnapshotHelpers";
+import { getDashboardTargetFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/getDashboardTargetFromTurn";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
@@ -9,8 +9,8 @@ import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type {
   AgentDashboardCandidate,
-  resolveAgentDashboardTarget,
-} from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+  getAgentDashboardTargetFromOptions,
+} from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type {
   DataAgentDashboardBlockOutcome,
   DataAgentHost,
@@ -46,12 +46,15 @@ type DeliverToEditorOptions = Readonly<{
   isCurrent: () => boolean;
 }>;
 
-type RouteDashboardEditOptions = Readonly<{
+type PublicDashboardEditOptions<T> = {
   turn: DataAgentTurnOptions;
   cards: AgentDashboardBlockData[];
-  request: RouteDashboardEditRequest;
+  request: T;
   isCurrentTurn?: () => boolean;
-}>;
+};
+
+type RouteDashboardEditOptions =
+  PublicDashboardEditOptions<RouteDashboardEditRequest>;
 
 function _stripPosition(
   block: ChatGeneratedDashboardBlock,
@@ -60,11 +63,11 @@ function _stripPosition(
   return stored;
 }
 
-const _isRelativePosition = (
+function _isRelativePosition(
   position: ChatGeneratedDashboardBlock["position"],
-): boolean => {
+): boolean {
   return position !== undefined && typeof position === "object";
-};
+}
 
 function _getInsertPlacement(
   options: Readonly<{
@@ -83,14 +86,13 @@ function _getInsertPlacement(
     position: block.position,
     snapshot: turn.dashboardSnapshot,
   });
-  if (resolved === "open_dashboard" || resolved === "stale") {
-    return { kind: resolved };
-  }
-  return {
-    kind: "resolved",
-    placement: resolved,
-    fallback: "fallback" in resolved ? resolved.fallback : false,
-  };
+  return resolved === "open_dashboard" || resolved === "stale"
+    ? { kind: resolved }
+    : {
+        kind: "resolved",
+        placement: resolved,
+        fallback: "fallback" in resolved ? resolved.fallback : false,
+      };
 }
 
 function _logBlockAdded(options: {
@@ -166,7 +168,7 @@ async function _deliverToEditor(
       ? { kind: "rename", title: request.title }
       : {
           kind: "insert",
-          item: buildPendingDashboardBlock(storedBlock!),
+          item: buildPendingDashboardBlock({ block: storedBlock! }),
           placement,
         };
   if (editor.bridge) {
@@ -230,7 +232,7 @@ function _pushCard(options: {
 function _getPlacementForTarget(options: {
   turn: DataAgentTurnOptions;
   request: RouteDashboardEditRequest;
-  target: Awaited<ReturnType<typeof resolveAgentDashboardTarget>>;
+  target: Awaited<ReturnType<typeof getAgentDashboardTargetFromOptions>>;
 }): ResolvedPlacement {
   const { turn, request, target } = options;
   if (request.kind !== "insert") {
@@ -269,7 +271,7 @@ async function _routeDashboardEdit(
   if (!isCurrent()) {
     return { kind: "stale" };
   }
-  const target = await resolveDashboardTargetForTurn({
+  const target = await getDashboardTargetFromTurn({
     turn,
     requested: request.dashboard,
   });
@@ -302,16 +304,9 @@ async function _routeDashboardEdit(
   return target.kind === "editor" ? { kind: "no_current" } : target;
 }
 
-type PublicDashboardEditOptions<T> = Readonly<{
-  turn: DataAgentTurnOptions;
-  cards: AgentDashboardBlockData[];
-  request: T;
-  isCurrentTurn?: () => boolean;
-}>;
-
 /** Finds the target dashboard and delivers or shows a card for the edit. */
 export function addAgentDashboardBlock(
-  options: PublicDashboardEditOptions<AddDashboardBlockRequest>,
+  options: Readonly<PublicDashboardEditOptions<AddDashboardBlockRequest>>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   return _routeDashboardEdit({
     ...options,
@@ -321,7 +316,7 @@ export function addAgentDashboardBlock(
 
 /** Finds the target dashboard and renames the draft or shows a card. */
 export function renameAgentDashboard(
-  options: PublicDashboardEditOptions<RenameDashboardRequest>,
+  options: Readonly<PublicDashboardEditOptions<RenameDashboardRequest>>,
 ): Promise<DataAgentDashboardBlockOutcome> {
   return _routeDashboardEdit({
     ...options,

@@ -23,7 +23,11 @@ export type PreparedQuestion = {
   dashboardContext: TurnDashboardContext;
 };
 
-/** Commits a prepared hand-off and restores only session state on abort. */
+/**
+ * Sends a prepared question to the offline agent and returns its reply,
+ * recording the turn's context on the session. An aborted ask restores the
+ * prior session state. Called by `_askPrepared`.
+ */
 export async function askPreparedOfflineQuestion(options: {
   session: OfflineSession;
   dataAgent: DataAgent;

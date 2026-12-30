@@ -34,6 +34,19 @@ export function hideEarlierDashboardRefs(text: string): string {
 }
 
 /**
+ * True when text still holds a numbered dashboard reference or the
+ * `[earlier dashboard]` marker. Use it before text from the model reaches
+ * the user or a dashboard, for example to reject a new title that contains
+ * a reference no current dashboard matches.
+ */
+export function hasDashboardRefsToHide(text: string): boolean {
+  return (
+    hideEarlierDashboardRefs(text) !== text ||
+    text.includes(EARLIER_DASHBOARD_TEXT)
+  );
+}
+
+/**
  * Text with every placeholder (`<value 1>`, in any case, spacing, or zero
  * padding) replaced by {@link EARLIER_VALUE_TEXT}.
  *

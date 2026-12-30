@@ -1,17 +1,19 @@
+import { propEq } from "@avandar/utils";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
-import { buildDataAgentRunResult } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildDataAgentRunResult";
-import { needsInitialRecap } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationRecapState";
+import { createAbortError } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createAbortError";
 import { hidePresetDashboardReferences } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dashboardHistoryReferenceHelpers";
 import {
   askAndRememberBlocks,
-  isTurnKept,
   logShownQuery,
   recordConversationAsk,
   resolveTurnConversation,
   startConversationTurn,
-  stopActiveAsk,
+  stopActiveAskIfOwner,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
+import { isTurnKept } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/isTurnKept";
+import { makeDataAgentRunResultFromReply } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply";
+import { needsInitialRecap } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/needsInitialRecap";
 import {
   hideEarlierDashboardRefs,
   hideEarlierPlaceholders,
@@ -24,11 +26,11 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { TurnOwnershipClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Re-exported for the chat model adapter, which builds each turn's options. */
 export type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-export { buildConversationKey } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
 export {
   createExplorerShowQuery,
   getTurnQuestionLabel,
@@ -50,7 +52,7 @@ export type AgentTurnInputs = {
    */
   maskAssistantText: (text: string) => string;
   /** Hosted-only retirement of dashboard references in cold stored history. */
-  neutralizeEarlierDashboardRefs?: boolean;
+  shouldNeutralizeEarlierDashboardRefs?: boolean;
   /**
    * The agent's reply as the user reads it, with each placeholder a hosted
    * model wrote swapped for the value the vault holds. Set only on a hosted
@@ -69,7 +71,7 @@ export type AgentTurnInputs = {
 type AskConversationDataAgentOptions = {
   conversations: Map<string, DataAgentConversation>;
   turn: Readonly<DataAgentTurnOptions>;
-  preclaimed?: { key: string; seq: number };
+  preclaimed?: TurnOwnershipClaim;
   /** Runs after this turn is attached to its conversation, before the ask. */
   onConversationReady?: (conversation: DataAgentConversation) => void;
   /**
@@ -109,15 +111,13 @@ function _namedMessages(options: {
   isNewConversation: boolean;
 }): ReadonlyArray<Pick<ChatClientMessage.T, "role" | "content">> {
   const { apiMessages, inputs, isNewConversation } = options;
-  const latestUserIndex = apiMessages.findLastIndex((message) => {
-    return message.role === "user";
-  });
+  const latestUserIndex = apiMessages.findLastIndex(propEq("role", "user"));
   return apiMessages.map((message, index) => {
     const valuesHidden = isNewConversation
       ? hideEarlierPlaceholders(message.content)
       : message.content;
     const text =
-      isNewConversation && inputs?.neutralizeEarlierDashboardRefs
+      isNewConversation && inputs?.shouldNeutralizeEarlierDashboardRefs
         ? index < latestUserIndex
           ? hideEarlierDashboardRefs(valuesHidden)
           : index === latestUserIndex
@@ -144,15 +144,9 @@ function _namedMessages(options: {
   });
 }
 
-function _createAbortError(): Error {
-  const error = new Error("Aborted");
-  error.name = "AbortError";
-  return error;
-}
-
 function _throwIfAborted(turn: Readonly<DataAgentTurnOptions>): void {
   if (turn.abortSignal?.aborted) {
-    throw _createAbortError();
+    throw createAbortError();
   }
 }
 
@@ -210,35 +204,6 @@ function _buildTurnText(options: BuildTurnTextOptions): {
   return { text, latestQuestion };
 }
 
-function _wasTurnSuperseded(options: {
-  conversation: DataAgentConversation;
-  turn: Readonly<DataAgentTurnOptions>;
-  isOwner: () => boolean;
-}): boolean {
-  const { conversation, turn } = options;
-  return (
-    Boolean(turn.turnCancelSignal?.aborted) ||
-    !options.isOwner() ||
-    conversation.stoppedTurn === turn ||
-    conversation.turnRef.current !== turn
-  );
-}
-
-async function _stopAnyActiveAsk(options: {
-  conversation: DataAgentConversation;
-  turn: Readonly<DataAgentTurnOptions>;
-  isOwner: () => boolean;
-}): Promise<boolean> {
-  while (options.conversation.activeAsk) {
-    if (!options.isOwner()) {
-      return false;
-    }
-    await stopActiveAsk(options.conversation, options.conversation.activeAsk);
-    _throwIfAborted(options.turn);
-  }
-  return options.isOwner();
-}
-
 type RunOwnedConversationOptions = {
   askOptions: Readonly<AskConversationDataAgentOptions>;
   conversation: DataAgentConversation;
@@ -258,13 +223,13 @@ function _askWithBlocks(options: {
     conversation,
     turn,
     ask: (signal) => {
-      return askAndRememberBlocks(
+      return askAndRememberBlocks({
         conversation,
         blocks,
-        built.text,
+        text: built.text,
         signal,
-        built.latestQuestion,
-      );
+        latestQuestion: built.latestQuestion,
+      });
     },
   });
 }
@@ -326,12 +291,17 @@ async function _runOwnedConversationTurn(
     built,
   });
   _throwIfAborted(turn);
-  if (_wasTurnSuperseded({ conversation, turn, isOwner: options.isOwner })) {
+  if (
+    turn.turnCancelSignal?.aborted ||
+    !options.isOwner() ||
+    conversation.stoppedTurn === turn ||
+    conversation.turnRef.current !== turn
+  ) {
     return { content: [] };
   }
   _reportReplyIfKept({ conversation, turn, inputs });
   logShownQuery({ conversation, turn });
-  return buildDataAgentRunResult({
+  return makeDataAgentRunResultFromReply({
     reply,
     turn,
     inputs,
@@ -360,7 +330,7 @@ export async function askConversationDataAgent(
     return { content: [] };
   }
   if (conversation.activeAsk) {
-    const keptOwnership = await _stopAnyActiveAsk({
+    const keptOwnership = await stopActiveAskIfOwner({
       conversation,
       turn,
       isOwner,

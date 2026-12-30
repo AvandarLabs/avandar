@@ -141,7 +141,7 @@ msgid "{count, plural, one {# value in the data has no target value.} other {# "
 "values in the data have no target value.}}"
 msgstr "{count, plural, one {数据中有 # 个值没有目标值。} other {数据中有 # 个值没有目标值。}}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not add the block to the dashboard."
 msgstr ""
 
@@ -262,7 +262,7 @@ msgstr "要添加的值"
 msgid "0 rows"
 msgstr "0 行"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Ready to rename the dashboard to \"{title}\". Confirm below to save."
 msgstr ""
 
@@ -1184,7 +1184,7 @@ msgstr "有争议或未确定的边界"
 msgid "Delete map?"
 msgstr "删除地图？"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That dashboard is no longer available to rename."
 msgstr ""
 
@@ -1444,7 +1444,7 @@ msgstr "打开数据"
 msgid "All fields"
 msgstr "所有字段"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Open that dashboard first to rename it."
 msgstr ""
 
@@ -3256,7 +3256,7 @@ msgid "No entries yet. Add one for each kind of column this dictionary "
 "describes."
 msgstr "还没有条目。请为此字典描述的每种列类型添加一个条目。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not rename the dashboard."
 msgstr ""
 
@@ -4470,7 +4470,7 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 "again."
 msgstr "您的更新未发布。它仍保留在输入框中，您可以重试。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query failed. The dashboard was not renamed."
 msgstr ""
 
@@ -4579,7 +4579,7 @@ msgstr "每个系列是绘制在 Y 轴上的数值列。值按 X 轴（\"{axisKe
 msgid "Filter entries"
 msgstr "筛选条目"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query failed. No block was added to the dashboard."
 msgstr ""
 
@@ -5637,7 +5637,7 @@ msgstr "已移除"
 msgid "Untitled crosswalk"
 msgstr "未命名交叉表"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.ts
 msgid "Could not create those case types"
 msgstr "无法创建这些案例类型"
 
@@ -5671,7 +5671,7 @@ msgstr "它可能已被删除，或者你无权访问。请让评论作者与其
 msgid "Give this code list a name."
 msgstr "为此代码列表命名。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query returned no rows. No block was added to the dashboard."
 msgstr ""
 
@@ -6476,7 +6476,7 @@ msgstr "条形图"
 msgid "No {conceptName} records yet"
 msgstr "尚无 {conceptName} 记录"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Renamed this dashboard to \"{title}\". Remember to Save your changes."
 msgstr ""
 
@@ -7762,7 +7762,7 @@ msgstr "{lengthValue} 米"
 msgid "{0} detected"
 msgstr "检测到 {0}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query result is shown. The dashboard was not renamed."
 msgstr ""
 
@@ -8304,7 +8304,7 @@ msgstr "{pluginName} 需要这些记录才能安装。"
 msgid "Break {0} of {1}, {value}"
 msgstr "第 {0} 个断点，共 {1} 个，{value}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That dashboard is no longer available to edit."
 msgstr ""
 
@@ -8515,7 +8515,7 @@ msgstr "无法打开账单门户。请稍后重试。"
 msgid "Time column"
 msgstr "时间列"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Added the block to your dashboard. Remember to Save your changes."
 msgstr ""
 
@@ -10200,7 +10200,7 @@ msgstr "红到蓝"
 msgid "{entryName} · {codeListName}"
 msgstr "{entryName} · {codeListName}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Open that dashboard first so I can place the block relative to its "
 "content."
 msgstr ""
@@ -10367,7 +10367,7 @@ msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName} "
 msgstr "{totalCount, plural, one {# 个要素} other {# 个要素}} 位于 {layerName} 中，距离 "
 "{sourceLayerName} 不超过 {distanceText}"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query result is shown. No block was added to the dashboard."
 msgstr ""
 
@@ -10707,7 +10707,7 @@ msgstr "清除面积筛选器"
 msgid "Copied!"
 msgstr "已复制！"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "This dashboard is already named \"{title}\"."
 msgstr ""
 
@@ -13342,7 +13342,7 @@ msgid "Give each source value its target value. Suggestions are only a starting 
 "point."
 msgstr "为每个源值指定目标值。建议内容仅供参考。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Could not find that position, so I added the block at the bottom of your "
 "dashboard. Remember to Save your changes."
 msgstr ""
@@ -15097,7 +15097,7 @@ msgstr "你需要拥有 Case Records 编辑者权限才能分配记录。"
 msgid "Ask your first question"
 msgstr "提出您的第一个问题"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "The query returned no rows. The dashboard was not renamed."
 msgstr ""
 
@@ -15595,7 +15595,7 @@ msgstr "此仪表板已公开发布。"
 msgid "Unavailable dashboard tile"
 msgstr "不可用的仪表板图块"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "That block is already on your dashboard."
 msgstr ""
 
@@ -15791,7 +15791,7 @@ msgid "Only the first {MAX_DESCRIBED_MENTIONS} mentions are described to the "
 "assistant."
 msgstr "只有前 {MAX_DESCRIBED_MENTIONS} 个提及会描述给助手。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditCopy.ts
+#: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Ready to add the block to the dashboard. Confirm below to save."
 msgstr ""
 
