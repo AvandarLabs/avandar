@@ -1048,6 +1048,95 @@ fn errors_and_last_error_never_leak_raw_user_data_or_sql() {
 }
 
 #[test]
+fn pull_accepts_server_infinity_and_extended_year_timestamps_while_submit_still_rejects_them() {
+    let dir = TempDir::new().expect("tempdir");
+    let mut core = Core::open(
+        &dir.path().join("server-timestamps.sqlite"),
+        fixture_catalog(),
+    )
+    .expect("open core");
+    let timestamps = [
+        None,
+        Some("2026-12-29T12:00:00+00:00"),
+        Some("infinity"),
+        Some("10000-01-01T00:00:00+00:00"),
+        Some("-infinity"),
+        Some("0001-01-01T00:00:00+00:00 BC"),
+    ];
+    let notes: Vec<_> = timestamps
+        .into_iter()
+        .enumerate()
+        .map(|(index, deleted_at)| {
+            let id = if index == 0 {
+                NOTE_ID.to_owned()
+            } else {
+                Uuid::new_v4().to_string()
+            };
+            let mut row = server_note_row(&id, "original note", "2026-12-29T11:00:00Z", None);
+            row["deleted_at"] = json!(deleted_at);
+            row
+        })
+        .collect();
+
+    let snapshot = |notes: &[Value]| {
+        RecordingTransport::new(vec![Ok(pull_response_bytes(
+            &[server_record_row()],
+            notes,
+            &[],
+            true,
+        ))])
+    };
+    pull(&mut core, &snapshot(&notes)).expect("pull server-stored timestamps");
+
+    let ascending = [4, 5, 1, 3, 2, 0];
+    for (direction, order) in [
+        (SortDirection::Asc, ascending),
+        (SortDirection::Desc, [0, 2, 3, 1, 5, 4]),
+    ] {
+        let rows = core
+            .read(Read::table("notes").order_by("deleted_at", direction))
+            .expect("read ordered timestamps");
+        assert_eq!(rows.len(), order.len());
+        for (row, index) in rows.iter().zip(order) {
+            assert_eq!(row.get("id"), Some(&notes[index]["id"]));
+            assert_eq!(row.get("deleted_at"), Some(&notes[index]["deleted_at"]));
+        }
+    }
+
+    let seq = core.change_seq();
+    for invalid in [json!("infinity\0"), json!(123), json!("")] {
+        let mut row = notes[0].clone();
+        row["deleted_at"] = invalid;
+        assert!(matches!(
+            pull(&mut core, &snapshot(&[row])),
+            Err(SyncError::InvalidValue { .. })
+        ));
+        assert_eq!(core.change_seq(), seq);
+    }
+
+    for invalid in ["infinity", "10000-01-01T00:00:00+00:00"] {
+        let data = Map::from_iter([("deleted_at".to_owned(), json!(invalid))]);
+        let op = Operation::new(
+            Uuid::new_v4(),
+            parse_uuid(WORKSPACE_ID),
+            vec![Change::update("notes", parse_uuid(NOTE_ID), data)],
+        );
+        assert!(matches!(
+            core.submit(op),
+            Err(SyncError::InvalidValue { .. })
+        ));
+    }
+
+    let live = core
+        .read(Read::table("notes").filter_eq("id", json!(NOTE_ID)))
+        .expect("read live note");
+    assert_eq!(live.len(), 1);
+    assert_eq!(live[0].get("deleted_at"), Some(&Value::Null));
+    assert_eq!(live[0].get("body"), Some(&notes[0]["body"]));
+    assert_eq!(live[0].get("body_text"), Some(&notes[0]["body_text"]));
+}
+
+#[test]
 fn pull_rejects_cross_workspace_rows_without_mutating_sqlite() {
     let dir = TempDir::new().expect("tempdir");
     let db_path = dir.path().join("workspace-isolation.sqlite");

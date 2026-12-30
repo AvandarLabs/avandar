@@ -1932,6 +1932,90 @@ fn seed_comments_for_ordering(fixture: &LocalDbFixture) {
 }
 
 #[test]
+fn pull_succeeds_when_server_holds_infinity_and_five_digit_year_deleted_at() {
+    let fixture = LocalDbFixture::create();
+    let live_id = Uuid::new_v4();
+    let inf_id = Uuid::new_v4();
+    let future_id = Uuid::new_v4();
+
+    let mut client = Client::connect(&fixture.db_url, NoTls).expect("connect to seed comments");
+    let mut tx = client
+        .transaction()
+        .expect("begin comment seed transaction");
+    tx.batch_execute("SET LOCAL ROLE authenticated")
+        .expect("assume authenticated role");
+    let claims = json!({ "sub": fixture.author_id, "role": "authenticated" });
+    tx.query_one(
+        "SELECT set_config('request.jwt.claims', $1, true)",
+        &[&claims.to_string()],
+    )
+    .expect("set author claims");
+    for id in [live_id, inf_id, future_id] {
+        tx.execute(
+            r#"INSERT INTO public.comments (
+                 id, workspace_id, individual_id, author_user_id, body, body_text, body_schema_version
+               )
+               VALUES ($1, $2, $3, $4,
+                 '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"seeded comment"}]}]}',
+                 'seeded comment', 1)"#,
+            &[&id, &fixture.workspace_id, &fixture.individual_id, &fixture.author_id],
+        )
+        .expect("insert live comment");
+    }
+    for (id, timestamp) in [(inf_id, "infinity"), (future_id, "10000-01-01T00:00:00Z")] {
+        let updated = tx
+            .execute(
+                "UPDATE public.comments SET deleted_at = $2::text::timestamptz WHERE id = $1",
+                &[&id, &timestamp],
+            )
+            .expect("soft-delete as the authenticated author");
+        assert_eq!(updated, 1);
+    }
+    tx.commit().expect("commit seeded comments");
+
+    let dir = TempDir::new().expect("tempdir");
+    let host = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &dir.path().join("server-timestamps.sqlite"),
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &format!("page-{}", Uuid::new_v4().simple()),
+        control_token: &format!("ctrl-{}", Uuid::new_v4().simple()),
+        port: 0,
+        dispatch_log: &dir.path().join("dispatch.jsonl"),
+        barrier: None,
+        start_disconnected: false,
+    });
+
+    let (pull_status, pull_body) = host.control_post("/control/pull");
+    assert_eq!(
+        pull_status, 200,
+        "pull server-stored timestamps: {pull_body}"
+    );
+
+    let (read_status, read_body) = host.page_request(&json!({
+        "table": "comments",
+        "orderBy": [
+            { "column": "deleted_at", "direction": "asc" },
+            { "column": "id", "direction": "asc" }
+        ]
+    }));
+    assert_eq!(read_status, 200, "read ordered timestamps: {read_body}");
+    let rows = read_body.as_array().expect("comment rows");
+    let expected = [
+        (future_id, Some("10000-01-01T00:00:00+00:00")),
+        (inf_id, Some("infinity")),
+        (live_id, None),
+    ];
+    assert_eq!(rows.len(), expected.len());
+    for (row, (id, deleted_at)) in rows.iter().zip(expected) {
+        assert_eq!(row["id"], json!(id));
+        assert_eq!(row["deleted_at"], json!(deleted_at));
+    }
+    host.shutdown();
+}
+
+#[test]
 fn nullable_edited_at_ordering_and_paging_matches_postgres() {
     let fixture = LocalDbFixture::create();
     seed_comments_for_ordering(&fixture);

@@ -458,6 +458,13 @@ begin
             v_deleted_at := null;
           elsif jsonb_typeof(v_data -> 'deleted_at') = 'string' then
             v_deleted_at := (v_data ->> 'deleted_at')::timestamptz;
+            if not isfinite(v_deleted_at)
+              or v_deleted_at < '0001-01-01T00:00:00+00:00'::timestamptz
+              or v_deleted_at >= '10000-01-01T00:00:00+00:00'::timestamptz
+            then
+              v_refusal_reason := 'invalid_data';
+              raise exception using errcode = 'AV001', message = v_refusal_reason;
+            end if;
           else
             v_refusal_reason := 'invalid_data';
             raise exception using errcode = 'AV001', message = v_refusal_reason;

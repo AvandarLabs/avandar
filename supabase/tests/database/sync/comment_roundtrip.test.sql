@@ -125,7 +125,7 @@ create temp table sync_test_state (
 
 grant all on table sync_test_state to authenticated;
 
-select plan(69);
+select plan(75);
 
 -- ---------------------------------------------------------------------------
 -- 1. Insert once, replay idempotently, single server audit event & mention
@@ -471,6 +471,46 @@ select is(
   ),
   'accepted',
   'author can insert a comment with default author_user_id and null deleted_at'
+);
+
+select is(
+  jsonb_build_object('status', response ->> 'status', 'reason', response ->> 'reason'),
+  jsonb_build_object('status', 'refused', 'reason', 'invalid_data'),
+  format('sync_apply refuses deleted_at %s outside the supported UTC range', deleted_at)
+)
+from (
+  values
+    ('f1900101-0000-4000-8000-000000000101', 'infinity'),
+    ('f1900102-0000-4000-8000-000000000102', '-infinity'),
+    ('f1900103-0000-4000-8000-000000000103', '10000-01-01T00:00:00Z'),
+    ('f1900104-0000-4000-8000-000000000104', '0001-01-01T00:00:00+00:00 BC'),
+    ('f1900105-0000-4000-8000-000000000105', '9999-12-31T23:59:59-05:00')
+) as invalid(operation_id, deleted_at)
+cross join lateral private.sync_apply(
+  jsonb_build_object(
+    'contract', 1,
+    'workspaceId', 'f1100001-0000-4000-8000-000000000001',
+    'operationId', operation_id,
+    'changes', jsonb_build_array(
+      jsonb_build_object(
+        'table', 'comments',
+        'key', 'f1500002-0000-4000-8000-000000000002',
+        'kind', 'update',
+        'data', jsonb_build_object('deleted_at', deleted_at)
+      )
+    )
+  )
+) as result(response);
+
+select ok(
+  exists (
+    select 1
+    from public.comments
+    where id = 'f1500002-0000-4000-8000-000000000002'
+      and deleted_at is null
+      and body_text = 'to delete'
+  ),
+  'the comment stays live after out-of-range deleted_at updates'
 );
 
 -- 16
