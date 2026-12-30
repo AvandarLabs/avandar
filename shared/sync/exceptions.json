@@ -627,6 +627,42 @@
     "transport": "supabase"
   },
   {
+    "file": "src/clients/dashboards/PublishSettingsClient/PublishSettingsClient.ts",
+    "symbol": "module",
+    "owner": "PublishSettingsClient",
+    "method": "import",
+    "target": "$/db/supabase/AvaSupabase",
+    "transport": "module",
+    "kind": "import"
+  },
+  {
+    "file": "src/clients/dashboards/PublishSettingsClient/PublishSettingsClient.ts",
+    "symbol": "getPublishSettings",
+    "owner": "PublishSettingsClient",
+    "method": "select",
+    "target": "data_pages__publish_settings",
+    "kind": "query",
+    "transport": "supabase"
+  },
+  {
+    "file": "src/clients/dashboards/PublishSettingsClient/PublishSettingsClient.ts",
+    "symbol": "savePublishSettings",
+    "owner": "PublishSettingsClient",
+    "method": "insert",
+    "target": "data_pages__publish_settings",
+    "kind": "mutation",
+    "transport": "supabase"
+  },
+  {
+    "file": "src/clients/dashboards/PublishSettingsClient/PublishSettingsClient.ts",
+    "symbol": "savePublishSettings",
+    "owner": "PublishSettingsClient",
+    "method": "update",
+    "target": "data_pages__publish_settings",
+    "kind": "mutation",
+    "transport": "supabase"
+  },
+  {
     "file": "src/clients/dashboards/updateDashboardRowIfUnchanged.ts",
     "symbol": "updateDashboardRowIfUnchanged",
     "owner": "dashboards",

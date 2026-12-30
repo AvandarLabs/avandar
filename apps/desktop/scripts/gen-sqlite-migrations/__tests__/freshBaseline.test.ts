@@ -90,19 +90,26 @@ function _load({ dir, db }: { dir: string; db: DatabaseSync }): void {
   });
 }
 
-it("loads the current baseline and both migrations with one composite membership index", () => {
+it("loads the baseline and every migration in order with one composite membership index", () => {
   const db = new DatabaseSync(":memory:");
   try {
     const dir = _directory(makeBaselineFromSchemas());
-    expect(
-      loadMigrationsFromDir(dir).map(({ name }) => {
-        return name;
-      }),
-    ).toEqual([
-      "00000000000000_baseline.gen.sql",
+    const loadedNames = loadMigrationsFromDir(dir).map(({ name }) => {
+      return name;
+    });
+    const expectedNames = readdirSync(dir)
+      .filter((name) => {
+        return name.endsWith(".gen.sql");
+      })
+      .sort();
+    expect(loadedNames[0]).toBe("00000000000000_baseline.gen.sql");
+    expect(loadedNames).toEqual(expectedNames);
+    expect(loadedNames).toContain(
       "20261221232650_crosswalk_layout_visibility.gen.sql",
+    );
+    expect(loadedNames).toContain(
       "20261229052338_crosswalk_review_fixes.gen.sql",
-    ]);
+    );
     expect(() => {
       _load({ dir, db });
     }).not.toThrow();
