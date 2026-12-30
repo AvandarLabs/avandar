@@ -12,10 +12,7 @@ import {
 } from "@testing-library/react";
 import { expect } from "vitest";
 import { startDesktop, stopDesktop } from "../bootstrap";
-import {
-  getDesktopDiagnostics,
-  resetDesktopDiagnostics,
-} from "../desktopDiagnostics";
+import { DesktopDiagnostics } from "../DesktopDiagnostics";
 import {
   makeDeferred,
   makeHostSnapshot,
@@ -296,7 +293,7 @@ export async function expectMissedCloseRecoversAfterResnapshot(
 async function _expectRetryableMenuSyncRecovers(
   hostController: MockDesktopHost,
 ): Promise<void> {
-  resetDesktopDiagnostics();
+  DesktopDiagnostics.reset();
   let attempts = 0;
   hostController.setMenuHandler(async () => {
     attempts += 1;
@@ -312,7 +309,7 @@ async function _expectRetryableMenuSyncRecovers(
   await waitFor(() => {
     expect(hostController.menuUpdates).toHaveLength(2);
   });
-  expect(getDesktopDiagnostics().entries).toContainEqual({
+  expect(DesktopDiagnostics.getSnapshot().entries).toContainEqual({
     scope: "menu",
     code: "internal_error",
     retryable: true,
@@ -322,7 +319,7 @@ async function _expectRetryableMenuSyncRecovers(
 async function _expectNonRetryableMenuSyncStops(
   hostController: MockDesktopHost,
 ): Promise<void> {
-  resetDesktopDiagnostics();
+  DesktopDiagnostics.reset();
   hostController.setMenuHandler(async () => {
     throw { code: "invalid_payload", retryable: false, details: {} };
   });
@@ -331,7 +328,7 @@ async function _expectNonRetryableMenuSyncStops(
     snapshot: makeHostSnapshot({ seq: 1, parts: READY_HOST_PARTS }),
   });
   await waitFor(() => {
-    expect(getDesktopDiagnostics().entries).toContainEqual({
+    expect(DesktopDiagnostics.getSnapshot().entries).toContainEqual({
       scope: "menu",
       code: "invalid_payload",
       retryable: false,
@@ -364,7 +361,7 @@ export async function expectMenuSyncDiagnosticsAndBoundedRetry(
   }
 }
 
-/** Starts desktop boot with one transient `DesktopRoot` load failure. */
+/** Starts desktop boot with one transient `DesktopStart` load failure. */
 export async function startTransientRootLoadFailure(
   hostController: MockDesktopHost,
 ): Promise<{
@@ -381,11 +378,11 @@ export async function startTransientRootLoadFailure(
   });
   let rootAttempts = 0;
   const bootPromise = startDesktop({
-    loadDesktopRoot: () => {
+    loadDesktopStart: () => {
       rootAttempts += 1;
       return rootAttempts === 1
         ? Promise.reject(new Error("transient chunk load"))
-        : import("../DesktopRoot");
+        : import("../DesktopStart");
     },
   });
   await waitFor(() => {

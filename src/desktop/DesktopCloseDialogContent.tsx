@@ -1,7 +1,7 @@
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Stack, Text, Title } from "@mantine/core";
-import { DesktopCloseDialogActions } from "./DesktopCloseDialogActions";
+import { DesktopCloseDialogActions } from "./DesktopCloseDialogActions/DesktopCloseDialogActions";
 import type { CloseReason } from "$/platform/ipc/contracts/HostContracts";
 import type { MessageDescriptor } from "@lingui/core";
 import type { ReactNode, RefObject } from "react";
@@ -51,11 +51,19 @@ const CLOSE_REASON_COPY: Record<CloseReason, CloseReasonCopy> = {
  * Message and actions inside the close confirmation. Rendered by
  * `DesktopCloseDialog`, which owns the ARIA IDs and focus refs passed in.
  */
-export function DesktopCloseDialogContent(props: Props): ReactNode {
-  const { titleId, descriptionId, stayButtonRef, confirmButtonRef } = props;
-  const { isSubmitting, hasReplyError, onStay, onConfirm } = props;
+export function DesktopCloseDialogContent({
+  reason,
+  titleId,
+  descriptionId,
+  stayButtonRef,
+  confirmButtonRef,
+  isSubmitting,
+  hasReplyError,
+  onStay,
+  onConfirm,
+}: Props): ReactNode {
   const { i18n } = useLingui();
-  const copy = CLOSE_REASON_COPY[props.reason];
+  const copy = CLOSE_REASON_COPY[reason];
 
   return (
     <Stack gap="md">

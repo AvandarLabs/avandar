@@ -134,17 +134,15 @@ impl TrustedOriginPolicy {
 /// Follows CSP3 first-directive-wins semantics when a directive appears more than once.
 #[must_use]
 pub fn csp_disallows_child_frames(csp: &str) -> bool {
-    let mut directives: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for segment in csp.split(';') {
-        let mut tokens = segment.split_whitespace();
-        let Some(name) = tokens.next() else {
-            continue;
-        };
-        let values = tokens.map(str::to_ascii_lowercase).collect::<Vec<_>>();
-        directives
-            .entry(name.to_ascii_lowercase())
-            .or_insert(values);
-    }
+    let directives: BTreeMap<String, Vec<String>> =
+        csp.split(';').fold(BTreeMap::new(), |mut acc, segment| {
+            let mut tokens = segment.split_whitespace();
+            if let Some(name) = tokens.next() {
+                let values = tokens.map(str::to_ascii_lowercase).collect::<Vec<_>>();
+                acc.entry(name.to_ascii_lowercase()).or_insert(values);
+            }
+            acc
+        });
 
     let is_none_only = |values: Option<&Vec<String>>| matches!(values, Some(items) if items.len() == 1 && items[0] == "'none'");
 

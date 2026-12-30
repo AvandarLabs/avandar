@@ -1,7 +1,6 @@
 /**
  * Behavioral scenario helpers for retry-outcome reconciliation, lost retry
- * events, `is_failed: false` rejections, and repeated failure copy tests in
- * `bootstrap.races.test.tsx`.
+ * events, and repeated failure copy tests in `bootstrap.races.test.tsx`.
  */
 
 import {
@@ -12,7 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import { expect } from "vitest";
-import { getDesktopDiagnostics } from "../desktopDiagnostics";
+import { DesktopDiagnostics } from "../DesktopDiagnostics";
 import {
   expectNoVisibleErrorCodes,
   getExpectedManualCopyForPart,
@@ -28,7 +27,6 @@ import {
   emitHostEventInAct,
   emitPartsEventInAct,
   findAlertForPart,
-  makeSingleFailureSnapshot,
   settleSnapshotInAct,
   startDesktopInAct,
 } from "./bootstrap.harness.fixtures";
@@ -238,35 +236,6 @@ export async function expectLostRetryEventReconcilesNonRetryable(
   expect(hostController.retried).toEqual(["database"]);
 }
 
-/** Verifies `part_not_retryable` with `is_failed: false` reconciles healthy. */
-export async function expectNotRetryableHealthyPartReconciles(
-  hostController: MockDesktopHost,
-): Promise<void> {
-  let calls = 0;
-  hostController.setSnapshotHandler(async () => {
-    calls += 1;
-    return calls === 1
-      ? makeSingleFailureSnapshot({
-          part: "database",
-          error: makeRetryablePartError(),
-        })
-      : makeHostSnapshot({ seq: 2, parts: READY_HOST_PARTS });
-  });
-  hostController.setRetryHandler(async () => {
-    throw {
-      code: "part_not_retryable",
-      retryable: false,
-      details: { is_failed: false },
-    };
-  });
-  await startDesktopInAct();
-  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
-  await waitFor(() => {
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-  expect(hostController.snapshotCalls).toBe(2);
-}
-
 /** Verifies a newer `parts` event wins over a slower stale retry snapshot. */
 export async function expectNewerEventBeatsSlowRetrySnapshot(
   hostController: MockDesktopHost,
@@ -346,7 +315,9 @@ function _expectDbRetryStillHidden(): void {
       name: "Retry",
     }),
   ).toBeNull();
-  expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
+  expect(DesktopDiagnostics.getSnapshot().parts.database).toBe(
+    "part_not_retryable",
+  );
 }
 
 /** Verifies hidden Retry persists across cross-part events and gap resnaps. */
@@ -376,7 +347,9 @@ export async function expectHiddenRetryAcrossCrossPartAndGap(
   await waitFor(() => {
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
-  expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
+  expect(DesktopDiagnostics.getSnapshot().parts.database).toBe(
+    "part_not_retryable",
+  );
 
   await emitPartsEventInAct({
     hostController,

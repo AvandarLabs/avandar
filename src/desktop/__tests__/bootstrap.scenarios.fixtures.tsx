@@ -10,9 +10,10 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { match } from "ts-pattern";
 import { expect, vi } from "vitest";
 import { DesktopAppFrame } from "../DesktopAppFrame";
-import { getDesktopDiagnostics } from "../desktopDiagnostics";
+import { DesktopDiagnostics } from "../DesktopDiagnostics";
 import { DesktopHandshakeRecovery } from "../DesktopHandshakeRecovery";
 import { DesktopStart } from "../DesktopStart";
 import { expectNoVisibleErrorCodes } from "./bootstrap.copy.fixtures";
@@ -124,7 +125,9 @@ async function _expectLateRetryRejectionDropped(options: {
     parts: makeSinglePartState({ part: "query", state: "failed" }),
   });
   await waitFor(() => {
-    expect(getDesktopDiagnostics().parts.query).toBe("desktop_query_failed");
+    expect(DesktopDiagnostics.getSnapshot().parts.query).toBe(
+      "desktop_query_failed",
+    );
   });
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 }
@@ -132,11 +135,11 @@ async function _expectLateRetryRejectionDropped(options: {
 async function _expectRawRetryErrorRedacted(): Promise<void> {
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await waitFor(() => {
-    expect(getDesktopDiagnostics().parts.query).toBe("retry_failed");
+    expect(DesktopDiagnostics.getSnapshot().parts.query).toBe("retry_failed");
   });
   expectNoVisibleErrorCodes(screen.getByRole("alert"));
   expect(document.body.textContent).not.toContain("MARKER_RETRY_SECRET_99");
-  expect(JSON.stringify(getDesktopDiagnostics())).not.toContain(
+  expect(JSON.stringify(DesktopDiagnostics.getSnapshot())).not.toContain(
     "MARKER_RETRY_SECRET_99",
   );
 }
@@ -146,7 +149,9 @@ async function _expectNonRetryableDowngrade(): Promise<void> {
   await waitFor(() => {
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
-  expect(getDesktopDiagnostics().parts.query).toBe("part_not_retryable");
+  expect(DesktopDiagnostics.getSnapshot().parts.query).toBe(
+    "part_not_retryable",
+  );
 }
 
 /** Verifies retry error redaction, non-retryable downgrade, and late drops. */
@@ -162,17 +167,21 @@ export async function expectRetryRedactionAndLateRejection(options: {
   const lateRetry = makeDeferred<undefined>();
   let mode: "raw" | "host" | "late" = "raw";
   hostController.setRetryHandler(async () => {
-    if (mode === "raw") {
-      throw new Error("MARKER_RETRY_SECRET_99");
-    }
-    if (mode === "host") {
-      throw {
-        code: "part_not_retryable",
-        retryable: false,
-        details: { is_failed: true },
-      };
-    }
-    return await lateRetry.promise;
+    return await match(mode)
+      .with("raw", () => {
+        throw new Error("MARKER_RETRY_SECRET_99");
+      })
+      .with("host", () => {
+        throw {
+          code: "part_not_retryable",
+          retryable: false,
+          details: { is_failed: true },
+        };
+      })
+      .with("late", () => {
+        return lateRetry.promise;
+      })
+      .exhaustive();
   });
   await startWithFailure("query", { retryable: true });
   await _expectRawRetryErrorRedacted();

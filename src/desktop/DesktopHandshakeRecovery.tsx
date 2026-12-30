@@ -2,8 +2,8 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { DesktopAlertCard } from "./DesktopAlertCard";
-import { DesktopShellLayout } from "./DesktopShellLayout";
-import type { DesktopHandshakeFailureReason } from "./desktopErrorClassification";
+import { DesktopShellLayout } from "./DesktopShellLayout/DesktopShellLayout";
+import type { DesktopHandshakeFailureReason } from "./DesktopErrorClassification";
 import type { MessageDescriptor } from "@lingui/core";
 import type { ReactNode } from "react";
 

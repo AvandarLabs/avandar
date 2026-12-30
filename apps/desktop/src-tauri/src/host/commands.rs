@@ -96,6 +96,34 @@ impl<'de> tauri::ipc::CommandArg<'de, tauri::Wry> for HostCommandInput {
     }
 }
 
+fn origin_from_header_value(
+    header_value: &tauri::http::HeaderValue,
+    webview_url: Option<&str>,
+    parsed_webview_origin: Option<&OriginTuple>,
+) -> (String, bool) {
+    let Ok(raw_origin) = header_value.to_str() else {
+        return (String::new(), true);
+    };
+    let trimmed = raw_origin.trim();
+    if trimmed.eq_ignore_ascii_case("null") {
+        return (String::new(), false);
+    }
+    if trimmed.is_empty() {
+        return (String::new(), true);
+    }
+    let parsed_header_origin = Url::parse(trimmed)
+        .ok()
+        .and_then(|parsed| OriginTuple::from_url(&parsed));
+    match (webview_url, parsed_webview_origin, &parsed_header_origin) {
+        (Some(url), Some(webview_origin), Some(header_origin))
+            if webview_origin == header_origin =>
+        {
+            (url.to_owned(), true)
+        }
+        _ => (String::new(), true),
+    }
+}
+
 /// Builds a fail-closed [`CallerContext`] from native webview metadata and request headers.
 ///
 /// Tauri 2's `InvokeMessage` exposes the originating `Webview` (`window_label`, `webview_label`,
@@ -121,40 +149,16 @@ pub fn caller_context_from_parts(
         .and_then(|parsed| OriginTuple::from_url(&parsed));
 
     let mut origin_headers = headers.get_all("origin").iter();
-    let (origin_url, is_main_frame) = if let Some(header_value) = origin_headers.next() {
-        if origin_headers.next().is_some() {
-            // Duplicated Origin headers are ambiguous and always fail closed.
-            (String::new(), true)
-        } else {
-            header_value.to_str().map_or_else(
-                |_| (String::new(), true),
-                |raw_origin| {
-                    let trimmed = raw_origin.trim();
-                    if trimmed.eq_ignore_ascii_case("null") {
-                        (String::new(), false)
-                    } else if trimmed.is_empty() {
-                        (String::new(), true)
-                    } else {
-                        let parsed_header_origin = Url::parse(trimmed)
-                            .ok()
-                            .and_then(|parsed| OriginTuple::from_url(&parsed));
-                        match (webview_url, &parsed_webview_origin, &parsed_header_origin) {
-                            (Some(url), Some(webview_origin), Some(header_origin))
-                                if webview_origin == header_origin =>
-                            {
-                                (url.to_owned(), true)
-                            }
-                            _ => (String::new(), true),
-                        }
-                    }
-                },
-            )
+    let (origin_url, is_main_frame) = match (origin_headers.next(), origin_headers.next()) {
+        // Duplicated Origin headers are ambiguous and always fail closed.
+        (Some(_), Some(_)) => (String::new(), true),
+        (Some(header_value), None) => {
+            origin_from_header_value(header_value, webview_url, parsed_webview_origin.as_ref())
         }
-    } else {
-        match (webview_url, parsed_webview_origin) {
+        (None, _) => match (webview_url, parsed_webview_origin) {
             (Some(url), Some(_)) => (url.to_owned(), true),
             _ => (String::new(), true),
-        }
+        },
     };
 
     CallerContext {

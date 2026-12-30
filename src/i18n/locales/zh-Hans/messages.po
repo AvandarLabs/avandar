@@ -878,7 +878,7 @@ msgstr "{0, plural, one {保存后将其应用于此数据集} other {保存后�
 msgid "Delete failed"
 msgstr "删除失败"
 
-#: src/desktop/DesktopAboutNotice.tsx
+#: src/desktop/DesktopAboutNotice/DesktopAboutNotice.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/LowConfidenceMatchCallout.tsx
 msgid "Dismiss"
 msgstr "关闭"
@@ -2273,7 +2273,7 @@ msgstr "已复制"
 msgid "Translated with a code list that was deleted"
 msgstr "使用已删除的代码列表进行转换"
 
-#: src/desktop/DesktopAboutNotice.tsx
+#: src/desktop/DesktopAboutNotice/DesktopAboutNotice.tsx
 #: src/desktop/windowMenu.ts
 msgid "About Avandar"
 msgstr "关于 Avandar"
@@ -4414,7 +4414,7 @@ msgid "Their contributor counts stay hidden because they are below the layer's "
 "minimum."
 msgstr "贡献者数量低于图层的最低要求，因此保持隐藏。"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Local desktop status"
 msgstr "本地桌面状态"
 
@@ -4502,7 +4502,7 @@ msgstr "请输入以逗号分隔的严格递增值。"
 msgid "Unweighted"
 msgstr "未加权"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Ready"
 msgstr "就绪"
 
@@ -5805,7 +5805,7 @@ msgstr "恒等"
 msgid "Installed"
 msgstr "已安装"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Local storage"
 msgstr "本地存储"
 
@@ -6010,7 +6010,7 @@ msgstr "来自这 {regionCount} 个区域的行"
 msgid "Y axis maximum"
 msgstr "Y 轴最大值"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Needs attention"
 msgstr "需要处理"
 
@@ -6490,7 +6490,7 @@ msgstr "有趣"
 msgid "{0} distinct"
 msgstr "{0} 个不同值"
 
-#: src/desktop/DesktopCloseDialogActions.tsx
+#: src/desktop/DesktopCloseDialogActions/DesktopCloseDialogActions.tsx
 msgid "Stay"
 msgstr "留下"
 
@@ -7709,7 +7709,7 @@ msgstr " 米"
 msgid "You need access"
 msgstr "您需要访问权限"
 
-#: src/desktop/DesktopSignedOutAction.tsx
+#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
 msgid "Continue in your browser"
 msgstr "在浏览器中继续"
 
@@ -8095,7 +8095,7 @@ msgstr "标题字段只保留一个值。"
 msgid "Added a heading: \"{0}\"."
 msgstr "已添加标题：“{0}”。"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Account session"
 msgstr "账户会话"
 
@@ -8944,7 +8944,7 @@ msgstr "代码列表：{codeListName}"
 msgid "Clear Disputed status column"
 msgstr "清除有争议状态列"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Starting"
 msgstr "正在启动"
 
@@ -9702,7 +9702,7 @@ msgstr "未找到已保存的数据集。"
 msgid "Case Manager"
 msgstr "案例管理器"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Not started"
 msgstr "未启动"
 
@@ -10041,7 +10041,7 @@ msgstr "类型"
 msgid "Below {threshold}%"
 msgstr "低于 {threshold}%"
 
-#: src/desktop/DesktopSignedOutAction.tsx
+#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
 msgid "Browser sign-in is not available in this desktop build yet. Local "
 "readiness checks remain available below."
 msgstr "此桌面版本暂不支持浏览器登录。你仍可在下方查看本地就绪检查状态。"
@@ -10494,7 +10494,7 @@ msgstr "“{operator}”不是此表单支持的运算符。"
 msgid "Open sidebar"
 msgstr "打开侧边栏"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Local query engine"
 msgstr "本地查询引擎"
 
@@ -11231,7 +11231,7 @@ msgstr "您的结账成功！"
 msgid "Parts of the SQL cannot be represented in the manual form."
 msgstr "SQL 的部分内容无法在手动表单中表示。"
 
-#: src/desktop/DesktopShellLayout.tsx
+#: src/desktop/DesktopShellLayout/DesktopShellLayout.tsx
 msgid "Avandar Desktop"
 msgstr "Avandar 桌面版"
 
@@ -12165,7 +12165,7 @@ msgstr "使用链接"
 msgid "Dictionary deleted"
 msgstr "字典已删除"
 
-#: src/desktop/DesktopAboutNotice.tsx
+#: src/desktop/DesktopAboutNotice/DesktopAboutNotice.tsx
 msgid "Avandar Desktop is running locally. Full version details open once the "
 "workspace is ready."
 msgstr "Avandar 桌面版正在本地运行。工作区就绪后即可查看完整版本详情。"

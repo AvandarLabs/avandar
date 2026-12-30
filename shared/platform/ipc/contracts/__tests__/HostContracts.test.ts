@@ -15,8 +15,10 @@ function _captureThrownError(action: () => unknown): Error {
   try {
     action();
   } catch (error) {
-    expect(error).toBeInstanceOf(Error);
-    return error as Error;
+    if (error instanceof Error) {
+      return error;
+    }
+    throw new Error("Expected validator to throw an Error");
   }
   throw new Error("Expected validator to throw");
 }
@@ -111,6 +113,33 @@ describe("HostContracts valid samples", () => {
     expect(HostContracts.retry.parseResponse(undefined)).toBeUndefined();
     expect(HostContracts.setMenu.parseResponse(null)).toBeUndefined();
     expect(HostContracts.closeReply.parseResponse(null)).toBeUndefined();
+  });
+
+  it("distinguishes retryable, non-retryable, and bare failed parts", () => {
+    const bare = HostContracts.parseSnapshot({
+      seq: 1,
+      platform: "desktop",
+      parts: { session: "ready", database: "failed", query: "ready" },
+    });
+    const retryable = HostContracts.parseSnapshot({
+      seq: 2,
+      platform: "desktop",
+      parts: { session: "ready", database: "failed", query: "ready" },
+      partErrors: {
+        database: { code: "internal_error", retryable: true, details: {} },
+      },
+    });
+    const nonRetryable = HostContracts.parseSnapshot({
+      seq: 3,
+      platform: "desktop",
+      parts: { session: "ready", database: "failed", query: "ready" },
+      partErrors: {
+        database: { code: "internal_error", retryable: false, details: {} },
+      },
+    });
+    expect(bare.partErrors?.database?.retryable).toBeUndefined();
+    expect(retryable.partErrors?.database?.retryable).toBe(true);
+    expect(nonRetryable.partErrors?.database?.retryable).toBe(false);
   });
 });
 
@@ -243,33 +272,6 @@ describe("HostContracts malformed samples", () => {
         _expectRedactedFailure({ marker, action });
       });
     });
-  });
-
-  it("distinguishes retryable, non-retryable, and bare failed parts", () => {
-    const bare = HostContracts.parseSnapshot({
-      seq: 1,
-      platform: "desktop",
-      parts: { session: "ready", database: "failed", query: "ready" },
-    });
-    const retryable = HostContracts.parseSnapshot({
-      seq: 2,
-      platform: "desktop",
-      parts: { session: "ready", database: "failed", query: "ready" },
-      partErrors: {
-        database: { code: "internal_error", retryable: true, details: {} },
-      },
-    });
-    const nonRetryable = HostContracts.parseSnapshot({
-      seq: 3,
-      platform: "desktop",
-      parts: { session: "ready", database: "failed", query: "ready" },
-      partErrors: {
-        database: { code: "internal_error", retryable: false, details: {} },
-      },
-    });
-    expect(bare.partErrors?.database?.retryable).toBeUndefined();
-    expect(retryable.partErrors?.database?.retryable).toBe(true);
-    expect(nonRetryable.partErrors?.database?.retryable).toBe(false);
   });
 });
 

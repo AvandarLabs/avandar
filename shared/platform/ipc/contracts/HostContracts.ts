@@ -16,9 +16,7 @@ import type {
   HostSetMenuRequest,
   HostSnapshot,
   HostSnapshotRequest,
-  MenuAction,
   MenuLabels,
-  Part,
   PartState,
 } from "$/platform/ipc/contracts/HostContracts.types.ts";
 
@@ -68,18 +66,17 @@ function _assertWithinPayloadBytes(raw: unknown): void {
   }
 }
 
-const NonNegativeSafeIntSchema = z.int().min(0).max(MAX_SAFE_INTEGER);
-const PositiveSafeIntSchema = z.int().min(1).max(MAX_SAFE_INTEGER);
+/** Ordered list of native desktop subsystems reported by the host. */
+export const PARTS = ["session", "database", "query"] as const;
 
-const PartSchema: z.ZodType<Part> = z.enum(["session", "database", "query"]);
-const PartStateSchema: z.ZodType<PartState> = z.enum([
-  "starting",
-  "ready",
-  "failed",
-  "inactive",
-]);
+/** Allowed lifecycle states for a native desktop subsystem. */
+export const PART_STATES = ["starting", "ready", "failed", "inactive"] as const;
 
-const HostErrorCodeSchema: z.ZodType<HostErrorCode> = z.enum([
+/** Allowed triggers for a host-initiated close confirmation request. */
+export const CLOSE_REASONS = ["window", "quit", "restart", "update"] as const;
+
+/** Machine-readable error codes returned across the desktop host boundary. */
+export const HOST_ERROR_CODES = [
   "unauthorized_origin",
   "unauthorized_webview",
   "subframe_denied",
@@ -89,7 +86,13 @@ const HostErrorCodeSchema: z.ZodType<HostErrorCode> = z.enum([
   "part_not_retryable",
   "close_reply_unknown",
   "internal_error",
-]);
+] as const;
+
+const NonNegativeSafeIntSchema = z.int().min(0).max(MAX_SAFE_INTEGER);
+const PositiveSafeIntSchema = z.int().min(1).max(MAX_SAFE_INTEGER);
+
+const PartStateSchema: z.ZodType<PartState> = z.enum(PART_STATES);
+const HostErrorCodeSchema: z.ZodType<HostErrorCode> = z.enum(HOST_ERROR_CODES);
 
 const HostErrorDetailValueSchema: z.ZodType<HostErrorDetailValue> = z.union([
   z.number().finite().min(-MAX_SAFE_INTEGER).max(MAX_SAFE_INTEGER),
@@ -120,8 +123,6 @@ const HostPartErrorsSchema: z.ZodType<HostPartErrors> = z.strictObject({
   query: HostErrorSchema.optional(),
 });
 
-const ALL_PARTS: readonly Part[] = ["session", "database", "query"];
-
 function _arePartErrorsConsistentWithParts(options: {
   parts: HostParts;
   partErrors?: HostPartErrors;
@@ -130,7 +131,7 @@ function _arePartErrorsConsistentWithParts(options: {
   if (!partErrors) {
     return true;
   }
-  return ALL_PARTS.every((part) => {
+  return PARTS.every((part) => {
     return partErrors[part] === undefined || parts[part] === "failed";
   });
 }
@@ -175,14 +176,7 @@ const HostPartsPayloadSchema: z.ZodType<HostPartsPayload> = z
     { message: "Host partErrors entries require matching failed parts" },
   );
 
-const CloseReasonSchema: z.ZodType<CloseReason> = z.enum([
-  "window",
-  "quit",
-  "restart",
-  "update",
-]);
-
-const MenuActionSchema: z.ZodType<MenuAction> = z.enum(["about"]);
+const CloseReasonSchema: z.ZodType<CloseReason> = z.enum(CLOSE_REASONS);
 
 const MenuLabelSchema = z.string().refine(
   (label) => {
@@ -238,27 +232,10 @@ const HostEventSchema: z.ZodType<HostEvent> = z.discriminatedUnion("kind", [
     seq: PositiveSafeIntSchema,
     kind: z.literal("menu"),
     payload: z.strictObject({
-      action: MenuActionSchema,
+      action: z.enum(["about"]),
     }),
   }),
 ]);
-
-const HostSnapshotRequestSchema: z.ZodType<HostSnapshotRequest> =
-  z.strictObject({});
-
-const HostRetryRequestSchema: z.ZodType<HostRetryRequest> = z.strictObject({
-  part: PartSchema,
-});
-
-const HostSetMenuRequestSchema: z.ZodType<HostSetMenuRequest> = z.strictObject({
-  labels: MenuLabelsSchema,
-});
-
-const HostCloseReplyRequestSchema: z.ZodType<HostCloseReplyRequest> =
-  z.strictObject({
-    id: PositiveSafeIntSchema,
-    allow: z.boolean(),
-  });
 
 function _parseWithSchema<T>(options: {
   schema: z.ZodType<T>;
@@ -315,7 +292,7 @@ export const HostContracts = {
   /** Reads the current ordered host readiness snapshot. */
   snapshot: _defineValidatedContract<HostSnapshotRequest, HostSnapshot>({
     name: "host_snapshot",
-    requestSchema: HostSnapshotRequestSchema,
+    requestSchema: z.strictObject({}),
     parseResponse: (raw: unknown): HostSnapshot => {
       return _parseWithSchema({ schema: HostSnapshotSchema, raw });
     },
@@ -324,21 +301,28 @@ export const HostContracts = {
   /** Requests a retry for one failed native subsystem. */
   retry: _defineValidatedContract<HostRetryRequest, undefined>({
     name: "host_retry",
-    requestSchema: HostRetryRequestSchema,
+    requestSchema: z.strictObject({
+      part: z.enum(PARTS),
+    }),
     parseResponse: _parseVoidAck,
   }),
 
   /** Sends localized menu labels to the native desktop host. */
   setMenu: _defineValidatedContract<HostSetMenuRequest, undefined>({
     name: "host_set_menu",
-    requestSchema: HostSetMenuRequestSchema,
+    requestSchema: z.strictObject({
+      labels: MenuLabelsSchema,
+    }),
     parseResponse: _parseVoidAck,
   }),
 
   /** Answers a pending close confirmation request by numeric id. */
   closeReply: _defineValidatedContract<HostCloseReplyRequest, undefined>({
     name: "host_close_reply",
-    requestSchema: HostCloseReplyRequestSchema,
+    requestSchema: z.strictObject({
+      id: PositiveSafeIntSchema,
+      allow: z.boolean(),
+    }),
     parseResponse: _parseVoidAck,
   }),
 

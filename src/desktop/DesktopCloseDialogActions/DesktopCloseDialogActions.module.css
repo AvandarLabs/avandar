@@ -1,0 +1,13 @@
+/* Button wrapping styles for the desktop close confirmation actions. */
+
+.closeDialogAction {
+  height: auto;
+  max-width: 100%;
+  min-height: 36px;
+  padding-block: 6px;
+}
+
+.closeDialogActionLabel {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

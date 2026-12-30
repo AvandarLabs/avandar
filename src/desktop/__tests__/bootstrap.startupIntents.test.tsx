@@ -65,15 +65,15 @@ vi.mock("@tauri-apps/api/event", () => {
 
 const hostController = makeMockDesktopHost();
 
-function _makeFailOnceDesktopRootLoader(): () => Promise<
-  typeof import("../DesktopRoot")
+function _makeFailOnceDesktopStartLoader(): () => Promise<
+  typeof import("../DesktopStart")
 > {
   let rootAttempts = 0;
   return () => {
     rootAttempts += 1;
     return rootAttempts === 1
       ? Promise.reject(new Error("transient chunk load"))
-      : import("../DesktopRoot");
+      : import("../DesktopStart");
   };
 }
 
@@ -86,7 +86,7 @@ beforeEach(() => {
 afterEach(tearDownBootstrapHarness);
 
 describe("desktop startup About and close intent retention", () => {
-  it("preserves a pre-mount close replay across failed DesktopRoot load and handshake retry", async () => {
+  it("preserves a pre-mount close replay across failed DesktopStart load and handshake retry", async () => {
     const deferredSnap1 = makeDeferred<HostSnapshot>();
     let snapCall = 0;
     hostController.setSnapshotHandler(() => {
@@ -103,7 +103,7 @@ describe("desktop startup About and close intent retention", () => {
     });
 
     const bootPromise = startDesktop({
-      loadDesktopRoot: _makeFailOnceDesktopRootLoader(),
+      loadDesktopStart: _makeFailOnceDesktopStartLoader(),
     });
     await waitFor(() => {
       expect(hostController.order).toContain("invoke:host_snapshot");
@@ -168,7 +168,7 @@ describe("desktop startup About and close intent retention", () => {
 
     await act(async () => {
       await startDesktop({
-        loadDesktopRoot: _makeFailOnceDesktopRootLoader(),
+        loadDesktopStart: _makeFailOnceDesktopStartLoader(),
       });
     });
 

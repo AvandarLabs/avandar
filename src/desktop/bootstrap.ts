@@ -3,97 +3,61 @@
  * before `host_snapshot`, records diagnostics, and mounts desktop UI.
  */
 
-import {
-  dispatchDesktopAboutEvent,
-  resetDesktopAboutEvents,
-} from "./desktopAboutEvents";
-import {
-  clearDesktopHandshakeDiagnostic,
-  recordDesktopCloseDiagnostic,
-  recordDesktopHandshakeDiagnostic,
-  resetDesktopDiagnostics,
-  syncDesktopPartDiagnosticsFromSnapshot,
-} from "./desktopDiagnostics";
-import {
-  getCloseReplyFailureFromError,
-  getHandshakeFailureFromError,
-} from "./desktopErrorClassification";
-import {
-  fetchValidatedHostSnapshot,
-  invokeHostCloseReply,
-  invokeHostSetMenu,
-  loadDefaultDesktopRoot,
-  loadDefaultHandshakeRecovery,
-  loadDesktopFrameRuntime,
-  markDesktopPlatform,
-  renderDesktopFrameChild,
-  safeCallUnlisten,
-  subscribeToValidatedHostEvents,
-} from "./desktopHostRuntime";
-import {
-  collectPartsEventConfirmableParts,
-  refreshDesktopPartStatus,
-  retryDesktopPart,
-} from "./desktopPartRetry";
-import {
-  applyClosePayloadToSession,
-  deferGapEventAndResnapshot,
-  makeInitialResnapshotSession,
-  resetDesktopResnapshotState,
-} from "./desktopResnapshot";
-import {
-  clearDeferredStartupIntents,
-  clearReconciledStartupIntent,
-  flushDeferredStartupIntents,
-  makeDeferredStartupIntents,
-  recordPreMountStartupIntent,
-} from "./desktopStartupIntents";
-import {
-  makeReconcilerFromSnapshot,
-  reconcileHostEvent,
-  reconcilePartRetryStates,
-  reconcileRetryAttempts,
-} from "./hostEventReconciler";
+import { noop } from "@avandar/utils";
+import { match } from "ts-pattern";
+import { DesktopAboutEvents } from "./DesktopAboutEvents";
+import { DesktopDiagnostics } from "./DesktopDiagnostics";
+import { DesktopErrorClassification } from "./DesktopErrorClassification";
+import { DesktopHostRuntime } from "./DesktopHostRuntime";
+import { DesktopPartRetry } from "./DesktopPartRetry";
+import { DesktopResnapshot } from "./DesktopResnapshot";
+import { DesktopStartupIntents } from "./DesktopStartupIntents";
+import { HostEventReconciler } from "./HostEventReconciler";
 import type {
   HostCloseReplyRequest,
   HostEvent,
   HostSnapshot,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
-import type { DesktopHandshakeFailure } from "./desktopErrorClassification";
+import type { DesktopHandshakeFailure } from "./DesktopErrorClassification";
 import type {
   DesktopFrameRuntime,
   StartDesktopOptions,
-} from "./desktopHostRuntime";
-import type { DesktopPartRetrySession } from "./desktopPartRetry";
-import type { DeferredStartupIntents } from "./desktopStartupIntents";
+} from "./DesktopHostRuntime";
+import type { DesktopPartRetrySession } from "./DesktopPartRetry";
+import type { DeferredStartupIntents } from "./DesktopStartupIntents";
 import type { Root } from "react-dom/client";
 
-export type { StartDesktopOptions } from "./desktopHostRuntime";
+export type { StartDesktopOptions } from "./DesktopHostRuntime";
 
 type DesktopSession = DesktopPartRetrySession & {
   isHandshaking: boolean;
   unlisten?: () => unknown;
+  stopMenuSync?: () => void;
   reactRoot?: Root;
   pendingEvents: HostEvent[];
   startupIntents: DeferredStartupIntents;
 };
+
+type SessionHostEvent = { session: DesktopSession; event: HostEvent };
 
 const MAX_BUFFERED_EVENTS = 64;
 
 let _activeCleanup: (() => void) | undefined;
 
 function _resetAttemptState(session: DesktopSession): void {
+  session.stopMenuSync?.();
+  session.stopMenuSync = undefined;
   session.pendingEvents.length = 0;
   session.retryingParts.clear();
-  resetDesktopResnapshotState(session);
+  DesktopResnapshot.resetState(session);
 }
 
 function _resetTransportState(session: DesktopSession): void {
-  safeCallUnlisten(session.unlisten);
+  DesktopHostRuntime.safeCallUnlisten(session.unlisten);
   session.unlisten = undefined;
   _resetAttemptState(session);
-  clearDeferredStartupIntents(session.startupIntents);
+  DesktopStartupIntents.clear(session.startupIntents);
 }
 
 function _applyReconciledEvent(options: {
@@ -103,64 +67,90 @@ function _applyReconciledEvent(options: {
   nextSnapshot: HostSnapshot;
 }): void {
   const { session, event, previousSnapshot, nextSnapshot } = options;
-  if (event.kind === "close") {
-    applyClosePayloadToSession({ session, payload: event.payload });
-  } else if (event.kind === "menu" && event.payload.action === "about") {
-    dispatchDesktopAboutEvent();
-  }
-  if (event.kind === "parts") {
-    const confirmableParts = collectPartsEventConfirmableParts({
-      session,
-      previousSnapshot,
-      nextSnapshot,
-    });
-    session.partRetryStates = reconcileRetryAttempts({
-      attemptedRetryParts: session.attemptedRetryParts,
-      partRetryStates: reconcilePartRetryStates({
-        partRetryStates: session.partRetryStates,
-        previousSnapshot,
+  match(event)
+    .with({ kind: "close" }, (closeEvent) => {
+      DesktopResnapshot.applyClosePayloadToSession({
+        session,
+        payload: closeEvent.payload,
+      });
+    })
+    .with({ kind: "menu" }, (menuEvent) => {
+      if (menuEvent.payload.action === "about") {
+        DesktopAboutEvents.dispatch();
+      }
+    })
+    .with({ kind: "parts" }, () => {
+      const confirmableParts =
+        DesktopPartRetry.collectPartsEventConfirmableParts({
+          session,
+          previousSnapshot,
+          nextSnapshot,
+        });
+      const reconciled = HostEventReconciler.reconcileRetryAttempts({
+        attemptedRetryParts: session.attemptedRetryParts,
+        partRetryStates: HostEventReconciler.reconcilePartRetryStates({
+          partRetryStates: session.partRetryStates,
+          previousSnapshot,
+          nextSnapshot,
+        }),
         nextSnapshot,
-      }),
-      nextSnapshot,
-      confirmableParts,
-    });
-    syncDesktopPartDiagnosticsFromSnapshot(nextSnapshot);
-  }
+        confirmableParts,
+      });
+      session.partRetryStates = reconciled.partRetryStates;
+      session.attemptedRetryParts = reconciled.attemptedRetryParts;
+      DesktopDiagnostics.syncPartsFromSnapshot(nextSnapshot);
+    })
+    .exhaustive();
   session.renderStart?.();
 }
 
-function _processHostEvent(options: {
-  session: DesktopSession;
-  event: HostEvent;
-}): void {
-  const { session, event } = options;
+function _bufferPreMountEvent({ session, event }: SessionHostEvent): void {
+  DesktopStartupIntents.recordPreMount({
+    intents: session.startupIntents,
+    event,
+  });
+  if (session.pendingEvents.length >= MAX_BUFFERED_EVENTS) {
+    session.pendingEvents.shift();
+  }
+  session.pendingEvents.push(event);
+}
+
+function _processHostEvent({ session, event }: SessionHostEvent): void {
   if (session.disposed) {
     return;
   }
   if (!session.reconciler) {
-    recordPreMountStartupIntent({ intents: session.startupIntents, event });
-    if (session.pendingEvents.length >= MAX_BUFFERED_EVENTS) {
-      session.pendingEvents.shift();
-    }
-    session.pendingEvents.push(event);
+    _bufferPreMountEvent({ session, event });
     return;
   }
   const previousSnapshot = session.reconciler.snapshot;
-  const reconciled = reconcileHostEvent({ state: session.reconciler, event });
+  const reconciled = HostEventReconciler.reconcileEvent({
+    state: session.reconciler,
+    event,
+  });
   session.reconciler = reconciled.state;
-  if (reconciled.action !== "ignore") {
-    clearReconciledStartupIntent({ intents: session.startupIntents, event });
-  }
-  if (reconciled.action === "apply") {
-    _applyReconciledEvent({
-      session,
-      event,
-      previousSnapshot,
-      nextSnapshot: reconciled.state.snapshot,
-    });
-  } else if (reconciled.action === "resnapshot") {
-    deferGapEventAndResnapshot({ session, event });
-  }
+  match(reconciled.action)
+    .with("ignore", noop)
+    .with("apply", () => {
+      DesktopStartupIntents.clearReconciled({
+        intents: session.startupIntents,
+        event,
+      });
+      _applyReconciledEvent({
+        session,
+        event,
+        previousSnapshot,
+        nextSnapshot: reconciled.state.snapshot,
+      });
+    })
+    .with("resnapshot", () => {
+      DesktopStartupIntents.clearReconciled({
+        intents: session.startupIntents,
+        event,
+      });
+      DesktopResnapshot.deferGapEventAndResnapshot({ session, event });
+    })
+    .exhaustive();
 }
 
 async function _replyClose(options: {
@@ -187,7 +177,7 @@ async function _replyClose(options: {
     session.renderStart?.();
   }
   try {
-    await invokeHostCloseReply(reply);
+    await DesktopHostRuntime.invokeHostCloseReply(reply);
     if (!session.disposed) {
       clearIfMatching();
     }
@@ -195,8 +185,9 @@ async function _replyClose(options: {
     if (session.disposed) {
       return;
     }
-    const failure = getCloseReplyFailureFromError(error);
-    recordDesktopCloseDiagnostic(failure);
+    const failure =
+      DesktopErrorClassification.getCloseReplyFailureFromError(error);
+    DesktopDiagnostics.recordClose(failure);
     if (failure.code === "close_reply_unknown") {
       clearIfMatching();
     } else if (session.pendingClose?.id === reply.id) {
@@ -206,25 +197,25 @@ async function _replyClose(options: {
   }
 }
 
-function _renderDesktopRoot(options: {
+function _renderDesktopStart(options: {
   session: DesktopSession;
   runtime: DesktopFrameRuntime;
-  DesktopRoot: (typeof import("./DesktopRoot"))["DesktopRoot"];
+  DesktopStart: (typeof import("./DesktopStart"))["DesktopStart"];
 }): void {
-  const { session, runtime, DesktopRoot } = options;
+  const { session, runtime, DesktopStart } = options;
   if (session.disposed || !session.reconciler) {
     return;
   }
-  session.reactRoot = renderDesktopFrameChild({
+  session.reactRoot = DesktopHostRuntime.renderDesktopFrameChild({
     existingRoot: session.reactRoot,
     runtime,
-    child: runtime.createElement(DesktopRoot, {
+    child: runtime.createElement(DesktopStart, {
       snapshot: session.reconciler.snapshot,
       retry: (part: Part) => {
-        return retryDesktopPart({ session, part });
+        return DesktopPartRetry.retryPart({ session, part });
       },
       onRefreshPartStatus: (part: Part) => {
-        return refreshDesktopPartStatus({ session, part });
+        return DesktopPartRetry.refreshPartStatus({ session, part });
       },
       partRetryStates: session.partRetryStates,
       pendingClose: session.pendingClose,
@@ -232,7 +223,6 @@ function _renderDesktopRoot(options: {
       onReplyClose: (reply: HostCloseReplyRequest) => {
         return _replyClose({ session, reply });
       },
-      syncMenu: invokeHostSetMenu,
     }),
   });
 }
@@ -243,34 +233,38 @@ async function _mountDesktopStart(params: {
   options?: StartDesktopOptions;
 }): Promise<void> {
   const { session, initialSnapshot, options } = params;
-  const [runtime, { DesktopRoot }] = await Promise.all([
-    loadDesktopFrameRuntime(),
-    (options?.loadDesktopRoot ?? loadDefaultDesktopRoot)(),
+  const [runtime, { DesktopStart }, { DesktopMenuSync }] = await Promise.all([
+    DesktopHostRuntime.loadDesktopFrameRuntime(),
+    (options?.loadDesktopStart ?? DesktopHostRuntime.loadDefaultDesktopStart)(),
+    DesktopHostRuntime.loadDefaultMenuSync(),
   ]);
   if (session.disposed) {
     return;
   }
-  clearDesktopHandshakeDiagnostic();
-  syncDesktopPartDiagnosticsFromSnapshot(initialSnapshot);
-  session.reconciler = makeReconcilerFromSnapshot(initialSnapshot);
+  DesktopDiagnostics.clearHandshake();
+  DesktopDiagnostics.syncPartsFromSnapshot(initialSnapshot);
+  session.reconciler = HostEventReconciler.makeFromSnapshot(initialSnapshot);
   session.pendingEvents.splice(0).forEach((event) => {
     _processHostEvent({ session, event });
   });
-  flushDeferredStartupIntents({
+  DesktopStartupIntents.flush({
     intents: session.startupIntents,
     lastSeq: session.reconciler.lastSeq,
-    onCoveredAbout: dispatchDesktopAboutEvent,
+    onCoveredAbout: DesktopAboutEvents.dispatch,
     onCoveredClose: (payload) => {
       if (!session.pendingClose && !session.deferredGapClose) {
-        applyClosePayloadToSession({ session, payload });
+        DesktopResnapshot.applyClosePayloadToSession({ session, payload });
       }
     },
     onAheadEvent: (event) => {
       _processHostEvent({ session, event });
     },
   });
+  session.stopMenuSync = DesktopMenuSync.start({
+    syncMenu: DesktopHostRuntime.invokeHostSetMenu,
+  });
   session.renderStart = () => {
-    _renderDesktopRoot({ session, runtime, DesktopRoot });
+    _renderDesktopStart({ session, runtime, DesktopStart });
   };
   session.renderStart();
 }
@@ -281,15 +275,18 @@ async function _mountHandshakeRecovery(params: {
   options?: StartDesktopOptions;
 }): Promise<void> {
   const { session, failure, options } = params;
-  recordDesktopHandshakeDiagnostic(failure);
+  DesktopDiagnostics.recordHandshake(failure);
   const [runtime, { DesktopHandshakeRecovery }] = await Promise.all([
-    loadDesktopFrameRuntime(),
-    (options?.loadHandshakeRecovery ?? loadDefaultHandshakeRecovery)(),
+    DesktopHostRuntime.loadDesktopFrameRuntime(),
+    (
+      options?.loadHandshakeRecovery ??
+      DesktopHostRuntime.loadDefaultHandshakeRecovery
+    )(),
   ]);
   if (session.disposed) {
     return;
   }
-  session.reactRoot = renderDesktopFrameChild({
+  session.reactRoot = DesktopHostRuntime.renderDesktopFrameChild({
     existingRoot: session.reactRoot,
     runtime,
     child: runtime.createElement(DesktopHandshakeRecovery, {
@@ -310,11 +307,13 @@ async function _ensureHostEventSubscription(
   if (session.unlisten) {
     return true;
   }
-  const unlisten = await subscribeToValidatedHostEvents((event) => {
-    _processHostEvent({ session, event });
-  });
+  const unlisten = await DesktopHostRuntime.subscribeToValidatedHostEvents(
+    (event) => {
+      _processHostEvent({ session, event });
+    },
+  );
   if (session.disposed) {
-    safeCallUnlisten(unlisten);
+    DesktopHostRuntime.safeCallUnlisten(unlisten);
     return false;
   }
   session.unlisten = unlisten;
@@ -335,7 +334,8 @@ async function _runHandshakeAttempt(params: {
     if (!(await _ensureHostEventSubscription(session))) {
       return;
     }
-    const initialSnapshot = await fetchValidatedHostSnapshot();
+    const initialSnapshot =
+      await DesktopHostRuntime.fetchValidatedHostSnapshot();
     if (session.disposed) {
       return;
     }
@@ -344,7 +344,8 @@ async function _runHandshakeAttempt(params: {
     if (session.disposed) {
       return;
     }
-    const failure = getHandshakeFailureFromError(error);
+    const failure =
+      DesktopErrorClassification.getHandshakeFailureFromError(error);
     if (failure.retryable) {
       _resetAttemptState(session);
     } else {
@@ -358,17 +359,17 @@ async function _runHandshakeAttempt(params: {
 
 function _makeDesktopSession(): DesktopSession {
   const session: DesktopSession = {
-    ...makeInitialResnapshotSession(dispatchDesktopAboutEvent),
+    ...DesktopResnapshot.makeInitialSession(DesktopAboutEvents.dispatch),
     isHandshaking: false,
     pendingEvents: [],
     retryingParts: new Set(),
-    startupIntents: makeDeferredStartupIntents(),
+    startupIntents: DesktopStartupIntents.make(),
   };
   _activeCleanup = () => {
     session.disposed = true;
     _resetTransportState(session);
-    resetDesktopAboutEvents();
-    resetDesktopDiagnostics();
+    DesktopAboutEvents.reset();
+    DesktopDiagnostics.reset();
     session.reactRoot?.unmount();
     session.reactRoot = undefined;
   };
@@ -389,7 +390,7 @@ export function stopDesktop(): void {
 export async function startDesktop(
   options?: StartDesktopOptions,
 ): Promise<void> {
-  markDesktopPlatform();
+  DesktopHostRuntime.markDesktopPlatform();
   stopDesktop();
   const session = _makeDesktopSession();
   await _runHandshakeAttempt({ session, options });

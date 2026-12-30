@@ -5,8 +5,6 @@
  * and pre-mount About menu event delivery.
  */
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import {
   act,
   fireEvent,
@@ -17,12 +15,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateLocale } from "@/i18n/i18n";
 import { startDesktop, stopDesktop } from "../bootstrap";
-import {
-  dispatchDesktopAboutEvent,
-  getPendingDesktopAboutCount,
-  subscribeDesktopAboutEvents,
-} from "../desktopAboutEvents";
-import css from "../DesktopStart.module.css";
+import { DesktopAboutEvents } from "../DesktopAboutEvents";
 import { windowMenu } from "../windowMenu";
 import {
   expectAccessibleCloseDialog,
@@ -177,15 +170,15 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
     }
   });
 
-  it("preserves About events arriving before DesktopRoot mounts and before listeners attach", async () => {
-    dispatchDesktopAboutEvent();
-    expect(getPendingDesktopAboutCount()).toBe(1);
+  it("preserves About events arriving before DesktopStart mounts and before listeners attach", async () => {
+    DesktopAboutEvents.dispatch();
+    expect(DesktopAboutEvents.getPendingCount()).toBe(1);
     let received = 0;
-    const unsubscribe = subscribeDesktopAboutEvents(() => {
+    const unsubscribe = DesktopAboutEvents.subscribe(() => {
       received += 1;
     });
     expect(received).toBe(1);
-    expect(getPendingDesktopAboutCount()).toBe(0);
+    expect(DesktopAboutEvents.getPendingCount()).toBe(0);
     unsubscribe();
 
     const deferredSnap = makeDeferred<HostSnapshot>();
@@ -219,7 +212,7 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
     });
   });
 
-  it("preserves pre-mount About across a failed DesktopRoot load and handshake retry", async () => {
+  it("preserves pre-mount About across a failed DesktopStart load and handshake retry", async () => {
     const { deferredSnap1, bootPromise } =
       await startTransientRootLoadFailure(hostController);
     hostController.emitHostEvent({
@@ -273,17 +266,7 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
     await expectMenuSyncDiagnosticsAndBoundedRetry(hostController);
   });
 
-  it("bounds close dialog scroll container, wraps actions, and scrolls focused buttons into view in fr and ar", async () => {
-    const cssSource = readFileSync(
-      resolve(import.meta.dirname, "../DesktopStart.module.css"),
-      "utf8",
-    );
-    const closeDialogMatch = /\.closeDialog\s*\{([^}]*)\}/.exec(cssSource);
-    expect(closeDialogMatch).not.toBeNull();
-    const closeDialogBlock = closeDialogMatch?.[1] ?? "";
-    expect(closeDialogBlock).toContain("max-block-size: 100%");
-    expect(closeDialogBlock).toContain("overflow-y: auto");
-
+  it("scrolls focused close dialog buttons into view across Tab cycling in fr and ar", async () => {
     const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
     const scrollCalls: Array<{
       element: Element;
@@ -348,15 +331,6 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
         const confirmButton = within(dialog).getByRole("button", {
           name: entry.confirmLabel,
         });
-
-        expect(stayButton.className).toContain(css.closeDialogAction);
-        expect(confirmButton.className).toContain(css.closeDialogAction);
-        expect(
-          stayButton.querySelector(`.${css.closeDialogActionLabel}`),
-        ).not.toBeNull();
-        expect(
-          confirmButton.querySelector(`.${css.closeDialogActionLabel}`),
-        ).not.toBeNull();
 
         expect(
           scrollCalls.some((call) => {

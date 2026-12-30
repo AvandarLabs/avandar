@@ -23,6 +23,7 @@ import {
   emitHostEventInAct,
   emitPartsEventInAct,
   findAlertForPart,
+  makeSingleFailureSnapshot,
   settleSnapshotInAct,
   startDesktopInAct,
 } from "./bootstrap.harness.fixtures";
@@ -290,4 +291,33 @@ export async function expectOvertakenPostAckSnapshotConfirmsFollowUpCopy(
     within(dbAlert).queryByRole("button", { name: "Check status" }),
   ).toBeNull();
   expectNoVisibleErrorCodes(dbAlert);
+}
+
+/** Verifies `part_not_retryable` with `is_failed: false` reconciles healthy. */
+export async function expectNotRetryableHealthyPartReconciles(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  let calls = 0;
+  hostController.setSnapshotHandler(async () => {
+    calls += 1;
+    return calls === 1
+      ? makeSingleFailureSnapshot({
+          part: "database",
+          error: makeRetryablePartError(),
+        })
+      : makeHostSnapshot({ seq: 2, parts: READY_HOST_PARTS });
+  });
+  hostController.setRetryHandler(async () => {
+    throw {
+      code: "part_not_retryable",
+      retryable: false,
+      details: { is_failed: false },
+    };
+  });
+  await startDesktopInAct();
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+  expect(hostController.snapshotCalls).toBe(2);
 }

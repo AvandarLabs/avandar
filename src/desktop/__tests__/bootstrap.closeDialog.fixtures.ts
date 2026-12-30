@@ -24,7 +24,7 @@ import { expectAllRenderedStylesHaveNonce } from "./bootstrap.scenarios.fixtures
 import type { CloseReason } from "$/platform/ipc/contracts/HostContracts";
 import type { MockDesktopHost } from "./bootstrap.fixtures";
 
-function _expectDragRegionClear(main: Element | null): void {
+function _expectDragRegionClear(main: Element | undefined): void {
   // Mac drag region stays outside main and free of controls.
   const dragRegion = document.querySelector("[data-tauri-drag-region]");
   expect(dragRegion).not.toBeNull();
@@ -89,7 +89,7 @@ export async function expectAccessibleCloseDialog(options: {
   expect(stayButton).toHaveFocus();
   expectAllRenderedStylesHaveNonce("tauri-close-nonce-99");
 
-  _expectDragRegionClear(main);
+  _expectDragRegionClear(main ?? undefined);
   _expectFocusTrapped({ dialog, stayButton, confirmButton });
 
   fireEvent.click(confirmButton);

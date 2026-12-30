@@ -20,12 +20,7 @@ import {
   it,
   vi,
 } from "vitest";
-import {
-  getDesktopDiagnostics,
-  recordDesktopPartRetryDiagnostic,
-  resetDesktopDiagnostics,
-  syncDesktopPartDiagnosticsFromSnapshot,
-} from "../desktopDiagnostics";
+import { DesktopDiagnostics } from "../DesktopDiagnostics";
 import { expectNoVisibleErrorCodes } from "./bootstrap.copy.fixtures";
 import {
   READY_HOST_PARTS,
@@ -48,7 +43,6 @@ import {
   expectLostRetryEventReconcilesNonRetryable,
   expectLostRetryEventReconcilesReady,
   expectNewerEventBeatsSlowRetrySnapshot,
-  expectNotRetryableHealthyPartReconciles,
   expectRecoveryResetsToFirstFailureCopy,
   expectRepeatedFailureAfterAck,
   expectRepeatedFailureBeforeAck,
@@ -58,6 +52,7 @@ import {
 import {
   expectChangedDetailsPreRetrySnapshotDoesNotBlockHealthyRejection,
   expectChangedDetailsPreRetrySnapshotKeepsCheckStatus,
+  expectNotRetryableHealthyPartReconciles,
   expectOvertakenPostAckSnapshotConfirmsFollowUpCopy,
 } from "./bootstrap.races.ordering.fixtures";
 import {
@@ -100,7 +95,7 @@ beforeAll(preloadDesktopUi, 15_000);
 
 beforeEach(() => {
   resetBootstrapHarness({ hostController, mockHost });
-  resetDesktopDiagnostics();
+  DesktopDiagnostics.reset();
 });
 
 afterEach(tearDownBootstrapHarness);
@@ -144,7 +139,9 @@ describe("desktop retryability races and diagnostic integrity", () => {
     });
 
     await waitFor(() => {
-      expect(getDesktopDiagnostics().parts.query).toBe("part_not_retryable");
+      expect(DesktopDiagnostics.getSnapshot().parts.query).toBe(
+        "part_not_retryable",
+      );
     });
     const closeDialog = screen.getByRole("alertdialog");
     fireEvent.click(within(closeDialog).getByRole("button", { name: "Stay" }));
@@ -196,20 +193,24 @@ describe("desktop retryability races and diagnostic integrity", () => {
       parts: { ...READY_HOST_PARTS, query: "failed" },
       partErrors: { query: makeNonRetryablePartError() },
     });
-    syncDesktopPartDiagnosticsFromSnapshot(retryableSnap);
-    recordDesktopPartRetryDiagnostic({
+    DesktopDiagnostics.syncPartsFromSnapshot(retryableSnap);
+    DesktopDiagnostics.recordPartRetry({
       part: "query",
       code: "part_not_retryable",
       retryable: false,
     });
     // Unchanged snapshot must not duplicate part entry or clobber retry code.
-    syncDesktopPartDiagnosticsFromSnapshot(retryableSnap);
-    expect(getDesktopDiagnostics().parts.query).toBe("part_not_retryable");
-    syncDesktopPartDiagnosticsFromSnapshot(manualSnap);
+    DesktopDiagnostics.syncPartsFromSnapshot(retryableSnap);
+    expect(DesktopDiagnostics.getSnapshot().parts.query).toBe(
+      "part_not_retryable",
+    );
+    DesktopDiagnostics.syncPartsFromSnapshot(manualSnap);
 
-    const escalated = getDesktopDiagnostics().entries.filter((entry) => {
-      return entry.scope === "part" && entry.part === "query";
-    });
+    const escalated = DesktopDiagnostics.getSnapshot().entries.filter(
+      (entry) => {
+        return entry.scope === "part" && entry.part === "query";
+      },
+    );
     expect(escalated).toEqual([
       { scope: "part", part: "query", code: "internal_error", retryable: true },
       {
@@ -220,15 +221,15 @@ describe("desktop retryability races and diagnostic integrity", () => {
       },
     ]);
 
-    resetDesktopDiagnostics();
+    DesktopDiagnostics.reset();
     Array.from({ length: 135 }).forEach((_, index) => {
-      recordDesktopPartRetryDiagnostic({
+      DesktopDiagnostics.recordPartRetry({
         part: index % 2 === 0 ? "query" : "database",
         code: index === 134 ? "part_not_retryable" : "retry_failed",
         retryable: index !== 134,
       });
     });
-    const snapshot = getDesktopDiagnostics();
+    const snapshot = DesktopDiagnostics.getSnapshot();
     expect(snapshot.entries).toHaveLength(128);
     expect(snapshot.entries[snapshot.entries.length - 1]).toEqual({
       scope: "retry",
@@ -293,11 +294,11 @@ describe("desktop retryability races and diagnostic integrity", () => {
     expect(inlineAlert).toHaveTextContent(
       /Could not confirm your choice with Avandar Desktop/i,
     );
-    expect(JSON.stringify(getDesktopDiagnostics())).not.toContain(
+    expect(JSON.stringify(DesktopDiagnostics.getSnapshot())).not.toContain(
       "MARKER_CLOSE_ERR_42",
     );
     expect(
-      getDesktopDiagnostics().entries.some((entry) => {
+      DesktopDiagnostics.getSnapshot().entries.some((entry) => {
         return entry.scope === "close" && entry.code === "host_unavailable";
       }),
     ).toBe(true);

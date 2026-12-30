@@ -33,10 +33,7 @@ async function _collectDesktopPlugins(
     );
     return nested.flat();
   }
-  if (_isExcludedDesktopPlugin(awaited.name)) {
-    return [];
-  }
-  return [awaited];
+  return _isExcludedDesktopPlugin(awaited.name) ? [] : [awaited];
 }
 
 function _createDesktopHtmlPlugin(): Plugin {
@@ -72,10 +69,9 @@ function _createDesktopHtmlPlugin(): Plugin {
 }
 
 async function _evaluateBaseConfig(env: ConfigEnv): Promise<UserConfig> {
-  if (typeof baseViteConfig === "function") {
-    return await baseViteConfig(env);
-  }
-  return await baseViteConfig;
+  return typeof baseViteConfig === "function"
+    ? await baseViteConfig(env)
+    : await baseViteConfig;
 }
 
 /** Configures the Avandar desktop development server and local Tauri build. */

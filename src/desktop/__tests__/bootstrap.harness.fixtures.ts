@@ -42,7 +42,7 @@ export type BootstrapScenarioControls = {
 export async function preloadDesktopUi(): Promise<void> {
   await Promise.all([
     import("../DesktopAppFrame"),
-    import("../DesktopRoot"),
+    import("../DesktopStart"),
     import("../DesktopHandshakeRecovery"),
   ]);
 }

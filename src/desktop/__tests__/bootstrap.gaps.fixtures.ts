@@ -5,10 +5,7 @@
 
 import { act, screen, waitFor } from "@testing-library/react";
 import { expect } from "vitest";
-import {
-  applyHostSnapshot,
-  makeReconcilerFromSnapshot,
-} from "../hostEventReconciler";
+import { HostEventReconciler } from "../HostEventReconciler";
 import { getExpectedFailureCopyForPart } from "./bootstrap.copy.fixtures";
 import {
   ALL_FAILED_HOST_PARTS,
@@ -179,8 +176,8 @@ export async function expectPreSnapshotGapResnapshot(
 
 function _expectOlderSnapshotIgnored(): void {
   const baseSnap = makeHostSnapshot({ seq: 10, parts: READY_HOST_PARTS });
-  const older = applyHostSnapshot({
-    state: makeReconcilerFromSnapshot(baseSnap),
+  const older = HostEventReconciler.applySnapshot({
+    state: HostEventReconciler.makeFromSnapshot(baseSnap),
     snapshot: makeHostSnapshot({ seq: 6, parts: ALL_FAILED_HOST_PARTS }),
   });
   expect(older.applied).toBe(false);

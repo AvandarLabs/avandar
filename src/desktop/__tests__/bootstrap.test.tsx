@@ -21,8 +21,8 @@ import {
   vi,
 } from "vitest";
 import { startDesktop, stopDesktop } from "../bootstrap";
-import { getDesktopDiagnostics } from "../desktopDiagnostics";
-import { getDesktopStyleNonce } from "../desktopStyleNonce";
+import { DesktopDiagnostics } from "../DesktopDiagnostics";
+import { getDesktopStyleNonce } from "../getDesktopStyleNonce";
 import {
   expectNoVisibleErrorCodes,
   getExpectedFailureCopyForPart,
@@ -201,7 +201,9 @@ describe("desktop bootstrap", () => {
       const alert = screen.getByRole("alert");
       expect(alert).toHaveTextContent(getExpectedFailureCopyForPart(part));
       expectNoVisibleErrorCodes(alert);
-      expect(getDesktopDiagnostics().parts[part]).toBe("internal_error");
+      expect(DesktopDiagnostics.getSnapshot().parts[part]).toBe(
+        "internal_error",
+      );
       fireEvent.click(screen.getByRole("button", { name: "Retry" }));
       await waitFor(() => {
         expect(hostController.retried).toEqual([part]);
@@ -309,7 +311,7 @@ describe("desktop bootstrap", () => {
     }
   });
 
-  it("reveals signed-out note on click and supports keyboard focus without web auth", async () => {
+  it("reveals signed-out note on click and focuses signed-out and Retry buttons without web auth", async () => {
     await expectSignedOutNoteAndKeyboardFocus(hostController);
     _expectNoWebServicesInitialized();
   });
@@ -327,7 +329,7 @@ describe("desktop bootstrap", () => {
     _expectNoWebServicesInitialized();
   });
 
-  it("applies Tauri style nonces to all rendered style tags, handles IDL fallback, and enforces exact CSP", async () => {
+  it("applies Tauri style nonces via IDL fallback, ignores unreplaced placeholders, and enforces exact CSP", async () => {
     const placeholder = mountStyleNonceElement("__TAURI_STYLE_NONCE__");
     expect(getDesktopStyleNonce()).toBeUndefined();
     placeholder.setAttribute("nonce", "");

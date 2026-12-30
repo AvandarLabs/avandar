@@ -1,23 +1,19 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import { subscribeDesktopAboutEvents } from "./desktopAboutEvents";
-import { DesktopAboutNotice } from "./DesktopAboutNotice";
-import { DesktopCloseDialog } from "./DesktopCloseDialog";
-import { recordDesktopMenuDiagnostic } from "./desktopDiagnostics";
-import { getMenuSyncFailureFromError } from "./desktopErrorClassification";
+import { DesktopAboutEvents } from "./DesktopAboutEvents";
+import { DesktopAboutNotice } from "./DesktopAboutNotice/DesktopAboutNotice";
+import { DesktopCloseDialog } from "./DesktopCloseDialog/DesktopCloseDialog";
 import { DesktopFailedPartsList } from "./DesktopFailedPartsList";
-import { DesktopShellLayout } from "./DesktopShellLayout";
-import { DesktopSignedOutAction } from "./DesktopSignedOutAction";
-import { DesktopStatusList } from "./DesktopStatusList";
-import { windowMenu } from "./windowMenu";
+import { DesktopShellLayout } from "./DesktopShellLayout/DesktopShellLayout";
+import { DesktopSignedOutAction } from "./DesktopSignedOutAction/DesktopSignedOutAction";
+import { DesktopStatusList } from "./DesktopStatusList/DesktopStatusList";
 import type {
   HostClosePayload,
   HostCloseReplyRequest,
   HostSnapshot,
-  MenuLabels,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
-import type { PartRetryUiState } from "./desktopErrorClassification";
+import type { PartRetryUiState } from "./DesktopErrorClassification";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -28,31 +24,9 @@ type Props = {
   pendingClose?: HostClosePayload;
   hasCloseReplyError?: boolean;
   onReplyClose?: (options: HostCloseReplyRequest) => Promise<void>;
-  syncMenu?: (labels: MenuLabels) => Promise<void>;
 };
 
 type RetryingPartsMap = Partial<Record<Part, boolean>>;
-
-type MenuSyncAttemptOptions = {
-  syncMenu: (labels: MenuLabels) => Promise<void>;
-  labels: MenuLabels;
-  menuKey: string;
-  attempt: number;
-  refs: {
-    isMountedRef: { current: boolean };
-    activeKeyRef: { current: string | undefined };
-    retryTimerRef: { current: ReturnType<typeof setTimeout> | undefined };
-  };
-};
-
-const MAX_MENU_SYNC_RETRIES = 2;
-const MENU_SYNC_RETRY_BACKOFF_MS = 25;
-
-const START_LEAD = (
-  <Trans>
-    Sign in to open your workspaces, or check local desktop readiness below.
-  </Trans>
-);
 
 function _withPartRetrying(options: {
   current: RetryingPartsMap;
@@ -92,101 +66,14 @@ function _runSettledCloseReply(options: {
     .finally(options.onDone);
 }
 
-function _clearMenuSyncRetryTimer(retryTimerRef: {
-  current: ReturnType<typeof setTimeout> | undefined;
-}): void {
-  if (retryTimerRef.current !== undefined) {
-    clearTimeout(retryTimerRef.current);
-    retryTimerRef.current = undefined;
-  }
-}
-
-function _runMenuSyncAttempt(options: MenuSyncAttemptOptions): void {
-  const { syncMenu, labels, menuKey, attempt, refs } = options;
-  void Promise.resolve()
-    .then(() => {
-      return syncMenu(labels);
-    })
-    .catch((error: unknown) => {
-      if (!refs.isMountedRef.current || refs.activeKeyRef.current !== menuKey) {
-        return undefined;
-      }
-      const failure = getMenuSyncFailureFromError(error);
-      recordDesktopMenuDiagnostic(failure);
-      if (!failure.retryable || attempt >= MAX_MENU_SYNC_RETRIES) {
-        return undefined;
-      }
-      _clearMenuSyncRetryTimer(refs.retryTimerRef);
-      refs.retryTimerRef.current = setTimeout(
-        () => {
-          refs.retryTimerRef.current = undefined;
-          if (
-            !refs.isMountedRef.current ||
-            refs.activeKeyRef.current !== menuKey
-          ) {
-            return;
-          }
-          _runMenuSyncAttempt({
-            syncMenu,
-            labels,
-            menuKey,
-            attempt: attempt + 1,
-            refs,
-          });
-        },
-        MENU_SYNC_RETRY_BACKOFF_MS * (attempt + 1),
-      );
-      return undefined;
-    });
-}
-
-function useMenuSync(syncMenu: Props["syncMenu"]): void {
-  const { i18n } = useLingui();
-  const isMountedRef = useRef(false);
-  const activeKeyRef = useRef<string | undefined>(undefined);
-  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      _clearMenuSyncRetryTimer(retryTimerRef);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!syncMenu) {
-      _clearMenuSyncRetryTimer(retryTimerRef);
-      activeKeyRef.current = undefined;
-      return;
-    }
-    const labels = windowMenu(i18n);
-    const menuKey = JSON.stringify(labels);
-    if (activeKeyRef.current === menuKey) {
-      return;
-    }
-    _clearMenuSyncRetryTimer(retryTimerRef);
-    activeKeyRef.current = menuKey;
-    _runMenuSyncAttempt({
-      syncMenu,
-      labels,
-      menuKey,
-      attempt: 0,
-      refs: { isMountedRef, activeKeyRef, retryTimerRef },
-    });
-  }, [i18n, i18n.locale, syncMenu]);
-}
-
 function useAboutNotice(): {
   isAboutOpen: boolean;
   onDismissAbout: () => void;
 } {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
 
-  useEffect(() => {
-    return subscribeDesktopAboutEvents(() => {
+  useEffect(function subscribeAboutNoticeEvents() {
+    return DesktopAboutEvents.subscribe(() => {
       setIsAboutOpen(true);
     });
   }, []);
@@ -248,9 +135,9 @@ function useCloseReply({
   pendingClose,
   onReplyClose,
 }: Pick<Props, "pendingClose" | "onReplyClose">): {
-  submittingCloseId: number | undefined;
+  isSubmitting: boolean;
   onStay: () => void;
-  onConfirmClose: () => void;
+  onConfirm: () => void;
 } {
   const [submittingCloseId, setSubmittingCloseId] = useState<
     number | undefined
@@ -281,19 +168,21 @@ function useCloseReply({
     onSendCloseReply(false);
   };
 
-  const onConfirmClose = () => {
+  const onConfirm = () => {
     onSendCloseReply(true);
   };
 
-  return { submittingCloseId, onStay, onConfirmClose };
+  const isSubmitting =
+    pendingClose !== undefined && submittingCloseId === pendingClose.id;
+  return { isSubmitting, onStay, onConfirm };
 }
 
 /**
  * Renders the local desktop start surface from a validated `HostSnapshot`,
- * syncing translated native menus, surfacing pre-mount About events, handling
- * close confirmation prompts, and exposing signed-out and per-part recovery UI.
+ * surfacing pre-mount About events, handling close confirmation prompts, and
+ * exposing signed-out and per-part recovery UI.
  *
- * Rendered by `DesktopRoot` once the initial desktop handshake succeeds.
+ * Rendered by `startDesktop` once the initial desktop handshake succeeds.
  */
 export function DesktopStart({
   snapshot,
@@ -303,29 +192,27 @@ export function DesktopStart({
   pendingClose,
   hasCloseReplyError = false,
   onReplyClose,
-  syncMenu,
 }: Props): ReactNode {
-  useMenuSync(syncMenu);
   const { isAboutOpen, onDismissAbout } = useAboutNotice();
   const partRetryControls = usePartRetry({ retry, onRefreshPartStatus });
-  const { submittingCloseId, onStay, onConfirmClose } = useCloseReply({
-    pendingClose,
-    onReplyClose,
-  });
+  const closeReplyControls = useCloseReply({ pendingClose, onReplyClose });
 
   const closeOverlay = pendingClose ? (
     <DesktopCloseDialog
       request={pendingClose}
-      isSubmitting={submittingCloseId === pendingClose.id}
       hasReplyError={hasCloseReplyError}
-      onStay={onStay}
-      onConfirm={onConfirmClose}
+      {...closeReplyControls}
     />
   ) : undefined;
 
   return (
     <DesktopShellLayout
-      lead={START_LEAD}
+      lead={
+        <Trans>
+          Sign in to open your workspaces, or check local desktop readiness
+          below.
+        </Trans>
+      }
       overlay={closeOverlay}
       isInert={Boolean(pendingClose)}
     >

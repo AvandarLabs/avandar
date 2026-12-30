@@ -3,19 +3,23 @@
  * `HostContracts.setMenu` across English and RTL Arabic locales.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { setupI18n } from "@lingui/core";
+import { describe, expect, it } from "vitest";
 import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
-import { activateLocale } from "@/i18n/i18n";
+import { messages as arMessages } from "@/i18n/locales/ar/messages";
+import { messages as enMessages } from "@/i18n/locales/en/messages";
 import { windowMenu } from "./windowMenu";
 
-afterEach(async () => {
-  await activateLocale("en");
-});
+function _makeLocaleI18n(locale: "en" | "ar"): ReturnType<typeof setupI18n> {
+  return setupI18n({
+    locale,
+    messages: { en: enMessages, ar: arMessages },
+  });
+}
 
 describe("windowMenu", () => {
-  it("maps every fixed native menu label in English and validates against HostContracts", async () => {
-    await activateLocale("en");
-    const labels = windowMenu();
+  it("maps every fixed native menu label in English and validates against HostContracts", () => {
+    const labels = windowMenu(_makeLocaleI18n("en"));
 
     expect(HostContracts.setMenu.parseRequest({ labels })).toEqual({ labels });
     expect(labels).toEqual({
@@ -38,12 +42,9 @@ describe("windowMenu", () => {
     });
   });
 
-  it("returns distinct Arabic translations when the active locale switches to Arabic", async () => {
-    await activateLocale("en");
-    const english = windowMenu();
-
-    await activateLocale("ar");
-    const arabic = windowMenu();
+  it("returns distinct Arabic translations when the active locale switches to Arabic", () => {
+    const english = windowMenu(_makeLocaleI18n("en"));
+    const arabic = windowMenu(_makeLocaleI18n("ar"));
 
     expect(HostContracts.setMenu.parseRequest({ labels: arabic })).toEqual({
       labels: arabic,

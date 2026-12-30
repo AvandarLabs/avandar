@@ -9,7 +9,7 @@ import { HostContracts } from "$/platform/ipc/contracts/HostContracts";
 import { isDesktop } from "$/platform/isDesktop";
 import { activateLocale } from "@/i18n/i18n";
 import { startDesktop } from "../bootstrap";
-import { getDesktopDiagnostics } from "../desktopDiagnostics";
+import { DesktopDiagnostics } from "../DesktopDiagnostics";
 import { expectNoVisibleErrorCodes } from "./bootstrap.copy.fixtures";
 import {
   makeDeferred,
@@ -30,10 +30,10 @@ export async function expectOrderedDesktopStartup(
     return deferredSnap.promise;
   });
   const bootPromise = startDesktop({
-    loadDesktopRoot: async () => {
+    loadDesktopStart: async () => {
       shellImported = true;
-      hostController.order.push("import:DesktopRoot");
-      return await import("../DesktopRoot");
+      hostController.order.push("import:DesktopStart");
+      return await import("../DesktopStart");
     },
   });
   expect(document.documentElement.dataset.avaPlatform).toBe("desktop");
@@ -56,7 +56,7 @@ export async function expectOrderedDesktopStartup(
     expect(hostController.order).toEqual([
       `listen:${HostContracts.EVENT_CHANNEL}`,
       `invoke:${HostContracts.snapshot.name}`,
-      "import:DesktopRoot",
+      "import:DesktopStart",
       `invoke:${HostContracts.setMenu.name}`,
     ]);
   });
@@ -96,7 +96,9 @@ export async function expectRtlPreservedAcrossHandshakeRetry(
     await startDesktop();
   });
   expectNoVisibleErrorCodes(await screen.findByRole("alert"));
-  expect(getDesktopDiagnostics().handshake?.code).toBe("host_unavailable");
+  expect(DesktopDiagnostics.getSnapshot().handshake?.code).toBe(
+    "host_unavailable",
+  );
 
   await _retryHandshakeInArabic(hostController);
 
@@ -106,7 +108,7 @@ export async function expectRtlPreservedAcrossHandshakeRetry(
   });
   await settleSnapshotInAct({ deferred: retryDeferred, snapshot: arabicSnap });
   await waitFor(() => {
-    expect(getDesktopDiagnostics().parts.session).toBe(
+    expect(DesktopDiagnostics.getSnapshot().parts.session).toBe(
       "desktop_session_failed",
     );
   });

@@ -23,8 +23,6 @@ type Props = {
   onRefreshStatus?: (part: Part) => void;
 };
 
-const CHECK_STATUS_LABEL = msg`Check status`;
-
 const PART_FAILURE_COPY: Record<Part, PartFailureCopy> = {
   session: {
     title: msg`Could not start your account session`,
@@ -108,7 +106,7 @@ export function DesktopPartAlert({
     <DesktopAlertCard
       title={i18n._(copy.title)}
       description={i18n._(description)}
-      actionLabel={isStatusUnconfirmed ? i18n._(CHECK_STATUS_LABEL) : undefined}
+      actionLabel={isStatusUnconfirmed ? i18n._(msg`Check status`) : undefined}
       isRetrying={isRetrying}
       onRetry={onAction}
     />

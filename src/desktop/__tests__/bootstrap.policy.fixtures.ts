@@ -5,7 +5,14 @@
 
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { ConfigEnv, Plugin, PluginOption, UserConfig } from "vite";
+import { prop } from "@avandar/utils";
+import type {
+  ConfigEnv,
+  Plugin,
+  PluginOption,
+  UserConfig,
+  UserConfigExport,
+} from "vite";
 
 /** Exact directive-to-token map enforced for `tauri.conf.json` CSP. */
 export const EXPECTED_DESKTOP_CSP: Readonly<Record<string, readonly string[]>> =
@@ -124,9 +131,7 @@ export async function getPluginNamesFromViteConfig(
   config: UserConfig,
 ): Promise<string[]> {
   const plugins = await flattenVitePlugins(config.plugins);
-  return plugins.map((plugin) => {
-    return plugin.name;
-  });
+  return plugins.map(prop("name"));
 }
 
 /** Builds a sentinel base Vite config matching `vite.config.ts`'s factory. */
@@ -150,13 +155,12 @@ export function makeSentinelBaseConfig(env: ConfigEnv): UserConfig {
 
 /** Evaluates a Vite config export with `targetEnv` and returns the config. */
 export async function evaluateDesktopConfigExport(options: {
-  configExport: unknown;
+  configExport: UserConfigExport;
   env: ConfigEnv;
 }): Promise<UserConfig> {
-  const factory = options.configExport as (
-    env: ConfigEnv,
-  ) => Promise<UserConfig> | UserConfig;
-  return await factory(options.env);
+  return typeof options.configExport === "function"
+    ? await options.configExport(options.env)
+    : await options.configExport;
 }
 
 /** Asserts desktop Vite config inherited sentinel define and stripped PWA. */

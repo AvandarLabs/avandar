@@ -1,0 +1,83 @@
+/* Layout and surface styles for the desktop window shell. */
+
+.desktopShell {
+  background-color: var(--mantine-navbar-background, #486581);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 100dvh;
+  padding-block-end: var(--mantine-spacing-xs, 8px);
+  padding-inline: var(--mantine-spacing-xs, 8px);
+}
+
+.desktopShellDragRegion {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  height: 36px;
+  justify-content: center;
+  user-select: none;
+}
+
+.desktopShellSlate {
+  --ava-paper-border-color: var(--mantine-color-neutral-7, #334e68);
+
+  background-color: var(--ava-surface-body, #f8fafc);
+  border: 1px solid var(--mantine-color-neutral-7, #334e68);
+  border-end-end-radius: 12px;
+  border-end-start-radius: 8px;
+  border-start-end-radius: 8px;
+  border-start-start-radius: 8px;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 20%),
+    0 8px 24px rgb(0 0 0 / 25%);
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  z-index: var(--mantine-z-index-app-slate, 150);
+}
+
+.desktopShellContent {
+  animation: desktop-slate-enter var(--ava-animation-duration-normal, 200ms)
+    var(--ava-animation-easing-out, cubic-bezier(0.16, 1, 0.3, 1));
+  margin-block: auto;
+  margin-inline: auto;
+  max-width: 640px;
+  padding-block: var(--mantine-spacing-xl, 32px);
+  padding-inline: var(--mantine-spacing-lg, 24px);
+  width: 100%;
+}
+
+.desktopShellBrandMark {
+  border-radius: var(--mantine-radius-sm, 6px);
+  display: block;
+  height: 32px;
+  width: 32px;
+}
+
+.desktopShellHeading {
+  text-wrap: balance;
+}
+
+.desktopShellLead {
+  max-width: 62ch;
+}
+
+@keyframes desktop-slate-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktopShellContent {
+    animation: none;
+  }
+}

@@ -929,7 +929,7 @@ msgstr "{0, plural, one {Aplicarlo a este conjunto de datos después de "
 msgid "Delete failed"
 msgstr "Eliminación fallida"
 
-#: src/desktop/DesktopAboutNotice.tsx
+#: src/desktop/DesktopAboutNotice/DesktopAboutNotice.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/LowConfidenceMatchCallout.tsx
 msgid "Dismiss"
 msgstr "Descartar"
@@ -2400,7 +2400,7 @@ msgstr "Copiado"
 msgid "Translated with a code list that was deleted"
 msgstr "Traducido con una lista de códigos que se eliminó"
 
-#: src/desktop/DesktopAboutNotice.tsx
+#: src/desktop/DesktopAboutNotice/DesktopAboutNotice.tsx
 #: src/desktop/windowMenu.ts
 msgid "About Avandar"
 msgstr "Acerca de Avandar"
@@ -4650,7 +4650,7 @@ msgid "Their contributor counts stay hidden because they are below the layer's "
 msgstr "Sus cantidades de colaboradores permanecen ocultas porque están por "
 "debajo del mínimo de la capa."
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Local desktop status"
 msgstr "Estado local de escritorio"
 
@@ -4743,7 +4743,7 @@ msgstr "Ingrese valores estrictamente crecientes separados por comas."
 msgid "Unweighted"
 msgstr "Sin ponderación"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Ready"
 msgstr "Listo"
 
@@ -6120,7 +6120,7 @@ msgstr "Identidad"
 msgid "Installed"
 msgstr "Instalado"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Local storage"
 msgstr "Almacenamiento local"
 
@@ -6332,7 +6332,7 @@ msgstr "Filas de estas {regionCount} regiones"
 msgid "Y axis maximum"
 msgstr "Máximo del eje Y"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Needs attention"
 msgstr "Requiere atención"
 
@@ -6837,7 +6837,7 @@ msgstr "Gracioso"
 msgid "{0} distinct"
 msgstr "{0} distintos"
 
-#: src/desktop/DesktopCloseDialogActions.tsx
+#: src/desktop/DesktopCloseDialogActions/DesktopCloseDialogActions.tsx
 msgid "Stay"
 msgstr "Permanecer"
 
@@ -8098,7 +8098,7 @@ msgstr " m"
 msgid "You need access"
 msgstr "Necesita acceso"
 
-#: src/desktop/DesktopSignedOutAction.tsx
+#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
 msgid "Continue in your browser"
 msgstr "Continuar en tu navegador"
 
@@ -8510,7 +8510,7 @@ msgstr "El campo del título conserva un solo valor."
 msgid "Added a heading: \"{0}\"."
 msgstr "Se agregó un encabezado: \"{0}\"."
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Account session"
 msgstr "Sesión de cuenta"
 
@@ -9404,7 +9404,7 @@ msgstr "Lista de códigos: {codeListName}"
 msgid "Clear Disputed status column"
 msgstr "Borrar columna de estado de disputa"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Starting"
 msgstr "Iniciando"
 
@@ -10192,7 +10192,7 @@ msgstr "No se encontraron conjuntos de datos guardados."
 msgid "Case Manager"
 msgstr "Gestor de casos"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Not started"
 msgstr "Sin iniciar"
 
@@ -10546,7 +10546,7 @@ msgstr "tipo"
 msgid "Below {threshold}%"
 msgstr "Inferior a {threshold}%"
 
-#: src/desktop/DesktopSignedOutAction.tsx
+#: src/desktop/DesktopSignedOutAction/DesktopSignedOutAction.tsx
 msgid "Browser sign-in is not available in this desktop build yet. Local "
 "readiness checks remain available below."
 msgstr "El inicio de sesión en el navegador aún no está disponible en esta "
@@ -11018,7 +11018,7 @@ msgstr "\"{operator}\" no es un operador compatible con este formulario."
 msgid "Open sidebar"
 msgstr "Abrir barra lateral"
 
-#: src/desktop/DesktopStatusList.tsx
+#: src/desktop/DesktopStatusList/DesktopStatusList.tsx
 msgid "Local query engine"
 msgstr "Motor de consultas local"
 
@@ -11785,7 +11785,7 @@ msgid "Parts of the SQL cannot be represented in the manual form."
 msgstr "Algunas partes del SQL no se pueden representar en el formulario "
 "manual."
 
-#: src/desktop/DesktopShellLayout.tsx
+#: src/desktop/DesktopShellLayout/DesktopShellLayout.tsx
 msgid "Avandar Desktop"
 msgstr "Avandar Escritorio"
 
@@ -12783,7 +12783,7 @@ msgstr "Usar un enlace"
 msgid "Dictionary deleted"
 msgstr "Diccionario eliminado"
 
-#: src/desktop/DesktopAboutNotice.tsx
+#: src/desktop/DesktopAboutNotice/DesktopAboutNotice.tsx
 msgid "Avandar Desktop is running locally. Full version details open once the "
 "workspace is ready."
 msgstr "Avandar Escritorio se está ejecutando de forma local. Los detalles "

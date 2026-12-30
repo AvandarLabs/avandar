@@ -3,11 +3,18 @@
  * payloads against these shapes and re-exports them to its callers.
  */
 
+import type {
+  CLOSE_REASONS,
+  HOST_ERROR_CODES,
+  PART_STATES,
+  PARTS,
+} from "$/platform/ipc/contracts/HostContracts.ts";
+
 /** Native desktop subsystem whose startup readiness is reported to the UI. */
-export type Part = "session" | "database" | "query";
+export type Part = (typeof PARTS)[number];
 
 /** Lifecycle state reported for a native desktop subsystem. */
-export type PartState = "starting" | "ready" | "failed" | "inactive";
+export type PartState = (typeof PART_STATES)[number];
 
 /** Readiness map for every native desktop subsystem. */
 export type HostParts = Record<Part, PartState>;
@@ -32,7 +39,7 @@ export type HostPartsPayload = {
 };
 
 /** Trigger that caused the desktop host to ask before closing. */
-export type CloseReason = "window" | "quit" | "restart" | "update";
+export type CloseReason = (typeof CLOSE_REASONS)[number];
 
 /** Native menu action forwarded from the desktop host to the renderer. */
 export type MenuAction = "about";
@@ -81,16 +88,7 @@ export type HostEvent =
 export type HostErrorDetailValue = number | boolean;
 
 /** Machine-readable error code returned across the desktop host boundary. */
-export type HostErrorCode =
-  | "unauthorized_origin"
-  | "unauthorized_webview"
-  | "subframe_denied"
-  | "unknown_operation"
-  | "invalid_payload"
-  | "payload_too_large"
-  | "part_not_retryable"
-  | "close_reply_unknown"
-  | "internal_error";
+export type HostErrorCode = (typeof HOST_ERROR_CODES)[number];
 
 /** Structured host IPC error carrying only safe scalar metadata. */
 export type HostError = {

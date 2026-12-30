@@ -10,7 +10,7 @@ import {
   getLocaleDirection,
   isSupportedLocale,
 } from "@/i18n/locales";
-import { getDesktopStyleNonce } from "./desktopStyleNonce";
+import { getDesktopStyleNonce } from "./getDesktopStyleNonce";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -22,28 +22,30 @@ type Props = {
  * syncing RTL direction with the active Lingui locale and forwarding Tauri's
  * runtime style nonce onto Mantine `<style>` tags.
  *
- * Used by `DesktopRoot` and `DesktopHandshakeRecovery`.
+ * Rendered by `DesktopAppFrame`.
  */
 export function DesktopThemeProvider({ children }: Props): ReactNode {
   const { i18n } = useLingui();
   const locale = isSupportedLocale(i18n.locale) ? i18n.locale : DEFAULT_LOCALE;
   const direction = getLocaleDirection(locale);
 
-  useEffect(() => {
-    if (typeof document !== "undefined") {
-      document.documentElement.dir = direction;
-      document.documentElement.lang = locale;
-    }
-  }, [direction, locale]);
+  useEffect(
+    function syncDocumentLocaleAndDirection() {
+      if (typeof document !== "undefined") {
+        document.documentElement.dir = direction;
+        document.documentElement.lang = locale;
+      }
+    },
+    [direction, locale],
+  );
 
   const styleNonce = getDesktopStyleNonce();
   const getStyleNonce = useMemo(() => {
-    if (!styleNonce) {
-      return undefined;
-    }
-    return (): string => {
-      return styleNonce;
-    };
+    return styleNonce
+      ? (): string => {
+          return styleNonce;
+        }
+      : undefined;
   }, [styleNonce]);
 
   return (

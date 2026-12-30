@@ -11,7 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import { expect } from "vitest";
-import { resetDesktopDiagnostics } from "../desktopDiagnostics";
+import { DesktopDiagnostics } from "../DesktopDiagnostics";
 import {
   expectNoVisibleErrorCodes,
   getExpectedManualCopyForPart,
@@ -52,7 +52,7 @@ async function _resetBetweenScenarios(
 ): Promise<void> {
   await tearDownBootstrapHarness();
   hostController.reset();
-  resetDesktopDiagnostics();
+  DesktopDiagnostics.reset();
 }
 
 function _configureOverlappingRetryHandlers(options: {

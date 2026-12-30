@@ -22,7 +22,7 @@ import {
   vi,
 } from "vitest";
 import { activateLocale } from "@/i18n/i18n";
-import { getDesktopDiagnostics } from "../desktopDiagnostics";
+import { DesktopDiagnostics } from "../DesktopDiagnostics";
 import {
   expectNoVisibleErrorCodes,
   getExpectedFailureCopyForPart,
@@ -157,7 +157,9 @@ describe("desktop typed-error failure messages and recovery", () => {
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(getExpectedFailureCopyForPart(part));
       expectNoVisibleErrorCodes(alert);
-      expect(getDesktopDiagnostics().parts[part]).toBe("internal_error");
+      expect(DesktopDiagnostics.getSnapshot().parts[part]).toBe(
+        "internal_error",
+      );
       fireEvent.click(screen.getByRole("button", { name: "Retry" }));
       await waitFor(() => {
         expect(hostController.retried).toEqual([part]);
@@ -177,7 +179,9 @@ describe("desktop typed-error failure messages and recovery", () => {
       expect(alert).toHaveTextContent(getExpectedFailureCopyForPart(part));
       expect(alert).toHaveTextContent(getExpectedManualCopyForPart(part));
       expectNoVisibleErrorCodes(alert);
-      expect(getDesktopDiagnostics().parts[part]).toBe("internal_error");
+      expect(DesktopDiagnostics.getSnapshot().parts[part]).toBe(
+        "internal_error",
+      );
       expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
       expect(hostController.retried).toEqual([]);
       expect(webCounts).toEqual(makeZeroWebServiceCounters());
@@ -189,7 +193,7 @@ describe("desktop typed-error failure messages and recovery", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(getExpectedManualCopyForPart("database"));
     expectNoVisibleErrorCodes(alert);
-    expect(getDesktopDiagnostics().parts.database).toBe(
+    expect(DesktopDiagnostics.getSnapshot().parts.database).toBe(
       "desktop_database_failed",
     );
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
@@ -291,7 +295,7 @@ describe("desktop typed-error failure messages and recovery", () => {
     expect(invalidAlert.textContent).not.toContain("MARKER_BAD_SNAP_77");
     expect(invalidAlert).toHaveTextContent(/Restart Avandar/i);
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-    expect(getDesktopDiagnostics().handshake).toEqual({
+    expect(DesktopDiagnostics.getSnapshot().handshake).toEqual({
       code: "invalid_snapshot",
       retryable: false,
     });
@@ -306,7 +310,7 @@ describe("desktop typed-error failure messages and recovery", () => {
       "Could not open Avandar Desktop in this window",
     );
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-    expect(getDesktopDiagnostics().handshake).toEqual({
+    expect(DesktopDiagnostics.getSnapshot().handshake).toEqual({
       code: "unauthorized_origin",
       retryable: false,
     });
@@ -322,7 +326,7 @@ describe("desktop typed-error failure messages and recovery", () => {
       /retrying will not fix this automatically/i,
     );
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-    expect(getDesktopDiagnostics().handshake).toEqual({
+    expect(DesktopDiagnostics.getSnapshot().handshake).toEqual({
       code: "internal_error",
       retryable: false,
     });
@@ -344,14 +348,14 @@ describe("desktop typed-error failure messages and recovery", () => {
     const firstAlert = await screen.findByRole("alert");
     expectNoVisibleErrorCodes(firstAlert);
     expect(firstAlert).toHaveTextContent(/temporary startup problem/i);
-    expect(getDesktopDiagnostics().handshake).toEqual({
+    expect(DesktopDiagnostics.getSnapshot().handshake).toEqual({
       code: "internal_error",
       retryable: true,
     });
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
     await waitFor(() => {
-      expect(getDesktopDiagnostics().handshake).toEqual({
+      expect(DesktopDiagnostics.getSnapshot().handshake).toEqual({
         code: "host_unavailable",
         retryable: true,
       });
@@ -365,7 +369,7 @@ describe("desktop typed-error failure messages and recovery", () => {
       /temporary startup problem/i,
     );
     expect(document.body.textContent).not.toContain("MARKER_TYPE_ERR_88");
-    expect(JSON.stringify(getDesktopDiagnostics())).not.toContain(
+    expect(JSON.stringify(DesktopDiagnostics.getSnapshot())).not.toContain(
       "MARKER_TYPE_ERR_88",
     );
 
@@ -373,7 +377,7 @@ describe("desktop typed-error failure messages and recovery", () => {
     await waitFor(() => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
-    expect(getDesktopDiagnostics().handshake).toBeUndefined();
+    expect(DesktopDiagnostics.getSnapshot().handshake).toBeUndefined();
   });
 
   it("renders translated manual alerts across non-English locales without visible codes", async () => {

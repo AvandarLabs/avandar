@@ -11,7 +11,7 @@ type Props = {
  * Mantine theme state mounted across handshake recovery retries and boot
  * transitions so active locale and RTL direction stay intact.
  *
- * Rendered by `startDesktop` around either `DesktopRoot` or
+ * Rendered by `startDesktop` around either `DesktopStart` or
  * `DesktopHandshakeRecovery`.
  */
 export function DesktopAppFrame({ children }: Props): ReactNode {
