@@ -147,6 +147,14 @@ update public.workspace_memberships set role_group_id=null
 insert into public.resource_shares (workspace_id,resource_type,resource_id,principal_type,principal_id,role)
  values ('c2100001-0000-4000-8000-000000000001','dataset','c2450001-0000-4000-8000-000000000001','user','c2000007-0000-4000-8000-000000000007','viewer');
 
+-- A published page with its publish settings. The snapshot revision marks a
+-- finished publish.
+insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, visibility, snapshot_revision) values
+ ('c2910001-0000-4000-8000-000000000001','c2100001-0000-4000-8000-000000000001','c2000001-0000-4000-8000-000000000001',
+  'c2300001-0000-4000-8000-000000000001','Published page','{}','workspace','c2920001-0000-4000-8000-000000000001');
+insert into public.data_pages__publish_settings (data_page_id, settings) values
+ ('c2910001-0000-4000-8000-000000000001','{"version": 1, "slices": {}}');
+
 -- End shared REST fixtures.
 
 /** Builds projections from ordinary column access for the parity tests. */
@@ -417,6 +425,9 @@ insert into pull_inventory values
   -- requires an involved person and current read access to the source row.
   ('sync_replaced_versions', '{"scope":"account"}', 'true'),
   -- These are excluded from offline copies. Test only key visibility.
+  -- Publish choices are read online, because publishing needs a connection.
+  ('data_pages__publish_settings', '{"scope":{"through":["data_page_id"],"column":"workspace_id"},"columns":["data_page_id"]}',
+    't.data_page_id in (select id from public.dashboards where workspace_id = $2)'),
   -- Browser database tracking has no native equivalent.
   ('dexie_dbs', '{"scope":"account","columns":["id"]}', 'true'),
   -- Analytics includes events without a workspace. It is telemetry.

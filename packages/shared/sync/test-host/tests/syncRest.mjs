@@ -217,8 +217,8 @@ function _sorted(rows) {
 }
 
 for (const role of Object.keys(roles)) {
-  test(`${role}: public pull matches ordinary reads of all 61 tables`, async () => {
-    assert.equal(scopes.size, 61);
+  test(`${role}: public pull matches ordinary reads of all 62 tables`, async () => {
+    assert.equal(scopes.size, 62);
     for (const [table, { columns, scope }] of scopes) {
       const query = new URLSearchParams({ select: columns.join(",") });
       if (scope.through) {
@@ -226,6 +226,7 @@ for (const role of Object.keys(roles)) {
           role_group_id: "role_groups",
           user_group_id: "user_groups",
           map_id: "maps",
+          data_page_id: "dashboards",
         }[scope.through[0]];
         const parents = await _request(
           `/rest/v1/${parent}?select=id&workspace_id=eq.${workspaceId}`,
@@ -1492,9 +1493,11 @@ test("apply inventory matches ordinary writes for every eligible table and role"
         and has_any_column_privilege('authenticated',oid,'SELECT')
         and (has_any_column_privilege('authenticated',oid,'INSERT,UPDATE')
           or has_table_privilege('authenticated',oid,'DELETE'))`;
-      // The pull inventory marks browser tracking, provider credentials and
-      // telemetry as excluded from offline copies. None is a sync edit.
+      // The pull inventory marks these as excluded from offline copies. People
+      // may save publish settings, but only online. Browser tracking, provider
+      // credentials and telemetry are not edits.
       const excluded = [
+        "data_pages__publish_settings",
         "dexie_dbs",
         "tokens__google",
         "usage_analytics_events",

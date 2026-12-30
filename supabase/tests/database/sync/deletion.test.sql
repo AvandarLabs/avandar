@@ -292,6 +292,7 @@ rollback to savepoint scenario;
 -- must be added to `private.sync_access__rule` or named here with a reason.
 create temporary table unsynced (table_id text primary key, reason text not null);
 insert into unsynced values
+  ('data_pages__publish_settings', 'publish choices are read online'),
   ('dexie_dbs', 'browser database tracking'),
   ('map_jitter_salts', 'a secret that never leaves the server'),
   ('sync_replaced_versions', 'follows the record it belongs to'),
