@@ -221,6 +221,10 @@ function _buildPwaPlugin(supabaseApiUrl: string): PluginOption {
       navigateFallback: "/index.html",
       navigateFallbackDenylist: [/^\/functions\//, /^\/auth\//],
       runtimeCaching: _buildPwaRuntimeCaching(supabaseApiUrl),
+      // Only for the release that renames the main table: the version before it
+      // cannot work any more, so there is no work to protect from an update.
+      // Remove this with the next release.
+      skipWaiting: true,
     },
     manifest: {
       name: "Avandar",

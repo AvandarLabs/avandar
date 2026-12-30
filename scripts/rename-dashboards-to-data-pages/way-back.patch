@@ -1,0 +1,745 @@
+diff --git a/apps/desktop/sync/syncable-tables.ts b/apps/desktop/sync/syncable-tables.ts
+index fc10ba15..d1bfc048 100644
+--- a/apps/desktop/sync/syncable-tables.ts
++++ b/apps/desktop/sync/syncable-tables.ts
+@@ -100,6 +100,9 @@ const ACTIVE_TABLES = [
+  * historical-migration parsing.
+  */
+ const DEPRECATED_TABLES = [
++  // The name `dashboards` had for a while. Both names have to be known, so that
++  // the files before and after are divided the same way.
++  "data_pages",
+   // Dropped by 20250929162612 ("Adding support for optimized datasets"),
+   // replaced by the unified datasets / datasets__csv_file model.
+   "datasets__local_csv",
+diff --git a/shared/models/Dashboard/newerNames/newerNames.ts b/shared/models/Dashboard/newerNames/newerNames.ts
+new file mode 100644
+index 00000000..f3b88d06
+--- /dev/null
++++ b/shared/models/Dashboard/newerNames/newerNames.ts
+@@ -0,0 +1,21 @@
++/**
++ * A later version of the app called dashboards data pages for a while. A
++ * browser that opened it still holds these names.
++ */
++
++/** Start of the localStorage key that version kept its page cards under. */
++export const NEWER_CARDS_KEY = "ava.chat.dataPageCards";
++
++const RENAMED_TEXTS: ReadonlyArray<readonly [RegExp, string]> = [
++  [/"gadgetType":"data_page(_tile)?"/g, '"gadgetType":"dashboard$1"'],
++  [/@\{data_page(_tile)?:(?=[0-9a-fA-F-]{36}[/}])/g, "@{dashboard$1:"],
++  [/"name":"agent-data-page-block"/g, '"name":"agent-dashboard-block"'],
++  [/"dataPage(Id|Name)":/g, '"dashboard$1":'],
++];
++
++/** Turns the text of a localStorage record into one with this version's names. */
++export function translateStoredNames(text: string): string {
++  return RENAMED_TEXTS.reduce((translated, [newerText, ownText]) => {
++    return translated.replace(newerText, ownText);
++  }, text);
++}
+diff --git a/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.newerNames.test.ts b/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.newerNames.test.ts
+new file mode 100644
+index 00000000..0decd933
+--- /dev/null
++++ b/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.newerNames.test.ts
+@@ -0,0 +1,65 @@
++// @vitest-environment jsdom
++import { afterEach, describe, expect, it } from "vitest";
++import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
++
++const IDENTITY = { workspaceId: "ws-1", userId: "user-1", sessionId: "s-1" };
++const NEWER_KEY = "ava.chat.dataPageCards.ws-1.user-1.s-1";
++const OWN_KEY = "ava.chat.dashboardCards.ws-1.user-1.s-1";
++const CANCELLED = { status: "cancelled", isReported: false } as const;
++
++function _storeNewerRecord(): void {
++  window.localStorage.setItem(
++    NEWER_KEY,
++    JSON.stringify({
++      "card-1": {
++        status: "confirmed",
++        dataPageId: "d-1",
++        dataPageName: "COVID 2022",
++        isUnsaved: false,
++        isReported: false,
++      },
++    }),
++  );
++}
++
++afterEach(() => {
++  window.localStorage.clear();
++});
++
++describe("AgentDashboardCardStore, a record from a later version", () => {
++  it("knows that a card was already added", () => {
++    _storeNewerRecord();
++
++    expect(AgentDashboardCardStore.listUnreported(IDENTITY)).toEqual([
++      {
++        cardId: "card-1",
++        status: {
++          status: "confirmed",
++          dashboardId: "d-1",
++          dashboardName: "COVID 2022",
++          isUnsaved: false,
++          isReported: false,
++        },
++      },
++    ]);
++  });
++
++  it("moves every card to the current key with the first write", () => {
++    _storeNewerRecord();
++
++    AgentDashboardCardStore.setStatus(IDENTITY, "card-2", CANCELLED);
++
++    expect(
++      Object.keys(JSON.parse(window.localStorage.getItem(OWN_KEY) ?? "{}")),
++    ).toEqual(["card-1", "card-2"]);
++    expect(window.localStorage.getItem(NEWER_KEY)).toBeNull();
++  });
++
++  it("forgets the newer record when the session is closed", () => {
++    _storeNewerRecord();
++
++    AgentDashboardCardStore.clear(IDENTITY);
++
++    expect(AgentDashboardCardStore.listUnreported(IDENTITY)).toEqual([]);
++  });
++});
+diff --git a/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts b/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts
+index 7b1dbc20..3ec75328 100644
+--- a/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts
++++ b/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts
+@@ -1,4 +1,8 @@
+ import { useMemo, useSyncExternalStore } from "react";
++import {
++  NEWER_CARDS_KEY,
++  translateStoredNames,
++} from "$/models/Dashboard/newerNames/newerNames";
+ 
+ /** The workspace, user, and session a dashboard card belongs to. */
+ export type AgentDashboardCardIdentity = Readonly<{
+@@ -41,6 +45,15 @@ function _storageKey(identity: AgentDashboardCardIdentity): string {
+   return `ava.chat.dashboardCards.${workspaceId}.${userId}.${sessionId}`;
+ }
+ 
++/**
++ * Where a later version of the app kept a session's record. It is read until
++ * the first write, which moves everything to the current key.
++ */
++function _newerStorageKey(identity: AgentDashboardCardIdentity): string {
++  const { workspaceId, userId, sessionId } = identity;
++  return `${NEWER_CARDS_KEY}.${workspaceId}.${userId}.${sessionId}`;
++}
++
+ function _hasIdentity(identity: AgentDashboardCardIdentity): boolean {
+   return [identity.workspaceId, identity.userId, identity.sessionId].every(
+     (part) => {
+@@ -91,7 +104,11 @@ function _parseCards(raw: string | null): StoredCards {
+ 
+ function _readRaw(identity: AgentDashboardCardIdentity): string | null {
+   try {
+-    return window.localStorage.getItem(_storageKey(identity));
++    // The later version is newer than anything under this version's own key
++    const newer = window.localStorage.getItem(_newerStorageKey(identity));
++    return newer === null
++      ? window.localStorage.getItem(_storageKey(identity))
++      : translateStoredNames(newer);
+   } catch {
+     return null;
+   }
+@@ -119,6 +136,7 @@ function _write({
+   }
+   try {
+     window.localStorage.setItem(_storageKey(identity), JSON.stringify(cards));
++    window.localStorage.removeItem(_newerStorageKey(identity));
+   } catch {
+     return false;
+   }
+@@ -197,6 +215,7 @@ export const AgentDashboardCardStore = {
+   clear: (identity: AgentDashboardCardIdentity): void => {
+     try {
+       window.localStorage.removeItem(_storageKey(identity));
++      window.localStorage.removeItem(_newerStorageKey(identity));
+     } catch {
+       // A failed delete leaves a record no index names. It is harmless.
+     }
+diff --git a/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.newerNames.test.ts b/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.newerNames.test.ts
+new file mode 100644
+index 00000000..4bffb57b
+--- /dev/null
++++ b/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.newerNames.test.ts
+@@ -0,0 +1,29 @@
++// @vitest-environment jsdom
++import { afterEach, describe, expect, it } from "vitest";
++import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
++
++const PAGE_ID = "a1b2c3d4-e5f6-4711-8abc-def012345678";
++const IDENTITY = { workspaceId: "ws-1", userId: "user-1" };
++
++afterEach(() => {
++  window.localStorage.clear();
++});
++
++describe("ChatContextTrayStore, a tray from a later version", () => {
++  it.each(["s-1", undefined])("keeps what was attached (%s)", (sessionId) => {
++    window.localStorage.setItem(
++      ChatContextTrayStore.storageKey({ ...IDENTITY, sessionId }),
++      JSON.stringify({
++        refs: [
++          { gadgetType: "data_page", gadgetId: PAGE_ID, subId: null },
++          { gadgetType: "data_page_tile", gadgetId: PAGE_ID, subId: "b-1" },
++        ],
++      }),
++    );
++
++    expect(ChatContextTrayStore.read({ ...IDENTITY, sessionId })).toEqual([
++      { gadgetType: "dashboard", gadgetId: PAGE_ID, subId: null },
++      { gadgetType: "dashboard_tile", gadgetId: PAGE_ID, subId: "b-1" },
++    ]);
++  });
++});
+diff --git a/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts b/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts
+index 07b5812f..af2b27f0 100644
+--- a/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts
++++ b/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts
+@@ -1,5 +1,6 @@
+ import { MAX_ATTACHED_GADGETS } from "$/agent/mentions/AgentGadgetContext";
+ import { isChatMentionType } from "$/agent/mentions/ChatMentionToken";
++import { translateStoredNames } from "$/models/Dashboard/newerNames/newerNames";
+ import { isGadgetRef } from "$/models/gadgets/Gadget/Gadget";
+ import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
+ 
+@@ -35,7 +36,9 @@ function _toPlainRef(ref: Gadget.Ref): Gadget.Ref {
+ }
+ 
+ function _refsFromStored(raw: string | null): Gadget.Ref[] {
+-  const parsed: unknown = raw ? JSON.parse(raw) : undefined;
++  const parsed: unknown = raw
++    ? JSON.parse(translateStoredNames(raw))
++    : undefined;
+   const refs: unknown =
+     typeof parsed === "object" && parsed !== null && "refs" in parsed
+       ? parsed.refs
+diff --git a/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.newerNames.test.ts b/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.newerNames.test.ts
+new file mode 100644
+index 00000000..c0862c50
+--- /dev/null
++++ b/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.newerNames.test.ts
+@@ -0,0 +1,54 @@
++// @vitest-environment jsdom
++import { afterEach, describe, expect, it } from "vitest";
++import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
++import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
++import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
++
++const PAGE_ID = "a1b2c3d4-e5f6-4711-8abc-def012345678";
++
++afterEach(() => {
++  window.localStorage.clear();
++});
++
++describe("ChatThreadStore, a thread from a later version", () => {
++  it("still shows its mentions and its cards", () => {
++    window.localStorage.setItem(
++      "ava.chat.thread.ws-1.user-1",
++      JSON.stringify({
++        messages: [
++          { role: "user", content: `What is in @{data_page:${PAGE_ID}}?` },
++          {
++            role: "assistant",
++            content: [
++              {
++                type: "data",
++                name: "agent-data-page-block",
++                data: {
++                  version: 1,
++                  cardId: "card-1",
++                  block: { kind: "HeadingBlock", text: "Results", level: 2 },
++                  candidates: [{ id: PAGE_ID, name: "Sales dashboard" }],
++                },
++              },
++            ],
++          },
++        ],
++      }),
++    );
++
++    const [question, answer] = ChatThreadStore.read({
++      workspaceId: "ws-1",
++      userId: "user-1",
++    });
++
++    expect(ChatMentionToken.refsFromText(String(question?.content))).toEqual([
++      { gadgetType: "dashboard", gadgetId: PAGE_ID, subId: null },
++    ]);
++    expect(answer?.content).toMatchObject([
++      {
++        name: AgentDashboardBlock.PART_NAME,
++        data: { candidates: [{ name: "Sales dashboard" }] },
++      },
++    ]);
++  });
++});
+diff --git a/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts b/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts
+index e8ce71c5..04f79fc8 100644
+--- a/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts
++++ b/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts
+@@ -1,4 +1,5 @@
+ import { prop } from "@avandar/utils";
++import { translateStoredNames } from "$/models/Dashboard/newerNames/newerNames";
+ import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
+ import type {
+   ChatClarifyRequest,
+@@ -134,7 +135,7 @@ export const ChatThreadStore = {
+       if (!raw) {
+         return { messages: [] };
+       }
+-      return _parseStoredThread(JSON.parse(raw));
++      return _parseStoredThread(JSON.parse(translateStoredNames(raw)));
+     } catch {
+       return { messages: [] };
+     }
+diff --git a/src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts b/src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts
+index e7a15471..229930aa 100644
+--- a/src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts
++++ b/src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts
+@@ -18,7 +18,7 @@ const STORE_KEY = "avandar-react-query-cache";
+  * (in `makeCacheBuster`), so an explicit bump is only needed when an
+  * in-flight release would otherwise read stale-shape data.
+  */
+-const CACHE_SCHEMA_VERSION = "v12";
++const CACHE_SCHEMA_VERSION = "v14";
+ 
+ const idbStorage = {
+   getItem: async (key: string) => {
+diff --git a/src/db/dexie/dexieVersions/dexieVersions.test.ts b/src/db/dexie/dexieVersions/dexieVersions.test.ts
+index bbfbfb84..bd64672b 100644
+--- a/src/db/dexie/dexieVersions/dexieVersions.test.ts
++++ b/src/db/dexie/dexieVersions/dexieVersions.test.ts
+@@ -233,7 +233,7 @@ afterAll(async () => {
+ });
+ 
+ describe("AvaDexie v11 schema", () => {
+-  it("clears relation-cache rows that predate stale-at times, so live sources are acquired again, and keeps everything else", async () => {
++  it("clears relation-cache rows that predate stale-at times, so live sources are acquired again, and keeps everything that cannot be downloaded again", async () => {
+     await _upgradeFromLegacyDatabase(_seedV10DatabaseWithRelationCache);
+ 
+     await expect(db.table("RelationCacheEntry").count()).resolves.toBe(0);
+@@ -241,9 +241,6 @@ describe("AvaDexie v11 schema", () => {
+     await expect(
+       db.table("LocalDataset").get("staged-dataset"),
+     ).resolves.toBeDefined();
+-    await expect(
+-      db.table("LocalPublicDataset").get(["kept-dashboard", "kept-dataset"]),
+-    ).resolves.toBeDefined();
+     await expect(
+       db.table("ConsentAuditEntry").get("kept-consent"),
+     ).resolves.toBeDefined();
+diff --git a/src/db/dexie/dexieVersions/dexieVersions.ts b/src/db/dexie/dexieVersions/dexieVersions.ts
+index 7bc28b35..06bd4786 100644
+--- a/src/db/dexie/dexieVersions/dexieVersions.ts
++++ b/src/db/dexie/dexieVersions/dexieVersions.ts
+@@ -366,10 +366,172 @@ const DBDefinitions = [
+       await tx.table("RelationCachePayload").clear();
+     },
+   }),
++
++  // Deletes the public snapshot cache so that v13 can create it again with
++  // `dataPageId` in its key instead of `dashboardId`. The rows are copies of
++  // files that can be downloaded again.
++  AvaDexieVersionManager.defineVersion<12>({
++    db,
++    version: 12,
++    models: {
++      LocalDataset: {
++        primaryKey: "datasetId",
++        columnsToIndex: ["userId", "workspaceId"],
++      },
++      ConsentAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: [
++          "workspaceId",
++          "userId",
++          "timestamp",
++          "context",
++          "decision",
++        ],
++      },
++      ClarificationAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
++      },
++      RelationCacheEntry: {
++        primaryKey: "identityKey",
++        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
++        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
++        // the handful of `tableName` candidates in JS instead of indexing a
++        // compound (principalKey, tableName) key.
++        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
++      },
++      RelationCachePayload: {
++        primaryKey: "identityKey",
++      },
++    },
++    modelsToDelete: ["LocalPublicDataset"],
++  }),
++
++  // Creates the public snapshot cache again, keyed on [dataPageId+datasetId].
++  AvaDexieVersionManager.defineVersion<13>({
++    db,
++    version: 13,
++    models: {
++      LocalDataset: {
++        primaryKey: "datasetId",
++        columnsToIndex: ["userId", "workspaceId"],
++      },
++      LocalPublicDataset: {
++        primaryKey: ["dataPageId", "datasetId"],
++        columnsToIndex: ["dataPageId"],
++      },
++      ConsentAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: [
++          "workspaceId",
++          "userId",
++          "timestamp",
++          "context",
++          "decision",
++        ],
++      },
++      ClarificationAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
++      },
++      RelationCacheEntry: {
++        primaryKey: "identityKey",
++        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
++        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
++        // the handful of `tableName` candidates in JS instead of indexing a
++        // compound (principalKey, tableName) key.
++        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
++      },
++      RelationCachePayload: {
++        primaryKey: "identityKey",
++      },
++    },
++  }),
++
++  // Deletes the public snapshot cache so that v15 can create it again with
++  // `dashboardId` in its key instead of `dataPageId`. The rows are copies of
++  // files that can be downloaded again.
++  AvaDexieVersionManager.defineVersion<14>({
++    db,
++    version: 14,
++    models: {
++      LocalDataset: {
++        primaryKey: "datasetId",
++        columnsToIndex: ["userId", "workspaceId"],
++      },
++      ConsentAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: [
++          "workspaceId",
++          "userId",
++          "timestamp",
++          "context",
++          "decision",
++        ],
++      },
++      ClarificationAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
++      },
++      RelationCacheEntry: {
++        primaryKey: "identityKey",
++        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
++        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
++        // the handful of `tableName` candidates in JS instead of indexing a
++        // compound (principalKey, tableName) key.
++        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
++      },
++      RelationCachePayload: {
++        primaryKey: "identityKey",
++      },
++    },
++    modelsToDelete: ["LocalPublicDataset"],
++  }),
++
++  // Creates the public snapshot cache again, keyed on [dashboardId+datasetId].
++  AvaDexieVersionManager.defineVersion<15>({
++    db,
++    version: 15,
++    models: {
++      LocalDataset: {
++        primaryKey: "datasetId",
++        columnsToIndex: ["userId", "workspaceId"],
++      },
++      LocalPublicDataset: {
++        primaryKey: ["dashboardId", "datasetId"],
++        columnsToIndex: ["dashboardId"],
++      },
++      ConsentAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: [
++          "workspaceId",
++          "userId",
++          "timestamp",
++          "context",
++          "decision",
++        ],
++      },
++      ClarificationAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
++      },
++      RelationCacheEntry: {
++        primaryKey: "identityKey",
++        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
++        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
++        // the handful of `tableName` candidates in JS instead of indexing a
++        // compound (principalKey, tableName) key.
++        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
++      },
++      RelationCachePayload: {
++        primaryKey: "identityKey",
++      },
++    },
++  }),
+ ] as const;
+ 
+ AvaDexieVersionManager.registerVersions(DBDefinitions);
+ 
+ /** Registry key for the current AvaDexie schema version. */
+ export const CURRENT_AVA_DEXIE_VERSION =
+-  "v11" as const satisfies keyof AvaDexieSchemas;
++  "v15" as const satisfies keyof AvaDexieSchemas;
+diff --git a/src/db/dexie/dexieVersions/dexieVersions.types.ts b/src/db/dexie/dexieVersions/dexieVersions.types.ts
+index bbc39d2b..8412d04a 100644
+--- a/src/db/dexie/dexieVersions/dexieVersions.types.ts
++++ b/src/db/dexie/dexieVersions/dexieVersions.types.ts
+@@ -1,11 +1,40 @@
++import type { DexieCrudModelSpec } from "@/clients/dexie/DexieCrudClient/DexieCrudClient.types";
+ import type { LegacyLocalDatasetEntryModel } from "@/models/Legacy_LocalDatasetEntry/Legacy_LocalDatasetEntry.types";
+ import type { LocalDatasetModel } from "@/models/LocalDataset/LocalDataset.types";
+-import type { LocalPublicDatasetModel } from "@/models/LocalPublicDataset/LocalPublicDataset.types";
++import type {
++  LocalPublicDataset,
++  LocalPublicDatasetModel,
++} from "@/models/LocalPublicDataset/LocalPublicDataset.types";
+ import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
+ import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
+ import type { RelationCacheEntryModel } from "@/models/RelationCacheEntry/RelationCacheEntry.types";
+ import type { RelationCachePayloadModel } from "@/models/RelationCachePayload/RelationCachePayload.types";
+ 
++type RenamedLocalPublicDatasetRow = Omit<LocalPublicDataset, "dashboardId"> & {
++  dataPageId: LocalPublicDataset["dashboardId"];
++};
++
++/**
++ * The public snapshot cache as v13 has it, with the key `dataPageId`. Remove it
++ * together with v13.
++ */
++type RenamedLocalPublicDatasetModel = DexieCrudModelSpec<{
++  modelName: "LocalPublicDataset";
++  primaryKey: ["dataPageId", "datasetId"];
++  primaryKeyType: [
++    RenamedLocalPublicDatasetRow["dataPageId"],
++    RenamedLocalPublicDatasetRow["datasetId"],
++  ];
++  dbTypes: {
++    DBRead: RenamedLocalPublicDatasetRow;
++    DBUpdate: Partial<RenamedLocalPublicDatasetRow>;
++  };
++  modelTypes: {
++    Read: RenamedLocalPublicDatasetRow;
++    Update: Partial<RenamedLocalPublicDatasetRow>;
++  };
++}>;
++
+ /**
+  * Versioned table schemas registered on `AvaDexieVersionManager` in
+  * `dexieVersions`.
+@@ -72,4 +101,46 @@ export type AvaDexieSchemas = {
+       RelationCachePayloadModel,
+     ];
+   };
++  v12: {
++    version: 12;
++    models: [
++      LocalDatasetModel,
++      ConsentAuditEntry.Model,
++      ClarificationAuditEntry.Model,
++      RelationCacheEntryModel,
++      RelationCachePayloadModel,
++    ];
++  };
++  v13: {
++    version: 13;
++    models: [
++      LocalDatasetModel,
++      RenamedLocalPublicDatasetModel,
++      ConsentAuditEntry.Model,
++      ClarificationAuditEntry.Model,
++      RelationCacheEntryModel,
++      RelationCachePayloadModel,
++    ];
++  };
++  v14: {
++    version: 14;
++    models: [
++      LocalDatasetModel,
++      ConsentAuditEntry.Model,
++      ClarificationAuditEntry.Model,
++      RelationCacheEntryModel,
++      RelationCachePayloadModel,
++    ];
++  };
++  v15: {
++    version: 15;
++    models: [
++      LocalDatasetModel,
++      LocalPublicDatasetModel,
++      ConsentAuditEntry.Model,
++      ClarificationAuditEntry.Model,
++      RelationCacheEntryModel,
++      RelationCachePayloadModel,
++    ];
++  };
+ };
+diff --git a/src/db/dexie/dexieVersions/dexieVersions.wayBack.test.ts b/src/db/dexie/dexieVersions/dexieVersions.wayBack.test.ts
+new file mode 100644
+index 00000000..54fabb93
+--- /dev/null
++++ b/src/db/dexie/dexieVersions/dexieVersions.wayBack.test.ts
+@@ -0,0 +1,43 @@
++// @vitest-environment happy-dom
++import "fake-indexeddb/auto";
++import { Dexie } from "dexie";
++import { afterAll, describe, expect, it } from "vitest";
++import {
++  AvaDexieVersionManager,
++  CURRENT_AVA_DEXIE_VERSION,
++} from "./dexieVersions";
++
++const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
++
++afterAll(async () => {
++  await db.delete();
++});
++
++describe("a browser that already opened the version after the rename", () => {
++  it("can keep published pages again, and loses nothing else", async () => {
++    const newerDatabase = new Dexie("AvandarDB");
++    newerDatabase.version(13).stores({
++      meta: "&key",
++      LocalDataset: "&datasetId,userId,workspaceId",
++      LocalPublicDataset: "&[dataPageId+datasetId],dataPageId",
++      ConsentAuditEntry: "&id,workspaceId,userId,timestamp,context,decision",
++      ClarificationAuditEntry: "&id,workspaceId,timestamp,outcome,turnNumber",
++      RelationCacheEntry: "&identityKey,tableName,principalKey,lastQueriedAt",
++      RelationCachePayload: "&identityKey",
++    });
++    await newerDatabase.open();
++    await newerDatabase
++      .table("LocalPublicDataset")
++      .put({ dataPageId: "p", datasetId: "d" });
++    await newerDatabase.table("LocalDataset").put({ datasetId: "staged" });
++    newerDatabase.close();
++
++    await db.open();
++    const pages = db.table("LocalPublicDataset");
++    await pages.put({ dashboardId: "p", datasetId: "d" });
++
++    await expect(pages.get(["p", "d"])).resolves.toBeDefined();
++    await expect(pages.count()).resolves.toBe(1);
++    await expect(db.table("LocalDataset").get("staged")).resolves.toBeDefined();
++  });
++});
+diff --git a/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.newerNames.test.ts b/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.newerNames.test.ts
+new file mode 100644
+index 00000000..0d900d02
+--- /dev/null
++++ b/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.newerNames.test.ts
+@@ -0,0 +1,44 @@
++// @vitest-environment happy-dom
++import { afterEach, describe, expect, it } from "vitest";
++import { loadCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
++
++const PAGE_ID = "a1b2c3d4-e5f6-4711-8abc-def012345678";
++
++function _draftWith(gadgetType: string) {
++  return {
++    type: "doc",
++    content: [
++      {
++        type: "paragraph",
++        content: [
++          { type: "text", text: "See the dashboard " },
++          {
++            type: "gadgetLink",
++            attrs: { gadgetType, gadgetId: PAGE_ID, subId: null },
++          },
++        ],
++      },
++    ],
++  };
++}
++
++afterEach(() => {
++  window.localStorage.clear();
++});
++
++describe("caseActivityDraftStorage, a draft from a later version", () => {
++  it("keeps its mentions", () => {
++    window.localStorage.setItem(
++      "ava:case-activity-draft:u1:w1:i1",
++      JSON.stringify(_draftWith("data_page")),
++    );
++
++    expect(
++      loadCaseActivityDraft({
++        userId: "u1",
++        workspaceId: "w1",
++        individualId: "i1",
++      }),
++    ).toEqual(_draftWith("dashboard"));
++  });
++});
+diff --git a/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts b/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts
+index 7fb4b8a3..467c56d9 100644
+--- a/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts
++++ b/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts
+@@ -1,3 +1,4 @@
++import { translateStoredNames } from "$/models/Dashboard/newerNames/newerNames";
+ import {
+   isRichTextDocument,
+   richTextToPlainText,
+@@ -27,7 +28,9 @@ export function loadCaseActivityDraft(
+     if (storedValue === null) {
+       return undefined;
+     }
+-    const parsedValue: unknown = JSON.parse(storedValue);
++    const parsedValue: unknown = JSON.parse(
++      translateStoredNames(storedValue),
++    );
+     return isRichTextDocument(parsedValue) ? parsedValue : undefined;
+   } catch {
+     return undefined;
+diff --git a/vite.config.ts b/vite.config.ts
+index 47a46c74c..119c38ccf 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -191,7 +191,7 @@ function _buildPwaRuntimeCaching(
+               // Replies are kept by address and hold stored names. Change
+               // this cache name when the database renames one, so that a
+               // reply with the previous name is never served.
+-              cacheName: "supabase-rest-v2",
++              cacheName: "supabase-rest-v3",
+               networkTimeoutSeconds: 4,
+               expiration: {
+                 maxEntries: 500,
