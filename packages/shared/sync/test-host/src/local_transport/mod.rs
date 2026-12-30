@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use postgres::config::Host as PgHost;
-use postgres::{Config, NoTls};
+use postgres::{Config, IsolationLevel, NoTls};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -280,8 +280,16 @@ impl LocalPostgresTransport {
             .db_config
             .connect(NoTls)
             .map_err(|_| DeliveryError::never_sent("local postgres connection refused"))?;
-        let mut tx = client
-            .transaction()
+        // `sync_apply` refuses weaker isolation. PostgREST reads this setting from
+        // the function, but a direct caller has to begin the transaction with it.
+        let transaction = match route {
+            Route::Apply => client
+                .build_transaction()
+                .isolation_level(IsolationLevel::RepeatableRead),
+            Route::Pull => client.build_transaction(),
+        };
+        let mut tx = transaction
+            .start()
             .map_err(|_| DeliveryError::never_sent("failed to begin local postgres transaction"))?;
 
         tx.batch_execute("SET LOCAL ROLE authenticated;")

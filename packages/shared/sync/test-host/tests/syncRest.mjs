@@ -304,8 +304,10 @@ test("REST continuation returns missing rows and resets after server replacement
   assert.deepEqual(restored, { ...examples.pullIdentityResponse, serverId });
 });
 
-async function _asCaller(role, run) {
-  return db.begin(async (sql) => {
+const REPEATABLE_READ = "isolation level repeatable read";
+
+async function _asCaller(role, run, { connection = db, isolation = "" } = {}) {
+  return connection.begin(isolation, async (sql) => {
     await sql`set local role authenticated`;
     await sql`select set_config('request.jwt.claims',
       ${JSON.stringify({ sub: ids.get(_userId(roles[role])), role: "authenticated" })}, true)`;
@@ -454,10 +456,48 @@ async function _apply(role, operation) {
   return _request("/rest/v1/rpc/sync_apply", { p_request: operation }, tokens[role]);
 }
 
-async function _seedApplyCase() {
+/** Send the same bytes again only after 40001, five attempts at most. */
+async function _applyUntilSettled(role, operation) {
+  for (let attempts = 1; attempts <= 5; attempts++) {
+    const reply = await _apply(role, operation);
+    if (reply.body.code !== "40001") {
+      assert.equal(reply.status, 200, `settled apply, got ${reply.body.code}`);
+      return { attempts, body: reply.body };
+    }
+  }
+  assert.fail("the operation met another save in all five attempts");
+}
+
+/** One attempt in the caller's own transaction, without a transport retry. */
+async function _applyDirectly(role, operation, options) {
+  try {
+    const [{ reply }] = await _asCaller(
+      role,
+      async (sql) => {
+        // Fail instead of waiting forever for a lock this test holds itself.
+        await sql`set local lock_timeout='5s'`;
+        return sql`select public.sync_apply(${sql.json(operation)}) as reply`;
+      },
+      { isolation: REPEATABLE_READ, ...options },
+    );
+    return { reply };
+  } catch (error) {
+    return { error };
+  }
+}
+
+/** Everything one operation may store, apart from the records themselves. */
+async function _storedBy({ operationId }) {
+  const [stored] = await db`select
+    (select count(*)::int from private.sync_receipts where operation_id=${operationId}) as receipts,
+    (select count(*)::int from private.sync_last_writers where operation_id=${operationId}) as writers,
+    (select count(*)::int from public.sync_replaced_versions where operation_id=${operationId}) as replacements`;
+  return stored;
+}
+
+async function _seedApplyCase(id = randomUUID()) {
   const concept = randomUUID();
   const status = randomUUID();
-  const id = randomUUID();
   await db.begin(async (sql) => {
     await sql`insert into public.concepts (id,owner_id,workspace_id,name,allow_manual_creation,default_status_id)
       values (${concept},${ids.get(_userId(roles.owner))},${workspaceId},'Apply case',true,${status})`;
@@ -469,7 +509,7 @@ async function _seedApplyCase() {
   return { id, concept, status };
 }
 
-test("apply: five concurrent REST copies commit one comment and one receipt", async () => {
+test("apply: five concurrent REST copies commit one comment and one receipt", async (t) => {
   const record = await _seedApplyCase();
   const key = randomUUID();
   const operation = {
@@ -478,12 +518,11 @@ test("apply: five concurrent REST copies commit one comment and one receipt", as
       individual_id: record.id, body: { type: "doc", content: [{type:"paragraph"}] }, body_text: "once",
     } }],
   };
-  const replies = await Promise.all(Array.from({length:5}, () => _apply("owner", operation)));
-  replies.forEach((reply) => {
-    assert.equal(reply.status, 200);
-    assert.equal(reply.body.status, "accepted");
-    assert.equal(reply.body.rows.comments.length, 1);
-  });
+  const copies = await Promise.all(Array.from({length:5}, () => _applyUntilSettled("owner", operation)));
+  assert.equal(copies[0].body.status, "accepted");
+  assert.equal(copies[0].body.rows.comments.length, 1);
+  copies.forEach(({ body }) => assert.deepEqual(body, copies[0].body, "every copy gets the same answer"));
+  t.diagnostic(`attempts per copy: ${copies.map(({ attempts }) => attempts)}`);
   const [counts] = await db`select
     (select count(*)::int from public.comments where id=${key}) as comments,
     (select count(*)::int from public.activity_events where comment_id=${key} and kind='comment_created') as events,
@@ -555,7 +594,7 @@ test("apply: a real row lock timeout leaves no receipt or partial update", async
       await assert.rejects(_asCaller("owner", async (sql) => {
         await sql`set local lock_timeout='50ms'`;
         await sql`select public.sync_apply(${sql.json(operation)})`;
-      }), (error) => error.code === "55P03");
+      }, { isolation: REPEATABLE_READ }), (error) => error.code === "55P03");
     });
     const [count] = await db`select count(*)::int as receipts from private.sync_receipts where operation_id=${operation.operationId}`;
     assert.equal(count.receipts,0);
@@ -579,7 +618,7 @@ test("apply: a real deadlock rolls back the victim receipt and every write", asy
   try {
     await blocker.begin(async (locked) => {
       await locked`select id from public.individuals where id=${b} for update`;
-      const pending = victim.begin(async (sql) => {
+      const pending = victim.begin(REPEATABLE_READ, async (sql) => {
         await sql`set local statement_timeout='5s'`;
         await sql`select set_config('application_name',${name},true)`;
         await sql`set local role authenticated`;
@@ -837,7 +876,7 @@ async function _compareWrite(transaction, role, changes) {
 
 test("apply inventory matches ordinary writes for every eligible table and role", async (t) => {
   const done = new Error("rollback write inventory");
-  await assert.rejects(db.begin(async (sql) => {
+  await assert.rejects(db.begin(REPEATABLE_READ, async (sql) => {
     const fixtures = await _writeFixtures(sql);
     const inventory = await sql`
       select relname as relation, has_any_column_privilege('authenticated',oid,'INSERT') as can_insert,
@@ -973,7 +1012,7 @@ test("assembled kit installs without app tables or deletion hooks and replays as
       changes: [{ table: "notes", key, kind: "insert", data: { title: "First" } }],
     };
     await clean`insert into auth.users values (${caller})`;
-    await clean.begin(async (sql) => {
+    await clean.begin(REPEATABLE_READ, async (sql) => {
       await sql`set local role authenticated`;
       await sql`select set_config('request.jwt.claims',${JSON.stringify({ sub: caller })},true)`;
       const apply = async (body) => {
@@ -1013,38 +1052,60 @@ test("assembled kit installs without app tables or deletion hooks and replays as
   }
 });
 
-/** Hold the ordinary write open until PostgreSQL confirms that apply is waiting on it. */
-async function _applyDuringWrite({ writeAs, write, applyAs, operation }) {
+async function _waitForBlockedApply(observer, writer) {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const [state] = await observer`select exists(
+      select 1 from pg_stat_activity where datname=current_database()
+        and wait_event_type='Lock' and ${writer} = any(pg_blocking_pids(pid))
+    ) as blocked`;
+    if (state.blocked) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  assert.fail("apply never reached the concurrent write");
+}
+
+/**
+ * Hold an ordinary write open until PostgreSQL confirms that the apply waits
+ * for it, then commit the write. By default the apply makes one attempt on its
+ * own connection, so the first answer is visible before any transport repeats
+ * the transaction. Pass `send` to deliver the operation another way.
+ */
+async function _applyDuringWrite({
+  writeAs,
+  write,
+  applyAs,
+  operation,
+  send = (connection) => _applyDirectly(applyAs, operation, { connection }),
+}) {
   const observer = postgres(settings.DB_URL, { max: 1 });
+  const caller = postgres(settings.DB_URL, { max: 1 });
   let pending;
   try {
     await _asCaller(writeAs, async (sql) => {
       const rows = await write(sql);
       assert.equal(rows.length, 1, "ordinary write reaches the target");
-      pending = _apply(applyAs, operation).then(
-        (reply) => ({ reply }),
-        (error) => ({ error }),
-      );
-      for (let attempt = 0; attempt < 200; attempt++) {
-        const [state] = await observer`select exists(
-          select 1 from pg_stat_activity where datname=current_database()
-          and wait_event_type='Lock' and ${rows[0].writer} = any(pg_blocking_pids(pid))
-        ) as blocked`;
-        if (state.blocked) return;
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
-      assert.fail("apply never reached the concurrent write");
+      pending = send(caller);
+      await _waitForBlockedApply(observer, rows[0].writer);
     });
-    const { reply, error } = await pending;
-    if (error) throw error;
-    return reply;
+    return await pending;
   } finally {
     await Promise.allSettled([pending]);
+    await caller.end();
     await observer.end();
   }
 }
 
-async function _raceMembershipDelete(onlyIfUnchanged) {
+/** The first attempt stores nothing and says nothing about the records. */
+async function _assertStoredNothing({ reply, error }, operation, contents) {
+  assert.equal(reply, undefined, "the attempt that met another save has no answer");
+  assert.equal(error.code, "40001");
+  assert.equal(error.detail ?? null, null);
+  assert.equal(error.hint ?? null, null);
+  contents.forEach((content) => assert.ok(!error.message.includes(content), "no record values"));
+  assert.deepEqual(await _storedBy(operation), { receipts: 0, writers: 0, replacements: 0 });
+}
+
+async function _meetMembershipEdit(onlyIfUnchanged) {
   const workspace = randomUUID();
   const key = randomUUID();
   const admin = ids.get(_userId(roles.admin));
@@ -1086,33 +1147,27 @@ async function _raceMembershipDelete(onlyIfUnchanged) {
       throw rollback;
     }), (error) => error === rollback);
 
-    const reply = await _applyDuringWrite({
+    const first = await _applyDuringWrite({
       writeAs: "admin",
       write: (sql) => sql`update public.workspace_memberships set role_group_id=${editorGroup}
         where id=${key} returning pg_backend_pid() as writer`,
       applyAs: "viewer",
       operation: original,
     });
-    if (onlyIfUnchanged) {
-      assert.equal(reply.status, 200);
-      assert.deepEqual(reply.body, {
-        operationId: original.operationId, status: "refused", reason: "changed",
-      });
-      assert.deepEqual((await _apply("viewer", original)).body, reply.body, "the refusal replays");
-    } else {
-      assert.deepEqual(reply.body, {
-        code: "40001", message: "Concurrent change", details: null, hint: null,
-      });
-      const [counts] = await db`select
-        (select count(*)::int from private.sync_receipts where operation_id=${original.operationId}) as receipts,
-        (select count(*)::int from public.sync_replaced_versions where operation_id=${original.operationId}) as replacements`;
-      assert.deepEqual(counts, { receipts: 0, replacements: 0 });
-    }
+    await _assertStoredNothing(first, original, [editorGroup, key]);
     const current = await read();
     assert.equal(current?.role_group_id, editorGroup, "the newer membership remains");
-    const retry = await _apply("viewer", onlyIfUnchanged ? remove(current) : original);
-    assert.equal(retry.body.status, "accepted", "the viewer can still self-delete");
-    if (!onlyIfUnchanged) {
+
+    const second = await _applyUntilSettled("viewer", original);
+    if (onlyIfUnchanged) {
+      assert.deepEqual(second.body, {
+        operationId: original.operationId, status: "refused", reason: "changed",
+      });
+      assert.deepEqual((await _apply("viewer", original)).body, second.body, "the refusal replays");
+      const fresh = await _applyUntilSettled("viewer", remove(current));
+      assert.equal(fresh.body.status, "accepted", "the viewer can still self-delete");
+    } else {
+      assert.equal(second.body.status, "accepted", "the viewer can still self-delete");
       const versions = await db`select value->>'role_group_id' as role from public.sync_replaced_versions
         where operation_id=${original.operationId} and field_name='$row'`;
       assert.deepEqual([...versions], [{ role: editorGroup }], "retry retains the actual deleted version");
@@ -1123,11 +1178,11 @@ async function _raceMembershipDelete(onlyIfUnchanged) {
   }
 }
 
-test("apply: strict self-delete refuses an ordinary concurrent membership edit", () =>
-  _raceMembershipDelete(true));
+test("apply: strict self-delete never removes a membership edited meanwhile", () =>
+  _meetMembershipEdit(true));
 
-test("apply: self-delete retries after a concurrent edit to retain the actual version", () =>
-  _raceMembershipDelete(false));
+test("apply: self-delete retains the membership version it actually removed", () =>
+  _meetMembershipEdit(false));
 
 test("apply: upsert retries after an ordinary same-key insert and keeps the inserted value", async () => {
   const record = await _seedApplyCase();
@@ -1144,7 +1199,7 @@ test("apply: upsert retries after an ordinary same-key insert and keeps the inse
       { table: "individuals", key, kind: "upsert", from: { name: "Earlier value" }, data },
     ],
   };
-  const reply = await _applyDuringWrite({
+  const first = await _applyDuringWrite({
     writeAs: "editor",
     write: (sql) => sql`insert into public.individuals ${sql({ ...data, name: "Ordinary insert" })}
       returning pg_backend_pid() as writer`,
@@ -1155,24 +1210,222 @@ test("apply: upsert retries after an ordinary same-key insert and keeps the inse
     const [row] = await _asCaller("owner", (sql) => sql`select name from public.individuals where id=${id}`);
     return row?.name;
   };
+  await _assertStoredNothing(first, operation, ["Ordinary insert", "Offline change", "Batch change"]);
   assert.equal(await readName(key), "Ordinary insert", "the unobserved insert survives the first attempt");
-  assert.deepEqual(reply.body, {
-    code: "40001", message: "Concurrent change", details: null, hint: null,
-  });
   assert.equal(await readName(record.id), "Apply record", "the earlier write rolls back");
-  const [counts] = await db`select
-    (select count(*)::int from private.sync_receipts where operation_id=${operation.operationId}) as receipts,
-    (select count(*)::int from private.sync_last_writers where operation_id=${operation.operationId}) as writers,
-    (select count(*)::int from public.sync_replaced_versions where operation_id=${operation.operationId}) as replacements`;
-  assert.deepEqual(counts, { receipts: 0, writers: 0, replacements: 0 });
 
-  const retry = await _apply("owner", operation);
-  assert.equal(retry.status, 200);
-  assert.equal(retry.body.status, "accepted");
+  const { body } = await _applyUntilSettled("owner", operation);
+  assert.equal(body.status, "accepted");
   assert.equal(await readName(key), data.name);
   assert.equal(await readName(record.id), "Batch change");
-  assert.deepEqual((await _apply("owner", operation)).body, retry.body, "the accepted batch replays");
+  assert.deepEqual((await _apply("owner", operation)).body, body, "the accepted batch replays");
   const versions = await _asCaller("owner", (sql) => sql`select field_name, value
     from public.sync_replaced_versions where operation_id=${operation.operationId} and row_id=${key}`);
   assert.deepEqual([...versions], [{ field_name: "name", value: "Ordinary insert" }]);
 });
+
+/** A case with one comment by the editor, as the deleting admin reads it. */
+async function _seedCommentedCase() {
+  const record = await _seedApplyCase();
+  const comment = randomUUID();
+  await _asCaller("editor", (sql) => sql`insert into public.comments ${sql({
+    id: comment, workspace_id: workspaceId, individual_id: record.id,
+    body: { type: "doc" }, body_text: "Original comment",
+  })}`);
+  const [observed] = await _asCaller("admin", (sql) => sql`select
+    (select to_jsonb(i) from public.individuals i where id=${record.id}) as from,
+    (select encode(sha256(convert_to(jsonb_agg(to_jsonb(c) order by to_jsonb(c)::text collate "C")::text,'UTF8')),'hex')
+      from public.comments c where individual_id=${record.id}) as digest`);
+  const remove = (onlyIfUnchanged) => ({
+    contract: 1, workspaceId, operationId: randomUUID(),
+    changes: [{
+      table: "individuals", key: record.id, kind: "delete", onlyIfUnchanged, from: observed.from,
+      children: [{ table: "comments", column: "individual_id", digest: observed.digest }],
+    }],
+  });
+  return { record, comment, remove };
+}
+
+async function _countCases({ record }) {
+  const [{ cases }] = await db`select count(*)::int as cases from public.individuals where id=${record.id}`;
+  return cases;
+}
+
+const NEWER_TEXT = "Newer words";
+const commentWrites = {
+  edited: ({ comment }) => (sql) => sql`update public.comments set body_text=${NEWER_TEXT}
+    where id=${comment} returning pg_backend_pid() as writer`,
+  added: ({ record }) => (sql) => sql`insert into public.comments ${sql({
+    id: randomUUID(), workspace_id: workspaceId, individual_id: record.id,
+    body: { type: "doc" }, body_text: NEWER_TEXT,
+  })} returning pg_backend_pid() as writer`,
+  "given a reaction": ({ comment }) => (sql) => sql`insert into public.comment_reactions
+    (comment_id,workspace_id,kind) values (${comment},${workspaceId},'like')
+    returning pg_backend_pid() as writer`,
+};
+for (const [event, outcome] of [
+  ["edited", "changed"],
+  ["added", "changed"],
+  // The request names the comments it saw. It says nothing about reactions.
+  ["given a reaction", "accepted"],
+]) {
+  test(`apply: strict case delete meets another person's comment being ${event}`, async () => {
+    const seeded = await _seedCommentedCase();
+    const operation = seeded.remove(true);
+    const first = await _applyDuringWrite({
+      writeAs: "editor", write: commentWrites[event](seeded), applyAs: "admin", operation,
+    });
+    await _assertStoredNothing(first, operation, [NEWER_TEXT, "Original comment", "Apply record"]);
+    assert.equal(await _countCases(seeded), 1, "the case stays after the first attempt");
+    const { body } = await _applyUntilSettled("admin", operation);
+    assert.equal(body.reason ?? body.status, outcome);
+    assert.equal(await _countCases(seeded), outcome === "accepted" ? 0 : 1);
+  });
+
+  test(`apply over REST: strict case delete is ${outcome} when a comment is ${event} meanwhile`, async (t) => {
+    const seeded = await _seedCommentedCase();
+    const operation = seeded.remove(true);
+    // PostgREST can repeat the transaction itself. Check only the outcome.
+    const { attempts, body } = await _applyDuringWrite({
+      writeAs: "editor", write: commentWrites[event](seeded), operation,
+      send: () => _applyUntilSettled("admin", operation),
+    });
+    assert.equal(body.reason ?? body.status, outcome);
+    assert.equal(await _countCases(seeded), outcome === "accepted" ? 0 : 1);
+    t.diagnostic(`${attempts} request(s)`);
+  });
+}
+
+for (const event of ["edited", "added"]) {
+  test(`apply: ordinary case delete keeps the text of a comment being ${event}`, async () => {
+    const seeded = await _seedCommentedCase();
+    const operation = seeded.remove(false);
+    const first = await _applyDuringWrite({
+      writeAs: "editor", write: commentWrites[event](seeded), applyAs: "admin", operation,
+    });
+    await _assertStoredNothing(first, operation, [NEWER_TEXT, "Original comment", "Apply record"]);
+    const { body } = await _applyUntilSettled("admin", operation);
+    assert.equal(body.status, "accepted");
+    const [kept] = await db`select jsonb_path_query_array(value,'$[*].body_text') as texts
+      from public.sync_replaced_versions
+      where operation_id=${operation.operationId} and field_name='children:comments'`;
+    assert.ok(kept.texts.includes(NEWER_TEXT), "the newer text is kept with the deleted case");
+  });
+}
+
+test("apply: two different edits of one record both survive", async () => {
+  const { id } = await _seedApplyCase();
+  const assignee = ids.get(_userId(roles.editor));
+  const operation = {
+    contract: 1, workspaceId, operationId: randomUUID(),
+    changes: [{ table: "individuals", key: id, kind: "update", from: { name: "Apply record" }, data: { name: "Renamed" } }],
+  };
+  const first = await _applyDuringWrite({
+    writeAs: "editor",
+    write: (sql) => sql`update public.individuals set assigned_to=${assignee}
+      where id=${id} returning pg_backend_pid() as writer`,
+    applyAs: "owner",
+    operation,
+  });
+  await _assertStoredNothing(first, operation, ["Renamed", "Apply record", assignee]);
+  assert.equal((await _applyUntilSettled("owner", operation)).body.status, "accepted");
+  const [row] = await db`select name, assigned_to from public.individuals where id=${id}`;
+  assert.deepEqual({ ...row }, { name: "Renamed", assigned_to: assignee });
+  assert.deepEqual(await _storedBy(operation), { receipts: 1, writers: 1, replacements: 0 });
+});
+
+test("apply: unrelated edits do not meet over an expired version", async () => {
+  const [held, waiting, late] = await Promise.all([_seedApplyCase(), _seedApplyCase(), _seedApplyCase()]);
+  const seedExpired = async () => {
+    const id = randomUUID();
+    await db.begin(async (sql) => {
+      await sql`alter table public.sync_replaced_versions disable trigger tr__sync_replaced_versions__review`;
+      await sql`insert into public.sync_replaced_versions
+        (id,workspace_id,table_id,row_id,field_name,value,replacing_user_id,operation_id,reviewed_at)
+        values (${id},${workspaceId},'individuals',${held.id},'name','"Expired"',
+          ${ids.get(_userId(roles.owner))},${randomUUID()},now()-interval '31 days')`;
+      await sql`alter table public.sync_replaced_versions enable trigger tr__sync_replaced_versions__review`;
+    });
+    return id;
+  };
+  const rename = ({ id }) => ({
+    contract: 1, workspaceId, operationId: randomUUID(),
+    changes: [{ table: "individuals", key: id, kind: "update", data: { name: "Unrelated edit" } }],
+  });
+  const first = postgres(settings.DB_URL, { max: 1 });
+  const second = postgres(settings.DB_URL, { max: 1 });
+  try {
+    // The first edit is still removing the expired version.
+    const expired = await seedExpired();
+    await _asCaller("owner", async (sql) => {
+      const [{ reply }] = await sql`select public.sync_apply(${sql.json(rename(held))}) as reply`;
+      assert.equal(reply.status, "accepted");
+      const { reply: other } = await _applyDirectly("editor", rename(waiting), { connection: second });
+      assert.equal(other?.status, "accepted", "the second edit skips the version being removed");
+    }, { connection: first, isolation: REPEATABLE_READ });
+    const remaining = await db`select id from public.sync_replaced_versions where id=${expired}`;
+    assert.equal(remaining.length, 0);
+
+    // The second edit started before the version was removed.
+    await seedExpired();
+    await _asCaller("editor", async (sql) => {
+      await sql`select count(*) from public.individuals where id=${late.id}`;
+      const { reply } = await _applyDirectly("owner", rename(held), { connection: first });
+      assert.equal(reply?.status, "accepted");
+      const [{ reply: other }] = await sql`select public.sync_apply(${sql.json(rename(late))}) as reply`;
+      assert.equal(other.status, "accepted", "a version removed meanwhile does not stop the edit");
+    }, { connection: second, isolation: REPEATABLE_READ });
+  } finally {
+    await first.end();
+    await second.end();
+  }
+});
+
+test("apply: a direct read committed caller is refused before anything is stored", async () => {
+  const { id } = await _seedApplyCase();
+  const operation = {
+    contract: 1, workspaceId, operationId: randomUUID(),
+    changes: [{ table: "individuals", key: id, kind: "update", data: { name: "Weaker isolation" } }],
+  };
+  const { error } = await _applyDirectly("owner", operation, { isolation: "isolation level read committed" });
+  assert.equal(error?.code, "25000");
+  assert.deepEqual(await _storedBy(operation), { receipts: 0, writers: 0, replacements: 0 });
+  const strictest = await _applyDirectly("owner", operation, { isolation: "isolation level serializable" });
+  assert.equal(strictest.reply?.status, "accepted", "stronger isolation is allowed");
+});
+
+for (const onlyIfUnchanged of [true, false]) {
+  test(`apply: a record added and edited after the save started keeps its text (strict: ${onlyIfUnchanged})`, async () => {
+    const [key, later] = [randomUUID(), randomUUID()].sort();
+    const record = await _seedApplyCase(later);
+    const inserted = {
+      id: key, workspace_id: workspaceId, concept_id: record.concept,
+      status_id: record.status, external_id: key, name: "Late insert",
+      created_at: "2026-01-02T03:04:05Z", updated_at: "2026-01-02T03:04:05Z",
+      assigned_to: null, missing_from_source_at: null,
+    };
+    const operation = {
+      contract: 1, workspaceId, operationId: randomUUID(),
+      changes: [{ table: "individuals", key, kind: "update", onlyIfUnchanged,
+        from: inserted, data: { name: "Offline change" } }],
+    };
+    const caller = postgres(settings.DB_URL, { max: 1 });
+    try {
+      await _asCaller("owner", async (sql) => {
+        // The first statement fixes the moment this whole save works from.
+        await sql`select count(*) from public.individuals where id=${key}`;
+        await _asCaller("editor", (other) => other`insert into public.individuals ${other(inserted)}`);
+        await _asCaller("editor", (other) => other`update public.individuals set name='Concurrent edit' where id=${key}`);
+        const [{ reply }] = await sql`select public.sync_apply(${sql.json(operation)}) as reply`;
+        assert.deepEqual(reply, {
+          operationId: operation.operationId, status: "refused", reason: "unavailable",
+        });
+      }, { connection: caller, isolation: REPEATABLE_READ });
+    } finally {
+      await caller.end();
+    }
+    const [row] = await db`select name from public.individuals where id=${key}`;
+    assert.equal(row.name, "Concurrent edit");
+    assert.deepEqual(await _storedBy(operation), { receipts: 1, writers: 0, replacements: 0 });
+  });
+}

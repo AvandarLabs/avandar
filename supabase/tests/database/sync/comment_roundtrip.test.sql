@@ -6,7 +6,7 @@
  * across memberships and a denied workspace, rollback on refusal and transient
  * errors, input validation, and exact function and receipt privileges.
  */
-begin;
+begin isolation level repeatable read;
 
 set search_path to extensions, public;
 

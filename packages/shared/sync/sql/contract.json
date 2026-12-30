@@ -3,6 +3,15 @@
   "rpcSchema": "public",
   "privateSchema": "private",
   "receiptCaller": "public.sync_apply(jsonb)",
+  "isolation": {
+    "requires": ["repeatable read", "serializable"],
+    "setting": "default_transaction_isolation on public.sync_apply(jsonb), applied by PostgREST",
+    "directCaller": "begins the transaction with a required isolation"
+  },
+  "errors": {
+    "25000": "the transaction has weaker isolation, nothing was stored",
+    "40001": "another save met this one, nothing was stored and the same bytes may be sent again"
+  },
   "maxRequestBytes": 4194304,
   "maxChanges": 1000,
   "key": "single UUID primary key",

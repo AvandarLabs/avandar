@@ -98,15 +98,27 @@ $$;
 revoke all on function private.sync_replaced_versions__record(uuid,text,uuid,text,jsonb,uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function private.sync_replaced_versions__record(uuid,text,uuid,text,jsonb,uuid,uuid) to authenticated;
 
-/** Removes only versions whose server-stamped review is at least thirty days old. */
+/**
+ * Removes only versions whose server-stamped review is at least thirty days old.
+ * Every apply runs this, so saves of unrelated records must not meet here. It
+ * skips versions another save is removing, and one removed after the snapshot
+ * began leaves nothing to do.
+ *
+ * @returns How many versions this call removed.
+ */
 create or replace function private.sync_replaced_versions__cleanup() returns bigint
 language plpgsql security definer set search_path = '' as $$
 declare v_deleted bigint;
 begin
   delete from public.sync_replaced_versions
-  where reviewed_at is not null and reviewed_at <= clock_timestamp()-interval '30 days';
+  where id in (
+    select v.id from public.sync_replaced_versions v
+    where v.reviewed_at is not null and v.reviewed_at <= clock_timestamp()-interval '30 days'
+    for update skip locked
+  );
   get diagnostics v_deleted = row_count;
   return v_deleted;
+exception when serialization_failure then return 0;
 end;
 $$;
 revoke all on function private.sync_replaced_versions__cleanup() from public,anon,authenticated,service_role;

@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
-begin;
+begin isolation level repeatable read;
 set search_path = extensions, public;
 
 insert into auth.users (id, email, aud, role) values
@@ -146,6 +146,22 @@ select is(pg_temp.apply_probe(jsonb_build_array(jsonb_build_object(
  'table','sync_apply_probe','key','d2100091-0000-4000-8000-000000000091',
  'kind','insert','data',jsonb_build_object('label',repeat('x',4194304)))))->>'reason',
  'oversized_input','oversized input returns a safe refusal');
+-- The size limit belongs to the operation like any other refusal, so the ID
+-- cannot carry a different request afterwards.
+select is(pg_temp.apply_probe(jsonb_build_array(jsonb_build_object(
+ 'table','sync_apply_probe','key','d2100092-0000-4000-8000-000000000092',
+ 'kind','insert','data',jsonb_build_object('label',repeat('y',4194304)))),
+ 'd2900092-0000-4000-8000-000000000092')->>'reason','oversized_input','an oversized request is refused');
+select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100092-0000-4000-8000-000000000092","kind":"insert","data":{"label":"small"}}]',
+ 'd2900092-0000-4000-8000-000000000092')->>'reason','id_reused','the ID of an oversized request cannot be used for another request');
+select is(pg_temp.apply_probe(jsonb_build_array(jsonb_build_object(
+ 'table','sync_apply_probe','key','d2100092-0000-4000-8000-000000000092',
+ 'kind','insert','data',jsonb_build_object('label',repeat('y',4194304)))),
+ 'd2900092-0000-4000-8000-000000000092')->>'reason','oversized_input','the same oversized request gets the same answer');
+reset role;
+select is((select status||' '||reason from private.sync_receipts where operation_id='d2900092-0000-4000-8000-000000000092'),
+ 'refused oversized_input','the oversized request has one settled receipt');
+set local role authenticated;
 select throws_ok($q$select private.sync_last_writers__get('sync_apply_probe',gen_random_uuid(),'label')$q$,
  '42501','Direct sync metadata access is not permitted','ordinary callers cannot read prior writer metadata');
 select throws_ok($q$select private.sync_replaced_versions__cleanup()$q$,
@@ -320,5 +336,41 @@ select is(pg_temp.apply_probe('[{
 reset role;
 select is((select array_agg(label order by id) from public.sync_upsert_probe),array['locked','hidden','updated'],
   'only the permitted conflict changed an existing row');
+-- A person who may still read a record, but no longer change it, gets the
+-- current record when an accepted request is sent again.
+set local role authenticated;
+select is(pg_temp.apply_probe('[{"table":"sync_upsert_probe","key":"d2100064-0000-4000-8000-000000000064","kind":"insert","data":{"label":"accepted once"}}]',
+ 'd2900064-0000-4000-8000-000000000064')->>'status','accepted','the first delivery is accepted');
+reset role;
+revoke insert(id,label), update(label) on public.sync_upsert_probe from authenticated;
+set local role authenticated;
+select is(pg_temp.apply_probe('[{"table":"sync_upsert_probe","key":"d2100064-0000-4000-8000-000000000064","kind":"insert","data":{"label":"accepted once"}}]',
+ 'd2900064-0000-4000-8000-000000000064')->'rows',
+ '{"sync_upsert_probe":[{"id":"d2100064-0000-4000-8000-000000000064","label":"accepted once"}]}'::jsonb,
+ 'a replay returns readable rows after write access ends');
+reset role;
+revoke select(id,label,xmin) on public.sync_upsert_probe from authenticated;
+set local role authenticated;
+select is(pg_temp.apply_probe('[{"table":"sync_upsert_probe","key":"d2100064-0000-4000-8000-000000000064","kind":"insert","data":{"label":"accepted once"}}]',
+ 'd2900064-0000-4000-8000-000000000064')->'rows','{}'::jsonb,
+ 'a replay returns no rows after read access ends');
+
+-- Two devices can review one kept version. The server keeps the first review,
+-- so the second replaces nothing and adds no kept version of a kept version.
+select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100070-0000-4000-8000-000000000070","kind":"insert","data":{"label":"seen"}}]')->>'status',
+ 'accepted','a record to review exists');
+select is(pg_temp.apply_probe('[{"table":"sync_apply_probe","key":"d2100070-0000-4000-8000-000000000070","kind":"update","from":{"label":"stale"},"data":{"label":"later"}}]',
+ 'd2900070-0000-4000-8000-000000000070')->>'status','accepted','its label is replaced');
+create function pg_temp.review_kept_version(stamp text) returns text language sql as $$
+  select pg_temp.apply_probe(jsonb_build_array(jsonb_build_object(
+    'table','sync_replaced_versions','key',v.id,'kind','update',
+    'from','{"reviewed_at":null}'::jsonb,'data',jsonb_build_object('reviewed_at',stamp))))->>'status'
+  from public.sync_replaced_versions v where v.operation_id='d2900070-0000-4000-8000-000000000070';
+$$;
+select is(pg_temp.review_kept_version('2030-01-01T00:00:00Z'),'accepted','the first review is accepted');
+select is(pg_temp.review_kept_version('2031-01-01T00:00:00Z'),'accepted','a second review is accepted');
+reset role;
+select is((select count(*) from public.sync_replaced_versions where table_id='sync_replaced_versions'),
+ 0::bigint,'repeated reviews keep no version of the review time');
 select * from finish();
 rollback;

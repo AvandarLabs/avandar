@@ -18,7 +18,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use postgres::config::Host as PgHost;
-use postgres::{Client, Config, NoTls};
+use postgres::{Client, Config, IsolationLevel, NoTls};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use url::Url;
@@ -2231,7 +2231,11 @@ fn public_pull_installs_records_from_both_pages_in_the_local_store() {
 fn public_apply_uses_observed_values_and_replays_current_rows() {
     let fixture = LocalDbFixture::create();
     let mut client = Client::connect(&fixture.db_url, NoTls).expect("connect local apply fixture");
-    let mut transaction = client.transaction().expect("begin caller transaction");
+    let mut transaction = client
+        .build_transaction()
+        .isolation_level(IsolationLevel::RepeatableRead)
+        .start()
+        .expect("begin caller transaction");
     transaction.batch_execute("SET LOCAL ROLE authenticated").expect("assume caller role");
     transaction.query_one("SELECT set_config('request.jwt.claims',$1,true)",
         &[&json!({"sub":fixture.author_id,"role":"authenticated"}).to_string()])

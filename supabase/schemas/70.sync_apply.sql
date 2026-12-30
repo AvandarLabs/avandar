@@ -3,11 +3,19 @@
  * Receipts contain only settlement metadata. Accepted replays read current rows.
  * Transient failures escape the function and roll back the claim and all writes.
  *
+ * The whole operation works from one snapshot, so a save never removes
+ * something newer than what it compared. PostgREST reads the isolation setting
+ * below and begins the transaction with it. A direct caller must begin a
+ * `repeatable read` or `serializable` transaction or gets `25000`. When another
+ * save meets this one, Postgres raises `40001`. Nothing is stored, and the same
+ * bytes may be sent again.
+ *
  * @param p_request Contract, operationId, workspaceId, changes and requires.
  * @returns Status, operationId, a safe refusal reason or current readable rows.
  */
 create or replace function public.sync_apply(p_request jsonb) returns jsonb
-language plpgsql security invoker set search_path = '' set timezone = 'UTC' as $$
+language plpgsql security invoker set search_path = '' set timezone = 'UTC'
+set default_transaction_isolation = 'repeatable read' as $$
 declare
   v_uuid constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
   v_operation uuid;
@@ -22,7 +30,6 @@ declare
   v_current jsonb;
   v_data jsonb;
   v_from jsonb;
-  v_normal jsonb;
   v_rows jsonb := '{}';
   v_read jsonb;
   v_table text;
@@ -57,6 +64,10 @@ begin
   if auth.uid() is null then
     raise exception 'Authentication required' using errcode='42501';
   end if;
+  -- The setting above does not change a transaction that already started.
+  if current_setting('transaction_isolation') not in ('repeatable read','serializable') then
+    raise exception 'sync_apply requires repeatable read isolation' using errcode='25000';
+  end if;
   if p_request is null or jsonb_typeof(p_request)<>'object' or
     jsonb_typeof(p_request->'operationId') is distinct from 'string' or
     (p_request->>'operationId') !~ v_uuid then
@@ -65,9 +76,6 @@ begin
   v_operation := (p_request->>'operationId')::uuid;
   if p_request->'contract' is distinct from '1'::jsonb then
     return jsonb_build_object('operationId',v_operation,'status','update_required');
-  end if;
-  if octet_length(p_request::text)>4194304 then
-    return jsonb_build_object('operationId',v_operation,'status','refused','reason','oversized_input');
   end if;
   v_digest := encode(sha256(convert_to(p_request::text,'UTF8')),'hex');
   -- Empty search_path, C lc_messages, and direct assignments are required by
@@ -84,6 +92,9 @@ begin
   end if;
 
   begin
+    if octet_length(p_request::text)>4194304 then
+      raise exception using errcode='AV001',message='oversized_input';
+    end if;
     if exists(select 1 from jsonb_object_keys(p_request) k where k not in
       ('contract','operationId','workspaceId','changes','requires')) then
       raise exception using errcode='AV001',message='unknown_field';
@@ -132,6 +143,14 @@ begin
       join pg_catalog.pg_attribute a on a.attrelid=c.oid and a.attnum=i.indkey[0]
       where n.nspname='public' and c.relname=v_table and c.relkind in ('r','p')
         and a.atttypid='uuid'::regtype;
+      -- The receipt already proves that these bytes were accepted. Only the
+      -- caller's current right to read decides what a replay returns.
+      if v_replay then
+        if v_rel is not null and has_column_privilege(v_rel,v_pk,'SELECT') then
+          v_changes := v_changes || jsonb_build_array(jsonb_build_object('table',v_table,'key',v_key,'pk',v_pk,'rel',v_rel));
+        end if;
+        continue;
+      end if;
       if v_rel is null then raise exception using errcode='AV001',message='unsupported_table'; end if;
       if not has_any_column_privilege(v_rel,'INSERT,UPDATE') and not has_table_privilege(v_rel,'DELETE') then
         raise exception using errcode='AV001',message='table_not_writable';
@@ -191,7 +210,8 @@ begin
     end loop;
 
     -- Serialize apply requests in canonical table/key order, including
-    -- absent keys. Ordinary writes do not take these advisory locks.
+    -- absent keys. Ordinary writes do not take these advisory locks. A row
+    -- that changed after this transaction's snapshot raises 40001 here.
     if not v_replay then
       for v_requirement in
         select value from jsonb_array_elements(v_changes || coalesce(p_request->'requires','[]'))
@@ -295,7 +315,8 @@ begin
           raise exception using errcode='AV001',message='invalid_children';
         end if;
         -- Locks can be narrower than reads when the child has different
-        -- update and select policies. Compare the caller's full read.
+        -- update and select policies. Compare the caller's full read. The
+        -- cascade raises 40001 for any child that changed or arrived later.
         if has_any_column_privilege(format('public.%I',v_child->>'table'),'UPDATE') then
           execute format('select 1 from public.%I where %I=$1 order by ctid for update',
             v_child->>'table',v_child->>'column') using v_key;
@@ -330,9 +351,9 @@ begin
         if to_regprocedure('private.sync_before_delete(text,uuid)') is not null then
           perform private.sync_before_delete(v_table,v_key);
         end if;
-        -- A caller may delete rows that FOR UPDATE cannot lock. PostgreSQL
-        -- rechecks this predicate against the latest tuple after waiting for
-        -- another writer. Compare only columns the caller can read.
+        -- A caller may delete rows that FOR UPDATE cannot lock. The snapshot
+        -- protects those from other writers. This predicate refuses a row that
+        -- a deletion hook changed. Compare only columns the caller can read.
         execute format('delete from public.%I as t where %I=$1
           and (select to_jsonb(r) from (select %s) r)=$2',
           v_table,v_pk,v_projection) using v_key,v_current;
@@ -349,22 +370,15 @@ begin
           if v_field<>v_pk then
             v_upsert_assignments := concat_ws(',',nullif(v_upsert_assignments,''),format('%I=excluded.%I',v_field,v_field));
           end if;
-          execute format('select to_jsonb(r.%I) from jsonb_populate_record(null::public.%I,$1) r',v_field,v_table) into v_normal using v_data;
-          if v_kind='insert' or v_current->v_field is distinct from coalesce(v_normal,'null'::jsonb) then
-            v_previous := private.sync_last_writers__record(v_table,v_key,v_field,v_operation);
-          end if;
-          if v_kind='update' and v_from ? v_field and v_current->v_field is distinct from v_from->v_field and
-            v_current->v_field is distinct from coalesce(v_normal,'null'::jsonb) then
-            v_done := private.sync_replaced_versions__record(v_workspace,v_table,v_key,v_field,v_current->v_field,v_previous,v_operation);
-          end if;
         end loop;
         if v_change->>'kind'='upsert' then
           select string_agg(format('%I',k),',' order by k collate "C"),
             string_agg(format('r.%I',k),',' order by k collate "C")
             into v_insert_columns,v_insert_values from jsonb_object_keys(v_change->'data') k;
           -- Only update the row observed while computing replacement values.
-          -- An ordinary insert can win the key after our read. In that case
-          -- the null snapshot prevents the conflict action from overwriting it.
+          -- The key can belong to a row the caller cannot read or one in
+          -- another workspace. Then the observed row is null and nothing
+          -- matches, so the conflict action changes nothing.
           execute format('insert into public.%I as t (%s)
             select %s from jsonb_populate_record(null::public.%I,$1) r
             on conflict(%I) do update set %s
@@ -382,17 +396,21 @@ begin
         end if;
         get diagnostics v_count=row_count;
       end if;
-      if v_count=0 and v_change->>'kind' in ('delete','upsert') then
-        -- Keep the ordinary refusal for rows that disappeared or were
-        -- filtered by policy. Retry an overwrite with fresh replacement
-        -- metadata only when a different readable row is now present.
-        execute v_read_sql into v_read using v_key,v_workspace;
-        if v_read is not null and v_read is distinct from v_current then
-          if v_strict then raise exception using errcode='AV001',message='changed'; end if;
-          raise exception using errcode='40001',message='Concurrent change';
-        end if;
-      end if;
       if v_count<>1 then raise exception using errcode='AV001',message='unavailable'; end if;
+      if v_kind<>'delete' then
+        -- A trigger can keep the stored value, for example the time of a first
+        -- review. Only a value that really changed has a new writer, and only
+        -- that value was replaced.
+        execute v_read_sql into v_read using v_key,v_workspace;
+        for v_field in select k from jsonb_object_keys(v_data) k order by k collate "C" loop
+          if v_kind='insert' or v_read->v_field is distinct from v_current->v_field then
+            v_previous := private.sync_last_writers__record(v_table,v_key,v_field,v_operation);
+            if v_kind='update' and v_from ? v_field and v_current->v_field is distinct from v_from->v_field then
+              v_done := private.sync_replaced_versions__record(v_workspace,v_table,v_key,v_field,v_current->v_field,v_previous,v_operation);
+            end if;
+          end if;
+        end loop;
+      end if;
     end loop;
     -- Deferred FK, uniqueness and constraint triggers must fail inside the
     -- write subtransaction, before an accepted receipt can become durable.
