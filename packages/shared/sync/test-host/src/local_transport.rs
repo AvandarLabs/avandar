@@ -48,6 +48,14 @@ fn sqlstate_suffix(sqlstate: Option<&str>) -> String {
     sqlstate.map_or_else(String::new, |code| format!(" (sqlstate {code})"))
 }
 
+fn validated_sqlstate(code: &str) -> Option<String> {
+    (code.len() == 5
+        && code
+            .bytes()
+            .all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit()))
+    .then(|| code.to_owned())
+}
+
 /// Accepts `127.0.0.1` or case-insensitive `localhost` as IPv4 loopback.
 ///
 /// # Errors
@@ -213,12 +221,16 @@ impl LocalPostgresTransport {
             self.db_config
                 .connect(NoTls)
                 .map_err(|err| TransportError::ConnectionFailed {
-                    sqlstate: err.as_db_error().map(|e| e.code().code().to_owned()),
+                    sqlstate: err
+                        .as_db_error()
+                        .and_then(|e| validated_sqlstate(e.code().code())),
                 })?;
         let found = client
             .query_opt("SELECT 1 FROM auth.users WHERE id = $1", &[&self.person_id])
             .map_err(|err| TransportError::CallerVerificationQueryFailed {
-                sqlstate: err.as_db_error().map(|e| e.code().code().to_owned()),
+                sqlstate: err
+                    .as_db_error()
+                    .and_then(|e| validated_sqlstate(e.code().code())),
             })?;
         if found.is_none() {
             return Err(TransportError::UnverifiedCaller);
@@ -410,6 +422,16 @@ mod tests {
     use std::net::TcpListener;
 
     use super::*;
+
+    #[test]
+    fn sqlstate_validation_accepts_only_five_ascii_uppercase_letters_or_digits() {
+        for code in ["23505", "42P01", "ABCDE"] {
+            assert_eq!(validated_sqlstate(code).as_deref(), Some(code));
+        }
+        for code in ["", "1234", "123456", "42p01", "42-01", "42É0"] {
+            assert_eq!(validated_sqlstate(code), None, "invalid SQLSTATE {code:?}");
+        }
+    }
 
     #[test]
     fn verify_caller_identity_distinguishes_connection_failure_from_unverified_caller() {

@@ -130,17 +130,23 @@ struct HostState {
 impl HostState {
     fn trigger_shutdown(&self) {
         self.shutdown.store(true, Ordering::SeqCst);
-        let mut stopped = self
-            .shutdown_lock
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        *stopped = true;
-        drop(stopped);
+        {
+            let mut stopped = self
+                .shutdown_lock
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            *stopped = true;
+        }
         self.shutdown_cond.notify_all();
 
-        // Hold the feed lock so a long poll cannot miss the shutdown notification.
-        let _feed = self.change_feed.lock();
-        self.change_cond.notify_all();
+        {
+            // Hold the feed lock so a long poll cannot miss the shutdown notification.
+            let _feed = self
+                .change_feed
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            self.change_cond.notify_all();
+        }
     }
 
     // The caller holds the core lock so committed events reach the feed in order.
