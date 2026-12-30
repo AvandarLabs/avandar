@@ -1,0 +1,84 @@
+/**
+ * Copies a page into a new private page owned by the caller, in one step, and
+ * returns its id. The editor uses this to keep a conflicting version. Its
+ * content, publish settings, and restriction come along or nothing is made.
+ * Pictures are files, which the caller copies afterwards.
+ *
+ * `p_document` is the copy's content. Null copies `config` for an old-format
+ * page without a draft.
+ */
+create or replace function public.rpc_data_pages__create_copy (
+  p_source_data_page_id uuid,
+  p_name text,
+  p_document jsonb default null
+) returns uuid language plpgsql security invoker
+set
+  search_path = '' as $$
+declare
+  v_data_page_id uuid := gen_random_uuid();
+  v_source public.data_pages%rowtype;
+  v_profile_id uuid;
+begin
+  if not (
+    public.util__auth_user_can_update_resource ('data_page'::public.resource_type, p_source_data_page_id) and
+    public.util__auth_user_may_select_data_page (p_source_data_page_id) and
+    public.data_pages__auth_user_has_draft_grant (p_source_data_page_id)
+  ) then
+    raise exception 'You cannot copy this page'
+      using errcode = 'insufficient_privilege', hint = 'data_page_not_editable';
+  end if;
+
+  if p_document is null and
+    exists (select 1 from public.data_pages__drafts d where d.data_page_id = p_source_data_page_id) then
+    raise exception 'This page is in a newer format'
+      using errcode = 'check_violation', hint = 'data_page_has_draft';
+  end if;
+
+  select p.*
+  into strict v_source
+  from public.data_pages p
+  where p.id = p_source_data_page_id;
+
+  select up.id
+  into v_profile_id
+  from public.user_profiles up
+  where up.user_id = (select auth.uid()) and up.workspace_id = v_source.workspace_id;
+
+  if v_profile_id is null then
+    raise exception 'You cannot create pages in this workspace'
+      using errcode = 'insufficient_privilege', hint = 'data_page_not_editable';
+  end if;
+
+  insert into public.data_pages (
+    id, workspace_id, owner_id, owner_profile_id, name, description, is_restricted, config
+  )
+  values (
+    v_data_page_id, v_source.workspace_id, (select auth.uid()), v_profile_id, btrim(p_name),
+    v_source.description, v_source.is_restricted,
+    case when p_document is null then v_source.config else '{}'::jsonb end
+  );
+
+  if p_document is not null then
+    insert into public.data_pages__drafts (data_page_id, document, revision)
+    values (v_data_page_id, p_document, 1);
+  end if;
+
+  insert into public.data_pages__publish_settings (data_page_id, settings)
+  select v_data_page_id, s.settings
+  from public.data_pages__publish_settings s
+  where s.data_page_id = p_source_data_page_id;
+
+  return v_data_page_id;
+end;
+$$;
+
+revoke
+execute on function public.rpc_data_pages__create_copy (uuid, text, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function public.rpc_data_pages__create_copy (uuid, text, jsonb) to authenticated;
