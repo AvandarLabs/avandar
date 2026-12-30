@@ -1,20 +1,25 @@
-//! Mouse input: the wheel scrolls the pane under the pointer, a click focuses a
-//! pane, and a left-button drag, double-click (word), or triple-click (line)
-//! selects text that is copied on release.
-//!
-//! The terminal reports button presses, drags, and the wheel (DECSET 1000 +
-//! 1002, SGR-encoded via 1006). Bare pointer motion (1003) stays off, so hover
-//! never floods the loop and iTerm2 keeps its own ⌘-hover link handling.
+//! Hit targets and defaults for the dif mouse controller.
 
-use std::time::Instant;
+use ratatui_mouse::{MouseController, MouseSettings};
 
-use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
-use ratatui::layout::Rect;
+use super::main_diff_view::MainDiffView;
+/// Interactive targets registered by the most recent frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Target {
+    /// The visible main pane, identified by its view.
+    Main(MainDiffView),
+    /// The agent terminal.
+    Agent,
+    /// A tab in the main pane's view strip.
+    Tab(MainDiffView),
+}
 
-use super::app::{App, Panel};
-
-/// Rows scrolled per wheel notch.
-pub const WHEEL_STEP: usize = 3;
+pub(super) fn controller() -> MouseController<Target> {
+    let mut settings = MouseSettings::default();
+    settings.is_passthrough_enabled = false;
+    settings.is_wheel_to_arrows_enabled = false;
+    MouseController::new(settings)
+}
 
 /// The terminal modes `dif` turns on for mouse input.
 ///
@@ -23,100 +28,87 @@ pub const WHEEL_STEP: usize = 3;
 /// slot, so the last one set wins.
 pub const ENABLE_MOUSE_REPORTING: &[u8] = b"\x1b[?1000h\x1b[?1002h\x1b[?1006h";
 
-/// The content rectangles of the two panes, recorded by the last draw so mouse
-/// events can be mapped onto them.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct PaneAreas {
-    /// The main pane's active view, below its tab strip.
-    pub main: Rect,
-    /// The LLM pane's terminal, inside its border.
-    pub llm: Rect,
-}
+#[cfg(test)]
+mod legacy {
+    pub(super) use crate::tui::app::Panel;
+    pub(super) use ratatui::layout::Rect;
 
-impl PaneAreas {
-    /// The content rectangle of `panel`.
-    #[must_use]
-    pub const fn of(&self, panel: Panel) -> Rect {
-        match panel {
-            Panel::Difit => self.main,
-            Panel::Llm => self.llm,
-        }
+    /// The content rectangles of the two panes, recorded by the last draw so mouse
+    /// events can be mapped onto them.
+    #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+    pub struct PaneAreas {
+        /// The main pane's active view, below its tab strip.
+        pub main: Rect,
+        /// The LLM pane's terminal, inside its border.
+        pub llm: Rect,
     }
 
-    /// The pane whose content contains the cell `(column, row)`, if any.
-    #[must_use]
-    pub fn panel_at(&self, column: u16, row: u16) -> Option<Panel> {
-        [Panel::Difit, Panel::Llm]
-            .into_iter()
-            .find(|panel| contains(self.of(*panel), column, row))
-    }
-}
-
-/// Which way a drag has left a pane vertically, so the pane can scroll to
-/// follow it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Overshoot {
-    /// The pointer is above the pane.
-    Above,
-    /// The pointer is below the pane.
-    Below,
-}
-
-/// The pane-relative `(row, col)` nearest to the terminal cell
-/// `(column, row)`, clamped into `area`, plus whether the pointer is above or
-/// below it. `None` for an empty area.
-#[must_use]
-pub fn clamp_into(area: Rect, column: u16, row: u16) -> Option<((u16, u16), Option<Overshoot>)> {
-    if area.is_empty() {
-        return None;
-    }
-    let overshoot = if row < area.y {
-        Some(Overshoot::Above)
-    } else if row >= area.bottom() {
-        Some(Overshoot::Below)
-    } else {
-        None
-    };
-    let r = row.clamp(area.y, area.bottom() - 1) - area.y;
-    let c = column.clamp(area.x, area.right() - 1) - area.x;
-    Some(((r, c), overshoot))
-}
-
-const fn contains(area: Rect, column: u16, row: u16) -> bool {
-    column >= area.x && column < area.x + area.width && row >= area.y && row < area.y + area.height
-}
-
-/// Route one mouse event. Ignored while a modal (palette, help, start-review)
-/// is open, since those are keyboard-driven and sit over both panes.
-pub fn handle_mouse(app: &mut App, event: MouseEvent) {
-    if app.modal_open() {
-        return;
-    }
-    let (column, row) = (event.column, event.row);
-    match event.kind {
-        MouseEventKind::ScrollUp => {
-            if let Some(panel) = app.pane_areas.panel_at(column, row) {
-                app.scroll_panel_up(panel, WHEEL_STEP);
+    impl PaneAreas {
+        /// The content rectangle of `panel`.
+        #[must_use]
+        pub const fn of(&self, panel: Panel) -> Rect {
+            match panel {
+                Panel::Difit => self.main,
+                Panel::Llm => self.llm,
             }
         }
-        MouseEventKind::ScrollDown => {
-            if let Some(panel) = app.pane_areas.panel_at(column, row) {
-                app.scroll_panel_down(panel, WHEEL_STEP);
-            }
+
+        /// The pane whose content contains the cell `(column, row)`, if any.
+        #[must_use]
+        pub fn panel_at(&self, column: u16, row: u16) -> Option<Panel> {
+            [Panel::Difit, Panel::Llm]
+                .into_iter()
+                .find(|panel| contains(self.of(*panel), column, row))
         }
-        MouseEventKind::Down(MouseButton::Left) => {
-            let clicks = app.clicks.press(Instant::now(), column, row);
-            app.begin_selection(column, row, clicks);
+    }
+
+    /// Which way a drag has left a pane vertically, so the pane can scroll to
+    /// follow it.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Overshoot {
+        /// The pointer is above the pane.
+        Above,
+        /// The pointer is below the pane.
+        Below,
+    }
+
+    /// The pane-relative `(row, col)` nearest to the terminal cell
+    /// `(column, row)`, clamped into `area`, plus whether the pointer is above or
+    /// below it. `None` for an empty area.
+    #[must_use]
+    pub fn clamp_into(
+        area: Rect,
+        column: u16,
+        row: u16,
+    ) -> Option<((u16, u16), Option<Overshoot>)> {
+        if area.is_empty() {
+            return None;
         }
-        MouseEventKind::Drag(MouseButton::Left) => app.extend_selection(column, row),
-        MouseEventKind::Up(MouseButton::Left) => app.finish_selection(),
-        _ => {}
+        let overshoot = if row < area.y {
+            Some(Overshoot::Above)
+        } else if row >= area.bottom() {
+            Some(Overshoot::Below)
+        } else {
+            None
+        };
+        let r = row.clamp(area.y, area.bottom() - 1) - area.y;
+        let c = column.clamp(area.x, area.right() - 1) - area.x;
+        Some(((r, c), overshoot))
+    }
+
+    const fn contains(area: Rect, column: u16, row: u16) -> bool {
+        column >= area.x
+            && column < area.x + area.width
+            && row >= area.y
+            && row < area.y + area.height
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::ENABLE_MOUSE_REPORTING;
+    use super::legacy::*;
+    use super::legacy::{Panel, Rect};
 
     fn areas() -> PaneAreas {
         PaneAreas {

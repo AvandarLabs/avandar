@@ -125,6 +125,8 @@ checks that all appends survive.
   trimming that keeps `:`), URL vs path classification, line-ref parsing
   (`:L1-L6`, `:7`, none → 1), plain-word rejection, and the iTerm tab script.
 - `tui::main_diff_view`: `Tab` / `Shift+Tab` cycle wrapping and the view labels.
+- `tui::app::select`: pane focus, copy notices, wheel cursor movement, modal
+  blocking, edge scrolling on idle ticks, and view-specific highlights.
 - `tui::selection`: selection ordering and containment in content coordinates,
   the highlight painting exactly the selected cells, and copying out of a real
   `vt100` screen: partial rows, newlines between rows, soft-wrapped rows joined,

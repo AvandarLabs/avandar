@@ -20,7 +20,7 @@ use crate::session::AgentKind;
 
 use super::app::{App, Panel};
 use super::main_diff_view::MainDiffView;
-use super::selection;
+use super::mouse::Target;
 use super::shortcuts::{self, Group};
 
 /// How long a statusline notice (e.g. "Copied 42 characters") stays up.
@@ -32,10 +32,11 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     let root = Layout::vertical([Constraint::Min(0), Constraint::Length(1)]).split(f.area());
     let cols =
         Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)]).split(root[0]);
+    app.hit_areas.clear();
     draw_main_diff(f, cols[0], app);
     draw_llm(f, cols[1], app);
-    if let Some((sel, origin)) = app.selection_origin() {
-        selection::paint(f.buffer_mut(), app.pane_areas.of(sel.panel), origin, &sel);
+    if let Some(highlight) = app.selection_highlight() {
+        highlight.render(f.buffer_mut(), Style::new().bg(Color::Rgb(62, 88, 140)));
     }
     let notice = app
         .notice
@@ -122,7 +123,6 @@ fn draw_main_diff(f: &mut Frame, area: Rect, app: &mut App) {
     let block = bordered(&title, focused);
     let inner = block.inner(area);
     f.render_widget(block, area);
-    app.pane_areas.main = Rect::default();
     if inner.height == 0 || inner.width == 0 {
         return;
     }
@@ -132,11 +132,13 @@ fn draw_main_diff(f: &mut Frame, area: Rect, app: &mut App) {
         Constraint::Min(0),
     ])
     .split(inner);
+    register_tabs(&mut app.hit_areas, rows[0]);
     f.render_widget(Paragraph::new(tab_strip(app.active_diff_view)), rows[0]);
     if let Some(url) = app.open_url.as_deref() {
         f.render_widget(Paragraph::new(review_url_line(url)), rows[1]);
     }
-    app.pane_areas.main = rows[2];
+    app.hit_areas
+        .push(rows[2], Target::Main(app.active_diff_view));
 
     match app.active_diff_view {
         MainDiffView::Log => draw_log_view(f, rows[2], &mut app.difit, focused),
@@ -154,6 +156,16 @@ fn draw_main_diff(f: &mut Frame, area: Rect, app: &mut App) {
             "No diff guide yet.",
             "Press Ctrl+G to ask the LLM to generate one.",
         ),
+    }
+}
+
+fn register_tabs(areas: &mut ratatui_mouse::HitAreas<Target>, strip: Rect) {
+    let mut x = strip.x.saturating_add(8); // " view · "
+    for view in MainDiffView::CYCLE {
+        let width = u16::try_from(view.label().len()).unwrap_or_default();
+        let tab = Rect::new(x, strip.y, width, strip.height).intersection(strip);
+        areas.push(tab, Target::Tab(view));
+        x = x.saturating_add(width + 3); // " · "
     }
 }
 
@@ -260,10 +272,10 @@ fn draw_markdown_view(
 
 fn draw_llm(f: &mut Frame, area: Rect, app: &mut App) {
     let focused = app.focus == Panel::Llm;
-    app.pane_areas.llm = Rect::default();
     if let Some(llm) = app.llm.as_mut() {
         let title = llm_title(app.agent_kind);
-        app.pane_areas.llm = render_pane(f, area, &title, llm, focused);
+        let content = render_pane(f, area, &title, llm, focused);
+        app.hit_areas.push(content, Target::Agent);
     } else {
         let title = llm_session_ended_title(app.agent_kind);
         let block = bordered(&title, focused);

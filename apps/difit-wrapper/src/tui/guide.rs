@@ -127,6 +127,22 @@ impl Guide {
         self.clamp_cursor();
     }
 
+    /// Move the viewport during a selection by carrying the cursor past the
+    /// requested edge, so the same cursor-derived scroll survives the next draw.
+    pub(super) fn scroll_selection_by(&mut self, rows: i32) -> i32 {
+        let before = self.scroll;
+        let step = u16::try_from(rows.unsigned_abs()).unwrap_or(u16::MAX);
+        if rows < 0 {
+            self.cursor.0 = usize::from(before);
+            self.cursor_up(step);
+        } else if rows > 0 {
+            self.cursor.0 = usize::from(before.saturating_add(self.view.0.saturating_sub(1)));
+            self.cursor_down(step);
+        }
+        self.ensure_visible();
+        i32::from(self.scroll) - i32::from(before)
+    }
+
     /// Move the cursor up `n` lines.
     pub fn cursor_up(&mut self, n: u16) {
         self.cursor.0 = self.cursor.0.saturating_sub(usize::from(n));

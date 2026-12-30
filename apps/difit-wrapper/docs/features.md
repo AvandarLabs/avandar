@@ -66,8 +66,9 @@ releasing the button copies it to the clipboard, and the statusline briefly
 shows `Copied N characters`. A double-click copies the word under the pointer
 (a whole path or URL), and a triple-click copies its line, clipped to the pane
 so it never picks up the pane beside it. It works in the log view, the Claude or Codex
-pane, and the markdown views. Dragging past a terminal pane's top or bottom
-edge scrolls it, so a selection can be longer than the pane. iTerm2's ⌘-click
+pane, and the markdown views. Holding the pointer past the top or bottom edge during a drag keeps
+scrolling, so a selection can be longer than the pane. Click the main view
+tabs to switch between the logs, test plan, and diff guide. iTerm2's ⌘-click
 on links still works. Hold Option (iTerm2) or Fn (Terminal) to use the
 terminal's own selection instead. Details are in
 [keybindings.md](keybindings.md#mouse).

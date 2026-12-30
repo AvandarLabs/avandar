@@ -76,7 +76,7 @@ src/
     │   ├── review_surface.rs  web shell requests and pane restarts
     │   ├── llm.rs     difit log, session meta, guide-ready transition, code-change warning, comment injection
     │   ├── scroll.rs  markdown scroll + vim motions + open-under-cursor; per-pane scrolling for the wheel
-    │   └── select.rs  drag-to-copy: map mouse cells onto a pane, extend, copy on release
+    │   └── select.rs  mouse reports, pane surfaces, and clipboard notices
     ├── draw.rs        two-half layout, main-view tab strip + log/test-plan/guide routing, palette overlay
     ├── draw_palette.rs  the command-palette modal renderer
     ├── start_review/   the "no diff review found, start one?" modal
@@ -93,7 +93,7 @@ src/
     ├── markdown/      diff-guide markdown → ratatui Text (mod.rs walk, inline.rs, table.rs)
     ├── change_alert.rs  pure change-author attribution + restart-alert wording
     ├── event_loop.rs  50ms loop: draw, inject, route input (incl. palette + main-view keys)
-    ├── mouse.rs       mouse routing: wheel scrolls the pane under the pointer, click focuses, drag selects; the mouse modes dif enables
+    ├── mouse.rs       mouse targets and controller settings
     ├── multi_click.rs  double/triple-click counting and the word / line under the pointer (pure)
     ├── selection.rs   the selection model in content coordinates, its highlight, and text extraction from vt100 / rendered markdown (pure)
     └── keymap.rs      key→bytes encoder + prompt injection into the LLM pane
@@ -146,26 +146,20 @@ cursor/scroll overlay.
 
 ## Mouse: wheel, click, drag-to-copy
 
-`dif` runs on the alternate screen, which has no terminal scrollback, so the
-terminal cannot scroll or select inside the panes by itself. `dif` turns on
-mouse reporting for button presses (DECSET 1000), drags while a button is held
-(1002), and SGR coordinates (1006), and does the rest itself (`tui/mouse.rs`):
+The tagged `ratatui-mouse` dependency handles gestures, text ranges, and
+edge-scroll timing. dif registers the drawn panes and tabs as hit areas and
+owns the focus, clipboard, and notices. The main pane's target includes its
+view so a selection only paints over the content it belongs to.
 
-- **Wheel** scrolls the pane under the pointer (vt100 scrollback for a PTY
-  pane, the cursor for a markdown view), whichever pane has focus.
-- **Click** focuses the pane under the pointer.
-- **Drag** selects text, tmux-style, and **release** copies it
-  (`clipboard.rs`). The selection lives in *content* coordinates (a PTY line is
-  its viewport row minus the vt100 scrollback offset), so it stays on the same
-  text while the pane scrolls. Copying reads the cells back out of the vt100
-  screen, stepping the scrollback so a selection taller than the pane copies in
-  full, and joining soft-wrapped rows without a newline. Markdown views copy
-  from the plain text of their rendered lines.
-- **Double-click** selects the word under the pointer and **triple-click** its
-  line (`tui/multi_click.rs` counts presses on one cell within 500ms). A line
-  is bounded by its pane, never the terminal: a PTY row is already the pane's
-  width (plus soft-wrapped rows in view), and a markdown line is clipped to the
-  visible columns.
+- **Wheel** scrolls the pane under the pointer (vt100 history for a PTY,
+  the cursor for a markdown view).
+- **Click** focuses a pane or opens a main-view tab.
+- **Drag** selects across rows within one pane. Holding the pointer past an
+  edge keeps scrolling, and release copies the selection. PTY copies join
+  soft wraps and preserve the pane's scroll offset.
+- **Double-click** selects a word and **triple-click** selects a logical line.
+  The presses can land on adjacent cells, and dragging extends the selection
+  by its starting unit.
 
 Bare pointer motion (1003) stays off: hover never floods the loop, and iTerm2
 keeps its ⌘-hover link underline and ⌘-click. iTerm2 keeps 1000/1002/1003 in
