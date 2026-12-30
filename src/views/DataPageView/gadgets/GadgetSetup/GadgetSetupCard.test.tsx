@@ -2,6 +2,7 @@
 import { AvaQueryProvider } from "@avandar/query-hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DuckDbStatementErrors } from "@/clients/DuckDbClient/duckDbRawQuery/DuckDbStatementErrors";
+import { useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
 import { getMantineSelectDropdown, pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
@@ -13,10 +14,10 @@ import type { ChartGadgetSettings as Settings } from "$/models/DataPage/gadgets/
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactElement, ReactNode } from "react";
 
-const mock = vi.hoisted(() => ({ generate: vi.fn(), run: vi.fn(), notice: vi.fn(), log: vi.fn() }));
-const datasets = [{ id: "b", name: "Beds", columns: [] }, { id: "a", name: "California COVID cases", columns: [{ name: "date", dataType: "date" }, { name: "cases", dataType: "bigint" }, { name: "county", dataType: "varchar" }] }];
+const mock = vi.hoisted(() => ({ workspaceId: "workspace", generate: vi.fn(), run: vi.fn(), notice: vi.fn(), log: vi.fn() }));
+const datasets = [{ id: "b", name: "Beds", columns: [{ name: "beds", dataType: "bigint" }] }, { id: "a", name: "California COVID cases", columns: [{ name: "date", dataType: "date" }, { name: "cases", dataType: "bigint" }, { name: "county", dataType: "varchar" }] }];
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => ({ DatasetClient: { useGetAllDatasetsWithColumns: () => [datasets], getAll: async () => datasets } }));
-vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => ({ useCurrentWorkspace: () => ({ id: "workspace" }) }));
+vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => ({ useCurrentWorkspace: () => ({ id: mock.workspaceId }) }));
 vi.mock("@/clients/APIClient", () => ({ APIClient: { get: mock.generate } }));
 vi.mock("@/utils/Logger", () => ({ Logger: { error: mock.log } }));
 vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => ({ WorkspaceQuerySession: { runQuery: mock.run } }));
@@ -25,11 +26,11 @@ vi.mock("@/components/sql/SqlEditor/SqlEditor", () => ({ SqlEditor: ({ value, on
 vi.mock("@/components/VisualizationContainer/VizSettingsForm/VizSettingsFormBody/VizSettingsFormBody", () => ({ VizSettingsFormBody: () => null }));
 const initial: Settings = { query: { sql: "SELECT 1", form: { datasetId: "a", show: { type: "rows" }, by: { columnName: "county" }, order: "largest" } }, columns: { keyedBy: "columnId", vizConfig: { vizType: "table" }, registry: { version: 1, scopeKey: "", sqlKey: "", columns: [] } }, topGroups: 12 };
 
-function draw(element: ReactElement, pageData: string[] = []): void {
+function draw(element: ReactElement, pageData: string[] = []): ReturnType<typeof render> {
   const client = new QueryClient();
-  render(element, { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><AvaQueryProvider onError={mock.notice}><GadgetPageContext.Provider value={{ getDatasetIds: () => pageData }}>{children}</GadgetPageContext.Provider></AvaQueryProvider></QueryClientProvider> });
+  return render(element, { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><AvaQueryProvider onError={mock.notice}><GadgetPageContext.Provider value={{ getDatasetIds: () => pageData }}>{children}</GadgetPageContext.Provider></AvaQueryProvider></QueryClientProvider> });
 }
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => { vi.clearAllMocks(); mock.workspaceId = "workspace"; });
 
 it("makes a chart from two choices, without typing", () => {
   const onChange = vi.fn();
@@ -188,4 +189,75 @@ it("accepts a DuckDB GROUP BY ALL statement", async () => {
 it("shows the author's original question above the way back", () => {
   draw(<ChartGadgetSettings settings={{ ...initial, query: { sql: "SELECT 1", question: "cases by age" } }} onChange={vi.fn()} />);
   expect(screen.getByText("Set by your question: 'cases by age'")).toBeTruthy();
+});
+
+function ControlledChart({ onChange }: { onChange: (value: Settings) => void }): ReactElement {
+  const [settings, setSettings] = useState(initial);
+  return <ChartGadgetSettings settings={settings} onChange={next => { setSettings(next); onChange(next); }} />;
+}
+
+it("keeps Bars across a date regroup after the author picks Pie then Bars", () => {
+  const changed = vi.fn();
+  draw(<ControlledChart onChange={changed} />);
+  fireEvent.click(screen.getByRole("button", { name: "Pie" }));
+  fireEvent.click(screen.getByRole("button", { name: "Bars" }));
+  pickMantineSelectOption("By", "date");
+  expect(changed.mock.lastCall?.[0]).toMatchObject({ query: { form: { by: { columnName: "date" } } }, columns: { vizConfig: { vizType: "bar" } } });
+});
+
+async function startPendingQuery(mode: "Advanced" | "Ask in your own words"): Promise<void> {
+  fireEvent.click(screen.getByRole("button", { name: mode }));
+  if (mode === "Advanced") {
+    fireEvent.change(screen.getByRole("textbox", { name: "SQL" }), { target: { value: "SELECT 2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+    await waitFor(() => expect(mock.run).toHaveBeenCalled());
+  } else {
+    fireEvent.change(screen.getByRole("textbox", { name: "Your question" }), { target: { value: "How many?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    await waitFor(() => expect(mock.generate).toHaveBeenCalled());
+  }
+}
+
+it.each(["Advanced", "Ask in your own words"] as const)("keeps concurrent drawing changes when %s completes", async mode => {
+  const changed = vi.fn();
+  const reply = Promise.withResolvers<{ sql: string }>();
+  (mode === "Advanced" ? mock.run : mock.generate).mockReturnValueOnce(reply.promise);
+  draw(<ControlledChart onChange={changed} />);
+  await startPendingQuery(mode);
+  fireEvent.click(screen.getByRole("button", { name: "Pie" }));
+  await act(async () => { reply.resolve({ sql: "SELECT 2" }); await reply.promise; });
+  expect(changed.mock.lastCall?.[0]).toMatchObject({ query: { sql: "SELECT 2" }, columns: { vizConfig: { vizType: "pie" } } });
+});
+
+it.each(["Advanced", "Ask in your own words"] as const)("ignores a late %s response after changing workspaces", async mode => {
+  const changed = vi.fn();
+  const reply = Promise.withResolvers<{ sql: string }>();
+  (mode === "Advanced" ? mock.run : mock.generate).mockReturnValueOnce(reply.promise);
+  const view = draw(<ChartGadgetSettings settings={initial} onChange={changed} />);
+  await startPendingQuery(mode);
+  mock.workspaceId = "another-workspace";
+  view.rerender(<ChartGadgetSettings settings={initial} onChange={changed} />);
+  await act(async () => { reply.resolve({ sql: "SELECT 2" }); await reply.promise; });
+  expect(changed).not.toHaveBeenCalled();
+});
+
+it.each(["Advanced", "Ask in your own words"] as const)("ignores a late %s response after replacing the base query", async mode => {
+  const changed = vi.fn();
+  const reply = Promise.withResolvers<{ sql: string }>();
+  (mode === "Advanced" ? mock.run : mock.generate).mockReturnValueOnce(reply.promise);
+  const view = draw(<ChartGadgetSettings settings={initial} onChange={changed} />);
+  await startPendingQuery(mode);
+  view.rerender(<ChartGadgetSettings settings={{ ...initial, query: { sql: "SELECT 3" } }} onChange={changed} />);
+  await act(async () => { reply.resolve({ sql: "SELECT 2" }); await reply.promise; });
+  expect(changed).not.toHaveBeenCalled();
+});
+
+it("makes a total with one answer when the selected data has only a measure", () => {
+  const changed = vi.fn();
+  draw(<GadgetSetupCard kind="chart" onChange={changed} />);
+  pickMantineSelectOption("From", "Beds");
+  fireEvent.click(screen.getByRole("button", { name: "Total beds" }));
+  expect(changed.mock.lastCall?.[0]).toMatchObject({
+    query: { form: { datasetId: "b", show: { type: "sum", columnName: "beds" } }, sql: 'SELECT sum("beds") AS "beds" FROM "b"' },
+  });
 });

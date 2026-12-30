@@ -78,13 +78,15 @@ export function applyDataQuestion({ settings, question }: Readonly<{
   if (!previous || grouping(previous) !== shape) {
     const current = columns.vizConfig.vizType;
     let type: AvaVizConfig.BuiltInType = defaultDrawing[shape];
-    const keptChoice = settings.query.sql && (!previous || current !== defaultDrawing[grouping(previous)]);
+    const explicitlyChosen = columns.keyedBy === "columnId" && columns.vizConfig.vizTypeChosenByAuthor;
+    const keptChoice = explicitlyChosen || (settings.query.sql && (!previous || current !== defaultDrawing[grouping(previous)]));
     if (keptChoice && shape !== "rows" && shape !== "total" &&
       (current === "table" || current === "bar" || current === "line" || current === "area" ||
        (shape === "text" && (current === "pie" || current === "radar" || current === "funnel")))) {
       type = current;
     }
-    columns = { keyedBy: "columnId", vizConfig: AvaVizConfigs.makeEmptyConfig(type),
+    const vizConfig = AvaVizConfigs.makeEmptyConfig(type);
+    columns = { keyedBy: "columnId", vizConfig: explicitlyChosen && type === current ? { ...vizConfig, vizTypeChosenByAuthor: true } : vizConfig,
       registry: columns.keyedBy === "columnId" ? columns.registry : { version: 1, scopeKey: "", sqlKey: "", columns: [] } };
   } else {
     columns = rebindQuestionColumns(settings, previous, question, sql);

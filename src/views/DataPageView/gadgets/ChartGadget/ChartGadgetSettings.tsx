@@ -44,7 +44,9 @@ export function ChartGadgetSettings({ settings, onChange }: Readonly<{
     setChooseData(false);
     onChange(withChartGroupLimit({ ...settings, query }));
   };
-  const writeConfig = (vizConfig: AvaVizConfig.T): void => {
+  const writeConfig = (config: AvaVizConfig.T, pickedDrawing = false): void => {
+    const chosen = pickedDrawing || (settings.columns.keyedBy === "columnId" && settings.columns.vizConfig.vizTypeChosenByAuthor);
+    const vizConfig = chosen ? { ...config, vizTypeChosenByAuthor: true as const } : config;
     onChange(withChartGroupLimit({ ...settings, columns: { keyedBy: "columnId", vizConfig,
       registry: { ...bound.registry, columns: [...bound.registry.columns] } } }));
   };
@@ -68,7 +70,7 @@ export function ChartGadgetSettings({ settings, onChange }: Readonly<{
       <Input.Label><Trans>Draw as</Trans></Input.Label>
       <SimpleGrid cols={3} spacing="xs">
         {tiles.map(({ type, label, icon: Icon }) => <UnstyledButton className={css.tile} key={type} aria-pressed={bound.vizConfig.vizType === type}
-          onClick={() => writeConfig(AvaVizConfigs.convertVizConfig(bound.vizConfig, type))}>
+          onClick={() => writeConfig(AvaVizConfigs.convertVizConfig(bound.vizConfig, type), true)}>
           <Icon size={18} aria-hidden="true" /><Text size="xs">{label}</Text>
         </UnstyledButton>)}
         <UnstyledButton className={css.tile} aria-expanded={more} aria-pressed={!tiles.some(tile => tile.type === bound.vizConfig.vizType)} onClick={() => setMore(!more)}>
@@ -76,12 +78,12 @@ export function ChartGadgetSettings({ settings, onChange }: Readonly<{
         </UnstyledButton>
       </SimpleGrid>
       {more ? <VizTypeSelect vizConfig={bound.vizConfig} columns={bound.columns} builtInTypes={["scatter", "funnel", "radar", "bubble"]}
-        label={t`More chart types`} onChange={target => writeConfig(typeof target === "string" ? AvaVizConfigs.convertVizConfig(bound.vizConfig, target) : target)} /> : null}
+        label={t`More chart types`} onChange={target => writeConfig(typeof target === "string" ? AvaVizConfigs.convertVizConfig(bound.vizConfig, target) : target, true)} /> : null}
     </Stack>
     {showTitleControl}
-    <AskInWords key={settings.query.sql} question={settings.query.question} onChange={writeQuery} />
+    <AskInWords key={JSON.stringify([blockId, settings.query.sql])} question={settings.query.question} onChange={writeQuery} />
     <Button variant="subtle" color="gray" aria-expanded={colors} onClick={() => setColors(!colors)}><Trans>Colors and labels</Trans></Button>
     {colors ? <VizSettingsFormBody columns={bound.columns} data={result?.data ?? []} vizConfig={bound.vizConfig} onVizConfigChange={writeConfig} /> : null}
-    <AdvancedSql sql={settings.query.sql} onChange={writeQuery} />
+    <AdvancedSql key={blockId} sql={settings.query.sql} onChange={writeQuery} />
   </Stack>;
 }

@@ -23,7 +23,10 @@ export type ChartGadgetSettings = {
   columns:
     | {
         keyedBy: "columnId";
-        vizConfig: AvaVizConfig.T;
+        vizConfig: AvaVizConfig.T & {
+          /** Keep the explicitly selected drawing across compatible changes of grouping. */
+          vizTypeChosenByAuthor?: true;
+        };
         registry: Omit<QueryResultColumnBindings.Registry, "columns"> & {
           columns: Array<QueryResultColumnBindings.Registry["columns"][number]>;
         };

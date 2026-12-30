@@ -61,7 +61,8 @@ export const DataQuestion = {
     const category = columns.find((column) => AvaDataType.isText(column.dataType));
     const show: DataQuestionT["show"] = numeric ? { type: "sum", columnName: numeric.name } : { type: "rows" };
     return [
-      ...(date ? [{ datasetId, show, by: { columnName: date.name, every: "month" as const } }] : []),
+      ...(numeric && !date && !category ? [{ datasetId, show }] : []),
+      ...(numeric && date ? [{ datasetId, show, by: { columnName: date.name, every: "month" as const } }] : []),
       ...(category ? [{ datasetId, show, by: { columnName: category.name }, order: "largest" as const }] : []),
       { datasetId, show: { type: "every_row" as const } },
     ];

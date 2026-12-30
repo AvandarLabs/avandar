@@ -51,3 +51,18 @@ describe("DataQuestion", () => {
     expect(DataQuestion.Schema.safeParse({ datasetId: A, show: { type: "median", columnName: "cases" } }).success).toBe(false);
   });
 });
+
+it("suggests a total and a table for a dataset with only measures", () => {
+  expect(DataQuestion.suggest({ datasetId: A, columns: [{ name: "cost", dataType: "double" }] })).toEqual([
+    { datasetId: A, show: { type: "sum", columnName: "cost" } }, { datasetId: A, show: { type: "every_row" } },
+  ]);
+});
+
+it("offers only a row count by the first text field and a table without a measure", () => {
+  expect(DataQuestion.suggest({ datasetId: A, columns: [
+    { name: "year", dataType: "bigint" }, { name: "updated", dataType: "date" },
+    { name: "county", dataType: "varchar" }, { name: "city", dataType: "varchar" },
+  ] })).toEqual([
+    { datasetId: A, show: { type: "rows" }, by: { columnName: "county" }, order: "largest" }, { datasetId: A, show: { type: "every_row" } },
+  ]);
+});

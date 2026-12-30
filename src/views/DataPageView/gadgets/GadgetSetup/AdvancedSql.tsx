@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Stack, Text } from "@mantine/core";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { DuckDbStatementErrors } from "@/clients/DuckDbClient/duckDbRawQuery/DuckDbStatementErrors";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
@@ -8,17 +8,20 @@ import { SqlEditor } from "@/components/sql/SqlEditor/SqlEditor";
 import { useSqlDisplayCatalog } from "@/components/sql/sql-helpers/useSqlDisplayCatalog";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { Logger } from "@/utils/Logger";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactNode } from "react";
 
-function SqlField({ sql, onChange }: Readonly<{ sql: string; onChange: (query: { sql: string }) => void }>): ReactNode {
+function SqlField({ sql, workspaceId, onChange }: Readonly<{ sql: string; workspaceId: Workspace.Id; onChange: (query: { sql: string }) => void }>): ReactNode {
   const { t } = useLingui();
   const { catalog } = useSqlDisplayCatalog();
-  const { id: workspaceId } = useCurrentWorkspace();
   const [draft, setDraft] = useState(sql);
   const [failure, setFailure] = useState<string | boolean>(false);
   const [pending, setPending] = useState(false);
-  const active = useRef(true);
-  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  const save = useRef<typeof onChange | undefined>(onChange);
+  useLayoutEffect(() => {
+    save.current = onChange;
+    return () => { save.current = undefined; };
+  }, [onChange]);
   async function run(): Promise<void> {
     if (!DuckDbSqlAnalyzer.isSinglePlainQuery(draft) || DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(draft).kind === "mutating") {
       setFailure(t`Use a single statement that reads data, then try again.`);
@@ -28,12 +31,12 @@ function SqlField({ sql, onChange }: Readonly<{ sql: string; onChange: (query: {
     setFailure(false);
     try {
       await WorkspaceQuerySession.runQuery({ workspaceId, rawSql: draft });
-      if (active.current) onChange({ sql: draft });
+      save.current?.({ sql: draft });
     } catch (error) {
       Logger.error(error, { devMsg: "Running author-written chart SQL failed" });
-      if (active.current) setFailure(DuckDbStatementErrors.getMessage(error, draft) || true);
+      if (save.current) setFailure(DuckDbStatementErrors.getMessage(error, draft) || true);
     } finally {
-      if (active.current) setPending(false);
+      if (save.current) setPending(false);
     }
   }
   return <Stack gap="xs">
@@ -46,9 +49,10 @@ function SqlField({ sql, onChange }: Readonly<{ sql: string; onChange: (query: {
 
 /** Opens a SQL editor that validates the author's statement before saving it. */
 export function AdvancedSql(props: Readonly<{ sql: string; onChange: (query: { sql: string }) => void }>): ReactNode {
+  const { id: workspaceId } = useCurrentWorkspace();
   const [open, setOpen] = useState(false);
   return <Stack gap="xs">
     <Button variant="subtle" color="gray" aria-expanded={open} onClick={() => setOpen(!open)}><Trans>Advanced</Trans></Button>
-    {open ? <SqlField key={props.sql} {...props} /> : null}
+    {open ? <SqlField key={JSON.stringify([workspaceId, props.sql])} workspaceId={workspaceId} {...props} /> : null}
   </Stack>;
 }
