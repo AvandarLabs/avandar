@@ -61,13 +61,6 @@ msgstr "Fermer le panneau de discussion"
 msgid "ID field is required"
 msgstr "Le champ ID est requis"
 
-#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
-msgid "At least one query on this dataset uses <0>SELECT *</0> or couldn't be "
-"parsed safely, so all columns will be published."
-msgstr "Au moins une requête sur cet ensemble de données utilise <0>SELECT "
-"*</0> ou n'a pas pu être analysée en toute sécurité, donc toutes les "
-"colonnes seront publiées."
-
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbarRows.tsx
 msgid "No records yet"
 msgstr "Aucun enregistrement pour le moment"
@@ -89,11 +82,6 @@ msgstr "Premières lignes : {numRows}"
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextTrayRemoveButtonContent.tsx
 msgid "Remove from context"
 msgstr "Retirer du contexte"
-
-#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
-msgid "No columns detected for this dataset. Falling back to all columns."
-msgstr "Aucune colonne détectée pour cet ensemble de données. Retour à toutes "
-"les colonnes."
 
 #: src/components/permissions/ShareResourceModal/copy/makePrivateConfirmCopy/makePrivateConfirmCopy.ts
 msgid "1 group"
@@ -497,6 +485,13 @@ msgstr "Demander à Avandar"
 msgid "Choose an X axis and at least one series to draw it."
 msgstr "Sélectionnez un axe X et au moins une série pour l’afficher."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "Let the map use a dataset that holds only what may be public, take it "
+"off this dashboard, or change what you publish from \"{datasetName}\"."
+msgstr "Autorisez la carte à utiliser un jeu de données contenant uniquement "
+"les éléments pouvant être publics, retirez-la de ce tableau de bord ou "
+"modifiez ce que vous publiez depuis « {datasetName} »."
+
 #: src/components/dataDictionaries/ValueSideHint/ValueSideHint.tsx
 msgid "What is a source value?"
 msgstr "Qu’est-ce qu’une valeur source ?"
@@ -524,6 +519,11 @@ msgstr "minuscules"
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeSwitch.tsx
 msgid "How to apply the dictionary"
 msgstr "Comment appliquer le dictionnaire"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "Finish or remove the filter on \"{columnName}\" in \"{datasetName}\"."
+msgstr "Terminez ou supprimez le filtre sur « {columnName} » dans "
+"« {datasetName} »."
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid " access"
@@ -1336,6 +1336,12 @@ msgstr "Laisser sans correspondance"
 msgid "← Back"
 msgstr "← Retour"
 
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers.ts
+#: src/clients/dashboards/getDerivedDatasetReads/getDerivedDatasetReads.ts
+msgid "a dataset hidden from you"
+msgstr "un jeu de données qui vous est masqué"
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineProblems.tsx
 msgid "Changes:"
 msgstr "Modifications :"
@@ -1651,6 +1657,12 @@ msgstr "Changement de plan vers {newPlanName} ({newPlanSubType})"
 msgid "Content"
 msgstr "Contenu"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "The map \"{mapName}\" shows {columns} from \"{datasetName}\", which you "
+"chose not to publish."
+msgstr "La carte « {mapName} » affiche {columns} provenant de "
+"« {datasetName} », que vous avez choisi de ne pas publier."
+
 #. placeholder {0}: current.bookmarks.length + 1
 #: src/views/GisApp/useGisAppTopBarActions.ts
 msgid "View {0}"
@@ -1913,7 +1925,7 @@ msgid "Nothing is applied to this column. Pick a match in the table to apply "
 msgstr "Rien n’est appliqué à cette colonne. Sélectionnez une correspondance "
 "dans le tableau pour l’appliquer."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Choose how much of each dataset to publish. The default: \"Only what's "
 "queried\": uploads just the columns your visualizations read. Widen the "
 "scope if you've added viewer-editable filters and want viewers to be "
@@ -2040,6 +2052,13 @@ msgstr "Se connecter"
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx
 msgid "Save as new dataset"
 msgstr "Enregistrer en tant que nouvel ensemble de données"
+
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
+msgid "We couldn't load what the map \"{mapName}\" needs to publish. Open it in "
+"Maps to check its layers."
+msgstr "Nous n’avons pas pu charger les éléments nécessaires à la publication "
+"de la carte « {mapName} ». Ouvrez-la dans Maps pour vérifier ses "
+"calques."
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From derived dataset"
@@ -2316,6 +2335,10 @@ msgstr "Les suggestions nécessitent une connexion ou le modèle hors ligne. Vou
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogSearchField/DataCatalogSearchField.tsx
 msgid "Search datasets"
 msgstr "Rechercher des jeux de données"
+
+#: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckbox.tsx
+msgid "no longer in this dataset"
+msgstr "n’est plus présent dans ce jeu de données"
 
 #: src/components/forms/AvaForm/AvaTextInput/hydrateTextFieldSchema.ts
 msgid "Enter email"
@@ -2989,7 +3012,7 @@ msgid "Let's save your results now"
 msgstr "Enregistrons vos résultats maintenant"
 
 #: src/components/caseStatuses/StatusColorPicker/StatusColorPicker.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Custom"
 msgstr "Personnalisé"
@@ -3180,7 +3203,7 @@ msgstr " Publié dans "
 msgid "{0} suppressed"
 msgstr "{0} supprimé(s)"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "All columns"
 msgstr "Toutes les colonnes"
 
@@ -3648,6 +3671,12 @@ msgstr "Grouper par"
 msgid "Please select a file to import"
 msgstr "Veuillez sélectionner un fichier à importer"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "We couldn't check what the map \"{mapName}\" shows from "
+"\"{datasetName}\"."
+msgstr "Nous n’avons pas pu vérifier ce que la carte « {mapName} » affiche "
+"depuis « {datasetName} »."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareWorkspaceRoleSelect.tsx
 msgid "Role for everyone in the workspace"
 msgstr "Rôle pour chacun dans l'espace de travail"
@@ -3820,6 +3849,11 @@ msgid "Apply it to a dataset to explain its values and describe its columns. "
 msgstr "Appliquez-le à un jeu de données pour expliquer ses valeurs et décrire "
 "ses colonnes. Les jeux de données auxquels il est appliqué sont "
 "répertoriés ici."
+
+#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
+msgid "Map settings decide what each map publishes from this dataset."
+msgstr "Les paramètres de la carte déterminent ce que chaque carte publie à "
+"partir de cet ensemble de données."
 
 #: src/desktop/DesktopCloseDialogContent.tsx
 msgid "You have unsaved changes or an import in progress. Restarting now may "
@@ -4513,6 +4547,11 @@ msgstr "Deux statuts portent le même nom. Donnez à chacun son propre nom."
 msgid "Its features are removed from this workspace."
 msgstr "Ses fonctionnalités sont supprimées de cet espace de travail."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+msgid "This dashboard can't be published yet"
+msgstr "Ce tableau de bord ne peut pas encore être publié"
+
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 msgid "Made from"
 msgstr "Créé à partir de"
@@ -5140,7 +5179,7 @@ msgstr "Le nom du jeu de données est requis"
 msgid "Main"
 msgstr "Principal"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts
 msgid "Unable to publish dashboard"
 msgstr "Impossible de publier le tableau de bord"
 
@@ -5202,7 +5241,7 @@ msgstr "Avandar ne peut pas ouvrir cette feuille Google. Elle a peut-être été
 msgid "Password updated successfully"
 msgstr "Mot de passe mis à jour avec succès"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "Narrowest"
 msgstr "Le plus étroit"
 
@@ -5393,7 +5432,7 @@ msgstr "Les jeux de données comportant les mêmes colonnes sont mis en "
 "correspondance une seule fois, ensemble."
 
 #: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceSection.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
 msgstr "Portée des données"
 
@@ -5747,6 +5786,14 @@ msgstr "Aucune colonne dans {0} n’a été reconnue comme une coordonnée d’a
 msgid "Assignee unavailable"
 msgstr "La personne assignée n’est pas disponible"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
+msgid "We couldn't check which columns \"{chartName}\" uses from "
+"\"{datasetName}\". Look at the published dashboard to make sure it "
+"works."
+msgstr "Nous n’avons pas pu vérifier quelles colonnes « {chartName} » utilise "
+"depuis « {datasetName} ». Consultez le tableau de bord publié pour vous "
+"assurer qu’il fonctionne."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
 msgstr "Réattribuez d’abord les ressources privées"
@@ -5845,7 +5892,7 @@ msgstr "Chaque point se déplace de la même distance à chaque ouverture de cet
 "carte, de sorte qu’un lecteur ne peut pas faire la moyenne de plusieurs "
 "vues pour retrouver l’emplacement réel."
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "Only someone who can edit the map \"{mapName}\" can publish it. Ask an "
 "editor of the map to publish this dashboard."
 msgstr "Seule une personne disposant des droits de modification sur la carte « "
@@ -6442,6 +6489,12 @@ msgstr "Conserver tel quel"
 msgid "Register"
 msgstr "S'inscrire"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+msgid "We couldn't load the data needed to check what this dashboard will "
+"publish."
+msgstr "Nous n’avons pas pu charger les données nécessaires pour vérifier ce "
+"que ce tableau de bord publiera."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useOpenAfterCreate.ts
 msgid "Saved {dictionaryName} to Dictionaries. Now choose how to apply it."
 msgstr "{dictionaryName} a été enregistré dans les Dictionnaires. Choisissez "
@@ -6778,6 +6831,11 @@ msgstr "Mêmes valeurs"
 msgid "Some coordinates are 0, 0."
 msgstr "Certaines coordonnées sont 0, 0."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
+msgid "We couldn't load the columns for datasets used by maps."
+msgstr "Nous n’avons pas pu charger les colonnes des jeux de données utilisés "
+"par les cartes."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/MeaningMatchStatusLine.tsx
 msgid "Looking for columns that mean the same thing"
 msgstr "Recherche de colonnes ayant la même signification"
@@ -6952,6 +7010,7 @@ msgstr "{maxAllowed, plural, one {Votre forfait autorise # tableau de bord "
 msgid "You are offline"
 msgstr "Vous êtes hors ligne"
 
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "A map could not be prepared for publishing. Open it in Maps to check its "
 "layers."
@@ -7948,6 +8007,13 @@ msgid "No datasets match your search and filters. Try fewer filters or "
 msgstr "Aucun jeu de données ne correspond à votre recherche et à vos filtres. "
 "Essayez de réduire le nombre de filtres ou d’utiliser d’autres termes."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
+msgid "A dataset used by {charts} is unavailable. Open each affected chart and "
+"choose a dataset you can access."
+msgstr "Un jeu de données utilisé par {charts} n’est pas disponible. Ouvrez "
+"chaque graphique concerné et choisissez un jeu de données auquel vous "
+"avez accès."
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is true"
 msgstr "est vrai"
@@ -8035,6 +8101,10 @@ msgstr "Échec de la mise à jour"
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyStepLabels.ts
 msgid "Attach"
 msgstr "Joindre"
+
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Fix the problems above before publishing."
+msgstr "Corrigez les problèmes ci-dessus avant de publier."
 
 #: src/views/GisApp/panels/LayerInspector/StyleSection/ProportionalSymbolControls/ProportionalScaleSelect.tsx
 msgid "Linear"
@@ -8383,6 +8453,18 @@ msgid "A dataset in this crosswalk couldn't be read, so it can't be part of the 
 msgstr "Un jeu de données de ce crosswalk n’a pas pu être lu ; il ne peut donc "
 "pas faire partie du jeu de données combiné. Vérifiez qu’il existe "
 "toujours et que vous pouvez l’ouvrir."
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "\"{datasetName}\" no longer has {columns}. Under \"Advanced options\", "
+"choose again what to publish."
+msgstr "« {datasetName} » ne contient plus {columns}. Sous « Options "
+"avancées », sélectionnez à nouveau les éléments à publier."
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "\"{chartName}\" reads columns that \"{datasetName}\" no longer has. Fix "
+"the chart or remove it."
+msgstr "« {chartName} » lit des colonnes que « {datasetName} » ne contient "
+"plus. Corrigez le graphique ou supprimez-le."
 
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "Refreshed from the database"
@@ -9100,6 +9182,8 @@ msgstr "Créer un espace de travail"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9778,6 +9862,13 @@ msgstr "Votre espace de travail est sur le plan gratuit, qui prend en charge "
 "jusqu'à 2 sièges. Pour inviter plus de membres de l'équipe, passez à un "
 "plan payant pour des sièges illimités."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
+msgid "\"{chartName}\" uses {columns} from \"{datasetName}\". People who open "
+"the published dashboard won't see that data."
+msgstr "« {chartName} » utilise {columns} provenant de « {datasetName} ». Les "
+"personnes qui ouvriront le tableau de bord publié ne verront pas ces "
+"données."
+
 #: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Options (comma-separated, for select modes)"
 msgstr "Options (séparées par des virgules, pour les modes de sélection)"
@@ -10311,7 +10402,7 @@ msgstr "Par défaut, nous utilisons un lien direct basé sur un UUID. Ajoutez un
 msgid "Make internal"
 msgstr "Rendre interne"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" has filters that no longer match its data. Open "
 "the map and fix them before publishing."
 msgstr "La carte « {mapName} » contient des filtres qui ne correspondent plus à "
@@ -10423,6 +10514,13 @@ msgid "No row filters. The slice will include every row in the dataset (for the 
 "selected columns)."
 msgstr "Aucun filtre de ligne. La tranche inclura chaque ligne du jeu de "
 "données (pour les colonnes sélectionnées)."
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "\"{datasetName}\" uses {sources}. Under \"Advanced options\", choose "
+"Whole dataset or Custom selection for \"{datasetName}\"."
+msgstr "« {datasetName} » utilise {sources}. Sous « Options avancées », "
+"choisissez Jeu de données complet ou Sélection personnalisée pour « "
+"{datasetName} »."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTableHead.tsx
 msgid "What comes next"
@@ -10536,6 +10634,13 @@ msgstr "Format de l’heure"
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 msgid "Select aggregation"
 msgstr "Sélectionner l'agrégation"
+
+#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
+msgid "We can't tell which columns the charts need from this dataset, so every "
+"column will be published."
+msgstr "Nous ne pouvons pas déterminer de quelles colonnes les graphiques ont "
+"besoin dans ce jeu de données. Toutes les colonnes seront donc "
+"publiées."
 
 #. placeholder {0}: index + 1
 #. placeholder {1}: entry.count
@@ -10675,6 +10780,12 @@ msgstr "Colonne 1"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "{mapped} of {total} rows mapped"
 msgstr "{mapped} lignes sur {total} mises en correspondance"
+
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "We couldn't load what you chose to publish. Close this window and try "
+"again."
+msgstr "Nous n’avons pas pu charger les éléments que vous avez choisi de "
+"publier. Fermez cette fenêtre et réessayez."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetColumnCodes/PinnedNote.tsx
 msgid "Applied version {appliedText}, now version {nowText}"
@@ -10867,7 +10978,7 @@ msgstr "Seules certaines personnes peuvent ouvrir ce dossier. Les membres de "
 msgid "Categories"
 msgstr "Catégories"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots.ts
+#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts
 msgid "Some datasets are not synced online yet or failed to publish. "
 "{errorMessage}"
 msgstr "Certains jeux de données ne sont pas encore synchronisés en ligne ou "
@@ -10985,7 +11096,7 @@ msgstr "Chargement de la vignette du tableau de bord"
 msgid "Email"
 msgstr "E-mail"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
@@ -11353,6 +11464,7 @@ msgstr "Style donut"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusList.tsx
+#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusListRow.tsx
 msgid "Default"
 msgstr "Par défaut"
@@ -11404,6 +11516,11 @@ msgstr "{code} - zone nord UTM {0}"
 msgid "Some plugins could not be loaded. Reload the page to try again."
 msgstr "Certains plugins n’ont pas pu être chargés. Rechargez la page pour "
 "réessayer."
+
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Reload Avandar to publish. These choices were saved by a newer version."
+msgstr "Rechargez Avandar pour publier. Ces choix ont été enregistrés par une "
+"version plus récente."
 
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "No tables or views were found in this database. Check that the database "
@@ -12183,6 +12300,7 @@ msgstr "Un nouveau jeu de données qui lit {datasetName} et convertit ses "
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/config/AppLinks/AppLinks.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/GisApp/MapListView/MapListView.tsx
 msgid "Maps"
 msgstr "Cartes"
@@ -12579,6 +12697,10 @@ msgstr "Comment cette colonne est remplie"
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorRow.tsx
 msgid "Untitled status"
 msgstr "Statut sans titre"
+
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Loading what you chose to publish."
+msgstr "Chargement des éléments que vous avez choisi de publier."
 
 #. placeholder {0}: subscription.maxDatasetsAllowed
 #: src/views/DataManagerApp/DataImportView/DatasetLimitReachedModal/DatasetLimitReachedMessage.tsx
@@ -13189,6 +13311,10 @@ msgstr "Régions lues"
 msgid "Bar layout"
 msgstr "Disposition en barres"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "Choose at least one column to publish from \"{datasetName}\"."
+msgstr "Sélectionnez au moins une colonne à publier depuis « {datasetName} »."
+
 #. placeholder {0}: options.dictionaryCount
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{0, plural, one {from {usedText} of # dictionary} other {from {usedText} "
@@ -13489,6 +13615,10 @@ msgstr "Pourcentage"
 msgid "Each case type is a kind of record you manage."
 msgstr "Chaque type de dossier correspond à une catégorie d’enregistrements que "
 "vous gérez."
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
+msgid "Some charts use data you are not publishing"
+msgstr "Certains graphiques utilisent des données que vous ne publiez pas"
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Open Data"
@@ -14012,6 +14142,12 @@ msgstr "Les valeurs cibles suggérées ont été renseignées. Vérifiez-les ava
 #: src/components/VisualizationContainer/VizSettingsForm/VizTypeSelect/VizTypeSelect.tsx
 msgid "Plugin chart"
 msgstr "Graphique du plugin"
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+msgid "The map \"{mapName}\" reads \"{datasetName}\", and maps don't use the "
+"filters you added to it."
+msgstr "La carte « {mapName} » lit « {datasetName} » et les cartes n’utilisent "
+"pas les filtres que vous lui avez ajoutés."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stack group"
@@ -14827,6 +14963,10 @@ msgstr "Comptages uniquement. Le contenu privé n’est jamais visible par les "
 msgid "What this status means"
 msgstr "Signification de ce statut"
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
+msgid "Every column will be published"
+msgstr "Toutes les colonnes seront publiées"
+
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
 msgid "Fields"
@@ -14850,6 +14990,12 @@ msgid "For each dataset, pick the column that uniquely identifies a "
 msgstr "Pour chaque jeu de données, sélectionnez la colonne qui identifie de "
 "manière unique un {conceptName}. Nous utilisons ces colonnes pour "
 "fusionner les lignes en un seul enregistrement."
+
+#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
+msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
+"that chart before publishing."
+msgstr "La requête de {chartName} ne peut pas être vérifiée pour la "
+"publication. Modifiez ou supprimez ce graphique avant de publier."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/DatasetColumnOutline/DatasetColumnOutline.tsx
 msgid "Column outline"
@@ -15786,6 +15932,12 @@ msgstr "Veuillez réessayer. Votre tableau de bord est toujours publié."
 msgid "Red"
 msgstr "Rouge"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "Please try again. The published dashboard has not changed, so your new "
+"choices don't apply to it yet."
+msgstr "Veuillez réessayer. Le tableau de bord publié n’a pas été modifié. Vos "
+"nouveaux choix ne s’y appliquent donc pas encore."
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesGroup.tsx
 msgid "Add a series to choose which numeric column drives the chart."
 msgstr "Ajoutez une série pour choisir quelle colonne numérique pilote le "
@@ -15930,7 +16082,7 @@ msgstr "Veuillez contacter l’assistance pour obtenir de l’aide."
 msgid "No columns have been added yet."
 msgstr "Aucune colonne n'a encore été ajoutée."
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions.tsx
+#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/PublishingAdvancedOptions.tsx
 msgid "Advanced options"
 msgstr "Options avancées"
 
@@ -16012,7 +16164,7 @@ msgstr "Aucune colonne n’est cochée, le dictionnaire serait donc vide. Revene
 msgid "Bin into a grid"
 msgstr "Regrouper dans une grille"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "but the popup leaves that column out, so publishing would reveal its "
 "values. Before publishing, open the map and use different columns for "
@@ -16217,6 +16369,13 @@ msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
 msgstr "Votre espace de travail a utilisé tous les {currentSeatUsage} de ses "
 "{totalSeats} sièges."
+
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "Someone else changed what this dashboard publishes, or your access "
+"changed. Close this window, open it again, and check the choices."
+msgstr "Quelqu’un d’autre a modifié les éléments publiés par ce tableau de "
+"bord, ou vos droits d’accès ont changé. Fermez cette fenêtre, ouvrez-la "
+"à nouveau et vérifiez les choix."
 
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "There's your answer"
@@ -16751,6 +16910,13 @@ msgid "SELECT references column \"{columnName}\" not present in the dataset."
 msgstr "SELECT fait référence à la colonne « {columnName} », absente du jeu de "
 "données."
 
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishesEveryColumnMessage.tsx
+msgid "Every column of \"{datasetName}\" will be published, not only those the "
+"charts show. To publish fewer, choose them under \"Advanced options\"."
+msgstr "Toutes les colonnes de « {datasetName} » seront publiées, et pas "
+"uniquement celles affichées dans les graphiques. Pour en publier moins, "
+"sélectionnez-les sous « Options avancées »."
+
 #: src/components/DataManagerEmptyState.tsx
 msgid "Upload a CSV, Excel, or PDF file, connect a Google Sheet, or browse the "
 "open data catalog. Everything else in Avandar builds on what you import "
@@ -16836,6 +17002,13 @@ msgstr "Effacer {label}"
 #: shared/copy/vizTypeLabel.ts
 msgid "Scatter Plot"
 msgstr "Nuage de points"
+
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "This dashboard changed after you opened this window. Close this window, "
+"open it again, and review what will be published."
+msgstr "Ce tableau de bord a été modifié après l’ouverture de cette fenêtre. "
+"Fermez cette fenêtre, ouvrez-la à nouveau et vérifiez ce qui sera "
+"publié."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "District, name or code"
@@ -17272,6 +17445,7 @@ msgid "Annotation text"
 msgstr "Texte de l’annotation"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
+#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Untitled chart"
 msgstr "Graphique sans titre"
 

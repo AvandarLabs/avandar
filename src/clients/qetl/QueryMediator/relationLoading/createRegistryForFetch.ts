@@ -112,12 +112,13 @@ export function createRegistryForFetch(
         message: `Dataset '${id}' is not among the relations to fetch`,
       });
     },
-    runParquetQuery: async ({ rawSql }) => {
+    runParquetQuery: async ({ rawSql, datasetId }) => {
       // The caller's spine restrictions apply only to the outer statement's
       // concepts and must not reach this nested query: its bytes are cached in
       // the relation cache under a key that ignores them.
       const parquetBlob = await options.runQuery({
         rawSql,
+        derivedDatasetId: datasetId,
         returnType: "parquet",
         datasetDuckDbLease: options.datasetDuckDbLease,
         // The nested query's datasets are part of the outer query's work,
