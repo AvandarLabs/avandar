@@ -57,9 +57,9 @@ const EXPLORER = ChatViewEvent.makeSnapshotFromPageContext({
   route: "/acme/data-explorer",
 });
 
-const DASHBOARD = ChatViewEvent.makeSnapshotFromPageContext({
-  pageContext: ChatPageContext.createDashboardsViewContext({
-    dashboardId: "11111111-1111-4111-8111-111111111111",
+const DATA_PAGE = ChatViewEvent.makeSnapshotFromPageContext({
+  pageContext: ChatPageContext.createDataPagesViewContext({
+    dataPageId: "11111111-1111-4111-8111-111111111111",
   }),
   route: "/acme/dashboards/edit/11111111-1111-4111-8111-111111111111",
 });
@@ -121,11 +121,11 @@ describe("makeThreadMessagesFromSnapshot", () => {
     ]);
     const nextMessages = makeThreadMessagesFromSnapshot({
       messages: current,
-      snapshot: DASHBOARD,
+      snapshot: DATA_PAGE,
     });
 
     expect(nextMessages).toHaveLength(1);
-    expect(nextMessages[0]?.content).toBe(ChatViewEvent.format(DASHBOARD));
+    expect(nextMessages[0]?.content).toBe(ChatViewEvent.format(DATA_PAGE));
     expect(nextMessages[0]?.metadata).toEqual(ChatViewEvent.metadata);
   });
 
@@ -144,7 +144,7 @@ describe("makeThreadMessagesFromSnapshot", () => {
     ]);
     const nextMessages = makeThreadMessagesFromSnapshot({
       messages: current,
-      snapshot: DASHBOARD,
+      snapshot: DATA_PAGE,
     });
 
     expect(nextMessages).toHaveLength(3);
@@ -156,7 +156,7 @@ describe("makeThreadMessagesFromSnapshot", () => {
     expect(nextMessages[1]?.metadata?.custom).toEqual({
       isDiscoveryContinuation: true,
     });
-    expect(nextMessages[2]?.content).toBe(ChatViewEvent.format(DASHBOARD));
+    expect(nextMessages[2]?.content).toBe(ChatViewEvent.format(DATA_PAGE));
   });
 });
 

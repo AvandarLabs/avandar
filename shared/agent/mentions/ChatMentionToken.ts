@@ -8,8 +8,8 @@ import type { Gadget } from "$/models/gadgets/Gadget/Gadget.ts";
  * needs consent first.
  */
 export const CHAT_MENTION_TYPES = [
-  "dashboard",
-  "dashboard_tile",
+  "data_page",
+  "data_page_tile",
   "dataset",
   "map",
   "concept",
@@ -23,7 +23,7 @@ export type ChatMentionSegment =
   | { kind: "text"; text: string }
   | { kind: "mention"; ref: Gadget.Ref };
 
-/** `@{type:uuid}`, or `@{dashboard_tile:uuid/blockId}` for a tile. */
+/** `@{type:uuid}`, or `@{data_page_tile:uuid/blockId}` for a tile. */
 const TOKEN_PATTERN =
   /@\{([a-z_]+):([0-9a-fA-F-]{36})(?:\/([^{}\s/]{1,200}))?\}/g;
 

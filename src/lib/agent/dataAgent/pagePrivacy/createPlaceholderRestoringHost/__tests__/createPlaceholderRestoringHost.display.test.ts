@@ -46,14 +46,14 @@ describe("createPlaceholderRestoringHost (dashboard and display)", () => {
   });
 
   it("restores the dashboard name and the block before adding it", async () => {
-    const addDashboardBlock = vi.fn().mockResolvedValue({ kind: "card_shown" });
+    const addDataPageBlock = vi.fn().mockResolvedValue({ kind: "card_shown" });
     const host = createPlaceholderRestoringHost(
-      createInnerHost({ addDashboardBlock }),
+      createInnerHost({ addDataPageBlock }),
       createVault(),
     );
 
-    await host.addDashboardBlock!({
-      dashboard: "<value 1> deaths",
+    await host.addDataPageBlock!({
+      dataPage: "<value 1> deaths",
       block: {
         kind: "DataViz",
         prompt: "Deaths in <value 1>",
@@ -62,8 +62,8 @@ describe("createPlaceholderRestoringHost (dashboard and display)", () => {
       },
     });
 
-    expect(addDashboardBlock).toHaveBeenCalledWith({
-      dashboard: "Kings deaths",
+    expect(addDataPageBlock).toHaveBeenCalledWith({
+      dataPage: "Kings deaths",
       block: {
         kind: "DataViz",
         prompt: "Deaths in Kings",
@@ -143,13 +143,13 @@ describe("createPlaceholderRestoringHost (dashboard and display)", () => {
 
   it("leaves a placeholder the vault does not hold as written in each text it shows", async () => {
     const inner = createInnerHost({
-      addDashboardBlock: vi.fn().mockResolvedValue({ kind: "card_shown" }),
+      addDataPageBlock: vi.fn().mockResolvedValue({ kind: "card_shown" }),
     });
     const host = createPlaceholderRestoringHost(inner, createVault());
 
     await host.showQuery({ sql: MODEL_SQL, summary: "About <value 9>." });
-    await host.addDashboardBlock!({
-      dashboard: "current",
+    await host.addDataPageBlock!({
+      dataPage: "current",
       block: { kind: "HeadingBlock", text: "About <value 9>.", level: 2 },
     });
     await host.askUser({
@@ -162,7 +162,7 @@ describe("createPlaceholderRestoringHost (dashboard and display)", () => {
     expect(inner.showQuery).toHaveBeenCalledWith(
       expect.objectContaining({ summary: "About <value 9>." }),
     );
-    expect(inner.addDashboardBlock).toHaveBeenCalledWith(
+    expect(inner.addDataPageBlock).toHaveBeenCalledWith(
       expect.objectContaining({
         block: expect.objectContaining({ text: "About <value 9>." }),
       }),
@@ -194,6 +194,6 @@ describe("createPlaceholderRestoringHost (dashboard and display)", () => {
     );
 
     expect(host.checkQuery).toBeUndefined();
-    expect(host.addDashboardBlock).toBeUndefined();
+    expect(host.addDataPageBlock).toBeUndefined();
   });
 });

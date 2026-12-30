@@ -8,7 +8,7 @@ import { useNuxJoyrideTargetEpoch } from "@/components/Nux/NuxTour/useNuxJoyride
 import { useNuxScrollParentToTop } from "@/components/Nux/NuxTour/useNuxScrollParentToTop/useNuxScrollParentToTop";
 import { useNuxTourRelayoutOnChatAside } from "@/components/Nux/NuxTour/useNuxTourRelayoutOnChatAside/useNuxTourRelayoutOnChatAside";
 import { useVisibleNuxSteps } from "@/components/Nux/NuxTour/useVisibleNuxSteps/useVisibleNuxSteps";
-import { FIRST_DASHBOARD_MILESTONES } from "@/components/Nux/tutorials/firstDashboard/firstDashboard";
+import { FIRST_DATA_PAGE_MILESTONES } from "@/components/Nux/tutorials/firstDataPage/firstDataPage";
 import type { ReactNode } from "react";
 
 /**
@@ -31,7 +31,7 @@ export function NuxTour(): ReactNode {
     },
     [state.activeStepIndex],
   );
-  const milestone = FIRST_DASHBOARD_MILESTONES.find((candidate) => {
+  const milestone = FIRST_DATA_PAGE_MILESTONES.find((candidate) => {
     return candidate.key === state.activeMilestoneKey;
   });
   const visibleSteps = useVisibleNuxSteps();

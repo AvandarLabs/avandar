@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildTurn,
   makeDataset,
-  makeFullDashboard,
+  makeFullDataPage,
   makeRef,
   makeTile,
   PERSONAL_SQL,
@@ -16,7 +16,7 @@ describe("mention privacy attacks that held", () => {
   it.each<[string, AgentGadgetContext]>([
     [
       "a mentioned dashboard's name",
-      makeFullDashboard("Jane Doe follow-up", 1),
+      makeFullDataPage("Jane Doe follow-up", 1),
     ],
     ["another tile's title", makeTile("Jane Doe by month", "SELECT 1")],
     [
@@ -66,24 +66,24 @@ describe("mention privacy attacks that held", () => {
     expect(turn).not.toContain("Jane");
   });
 
-  it("masks the page-dashboard pointer with a value the page filters on", () => {
-    const dashboard: AgentGadgetContext = {
-      kind: "dashboard",
-      ref: makeRef("dashboard"),
+  it("masks the page-data-page pointer with a value the page filters on", () => {
+    const dataPage: AgentGadgetContext = {
+      kind: "data_page",
+      ref: makeRef("data_page"),
       name: "Jane Doe follow-up",
       tiles: [],
     };
 
     const turn = buildTurn({
       page: {
-        app: "dashboard",
-        dashboard: {
-          id: dashboard.ref.gadgetId,
+        app: "data_page",
+        dataPage: {
+          id: dataPage.ref.gadgetId,
           name: "Jane Doe follow-up",
           tiles: [{ title: "Visits", chartType: "bar", sql: PERSONAL_SQL }],
         },
       },
-      mentioned: [dashboard],
+      mentioned: [dataPage],
     });
 
     expect(turn).toContain("the dashboard on the current page");
@@ -155,9 +155,9 @@ describe("redacted SQL a cap leaves out (held)", () => {
       );
     };
     const page: AgentPageContext = {
-      app: "dashboard",
-      dashboard: {
-        id: "page-dashboard",
+      app: "data_page",
+      dataPage: {
+        id: "page-data-page",
         name: "Page",
         tiles: Array.from({ length: 13 }, (_, index) => {
           return {
@@ -175,8 +175,8 @@ describe("redacted SQL a cap leaves out (held)", () => {
     const turn = buildTurn({
       page,
       attached: [
-        makeFullDashboard("North"),
-        makeFullDashboard("South"),
+        makeFullDataPage("North"),
+        makeFullDataPage("South"),
         capped("Att"),
       ],
       mentioned: [

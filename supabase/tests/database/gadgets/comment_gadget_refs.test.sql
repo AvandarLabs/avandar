@@ -51,11 +51,11 @@ values (
   '{"type":"doc","content":[
     {"type":"paragraph","content":[
       {"type":"text","text":"See "},
-      {"type":"gadgetLink","attrs":{"gadgetType":"dashboard","gadgetId":"e3600001-0000-4000-8000-000000000001","subId":null}},
+      {"type":"gadgetLink","attrs":{"gadgetType":"data_page","gadgetId":"e3600001-0000-4000-8000-000000000001","subId":null}},
       {"type":"gadgetLink","attrs":{"gadgetType":"not_a_type","gadgetId":"e3600001-0000-4000-8000-000000000001","subId":null}},
       {"type":"gadgetLink","attrs":{"gadgetType":"map","gadgetId":"not-a-uuid","subId":null}}
     ]},
-    {"type":"gadgetEmbed","attrs":{"gadgetType":"dashboard_tile","gadgetId":"e3600001-0000-4000-8000-000000000001","subId":"DataViz-abc"}}
+    {"type":"gadgetEmbed","attrs":{"gadgetType":"data_page_tile","gadgetId":"e3600001-0000-4000-8000-000000000001","subId":"DataViz-abc"}}
   ]}'::jsonb,
   'See [dashboard]'
 );
@@ -76,7 +76,7 @@ select is (
     from public.comment_gadget_refs
     where comment_id = 'e3500001-0000-4000-8000-000000000001'::uuid and display = 'embed'
   ),
-  'dashboard_tile:DataViz-abc:embed',
+  'data_page_tile:DataViz-abc:embed',
   'an embed records its type, tile id, and display'
 );
 
@@ -161,8 +161,8 @@ select lives_ok (
     'e3400001-0000-4000-8000-000000000001'::uuid,
     'e3000001-0000-4000-8000-000000000001'::uuid,
     '{"type":"doc","content":[{"type":"paragraph","content":[
-      {"type":"gadgetLink","attrs":{"gadgetType":"dashboard_tile","gadgetId":"e3600003-0000-4000-8000-000000000003","subId":null}},
-      {"type":"gadgetLink","attrs":{"gadgetType":"dashboard","gadgetId":"e3600003-0000-4000-8000-000000000003","subId":"DataViz-abc"}}
+      {"type":"gadgetLink","attrs":{"gadgetType":"data_page_tile","gadgetId":"e3600003-0000-4000-8000-000000000003","subId":null}},
+      {"type":"gadgetLink","attrs":{"gadgetType":"data_page","gadgetId":"e3600003-0000-4000-8000-000000000003","subId":"DataViz-abc"}}
     ]}]}'::jsonb,
     '[tile] [dashboard]'
   )
@@ -185,7 +185,7 @@ values (
   'e3400001-0000-4000-8000-000000000001'::uuid,
   'e3000001-0000-4000-8000-000000000001'::uuid,
   '{"type":"doc","content":[{"type":"paragraph","content":[
-    {"type":"gadgetLink","attrs":{"gadgetType":"dashboard_tile","gadgetId":"e3600003-0000-4000-8000-000000000003","subId":""}}
+    {"type":"gadgetLink","attrs":{"gadgetType":"data_page_tile","gadgetId":"e3600003-0000-4000-8000-000000000003","subId":""}}
   ]}]}'::jsonb,
   '[tile]'
 );

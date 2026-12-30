@@ -6,7 +6,7 @@ type MakeMainNavbarLinksInput = {
   workspaceSlug: string;
   canAccessDataSources: boolean;
   canAccessDataExplorer: boolean;
-  canAccessDashboards: boolean;
+  canAccessDataPages: boolean;
   canAccessMaps: boolean;
   canAccessCaseTypes: boolean;
   canAccessCaseRecords: boolean;
@@ -18,7 +18,7 @@ export function makeMainNavbarLinksFromPermissions({
   workspaceSlug,
   canAccessDataSources,
   canAccessDataExplorer,
-  canAccessDashboards,
+  canAccessDataPages,
   canAccessMaps,
   canAccessCaseTypes,
   canAccessCaseRecords,
@@ -28,7 +28,7 @@ export function makeMainNavbarLinksFromPermissions({
     NavbarLinks.workspaceHome(workspaceSlug),
     canAccessDataSources ? NavbarLinks.dataImport(workspaceSlug) : undefined,
     canAccessDataExplorer ? NavbarLinks.dataExplorer(workspaceSlug) : undefined,
-    canAccessDashboards ? NavbarLinks.dashboards(workspaceSlug) : undefined,
+    canAccessDataPages ? NavbarLinks.dataPages(workspaceSlug) : undefined,
     canAccessMaps ? NavbarLinks.map(workspaceSlug) : undefined,
     canAccessCaseTypes
       ? NavbarLinks.ontologyDesignerHome(workspaceSlug)

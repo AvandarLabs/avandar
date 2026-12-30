@@ -4,7 +4,7 @@ import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultSto
 import { MENTION_QUESTIONS } from "../../../covid/covidMentionQuestions";
 import { PAGE_QUESTIONS } from "../../../covid/covidPageQuestions";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
-import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { ChatGeneratedDataPageBlock } from "$/types/chat.types";
 import type { EvalQuestion } from "../../../EvalQuestion";
 import type { EvalConversation } from "../../EvalHarness";
 import type { DataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
@@ -30,11 +30,11 @@ export const TRY_AGAIN_QUESTION = {
   tryAgain: {},
 } as EvalQuestion;
 
-/** Dashboard gadget context fixture for mention tests. */
-export const DASHBOARD_CONTEXT: AgentGadgetContext = {
-  kind: "dashboard",
+/** Data page gadget context fixture for mention tests. */
+export const DATA_PAGE_CONTEXT: AgentGadgetContext = {
+  kind: "data_page",
   ref: {
-    gadgetType: "dashboard",
+    gadgetType: "data_page",
     gadgetId: "1a2b3c4d-0001-4000-8000-000000000001",
     subId: null,
   },
@@ -79,7 +79,7 @@ export function createMentionQuestion(
   return {
     ...QUESTION,
     prompt: `Totals for ${ChatMentionToken.buildToken(DATASET_CONTEXT.ref)}`,
-    attached: [DASHBOARD_CONTEXT],
+    attached: [DATA_PAGE_CONTEXT],
     mentions: [DATASET_CONTEXT],
     ...overrides,
   };
@@ -200,15 +200,15 @@ export function createFitAgent(
   });
 }
 
-/** A fake agent that adds `block` to `dashboard` once. */
+/** A fake agent that adds `block` to `data_page` once. */
 export function createAddingAgent(
   host: DataAgentHost,
-  request: { dashboard: string; block: ChatGeneratedDashboardBlock },
+  request: { dataPage: string; block: ChatGeneratedDataPageBlock },
 ): DataAgent {
   return _createStubDataAgent({
     messages: [],
     ask: async () => {
-      await host.addDashboardBlock!(request);
+      await host.addDataPageBlock!(request);
       return {
         text: "Added.",
         state: { questions: [], valuesSentToModel: [] },

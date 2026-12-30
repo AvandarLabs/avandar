@@ -67,13 +67,13 @@ describe("PrivateResourcesPanel", () => {
       [
         {
           userId: "user-1",
-          privateDashboardCount: 2,
+          privateDataPageCount: 2,
           privateDatasetCount: 5,
           privateMapCount: 4,
         },
         {
           userId: "user-2",
-          privateDashboardCount: 7,
+          privateDataPageCount: 7,
           privateDatasetCount: 3,
           privateMapCount: 1,
         },
@@ -110,13 +110,13 @@ describe("PrivateResourcesPanel", () => {
       [
         {
           userId: "user-1",
-          privateDashboardCount: 0,
+          privateDataPageCount: 0,
           privateDatasetCount: 0,
           privateMapCount: 0,
         },
         {
           userId: "user-2",
-          privateDashboardCount: 1,
+          privateDataPageCount: 1,
           privateDatasetCount: 0,
           privateMapCount: 0,
         },
@@ -137,7 +137,7 @@ describe("PrivateResourcesPanel", () => {
       [
         {
           userId: "user-3",
-          privateDashboardCount: 1,
+          privateDataPageCount: 1,
           privateDatasetCount: 0,
           privateMapCount: 0,
         },
@@ -157,7 +157,7 @@ describe("PrivateResourcesPanel", () => {
       [
         {
           userId: "user-1",
-          privateDashboardCount: 2,
+          privateDataPageCount: 2,
           privateDatasetCount: 5,
           privateMapCount: 0,
         },
@@ -192,7 +192,7 @@ describe("PrivateResourcesPanel", () => {
       [
         {
           userId: "user-1",
-          privateDashboardCount: 1,
+          privateDataPageCount: 1,
           privateDatasetCount: 0,
           privateMapCount: 0,
         },

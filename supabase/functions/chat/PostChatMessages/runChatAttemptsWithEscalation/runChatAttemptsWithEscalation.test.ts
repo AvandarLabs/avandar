@@ -35,7 +35,7 @@ const EMPTY = {
   text: "",
   generatedSql: undefined,
   clarification: undefined,
-  dashboardBlock: undefined,
+  dataPageBlock: undefined,
 };
 
 const USABLE = { ...EMPTY, text: "here you go" };

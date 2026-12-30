@@ -4,7 +4,7 @@
  * registered before the DuckDB module graph loads.
  */
 import { expect, vi } from "vitest";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PublicSnapshotDuckDbOwner } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 
@@ -13,13 +13,13 @@ export const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 /** Second dataset ID available to duck db client tests. */
 export const SECOND_DATASET_ID =
   "33333333-3333-4333-8333-333333333333" as Dataset.Id;
-/** Dashboard ID available to duck db client tests. */
-export const DASHBOARD_ID =
-  "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
+/** Data page ID available to duck db client tests. */
+export const DATA_PAGE_ID =
+  "11111111-1111-4111-8111-111111111111" as DataPage.Id;
 /** Public owner available to duck db client tests. */
 export const PUBLIC_OWNER = {
   bucket: "published",
-  dashboardId: DASHBOARD_ID,
+  dataPageId: DATA_PAGE_ID,
   snapshotRevision: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
 } as const satisfies PublicSnapshotDuckDbOwner;
 

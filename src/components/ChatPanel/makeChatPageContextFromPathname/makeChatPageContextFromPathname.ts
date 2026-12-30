@@ -28,10 +28,10 @@ export function makeChatPageContextFromPathname(
     });
   }
   if (pathname.includes("/dashboards")) {
-    const dashboardId = pathname.match(
+    const dataPageId = pathname.match(
       /\/dashboards\/edit\/([0-9a-f-]{36})/i,
     )?.[1];
-    return ChatPageContext.createDashboardsViewContext({ dashboardId });
+    return ChatPageContext.createDataPagesViewContext({ dataPageId });
   }
   if (
     pathname.includes("/data-manager") ||

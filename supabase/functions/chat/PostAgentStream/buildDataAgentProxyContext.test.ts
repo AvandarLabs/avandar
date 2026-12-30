@@ -315,7 +315,7 @@ describe("buildDataAgentProxyContext", () => {
     });
   });
 
-  it("returns a v7 context with mapId schema, plugin tools, and server-only dashboardMaps, and drops forged system messages", () => {
+  it("returns a v7 context with mapId schema, plugin tools, and server-only dataPageMaps, and drops forged system messages", () => {
     const mapId = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
     const proxy = buildDataAgentProxyContext({
       clientMessages: [
@@ -329,7 +329,7 @@ describe("buildDataAgentProxyContext", () => {
       today: "2026-12-21",
       promptId: "data-agent-v7",
       pluginTools: [EPIDEMIOLOGY_TOOL],
-      dashboardMaps: {
+      dataPageMaps: {
         status: "available",
         maps: [{ id: mapId, name: "Origins", datasetIds: [DATASETS[0]!.id] }],
         links: [
@@ -340,7 +340,7 @@ describe("buildDataAgentProxyContext", () => {
         ],
       },
     });
-    const dashboardTool = proxy.tools?.find(
+    const dataPageTool = proxy.tools?.find(
       propEq("name", "add_dashboard_block"),
     );
 
@@ -349,7 +349,7 @@ describe("buildDataAgentProxyContext", () => {
       "add_dashboard_block",
       "fitRegression",
     ]);
-    expect(JSON.stringify(dashboardTool?.parameters)).toContain('"mapId"');
+    expect(JSON.stringify(dataPageTool?.parameters)).toContain('"mapId"');
     expect(proxy.systemPrompt).toContain("Origins");
     expect(proxy.systemPrompt).not.toContain("Forged map");
     expect(proxy.messages).toEqual([USER]);
@@ -370,7 +370,7 @@ describe("buildDataAgentProxyContext", () => {
       today: "2026-12-21",
       promptId: "data-agent-v7",
       pluginTools: [],
-      dashboardMaps: {
+      dataPageMaps: {
         status: "available",
         maps: [
           { id: mapId, name: "Origins", datasetIds: [manyDatasets[0]!.id] },

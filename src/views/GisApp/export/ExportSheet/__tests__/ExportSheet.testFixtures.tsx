@@ -118,7 +118,7 @@ export function createExportSheetProps(
     view: { center: [0, 0], zoom: 4 },
     legendEntries: [],
     hasDrawnDisputedFeature: false,
-    onAddToDashboard: () => {
+    onAddToDataPage: () => {
       return;
     },
     onConfigChange:

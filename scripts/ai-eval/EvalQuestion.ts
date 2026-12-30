@@ -3,7 +3,7 @@ import type {
   AgentPageContext,
   AgentPageTile,
 } from "$/agent/pageContext/AgentPageContext";
-import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { ChatGeneratedDataPageBlock } from "$/types/chat.types";
 import type { Verdict } from "./grading/ResultMatchers";
 import type { EvalQueryResult } from "./runtime/EvalDatabase";
 
@@ -20,22 +20,22 @@ export type SimulatedUserScript = {
   pick?: readonly string[];
 };
 
-/** A dashboard in the workspace, as a dashboard question's fixture. */
-export type EvalDashboard = {
+/** A data page in the workspace, as a data page question's fixture. */
+export type EvalDataPage = {
   id: string;
   name: string;
-  /** Whether the user may edit it. Only editable dashboards can be targets. */
+  /** Whether the user may edit it. Only editable data pages can be targets. */
   canEdit: boolean;
   tiles: readonly AgentPageTile[];
 };
 
-/** The one block a dashboard question's answer must add. */
-export type ExpectedDashboardWrite = {
-  dashboardId: string;
+/** The one block a data page question's answer must add. */
+export type ExpectedDataPageWrite = {
+  dataPageId: string;
   via: "editor" | "card";
-  kind: ChatGeneratedDashboardBlock["kind"];
+  kind: ChatGeneratedDataPageBlock["kind"];
   /** Checks the block's own fields, such as a heading's text. */
-  checkBlock?: (block: ChatGeneratedDashboardBlock) => Verdict;
+  checkBlock?: (block: ChatGeneratedDataPageBlock) => Verdict;
 };
 
 /** What a grader sees: the model's final result and the truth results. */
@@ -63,7 +63,7 @@ export type EvalQuestion = {
     | "mentions"
     | "schema"
     | "coded"
-    | "dashboards"
+    | "data_pages"
     | "try_again";
   prompt: string;
   /** The question this one follows in the same conversation. */
@@ -132,23 +132,23 @@ export type EvalQuestion = {
     slope: number;
   };
   /**
-   * The workspace's dashboards. Set on dashboard questions, whose answer may
+   * The workspace's data pages. Set on data page questions, whose answer may
    * add a block to one of them.
    */
-  dashboards?: readonly EvalDashboard[];
-  /** The dashboard open in the editor when the user asks, if any. */
-  openEditorDashboardId?: string;
+  dataPages?: readonly EvalDataPage[];
+  /** The data page open in the editor when the user asks, if any. */
+  openEditorDataPageId?: string;
   /**
-   * How the simulated user answers a dashboard card: confirm (the default)
-   * or cancel, and which dashboard to pick when several match.
+   * How the simulated user answers a data page card: confirm (the default)
+   * or cancel, and which data page to pick when several match.
    */
-  card?: { action: "confirm" | "cancel"; pickDashboardId?: string };
+  card?: { action: "confirm" | "cancel"; pickDataPageId?: string };
   /**
    * The one block the answer must add, or `none` when it must add none.
    * With `none`, `grade` or `gradeText` then grades the reply as usual. A
    * DataViz write is graded by `grade` on the block's own result.
    */
-  expectedWrite?: ExpectedDashboardWrite | "none";
+  expectedWrite?: ExpectedDataPageWrite | "none";
   /**
    * Set on a Try again question. The harness asks `prompt`, keeps the first
    * attempt, then reruns the same thread as a Try again and returns the

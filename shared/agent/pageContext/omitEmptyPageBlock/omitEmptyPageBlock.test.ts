@@ -61,17 +61,17 @@ describe("omitEmptyPageBlock", () => {
     [
       "a dashboard with charts",
       _blockOf({
-        app: "dashboard",
-        dashboard: {
+        app: "data_page",
+        dataPage: {
           id: "d-2",
           name: "Budget",
           tiles: [{ title: "Cases", chartType: "line", sql: "SELECT 1" }],
         },
       }),
     ],
-    ["a dashboard whose name did not load", _blockOf({ app: "dashboard" })],
+    ["a dashboard whose name did not load", _blockOf({ app: "data_page" })],
     ["a map", _blockOf({ app: "map", map: { id: "m-1", name: "Ohio" } })],
-    ["the dashboard list", _blockOf({ app: "dashboards" })],
+    ["the dashboard list", _blockOf({ app: "data_pages" })],
   ])("keeps a block with %s", (_name, pageBlock) => {
     expect(
       omitEmptyPageBlock({ pageBlock, previousPageBlock: undefined }),

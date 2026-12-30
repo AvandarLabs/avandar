@@ -14,7 +14,7 @@ function _gadget({
     ref: {
       gadgetType,
       gadgetId: "11111111-1111-4111-8111-111111111111",
-      subId: gadgetType === "dashboard_tile" ? "DataViz-1" : null,
+      subId: gadgetType === "data_page_tile" ? "DataViz-1" : null,
     },
     label,
     subLabel: undefined,
@@ -27,8 +27,8 @@ describe("buildMentionMenuGroups", () => {
     const groups = buildMentionMenuGroups({
       gadgets: [
         _gadget({ gadgetType: "individual", label: "Amara" }),
-        _gadget({ gadgetType: "dashboard_tile", label: "Cases per week" }),
-        _gadget({ gadgetType: "dashboard", label: "Measles" }),
+        _gadget({ gadgetType: "data_page_tile", label: "Cases per week" }),
+        _gadget({ gadgetType: "data_page", label: "Measles" }),
         ...Array.from({ length: 7 }, (_, index) => {
           return _gadget({ gadgetType: "dataset", label: `Dataset ${index}` });
         }),
@@ -39,7 +39,7 @@ describe("buildMentionMenuGroups", () => {
       groups.map((group) => {
         return group.key;
       }),
-    ).toEqual(["people", "dashboards", "datasets", "cases"]);
+    ).toEqual(["people", "data_pages", "datasets", "cases"]);
     expect(
       groups[1]?.items.map((item) => {
         return item.label;
@@ -51,11 +51,11 @@ describe("buildMentionMenuGroups", () => {
   it("keeps the search rank inside Dashboards, so tiles are not pushed below every dashboard", () => {
     const groups = buildMentionMenuGroups({
       gadgets: [
-        _gadget({ gadgetType: "dashboard", label: "Measles 1" }),
-        _gadget({ gadgetType: "dashboard_tile", label: "Measles tile" }),
+        _gadget({ gadgetType: "data_page", label: "Measles 1" }),
+        _gadget({ gadgetType: "data_page_tile", label: "Measles tile" }),
         ...Array.from({ length: 5 }, (_, index) => {
           return _gadget({
-            gadgetType: "dashboard",
+            gadgetType: "data_page",
             label: `Measles ${index + 2}`,
           });
         }),
@@ -79,7 +79,7 @@ describe("buildMentionMenuGroups", () => {
     const groups = buildMentionMenuGroups({
       gadgets: [
         {
-          ..._gadget({ gadgetType: "dashboard_tile", label: "Cases per week" }),
+          ..._gadget({ gadgetType: "data_page_tile", label: "Cases per week" }),
           subLabel: "Measles by borough",
         },
       ],
@@ -97,15 +97,15 @@ describe("buildMentionMenuGroups", () => {
   it("gives every item a distinct option id, even two tiles of one dashboard", () => {
     const groups = buildMentionMenuGroups({
       gadgets: [
-        _gadget({ gadgetType: "dashboard_tile", label: "Cases per week" }),
+        _gadget({ gadgetType: "data_page_tile", label: "Cases per week" }),
         {
-          ..._gadget({ gadgetType: "dashboard_tile", label: "Cases by age" }),
+          ..._gadget({ gadgetType: "data_page_tile", label: "Cases by age" }),
           ref: {
-            ..._gadget({ gadgetType: "dashboard_tile", label: "" }).ref,
+            ..._gadget({ gadgetType: "data_page_tile", label: "" }).ref,
             subId: "DataViz-2",
           },
         },
-        _gadget({ gadgetType: "dashboard", label: "Measles" }),
+        _gadget({ gadgetType: "data_page", label: "Measles" }),
       ],
       people: [],
     });

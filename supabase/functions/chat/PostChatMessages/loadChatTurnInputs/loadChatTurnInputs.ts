@@ -1,9 +1,9 @@
 import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import {
-  fetchDashboardMapCatalog,
-  makeDashboardMapContextFromCatalog,
-} from "@sbfn/chat/utils/loadDashboardMaps/loadDashboardMapsHelpers/loadDashboardMapsHelpers.ts";
-import type { DashboardMapContext } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
+  fetchDataPageMapCatalog,
+  makeDataPageMapContextFromCatalog,
+} from "@sbfn/chat/utils/loadDataPageMaps/loadDataPageMapsHelpers/loadDataPageMapsHelpers.ts";
+import type { DataPageMapContext } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 import type { AvaSupabaseClient } from "@sbfn/_shared/supabase.ts";
 import type { WorkspaceChatSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
@@ -17,21 +17,21 @@ export async function loadChatTurnInputs(
     supabaseClient: AvaSupabaseClient;
     workspaceId: string;
     app: ChatPageContext.ChatApp;
-    supportsDashboardMaps?: boolean;
+    supportsDataPageMaps?: boolean;
   }>,
 ): Promise<{
   schema: WorkspaceChatSchema;
-  dashboardMaps: DashboardMapContext | undefined;
+  dataPageMaps: DataPageMapContext | undefined;
 }> {
   const shouldLoadMaps =
-    options.supportsDashboardMaps === true && options.app !== "case-manager";
+    options.supportsDataPageMaps === true && options.app !== "case-manager";
   const [schema, catalog] = await Promise.all([
     fetchWorkspaceSchema({
       supabaseClient: options.supabaseClient,
       workspaceId: options.workspaceId,
     }),
     shouldLoadMaps
-      ? fetchDashboardMapCatalog({
+      ? fetchDataPageMapCatalog({
           supabaseClient: options.supabaseClient,
           workspaceId: options.workspaceId,
         })
@@ -39,8 +39,8 @@ export async function loadChatTurnInputs(
   ]);
   return {
     schema,
-    dashboardMaps: catalog
-      ? makeDashboardMapContextFromCatalog({
+    dataPageMaps: catalog
+      ? makeDataPageMapContextFromCatalog({
           catalog,
           datasets: schema.datasets,
         })

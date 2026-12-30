@@ -16,7 +16,7 @@ import { makeNewChatThreadMessagesFromPageContext } from "@/components/ChatPanel
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { ActivePluginsContext } from "@/lib/plugins/PluginHost/ActivePluginsContext";
-import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import { DataPageEditorStateManager } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
 import type { ChatModelAdapter } from "@assistant-ui/react";
@@ -51,7 +51,7 @@ function useChatRuntimeDependencies(): ChatRuntimeDependencies {
       return state.location.pathname;
     },
   });
-  const dashboardEditorState = DashboardEditorStateManager.useState();
+  const dataPageEditorState = DataPageEditorStateManager.useState();
   const { contextTray, pendingClarification, pendingCaseTypeDraft } =
     ChatPanelStateManager.useState();
   const sessions = useChatSessions();
@@ -63,7 +63,7 @@ function useChatRuntimeDependencies(): ChatRuntimeDependencies {
     user,
     pageContext,
     pathname,
-    dashboardEditorState,
+    dataPageEditorState,
     parseSql,
     contextTray,
     pendingClarification,
@@ -91,7 +91,7 @@ function useChatRuntimeDependencies(): ChatRuntimeDependencies {
  */
 export function useAvandarChatRuntime(): ReturnType<typeof useLocalRuntime> {
   const dataExplorerDispatch = DataExplorerStateManager.useDispatch();
-  const dashboardEditorDispatch = DashboardEditorStateManager.useDispatch();
+  const dataPageEditorDispatch = DataPageEditorStateManager.useDispatch();
   const chatPanelDispatch = ChatPanelStateManager.useDispatch();
   const deps = useChatRuntimeDependencies();
   const refs = useChatRuntimeRefs(deps);
@@ -101,10 +101,10 @@ export function useAvandarChatRuntime(): ReturnType<typeof useLocalRuntime> {
     return createChatModelAdapter({
       ...refs,
       dataExplorerDispatch,
-      dashboardEditorDispatch,
+      dataPageEditorDispatch,
       chatPanelDispatch,
     });
-  }, [chatPanelDispatch, dashboardEditorDispatch, dataExplorerDispatch, refs]);
+  }, [chatPanelDispatch, dataPageEditorDispatch, dataExplorerDispatch, refs]);
 
   const runtime = useLocalRuntime(adapter, { initialMessages });
   useChatSessionLifecycle({

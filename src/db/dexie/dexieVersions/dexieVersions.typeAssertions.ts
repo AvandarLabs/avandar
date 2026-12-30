@@ -4,14 +4,14 @@ import type { DexieCrudModelSpec } from "@/clients/dexie/DexieCrudClient/DexieCr
 
 type VersionKeyTestModel = DexieCrudModelSpec<{
   modelName: "VersionKeyTest";
-  primaryKey: "dashboardId";
+  primaryKey: "dataPageId";
   primaryKeyType: string;
   dbTypes: {
-    DBRead: { dashboardId: string; datasetId: string; downloadedAt: string };
+    DBRead: { dataPageId: string; datasetId: string; downloadedAt: string };
     DBUpdate: Record<string, never>;
   };
   modelTypes: {
-    Read: { dashboardId: string; datasetId: string; downloadedAt: string };
+    Read: { dataPageId: string; datasetId: string; downloadedAt: string };
     Update: Record<string, never>;
   };
 }>;
@@ -25,7 +25,7 @@ const VERSION_CONFIG = {
   version: 1 as const,
   models: {
     VersionKeyTest: {
-      primaryKey: "dashboardId" as const,
+      primaryKey: "dataPageId" as const,
     },
   },
 };
@@ -53,7 +53,7 @@ VersionKeyTestManager.defineVersion<1>({
   models: {
     VersionKeyTest: {
       // @ts-expect-error Compound keys require at least two members.
-      primaryKey: ["dashboardId"],
+      primaryKey: ["dataPageId"],
     },
   },
 });
@@ -62,7 +62,7 @@ VersionKeyTestManager.defineVersion<1>({
   models: {
     VersionKeyTest: {
       // @ts-expect-error Every compound member must exist on DBRead.
-      primaryKey: ["dashboardId", "missingId"],
+      primaryKey: ["dataPageId", "missingId"],
     },
   },
 });

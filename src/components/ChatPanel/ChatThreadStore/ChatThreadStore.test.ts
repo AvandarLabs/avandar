@@ -41,7 +41,7 @@ describe("ChatThreadStore", () => {
       { role: "user", content: "count rows" },
       { role: "assistant", content: "42" },
       ChatViewEvent.makeThreadMessageLikeFromSnapshot({
-        app: "dashboards",
+        app: "data_pages",
         route: "/acme/dashboards",
       }),
     ];

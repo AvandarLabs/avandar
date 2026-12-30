@@ -5,7 +5,7 @@ import {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKindHelpers/getAgentTurnKindHelpers";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
-import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import type { AgentDataPageBlockData } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlock";
 import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import type {
   AgentConversationState,
@@ -307,18 +307,18 @@ export function startConversationTurn(
   }>,
 ): {
   results: AgentQueryResultData[];
-  dashboardCards: AgentDashboardBlockData[];
+  dataPageCards: AgentDataPageBlockData[];
 } {
   const { conversation, turn } = options;
   const results: AgentQueryResultData[] = [];
-  const dashboardCards: AgentDashboardBlockData[] = [];
+  const dataPageCards: AgentDataPageBlockData[] = [];
   conversation.turnRef.current = turn;
   conversation.results = results;
   conversation.resultsByTurn.push(results);
-  conversation.dashboardCards = dashboardCards;
+  conversation.dataPageCards = dataPageCards;
   conversation.lastShownQuery = undefined;
   turn.chatPanelDispatch.setPendingClarification(undefined);
-  return { results, dashboardCards };
+  return { results, dataPageCards };
 }
 
 function _recordLastAsk(

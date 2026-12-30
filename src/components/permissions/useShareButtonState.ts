@@ -38,7 +38,7 @@ function _hasAtLeastRole(
  * tooltip explaining a refusal.
  *
  * `minRole` defaults to `admin` because managing shares is stricter than
- * editing the resource. Dashboards pass `editor` so publishing to your own
+ * editing the resource. Data pages pass `editor` so publishing to your own
  * workspace stays ordinary editor work; the modal still withholds the
  * share-writing controls through `canManageShares`.
  */

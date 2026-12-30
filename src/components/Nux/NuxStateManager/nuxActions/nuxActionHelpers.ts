@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { nuxSelectors } from "@/components/Nux/NuxStateManager/nuxSelectors/nuxSelectors";
 import { NuxStepFactsStore } from "@/components/Nux/NuxTour/NuxStepFactsStore/NuxStepFactsStore";
-import { FIRST_DASHBOARD_MILESTONES } from "@/components/Nux/tutorials/firstDashboard/firstDashboard";
+import { FIRST_DATA_PAGE_MILESTONES } from "@/components/Nux/tutorials/firstDataPage/firstDataPage";
 import { getVisibleNuxSteps } from "@/components/Nux/tutorials/getVisibleNuxSteps/getVisibleNuxSteps";
 import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import type { NuxEventName } from "@/components/Nux/NuxEvents/NuxEvents";
@@ -35,7 +35,7 @@ export function tutorialStatusAfterCompletions(
 
 /** How many tooltips a milestone currently shows after `when` filtering. */
 export function countMilestoneSteps(key: NuxProgress.MilestoneKey): number {
-  const milestone = FIRST_DASHBOARD_MILESTONES.find(propEq("key", key));
+  const milestone = FIRST_DATA_PAGE_MILESTONES.find(propEq("key", key));
   if (milestone === undefined) {
     return 0;
   }
@@ -56,7 +56,7 @@ export function isLastVisibleStepWaitingFor(
   if (state.activeMilestoneKey === undefined) {
     return false;
   }
-  const milestone = FIRST_DASHBOARD_MILESTONES.find(
+  const milestone = FIRST_DATA_PAGE_MILESTONES.find(
     propEq("key", state.activeMilestoneKey),
   );
   if (milestone === undefined) {
@@ -76,7 +76,7 @@ export function isLastVisibleStepWaitingFor(
 type CompleteMilestonePayload = {
   key: NuxProgress.MilestoneKey;
   datasetId?: string;
-  dashboardId?: string;
+  dataPageId?: string;
 };
 
 /** Ids-only update when the milestone is already in `completedMilestones`. */
@@ -84,13 +84,13 @@ export function completeAlreadyRecordedMilestone(
   state: NuxAppState,
   payload: CompleteMilestonePayload,
 ): NuxAppState {
-  if (payload.dashboardId === undefined && payload.datasetId === undefined) {
+  if (payload.dataPageId === undefined && payload.datasetId === undefined) {
     return state;
   }
   return {
     ...state,
     recentDatasetId: payload.datasetId ?? state.recentDatasetId,
-    recentDashboardId: payload.dashboardId ?? state.recentDashboardId,
+    recentDataPageId: payload.dataPageId ?? state.recentDataPageId,
   };
 }
 
@@ -129,6 +129,6 @@ export function completeNewMilestone(
       !nuxSelectors.areAllMilestonesComplete(completedMilestones),
     blockedReason: undefined,
     recentDatasetId: payload.datasetId ?? state.recentDatasetId,
-    recentDashboardId: payload.dashboardId ?? state.recentDashboardId,
+    recentDataPageId: payload.dataPageId ?? state.recentDataPageId,
   };
 }

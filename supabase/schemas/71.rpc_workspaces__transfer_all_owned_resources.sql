@@ -1,5 +1,5 @@
 /**
- * Moves every dashboard, dataset and map a workspace member owns to a new
+ * Moves every data page, dataset and map a workspace member owns to a new
  * owner.
  *
  * Locks each selected resource before delegating so a concurrent transfer
@@ -25,14 +25,14 @@ begin
 
   for v_resource_id in
     select d.id
-    from public.dashboards d
+    from public.data_pages d
     where
       d.workspace_id = p_workspace_id and
       d.owner_id = p_from_user_id
     for update
   loop
     perform public.rpc_resources__transfer_ownership (
-      'dashboard'::public.resource_type,
+      'data_page'::public.resource_type,
       v_resource_id,
       p_new_owner_id
     );

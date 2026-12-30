@@ -1,7 +1,7 @@
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext.ts";
 
-/** Dashboard UUID shared across context block tests. */
+/** Data page UUID shared across context block tests. */
 export const DASH_ID = "11111111-1111-4111-8111-111111111111";
 
 /** Dataset UUID shared across context block tests. */
@@ -20,14 +20,14 @@ export function makeTile(
   return { title, chartType: "bar", sql };
 }
 
-/** Builds a dashboard gadget context with `tileCount` charts. */
-export function makeDashboardGadget(
+/** Builds a data page gadget context with `tileCount` charts. */
+export function makeDataPageGadget(
   name: string,
   tileCount: number,
 ): AgentGadgetContext {
   return {
-    kind: "dashboard",
-    ref: { gadgetType: "dashboard", gadgetId: DASH_ID, subId: null },
+    kind: "data_page",
+    ref: { gadgetType: "data_page", gadgetId: DASH_ID, subId: null },
     name,
     tiles: Array.from({ length: tileCount }, (_, index) => {
       return makeTile(`Chart ${index + 1}`);
@@ -85,24 +85,24 @@ export function makeDatasetGadget(
   };
 }
 
-/** Builds a dashboard tile mention fixture. */
+/** Builds a data page tile mention fixture. */
 export function makeTileMention(
   subId: string,
   title: string,
   sql: string,
 ): AgentGadgetContext {
   return {
-    kind: "dashboard_tile",
-    ref: { gadgetType: "dashboard_tile", gadgetId: DASH_ID, subId },
-    dashboardName: "C",
+    kind: "data_page_tile",
+    ref: { gadgetType: "data_page_tile", gadgetId: DASH_ID, subId },
+    dataPageName: "C",
     tile: makeTile(title, sql),
   };
 }
 
-/** An attached dashboard whose only chart filters on `'Springfield'`. */
-export const SPRINGFIELD_DASHBOARD: AgentGadgetContext = {
-  kind: "dashboard",
-  ref: { gadgetType: "dashboard", gadgetId: DASH_ID, subId: null },
+/** An attached data page whose only chart filters on `'Springfield'`. */
+export const SPRINGFIELD_DATA_PAGE: AgentGadgetContext = {
+  kind: "data_page",
+  ref: { gadgetType: "data_page", gadgetId: DASH_ID, subId: null },
   name: "Clinics",
   tiles: [makeTile("Visits", "SELECT * FROM v WHERE city = 'Springfield'")],
 };

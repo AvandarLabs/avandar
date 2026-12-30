@@ -17,16 +17,16 @@ import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/Ch
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 
 /**
- * Which placeholder the composer shows. `dashboard` and `data` are specific
+ * Which placeholder the composer shows. `data_page` and `data` are specific
  * to a page. `disabled` explains why the input is off.
  */
-type ComposerPlaceholderKind = "dashboard" | "data" | "disabled";
+type ComposerPlaceholderKind = "data_page" | "data" | "disabled";
 
 /**
  * Whether the composer accepts input for this session on the current page.
  * A case-design session is always enabled. A data session with the agent on
  * is enabled on every page. With the agent off, only Data Explorer and
- * Dashboards can chat.
+ * Data pages can chat.
  */
 function _isComposerEnabled(options: {
   app: ChatPageContext.ChatApp;
@@ -38,7 +38,7 @@ function _isComposerEnabled(options: {
   if (DataAgentFeature.isEnabled()) {
     return true;
   }
-  return options.app === "data-explorer" || options.app === "dashboards";
+  return options.app === "data-explorer" || options.app === "data_pages";
 }
 
 /**
@@ -64,7 +64,7 @@ function _selectedSessionKind(
 
 /**
  * Picks the placeholder for this session on the current page. A data session
- * on a dashboard editor keeps the dashboard placeholder. Every other enabled
+ * on a data page editor keeps the data page placeholder. Every other enabled
  * session uses the data placeholder. A disabled data session stays disabled.
  */
 function _getPlaceholderKind({
@@ -77,10 +77,10 @@ function _getPlaceholderKind({
   if (!_isComposerEnabled({ app: context.app, kind })) {
     return "disabled";
   }
-  if (kind === "data" && context.app === "dashboards") {
-    const isDashboardListWithAgent =
-      DataAgentFeature.isEnabled() && context.dashboardId === undefined;
-    return isDashboardListWithAgent ? "data" : "dashboard";
+  if (kind === "data" && context.app === "data_pages") {
+    const isDataPageListWithAgent =
+      DataAgentFeature.isEnabled() && context.dataPageId === undefined;
+    return isDataPageListWithAgent ? "data" : "data_page";
   }
   return "data";
 }
@@ -94,7 +94,7 @@ function useComposerPlaceholder({
 }): string {
   const { t } = useLingui();
   return matchLiteral(_getPlaceholderKind({ context, kind }), {
-    dashboard: t`Ask me to add a chart to this dashboard...`,
+    data_page: t`Ask me to add a chart to this dashboard...`,
     data: t`Ask about your data...`,
     disabled: t`Chat is enabled in Data Explorer and Dashboards`,
   });
@@ -106,7 +106,7 @@ function useComposerPlaceholder({
  * textarea on every page, with no context tray. A data session with the
  * agent on uses the rich text editor and tray, including on the case
  * manager. A data session with the agent off stays enabled only on Data
- * Explorer and Dashboards.
+ * Explorer and Data pages.
  */
 export function Composer(): React.ReactNode {
   const { isOpen } = ChatPanelStateManager.useState();

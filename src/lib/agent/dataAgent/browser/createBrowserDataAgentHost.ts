@@ -16,10 +16,10 @@ export type BrowserDataAgentHostOptions = {
    * the caller decides.
    */
   showQuery: DataAgentHost["showQuery"];
-  /** Checks a dashboard chart's SQL on this device. */
+  /** Checks a data page chart's SQL on this device. */
   checkQuery?: DataAgentHost["checkQuery"];
-  /** Places a dashboard block in the open editor or on a card. */
-  addDashboardBlock?: DataAgentHost["addDashboardBlock"];
+  /** Places a data page block in the open editor or on a card. */
+  addDataPageBlock?: DataAgentHost["addDataPageBlock"];
   /**
    * Records and shows a question card in the chat panel. The turn number
    * is the caller's, which reads the thread.
@@ -92,7 +92,7 @@ export function createBrowserDataAgentHost(
   return {
     showQuery: options.showQuery,
     checkQuery: options.checkQuery,
-    addDashboardBlock: options.addDashboardBlock,
+    addDataPageBlock: options.addDataPageBlock,
     readColumnValues: (sql, signal) => {
       return _readColumnValues({
         workspaceId: options.workspaceId,

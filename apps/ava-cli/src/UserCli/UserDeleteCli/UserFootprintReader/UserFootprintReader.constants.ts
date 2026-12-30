@@ -21,7 +21,7 @@ export const COUNT_ONLY = {
  */
 export const OWNED_RESOURCE_TABLES = {
   dataset: "datasets",
-  dashboard: "dashboards",
+  data_page: "data_pages",
   map: "maps",
   concept: "concepts",
   dataDictionary: "data_dictionaries",

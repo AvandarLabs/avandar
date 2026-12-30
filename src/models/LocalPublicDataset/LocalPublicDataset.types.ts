@@ -1,4 +1,4 @@
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DexieCrudModelSpec } from "@/clients/dexie/DexieCrudClient/DexieCrudClient.types";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
@@ -12,8 +12,8 @@ type PublicDatasetDBRead = {
   /** Snapshot bucket that supplied the cached parquet data. */
   bucket?: SnapshotBucketName;
 
-  /** The public dashboard that owns this published dataset copy. */
-  dashboardId: Dashboard.Id;
+  /** The public data page that owns this published dataset copy. */
+  dataPageId: DataPage.Id;
 
   /** The dataset id from the backend */
   datasetId: Dataset.Id;
@@ -21,7 +21,7 @@ type PublicDatasetDBRead = {
   /** The raw data of the dataset as a Parquet data blob */
   parquetData: Blob;
 
-  /** Dashboard revision that committed this published snapshot. */
+  /** Data page revision that committed this published snapshot. */
   snapshotRevision?: string;
 
   /** When this dataset was downloaded (ISO timestamp) */
@@ -33,11 +33,11 @@ export type LocalPublicDatasetModel = DexieCrudModelSpec<{
   modelName: "LocalPublicDataset";
   /**
    * Compound over the two columns already on the row. The same dataset can be
-   * published by more than one dashboard, with a different slice each time,
+   * published by more than one data page, with a different slice each time,
    * so `datasetId` alone does not identify a cached blob.
    */
-  primaryKey: ["dashboardId", "datasetId"];
-  primaryKeyType: [Dashboard.Id, Dataset.Id];
+  primaryKey: ["dataPageId", "datasetId"];
+  primaryKeyType: [DataPage.Id, Dataset.Id];
   dbTypes: {
     DBRead: PublicDatasetDBRead;
     DBUpdate: Partial<PublicDatasetDBRead>;

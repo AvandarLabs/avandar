@@ -1,5 +1,5 @@
 import { BASIC_QUESTIONS } from "./covidBasicQuestions";
-import { DASHBOARD_QUESTIONS } from "./covidDashboardQuestions";
+import { DATA_PAGE_QUESTIONS } from "./covidDataPageQuestions";
 import { HARD_QUESTIONS } from "./covidHardQuestions";
 import { INTERMEDIATE_QUESTIONS } from "./covidIntermediateQuestions";
 import { MENTION_QUESTIONS } from "./covidMentionQuestions";
@@ -20,11 +20,11 @@ export const COVID_QUESTIONS: readonly EvalQuestion[] = [
   ...PAGE_QUESTIONS,
   ...MENTION_QUESTIONS,
   ...SCHEMA_QUESTIONS,
-  ...DASHBOARD_QUESTIONS,
+  ...DATA_PAGE_QUESTIONS,
   ...createTryAgainQuestions([
     ...BASIC_QUESTIONS,
     ...NON_TECHNICAL_QUESTIONS,
     ...SCHEMA_QUESTIONS,
-    ...DASHBOARD_QUESTIONS,
+    ...DATA_PAGE_QUESTIONS,
   ]),
 ];

@@ -5,7 +5,7 @@ import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapS
 import { SnapshotStorageUtils } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import { PublicMapSnapshotStorageClient } from "@/clients/storage/PublicMapSnapshotStorageClient/PublicMapSnapshotStorageClient";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 
 const { downloadMock, listMock, removeMock, uploadMock } = vi.hoisted(() => {
@@ -38,13 +38,13 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
   };
 });
 
-const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
+const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111" as DataPage.Id;
 const MAP_ID = "22222222-2222-4222-8222-222222222222" as AvaMap.Id;
 const REVISION = "33333333-3333-4333-8333-333333333333";
-const MAP_PATH = `dashboards/${DASHBOARD_ID}/revisions/${REVISION}/maps/${MAP_ID}.json`;
+const MAP_PATH = `data-pages/${DATA_PAGE_ID}/revisions/${REVISION}/maps/${MAP_ID}.json`;
 const GENERATION = {
   bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-  dashboardId: DASHBOARD_ID,
+  dataPageId: DATA_PAGE_ID,
   snapshotRevision: REVISION,
 };
 const SNAPSHOT: MapSnapshot = {

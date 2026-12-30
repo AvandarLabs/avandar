@@ -7,12 +7,12 @@ import {
 import {
   BUCKET,
   CONCEPT_ID,
-  DASHBOARD_ID,
+  DATA_PAGE_ID,
   DATASET_A,
   DATASET_B,
   makePublicCacheKey,
   makePublicCacheWrite,
-  OTHER_DASHBOARD_ID,
+  OTHER_DATA_PAGE_ID,
   OTHER_SNAPSHOT_REVISION,
   SNAPSHOT_REVISION,
   USER_ID,
@@ -54,7 +54,7 @@ describe("LocalPublicDatasetRelationCache.probe", () => {
     await LocalPublicDatasetRelationCache.write(makePublicCacheWrite());
     const otherRevisionPrincipal = makePrincipalKeyFromPublicSession({
       bucket: BUCKET,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: OTHER_SNAPSHOT_REVISION,
     });
 
@@ -67,16 +67,16 @@ describe("LocalPublicDatasetRelationCache.probe", () => {
     expect(misses[0]!.growFrom).toBeUndefined();
   });
 
-  it("misses when the principal names a different dashboardId than what is stored", async () => {
+  it("misses when the principal names a different dataPageId than what is stored", async () => {
     await LocalPublicDatasetRelationCache.write(makePublicCacheWrite());
-    const otherDashboardPrincipal = makePrincipalKeyFromPublicSession({
+    const otherDataPagePrincipal = makePrincipalKeyFromPublicSession({
       bucket: BUCKET,
-      dashboardId: OTHER_DASHBOARD_ID,
+      dataPageId: OTHER_DATA_PAGE_ID,
       snapshotRevision: SNAPSHOT_REVISION,
     });
 
     const { hits, misses } = await LocalPublicDatasetRelationCache.probe([
-      makePublicCacheKey({ principal: otherDashboardPrincipal }),
+      makePublicCacheKey({ principal: otherDataPagePrincipal }),
     ]);
 
     expect(hits).toHaveLength(0);
@@ -99,11 +99,11 @@ describe("LocalPublicDatasetRelationCache.probe", () => {
   it("never serves a workspace-session principal, no matter what is stored", async () => {
     await LocalPublicDatasetRelationCache.write(makePublicCacheWrite());
     // Adversarial: the workspace principal's workspaceId is deliberately set
-    // to the very dashboardId that IS stored, so an implementation that
+    // to the very dataPageId that IS stored, so an implementation that
     // forgot to check the "p" vs "w" prefix and only compared positional
     // segments could be fooled into a false hit.
     const workspacePrincipal = makePrincipalKeyFromWorkspaceSession({
-      workspaceId: DASHBOARD_ID,
+      workspaceId: DATA_PAGE_ID,
       userId: USER_ID,
     });
 
@@ -118,7 +118,7 @@ describe("LocalPublicDatasetRelationCache.probe", () => {
 
   it("never serves a synthetic principal that has four colon-delimited segments but the workspace prefix", async () => {
     await LocalPublicDatasetRelationCache.write(makePublicCacheWrite());
-    const fourSegmentWorkspacePrincipal = `w:${BUCKET}:${DASHBOARD_ID}:${SNAPSHOT_REVISION}`;
+    const fourSegmentWorkspacePrincipal = `w:${BUCKET}:${DATA_PAGE_ID}:${SNAPSHOT_REVISION}`;
 
     const { hits, misses } = await LocalPublicDatasetRelationCache.probe([
       makePublicCacheKey({ principal: fourSegmentWorkspacePrincipal }),
@@ -143,7 +143,7 @@ describe("LocalPublicDatasetRelationCache.probe", () => {
       relation: { kind: "dataset", id: DATASET_A },
       principal: makePrincipalKeyFromPublicSession({
         bucket: BUCKET,
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: OTHER_SNAPSHOT_REVISION,
       }),
     });
@@ -208,7 +208,7 @@ describe("LocalPublicDatasetRelationCache.readPayload", () => {
     const { hits } = await LocalPublicDatasetRelationCache.probe([
       makePublicCacheKey(),
     ]);
-    await db.LocalPublicDataset.delete([DASHBOARD_ID, DATASET_A]);
+    await db.LocalPublicDataset.delete([DATA_PAGE_ID, DATASET_A]);
 
     const readBack = await LocalPublicDatasetRelationCache.readPayload(
       hits[0]!.entry,

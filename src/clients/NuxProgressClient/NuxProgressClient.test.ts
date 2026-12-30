@@ -10,7 +10,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 const DB_ROW = {
   id: "11111111-1111-4111-8111-111111111111",
   user_id: "22222222-2222-4222-8222-222222222222",
-  tutorial_key: "first_dashboard",
+  tutorial_key: "first_data_page",
   status: "in_progress",
   completed_milestones: ["add_dataset"],
   catch_up_suppressed: false,
@@ -59,14 +59,14 @@ describe("createNuxWorkspaceArtifacts", () => {
     expect(
       createNuxWorkspaceArtifacts({
         datasetCount: 1,
-        latestDashboardId: "dash-1",
-        publishedDashboardCount: 0,
+        latestDataPageId: "dash-1",
+        publishedDataPageCount: 0,
       }),
     ).toEqual({
       hasDataset: true,
-      hasDashboard: true,
-      hasPublishedDashboard: false,
-      latestDashboardId: "dash-1",
+      hasDataPage: true,
+      hasPublishedDataPage: false,
+      latestDataPageId: "dash-1",
     });
   });
 
@@ -74,9 +74,9 @@ describe("createNuxWorkspaceArtifacts", () => {
     expect(
       createNuxWorkspaceArtifacts({
         datasetCount: 0,
-        latestDashboardId: "dash-1",
-        publishedDashboardCount: 1,
-      }).hasPublishedDashboard,
+        latestDataPageId: "dash-1",
+        publishedDataPageCount: 1,
+      }).hasPublishedDataPage,
     ).toBe(true);
   });
 });

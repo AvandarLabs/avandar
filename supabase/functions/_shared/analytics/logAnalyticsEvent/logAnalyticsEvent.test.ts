@@ -75,11 +75,11 @@ describe("logAnalyticsEvent", () => {
 
     await logAnalyticsEvent({
       supabaseAdminClient: fakeClient.client,
-      event: "dashboard.public_viewed",
+      event: "data_page.public_viewed",
     });
 
     expect(fakeClient.insert).toHaveBeenCalledWith({
-      event_name: "dashboard.public_viewed",
+      event_name: "data_page.public_viewed",
       workspace_id: null,
       user_id: null,
       app: null,
@@ -94,7 +94,7 @@ describe("logAnalyticsEvent", () => {
 
     await logAnalyticsEvent({
       supabaseAdminClient: fakeClient.client,
-      event: "dashboard.public_viewed",
+      event: "data_page.public_viewed",
     });
 
     expect(fakeClient.insert).toHaveBeenCalledOnce();

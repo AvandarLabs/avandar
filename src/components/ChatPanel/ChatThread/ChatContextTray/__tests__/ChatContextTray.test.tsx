@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@/test-utils";
 import {
   buildDatasetRef,
-  DASHBOARD_REF,
+  DATA_PAGE_REF,
   DATASET_REF,
   renderTray,
   setLoadingSummary,
@@ -23,7 +23,7 @@ describe("ChatContextTray", () => {
   });
 
   it("shows each attached gadget with a remove button", () => {
-    renderTray({ contextTray: [DASHBOARD_REF, DATASET_REF] });
+    renderTray({ contextTray: [DATA_PAGE_REF, DATASET_REF] });
 
     const items = within(_getTrayList()).getAllByRole("listitem");
     expect(items).toHaveLength(2);
@@ -54,7 +54,7 @@ describe("ChatContextTray", () => {
   });
 
   it("removes a gadget and moves focus to Add context", () => {
-    renderTray({ contextTray: [DASHBOARD_REF, DATASET_REF] });
+    renderTray({ contextTray: [DATA_PAGE_REF, DATASET_REF] });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Remove US deaths from context" }),

@@ -1117,7 +1117,7 @@ export type Database = {
           },
         ]
       }
-      dashboards: {
+      data_pages: {
         Row: {
           config: Json
           created_at: string
@@ -1131,18 +1131,18 @@ export type Database = {
           slug: string | null
           snapshot_revision: string | null
           snapshot_transition_kind:
-            | Database["public"]["Enums"]["dashboard_snapshot_transition_kind"]
+            | Database["public"]["Enums"]["data_page_snapshot_transition_kind"]
             | null
           snapshot_transition_prior_revision: string | null
           snapshot_transition_prior_visibility:
-            | Database["public"]["Enums"]["dashboard_visibility"]
+            | Database["public"]["Enums"]["data_page_visibility"]
             | null
           snapshot_transition_revision: string | null
           snapshot_transition_target_visibility:
-            | Database["public"]["Enums"]["dashboard_visibility"]
+            | Database["public"]["Enums"]["data_page_visibility"]
             | null
           updated_at: string
-          visibility: Database["public"]["Enums"]["dashboard_visibility"]
+          visibility: Database["public"]["Enums"]["data_page_visibility"]
           workspace_id: string
         }
         Insert: {
@@ -1158,18 +1158,18 @@ export type Database = {
           slug?: string | null
           snapshot_revision?: string | null
           snapshot_transition_kind?:
-            | Database["public"]["Enums"]["dashboard_snapshot_transition_kind"]
+            | Database["public"]["Enums"]["data_page_snapshot_transition_kind"]
             | null
           snapshot_transition_prior_revision?: string | null
           snapshot_transition_prior_visibility?:
-            | Database["public"]["Enums"]["dashboard_visibility"]
+            | Database["public"]["Enums"]["data_page_visibility"]
             | null
           snapshot_transition_revision?: string | null
           snapshot_transition_target_visibility?:
-            | Database["public"]["Enums"]["dashboard_visibility"]
+            | Database["public"]["Enums"]["data_page_visibility"]
             | null
           updated_at?: string
-          visibility?: Database["public"]["Enums"]["dashboard_visibility"]
+          visibility?: Database["public"]["Enums"]["data_page_visibility"]
           workspace_id: string
         }
         Update: {
@@ -1185,30 +1185,30 @@ export type Database = {
           slug?: string | null
           snapshot_revision?: string | null
           snapshot_transition_kind?:
-            | Database["public"]["Enums"]["dashboard_snapshot_transition_kind"]
+            | Database["public"]["Enums"]["data_page_snapshot_transition_kind"]
             | null
           snapshot_transition_prior_revision?: string | null
           snapshot_transition_prior_visibility?:
-            | Database["public"]["Enums"]["dashboard_visibility"]
+            | Database["public"]["Enums"]["data_page_visibility"]
             | null
           snapshot_transition_revision?: string | null
           snapshot_transition_target_visibility?:
-            | Database["public"]["Enums"]["dashboard_visibility"]
+            | Database["public"]["Enums"]["data_page_visibility"]
             | null
           updated_at?: string
-          visibility?: Database["public"]["Enums"]["dashboard_visibility"]
+          visibility?: Database["public"]["Enums"]["data_page_visibility"]
           workspace_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "dashboards_owner_profile_id_fkey"
+            foreignKeyName: "data_pages_owner_profile_id_fkey"
             columns: ["owner_profile_id"]
             isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "dashboards_workspace_id_fkey"
+            foreignKeyName: "data_pages_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -1753,7 +1753,7 @@ export type Database = {
             foreignKeyName: "data_pages__publish_settings_data_page_id_fkey"
             columns: ["data_page_id"]
             isOneToOne: true
-            referencedRelation: "dashboards"
+            referencedRelation: "data_pages"
             referencedColumns: ["id"]
           },
         ]
@@ -3375,7 +3375,7 @@ export type Database = {
           max_dashboards_allowed: number | null
           max_datasets_allowed: number | null
           max_seats_allowed: number
-          max_shareable_dashboards_allowed: number | null
+          max_shareable_data_pages_allowed: number | null
           polar_customer_email: string | null
           polar_customer_id: string | null
           polar_product_id: string | null
@@ -3397,7 +3397,7 @@ export type Database = {
           max_dashboards_allowed?: number | null
           max_datasets_allowed?: number | null
           max_seats_allowed: number
-          max_shareable_dashboards_allowed?: number | null
+          max_shareable_data_pages_allowed?: number | null
           polar_customer_email?: string | null
           polar_customer_id?: string | null
           polar_product_id?: string | null
@@ -3419,7 +3419,7 @@ export type Database = {
           max_dashboards_allowed?: number | null
           max_datasets_allowed?: number | null
           max_seats_allowed?: number
-          max_shareable_dashboards_allowed?: number | null
+          max_shareable_data_pages_allowed?: number | null
           polar_customer_email?: string | null
           polar_customer_id?: string | null
           polar_product_id?: string | null
@@ -5307,7 +5307,7 @@ export type Database = {
       rpc_workspaces__private_resource_counts: {
         Args: { p_workspace_id: string }
         Returns: {
-          private_dashboard_count: number
+          private_data_page_count: number
           private_dataset_count: number
           private_map_count: number
           user_id: string
@@ -5377,8 +5377,8 @@ export type Database = {
         }
         Returns: boolean
       }
-      util__auth_user_may_select_dashboard: {
-        Args: { p_dashboard_id: string }
+      util__auth_user_may_select_data_page: {
+        Args: { p_data_page_id: string }
         Returns: boolean
       }
       util__auth_user_may_select_dataset: {
@@ -5405,8 +5405,8 @@ export type Database = {
         Args: { p_workspace_id: string }
         Returns: boolean
       }
-      util__dashboard_counts_as_shareable: {
-        Args: { p_dashboard_id: string }
+      util__data_page_counts_as_shareable: {
+        Args: { p_data_page_id: string }
         Returns: boolean
       }
       util__email_domain: { Args: { p_email: string }; Returns: string }
@@ -5485,7 +5485,7 @@ export type Database = {
         Args: { p_workspace_id: string }
         Returns: undefined
       }
-      util__storage_object_dashboard_id: {
+      util__storage_object_data_page_id: {
         Args: { p_object_name: string }
         Returns: string
       }
@@ -5511,7 +5511,7 @@ export type Database = {
         Args: { p_values: string[] }
         Returns: string
       }
-      util__workspace_max_shareable_dashboards: {
+      util__workspace_max_shareable_data_pages: {
         Args: { p_workspace_id: string }
         Returns: number
       }
@@ -5529,7 +5529,7 @@ export type Database = {
       app_type:
         | "data_sources"
         | "data_explorer"
-        | "dashboards"
+        | "data_pages"
         | "settings"
         | "gis"
         | "case_types"
@@ -5574,12 +5574,12 @@ export type Database = {
         | "similar_layout"
         | "meaning"
       crosswalks__mapping_status: "suggested" | "confirmed"
-      dashboard_snapshot_transition_kind:
+      data_page_snapshot_transition_kind:
         | "publish"
         | "abort_publish"
         | "unpublish"
         | "delete"
-      dashboard_visibility: "draft" | "workspace" | "public"
+      data_page_visibility: "draft" | "workspace" | "public"
       data_catalog_listings__access_kind: "pipeline_parquet" | "api_resource"
       data_catalog_listings__api_service: "ckan" | "socrata" | "odata"
       data_catalog_listings__invalid_dataset_reason:
@@ -5666,8 +5666,8 @@ export type Database = {
         | "pdf_file"
         | "postgres_table"
       gadget_type:
-        | "dashboard"
-        | "dashboard_tile"
+        | "data_page"
+        | "data_page_tile"
         | "dataset"
         | "map"
         | "concept"
@@ -5684,7 +5684,7 @@ export type Database = {
         | "failed"
         | "cancelled"
       plugin_data_slot_bindings__source_type: "concept" | "dataset"
-      resource_type: "dashboard" | "dataset" | "map"
+      resource_type: "data_page" | "dataset" | "map"
       role_level: "viewer" | "editor" | "admin"
       share_principal_type: "user" | "user_group" | "workspace"
       subscriptions__feature_plan_type: "free" | "basic" | "premium"
@@ -5862,7 +5862,7 @@ export const Constants = {
       app_type: [
         "data_sources",
         "data_explorer",
-        "dashboards",
+        "data_pages",
         "settings",
         "gis",
         "case_types",
@@ -5913,13 +5913,13 @@ export const Constants = {
         "meaning",
       ],
       crosswalks__mapping_status: ["suggested", "confirmed"],
-      dashboard_snapshot_transition_kind: [
+      data_page_snapshot_transition_kind: [
         "publish",
         "abort_publish",
         "unpublish",
         "delete",
       ],
-      dashboard_visibility: ["draft", "workspace", "public"],
+      data_page_visibility: ["draft", "workspace", "public"],
       data_catalog_listings__access_kind: ["pipeline_parquet", "api_resource"],
       data_catalog_listings__api_service: ["ckan", "socrata", "odata"],
       data_catalog_listings__invalid_dataset_reason: [
@@ -6014,8 +6014,8 @@ export const Constants = {
         "postgres_table",
       ],
       gadget_type: [
-        "dashboard",
-        "dashboard_tile",
+        "data_page",
+        "data_page_tile",
         "dataset",
         "map",
         "concept",
@@ -6034,7 +6034,7 @@ export const Constants = {
         "cancelled",
       ],
       plugin_data_slot_bindings__source_type: ["concept", "dataset"],
-      resource_type: ["dashboard", "dataset", "map"],
+      resource_type: ["data_page", "dataset", "map"],
       role_level: ["viewer", "editor", "admin"],
       share_principal_type: ["user", "user_group", "workspace"],
       subscriptions__feature_plan_type: ["free", "basic", "premium"],

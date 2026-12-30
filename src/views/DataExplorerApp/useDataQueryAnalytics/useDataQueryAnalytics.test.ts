@@ -220,7 +220,7 @@ describe("useDataQueryAnalytics", () => {
 
   it("does not record query.ran for a dashboard block", () => {
     _renderAnalytics({
-      surface: "dashboard_block",
+      surface: "data_page_block",
       runMetadata: RUN_METADATA,
       queryResult: {
         status: "success",
@@ -233,7 +233,7 @@ describe("useDataQueryAnalytics", () => {
 
   it("does record query.failed for a dashboard block", () => {
     _renderAnalytics({
-      surface: "dashboard_block",
+      surface: "data_page_block",
       runMetadata: _failedRun(
         new Error("permission denied for table datasets"),
       ),
@@ -246,8 +246,8 @@ describe("useDataQueryAnalytics", () => {
     expect(logEventMock).toHaveBeenCalledTimes(1);
     expect(logEventMock.mock.calls[0]?.[0]).toMatchObject({
       event: "query.failed",
-      app: "dashboards",
-      payload: { errorClass: "permission", surface: "dashboard_block" },
+      app: "data_pages",
+      payload: { errorClass: "permission", surface: "data_page_block" },
     });
   });
 
@@ -303,7 +303,7 @@ describe("useDataQueryAnalytics", () => {
 
   it("records nothing on a public page, which has no session to attribute", () => {
     _renderAnalytics({
-      surface: "dashboard_block",
+      surface: "data_page_block",
       workspaceId: undefined,
       runMetadata: _failedRun(
         new Error("permission denied for table datasets"),

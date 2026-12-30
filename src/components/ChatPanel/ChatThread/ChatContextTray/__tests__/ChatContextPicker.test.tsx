@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@/test-utils";
 import {
   buildSearchResult,
-  DASHBOARD_REF,
+  DATA_PAGE_REF,
   DATASET_REF,
   MAP_REF,
   trayMocks as mocks,
@@ -49,7 +49,7 @@ describe("ChatContextPicker", () => {
     mocks.searchGadgets.mockResolvedValue([
       buildSearchResult(DATASET_REF, "US deaths"),
     ]);
-    renderTray({ pageRefs: [DASHBOARD_REF] });
+    renderTray({ pageRefs: [DATA_PAGE_REF] });
 
     await openPicker();
 
@@ -81,10 +81,10 @@ describe("ChatContextPicker", () => {
 
   it("does not repeat this page's items under Recent", async () => {
     mocks.searchGadgets.mockResolvedValue([
-      buildSearchResult(DASHBOARD_REF, "Measles by borough"),
+      buildSearchResult(DATA_PAGE_REF, "Measles by borough"),
       buildSearchResult(DATASET_REF, "US deaths"),
     ]);
-    renderTray({ pageRefs: [DASHBOARD_REF] });
+    renderTray({ pageRefs: [DATA_PAGE_REF] });
 
     await openPicker();
 
@@ -109,7 +109,7 @@ describe("ChatContextPicker", () => {
   it("leaves out an unavailable page item", async () => {
     renderTray({
       pageRefs: [
-        DASHBOARD_REF,
+        DATA_PAGE_REF,
         { ...DATASET_REF, gadgetId: "99999999-9999-4999-8999-999999999999" },
       ],
     });
@@ -145,8 +145,8 @@ describe("ChatContextPicker", () => {
   });
 
   it("shows a loading page item with a skeleton and its loading label", async () => {
-    setLoadingSummary(DASHBOARD_REF);
-    renderTray({ pageRefs: [DASHBOARD_REF] });
+    setLoadingSummary(DATA_PAGE_REF);
+    renderTray({ pageRefs: [DATA_PAGE_REF] });
 
     await openPicker();
 
@@ -164,8 +164,8 @@ describe("ChatContextPicker", () => {
         return undefined;
       });
     try {
-      setLoadingSummary(DASHBOARD_REF);
-      renderTray({ pageRefs: [DASHBOARD_REF] });
+      setLoadingSummary(DATA_PAGE_REF);
+      renderTray({ pageRefs: [DATA_PAGE_REF] });
 
       await openPicker();
 
@@ -203,7 +203,7 @@ describe("ChatContextPicker", () => {
   });
 
   it("searches as the user types", async () => {
-    renderTray({ pageRefs: [DASHBOARD_REF] });
+    renderTray({ pageRefs: [DATA_PAGE_REF] });
     const search = await openPicker();
     mocks.searchGadgets.mockResolvedValue([
       buildSearchResult(TILE_REF, "Weekly cases", "Measles by borough"),
@@ -299,7 +299,7 @@ describe("ChatContextPicker", () => {
     mocks.searchGadgets.mockResolvedValue([
       buildSearchResult(DATASET_REF, "US deaths"),
     ]);
-    renderTray({ contextTray: [DATASET_REF], pageRefs: [DASHBOARD_REF] });
+    renderTray({ contextTray: [DATASET_REF], pageRefs: [DATA_PAGE_REF] });
     await openPicker();
 
     const option = await screen.findByRole("option", {

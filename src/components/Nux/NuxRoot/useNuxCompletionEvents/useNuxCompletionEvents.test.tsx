@@ -38,8 +38,8 @@ function CompletionHarness(): ReactNode {
         {state.completedMilestones.join(",")}
       </div>
       <div data-testid="blocked-reason">{state.blockedReason ?? ""}</div>
-      <div data-testid="recent-dashboard-id">
-        {state.recentDashboardId ?? ""}
+      <div data-testid="recent-data-page-id">
+        {state.recentDataPageId ?? ""}
       </div>
       <div data-testid="active-milestone">{state.activeMilestoneKey ?? ""}</div>
       <div data-testid="panel-expanded">
@@ -100,48 +100,48 @@ describe("useNuxCompletionEvents", () => {
     );
   });
 
-  it("completes share_dashboard when dashboard.published lands", () => {
+  it("completes share_data_page when dashboard.published lands", () => {
     renderHarness({
-      activeMilestoneKey: "share_dashboard",
-      completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+      activeMilestoneKey: "share_data_page",
+      completedMilestones: ["add_dataset", "run_query", "build_data_page"],
     });
 
     act(() => {
-      NuxEvents.emit("dashboard.published", { dashboardId: "dash-1" });
+      NuxEvents.emit("data_page.published", { dataPageId: "dash-1" });
     });
 
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent(
-      "share_dashboard",
+      "share_data_page",
     );
-    expect(screen.getByTestId("recent-dashboard-id")).toHaveTextContent(
+    expect(screen.getByTestId("recent-data-page-id")).toHaveTextContent(
       "dash-1",
     );
   });
 
-  it("does not complete share_dashboard from dashboard.created", () => {
+  it("does not complete share_data_page from dashboard.created", () => {
     renderHarness({
-      activeMilestoneKey: "share_dashboard",
-      completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+      activeMilestoneKey: "share_data_page",
+      completedMilestones: ["add_dataset", "run_query", "build_data_page"],
     });
 
     act(() => {
-      NuxEvents.emit("dashboard.created", { dashboardId: "dash-2" });
+      NuxEvents.emit("data_page.created", { dataPageId: "dash-2" });
     });
 
     expect(screen.getByTestId("completed-milestones")).toHaveTextContent(
-      "add_dataset,run_query,build_dashboard",
+      "add_dataset,run_query,build_data_page",
     );
-    expect(screen.getByTestId("recent-dashboard-id")).toHaveTextContent(
+    expect(screen.getByTestId("recent-data-page-id")).toHaveTextContent(
       "dash-2",
     );
   });
 
   it("maps share-blocked events to the tutorial copy", () => {
-    renderHarness({ activeMilestoneKey: "share_dashboard" });
+    renderHarness({ activeMilestoneKey: "share_data_page" });
 
     act(() => {
-      NuxEvents.emit("dashboard.shareBlocked", {
-        reason: "shareable_dashboard_limit",
+      NuxEvents.emit("data_page.shareBlocked", {
+        reason: "shareable_data_page_limit",
       });
     });
 
@@ -152,15 +152,15 @@ describe("useNuxCompletionEvents", () => {
 
   it("forgets the captured dashboard when it is deleted", () => {
     renderHarness({
-      activeMilestoneKey: "share_dashboard",
-      recentDashboardId: "dash-1",
+      activeMilestoneKey: "share_data_page",
+      recentDataPageId: "dash-1",
     });
 
     act(() => {
-      NuxEvents.emit("dashboard.deleted", { dashboardId: "dash-1" });
+      NuxEvents.emit("data_page.deleted", { dataPageId: "dash-1" });
     });
 
-    expect(screen.getByTestId("recent-dashboard-id")).toHaveTextContent("");
+    expect(screen.getByTestId("recent-data-page-id")).toHaveTextContent("");
     expect(screen.getByTestId("active-milestone")).toHaveTextContent("");
   });
 

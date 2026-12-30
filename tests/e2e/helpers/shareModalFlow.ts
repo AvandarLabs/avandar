@@ -12,9 +12,9 @@ function shareDialog(page: Page): Locator {
 }
 
 /**
- * Opens the share modal from a dataset, dashboard, or map view and waits for
+ * Opens the share modal from a dataset, data page, or map view and waits for
  * the Add people/groups/tags combobox. Datasets place Share inside the
- * "More dataset actions" menu; dashboards and maps expose a top-level button.
+ * "More dataset actions" menu; data pages and maps expose a top-level button.
  */
 export async function openShareModal(page: Page): Promise<void> {
   const moreActionsButton = page.getByRole("button", {

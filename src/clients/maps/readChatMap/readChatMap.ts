@@ -1,8 +1,8 @@
 import { z } from "zod";
 import {
-  DashboardMaps,
-  MAX_DASHBOARD_MAP_DATASETS,
-} from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps";
+  DataPageMaps,
+  MAX_DATA_PAGE_MAP_DATASETS,
+} from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { isDesktop } from "$/platform/isDesktop";
 
@@ -16,7 +16,7 @@ const ACCESS_DENIED_PATTERN =
 /**
  * Chat-eligibility result for one saved map. `ready` carries the readable
  * map, `unavailable` means the map cannot be offered, and `network_error`
- * means the lookup failed in transit. Use it when confirming a Map dashboard
+ * means the lookup failed in transit. Use it when confirming a Map data page
  * card or rendering a Map preview.
  */
 export type ReadChatMapResult =
@@ -103,7 +103,7 @@ async function _readMapRecord(
 
 /**
  * Returns whether a saved map is chat-eligible in this workspace, including
- * the readable map name when it is. Use it when confirming a Map dashboard
+ * the readable map name when it is. Use it when confirming a Map data page
  * card or rendering a Map preview.
  */
 export async function readChatMap(
@@ -121,10 +121,10 @@ export async function readChatMap(
     if (!mapRecord) {
       return { kind: "unavailable" };
     }
-    const datasetIds = DashboardMaps.getDatasetIdsFromLayers(mapRecord.layers);
+    const datasetIds = DataPageMaps.getDatasetIdsFromLayers(mapRecord.layers);
     if (
       datasetIds.length === 0 ||
-      datasetIds.length > MAX_DASHBOARD_MAP_DATASETS
+      datasetIds.length > MAX_DATA_PAGE_MAP_DATASETS
     ) {
       return { kind: "unavailable" };
     }
@@ -133,7 +133,7 @@ export async function readChatMap(
       datasetIds,
     });
     if (
-      !DashboardMaps.isEligibleForReadableDatasets({
+      !DataPageMaps.isEligibleForReadableDatasets({
         datasetIds,
         readableDatasetIds,
       })

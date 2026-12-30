@@ -12,11 +12,11 @@ const STORAGE_REMOVE_LIMIT = 1000;
 const WORKSPACES_BUCKET = "workspaces";
 
 /**
- * Buckets holding published dashboard snapshots. A snapshot is named
- * `dashboards/<dashboardId>/...` with no workspace segment, so the
+ * Buckets holding published data page snapshots. A snapshot is named
+ * `data-pages/<dataPageId>/...` with no workspace segment, so the
  * `workspaces` bucket sweep never reaches one.
  */
-const DASHBOARD_SNAPSHOT_BUCKETS = ["published", "published-private"] as const;
+const DATA_PAGE_SNAPSHOT_BUCKETS = ["published", "published-private"] as const;
 
 /** Stored files in one bucket. */
 export type WorkspaceFileList = Readonly<{
@@ -28,7 +28,7 @@ export type WorkspaceFileList = Readonly<{
 export type WorkspaceCleanupStep =
   | "polarRevoke"
   | "workspaceFiles"
-  | "dashboardSnapshots";
+  | "dataPageSnapshots";
 
 /** A cleanup step that failed, as reported to `onCleanupFailure`. */
 export type WorkspaceCleanupFailure = Readonly<{
@@ -108,37 +108,37 @@ async function _listWorkspaceBucketFiles(
 }
 
 /**
- * Every dashboard id in the workspace, read in pages ordered by id so no row
+ * Every data page id in the workspace, read in pages ordered by id so no row
  * past PostgREST's response cap is missed.
  */
-async function _listDashboardIds(options: WorkspaceOptions): Promise<string[]> {
+async function _listDataPageIds(options: WorkspaceOptions): Promise<string[]> {
   const { supabaseAdminClient, workspaceId } = options;
-  const dashboards = await readAllRows((fromRow, toRow) => {
+  const dataPages = await readAllRows((fromRow, toRow) => {
     return supabaseAdminClient
-      .from("dashboards")
+      .from("data_pages")
       .select("id")
       .eq("workspace_id", workspaceId)
       .order("id")
       .range(fromRow, toRow)
       .throwOnError();
   });
-  return dashboards.map(prop("id"));
+  return dataPages.map(prop("id"));
 }
 
 async function _listSnapshotFiles(
   options: WorkspaceOptions,
 ): Promise<WorkspaceFileList[]> {
   const { supabaseAdminClient } = options;
-  const dashboardIds = await _listDashboardIds(options);
+  const dataPageIds = await _listDataPageIds(options);
   const fileLists = await Promise.all(
-    dashboardIds.flatMap((dashboardId) => {
-      return DASHBOARD_SNAPSHOT_BUCKETS.map(async (bucket) => {
+    dataPageIds.flatMap((dataPageId) => {
+      return DATA_PAGE_SNAPSHOT_BUCKETS.map(async (bucket) => {
         return {
           bucket,
           paths: await _listFilePaths({
             supabaseAdminClient,
             bucket,
-            prefix: `dashboards/${dashboardId}`,
+            prefix: `data-pages/${dataPageId}`,
           }),
         };
       });
@@ -257,10 +257,10 @@ async function _deleteWorkspace(
       return _removeFiles({ supabaseAdminClient, fileLists });
     },
   });
-  // Snapshots go before the workspace row: the cascade drops the dashboards
+  // Snapshots go before the workspace row: the cascade drops the data pages
   // that map snapshot paths to this workspace.
   const removedSnapshotCount = await _runCleanup({
-    step: "dashboardSnapshots",
+    step: "dataPageSnapshots",
     deleteOptions: options,
     fallback: 0,
     run: async () => {
@@ -282,7 +282,7 @@ async function _deleteWorkspace(
 
 /**
  * Deletes a workspace the way the product does: its subscription (revoked in
- * Polar first), its files in the `workspaces` bucket, its dashboard snapshots,
+ * Polar first), its files in the `workspaces` bucket, its data page snapshots,
  * and then the row, which cascades to every workspace-scoped table.
  *
  * Used by the workspace delete route and by `ava user delete`.

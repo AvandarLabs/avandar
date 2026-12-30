@@ -10,7 +10,7 @@
  *
  * A missing subscription, or one that is neither active nor trialing, gets
  * the free allowance, the same rule
- * `util__workspace_max_shareable_dashboards` follows.
+ * `util__workspace_max_shareable_data_pages` follows.
  *
  * @returns The monthly allowance, never null.
  */

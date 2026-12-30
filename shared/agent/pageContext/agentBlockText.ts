@@ -164,7 +164,7 @@ export function formatTileTitle(
 }
 
 /**
- * The line that counts a dashboard's charts past the listing cap, so the
+ * The line that counts a data page's charts past the listing cap, so the
  * model knows the list is partial. Shared by the page, attached, and
  * mentioned blocks.
  */

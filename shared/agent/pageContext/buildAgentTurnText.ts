@@ -58,7 +58,7 @@ type BuildAgentTurnTextOptions = {
    * Lines about cards the user resolved since the agent last heard, sent
    * first.
    */
-  dashboardCardLines?: readonly string[];
+  dataPageCardLines?: readonly string[];
   /**
    * A hosted Try again of the latest answer: the line goes before the
    * message.
@@ -67,7 +67,7 @@ type BuildAgentTurnTextOptions = {
 };
 
 /**
- * The text of one agent turn: the dashboard card lines, the page block, the
+ * The text of one agent turn: the data page card lines, the page block, the
  * attached block, the mentioned block, then the user's message. On a Try
  * again the Try again line goes between the blocks and the message. A page
  * or attached block identical to the previous turn's becomes one short line,
@@ -80,7 +80,7 @@ export function buildAgentTurnText(
   options: Readonly<BuildAgentTurnTextOptions>,
 ): string {
   const blocks = [
-    ...(options.dashboardCardLines ?? []),
+    ...(options.dataPageCardLines ?? []),
     _pageText({
       pageBlock: options.pageBlock,
       previousPageBlock: options.previousPageBlock,

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { NuxProgressClient } from "@/clients/NuxProgressClient/NuxProgressClient";
-import { FIRST_DASHBOARD_PREREQUISITES } from "@/components/Nux/NuxPrerequisites/firstDashboard/firstDashboardPrerequisites/firstDashboardPrerequisites";
+import { FIRST_DATA_PAGE_PREREQUISITES } from "@/components/Nux/NuxPrerequisites/firstDataPage/firstDataPagePrerequisites/firstDataPagePrerequisites";
 import { NuxPrerequisiteJudge } from "@/components/Nux/NuxPrerequisites/NuxPrerequisiteJudge/NuxPrerequisiteJudge";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
@@ -25,7 +25,7 @@ export function useNuxPrerequisiteJudge(): void {
           facts: artifacts,
           completedMilestones: state.completedMilestones,
           userUnmarkedMilestones: state.userUnmarkedMilestones,
-          prerequisites: FIRST_DASHBOARD_PREREQUISITES,
+          prerequisites: FIRST_DATA_PAGE_PREREQUISITES,
           isCatchUpSuppressed: state.isCatchUpSuppressed,
         });
         if (keys.length > 0) {

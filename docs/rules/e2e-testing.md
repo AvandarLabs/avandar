@@ -107,20 +107,20 @@ Appropriate (Arrange / teardown / oracle):
   `tests/e2e/helpers/seedCanceledSubscriptionForWorkspace.ts` — seed subscription
   state and skip the slow Polar checkout (not under test).
 - `tests/e2e/helpers/assignE2ESecondaryMemberRole.ts` — seed a member role.
-- `tests/e2e/helpers/seedDashboard.ts` (`deleteAllDashboardsForOwner`,
-  `deleteDashboardsByIds`) — setup and teardown.
+- `tests/e2e/helpers/seedDataPage.ts` (`deleteAllDataPagesForOwner`,
+  `deleteDataPagesByIds`) — setup and teardown.
 - `tests/e2e/helpers/supabaseAdminClient.ts` (`getWorkspaceIdBySlug`) — oracle.
 
 Not appropriate — must simulate the user:
 
 ```ts
 // ❌ Mid-test rename via a direct DB write. The running app never learns about
-// it, so its dashboards cache stays stale — this made save-to-dashboard-renders
+// it, so its data pages cache stays stale — this made save-to-data-page-renders
 // flaky. Rename through the UI, or seed the name before the page loads.
 await admin
-  .from("dashboards")
+  .from("data_pages")
   .update({ name: TARGET_NAME })
-  .eq("id", dashboardId);
+  .eq("id", dataPageId);
 ```
 
 If a distinct name is only needed to disambiguate, make the entity the only one
@@ -175,8 +175,8 @@ but that is a per-screen product decision and not a licence to reload.
 A test that asserts _rendering_ (a chart/element appears) should seed a
 constant/literal result, not build and query a real dataset — otherwise it
 inherits the data pipeline's flakiness. Query a real dataset only when the query
-itself is under test. `save-to-dashboard-renders` seeds its bar chart with a
-literal `VALUES` query, like `save-to-dashboard`'s `SELECT 1 AS mocked_column`.
+itself is under test. `save-to-data-page-renders` seeds its bar chart with a
+literal `VALUES` query, like `save-to-data-page`'s `SELECT 1 AS mocked_column`.
 
 ## Locate by role and scope; never assert a bare generic label
 
@@ -253,7 +253,7 @@ passes in isolation).
   parse slow on an **aged** process. A candidate whose flake is the opposite (it
   needs a **warm** process) stays on the shared `page`: a heavy route slow to
   render cold (e.g. the Puck dashboard-editor iframe with recharts) fails harder
-  on a fresh browser. `dashboard-chat-block` (~14.7k-row upload) is the
+  on a fresh browser. `data-page-chat-block` (~14.7k-row upload) is the
   counter-example — it clears the row bar but its flake is cold-render, so it
   uses `page`. Confirm the flake is parse-slowness-on-an-aged-process before
   opting a candidate in.

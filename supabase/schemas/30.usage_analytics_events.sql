@@ -15,15 +15,15 @@ create table public.usage_analytics_events (
   -- The workspace the event is scoped to. Most events have a workspace. A
   -- few (signup, login) may not and may be NULL.
   workspace_id uuid references public.workspaces (id) on update cascade on delete cascade,
-  -- The user that triggered the event. NULL for anonymous public dashboard
+  -- The user that triggered the event. NULL for anonymous public data page
   -- views.
   user_id uuid references auth.users (id) on update cascade on delete set null,
   -- Short, stable event name. Examples: `dataset.imported`, `query.ran`,
-  -- `dashboard.published`, `chat.message_sent`. Keep names stable so we
+  -- `data_page.published`, `chat.message_sent`. Keep names stable so we
   -- can group by `event_name` over time.
   event_name text not null,
   -- Optional app surface where the event originated (data_sources,
-  -- data_explorer, dashboards, gis, case_types, case_records, settings). Null
+  -- data_explorer, data pages, gis, case_types, case_records, settings). Null
   -- for events that aren't bound to a specific app surface.
   app public.app_type,
   -- Optional free-form JSON payload. Keep payloads small and scrubbed of
@@ -109,12 +109,12 @@ with
       'dataset.imported',
       'query.ran',
       'query.failed',
-      'dashboard.published',
-      'dashboard.share_settings_updated',
-      'dashboard.block_added_via_chat',
-      'dashboard.filter_changed',
-      'dashboard.pdf_export_opened',
-      'dashboard.pdf_exported',
+      'data_page.published',
+      'data_page.share_settings_updated',
+      'data_page.block_added_via_chat',
+      'data_page.filter_changed',
+      'data_page.pdf_export_opened',
+      'data_page.pdf_exported',
       'chat.message_sent',
       'chat.sql_generated',
       'nux.started',
@@ -177,7 +177,7 @@ create or replace function public.util__analytics_event_category (p_event_name t
       when 'workspace.created' then 'activation'
       when 'dataset.imported' then 'activation'
       when 'query.ran' then 'activation'
-      when 'dashboard.published' then 'activation'
+      when 'data_page.published' then 'activation'
       -- Every nux event is an activation-funnel signal, including the two
       -- negative ones: a dismissal is a drop-off inside activation, and a
       -- restart is a re-entry into it. Filing them elsewhere would split one
@@ -193,23 +193,23 @@ create or replace function public.util__analytics_event_category (p_event_name t
       when 'chat.sql_generated' then 'engagement'
       when 'chat.turn_completed' then 'engagement'
       when 'chat.turn_failed' then 'engagement'
-      when 'dashboard.block_added_via_chat' then 'engagement'
-      when 'dashboard.filter_changed' then 'engagement'
-      when 'dashboard.share_settings_updated' then 'engagement'
-      when 'dashboard.pdf_export_opened' then 'engagement'
-      when 'dashboard.pdf_exported' then 'engagement'
+      when 'data_page.block_added_via_chat' then 'engagement'
+      when 'data_page.filter_changed' then 'engagement'
+      when 'data_page.share_settings_updated' then 'engagement'
+      when 'data_page.pdf_export_opened' then 'engagement'
+      when 'data_page.pdf_exported' then 'engagement'
       when 'query.failed' then 'engagement'
       -- expansion
       when 'workspace.invite_sent' then 'expansion'
       when 'workspace.invite_accepted' then 'expansion'
       when 'member.removed' then 'expansion'
-      when 'dashboard.public_viewed' then 'expansion'
+      when 'data_page.public_viewed' then 'expansion'
       -- Deletions are shrink signals, and `expansion` is the only category
       -- that models the account shrinking (see the enum's own comment, and
       -- `member.removed` above). Filing them under `engagement` would inflate
       -- engagement with churn.
       when 'dataset.deleted' then 'expansion'
-      when 'dashboard.deleted' then 'expansion'
+      when 'data_page.deleted' then 'expansion'
       -- revenue
       when 'subscription.created' then 'revenue'
       when 'subscription.plan_changed' then 'revenue'

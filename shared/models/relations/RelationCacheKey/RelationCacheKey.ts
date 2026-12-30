@@ -101,10 +101,10 @@ export function makePrincipalKeyFromWorkspaceSession(params: {
 
 /**
  * Builds the public-session principal key:
- * `p:<bucket>:<dashboardId>:<snapshotRevision>`. A published snapshot is its
+ * `p:<bucket>:<dataPageId>:<snapshotRevision>`. A published snapshot is its
  * own authorization boundary, so this form carries no user.
  *
- * `dashboardId` is a compile-time-only brand over `string` with no runtime
+ * `dataPageId` is a compile-time-only brand over `string` with no runtime
  * validation elsewhere, and `bucket` is likewise plain `string` at this
  * boundary, so without these checks a value containing `:` in either could
  * make two different principals collide on one key, the same defect class
@@ -119,11 +119,11 @@ export function makePrincipalKeyFromWorkspaceSession(params: {
  * key back apart must `decodeURIComponent` that segment.
  *
  * @throws if `bucket` is not one of the known snapshot bucket names, if
- *   `dashboardId` is not a bare UUID, or if `snapshotRevision` is empty.
+ *   `dataPageId` is not a bare UUID, or if `snapshotRevision` is empty.
  */
 export function makePrincipalKeyFromPublicSession(params: {
   bucket: string;
-  dashboardId: string;
+  dataPageId: string;
   snapshotRevision: string;
 }): PrincipalKey {
   assert(
@@ -131,14 +131,14 @@ export function makePrincipalKeyFromPublicSession(params: {
     `bucket "${params.bucket}" must be one of ${PUBLIC_SNAPSHOT_BUCKET_NAMES.join(", ")}`,
   );
   assert(
-    RelationRef.isUuid(params.dashboardId),
-    `dashboardId "${params.dashboardId}" must be a UUID`,
+    RelationRef.isUuid(params.dataPageId),
+    `dataPageId "${params.dataPageId}" must be a UUID`,
   );
   assert(
     params.snapshotRevision.length > 0,
     "snapshotRevision must not be empty",
   );
-  return `p:${params.bucket}:${params.dashboardId}:${encodeURIComponent(
+  return `p:${params.bucket}:${params.dataPageId}:${encodeURIComponent(
     params.snapshotRevision,
   )}`;
 }

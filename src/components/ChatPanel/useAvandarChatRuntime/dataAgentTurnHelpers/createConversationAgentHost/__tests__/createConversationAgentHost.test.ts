@@ -1,7 +1,7 @@
 import { Model } from "@avandar/models";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
-import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import { AgentDataPageBlock } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlock";
 import { createConversationAgentHost } from "../createConversationAgentHost";
 import {
   HOST_REQUEST,
@@ -16,14 +16,14 @@ const {
   explorerShowQueryMock,
   runQueryMock,
   checkQueryOnDeviceMock,
-  addAgentDashboardBlockMock,
+  addAgentDataPageBlockMock,
   recordClarificationShownMock,
 } = vi.hoisted(() => {
   return {
     recordClarificationShownMock: vi.fn().mockResolvedValue("audit-1"),
     runQueryMock: vi.fn(),
     checkQueryOnDeviceMock: vi.fn(),
-    addAgentDashboardBlockMock: vi.fn(),
+    addAgentDataPageBlockMock: vi.fn(),
     showQueryInChatMock: vi
       .fn()
       .mockResolvedValue({ kind: "empty", columns: [], rowCount: 0 }),
@@ -55,9 +55,9 @@ vi.mock(
 );
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock",
+  "@/components/ChatPanel/useAvandarChatRuntime/dataPageBlocks/addAgentDataPageBlock/addAgentDataPageBlock",
   () => {
-    return { addAgentDashboardBlock: addAgentDashboardBlockMock };
+    return { addAgentDataPageBlock: addAgentDataPageBlockMock };
   },
 );
 
@@ -111,7 +111,7 @@ describe("createConversationAgentHost", () => {
   it("follows the page of the current turn, not the first", async () => {
     const state = makeAgentState(makeAgentTurn("data-explorer"));
     const host = createConversationAgentHost(state);
-    state.turnRef.current = makeAgentTurn("dashboard");
+    state.turnRef.current = makeAgentTurn("data_page");
 
     await host.showQuery(HOST_REQUEST);
 
@@ -126,7 +126,7 @@ describe("createConversationAgentHost", () => {
       gadgetId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
       subId: null,
     } as const;
-    const turn = makeAgentTurn("dashboard", {
+    const turn = makeAgentTurn("data_page", {
       apiMessages: [
         Model.make("ChatClientMessage", {
           role: "user",
@@ -154,9 +154,9 @@ describe("createConversationAgentHost", () => {
   });
 
   it("shows question cards in the current turn's panel", async () => {
-    const state = makeAgentState(makeAgentTurn("dashboard"));
+    const state = makeAgentState(makeAgentTurn("data_page"));
     const host = createConversationAgentHost(state);
-    const laterTurn = makeAgentTurn("dashboard");
+    const laterTurn = makeAgentTurn("data_page");
     state.turnRef.current = laterTurn;
 
     await host.askUser({
@@ -191,7 +191,7 @@ describe("createConversationAgentHost", () => {
   });
 
   it("shows an offline turn on a dashboard in the chat", async () => {
-    const turn = makeAgentTurn("dashboard", { isOffline: true });
+    const turn = makeAgentTurn("data_page", { isOffline: true });
     await createConversationAgentHost(makeAgentState(turn)).showQuery(
       HOST_REQUEST,
     );
@@ -206,11 +206,11 @@ describe("createConversationAgentHost", () => {
       columns: [],
       rowCount: 3,
     });
-    const state = makeAgentState(makeAgentTurn("dashboard"));
+    const state = makeAgentState(makeAgentTurn("data_page"));
     const host = createConversationAgentHost(state);
     const laterWorkspaceId =
       "workspace-2" as DataAgentTurnOptions["workspaceId"];
-    state.turnRef.current = makeAgentTurn("dashboard", {
+    state.turnRef.current = makeAgentTurn("data_page", {
       workspaceId: laterWorkspaceId,
     });
 
@@ -243,7 +243,7 @@ describe("createConversationAgentHost placeholders", () => {
   });
 
   it("stores the restored SQL on the chat result card", async () => {
-    const state = makeAgentStateWithKings(makeAgentTurn("dashboard"));
+    const state = makeAgentStateWithKings(makeAgentTurn("data_page"));
 
     await createConversationAgentHost(state).showQuery({
       sql: `SELECT 1 FROM t WHERE "patient_name" = '<value 1>'`,
@@ -260,7 +260,7 @@ describe("createConversationAgentHost placeholders", () => {
   });
 
   it("shows a chat result's summary with the real value", async () => {
-    const state = makeAgentStateWithKings(makeAgentTurn("dashboard"));
+    const state = makeAgentStateWithKings(makeAgentTurn("data_page"));
 
     await createConversationAgentHost(state).showQuery({
       sql: `SELECT 1 FROM t WHERE "patient_name" = '<value 1>'`,
@@ -275,32 +275,32 @@ describe("createConversationAgentHost placeholders", () => {
   });
 
   it("puts the real value in a dashboard card's block", async () => {
-    addAgentDashboardBlockMock.mockImplementation(
+    addAgentDataPageBlockMock.mockImplementation(
       async ({ cards, request }) => {
         cards.push(
-          AgentDashboardBlock.create({
+          AgentDataPageBlock.create({
             block: request.block,
-            candidates: [{ id: "dashboard-1", name: "Mortality" }],
+            candidates: [{ id: "data-page-1", name: "Mortality" }],
           }),
         );
         return { kind: "card_shown" };
       },
     );
-    const state = makeAgentStateWithKings(makeAgentTurn("dashboard"));
+    const state = makeAgentStateWithKings(makeAgentTurn("data_page"));
 
-    await createConversationAgentHost(state).addDashboardBlock!({
-      dashboard: "Mortality",
+    await createConversationAgentHost(state).addDataPageBlock!({
+      dataPage: "Mortality",
       block: { kind: "HeadingBlock", text: "Deaths in <value 1>" },
     });
 
-    expect(state.dashboardCards[0]?.block).toEqual({
+    expect(state.dataPageCards[0]?.block).toEqual({
       kind: "HeadingBlock",
       text: "Deaths in Kings",
     });
   });
 
   it("shows a question card's text and labels with the real value and posts its options masked", async () => {
-    const turn = makeAgentTurn("dashboard");
+    const turn = makeAgentTurn("data_page");
 
     await createConversationAgentHost(makeAgentStateWithKings(turn)).askUser({
       question: "Did you mean <value 1>?",
@@ -325,7 +325,7 @@ describe("createConversationAgentHost placeholders", () => {
       data: [{ x: "Kings" }, { x: "Kingston" }],
     });
     const host = createConversationAgentHost(
-      makeAgentStateWithKings(makeAgentTurn("dashboard")),
+      makeAgentStateWithKings(makeAgentTurn("data_page")),
     );
 
     const { signal } = new AbortController();

@@ -13,7 +13,7 @@ import { messages as swahiliMessages } from "@/i18n/locales/sw/messages";
 import { messages as simplifiedChineseMessages } from "@/i18n/locales/zh-Hans/messages";
 import { messages as traditionalChineseMessages } from "@/i18n/locales/zh-Hant/messages";
 import { useChatRuntimeCopy } from "./useChatRuntimeCopy";
-import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { ChatGeneratedDataPageBlock } from "$/types/chat.types";
 import type { I18n } from "@lingui/core";
 import type { ReactNode } from "react";
 
@@ -21,17 +21,17 @@ const i18n = setupI18n({ locale: "en", messages: { en: englishMessages } });
 
 /** Formats a confirmation through the hook, as the chat runtime does. */
 function _formatWithHook(
-  options: Readonly<{ i18n: I18n; block: ChatGeneratedDashboardBlock }>,
+  options: Readonly<{ i18n: I18n; block: ChatGeneratedDataPageBlock }>,
 ): string {
   const { result } = renderHook(useChatRuntimeCopy, {
     wrapper: ({ children }: { children: ReactNode }) => {
       return createElement(I18nProvider, { i18n: options.i18n }, children);
     },
   });
-  return result.current.copy.formatDashboardBlockAdded(options.block);
+  return result.current.copy.formatDataPageBlockAdded(options.block);
 }
 
-describe("useChatRuntimeCopy formatDashboardBlockAdded", () => {
+describe("useChatRuntimeCopy formatDataPageBlockAdded", () => {
   it.each([
     ["ar", arabicMessages],
     ["es", spanishMessages],
@@ -215,7 +215,7 @@ describe("useChatRuntimeCopy formatDashboardBlockAdded", () => {
     },
   ] satisfies Array<{
     caseName: string;
-    block: ChatGeneratedDashboardBlock;
+    block: ChatGeneratedDataPageBlock;
     expected: string;
   }>)(
     "returns the expected English confirmation for $caseName",

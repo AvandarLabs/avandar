@@ -61,14 +61,14 @@ values
 insert into public.role_group_app_roles (role_group_id, app, role)
 values
   ('e2406005-0000-4000-8000-000000000005', 'settings', 'admin'),
-  ('e2406005-0000-4000-8000-000000000005', 'dashboards', 'admin'),
-  ('e2406006-0000-4000-8000-000000000006', 'dashboards', 'editor');
+  ('e2406005-0000-4000-8000-000000000005', 'data_pages', 'admin'),
+  ('e2406006-0000-4000-8000-000000000006', 'data_pages', 'editor');
 
 update public.workspace_memberships set role_group_id = 'e2406005-0000-4000-8000-000000000005' where user_id = 'e2400005-0000-4000-8000-000000000005';
 
 update public.workspace_memberships set role_group_id = 'e2406006-0000-4000-8000-000000000006' where user_id = 'e2400006-0000-4000-8000-000000000006';
 
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, visibility, is_restricted, snapshot_revision)
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config, visibility, is_restricted, snapshot_revision)
 values
   ('e2404001-0000-4000-8000-000000000001', 'e2401001-0000-4000-8000-000000000001', 'e2400001-0000-4000-8000-000000000001', 'e2403001-0000-4000-8000-000000000001', 'Page 1', '{}', 'workspace', 'false', 'e2407001-0000-4000-8000-000000000001'),
   ('e2404002-0000-4000-8000-000000000002', 'e2401001-0000-4000-8000-000000000001', 'e2400001-0000-4000-8000-000000000001', 'e2403001-0000-4000-8000-000000000001', 'Page 2', '{}', 'workspace', 'false', 'e2407002-0000-4000-8000-000000000002'),
@@ -76,9 +76,9 @@ values
 
 insert into public.resource_shares (id, workspace_id, resource_type, resource_id, principal_type, principal_id, role)
 values
-  ('e2405001-0000-4000-8000-000000000001', 'e2401001-0000-4000-8000-000000000001', 'dashboard', 'e2404001-0000-4000-8000-000000000001', 'user', 'e2400002-0000-4000-8000-000000000002', 'viewer'),
-  ('e2405002-0000-4000-8000-000000000002', 'e2401001-0000-4000-8000-000000000001', 'dashboard', 'e2404001-0000-4000-8000-000000000001', 'user', 'e2400003-0000-4000-8000-000000000003', 'editor'),
-  ('e2405003-0000-4000-8000-000000000003', 'e2401001-0000-4000-8000-000000000001', 'dashboard', 'e2404003-0000-4000-8000-000000000003', 'user', 'e2400003-0000-4000-8000-000000000003', 'editor');
+  ('e2405001-0000-4000-8000-000000000001', 'e2401001-0000-4000-8000-000000000001', 'data_page', 'e2404001-0000-4000-8000-000000000001', 'user', 'e2400002-0000-4000-8000-000000000002', 'viewer'),
+  ('e2405002-0000-4000-8000-000000000002', 'e2401001-0000-4000-8000-000000000001', 'data_page', 'e2404001-0000-4000-8000-000000000001', 'user', 'e2400003-0000-4000-8000-000000000003', 'editor'),
+  ('e2405003-0000-4000-8000-000000000003', 'e2401001-0000-4000-8000-000000000001', 'data_page', 'e2404003-0000-4000-8000-000000000003', 'user', 'e2400003-0000-4000-8000-000000000003', 'editor');
 
 select plan(28);
 
@@ -225,7 +225,7 @@ select throws_ok(
 );
 
 reset role;
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, visibility, snapshot_revision)
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config, visibility, snapshot_revision)
 values
   ('e2404004-0000-4000-8000-000000000004', 'e2401001-0000-4000-8000-000000000001', 'e2400001-0000-4000-8000-000000000001', 'e2403001-0000-4000-8000-000000000001', 'Public page', '{}', 'public', 'e2407004-0000-4000-8000-000000000004');
 
@@ -270,7 +270,7 @@ select isnt(
   '2020-01-01'::timestamptz,
   'a change gives the settings a new updated_at'
 );
-delete from public.dashboards where id = 'e2404001-0000-4000-8000-000000000001';
+delete from public.data_pages where id = 'e2404001-0000-4000-8000-000000000001';
 select is_empty(
   $$select 1 from public.data_pages__publish_settings
     where data_page_id = 'e2404001-0000-4000-8000-000000000001'$$,

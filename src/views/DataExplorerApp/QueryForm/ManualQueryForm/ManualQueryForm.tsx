@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 
 /**
  * Callbacks invoked when the user changes the form. Mirrors the action set on
- * `DataExplorerStateManager` so both Data Explorer and dashboard editors can
+ * `DataExplorerStateManager` so both Data Explorer and data page editors can
  * drive this form. Implementations are expected to regenerate the raw SQL
  * (via `structuredQueryToSql`) and update sync metadata.
  */

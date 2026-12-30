@@ -13,7 +13,7 @@ const PluginVizSettingsSchema = z.record(
 
 /**
  * Checks a plugin chart config keyed by column ID, for example one read back
- * from a saved dashboard, before anything renders it.
+ * from a saved data page, before anything renders it.
  */
 export const AvaPluginVizConfigSchema: z.ZodType<AvaPluginVizConfig> = z.object(
   {

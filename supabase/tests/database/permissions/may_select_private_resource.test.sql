@@ -33,7 +33,7 @@ values ('a400cf01-0000-4000-8000-000000000001'::uuid, 'a4001001-0000-4000-8000-0
 insert into public.role_group_app_roles (role_group_id, app, role)
 values
   ('a400cf01-0000-4000-8000-000000000001'::uuid, 'settings'::public.app_type, 'admin'::public.role_level),
-  ('a400cf01-0000-4000-8000-000000000001'::uuid, 'dashboards'::public.app_type, 'admin'::public.role_level),
+  ('a400cf01-0000-4000-8000-000000000001'::uuid, 'data_pages'::public.app_type, 'admin'::public.role_level),
   ('a400cf01-0000-4000-8000-000000000001'::uuid, 'data_sources'::public.app_type, 'admin'::public.role_level);
 
 insert into public.workspace_memberships (id, workspace_id, user_id, role_group_id)
@@ -46,7 +46,7 @@ values
   ('a4003001-0000-4000-8000-000000000001'::uuid, 'a4000001-0000-4000-8000-000000000001'::uuid, 'a4001001-0000-4000-8000-000000000001'::uuid, 'a4002001-0000-4000-8000-000000000001'::uuid, 'A4 Owner', 'A4 Owner'),
   ('a4003002-0000-4000-8000-000000000002'::uuid, 'a4000002-0000-4000-8000-000000000002'::uuid, 'a4001001-0000-4000-8000-000000000001'::uuid, 'a4002002-0000-4000-8000-000000000002'::uuid, 'A4 Admin', 'A4 Admin');
 
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted, visibility)
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted, visibility)
 values
   ('a4005001-0000-4000-8000-000000000001'::uuid, 'a4001001-0000-4000-8000-000000000001'::uuid, 'a4000001-0000-4000-8000-000000000001'::uuid, 'a4003001-0000-4000-8000-000000000001'::uuid, 'private', '{}'::jsonb, true, 'draft'),
   ('a4005002-0000-4000-8000-000000000002'::uuid, 'a4001001-0000-4000-8000-000000000001'::uuid, 'a4000001-0000-4000-8000-000000000001'::uuid, 'a4003001-0000-4000-8000-000000000001'::uuid, 'unrestricted', '{}'::jsonb, false, 'draft');
@@ -73,7 +73,7 @@ select set_config(
 );
 
 select is(
-  public.util__auth_user_may_select_dashboard ('a4005001-0000-4000-8000-000000000001'::uuid),
+  public.util__auth_user_may_select_data_page ('a4005001-0000-4000-8000-000000000001'::uuid),
   false,
   'settings admin may not select a dashboard private to its owner'
 );
@@ -85,7 +85,7 @@ select is(
 );
 
 select is(
-  public.util__auth_user_may_select_dashboard ('a4005002-0000-4000-8000-000000000002'::uuid),
+  public.util__auth_user_may_select_data_page ('a4005002-0000-4000-8000-000000000002'::uuid),
   true,
   'settings admin may still select an unrestricted dashboard'
 );
@@ -94,7 +94,7 @@ select is(
 select is(
   (
     select count(*)::int
-    from public.dashboards
+    from public.data_pages
     where id = 'a4005001-0000-4000-8000-000000000001'::uuid
   ),
   0,
@@ -110,7 +110,7 @@ select set_config(
 );
 
 select is(
-  public.util__auth_user_may_select_dashboard ('a4005001-0000-4000-8000-000000000001'::uuid),
+  public.util__auth_user_may_select_data_page ('a4005001-0000-4000-8000-000000000001'::uuid),
   true,
   'the owner may still select their own private dashboard'
 );

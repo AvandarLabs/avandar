@@ -275,7 +275,7 @@ describe("AvaQueryClient error reporting", () => {
       parseError.issues.map((issue) => {
         return issue.path;
       }),
-    ).toEqual([["max_shareable_dashboards_allowed"]]);
+    ).toEqual([["max_shareable_data_pages_allowed"]]);
     expect(checkForUpdateMock).toHaveBeenCalledTimes(1);
   });
   it("reports the missing main table without a redundant probe", async () => {
@@ -283,7 +283,7 @@ describe("AvaQueryClient error reporting", () => {
     const error = {
       code: "PGRST205",
       message:
-        "Could not find the table 'public.dashboards' in the schema cache",
+        "Could not find the table 'public.data_pages' in the schema cache",
     };
     try {
       await expect(

@@ -4,15 +4,15 @@
  * before the client module graph loads.
  */
 import { vi } from "vitest";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
-/** Dashboard a ID available to local public dataset raw data client tests. */
-export const DASHBOARD_A_ID =
-  "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
-/** Dashboard b ID available to local public dataset raw data client tests. */
-export const DASHBOARD_B_ID =
-  "33333333-3333-4333-8333-333333333333" as Dashboard.Id;
+/** Data page a ID available to local public dataset raw data client tests. */
+export const DATA_PAGE_A_ID =
+  "11111111-1111-4111-8111-111111111111" as DataPage.Id;
+/** Data page b ID available to local public dataset raw data client tests. */
+export const DATA_PAGE_B_ID =
+  "33333333-3333-4333-8333-333333333333" as DataPage.Id;
 /** Dataset ID available to local public dataset raw data client tests. */
 export const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 /** Private bucket available to local public dataset raw data client tests. */
@@ -205,7 +205,7 @@ export function loadRevision(
 > {
   return options.client.loadDatasetsToMemory({
     bucket: PUBLIC_BUCKET,
-    dashboardId: DASHBOARD_A_ID,
+    dataPageId: DATA_PAGE_A_ID,
     datasetIds: [DATASET_ID],
     snapshotRevision: options.snapshotRevision,
   });

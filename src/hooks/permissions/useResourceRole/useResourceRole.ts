@@ -6,7 +6,7 @@ import type { Database } from "$/types/database.types";
 export type ResourceTypeForRole = Database["public"]["Enums"]["resource_type"];
 
 /**
- * Effective role for the signed-in user on a dashboard or dataset row.
+ * Effective role for the signed-in user on a data page or dataset row.
  *
  * @param options.resourceType Resource kind for SQL resolution.
  * @param options.resourceId Primary key of the resource.

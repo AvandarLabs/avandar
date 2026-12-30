@@ -8,7 +8,7 @@ export const nuxSelectors = {
    *
    * `undefined` means the tutorial is finished. Order comes from
    * `NuxProgress.milestoneKeys`, not from the completed array, so a user who
-   * somehow finishes `build_dashboard` first is still sent back to
+   * somehow finishes `build_data_page` first is still sent back to
    * `add_dataset`.
    */
   getFirstUnfinishedMilestoneKey(

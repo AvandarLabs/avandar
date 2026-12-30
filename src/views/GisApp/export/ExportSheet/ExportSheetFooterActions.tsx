@@ -10,10 +10,10 @@ type Props = {
   status: ExportDownloadStatus;
   errorMessage: string | undefined;
   onDownload: () => Promise<void>;
-  onAddToDashboard: () => void;
+  onAddToDataPage: () => void;
 };
 
-/** Notices, PDF download button, error status, and dashboard handoff action. */
+/** Notices, PDF download button, error status, and data page handoff action. */
 export function ExportSheetFooterActions(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
@@ -33,7 +33,7 @@ export function ExportSheetFooterActions(props: Readonly<Props>): ReactNode {
           {props.errorMessage}
         </Text>
       ) : null}
-      <Button variant="default" onClick={props.onAddToDashboard}>
+      <Button variant="default" onClick={props.onAddToDataPage}>
         {t`Add to dashboard`}
       </Button>
     </>

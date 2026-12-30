@@ -7,7 +7,7 @@ const MISSING_TABLE_ANSWER = JSON.stringify({
   code: "PGRST205",
   details: null,
   hint: null,
-  message: "Could not find the table 'public.dashboards' in the schema cache",
+  message: "Could not find the table 'public.data_pages' in the schema cache",
 });
 
 /**
@@ -17,8 +17,8 @@ const MISSING_TABLE_ANSWER = JSON.stringify({
  */
 function _renameWithMainTable(answerText: string): string {
   return answerText
-    .replaceAll("max_shareable_dashboards_allowed", "max_shareable_renamed")
-    .replaceAll('"dashboards"', '"renamed"');
+    .replaceAll("max_shareable_data_pages_allowed", "max_shareable_renamed")
+    .replaceAll('"data_pages"', '"renamed"');
 }
 
 const CORS_HEADERS = {

@@ -6,7 +6,7 @@ import type { GadgetSearchResult } from "@/clients/gadgets/searchGadgets/searchG
 import type { MentionMenuListHandle } from "@/components/RichText/MentionMenu/MentionMenuList/MentionMenuList";
 
 const {
-  DASHBOARD,
+  DATA_PAGE,
   DATASET,
   LIMITED_HINT,
   _renderList,
@@ -16,7 +16,7 @@ const {
 
 describe("MentionMenuList gadgets", () => {
   it("titles each group and shows each row's detail line", async () => {
-    _renderList({ gadgets: [DASHBOARD, DATASET] });
+    _renderList({ gadgets: [DATA_PAGE, DATASET] });
     expect(await screen.findByText("Dashboards")).toBeInTheDocument();
     expect(screen.getByText("Datasets")).toBeInTheDocument();
     expect(screen.getByText("People")).toBeInTheDocument();
@@ -29,7 +29,7 @@ describe("MentionMenuList gadgets", () => {
   it("moves the highlight from the people into the gadget groups with the arrow keys", async () => {
     const command = vi.fn();
     const ref = createRef<MentionMenuListHandle>();
-    _renderList({ ref, command, gadgets: [DASHBOARD, DATASET] });
+    _renderList({ ref, command, gadgets: [DATA_PAGE, DATASET] });
     await screen.findByText("Measles by borough");
     _pressKey(ref, { key: "ArrowDown" });
     _pressKey(ref, { key: "ArrowDown" });
@@ -45,7 +45,7 @@ describe("MentionMenuList gadgets", () => {
   it("wraps the highlight from the first person to the last gadget with ArrowUp", async () => {
     const command = vi.fn();
     const ref = createRef<MentionMenuListHandle>();
-    _renderList({ ref, command, gadgets: [DASHBOARD, DATASET] });
+    _renderList({ ref, command, gadgets: [DATA_PAGE, DATASET] });
     await screen.findByText("Measles by borough");
     _pressKey(ref, { key: "ArrowUp" });
     _pressKey(ref, { key: "Enter" });
@@ -60,33 +60,33 @@ describe("MentionMenuList gadgets", () => {
   it("links the highlighted gadget on Enter", async () => {
     const command = vi.fn();
     const ref = createRef<MentionMenuListHandle>();
-    _renderList({ ref, command, gadgets: [DASHBOARD], people: [] });
+    _renderList({ ref, command, gadgets: [DATA_PAGE], people: [] });
     await screen.findByText("Measles by borough");
     expect(_pressKey(ref, { key: "Enter" })).toBe(true);
     expect(command).toHaveBeenCalledWith({
       kind: "gadget",
       display: "link",
-      result: DASHBOARD,
+      result: DATA_PAGE,
     });
   });
 
   it("embeds the highlighted gadget on Shift+Enter", async () => {
     const command = vi.fn();
     const ref = createRef<MentionMenuListHandle>();
-    _renderList({ ref, command, gadgets: [DASHBOARD], people: [] });
+    _renderList({ ref, command, gadgets: [DATA_PAGE], people: [] });
     await screen.findByText("Measles by borough");
     expect(_pressKey(ref, { key: "Enter", shiftKey: true })).toBe(true);
     expect(command).toHaveBeenCalledWith({
       kind: "gadget",
       display: "embed",
-      result: DASHBOARD,
+      result: DATA_PAGE,
     });
   });
 
   it("lets Ctrl, Meta, and Alt with Enter fall through to the editor", async () => {
     const command = vi.fn();
     const ref = createRef<MentionMenuListHandle>();
-    _renderList({ ref, command, gadgets: [DASHBOARD], people: [] });
+    _renderList({ ref, command, gadgets: [DATA_PAGE], people: [] });
     await screen.findByText("Measles by borough");
     expect(_pressKey(ref, { key: "Enter", ctrlKey: true })).toBe(false);
     expect(_pressKey(ref, { key: "Enter", metaKey: true })).toBe(false);
@@ -97,13 +97,13 @@ describe("MentionMenuList gadgets", () => {
   it("links the highlighted gadget on Tab", async () => {
     const command = vi.fn();
     const ref = createRef<MentionMenuListHandle>();
-    _renderList({ ref, command, gadgets: [DASHBOARD], people: [] });
+    _renderList({ ref, command, gadgets: [DATA_PAGE], people: [] });
     await screen.findByText("Measles by borough");
     expect(_pressKey(ref, { key: "Tab" })).toBe(true);
     expect(command).toHaveBeenCalledWith({
       kind: "gadget",
       display: "link",
-      result: DASHBOARD,
+      result: DATA_PAGE,
     });
   });
 
@@ -148,7 +148,7 @@ describe("MentionMenuList gadgets", () => {
     const ref = createRef<MentionMenuListHandle>();
     _renderList({
       ref,
-      gadgets: [{ ...DASHBOARD, hasLimitedAudience: true }, DATASET],
+      gadgets: [{ ...DATA_PAGE, hasLimitedAudience: true }, DATASET],
     });
     await screen.findByText("Measles by borough");
     expect(screen.queryByText(LIMITED_HINT)).not.toBeInTheDocument();
@@ -161,7 +161,7 @@ describe("MentionMenuList gadgets", () => {
 
   it("shows the link and embed keys only while a gadget is highlighted", async () => {
     const ref = createRef<MentionMenuListHandle>();
-    _renderList({ ref, gadgets: [DASHBOARD] });
+    _renderList({ ref, gadgets: [DATA_PAGE] });
     await screen.findByText("Measles by borough");
     expect(
       screen.queryByText(_hasWholeText("Enter link")),

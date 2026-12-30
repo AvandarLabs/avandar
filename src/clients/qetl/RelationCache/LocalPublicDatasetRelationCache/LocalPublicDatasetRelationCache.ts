@@ -9,7 +9,7 @@ import {
   selectEvictionVictims,
 } from "@/clients/qetl/RelationCache/LocalPublicDatasetRelationCache/localPublicDatasetCacheHelpers";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
   PrincipalKey,
@@ -39,7 +39,7 @@ async function _getServingRow(
     return undefined;
   }
   const row = await AvaDexie.DB.LocalPublicDataset.get([
-    parts.dashboardId,
+    parts.dataPageId,
     key.relation.id,
   ]);
   if (row === undefined || !(await rowServesKey(row, key))) {
@@ -81,7 +81,7 @@ async function _readPayload(
     return undefined;
   }
   const row = await AvaDexie.DB.LocalPublicDataset.get([
-    identity.dashboardId,
+    identity.dataPageId,
     identity.datasetId,
   ]);
   return row?.parquetData;
@@ -151,7 +151,7 @@ async function _write(write: RelationCacheWrite): Promise<void> {
     );
   }
   const row: LocalPublicDataset.Read = {
-    dashboardId: parts.dashboardId,
+    dataPageId: parts.dataPageId,
     datasetId: write.identity.relation.id,
     bucket: parts.bucket,
     snapshotRevision: parts.snapshotRevision,
@@ -195,8 +195,8 @@ async function _evict(
   if (datasetIds.size === 0) {
     return;
   }
-  const rows = await AvaDexie.DB.LocalPublicDataset.where("dashboardId")
-    .equals(parts.dashboardId)
+  const rows = await AvaDexie.DB.LocalPublicDataset.where("dataPageId")
+    .equals(parts.dataPageId)
     .toArray();
   const victimKeys = rows
     .filter((row) => {
@@ -207,7 +207,7 @@ async function _evict(
       );
     })
     .map((row) => {
-      return [row.dashboardId, row.datasetId] as [Dashboard.Id, Dataset.Id];
+      return [row.dataPageId, row.datasetId] as [DataPage.Id, Dataset.Id];
     });
   if (victimKeys.length > 0) {
     await AvaDexie.DB.LocalPublicDataset.bulkDelete(victimKeys);

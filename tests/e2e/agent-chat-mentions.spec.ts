@@ -3,8 +3,8 @@ import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
 import { deleteDatasetFixture } from "./helpers/deleteDatasetFixture";
 import { openAgentChat } from "./helpers/openAgentChat";
-import { parseDashboardIdFromEditorUrl } from "./helpers/parseDashboardIdFromEditorUrl";
-import { deleteDashboardsByIds } from "./helpers/seedDashboard";
+import { parseDataPageIdFromEditorUrl } from "./helpers/parseDataPageIdFromEditorUrl";
+import { deleteDataPagesByIds } from "./helpers/seedDataPage";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
@@ -14,7 +14,7 @@ import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { Page } from "@playwright/test";
 
 /**
- * The user mentions a dataset with `@` and attaches a dashboard from the
+ * The user mentions a dataset with `@` and attaches a data page from the
  * "Add context" picker, then sends. The model is mocked at the agent proxy,
  * so the test checks the browser's side: the proxy gets the attached and
  * mentioned blocks with names in place of ids, the sent message draws the
@@ -130,8 +130,8 @@ function _removeViewChangeLines(body: string): string {
   return body.replace(/User: \[View changed:[^\]]*\]/g, "");
 }
 
-/** Creates a dashboard through the UI and returns its id. */
-async function _createDashboard({
+/** Creates a data page through the UI and returns its id. */
+async function _createDataPage({
   page,
   workspaceSlug,
 }: {
@@ -146,11 +146,11 @@ async function _createDashboard({
   await expect(page).toHaveURL(/\/dashboards\/edit\//, {
     timeout: LONG_WAIT,
   });
-  const dashboardId = parseDashboardIdFromEditorUrl(page.url());
-  if (!dashboardId) {
+  const dataPageId = parseDataPageIdFromEditorUrl(page.url());
+  if (!dataPageId) {
     throw new Error(`[e2e] no dashboard id in ${page.url()}`);
   }
-  return dashboardId;
+  return dataPageId;
 }
 
 test.describe("agent context in the chat", () => {
@@ -178,7 +178,7 @@ test.describe("agent context in the chat", () => {
       supabaseAdminClient: admin,
       slug: e2eWorkerDb.workspaceSlug,
     });
-    const createdDashboardIds: string[] = [];
+    const createdDataPageIds: string[] = [];
     const datasetName = `${DATASET_SEARCH_WORD} cases ${Date.now()}`;
     const datasetId = await _seedDataset({
       admin,
@@ -191,11 +191,11 @@ test.describe("agent context in the chat", () => {
         password: e2eWorkerDb.primaryUser.password,
         workspaceSlug: e2eWorkerDb.workspaceSlug,
       });
-      const dashboardId = await _createDashboard({
+      const dataPageId = await _createDataPage({
         page,
         workspaceSlug: e2eWorkerDb.workspaceSlug,
       });
-      createdDashboardIds.push(dashboardId);
+      createdDataPageIds.push(dataPageId);
       await openAgentChat(page);
 
       // A label, not a role: the editing area is a combobox while the `@`
@@ -215,10 +215,10 @@ test.describe("agent context in the chat", () => {
       const pageGroup = page.getByRole("group", { name: "On this page" });
       await pageGroup.getByRole("option").first().click();
       const tray = page.getByRole("list", { name: "Attached to this chat" });
-      const dashboardChip = `[data-gadget-id="${dashboardId}"]`;
-      await expect(tray.locator(dashboardChip)).toBeVisible();
-      const dashboardName = (
-        await tray.locator(dashboardChip).innerText()
+      const dataPageChip = `[data-gadget-id="${dataPageId}"]`;
+      await expect(tray.locator(dataPageChip)).toBeVisible();
+      const dataPageName = (
+        await tray.locator(dataPageChip).innerText()
       ).trim();
 
       await composer.press("Enter");
@@ -238,13 +238,13 @@ test.describe("agent context in the chat", () => {
       const attachedBlock = [
         ...body.matchAll(/<attached>[\s\S]*?<\/attached>/g),
       ].at(-1);
-      expect(attachedBlock?.[0]).toContain(`\\"${dashboardName}\\"`);
+      expect(attachedBlock?.[0]).toContain(`\\"${dataPageName}\\"`);
       expect(body).not.toContain("@{");
       expect(body).not.toContain(datasetId);
       // The recap of earlier messages still carries the chat's view change
-      // events, whose route holds the open dashboard's id. Everything else
+      // events, whose route holds the open data page's id. Everything else
       // in the request must be free of it.
-      expect(_removeViewChangeLines(body)).not.toContain(dashboardId);
+      expect(_removeViewChangeLines(body)).not.toContain(dataPageId);
 
       // In the composer the chip is a button; in a sent message, a link.
       const sentChip = page.locator(`a${datasetChip}`);
@@ -259,12 +259,12 @@ test.describe("agent context in the chat", () => {
 
       await page.reload();
       await openAgentChat(page);
-      await expect(tray.locator(dashboardChip)).toBeVisible({
+      await expect(tray.locator(dataPageChip)).toBeVisible({
         timeout: MEDIUM_WAIT,
       });
       await expect(sentChip).toBeVisible({ timeout: MEDIUM_WAIT });
     } finally {
-      await deleteDashboardsByIds({ admin, dashboardIds: createdDashboardIds });
+      await deleteDataPagesByIds({ admin, dataPageIds: createdDataPageIds });
       await deleteDatasetFixture({ admin, datasetId, workspaceId });
     }
   });

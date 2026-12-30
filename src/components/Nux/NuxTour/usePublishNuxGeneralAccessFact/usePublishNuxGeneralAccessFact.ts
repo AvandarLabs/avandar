@@ -18,7 +18,7 @@ export function usePublishNuxGeneralAccessFact(
   const { resourceType, displayedValue } = options;
   useLayoutEffect(
     function publishGeneralAccessFact() {
-      if (resourceType !== "dashboard") {
+      if (resourceType !== "data_page") {
         return;
       }
       NuxStepFactsStore.setGeneralAccessIsWorkspace(

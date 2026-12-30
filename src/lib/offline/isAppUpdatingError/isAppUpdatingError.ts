@@ -3,7 +3,7 @@ import type { Database } from "$/types/database.types";
 
 /** The table this version of the app cannot work without. */
 export const MAIN_TABLE_NAME =
-  "dashboards" satisfies keyof Database["public"]["Tables"];
+  "data_pages" satisfies keyof Database["public"]["Tables"];
 
 /**
  * Whether an error means that the database has moved on to a newer version of

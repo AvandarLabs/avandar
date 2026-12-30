@@ -14,7 +14,7 @@ const HYDRATED: NuxAppState = {
 
 describe("nuxActions.openMilestone", () => {
   it("does not open a milestone whose prerequisites are incomplete", () => {
-    const nextState = nuxActions.openMilestone(HYDRATED, "build_dashboard");
+    const nextState = nuxActions.openMilestone(HYDRATED, "build_data_page");
     expect(nextState).toBe(HYDRATED);
     expect(nextState.activeMilestoneKey).toBeUndefined();
   });
@@ -40,25 +40,25 @@ describe("nuxActions.openMilestone", () => {
       ...HYDRATED,
       completedMilestones: ["add_dataset", "run_query"] as const,
     };
-    const nextState = nuxActions.openMilestone(state, "build_dashboard");
-    expect(nextState.activeMilestoneKey).toBe("build_dashboard");
+    const nextState = nuxActions.openMilestone(state, "build_data_page");
+    expect(nextState.activeMilestoneKey).toBe("build_data_page");
     expect(nextState.activeStepIndex).toBe(0);
   });
 });
 
-describe("nuxActions.forgetRecentDashboardIfMatches", () => {
-  it("clears the captured id and closes share_dashboard when it matches", () => {
+describe("nuxActions.forgetRecentDataPageIfMatches", () => {
+  it("clears the captured id and closes share_data_page when it matches", () => {
     const state = {
       ...HYDRATED,
-      recentDashboardId: "dash-1",
-      activeMilestoneKey: "share_dashboard" as NuxProgress.MilestoneKey,
+      recentDataPageId: "dash-1",
+      activeMilestoneKey: "share_data_page" as NuxProgress.MilestoneKey,
       activeStepIndex: 1,
     };
-    const nextState = nuxActions.forgetRecentDashboardIfMatches(
+    const nextState = nuxActions.forgetRecentDataPageIfMatches(
       state,
       "dash-1",
     );
-    expect(nextState.recentDashboardId).toBeUndefined();
+    expect(nextState.recentDataPageId).toBeUndefined();
     expect(nextState.activeMilestoneKey).toBeUndefined();
     expect(nextState.activeStepIndex).toBe(0);
   });
@@ -66,9 +66,9 @@ describe("nuxActions.forgetRecentDashboardIfMatches", () => {
   it("is a no-op when the deleted id does not match", () => {
     const state = {
       ...HYDRATED,
-      recentDashboardId: "dash-1",
+      recentDataPageId: "dash-1",
     };
-    expect(nuxActions.forgetRecentDashboardIfMatches(state, "dash-2")).toBe(
+    expect(nuxActions.forgetRecentDataPageIfMatches(state, "dash-2")).toBe(
       state,
     );
   });
@@ -78,11 +78,11 @@ describe("nuxActions.catchUpMilestones", () => {
   it("records every new key in one transition", () => {
     const nextState = nuxActions.catchUpMilestones(HYDRATED, [
       "add_dataset",
-      "build_dashboard",
+      "build_data_page",
     ]);
     expect(nextState.completedMilestones).toEqual([
       "add_dataset",
-      "build_dashboard",
+      "build_data_page",
     ]);
   });
 
@@ -119,11 +119,11 @@ describe("nuxActions.catchUpMilestones", () => {
     };
     const nextState = nuxActions.catchUpMilestones(state, [
       "add_dataset",
-      "build_dashboard",
+      "build_data_page",
     ]);
     expect(nextState.completedMilestones).toEqual([
       "add_dataset",
-      "build_dashboard",
+      "build_data_page",
     ]);
     expect(nextState).not.toBe(state);
   });
@@ -133,11 +133,11 @@ describe("nuxActions.skipActiveMilestone", () => {
   it("records the milestone so a blocked user is not stuck", () => {
     const nextState = nuxActions.skipActiveMilestone({
       ...HYDRATED,
-      completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
-      activeMilestoneKey: "share_dashboard",
+      completedMilestones: ["add_dataset", "run_query", "build_data_page"],
+      activeMilestoneKey: "share_data_page",
       blockedReason: "Your plan allows 1 shared dashboard.",
     });
-    expect(nextState.completedMilestones).toContain("share_dashboard");
+    expect(nextState.completedMilestones).toContain("share_data_page");
     expect(nextState.status).toBe("completed");
     expect(nextState.blockedReason).toBeUndefined();
     // A skip means the outcome never happened, so there is no payoff tooltip
@@ -176,9 +176,9 @@ describe("nuxActions.markMilestoneDone", () => {
         ...HYDRATED,
         status: "in_progress",
         isPanelExpanded: true,
-        completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+        completedMilestones: ["add_dataset", "run_query", "build_data_page"],
       },
-      "share_dashboard",
+      "share_data_page",
     );
     expect(nextState.status).toBe("completed");
     expect(nextState.isPanelExpanded).toBe(true);
@@ -206,13 +206,13 @@ describe("nuxActions.markMilestoneDone", () => {
     const nextState = nuxActions.markMilestoneDone(
       {
         ...HYDRATED,
-        activeMilestoneKey: "share_dashboard",
+        activeMilestoneKey: "share_data_page",
         blockedReason: "Your plan allows 1 shared dashboard.",
       },
-      "share_dashboard",
+      "share_data_page",
     );
     expect(nextState.blockedReason).toBeUndefined();
-    expect(nextState.activeMilestoneKey).toBe("share_dashboard");
+    expect(nextState.activeMilestoneKey).toBe("share_data_page");
   });
 });
 
@@ -221,13 +221,13 @@ describe("nuxActions.unmarkMilestoneDone", () => {
     const nextState = nuxActions.unmarkMilestoneDone(
       {
         ...HYDRATED,
-        completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+        completedMilestones: ["add_dataset", "run_query", "build_data_page"],
       },
       "run_query",
     );
     expect(nextState.completedMilestones).toEqual([
       "add_dataset",
-      "build_dashboard",
+      "build_data_page",
     ]);
     expect(nextState.userUnmarkedMilestones).toEqual(["run_query"]);
   });
@@ -240,11 +240,11 @@ describe("nuxActions.unmarkMilestoneDone", () => {
         completedMilestones: [
           "add_dataset",
           "run_query",
-          "build_dashboard",
-          "share_dashboard",
+          "build_data_page",
+          "share_data_page",
         ],
       },
-      "share_dashboard",
+      "share_data_page",
     );
     expect(nextState.status).toBe("in_progress");
   });

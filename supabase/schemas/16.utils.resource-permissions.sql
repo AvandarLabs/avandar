@@ -74,7 +74,7 @@ from
  * Whether a resource is private to its owner: restricted, with no share
  * granting any principal other than the owner.
  *
- * Resource-type generic, so it knows nothing about publication. A dashboard can
+ * Resource-type generic, so it knows nothing about publication. A data page can
  * be `is_public` while restricted with no shares, which is world-readable and
  * emphatically not private; callers that care must compose this with their own
  * visibility condition.
@@ -96,13 +96,13 @@ declare
   v_workspace_id uuid;
   v_is_restricted boolean;
 begin
-  if p_resource_type = 'dashboard' then
+  if p_resource_type = 'data_page' then
     select
       d.owner_id,
       d.workspace_id,
       coalesce(d.is_restricted, false)
     into v_owner_id, v_workspace_id, v_is_restricted
-    from public.dashboards d
+    from public.data_pages d
     where
       d.id = p_resource_id;
   elsif p_resource_type = 'dataset' then
@@ -165,7 +165,7 @@ from
  * - Resource owner -> admin.
  * - Settings (global) admin in the workspace -> admin, UNLESS the resource is
  *   private to its owner (restricted with zero non-owner shares) and not a
- *   public dashboard.
+ *   public data page.
  *
  * Examples (non-owner, non-settings-admin):
  * - Workspace share viewer + app role editor -> editor.
@@ -178,7 +178,7 @@ from
  * After owner and settings-admin short-circuits, every other grant path
  * requires a `workspace_memberships` row for this resource's workspace so
  * shares and app roles cannot expose workspace data to unrelated users.
- * Public dashboard read remains handled in RLS (`is_public`), not here.
+ * Public data page read remains handled in RLS (`is_public`), not here.
  *
  * @returns Merged role_level, or null when no candidate grants access.
  */
@@ -203,17 +203,17 @@ begin
     return null;
   end if;
 
-  if p_resource_type = 'dashboard' then
+  if p_resource_type = 'data_page' then
     select
       d.workspace_id,
       d.owner_id,
       coalesce(d.is_restricted, false),
       coalesce(d.is_public, false)
     into v_workspace_id, v_owner_id, v_is_restricted, v_is_public
-    from public.dashboards d
+    from public.data_pages d
     where
       d.id = p_resource_id;
-    v_app := 'dashboards';
+    v_app := 'data_pages';
   elsif p_resource_type = 'dataset' then
     select
       ds.workspace_id,
@@ -250,9 +250,9 @@ begin
   -- their owner has kept private (restricted, zero non-owner shares). Mirrors
   -- Google Drive: an org admin cannot read an employee's private document.
   --
-  -- Public dashboards are never private however `is_restricted` is set, because
+  -- Public data pages are never private however `is_restricted` is set, because
   -- the anon policy already exposes them; excluding them here keeps an admin's
-  -- edit rights on a dashboard the whole internet can read.
+  -- edit rights on a data page the whole internet can read.
   --
   -- Composed inline from values already in scope rather than calling
   -- util__is_resource_private_to_owner, which would re-fetch the row. RLS calls
@@ -419,9 +419,9 @@ set
 declare
   v_resource_workspace_id uuid;
 begin
-  if p_resource_type = 'dashboard' then
+  if p_resource_type = 'data_page' then
     select d.workspace_id into v_resource_workspace_id
-    from public.dashboards d
+    from public.data_pages d
     where d.id = p_resource_id;
   elsif p_resource_type = 'dataset' then
     select ds.workspace_id into v_resource_workspace_id
@@ -473,7 +473,7 @@ create or replace function public.util__resource_type_to_app_type (p_resource_ty
 set
   search_path = public as $$
   select case p_resource_type
-    when 'dashboard'::public.resource_type then 'dashboards'::public.app_type
+    when 'data_page'::public.resource_type then 'data_pages'::public.app_type
     when 'dataset'::public.resource_type then 'data_sources'::public.app_type
     when 'map'::public.resource_type then 'gis'::public.app_type
   end;
@@ -490,7 +490,7 @@ from
   service_role;
 
 /**
- * INSERT on `dashboards` / `datasets`: editor+ app role in workspace, caller
+ * INSERT on `data_pages` / `datasets`: editor+ app role in workspace, caller
  * owns the row, workspace is a member workspace.
  */
 create or replace function public.util__auth_user_can_insert_workspace_resource (
@@ -542,7 +542,7 @@ from
 grant
 execute on function public.util__auth_user_can_insert_workspace_resource (uuid, public.resource_type, uuid) to authenticated;
 
-/** UPDATE on a dashboard or dataset: effective role is at least editor. */
+/** UPDATE on a data page or dataset: effective role is at least editor. */
 create or replace function public.util__auth_user_can_update_resource (
   p_resource_type public.resource_type,
   p_resource_id uuid
@@ -569,7 +569,7 @@ from
 grant
 execute on function public.util__auth_user_can_update_resource (public.resource_type, uuid) to authenticated;
 
-/** DELETE on a dashboard or dataset: effective role is at least admin. */
+/** DELETE on a data page or dataset: effective role is at least admin. */
 create or replace function public.util__auth_user_can_delete_resource (
   p_resource_type public.resource_type,
   p_resource_id uuid
@@ -743,26 +743,26 @@ grant
 execute on function public.util__auth_user_may_select_dataset (uuid) to authenticated;
 
 /**
- * Whether the auth user may SELECT a dashboard row under hardened RLS.
+ * Whether the auth user may SELECT a data page row under hardened RLS.
  *
- * Public dashboards (`is_public`) are readable by any authenticated user.
+ * Public data pages (`is_public`) are readable by any authenticated user.
  * Otherwise applies the same editor-only block as
- * `util__auth_user_may_select_dataset` with app `dashboards`.
+ * `util__auth_user_may_select_dataset` with app `data_pages`.
  * Group shares with requires_app_access=true additionally require the auth
- * user to have a dashboards app role.
+ * user to have a data pages app role.
  *
- * Dashboards additionally have a publication state that datasets do not.
+ * Data pages additionally have a publication state that datasets do not.
  * A `draft` is visible only to those who could edit it: the owner, a settings
  * admin, and any grant worth `editor` or better. A viewer-level grant, whether
  * a share or a workspace app role, does NOT open a draft. That is what gives
- * `draft` its product meaning, that the owner decides when the dashboard is
+ * `draft` its product meaning, that the owner decides when the data page is
  * ready for others to see, and it keeps the `config` jsonb off the wire for
  * readers the UI would refuse anyway.
  *
- * @param p_dashboard_id Primary key of `public.dashboards`.
+ * @param p_data_page_id Primary key of `public.data_pages`.
  * @returns True when the row should be visible to `auth.uid()`.
  */
-create or replace function public.util__auth_user_may_select_dashboard (p_dashboard_id uuid) returns boolean language plpgsql security definer stable
+create or replace function public.util__auth_user_may_select_data_page (p_data_page_id uuid) returns boolean language plpgsql security definer stable
 set
   search_path = public as $$
 declare
@@ -771,7 +771,7 @@ declare
   v_owner uuid;
   v_restricted boolean;
   v_public boolean;
-  v_visibility public.dashboard_visibility;
+  v_visibility public.data_page_visibility;
   v_app_role public.role_level;
   v_editor_rank int := public.util__role_level_rank ('editor'::public.role_level);
   v_user_rank int;
@@ -790,9 +790,9 @@ begin
     d.visibility
   into v_ws, v_owner, v_restricted, v_public, v_visibility
   from
-    public.dashboards d
+    public.data_pages d
   where
-    d.id = p_dashboard_id;
+    d.id = p_data_page_id;
 
   if v_ws is null then
     return false;
@@ -818,15 +818,15 @@ begin
   -- is exactly `rank(effective_role) >= rank(min_role)` with a null effective
   -- role meaning "no access", so ranking it here is behaviour-identical to two
   -- calls, but it avoids re-entering `util__resource_effective_role` (a second
-  -- dashboards fetch, settings-admin join, share aggregate and app-role probe)
+  -- data pages fetch, settings-admin join, share aggregate and app-role probe)
   -- for every draft row the caller does not own. `stable` does not memoize
   -- across rows, so the duplicate call would double per-row cost on the whole
-  -- dashboards index.
+  -- data pages index.
   v_eff_rank := coalesce(
     public.util__role_level_rank (
       public.util__resource_effective_role (
-        'dashboard'::public.resource_type,
-        p_dashboard_id
+        'data_page'::public.resource_type,
+        p_data_page_id
       )
     ), 0);
 
@@ -842,11 +842,11 @@ begin
     return true;
   end if;
 
-  -- `draft` means the owner has not decided this dashboard is ready for anyone
+  -- `draft` means the owner has not decided this data page is ready for anyone
   -- else. Owners and settings admins short-circuit above; what remains here is
   -- share holders and workspace app roles, and for a draft those need edit
   -- rights rather than mere read access.
-  if v_visibility = 'draft'::public.dashboard_visibility
+  if v_visibility = 'draft'::public.data_page_visibility
     and v_eff_rank < v_editor_rank then
     return false;
   end if;
@@ -858,8 +858,8 @@ begin
       public.resource_shares rs
     where
       rs.workspace_id = v_ws and
-      rs.resource_type = 'dashboard'::public.resource_type and
-      rs.resource_id = p_dashboard_id and
+      rs.resource_type = 'data_page'::public.resource_type and
+      rs.resource_id = p_data_page_id and
       (
         rs.principal_type = 'workspace'::public.share_principal_type or
         (
@@ -881,7 +881,7 @@ begin
             rs.requires_app_access = false or
             public.util__get_auth_user_app_role (
               v_ws,
-              'dashboards'::public.app_type
+              'data_pages'::public.app_type
             ) is not null
           )
         )
@@ -896,7 +896,7 @@ begin
 
   v_app_role := public.util__get_auth_user_app_role (
     v_ws,
-    'dashboards'::public.app_type
+    'data_pages'::public.app_type
   );
   v_user_rank := coalesce(public.util__role_level_rank (v_app_role), 0);
 
@@ -915,7 +915,7 @@ $$;
 -- `authenticated` only, because a policy expression is evaluated as the
 -- calling role and the policies that name this are `to authenticated`.
 revoke
-execute on function public.util__auth_user_may_select_dashboard (uuid)
+execute on function public.util__auth_user_may_select_data_page (uuid)
 from
   public,
   anon,
@@ -923,7 +923,7 @@ from
   service_role;
 
 grant
-execute on function public.util__auth_user_may_select_dashboard (uuid) to authenticated;
+execute on function public.util__auth_user_may_select_data_page (uuid) to authenticated;
 
 /** Whether the auth user has a share that applies to a resource row. */
 create or replace function public.util__auth_user_has_resource_share (
@@ -1024,7 +1024,7 @@ from
  * viewer-tier role is the read-only consumption grant, so reading the
  * workspace's unrestricted maps is what it is for.
  * `util__auth_user_may_select_dataset` and
- * `util__auth_user_may_select_dashboard` apply the same rule.
+ * `util__auth_user_may_select_data_page` apply the same rule.
  *
  * A group share carrying `requires_app_access` additionally requires
  * some GIS app role, which `util__auth_user_has_resource_share`
@@ -1223,45 +1223,45 @@ grant
 execute on function public.util__storage_object_workspace_id (text) to authenticated;
 
 /**
- * Extracts a dashboard UUID from a published snapshot object path.
+ * Extracts a data page UUID from a published snapshot object path.
  *
  * Versioned snapshot objects are named
- * `dashboards/<dashboardId>/revisions/<revision>/datasets/<datasetId>.parquet`
+ * `data-pages/<dataPageId>/revisions/<revision>/datasets/<datasetId>.parquet`
  * for a dataset and
- * `dashboards/<dashboardId>/revisions/<revision>/maps/<mapId>.json` for a
+ * `data-pages/<dataPageId>/revisions/<revision>/maps/<mapId>.json` for a
  * map's rendered output. Legacy objects use
- * `dashboards/<dashboardId>/datasets/<datasetId>.parquet`. Map snapshots have
+ * `data-pages/<dataPageId>/datasets/<datasetId>.parquet`. Map snapshots have
  * no legacy form.
  *
  * Returns NULL for any name that does not match that shape, including a
  * non-UUID id segment. NULL is DENY in the storage policies that call this:
- * an object whose dashboard cannot be identified is not one we can prove the
+ * an object whose data page cannot be identified is not one we can prove the
  * caller may read. Returning NULL rather than casting blindly also keeps a
  * malformed upload a policy denial instead of a storage error.
  *
  * @param p_object_name The `storage.objects.name` value.
- * @returns The dashboard UUID, or NULL when the path is not a snapshot path.
+ * @returns The data page UUID, or NULL when the path is not a snapshot path.
  */
-create or replace function public.util__storage_object_dashboard_id (p_object_name text) returns uuid language sql immutable
+create or replace function public.util__storage_object_data_page_id (p_object_name text) returns uuid language sql immutable
 set
   search_path = public as $$
   select case
     when p_object_name ~
-      '^dashboards/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
+      '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
       or p_object_name ~
-      '^dashboards/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/maps/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.json$'
+      '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/maps/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.json$'
       or p_object_name ~
-      '^dashboards/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
+      '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
     then split_part(p_object_name, '/', 2)::uuid
     else null
   end;
 $$;
 
 -- `anon` too, and that is load-bearing: the anon SELECT policy on the
--- `published` bucket calls this to parse a public dashboard's snapshot
+-- `published` bucket calls this to parse a public data page's snapshot
 -- path, and a policy is evaluated as the calling role.
 revoke
-execute on function public.util__storage_object_dashboard_id (text)
+execute on function public.util__storage_object_data_page_id (text)
 from
   public,
   anon,
@@ -1269,10 +1269,10 @@ from
   service_role;
 
 grant
-execute on function public.util__storage_object_dashboard_id (text) to anon;
+execute on function public.util__storage_object_data_page_id (text) to anon;
 
 grant
-execute on function public.util__storage_object_dashboard_id (text) to authenticated;
+execute on function public.util__storage_object_data_page_id (text) to authenticated;
 
 /**
  * Extracts a revision UUID from an exact published snapshot object path.
@@ -1290,19 +1290,19 @@ set
   search_path = public as $$
   select case
     when p_object_name ~
-      '^dashboards/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
+      '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
       or p_object_name ~
-      '^dashboards/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/maps/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.json$'
+      '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/revisions/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/maps/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.json$'
     then split_part(p_object_name, '/', 4)::uuid
     when p_object_name ~
-      '^dashboards/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
+      '^data-pages/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/datasets/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.parquet$'
     then '00000000-0000-0000-0000-000000000000'::uuid
     else null
   end;
 $$;
 
 -- `anon` too, and that is load-bearing: the anon SELECT policy on the
--- `published` bucket calls this to parse a public dashboard's snapshot
+-- `published` bucket calls this to parse a public data page's snapshot
 -- path, and a policy is evaluated as the calling role.
 revoke
 execute on function public.util__storage_object_snapshot_revision (text)
@@ -1319,17 +1319,17 @@ grant
 execute on function public.util__storage_object_snapshot_revision (text) to authenticated;
 
 /**
- * Whether the auth user may mutate an uncommitted dashboard snapshot object.
+ * Whether the auth user may mutate an uncommitted data page snapshot object.
  *
- * The security-definer lookup is required because dashboard SELECT RLS can
- * hide draft dashboards from workspace editors who still have update access.
+ * The security-definer lookup is required because data page SELECT RLS can
+ * hide draft data pages from workspace editors who still have update access.
  * The authorization check prevents callers from using this helper to probe or
- * mutate dashboards they cannot edit.
+ * mutate data pages they cannot edit.
  *
  * The bucket is the discriminator for the extra admin requirement because the
  * bucket, not the claim, is what decides who can read the bytes.
- * `private.dashboards__enforce_publish_publicly` guards the DECISION to expose
- * a dashboard to the open internet; this guards the CONTENT that decision
+ * `private.data_pages__enforce_publish_publicly` guards the DECISION to expose
+ * a data page to the open internet; this guards the CONTENT that decision
  * publishes. Without the bucket check an editor could overwrite the objects of
  * an admin's open public claim, and the admin would then settle a transition
  * over data no admin ever approved. `published-private` stays editor-tier
@@ -1342,9 +1342,9 @@ execute on function public.util__storage_object_snapshot_revision (text) to auth
  * @param p_bucket_id The `storage.objects.bucket_id` value.
  * @param p_object_name The exact `storage.objects.name` value.
  * @returns True only for an editor, the active staged revision, and its bucket,
- *   and additionally only for a dashboards admin when the bucket is public.
+ *   and additionally only for a data pages admin when the bucket is public.
  */
-create or replace function private.util__auth_user_can_write_dashboard_snapshot_object (p_bucket_id text, p_object_name text) returns boolean language plpgsql security definer volatile
+create or replace function private.util__auth_user_can_write_data_page_snapshot_object (p_bucket_id text, p_object_name text) returns boolean language plpgsql security definer volatile
 set
   search_path = '' as $$
 declare
@@ -1352,40 +1352,40 @@ declare
 begin
   select
     public.util__auth_user_can_update_resource (
-      'dashboard'::public.resource_type,
-      dashboards.id
+      'data_page'::public.resource_type,
+      data_pages.id
     ) and
     (
       p_bucket_id <> 'published' or
       public.util__auth_user_meets_min_app_role (
-        dashboards.workspace_id,
-        'dashboards'::public.app_type,
+        data_pages.workspace_id,
+        'data_pages'::public.app_type,
         'admin'::public.role_level
       )
     ) and
-    dashboards.snapshot_transition_kind = 'publish' and
-    dashboards.snapshot_transition_revision =
+    data_pages.snapshot_transition_kind = 'publish' and
+    data_pages.snapshot_transition_revision =
       public.util__storage_object_snapshot_revision (p_object_name) and
     (
       (
-        dashboards.snapshot_transition_target_visibility = 'public' and
+        data_pages.snapshot_transition_target_visibility = 'public' and
         p_bucket_id = 'published'
       ) or (
-        dashboards.snapshot_transition_target_visibility = 'workspace' and
+        data_pages.snapshot_transition_target_visibility = 'workspace' and
         p_bucket_id = 'published-private'
       )
     )
   into can_write
-  from public.dashboards
+  from public.data_pages
   where
-    dashboards.id = public.util__storage_object_dashboard_id (p_object_name)
+    data_pages.id = public.util__storage_object_data_page_id (p_object_name)
   for share;
 
   return coalesce(can_write, false);
 end;
 $$;
 
-revoke all on function private.util__auth_user_can_write_dashboard_snapshot_object (text, text)
+revoke all on function private.util__auth_user_can_write_data_page_snapshot_object (text, text)
 from
   public,
   anon,
@@ -1393,18 +1393,18 @@ from
   service_role;
 
 grant
-execute on function private.util__auth_user_can_write_dashboard_snapshot_object (text, text) to authenticated;
+execute on function private.util__auth_user_can_write_data_page_snapshot_object (text, text) to authenticated;
 
 /**
- * Whether the auth user may delete a dashboard snapshot object.
+ * Whether the auth user may delete a data page snapshot object.
  *
  * Delete transitions require admin access. Other cleanup paths require editor
  * access because editors may unpublish or abort their own publication attempt.
  *
  * Deliberately NOT mirrored from
- * `util__auth_user_can_write_dashboard_snapshot_object`: the bucket is not a
+ * `util__auth_user_can_write_data_page_snapshot_object`: the bucket is not a
  * discriminator here. Writing into `published` CREATES exposure, so it takes
- * the dashboards admin bar; deleting from it REMOVES exposure. Requiring admin
+ * the data pages admin bar; deleting from it REMOVES exposure. Requiring admin
  * to delete would only strand staged bytes in the world-readable bucket
  * whenever the editor who uploaded them cannot clean them up.
  *
@@ -1412,51 +1412,51 @@ execute on function private.util__auth_user_can_write_dashboard_snapshot_object 
  * @param p_object_name The exact `storage.objects.name` value.
  * @returns True only with the required role and matching durable cleanup claim.
  */
-create or replace function private.util__auth_user_can_delete_dashboard_snapshot_object (p_bucket_id text, p_object_name text) returns boolean language sql security definer stable
+create or replace function private.util__auth_user_can_delete_data_page_snapshot_object (p_bucket_id text, p_object_name text) returns boolean language sql security definer stable
 set
   search_path = '' as $$
   select coalesce(
     exists (
       select 1
-      from public.dashboards
+      from public.data_pages
       where
-        dashboards.id = public.util__storage_object_dashboard_id (
+        data_pages.id = public.util__storage_object_data_page_id (
           p_object_name
         ) and
-        case dashboards.snapshot_transition_kind
+        case data_pages.snapshot_transition_kind
           when 'delete' then
             public.util__auth_user_can_delete_resource (
-              'dashboard'::public.resource_type,
-              dashboards.id
+              'data_page'::public.resource_type,
+              data_pages.id
             )
           else
             public.util__auth_user_can_update_resource (
-              'dashboard'::public.resource_type,
-              dashboards.id
+              'data_page'::public.resource_type,
+              data_pages.id
             )
         end and
-        case dashboards.snapshot_transition_kind
+        case data_pages.snapshot_transition_kind
           when 'unpublish' then true
           when 'delete' then true
           when 'abort_publish' then
-            dashboards.snapshot_transition_revision =
+            data_pages.snapshot_transition_revision =
               public.util__storage_object_snapshot_revision (p_object_name) and
             (
               (
-                dashboards.snapshot_transition_target_visibility = 'public' and
+                data_pages.snapshot_transition_target_visibility = 'public' and
                 p_bucket_id = 'published'
               ) or (
-                dashboards.snapshot_transition_target_visibility = 'workspace' and
+                data_pages.snapshot_transition_target_visibility = 'workspace' and
                 p_bucket_id = 'published-private'
               )
             )
           when 'publish' then
-            dashboards.snapshot_revision is distinct from
+            data_pages.snapshot_revision is distinct from
               public.util__storage_object_snapshot_revision (p_object_name) and
-            dashboards.snapshot_transition_revision is distinct from
+            data_pages.snapshot_transition_revision is distinct from
               public.util__storage_object_snapshot_revision (p_object_name)
           else
-            dashboards.snapshot_revision is distinct from
+            data_pages.snapshot_revision is distinct from
               public.util__storage_object_snapshot_revision (p_object_name)
         end
     ),
@@ -1464,7 +1464,7 @@ set
   );
 $$;
 
-revoke all on function private.util__auth_user_can_delete_dashboard_snapshot_object (text, text)
+revoke all on function private.util__auth_user_can_delete_data_page_snapshot_object (text, text)
 from
   public,
   anon,
@@ -1472,4 +1472,4 @@ from
   service_role;
 
 grant
-execute on function private.util__auth_user_can_delete_dashboard_snapshot_object (text, text) to authenticated;
+execute on function private.util__auth_user_can_delete_data_page_snapshot_object (text, text) to authenticated;

@@ -127,7 +127,7 @@ export function buildAgentGadgetModelName(
   }>,
 ): string {
   switch (context.kind) {
-    case "dashboard_tile":
+    case "data_page_tile":
       return formatTileTitle(context.tile.title, { aliases: [], ...options });
     case "unavailable":
       // Fixed model-facing text, never masked, so the `@` name matches the
@@ -150,10 +150,10 @@ export function buildAgentGadgetModelName(
 export function buildAgentContextBlocks(
   options: Readonly<ContextBlockOptions>,
 ): AgentContextBlocks {
-  // Caps: 5 attached, 5 described mentions, 12 charts per dashboard, and 24
+  // Caps: 5 attached, 5 described mentions, 12 charts per data page, and 24
   // charts with SQL across the attached and described mentions, and
   // `maxSqlTiles` across all three when set. A mention
-  // of the page's dashboard or of an attached gadget is one pointer line
+  // of the page's data page or of an attached gadget is one pointer line
   // and does not count toward the 5 described mentions.
   // Every redaction happens here, before anything below masks a name.
   const redacted = planAgentContextBlocks(

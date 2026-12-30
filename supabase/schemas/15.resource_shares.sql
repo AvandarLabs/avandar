@@ -83,9 +83,9 @@ set
 declare
   v_resource_workspace_id uuid;
 begin
-  if new.resource_type = 'dashboard'::public.resource_type then
+  if new.resource_type = 'data_page'::public.resource_type then
     select d.workspace_id into v_resource_workspace_id
-    from public.dashboards d
+    from public.data_pages d
     where d.id = new.resource_id;
   elsif new.resource_type = 'dataset'::public.resource_type then
     select ds.workspace_id into v_resource_workspace_id

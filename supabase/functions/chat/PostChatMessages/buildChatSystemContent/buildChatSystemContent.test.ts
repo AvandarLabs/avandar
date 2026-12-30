@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 const BASE = {
   isDataExplorer: true,
-  isDashboards: false,
+  isDataPages: false,
   sqlSystemPrompt: "SQL_PROMPT",
   lastSql: undefined,
   lastError: undefined,
@@ -93,7 +93,7 @@ describe("buildChatSystemContent", () => {
     const content = buildChatSystemContent({
       ...BASE,
       isDataExplorer: false,
-      isDashboards: true,
+      isDataPages: true,
       lastSql: "SELECT 1",
       lastError: "boom",
       lastResultColumns: [{ name: "region", dataType: "varchar" }],
@@ -109,9 +109,9 @@ describe("buildChatSystemContent", () => {
   it("appends the retry note to every surface", () => {
     // All three arms, so moving the note inside one of them fails here.
     const surfaces = [
-      { isDataExplorer: true, isDashboards: false },
-      { isDataExplorer: false, isDashboards: true },
-      { isDataExplorer: false, isDashboards: false },
+      { isDataExplorer: true, isDataPages: false },
+      { isDataExplorer: false, isDataPages: true },
+      { isDataExplorer: false, isDataPages: false },
     ] as const;
 
     surfaces.forEach((surface) => {

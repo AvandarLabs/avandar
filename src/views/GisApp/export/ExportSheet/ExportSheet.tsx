@@ -24,7 +24,7 @@ type Props = {
   legendEntries: readonly ExportLegendEntry[];
   hasDrawnDisputedFeature: boolean;
   onConfigChange: (update: (config: AvaMapConfig.T) => AvaMapConfig.T) => void;
-  onAddToDashboard: () => void;
+  onAddToDataPage: () => void;
 };
 
 /**
@@ -38,7 +38,7 @@ type Props = {
  * is removed. Download is never gated by anything the sheet checks, because
  * Export snapshots whatever the screen already shows; a failed download
  * leaves the button enabled so the same click can retry. Its footer also
- * hands the map to a dashboard through `onAddToDashboard`.
+ * hands the map to a data page through `onAddToDataPage`.
  */
 export function ExportSheet(props: Readonly<Props>): ReactNode {
   const { config, mapName, basemapAttribution } = props;
@@ -80,7 +80,7 @@ export function ExportSheet(props: Readonly<Props>): ReactNode {
           status={status}
           errorMessage={errorMessage}
           onDownload={download}
-          onAddToDashboard={props.onAddToDashboard}
+          onAddToDataPage={props.onAddToDataPage}
         />
       </Stack>
     </Drawer>

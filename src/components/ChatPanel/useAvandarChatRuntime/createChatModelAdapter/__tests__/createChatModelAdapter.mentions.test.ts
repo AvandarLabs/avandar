@@ -6,7 +6,7 @@ import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { OfflineModeStore } from "@/stores/OfflineModeStore/OfflineModeStore";
 import {
   askWithMention,
-  DASHBOARD_REF,
+  DATA_PAGE_REF,
   DATASET_REF,
   DATASET_TOKEN,
   LOADED_CONTEXTS,
@@ -15,7 +15,7 @@ import {
 } from "./createChatModelAdapter.fixtures";
 import type { User } from "$/models/User/User";
 import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
-import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 
 const {
   apiPostMock,
@@ -151,9 +151,9 @@ function _createUser(id: User.Id): User.T {
   });
 }
 
-/** Dashboard editor state with the first tile selected. */
-const TILE_1_EDITOR_STATE: DashboardEditorAppState = {
-  activeDashboardId: "dashboard-1",
+/** Data page editor state with the first tile selected. */
+const TILE_1_EDITOR_STATE: DataPageEditorAppState = {
+  activeDataPageId: "data-page-1",
   editorData: undefined,
   hasUnsavedChanges: false,
   editorRevision: 1,
@@ -161,10 +161,10 @@ const TILE_1_EDITOR_STATE: DashboardEditorAppState = {
   pendingBlocks: [],
 };
 
-/** Dashboard editor state after the second tile is selected. */
-const TILE_2_EDITOR_STATE: DashboardEditorAppState = {
+/** Data page editor state after the second tile is selected. */
+const TILE_2_EDITOR_STATE: DataPageEditorAppState = {
   ...TILE_1_EDITOR_STATE,
-  activeDashboardId: "dashboard-2",
+  activeDataPageId: "data-page-2",
   editorRevision: 2,
 };
 
@@ -201,7 +201,7 @@ describe("createChatModelAdapter with mentions", () => {
   });
 
   it("sends today's chat each mention's type, never its name or token", async () => {
-    await askWithMention("dashboards");
+    await askWithMention("data_pages");
 
     expect(loadGadgetsMock).toHaveBeenCalledWith([DATASET_REF]);
     expect(_postedLastMessage()).toMatchObject({
@@ -219,7 +219,7 @@ describe("createChatModelAdapter with mentions", () => {
       current: undefined as ((text: string) => string) | undefined,
     };
 
-    await askWithMention("dashboards", [], { titleMaskRef });
+    await askWithMention("data_pages", [], { titleMaskRef });
 
     expect(titleMaskRef.current?.("Jane Doe")).toBe("Jane Doe");
   });
@@ -227,7 +227,7 @@ describe("createChatModelAdapter with mentions", () => {
   it("names mentions by type in today's chat when loading fails", async () => {
     loadGadgetsMock.mockRejectedValue(new Error("network"));
 
-    await askWithMention("dashboards");
+    await askWithMention("data_pages");
 
     expect(_postedLastMessage().content).toBe('Show @"a dataset"');
   });
@@ -237,7 +237,7 @@ describe("createChatModelAdapter with mentions", () => {
       hits: [{ category: "loaded_framing", label: "x", sample: "x" }],
     });
 
-    await askWithMention("dashboards", [], {
+    await askWithMention("data_pages", [], {
       userRef: { current: _createUser("user-1" as User.Id) },
     });
 
@@ -258,7 +258,7 @@ describe("createChatModelAdapter with mentions", () => {
       hits: [{ category: "loaded_framing", label: "x", sample: "x" }],
     });
 
-    await askWithMention("dashboards", [], {
+    await askWithMention("data_pages", [], {
       userRef: { current: _createUser("user-1" as User.Id) },
     });
 
@@ -276,7 +276,7 @@ describe("createChatModelAdapter with mentions", () => {
   it("logs counts of mentions and attached items, never names", async () => {
     isAgentEnabledMock.mockReturnValue(true);
 
-    await askWithMention("dashboards", [DASHBOARD_REF]);
+    await askWithMention("data_pages", [DATA_PAGE_REF]);
 
     const event = vi.mocked(AnalyticsClient.logEvent).mock.calls[0]![0];
     expect(event.payload).toMatchObject({
@@ -292,16 +292,16 @@ describe("createChatModelAdapter with mentions", () => {
   it("hands the agent raw tokens and the loaded context", async () => {
     isAgentEnabledMock.mockReturnValue(true);
 
-    await askWithMention("dashboards", [DASHBOARD_REF]);
+    await askWithMention("data_pages", [DATA_PAGE_REF]);
 
     const turn = runDataAgentTurnMock.mock.calls[0]![0];
     expect(turn.apiMessages.at(-1).content).toBe(`Show ${DATASET_TOKEN}`);
     expect(turn.gadgetContext).toEqual({
-      attachedRefs: [DASHBOARD_REF],
+      attachedRefs: [DATA_PAGE_REF],
       contexts: LOADED_CONTEXTS,
     });
     expect(loadGadgetsMock).toHaveBeenCalledTimes(1);
-    expect(loadGadgetsMock).toHaveBeenCalledWith([DASHBOARD_REF, DATASET_REF]);
+    expect(loadGadgetsMock).toHaveBeenCalledWith([DATA_PAGE_REF, DATASET_REF]);
     expect(apiPostMock).not.toHaveBeenCalled();
   });
 
@@ -309,12 +309,12 @@ describe("createChatModelAdapter with mentions", () => {
     isAgentEnabledMock.mockReturnValue(true);
     OfflineModeStore.setOn(true);
 
-    await askWithMention("data-explorer", [DASHBOARD_REF]);
+    await askWithMention("data-explorer", [DATA_PAGE_REF]);
 
     const turn = runOfflineDataAgentTurnMock.mock.calls[0]![0];
     expect(turn.apiMessages.at(-1).content).toBe(`Show ${DATASET_TOKEN}`);
     expect(turn.gadgetContext).toEqual({
-      attachedRefs: [DASHBOARD_REF],
+      attachedRefs: [DATA_PAGE_REF],
       contexts: LOADED_CONTEXTS,
     });
     expect(runDataAgentTurnMock).not.toHaveBeenCalled();
@@ -323,7 +323,7 @@ describe("createChatModelAdapter with mentions", () => {
   it("sends the offline pipeline names, never tokens", async () => {
     OfflineModeStore.setOn(true);
 
-    await askWithMention("dashboards", [], {
+    await askWithMention("data_pages", [], {
       sessionKindRef: { current: "case-design" },
     } as Partial<CreateChatModelAdapterOptions>);
 
@@ -335,23 +335,23 @@ describe("createChatModelAdapter with mentions", () => {
   it("keeps the page from when the turn started while gadgets load", async () => {
     isAgentEnabledMock.mockReturnValue(true);
     const pathnameRef = { current: "/acme/dashboards" };
-    const dashboardEditorStateRef = { current: TILE_1_EDITOR_STATE };
+    const dataPageEditorStateRef = { current: TILE_1_EDITOR_STATE };
     loadGadgetsMock.mockImplementation(async () => {
       pathnameRef.current = "/acme/data-explorer";
-      dashboardEditorStateRef.current = TILE_2_EDITOR_STATE;
+      dataPageEditorStateRef.current = TILE_2_EDITOR_STATE;
       return LOADED_CONTEXTS;
     });
 
-    await askWithMention("dashboards", [], {
+    await askWithMention("data_pages", [], {
       pathnameRef,
-      dashboardEditorStateRef,
+      dataPageEditorStateRef,
     });
 
     expect(runDataAgentTurnMock).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
         pathname: "/acme/dashboards",
-        dashboardEditorState: TILE_1_EDITOR_STATE,
+        dataPageEditorState: TILE_1_EDITOR_STATE,
       }),
     );
   });
@@ -368,7 +368,7 @@ describe("createChatModelAdapter with mentions", () => {
       return LOADED_CONTEXTS;
     });
 
-    await askWithMention("dashboards", [], { userRef });
+    await askWithMention("data_pages", [], { userRef });
 
     expect(decideConsentMock).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "user-1" }),

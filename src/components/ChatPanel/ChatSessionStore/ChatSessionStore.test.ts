@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Behavioral tests for persisted chat session loading and archiving. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
+import { AgentDataPageCardStore } from "@/components/ChatPanel/AgentDataPageCardStore/AgentDataPageCardStore";
 import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
 import { ARCHIVE_LIMIT } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
@@ -233,16 +233,16 @@ describe("deleteStoredChatSession", () => {
       },
     };
     const cardIdentity = { ...IDENTITY, sessionId: closedId };
-    AgentDashboardCardStore.setStatus(cardIdentity, "card-1", {
+    AgentDataPageCardStore.setStatus(cardIdentity, "card-1", {
       status: "cancelled",
       isReported: false,
     });
-    expect(AgentDashboardCardStore.listUnreported(cardIdentity)).toHaveLength(
+    expect(AgentDataPageCardStore.listUnreported(cardIdentity)).toHaveLength(
       1,
     );
 
     deleteStoredChatSession(IDENTITY, withArchived, closedId);
 
-    expect(AgentDashboardCardStore.listUnreported(cardIdentity)).toEqual([]);
+    expect(AgentDataPageCardStore.listUnreported(cardIdentity)).toEqual([]);
   });
 });

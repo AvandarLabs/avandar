@@ -112,7 +112,7 @@ export function createFakeConversation(
     turnRef: { current: createTurnOptions() },
     results: [],
     resultsByTurn: [],
-    dashboardCards: [],
+    dataPageCards: [],
     datasets: [],
     dataAgent: {
       agent: { abort: vi.fn(), state: { messages } },

@@ -7,7 +7,7 @@ import {
 } from "$/agent/dataAgent/dataAgentTools.ts";
 import { makeDataAgentToolsFromPluginAiTools } from "$/agent/dataAgent/makeDataAgentToolsFromPluginAiTools.ts";
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen.ts";
-import type { DashboardMapContext } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
+import type { DataPageMapContext } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt.ts";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types.ts";
@@ -72,7 +72,7 @@ type BuildDataAgentProxyContextOptions = {
   pluginTools: readonly PluginAiToolDeclaration[];
   conversationDatasetIds?: readonly string[];
   /** Server-loaded saved map metadata, formatted only for v7 prompts. */
-  dashboardMaps?: DashboardMapContext;
+  dataPageMaps?: DataPageMapContext;
 };
 
 /**
@@ -124,7 +124,7 @@ export function buildDataAgentProxyContext(
       today: options.today,
       promptId: options.promptId,
       conversationDatasetIds: options.conversationDatasetIds,
-      dashboardMaps: options.dashboardMaps,
+      dataPageMaps: options.dataPageMaps,
     }),
     tools,
     messages: messages as Message[],

@@ -5,10 +5,10 @@ import type {
   SERVER_ANALYTICS_EVENT_NAMES,
 } from "$/analytics/AnalyticsEvents/AnalyticsEvents.constants.ts";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
-import type { Dashboard } from "$/models/Dashboard/Dashboard.ts";
+import type { DataPage } from "$/models/DataPage/DataPage.ts";
 import type { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource.ts";
 import type { NuxProgress } from "$/models/NuxProgress/NuxProgress.ts";
-import type { DashboardFilterMode } from "$/types/dashboard.types.ts";
+import type { DataPageFilterMode } from "$/types/dataPage.types.ts";
 import type { Database } from "$/types/database.types.ts";
 
 /** App surface an event originated from. */
@@ -31,7 +31,7 @@ export type AnalyticsEventName = (typeof ANALYTICS_EVENT_NAMES)[number];
  */
 export type QueryAnalyticsSurface =
   | "data_explorer"
-  | "dashboard_block"
+  | "data_page_block"
   | "viz_config"
   | "chat_result";
 
@@ -41,7 +41,7 @@ export type QueryAnalyticsSurface =
  * `dataset_opened` covers opening a saved dataset from the Data Explorer
  * drawer. `plugin_command` covers a plugin command changing the Data
  * Explorer's SQL, such as one that adds computed columns, and the Undo that
- * puts the earlier SQL back. `block_render` is what dashboard blocks and
+ * puts the earlier SQL back. `block_render` is what data page blocks and
  * viz-config previews report, since neither has a user-initiated trigger:
  * they run whenever their SQL changes.
  */
@@ -57,7 +57,7 @@ export type QueryAnalyticsTrigger =
 /**
  * The triggers a user can actually cause.
  *
- * `block_render` is what dashboard blocks and viz-config previews report for
+ * `block_render` is what data page blocks and viz-config previews report for
  * having no user behind them, so a Data Explorer position that holds a trigger
  * can never legitimately be that value.
  */
@@ -85,7 +85,7 @@ export type QueryErrorClass =
 export type ChatTurnOutcome =
   | "sql"
   | "clarification"
-  | "dashboard_block"
+  | "data_page_block"
   | "text"
   | "empty";
 
@@ -108,17 +108,17 @@ type DatasetImportedPayload = {
  * Written by the `datasets` delete trigger, not by a TypeScript emitter. Named
  * here so reporting has one place to look up the shape.
  */
-type DashboardBlockAddedViaChatPayload = {
+type DataPageBlockAddedViaChatPayload = {
   blockKind: string;
   vizType?: string;
-  dashboardId?: string;
+  dataPageId?: string;
   blockCountAfter?: number;
 };
 
-type DashboardFilterChangedPayload = {
-  dashboardId: string;
+type DataPageFilterChangedPayload = {
+  dataPageId: string;
   filterId: string;
-  mode: DashboardFilterMode;
+  mode: DataPageFilterMode;
   wasCleared: boolean;
 };
 
@@ -163,7 +163,7 @@ type SubscriptionPlanChangedPayload = {
 };
 
 /**
- * Recorded for Data Explorer executions only. A dashboard with twelve blocks
+ * Recorded for Data Explorer executions only. A data page with twelve blocks
  * would otherwise report twelve queries per page view and drown the
  * activation signal, so the other two surfaces record failures only.
  */
@@ -224,11 +224,11 @@ type ChatTurnCompletedPayload = {
 };
 
 /**
- * `mode` distinguishes the two export paths: `direct` renders the dashboard
+ * `mode` distinguishes the two export paths: `direct` renders the data page
  * straight to a file, `annotated` goes through the annotation step first.
  */
-type DashboardPdfExportedPayload = {
-  dashboardId: string;
+type DataPagePdfExportedPayload = {
+  dataPageId: string;
   blockCount: number;
   durationMs: number;
   mode: "direct" | "annotated";
@@ -248,32 +248,32 @@ type AnalyticsEventPayloadMap = {
   "dataset.imported": DatasetImportedPayload;
   "query.ran": QueryRanPayload;
   "query.failed": QueryFailedPayload;
-  "dashboard.published": {
-    dashboardId: string;
+  "data_page.published": {
+    dataPageId: string;
     blockCount: number;
     hasVanitySlug: boolean;
-    visibility: Dashboard.Visibility;
+    visibility: DataPage.Visibility;
   };
-  "dashboard.share_settings_updated": {
-    dashboardId: string;
+  "data_page.share_settings_updated": {
+    dataPageId: string;
     slugAction: "set" | "clear" | "unchanged";
-    visibility: Dashboard.Visibility;
+    visibility: DataPage.Visibility;
   };
-  "dashboard.unpublished": {
-    dashboardId: string;
-    priorVisibility: Dashboard.Visibility;
+  "data_page.unpublished": {
+    dataPageId: string;
+    priorVisibility: DataPage.Visibility;
   };
-  "dashboard.block_added_via_chat": DashboardBlockAddedViaChatPayload;
-  "dashboard.filter_changed": DashboardFilterChangedPayload;
-  "dashboard.pdf_export_opened": { dashboardId: string; blockCount: number };
-  "dashboard.pdf_exported": DashboardPdfExportedPayload;
+  "data_page.block_added_via_chat": DataPageBlockAddedViaChatPayload;
+  "data_page.filter_changed": DataPageFilterChangedPayload;
+  "data_page.pdf_export_opened": { dataPageId: string; blockCount: number };
+  "data_page.pdf_exported": DataPagePdfExportedPayload;
   "dataset.deleted": {
     datasetId: string;
     sourceType: Database["public"]["Enums"]["datasets__source_type"];
     ageDays: number;
   };
-  "dashboard.deleted": {
-    dashboardId: string;
+  "data_page.deleted": {
+    dataPageId: string;
     wasPublic: boolean;
     ageDays: number;
   };

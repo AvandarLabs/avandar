@@ -37,9 +37,9 @@ export const DESCRIPTOR_PROMPT = "Summarize primitive regions";
 export const CLEAN_SUGGESTION =
   detectBias(DESCRIPTOR_PROMPT).hits[0]!.suggestion!;
 
-/** Dashboard tile reference used to test mention-name renames. */
+/** Data page tile reference used to test mention-name renames. */
 export const TEST_CHART_REF: Gadget.Ref = {
-  gadgetType: "dashboard_tile",
+  gadgetType: "data_page_tile",
   gadgetId: "cccccccc-3333-4333-8333-cccccccccccc",
   subId: "tile-1",
 };
@@ -101,9 +101,9 @@ export function setMockChartTitle(
     return;
   }
   const entry: AgentGadgetContext = {
-    kind: "dashboard_tile",
+    kind: "data_page_tile",
     ref: TEST_CHART_REF,
-    dashboardName: "Overview",
+    dataPageName: "Overview",
     tile: { title, chartType: "bar", sql: "SELECT 1" },
   };
   loadGadgetsMock.mockResolvedValue(

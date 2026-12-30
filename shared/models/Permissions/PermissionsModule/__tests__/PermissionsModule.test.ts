@@ -51,18 +51,18 @@ describe("Permissions.PermissionCatalog", () => {
     );
   });
 
-  it("grants dashboards__can_publish_publicly at the admin tier only", () => {
+  it("grants data_pages__can_publish_publicly at the admin tier only", () => {
     // Publishing to your own workspace is ordinary editor work. Putting a slice
     // of workspace data on the open internet is not, so the two are separate
     // capabilities rather than one.
-    expect(PermissionRegistry.dashboards.viewer).not.toContain(
-      "dashboards__can_publish_publicly",
+    expect(PermissionRegistry.data_pages.viewer).not.toContain(
+      "data_pages__can_publish_publicly",
     );
-    expect(PermissionRegistry.dashboards.editor).not.toContain(
-      "dashboards__can_publish_publicly",
+    expect(PermissionRegistry.data_pages.editor).not.toContain(
+      "data_pages__can_publish_publicly",
     );
-    expect(PermissionRegistry.dashboards.admin).toContain(
-      "dashboards__can_publish_publicly",
+    expect(PermissionRegistry.data_pages.admin).toContain(
+      "data_pages__can_publish_publicly",
     );
   });
 });
@@ -70,13 +70,13 @@ describe("Permissions.PermissionCatalog", () => {
 describe("Permissions.getPermissionsForAppRole", () => {
   it("includes viewer and editor keys for an editor", () => {
     const keys = Permissions.getPermissionsForAppRole({
-      app: "dashboards",
+      app: "data_pages",
       role: "editor",
     });
 
-    expect(keys.has("dashboards__can_view_dashboard")).toBe(true);
-    expect(keys.has("dashboards__can_edit_dashboard")).toBe(true);
-    expect(keys.has("dashboards__can_manage_dashboards")).toBe(false);
+    expect(keys.has("data_pages__can_view_data_page")).toBe(true);
+    expect(keys.has("data_pages__can_edit_data_page")).toBe(true);
+    expect(keys.has("data_pages__can_manage_data_pages")).toBe(false);
   });
 
   it("includes only viewer-tier keys for a viewer", () => {

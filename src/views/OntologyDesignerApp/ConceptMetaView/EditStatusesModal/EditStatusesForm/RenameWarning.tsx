@@ -12,7 +12,7 @@ type Props = {
 };
 
 /**
- * Warns before a saved status is renamed. Saved filters and dashboards match
+ * Warns before a saved status is renamed. Saved filters and data pages match
  * a status by its name, so a filter on the old name stops finding records
  * once the new name is saved.
  */

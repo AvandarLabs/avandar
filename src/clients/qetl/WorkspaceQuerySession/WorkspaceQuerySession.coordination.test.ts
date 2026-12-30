@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
@@ -16,7 +16,7 @@ type QueryMediatorCreateParameters = Parameters<
 >;
 
 const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
-const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
+const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111" as DataPage.Id;
 
 // `vi.mock` factories are hoisted above every other statement, so ids the
 // mocks need live here rather than in a plain `const`, which would be in its
@@ -179,7 +179,7 @@ describe("WorkspaceQuerySession DuckDB coordination", () => {
       datasetId: DATASET_ID,
       owner: {
         bucket: "published",
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       },
     });

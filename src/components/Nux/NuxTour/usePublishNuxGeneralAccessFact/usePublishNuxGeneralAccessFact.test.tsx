@@ -11,7 +11,7 @@ describe("usePublishNuxGeneralAccessFact", () => {
   it("publishes workspace access for a dashboard even when that was the default", () => {
     renderHook(() => {
       usePublishNuxGeneralAccessFact({
-        resourceType: "dashboard",
+        resourceType: "data_page",
         displayedValue: "workspace",
       });
     });
@@ -22,7 +22,7 @@ describe("usePublishNuxGeneralAccessFact", () => {
     NuxStepFactsStore.setGeneralAccessIsWorkspace(true);
     renderHook(() => {
       usePublishNuxGeneralAccessFact({
-        resourceType: "dashboard",
+        resourceType: "data_page",
         displayedValue: "restricted",
       });
     });
@@ -42,7 +42,7 @@ describe("usePublishNuxGeneralAccessFact", () => {
   it("clears the fact when the share modal unmounts", () => {
     const { unmount } = renderHook(() => {
       usePublishNuxGeneralAccessFact({
-        resourceType: "dashboard",
+        resourceType: "data_page",
         displayedValue: "workspace",
       });
     });

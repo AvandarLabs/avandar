@@ -10,10 +10,10 @@ import type { ZodError } from "zod";
 export const MAX_FREE_PLAN_SEATS = 2;
 /** Max free plan datasets available to polar public callers. */
 export const MAX_FREE_PLAN_DATASETS = 5;
-/** Max free plan dashboards available to polar public callers. */
-export const MAX_FREE_PLAN_DASHBOARDS = 5;
-/** Max free plan shareable dashboards available to polar public callers. */
-export const MAX_FREE_PLAN_SHAREABLE_DASHBOARDS = 1;
+/** Max free plan data pages available to polar public callers. */
+export const MAX_FREE_PLAN_DATA_PAGES = 5;
+/** Max free plan shareable data pages available to polar public callers. */
+export const MAX_FREE_PLAN_SHAREABLE_DATA_PAGES = 1;
 /** Base basic plan datasets available to polar public callers. */
 export const BASE_BASIC_PLAN_DATASETS = 10;
 /** Base premium plan datasets available to polar public callers. */

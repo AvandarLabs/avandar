@@ -31,7 +31,7 @@ export const USER_ID_COLUMNS: ReadonlyArray<
   ["public.concepts", "owner_id"],
   ["public.connections", "created_by"],
   ["public.crosswalks", "owner_id"],
-  ["public.dashboards", "owner_id"],
+  ["public.data_pages", "owner_id"],
   ["public.data_dictionaries", "owner_id"],
   ["public.datasets", "owner_id"],
   ["public.dexie_dbs", "user_id"],
@@ -276,8 +276,8 @@ export async function addDatasetWithUploadedFile(
   }
 }
 
-/** Adds a dashboard with a published snapshot and returns its id. */
-export async function addDashboardWithSnapshot(
+/** Adds a data page with a published snapshot and returns its id. */
+export async function addDataPageWithSnapshot(
   options: Readonly<{
     admin: AvaSupabaseDBClient;
     workspaceId: string;
@@ -286,8 +286,8 @@ export async function addDashboardWithSnapshot(
   }>,
 ): Promise<string> {
   const { admin } = options;
-  const { data: dashboard } = await admin
-    .from("dashboards")
+  const { data: dataPage } = await admin
+    .from("data_pages")
     .insert({
       workspace_id: options.workspaceId,
       owner_id: options.ownerId,
@@ -301,13 +301,13 @@ export async function addDashboardWithSnapshot(
   const { error } = await admin.storage
     .from("published")
     .upload(
-      `dashboards/${dashboard.id}/snapshot.json`,
+      `data-pages/${dataPage.id}/snapshot.json`,
       new Blob(["{}"], { type: "application/json" }),
     );
   if (error) {
     throw new Error(`Uploading the fixture snapshot failed: ${error.message}`);
   }
-  return dashboard.id;
+  return dataPage.id;
 }
 
 /**

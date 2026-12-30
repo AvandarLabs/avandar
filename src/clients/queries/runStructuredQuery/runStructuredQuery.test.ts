@@ -10,7 +10,7 @@ import {
   SNAPSHOT_REVISION,
 } from "@/clients/queries/__tests__/runStructuredQuery.fixtures";
 import { runStructuredQuery } from "@/clients/queries/runStructuredQuery/runStructuredQuery";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const {
@@ -73,7 +73,7 @@ describe("runStructuredQuery", () => {
   });
 
   it("runs workspace-published raw SQL against the private snapshot client", async () => {
-    const dashboardId = uuid<Dashboard.Id>();
+    const dataPageId = uuid<DataPage.Id>();
     publicRunQueryMock.mockResolvedValue({
       id: uuid(),
       data: [],
@@ -83,7 +83,7 @@ describe("runStructuredQuery", () => {
 
     await runStructuredQuery({
       auth: "workspace_published",
-      publicAvaPageId: dashboardId,
+      publicAvaPageId: dataPageId,
       snapshotRevision: SNAPSHOT_REVISION,
       query: StructuredQuery.makeEmpty(),
       rawSql: "SELECT 1 AS one",
@@ -91,7 +91,7 @@ describe("runStructuredQuery", () => {
 
     expect(publicRunQueryMock).toHaveBeenCalledWith({
       rawSql: "SELECT 1 AS one",
-      dashboardId,
+      dataPageId,
       visibility: "workspace",
       snapshotRevision: SNAPSHOT_REVISION,
     });
@@ -111,12 +111,12 @@ describe("runStructuredQuery", () => {
   });
 
   it("rejects structured queries on snapshot routes", async () => {
-    const dashboardId = uuid<Dashboard.Id>();
+    const dataPageId = uuid<DataPage.Id>();
 
     await expect(
       runStructuredQuery({
         auth: "public",
-        publicAvaPageId: dashboardId,
+        publicAvaPageId: dataPageId,
         snapshotRevision: SNAPSHOT_REVISION,
         query: StructuredQuery.makeEmpty(),
         rawSql: undefined,
@@ -126,7 +126,7 @@ describe("runStructuredQuery", () => {
     await expect(
       runStructuredQuery({
         auth: "workspace_published",
-        publicAvaPageId: dashboardId,
+        publicAvaPageId: dataPageId,
         snapshotRevision: SNAPSHOT_REVISION,
         query: StructuredQuery.makeEmpty(),
         rawSql: undefined,
@@ -135,7 +135,7 @@ describe("runStructuredQuery", () => {
   });
 
   it("rejects generated structured SQL on every snapshot route", async () => {
-    const dashboardId = uuid<Dashboard.Id>();
+    const dataPageId = uuid<DataPage.Id>();
     const query = {
       ...StructuredQuery.makeEmpty(),
       dataSource: createDatasetFixture(),
@@ -144,7 +144,7 @@ describe("runStructuredQuery", () => {
     await expect(
       runStructuredQuery({
         auth: "public",
-        publicAvaPageId: dashboardId,
+        publicAvaPageId: dataPageId,
         snapshotRevision: SNAPSHOT_REVISION,
         query,
         rawSql: undefined,
@@ -154,7 +154,7 @@ describe("runStructuredQuery", () => {
     await expect(
       runStructuredQuery({
         auth: "workspace_published",
-        publicAvaPageId: dashboardId,
+        publicAvaPageId: dataPageId,
         snapshotRevision: SNAPSHOT_REVISION,
         query,
         rawSql: undefined,

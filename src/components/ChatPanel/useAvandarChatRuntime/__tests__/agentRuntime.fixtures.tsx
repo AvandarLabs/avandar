@@ -30,7 +30,7 @@ type MakeTestChatAdapterOptions = {
   workspaceId: string;
   userId?: string;
   sessionId?: string;
-  app?: "other" | "dashboards";
+  app?: "other" | "data_pages";
   overrides?: Partial<CreateChatModelAdapterOptions>;
 };
 
@@ -58,7 +58,7 @@ function _buildAdapterDispatches(
       applySqlMapping: vi.fn(),
       applyChatQueryViz: vi.fn(),
     },
-    dashboardEditorDispatch: { queuePendingBlock: state.queuePendingBlock },
+    dataPageEditorDispatch: { queuePendingBlock: state.queuePendingBlock },
     chatPanelDispatch: {
       setPendingClarification: state.setPendingClarification,
       setPendingCaseTypeDraft: vi.fn(),
@@ -80,16 +80,16 @@ function _buildAdapterOptions(
     pageContextRef: _ref(
       Model.make("ChatPageContext", {
         app,
-        ...(app === "dashboards" ? { dashboardId: "dash-1" } : {}),
+        ...(app === "data_pages" ? { dataPageId: "dash-1" } : {}),
       }),
     ),
     userRef: _ref(options.userId ? { id: options.userId } : undefined),
     workspaceIdRef: _ref(options.workspaceId),
     workspaceRef: _ref({ id: options.workspaceId, slug: "acme" }),
     pathnameRef: _ref("/acme/settings"),
-    dashboardEditorStateRef: _ref(
-      app === "dashboards"
-        ? { activeDashboardId: "dash-1", pendingBlocks: [] }
+    dataPageEditorStateRef: _ref(
+      app === "data_pages"
+        ? { activeDataPageId: "dash-1", pendingBlocks: [] }
         : {},
     ),
     parseSqlRef: _ref(vi.fn()),

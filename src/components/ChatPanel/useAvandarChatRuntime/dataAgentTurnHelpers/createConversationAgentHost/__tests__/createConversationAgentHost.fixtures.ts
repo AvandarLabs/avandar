@@ -15,7 +15,7 @@ export const HOST_REQUEST = {
 
 /** Builds a minimal `DataAgentTurnOptions` fixture for host tests. */
 export function makeAgentTurn(
-  app: "data-explorer" | "dashboard" | undefined,
+  app: "data-explorer" | "data_page" | undefined,
   overrides: Partial<DataAgentTurnOptions> = {},
 ): DataAgentTurnOptions {
   return {
@@ -40,7 +40,7 @@ export function makeAgentState(
     results: [],
     resultsByTurn: [],
     sqlVault: createSqlPlaceholderVault(),
-    dashboardCards: [],
+    dataPageCards: [],
   };
 }
 

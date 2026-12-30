@@ -21,12 +21,12 @@ function useEmptyStateCopy(app: ChatPageContext.ChatApp) {
   const pageLabel = matchLiteral(app, {
     "data-explorer": t`Data Explorer`,
     "data-sources": t`Data Sources`,
-    dashboards: t`Dashboards`,
+    data_pages: t`Dashboards`,
     "case-manager": t`Case Manager`,
     other: t`Avandar`,
   });
   const heading =
-    app === "dashboards"
+    app === "data_pages"
       ? t`Build a chart in chat`
       : app === "case-manager"
         ? t`Design case types in chat`

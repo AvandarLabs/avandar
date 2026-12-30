@@ -11,7 +11,7 @@ type Props = {
 };
 
 /**
- * The first-dashboard tutorial's finale: shown after a successful publish
+ * The first-data-page tutorial's finale: shown after a successful publish
  * that completes the last milestone.
  */
 export function NuxCompletionModal({

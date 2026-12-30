@@ -17,7 +17,7 @@ import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactNode } from "react";
 
-function _startFirstDashboardTour(options: {
+function _startFirstDataPageTour(options: {
   completedMilestones: readonly NuxProgress.MilestoneKey[];
   openMilestone: (key: NuxProgress.MilestoneKey) => void;
   startTour: () => void;
@@ -58,7 +58,7 @@ export function NuxRootContents(): ReactNode {
       <NuxWelcomeModal
         isOpen={isInviteOpen}
         onStart={() => {
-          _startFirstDashboardTour({
+          _startFirstDataPageTour({
             completedMilestones: state.completedMilestones,
             openMilestone,
             startTour: dispatch.startTour,

@@ -30,7 +30,7 @@ import type {
 import type { preparePendingConsentAcks } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/preparePendingConsentAcks";
 import type { TurnMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
-import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 type FailureRecoveryOptions = Readonly<{
@@ -114,11 +114,11 @@ export function makeDataAgentTurnOptionsFromDispatch(
     getPluginAiTools: args.getPluginAiTools,
     workspaceSlug: snapshot.workspaceSlug,
     analyticsApp: args.analyticsApp,
-    dashboardEditor: {
-      activeDashboardId: snapshot.currentDashboardEditorState.activeDashboardId,
-      dispatch: options.dashboardEditorDispatch,
+    dataPageEditor: {
+      activeDataPageId: snapshot.currentDataPageEditorState.activeDataPageId,
+      dispatch: options.dataPageEditorDispatch,
       getState: () => {
-        return options.dashboardEditorStateRef.current;
+        return options.dataPageEditorStateRef.current;
       },
     },
     sessionId: snapshot.sessionId,
@@ -153,9 +153,9 @@ export function createApplyResponseIfCurrent(
       isGenerationStale: isAbandoned,
       copyRef: adapterOptions.copyRef,
       parseSqlRef: adapterOptions.parseSqlRef,
-      dashboardEditorStateRef: adapterOptions.dashboardEditorStateRef,
+      dataPageEditorStateRef: adapterOptions.dataPageEditorStateRef,
       dataExplorerDispatch: adapterOptions.dataExplorerDispatch,
-      dashboardEditorDispatch: adapterOptions.dashboardEditorDispatch,
+      dataPageEditorDispatch: adapterOptions.dataPageEditorDispatch,
       chatPanelDispatch: adapterOptions.chatPanelDispatch,
     });
     return isAbandoned() ? { content: [] } : options.finishIfCurrent(applied);
@@ -197,7 +197,7 @@ type RunHostedAgentTurnOptions = {
   dataAgentTurn: DataAgentTurnOptions;
   pathname: string;
   chatPageContext: ChatPageContext.T;
-  dashboardEditorState: DashboardEditorAppState;
+  dataPageEditorState: DataPageEditorAppState;
   isGenerationStale: () => boolean;
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
   copy: ChatRuntimeCopy;
@@ -254,7 +254,7 @@ export async function runHostedAgentTurn(
       await runDataAgentTurn(options.dataAgentTurn, {
         pathname: options.pathname,
         chatPageContext: options.chatPageContext,
-        dashboardEditorState: options.dashboardEditorState,
+        dataPageEditorState: options.dataPageEditorState,
       }),
     );
   } catch (error) {
@@ -271,7 +271,7 @@ type RunOfflineModelTurnOptions = {
   sessionKind: ChatSessionKind;
   pathname: string;
   pageContext: ChatPageContext.T;
-  dashboardEditorState: DashboardEditorAppState;
+  dataPageEditorState: DataPageEditorAppState;
   isGenerationStale: () => boolean;
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
   applyResponseIfCurrent: (
@@ -295,7 +295,7 @@ export async function runOfflineModelTurn(
     page: {
       pathname: options.pathname,
       chatPageContext: pageContext,
-      dashboardEditorState: options.dashboardEditorState,
+      dataPageEditorState: options.dataPageEditorState,
     },
     workspace: adapterOptions.workspaceRef.current,
     pageContext,
@@ -331,13 +331,13 @@ function _buildHostedChatPostContext(options: HostedChatPostTurnOptions) {
     options.sessionKind === "case-design"
       ? ChatPageContext.createCaseManagerViewContext()
       : options.pageContext;
-  const supportsDashboardMaps =
+  const supportsDataPageMaps =
     options.sessionKind !== "case-design" && !isDesktop();
   return {
     currentMessagesKey,
     context: hostedPageContext,
     optionalFields: {
-      ...(supportsDashboardMaps ? { supportsDashboardMaps: true } : {}),
+      ...(supportsDataPageMaps ? { supportsDataPageMaps: true } : {}),
       ...(options.consentAcks.length > 0
         ? { consentAcks: [...options.consentAcks] }
         : {}),

@@ -65,7 +65,7 @@ describe("createDataAgentToolList", () => {
       _namesOf(
         _options({
           promptId: "data-agent-v6",
-          shouldOfferDashboardTool: () => {
+          shouldOfferDataPageTool: () => {
             return false;
           },
         }),
@@ -78,7 +78,7 @@ describe("createDataAgentToolList", () => {
       _namesOf(
         _options({
           promptId: "data-agent-v6",
-          shouldOfferDashboardTool: () => {
+          shouldOfferDataPageTool: () => {
             return false;
           },
           getPluginAiTools: () => {
@@ -95,7 +95,7 @@ describe("createDataAgentToolList", () => {
       _namesOf(
         _options({
           promptId: "data-agent-v5",
-          shouldOfferDashboardTool: () => {
+          shouldOfferDataPageTool: () => {
             return true;
           },
         }),
@@ -169,7 +169,7 @@ function _endedOn({
 describe("getDataAgentReplyTextFromMessages", () => {
   it("replies with the dashboard tool's summary when the turn ended on it", () => {
     const state = createDataAgentRunState();
-    state.dashboardBlock = { summary: "Added a heading to COVID 2022." };
+    state.dataPageBlock = { summary: "Added a heading to COVID 2022." };
 
     expect(
       getDataAgentReplyTextFromMessages({
@@ -196,7 +196,7 @@ describe("getDataAgentReplyTextFromMessages", () => {
   it("marks no failure when the dashboard tool placed its block", () => {
     const state = createDataAgentRunState();
     state.queryRuns = 3;
-    state.dashboardBlock = { summary: "Added a chart." };
+    state.dataPageBlock = { summary: "Added a chart." };
 
     expect(
       getDataAgentReplyFailureFromMessages({

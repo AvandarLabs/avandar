@@ -2,7 +2,7 @@ import { createDexieCrudClient } from "@/clients/dexie/createDexieCrudClient/cre
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { LocalPublicDatasetParsers } from "@/models/LocalPublicDataset/LocalPublicDatasetParsers";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { SnapshotBucketName } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import type { LocalPublicDataset } from "@/models/LocalPublicDataset/LocalPublicDataset";
@@ -11,7 +11,7 @@ import type { EmptyObject } from "@avandar/utils";
 
 type FetchPublicDatasetParams = {
   bucket: SnapshotBucketName;
-  dashboardId: Dashboard.Id;
+  dataPageId: DataPage.Id;
   datasetId: Dataset.Id;
   snapshotRevision: string;
 };
@@ -23,11 +23,11 @@ async function _downloadPublicDataset(
   }>,
 ): Promise<LocalPublicDataset.T> {
   const { params } = options;
-  const { bucket, dashboardId, datasetId, snapshotRevision } = params;
+  const { bucket, dataPageId, datasetId, snapshotRevision } = params;
   const logger = options.logger.appendName("fetchPublicDatasetToIndexedDB");
   logger.log("Fetching public dataset to IndexedDB", params);
   const existing = await LocalPublicDatasetClient.getById({
-    id: [dashboardId, datasetId],
+    id: [dataPageId, datasetId],
   });
   if (
     existing?.bucket === bucket &&
@@ -37,7 +37,7 @@ async function _downloadPublicDataset(
   }
   const parquetBlob = await PublicDatasetParquetStorageClient.downloadDataset({
     bucket,
-    dashboardId,
+    dataPageId,
     datasetId,
     snapshotRevision,
     throwIfNotFound: true,
@@ -46,7 +46,7 @@ async function _downloadPublicDataset(
     upsert: true,
     data: {
       bucket,
-      dashboardId,
+      dataPageId,
       datasetId,
       parquetData: parquetBlob,
       snapshotRevision,
@@ -64,8 +64,8 @@ function _createLocalPublicDatasetMutations(logger: ILogger): {
   const fetchPublicDatasetToIndexedDB = async (
     params: Readonly<FetchPublicDatasetParams>,
   ): Promise<LocalPublicDataset.T> => {
-    const { bucket, dashboardId, datasetId, snapshotRevision } = params;
-    const inFlightKey = `${bucket}/${dashboardId}/${datasetId}/${snapshotRevision}`;
+    const { bucket, dataPageId, datasetId, snapshotRevision } = params;
+    const inFlightKey = `${bucket}/${dataPageId}/${datasetId}/${snapshotRevision}`;
     const existingPromise = downloadsInProgress.get(inFlightKey);
     if (existingPromise) {
       return existingPromise;

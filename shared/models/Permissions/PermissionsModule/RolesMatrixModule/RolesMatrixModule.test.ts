@@ -125,7 +125,7 @@ describe("RolesMatrixModule", () => {
   it("rows round-trip through rowsToUserAppRolesMatrix and userAppRolesMatrixToRows", () => {
     const rows = [
       { app: "data_sources" as const, role: "viewer" as const },
-      { app: "dashboards" as const, role: "admin" as const },
+      { app: "data_pages" as const, role: "admin" as const },
     ];
     const rolesMatrix = RolesMatrixModule.rowsToUserAppRolesMatrix(rows);
     expect(RolesMatrixModule.userAppRolesMatrixToRows(rolesMatrix)).toEqual(

@@ -21,13 +21,13 @@ export type ChatRuntimeCopy = OfflineChatPipelineCopy & {
   /** The SQL was applied but no query outcome was observed. */
   sqlQueryApplied: string;
   /**
-   * The model offered a block, such as a heading, that only a dashboard can
+   * The model offered a block, such as a heading, that only a data page can
    * hold, while the user is in the Data Explorer.
    */
-  dashboardOnlyBlock: string;
-  /** Localized reply confirming a dashboard block added by a chat turn. */
-  formatDashboardBlockAdded: (
-    block: NonNullable<ChatResponse.T["dashboardBlock"]>,
+  dataPageOnlyBlock: string;
+  /** Localized reply confirming a data page block added by a chat turn. */
+  formatDataPageBlockAdded: (
+    block: NonNullable<ChatResponse.T["dataPageBlock"]>,
   ) => string;
   fallbackTitle: string;
   fallbackMessage: string;
@@ -38,7 +38,7 @@ export type ChatRuntimeCopy = OfflineChatPipelineCopy & {
   agentAccessDenied: string;
   /** The agent's reply when a turn fails and cannot be answered offline. */
   agentUnavailable: string;
-  /** The agent's reply when a dashboard chart's query kept failing. */
+  /** The agent's reply when a data page chart's query kept failing. */
   chartNotBuilt: string;
 };
 
@@ -68,7 +68,7 @@ export type RetryContextSource = {
   assistantText?: string;
   generatedSql?: { sql: string };
   clarification?: { question: string };
-  dashboardBlock?: { kind: string };
+  dataPageBlock?: { kind: string };
 };
 
 /**
@@ -95,8 +95,8 @@ export function buildRetryContext(
           ),
         }
       : {}),
-    ...(response.dashboardBlock?.kind
-      ? { priorDashboardBlockKind: response.dashboardBlock.kind.slice(0, 40) }
+    ...(response.dataPageBlock?.kind
+      ? { priorDataPageBlockKind: response.dataPageBlock.kind.slice(0, 40) }
       : {}),
   };
   return Object.keys(retryContext).length > 0 ? retryContext : undefined;

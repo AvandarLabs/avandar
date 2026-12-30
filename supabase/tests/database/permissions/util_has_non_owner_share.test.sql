@@ -38,8 +38,8 @@ values
 insert into public.user_groups (id, workspace_id, name, color)
 values ('a1004001-0000-4000-8000-000000000001'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'a1 group', '#000000');
 
--- Five dashboards, one per share shape under test.
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted)
+-- Five data pages, one per share shape under test.
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted)
 values
   ('a1005001-0000-4000-8000-000000000001'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'a1000001-0000-4000-8000-000000000001'::uuid, 'a1003001-0000-4000-8000-000000000001'::uuid, 'no shares', '{}'::jsonb, true),
   ('a1005002-0000-4000-8000-000000000002'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'a1000001-0000-4000-8000-000000000001'::uuid, 'a1003001-0000-4000-8000-000000000001'::uuid, 'user share to other', '{}'::jsonb, true),
@@ -52,22 +52,22 @@ values
 set local session_replication_role = replica;
 
 insert into public.resource_shares (id, workspace_id, resource_type, resource_id, principal_type, principal_id, role)
-values ('a1006001-0000-4000-8000-000000000001'::uuid, 'a1001002-0000-4000-8000-000000000002'::uuid, 'dashboard', 'a1005001-0000-4000-8000-000000000001'::uuid, 'user', 'a1000002-0000-4000-8000-000000000002'::uuid, 'viewer');
+values ('a1006001-0000-4000-8000-000000000001'::uuid, 'a1001002-0000-4000-8000-000000000002'::uuid, 'data_page', 'a1005001-0000-4000-8000-000000000001'::uuid, 'user', 'a1000002-0000-4000-8000-000000000002'::uuid, 'viewer');
 
 set local session_replication_role = origin;
 
 insert into public.resource_shares (id, workspace_id, resource_type, resource_id, principal_type, principal_id, role)
 values
-  ('a1006002-0000-4000-8000-000000000002'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'a1005002-0000-4000-8000-000000000002'::uuid, 'user', 'a1000002-0000-4000-8000-000000000002'::uuid, 'viewer'),
-  ('a1006003-0000-4000-8000-000000000003'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'a1005003-0000-4000-8000-000000000003'::uuid, 'user', 'a1000001-0000-4000-8000-000000000001'::uuid, 'viewer'),
-  ('a1006004-0000-4000-8000-000000000004'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'a1005004-0000-4000-8000-000000000004'::uuid, 'workspace', null, 'viewer'),
-  ('a1006005-0000-4000-8000-000000000005'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'a1005005-0000-4000-8000-000000000005'::uuid, 'user_group', 'a1004001-0000-4000-8000-000000000001'::uuid, 'viewer');
+  ('a1006002-0000-4000-8000-000000000002'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'a1005002-0000-4000-8000-000000000002'::uuid, 'user', 'a1000002-0000-4000-8000-000000000002'::uuid, 'viewer'),
+  ('a1006003-0000-4000-8000-000000000003'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'a1005003-0000-4000-8000-000000000003'::uuid, 'user', 'a1000001-0000-4000-8000-000000000001'::uuid, 'viewer'),
+  ('a1006004-0000-4000-8000-000000000004'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'a1005004-0000-4000-8000-000000000004'::uuid, 'workspace', null, 'viewer'),
+  ('a1006005-0000-4000-8000-000000000005'::uuid, 'a1001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'a1005005-0000-4000-8000-000000000005'::uuid, 'user_group', 'a1004001-0000-4000-8000-000000000001'::uuid, 'viewer');
 
 select plan(6);
 
 select is(
   public.util__has_non_owner_share (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'a1005001-0000-4000-8000-000000000001'::uuid,
     'a1001001-0000-4000-8000-000000000001'::uuid,
     'a1000001-0000-4000-8000-000000000001'::uuid
@@ -78,7 +78,7 @@ select is(
 
 select is(
   public.util__has_non_owner_share (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'a1005001-0000-4000-8000-000000000001'::uuid,
     'a1001002-0000-4000-8000-000000000002'::uuid,
     'a1000001-0000-4000-8000-000000000001'::uuid
@@ -89,7 +89,7 @@ select is(
 
 select is(
   public.util__has_non_owner_share (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'a1005002-0000-4000-8000-000000000002'::uuid,
     'a1001001-0000-4000-8000-000000000001'::uuid,
     'a1000001-0000-4000-8000-000000000001'::uuid
@@ -100,7 +100,7 @@ select is(
 
 select is(
   public.util__has_non_owner_share (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'a1005003-0000-4000-8000-000000000003'::uuid,
     'a1001001-0000-4000-8000-000000000001'::uuid,
     'a1000001-0000-4000-8000-000000000001'::uuid
@@ -111,7 +111,7 @@ select is(
 
 select is(
   public.util__has_non_owner_share (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'a1005004-0000-4000-8000-000000000004'::uuid,
     'a1001001-0000-4000-8000-000000000001'::uuid,
     'a1000001-0000-4000-8000-000000000001'::uuid
@@ -122,7 +122,7 @@ select is(
 
 select is(
   public.util__has_non_owner_share (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'a1005005-0000-4000-8000-000000000005'::uuid,
     'a1001001-0000-4000-8000-000000000001'::uuid,
     'a1000001-0000-4000-8000-000000000001'::uuid

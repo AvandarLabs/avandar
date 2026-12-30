@@ -143,7 +143,7 @@ describe("ShareResourceModal share rows", () => {
     render(
       <ShareResourceModal
         resourceName="Q3 Revenue"
-        resourceType="dashboard"
+        resourceType="data_page"
         resourceId="dash-1"
         onClose={vi.fn()}
       />,
@@ -163,7 +163,7 @@ describe("ShareResourceModal share rows", () => {
   });
 
   // The share path has no gate in front of it: adding the first non-owner
-  // reader to a published, self-only dashboard is a plain PostgREST write, and
+  // reader to a published, self-only data page is a plain PostgREST write, and
   // the entitlement trigger is where the user meets the plan limit.
   it("explains the plan limit when the database refuses the share", async () => {
     renderShareResourceModal();
@@ -178,7 +178,7 @@ describe("ShareResourceModal share rows", () => {
           name: "PostgrestError",
           code: "42501",
           details: null,
-          hint: "shareable_dashboard_limit",
+          hint: "shareable_data_page_limit",
         },
       ),
     );

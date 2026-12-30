@@ -248,7 +248,7 @@ describe("agent consent edge cases", () => {
 
   it("restores raw mention tokens when a suggestion echoes a local gadget mention name", () => {
     const ref: Gadget.Ref = {
-      gadgetType: "dashboard_tile",
+      gadgetType: "data_page_tile",
       gadgetId: "ffffffff-6666-4666-8666-ffffffffffff",
       subId: "block-1",
     };
@@ -262,9 +262,9 @@ describe("agent consent edge cases", () => {
           [
             ChatMentionToken.buildRefKey(ref),
             {
-              kind: "dashboard_tile",
+              kind: "data_page_tile",
               ref,
-              dashboardName: "Clinic",
+              dataPageName: "Clinic",
               tile: {
                 title: "Visits by Jane Doe",
                 chartType: "bar",

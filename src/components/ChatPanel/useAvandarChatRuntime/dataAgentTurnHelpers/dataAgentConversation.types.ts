@@ -8,15 +8,15 @@ import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import type { AgentDataPageBlockData } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlock";
 import type { AgentQueryResultData } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { DataAgent } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { SqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import type {
-  DashboardEditorAppState,
-  DashboardEditorStateManager,
-} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+  DataPageEditorAppState,
+  DataPageEditorStateManager,
+} from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 import type { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
 import type { MutableRefObject } from "react";
@@ -94,20 +94,20 @@ export type DataAgentTurnOptions = {
   /** The workspace's slug, for the API a plugin AI tool receives. */
   workspaceSlug?: string;
   /**
-   * The dashboard editor when the turn started: the dashboard it shows, and
+   * The data page editor when the turn started: the data page it shows, and
    * how to add a block to it unsaved. Absent where no editor is known.
    */
-  dashboardEditor?: {
-    activeDashboardId: string | undefined;
-    dispatch: ReturnType<typeof DashboardEditorStateManager.useDispatch>;
+  dataPageEditor?: {
+    activeDataPageId: string | undefined;
+    dispatch: ReturnType<typeof DataPageEditorStateManager.useDispatch>;
     /** Reads the editor's state now, for a block's analytics payload. */
-    getState: () => DashboardEditorAppState;
+    getState: () => DataPageEditorAppState;
   };
-  /** The chat session the turn belongs to, for its dashboard cards. */
+  /** The chat session the turn belongs to, for its data page cards. */
   sessionId?: string;
   /**
    * The words for replies the agent has none for, already translated.
-   * `chartNotBuilt` is the reply when a dashboard chart's query kept failing.
+   * `chartNotBuilt` is the reply when a data page chart's query kept failing.
    */
   copy: Pick<ChatRuntimeCopy, "chartNotBuilt">;
   /**
@@ -132,7 +132,7 @@ export type AgentConversationState = {
   /**
    * The last turn stopped by a follow-up or its own `abortSignal`. The host
    * ignores late query approvals while the ask settles, and the conversation
-   * discards its reply, dashboard updates, and SQL analytics.
+   * discards its reply, data page updates, and SQL analytics.
    */
   stoppedTurn?: DataAgentTurnOptions;
   turnRef: { current: DataAgentTurnOptions };
@@ -149,8 +149,8 @@ export type AgentConversationState = {
    * redacts, so its vault stays empty and restoring changes nothing.
    */
   sqlVault: SqlPlaceholderVault;
-  /** Dashboard cards this turn added to the chat. Reset every turn. */
-  dashboardCards: AgentDashboardBlockData[];
+  /** Data page cards this turn added to the chat. Reset every turn. */
+  dataPageCards: AgentDataPageBlockData[];
   /**
    * The last query this turn showed, and where it went, for the turn's one
    * `chat.sql_generated`. Reset every turn, and cleared when a newer message

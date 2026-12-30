@@ -10,7 +10,7 @@ export { AgentQueryResultBody } from "@/components/ChatPanel/ChatThread/AgentQue
  * A query the agent ran for the user, inside an assistant message: an
  * embed card with the live chart or table and an Open link to the Data
  * Explorer, or an inline chip. Reuses the gadget card and chip, so results
- * read like the dashboards and datasets linked in comments. Rendered by
+ * read like the data pages and datasets linked in comments. Rendered by
  * `AgentQueryResultPartLazy`, which loads this module on first use.
  */
 export function AgentQueryResultPart({

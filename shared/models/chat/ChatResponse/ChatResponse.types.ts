@@ -1,7 +1,7 @@
 import type {
   ChatClarifyRequest,
   ChatCreatedCaseType,
-  ChatGeneratedDashboardBlock,
+  ChatGeneratedDataPageBlock,
   ChatProposedCaseType,
 } from "$/types/chat.types.ts";
 import type { Model } from "@avandar/models";
@@ -31,11 +31,11 @@ export type ChatResponseRead = Model.Base<
      */
     clarification?: ChatClarifyRequest;
     /**
-     * Present when the model called the `addDashboardBlock` tool while the
-     * user was editing a dashboard. The frontend appends the block to the
-     * Puck data via `DashboardEditorStateManager.queuePendingBlock`.
+     * Present when the model called the `addDataPageBlock` tool while the
+     * user was editing a data page. The frontend appends the block to the
+     * Puck data via `DataPageEditorStateManager.queuePendingBlock`.
      */
-    dashboardBlock?: ChatGeneratedDashboardBlock;
+    dataPageBlock?: ChatGeneratedDataPageBlock;
     /**
      * Set when a hosted Map placement was rejected because the requested map
      * was missing, malformed, mixed with other tool calls, or inaccessible.

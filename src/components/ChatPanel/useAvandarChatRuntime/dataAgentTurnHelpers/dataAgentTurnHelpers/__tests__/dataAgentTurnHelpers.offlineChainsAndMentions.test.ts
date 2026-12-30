@@ -63,8 +63,8 @@ const ESCAPED_LA: DataAgentDataset = {
 };
 
 const UNKNOWN_DATASET_ID = "99999999-9999-4999-8999-999999999999";
-const DASHBOARD_ID = "88888888-8888-4888-8888-888888888888";
-const DASHBOARD_PAGE = "<current_page>\nDashboard: Budget\n</current_page>";
+const DATA_PAGE_ID = "88888888-8888-4888-8888-888888888888";
+const DATA_PAGE_PAGE = "<current_page>\nDashboard: Budget\n</current_page>";
 
 function _hasActionKind(options: {
   request: LocalLlmRequest | undefined;
@@ -82,7 +82,7 @@ function _nameOf(ref: Gadget.Ref): string {
   if (ref.gadgetType === "dataset" && ref.gadgetId === ESCAPED_LA.id) {
     return ESCAPED_LA.name;
   }
-  if (ref.gadgetType === "dashboard" && ref.gadgetId === DASHBOARD_ID) {
+  if (ref.gadgetType === "data_page" && ref.gadgetId === DATA_PAGE_ID) {
     return SOLICITUDES.name;
   }
   return "an unavailable dataset";
@@ -92,14 +92,14 @@ function _makeOfflineConv(options: {
   turnRef: AgentConversationState["turnRef"];
   datasets: readonly DataAgentDataset[];
   llm: LocalLlm;
-  addDashboardBlock: ReturnType<typeof vi.fn>;
+  addDataPageBlock: ReturnType<typeof vi.fn>;
 }): DataAgentConversation {
   return {
     turnRef: options.turnRef,
     results: [],
     resultsByTurn: [],
     sqlVault: createSqlPlaceholderVault(),
-    dashboardCards: [],
+    dataPageCards: [],
     datasets: options.datasets,
     dataAgent: createOfflineDataAgent({
       datasets: options.datasets,
@@ -109,7 +109,7 @@ function _makeOfflineConv(options: {
           columns: [{ name: "prioridad", type: "VARCHAR" }],
           rowCount: 1,
         }),
-        addDashboardBlock: options.addDashboardBlock,
+        addDataPageBlock: options.addDataPageBlock,
       }),
       llm: options.llm,
       models: { answer: "answer-model", router: "router-model" },
@@ -126,9 +126,9 @@ function _buildHarness(options: {
 }) {
   const datasets = options.datasets ?? [SOLICITUDES, ESCAPED_LA];
   const conversations = new Map<string, DataAgentConversation>();
-  const addDashboardBlock = vi.fn().mockResolvedValue({
+  const addDataPageBlock = vi.fn().mockResolvedValue({
     kind: "card_shown" as const,
-    dashboardName: "Budget",
+    dataPageName: "Budget",
   });
   const createConversation = vi.fn(
     (turnRef: AgentConversationState["turnRef"]) => {
@@ -136,7 +136,7 @@ function _buildHarness(options: {
         turnRef,
         datasets,
         llm: options.llm,
-        addDashboardBlock,
+        addDataPageBlock,
       });
     },
   );
@@ -149,7 +149,7 @@ function _buildHarness(options: {
       },
       buildTurnInputs: () => {
         return {
-          blocks: { pageBlock: DASHBOARD_PAGE },
+          blocks: { pageBlock: DATA_PAGE_PAGE },
           nameOf: _nameOf,
           maskAssistantText: keepText,
         };
@@ -157,7 +157,7 @@ function _buildHarness(options: {
       createConversation,
     });
   };
-  return { askOffline, conversations, createConversation, addDashboardBlock };
+  return { askOffline, conversations, createConversation, addDataPageBlock };
 }
 
 function _datasetToken(gadgetId: string): string {
@@ -180,7 +180,7 @@ describe("offline dataset mention chip selections (P5-R1.2)", () => {
       const { llm, requests } = createLlm([
         '{"action":"reply","text":"Reconnect for maps."}',
       ]);
-      const { askOffline, addDashboardBlock } = _buildHarness({ llm });
+      const { askOffline, addDataPageBlock } = _buildHarness({ llm });
       await askOffline([
         "¿Y un mapa de dónde vienen las solicitudes?",
         "¿Qué conjunto de datos?",
@@ -194,7 +194,7 @@ describe("offline dataset mention chip selections (P5-R1.2)", () => {
         _hasActionKind({ request: firstAnswer, action: "add_dashboard_block" }),
       ).toBe(false);
       expect(findQuestionValues).not.toHaveBeenCalled();
-      expect(addDashboardBlock).not.toHaveBeenCalled();
+      expect(addDataPageBlock).not.toHaveBeenCalled();
     }
   });
 
@@ -230,8 +230,8 @@ describe("offline dataset mention chip selections (P5-R1.2)", () => {
     const nonDatasetTokens = [
       _datasetToken(UNKNOWN_DATASET_ID),
       ChatMentionToken.buildToken({
-        gadgetType: "dashboard",
-        gadgetId: DASHBOARD_ID,
+        gadgetType: "data_page",
+        gadgetId: DATA_PAGE_ID,
         subId: null,
       }),
     ];
@@ -288,7 +288,7 @@ describe("chained offline map intent recovery across rebuilds and restores (P5-R
       JSON.stringify({ action: "reply", text: "Reconnect for maps." }),
       JSON.stringify({ action: "reply", text: "Reconnect to add saved maps." }),
     ]);
-    const { askOffline, createConversation, addDashboardBlock } = _buildHarness(
+    const { askOffline, createConversation, addDataPageBlock } = _buildHarness(
       { llm },
     );
 
@@ -315,13 +315,13 @@ describe("chained offline map intent recovery across rebuilds and restores (P5-R
         action: "add_dashboard_block",
       }),
     ).toBe(false);
-    expect(addDashboardBlock).not.toHaveBeenCalled();
+    expect(addDataPageBlock).not.toHaveBeenCalled();
   });
 
   it("recovers longer restored chains with dataset chip and view events, and stops on chart/filter/no-map", async () => {
     const chip = _datasetToken(ESCAPED_LA.id);
     const viewLine = ChatViewEvent.format({
-      app: "dashboards",
+      app: "data_pages",
       route: "/acme/dashboards",
     });
 
@@ -348,7 +348,7 @@ describe("chained offline map intent recovery across rebuilds and restores (P5-R
       },
       buildTurnInputs: () => {
         return {
-          blocks: { pageBlock: DASHBOARD_PAGE },
+          blocks: { pageBlock: DATA_PAGE_PAGE },
           nameOf: _nameOf,
           maskAssistantText: keepText,
         };
@@ -361,7 +361,7 @@ describe("chained offline map intent recovery across rebuilds and restores (P5-R
       _hasActionKind({ request: chainFirst, action: "add_dashboard_block" }),
     ).toBe(false);
 
-    // Interrupted chains (chart/filter) and no prior map offer dashboard tool.
+    // Interrupted chains (chart/filter) and no prior map offer data page tool.
     const nonMapThreads = [
       [
         "Show me a map of cases",

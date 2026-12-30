@@ -17,7 +17,7 @@ describe("useIsGlobalAdmin", () => {
       {
         data_sources: "viewer",
         data_explorer: "viewer",
-        dashboards: "viewer",
+        data_pages: "viewer",
         gis: "viewer",
         case_types: "viewer",
         case_records: "viewer",
@@ -48,7 +48,7 @@ describe("useIsGlobalAdmin", () => {
       {
         data_sources: "admin",
         data_explorer: "admin",
-        dashboards: "admin",
+        data_pages: "admin",
         gis: "admin",
         case_types: "admin",
         case_records: "admin",

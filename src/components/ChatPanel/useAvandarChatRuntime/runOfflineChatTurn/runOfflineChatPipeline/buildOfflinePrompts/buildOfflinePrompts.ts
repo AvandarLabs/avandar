@@ -6,7 +6,7 @@
  * ## Dropped vs online chat (`chat.routes.ts`)
  *
  * - Tools: `generateSql`, `clarify` (including discovery DISTINCT), and
- *   `addDashboardBlock` (non-SQL blocks)
+ *   `addDataPageBlock` (non-SQL blocks)
  * - Long persona and the full spatial extension documentation
  *
  * ## Privacy (not applicable offline)
@@ -141,7 +141,7 @@ function formatSqlTurnContext(options: {
 }
 
 function formatSqlOutputInstruction(pageContext: ChatPageContext.T): string {
-  if (pageContext.app === "dashboards") {
+  if (pageContext.app === "data_pages") {
     return "Output one short chart label line, then a single DuckDB SELECT in a ```sql fence. No other prose.";
   }
   return "Output ONLY one DuckDB SELECT inside a ```sql fence. No explanations or markdown outside the fence.";

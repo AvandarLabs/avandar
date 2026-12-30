@@ -75,7 +75,7 @@ describe("emitChatTurnAnalytics", () => {
       supabaseAdminClient: fake.client,
       workspaceId: "ws-1",
       userId: "user-1",
-      pageApp: "dashboards",
+      pageApp: "data_pages",
       outcome: {
         kind: "failed",
         modelId: "openai/gpt-4o-mini",
@@ -86,7 +86,7 @@ describe("emitChatTurnAnalytics", () => {
 
     expect(fake.insert.mock.calls[0]?.[0]).toMatchObject({
       event_name: "chat.turn_failed",
-      app: "dashboards",
+      app: "data_pages",
     });
     expect(fake.insert.mock.calls[0]?.[0]?.payload).toMatchObject({
       errorClass: "upstream_error",

@@ -3,11 +3,11 @@ import { RichTextComposer } from "@/components/RichText/RichTextComposer/RichTex
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 
-const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111";
+const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111";
 
-const DASHBOARD_REF = {
-  gadgetType: "dashboard",
-  gadgetId: DASHBOARD_ID,
+const DATA_PAGE_REF = {
+  gadgetType: "data_page",
+  gadgetId: DATA_PAGE_ID,
   subId: null,
 } as const;
 
@@ -18,18 +18,18 @@ vi.mock(
       return { status: "unavailable" };
     };
     return {
-      useDashboardSummary: () => {
+      useDataPageSummary: () => {
         return {
           status: "available",
           name: "Measles by borough",
           facts: [],
           link: {
-            to: "/$workspaceSlug/dashboards/preview/$dashboardId",
-            params: { workspaceSlug: "nyc-doh", dashboardId: DASHBOARD_ID },
+            to: "/$workspaceSlug/dashboards/preview/$dataPageId",
+            params: { workspaceSlug: "nyc-doh", dataPageId: DATA_PAGE_ID },
           },
         };
       },
-      useDashboardTileSummary: unavailable,
+      useDataPageTileSummary: unavailable,
       useDatasetSummary: unavailable,
       useMapSummary: unavailable,
       useConceptSummary: unavailable,
@@ -46,7 +46,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
     useRouter: () => {
       return {
         buildLocation: () => {
-          return { href: `/nyc-doh/dashboards/preview/${DASHBOARD_ID}` };
+          return { href: `/nyc-doh/dashboards/preview/${DATA_PAGE_ID}` };
         },
       };
     },
@@ -67,7 +67,7 @@ function _renderComposer(
             type: "paragraph",
             content: [
               { type: "text", text: "See " },
-              { type: "gadgetLink", attrs: DASHBOARD_REF },
+              { type: "gadgetLink", attrs: DATA_PAGE_REF },
             ],
           },
         ],
@@ -108,7 +108,7 @@ describe("switching a gadget's display in the composer", () => {
       type: "doc",
       content: [
         { type: "paragraph", content: [{ type: "text", text: "See " }] },
-        { type: "gadgetEmbed", attrs: DASHBOARD_REF },
+        { type: "gadgetEmbed", attrs: DATA_PAGE_REF },
         // The editor keeps a paragraph after a trailing block to type into.
         { type: "paragraph" },
       ],

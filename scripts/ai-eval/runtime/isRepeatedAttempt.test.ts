@@ -89,15 +89,15 @@ describe("isRepeatedAttempt", () => {
 
   it("counts the same single block as a repeat", () => {
     const write = {
-      dashboardId: "d-1",
+      dataPageId: "d-1",
       via: "editor",
       block: HEADING,
     } as const;
 
     expect(
       isRepeatedAttempt(
-        _attempt({ dashboardWrites: [write] }),
-        _attempt({ dashboardWrites: [{ ...write, block: { ...HEADING } }] }),
+        _attempt({ dataPageWrites: [write] }),
+        _attempt({ dataPageWrites: [{ ...write, block: { ...HEADING } }] }),
       ),
     ).toBe(true);
   });
@@ -106,14 +106,14 @@ describe("isRepeatedAttempt", () => {
     expect(
       isRepeatedAttempt(
         _attempt({
-          dashboardWrites: [
-            { dashboardId: "d-1", via: "editor", block: HEADING },
+          dataPageWrites: [
+            { dataPageId: "d-1", via: "editor", block: HEADING },
           ],
         }),
         _attempt({
-          dashboardWrites: [
+          dataPageWrites: [
             {
-              dashboardId: "d-1",
+              dataPageId: "d-1",
               via: "editor",
               block: { kind: "HeadingBlock", text: "Deaths, 2022" },
             },

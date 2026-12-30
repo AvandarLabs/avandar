@@ -75,6 +75,6 @@ describe("makePrivateConfirmCopy", () => {
       isPubliclyPublished: true,
     });
     expect(copy.body).toContain("California COVID");
-    expect(copy.body).not.toContain("dashboard");
+    expect(copy.body).not.toContain("data_page");
   });
 });

@@ -8,7 +8,7 @@ type Options = {
   milestone: NuxMilestone;
   navigate: ReturnType<typeof useNavigate>;
   pathname: string;
-  recentDashboardId: string | undefined;
+  recentDataPageId: string | undefined;
   recentDatasetId: string | undefined;
   workspaceSlug: string;
 };
@@ -19,7 +19,7 @@ export function navigateToNuxMilestoneRoute(options: Options): void {
     isNuxMilestoneRouteCurrent({
       route: options.milestone.route,
       pathname: options.pathname,
-      recentDashboardId: options.recentDashboardId,
+      recentDataPageId: options.recentDataPageId,
     })
   ) {
     return;
@@ -45,20 +45,20 @@ export function navigateToNuxMilestoneRoute(options: Options): void {
       });
     },
 
-    dashboard_editor: () => {
-      // `SaveToDashboardModal` does not navigate on create; it shows a
-      // toast and closes. So `share_dashboard` has to route there
-      // itself, using the id `build_dashboard` captured. Without an id
+    data_page_editor: () => {
+      // `SaveToDataPageModal` does not navigate on create; it shows a
+      // toast and closes. So `share_data_page` has to route there
+      // itself, using the id `build_data_page` captured. Without an id
       // there is nothing to open, and the tooltips would spotlight a
       // Share button that is not on screen.
-      if (!options.recentDashboardId) {
+      if (!options.recentDataPageId) {
         return;
       }
       void options.navigate({
-        to: "/$workspaceSlug/dashboards/edit/$dashboardId",
+        to: "/$workspaceSlug/dashboards/edit/$dataPageId",
         params: {
           workspaceSlug: options.workspaceSlug,
-          dashboardId: options.recentDashboardId,
+          dataPageId: options.recentDataPageId,
         },
       });
     },

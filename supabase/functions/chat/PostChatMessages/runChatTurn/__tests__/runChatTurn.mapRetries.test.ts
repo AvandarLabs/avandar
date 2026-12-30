@@ -7,8 +7,8 @@ import { Model } from "@avandar/models";
 import { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
-import type { DashboardMapContext } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
+import { DataPageMaps } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
+import type { DataPageMapContext } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage.ts";
 import type { WorkspaceChatSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 
@@ -58,7 +58,7 @@ vi.mock(
 const REQUESTS_DATASET_ID = "11111111-1111-4111-8111-111111111111";
 const ORIGINS_MAP_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 const PRIVATE_MAP_ID = "cccccccc-3333-4333-8333-cccccccccccc";
-const EXPECTED_HREF = DashboardMaps.makeHrefFromWorkspaceAndDataset({
+const EXPECTED_HREF = DataPageMaps.makeHrefFromWorkspaceAndDataset({
   workspaceSlug: "acme",
   datasetId: REQUESTS_DATASET_ID,
 })!;
@@ -84,7 +84,7 @@ const BASE_SCHEMA: WorkspaceChatSchema = {
   conceptStatuses: [],
 };
 
-const AVAILABLE_MAPS: DashboardMapContext = {
+const AVAILABLE_MAPS: DataPageMapContext = {
   status: "available",
   maps: [
     { id: ORIGINS_MAP_ID, name: "Origins", datasetIds: [REQUESTS_DATASET_ID] },
@@ -95,7 +95,7 @@ const AVAILABLE_MAPS: DashboardMapContext = {
 function _mapCall(mapId?: string): ToolCallStub {
   return {
     function: {
-      name: "addDashboardBlock",
+      name: "addDataPageBlock",
       arguments: JSON.stringify(
         mapId === undefined ? { kind: "Map" } : { kind: "Map", mapId },
       ),
@@ -116,7 +116,7 @@ function _mockResponse(options: { text?: string; toolCalls?: ToolCallStub[] }) {
 
 function _runTurn(options: {
   messages?: readonly ChatClientMessage.T[];
-  dashboardMaps?: DashboardMapContext;
+  dataPageMaps?: DataPageMapContext;
   schema?: WorkspaceChatSchema;
 }) {
   return runChatTurn({
@@ -135,15 +135,15 @@ function _runTurn(options: {
       }),
     ],
     context: Model.make("ChatPageContext", {
-      app: "dashboards",
-      dashboardId: "dash-1",
+      app: "data_pages",
+      dataPageId: "dash-1",
     }),
     model: "test-model",
     retryContext: undefined,
     schema: options.schema ?? BASE_SCHEMA,
     apiKey: "test-key",
     referer: "https://example.test",
-    ...(options.dashboardMaps ? { dashboardMaps: options.dashboardMaps } : {}),
+    ...(options.dataPageMaps ? { dataPageMaps: options.dataPageMaps } : {}),
   });
 }
 
@@ -167,9 +167,9 @@ describe("runChatTurn hosted dashboard map retries", () => {
     sendOpenRouterRequestMock
       .mockResolvedValueOnce(_mockResponse({ text: "" }))
       .mockResolvedValueOnce(mapReply);
-    const validTurn = await _runTurn({ dashboardMaps: AVAILABLE_MAPS });
+    const validTurn = await _runTurn({ dataPageMaps: AVAILABLE_MAPS });
     expect(validTurn.attemptCount).toBe(2);
-    expect(validTurn.result.dashboardBlock).toEqual({
+    expect(validTurn.result.dataPageBlock).toEqual({
       kind: "Map",
       mapId: ORIGINS_MAP_ID,
     });
@@ -183,9 +183,9 @@ describe("runChatTurn hosted dashboard map retries", () => {
     sendOpenRouterRequestMock
       .mockResolvedValueOnce(_mockResponse({ text: "" }))
       .mockResolvedValueOnce(deniedReply);
-    const deniedTurn = await _runTurn({ dashboardMaps: AVAILABLE_MAPS });
+    const deniedTurn = await _runTurn({ dataPageMaps: AVAILABLE_MAPS });
     expect(deniedTurn.attemptCount).toBe(2);
-    expect(deniedTurn.result.dashboardBlock).toBeUndefined();
+    expect(deniedTurn.result.dataPageBlock).toBeUndefined();
     expect(deniedTurn.result.mapUnavailable).toBe(true);
   });
 
@@ -199,7 +199,7 @@ describe("runChatTurn hosted dashboard map retries", () => {
 
     const legacy = await _runTurn({});
 
-    expect(legacy.result.dashboardBlock).toBeUndefined();
+    expect(legacy.result.dataPageBlock).toBeUndefined();
     expect(legacy.result.generatedSql).toBeUndefined();
     expect(legacy.result.mapUnavailable).toBeUndefined();
     expect(legacy.result.assistantText).not.toContain("Added!");
@@ -231,11 +231,11 @@ describe("runChatTurn hosted dashboard map retries", () => {
 
     await _runTurn({
       schema: makeSchema("double"),
-      dashboardMaps: AVAILABLE_MAPS,
+      dataPageMaps: AVAILABLE_MAPS,
     });
     await _runTurn({
       schema: makeSchema("varchar"),
-      dashboardMaps: AVAILABLE_MAPS,
+      dataPageMaps: AVAILABLE_MAPS,
     });
 
     const numericPrompt = _getCapturedRequest(0).system;
@@ -272,7 +272,7 @@ describe("runChatTurn hosted dashboard map retries", () => {
   });
 
   it("degrades oversized map catalogs to unavailable in the prompt and empties the server allowlist", async () => {
-    const oversizedMaps: DashboardMapContext = {
+    const oversizedMaps: DataPageMapContext = {
       status: "available",
       maps: Array.from({ length: 250 }, (_, index) => {
         return {
@@ -290,11 +290,11 @@ describe("runChatTurn hosted dashboard map retries", () => {
       _mockResponse({ text: "Added!", toolCalls: [_mapCall(ORIGINS_MAP_ID)] }),
     );
 
-    const turn = await _runTurn({ dashboardMaps: oversizedMaps });
+    const turn = await _runTurn({ dataPageMaps: oversizedMaps });
 
     expect(_getCapturedRequest(0).system).toContain('"status":"unavailable"');
     expect(_getCapturedRequest(0).system).toContain('"maps":[]');
-    expect(turn.result.dashboardBlock).toBeUndefined();
+    expect(turn.result.dataPageBlock).toBeUndefined();
     expect(turn.result.mapUnavailable).toBe(true);
     expect(turn.result.assistantText).toBe("");
   });

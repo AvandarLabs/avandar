@@ -6,7 +6,7 @@ describe("isAppLinkAvailableOffline", () => {
   it("allows core read-only workspace apps", () => {
     expect(isAppLinkAvailableOffline(AppLinks.workspaceHome("ws"))).toBe(true);
     expect(isAppLinkAvailableOffline(AppLinks.dataExplorer("ws"))).toBe(true);
-    expect(isAppLinkAvailableOffline(AppLinks.dashboards("ws"))).toBe(true);
+    expect(isAppLinkAvailableOffline(AppLinks.dataPages("ws"))).toBe(true);
     expect(isAppLinkAvailableOffline(AppLinks.dataImport("ws"))).toBe(true);
     expect(isAppLinkAvailableOffline(AppLinks.workspaceSettings("ws"))).toBe(
       true,

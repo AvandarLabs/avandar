@@ -1,7 +1,7 @@
 /** Published snapshot reads interleaved with workspace dataset queries. */
 import "fake-indexeddb/auto";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
-import { virtualChartCacheMocks as mocks } from "@/clients/__tests__/dashboardVirtualChartCache.mocks";
+import { virtualChartCacheMocks as mocks } from "@/clients/__tests__/dataPageVirtualChartCache.mocks";
 import {
   intermediate,
   primary,
@@ -24,7 +24,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { createVirtualConceptNativeClient } from "@/clients/__tests__/createVirtualConceptNativeClient";
 
 await vi.hoisted(async () => {
-  await import("@/clients/__tests__/dashboardVirtualChartCache.mocks");
+  await import("@/clients/__tests__/dataPageVirtualChartCache.mocks");
 });
 
 let revision: string;
@@ -49,7 +49,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   Object.assign(DuckDbClient, { hasTableOrView: originalHasTable });
   Object.assign(PublicDatasetParquetStorageClient, {
-    listDatasetIdsForDashboard: originalStorage.listDatasetIdsForDashboard,
+    listDatasetIdsForDataPage: originalStorage.listDatasetIdsForDataPage,
     downloadDataset: originalStorage.downloadDataset,
   });
 });
@@ -67,7 +67,7 @@ async function _withNative(
 async function _chart(): Promise<unknown[]> {
   const result = await PublicQuerySession.runQuery({
     rawSql: `SELECT notes FROM "${datasetId}"`,
-    dashboardId: root.dashboard.id,
+    dataPageId: root.dataPage.id,
     visibility: "workspace",
     snapshotRevision: revision,
   });
@@ -93,7 +93,7 @@ async function _live(
 async function _preload(): Promise<void> {
   await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
     bucket: "published-private",
-    dashboardId: root.dashboard.id,
+    dataPageId: root.dataPage.id,
     datasetIds: [datasetId],
     snapshotRevision: revision,
   });

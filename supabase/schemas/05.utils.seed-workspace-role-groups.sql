@@ -51,7 +51,7 @@ begin
           'admin'::public.role_level
         ),
         (
-          'dashboards'::public.app_type,
+          'data_pages'::public.app_type,
           'admin'::public.role_level
         ),
         (
@@ -106,7 +106,7 @@ begin
           'editor'::public.role_level
         ),
         (
-          'dashboards'::public.app_type,
+          'data_pages'::public.app_type,
           'editor'::public.role_level
         ),
         (
@@ -157,7 +157,7 @@ begin
           'viewer'::public.role_level
         ),
         (
-          'dashboards'::public.app_type,
+          'data_pages'::public.app_type,
           'viewer'::public.role_level
         ),
         (

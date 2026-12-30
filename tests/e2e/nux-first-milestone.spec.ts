@@ -38,7 +38,7 @@ async function _resetNuxProgress(user: E2EWorkerCredentials): Promise<void> {
     const { error } = await client
       .from("user_nux_progress")
       .update({ status: "not_started", completed_milestones: [] })
-      .eq("tutorial_key", NuxProgress.firstDashboardTutorialKey);
+      .eq("tutorial_key", NuxProgress.firstDataPageTutorialKey);
 
     if (error) {
       throw new Error(`[e2e] nux progress reset failed: ${error.message}`);
@@ -51,7 +51,7 @@ async function _resetNuxProgress(user: E2EWorkerCredentials): Promise<void> {
     const { data: rows, error: readError } = await client
       .from("user_nux_progress")
       .select("status")
-      .eq("tutorial_key", NuxProgress.firstDashboardTutorialKey);
+      .eq("tutorial_key", NuxProgress.firstDataPageTutorialKey);
 
     if (readError) {
       throw new Error(

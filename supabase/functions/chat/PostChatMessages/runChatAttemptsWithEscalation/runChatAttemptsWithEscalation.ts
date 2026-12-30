@@ -58,7 +58,7 @@ async function _runSingleAttempt({
  * Returns the parsed attempt alongside how many calls it took and the tokens
  * and cost of every call.
  * `analytics.chat_health` averages that count into `avg_attempt_count`, which
- * is how often this escalation is visible on the dashboard. A non-2xx response
+ * is how often this escalation is visible on the data page. A non-2xx response
  * throws, leaving the caller to record the failure.
  */
 export async function runChatAttemptsWithEscalation(

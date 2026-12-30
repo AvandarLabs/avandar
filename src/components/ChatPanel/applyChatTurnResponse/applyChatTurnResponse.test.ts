@@ -14,7 +14,7 @@ const SQL_OUTCOME_COPY: ApplyChatTurnResponseOptions["sqlOutcomeCopy"] = {
 
 function _createHandlers(): ApplyChatTurnResponseOptions["handlers"] {
   return {
-    queueDashboardBlock: vi.fn(),
+    queueDataPageBlock: vi.fn(),
     applyCreatedCaseTypes: vi.fn(),
     setPendingClarification: vi.fn(),
     setPendingCaseTypeDraft: vi.fn(),
@@ -32,15 +32,15 @@ function _applyChatTurnResponse(
 }
 
 describe("applyChatTurnResponse", () => {
-  it("returns dashboardBlockFallback when assistant text is empty", async () => {
+  it("returns dataPageBlockFallback when assistant text is empty", async () => {
     const result = await _applyChatTurnResponse({
       response: Model.make("ChatResponse", {
         assistantText: "",
-        dashboardBlock: { kind: "HeadingBlock", text: "Totals" },
+        dataPageBlock: { kind: "HeadingBlock", text: "Totals" },
       }),
       sqlOutcome: undefined,
       handlers: _createHandlers(),
-      dashboardBlockFallback: "Añadido",
+      dataPageBlockFallback: "Añadido",
     });
     expect(result.content).toEqual([{ type: "text", text: "Añadido" }]);
   });
@@ -49,11 +49,11 @@ describe("applyChatTurnResponse", () => {
     const result = await _applyChatTurnResponse({
       response: Model.make("ChatResponse", {
         assistantText: "Listo.",
-        dashboardBlock: { kind: "HeadingBlock", text: "Totals" },
+        dataPageBlock: { kind: "HeadingBlock", text: "Totals" },
       }),
       sqlOutcome: undefined,
       handlers: _createHandlers(),
-      dashboardBlockFallback: "Añadido",
+      dataPageBlockFallback: "Añadido",
     });
     expect(result.content).toEqual([{ type: "text", text: "Listo." }]);
   });
@@ -120,7 +120,7 @@ describe("applyChatTurnResponse", () => {
         prompt: "Show totals",
         sql: "select 1",
       },
-      dashboardBlock: {
+      dataPageBlock: {
         kind: "HeadingBlock",
         text: "Totals",
       },
@@ -142,8 +142,8 @@ describe("applyChatTurnResponse", () => {
       handlers,
     });
 
-    expect(handlers.queueDashboardBlock).toHaveBeenCalledWith(
-      response.dashboardBlock,
+    expect(handlers.queueDataPageBlock).toHaveBeenCalledWith(
+      response.dataPageBlock,
     );
     expect(handlers.recordClarificationShown).toHaveBeenCalledWith(
       response.clarification,

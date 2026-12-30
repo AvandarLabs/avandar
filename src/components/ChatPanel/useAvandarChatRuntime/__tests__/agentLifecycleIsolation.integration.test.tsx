@@ -109,7 +109,7 @@ function _createAdapter(options: {
   userId: string;
   sessionId: string;
 }) {
-  return makeTestChatAdapter({ ...options, app: "dashboards" });
+  return makeTestChatAdapter({ ...options, app: "data_pages" });
 }
 
 describe("agent lifecycle isolation and abandoned output suppression", () => {

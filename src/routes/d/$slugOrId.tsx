@@ -1,35 +1,35 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { match } from "ts-pattern";
-import { DashboardRouteResolver } from "@/clients/dashboards/DashboardRouteResolver/DashboardRouteResolver";
-import { DashboardRouteUtils } from "@/clients/dashboards/DashboardRouteUtils/DashboardRouteUtils";
-import { DashboardAccessDeniedView } from "@/views/DashboardApp/DashboardViewerView/DashboardAccessDeniedView/DashboardAccessDeniedView";
-import { DashboardViewerView } from "@/views/DashboardApp/DashboardViewerView/DashboardViewerView";
+import { DataPageRouteResolver } from "@/clients/dataPages/DataPageRouteResolver/DataPageRouteResolver";
+import { DataPageRouteUtils } from "@/clients/dataPages/DataPageRouteUtils/DataPageRouteUtils";
+import { DataPageAccessDeniedView } from "@/views/DataPagesApp/DataPageViewerView/DataPageAccessDeniedView/DataPageAccessDeniedView";
+import { DataPageViewerView } from "@/views/DataPagesApp/DataPageViewerView/DataPageViewerView";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
 
 type LoaderResult =
-  | { kind: "render"; dashboard: Dashboard.T }
+  | { kind: "render"; dataPage: DataPage.T }
   | { kind: "denied" };
 
 /**
- * Routes public dashboard links to a canonical published dashboard viewer.
+ * Routes public data page links to a canonical published data page viewer.
  *
- * Public dashboards resolve at `/d/<slugOrId>`. Workspace-published
- * dashboards redirect to their workspace-scoped route so links remain valid
- * when the dashboard audience changes.
+ * Public data pages resolve at `/d/<slugOrId>`. Workspace-published
+ * data pages redirect to their workspace-scoped route so links remain valid
+ * when the data page audience changes.
  */
 export const Route = createFileRoute("/d/$slugOrId")({
   loader: async ({ params, location }): Promise<LoaderResult> => {
     const outcome =
-      await DashboardRouteResolver.makeDashboardRouteOutcomeFromPublicRoute({
+      await DataPageRouteResolver.makeDataPageRouteOutcomeFromPublicRoute({
         slugOrId: params.slugOrId,
-        deps: DashboardRouteUtils,
+        deps: DataPageRouteUtils,
       });
 
     return match<typeof outcome, LoaderResult>(outcome)
-      .with({ kind: "render" }, ({ dashboard }) => {
-        return { kind: "render", dashboard };
+      .with({ kind: "render" }, ({ dataPage }) => {
+        return { kind: "render", dataPage };
       })
       .with({ kind: "denied" }, () => {
         return { kind: "denied" };
@@ -56,20 +56,20 @@ export const Route = createFileRoute("/d/$slugOrId")({
       })
       .exhaustive();
   },
-  component: DashboardVanityPage,
+  component: DataPageVanityPage,
 });
 
-function DashboardVanityPage(): ReactNode {
+function DataPageVanityPage(): ReactNode {
   const outcome = Route.useLoaderData();
 
   return match(outcome)
     .with({ kind: "denied" }, () => {
-      return <DashboardAccessDeniedView canSwitchAccount />;
+      return <DataPageAccessDeniedView canSwitchAccount />;
     })
-    .with({ kind: "render" }, ({ dashboard }) => {
+    .with({ kind: "render" }, ({ dataPage }) => {
       return (
         <DataExplorerStateManager.Provider>
-          <DashboardViewerView dashboard={dashboard} mode="published" />
+          <DataPageViewerView dataPage={dataPage} mode="published" />
         </DataExplorerStateManager.Provider>
       );
     })

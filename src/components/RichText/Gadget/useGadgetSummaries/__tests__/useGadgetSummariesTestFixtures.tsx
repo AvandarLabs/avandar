@@ -1,6 +1,6 @@
 /**
  * Shared fixtures for the gadget summary hook tests: the mocked client
- * hooks, the ids and sample dashboard they return, and helpers that render a
+ * hooks, the ids and sample data page they return, and helpers that render a
  * summary hook and read its facts. Importing this file also resets the
  * mocks before each test.
  */
@@ -8,8 +8,8 @@ import { formatDate } from "@avandar/utils";
 import { beforeEach, vi } from "vitest";
 import {
   useConceptSummary,
-  useDashboardSummary,
-  useDashboardTileSummary,
+  useDataPageSummary,
+  useDataPageTileSummary,
   useDatasetSummary,
   useIndividualSummary,
   useMapSummary,
@@ -30,7 +30,7 @@ const { WORKSPACE_ID } = vi.hoisted(() => {
 
 const mocks = vi.hoisted(() => {
   return {
-    useDashboardById: vi.fn(),
+    useDataPageById: vi.fn(),
     useDatasetById: vi.fn(),
     useDatasetColumnCount: vi.fn(),
     useMapById: vi.fn(),
@@ -41,8 +41,8 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
-  return { DashboardClient: { useGetById: mocks.useDashboardById } };
+vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => {
+  return { DataPageClient: { useGetById: mocks.useDataPageById } };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: { useGetById: mocks.useDatasetById } };
@@ -78,7 +78,7 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
 });
 
 const OTHER_WORKSPACE_ID = "99999999-9999-4999-8999-999999999999";
-const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111";
+const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111";
 const DATASET_ID = "22222222-2222-4222-8222-222222222222";
 const MAP_ID = "33333333-3333-4333-8333-333333333333";
 const CONCEPT_ID = "44444444-4444-4444-8444-444444444444";
@@ -86,7 +86,7 @@ const INDIVIDUAL_ID = "55555555-5555-4555-8555-555555555555";
 const UPDATED_AT = "2026-10-28T12:00:00.000Z";
 const UPDATED_LABEL = formatDate(UPDATED_AT, { format: "MMM D" });
 
-const DASHBOARD_CONFIG = {
+const DATA_PAGE_CONFIG = {
   root: { props: { title: "Measles" } },
   content: [
     {
@@ -116,14 +116,14 @@ const DASHBOARD_CONFIG = {
   ],
 };
 
-const DASHBOARD = {
-  id: DASHBOARD_ID,
+const DATA_PAGE = {
+  id: DATA_PAGE_ID,
   workspaceId: WORKSPACE_ID,
   name: "Measles by borough",
   visibility: "workspace",
   isRestricted: false,
   updatedAt: UPDATED_AT,
-  config: DASHBOARD_CONFIG,
+  config: DATA_PAGE_CONFIG,
 };
 
 function _ref(
@@ -168,10 +168,10 @@ beforeEach(() => {
 export const GadgetSummariesTestFixtures = {
   /** Provides concept summary to calling components. */
   useConceptSummary,
-  /** Provides dashboard summary to calling components. */
-  useDashboardSummary,
-  /** Provides dashboard tile summary to calling components. */
-  useDashboardTileSummary,
+  /** Provides data page summary to calling components. */
+  useDataPageSummary,
+  /** Provides data page tile summary to calling components. */
+  useDataPageTileSummary,
   /** Provides dataset summary to calling components. */
   useDatasetSummary,
   /** Provides individual summary to calling components. */
@@ -186,8 +186,8 @@ export const GadgetSummariesTestFixtures = {
   WORKSPACE_ID,
   /** Other workspace ID used by the use gadget summaries test assertions. */
   OTHER_WORKSPACE_ID,
-  /** Dashboard ID used by the use gadget summaries test assertions. */
-  DASHBOARD_ID,
+  /** Data page ID used by the use gadget summaries test assertions. */
+  DATA_PAGE_ID,
   /** Dataset ID used by the use gadget summaries test assertions. */
   DATASET_ID,
   /** Maps ID. */
@@ -200,8 +200,8 @@ export const GadgetSummariesTestFixtures = {
   UPDATED_AT,
   /** Updated label used by the use gadget summaries test assertions. */
   UPDATED_LABEL,
-  /** Dashboard used by the use gadget summaries test assertions. */
-  DASHBOARD,
+  /** Data page used by the use gadget summaries test assertions. */
+  DATA_PAGE,
   /** Ref used by the use gadget summaries test assertions. */
   _ref,
   /** Renders summary. */

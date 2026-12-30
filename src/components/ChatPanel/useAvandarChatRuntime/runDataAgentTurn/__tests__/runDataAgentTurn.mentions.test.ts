@@ -4,14 +4,14 @@ import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { runDataAgentTurn } from "../runDataAgentTurn";
 import {
   buildGadgetContextsMap,
-  DASHBOARD_CONTEXT,
-  DASHBOARD_ID,
-  DASHBOARD_REF,
+  DATA_PAGE_CONTEXT,
+  DATA_PAGE_ID,
+  DATA_PAGE_REF,
   DATASET_A,
   DATASET_CONTEXT,
   DATASET_TOKEN,
   makeAgentPage,
-  makeDashboardWithTile,
+  makeDataPageWithTile,
   makeDataAgentTurn,
   OTHER_DATASET_CONTEXT,
   OTHER_DATASET_REF,
@@ -65,7 +65,7 @@ vi.mock(
     return {
       createAgentPageNameLoader: () => {
         return {
-          getDashboard: vi.fn().mockResolvedValue(undefined),
+          getDataPage: vi.fn().mockResolvedValue(undefined),
           getMapName: vi.fn().mockResolvedValue(undefined),
           getCaseTypeName: vi.fn().mockResolvedValue(undefined),
         };
@@ -124,8 +124,8 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
     await runDataAgentTurn({
       ...makeDataAgentTurn("workspace-mentions", `Totals for ${DATASET_TOKEN}`),
       gadgetContext: {
-        attachedRefs: [DASHBOARD_REF],
-        contexts: buildGadgetContextsMap(DATASET_CONTEXT, DASHBOARD_CONTEXT),
+        attachedRefs: [DATA_PAGE_REF],
+        contexts: buildGadgetContextsMap(DATASET_CONTEXT, DATA_PAGE_CONTEXT),
       },
     });
 
@@ -139,13 +139,13 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
     expect(asked).toContain('Totals for @"US deaths"');
     expect(asked).not.toContain("@{");
     expect(asked).not.toContain(DATASET_A.id);
-    expect(asked).not.toContain(DASHBOARD_REF.gadgetId);
+    expect(asked).not.toContain(DATA_PAGE_REF.gadgetId);
   });
 
   it("masks a mentioned name that page SQL revealed", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     createAgentPageContextMock.mockResolvedValueOnce(
-      makeDashboardWithTile(
+      makeDataPageWithTile(
         `SELECT * FROM t WHERE "patient_name" = 'Jane Doe'`,
       ),
     );
@@ -164,7 +164,7 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
           }),
         },
       },
-      makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+      makeAgentPage(`/acme/dashboards/edit/${DATA_PAGE_ID}`),
     );
 
     const asked = _askedTexts()[0]!;
@@ -205,8 +205,8 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
     await runDataAgentTurn({
       ...makeDataAgentTurn("workspace-load-failed", "What is pinned?"),
       gadgetContext: {
-        attachedRefs: [DASHBOARD_REF],
-        contexts: buildGadgetContextsMap(DASHBOARD_CONTEXT),
+        attachedRefs: [DATA_PAGE_REF],
+        contexts: buildGadgetContextsMap(DATA_PAGE_CONTEXT),
       },
     });
 
@@ -216,7 +216,7 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
         "Done.",
         `Totals for ${DATASET_TOKEN}`,
       ]),
-      gadgetContext: { attachedRefs: [DASHBOARD_REF], contexts: undefined },
+      gadgetContext: { attachedRefs: [DATA_PAGE_REF], contexts: undefined },
     });
 
     const asked = _askedTexts()[1]!;
@@ -234,8 +234,8 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
     await runDataAgentTurn({
       ...makeDataAgentTurn("workspace-tray-emptied", "What is pinned?"),
       gadgetContext: {
-        attachedRefs: [DASHBOARD_REF],
-        contexts: buildGadgetContextsMap(DASHBOARD_CONTEXT),
+        attachedRefs: [DATA_PAGE_REF],
+        contexts: buildGadgetContextsMap(DATA_PAGE_CONTEXT),
       },
     });
 
@@ -267,8 +267,8 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
     await runDataAgentTurn({
       ...makeDataAgentTurn("workspace-load-failed-empty", "What is pinned?"),
       gadgetContext: {
-        attachedRefs: [DASHBOARD_REF],
-        contexts: buildGadgetContextsMap(DASHBOARD_CONTEXT),
+        attachedRefs: [DATA_PAGE_REF],
+        contexts: buildGadgetContextsMap(DATA_PAGE_CONTEXT),
       },
     });
 
@@ -289,8 +289,8 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
   it("masks a value an earlier mention's SQL holds in that mention's recap name", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     const tileRef: Gadget.Ref = {
-      gadgetType: "dashboard_tile",
-      gadgetId: DASHBOARD_REF.gadgetId,
+      gadgetType: "data_page_tile",
+      gadgetId: DATA_PAGE_REF.gadgetId,
       subId: "block-1",
     };
 
@@ -303,9 +303,9 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
       gadgetContext: {
         attachedRefs: [],
         contexts: buildGadgetContextsMap({
-          kind: "dashboard_tile",
+          kind: "data_page_tile",
           ref: tileRef,
-          dashboardName: "Weekly outbreak",
+          dataPageName: "Weekly outbreak",
           tile: {
             title: "Jane Doe visits",
             chartType: "table",

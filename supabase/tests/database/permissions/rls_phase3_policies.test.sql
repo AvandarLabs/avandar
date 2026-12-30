@@ -106,10 +106,10 @@ where
 
 -- Both fixtures are published to the workspace so that the only thing these
 -- assertions vary is `is_restricted`. A `draft` would confound them: since
--- `util__auth_user_may_select_dashboard` gained its draft gate, a viewer is
+-- `util__auth_user_may_select_data_page` gained its draft gate, a viewer is
 -- denied a draft no matter how `is_restricted` is set, and the unrestricted
 -- case would fail for a reason that has nothing to do with restriction.
-insert into public.dashboards (
+insert into public.data_pages (
   id,
   workspace_id,
   owner_id,
@@ -181,11 +181,11 @@ select ok(
   'global viewer is not settings admin'
 );
 
--- 3 viewer can select unrestricted dashboard
+-- 3 viewer can select unrestricted data page
 select is(
   (
     select count(*)::int
-    from public.dashboards d
+    from public.data_pages d
     where
       d.id = 'a7004001-0000-4000-8000-000000000001'::uuid
   ),
@@ -193,11 +193,11 @@ select is(
   'viewer sees unrestricted dashboard via RLS select'
 );
 
--- 4 viewer cannot select restricted dashboard without share
+-- 4 viewer cannot select restricted data page without share
 select is(
   (
     select count(*)::int
-    from public.dashboards d
+    from public.data_pages d
     where
       d.id = 'a7004002-0000-4000-8000-000000000002'::uuid
   ),
@@ -205,17 +205,17 @@ select is(
   'viewer does not see restricted dashboard without grant'
 );
 
--- 5 viewer lacks editor role on unrestricted dashboard (helper mirrors RLS)
+-- 5 viewer lacks editor role on unrestricted data page (helper mirrors RLS)
 select ok(
   not public.util__auth_user_can_access_resource (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'a7004001-0000-4000-8000-000000000001'::uuid,
     'editor'::public.role_level
   ),
   'viewer cannot edit unrestricted dashboard'
 );
 
--- 6 editor can edit unrestricted dashboard they do not own
+-- 6 editor can edit unrestricted data page they do not own
 set local role postgres;
 
 set local role authenticated;
@@ -228,7 +228,7 @@ select set_config(
 
 select ok(
   public.util__auth_user_can_access_resource (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     'a7004001-0000-4000-8000-000000000001'::uuid,
     'editor'::public.role_level
   ),

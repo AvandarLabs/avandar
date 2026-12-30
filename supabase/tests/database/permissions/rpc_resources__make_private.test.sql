@@ -44,12 +44,12 @@ values ('b1004001-0000-4000-8000-000000000001'::uuid, 'b1001001-0000-4000-8000-0
 
 -- d1: unrestricted, carrying every share shape at once.
 -- d2: already private. Doubles as the "caller cannot see the row" fixture,
---     because a plain member cannot select a private dashboard at all.
+--     because a plain member cannot select a private data page at all.
 -- d3: a bystander in the same workspace, sharing d1's owner and share shape.
 --     Nothing under test ever names it, so it is only ever touched by a DELETE
---     whose predicate is too wide. It has to be a third dashboard rather than a
+--     whose predicate is too wide. It has to be a third data page rather than a
 --     share on d2, which must stay genuinely private for the hidden-row case.
-insert into public.dashboards (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted)
+insert into public.data_pages (id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted)
 values
   ('b1005001-0000-4000-8000-000000000001'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b1003001-0000-4000-8000-000000000001'::uuid, 'b1 shared dashboard', '{}'::jsonb, false),
   ('b1005002-0000-4000-8000-000000000002'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'b1000001-0000-4000-8000-000000000001'::uuid, 'b1003001-0000-4000-8000-000000000001'::uuid, 'b1 already private', '{}'::jsonb, true),
@@ -86,12 +86,12 @@ values (
 -- workspace share, and the owner's own user share, which must survive.
 insert into public.resource_shares (id, workspace_id, resource_type, resource_id, principal_type, principal_id, role)
 values
-  ('b1006001-0000-4000-8000-000000000001'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'b1005001-0000-4000-8000-000000000001'::uuid, 'user', 'b1000003-0000-4000-8000-000000000003'::uuid, 'viewer'),
-  ('b1006002-0000-4000-8000-000000000002'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'b1005001-0000-4000-8000-000000000001'::uuid, 'user_group', 'b1004001-0000-4000-8000-000000000001'::uuid, 'viewer'),
-  ('b1006003-0000-4000-8000-000000000003'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'b1005001-0000-4000-8000-000000000001'::uuid, 'workspace', null, 'viewer'),
-  ('b1006004-0000-4000-8000-000000000004'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'b1005001-0000-4000-8000-000000000001'::uuid, 'user', 'b1000001-0000-4000-8000-000000000001'::uuid, 'admin'),
+  ('b1006001-0000-4000-8000-000000000001'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'b1005001-0000-4000-8000-000000000001'::uuid, 'user', 'b1000003-0000-4000-8000-000000000003'::uuid, 'viewer'),
+  ('b1006002-0000-4000-8000-000000000002'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'b1005001-0000-4000-8000-000000000001'::uuid, 'user_group', 'b1004001-0000-4000-8000-000000000001'::uuid, 'viewer'),
+  ('b1006003-0000-4000-8000-000000000003'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'b1005001-0000-4000-8000-000000000001'::uuid, 'workspace', null, 'viewer'),
+  ('b1006004-0000-4000-8000-000000000004'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'b1005001-0000-4000-8000-000000000001'::uuid, 'user', 'b1000001-0000-4000-8000-000000000001'::uuid, 'admin'),
   ('b1006005-0000-4000-8000-000000000005'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'dataset', 'b1007001-0000-4000-8000-000000000001'::uuid, 'user', 'b1000003-0000-4000-8000-000000000003'::uuid, 'viewer'),
-  ('b1006006-0000-4000-8000-000000000006'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'dashboard', 'b1005003-0000-4000-8000-000000000003'::uuid, 'user', 'b1000003-0000-4000-8000-000000000003'::uuid, 'viewer'),
+  ('b1006006-0000-4000-8000-000000000006'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'data_page', 'b1005003-0000-4000-8000-000000000003'::uuid, 'user', 'b1000003-0000-4000-8000-000000000003'::uuid, 'viewer'),
   ('b1006007-0000-4000-8000-000000000007'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'map', 'b1008001-0000-4000-8000-000000000001'::uuid, 'workspace', null, 'viewer'),
   ('b1006008-0000-4000-8000-000000000008'::uuid, 'b1001001-0000-4000-8000-000000000001'::uuid, 'map', 'b1008001-0000-4000-8000-000000000001'::uuid, 'user', 'b1000003-0000-4000-8000-000000000003'::uuid, 'viewer');
 
@@ -130,7 +130,7 @@ select set_config('request.jwt.claims', '{"sub":"b1000002-0000-4000-8000-0000000
 
 select throws_ok(
   $$select public.rpc_resources__make_private (
-      'dashboard', 'b1005001-0000-4000-8000-000000000001'::uuid
+      'data_page', 'b1005001-0000-4000-8000-000000000001'::uuid
     )$$,
   '42501',
   'insufficient_privilege',
@@ -152,7 +152,7 @@ select set_config('request.jwt.claims', '{"sub":"b1000003-0000-4000-8000-0000000
 
 select throws_ok(
   $$select public.rpc_resources__make_private (
-      'dashboard', 'b1005001-0000-4000-8000-000000000001'::uuid
+      'data_page', 'b1005001-0000-4000-8000-000000000001'::uuid
     )$$,
   '42501',
   'insufficient_privilege',
@@ -164,7 +164,7 @@ select throws_ok(
 -- exist at all, must raise exactly the same error. ===
 select throws_ok(
   $$select public.rpc_resources__make_private (
-      'dashboard', 'b1005002-0000-4000-8000-000000000002'::uuid
+      'data_page', 'b1005002-0000-4000-8000-000000000002'::uuid
     )$$,
   '42501',
   'insufficient_privilege',
@@ -173,7 +173,7 @@ select throws_ok(
 
 select throws_ok(
   $$select public.rpc_resources__make_private (
-      'dashboard', 'b1005099-0000-4000-8000-000000000099'::uuid
+      'data_page', 'b1005099-0000-4000-8000-000000000099'::uuid
     )$$,
   '42501',
   'insufficient_privilege',
@@ -186,7 +186,7 @@ select set_config('request.jwt.claims', '', true);
 
 select throws_ok(
   $$select public.rpc_resources__make_private (
-      'dashboard', 'b1005001-0000-4000-8000-000000000001'::uuid
+      'data_page', 'b1005001-0000-4000-8000-000000000001'::uuid
     )$$,
   '42501',
   'permission denied for function rpc_resources__make_private',
@@ -206,7 +206,7 @@ select is(
 -- EXECUTE independently of explicit grants.
 select throws_ok(
   $$select public.rpc_resources__make_private (
-      'dashboard', 'b1005001-0000-4000-8000-000000000001'::uuid
+      'data_page', 'b1005001-0000-4000-8000-000000000001'::uuid
     )$$,
   '42501',
   'insufficient_privilege',
@@ -219,7 +219,7 @@ select set_config('request.jwt.claims', '{"sub":"b1000001-0000-4000-8000-0000000
 
 select lives_ok(
   $$select public.rpc_resources__make_private (
-      'dashboard', 'b1005001-0000-4000-8000-000000000001'::uuid
+      'data_page', 'b1005001-0000-4000-8000-000000000001'::uuid
     )$$,
   'the owner can make their dashboard private'
 );
@@ -227,7 +227,7 @@ select lives_ok(
 set local role postgres;
 
 select is(
-  (select is_restricted from public.dashboards
+  (select is_restricted from public.data_pages
     where id = 'b1005001-0000-4000-8000-000000000001'::uuid),
   true,
   'is_restricted is set'
@@ -249,7 +249,7 @@ select is(
 
 select is(
   public.util__is_resource_private_to_owner (
-    'dashboard', 'b1005001-0000-4000-8000-000000000001'::uuid
+    'data_page', 'b1005001-0000-4000-8000-000000000001'::uuid
   ),
   true,
   'the dashboard is now private to its owner'
@@ -323,7 +323,7 @@ select set_config('request.jwt.claims', '{"sub":"b1000001-0000-4000-8000-0000000
 
 select lives_ok(
   $$select public.rpc_resources__make_private (
-      'dashboard', 'b1005002-0000-4000-8000-000000000002'::uuid
+      'data_page', 'b1005002-0000-4000-8000-000000000002'::uuid
     )$$,
   'calling it on an already-private resource succeeds'
 );

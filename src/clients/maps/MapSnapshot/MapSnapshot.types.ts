@@ -17,7 +17,7 @@ export type MapSnapshotLayer = {
 };
 
 /**
- * A map's rendered output, frozen when a dashboard is published to the web.
+ * A map's rendered output, frozen when a data page is published to the web.
  * A public page draws it without DuckDB and without the map's datasets.
  */
 export type MapSnapshot = {

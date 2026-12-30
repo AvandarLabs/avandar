@@ -4,7 +4,7 @@ import type { AppType } from "$/models/Permissions/Permissions.types.ts";
 
 /**
  * Returns the human-readable label for a workspace app ("Data Sources",
- * "Dashboards", …). Shared copy used anywhere an `AppType` is surfaced to
+ * "Data pages", …). Shared copy used anywhere an `AppType` is surfaced to
  * the user (share modal general-access copy, role matrix, tooltips).
  */
 export function appLabel(app: AppType): string {
@@ -12,7 +12,7 @@ export function appLabel(app: AppType): string {
     data_sources: () => {
       return t`Data Sources`;
     },
-    dashboards: () => {
+    data_pages: () => {
       return t`Dashboards`;
     },
     data_explorer: () => {

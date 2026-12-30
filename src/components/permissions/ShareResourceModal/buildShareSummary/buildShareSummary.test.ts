@@ -236,7 +236,7 @@ describe("buildShareSummary", () => {
       isRestricted: true,
       workspaceShareRole: null,
       workspaceName: "Avandar Labs",
-      resourceType: "dashboard",
+      resourceType: "data_page",
       userById: {},
       groupById: {},
     });
@@ -275,7 +275,7 @@ describe("publication", () => {
     shares: [],
     isRestricted: true,
     workspaceShareRole: null,
-    resourceType: "dashboard" as const,
+    resourceType: "data_page" as const,
     workspaceName: "Acme",
     userById: {},
     groupById: {},

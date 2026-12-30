@@ -21,10 +21,10 @@
 
   ```sql
   /**
-   * Publication state of a dashboard. `dashboards.is_public` is generated
+   * Publication state of a data page. `data_pages.is_public` is generated
    * from this column for read-side compatibility.
    */
-  create type public.dashboard_visibility as enum('draft', 'workspace', 'public');
+  create type public.data_page_visibility as enum('draft', 'workspace', 'public');
   ```
 
 - **Everything else uses `--`,** however many lines it spans. That covers
@@ -102,7 +102,7 @@ how storage is handled.
 - Reference examples:
   - `supabase/tests/database/permissions/rls_phase3_policies.test.sql` — full
     multi-user RLS scenario (owner, viewer, editor in one workspace).
-  - `supabase/tests/database/permissions/rls_datasets_dashboards_manager_writes.test.sql`
+  - `supabase/tests/database/permissions/rls_datasets_data_pages_manager_writes.test.sql`
     — write-path RLS (`INSERT`/`UPDATE`/`DELETE`) checks.
   - `supabase/tests/database/permissions/util_resource_effective_role.test.sql`
     — testing a helper function used by policies.

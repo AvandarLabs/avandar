@@ -2,7 +2,7 @@
 
 /**
  * `rpc_gadgets__search` finds every gadget type in a workspace by name, finds
- * dashboard tiles by their query prompt, flags gadgets not everyone can open,
+ * data page tiles by their query prompt, flags gadgets not everyone can open,
  * and hides what the caller cannot read because it runs as the caller.
  */
 begin;
@@ -52,8 +52,8 @@ where
   end;
 
 -- Each gadget gets its own `updated_at` so the blank-query order is known:
--- individual, concept, map, dataset, then the dashboards.
-insert into public.dashboards (
+-- individual, concept, map, dataset, then the data pages.
+insert into public.data_pages (
   id, workspace_id, owner_id, owner_profile_id, name, description, visibility, config, is_restricted, snapshot_revision, updated_at
 )
 values
@@ -288,7 +288,7 @@ select lives_ok (
   'a name search returns the matching dashboard and concept'
 );
 
--- 2. A tile is found by its query prompt and labeled with its dashboard.
+-- 2. A tile is found by its query prompt and labeled with its data page.
 select lives_ok (
   $t$
   reset role;
@@ -302,7 +302,7 @@ select lives_ok (
     select count(*)::int, max(s.gadget_id::text || '|' || s.sub_id || '|' || s.sub_label)
     into v_count, v_tile
     from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, 'cases per week', 20) s
-    where s.gadget_type = 'dashboard_tile';
+    where s.gadget_type = 'data_page_tile';
 
     if v_count <> 1 then
       raise exception 'expected one tile row, got %', v_count;
@@ -337,7 +337,7 @@ select lives_ok (
   'a case is returned with its case type as the sub label'
 );
 
--- 4. A member cannot find a restricted dashboard that is not shared with them.
+-- 4. A member cannot find a restricted data page that is not shared with them.
 select lives_ok (
   $t$
   reset role;
@@ -368,7 +368,7 @@ select lives_ok (
     if not exists (
       select 1
       from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, 'board', 20) s
-      where s.gadget_type = 'dashboard'
+      where s.gadget_type = 'data_page'
         and s.gadget_id = 'e4500002-0000-4000-8000-000000000002'::uuid
         and s.label = 'Board briefing'
         and s.has_limited_audience
@@ -380,7 +380,7 @@ select lives_ok (
   'the owner sees a restricted dashboard flagged as having a limited audience'
 );
 
--- 6. A restricted dataset is flagged; a tile on an open dashboard is not.
+-- 6. A restricted dataset is flagged; a tile on an open data page is not.
 select lives_ok (
   $t$
   reset role;
@@ -398,7 +398,7 @@ select lives_ok (
     if (
       select s.has_limited_audience
       from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, '', 100) s
-      where s.gadget_type = 'dashboard_tile' and s.sub_id = 'DataViz-tile1'
+      where s.gadget_type = 'data_page_tile' and s.sub_id = 'DataViz-tile1'
     ) is distinct from false then
       raise exception 'the tile on an open dashboard is flagged as limited';
     end if;
@@ -415,7 +415,7 @@ select lives_ok (
   select set_config('request.jwt.claims', '{"sub":"e4000003-0000-4000-8000-000000000003","role":"authenticated"}', true);
   do $chk$
   begin
-    if not exists (select 1 from public.dashboards where id = 'e4500004-0000-4000-8000-000000000004'::uuid) then
+    if not exists (select 1 from public.data_pages where id = 'e4500004-0000-4000-8000-000000000004'::uuid) then
       raise exception 'the outsider cannot read the public dashboard, so this case proves nothing';
     end if;
     if (select count(*)::int from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, '', 20)) <> 0 then
@@ -448,7 +448,7 @@ select lives_ok (
   'a blank query returns the three most recently updated gadgets, newest first'
 );
 
--- 9. A draft dashboard and its tiles are flagged even when unrestricted.
+-- 9. A draft data page and its tiles are flagged even when unrestricted.
 select lives_ok (
   $t$
   reset role;
@@ -463,7 +463,7 @@ select lives_ok (
     from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, 'draft', 20) s
     where s.gadget_id = 'e4500003-0000-4000-8000-000000000003'::uuid;
 
-    if v_flags is distinct from 'dashboard:true,dashboard_tile:true' then
+    if v_flags is distinct from 'data_page:true,data_page_tile:true' then
       raise exception 'the draft dashboard and its tile returned %', v_flags;
     end if;
   end $chk$;
@@ -471,7 +471,7 @@ select lives_ok (
   'a draft dashboard and its tile are flagged as having a limited audience'
 );
 
--- 10. A tile on a restricted dashboard inherits the flag.
+-- 10. A tile on a restricted data page inherits the flag.
 select lives_ok (
   $t$
   reset role;
@@ -482,7 +482,7 @@ select lives_ok (
     if (
       select s.has_limited_audience
       from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, 'briefing summary', 20) s
-      where s.gadget_type = 'dashboard_tile' and s.sub_id = 'DataViz-briefing'
+      where s.gadget_type = 'data_page_tile' and s.sub_id = 'DataViz-briefing'
     ) is distinct from true then
       raise exception 'the tile on a restricted dashboard is not flagged as limited';
     end if;
@@ -502,14 +502,14 @@ select lives_ok (
     if exists (
       select 1
       from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, '', 100) s
-      where s.gadget_type = 'dashboard_tile' and s.sub_id = 'DataViz-blank'
+      where s.gadget_type = 'data_page_tile' and s.sub_id = 'DataViz-blank'
     ) then
       raise exception 'a tile with a blank prompt was returned';
     end if;
     if exists (
       select 1
       from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, 'empty id tile', 20) s
-      where s.gadget_type = 'dashboard_tile'
+      where s.gadget_type = 'data_page_tile'
     ) then
       raise exception 'a tile with a blank block id was returned';
     end if;
@@ -527,18 +527,18 @@ select lives_ok (
   do $chk$
   declare
     v_individuals int;
-    v_has_dashboard boolean;
+    v_has_data_page boolean;
   begin
     select
       count(*) filter (where s.gadget_type = 'individual')::int,
-      coalesce(bool_or(s.gadget_type = 'dashboard' and s.gadget_id = 'e4500005-0000-4000-8000-000000000005'::uuid), false)
-    into v_individuals, v_has_dashboard
+      coalesce(bool_or(s.gadget_type = 'data_page' and s.gadget_id = 'e4500005-0000-4000-8000-000000000005'::uuid), false)
+    into v_individuals, v_has_data_page
     from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, 'okafor', 6) s;
 
     if v_individuals > 5 then
       raise exception 'searching "okafor" returned % cases', v_individuals;
     end if;
-    if not v_has_dashboard then
+    if not v_has_data_page then
       raise exception 'the matching dashboard was crowded out by cases';
     end if;
   end $chk$;
@@ -581,7 +581,7 @@ select lives_ok (
     into v_types
     from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, '', 100) s;
 
-    if v_types is distinct from 'concept,dashboard,dashboard_tile,dataset,individual,map' then
+    if v_types is distinct from 'concept,data_page,data_page_tile,dataset,individual,map' then
       raise exception 'the viewer found only %', v_types;
     end if;
   end $chk$;
@@ -602,7 +602,7 @@ select lives_ok (
     select max(s.sub_id || '|' || s.label)
     into v_tile
     from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, 'vaccine uptake', 20) s
-    where s.gadget_type = 'dashboard_tile';
+    where s.gadget_type = 'data_page_tile';
 
     if v_tile is distinct from 'DataViz-legacy|Vaccine uptake from an older save' then
       raise exception 'the camelCased tile row is %', v_tile;

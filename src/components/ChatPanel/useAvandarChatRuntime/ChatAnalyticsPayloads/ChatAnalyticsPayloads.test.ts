@@ -2,11 +2,11 @@ import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
 import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
-import { CURRENT_SCHEMA_VERSION } from "@/views/DashboardApp/AvaPage/migrations/config";
-import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import { CURRENT_SCHEMA_VERSION } from "@/views/DataPagesApp/AvaPage/migrations/config";
+import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 
-const EDITOR_STATE_WITH_TWO_BLOCKS: DashboardEditorAppState = {
-  activeDashboardId: "dashboard-1",
+const EDITOR_STATE_WITH_TWO_BLOCKS: DataPageEditorAppState = {
+  activeDataPageId: "data-page-1",
   editorData: {
     root: {
       props: {
@@ -79,8 +79,8 @@ describe("ChatAnalyticsPayloads", () => {
   it("counts mentions and attached items, never names", () => {
     const payload = ChatAnalyticsPayloads.fromMessage({
       content: 'Show @"US deaths"',
-      pageContext: ChatPageContext.createDashboardsViewContext({
-        dashboardId: "dashboard-1",
+      pageContext: ChatPageContext.createDataPagesViewContext({
+        dataPageId: "data-page-1",
       }),
       runtimeMode: { kind: "cloud" },
       mentionCount: 1,
@@ -89,7 +89,7 @@ describe("ChatAnalyticsPayloads", () => {
 
     expect(payload).toEqual({
       promptChars: 17,
-      pageApp: "dashboards",
+      pageApp: "data_pages",
       runtimeMode: "cloud",
       hasOpenDataset: false,
       mentionCount: 1,
@@ -105,21 +105,21 @@ describe("ChatAnalyticsPayloads", () => {
   });
 
   it("counts a generated block without retaining prompt or SQL", () => {
-    const payload = ChatAnalyticsPayloads.fromDashboardBlock({
+    const payload = ChatAnalyticsPayloads.fromDataPageBlock({
       block: {
         kind: "DataViz",
         prompt: "show sales",
         sql: "select secret from sales",
         vizType: "bar",
       },
-      dashboardId: "dashboard-1",
+      dataPageId: "data-page-1",
       editorState: EDITOR_STATE_WITH_TWO_BLOCKS,
     });
 
     expect(payload).toEqual({
       blockKind: "DataViz",
       vizType: "bar",
-      dashboardId: "dashboard-1",
+      dataPageId: "data-page-1",
       blockCountAfter: 3,
     });
     expect(payload).not.toHaveProperty("sql");
@@ -128,9 +128,9 @@ describe("ChatAnalyticsPayloads", () => {
 
   it("omits block count when editor content is unavailable", () => {
     expect(
-      ChatAnalyticsPayloads.fromDashboardBlock({
+      ChatAnalyticsPayloads.fromDataPageBlock({
         block: { kind: "HeadingBlock", text: "Sales" },
-        dashboardId: "dashboard-1",
+        dataPageId: "data-page-1",
         editorState: {
           ...EDITOR_STATE_WITH_TWO_BLOCKS,
           editorData: undefined,
@@ -138,13 +138,13 @@ describe("ChatAnalyticsPayloads", () => {
       }),
     ).toEqual({
       blockKind: "HeadingBlock",
-      dashboardId: "dashboard-1",
+      dataPageId: "data-page-1",
     });
   });
 
   it.each([
     ["data-explorer", "data_explorer"],
-    ["dashboards", "dashboards"],
+    ["data_pages", "data_pages"],
     ["data-sources", "data_sources"],
     ["case-manager", undefined],
     ["other", undefined],
@@ -158,20 +158,20 @@ describe("ChatAnalyticsPayloads", () => {
 
   it("leaves out the block count with no editor state", () => {
     expect(
-      ChatAnalyticsPayloads.fromDashboardBlock({
+      ChatAnalyticsPayloads.fromDataPageBlock({
         block: { kind: "HeadingBlock", text: "Sales" },
-        dashboardId: "dashboard-1",
+        dataPageId: "data-page-1",
       }),
-    ).toEqual({ blockKind: "HeadingBlock", dashboardId: "dashboard-1" });
+    ).toEqual({ blockKind: "HeadingBlock", dataPageId: "data-page-1" });
   });
 
   it("leaves out the block count when the editor shows another dashboard", () => {
     expect(
-      ChatAnalyticsPayloads.fromDashboardBlock({
+      ChatAnalyticsPayloads.fromDataPageBlock({
         block: { kind: "HeadingBlock", text: "Sales" },
-        dashboardId: "dashboard-2",
+        dataPageId: "data-page-2",
         editorState: EDITOR_STATE_WITH_TWO_BLOCKS,
       }),
-    ).toEqual({ blockKind: "HeadingBlock", dashboardId: "dashboard-2" });
+    ).toEqual({ blockKind: "HeadingBlock", dataPageId: "data-page-2" });
   });
 });

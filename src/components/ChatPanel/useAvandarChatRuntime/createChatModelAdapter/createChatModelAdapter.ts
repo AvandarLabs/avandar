@@ -29,9 +29,9 @@ import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntim
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type {
-  DashboardEditorAppState,
-  DashboardEditorStateManager,
-} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+  DataPageEditorAppState,
+  DataPageEditorStateManager,
+} from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 import type { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
 import type { ChatModelAdapter, ChatModelRunResult } from "@assistant-ui/react";
@@ -51,21 +51,21 @@ export type CreateChatModelAdapterOptions = {
   workspaceIdRef: MutableRefObject<Workspace.Id>;
   workspaceRef: MutableRefObject<Workspace.T>;
   pathnameRef: MutableRefObject<string>;
-  dashboardEditorStateRef: MutableRefObject<DashboardEditorAppState>;
+  dataPageEditorStateRef: MutableRefObject<DataPageEditorAppState>;
   parseSqlRef: MutableRefObject<
     ReturnType<typeof useSqlToStructuredQuery>["parseSql"]
   >;
   copyRef: MutableRefObject<ChatRuntimeCopy>;
   dataExplorerDispatch: ReturnType<typeof DataExplorerStateManager.useDispatch>;
-  dashboardEditorDispatch: ReturnType<
-    typeof DashboardEditorStateManager.useDispatch
+  dataPageEditorDispatch: ReturnType<
+    typeof DataPageEditorStateManager.useDispatch
   >;
   chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
   /** The chat's context tray, read when a turn starts. */
   contextTrayRef: MutableRefObject<readonly Gadget.Ref[]>;
   /** The selected session's reply path, read when a turn starts. */
   sessionKindRef: MutableRefObject<ChatSessionKind>;
-  /** The selected chat session, for the dashboard cards a turn reports. */
+  /** The selected chat session, for the data page cards a turn reports. */
   activeSessionIdRef: MutableRefObject<string | undefined>;
   /** The hosted agent turn's mask, retained until its reply is persisted. */
   titleMaskRef?: MutableRefObject<((text: string) => string) | undefined>;
@@ -92,7 +92,7 @@ export type TurnContextSnapshot = {
   currentUser: User.T | undefined;
   currentPageContext: ChatPageContext.T;
   currentPathname: string;
-  currentDashboardEditorState: DashboardEditorAppState;
+  currentDataPageEditorState: DataPageEditorAppState;
   sessionKind: ChatSessionKind;
   sessionId: string | undefined;
   isAgentTurn: boolean;
@@ -142,7 +142,7 @@ function _captureTurnSnapshot(
     currentUser: options.userRef.current,
     currentPageContext: options.pageContextRef.current,
     currentPathname: options.pathnameRef.current,
-    currentDashboardEditorState: options.dashboardEditorStateRef.current,
+    currentDataPageEditorState: options.dataPageEditorStateRef.current,
     sessionKind,
     sessionId: options.activeSessionIdRef.current,
     isAgentTurn,
@@ -167,7 +167,7 @@ function _createOfflineTurnRunner(params: {
       sessionKind: snapshot.sessionKind,
       pathname: snapshot.currentPathname,
       pageContext: snapshot.currentPageContext,
-      dashboardEditorState: snapshot.currentDashboardEditorState,
+      dataPageEditorState: snapshot.currentDataPageEditorState,
       isGenerationStale: snapshot.isGenerationStale,
       finishIfCurrent: snapshot.finishIfCurrent,
       applyResponseIfCurrent,
@@ -199,7 +199,7 @@ async function _dispatchTurnByMode(
       dataAgentTurn,
       pathname: snapshot.currentPathname,
       chatPageContext: snapshot.currentPageContext,
-      dashboardEditorState: snapshot.currentDashboardEditorState,
+      dataPageEditorState: snapshot.currentDataPageEditorState,
       isGenerationStale: snapshot.isGenerationStale,
       finishIfCurrent: snapshot.finishIfCurrent,
       copy: options.copyRef.current,
@@ -346,7 +346,7 @@ async function _runChatModelTurn(
 
 /**
  * Builds the Assistant UI model adapter that posts each turn and applies
- * SQL, dashboard blocks, and clarifications to the live page.
+ * SQL, data page blocks, and clarifications to the live page.
  */
 export function createChatModelAdapter(
   options: Readonly<CreateChatModelAdapterOptions>,

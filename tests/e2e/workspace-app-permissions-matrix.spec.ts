@@ -33,7 +33,7 @@ function _appRouteForType(app: AppType): WorkspaceAppRouteCase | undefined {
   const routes: Record<AppType, WorkspaceAppRouteCase | undefined> = {
     data_sources: WORKSPACE_APP_ROUTES.dataSources,
     data_explorer: WORKSPACE_APP_ROUTES.dataExplorer,
-    dashboards: WORKSPACE_APP_ROUTES.dashboards,
+    data_pages: WORKSPACE_APP_ROUTES.dataPages,
     gis: undefined,
     case_types: WORKSPACE_APP_ROUTES.caseTypes,
     case_records: undefined,

@@ -10,18 +10,18 @@ import * as ColumnReplacementReads from "@/lib/dataDictionaries/loadColumnReplac
 import {
   cacheSqlThenInvalidate as cacheSql,
   withWarmNative as warmNative,
-} from "./dashboardVirtualChartCache.helpers";
+} from "./dataPageVirtualChartCache.helpers";
 import {
   resetVirtualChartCacheMocks,
   virtualChartCacheMocks as mocks,
-} from "./dashboardVirtualChartCache.mocks";
+} from "./dataPageVirtualChartCache.mocks";
 import {
   createConceptPublicationFixture,
   createMapPublicationFixture,
 } from "./mapPublication.fixtures";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { WarmNativeRun } from "./dashboardVirtualChartCache.helpers";
+import type { WarmNativeRun } from "./dataPageVirtualChartCache.helpers";
 import type { QueryRelationAssertion } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
 import type { ColumnReplacement } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 
@@ -103,7 +103,7 @@ const ROOT_COLUMN_REPLACEMENTS: ColumnReplacement[] = [
   },
 ];
 
-function _claim(current: Dashboard.T): Dashboard.T {
+function _claim(current: DataPage.T): DataPage.T {
   return {
     ...current,
     snapshotTransitionKind: "publish",

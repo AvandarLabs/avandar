@@ -30,7 +30,7 @@ values
 -- d1 restricted no shares (private), d2 restricted + share (not private),
 -- d3 unrestricted no shares (not private), d4 public + restricted no shares
 -- (generic predicate still says private; callers add the visibility term).
-insert into public.dashboards (
+insert into public.data_pages (
   id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted,
   visibility, snapshot_revision
 )
@@ -44,7 +44,7 @@ insert into public.resource_shares (id, workspace_id, resource_type, resource_id
 values (
   'a2006002-0000-4000-8000-000000000002'::uuid,
   'a2001001-0000-4000-8000-000000000001'::uuid,
-  'dashboard',
+  'data_page',
   'a2005002-0000-4000-8000-000000000002'::uuid,
   'user',
   'a2000002-0000-4000-8000-000000000002'::uuid,
@@ -60,31 +60,31 @@ values
 select plan(9);
 
 select is(
-  public.util__is_resource_private_to_owner ('dashboard', 'a2005001-0000-4000-8000-000000000001'::uuid),
+  public.util__is_resource_private_to_owner ('data_page', 'a2005001-0000-4000-8000-000000000001'::uuid),
   true,
   'dashboard restricted with no shares is private'
 );
 
 select is(
-  public.util__is_resource_private_to_owner ('dashboard', 'a2005002-0000-4000-8000-000000000002'::uuid),
+  public.util__is_resource_private_to_owner ('data_page', 'a2005002-0000-4000-8000-000000000002'::uuid),
   false,
   'dashboard with a non-owner share is not private'
 );
 
 select is(
-  public.util__is_resource_private_to_owner ('dashboard', 'a2005003-0000-4000-8000-000000000003'::uuid),
+  public.util__is_resource_private_to_owner ('data_page', 'a2005003-0000-4000-8000-000000000003'::uuid),
   false,
   'unrestricted dashboard is not private'
 );
 
 select is(
-  public.util__is_resource_private_to_owner ('dashboard', 'a2005004-0000-4000-8000-000000000004'::uuid),
+  public.util__is_resource_private_to_owner ('data_page', 'a2005004-0000-4000-8000-000000000004'::uuid),
   true,
   'generic predicate ignores is_public; callers add the visibility term (spec 4.2)'
 );
 
 select is(
-  public.util__is_resource_private_to_owner ('dashboard', 'a2005999-0000-4000-8000-000000000999'::uuid),
+  public.util__is_resource_private_to_owner ('data_page', 'a2005999-0000-4000-8000-000000000999'::uuid),
   false,
   'nonexistent resource is not private'
 );
@@ -111,7 +111,7 @@ select set_config(
 
 select throws_ok(
   $$select public.util__is_resource_private_to_owner (
-      'dashboard',
+      'data_page',
       'a2005001-0000-4000-8000-000000000001'::uuid
     )$$,
   '42501',
@@ -121,7 +121,7 @@ select throws_ok(
 
 select throws_ok(
   $$select public.util__has_non_owner_share (
-      'dashboard',
+      'data_page',
       'a2005001-0000-4000-8000-000000000001'::uuid,
       'a2001001-0000-4000-8000-000000000001'::uuid,
       'a2000001-0000-4000-8000-000000000001'::uuid

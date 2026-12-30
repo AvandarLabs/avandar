@@ -4,7 +4,7 @@ Referenced as a phase from `docs/code-reviews/extra-checklist.md`. Applies
 only when the gate below matches; otherwise skip this whole file.
 
 - **Gate:** the diff touches any file under
-  `src/views/DashboardApp/AvaPage/migrations/`.
+  `src/views/DataPagesApp/AvaPage/migrations/`.
 
 The AvaPage dashboard data is versioned. Each
 `AvaPageDataMigrationV<N>/` module upgrades data from `V<N-1>` to `V<N>`
@@ -18,7 +18,7 @@ imports live app types," you MUST first do all of the following. Skipping
 any step is how a correct pattern gets mis-flagged as a bug.
 
 1. **Find the current schema version.** Read `CURRENT_SCHEMA_VERSION` in
-   `shared/models/Dashboard/DashboardConfig/constants.ts`. Read the
+   `shared/models/DataPage/DataPageConfig/constants.ts`. Read the
    `SCHEMA_VERSION` constant in the migration module you are reviewing. The
    module is the **latest** migration iff those two numbers are equal.
 2. **Read the migration module's own header rules in full**, including any

@@ -8,7 +8,7 @@ import type { AvaRadarSeries } from "$/models/vizs/series.types.ts";
  * that `nameKey` defines.
  *
  * Use it wherever a radar chart is edited or saved, for example a chart on
- * a dashboard. Renderers take the `UiVizConfig` form instead.
+ * a data page. Renderers take the `UiVizConfig` form instead.
  */
 export type AvaRadarChartVizConfig = {
   vizType: "radar";

@@ -41,7 +41,7 @@ function _Wrapper({
             isPanelExpanded: true,
             blockedReason: undefined,
             recentDatasetId: "ds-1",
-            recentDashboardId: undefined,
+            recentDataPageId: undefined,
             ...nuxOverrides,
           } as NuxAppState
         }
@@ -77,13 +77,13 @@ describe("useNuxOpenChatPanel", () => {
     expect(screen.getByTestId("chat-open")).toHaveTextContent("true");
   });
 
-  it("opens the chat panel on build_dashboard when the explorer has no results", () => {
+  it("opens the chat panel on build_data_page when the explorer has no results", () => {
     render(<Harness />, {
       wrapper: ({ children }) => {
         return (
           <_Wrapper
             nuxOverrides={{
-              activeMilestoneKey: "build_dashboard",
+              activeMilestoneKey: "build_data_page",
               activeStepIndex: 0,
             }}
           >
@@ -105,7 +105,7 @@ describe("useNuxOpenChatPanel", () => {
         return (
           <_Wrapper
             nuxOverrides={{
-              activeMilestoneKey: "build_dashboard",
+              activeMilestoneKey: "build_data_page",
               activeStepIndex: 0,
             }}
           >

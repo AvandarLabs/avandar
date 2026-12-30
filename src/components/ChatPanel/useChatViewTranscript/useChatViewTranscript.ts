@@ -13,7 +13,7 @@ import { makeLikeFromThreadMessage } from "./threadMessageHelpers";
 export function useChatViewTranscript(): void {
   const threadRuntime = useThreadRuntime();
   const isRunning = useThread(prop("isRunning"));
-  const { app, openDatasetId, dashboardId } = useChatPageContext();
+  const { app, openDatasetId, dataPageId } = useChatPageContext();
   const pathname = useRouterState({
     select: (state) => {
       return state.location.pathname;
@@ -21,10 +21,10 @@ export function useChatViewTranscript(): void {
   });
   const snapshot = useMemo(() => {
     return ChatViewEvent.makeSnapshotFromPageContext({
-      pageContext: { app, openDatasetId, dashboardId },
+      pageContext: { app, openDatasetId, dataPageId },
       route: pathname,
     });
-  }, [pathname, app, openDatasetId, dashboardId]);
+  }, [pathname, app, openDatasetId, dataPageId]);
   const lastSyncedSnapshot = useRef<typeof snapshot>(undefined);
 
   useEffect(

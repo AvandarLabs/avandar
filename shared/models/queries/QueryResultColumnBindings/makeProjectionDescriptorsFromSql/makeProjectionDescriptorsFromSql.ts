@@ -339,7 +339,7 @@ function _hasSupportedGrouping({
  * their positions. Never infers lineage from `QueryResult` column position.
  *
  * Use it when a query has no query builder model, for example SQL typed in
- * the editor or the saved SQL of a dashboard chart.
+ * the editor or the saved SQL of a data page chart.
  */
 export function makeProjectionDescriptorsFromSql(
   options: Readonly<{ sql: string; columns: readonly QueryResult.Column[] }>,

@@ -2,22 +2,22 @@ import { Model } from "@avandar/models";
 import { describe, expect, it } from "vitest";
 import { buildChatContextPageRefs } from "@/components/ChatPanel/ChatThread/ChatContextTray/useChatContextPageRefs";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
-import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 
-const DASHBOARD_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
-const OTHER_DASHBOARD_ID = "aaaaaaaa-9999-4999-8999-aaaaaaaaaaaa";
+const DATA_PAGE_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const OTHER_DATA_PAGE_ID = "aaaaaaaa-9999-4999-8999-aaaaaaaaaaaa";
 const DATASET_ID = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
 const CASE_TYPE_ID = "cccccccc-3333-4333-8333-cccccccccccc";
 const CASE_ID = "dddddddd-4444-4444-8444-dddddddddddd";
 const MAP_ID = "eeeeeeee-5555-4555-8555-eeeeeeeeeeee";
 
 type EditorState = Pick<
-  DashboardEditorAppState,
-  "activeDashboardId" | "editorData"
+  DataPageEditorAppState,
+  "activeDataPageId" | "editorData"
 >;
 
 const NO_EDITOR: EditorState = {
-  activeDashboardId: undefined,
+  activeDataPageId: undefined,
   editorData: undefined,
 };
 
@@ -36,7 +36,7 @@ function _buildDataVizBlock({
 
 function _buildEditorState(blocks: readonly unknown[]): EditorState {
   return {
-    activeDashboardId: DASHBOARD_ID,
+    activeDataPageId: DATA_PAGE_ID,
     editorData: {
       root: { props: { title: "Measles" } },
       content: blocks,
@@ -47,22 +47,22 @@ function _buildEditorState(blocks: readonly unknown[]): EditorState {
 function _build({
   pathname,
   chatPageContext,
-  dashboardEditorState,
+  dataPageEditorState,
 }: {
   pathname: string;
   chatPageContext?: ChatPageContext.T;
-  dashboardEditorState?: EditorState;
+  dataPageEditorState?: EditorState;
 }) {
   return buildChatContextPageRefs({
     pathname,
     chatPageContext:
       chatPageContext ?? Model.make("ChatPageContext", { app: "other" }),
-    dashboardEditorState: dashboardEditorState ?? NO_EDITOR,
+    dataPageEditorState: dataPageEditorState ?? NO_EDITOR,
   });
 }
 
 function _tileRef(subId: string) {
-  return { gadgetType: "dashboard_tile", gadgetId: DASHBOARD_ID, subId };
+  return { gadgetType: "data_page_tile", gadgetId: DATA_PAGE_ID, subId };
 }
 
 describe("buildChatContextPageRefs", () => {
@@ -75,12 +75,12 @@ describe("buildChatContextPageRefs", () => {
     });
 
     const refs = _build({
-      pathname: `/ws/dashboards/edit/${DASHBOARD_ID}`,
-      dashboardEditorState: _buildEditorState(blocks),
+      pathname: `/ws/dashboards/edit/${DATA_PAGE_ID}`,
+      dataPageEditorState: _buildEditorState(blocks),
     });
 
     expect(refs).toEqual([
-      { gadgetType: "dashboard", gadgetId: DASHBOARD_ID, subId: null },
+      { gadgetType: "data_page", gadgetId: DATA_PAGE_ID, subId: null },
       ...Array.from({ length: 12 }, (_, index) => {
         return _tileRef(`b${index + 1}`);
       }),
@@ -89,8 +89,8 @@ describe("buildChatContextPageRefs", () => {
 
   it("leaves out charts without a prompt", () => {
     const refs = _build({
-      pathname: `/ws/dashboards/preview/${DASHBOARD_ID}`,
-      dashboardEditorState: _buildEditorState([
+      pathname: `/ws/dashboards/preview/${DATA_PAGE_ID}`,
+      dataPageEditorState: _buildEditorState([
         _buildDataVizBlock({ id: "b1", prompt: "Weekly cases" }),
         _buildDataVizBlock({ id: "b2", prompt: undefined }),
         _buildDataVizBlock({ id: "b3", prompt: "   " }),
@@ -98,21 +98,21 @@ describe("buildChatContextPageRefs", () => {
     });
 
     expect(refs).toEqual([
-      { gadgetType: "dashboard", gadgetId: DASHBOARD_ID, subId: null },
+      { gadgetType: "data_page", gadgetId: DATA_PAGE_ID, subId: null },
       _tileRef("b1"),
     ]);
   });
 
   it("lists no charts when the editor holds another dashboard", () => {
     const refs = _build({
-      pathname: `/ws/dashboards/edit/${OTHER_DASHBOARD_ID}`,
-      dashboardEditorState: _buildEditorState([
+      pathname: `/ws/dashboards/edit/${OTHER_DATA_PAGE_ID}`,
+      dataPageEditorState: _buildEditorState([
         _buildDataVizBlock({ id: "b1", prompt: "Weekly cases" }),
       ]),
     });
 
     expect(refs).toEqual([
-      { gadgetType: "dashboard", gadgetId: OTHER_DASHBOARD_ID, subId: null },
+      { gadgetType: "data_page", gadgetId: OTHER_DATA_PAGE_ID, subId: null },
     ]);
   });
 

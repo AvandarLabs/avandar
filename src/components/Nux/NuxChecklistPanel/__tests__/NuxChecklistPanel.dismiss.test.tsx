@@ -12,9 +12,9 @@ const WORKSPACE_ID = "00000000-0000-4000-8000-000000000001";
 
 let currentArtifacts: NuxWorkspaceArtifacts = {
   hasDataset: false,
-  hasDashboard: false,
-  hasPublishedDashboard: false,
-  latestDashboardId: undefined,
+  hasDataPage: false,
+  hasPublishedDataPage: false,
+  latestDataPageId: undefined,
 };
 
 vi.mock("@/clients/NuxProgressClient/NuxProgressClient", () => {
@@ -35,9 +35,9 @@ describe("NuxChecklistPanel", () => {
   beforeEach(() => {
     currentArtifacts = {
       hasDataset: false,
-      hasDashboard: false,
-      hasPublishedDashboard: false,
-      latestDashboardId: undefined,
+      hasDataPage: false,
+      hasPublishedDataPage: false,
+      latestDataPageId: undefined,
     };
     vi.mocked(useCurrentWorkspace).mockReturnValue({
       id: WORKSPACE_ID,
@@ -96,10 +96,10 @@ describe("NuxChecklistPanel", () => {
       ).toBeEnabled();
       expect(screen.getByTestId("nux-milestone-check-run_query")).toBeEnabled();
       expect(
-        screen.getByTestId("nux-milestone-check-build_dashboard"),
+        screen.getByTestId("nux-milestone-check-build_data_page"),
       ).toBeEnabled();
       expect(
-        screen.getByTestId("nux-milestone-check-share_dashboard"),
+        screen.getByTestId("nux-milestone-check-share_data_page"),
       ).toBeEnabled();
     });
 
@@ -156,11 +156,11 @@ describe("NuxChecklistPanel", () => {
       const onOpenMilestone = vi.fn();
       renderNuxChecklistPanel({}, onOpenMilestone);
       fireEvent.click(
-        screen.getByTestId("nux-milestone-check-build_dashboard"),
+        screen.getByTestId("nux-milestone-check-build_data_page"),
       );
       expect(onOpenMilestone).not.toHaveBeenCalled();
       expect(screen.getByTestId("nux-completed")).toHaveTextContent(
-        "build_dashboard",
+        "build_data_page",
       );
     });
   });
@@ -204,10 +204,10 @@ describe("NuxChecklistPanel", () => {
 
     it("keeps the panel for 400ms after the last milestone is marked", () => {
       renderNuxChecklistPanel({
-        completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+        completedMilestones: ["add_dataset", "run_query", "build_data_page"],
       });
       fireEvent.click(
-        screen.getByTestId("nux-milestone-check-share_dashboard"),
+        screen.getByTestId("nux-milestone-check-share_data_page"),
       );
       expect(screen.getByTestId("nux-checklist")).toBeInTheDocument();
       expect(screen.getByText("4 / 4")).toBeInTheDocument();
@@ -219,24 +219,24 @@ describe("NuxChecklistPanel", () => {
 
     it("cancels the pending close when unmarked before 400ms", () => {
       renderNuxChecklistPanel({
-        completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
-        activeMilestoneKey: "share_dashboard",
+        completedMilestones: ["add_dataset", "run_query", "build_data_page"],
+        activeMilestoneKey: "share_data_page",
       });
       fireEvent.click(
-        screen.getByTestId("nux-milestone-check-share_dashboard"),
+        screen.getByTestId("nux-milestone-check-share_data_page"),
       );
       fireEvent.click(
-        screen.getByTestId("nux-milestone-check-share_dashboard"),
+        screen.getByTestId("nux-milestone-check-share_data_page"),
       );
       act(() => {
         vi.advanceTimersByTime(400);
       });
       expect(screen.getByTestId("nux-checklist")).toBeInTheDocument();
       expect(screen.getByTestId("nux-active-key")).toHaveTextContent(
-        "share_dashboard",
+        "share_data_page",
       );
       expect(screen.getByTestId("nux-completed")).toHaveTextContent(
-        "add_dataset,run_query,build_dashboard",
+        "add_dataset,run_query,build_data_page",
       );
     });
 

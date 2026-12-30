@@ -7,7 +7,7 @@
  * `connections__connection_type` enum value, never a new "connections"
  * concept.
  *
- * Not a per-resource shareable item like a dataset or dashboard - a
+ * Not a per-resource shareable item like a dataset or data page - a
  * connection is infrastructure configuration, so it is gated by app role
  * (`data_sources`) rather than `util__auth_user_can_access_resource`.
  */

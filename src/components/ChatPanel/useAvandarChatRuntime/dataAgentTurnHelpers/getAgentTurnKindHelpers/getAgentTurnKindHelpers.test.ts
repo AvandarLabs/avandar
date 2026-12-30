@@ -151,7 +151,7 @@ describe("hasSkippedAgentTurns", () => {
           [
             "user",
             ChatViewEvent.format({
-              app: "dashboards",
+              app: "data_pages",
               route: "/acme/dashboards",
             }),
           ],

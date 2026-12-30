@@ -3,7 +3,7 @@ import { Model } from "@avandar/models";
 import { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
+import { DataPageMaps } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import type { WorkspaceChatSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 
 const { sendOpenRouterRequestMock } = vi.hoisted(() => {
@@ -35,7 +35,7 @@ function _mapResponse() {
       tool_calls: [
         {
           function: {
-            name: "addDashboardBlock",
+            name: "addDataPageBlock",
             arguments: JSON.stringify({ kind: "Map", mapId: ORIGINS_MAP_ID }),
           },
         },
@@ -60,7 +60,7 @@ describe("runChatTurn map link-budget decoupling", () => {
       conceptAttributes: [],
       conceptStatuses: [],
     };
-    const dashboardMaps = DashboardMaps.makeContextFromRows({
+    const dataPageMaps = DataPageMaps.makeContextFromRows({
       rows: [
         {
           id: ORIGINS_MAP_ID,
@@ -87,15 +87,15 @@ describe("runChatTurn map link-budget decoupling", () => {
         }),
       ],
       context: Model.make("ChatPageContext", {
-        app: "dashboards",
-        dashboardId: "cccccccc-3333-4333-8333-cccccccccccc",
+        app: "data_pages",
+        dataPageId: "cccccccc-3333-4333-8333-cccccccccccc",
       }),
       model: "openai/gpt-4o-mini",
       retryContext: undefined,
       schema,
       apiKey: "test-key",
       referer: "http://localhost",
-      dashboardMaps,
+      dataPageMaps,
     });
 
     const body = sendOpenRouterRequestMock.mock.calls[0]?.[0]?.requestBody;
@@ -104,7 +104,7 @@ describe("runChatTurn map link-budget decoupling", () => {
     expect(systemPrompt).toContain('"status":"available"');
     expect(systemPrompt).toContain(ORIGINS_MAP_ID);
     expect(systemPrompt).toContain('"links":[]');
-    expect(turn.result.dashboardBlock).toEqual({
+    expect(turn.result.dataPageBlock).toEqual({
       kind: "Map",
       mapId: ORIGINS_MAP_ID,
     });

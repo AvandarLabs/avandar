@@ -6,7 +6,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 
 const clients = vi.hoisted(() => {
   return {
-    dashboard: { getById: vi.fn() },
+    data_page: { getById: vi.fn() },
     dataset: { getById: vi.fn() },
     map: { getById: vi.fn() },
     concept: { getById: vi.fn() },
@@ -14,8 +14,8 @@ const clients = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
-  return { DashboardClient: clients.dashboard };
+vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => {
+  return { DataPageClient: clients.data_page };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: clients.dataset };
@@ -32,19 +32,19 @@ vi.mock("@/clients/ontology/ConceptAttributeClient", () => {
 
 const WORKSPACE = "ws-1" as Workspace.Id;
 const OTHER_WORKSPACE = "ws-2";
-const DASHBOARD_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+const DATA_PAGE_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 const DATASET_ID = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
 const MAP_ID = "cccccccc-3333-4333-8333-cccccccccccc";
 const CONCEPT_ID = "dddddddd-4444-4444-8444-dddddddddddd";
 
-const DASHBOARD_REF: Gadget.Ref = {
-  gadgetType: "dashboard",
-  gadgetId: DASHBOARD_ID,
+const DATA_PAGE_REF: Gadget.Ref = {
+  gadgetType: "data_page",
+  gadgetId: DATA_PAGE_ID,
   subId: null,
 };
 const TILE_REF: Gadget.Ref = {
-  gadgetType: "dashboard_tile",
-  gadgetId: DASHBOARD_ID,
+  gadgetType: "data_page_tile",
+  gadgetId: DATA_PAGE_ID,
   subId: "b1",
 };
 const DATASET_REF: Gadget.Ref = {
@@ -63,7 +63,7 @@ const CONCEPT_REF: Gadget.Ref = {
   subId: null,
 };
 
-const DASHBOARD_CONFIG = {
+const DATA_PAGE_CONFIG = {
   root: { props: { title: "COVID", schemaVersion: 5 } },
   content: [
     {
@@ -77,12 +77,12 @@ const DASHBOARD_CONFIG = {
   ],
 };
 
-function _dashboardRow(workspaceId: string = WORKSPACE) {
+function _dataPageRow(workspaceId: string = WORKSPACE) {
   return {
-    id: DASHBOARD_ID,
+    id: DATA_PAGE_ID,
     workspaceId,
     name: "COVID",
-    config: DASHBOARD_CONFIG,
+    config: DATA_PAGE_CONFIG,
   };
 }
 
@@ -97,23 +97,23 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("loads a dashboard's charts", async () => {
-    clients.dashboard.getById.mockResolvedValue(_dashboardRow());
+    clients.data_page.getById.mockResolvedValue(_dataPageRow());
 
-    expect(await _loadOne(DASHBOARD_REF)).toEqual({
-      kind: "dashboard",
-      ref: DASHBOARD_REF,
+    expect(await _loadOne(DATA_PAGE_REF)).toEqual({
+      kind: "data_page",
+      ref: DATA_PAGE_REF,
       name: "COVID",
       tiles: [{ title: "Weekly cases", chartType: "line", sql: "SELECT 1" }],
     });
   });
 
   it("loads one tile with its dashboard's name", async () => {
-    clients.dashboard.getById.mockResolvedValue(_dashboardRow());
+    clients.data_page.getById.mockResolvedValue(_dataPageRow());
 
     expect(await _loadOne(TILE_REF)).toEqual({
-      kind: "dashboard_tile",
+      kind: "data_page_tile",
       ref: TILE_REF,
-      dashboardName: "COVID",
+      dataPageName: "COVID",
       tile: { title: "Weekly cases", chartType: "line", sql: "SELECT 1" },
     });
   });
@@ -176,25 +176,25 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("is unavailable for another workspace's row", async () => {
-    clients.dashboard.getById.mockResolvedValue(_dashboardRow(OTHER_WORKSPACE));
+    clients.data_page.getById.mockResolvedValue(_dataPageRow(OTHER_WORKSPACE));
 
-    expect(await _loadOne(DASHBOARD_REF)).toEqual({
+    expect(await _loadOne(DATA_PAGE_REF)).toEqual({
       kind: "unavailable",
-      ref: DASHBOARD_REF,
+      ref: DATA_PAGE_REF,
     });
   });
 
   it("is unavailable for a missing row", async () => {
-    clients.dashboard.getById.mockResolvedValue(undefined);
+    clients.data_page.getById.mockResolvedValue(undefined);
 
-    expect(await _loadOne(DASHBOARD_REF)).toEqual({
+    expect(await _loadOne(DATA_PAGE_REF)).toEqual({
       kind: "unavailable",
-      ref: DASHBOARD_REF,
+      ref: DATA_PAGE_REF,
     });
   });
 
   it("is unavailable for a removed tile", async () => {
-    clients.dashboard.getById.mockResolvedValue(_dashboardRow());
+    clients.data_page.getById.mockResolvedValue(_dataPageRow());
     const goneRef: Gadget.Ref = { ...TILE_REF, subId: "gone" };
 
     expect(await _loadOne(goneRef)).toEqual({
@@ -204,11 +204,11 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("is unavailable when the load fails", async () => {
-    clients.dashboard.getById.mockRejectedValue(new Error("RLS"));
+    clients.data_page.getById.mockRejectedValue(new Error("RLS"));
 
-    expect(await _loadOne(DASHBOARD_REF)).toEqual({
+    expect(await _loadOne(DATA_PAGE_REF)).toEqual({
       kind: "unavailable",
-      ref: DASHBOARD_REF,
+      ref: DATA_PAGE_REF,
     });
   });
 
@@ -231,14 +231,14 @@ describe("createAgentGadgetContextLoader", () => {
   });
 
   it("loads each ref once", async () => {
-    clients.dashboard.getById.mockResolvedValue(_dashboardRow());
+    clients.data_page.getById.mockResolvedValue(_dataPageRow());
 
     const contexts = await createAgentGadgetContextLoader(WORKSPACE).load([
-      DASHBOARD_REF,
-      DASHBOARD_REF,
+      DATA_PAGE_REF,
+      DATA_PAGE_REF,
     ]);
 
-    expect(clients.dashboard.getById).toHaveBeenCalledTimes(1);
+    expect(clients.data_page.getById).toHaveBeenCalledTimes(1);
     expect(contexts.size).toBe(1);
   });
 });

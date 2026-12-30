@@ -22,7 +22,7 @@ export type SubscriptionStatus = Enums<"subscriptions__status">;
 export type SubscriptionPermission =
   | "can_add_datasets"
   | "can_invite_users"
-  | "can_publish_shareable_dashboard";
+  | "can_publish_shareable_data_page";
 
 /**
  * Workspace feature plan resolution. `no_subscription` means the workspace
@@ -57,7 +57,7 @@ export type SubscriptionRead = {
   maxSeatsAllowed: number;
   maxDatasetsAllowed: number | undefined;
   maxDashboardsAllowed: number | undefined;
-  maxShareableDashboardsAllowed: number | undefined;
+  maxShareableDataPagesAllowed: number | undefined;
   currentPeriodStart: Date | undefined;
   currentPeriodEnd: Date | undefined;
 };

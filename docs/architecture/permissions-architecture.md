@@ -32,10 +32,10 @@ Google Drive-style sharing layered on top of workspace membership.
 ## 2. Vocabulary
 
 **App (`app_type`)** - A product surface within a workspace whose access is
-granted independently. Values: `data_sources`, `data_explorer`, `dashboards`,
+granted independently. Values: `data_sources`, `data_explorer`, `data_pages`,
 `gis` (Maps), `case_types` (the Case Manager, where case types are designed),
 `case_records` (the Records pages, where a case type's records are worked),
-and `settings`. Example: a user can be `editor` in `dashboards` and `viewer`
+and `settings`. Example: a user can be `editor` in `data_pages` and `viewer`
 in `data_sources`.
 
 **Role level (`role_level`)** - One of `viewer` < `editor` < `admin`. Ordered
@@ -57,7 +57,7 @@ product rules.
 `resource_shares` (see Share below). Example: a “Health” group with the Health
 team’s users, granted `editor` on a Health dataset via a share row.
 
-**Resource** - A row protected by RLS, typed as `resource_type` (`dashboard` |
+**Resource** - A row protected by RLS, typed as `resource_type` (`data_page` |
 `dataset` in v1). Carries optional share rows; may set `is_restricted`.
 
 **Share** - A row in `resource_shares` granting a **principal** (single user,
@@ -108,9 +108,9 @@ internal* rather than stretching "private" to cover the second one.
 
 **Public is a different axis from the other two, and callers must compose
 them.** Private and internal are decided by restriction and shares; public is
-decided by `dashboards.is_public`, which the publish flow sets indirectly
-through `dashboards.visibility` (`is_public` is generated from it) and which
-the `anon` RLS policy in `supabase/schemas/17.rls.dashboards.sql` reads. The two axes can
+decided by `data_pages.is_public`, which the publish flow sets indirectly
+through `data_pages.visibility` (`is_public` is generated from it) and which
+the `anon` RLS policy in `supabase/schemas/17.rls.data_pages.sql` reads. The two axes can
 disagree, and at the product level **public wins**: a world-readable dashboard
 is public, never private, whatever its share rows say.
 
@@ -134,8 +134,8 @@ Datasets have no public state at all. `datasets` has `is_restricted` but no
 `is_public`, so a dataset is only ever private or internal.
 
 **"Internal" is now both a sharing state and a publishing state.** The
-`dashboard_visibility` enum (`draft` | `workspace` | `public`) has shipped:
-`dashboards.visibility` is the stored column and `is_public` is a generated
+`data_page_visibility` enum (`draft` | `workspace` | `public`) has shipped:
+`data_pages.visibility` is the stored column and `is_public` is a generated
 column that is true only for `visibility = 'public'`. Two meanings are
 therefore worth disambiguating in review: *internal shared* (reachable in-app
 through shares and app roles, the older meaning) versus *internal published*
@@ -269,7 +269,7 @@ already see `data_sources` at all. The flag has no effect on `user` or
 
 ### 4.1 By design: a workspace-wide editor role grants less read than viewer
 
-For a **non-restricted** dashboard, `util__auth_user_may_select_dashboard`
+For a **non-restricted** dashboard, `util__auth_user_may_select_data_page`
 returns true for any member whose Dashboards app role ranks below `editor`, and
 requires an explicit share for `editor` and `admin`. A workspace member with
 the viewer role can therefore select every non-restricted dashboard in the
@@ -295,7 +295,7 @@ settings/workspace managers, restricted-resource paths, and explicit
 `resource_shares` grants." A viewer role is read-only and therefore harmless to
 hand the workspace's unrestricted content; a blanket Global Editor role is not,
 because reading is the first step to editing something nobody gave you. The
-same shape exists in `util__auth_user_may_select_dashboard` for the same
+same shape exists in `util__auth_user_may_select_data_page` for the same
 reason.
 
 It was unobservable while the dashboards index filtered on `owner_id`. P3
@@ -344,10 +344,10 @@ flowchart LR
 
 **Enums (planned)**
 
-- `app_type`: `data_sources`, `data_explorer`, `dashboards`, `settings`,
+- `app_type`: `data_sources`, `data_explorer`, `data_pages`, `settings`,
   `gis`, `case_types`, `case_records` (enum order; new values are appended)
 - `role_level`: `viewer`, `editor`, `admin` (ordered low→high)
-- `resource_type`: `dashboard`, `dataset`
+- `resource_type`: `data_page`, `dataset`
 - `share_principal_type`: `user`, `user_group`, `workspace`
 
 **Tables (planned)**
@@ -483,7 +483,7 @@ const canEdit = useHasPermission("data_sources__can_edit_dataset");
   built-in **Global Admin** (four `role_group_app_roles` rows, each `admin`).
 - Existing `user_roles.role = 'member'` → set membership `role_group_id` to
   built-in **Global Viewer** (three `viewer` rows for `data_sources`,
-  `data_explorer`, `dashboards`; **no** `settings` row - non-settings member).
+  `data_explorer`, `data_pages`; **no** `settings` row - non-settings member).
 
 **Built-in role groups**
 
@@ -519,7 +519,7 @@ const canEdit = useHasPermission("data_sources__can_edit_dataset");
 
 **Read-only access to one dashboard**
 
-- Grant `viewer` on `dashboards` via a **custom role group** (matrix row) **or**
+- Grant `viewer` on `data_pages` via a **custom role group** (matrix row) **or**
   add a **user share** on that dashboard at `viewer`. Shares override narrow
   cases when combined via `max` with other grants.
 

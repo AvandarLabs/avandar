@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
  * What the share modal shows while it is still finding out who can reach the
  * resource.
  *
- * Shared by the generic modal and by the dashboard wrapper in front of it:
+ * Shared by the generic modal and by the data page wrapper in front of it:
  * both wait on lookups whose answers change what the modal lets you do, and
  * showing two different holding states for the same wait would read as two
  * different screens.

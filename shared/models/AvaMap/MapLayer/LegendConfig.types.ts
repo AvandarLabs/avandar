@@ -33,7 +33,7 @@ export type SizeLegendStop = {
 
 /**
  * A layer's legend. Persisted rather than derived at render time so that the
- * live map, a dashboard embed, and an exported PDF cannot disagree.
+ * live map, a data page embed, and an exported PDF cannot disagree.
  */
 export type LegendConfig = {
   title: string;

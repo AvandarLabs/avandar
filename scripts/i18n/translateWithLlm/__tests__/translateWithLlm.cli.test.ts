@@ -73,7 +73,7 @@ describe("parseArgs", () => {
     if (result.ok) {
       expect(result.options.scopes).toEqual([
         "WorkspaceSettingsPage",
-        "src/views/Dashboard",
+        "src/views/DataPage",
       ]);
     }
   });
@@ -83,13 +83,13 @@ describe("parseArgs", () => {
       "--scope",
       "WorkspaceSettingsPage",
       "--scope",
-      "src/views/Dashboard",
+      "src/views/DataPage",
     ]);
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.options.scopes).toEqual([
         "WorkspaceSettingsPage",
-        "src/views/Dashboard",
+        "src/views/DataPage",
       ]);
     }
   });
@@ -103,7 +103,7 @@ describe("parseArgs", () => {
     if (result.ok) {
       expect(result.options.scopes).toEqual([
         "WorkspaceSettingsPage",
-        "src/views/Dashboard",
+        "src/views/DataPage",
       ]);
     }
   });

@@ -1,24 +1,24 @@
 /** Host, answer, and usage helpers for the Pi eval harness. */
 
 import { detectPii } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
-import { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+import { resolveAgentDataPageTarget } from "@/lib/agent/dataAgent/dataPages/resolveAgentDataPageTarget";
 import { runEvalSql } from "../../runtime/runEvalSql";
 import { SimulatedUser } from "../../runtime/SimulatedUser";
 import { EMPTY_EVAL_USAGE } from "../EvalHarness";
-import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { ChatGeneratedDataPageBlock } from "$/types/chat.types";
 import type { EvalQuestion } from "../../EvalQuestion";
 import type { EvalDatabase, EvalQueryResult } from "../../runtime/EvalDatabase";
-import type { EvalAnswer, EvalDashboardWrite, EvalUsage } from "../EvalHarness";
+import type { EvalAnswer, EvalDataPageWrite, EvalUsage } from "../EvalHarness";
 import type {
   DataAgent,
   DataAgentReply,
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type {
-  AgentDashboardCandidate,
-  AgentDashboardTarget,
-} from "@/lib/agent/dataAgent/dashboards/resolveAgentDashboardTarget";
+  AgentDataPageCandidate,
+  AgentDataPageTarget,
+} from "@/lib/agent/dataAgent/dataPages/resolveAgentDataPageTarget";
 import type {
-  DataAgentDashboardBlockOutcome,
+  DataAgentDataPageBlockOutcome,
   DataAgentHost,
   DataAgentQueryOutcome,
   DataAgentUserAnswer,
@@ -32,7 +32,7 @@ export type QuestionRecorder = {
   error?: string;
   vizType?: string;
   consentPrompts: number;
-  dashboardWrites: EvalDashboardWrite[];
+  dataPageWrites: EvalDataPageWrite[];
   /** Leaves the next card unanswered so the agent turn ends there. */
   isNextCardDeferred: boolean;
 };
@@ -47,7 +47,7 @@ export function startQuestion(
     error: undefined,
     vizType: undefined,
     consentPrompts: 0,
-    dashboardWrites: [],
+    dataPageWrites: [],
     isNextCardDeferred: false,
   };
 }
@@ -60,19 +60,19 @@ function _toUserAnswer(
     : { kind: "picked", values: [answer.value].flat() };
 }
 
-function _pageDashboardOf(
+function _pageDataPageOf(
   question: EvalQuestion | undefined,
-): AgentDashboardCandidate | undefined {
-  const dashboard = question?.pageContext?.dashboard;
-  return dashboard ? { id: dashboard.id, name: dashboard.name } : undefined;
+): AgentDataPageCandidate | undefined {
+  const dataPage = question?.pageContext?.dataPage;
+  return dataPage ? { id: dataPage.id, name: dataPage.name } : undefined;
 }
 
-function _contextDashboardsOf(
+function _contextDataPagesOf(
   question: EvalQuestion | undefined,
-): AgentDashboardCandidate[] {
+): AgentDataPageCandidate[] {
   return [...(question?.mentions ?? []), ...(question?.attached ?? [])].flatMap(
     (context) => {
-      return context.kind === "dashboard"
+      return context.kind === "data_page"
         ? [{ id: context.ref.gadgetId, name: context.name }]
         : [];
     },
@@ -82,9 +82,9 @@ function _contextDashboardsOf(
 async function _runBlockSql(
   options: Readonly<{
     database: EvalDatabase;
-    block: ChatGeneratedDashboardBlock;
+    block: ChatGeneratedDataPageBlock;
   }>,
-): Promise<Pick<EvalDashboardWrite, "result" | "error">> {
+): Promise<Pick<EvalDataPageWrite, "result" | "error">> {
   const { database, block } = options;
   if (block.kind !== "DataViz") {
     return {};
@@ -99,10 +99,10 @@ async function _placeEvalBlock(
   options: Readonly<{
     database: EvalDatabase;
     recorder: QuestionRecorder;
-    target: AgentDashboardTarget;
-    block: ChatGeneratedDashboardBlock;
+    target: AgentDataPageTarget;
+    block: ChatGeneratedDataPageBlock;
   }>,
-): Promise<DataAgentDashboardBlockOutcome> {
+): Promise<DataAgentDataPageBlockOutcome> {
   const { target, recorder } = options;
   if (target.kind !== "editor" && target.kind !== "card") {
     return target;
@@ -110,16 +110,16 @@ async function _placeEvalBlock(
   const script = recorder.question?.card ?? { action: "confirm" };
   const picked =
     target.kind === "editor"
-      ? target.dashboardId
+      ? target.dataPageId
       : (target.candidates.find((candidate) => {
-          return candidate.id === script.pickDashboardId;
+          return candidate.id === script.pickDataPageId;
         }) ?? target.candidates[0])!.id;
-  const isEditor = picked === recorder.question?.openEditorDashboardId;
+  const isEditor = picked === recorder.question?.openEditorDataPageId;
   if (target.kind === "card" && script.action === "cancel") {
     return { kind: "card_shown" };
   }
-  recorder.dashboardWrites.push({
-    dashboardId: picked,
+  recorder.dataPageWrites.push({
+    dataPageId: picked,
     via: isEditor ? "editor" : "card",
     block: options.block,
     ...(await _runBlockSql({
@@ -143,30 +143,30 @@ async function _checkEvalQuery(
       };
 }
 
-async function _addEvalDashboardBlock(
+async function _addEvalDataPageBlock(
   options: Readonly<{
     database: EvalDatabase;
     recorder: QuestionRecorder;
     request: Readonly<{
-      dashboard: string;
-      block: ChatGeneratedDashboardBlock;
+      dataPage: string;
+      block: ChatGeneratedDataPageBlock;
     }>;
   }>,
-): Promise<DataAgentDashboardBlockOutcome> {
+): Promise<DataAgentDataPageBlockOutcome> {
   const { database, recorder, request } = options;
   const question = recorder.question;
-  const dashboards = question?.dashboards ?? [];
-  const target = await resolveAgentDashboardTarget({
-    requested: request.dashboard,
-    openEditorDashboardId: question?.openEditorDashboardId,
-    pageDashboard: _pageDashboardOf(question),
-    contextDashboards: _contextDashboardsOf(question),
-    loadWorkspaceDashboards: async () => {
-      return dashboards;
+  const dataPages = question?.dataPages ?? [];
+  const target = await resolveAgentDataPageTarget({
+    requested: request.dataPage,
+    openEditorDataPageId: question?.openEditorDataPageId,
+    pageDataPage: _pageDataPageOf(question),
+    contextDataPages: _contextDataPagesOf(question),
+    loadWorkspaceDataPages: async () => {
+      return dataPages;
     },
-    canEdit: async (dashboardId) => {
-      return dashboards.some((dashboard) => {
-        return dashboard.id === dashboardId && dashboard.canEdit;
+    canEdit: async (dataPageId) => {
+      return dataPages.some((dataPage) => {
+        return dataPage.id === dataPageId && dataPage.canEdit;
       });
     },
   });
@@ -246,8 +246,8 @@ export function createEvalHost(
     checkQuery: async (sql) => {
       return _checkEvalQuery({ database, sql });
     },
-    addDashboardBlock: async (request) => {
-      return _addEvalDashboardBlock({ database, recorder, request });
+    addDataPageBlock: async (request) => {
+      return _addEvalDataPageBlock({ database, recorder, request });
     },
     approveValuesForModel: async (request) => {
       const needsPrompt =
@@ -283,7 +283,7 @@ export function toEvalAnswer(
     result: recorder.result,
     error: lastQuery
       ? recorder.error
-      : recorder.dashboardWrites.length > 0
+      : recorder.dataPageWrites.length > 0
         ? undefined
         : "Answered in text without running a query",
     assistantText:
@@ -297,7 +297,7 @@ export function toEvalAnswer(
       };
     }),
     consentPrompts: recorder.consentPrompts,
-    dashboardWrites: [...recorder.dashboardWrites],
+    dataPageWrites: [...recorder.dataPageWrites],
     valuesSentToModel: reply.state.valuesSentToModel,
     toolNames,
     usage: {

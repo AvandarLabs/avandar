@@ -7,7 +7,7 @@ export type ChatViewSnapshot = {
   app: ChatPageContext.ChatApp;
   route: string;
   openDatasetId?: string;
-  dashboardId?: string;
+  dataPageId?: string;
 };
 
 const CONTENT_PREFIX = "[View changed:";
@@ -85,7 +85,7 @@ export const ChatViewEvent = {
   makeSnapshotFromPageContext: (
     options: Readonly<{
       pageContext: Readonly<
-        Pick<ChatPageContext.T, "app" | "openDatasetId" | "dashboardId">
+        Pick<ChatPageContext.T, "app" | "openDatasetId" | "dataPageId">
       >;
       route: string;
     }>,
@@ -97,8 +97,8 @@ export const ChatViewEvent = {
       ...(pageContext.openDatasetId
         ? { openDatasetId: pageContext.openDatasetId }
         : {}),
-      ...(pageContext.dashboardId
-        ? { dashboardId: pageContext.dashboardId }
+      ...(pageContext.dataPageId
+        ? { dataPageId: pageContext.dataPageId }
         : {}),
     };
   },
@@ -126,10 +126,10 @@ export const ChatViewEvent = {
       pattern: CASE_ID_IN_ROUTE,
     });
     const dataset = snapshot.openDatasetId ?? "none";
-    const dashboard = snapshot.dashboardId ?? "none";
+    const dataPage = snapshot.dataPageId ?? "none";
     return (
       `[View changed: app=${snapshot.app}; route=${route}; ` +
-      `dataset=${dataset}; dashboard=${dashboard}]`
+      `dataset=${dataset}; dashboard=${dataPage}]`
     );
   },
 

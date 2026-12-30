@@ -6,7 +6,7 @@ import type { MentionMenuListHandle } from "@/components/RichText/MentionMenu/Me
 
 const {
   PEOPLE,
-  DASHBOARD,
+  DATA_PAGE,
   DATASET,
   _buildList,
   _renderList,
@@ -22,7 +22,7 @@ describe("MentionMenuList highlight", () => {
     await screen.findByText("Priya Natarajan");
     _pressKey(ref, { key: "ArrowDown" });
     const priscillaOptionId = screen.getAllByRole("option")[1]?.id;
-    rerender(_buildList({ ref, editingArea, gadgets: [DASHBOARD] }));
+    rerender(_buildList({ ref, editingArea, gadgets: [DATA_PAGE] }));
     await screen.findByText("Measles by borough");
     expect(editingArea).toHaveAttribute(
       "aria-activedescendant",
@@ -35,7 +35,7 @@ describe("MentionMenuList highlight", () => {
     const ref = createRef<MentionMenuListHandle>();
     const { rerender } = _renderList({ ref, command });
     await screen.findByText("Priya Natarajan");
-    rerender(_buildList({ ref, command, gadgets: [DASHBOARD, DATASET] }));
+    rerender(_buildList({ ref, command, gadgets: [DATA_PAGE, DATASET] }));
     await screen.findByText("Measles by borough");
     _pressKey(ref, { key: "Enter" });
     expect(command).toHaveBeenCalledWith({
@@ -54,7 +54,7 @@ describe("MentionMenuList highlight", () => {
       _buildList({
         ref,
         editingArea,
-        gadgets: [DASHBOARD],
+        gadgets: [DATA_PAGE],
         people: [],
       }),
     );
@@ -72,15 +72,15 @@ describe("MentionMenuList highlight", () => {
     const { rerender } = _renderList({ ref, command });
     await screen.findByText("Priya Natarajan");
     _pressKey(ref, { key: "ArrowDown" });
-    rerender(_buildList({ ref, command, gadgets: [DASHBOARD] }));
+    rerender(_buildList({ ref, command, gadgets: [DATA_PAGE] }));
     await screen.findByText("Measles by borough");
     _pressKey(ref, { key: "ArrowDown" });
     _pressKey(ref, { key: "Enter" });
-    // The dashboard arrived below Priscilla, so the next row is the dashboard.
+    // The data page arrived below Priscilla, so the next row is the data page.
     expect(command).toHaveBeenCalledWith({
       kind: "gadget",
       display: "link",
-      result: DASHBOARD,
+      result: DATA_PAGE,
     });
   });
 });

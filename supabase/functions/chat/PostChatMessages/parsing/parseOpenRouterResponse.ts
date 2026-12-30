@@ -1,16 +1,16 @@
 import { parseClarify } from "@sbfn/chat/PostChatMessages/parsing/parseClarify.ts";
 import { parseCreateCaseTypes } from "@sbfn/chat/PostChatMessages/parsing/parseCreateCaseTypes.ts";
-import { parseDashboardBlock } from "@sbfn/chat/PostChatMessages/parsing/parseDashboardBlock.ts";
+import { parseDataPageBlock } from "@sbfn/chat/PostChatMessages/parsing/parseDataPageBlock.ts";
 import { parseProposeCaseType } from "@sbfn/chat/PostChatMessages/parsing/parseProposeCaseType.ts";
 import { cleanLlmGeneratedSql } from "@sbfn/chat/utils/cleanLlmGeneratedSql/cleanLlmGeneratedSql.ts";
 import { extractSqlFromAssistantText } from "@sbfn/chat/utils/extractSqlFromAssistantText/extractSqlFromAssistantText.ts";
-import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
+import { DataPageBlockFields } from "$/agent/dataPageBlocks/DataPageBlockFields.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse.ts";
 import type {
   ChatClarifyRequest,
   ChatCreatedCaseType,
-  ChatGeneratedDashboardBlock,
+  ChatGeneratedDataPageBlock,
   ChatProposedCaseType,
 } from "$/types/chat.types.ts";
 import type {
@@ -24,7 +24,7 @@ export type ParsedAttempt = {
   text: string;
   generatedSql?: ChatResponse.GeneratedSql;
   clarification?: ChatClarifyRequest;
-  dashboardBlock?: ChatGeneratedDashboardBlock;
+  dataPageBlock?: ChatGeneratedDataPageBlock;
   mapUnavailable?: true;
   createdCaseTypes?: ChatCreatedCaseType[];
   proposedCaseType?: ChatProposedCaseType;
@@ -33,12 +33,12 @@ export type ParsedAttempt = {
 const MALFORMED_MAP_KIND_PATTERN = /["']?kind["']?\s*:\s*["']\s*map\s*["']/i;
 
 function _isMapBlockToolCall(call: OpenRouterToolCall | undefined): boolean {
-  if (call?.function?.name !== "addDashboardBlock") {
+  if (call?.function?.name !== "addDataPageBlock") {
     return false;
   }
   const rawArgs = call.function.arguments ?? "";
   try {
-    return DashboardBlockFields.isMapDashboardBlockInput(JSON.parse(rawArgs));
+    return DataPageBlockFields.isMapDataPageBlockInput(JSON.parse(rawArgs));
   } catch {
     return MALFORMED_MAP_KIND_PATTERN.test(rawArgs);
   }
@@ -56,14 +56,14 @@ function _parseExclusiveMapAttempt(options: {
     return { text: "", mapUnavailable: true };
   }
   const soleArgs = options.calls[0]?.function?.arguments;
-  const block = parseDashboardBlock({
+  const block = parseDataPageBlock({
     argsJson: soleArgs,
     allowedMapIds: options.allowedMapIds,
   });
   if (block?.kind !== "Map") {
     return { text: "", mapUnavailable: true };
   }
-  return { text: "", dashboardBlock: block };
+  return { text: "", dataPageBlock: block };
 }
 
 function _findToolCallArgs({
@@ -118,7 +118,7 @@ type ParseFallbackSqlAndBlockOptions = {
 function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
   text: string;
   generatedSql?: ChatResponse.GeneratedSql;
-  dashboardBlock?: ChatGeneratedDashboardBlock;
+  dataPageBlock?: ChatGeneratedDataPageBlock;
 } {
   if (!options.skipSqlExtraction && options.attemptText.length > 0) {
     const extracted = extractSqlFromAssistantText(options.attemptText);
@@ -134,13 +134,13 @@ function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
   }
   const blockArgs = _findToolCallArgs({
     calls: options.calls,
-    name: "addDashboardBlock",
+    name: "addDataPageBlock",
   });
-  const dashboardBlock =
+  const dataPageBlock =
     blockArgs !== undefined
-      ? parseDashboardBlock({ argsJson: blockArgs })
+      ? parseDataPageBlock({ argsJson: blockArgs })
       : undefined;
-  return { text: options.text, dashboardBlock };
+  return { text: options.text, dataPageBlock };
 }
 
 type ParsePrimaryToolCallsResult = {
@@ -231,14 +231,14 @@ function _applySqlTableAliasesToParsedAttempt({
     clarification: parsed.clarification,
     aliases,
   });
-  const dashboardBlock =
-    parsed.dashboardBlock?.kind === "DataViz"
+  const dataPageBlock =
+    parsed.dataPageBlock?.kind === "DataViz"
       ? {
-          ...parsed.dashboardBlock,
-          sql: SqlTableAlias.applyToSql(parsed.dashboardBlock.sql, aliases),
+          ...parsed.dataPageBlock,
+          sql: SqlTableAlias.applyToSql(parsed.dataPageBlock.sql, aliases),
         }
-      : parsed.dashboardBlock;
-  return { ...parsed, generatedSql, clarification, dashboardBlock };
+      : parsed.dataPageBlock;
+  return { ...parsed, generatedSql, clarification, dataPageBlock };
 }
 
 function _applySqlTableAliasesToClarification({
@@ -297,7 +297,7 @@ function _parseNonMapResponse({
       text: fallback.text,
       generatedSql: primary.generatedSql ?? fallback.generatedSql,
       clarification: primary.clarification,
-      dashboardBlock: fallback.dashboardBlock,
+      dataPageBlock: fallback.dataPageBlock,
       createdCaseTypes: primary.createdCaseTypes,
       proposedCaseType: primary.proposedCaseType,
     },

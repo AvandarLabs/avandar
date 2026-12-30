@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { ExportSheet } from "@/views/GisApp/export/ExportSheet/ExportSheet";
 import { getExportLegendEntries } from "@/views/GisApp/export/getExportLegendEntries/getExportLegendEntries";
-import { GisAppAddToDashboardModal } from "@/views/GisApp/GisAppAddToDashboardModal";
+import { GisAppAddToDataPageModal } from "@/views/GisApp/GisAppAddToDataPageModal";
 import { useBasemapAttribution } from "@/views/GisApp/useBasemapAttribution";
 import type { GisAppState } from "@/views/GisApp/useGisApp/useGisApp";
 import type { ReactNode } from "react";
@@ -27,7 +27,7 @@ function useExportLegendLabels() {
 }
 
 /**
- * The export sheet, and the "Add to dashboard" modal its footer opens in
+ * The export sheet, and the "Add to data page" modal its footer opens in
  * its place.
  */
 export function GisAppExportSurfaces(props: Readonly<Props>): ReactNode {
@@ -35,7 +35,7 @@ export function GisAppExportSurfaces(props: Readonly<Props>): ReactNode {
   const exportLegendLabels = useExportLegendLabels();
   const workspace = useCurrentWorkspace();
   const basemapAttribution = useBasemapAttribution(app.mapConfig.basemap);
-  const [isAddToDashboardOpen, setIsAddToDashboardOpen] = useState(false);
+  const [isAddToDataPageOpen, setIsAddToDataPageOpen] = useState(false);
   return (
     <>
       <ExportSheet
@@ -56,16 +56,16 @@ export function GisAppExportSurfaces(props: Readonly<Props>): ReactNode {
         })}
         hasDrawnDisputedFeature={app.hasDrawnDisputedFeature}
         onConfigChange={app.updateConfig}
-        onAddToDashboard={() => {
+        onAddToDataPage={() => {
           setIsExportOpen(false);
-          setIsAddToDashboardOpen(true);
+          setIsAddToDataPageOpen(true);
         }}
       />
-      <GisAppAddToDashboardModal
+      <GisAppAddToDataPageModal
         mapId={app.avaMap.id}
-        opened={isAddToDashboardOpen}
+        opened={isAddToDataPageOpen}
         onClose={() => {
-          setIsAddToDashboardOpen(false);
+          setIsAddToDataPageOpen(false);
         }}
       />
     </>

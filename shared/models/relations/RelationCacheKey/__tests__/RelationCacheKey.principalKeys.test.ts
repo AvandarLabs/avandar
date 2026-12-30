@@ -6,7 +6,7 @@ import {
 
 const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID = "33333333-3333-4333-8333-333333333333";
-const DASHBOARD_ID = "44444444-4444-4444-8444-444444444444";
+const DATA_PAGE_ID = "44444444-4444-4444-8444-444444444444";
 
 describe("makePrincipalKeyFromWorkspaceSession", () => {
   it("builds the workspace principal form", () => {
@@ -63,10 +63,10 @@ describe("makePrincipalKeyFromPublicSession", () => {
     expect(
       makePrincipalKeyFromPublicSession({
         bucket: "published",
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: "rev.1_2-A",
       }),
-    ).toBe(`p:published:${DASHBOARD_ID}:rev.1_2-A`);
+    ).toBe(`p:published:${DATA_PAGE_ID}:rev.1_2-A`);
   });
 
   it("encodes a snapshotRevision that carries the ':' delimiter", () => {
@@ -75,12 +75,12 @@ describe("makePrincipalKeyFromPublicSession", () => {
     // principal impossible to build. Encoding keeps the delimiter safe instead.
     const key = makePrincipalKeyFromPublicSession({
       bucket: "published",
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: "2026-08-14T00:00:00.000Z",
     });
 
     expect(key).toBe(
-      `p:published:${DASHBOARD_ID}:2026-08-14T00%3A00%3A00.000Z`,
+      `p:published:${DATA_PAGE_ID}:2026-08-14T00%3A00%3A00.000Z`,
     );
     expect(key.split(":")).toHaveLength(4);
   });
@@ -90,12 +90,12 @@ describe("makePrincipalKeyFromPublicSession", () => {
     // principals may collide on one key.
     const first = makePrincipalKeyFromPublicSession({
       bucket: "published",
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: "a:b",
     });
     const second = makePrincipalKeyFromPublicSession({
       bucket: "published",
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: "a%3Ab",
     });
 
@@ -106,7 +106,7 @@ describe("makePrincipalKeyFromPublicSession", () => {
     expect(() => {
       return makePrincipalKeyFromPublicSession({
         bucket: "published",
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: "",
       });
     }).toThrow();
@@ -116,7 +116,7 @@ describe("makePrincipalKeyFromPublicSession", () => {
     expect(() => {
       return makePrincipalKeyFromPublicSession({
         bucket: "published",
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: "",
       });
     }).toThrow();
@@ -126,24 +126,24 @@ describe("makePrincipalKeyFromPublicSession", () => {
     expect(() => {
       return makePrincipalKeyFromPublicSession({
         bucket: "not-a-real-bucket",
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: "1",
       });
     }).toThrow();
   });
 
-  it("rejects a dashboardId that is not a UUID, including one that could carry the ':' delimiter", () => {
+  it("rejects a dataPageId that is not a UUID, including one that could carry the ':' delimiter", () => {
     expect(() => {
       return makePrincipalKeyFromPublicSession({
         bucket: "published",
-        dashboardId: "dash1",
+        dataPageId: "dash1",
         snapshotRevision: "1",
       });
     }).toThrow();
     expect(() => {
       return makePrincipalKeyFromPublicSession({
         bucket: "published",
-        dashboardId: "a:b",
+        dataPageId: "a:b",
         snapshotRevision: "1",
       });
     }).toThrow();

@@ -10,7 +10,7 @@ create table public.comments (
   id uuid primary key default gen_random_uuid(),
   -- Workspace this comment belongs to
   workspace_id uuid not null references public.workspaces (id) on update no action on delete cascade,
-  -- The case this comment is on. A later subject (a dashboard, a dataset)
+  -- The case this comment is on. A later subject (a data page, a dataset)
   -- adds its own nullable column and joins `comments__exactly_one_subject`.
   individual_id uuid references public.individuals (id) on update no action on delete cascade,
   -- Author. Cleared if the auth user is deleted, so the comment outlives them.

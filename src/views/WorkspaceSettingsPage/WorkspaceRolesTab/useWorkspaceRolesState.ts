@@ -49,7 +49,7 @@ const INITIAL_EDITOR_STATE: RoleEditorState = {
   matrixDraft: {
     data_sources: undefined,
     data_explorer: undefined,
-    dashboards: undefined,
+    data_pages: undefined,
     gis: undefined,
     case_types: undefined,
     case_records: undefined,

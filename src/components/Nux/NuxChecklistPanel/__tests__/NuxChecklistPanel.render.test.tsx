@@ -12,13 +12,13 @@ import { fireEvent, screen, waitFor } from "@/test-utils";
 import type { NuxWorkspaceArtifacts } from "@/clients/NuxProgressClient/NuxProgressClient";
 
 const WORKSPACE_ID = "00000000-0000-4000-8000-000000000001";
-const TUTORIAL_DASHBOARD_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+const TUTORIAL_DATA_PAGE_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
 let currentArtifacts: NuxWorkspaceArtifacts = {
   hasDataset: false,
-  hasDashboard: false,
-  hasPublishedDashboard: false,
-  latestDashboardId: undefined,
+  hasDataPage: false,
+  hasPublishedDataPage: false,
+  latestDataPageId: undefined,
 };
 
 vi.mock("@/clients/NuxProgressClient/NuxProgressClient", () => {
@@ -39,9 +39,9 @@ describe("NuxChecklistPanel", () => {
   beforeEach(() => {
     currentArtifacts = {
       hasDataset: false,
-      hasDashboard: false,
-      hasPublishedDashboard: false,
-      latestDashboardId: undefined,
+      hasDataPage: false,
+      hasPublishedDataPage: false,
+      latestDataPageId: undefined,
     };
     vi.mocked(useCurrentWorkspace).mockReturnValue({
       id: WORKSPACE_ID,
@@ -139,8 +139,8 @@ describe("NuxChecklistPanel", () => {
       completedMilestones: [
         "add_dataset",
         "run_query",
-        "build_dashboard",
-        "share_dashboard",
+        "build_data_page",
+        "share_data_page",
       ],
     });
     expect(screen.queryByText(/Get started/)).not.toBeInTheDocument();
@@ -210,7 +210,7 @@ describe("NuxChecklistPanel", () => {
         name: /Build your first dashboard/,
       });
       fireEvent.click(row);
-      expect(onOpenMilestone).toHaveBeenCalledWith("build_dashboard");
+      expect(onOpenMilestone).toHaveBeenCalledWith("build_data_page");
       expect(row).not.toHaveAttribute("aria-disabled", "true");
       expect(row).not.toHaveClass(classes.nuxChecklistMilestoneRowLocked!);
     });
@@ -231,7 +231,7 @@ describe("NuxChecklistPanel", () => {
       const onOpenMilestone = vi.fn();
       renderNuxChecklistPanel(
         {
-          completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+          completedMilestones: ["add_dataset", "run_query", "build_data_page"],
         },
         onOpenMilestone,
       );
@@ -253,13 +253,13 @@ describe("NuxChecklistPanel", () => {
     it("opens Share once a dashboard exists again", () => {
       currentArtifacts = {
         ...currentArtifacts,
-        hasDashboard: true,
-        latestDashboardId: TUTORIAL_DASHBOARD_ID,
+        hasDataPage: true,
+        latestDataPageId: TUTORIAL_DATA_PAGE_ID,
       };
       const onOpenMilestone = vi.fn();
       renderNuxChecklistPanel(
         {
-          completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+          completedMilestones: ["add_dataset", "run_query", "build_data_page"],
         },
         onOpenMilestone,
       );
@@ -267,7 +267,7 @@ describe("NuxChecklistPanel", () => {
         name: /Share it with your workspace/,
       });
       fireEvent.click(row);
-      expect(onOpenMilestone).toHaveBeenCalledWith("share_dashboard");
+      expect(onOpenMilestone).toHaveBeenCalledWith("share_data_page");
       expect(row).not.toHaveAttribute("aria-disabled", "true");
       expect(row).not.toHaveClass(classes.nuxChecklistMilestoneRowLocked!);
     });

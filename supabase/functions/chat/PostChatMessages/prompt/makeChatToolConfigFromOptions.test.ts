@@ -3,12 +3,12 @@ import { prop, propEq } from "@avandar/utils";
 import { makeChatToolConfigFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatToolConfigFromOptions.ts";
 import { describe, expect, it } from "vitest";
 import {
-  DASHBOARD_BLOCK_KINDS,
-  DASHBOARD_BLOCK_KINDS_V6,
-} from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
+  DATA_PAGE_BLOCK_KINDS,
+  DATA_PAGE_BLOCK_KINDS_V6,
+} from "$/agent/dataPageBlocks/DataPageBlockFields.ts";
 
 describe("makeChatToolConfigFromOptions", () => {
-  it("always advertises clarify, generateSql, and addDashboardBlock in that order", () => {
+  it("always advertises clarify, generateSql, and addDataPageBlock in that order", () => {
     const config = makeChatToolConfigFromOptions({
       clarificationCapReached: false,
     });
@@ -16,7 +16,7 @@ describe("makeChatToolConfigFromOptions", () => {
     expect(tools.map(prop("function.name"))).toEqual([
       "clarify",
       "generateSql",
-      "addDashboardBlock",
+      "addDataPageBlock",
     ]);
   });
 
@@ -149,15 +149,15 @@ describe("makeChatToolConfigFromOptions", () => {
     const generateSql = tools.find((tool) => {
       return tool.function.name === "generateSql";
     });
-    const dashboard = tools.find(propEq("function.name", "addDashboardBlock"));
+    const dataPage = tools.find(propEq("function.name", "addDataPageBlock"));
     expect(
       generateSql?.function.parameters.properties.sql?.description,
     ).toContain("aliases");
     expect(
-      dashboard?.function.parameters.properties.sql?.description,
+      dataPage?.function.parameters.properties.sql?.description,
     ).toContain("aliases");
     expect(
-      dashboard?.function.parameters.properties.sql?.description,
+      dataPage?.function.parameters.properties.sql?.description,
     ).not.toContain("dataset ids");
   });
 
@@ -221,7 +221,7 @@ describe("makeChatToolConfigFromOptions", () => {
     expect(attributeSchema?.required).not.toContain("bucketColumnId");
   });
 
-  it("omits Map and mapId from addDashboardBlock for legacy requests", () => {
+  it("omits Map and mapId from addDataPageBlock for legacy requests", () => {
     const config = makeChatToolConfigFromOptions({
       clarificationCapReached: false,
     });
@@ -236,18 +236,18 @@ describe("makeChatToolConfigFromOptions", () => {
         };
       };
     }>;
-    const dashboard = tools.find(propEq("function.name", "addDashboardBlock"));
+    const dataPage = tools.find(propEq("function.name", "addDataPageBlock"));
 
-    expect(dashboard?.function.parameters.properties.kind?.enum).toEqual(
-      DASHBOARD_BLOCK_KINDS_V6,
+    expect(dataPage?.function.parameters.properties.kind?.enum).toEqual(
+      DATA_PAGE_BLOCK_KINDS_V6,
     );
-    expect(dashboard?.function.parameters.properties.mapId).toBeUndefined();
+    expect(dataPage?.function.parameters.properties.mapId).toBeUndefined();
   });
 
-  it("adds Map and optional uuid mapId only when supportsDashboardMaps is true", () => {
+  it("adds Map and optional uuid mapId only when supportsDataPageMaps is true", () => {
     const config = makeChatToolConfigFromOptions({
       clarificationCapReached: false,
-      supportsDashboardMaps: true,
+      supportsDataPageMaps: true,
     });
     const tools = config.tools as Array<{
       function: {
@@ -261,21 +261,21 @@ describe("makeChatToolConfigFromOptions", () => {
         };
       };
     }>;
-    const dashboard = tools.find(propEq("function.name", "addDashboardBlock"));
+    const dataPage = tools.find(propEq("function.name", "addDataPageBlock"));
 
     expect(tools.map(prop("function.name"))).toEqual([
       "clarify",
       "generateSql",
-      "addDashboardBlock",
+      "addDataPageBlock",
     ]);
-    expect(dashboard?.function.parameters.properties.kind?.enum).toEqual(
-      DASHBOARD_BLOCK_KINDS,
+    expect(dataPage?.function.parameters.properties.kind?.enum).toEqual(
+      DATA_PAGE_BLOCK_KINDS,
     );
-    expect(dashboard?.function.parameters.properties.mapId).toMatchObject({
+    expect(dataPage?.function.parameters.properties.mapId).toMatchObject({
       type: "string",
       format: "uuid",
     });
-    expect(dashboard?.function.parameters.required).toEqual(["kind"]);
+    expect(dataPage?.function.parameters.required).toEqual(["kind"]);
   });
 });
 

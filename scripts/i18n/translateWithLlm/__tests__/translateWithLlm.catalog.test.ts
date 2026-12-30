@@ -113,14 +113,14 @@ describe("entryMatchesScope", () => {
   it("matches when any of multiple scopes matches", () => {
     expect(
       PoCatalog.entryMatchesScope(entry, [
-        "src/views/Dashboard",
+        "src/views/DataPage",
         "WorkspaceLanguageTab",
       ]),
     ).toBe(true);
   });
 
   it("returns false when no scope matches", () => {
-    expect(PoCatalog.entryMatchesScope(entry, ["src/views/Dashboard"])).toBe(
+    expect(PoCatalog.entryMatchesScope(entry, ["src/views/DataPage"])).toBe(
       false,
     );
   });

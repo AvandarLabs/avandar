@@ -12,17 +12,17 @@ entry below is backed by code in the repo; paths are repo-relative.
 
 | Surface | Route | Auth | Component |
 | --- | --- | --- | --- |
-| Dashboard list | `/$workspaceSlug/dashboards` | authenticated + `dashboards__can_view_dashboard` | `DashboardListView` |
-| Dashboard editor | `/$workspaceSlug/dashboards/edit/$dashboardId` | authenticated | `DashboardEditorView` |
-| Owner preview | `/$workspaceSlug/dashboards/preview/$dashboardId` | authenticated (bypasses `isPublic`) | `DashboardViewerView` (`mode="preview"`) |
-| Public canonical viewer | `/public/dashboards/$workspaceSlug/$dashboardId` | anonymous; gated on `isPublic` | `DashboardViewerView` (`mode="public"`) |
-| Public vanity viewer | `/d/$slug` | anonymous; gated on `isPublic` | `DashboardViewerView` (`mode="public"`) |
+| Dashboard list | `/$workspaceSlug/dashboards` | authenticated + `data_pages__can_view_data_page` | `DataPageListView` |
+| Dashboard editor | `/$workspaceSlug/dashboards/edit/$dataPageId` | authenticated | `DataPageEditorView` |
+| Owner preview | `/$workspaceSlug/dashboards/preview/$dataPageId` | authenticated (bypasses `isPublic`) | `DataPageViewerView` (`mode="preview"`) |
+| Public canonical viewer | `/public/dashboards/$workspaceSlug/$dataPageId` | anonymous; gated on `isPublic` | `DataPageViewerView` (`mode="public"`) |
+| Public vanity viewer | `/d/$slug` | anonymous; gated on `isPublic` | `DataPageViewerView` (`mode="public"`) |
 | Data Explorer (viz authoring) | `/$workspaceSlug/data-explorer` | authenticated | `DataExplorerApp` + `VisualizationContainer` + `VizSettingsForm` |
-| Slug validation API | `POST dashboards/validate-slug` | edge function (admin client) | `supabase/functions/dashboards` |
+| Slug validation API | `POST data-pages/validate-slug` | edge function (admin client) | `supabase/functions/data-pages` |
 
 Route guard: `src/routes/_auth/$workspaceSlug/dashboards/route.tsx` enforces
-the `dashboards__can_view_dashboard` permission with a resource-share
-fallback (`type: "dashboard"`, `minRole: "viewer"`), so a dashboard shared
+the `data_pages__can_view_data_page` permission with a resource-share
+fallback (`type: "data_page"`, `minRole: "viewer"`), so a dashboard shared
 directly with a user is reachable even without the app role.
 
 ---
@@ -284,7 +284,7 @@ and side-panel custom fields **P-fields** (pfields).
 
 ### 4.1 Root props
 
-`AvaPageRootProps` (`src/views/DashboardApp/AvaPage/AvaPage.types.ts`) and
+`AvaPageRootProps` (`src/views/DataPagesApp/AvaPage/AvaPage.types.ts`) and
 its Puck field config:
 
 | Prop | Control | Values |
@@ -302,7 +302,7 @@ its Puck field config:
 
 ### 4.2 Design tokens
 
-`DashboardDesignTokens` maps `theme` → `pageBackground`, `accentColor`,
+`DataPageDesignTokens` maps `theme` → `pageBackground`, `accentColor`,
 `titleColor`, `subtitleColor`, `bylineColor`, and `typography` → body /
 heading font families (system stack, Source Serif Pro stack, IBM Plex Mono
 stack). Tokens drive the page background, the title color, and the section
@@ -352,7 +352,7 @@ Grouped into three editor categories.
     (workspace-scoped LLM SQL generation); each success appends to a
     `generations[]` history (`{prompt, rawSql}` or `{prompt, error}`)
   - **Manual** — the Data Explorer's structured `ManualQueryForm`, wired via
-    `useDashboardManualQueryState` (waits for the dataset parser to be ready)
+    `useDataPageManualQueryState` (waits for the dataset parser to be ready)
   - **SQL** — raw SQL editing plus `isStructuredQueryInSync` /
     `sqlSyncWarnings` feedback
 - **`VizConfigPField`** — reads the selected block's `nlQuery.rawSql` from
@@ -374,11 +374,11 @@ Grouped into three editor categories.
 
 `DataVizPBlock` is the adapter from persisted props to a rendered chart:
 
-1. Reads page metadata (`useAvaPageMetadata`, Zod-validated: `dashboardId` +
+1. Reads page metadata (`useAvaPageMetadata`, Zod-validated: `dataPageId` +
    `auth: "workspace" | "public"`).
 2. Builds local-filter state (`useLocalFilterState`, with defaults parsed
    from each filter's `defaultValue` and stale overrides dropped).
-3. Composes SQL through `useApplyDashboardFiltersToSql`.
+3. Composes SQL through `useApplyDataPageFiltersToSql`.
 4. Executes via `useDataQuery` (workspace-authed or public-authed).
 5. Derives date columns, runs `AvaVizConfigs.hydrateFromQueryResult`, and renders
    `VisualizationContainer` in a fixed 420px-high box with a
@@ -399,7 +399,7 @@ Two independent filter layers, both compiled into SQL.
 
 ### 5.1 Global (dashboard-wide) filters
 
-- `Filter` P-blocks register themselves with `DashboardFilterStateManager` on
+- `Filter` P-blocks register themselves with `DataPageFilterStateManager` on
   mount (`registerFilter`) and unregister on unmount. Viewer-selected values
   survive Puck re-mounts because `registerFilter` merges over an existing
   value.
@@ -411,10 +411,10 @@ Two independent filter layers, both compiled into SQL.
   freshly-dropped filter works immediately.
 - Unconfigured filters (missing id / label / column) render a configuration
   hint instead of an input.
-- The state manager is mounted by both `DashboardEditorView` and
-  `DashboardViewerView`, so the editor preview and the public viewer share
+- The state manager is mounted by both `DataPageEditorView` and
+  `DataPageViewerView`, so the editor preview and the public viewer share
   identical filter semantics.
-- Selection changes emit the `dashboard.filter_changed` analytics event
+- Selection changes emit the `data_page.filter_changed` analytics event
   (single + multi modes).
 
 ### 5.2 Per-visualization subscription
@@ -436,7 +436,7 @@ or a comma-separated string.
 
 ### 5.4 SQL composition
 
-`applyDashboardFiltersToSql` wraps the query in a subselect rather than
+`applyDataPageFiltersToSql` wraps the query in a subselect rather than
 editing it:
 
 ```sql
@@ -448,7 +448,7 @@ SELECT * FROM (<original sql>) AS _ava_filtered WHERE <clauses AND …>
 - `in` → `col IN (…)`, `contains` → `col ILIKE '%…%'`, `equals` → `col = …`.
 - Inactive filters (undefined, empty string, empty array) are skipped; with
   no active filters the SQL is returned untouched.
-- `useApplyDashboardFiltersToSql` applies global filters first, then wraps a
+- `useApplyDataPageFiltersToSql` applies global filters first, then wraps a
   second time for local filters, so both compose with any WHERE / GROUP BY
   the inner query already has.
 
@@ -460,15 +460,15 @@ SELECT * FROM (<original sql>) AS _ava_filtered WHERE <clauses AND …>
   programmatic content changes force a clean remount.
 - **Toolbar** (`headerActions` override): Save, Share (RBAC resource share),
   View (preview), Publish, Export PDF, Delete.
-- **Save** — `SaveDashboardButton` reads Puck's live store, persists
-  `{name, config}` via `DashboardClient.useUpdate`, invalidates the list and
+- **Save** — `SaveDataPageButton` reads Puck's live store, persists
+  `{name, config}` via `DataPageClient.useUpdate`, invalidates the list and
   by-id queries, and shows a success toast. Bound to `⌘S` / `Ctrl+S` with a
   visible `Kbd` hint. The dashboard name is derived from the Puck root
   `title`.
-- **Unsaved-change tracking** — `DashboardEditorStateManager.hasUnsavedChanges`
+- **Unsaved-change tracking** — `DataPageEditorStateManager.hasUnsavedChanges`
   gates Publish (with an explanatory tooltip) and warns on View, since both
   read the persisted config rather than the in-memory edits.
-- **Share-only access banner** — users with no `dashboards` app role see an
+- **Share-only access banner** — users with no `data_pages` app role see an
   informational "Shared with you" alert; it never blocks rendering.
 - **Delete** — confirm modal ("This cannot be undone."), then navigate back
   to the list.
@@ -477,12 +477,12 @@ SELECT * FROM (<original sql>) AS _ava_filtered WHERE <clauses AND …>
 
 ### 6.1 Editor state manager
 
-`DashboardEditorStateManager` holds `activeDashboardId`, `editorData`,
+`DataPageEditorStateManager` holds `activeDataPageId`, `editorData`,
 `hasUnsavedChanges`, `editorRevision`, `appendedBlockIds`, and
 `pendingBlocks`. Notable behaviors:
 
 - Registers/unregisters the active dashboard so the chat panel knows whether
-  to offer the `addDashboardBlock` tool.
+  to offer the `addDataPageBlock` tool.
 - **Pending-block buffering**: chat-generated blocks that arrive before the
   editor mounts are buffered instead of dropped, then flushed onto the
   content when the matching dashboard registers. Buffered blocks survive
@@ -497,7 +497,7 @@ SELECT * FROM (<original sql>) AS _ava_filtered WHERE <clauses AND …>
 
 ## 7. AI / chat integration
 
-- The chat panel offers an `addDashboardBlock` tool only when a dashboard
+- The chat panel offers an `addDataPageBlock` tool only when a dashboard
   editor is active (`supabase/functions/chat/PostChatMessages/prompt/buildChatToolConfig.ts`).
 - Supported `kind` values: `DataViz`, `HeadingBlock`, `ParagraphBlock`,
   `QuoteBlock`, `DividerBlock`, `CalloutBlock`, `ListBlock`, `CodeBlock`,
@@ -506,13 +506,13 @@ SELECT * FROM (<original sql>) AS _ava_filtered WHERE <clauses AND …>
 - `DataViz` tool calls accept `prompt`, `sql` (DuckDB SELECT), and `vizType`
   restricted to `table` | `bar` | `line` | `area` | `scatter` | `pie` — a
   narrower set than the 9 the product supports.
-- `buildPendingDashboardBlock` converts a `ChatGeneratedDashboardBlock` into
+- `buildPendingDataPageBlock` converts a `ChatGeneratedDataPageBlock` into
   a Puck content item, minting a `{type}-{uuid}` id, seeding a `generations`
   history entry for DataViz, and defaulting the viz config via
   `AvaVizConfigs.makeEmptyConfig`.
-- Appended blocks emit `dashboard.block_added_via_chat`.
+- Appended blocks emit `data_page.block_added_via_chat`.
 - `buildPendingDataVizBlock` remains as a deprecated shim over
-  `buildPendingDashboardBlock`.
+  `buildPendingDataPageBlock`.
 
 ---
 
@@ -520,14 +520,14 @@ SELECT * FROM (<original sql>) AS _ava_filtered WHERE <clauses AND …>
 
 ### 8.1 Share modal (publishing lives inside it)
 
-`PublishDashboardModal` and `PublishDashboardButton` no longer exist. P3 merged
-publishing into the Drive-style share surface: `DashboardShareButton` opens
-`DashboardShareModal`, which owns publishing state
-(`useDashboardPublishingControl`) and renders the resource-generic
+`PublishDataPageModal` and `PublishDataPageButton` no longer exist. P3 merged
+publishing into the Drive-style share surface: `DataPageShareButton` opens
+`DataPageShareModal`, which owns publishing state
+(`useDataPagePublishingControl`) and renders the resource-generic
 `ShareResourceModal` with an optional `publishing` prop. The publish target is
 picked in the modal's General access dropdown ("Only me", "Restricted",
 "Anyone in `<workspace>`", "Anyone with the link"), which maps to
-`dashboards.visibility` (`draft` | `workspace` | `public`).
+`data_pages.visibility` (`draft` | `workspace` | `public`).
 
 The publishing section still carries what the old modal carried (opened only
 when there are no unsaved changes, and offline-gated via `OfflineGated` /
@@ -537,7 +537,7 @@ when there are no unsaved changes, and offline-gated via `OfflineGated` /
   when the selected target has not been applied yet (red, naming the live
   exposure, when the dashboard is still public on the web).
 - **Vanity slug** — `VanitySlugField` + `toVanitySlug` normalization, with
-  live availability checking against the `dashboards/validate-slug` edge
+  live availability checking against the `data-pages/validate-slug` edge
   function. States: pending, accepted, rejected; the submit button is
   disabled while pending or rejected. Slug rules (server-side):
   non-empty, no spaces, `^[a-z0-9-]+$`, 3–64 characters, and unique **within
@@ -551,19 +551,19 @@ when there are no unsaved changes, and offline-gated via `OfflineGated` /
   with one-click copy and a "Show QR code" modal (generated client-side with
   `qrcode`, no network call, downloadable as an image). `buildShareUrls`
   returns both URLs for the current target: `canonical`
-  (`/d/<dashboardId>` for `public`, `/<workspaceSlug>/d/<dashboardId>` for
+  (`/d/<dataPageId>` for `public`, `/<workspaceSlug>/d/<dataPageId>` for
   `workspace`) and, when a slug is set, `vanity` (the same prefix with the
   slug). The QR affordance encodes `canonical` and is hidden on the vanity
   row, so a printed QR follows the id rather than a renameable slug. It is
   **not** audience-stable: the canonical URL differs between the two
   namespaces, so republishing to a different audience yields a different
   canonical URL. The legacy
-  `/public/dashboards/<workspaceSlug>/<dashboardId>` path survives only as a
+  `/public/dashboards/<workspaceSlug>/<dataPageId>` path survives only as a
   redirect for QR codes already in circulation.
 - Submit button reads "Publish" or "Update & republish"; an Unpublish action
   sits alongside it once something is published.
-- Publishing emits `dashboard.published` (payload carries `visibility`);
-  unpublishing emits `dashboard.unpublished`.
+- Publishing emits `data_page.published` (payload carries `visibility`);
+  unpublishing emits `data_page.unpublished`.
 
 ### 8.2 Publish settings and data scope
 
@@ -594,7 +594,7 @@ the applicable datasets, including map-only datasets with custom settings.
 
 ### 8.3 Publish execution
 
-`DashboardClient.publishDashboard` performs these steps for each publication.
+`DataPageClient.publishDataPage` performs these steps for each publication.
 
 1. Load the dashboard, validate its URL, and resolve the supplied or stored
    settings. The initial settings use the default mode for each dataset.
@@ -611,21 +611,21 @@ the applicable datasets, including map-only datasets with custom settings.
    together, then clean up the prior revision. A staging failure aborts the
    claim. Saved publishing choices are available for the next attempt.
 
-`validateDashboardSlug` is a separate mutation backed by the edge function so
+`validateDataPageSlug` is a separate mutation backed by the edge function so
 the uniqueness lookup runs with admin privileges, unblocked by RLS.
 
 ### 8.4 Public viewing
 
-`DashboardViewerView` renders with `<PuckPageRender>` (no editor chrome):
+`DataPageViewerView` renders with `<PuckPageRender>` (no editor chrome):
 
 - `mode="published"` denies a `draft` dashboard and shows
-  `DashboardAccessDeniedView` otherwise; who may read a non-draft snapshot is
+  `DataPageAccessDeniedView` otherwise; who may read a non-draft snapshot is
   enforced by RLS and the bucket policies, not by a client flag.
 - `mode="preview"` is auth-gated by the route, and additionally denies a
   `draft` dashboard to anyone whose effective role is below `editor` (P3). It
   shows a banner stating whether the dashboard is published, plus a "Back to
   editor" button.
-- `useEnsurePublishedDashboardDatasets` loads all published parquet
+- `useEnsurePublishedDataPageDatasets` loads all published parquet
   dependencies into DuckDB before rendering, with dedicated loading and
   error states plus an error toast.
 - The public vanity route (`/d/<slugOrId>`) resolves `slug` + `is_public`
@@ -637,7 +637,7 @@ the uniqueness lookup runs with admin privileges, unblocked by RLS.
 
 ## 9. PDF export
 
-`ExportPdfModal` — a two-step flow (`dashboard.pdf_export_opened` fires on
+`ExportPdfModal` — a two-step flow (`data_page.pdf_export_opened` fires on
 open):
 
 1. **Choose** — export immediately, or annotate first.
@@ -656,26 +656,26 @@ open):
 4. **Export** — `PdfExport.captureAndDownloadPdf` composites the annotation
    canvas over the base canvas, then paginates onto letter-size portrait
    pages (612×792pt, 28pt margins) with `jsPDF`, sets the document title, and
-   downloads as `<slugified-dashboard-name>.pdf`.
+   downloads as `<slugified-data-page-name>.pdf`.
 
 ---
 
 ## 10. Dashboard list
 
-- Card grid (`DashboardCard`) with name, description (with an
+- Card grid (`DataPageCard`) with name, description (with an
   "No description has been added yet." fallback), and dates
-  (`formatDashboardDate`).
+  (`formatDataPageDate`).
 - **Offline-readiness badges** — per dashboard, referenced dataset ids are
   compared against the user's locally-cached datasets to compute
   `full` | `partial` | `none`; "Offline ready" is badged for `full`.
 - Empty state with an illustrated call to action.
-- **Create** — inserts a `Dashboard` with `DashboardConfigs.makeEmpty()`
+- **Create** — inserts a `DataPage` with `DataPageConfigs.makeEmpty()`
   (v4 root props, empty content, "Untitled dashboard"), then navigates
   straight into the editor.
 - Responsive sizing via `useIsTabletSize`.
 - Scoped to the current workspace only. P3 removed the `owner_id` filter, so
   the index now shows every dashboard RLS returns, including ones shared with
-  the viewer. `sortDashboardsForList` orders the current user's own dashboards
+  the viewer. `sortDataPagesForList` orders the current user's own dashboards
   first, and cards carry ownership and visibility badges. There is
   deliberately no filter control (P3 §6.3).
 
@@ -685,28 +685,28 @@ open):
 
 ### 11.1 Database
 
-`public.dashboards` (`supabase/schemas/10.dashboards.sql`):
+`public.data_pages` (`supabase/schemas/10.data_pages.sql`):
 
 `id`, `workspace_id` (FK, cascade), `owner_id` (FK `auth.users`, no-action
 delete), `owner_profile_id` (FK `user_profiles`, no-action delete),
 `created_at`, `updated_at` (trigger-maintained), `name`, `description`,
-`visibility` (`dashboard_visibility`, default `draft`), `is_public` (stored
+`visibility` (`data_page_visibility`, default `draft`), `is_public` (stored
 generated column, `visibility = 'public'`), `slug`, `config` (jsonb, not
 null), `is_restricted`, `snapshot_revision`, and the
 `snapshot_transition_*` claim columns.
 
-Indexes: `idx_dashboards__slug`, `idx_dashboards__workspace_owner`; two
+Indexes: `idx_data_pages__slug`, `idx_data_pages__workspace_owner`; two
 partial unique indexes, one per slug namespace, so a collision fails at the DB
 level even if the frontend check is bypassed:
-`dashboards__slug_unique_when_public` on `(slug)` where `visibility =
-'public'`, and `dashboards__slug_unique_per_workspace_when_internal` on
+`data_pages__slug_unique_when_public` on `(slug)` where `visibility =
+'public'`, and `data_pages__slug_unique_per_workspace_when_internal` on
 `(workspace_id, slug)` where `visibility = 'workspace'`.
 
-### 11.2 RLS (`supabase/schemas/17.rls.dashboards.sql`)
+### 11.2 RLS (`supabase/schemas/17.rls.data_pages.sql`)
 
 - anon SELECT limited to `is_public = true`
 - authenticated SELECT via owner short-circuit or
-  `util__auth_user_may_select_dashboard` (so workspace editors can't read
+  `util__auth_user_may_select_data_page` (so workspace editors can't read
   other members' unrestricted rows without an explicit share)
 - INSERT requires editor app role in the workspace
 - UPDATE requires editor access and the owner must remain a workspace member
@@ -735,7 +735,7 @@ import `AvaPageTypes`), so version history stays statically readable and old
 migrations don't break when current types change. Every migration has tests
 covering upgrade and downgrade.
 
-`DashboardConfig` (`shared/models/Dashboard/DashboardConfig/`) still exists
+`DataPageConfig` (`shared/models/DataPage/DataPageConfig/`) still exists
 with a legacy `queries` / `widgets` shape but is unused for storage — Puck
 data is stored directly, and the type is flagged for removal.
 
@@ -748,12 +748,12 @@ data is stored directly, and the type is flagged for removal.
   config). Zod error messages and viz-type labels are rebuilt per locale so
   they follow the active language. A `zh-Hans` catalog exists.
 - **Offline** — `OfflineGated` / `useOfflineGate` disable Publish while
-  offline; the list computes per-dashboard offline readiness from cached
+  offline; the list computes per-data-page offline readiness from cached
   datasets; the Data Explorer has an offline chat pipeline that also
-  references `addDashboardBlock`.
-- **Analytics** — `dashboard.published`, `dashboard.block_added_via_chat`,
-  `dashboard.filter_changed`, `dashboard.pdf_export_opened` are emitted.
-  `dashboard.unpublished` is declared in `analyticsEventTypes.ts` but never
+  references `addDataPageBlock`.
+- **Analytics** — `data_page.published`, `data_page.block_added_via_chat`,
+  `data_page.filter_changed`, `data_page.pdf_export_opened` are emitted.
+  `data_page.unpublished` is declared in `analyticsEventTypes.ts` but never
   emitted — there is no unpublish flow in the product today.
 - **Permissions / sharing** — `ShareResourceButton` in the editor toolbar
   grants per-resource viewer / editor / admin roles; the dashboards route
@@ -762,7 +762,7 @@ data is stored directly, and the type is flagged for removal.
   `VizSettingsFormBody`, and `getDateColumns` are pure and app-agnostic;
   they are consumed by both `DataExplorerApp` and the dashboard editor
   (through `VizConfigPField` and `DataVizPBlock`).
-- **Data Explorer → dashboard** — `SaveToDashboardModal` saves the
+- **Data Explorer → dashboard** — `SaveToDataPageModal` saves the
   explorer's current SQL + prompt + viz config as a new `DataViz` block. It
   opens in `list` mode when the user has dashboards (with auto-switch once
   the query resolves) and `create` mode otherwise, supports creating a
@@ -782,18 +782,18 @@ modules (`computeValueExtent`, `needsValueExtent`, `toExtentSeries`,
 `getAxisRoles`, `makeAxisDescriptors`,
 `AvaVizConfigs` (type conversion and query result sync), all
 `hydrate*FromQuery*` helpers,
-`DashboardEditorView`, `DashboardEditorStateManager`, `DataVizPBlock`,
-`DataVizFilters`, `resolveDataVizPBlockProps`, `buildPendingDashboardBlock`,
-`buildPendingDataVizBlock`, `applyDashboardFiltersToSql`,
-`DashboardSliceBuilder`, `collectDatasetIds`, `VizConfigPField`,
-`DashboardDesignTokens`, `toVanitySlug`, `validateDashboardSlug`, and all
+`DataPageEditorView`, `DataPageEditorStateManager`, `DataVizPBlock`,
+`DataVizFilters`, `resolveDataVizPBlockProps`, `buildPendingDataPageBlock`,
+`buildPendingDataVizBlock`, `applyDataPageFiltersToSql`,
+`DataPageSliceBuilder`, `collectDatasetIds`, `VizConfigPField`,
+`DataPageDesignTokens`, `toVanitySlug`, `validateDataPageSlug`, and all
 four AvaPage migrations.
 
-**End-to-end (Playwright)** — `dashboard-create.spec.ts`,
-`dashboard-chat-block.spec.ts`, `dataviz-pblock-visualizations.spec.ts`,
-`save-to-dashboard.spec.ts`,
-`save-to-dashboard-renders-in-editor.spec.ts`, with helpers
-`createDashboardWithDataVizBlock.ts` and `seedDashboard.ts`.
+**End-to-end (Playwright)** — `data-page-create.spec.ts`,
+`data-page-chat-block.spec.ts`, `dataviz-pblock-visualizations.spec.ts`,
+`save-to-data-page.spec.ts`,
+`save-to-data-page-renders-in-editor.spec.ts`, with helpers
+`createDataPageWithDataVizBlock.ts` and `seedDataPage.ts`.
 
 ---
 
@@ -801,7 +801,7 @@ four AvaPage migrations.
 
 Recorded because they bound what exists today, not as a work plan.
 
-- **No unpublish** — the `dashboard.unpublished` analytics name exists but
+- **No unpublish** — the `data_page.unpublished` analytics name exists but
   nothing sets `isPublic` back to `false`.
 - **Descriptor migration incomplete** — pie, funnel, and table still use
   hand-coded forms (`EMPTY_VIZ_SETTING_DESCRIPTORS`), so they miss the
@@ -821,5 +821,5 @@ Recorded because they bound what exists today, not as a work plan.
   control.
 - **Dataset id extraction is regex-based** — any UUID in the SQL text is
   treated as a candidate dataset id.
-- **Legacy `DashboardConfig` model** remains in `shared/models/` with a
+- **Legacy `DataPageConfig` model** remains in `shared/models/` with a
   `TODO` to delete it.

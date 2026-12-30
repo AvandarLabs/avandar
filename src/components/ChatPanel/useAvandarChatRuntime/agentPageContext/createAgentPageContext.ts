@@ -1,7 +1,7 @@
 import {
-  extractDashboardTiles,
-  extractSavedDashboardTiles,
-} from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/extractDashboardTiles";
+  extractDataPageTiles,
+  extractSavedDataPageTiles,
+} from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/extractDataPageTiles";
 import { parseAgentPageRoute } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/parseAgentPageRoute";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type {
@@ -10,17 +10,17 @@ import type {
 } from "$/agent/pageContext/AgentPageContext";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { AgentPageRoute } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/parseAgentPageRoute";
-import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 
 /**
  * Loads names the page state does not hold, with the user's own access. The
  * chat runtime builds one per workspace and passes it in on every turn, so
- * the agent's page block can name the dashboard, map, or case type on
- * screen. `getDashboard` takes a dashboard's id or its slug, since
- * published dashboards open at `/d/<slug>`, and may return the real id.
+ * the agent's page block can name the data page, map, or case type on
+ * screen. `getDataPage` takes a data page's id or its slug, since
+ * published data pages open at `/d/<slug>`, and may return the real id.
  */
 export type AgentPageNameLoader = {
-  getDashboard: (
+  getDataPage: (
     idOrSlug: string,
   ) => Promise<{ id?: string; name: string; config: unknown } | undefined>;
   getMapName: (id: string) => Promise<string | undefined>;
@@ -30,9 +30,9 @@ export type AgentPageNameLoader = {
 type CreateAgentPageContextOptions = {
   pathname: string;
   chatPageContext: ChatPageContext.T;
-  dashboardEditorState: Pick<
-    DashboardEditorAppState,
-    "activeDashboardId" | "editorData"
+  dataPageEditorState: Pick<
+    DataPageEditorAppState,
+    "activeDataPageId" | "editorData"
   >;
   datasets: readonly DataAgentDataset[];
   loader: AgentPageNameLoader;
@@ -58,54 +58,54 @@ function _findDataset(options: {
   return dataset ? { id: dataset.id, name: dataset.name } : undefined;
 }
 
-/** Shown when neither the editor nor the saved dashboard has a name. */
-const UNTITLED_DASHBOARD_NAME = "Untitled dashboard";
+/** Shown when neither the editor nor the saved data page has a name. */
+const UNTITLED_DATA_PAGE_NAME = "Untitled dashboard";
 
 /** Tiles of the editor's live data, or none when they cannot be read. */
 function _extractEditorTiles(editorData: unknown): readonly AgentPageTile[] {
   try {
-    return extractDashboardTiles(editorData);
+    return extractDataPageTiles(editorData);
   } catch {
     return [];
   }
 }
 
-async function _loadSavedDashboard(options: {
+async function _loadSavedDataPage(options: {
   idOrSlug: string;
   loader: AgentPageNameLoader;
-}): Promise<AgentPageContext["dashboard"]> {
+}): Promise<AgentPageContext["data_page"]> {
   const { idOrSlug, loader } = options;
   return await _tryLoad(async () => {
-    const dashboard = await loader.getDashboard(idOrSlug);
-    return dashboard
+    const dataPage = await loader.getDataPage(idOrSlug);
+    return dataPage
       ? {
-          id: dashboard.id ?? idOrSlug,
-          name: dashboard.name,
-          tiles: extractSavedDashboardTiles(dashboard.config),
+          id: dataPage.id ?? idOrSlug,
+          name: dataPage.name,
+          tiles: extractSavedDataPageTiles(dataPage.config),
         }
       : undefined;
   });
 }
 
-async function _readDashboard(
+async function _readDataPage(
   options: Readonly<CreateAgentPageContextOptions & { idOrSlug: string }>,
-): Promise<AgentPageContext["dashboard"]> {
+): Promise<AgentPageContext["data_page"]> {
   const { idOrSlug } = options;
-  const { activeDashboardId, editorData } = options.dashboardEditorState;
-  if (activeDashboardId !== idOrSlug || !editorData) {
-    return await _loadSavedDashboard({ idOrSlug, loader: options.loader });
+  const { activeDataPageId, editorData } = options.dataPageEditorState;
+  if (activeDataPageId !== idOrSlug || !editorData) {
+    return await _loadSavedDataPage({ idOrSlug, loader: options.loader });
   }
   const editorTitle = String(editorData.root?.props?.title ?? "").trim();
   const savedName = editorTitle
     ? undefined
     : (
         await _tryLoad(() => {
-          return options.loader.getDashboard(idOrSlug);
+          return options.loader.getDataPage(idOrSlug);
         })
       )?.name;
   return {
     id: idOrSlug,
-    name: editorTitle || savedName || UNTITLED_DASHBOARD_NAME,
+    name: editorTitle || savedName || UNTITLED_DATA_PAGE_NAME,
     tiles: _extractEditorTiles(editorData),
   };
 }
@@ -161,9 +161,9 @@ async function _readPageParts(
       };
     case "dataset":
       return { dataset: _findDataset({ datasets, id: route.id }) };
-    case "dashboard":
+    case "data_page":
       return {
-        dashboard: await _readDashboard({ ...options, idOrSlug: route.id }),
+        dataPage: await _readDataPage({ ...options, idOrSlug: route.id }),
       };
     case "map":
       return {
@@ -198,7 +198,7 @@ function _withoutEmpty(context: AgentPageContext): AgentPageContext {
 
 /**
  * What is on screen when the user sends a message, for the agent's page
- * block: the route, the Data Explorer's state, the dashboard editor's live
+ * block: the route, the Data Explorer's state, the data page editor's live
  * data, and names loaded with the user's access. A name that fails to load
  * is left out rather than failing the turn. A case contributes only its
  * case type, never the case's own name.

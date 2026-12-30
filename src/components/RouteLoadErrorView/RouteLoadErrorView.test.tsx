@@ -44,7 +44,7 @@ describe("route load errors", () => {
     vi.stubEnv("DEV", false);
     const error = Object.assign(
       new Error(
-        "Could not find the table 'public.dashboards' in the schema cache",
+        "Could not find the table 'public.data_pages' in the schema cache",
       ),
       { code: "PGRST205" },
     );

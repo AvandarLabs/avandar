@@ -8,7 +8,7 @@ import type {
 export const RESTRICTABLE_APPS = registry<AppType>().keys(
   "data_sources",
   "data_explorer",
-  "dashboards",
+  "data_pages",
   "gis",
   "case_types",
   "case_records",
@@ -19,7 +19,7 @@ export const RESTRICTABLE_APPS = registry<AppType>().keys(
 export const EMPTY_USER_APP_ROLES_MATRIX = {
   data_sources: undefined,
   data_explorer: undefined,
-  dashboards: undefined,
+  data_pages: undefined,
   gis: undefined,
   case_types: undefined,
   case_records: undefined,
@@ -40,7 +40,7 @@ export const BUILTIN_ROLE_GROUP_NAMES = {
 export const BUILTIN_GLOBAL_ADMIN_MATRIX = {
   data_sources: "admin",
   data_explorer: "admin",
-  dashboards: "admin",
+  data_pages: "admin",
   gis: "admin",
   case_types: "admin",
   case_records: "admin",
@@ -51,7 +51,7 @@ export const BUILTIN_GLOBAL_ADMIN_MATRIX = {
 export const BUILTIN_GLOBAL_EDITOR_MATRIX = {
   data_sources: "editor",
   data_explorer: "editor",
-  dashboards: "editor",
+  data_pages: "editor",
   gis: "editor",
   case_types: "editor",
   case_records: "editor",
@@ -62,7 +62,7 @@ export const BUILTIN_GLOBAL_EDITOR_MATRIX = {
 export const BUILTIN_GLOBAL_VIEWER_MATRIX = {
   data_sources: "viewer",
   data_explorer: "viewer",
-  dashboards: "viewer",
+  data_pages: "viewer",
   gis: "viewer",
   case_types: "viewer",
   case_records: "viewer",

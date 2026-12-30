@@ -27,7 +27,7 @@ function _buildBlock(context: AgentPageContext): string {
   });
 }
 
-function _dashboard({
+function _dataPage({
   name,
   tiles,
 }: {
@@ -35,8 +35,8 @@ function _dashboard({
   tiles: ReadonlyArray<{ title: string; sql: string }>;
 }): AgentPageContext {
   return {
-    app: "dashboard",
-    dashboard: {
+    app: "data_page",
+    dataPage: {
       id: "d1",
       name,
       tiles: tiles.map((tile) => {
@@ -49,7 +49,7 @@ function _dashboard({
 describe("page block privacy", () => {
   it("hides a filtered name in the chart's title", () => {
     const block = _buildBlock(
-      _dashboard({
+      _dataPage({
         name: "Clinic",
         tiles: [
           {
@@ -68,7 +68,7 @@ describe("page block privacy", () => {
 
   it("hides a name another chart filters on in every title and name", () => {
     const block = _buildBlock(
-      _dashboard({
+      _dataPage({
         name: "Jane Doe's visits",
         tiles: [
           { title: "Jane Doe by month", sql: "SELECT 1" },
@@ -88,7 +88,7 @@ describe("page block privacy", () => {
       return { title: `Cases ${index + 1}`, sql: `SELECT ${index + 1}` };
     });
     const block = _buildBlock(
-      _dashboard({
+      _dataPage({
         name: "Jane Doe follow-up",
         tiles: [
           ...ordinary,
@@ -107,7 +107,7 @@ describe("page block privacy", () => {
 
   it("keeps titles readable when a personal chart sweeps up ordinary words", () => {
     const block = _buildBlock(
-      _dashboard({
+      _dataPage({
         name: "Measles 2022",
         tiles: [
           {
@@ -144,7 +144,7 @@ describe("page block privacy", () => {
 
   it("keeps words that only match an unreadable chart's literals", () => {
     const block = _buildBlock(
-      _dashboard({
+      _dataPage({
         name: "Deaths",
         tiles: [
           {

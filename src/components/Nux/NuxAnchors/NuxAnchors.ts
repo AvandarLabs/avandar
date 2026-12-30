@@ -28,20 +28,20 @@ const _anchorIds = {
   explorerVizPanel: "explorer-viz-panel",
   /** The Save dropdown's trigger button in the Data Explorer toolbar. */
   explorerSaveMenu: "explorer-save-menu",
-  /** The "Save to dashboard" item inside the Save dropdown. */
-  explorerSaveToDashboardItem: "explorer-save-to-dashboard-item",
-  /** The Save to dashboard modal's root, for a full-modal spotlight. */
-  explorerSaveToDashboardModal: "explorer-save-to-dashboard-modal",
-  /** The "Create dashboard & save" button in create mode. */
-  explorerCreateDashboardButton: "explorer-create-dashboard-button",
-  /** The Share button in the dashboard editor toolbar. */
-  dashboardShareButton: "dashboard-share-button",
+  /** The "Save to data page" item inside the Save dropdown. */
+  explorerSaveToDataPageItem: "explorer-save-to-data-page-item",
+  /** The Save to data page modal's root, for a full-modal spotlight. */
+  explorerSaveToDataPageModal: "explorer-save-to-data-page-modal",
+  /** The "Create data page & save" button in create mode. */
+  explorerCreateDataPageButton: "explorer-create-data-page-button",
+  /** The Share button in the data page editor toolbar. */
+  dataPageShareButton: "data-page-share-button",
   /** The General access dropdown in the share modal. */
   generalAccessSelect: "general-access-select",
   /** The workspace role picker. Only mounts once access is `workspace`. */
   shareRoleSelect: "share-role-select",
   /** The primary publish action in the share modal footer. */
-  dashboardPublishButton: "dashboard-publish-button",
+  dataPagePublishButton: "data-page-publish-button",
 } as const;
 
 /** One of the DOM hooks the tutorial is allowed to spotlight. */
@@ -75,7 +75,7 @@ function _isVisibleInTree(element: HTMLElement): boolean {
  * Steps target `[data-nux="..."]` and never a class name or a DOM shape, so a
  * Mantine upgrade or a styling refactor cannot silently break the tour. Keeping
  * the values here rather than inline at each call site means a rename is one
- * edit, and `firstDashboard.ts` cannot invent an anchor nothing renders.
+ * edit, and `firstDataPage.ts` cannot invent an anchor nothing renders.
  */
 export const NuxAnchors = {
   /** The anchor id for each spotlightable element. */

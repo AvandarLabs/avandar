@@ -23,7 +23,7 @@ const RESOURCE_NOUNS: Readonly<
   Record<OwnedResourceKind, Readonly<{ one: string; many: string }>>
 > = {
   dataset: { one: "dataset", many: "datasets" },
-  dashboard: { one: "dashboard", many: "dashboards" },
+  data_page: { one: "data_page", many: "data_pages" },
   map: { one: "map", many: "maps" },
   concept: { one: "concept", many: "concepts" },
   dataDictionary: { one: "data dictionary", many: "data dictionaries" },

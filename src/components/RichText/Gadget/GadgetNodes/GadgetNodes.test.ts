@@ -7,17 +7,17 @@ import { createRichTextExtensions } from "@/components/RichText/createRichTextEx
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { JSONContent } from "@tiptap/core";
 
-const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111";
+const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111";
 
-const DASHBOARD_REF: Gadget.Ref = {
-  gadgetType: "dashboard",
-  gadgetId: DASHBOARD_ID,
+const DATA_PAGE_REF: Gadget.Ref = {
+  gadgetType: "data_page",
+  gadgetId: DATA_PAGE_ID,
   subId: null,
 };
 
 const TILE_REF: Gadget.Ref = {
-  gadgetType: "dashboard_tile",
-  gadgetId: DASHBOARD_ID,
+  gadgetType: "data_page_tile",
+  gadgetId: DATA_PAGE_ID,
   subId: "DataViz-top",
 };
 
@@ -132,8 +132,8 @@ describe("plain text", () => {
   });
 
   it("copies a gadget embed as its type noun", () => {
-    editor = _createEditor([{ type: "gadgetEmbed", attrs: DASHBOARD_REF }]);
-    expect(editor.getText()).toBe("[dashboard]");
+    editor = _createEditor([{ type: "gadgetEmbed", attrs: DATA_PAGE_REF }]);
+    expect(editor.getText()).toBe("[data_page]");
   });
 });
 
@@ -144,10 +144,10 @@ describe("insertGadgetEmbed", () => {
       _paragraph(_text("Second")),
     ]);
     _placeCursorAfter({ target: editor, text: "Fir" });
-    editor.commands.insertGadgetEmbed(DASHBOARD_REF);
+    editor.commands.insertGadgetEmbed(DATA_PAGE_REF);
     expect(editor.getJSON().content).toEqual([
       _paragraph(_text("First")),
-      { type: "gadgetEmbed", attrs: DASHBOARD_REF },
+      { type: "gadgetEmbed", attrs: DATA_PAGE_REF },
       _paragraph(_text("Second")),
     ]);
   });
@@ -158,7 +158,7 @@ describe("insertGadgetEmbed", () => {
       _paragraph(_text("Second")),
     ]);
     _placeCursorAfter({ target: editor, text: "Fir" });
-    editor.commands.insertGadgetEmbed(DASHBOARD_REF);
+    editor.commands.insertGadgetEmbed(DATA_PAGE_REF);
     expect(_getCursorBlockIndex(editor)).toBe(2);
     expect(editor.state.selection.$from.parentOffset).toBe(0);
   });
@@ -166,10 +166,10 @@ describe("insertGadgetEmbed", () => {
   it("replaces the empty paragraph holding the cursor with the embed", () => {
     editor = _createEditor([_paragraph(_text("See")), _paragraph()]);
     editor.commands.focus("end");
-    expect(editor.commands.insertGadgetEmbed(DASHBOARD_REF)).toBe(true);
+    expect(editor.commands.insertGadgetEmbed(DATA_PAGE_REF)).toBe(true);
     expect(editor.getJSON().content).toEqual([
       _paragraph(_text("See")),
-      { type: "gadgetEmbed", attrs: DASHBOARD_REF },
+      { type: "gadgetEmbed", attrs: DATA_PAGE_REF },
       _paragraph(),
     ]);
     expect(_getCursorBlockIndex(editor)).toBe(2);
@@ -177,7 +177,7 @@ describe("insertGadgetEmbed", () => {
 
   it("inserts after a selected top-level embed when the cursor is in no paragraph", () => {
     editor = _createEditor([
-      { type: "gadgetEmbed", attrs: DASHBOARD_REF },
+      { type: "gadgetEmbed", attrs: DATA_PAGE_REF },
       _paragraph(_text("After")),
     ]);
     editor.view.dispatch(
@@ -185,7 +185,7 @@ describe("insertGadgetEmbed", () => {
     );
     editor.commands.insertGadgetEmbed(TILE_REF);
     expect(editor.getJSON().content).toEqual([
-      { type: "gadgetEmbed", attrs: DASHBOARD_REF },
+      { type: "gadgetEmbed", attrs: DATA_PAGE_REF },
       { type: "gadgetEmbed", attrs: TILE_REF },
       _paragraph(_text("After")),
     ]);
@@ -326,7 +326,7 @@ describe("showGadgetAsLink", () => {
 
   it("leaves the document alone when the position holds no gadget embed", () => {
     editor = _createEditor([
-      _paragraph({ type: "gadgetLink", attrs: DASHBOARD_REF }),
+      _paragraph({ type: "gadgetLink", attrs: DATA_PAGE_REF }),
     ]);
     const before = editor.getJSON();
     expect(
@@ -342,7 +342,7 @@ describe("gadget nodes", () => {
   it("produce a document the stored document schema accepts", () => {
     editor = _createEditor([_paragraph(_text("See "))]);
     editor.commands.focus("end");
-    editor.commands.insertGadgetLink(DASHBOARD_REF);
+    editor.commands.insertGadgetLink(DATA_PAGE_REF);
     editor.commands.insertGadgetEmbed(TILE_REF);
     const document = editor.getJSON();
     expect(
@@ -354,7 +354,7 @@ describe("gadget nodes", () => {
   it("parse a pasted gadget chip back into a gadget link", () => {
     editor = new Editor({
       extensions: createRichTextExtensions(),
-      content: `<p><a href="/nyc/dashboards/preview/${DASHBOARD_ID}?tile=DataViz-top" data-type="gadgetLink" data-gadget-type="dashboard_tile" data-gadget-id="${DASHBOARD_ID}" data-sub-id="DataViz-top">Weekly cases</a></p>`,
+      content: `<p><a href="/nyc/dashboards/preview/${DATA_PAGE_ID}?tile=DataViz-top" data-type="gadgetLink" data-gadget-type="data_page_tile" data-gadget-id="${DATA_PAGE_ID}" data-sub-id="DataViz-top">Weekly cases</a></p>`,
     });
     expect(editor.getJSON().content).toEqual([
       _paragraph({ type: "gadgetLink", attrs: TILE_REF }),
@@ -375,7 +375,7 @@ describe("gadget nodes", () => {
   it("paste a gadget link with a malformed ref as its text", () => {
     editor = _createEditor([_paragraph()]);
     editor.view.pasteHTML(
-      `<p><span data-type="gadgetLink" data-gadget-type="dashboard" data-gadget-id="${DASHBOARD_ID}" data-sub-id="DataViz-top">Weekly cases</span></p>`,
+      `<p><span data-type="gadgetLink" data-gadget-type="data_page" data-gadget-id="${DATA_PAGE_ID}" data-sub-id="DataViz-top">Weekly cases</span></p>`,
       _createPasteEvent(),
     );
     expect(editor.getJSON().content).toEqual([

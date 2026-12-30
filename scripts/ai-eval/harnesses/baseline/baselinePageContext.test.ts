@@ -5,12 +5,12 @@ import {
 } from "./baselinePageContext";
 import type { EvalQuestion } from "../../EvalQuestion";
 
-const DASHBOARD_ID = "5c1d0a10-0d01-4000-8000-000000000001";
+const DATA_PAGE_ID = "5c1d0a10-0d01-4000-8000-000000000001";
 
 function _question(overrides: Partial<EvalQuestion>): EvalQuestion {
   return {
     id: "D00",
-    category: "dashboards",
+    category: "data_pages",
     prompt: "add a chart",
     clarification: "not_needed",
     truth: {},
@@ -26,14 +26,14 @@ describe("toBaselinePageContext", () => {
     const context = toBaselinePageContext(
       _question({
         pageContext: {
-          app: "dashboard",
-          dashboard: { id: DASHBOARD_ID, name: "COVID 2022", tiles: [] },
+          app: "data_page",
+          dataPage: { id: DATA_PAGE_ID, name: "COVID 2022", tiles: [] },
         },
-        openEditorDashboardId: DASHBOARD_ID,
+        openEditorDataPageId: DATA_PAGE_ID,
       }),
     );
 
-    expect(context).toEqual({ app: "dashboards", dashboardId: DASHBOARD_ID });
+    expect(context).toEqual({ app: "data_pages", dataPageId: DATA_PAGE_ID });
   });
 
   it("sends a dashboard question on another page as other", () => {
@@ -78,16 +78,16 @@ describe("toBaselinePageContext", () => {
     const context = toBaselinePageContext(
       _question({
         category: "try_again",
-        dashboards: [],
+        dataPages: [],
         pageContext: {
-          app: "dashboard",
-          dashboard: { id: DASHBOARD_ID, name: "COVID 2022", tiles: [] },
+          app: "data_page",
+          dataPage: { id: DATA_PAGE_ID, name: "COVID 2022", tiles: [] },
         },
-        openEditorDashboardId: DASHBOARD_ID,
+        openEditorDataPageId: DATA_PAGE_ID,
       }),
     );
 
-    expect(context).toEqual({ app: "dashboards", dashboardId: DASHBOARD_ID });
+    expect(context).toEqual({ app: "data_pages", dataPageId: DATA_PAGE_ID });
   });
 });
 
@@ -101,11 +101,11 @@ describe("getBaselineBlockOutcome", () => {
   const heading = { kind: "HeadingBlock" as const, text: "Deaths" };
 
   it("adds any block to the open editor's dashboard", () => {
-    const context = { app: "dashboards", dashboardId: DASHBOARD_ID } as const;
+    const context = { app: "data_pages", dataPageId: DATA_PAGE_ID } as const;
 
     expect(getBaselineBlockOutcome(context, heading)).toEqual({
       kind: "editor_write",
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
     });
   });
 
@@ -117,7 +117,7 @@ describe("getBaselineBlockOutcome", () => {
 
   it("answers a text block in the Data Explorer with the dashboard-only reply", () => {
     expect(getBaselineBlockOutcome({ app: "data-explorer" }, heading)).toEqual({
-      kind: "dashboard_only",
+      kind: "data_page_only",
     });
   });
 
@@ -125,7 +125,7 @@ describe("getBaselineBlockOutcome", () => {
     expect(getBaselineBlockOutcome({ app: "other" }, chart)).toEqual({
       kind: "dropped",
     });
-    expect(getBaselineBlockOutcome({ app: "dashboards" }, chart)).toEqual({
+    expect(getBaselineBlockOutcome({ app: "data_pages" }, chart)).toEqual({
       kind: "dropped",
     });
   });

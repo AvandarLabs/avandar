@@ -14,7 +14,7 @@ describe("NuxExplorerSaveMenu.shouldHoldOpen", () => {
   it("holds the menu open on the Save to dashboard item tooltip", () => {
     expect(
       NuxExplorerSaveMenu.shouldHoldOpen({
-        activeMilestoneKey: "build_dashboard",
+        activeMilestoneKey: "build_data_page",
         activeStepIndex: 1,
         facts: HAS_RESULTS,
       }),
@@ -24,7 +24,7 @@ describe("NuxExplorerSaveMenu.shouldHoldOpen", () => {
   it("holds the menu open at the unfiltered Save to dashboard index when there are no results", () => {
     expect(
       NuxExplorerSaveMenu.shouldHoldOpen({
-        activeMilestoneKey: "build_dashboard",
+        activeMilestoneKey: "build_data_page",
         activeStepIndex: 2,
         facts: NO_RESULTS,
       }),
@@ -34,7 +34,7 @@ describe("NuxExplorerSaveMenu.shouldHoldOpen", () => {
   it("does not hold the menu open on the Save trigger tooltip", () => {
     expect(
       NuxExplorerSaveMenu.shouldHoldOpen({
-        activeMilestoneKey: "build_dashboard",
+        activeMilestoneKey: "build_data_page",
         activeStepIndex: 0,
         facts: HAS_RESULTS,
       }),
@@ -44,7 +44,7 @@ describe("NuxExplorerSaveMenu.shouldHoldOpen", () => {
   it("does not hold the menu open on the create-modal tooltip", () => {
     expect(
       NuxExplorerSaveMenu.shouldHoldOpen({
-        activeMilestoneKey: "build_dashboard",
+        activeMilestoneKey: "build_data_page",
         activeStepIndex: 2,
         facts: HAS_RESULTS,
       }),
@@ -63,10 +63,10 @@ describe("NuxExplorerSaveMenu.shouldHoldOpen", () => {
 });
 
 describe("NuxExplorerSaveMenu.shouldForceCreateMode", () => {
-  it("forces create mode while the build_dashboard tour is open", () => {
+  it("forces create mode while the build_data_page tour is open", () => {
     expect(
       NuxExplorerSaveMenu.shouldForceCreateMode({
-        activeMilestoneKey: "build_dashboard",
+        activeMilestoneKey: "build_data_page",
       }),
     ).toBe(true);
   });

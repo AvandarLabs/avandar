@@ -41,7 +41,7 @@ function _renderAutoAdvance({
     isPanelExpanded: true,
     blockedReason: undefined,
     recentDatasetId: undefined,
-    recentDashboardId: undefined,
+    recentDataPageId: undefined,
     ...stateOverrides,
   } as NuxAppState);
   return render(

@@ -28,7 +28,7 @@ function isSaveDisabled(props: Readonly<Props>): boolean {
  * The Data Explorer toolbar's Save dropdown.
  *
  * Owns save-over/delete for an open dataset alongside save-as and save-to-
- * dashboard, because all four are reachable only from this menu.
+ * data page, because all four are reachable only from this menu.
  */
 export function DataExplorerSaveMenu(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();

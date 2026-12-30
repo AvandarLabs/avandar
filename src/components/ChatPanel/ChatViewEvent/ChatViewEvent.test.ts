@@ -13,9 +13,9 @@ const EXPLORER = ChatViewEvent.makeSnapshotFromPageContext({
   route: "/acme/data-explorer",
 });
 
-const DASHBOARD = ChatViewEvent.makeSnapshotFromPageContext({
-  pageContext: ChatPageContext.createDashboardsViewContext({
-    dashboardId: "11111111-1111-4111-8111-111111111111",
+const DATA_PAGE = ChatViewEvent.makeSnapshotFromPageContext({
+  pageContext: ChatPageContext.createDataPagesViewContext({
+    dataPageId: "11111111-1111-4111-8111-111111111111",
   }),
   route: "/acme/dashboards/edit/11111111-1111-4111-8111-111111111111",
 });
@@ -52,7 +52,7 @@ describe("ChatViewEvent", () => {
     expect(ChatViewEvent.format(EXPLORER)).toBe(
       "[View changed: app=data-explorer; route=/acme/data-explorer; dataset=ds-1; dashboard=none]",
     );
-    expect(ChatViewEvent.format(DASHBOARD)).toBe(
+    expect(ChatViewEvent.format(DATA_PAGE)).toBe(
       "[View changed: app=dashboards; route=/acme/dashboards/edit/11111111-1111-4111-8111-111111111111; dataset=none; dashboard=11111111-1111-4111-8111-111111111111]",
     );
   });
@@ -61,7 +61,7 @@ describe("ChatViewEvent", () => {
     expect(
       ChatViewEvent.equals({ left: EXPLORER, right: { ...EXPLORER } }),
     ).toBe(true);
-    expect(ChatViewEvent.equals({ left: EXPLORER, right: DASHBOARD })).toBe(
+    expect(ChatViewEvent.equals({ left: EXPLORER, right: DATA_PAGE })).toBe(
       false,
     );
     expect(
@@ -102,10 +102,10 @@ describe("ChatViewEvent", () => {
     });
     const second = ChatViewEvent.applyToMessages({
       messages: first,
-      snapshot: DASHBOARD,
+      snapshot: DATA_PAGE,
     });
     expect(second).toHaveLength(1);
-    expect(second[0]?.content).toBe(ChatViewEvent.format(DASHBOARD));
+    expect(second[0]?.content).toBe(ChatViewEvent.format(DATA_PAGE));
   });
 
   it("does not add an event when the trailing view already matches", () => {
@@ -127,10 +127,10 @@ describe("ChatViewEvent", () => {
     ];
     const nextMessages = ChatViewEvent.applyToMessages({
       messages: withUser,
-      snapshot: DASHBOARD,
+      snapshot: DATA_PAGE,
     });
     expect(nextMessages).toHaveLength(3);
-    expect(nextMessages[2]?.content).toBe(ChatViewEvent.format(DASHBOARD));
+    expect(nextMessages[2]?.content).toBe(ChatViewEvent.format(DATA_PAGE));
   });
 
   it("hides the case id in a case route, keeping the case type", () => {

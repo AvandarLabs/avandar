@@ -2694,8 +2694,8 @@ msgid "{areaValue} m²"
 msgstr "{areaValue} m²"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardOpenLink.tsx
-msgid "Open {dashboardName}"
-msgstr "Fungua {dashboardName}"
+msgid "Open {dataPageName}"
+msgstr "Fungua {dataPageName}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons.tsx
 #: src/components/ChatPanel/ClarificationCard/ClarificationAnswerActions.tsx
@@ -12693,8 +12693,8 @@ msgid "Target values"
 msgstr "Thamani lengwa"
 
 #: src/views/DataExplorerApp/SaveToDashboardModal/useSaveToDashboardModal.tsx
-msgid "Added to \"{dashboardName}\""
-msgstr "Imeongezwa kwenye \"{dashboardName}\""
+msgid "Added to \"{dataPageName}\""
+msgstr "Imeongezwa kwenye \"{dataPageName}\""
 
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 msgid "No rows were read successfully. Adjust the parse settings below, or "
@@ -12796,8 +12796,8 @@ msgid "join key"
 msgstr "ufunguo wa kuunganisha"
 
 #: src/views/DataExplorerApp/SaveToDashboardModal/useSaveToDashboardModal.tsx
-msgid "Created \"{dashboardName}\""
-msgstr "Imetengenezwa \"{dashboardName}\""
+msgid "Created \"{dataPageName}\""
+msgstr "Imetengenezwa \"{dataPageName}\""
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogUpdatedWithinSelect.tsx
 msgid "Past month"

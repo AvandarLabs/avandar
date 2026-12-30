@@ -39,7 +39,7 @@ describe("ShareResourceButton", () => {
     render(
       <ShareResourceButton
         resourceName="My dashboard"
-        resourceType="dashboard"
+        resourceType="data_page"
         resourceId="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
       />,
     );
@@ -51,7 +51,7 @@ describe("ShareResourceButton", () => {
     render(
       <ShareResourceButton
         resourceName="First dash"
-        resourceType="dashboard"
+        resourceType="data_page"
         resourceId="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
       />,
     );
@@ -64,7 +64,7 @@ describe("ShareResourceButton", () => {
   });
 
   it.each([
-    { resourceType: "dashboard" as const, tooltip: "Share this dashboard" },
+    { resourceType: "data_page" as const, tooltip: "Share this dashboard" },
     { resourceType: "dataset" as const, tooltip: "Share this dataset" },
   ])(
     "shows $tooltip tooltip for $resourceType",

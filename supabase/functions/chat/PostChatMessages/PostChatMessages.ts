@@ -87,7 +87,7 @@ export const PostChatMessages = POST({
         app: z.enum([
           "data-explorer",
           "data-sources",
-          "dashboards",
+          "data_pages",
           "case-manager",
           "other",
         ]),
@@ -98,7 +98,7 @@ export const PostChatMessages = POST({
           .readonly()
           .optional(),
         lastError: z.string().optional(),
-        dashboardId: z.string().optional(),
+        dataPageId: z.string().optional(),
       },
     }),
     // Accepted so older clients that still send a picked model keep working,
@@ -126,10 +126,10 @@ export const PostChatMessages = POST({
         priorAssistantText: z.string().max(2000).optional(),
         priorGeneratedSql: z.string().max(8000).optional(),
         priorClarificationQuestion: z.string().max(400).optional(),
-        priorDashboardBlockKind: z.string().max(40).optional(),
+        priorDataPageBlockKind: z.string().max(40).optional(),
       })
       .optional(),
-    supportsDashboardMaps: z.boolean().optional(),
+    supportsDataPageMaps: z.boolean().optional(),
   })
   .action(
     async ({ pathParams, body, supabaseClient, supabaseAdminClient, user }) => {
@@ -139,7 +139,7 @@ export const PostChatMessages = POST({
         context,
         consentAcks,
         retryContext,
-        supportsDashboardMaps,
+        supportsDataPageMaps,
       } = body;
       const model = ChatModelOption.Catalog.defaultId;
 
@@ -150,11 +150,11 @@ export const PostChatMessages = POST({
         userId: user.id,
       });
 
-      const { schema, dashboardMaps } = await loadChatTurnInputs({
+      const { schema, dataPageMaps } = await loadChatTurnInputs({
         supabaseClient,
         workspaceId,
         app: context.app,
-        supportsDashboardMaps,
+        supportsDataPageMaps,
       });
 
       return _runTurnWithAnalytics({
@@ -166,7 +166,7 @@ export const PostChatMessages = POST({
         model,
         retryContext,
         schema,
-        dashboardMaps,
+        dataPageMaps,
         apiKey: openRouterApiKey,
         referer: openRouterReferer,
       });

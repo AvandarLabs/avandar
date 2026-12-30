@@ -4,10 +4,10 @@ import { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { DatasetColumnMappingParsers } from "$/models/ontology/AttributeMapping/DatasetColumnMapping/DatasetColumnMappingParsers";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
-import { DASHBOARD } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
+import { DATA_PAGE } from "@/clients/dataPages/DataPageClient/__tests__/dataPageTransitionConstants";
 import { createDataset } from "@/views/GisApp/layers/useMapLayersData/useMapLayersData.fixtures";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetColumnMapping } from "$/models/ontology/AttributeMapping/DatasetColumnMapping/DatasetColumnMapping";
@@ -15,7 +15,7 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 
 type MapPublicationFixture = {
-  dashboard: Dashboard.T;
+  data_page: DataPage.T;
   map: AvaMap.T;
   dataset: Dataset.T;
   datasetColumns: DatasetColumn.T[];
@@ -68,9 +68,9 @@ function _makeMap({
   });
 }
 
-function _makeMapDashboard(map: AvaMap.T) {
+function _makeMapDataPage(map: AvaMap.T) {
   return {
-    ...DASHBOARD,
+    ...DATA_PAGE,
     config: {
       content: [
         { type: "Map" as const, props: { id: "Map-1", mapId: map.id } },
@@ -89,7 +89,7 @@ export function createMapPublicationFixture(
 ): MapPublicationFixture {
   const dataset = {
     ...createDataset(),
-    workspaceId: DASHBOARD.workspaceId,
+    workspaceId: DATA_PAGE.workspaceId,
     name: options.name ?? "Clinics",
   };
   const datasetColumns = _makeDatasetColumns({
@@ -119,7 +119,7 @@ export function createMapPublicationFixture(
     datasetColumns,
     layer,
     map,
-    dashboard: _makeMapDashboard(map),
+    data_page: _makeMapDataPage(map),
   };
 }
 

@@ -11,7 +11,7 @@ import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRunti
 import type { PendingHostedConsentEntry } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import type { TitleRequestCopy } from "@/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
-import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 import type { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
 import type { MutableRefObject } from "react";
 
@@ -43,7 +43,7 @@ export type ChatRuntimeDependencies = {
   user: User.T | undefined;
   pageContext: ChatPageContext.T;
   pathname: string;
-  dashboardEditorState: DashboardEditorAppState;
+  dataPageEditorState: DataPageEditorAppState;
   parseSql: ReturnType<typeof useSqlToStructuredQuery>["parseSql"];
   contextTray: ContextTrayRefs;
   pendingClarification: StoredChatThread["pendingClarification"];
@@ -62,7 +62,7 @@ export type ChatRuntimeDependencies = {
 export type ChatRuntimeRefs = {
   pageContextRef: MutableRefObject<ChatPageContext.T>;
   pathnameRef: MutableRefObject<string>;
-  dashboardEditorStateRef: MutableRefObject<DashboardEditorAppState>;
+  dataPageEditorStateRef: MutableRefObject<DataPageEditorAppState>;
   parseSqlRef: MutableRefObject<
     ReturnType<typeof useSqlToStructuredQuery>["parseSql"]
   >;
@@ -100,7 +100,7 @@ function _createInitialRefs(
   return {
     pageContextRef: { current: deps.pageContext },
     pathnameRef: { current: deps.pathname },
-    dashboardEditorStateRef: { current: deps.dashboardEditorState },
+    dataPageEditorStateRef: { current: deps.dataPageEditorState },
     parseSqlRef: { current: deps.parseSql },
     userRef: { current: deps.user },
     contextTrayRef: { current: deps.contextTray },
@@ -141,7 +141,7 @@ function _syncRefs({
 }): void {
   refs.pageContextRef.current = deps.pageContext;
   refs.pathnameRef.current = deps.pathname;
-  refs.dashboardEditorStateRef.current = deps.dashboardEditorState;
+  refs.dataPageEditorStateRef.current = deps.dataPageEditorState;
   refs.parseSqlRef.current = deps.parseSql;
   refs.userRef.current = deps.user;
   refs.sessionsRef.current = deps.sessions;

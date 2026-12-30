@@ -30,7 +30,7 @@ const _DEFAULT_CHECKLIST_STATE: NuxAppState = {
   isPanelExpanded: true,
   blockedReason: undefined,
   recentDatasetId: undefined,
-  recentDashboardId: undefined,
+  recentDataPageId: undefined,
 };
 
 /** Mounts a fake chat aside and pins window.innerWidth for layout tests. */

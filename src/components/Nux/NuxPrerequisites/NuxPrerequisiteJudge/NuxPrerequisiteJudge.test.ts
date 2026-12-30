@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { addDatasetPrerequisite } from "@/components/Nux/NuxPrerequisites/firstDashboard/addDatasetPrerequisite";
-import { FIRST_DASHBOARD_PREREQUISITES } from "@/components/Nux/NuxPrerequisites/firstDashboard/firstDashboardPrerequisites/firstDashboardPrerequisites";
-import { runQueryPrerequisite } from "@/components/Nux/NuxPrerequisites/firstDashboard/runQueryPrerequisite/runQueryPrerequisite";
-import { shareDashboardPrerequisite } from "@/components/Nux/NuxPrerequisites/firstDashboard/shareDashboardPrerequisite/shareDashboardPrerequisite";
+import { addDatasetPrerequisite } from "@/components/Nux/NuxPrerequisites/firstDataPage/addDatasetPrerequisite";
+import { FIRST_DATA_PAGE_PREREQUISITES } from "@/components/Nux/NuxPrerequisites/firstDataPage/firstDataPagePrerequisites/firstDataPagePrerequisites";
+import { runQueryPrerequisite } from "@/components/Nux/NuxPrerequisites/firstDataPage/runQueryPrerequisite/runQueryPrerequisite";
+import { shareDataPagePrerequisite } from "@/components/Nux/NuxPrerequisites/firstDataPage/shareDataPagePrerequisite/shareDataPagePrerequisite";
 import { NuxPrerequisiteJudge } from "@/components/Nux/NuxPrerequisites/NuxPrerequisiteJudge/NuxPrerequisiteJudge";
 import type { NuxEvent } from "@/components/Nux/NuxEvents/NuxEvents";
 import type { NuxPrerequisiteFacts } from "@/components/Nux/NuxPrerequisites/NuxPrerequisite.types";
 
 const EMPTY_FACTS: NuxPrerequisiteFacts = {
   hasDataset: false,
-  hasDashboard: false,
-  hasPublishedDashboard: false,
+  hasDataPage: false,
+  hasPublishedDataPage: false,
 };
 
 describe("NuxPrerequisiteJudge.getCatchUpKeys", () => {
@@ -20,7 +20,7 @@ describe("NuxPrerequisiteJudge.getCatchUpKeys", () => {
         facts: EMPTY_FACTS,
         completedMilestones: [],
         userUnmarkedMilestones: [],
-        prerequisites: FIRST_DASHBOARD_PREREQUISITES,
+        prerequisites: FIRST_DATA_PAGE_PREREQUISITES,
         isCatchUpSuppressed: false,
       }),
     ).toEqual([]);
@@ -32,7 +32,7 @@ describe("NuxPrerequisiteJudge.getCatchUpKeys", () => {
         facts: { ...EMPTY_FACTS, hasDataset: true },
         completedMilestones: [],
         userUnmarkedMilestones: [],
-        prerequisites: FIRST_DASHBOARD_PREREQUISITES,
+        prerequisites: FIRST_DATA_PAGE_PREREQUISITES,
         isCatchUpSuppressed: false,
       }),
     ).toEqual(["add_dataset"]);
@@ -41,22 +41,22 @@ describe("NuxPrerequisiteJudge.getCatchUpKeys", () => {
   it("does not complete run_query when a dashboard exists", () => {
     expect(
       NuxPrerequisiteJudge.getCatchUpKeys({
-        facts: { ...EMPTY_FACTS, hasDashboard: true },
+        facts: { ...EMPTY_FACTS, hasDataPage: true },
         completedMilestones: [],
         userUnmarkedMilestones: [],
-        prerequisites: FIRST_DASHBOARD_PREREQUISITES,
+        prerequisites: FIRST_DATA_PAGE_PREREQUISITES,
         isCatchUpSuppressed: false,
       }),
-    ).toEqual(["build_dashboard"]);
+    ).toEqual(["build_data_page"]);
   });
 
-  it("does not complete share_dashboard from a draft dashboard alone", () => {
+  it("does not complete share_data_page from a draft dashboard alone", () => {
     expect(
       NuxPrerequisiteJudge.getCatchUpKeys({
-        facts: { ...EMPTY_FACTS, hasDashboard: true },
-        completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+        facts: { ...EMPTY_FACTS, hasDataPage: true },
+        completedMilestones: ["add_dataset", "run_query", "build_data_page"],
         userUnmarkedMilestones: [],
-        prerequisites: FIRST_DASHBOARD_PREREQUISITES,
+        prerequisites: FIRST_DATA_PAGE_PREREQUISITES,
         isCatchUpSuppressed: false,
       }),
     ).toEqual([]);
@@ -67,15 +67,15 @@ describe("NuxPrerequisiteJudge.getCatchUpKeys", () => {
       NuxPrerequisiteJudge.getCatchUpKeys({
         facts: {
           hasDataset: true,
-          hasDashboard: true,
-          hasPublishedDashboard: true,
+          hasDataPage: true,
+          hasPublishedDataPage: true,
         },
         completedMilestones: [],
         userUnmarkedMilestones: [],
-        prerequisites: FIRST_DASHBOARD_PREREQUISITES,
+        prerequisites: FIRST_DATA_PAGE_PREREQUISITES,
         isCatchUpSuppressed: false,
       }),
-    ).toEqual(["add_dataset", "build_dashboard", "share_dashboard"]);
+    ).toEqual(["add_dataset", "build_data_page", "share_data_page"]);
   });
 
   it("does not re-add an already completed milestone", () => {
@@ -84,7 +84,7 @@ describe("NuxPrerequisiteJudge.getCatchUpKeys", () => {
         facts: { ...EMPTY_FACTS, hasDataset: true },
         completedMilestones: ["add_dataset"],
         userUnmarkedMilestones: [],
-        prerequisites: FIRST_DASHBOARD_PREREQUISITES,
+        prerequisites: FIRST_DATA_PAGE_PREREQUISITES,
         isCatchUpSuppressed: false,
       }),
     ).toEqual([]);
@@ -95,12 +95,12 @@ describe("NuxPrerequisiteJudge.getCatchUpKeys", () => {
       NuxPrerequisiteJudge.getCatchUpKeys({
         facts: {
           hasDataset: true,
-          hasDashboard: true,
-          hasPublishedDashboard: true,
+          hasDataPage: true,
+          hasPublishedDataPage: true,
         },
         completedMilestones: [],
         userUnmarkedMilestones: [],
-        prerequisites: FIRST_DASHBOARD_PREREQUISITES,
+        prerequisites: FIRST_DATA_PAGE_PREREQUISITES,
         isCatchUpSuppressed: true,
       }),
     ).toEqual([]);
@@ -112,7 +112,7 @@ describe("NuxPrerequisiteJudge.getCatchUpKeys", () => {
         facts: { ...EMPTY_FACTS, hasDataset: true },
         completedMilestones: [],
         userUnmarkedMilestones: ["add_dataset"],
-        prerequisites: FIRST_DASHBOARD_PREREQUISITES,
+        prerequisites: FIRST_DATA_PAGE_PREREQUISITES,
         isCatchUpSuppressed: false,
       }),
     ).toEqual([]);
@@ -164,14 +164,14 @@ describe("NuxPrerequisiteJudge.matchesLiveEvent", () => {
     ).toBe(false);
   });
 
-  it("matches dashboard.published for share_dashboard", () => {
+  it("matches dashboard.published for share_data_page", () => {
     const event: NuxEvent = {
-      name: "dashboard.published",
-      payload: { dashboardId: "dash-1" },
+      name: "data_page.published",
+      payload: { dataPageId: "dash-1" },
     };
 
     expect(
-      NuxPrerequisiteJudge.matchesLiveEvent(event, shareDashboardPrerequisite),
+      NuxPrerequisiteJudge.matchesLiveEvent(event, shareDataPagePrerequisite),
     ).toBe(true);
   });
 });

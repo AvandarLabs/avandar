@@ -18,9 +18,9 @@ type SubscriptionPermissionQueries = {
 
   /**
    * Backend permission check: whether the workspace may make one more
-   * dashboard shareable under its plan.
+   * data page shareable under its plan.
    */
-  canPublishShareableDashboard: (params: {
+  canPublishShareableDataPage: (params: {
     subscriptionId: string;
   }) => Promise<{ allowed: boolean }>;
 };
@@ -51,16 +51,16 @@ function createSubscriptionPermissionsClient(): WithLogger<
         });
       },
 
-      canPublishShareableDashboard: async ({ subscriptionId }) => {
-        const logger = clientLogger.appendName("canPublishShareableDashboard");
-        logger.log("Checking can-publish-shareable-dashboard permission", {
+      canPublishShareableDataPage: async ({ subscriptionId }) => {
+        const logger = clientLogger.appendName("canPublishShareableDataPage");
+        logger.log("Checking can-publish-shareable-data-page permission", {
           subscriptionId,
         });
         return APIClient.get({
           route: "subscriptions/:subscriptionId/permissions/:permissionType",
           pathParams: {
             subscriptionId,
-            permissionType: "can_publish_shareable_dashboard",
+            permissionType: "can_publish_shareable_data_page",
           },
         });
       },

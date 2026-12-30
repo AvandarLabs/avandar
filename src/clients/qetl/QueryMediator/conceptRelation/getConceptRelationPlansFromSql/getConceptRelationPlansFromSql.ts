@@ -259,7 +259,7 @@ async function _getConceptRelationPlan(
  *
  * Returns an empty list, with **no** read of any kind, for a statement that
  * names no concept. That matters: this runs on every query the mediator
- * executes, including the ones a dashboard fires per column summary, and a
+ * executes, including the ones a data page fires per column summary, and a
  * cutover that added a Postgres read to dataset-only queries would be a
  * regression the old dispatch never had.
  *

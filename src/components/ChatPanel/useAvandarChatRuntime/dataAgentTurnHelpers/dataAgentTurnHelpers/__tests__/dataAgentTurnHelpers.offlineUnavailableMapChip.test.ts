@@ -34,14 +34,14 @@ import type {
 
 const clients = vi.hoisted(() => {
   return {
-    dashboard: { getById: vi.fn() },
+    data_page: { getById: vi.fn() },
     dataset: { getById: vi.fn() },
     map: { getById: vi.fn() },
   };
 });
 
-vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
-  return { DashboardClient: clients.dashboard };
+vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => {
+  return { DataPageClient: clients.dataPage };
 });
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return { DatasetClient: clients.dataset };
@@ -88,19 +88,19 @@ const ORIGINS_MAP_REF: Gadget.Ref = {
   subId: null,
 };
 const SECRET_DASH_REF: Gadget.Ref = {
-  gadgetType: "dashboard",
+  gadgetType: "data_page",
   gadgetId: SECRET_DASH_ID,
   subId: null,
 };
 const ORIGINS_MAP_CHIP = ChatMentionToken.buildToken(ORIGINS_MAP_REF);
 const BUDGET_DASH_CHIP = ChatMentionToken.buildToken({
-  gadgetType: "dashboard",
+  gadgetType: "data_page",
   gadgetId: BUDGET_DASH_ID,
   subId: null,
 });
 const BUDGET_PAGE: AgentPageContext = {
-  app: "dashboard",
-  dashboard: { id: BUDGET_DASH_ID, name: "Budget", tiles: [] },
+  app: "data_page",
+  dataPage: { id: BUDGET_DASH_ID, name: "Budget", tiles: [] },
 };
 const BUDGET_ROW = {
   id: BUDGET_DASH_ID,
@@ -146,7 +146,7 @@ function _summarizeRequests(requests: readonly LocalLlmRequest[]) {
 function _makeOfflineConv(options: {
   turnRef: AgentConversationState["turnRef"];
   llm: LocalLlm;
-  addDashboardBlock: ReturnType<typeof vi.fn>;
+  addDataPageBlock: ReturnType<typeof vi.fn>;
 }): DataAgentConversation {
   const datasets = [COUNTY_MAP_DATASET];
   return {
@@ -154,7 +154,7 @@ function _makeOfflineConv(options: {
     results: [],
     resultsByTurn: [],
     sqlVault: createSqlPlaceholderVault(),
-    dashboardCards: [],
+    dataPageCards: [],
     datasets,
     dataAgent: createOfflineDataAgent({
       datasets,
@@ -167,7 +167,7 @@ function _makeOfflineConv(options: {
           ],
           rowCount: 2,
         }),
-        addDashboardBlock: options.addDashboardBlock,
+        addDataPageBlock: options.addDataPageBlock,
       }),
       llm: options.llm,
       models: { answer: "answer-model", router: "router-model" },
@@ -185,9 +185,9 @@ async function _runOfflineTurn(options: {
   pageContext?: AgentPageContext;
 }) {
   const stub = options.stub ?? createLlm(['{"action":"reply","text":"Ok."}']);
-  const addDashboardBlock = vi.fn().mockResolvedValue({
+  const addDataPageBlock = vi.fn().mockResolvedValue({
     kind: "card_shown" as const,
-    dashboardName: "Budget",
+    dataPageName: "Budget",
   });
   const baseTurn = makeConversationTurn(options.thread, 0);
   const gadgetContext = await loadTurnGadgetContext({
@@ -209,12 +209,12 @@ async function _runOfflineTurn(options: {
       });
     },
     createConversation: vi.fn((turnRef) => {
-      return _makeOfflineConv({ turnRef, llm: stub.llm, addDashboardBlock });
+      return _makeOfflineConv({ turnRef, llm: stub.llm, addDataPageBlock });
     }),
   });
   return {
     gadgetContext,
-    addDashboardBlock,
+    addDataPageBlock,
     ..._summarizeRequests(stub.requests),
   };
 }
@@ -235,7 +235,7 @@ function _expectReconnectOnly(options: {
     reply: true,
     addBlock: false,
   });
-  expect(run.addDashboardBlock).not.toHaveBeenCalled();
+  expect(run.addDataPageBlock).not.toHaveBeenCalled();
   expect(findQuestionValues).not.toHaveBeenCalled();
   expect(run.answer?.messages[0]?.content).toContain("OFFLINE MAPS");
   redacted.forEach((secret) => {
@@ -246,7 +246,7 @@ function _expectReconnectOnly(options: {
 describe("offline map-chip intent with unavailable gadget lookup", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    clients.dashboard.getById.mockResolvedValue(undefined);
+    clients.dataPage.getById.mockResolvedValue(undefined);
     clients.dataset.getById.mockResolvedValue(undefined);
     clients.map.getById.mockResolvedValue(undefined);
   });
@@ -300,7 +300,7 @@ describe("offline map-chip intent with unavailable gadget lookup", () => {
 
   it("allows reconnect reply without dashboard action or value matching for restored online map history", async () => {
     clients.map.getById.mockRejectedValue(new Error("Network error"));
-    clients.dashboard.getById.mockResolvedValue(BUDGET_ROW);
+    clients.dataPage.getById.mockResolvedValue(BUDGET_ROW);
     const namedRun = await _runOfflineTurn({
       thread: [
         `Show ${ORIGINS_MAP_CHIP}`,
@@ -312,7 +312,7 @@ describe("offline map-chip intent with unavailable gadget lookup", () => {
     _expectReconnectOnly({ run: namedRun, unavailableRef: ORIGINS_MAP_REF });
     expect(namedRun.promptText).toContain('User: Show @"an unavailable map"');
 
-    // Resolved dashboard chip destination after unavailable restored map.
+    // Resolved data page chip destination after unavailable restored map.
     vi.mocked(findQuestionValues).mockClear();
     const chipRun = await _runOfflineTurn({
       thread: [
@@ -327,7 +327,7 @@ describe("offline map-chip intent with unavailable gadget lookup", () => {
   it("keeps normal chart dashboard actions and unresolved dashboard controls intact", async () => {
     clients.map.getById.mockRejectedValue(new Error("Network error"));
     clients.dataset.getById.mockRejectedValue(new Error("Network error"));
-    clients.dashboard.getById.mockResolvedValue(BUDGET_ROW);
+    clients.dataPage.getById.mockResolvedValue(BUDGET_ROW);
     const chartRun = await _runOfflineTurn({
       thread: [
         `Show ${ORIGINS_MAP_CHIP}`,
@@ -345,10 +345,10 @@ describe("offline map-chip intent with unavailable gadget lookup", () => {
       reply: false,
       addBlock: true,
     });
-    expect(chartRun.addDashboardBlock).toHaveBeenCalledTimes(1);
+    expect(chartRun.addDataPageBlock).toHaveBeenCalledTimes(1);
 
     vi.mocked(findQuestionValues).mockClear();
-    clients.dashboard.getById.mockResolvedValue({
+    clients.dataPage.getById.mockResolvedValue({
       ...BUDGET_ROW,
       id: SECRET_DASH_ID,
       workspaceId: OTHER_WORKSPACE_ID,
@@ -375,13 +375,13 @@ describe("offline map-chip intent with unavailable gadget lookup", () => {
       runQuery: true,
       addBlock: false,
     });
-    expect(unresolvedRun.addDashboardBlock).not.toHaveBeenCalled();
+    expect(unresolvedRun.addDataPageBlock).not.toHaveBeenCalled();
     expect(findQuestionValues).toHaveBeenCalledTimes(1);
     [
       "Secret Budget",
       SECRET_DASH_ID,
       ORIGINS_MAP_ID,
-      "@{dashboard:",
+      "@{data_page:",
       "@{map:",
     ].forEach((secret) => {
       expect(unresolvedRun.promptText).not.toContain(secret);

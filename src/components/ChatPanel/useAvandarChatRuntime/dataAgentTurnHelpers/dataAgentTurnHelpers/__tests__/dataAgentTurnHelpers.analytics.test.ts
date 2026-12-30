@@ -34,7 +34,7 @@ function _showing({
   app = "data_explorer",
 }: {
   sqls: readonly string[];
-  app?: "data_explorer" | "dashboards";
+  app?: "data_explorer" | "data_pages";
 }): FakeConversation {
   const conversation = createFakeConversation(async () => {
     sqls.forEach((sql) => {
@@ -87,14 +87,14 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
       new Map([
         [
           DEFAULT_CONVERSATION_KEY,
-          _showing({ sqls: ["SELECT 1"], app: "dashboards" }),
+          _showing({ sqls: ["SELECT 1"], app: "data_pages" }),
         ],
       ]),
       makeConversationTurn("How many?"),
     );
 
     expect(AnalyticsClient.logEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ app: "dashboards" }),
+      expect.objectContaining({ app: "data_pages" }),
     );
   });
 
@@ -177,7 +177,7 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
         }
         conversation.lastShownQuery = {
           sql: "SELECT 22",
-          app: "dashboards",
+          app: "data_pages",
         };
         return { text: "Second." };
       });
@@ -219,7 +219,7 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
       expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
       expect(AnalyticsClient.logEvent).toHaveBeenCalledWith(
         expect.objectContaining({
-          app: "dashboards",
+          app: "data_pages",
           payload: { sqlChars: 9 },
         }),
       );
@@ -231,7 +231,7 @@ describe("askConversationDataAgent chat.sql_generated event", () => {
       expect(AnalyticsClient.logEvent).toHaveBeenCalledTimes(1);
       expect(AnalyticsClient.logEvent).toHaveBeenCalledWith(
         expect.objectContaining({
-          app: "dashboards",
+          app: "data_pages",
           payload: { sqlChars: 9 },
         }),
       );

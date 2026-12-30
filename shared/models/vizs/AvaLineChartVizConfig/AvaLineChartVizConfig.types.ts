@@ -8,7 +8,7 @@ import type { AvaXYSeries } from "$/models/vizs/series.types.ts";
  * and the host holds the shared X axis and canvas styling.
  *
  * Use it wherever a line chart is edited or saved, for example a chart on a
- * dashboard. Renderers take the `UiVizConfig` form instead.
+ * data page. Renderers take the `UiVizConfig` form instead.
  */
 export type AvaLineChartVizConfig = {
   vizType: "line";

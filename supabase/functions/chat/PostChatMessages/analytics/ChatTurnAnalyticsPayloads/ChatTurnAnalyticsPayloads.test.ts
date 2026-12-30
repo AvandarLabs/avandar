@@ -20,7 +20,7 @@ const CLARIFICATION = {
   turnNumber: 1 as const,
 };
 
-const DASHBOARD_BLOCK = {
+const DATA_PAGE_BLOCK = {
   kind: "DataViz" as const,
   prompt: "chart the totals",
   sql: "SELECT 1",
@@ -47,7 +47,7 @@ describe("ChatTurnAnalyticsPayloads.fromCompletedTurn", () => {
       parsed: {
         text: "Which region did you mean?",
         clarification: CLARIFICATION,
-        dashboardBlock: DASHBOARD_BLOCK,
+        dataPageBlock: DATA_PAGE_BLOCK,
       },
     });
 
@@ -76,10 +76,10 @@ describe("ChatTurnAnalyticsPayloads.fromCompletedTurn", () => {
     const payload = ChatTurnAnalyticsPayloads.fromCompletedTurn({
       ...BASE_COMPLETED,
       assistantText: "Added a bar chart.",
-      parsed: { text: "", dashboardBlock: DASHBOARD_BLOCK },
+      parsed: { text: "", dataPageBlock: DATA_PAGE_BLOCK },
     });
 
-    expect(payload.outcome).toBe("dashboard_block");
+    expect(payload.outcome).toBe("data_page_block");
   });
 
   it("classifies a plain text answer", () => {

@@ -243,7 +243,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
   it("says it could not answer after a failure that is not a network failure", async () => {
     runDataAgentTurnMock.mockRejectedValue(new Error("model refused"));
 
-    const result = await askSimple(createTestAdapter("dashboards"));
+    const result = await askSimple(createTestAdapter("data_pages"));
 
     expect(offerOfflineFallbackMock).not.toHaveBeenCalled();
     expect(result).toEqual({
@@ -259,7 +259,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
     async (message) => {
       runDataAgentTurnMock.mockRejectedValue(new Error(message));
 
-      const result = await askSimple(createTestAdapter("dashboards"));
+      const result = await askSimple(createTestAdapter("data_pages"));
 
       expect(result).toEqual({
         content: [{ type: "text", text: AGENT_ACCESS_DENIED }],
@@ -271,7 +271,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
     const abort = new DOMException("The run was stopped.", "AbortError");
     runDataAgentTurnMock.mockRejectedValue(abort);
 
-    await expect(askSimple(createTestAdapter("dashboards"))).rejects.toBe(
+    await expect(askSimple(createTestAdapter("data_pages"))).rejects.toBe(
       abort,
     );
   });
@@ -281,7 +281,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
     const failure = new Error("Proxy error: 403 Forbidden");
     apiPostMock.mockRejectedValue(failure);
 
-    await expect(askSimple(createTestAdapter("dashboards"))).rejects.toBe(
+    await expect(askSimple(createTestAdapter("data_pages"))).rejects.toBe(
       failure,
     );
     expect(runDataAgentTurnMock).not.toHaveBeenCalled();
@@ -317,7 +317,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
     });
 
     const result = await askSimple(
-      createTestAdapter("dashboards", {
+      createTestAdapter("data_pages", {
         chatGenerationRef,
       } as Partial<CreateChatModelAdapterOptions>),
     );
@@ -344,7 +344,7 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
 
   it.each([
     ["data-explorer", "data_explorer"],
-    ["dashboards", "dashboards"],
+    ["data_pages", "data_pages"],
     ["data-sources", "data_sources"],
     ["other", undefined],
   ] as const)(
@@ -364,22 +364,22 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
   );
 
   it("lets the agent read the editor's state as it is when a block is added", async () => {
-    const dashboardEditorStateRef = {
-      current: { activeDashboardId: "d-open" },
+    const dataPageEditorStateRef = {
+      current: { activeDataPageId: "d-open" },
     };
     await askSimple(
-      createTestAdapter("dashboards", {
-        dashboardEditorStateRef,
+      createTestAdapter("data_pages", {
+        dataPageEditorStateRef,
       } as Partial<CreateChatModelAdapterOptions>),
     );
     const laterState = {
-      activeDashboardId: "d-open",
+      activeDataPageId: "d-open",
       editorData: { content: [] },
     };
-    dashboardEditorStateRef.current = laterState;
+    dataPageEditorStateRef.current = laterState;
 
     expect(
-      runDataAgentTurnMock.mock.calls[0]![0].dashboardEditor.getState(),
+      runDataAgentTurnMock.mock.calls[0]![0].dataPageEditor.getState(),
     ).toBe(laterState);
   });
 });

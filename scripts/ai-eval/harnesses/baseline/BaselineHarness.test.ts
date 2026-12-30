@@ -70,12 +70,12 @@ describe("buildBaselineTryAgainTurn", () => {
       messages: QUESTION,
       lastResult: {
         assistantText: "",
-        dashboardBlock: { kind: "HeadingBlock" },
+        dataPageBlock: { kind: "HeadingBlock" },
       },
     });
 
     expect(turn.retryContext).toEqual({
-      priorDashboardBlockKind: "HeadingBlock",
+      priorDataPageBlockKind: "HeadingBlock",
     });
   });
 

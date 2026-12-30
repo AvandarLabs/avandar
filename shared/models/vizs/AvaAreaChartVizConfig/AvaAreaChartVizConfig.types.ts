@@ -8,7 +8,7 @@ import type { AvaXYSeries } from "$/models/vizs/series.types.ts";
  * and the host holds the shared X axis, the layout, and canvas styling.
  *
  * Use it wherever an area chart is edited or saved, for example a chart on
- * a dashboard. Renderers take the `UiVizConfig` form instead.
+ * a data page. Renderers take the `UiVizConfig` form instead.
  */
 export type AvaAreaChartVizConfig = {
   vizType: "area";

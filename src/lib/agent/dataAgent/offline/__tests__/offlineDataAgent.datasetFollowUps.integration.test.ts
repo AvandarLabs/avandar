@@ -65,7 +65,7 @@ const SALES_DATASET: DataAgentDataset = {
   columns: [{ name: "total", dataType: "bigint" }],
 };
 
-const DASHBOARD_PAGE = "<current_page>\nDashboard: Operations\n</current_page>";
+const DATA_PAGE_PAGE = "<current_page>\nDashboard: Operations\n</current_page>";
 
 function _hasActionKind(options: {
   request: LocalLlmRequest | undefined;
@@ -145,7 +145,7 @@ describe("offline map dataset-selection follow-ups vs filter queries", () => {
     await agent.ask({
       message: buildAgentTurnText({
         message: recapPrompt,
-        pageBlock: DASHBOARD_PAGE,
+        pageBlock: DATA_PAGE_PAGE,
       }),
       askOptions: {
         latestUserText: "Filtra Solicitudes por prioridad",
@@ -285,7 +285,7 @@ describe("offline map dataset-selection follow-ups vs filter queries", () => {
       await agent.ask({
         message: buildAgentTurnText({
           message: `Earlier in this conversation:\nUser: ¿Y un mapa de dónde vienen las solicitudes?\nAssistant: ¿Con qué conjunto de datos?\n\n${selection}`,
-          pageBlock: DASHBOARD_PAGE,
+          pageBlock: DATA_PAGE_PAGE,
         }),
         askOptions: {
           latestUserText: selection,
@@ -337,7 +337,7 @@ describe("offline map dataset-selection follow-ups vs filter queries", () => {
       await agent.ask({
         message: buildAgentTurnText({
           message: choice,
-          pageBlock: DASHBOARD_PAGE,
+          pageBlock: DATA_PAGE_PAGE,
         }),
         askOptions: {
           latestUserText: choice,

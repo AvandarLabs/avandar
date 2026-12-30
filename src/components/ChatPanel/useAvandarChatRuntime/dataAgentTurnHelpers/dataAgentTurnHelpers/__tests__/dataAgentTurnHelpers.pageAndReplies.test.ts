@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
-import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import { AgentDataPageBlock } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlock";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { askConversationDataAgent } from "../dataAgentTurnHelpers";
 import {
@@ -59,7 +59,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
   it("sends the full block again when the page changes", async () => {
     const conversation = createFakeConversation();
     const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
-    const dashboardBlock = "<current_page>\nPage: Dashboard\n</current_page>";
+    const dataPageBlock = "<current_page>\nPage: Dashboard\n</current_page>";
 
     await askWithPageBlock(
       conversations,
@@ -69,16 +69,16 @@ describe("askConversationDataAgent page blocks and replies", () => {
     await askWithPageBlock(
       conversations,
       makeConversationTurn(["How many?", "Here it is.", "And here?"]),
-      dashboardBlock,
+      dataPageBlock,
     );
 
-    expect(conversation.asked[1]).toBe(`${dashboardBlock}\n\nAnd here?`);
+    expect(conversation.asked[1]).toBe(`${dataPageBlock}\n\nAnd here?`);
   });
 
   it("resends a block the agent never took", async () => {
     const conversation = createFakeConversation();
     const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
-    const dashboardBlock = "<current_page>\nPage: Dashboard\n</current_page>";
+    const dataPageBlock = "<current_page>\nPage: Dashboard\n</current_page>";
     await askWithPageBlock(
       conversations,
       makeConversationTurn("How many?"),
@@ -92,7 +92,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
       askWithPageBlock(
         conversations,
         makeConversationTurn(["How many?", "Here it is.", "And here?"]),
-        dashboardBlock,
+        dataPageBlock,
       ),
     ).rejects.toThrow("model down");
 
@@ -100,20 +100,20 @@ describe("askConversationDataAgent page blocks and replies", () => {
     await askWithPageBlock(
       conversations,
       makeConversationTurn(["How many?", "Here it is.", "And here?"]),
-      dashboardBlock,
+      dataPageBlock,
     );
-    expect(conversation.lastPageBlock).toBe(dashboardBlock);
-    expect(conversation.asked.at(-1)).toBe(`${dashboardBlock}\n\nAnd here?`);
+    expect(conversation.lastPageBlock).toBe(dataPageBlock);
+    expect(conversation.asked.at(-1)).toBe(`${dataPageBlock}\n\nAnd here?`);
   });
 
   it("remembers a block the agent took and then failed to answer", async () => {
     const conversation = createFakeConversation();
     const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
-    const dashboardBlock = "<current_page>\nPage: Dashboard\n</current_page>";
+    const dataPageBlock = "<current_page>\nPage: Dashboard\n</current_page>";
     await askWithPageBlock(
       conversations,
       makeConversationTurn("How many?"),
-      dashboardBlock,
+      dataPageBlock,
     );
     conversation.dataAgent.ask = vi.fn(async ({ message }) => {
       (conversation.dataAgent.agent.state.messages as unknown[]).push(message);
@@ -134,12 +134,12 @@ describe("askConversationDataAgent page blocks and replies", () => {
   it("sends the page in full on the turn after a failed turn on another page", async () => {
     const conversation = createFakeConversation();
     const conversations = new Map([[DEFAULT_CONVERSATION_KEY, conversation]]);
-    const dashboardBlock = "<current_page>\nPage: Dashboard\n</current_page>";
+    const dataPageBlock = "<current_page>\nPage: Dashboard\n</current_page>";
     const fakeAsk = conversation.dataAgent.ask;
     await askWithPageBlock(
       conversations,
       makeConversationTurn("How many?"),
-      dashboardBlock,
+      dataPageBlock,
     );
     conversation.dataAgent.ask = vi.fn(async ({ message }) => {
       (conversation.dataAgent.agent.state.messages as unknown[]).push(message);
@@ -163,10 +163,10 @@ describe("askConversationDataAgent page blocks and replies", () => {
         "Could not answer.",
         "And back?",
       ]),
-      dashboardBlock,
+      dataPageBlock,
     );
 
-    expect(conversation.asked.at(-1)).toBe(`${dashboardBlock}\n\nAnd back?`);
+    expect(conversation.asked.at(-1)).toBe(`${dataPageBlock}\n\nAnd back?`);
   });
 
   it("remembers the tray a failed turn took", async () => {
@@ -299,7 +299,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
   it("starts with card lines, then marks them heard after the reply", async () => {
     const cardLine =
       "<dashboard_card>Cancelled: nothing was added.</dashboard_card>";
-    const card = AgentDashboardBlock.create({
+    const card = AgentDataPageBlock.create({
       block: { kind: "heading", text: "Visits" },
       summary: "Added a heading.",
       candidates: [{ id: "d-1", name: "Clinic visits" }],
@@ -307,7 +307,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
     const onReplied = vi.fn();
     const conversation = createFakeConversation(async () => {
       expect(onReplied).not.toHaveBeenCalled();
-      conversation.dashboardCards.push(card);
+      conversation.dataPageCards.push(card);
       return { text: "Done." };
     });
 
@@ -319,7 +319,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
           blocks: {},
           nameOf: noName,
           maskAssistantText: keepText,
-          dashboardCardLines: [cardLine],
+          dataPageCardLines: [cardLine],
           onReplied,
         };
       },
@@ -330,7 +330,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
     expect(onReplied).toHaveBeenCalledTimes(1);
     expect(reply.content).toEqual([
       { type: "text", text: "Done." },
-      AgentDashboardBlock.toDataPart(card),
+      AgentDataPageBlock.toDataPart(card),
     ]);
   });
 
@@ -350,7 +350,7 @@ describe("askConversationDataAgent page blocks and replies", () => {
             blocks: {},
             nameOf: noName,
             maskAssistantText: keepText,
-            dashboardCardLines: ["<dashboard_card>x</dashboard_card>"],
+            dataPageCardLines: ["<dashboard_card>x</dashboard_card>"],
             onReplied,
           };
         },

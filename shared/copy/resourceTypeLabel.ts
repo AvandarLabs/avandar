@@ -11,7 +11,7 @@ export function resourceTypeLabel(
   type: Database["public"]["Enums"]["resource_type"],
 ): string {
   return matchLiteral(type, {
-    dashboard: t`dashboard`,
+    data_page: t`dashboard`,
     dataset: t`dataset`,
     map: t`map`,
   });

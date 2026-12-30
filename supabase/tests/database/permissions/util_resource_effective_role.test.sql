@@ -114,7 +114,7 @@ values (
   '#ff0000'
 );
 
-insert into public.dashboards (
+insert into public.data_pages (
   id,
   workspace_id,
   owner_id,
@@ -230,7 +230,7 @@ insert into public.resource_shares (
 values
   (
     '90001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005007-0000-4000-8000-000000000007'::uuid,
     'user'::public.share_principal_type,
     '90000002-0000-4000-8000-000000000002'::uuid,
@@ -238,7 +238,7 @@ values
   ),
   (
     '90001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005008-0000-4000-8000-000000000008'::uuid,
     'workspace'::public.share_principal_type,
     null,
@@ -246,7 +246,7 @@ values
   ),
   (
     '90001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005009-0000-4000-8000-000000000009'::uuid,
     'user_group'::public.share_principal_type,
     '90004001-0000-4000-8000-000000000001'::uuid,
@@ -260,7 +260,7 @@ values (
 );
 
 -- Fixture for requires_app_access truth table (cases 12-17). bob is the
--- subject; we vary bob's dashboards app role and his membership in the
+-- subject; we vary bob's data pages app role and his membership in the
 -- Analytics user_group between cases.
 insert into public.user_groups (id, workspace_id, name, color)
 values (
@@ -276,12 +276,12 @@ values (
   '90000003-0000-4000-8000-000000000003'::uuid
 );
 
--- Six dashboards mirroring cases 12-17. The legacy tag intersection branch
+-- Six data pages mirroring cases 12-17. The legacy tag intersection branch
 -- has been removed; the workspace app-role candidate now applies
 -- unconditionally on unrestricted resources, gated only by workspace
 -- membership. The user_group share's requires_app_access flag is the
 -- per-share gate that survives.
-insert into public.dashboards (
+insert into public.data_pages (
   id,
   workspace_id,
   owner_id,
@@ -311,9 +311,9 @@ values
     '{}'::jsonb,
     true
   ),
-  -- 14: group share editor + requires_app_access=true, member dashboards
+  -- 14: group share editor + requires_app_access=true, member data pages
   -- viewer. Unrestricted, so the gate is exercised: the share survives
-  -- because bob has *some* dashboards app role, and the viewer app-role
+  -- because bob has *some* data pages app role, and the viewer app-role
   -- candidate participates in max alongside the editor share.
   (
     '90005014-0000-4000-8000-000000000014'::uuid,
@@ -324,7 +324,7 @@ values
     '{}'::jsonb,
     false
   ),
-  -- 15: group share editor + requires_app_access=true, member dashboards
+  -- 15: group share editor + requires_app_access=true, member data pages
   -- admin, restricted (so the admin app-role candidate is suppressed and the
   -- share is the only contributor).
   (
@@ -386,7 +386,7 @@ insert into public.resource_shares (
 values
   (
     '90001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005012-0000-4000-8000-000000000012'::uuid,
     'user_group'::public.share_principal_type,
     '90004002-0000-4000-8000-000000000002'::uuid,
@@ -395,7 +395,7 @@ values
   ),
   (
     '90001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005013-0000-4000-8000-000000000013'::uuid,
     'user_group'::public.share_principal_type,
     '90004002-0000-4000-8000-000000000002'::uuid,
@@ -404,7 +404,7 @@ values
   ),
   (
     '90001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005014-0000-4000-8000-000000000014'::uuid,
     'user_group'::public.share_principal_type,
     '90004002-0000-4000-8000-000000000002'::uuid,
@@ -413,7 +413,7 @@ values
   ),
   (
     '90001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005015-0000-4000-8000-000000000015'::uuid,
     'user_group'::public.share_principal_type,
     '90004002-0000-4000-8000-000000000002'::uuid,
@@ -422,7 +422,7 @@ values
   ),
   (
     '90001001-0000-4000-8000-000000000001'::uuid,
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005016-0000-4000-8000-000000000016'::uuid,
     'user_group'::public.share_principal_type,
     '90004002-0000-4000-8000-000000000002'::uuid,
@@ -452,7 +452,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005001-0000-4000-8000-000000000001'::uuid
   )::text,
   'admin'::text,
@@ -508,7 +508,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005002-0000-4000-8000-000000000002'::uuid
   )::text,
   'admin'::text,
@@ -542,7 +542,7 @@ insert into public.role_group_app_roles (
   ),
   (
     '9000cf03-0000-4000-8000-000000000003'::uuid,
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     'admin'::public.role_level
   ),
   (
@@ -580,7 +580,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005003-0000-4000-8000-000000000003'::uuid
   )::text,
   'admin'::text,
@@ -607,7 +607,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005004-0000-4000-8000-000000000004'::uuid
   )::text,
   'admin'::text,
@@ -644,7 +644,7 @@ insert into public.role_group_app_roles (
 ) values
   (
     '9000cf05-0000-4000-8000-000000000005'::uuid,
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     'editor'::public.role_level
   ),
   (
@@ -687,7 +687,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005005-0000-4000-8000-000000000005'::uuid
   )::text,
   'editor'::text,
@@ -716,7 +716,7 @@ insert into public.role_group_app_roles (
 ) values
   (
     '9000cf06-0000-4000-8000-000000000006'::uuid,
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     'viewer'::public.role_level
   ),
   (
@@ -759,7 +759,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005006-0000-4000-8000-000000000006'::uuid
   ),
   null::public.role_level,
@@ -777,7 +777,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005007-0000-4000-8000-000000000007'::uuid
   )::text,
   'viewer'::text,
@@ -806,7 +806,7 @@ insert into public.role_group_app_roles (
 ) values
   (
     '9000cf08-0000-4000-8000-000000000008'::uuid,
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     'editor'::public.role_level
   ),
   (
@@ -849,7 +849,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005008-0000-4000-8000-000000000008'::uuid
   )::text,
   'editor'::text,
@@ -878,7 +878,7 @@ insert into public.role_group_app_roles (
 ) values
   (
     '9000cf09-0000-4000-8000-000000000009'::uuid,
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     'viewer'::public.role_level
   ),
   (
@@ -921,14 +921,14 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005009-0000-4000-8000-000000000009'::uuid
   )::text,
   'viewer'::text,
   'user_group share'
 );
 
--- 10 No dashboards role
+-- 10 No data pages role
 set local role postgres;
 
 insert into public.role_groups (
@@ -939,7 +939,7 @@ insert into public.role_groups (
 ) values (
   '9000cf0a-0000-4000-8000-00000000000a'::uuid,
   '90001001-0000-4000-8000-000000000001'::uuid,
-  'util_eff_t10_no_dashboards',
+  'util_eff_t10_no_data_pages',
   false
 );
 
@@ -988,7 +988,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005010-0000-4000-8000-000000000010'::uuid
   ),
   null::public.role_level,
@@ -1008,7 +1008,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005008-0000-4000-8000-000000000008'::uuid
   ),
   null::public.role_level,
@@ -1016,12 +1016,12 @@ select is(
 );
 
 -- requires_app_access truth table cases (subject: bob, in Analytics group).
--- bob was untouched by tests 1-11 so he is still Global Viewer (dashboards:
+-- bob was untouched by tests 1-11 so he is still Global Viewer (data pages:
 -- viewer). Cases below move bob between custom role groups to drive the
 -- truth table.
 
 -- 12 user_group editor share, requires_app_access=false, bob has no
--- dashboards app role. Swap bob to a role group with no dashboards entry.
+-- data pages app role. Swap bob to a role group with no data pages entry.
 set local role postgres;
 
 insert into public.role_groups (
@@ -1032,7 +1032,7 @@ insert into public.role_groups (
 ) values (
   '9000cf0c-0000-4000-8000-00000000000c'::uuid,
   '90001001-0000-4000-8000-000000000001'::uuid,
-  'util_eff_t12_no_dashboards',
+  'util_eff_t12_no_data_pages',
   false
 );
 
@@ -1073,7 +1073,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005012-0000-4000-8000-000000000012'::uuid
   )::text,
   'editor'::text,
@@ -1083,16 +1083,16 @@ select is(
 -- 13 user_group editor share, requires_app_access=true, bob has no app role.
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005013-0000-4000-8000-000000000013'::uuid
   ),
   null::public.role_level,
   'requires_app_access=true blocks share when member has no app role'
 );
 
--- 14 user_group editor share, requires_app_access=true, bob is dashboards
+-- 14 user_group editor share, requires_app_access=true, bob is data pages
 -- viewer. Resource is unrestricted with no resource tags: the share survives
--- the gate because bob has *some* dashboards app role, and the viewer
+-- the gate because bob has *some* data pages app role, and the viewer
 -- app-role candidate participates in max (share editor=2 vs viewer=1).
 set local role postgres;
 
@@ -1104,7 +1104,7 @@ insert into public.role_groups (
 ) values (
   '9000cf0e-0000-4000-8000-00000000000e'::uuid,
   '90001001-0000-4000-8000-000000000001'::uuid,
-  'util_eff_t14_dashboards_viewer',
+  'util_eff_t14_data_pages_viewer',
   false
 );
 
@@ -1115,7 +1115,7 @@ insert into public.role_group_app_roles (
 ) values
   (
     '9000cf0e-0000-4000-8000-00000000000e'::uuid,
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     'viewer'::public.role_level
   ),
   (
@@ -1150,14 +1150,14 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005014-0000-4000-8000-000000000014'::uuid
   )::text,
   'editor'::text,
   'requires_app_access=true with member viewer app role yields share role (editor)'
 );
 
--- 15 user_group editor share, requires_app_access=true, bob is dashboards
+-- 15 user_group editor share, requires_app_access=true, bob is data pages
 -- admin, resource restricted: app-role candidate is suppressed, share wins.
 set local role postgres;
 
@@ -1169,7 +1169,7 @@ insert into public.role_groups (
 ) values (
   '9000cf0f-0000-4000-8000-00000000000f'::uuid,
   '90001001-0000-4000-8000-000000000001'::uuid,
-  'util_eff_t15_dashboards_admin',
+  'util_eff_t15_data_pages_admin',
   false
 );
 
@@ -1180,7 +1180,7 @@ insert into public.role_group_app_roles (
 ) values
   (
     '9000cf0f-0000-4000-8000-00000000000f'::uuid,
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     'admin'::public.role_level
   ),
   (
@@ -1215,7 +1215,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005015-0000-4000-8000-000000000015'::uuid
   )::text,
   'editor'::text,
@@ -1226,7 +1226,7 @@ select is(
 -- candidate participates in max alongside the editor share.
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005016-0000-4000-8000-000000000016'::uuid
   )::text,
   'admin'::text,
@@ -1263,7 +1263,7 @@ insert into public.role_group_app_roles (
   ),
   (
     '9000cf11-0000-4000-8000-000000000011'::uuid,
-    'dashboards'::public.app_type,
+    'data_pages'::public.app_type,
     'viewer'::public.role_level
   ),
   (
@@ -1300,8 +1300,8 @@ select is(
 -- ---------------------------------------------------------------------------
 set local role postgres;
 
--- A dashboard owned by bob, restricted, with zero shares: private to bob.
-insert into public.dashboards (
+-- A data page owned by bob, restricted, with zero shares: private to bob.
+insert into public.data_pages (
   id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted,
   visibility, snapshot_revision
 )
@@ -1321,9 +1321,9 @@ values (
   null
 );
 
--- Same, but public. A public dashboard is never private, whatever
+-- Same, but public. A public data page is never private, whatever
 -- `is_restricted` says, because the anon policy already exposes it.
-insert into public.dashboards (
+insert into public.data_pages (
   id, workspace_id, owner_id, owner_profile_id, name, config, is_restricted,
   visibility, snapshot_revision
 )
@@ -1376,7 +1376,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005090-0000-4000-8000-000000000090'::uuid
   ),
   null::public.role_level,
@@ -1385,7 +1385,7 @@ select is(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005091-0000-4000-8000-000000000091'::uuid
   )::text,
   'admin'::text,
@@ -1401,7 +1401,7 @@ insert into public.resource_shares (
 values (
   '90006090-0000-4000-8000-000000000090'::uuid,
   '90001001-0000-4000-8000-000000000001'::uuid,
-  'dashboard',
+  'data_page',
   '90005090-0000-4000-8000-000000000090'::uuid,
   'user',
   '90000001-0000-4000-8000-000000000001'::uuid,
@@ -1418,7 +1418,7 @@ select set_config(
 
 select is(
   public.util__resource_effective_role (
-    'dashboard'::public.resource_type,
+    'data_page'::public.resource_type,
     '90005090-0000-4000-8000-000000000090'::uuid
   )::text,
   'admin'::text,

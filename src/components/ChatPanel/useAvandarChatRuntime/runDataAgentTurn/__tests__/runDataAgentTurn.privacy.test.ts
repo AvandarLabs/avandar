@@ -4,11 +4,11 @@ import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { runDataAgentTurn } from "../runDataAgentTurn";
 import {
   buildGadgetContextsMap,
-  DASHBOARD_ID,
-  DASHBOARD_REF,
+  DATA_PAGE_ID,
+  DATA_PAGE_REF,
   DATASET_A,
   makeAgentPage,
-  makeDashboardWithTile,
+  makeDataPageWithTile,
   makeDataAgentTurn,
 } from "./runDataAgentTurn.fixtures";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
@@ -61,7 +61,7 @@ vi.mock(
     return {
       createAgentPageNameLoader: () => {
         return {
-          getDashboard: vi.fn().mockResolvedValue(undefined),
+          getDataPage: vi.fn().mockResolvedValue(undefined),
           getMapName: vi.fn().mockResolvedValue(undefined),
           getCaseTypeName: vi.fn().mockResolvedValue(undefined),
         };
@@ -121,7 +121,7 @@ describe("runDataAgentTurn page redaction and reply unmasking", () => {
   it("hides personal values in page SQL behind placeholders", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     createAgentPageContextMock.mockResolvedValueOnce(
-      makeDashboardWithTile(
+      makeDataPageWithTile(
         `SELECT * FROM t WHERE "email" = 'jane.doe@example.com' AND "last_name" = 'Doe' AND "state" = 'Texas'`,
         "Calls to 555-123-4567",
       ),
@@ -129,7 +129,7 @@ describe("runDataAgentTurn page redaction and reply unmasking", () => {
 
     await runDataAgentTurn(
       makeDataAgentTurn("workspace-redaction", "What is this?"),
-      makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+      makeAgentPage(`/acme/dashboards/edit/${DATA_PAGE_ID}`),
     );
 
     expect(_askedTexts()[0]).toContain(
@@ -145,7 +145,7 @@ describe("runDataAgentTurn page redaction and reply unmasking", () => {
     };
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     createAgentPageContextMock.mockResolvedValueOnce(
-      makeDashboardWithTile(`SELECT * FROM t WHERE "last_name" = 'Doe'`),
+      makeDataPageWithTile(`SELECT * FROM t WHERE "last_name" = 'Doe'`),
     );
 
     await runDataAgentTurn(
@@ -153,7 +153,7 @@ describe("runDataAgentTurn page redaction and reply unmasking", () => {
         ...makeDataAgentTurn("workspace-title-mask", "What is this?"),
         titleMaskRef,
       },
-      makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+      makeAgentPage(`/acme/dashboards/edit/${DATA_PAGE_ID}`),
     );
 
     expect(titleMaskRef.current?.("Visits by Doe")).toBe("Visits by <value 1>");
@@ -170,7 +170,7 @@ describe("runDataAgentTurn page redaction and reply unmasking", () => {
       },
     ]);
     createAgentPageContextMock.mockResolvedValueOnce(
-      makeDashboardWithTile(
+      makeDataPageWithTile(
         `WITH x AS (SELECT "First Name" AS n, "state" FROM t) SELECT * FROM x WHERE n = 'Ann' OR "First Name" = 'Jane' AND "state" = 'Texas'`,
         "Visits by Jane",
       ),
@@ -178,7 +178,7 @@ describe("runDataAgentTurn page redaction and reply unmasking", () => {
 
     await runDataAgentTurn(
       makeDataAgentTurn("workspace-headers", "What is this?"),
-      makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+      makeAgentPage(`/acme/dashboards/edit/${DATA_PAGE_ID}`),
     );
 
     expect(_askedTexts()[0]).not.toContain("Ann");
@@ -190,14 +190,14 @@ describe("runDataAgentTurn page redaction and reply unmasking", () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     createAgentPageContextMock
       .mockResolvedValueOnce(
-        makeDashboardWithTile(`SELECT * FROM t WHERE "last_name" = 'Doe'`),
+        makeDataPageWithTile(`SELECT * FROM t WHERE "last_name" = 'Doe'`),
       )
       .mockResolvedValueOnce(
-        makeDashboardWithTile(
+        makeDataPageWithTile(
           `SELECT * FROM t WHERE "last_name" IN ('Roe', 'Doe')`,
         ),
       );
-    const page = makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`);
+    const page = makeAgentPage(`/acme/dashboards/edit/${DATA_PAGE_ID}`);
 
     await runDataAgentTurn(
       makeDataAgentTurn("workspace-vault", "What is this?"),
@@ -232,13 +232,13 @@ describe("runDataAgentTurn page redaction and reply unmasking", () => {
   it("shows a hosted reply with the real value its placeholder stands for", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     createAgentPageContextMock.mockResolvedValueOnce(
-      makeDashboardWithTile(`SELECT * FROM t WHERE "last_name" = 'Doe'`),
+      makeDataPageWithTile(`SELECT * FROM t WHERE "last_name" = 'Doe'`),
     );
     askMock.mockResolvedValueOnce({ text: "<value 1> had 2 visits." });
 
     const result = await runDataAgentTurn(
       makeDataAgentTurn("workspace-reply-unmask", "Who visited?"),
-      makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+      makeAgentPage(`/acme/dashboards/edit/${DATA_PAGE_ID}`),
     );
 
     expect(result.content?.[0]).toEqual({
@@ -253,13 +253,13 @@ describe("runDataAgentTurn page redaction and reply unmasking", () => {
   it("leaves a hosted reply's placeholder as written when no value is held for it", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     createAgentPageContextMock.mockResolvedValueOnce(
-      makeDashboardWithTile(`SELECT * FROM t WHERE "last_name" = 'Doe'`),
+      makeDataPageWithTile(`SELECT * FROM t WHERE "last_name" = 'Doe'`),
     );
     askMock.mockResolvedValueOnce({ text: "<value 9> had 2 visits." });
 
     const result = await runDataAgentTurn(
       makeDataAgentTurn("workspace-reply-unknown", "Who visited?"),
-      makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+      makeAgentPage(`/acme/dashboards/edit/${DATA_PAGE_ID}`),
     );
 
     expect(result).toEqual({
@@ -270,14 +270,14 @@ describe("runDataAgentTurn page redaction and reply unmasking", () => {
 
 describe("runDataAgentTurn mention privacy leaks", () => {
   const tileRef: Gadget.Ref = {
-    gadgetType: "dashboard_tile",
-    gadgetId: DASHBOARD_REF.gadgetId,
+    gadgetType: "data_page_tile",
+    gadgetId: DATA_PAGE_REF.gadgetId,
     subId: "block-1",
   };
   const tileContext: AgentGadgetContext = {
-    kind: "dashboard_tile",
+    kind: "data_page_tile",
     ref: tileRef,
-    dashboardName: "Clinic",
+    dataPageName: "Clinic",
     tile: {
       title: "Jane Doe visits",
       chartType: "table",
@@ -345,9 +345,9 @@ describe("runDataAgentTurn mention privacy leaks", () => {
 
   it("holds: masks a recap-only mention whose dashboard has more than 12 charts", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
-    const bigDashboard: AgentGadgetContext = {
-      kind: "dashboard",
-      ref: DASHBOARD_REF,
+    const bigDataPage: AgentGadgetContext = {
+      kind: "data_page",
+      ref: DATA_PAGE_REF,
       name: "Jane Doe follow-up",
       tiles: [
         ...Array.from({ length: 12 }, (_, index) => {
@@ -363,13 +363,13 @@ describe("runDataAgentTurn mention privacy leaks", () => {
 
     await runDataAgentTurn({
       ...makeDataAgentTurn("workspace-recap-big", [
-        `What is in ${ChatMentionToken.buildToken(DASHBOARD_REF)}?`,
+        `What is in ${ChatMentionToken.buildToken(DATA_PAGE_REF)}?`,
         "Charts.",
         "And in total?",
       ]),
       gadgetContext: {
         attachedRefs: [],
-        contexts: buildGadgetContextsMap(bigDashboard),
+        contexts: buildGadgetContextsMap(bigDataPage),
       },
     });
 

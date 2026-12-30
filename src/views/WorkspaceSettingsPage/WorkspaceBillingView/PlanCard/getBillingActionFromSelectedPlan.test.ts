@@ -52,7 +52,7 @@ function _subscription(
     maxSeatsAllowed: 1,
     maxDatasetsAllowed: 1,
     maxDashboardsAllowed: 1,
-    maxShareableDashboardsAllowed: 0,
+    maxShareableDataPagesAllowed: 0,
     startedAt: new Date(),
     endsAt: undefined,
     endedAt: undefined,

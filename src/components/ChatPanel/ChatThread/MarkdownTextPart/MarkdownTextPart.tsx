@@ -4,7 +4,7 @@ import {
 } from "@assistant-ui/react-markdown";
 import { clsx } from "clsx";
 import remarkGfm from "remark-gfm";
-import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps";
+import { DataPageMaps } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps";
 import { MarkdownCodeHeader } from "@/components/ChatPanel/ChatThread/MarkdownCodeHeader/MarkdownCodeHeader";
 import { ChatSyntaxHighlighterRouter } from "./ChatSyntaxHighlighterRouter";
 import css from "./MarkdownTextPart.module.css";
@@ -16,7 +16,7 @@ const markdownComponents = memoizeMarkdownComponents({
   CodeHeader: MarkdownCodeHeader,
   a: ({ href, ...props }) => {
     const isProtectedMapsLink =
-      typeof href === "string" && DashboardMaps.isHref(href);
+      typeof href === "string" && DataPageMaps.isHref(href);
     return (
       <a
         {...props}

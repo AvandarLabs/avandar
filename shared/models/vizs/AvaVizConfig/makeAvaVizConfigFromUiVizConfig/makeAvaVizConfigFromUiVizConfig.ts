@@ -228,7 +228,7 @@ function _bindSlotToColumnId({
  * or its series dropped. Leaves the input config unchanged.
  *
  * Use it to bind a name-keyed chart config to column IDs, for example one
- * restored from a URL or saved on a dashboard before column IDs.
+ * restored from a URL or saved on a data page before column IDs.
  */
 export function makeAvaVizConfigFromUiVizConfig({
   config,

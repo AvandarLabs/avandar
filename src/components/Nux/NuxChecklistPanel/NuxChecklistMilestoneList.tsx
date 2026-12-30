@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { NuxChecklistMilestoneRow } from "@/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneRow/NuxChecklistMilestoneRow";
 import { nuxSelectors } from "@/components/Nux/NuxStateManager/nuxSelectors/nuxSelectors";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
-import { FIRST_DASHBOARD_MILESTONES } from "@/components/Nux/tutorials/firstDashboard/firstDashboard";
+import { FIRST_DATA_PAGE_MILESTONES } from "@/components/Nux/tutorials/firstDataPage/firstDataPage";
 import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import type { NuxWorkspaceArtifacts } from "@/clients/NuxProgressClient/NuxProgressClient";
 import type { NuxMilestone } from "@/components/Nux/tutorials/NuxTutorial.types";
@@ -23,20 +23,20 @@ function _getMilestoneRowFlags({
   milestone: NuxMilestone;
   completedMilestones: readonly NuxProgress.MilestoneKey[];
   artifacts: NuxWorkspaceArtifacts | undefined;
-}): { isDone: boolean; isLocked: boolean; shareDashboardBlocked: boolean } {
+}): { isDone: boolean; isLocked: boolean; shareDataPageBlocked: boolean } {
   const isDone = completedMilestones.includes(milestone.key);
   const prerequisitesMet = nuxSelectors.areMilestonePrerequisitesMet(
     milestone,
     completedMilestones,
   );
-  const shareDashboardBlocked =
-    milestone.key === "share_dashboard" &&
+  const shareDataPageBlocked =
+    milestone.key === "share_data_page" &&
     prerequisitesMet &&
-    artifacts?.hasDashboard !== true;
+    artifacts?.hasDataPage !== true;
   return {
     isDone,
-    isLocked: !isDone && (!prerequisitesMet || shareDashboardBlocked),
-    shareDashboardBlocked,
+    isLocked: !isDone && (!prerequisitesMet || shareDataPageBlocked),
+    shareDataPageBlocked,
   };
 }
 
@@ -49,7 +49,7 @@ export function NuxChecklistMilestoneList(props: Readonly<Props>): ReactNode {
 
   return (
     <>
-      {FIRST_DASHBOARD_MILESTONES.map((milestone) => {
+      {FIRST_DATA_PAGE_MILESTONES.map((milestone) => {
         const flags = _getMilestoneRowFlags({
           milestone,
           completedMilestones: state.completedMilestones,
@@ -62,7 +62,7 @@ export function NuxChecklistMilestoneList(props: Readonly<Props>): ReactNode {
             isDone={flags.isDone}
             isLocked={flags.isLocked}
             lockedTooltip={
-              flags.shareDashboardBlocked ? blockedCopy : undefined
+              flags.shareDataPageBlocked ? blockedCopy : undefined
             }
             onOpen={() => {
               onOpenMilestone(milestone.key);

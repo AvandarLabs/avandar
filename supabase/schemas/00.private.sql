@@ -1,7 +1,7 @@
 /**
  * The internal schema. Nothing here is API surface: it holds the
  * `security definer` helpers that RLS policies and triggers call, which read
- * past RLS (billing rows, other people's dashboards, whole-workspace
+ * past RLS (billing rows, other people's data pages, whole-workspace
  * inventories) and would be probes if an ordinary user could invoke them.
  *
  * `private` is deliberately absent from `config.toml`'s `[api] schemas` list,

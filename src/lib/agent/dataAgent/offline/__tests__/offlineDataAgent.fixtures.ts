@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { formatDashboardCardLine } from "$/agent/dashboardBlocks/dashboardCardLine";
+import { formatDataPageCardLine } from "$/agent/dataPageBlocks/dataPageCardLine";
 import { buildAgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
@@ -152,41 +152,41 @@ export const EXPLORER_PAGE_WITH_QUERY: AgentPageContext = {
   },
 };
 
-/** Dashboard ID available to offline tests. */
-export const DASHBOARD_ID = "dddddddd-4444-4444-8444-dddddddddddd";
+/** Data page ID available to offline tests. */
+export const DATA_PAGE_ID = "dddddddd-4444-4444-8444-dddddddddddd";
 
-/** Dashboard page available to offline tests. */
-export const DASHBOARD_PAGE: AgentPageContext = {
-  app: "dashboard",
-  dashboard: {
-    id: DASHBOARD_ID,
+/** Data page available to offline tests. */
+export const DATA_PAGE_PAGE: AgentPageContext = {
+  app: "data_page",
+  dataPage: {
+    id: DATA_PAGE_ID,
     name: "Budget",
     tiles: [{ title: "Cases", chartType: "line", sql: 'SELECT 1 FROM "t0"' }],
   },
 };
 
-/** Dashboard available to offline tests. */
-export const DASHBOARD: AgentGadgetContext = {
-  kind: "dashboard",
-  ref: { gadgetType: "dashboard", gadgetId: DASHBOARD_ID, subId: null },
+/** Data page available to offline tests. */
+export const DATA_PAGE: AgentGadgetContext = {
+  kind: "data_page",
+  ref: { gadgetType: "data_page", gadgetId: DATA_PAGE_ID, subId: null },
   name: "Budget",
   tiles: [{ title: "Cases", chartType: "line", sql: 'SELECT 1 FROM "t0"' }],
 };
 
-/** Dashboard tile available to offline tests. */
-export const DASHBOARD_TILE: AgentGadgetContext = {
-  kind: "dashboard_tile",
+/** Data page tile available to offline tests. */
+export const DATA_PAGE_TILE: AgentGadgetContext = {
+  kind: "data_page_tile",
   ref: {
-    gadgetType: "dashboard_tile",
-    gadgetId: DASHBOARD_ID,
+    gadgetType: "data_page_tile",
+    gadgetId: DATA_PAGE_ID,
     subId: "tile-1",
   },
-  dashboardName: "Budget",
+  dataPageName: "Budget",
   tile: { title: "Cases", chartType: "line", sql: 'SELECT 1 FROM "t0"' },
 };
 
 /** Cancelled card line available to offline tests. */
-export const CANCELLED_CARD_LINE = formatDashboardCardLine(
+export const CANCELLED_CARD_LINE = formatDataPageCardLine(
   { kind: "cancelled" },
   (text) => {
     return text;
@@ -224,7 +224,7 @@ export function buildTurnTexts(turns: readonly TurnInput[]): string[] {
       attachedBlock: blocks.attachedBlock,
       previousAttachedBlock: lastAttachedBlock,
       mentionedBlock: blocks.mentionedBlock,
-      dashboardCardLines: turn.cardLines,
+      dataPageCardLines: turn.cardLines,
     });
     lastPageBlock = blocks.pageBlock ?? lastPageBlock;
     lastAttachedBlock = blocks.attachedBlock;

@@ -9,8 +9,8 @@ import {
 } from "@tabler/icons-react";
 import {
   useConceptSummary,
-  useDashboardSummary,
-  useDashboardTileSummary,
+  useDataPageSummary,
+  useDataPageTileSummary,
   useDatasetSummary,
   useIndividualSummary,
   useMapSummary,
@@ -57,7 +57,7 @@ export type GadgetDefinition = {
   /** The capitalized type name, such as beside a card's title. */
   label: MessageDescriptor;
 
-  /** The editor's action that opens the gadget, such as "Open dashboard". */
+  /** The editor's action that opens the gadget, such as "Open data page". */
   openLabel: MessageDescriptor;
   loadingLabel: MessageDescriptor;
   unavailableLabel: MessageDescriptor;
@@ -79,23 +79,23 @@ export type GadgetDefinition = {
  */
 export const GADGET_REGISTRY: Readonly<Record<Gadget.Type, GadgetDefinition>> =
   {
-    dashboard: {
+    data_page: {
       Icon: IconLayoutDashboard,
       label: msg`Dashboard`,
       openLabel: msg`Open dashboard`,
       loadingLabel: msg`Loading dashboard`,
       unavailableLabel: msg`Unavailable dashboard`,
       limitedAudienceHint: msg`Only some people can open this dashboard. Teammates on this case without access will see "Unavailable".`,
-      useGadgetSummary: useDashboardSummary,
+      useGadgetSummary: useDataPageSummary,
     },
-    dashboard_tile: {
+    data_page_tile: {
       Icon: IconChartBar,
       label: msg`Dashboard tile`,
       openLabel: msg`Open dashboard tile`,
       loadingLabel: msg`Loading dashboard tile`,
       unavailableLabel: msg`Unavailable dashboard tile`,
       limitedAudienceHint: msg`Only some people can open this dashboard tile. Teammates on this case without access will see "Unavailable".`,
-      useGadgetSummary: useDashboardTileSummary,
+      useGadgetSummary: useDataPageTileSummary,
     },
     dataset: {
       Icon: IconDatabase,

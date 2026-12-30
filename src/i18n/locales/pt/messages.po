@@ -2701,8 +2701,8 @@ msgid "{areaValue} m²"
 msgstr "{areaValue} m²"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardOpenLink.tsx
-msgid "Open {dashboardName}"
-msgstr "Abrir {dashboardName}"
+msgid "Open {dataPageName}"
+msgstr "Abrir {dataPageName}"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons.tsx
 #: src/components/ChatPanel/ClarificationCard/ClarificationAnswerActions.tsx
@@ -12730,8 +12730,8 @@ msgid "Target values"
 msgstr "Valores de destino"
 
 #: src/views/DataExplorerApp/SaveToDashboardModal/useSaveToDashboardModal.tsx
-msgid "Added to \"{dashboardName}\""
-msgstr "Adicionado a \"{dashboardName}\""
+msgid "Added to \"{dataPageName}\""
+msgstr "Adicionado a \"{dataPageName}\""
 
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 msgid "No rows were read successfully. Adjust the parse settings below, or "
@@ -12833,8 +12833,8 @@ msgid "join key"
 msgstr "chave de junção"
 
 #: src/views/DataExplorerApp/SaveToDashboardModal/useSaveToDashboardModal.tsx
-msgid "Created \"{dashboardName}\""
-msgstr "Criado \"{dashboardName}\""
+msgid "Created \"{dataPageName}\""
+msgstr "Criado \"{dataPageName}\""
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogUpdatedWithinSelect.tsx
 msgid "Past month"

@@ -12,9 +12,9 @@ const CHAT_MESSAGE_SENT_EVENT = {
 };
 
 const FILTER_CHANGED_EVENT = {
-  event: "dashboard.filter_changed" as const,
+  event: "data_page.filter_changed" as const,
   payload: {
-    dashboardId: "dashboard-1",
+    dataPageId: "data-page-1",
     filterId: "filter-1",
     mode: "select_multi" as const,
     wasCleared: false,
@@ -84,7 +84,7 @@ describe("AnalyticsClient.logEvent", () => {
 
     expect(insertMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        event_name: "dashboard.filter_changed",
+        event_name: "data_page.filter_changed",
         client: "web",
         app_version: import.meta.env.VITE_APP_VERSION,
         user_id: "user-1",

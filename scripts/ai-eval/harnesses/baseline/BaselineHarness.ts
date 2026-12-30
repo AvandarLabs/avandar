@@ -8,7 +8,7 @@ import { addEvalUsage, EMPTY_EVAL_USAGE } from "../EvalHarness";
 import { answerBaselineClarification } from "./baselineClarifications";
 import { toBaselinePageContext } from "./baselinePageContext";
 import {
-  applyBaselineDashboardBlock,
+  applyBaselineDataPageBlock,
   applyBaselineSql,
   BASELINE_COPY,
   getAppliedBaselineSql,
@@ -159,7 +159,7 @@ async function _runModelTurn(
     answer.error = `Chat request failed: ${response.error ?? "no response"}`;
     return true;
   }
-  if (await applyBaselineDashboardBlock({ state, result, answer })) {
+  if (await applyBaselineDataPageBlock({ state, result, answer })) {
     return true;
   }
   const appliedSql = getAppliedBaselineSql({ result, context: state.context });
@@ -184,8 +184,8 @@ async function _runModelTurn(
       answer,
     });
   }
-  const text = result.dashboardBlock
-    ? BASELINE_COPY.dashboardOnly
+  const text = result.dataPageBlock
+    ? BASELINE_COPY.dataPageOnly
     : result.assistantText;
   return _finishTextReply({
     state,
@@ -209,7 +209,7 @@ async function _runAttempt(
     toolNames: [],
     usage: EMPTY_EVAL_USAGE,
     latencyMs: 0,
-    dashboardWrites: [],
+    dataPageWrites: [],
   };
   state.context = toBaselinePageContext(question) ?? state.context;
   for (let turn = 0; turn < MAX_MODEL_TURNS_PER_QUESTION; turn += 1) {

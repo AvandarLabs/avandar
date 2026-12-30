@@ -29,13 +29,13 @@ export type DataAgentRunState = {
    * block, and its summary is the reply. Saved maps record `mapPlacement`
    * so the browser renders localized copy without model-supplied text.
    */
-  dashboardBlock?: {
+  dataPageBlock?: {
     summary: string;
     mapPlacement?: "added_to_editor" | "card_shown";
   };
   /** Set when a Map placement was invalid, refused, or unavailable. */
   mapUnavailable?: true;
-  /** Set when a Map or dashboard check hit a connection error. */
+  /** Set when a Map or data page check hit a connection error. */
   mapNetworkError?: true;
   /** Set when a tool stopped because the turn became stale. */
   isStaleRun?: true;
@@ -67,7 +67,7 @@ export function createDataAgentRunState(): DataAgentRunState {
 
 /**
  * The run state for one new user message. Query bookkeeping starts over, and
- * so do the last query and the dashboard block. Both are explicitly
+ * so do the last query and the data page block. Both are explicitly
  * undefined so that merging this into the live state clears the earlier
  * answer's values: an optional field left out of the result would survive
  * the merge. Earlier user texts stay, so a retry of a column question is
@@ -80,7 +80,7 @@ export function beginDataAgentRun(
   return {
     ...createDataAgentRunState(),
     lastQuery: undefined,
-    dashboardBlock: undefined,
+    dataPageBlock: undefined,
     mapUnavailable: undefined,
     mapNetworkError: undefined,
     isStaleRun: undefined,

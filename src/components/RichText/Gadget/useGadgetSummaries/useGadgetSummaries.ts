@@ -2,11 +2,11 @@ import { formatDate } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { vizTypeLabel } from "$/copy/vizTypeLabel";
-import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
+import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import {
-  countDashboardTiles,
-  findDashboardTile,
-} from "@/clients/dashboards/findDashboardTile/findDashboardTile";
+  countDataPageTiles,
+  findDataPageTile,
+} from "@/clients/dataPages/findDataPageTile/findDataPageTile";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { AvaMapClient } from "@/clients/maps/AvaMapClient/AvaMapClient";
@@ -17,7 +17,7 @@ import { AppLinks } from "@/config/AppLinks/AppLinks";
 import { useDatasetSourceLabels } from "@/hooks/datasets/useDatasetSourceLabels";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { Concept } from "$/models/ontology/Concept/Concept";
@@ -32,7 +32,7 @@ import type {
 import type { MessageDescriptor } from "@lingui/core";
 
 const AUDIENCE_LABELS: Readonly<
-  Record<Dashboard.Visibility, MessageDescriptor>
+  Record<DataPage.Visibility, MessageDescriptor>
 > = {
   draft: msg`Draft`,
   workspace: msg`Workspace`,
@@ -46,16 +46,16 @@ function _buildUpdatedFact(updatedAt: string): GadgetFact {
   };
 }
 
-function _buildDashboardLink(options: {
+function _buildDataPageLink(options: {
   workspaceSlug: string;
-  dashboardId: string;
+  dataPageId: string;
   tileId?: string;
 }): GadgetLinkTarget {
   return {
-    to: "/$workspaceSlug/dashboards/preview/$dashboardId",
+    to: "/$workspaceSlug/dashboards/preview/$dataPageId",
     params: {
       workspaceSlug: options.workspaceSlug,
-      dashboardId: options.dashboardId,
+      dataPageId: options.dataPageId,
     },
     ...(options.tileId ? { search: { tile: options.tileId } } : {}),
   };
@@ -95,71 +95,71 @@ function _isInWorkspace({
 }
 
 /**
- * Summarizes a dashboard for a gadget chip or card: its tile count, who can
- * see it, and when it last changed. Opens in the dashboard preview.
+ * Summarizes a data page for a gadget chip or card: its tile count, who can
+ * see it, and when it last changed. Opens in the data page preview.
  */
-export function useDashboardSummary(
+export function useDataPageSummary(
   ref: Gadget.Ref,
   { withFacts }: GadgetSummaryOptions,
 ): GadgetSummary {
   const { i18n } = useLingui();
   const workspace = useCurrentWorkspace();
-  const [dashboard, isLoading] = DashboardClient.useGetById({
-    id: ref.gadgetId as Dashboard.Id,
+  const [dataPage, isLoading] = DataPageClient.useGetById({
+    id: ref.gadgetId as DataPage.Id,
   });
   if (isLoading) {
     return { status: "loading" };
   }
-  if (!dashboard || !_isInWorkspace({ row: dashboard, workspace })) {
+  if (!dataPage || !_isInWorkspace({ row: dataPage, workspace })) {
     return { status: "unavailable" };
   }
   return {
     status: "available",
-    name: dashboard.name,
+    name: dataPage.name,
     facts: withFacts
       ? [
           {
             label: msg`Tiles`,
-            value: String(countDashboardTiles(dashboard.config)),
+            value: String(countDataPageTiles(dataPage.config)),
           },
           {
             label: msg`Audience`,
-            value: i18n._(AUDIENCE_LABELS[dashboard.visibility]),
+            value: i18n._(AUDIENCE_LABELS[dataPage.visibility]),
           },
-          _buildUpdatedFact(dashboard.updatedAt),
+          _buildUpdatedFact(dataPage.updatedAt),
         ]
       : [],
-    link: _buildDashboardLink({
+    link: _buildDataPageLink({
       workspaceSlug: workspace.slug,
-      dashboardId: dashboard.id,
+      dataPageId: dataPage.id,
     }),
   };
 }
 
 /**
- * Summarizes one tile of a dashboard for a gadget chip or card, named after
- * its prompt. Unavailable when the dashboard no longer holds the tile. Opens
- * the dashboard preview scrolled to the tile.
+ * Summarizes one tile of a data page for a gadget chip or card, named after
+ * its prompt. Unavailable when the data page no longer holds the tile. Opens
+ * the data page preview scrolled to the tile.
  */
-export function useDashboardTileSummary(
+export function useDataPageTileSummary(
   ref: Gadget.Ref,
   { withFacts }: GadgetSummaryOptions,
 ): GadgetSummary {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
-  const [dashboard, isLoading] = DashboardClient.useGetById({
-    id: ref.gadgetId as Dashboard.Id,
+  const [dataPage, isLoading] = DataPageClient.useGetById({
+    id: ref.gadgetId as DataPage.Id,
   });
   if (isLoading) {
     return { status: "loading" };
   }
   const tile =
-    dashboard &&
-    _isInWorkspace({ row: dashboard, workspace }) &&
+    dataPage &&
+    _isInWorkspace({ row: dataPage, workspace }) &&
     ref.subId !== null
-      ? findDashboardTile(dashboard.config, ref.subId)
+      ? findDataPageTile(dataPage.config, ref.subId)
       : undefined;
-  if (!dashboard || !tile) {
+  if (!dataPage || !tile) {
     return { status: "unavailable" };
   }
   return {
@@ -167,17 +167,17 @@ export function useDashboardTileSummary(
     name: tile.prompt ?? t`Untitled chart`,
     facts: withFacts
       ? [
-          { label: msg`Dashboard`, value: dashboard.name },
+          { label: msg`Dashboard`, value: dataPage.name },
           ..._getChartFactsFromVizType({
             vizType: tile.vizType,
             pluginChartLabel: t`Plugin chart`,
           }),
-          _buildUpdatedFact(dashboard.updatedAt),
+          _buildUpdatedFact(dataPage.updatedAt),
         ]
       : [],
-    link: _buildDashboardLink({
+    link: _buildDataPageLink({
       workspaceSlug: workspace.slug,
-      dashboardId: dashboard.id,
+      dataPageId: dataPage.id,
       tileId: tile.id,
     }),
   };

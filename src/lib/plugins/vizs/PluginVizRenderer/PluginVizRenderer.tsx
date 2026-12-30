@@ -31,7 +31,7 @@ type Props = {
 /**
  * Draws a stored plugin chart from the plugins this deployment bundles, the
  * `plugin` branch of `VisualizationContainer`. It needs neither the plugin
- * host nor a workspace, so a plugin chart also draws on a public dashboard
+ * host nor a workspace, so a plugin chart also draws on a public data page
  * link. A config that fails validation, a plugin or chart type that is not
  * bundled, unset required settings, code that fails to load, and a chart
  * that fails to render each show their own state in the chart area.

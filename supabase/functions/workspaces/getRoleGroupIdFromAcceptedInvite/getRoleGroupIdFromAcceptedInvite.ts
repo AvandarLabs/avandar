@@ -9,7 +9,7 @@ export const WorkspaceInviteRoleOverrideSchema = z.object({
   app: z.enum([
     "data_sources",
     "data_explorer",
-    "dashboards",
+    "data_pages",
     "gis",
     "settings",
   ]),

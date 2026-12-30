@@ -84,24 +84,24 @@ export function makeDataset(name: string): AgentGadgetContext {
 export function makeTile(
   title: string,
   sql: string,
-  dashboardName = "Clinic",
+  dataPageName = "Clinic",
 ): AgentGadgetContext {
   return {
-    kind: "dashboard_tile",
-    ref: makeRef("dashboard_tile", "block-1"),
-    dashboardName,
+    kind: "data_page_tile",
+    ref: makeRef("data_page_tile", "block-1"),
+    dataPageName,
     tile: { title, chartType: "bar", sql },
   };
 }
 
-/** A dashboard of `count` ordinary charts, each with SQL. */
-export function makeFullDashboard(
+/** A data page of `count` ordinary charts, each with SQL. */
+export function makeFullDataPage(
   name: string,
   count = 12,
 ): AgentGadgetContext {
   return {
-    kind: "dashboard",
-    ref: makeRef("dashboard"),
+    kind: "data_page",
+    ref: makeRef("data_page"),
     name,
     tiles: Array.from({ length: count }, (_, index) => {
       return {

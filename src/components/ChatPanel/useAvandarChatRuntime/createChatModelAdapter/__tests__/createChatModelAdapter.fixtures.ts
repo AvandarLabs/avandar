@@ -44,30 +44,30 @@ export const DATASET_CONTEXT: AgentGadgetContext = {
   name: "US deaths",
 };
 
-/** Dashboard ref available to create chat model adapter tests. */
-export const DASHBOARD_REF: Gadget.Ref = {
-  gadgetType: "dashboard",
+/** Data page ref available to create chat model adapter tests. */
+export const DATA_PAGE_REF: Gadget.Ref = {
+  gadgetType: "data_page",
   gadgetId: "eeeeeeee-5555-4555-8555-eeeeeeeeeeee",
   subId: null,
 };
-/** Dashboard context available to create chat model adapter tests. */
-export const DASHBOARD_CONTEXT: AgentGadgetContext = {
-  kind: "dashboard",
-  ref: DASHBOARD_REF,
+/** Data page context available to create chat model adapter tests. */
+export const DATA_PAGE_CONTEXT: AgentGadgetContext = {
+  kind: "data_page",
+  ref: DATA_PAGE_REF,
   name: "Weekly outbreak",
   tiles: [],
 };
 
 /** Every loaded context, keyed as the loader keys them. */
 export const LOADED_CONTEXTS = new Map(
-  [DATASET_CONTEXT, DASHBOARD_CONTEXT].map((context) => {
+  [DATASET_CONTEXT, DATA_PAGE_CONTEXT].map((context) => {
     return [ChatMentionToken.buildRefKey(context.ref), context] as const;
   }),
 );
 
-/** Personal dashboard tile fixtures used in privacy leak regression tests. */
+/** Personal data page tile fixtures used in privacy leak regression tests. */
 export const PERSONAL_TILE_REF: Gadget.Ref = {
-  gadgetType: "dashboard_tile",
+  gadgetType: "data_page_tile",
   gadgetId: "ffffffff-6666-4666-8666-ffffffffffff",
   subId: "block-1",
 };
@@ -76,9 +76,9 @@ export const PERSONAL_TILE_TOKEN =
   ChatMentionToken.buildToken(PERSONAL_TILE_REF);
 /** Personal tile available to create chat model adapter tests. */
 export const PERSONAL_TILE = {
-  kind: "dashboard_tile",
+  kind: "data_page_tile",
   ref: PERSONAL_TILE_REF,
-  dashboardName: "Clinic",
+  dataPageName: "Clinic",
   tile: {
     title: "Visits by Jane Doe",
     chartType: "bar",
@@ -105,7 +105,7 @@ export function createTestAdapter(
       workspaceIdRef: ref("workspace-1"),
       workspaceRef: ref({ id: "workspace-1" }),
       pathnameRef: ref("/acme/dashboards"),
-      dashboardEditorStateRef: ref({}),
+      dataPageEditorStateRef: ref({}),
       parseSqlRef: ref(vi.fn()),
       copyRef: ref({
         offlineModelRequired: OFFLINE_MODEL_REQUIRED,
@@ -114,7 +114,7 @@ export function createTestAdapter(
         chartNotBuilt: CHART_NOT_BUILT,
       }),
       dataExplorerDispatch: {},
-      dashboardEditorDispatch: {},
+      dataPageEditorDispatch: {},
       chatPanelDispatch: { setPendingClarification: vi.fn() },
       contextTrayRef: ref([]),
       sessionKindRef: ref("data"),

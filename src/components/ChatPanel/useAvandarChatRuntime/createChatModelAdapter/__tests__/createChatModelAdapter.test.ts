@@ -165,7 +165,7 @@ describe("createChatModelAdapter", () => {
   });
 
   it("never sends a model with a cloud chat request", async () => {
-    const result = await askSimple(createTestAdapter("dashboards"));
+    const result = await askSimple(createTestAdapter("data_pages"));
 
     expect(result).toEqual({
       content: [{ type: "text", text: "cloud reply" }],
@@ -184,7 +184,7 @@ describe("createChatModelAdapter", () => {
   });
 
   it("keeps a stored case id out of today's chat request", async () => {
-    await askAfterStoredCaseView(createTestAdapter("dashboards"));
+    await askAfterStoredCaseView(createTestAdapter("data_pages"));
 
     const sent = JSON.stringify(apiPostMock.mock.calls[0]![0].body.messages);
     expect(sent).toContain("/acme/individual-manager/c1/<case>");
@@ -196,7 +196,7 @@ describe("createChatModelAdapter", () => {
       "Why does route=/acme/individual-manager/c1/" +
       `${CASE_INDIVIDUAL_ID} look empty?`;
 
-    await createTestAdapter("dashboards").run(
+    await createTestAdapter("data_pages").run(
       _runOptionsFromTurns([
         {
           role: "user",
@@ -226,7 +226,7 @@ describe("createChatModelAdapter", () => {
   it("runs the offline agent outside the Data Explorer with offline mode on", async () => {
     OfflineModeStore.setOn(true);
 
-    const result = await askSimple(createTestAdapter("dashboards"));
+    const result = await askSimple(createTestAdapter("data_pages"));
 
     expect(result).toEqual(
       OfflineAnswerMessage.mark({
@@ -242,7 +242,7 @@ describe("createChatModelAdapter", () => {
     OfflineModeStore.setOn(true);
 
     const result = await askSimple(
-      createTestAdapter("dashboards", {
+      createTestAdapter("data_pages", {
         sessionKindRef: { current: "case-design" },
       } as Partial<CreateChatModelAdapterOptions>),
     );
@@ -280,18 +280,18 @@ describe("createChatModelAdapter", () => {
     expect(runOfflineDataAgentTurnMock).not.toHaveBeenCalled();
   });
 
-  it("opts into supportsDashboardMaps on web but omits it on desktop", async () => {
-    await askSimple(createTestAdapter("dashboards"));
-    expect(apiPostMock.mock.calls[0]?.[0].body.supportsDashboardMaps).toBe(
+  it("opts into supportsDataPageMaps on web but omits it on desktop", async () => {
+    await askSimple(createTestAdapter("data_pages"));
+    expect(apiPostMock.mock.calls[0]?.[0].body.supportsDataPageMaps).toBe(
       true,
     );
 
     apiPostMock.mockClear();
     document.documentElement.dataset.avaPlatform = "desktop";
     try {
-      await askSimple(createTestAdapter("dashboards"));
+      await askSimple(createTestAdapter("data_pages"));
       expect(
-        apiPostMock.mock.calls[0]?.[0].body.supportsDashboardMaps,
+        apiPostMock.mock.calls[0]?.[0].body.supportsDataPageMaps,
       ).toBeUndefined();
     } finally {
       delete document.documentElement.dataset.avaPlatform;

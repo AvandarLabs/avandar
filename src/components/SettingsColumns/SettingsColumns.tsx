@@ -57,7 +57,7 @@ type Props = {
  * `auto-fit` + `minmax`, never by the viewport. That matters because the Data
  * Explorer slate loses 380px the moment the AI chat panel opens, with no
  * viewport change at all, and because the same forms render inside the much
- * narrower dashboard settings panel.
+ * narrower data page settings panel.
  */
 export function SettingsColumns({
   groups,

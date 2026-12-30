@@ -1,8 +1,8 @@
 import { RESERVED_AI_TOOL_NAMES } from "@avandar/plugin-manifest";
 import { describe, expect, it } from "vitest";
 import {
-  ADD_DASHBOARD_BLOCK_TOOL,
-  ADD_DASHBOARD_BLOCK_TOOL_V7,
+  ADD_DATA_PAGE_BLOCK_TOOL,
+  ADD_DATA_PAGE_BLOCK_TOOL_V7,
   DATA_AGENT_PROMPT_ID,
   DATA_AGENT_PROMPT_IDS,
   DATA_AGENT_TOOLS,
@@ -53,7 +53,7 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
     });
 
     expect(_namesOf(promptId)).toEqual(threeTools);
-    expect(_namesOf(promptId)).not.toContain(ADD_DASHBOARD_BLOCK_TOOL.name);
+    expect(_namesOf(promptId)).not.toContain(ADD_DATA_PAGE_BLOCK_TOOL.name);
   });
 
   it("gives v6 the dashboard tool last", () => {
@@ -61,12 +61,12 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
       "run_query",
       "lookup_values",
       "ask_user",
-      ADD_DASHBOARD_BLOCK_TOOL.name,
+      ADD_DATA_PAGE_BLOCK_TOOL.name,
     ]);
   });
 
   it("keeps v6's add_dashboard_block schema free of Map and mapId", () => {
-    const serialized = JSON.stringify(ADD_DASHBOARD_BLOCK_TOOL.parameters);
+    const serialized = JSON.stringify(ADD_DATA_PAGE_BLOCK_TOOL.parameters);
 
     expect(serialized).not.toContain('"Map"');
     expect(serialized).not.toContain('"mapId"');
@@ -79,9 +79,9 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
       "run_query",
       "lookup_values",
       "ask_user",
-      ADD_DASHBOARD_BLOCK_TOOL_V7.name,
+      ADD_DATA_PAGE_BLOCK_TOOL_V7.name,
     ]);
-    const serialized = JSON.stringify(ADD_DASHBOARD_BLOCK_TOOL_V7.parameters);
+    const serialized = JSON.stringify(ADD_DATA_PAGE_BLOCK_TOOL_V7.parameters);
     expect(serialized).toContain('"Map"');
     expect(serialized).toContain('"mapId"');
   });

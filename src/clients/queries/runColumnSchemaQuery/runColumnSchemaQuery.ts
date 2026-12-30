@@ -9,7 +9,7 @@ import type { StructuredQueryAuth } from "@/clients/queries/runStructuredQuery/r
  * some SQL produces, without reading any rows or recording query analytics.
  *
  * Use it when only a query's shape matters, for example to give each column
- * of a dashboard chart's SQL a column ID.
+ * of a data page chart's SQL a column ID.
  */
 export async function runColumnSchemaQuery(
   options: Readonly<{

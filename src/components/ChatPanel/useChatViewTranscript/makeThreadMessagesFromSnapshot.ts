@@ -24,7 +24,7 @@ export function makeThreadMessagesFromSnapshot(
 export function makeNewChatThreadMessagesFromPageContext(
   options: Readonly<{
     pageContext: Readonly<
-      Pick<ChatPageContext.T, "app" | "openDatasetId" | "dashboardId">
+      Pick<ChatPageContext.T, "app" | "openDatasetId" | "dataPageId">
     >;
     pathname: string;
   }>,

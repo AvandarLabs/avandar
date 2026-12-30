@@ -8,17 +8,17 @@ import {
   assumptionNeedsSignInOrApproval,
   buildSqlNotAppliedAssistantText,
 } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
-import { applyHostedMapOrBlockedResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse";
-import { dashboardBlockToExplorerResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlockToExplorerResponse/dashboardBlockToExplorerResponse";
+import { applyHostedMapOrBlockedResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dataPageBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse";
+import { dataPageBlockToExplorerResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dataPageBlockToExplorerResponse/dataPageBlockToExplorerResponse";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
-import { shouldQueueDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/shouldQueueDashboardBlock/shouldQueueDashboardBlock";
+import { shouldQueueDataPageBlock } from "@/components/ChatPanel/useAvandarChatRuntime/shouldQueueDataPageBlock/shouldQueueDataPageBlock";
 import { waitForAppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { isSchemaAnswerTurn } from "@/lib/agent/schemaAnswer/isSchemaAnswerTurn";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import { notifyError } from "@/utils/notifications/notify";
-import { buildPendingDashboardBlock } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/buildPendingDashboardBlock";
+import { buildPendingDataPageBlock } from "@/views/DataPagesApp/AvaPage/pblocks/buildPendingDataPageBlock/buildPendingDataPageBlock";
 import { applyCreatedCaseTypes } from "@/views/OntologyDesignerApp/applyCreatedCaseTypes/applyCreatedCaseTypes";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
@@ -29,9 +29,9 @@ import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStat
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { AppliedSqlOutcome } from "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome";
 import type {
-  DashboardEditorAppState,
-  DashboardEditorStateManager,
-} from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+  DataPageEditorAppState,
+  DataPageEditorStateManager,
+} from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 import type { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
 import type { ChatModelRunResult } from "@assistant-ui/react";
@@ -56,10 +56,10 @@ type ApplyChatModelTurnResponseOptions = {
   parseSqlRef: MutableRefObject<
     ReturnType<typeof useSqlToStructuredQuery>["parseSql"]
   >;
-  dashboardEditorStateRef: MutableRefObject<DashboardEditorAppState>;
+  dataPageEditorStateRef: MutableRefObject<DataPageEditorAppState>;
   dataExplorerDispatch: ReturnType<typeof DataExplorerStateManager.useDispatch>;
-  dashboardEditorDispatch: ReturnType<
-    typeof DashboardEditorStateManager.useDispatch
+  dataPageEditorDispatch: ReturnType<
+    typeof DataPageEditorStateManager.useDispatch
   >;
   chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
 };
@@ -136,30 +136,30 @@ async function _getAppliedSqlOutcome(
     : "unknown";
 }
 
-function _queueDashboardBlockHandler(
+function _queueDataPageBlockHandler(
   options: Readonly<ApplyChatModelTurnResponseOptions>,
 ) {
-  return (block: NonNullable<ChatResponse.T["dashboardBlock"]>): void => {
+  return (block: NonNullable<ChatResponse.T["dataPageBlock"]>): void => {
     if (
       _isAbandoned(options) ||
-      !shouldQueueDashboardBlock(options.currentPageContext.dashboardId)
+      !shouldQueueDataPageBlock(options.currentPageContext.dataPageId)
     ) {
       return;
     }
-    const payload = ChatAnalyticsPayloads.fromDashboardBlock({
+    const payload = ChatAnalyticsPayloads.fromDataPageBlock({
       block,
-      dashboardId: options.currentPageContext.dashboardId,
-      editorState: options.dashboardEditorStateRef.current,
+      dataPageId: options.currentPageContext.dataPageId,
+      editorState: options.dataPageEditorStateRef.current,
     });
-    options.dashboardEditorDispatch.queuePendingBlock({
+    options.dataPageEditorDispatch.queuePendingBlock({
       pendingId: crypto.randomUUID(),
-      block: buildPendingDashboardBlock(block),
-      dashboardId: options.currentPageContext.dashboardId,
+      block: buildPendingDataPageBlock(block),
+      dataPageId: options.currentPageContext.dataPageId,
     });
     void AnalyticsClient.logEvent({
-      event: "dashboard.block_added_via_chat",
+      event: "data_page.block_added_via_chat",
       workspaceId: options.workspaceId,
-      app: "dashboards",
+      app: "data_pages",
       payload,
     });
   };
@@ -190,7 +190,7 @@ function _buildTurnResponseHandlers(
   options: Readonly<ApplyChatModelTurnResponseOptions>,
 ) {
   return {
-    queueDashboardBlock: _queueDashboardBlockHandler(options),
+    queueDataPageBlock: _queueDataPageBlockHandler(options),
     applyCreatedCaseTypes: (
       caseTypes: NonNullable<ChatResponse.T["createdCaseTypes"]>,
     ) => {
@@ -232,7 +232,7 @@ async function _applyGeneratedSqlIfNeeded(
   options: Readonly<{
     turn: Readonly<ApplyChatModelTurnResponseOptions>;
     explorerResponse:
-      | ReturnType<typeof dashboardBlockToExplorerResponse>
+      | ReturnType<typeof dataPageBlockToExplorerResponse>
       | undefined;
   }>,
 ): Promise<{
@@ -285,24 +285,24 @@ function _buildUnappliedSqlResult(
   };
 }
 
-function _buildDashboardBlockFallback(
+function _buildDataPageBlockFallback(
   options: Readonly<ApplyChatModelTurnResponseOptions>,
 ): string | undefined {
-  const block = options.response.dashboardBlock;
+  const block = options.response.dataPageBlock;
   if (!block) {
     return undefined;
   }
   const copy = options.copyRef.current;
-  return shouldQueueDashboardBlock(options.currentPageContext.dashboardId)
-    ? copy.formatDashboardBlockAdded(block)
-    : copy.dashboardOnlyBlock;
+  return shouldQueueDataPageBlock(options.currentPageContext.dataPageId)
+    ? copy.formatDataPageBlockAdded(block)
+    : copy.dataPageOnlyBlock;
 }
 
 async function _finishAppliedTurn(
   options: Readonly<{
     turn: Readonly<ApplyChatModelTurnResponseOptions>;
     explorerResponse:
-      | ReturnType<typeof dashboardBlockToExplorerResponse>
+      | ReturnType<typeof dataPageBlockToExplorerResponse>
       | undefined;
   }>,
 ): Promise<ChatModelRunResult> {
@@ -325,7 +325,7 @@ async function _finishAppliedTurn(
   }
   const applied = await applyChatTurnResponse({
     response: options.turn.response,
-    dashboardBlockFallback: _buildDashboardBlockFallback(options.turn),
+    dataPageBlockFallback: _buildDataPageBlockFallback(options.turn),
     sqlOutcome,
     sqlOutcomeCopy: {
       rows: options.turn.copyRef.current.sqlResultsReady,
@@ -343,7 +343,7 @@ async function _applyTurnResponseBody(
 ): Promise<ChatModelRunResult> {
   const explorerResponse =
     rawOptions.currentPageContext.app === "data-explorer"
-      ? dashboardBlockToExplorerResponse(rawOptions.response)
+      ? dataPageBlockToExplorerResponse(rawOptions.response)
       : undefined;
   const earlyResult = await applyHostedMapOrBlockedResponse({
     turn: {
@@ -351,7 +351,7 @@ async function _applyTurnResponseBody(
       isGenerationStale: () => {
         return _isAbandoned(rawOptions);
       },
-      queueBlock: _queueDashboardBlockHandler(rawOptions),
+      queueBlock: _queueDataPageBlockHandler(rawOptions),
     },
     explorerResponse,
   });

@@ -47,8 +47,8 @@ describe("nuxActions.restart", () => {
       completedMilestones: [
         "add_dataset",
         "run_query",
-        "build_dashboard",
-        "share_dashboard",
+        "build_data_page",
+        "share_data_page",
       ],
     });
     expect(nextState.status).toBe("in_progress");
@@ -63,8 +63,8 @@ describe("nuxActions.restart", () => {
       completedMilestones: [
         "add_dataset",
         "run_query",
-        "build_dashboard",
-        "share_dashboard",
+        "build_data_page",
+        "share_data_page",
       ],
     });
     expect(nextState.isCatchUpSuppressed).toBe(true);

@@ -111,15 +111,15 @@ vi.mock(
   },
 );
 
-const DASHBOARD_ID = "cccccccc-3333-4333-8333-cccccccccccc";
+const DATA_PAGE_ID = "cccccccc-3333-4333-8333-cccccccccccc";
 const DATASET = {
   id: "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb",
   name: "cases.csv",
   columns: [{ name: "cases", dataType: "bigint" }],
 };
 const PAGE: AgentPageContext = {
-  app: "dashboard",
-  dashboard: { id: DASHBOARD_ID, name: "Outbreak", tiles: [] },
+  app: "data_page",
+  dataPage: { id: DATA_PAGE_ID, name: "Outbreak", tiles: [] },
 };
 
 let workspaceCount = 0;
@@ -135,16 +135,16 @@ function _createAdapter(): ChatModelAdapter {
     createPartialDoubleForTest<CreateChatModelAdapterOptions>({
       chatGenerationRef: ref(0),
       lastTurnRef: ref(undefined),
-      pageContextRef: ref(Model.make("ChatPageContext", { app: "dashboards" })),
+      pageContextRef: ref(Model.make("ChatPageContext", { app: "data_pages" })),
       userRef: ref(undefined),
       workspaceIdRef: ref(workspaceId),
       workspaceRef: ref({ id: workspaceId, slug: "acme" }),
-      pathnameRef: ref(`/acme/dashboards/edit/${DASHBOARD_ID}`),
-      dashboardEditorStateRef: ref({}),
+      pathnameRef: ref(`/acme/dashboards/edit/${DATA_PAGE_ID}`),
+      dataPageEditorStateRef: ref({}),
       parseSqlRef: ref(vi.fn()),
       copyRef: ref({ agentUnavailable: "Could not answer." }),
       dataExplorerDispatch: {},
-      dashboardEditorDispatch: {},
+      dataPageEditorDispatch: {},
       chatPanelDispatch: { setPendingClarification: vi.fn() },
       contextTrayRef: ref([]),
       sessionKindRef: ref("data"),

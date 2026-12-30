@@ -222,7 +222,7 @@ shared/models/ontology/
 `Model.valIsOfModelType("EntityFieldConfig")` carry a runtime `__type` string.
 These change to `"Concept"`, `"ConceptAttribute"`, `"Individual"`,
 `"AttributeAssertion"`. Verified safe: `__type` is never persisted to Postgres,
-IndexedDB, or a URL. `dashboards.config` stores Puck blocks with raw SQL, and
+IndexedDB, or a URL. `data_pages.config` stores Puck blocks with raw SQL, and
 `AvaMap` (which does embed a `StructuredQuery`) has no table yet.
 
 ### Field names on records
@@ -256,7 +256,7 @@ IndexedDB, or a URL. `dashboards.config` stores Puck blocks with raw SQL, and
 | `…/getEntityFieldValues/getDatasetColumnFieldValues.ts` | `…/getAttributeAssertions/getDatasetColumnAssertions.ts` |
 
 Clients are named after their model, as everywhere else in the tree
-(`DatasetClient`, `DashboardClient`). `AttributeAssertionClient` had no table
+(`DatasetClient`, `DataPageClient`). `AttributeAssertionClient` had no table
 behind it (there is no `entity_field_values` table; it was dropped in
 `20250929162612`) because the assertions are derived from the mappings on
 demand, but it was the client for that model until both were removed.

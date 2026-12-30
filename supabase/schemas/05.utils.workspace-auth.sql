@@ -69,7 +69,7 @@ execute on function public.util__get_auth_user_owned_workspaces () to authentica
  * Do not replace it with a helper that takes only a workspace id and returns
  * the member list. Postgres grants EXECUTE on a new function to PUBLIC,
  * PostgREST then serves it to `anon`, and a workspace id is not a secret
- * (`anon` reads one off any public dashboard row), so such a helper would hand
+ * (`anon` reads one off any public data page row), so such a helper would hand
  * a tenant's whole roster to anyone holding the publishable key.
  *
  * `security definer` because a `with check` has to see membership rows the
@@ -92,7 +92,7 @@ set
 $$;
 
 -- Only `authenticated` calls this, and only from the `with check` of the four
--- UPDATE policies in `17.rls.dashboards`, `17.rls.datasets`, `17.rls.maps` and
+-- UPDATE policies in `17.rls.data_pages`, `17.rls.datasets`, `17.rls.maps` and
 -- `18.user_workspace_policies`. A policy expression is evaluated as the calling
 -- role, so that grant cannot be dropped; nothing gives `anon` or `service_role`
 -- a path to it.

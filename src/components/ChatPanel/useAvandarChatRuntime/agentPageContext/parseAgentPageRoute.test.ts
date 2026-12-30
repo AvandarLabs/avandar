@@ -7,11 +7,11 @@ const CHILD_ID = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
 describe("parseAgentPageRoute", () => {
   it.each([
     ["/acme/data-explorer", { app: "data-explorer" }],
-    [`/acme/dashboards/edit/${ID}`, { app: "dashboard", id: ID }],
-    [`/acme/dashboards/preview/${ID}`, { app: "dashboard", id: ID }],
-    [`/acme/d/${ID}`, { app: "dashboard", id: ID }],
-    ["/acme/d/measles-2026", { app: "dashboard", id: "measles-2026" }],
-    ["/acme/dashboards", { app: "dashboards" }],
+    [`/acme/dashboards/edit/${ID}`, { app: "data_page", id: ID }],
+    [`/acme/dashboards/preview/${ID}`, { app: "data_page", id: ID }],
+    [`/acme/d/${ID}`, { app: "data_page", id: ID }],
+    ["/acme/d/measles-2026", { app: "data_page", id: "measles-2026" }],
+    ["/acme/dashboards", { app: "data_pages" }],
     [`/acme/data-manager/${ID}`, { app: "dataset", id: ID }],
     ["/acme/data-manager/data-import", { app: "data-sources" }],
     ["/acme/data-manager", { app: "data-sources" }],

@@ -46,8 +46,8 @@ describe("buildAgentPageContextBlock layout and caps", () => {
       };
     });
     const block = _block({
-      app: "dashboard",
-      dashboard: { id: "d1", name: "Measles 2026", tiles },
+      app: "data_page",
+      dataPage: { id: "d1", name: "Measles 2026", tiles },
     });
 
     expect(block).toContain('Dashboard: "Measles 2026"');
@@ -91,8 +91,8 @@ describe("buildAgentPageContextBlock layout and caps", () => {
 
   it("keeps multi-line SQL on one line per chart", () => {
     const block = _block({
-      app: "dashboard",
-      dashboard: {
+      app: "data_page",
+      dataPage: {
         id: "d1",
         name: "D",
         tiles: [
@@ -112,8 +112,8 @@ describe("buildAgentPageContextBlock layout and caps", () => {
 
   it("drops the colon for a chart with blank SQL", () => {
     const block = _block({
-      app: "dashboard",
-      dashboard: {
+      app: "data_page",
+      dataPage: {
         id: "d1",
         name: "D",
         tiles: [{ title: "A", chartType: "bar", sql: "  \n " }],
@@ -129,8 +129,8 @@ describe("buildAgentPageContextBlock layout and caps", () => {
       return { title: `C${index}`, chartType: "bar", sql: "SELECT 1" };
     });
     const block = _block({
-      app: "dashboard",
-      dashboard: { id: "d1", name: "D", tiles },
+      app: "data_page",
+      dataPage: { id: "d1", name: "D", tiles },
     });
 
     expect(block).toContain("1 more chart not listed.");

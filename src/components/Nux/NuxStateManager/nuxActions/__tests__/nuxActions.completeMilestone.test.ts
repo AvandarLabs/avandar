@@ -35,15 +35,15 @@ describe("nuxActions.completeMilestone", () => {
       {
         ...HYDRATED,
         completedMilestones: ["add_dataset", "run_query"],
-        activeMilestoneKey: "build_dashboard",
+        activeMilestoneKey: "build_data_page",
         activeStepIndex: 2,
       },
-      { key: "build_dashboard" },
+      { key: "build_data_page" },
     );
     expect(nextState.completedMilestones).toEqual([
       "add_dataset",
       "run_query",
-      "build_dashboard",
+      "build_data_page",
     ]);
     expect(nextState.activeMilestoneKey).toBeUndefined();
   });
@@ -73,34 +73,34 @@ describe("nuxActions.completeMilestone", () => {
     expect(nextState.activeStepIndex).toBe(2);
   });
 
-  it("advances share_dashboard to its publish tooltip when workspace access is selected", () => {
+  it("advances share_data_page to its publish tooltip when workspace access is selected", () => {
     NuxStepFactsStore.setGeneralAccessIsWorkspace(true);
     const nextState = nuxActions.completeMilestone(
       {
         ...HYDRATED,
-        completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
-        activeMilestoneKey: "share_dashboard",
+        completedMilestones: ["add_dataset", "run_query", "build_data_page"],
+        activeMilestoneKey: "share_data_page",
         activeStepIndex: 1,
       },
-      { key: "share_dashboard" },
+      { key: "share_data_page" },
     );
-    expect(nextState.activeMilestoneKey).toBe("share_dashboard");
+    expect(nextState.activeMilestoneKey).toBe("share_data_page");
     expect(nextState.activeStepIndex).toBe(3);
     expect(nextState.status).toBe("completed");
   });
 
-  it("advances share_dashboard to its publish tooltip when the role picker is hidden", () => {
+  it("advances share_data_page to its publish tooltip when the role picker is hidden", () => {
     NuxStepFactsStore.setGeneralAccessIsWorkspace(false);
     const nextState = nuxActions.completeMilestone(
       {
         ...HYDRATED,
-        completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
-        activeMilestoneKey: "share_dashboard",
+        completedMilestones: ["add_dataset", "run_query", "build_data_page"],
+        activeMilestoneKey: "share_data_page",
         activeStepIndex: 1,
       },
-      { key: "share_dashboard" },
+      { key: "share_data_page" },
     );
-    expect(nextState.activeMilestoneKey).toBe("share_dashboard");
+    expect(nextState.activeMilestoneKey).toBe("share_data_page");
     expect(nextState.activeStepIndex).toBe(2);
     expect(nextState.status).toBe("completed");
   });
@@ -110,11 +110,11 @@ describe("nuxActions.completeMilestone", () => {
     const nextState = nuxActions.completeMilestone(
       {
         ...HYDRATED,
-        completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
-        activeMilestoneKey: "share_dashboard",
+        completedMilestones: ["add_dataset", "run_query", "build_data_page"],
+        activeMilestoneKey: "share_data_page",
         activeStepIndex: 3,
       },
-      { key: "share_dashboard" },
+      { key: "share_data_page" },
     );
     expect(nextState.activeMilestoneKey).toBeUndefined();
     expect(nextState.status).toBe("completed");
@@ -133,9 +133,9 @@ describe("nuxActions.completeMilestone", () => {
       {
         ...HYDRATED,
         status: "in_progress",
-        completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+        completedMilestones: ["add_dataset", "run_query", "build_data_page"],
       },
-      { key: "share_dashboard" },
+      { key: "share_data_page" },
     );
     expect(nextState.status).toBe("completed");
   });
@@ -154,22 +154,22 @@ describe("nuxActions.completeMilestone", () => {
     expect(nextState.activeStepIndex).toBe(1);
   });
 
-  it("still captures a new dashboard id after build_dashboard is already done", () => {
+  it("still captures a new dashboard id after build_data_page is already done", () => {
     const state: NuxAppState = {
       ...HYDRATED,
-      completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
-      recentDashboardId: undefined,
+      completedMilestones: ["add_dataset", "run_query", "build_data_page"],
+      recentDataPageId: undefined,
     };
     const nextState = nuxActions.completeMilestone(state, {
-      key: "build_dashboard",
-      dashboardId: "dash-2",
+      key: "build_data_page",
+      dataPageId: "dash-2",
     });
     expect(nextState.completedMilestones).toEqual([
       "add_dataset",
       "run_query",
-      "build_dashboard",
+      "build_data_page",
     ]);
-    expect(nextState.recentDashboardId).toBe("dash-2");
+    expect(nextState.recentDataPageId).toBe("dash-2");
   });
 });
 
@@ -192,9 +192,9 @@ describe("nuxActions.completeMilestone after a dismissal", () => {
       {
         ...HYDRATED,
         status: "dismissed",
-        completedMilestones: ["add_dataset", "run_query", "build_dashboard"],
+        completedMilestones: ["add_dataset", "run_query", "build_data_page"],
       },
-      { key: "share_dashboard" },
+      { key: "share_data_page" },
     );
     expect(nextState.status).toBe("dismissed");
     expect(nextState.isPanelExpanded).toBe(false);

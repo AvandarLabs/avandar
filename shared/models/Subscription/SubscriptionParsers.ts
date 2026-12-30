@@ -76,7 +76,7 @@ const DBReadSchema = z.object({
   max_seats_allowed: z.number(),
   max_datasets_allowed: z.number().nullable(),
   max_dashboards_allowed: z.number().nullable(),
-  max_shareable_dashboards_allowed: z.number().nullable(),
+  max_shareable_data_pages_allowed: z.number().nullable(),
 });
 
 /** Validates subscription data at the model boundary. */

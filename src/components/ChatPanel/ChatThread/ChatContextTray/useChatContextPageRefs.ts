@@ -1,26 +1,26 @@
 import { isPlainObject, isString } from "@avandar/utils";
 import { useRouterState } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { collectDataVizNodes } from "@/clients/dashboards/findDashboardTile/findDashboardTile";
+import { collectDataVizNodes } from "@/clients/dataPages/findDataPageTile/findDataPageTile";
 import { parseAgentPageRoute } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/parseAgentPageRoute";
 import { useChatPageContext } from "@/components/ChatPanel/useChatPageContext";
-import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import { DataPageEditorStateManager } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
-import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 
 const UUID_SHAPED =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
-/** Charts from the open dashboard the picker lists before any search. */
+/** Charts from the open data page the picker lists before any search. */
 const MAX_PAGE_TILE_REFS = 12;
 
 type BuildChatContextPageRefsOptions = Readonly<{
   pathname: string;
   chatPageContext: ChatPageContext.T;
-  dashboardEditorState: Pick<
-    DashboardEditorAppState,
-    "activeDashboardId" | "editorData"
+  dataPageEditorState: Pick<
+    DataPageEditorAppState,
+    "activeDataPageId" | "editorData"
   >;
 }>;
 
@@ -33,17 +33,17 @@ function _hasPrompt(nlQuery: unknown): boolean {
 }
 
 function _buildTileRefs({
-  dashboardId,
+  dataPageId,
   editorData,
 }: {
-  dashboardId: string;
+  dataPageId: string;
   editorData: unknown;
 }): Gadget.Ref[] {
   return collectDataVizNodes(editorData)
     .flatMap(({ props }): Gadget.Ref[] => {
       const id = props["id"];
       return isString(id) && _hasPrompt(props["nlQuery"])
-        ? [{ gadgetType: "dashboard_tile", gadgetId: dashboardId, subId: id }]
+        ? [{ gadgetType: "data_page_tile", gadgetId: dataPageId, subId: id }]
         : [];
     })
     .slice(0, MAX_PAGE_TILE_REFS);
@@ -62,35 +62,35 @@ function _buildSingleRef({
     : [];
 }
 
-function _buildDashboardRefs({
-  dashboardId,
+function _buildDataPageRefs({
+  dataPageId,
   editorState,
 }: {
-  dashboardId: string;
-  editorState: BuildChatContextPageRefsOptions["dashboardEditorState"];
+  dataPageId: string;
+  editorState: BuildChatContextPageRefsOptions["dataPageEditorState"];
 }): Gadget.Ref[] {
-  const dashboardRefs = _buildSingleRef({
-    gadgetType: "dashboard",
-    id: dashboardId,
+  const dataPageRefs = _buildSingleRef({
+    gadgetType: "data_page",
+    id: dataPageId,
   });
-  const isEditorOnThisDashboard =
-    dashboardRefs.length > 0 && editorState.activeDashboardId === dashboardId;
-  return isEditorOnThisDashboard
+  const isEditorOnThisDataPage =
+    dataPageRefs.length > 0 && editorState.activeDataPageId === dataPageId;
+  return isEditorOnThisDataPage
     ? [
-        ...dashboardRefs,
+        ...dataPageRefs,
         ..._buildTileRefs({
-          dashboardId: dashboardId.toLowerCase(),
+          dataPageId: dataPageId.toLowerCase(),
           editorData: editorState.editorData,
         }),
       ]
-    : dashboardRefs;
+    : dataPageRefs;
 }
 
 /**
- * What the context picker lists under "On this page": the open dashboard
+ * What the context picker lists under "On this page": the open data page
  * and its charts (from the editor's live data, only charts with a prompt,
  * as gadget search does, at most 12), or the open dataset, map, or case
- * type. A dashboard opened by its published slug lists nothing, since the
+ * type. A data page opened by its published slug lists nothing, since the
  * picker needs its id. A case lists its case type, never the case itself.
  */
 export function buildChatContextPageRefs(
@@ -98,10 +98,10 @@ export function buildChatContextPageRefs(
 ): Gadget.Ref[] {
   const route = parseAgentPageRoute(options.pathname);
   switch (route.app) {
-    case "dashboard":
-      return _buildDashboardRefs({
-        dashboardId: route.id,
-        editorState: options.dashboardEditorState,
+    case "data_page":
+      return _buildDataPageRefs({
+        dataPageId: route.id,
+        editorState: options.dataPageEditorState,
       });
     case "data-explorer":
       return _buildSingleRef({
@@ -129,13 +129,13 @@ export function useChatContextPageRefs(): Gadget.Ref[] {
     },
   });
   const chatPageContext = useChatPageContext();
-  const { activeDashboardId, editorData } =
-    DashboardEditorStateManager.useState();
+  const { activeDataPageId, editorData } =
+    DataPageEditorStateManager.useState();
   return useMemo(() => {
     return buildChatContextPageRefs({
       pathname,
       chatPageContext,
-      dashboardEditorState: { activeDashboardId, editorData },
+      dataPageEditorState: { activeDataPageId, editorData },
     });
-  }, [pathname, chatPageContext, activeDashboardId, editorData]);
+  }, [pathname, chatPageContext, activeDataPageId, editorData]);
 }

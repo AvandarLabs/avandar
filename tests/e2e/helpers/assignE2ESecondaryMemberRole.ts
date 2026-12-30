@@ -228,7 +228,7 @@ export function createSingleAppViewerRolesMatrix(
   return {
     data_sources: app === "data_sources" ? "viewer" : undefined,
     data_explorer: app === "data_explorer" ? "viewer" : undefined,
-    dashboards: app === "dashboards" ? "viewer" : undefined,
+    data_pages: app === "data_pages" ? "viewer" : undefined,
     gis: app === "gis" ? "viewer" : undefined,
     case_types: app === "case_types" ? "viewer" : undefined,
     case_records: app === "case_records" ? "viewer" : undefined,
@@ -248,7 +248,7 @@ export function createSingleAppEditorRolesMatrix(
   return {
     data_sources: app === "data_sources" ? role : undefined,
     data_explorer: app === "data_explorer" ? role : undefined,
-    dashboards: app === "dashboards" ? role : undefined,
+    data_pages: app === "data_pages" ? role : undefined,
     gis: app === "gis" ? role : undefined,
     case_types: app === "case_types" ? role : undefined,
     case_records: app === "case_records" ? role : undefined,
@@ -266,7 +266,7 @@ export function createSingleAppAdminRolesMatrix(
   return {
     data_sources: app === "data_sources" ? "admin" : undefined,
     data_explorer: app === "data_explorer" ? "admin" : undefined,
-    dashboards: app === "dashboards" ? "admin" : undefined,
+    data_pages: app === "data_pages" ? "admin" : undefined,
     gis: app === "gis" ? "admin" : undefined,
     case_types: app === "case_types" ? "admin" : undefined,
     case_records: app === "case_records" ? "admin" : undefined,

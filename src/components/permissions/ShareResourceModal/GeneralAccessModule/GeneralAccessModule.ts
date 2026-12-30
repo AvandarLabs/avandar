@@ -57,9 +57,9 @@ function _getGeneralAccessValueFromResourceState(
   options: Readonly<GeneralAccessShareState & { isPublicSelected: boolean }>,
 ): GeneralAccessValue {
   // Showing the derived share value while public would tell an owner their
-  // dashboard is Restricted when the whole internet can read it: the anon
+  // data page is Restricted when the whole internet can read it: the anon
   // policy and the `is_public` short-circuit in
-  // `util__auth_user_may_select_dashboard` both fire before shares are read.
+  // `util__auth_user_may_select_data_page` both fire before shares are read.
   return options.isPublicSelected
     ? "public"
     : _getGeneralAccessValueFromShareState(options);

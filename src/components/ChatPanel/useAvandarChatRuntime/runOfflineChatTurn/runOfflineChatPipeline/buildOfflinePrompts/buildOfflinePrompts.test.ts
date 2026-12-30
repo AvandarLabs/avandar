@@ -181,10 +181,10 @@ describe("buildOfflineAnalyzePrompt", () => {
       lastUserPrompt: "deaths",
     } as const;
 
-    const dashboardsPrompt = buildOfflineAnalyzePrompt({
+    const dataPagesPrompt = buildOfflineAnalyzePrompt({
       ...sharedArgs,
-      pageContext: ChatPageContext.createDashboardsViewContext({
-        dashboardId: "11111111-1111-4111-8111-111111111111",
+      pageContext: ChatPageContext.createDataPagesViewContext({
+        dataPageId: "11111111-1111-4111-8111-111111111111",
       }),
     });
 
@@ -195,12 +195,12 @@ describe("buildOfflineAnalyzePrompt", () => {
       }),
     });
 
-    expect(dashboardsPrompt).toBe(dataExplorerPrompt);
-    expect(dashboardsPrompt).toContain("[View changed]");
-    expect(dashboardsPrompt.toLowerCase()).not.toContain("currently");
-    expect(dashboardsPrompt).not.toContain("editing a dashboard");
-    expect(dashboardsPrompt).not.toContain("Data Explorer");
-    expect(dashboardsPrompt).toContain("offline assistant");
+    expect(dataPagesPrompt).toBe(dataExplorerPrompt);
+    expect(dataPagesPrompt).toContain("[View changed]");
+    expect(dataPagesPrompt.toLowerCase()).not.toContain("currently");
+    expect(dataPagesPrompt).not.toContain("editing a dashboard");
+    expect(dataPagesPrompt).not.toContain("Data Explorer");
+    expect(dataPagesPrompt).toContain("offline assistant");
   });
 
   it("asks for a table alias, not a UUID", () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isNuxMilestoneRouteCurrent } from "@/components/Nux/NuxRoot/isNuxMilestoneRouteCurrent/isNuxMilestoneRouteCurrent";
 
 const WORKSPACE_SLUG = "acme";
-const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111";
+const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111";
 
 describe("isNuxMilestoneRouteCurrent", () => {
   it("is true on the import page for add_dataset", () => {
@@ -10,7 +10,7 @@ describe("isNuxMilestoneRouteCurrent", () => {
       isNuxMilestoneRouteCurrent({
         route: { kind: "data_import" },
         pathname: `/${WORKSPACE_SLUG}/data-manager/data-import`,
-        recentDashboardId: undefined,
+        recentDataPageId: undefined,
       }),
     ).toBe(true);
   });
@@ -20,7 +20,7 @@ describe("isNuxMilestoneRouteCurrent", () => {
       isNuxMilestoneRouteCurrent({
         route: { kind: "data_import" },
         pathname: `/${WORKSPACE_SLUG}/data-explorer`,
-        recentDashboardId: undefined,
+        recentDataPageId: undefined,
       }),
     ).toBe(false);
   });
@@ -30,37 +30,37 @@ describe("isNuxMilestoneRouteCurrent", () => {
       isNuxMilestoneRouteCurrent({
         route: { kind: "data_explorer" },
         pathname: `/${WORKSPACE_SLUG}/data-explorer`,
-        recentDashboardId: undefined,
+        recentDataPageId: undefined,
       }),
     ).toBe(true);
   });
 
-  it("is true on the captured dashboard editor for share_dashboard", () => {
+  it("is true on the captured dashboard editor for share_data_page", () => {
     expect(
       isNuxMilestoneRouteCurrent({
-        route: { kind: "dashboard_editor" },
-        pathname: `/${WORKSPACE_SLUG}/dashboards/edit/${DASHBOARD_ID}`,
-        recentDashboardId: DASHBOARD_ID,
+        route: { kind: "data_page_editor" },
+        pathname: `/${WORKSPACE_SLUG}/dashboards/edit/${DATA_PAGE_ID}`,
+        recentDataPageId: DATA_PAGE_ID,
       }),
     ).toBe(true);
   });
 
-  it("is false on a different dashboard editor for share_dashboard", () => {
+  it("is false on a different dashboard editor for share_data_page", () => {
     expect(
       isNuxMilestoneRouteCurrent({
-        route: { kind: "dashboard_editor" },
+        route: { kind: "data_page_editor" },
         pathname: `/${WORKSPACE_SLUG}/dashboards/edit/22222222-2222-4222-8222-222222222222`,
-        recentDashboardId: DASHBOARD_ID,
+        recentDataPageId: DATA_PAGE_ID,
       }),
     ).toBe(false);
   });
 
-  it("is false on the explorer for share_dashboard", () => {
+  it("is false on the explorer for share_data_page", () => {
     expect(
       isNuxMilestoneRouteCurrent({
-        route: { kind: "dashboard_editor" },
+        route: { kind: "data_page_editor" },
         pathname: `/${WORKSPACE_SLUG}/data-explorer`,
-        recentDashboardId: DASHBOARD_ID,
+        recentDataPageId: DATA_PAGE_ID,
       }),
     ).toBe(false);
   });

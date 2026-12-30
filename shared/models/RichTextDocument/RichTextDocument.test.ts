@@ -220,15 +220,15 @@ describe("isSafeLinkHref", () => {
 });
 
 describe("gadget nodes", () => {
-  const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111";
-  const DASHBOARD_REF = {
-    gadgetType: "dashboard",
-    gadgetId: DASHBOARD_ID,
+  const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111";
+  const DATA_PAGE_REF = {
+    gadgetType: "data_page",
+    gadgetId: DATA_PAGE_ID,
     subId: null,
   };
   const TILE_REF = {
-    gadgetType: "dashboard_tile",
-    gadgetId: DASHBOARD_ID,
+    gadgetType: "data_page_tile",
+    gadgetId: DATA_PAGE_ID,
     subId: "DataViz-1",
   };
 
@@ -243,7 +243,7 @@ describe("gadget nodes", () => {
   it("accepts a gadget link", () => {
     expect(
       isRichTextDocument(
-        _docWithInline({ type: "gadgetLink", attrs: DASHBOARD_REF }),
+        _docWithInline({ type: "gadgetLink", attrs: DATA_PAGE_REF }),
       ),
     ).toBe(true);
   });
@@ -261,7 +261,7 @@ describe("gadget nodes", () => {
       isRichTextDocument(
         _docWithInline({
           type: "gadgetLink",
-          attrs: { ...DASHBOARD_REF, gadgetId: "nope" },
+          attrs: { ...DATA_PAGE_REF, gadgetId: "nope" },
         }),
       ),
     ).toBe(false);
@@ -272,7 +272,7 @@ describe("gadget nodes", () => {
       isRichTextDocument(
         _docWithInline({
           type: "gadgetLink",
-          attrs: { ...DASHBOARD_REF, label: "Measles overview" },
+          attrs: { ...DATA_PAGE_REF, label: "Measles overview" },
         }),
       ),
     ).toBe(false);
@@ -306,7 +306,7 @@ describe("gadget nodes", () => {
       isRichTextDocument(
         _docWithInline({
           type: "gadgetLink",
-          attrs: DASHBOARD_REF,
+          attrs: DATA_PAGE_REF,
           marks: [{ type: "bold" }],
         }),
       ),
@@ -318,7 +318,7 @@ describe("gadget nodes", () => {
       isRichTextDocument(
         _docWithInline({
           type: "gadgetLink",
-          attrs: DASHBOARD_REF,
+          attrs: DATA_PAGE_REF,
           marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }],
         }),
       ),
@@ -338,7 +338,7 @@ describe("gadget nodes", () => {
                 type: "gadgetLink",
                 attrs: {
                   gadgetType: "concept",
-                  gadgetId: DASHBOARD_ID,
+                  gadgetId: DATA_PAGE_ID,
                   subId: null,
                 },
               },
@@ -357,7 +357,7 @@ describe("gadget nodes", () => {
         content: [
           {
             type: "gadgetEmbed",
-            attrs: { gadgetType: "query", gadgetId: DASHBOARD_ID, subId: null },
+            attrs: { gadgetType: "query", gadgetId: DATA_PAGE_ID, subId: null },
           },
         ],
       }),

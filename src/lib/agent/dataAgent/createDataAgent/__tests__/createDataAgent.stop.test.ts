@@ -158,7 +158,7 @@ describe("stopping a data agent run", () => {
           approveValuesForModel,
           showQuery,
           checkQuery,
-          addDashboardBlock: vi.fn(),
+          addDataPageBlock: vi.fn(),
           readColumnValues: vi.fn().mockResolvedValue(["Ohio"]),
         },
       });

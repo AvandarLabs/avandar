@@ -11,7 +11,7 @@ export const INITIAL_NUX_STATE: NuxAppState = {
   isPanelExpanded: false,
   blockedReason: undefined,
   recentDatasetId: undefined,
-  recentDashboardId: undefined,
+  recentDataPageId: undefined,
   isCatchUpSuppressed: false,
   userUnmarkedMilestones: [],
 };

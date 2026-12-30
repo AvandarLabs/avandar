@@ -93,7 +93,7 @@ function _getLookupFromLoadedManifest(options: {
  * Looks up a plugin chart type in the plugins this deployment bundles,
  * loading the plugin's manifest at most once per session. It reads neither
  * the workspace's installs nor the plugin host, so a stored plugin chart can
- * be looked up anywhere, for example on a public dashboard link. A manifest
+ * be looked up anywhere, for example on a public data page link. A manifest
  * that failed to load is loaded again the next time the lookup is used. Pass
  * undefined to look up nothing.
  */

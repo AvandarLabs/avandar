@@ -7,7 +7,7 @@ import { LocalPublicDatasetRelationCache } from "@/clients/qetl/RelationCache/Lo
 import { PublicDatasetParquetStorageClient } from "@/clients/storage/PublicDatasetParquetStorageClient/PublicDatasetParquetStorageClient";
 import { SnapshotStorageUtils } from "@/clients/storage/PublicDatasetParquetStorageClient/SnapshotStorageUtils/SnapshotStorageUtils";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
@@ -21,7 +21,7 @@ import type { EmptyObject } from "@avandar/utils";
 
 type PublicQetlQueryParams = {
   rawSql: string;
-  dashboardId: Dashboard.Id;
+  dataPageId: DataPage.Id;
   visibility: PublishedVisibility;
   snapshotRevision: string;
 };
@@ -35,13 +35,13 @@ type ClientCache = Record<string, CachedClient>;
 
 function _buildClientCacheKey(
   options: Readonly<{
-    dashboardId: Dashboard.Id;
+    dataPageId: DataPage.Id;
     visibility: PublishedVisibility;
     snapshotRevision: string;
   }>,
 ): string {
-  const { dashboardId, visibility, snapshotRevision } = options;
-  return `${dashboardId}/${visibility}/${snapshotRevision}`;
+  const { dataPageId, visibility, snapshotRevision } = options;
+  return `${dataPageId}/${visibility}/${snapshotRevision}`;
 }
 
 function _getReferencedPublishedDatasetIds(
@@ -61,7 +61,7 @@ function _getReferencedPublishedDatasetIds(
 function _createPreparePublicDuckDbDatasets(
   owner: Readonly<{
     bucket: SnapshotBucketName;
-    dashboardId: Dashboard.Id;
+    dataPageId: DataPage.Id;
     snapshotRevision: string;
   }>,
 ) {
@@ -87,14 +87,14 @@ function _createPreparePublicDuckDbDatasets(
 function _createQetlClient(
   options: Readonly<{
     bucket: SnapshotBucketName;
-    dashboardId: Dashboard.Id;
+    dataPageId: DataPage.Id;
     publishedDatasetIds: readonly Dataset.Id[];
     snapshotRevision: string;
   }>,
 ): IQueryMediator {
-  const { bucket, dashboardId, publishedDatasetIds, snapshotRevision } =
+  const { bucket, dataPageId, publishedDatasetIds, snapshotRevision } =
     options;
-  const owner = { bucket, dashboardId, snapshotRevision } as const;
+  const owner = { bucket, dataPageId, snapshotRevision } as const;
   return QueryMediatorFactory.create("QueryMediator", {
     state: {
       duckDbReadMode: "public",
@@ -122,7 +122,7 @@ function _createQetlClient(
       relationCache: LocalPublicDatasetRelationCache,
       principalKey: makePrincipalKeyFromPublicSession({
         bucket,
-        dashboardId,
+        dataPageId,
         snapshotRevision,
       }),
       prepareDuckDbDatasets: _createPreparePublicDuckDbDatasets(owner),
@@ -133,12 +133,12 @@ function _createQetlClient(
 async function _getClient(
   options: Readonly<{
     clientCache: ClientCache;
-    dashboardId: Dashboard.Id;
+    dataPageId: DataPage.Id;
     visibility: PublishedVisibility;
     snapshotRevision: string;
   }>,
 ): Promise<CachedClient> {
-  const { clientCache, dashboardId, visibility, snapshotRevision } = options;
+  const { clientCache, dataPageId, visibility, snapshotRevision } = options;
   const cacheKey = _buildClientCacheKey(options);
   const cachedClient = clientCache[cacheKey];
   if (cachedClient) {
@@ -147,15 +147,15 @@ async function _getClient(
   const bucket =
     SnapshotStorageUtils.getSnapshotBucketNameFromVisibility(visibility);
   const publishedDatasetIds =
-    await PublicDatasetParquetStorageClient.listDatasetIdsForDashboard({
+    await PublicDatasetParquetStorageClient.listDatasetIdsForDataPage({
       bucket,
-      dashboardId,
+      dataPageId,
       snapshotRevision,
     });
   const createdClient = {
     client: _createQetlClient({
       bucket,
-      dashboardId,
+      dataPageId,
       publishedDatasetIds,
       snapshotRevision,
     }),
@@ -165,7 +165,7 @@ async function _getClient(
   return createdClient;
 }
 
-/** Public query client contract for committed dashboard snapshots. */
+/** Public query client contract for committed data page snapshots. */
 export type IPublicQetlClient = Module<
   "PublicQuerySession",
   EmptyObject,
@@ -178,7 +178,7 @@ export type IPublicQetlClient = Module<
 >;
 
 /**
- * Executes dashboard queries against their committed snapshot revision.
+ * Executes data page queries against their committed snapshot revision.
  * The snapshot's published dataset list supplies the allowed relations.
  * Each query loads its own snapshot under its dataset lease, including when a
  * live workspace query or another snapshot replaces a shared DuckDB table.

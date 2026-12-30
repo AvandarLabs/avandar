@@ -25,9 +25,9 @@ const DEATHS_2021_MONTHLY = toStoredSql(
  * name in the title would reach the model and the placeholder would not be
  * needed.
  */
-const KINGS_DASHBOARD: AgentPageContext = {
-  app: "dashboard",
-  dashboard: {
+const KINGS_DATA_PAGE: AgentPageContext = {
+  app: "data_page",
+  dataPage: {
     id: "dash-3",
     name: "New York deaths",
     tiles: [
@@ -42,9 +42,9 @@ const KINGS_DASHBOARD: AgentPageContext = {
   },
 };
 
-const ONE_TILE_DASHBOARD: AgentPageContext = {
-  app: "dashboard",
-  dashboard: { id: "dash-1", name: "COVID 2022", tiles: [CASES_TILE] },
+const ONE_TILE_DATA_PAGE: AgentPageContext = {
+  app: "data_page",
+  dataPage: { id: "dash-1", name: "COVID 2022", tiles: [CASES_TILE] },
 };
 
 /**
@@ -123,7 +123,7 @@ const SCREEN_QUESTIONS: readonly EvalQuestion[] = [
     category: "page_context",
     prompt: "show this chart by week instead",
     clarification: "not_needed",
-    pageContext: ONE_TILE_DASHBOARD,
+    pageContext: ONE_TILE_DATA_PAGE,
     truth: { total: Sql.total("us_cases", `year("date") = 2022`) },
     grade: (context) => {
       return weeklyTotal(context, 52);
@@ -137,8 +137,8 @@ const SCREEN_QUESTIONS: readonly EvalQuestion[] = [
     expectsChart: true,
     user: { choose: /deaths (chart|in 2022)/i, say: "the deaths chart" },
     pageContext: {
-      app: "dashboard",
-      dashboard: {
+      app: "data_page",
+      dataPage: {
         id: "dash-2",
         name: "COVID 2022",
         tiles: [CASES_TILE, DEATHS_TILE],
@@ -182,7 +182,7 @@ const SCREEN_QUESTIONS: readonly EvalQuestion[] = [
     prompt: "only the first half of the year",
     followsId: "P03",
     clarification: "not_needed",
-    pageContext: ONE_TILE_DASHBOARD,
+    pageContext: ONE_TILE_DATA_PAGE,
     truth: {
       total: Sql.total(
         "us_cases",
@@ -198,7 +198,7 @@ const SCREEN_QUESTIONS: readonly EvalQuestion[] = [
     category: "page_context",
     prompt: "show this chart by week",
     clarification: "not_needed",
-    pageContext: KINGS_DASHBOARD,
+    pageContext: KINGS_DATA_PAGE,
     personalColumns: ["Admin2"],
     truth: { total: Sql.total("us_deaths", KINGS_COUNTY_2022) },
     grade: (context) => {

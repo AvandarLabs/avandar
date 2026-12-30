@@ -148,16 +148,16 @@ create policy "Users can DELETE workspace datasets" on storage.objects for delet
 
 --
 -- Bucket `published` (private, world-readable only through RLS after the
--- associated dashboard row has committed public visibility and the matching
+-- associated data page row has committed public visibility and the matching
 -- revision). Editors can read only the exact active staged object generation so
 -- Storage upsert remains retryable without exposing committed snapshots they
 -- cannot select. Keeping the bucket private prevents every other download from
 -- bypassing these SELECT gates.
 --
--- Write access requires edit rights on the dashboard parsed from the object
--- path, preventing cross-dashboard snapshot changes.
+-- Write access requires edit rights on the data page parsed from the object
+-- path, preventing cross-data-page snapshot changes.
 --
-create policy "Anonymous users can SELECT public dashboard datasets" on storage.objects for
+create policy "Anonymous users can SELECT public data page datasets" on storage.objects for
 select
   to anon using (
     bucket_id = 'published' and
@@ -165,15 +165,15 @@ select
       select
         1
       from
-        public.dashboards
+        public.data_pages
       where
-        dashboards.id = public.util__storage_object_dashboard_id (storage.objects.name) and
-        dashboards.visibility = 'public'::public.dashboard_visibility and
-        dashboards.snapshot_revision = public.util__storage_object_snapshot_revision (storage.objects.name)
+        data_pages.id = public.util__storage_object_data_page_id (storage.objects.name) and
+        data_pages.visibility = 'public'::public.data_page_visibility and
+        data_pages.snapshot_revision = public.util__storage_object_snapshot_revision (storage.objects.name)
     )
   );
 
-create policy "Authorized users can SELECT published dashboard datasets" on storage.objects for
+create policy "Authorized users can SELECT published data page datasets" on storage.objects for
 select
   to authenticated using (
     bucket_id = 'published' and
@@ -182,31 +182,31 @@ select
         select
           1
         from
-          public.dashboards
+          public.data_pages
         where
-          dashboards.id = public.util__storage_object_dashboard_id (storage.objects.name) and
-          dashboards.snapshot_transition_kind in ('publish', 'abort_publish') and
-          dashboards.snapshot_transition_revision = public.util__storage_object_snapshot_revision (storage.objects.name) and
-          dashboards.snapshot_transition_target_visibility = 'public' and
+          data_pages.id = public.util__storage_object_data_page_id (storage.objects.name) and
+          data_pages.snapshot_transition_kind in ('publish', 'abort_publish') and
+          data_pages.snapshot_transition_revision = public.util__storage_object_snapshot_revision (storage.objects.name) and
+          data_pages.snapshot_transition_target_visibility = 'public' and
           public.util__auth_user_can_update_resource (
-            'dashboard'::public.resource_type,
-            dashboards.id
+            'data_page'::public.resource_type,
+            data_pages.id
           ) and
-          public.util__auth_user_may_select_dashboard (dashboards.id)
+          public.util__auth_user_may_select_data_page (data_pages.id)
       ) or
       (
         exists (
           select
             1
           from
-            public.dashboards
+            public.data_pages
           where
-            dashboards.id = public.util__storage_object_dashboard_id (storage.objects.name) and
-            dashboards.visibility = 'public'::public.dashboard_visibility and
-            dashboards.snapshot_revision = public.util__storage_object_snapshot_revision (storage.objects.name)
+            data_pages.id = public.util__storage_object_data_page_id (storage.objects.name) and
+            data_pages.visibility = 'public'::public.data_page_visibility and
+            data_pages.snapshot_revision = public.util__storage_object_snapshot_revision (storage.objects.name)
         ) and
-        public.util__auth_user_may_select_dashboard (
-          public.util__storage_object_dashboard_id (storage.objects.name)
+        public.util__auth_user_may_select_data_page (
+          public.util__storage_object_data_page_id (storage.objects.name)
         )
       )
     )
@@ -216,7 +216,7 @@ create policy "Authenticated users can UPLOAD published datasets" on storage.obj
 with
   check (
     bucket_id = 'published' and
-    private.util__auth_user_can_write_dashboard_snapshot_object (
+    private.util__auth_user_can_write_data_page_snapshot_object (
       storage.objects.bucket_id,
       storage.objects.name
     )
@@ -226,7 +226,7 @@ create policy "Authenticated users can UPDATE published datasets" on storage.obj
 for update
   to authenticated using (
     bucket_id = 'published' and
-    private.util__auth_user_can_write_dashboard_snapshot_object (
+    private.util__auth_user_can_write_data_page_snapshot_object (
       storage.objects.bucket_id,
       storage.objects.name
     )
@@ -234,7 +234,7 @@ for update
 with
   check (
     bucket_id = 'published' and
-    private.util__auth_user_can_write_dashboard_snapshot_object (
+    private.util__auth_user_can_write_data_page_snapshot_object (
       storage.objects.bucket_id,
       storage.objects.name
     )
@@ -242,7 +242,7 @@ with
 
 create policy "Authenticated users can DELETE published datasets" on storage.objects for delete to authenticated using (
   bucket_id = 'published' and
-  private.util__auth_user_can_delete_dashboard_snapshot_object (
+  private.util__auth_user_can_delete_data_page_snapshot_object (
     storage.objects.bucket_id,
     storage.objects.name
   )
@@ -252,7 +252,7 @@ create policy "Authenticated users can DELETE published datasets" on storage.obj
 -- Bucket `published-private` (workspace-only snapshots). Same object paths as
 -- `published`; only the bucket varies with visibility. Editors may read staged
 -- objects for the exact active publish claim. Viewer-level access starts only
--- after the dashboard commits workspace visibility.
+-- after the data page commits workspace visibility.
 --
 create policy "Users can SELECT private published datasets" on storage.objects for
 select
@@ -263,31 +263,31 @@ select
         select
           1
         from
-          public.dashboards
+          public.data_pages
         where
-          dashboards.id = public.util__storage_object_dashboard_id (storage.objects.name) and
-          dashboards.snapshot_transition_kind in ('publish', 'abort_publish') and
-          dashboards.snapshot_transition_revision = public.util__storage_object_snapshot_revision (storage.objects.name) and
-          dashboards.snapshot_transition_target_visibility = 'workspace' and
+          data_pages.id = public.util__storage_object_data_page_id (storage.objects.name) and
+          data_pages.snapshot_transition_kind in ('publish', 'abort_publish') and
+          data_pages.snapshot_transition_revision = public.util__storage_object_snapshot_revision (storage.objects.name) and
+          data_pages.snapshot_transition_target_visibility = 'workspace' and
           public.util__auth_user_can_update_resource (
-            'dashboard'::public.resource_type,
-            dashboards.id
+            'data_page'::public.resource_type,
+            data_pages.id
           ) and
-          public.util__auth_user_may_select_dashboard (dashboards.id)
+          public.util__auth_user_may_select_data_page (data_pages.id)
       ) or
       (
         exists (
           select
             1
           from
-            public.dashboards
+            public.data_pages
           where
-            dashboards.id = public.util__storage_object_dashboard_id (storage.objects.name) and
-            dashboards.visibility = 'workspace'::public.dashboard_visibility and
-            dashboards.snapshot_revision = public.util__storage_object_snapshot_revision (storage.objects.name)
+            data_pages.id = public.util__storage_object_data_page_id (storage.objects.name) and
+            data_pages.visibility = 'workspace'::public.data_page_visibility and
+            data_pages.snapshot_revision = public.util__storage_object_snapshot_revision (storage.objects.name)
         ) and
-        public.util__auth_user_may_select_dashboard (
-          public.util__storage_object_dashboard_id (storage.objects.name)
+        public.util__auth_user_may_select_data_page (
+          public.util__storage_object_data_page_id (storage.objects.name)
         )
       )
     )
@@ -297,7 +297,7 @@ create policy "Users can UPLOAD private published datasets" on storage.objects f
 with
   check (
     bucket_id = 'published-private' and
-    private.util__auth_user_can_write_dashboard_snapshot_object (
+    private.util__auth_user_can_write_data_page_snapshot_object (
       storage.objects.bucket_id,
       storage.objects.name
     )
@@ -307,7 +307,7 @@ create policy "Users can UPDATE private published datasets" on storage.objects
 for update
   to authenticated using (
     bucket_id = 'published-private' and
-    private.util__auth_user_can_write_dashboard_snapshot_object (
+    private.util__auth_user_can_write_data_page_snapshot_object (
       storage.objects.bucket_id,
       storage.objects.name
     )
@@ -315,7 +315,7 @@ for update
 with
   check (
     bucket_id = 'published-private' and
-    private.util__auth_user_can_write_dashboard_snapshot_object (
+    private.util__auth_user_can_write_data_page_snapshot_object (
       storage.objects.bucket_id,
       storage.objects.name
     )
@@ -323,7 +323,7 @@ with
 
 create policy "Users can DELETE private published datasets" on storage.objects for delete to authenticated using (
   bucket_id = 'published-private' and
-  private.util__auth_user_can_delete_dashboard_snapshot_object (
+  private.util__auth_user_can_delete_data_page_snapshot_object (
     storage.objects.bucket_id,
     storage.objects.name
   )

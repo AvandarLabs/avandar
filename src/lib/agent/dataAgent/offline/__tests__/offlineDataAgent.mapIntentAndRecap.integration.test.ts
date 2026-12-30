@@ -33,7 +33,7 @@ vi.mock(
   },
 );
 
-const DASHBOARD_PAGE = "<current_page>\nDashboard: Operations\n</current_page>";
+const DATA_PAGE_PAGE = "<current_page>\nDashboard: Operations\n</current_page>";
 
 function _hasActionKind(options: {
   request: LocalLlmRequest | undefined;
@@ -44,7 +44,7 @@ function _hasActionKind(options: {
   );
 }
 
-function _offersDashboardTool(request: LocalLlmRequest | undefined): boolean {
+function _offersDataPageTool(request: LocalLlmRequest | undefined): boolean {
   return JSON.stringify(request?.jsonSchema ?? {}).includes(
     "add_dashboard_block",
   );
@@ -154,7 +154,7 @@ describe("offline map intent classification and Unicode follow-ups", () => {
       await agent.ask({
         message: buildAgentTurnText({
           message: "Muestra estos registros en un mapa",
-          pageBlock: DASHBOARD_PAGE,
+          pageBlock: DATA_PAGE_PAGE,
         }),
       });
       for (const followUp of followUps) {
@@ -162,8 +162,8 @@ describe("offline map intent classification and Unicode follow-ups", () => {
         await agent.ask({
           message: buildAgentTurnText({
             message: followUp,
-            pageBlock: DASHBOARD_PAGE,
-            previousPageBlock: DASHBOARD_PAGE,
+            pageBlock: DATA_PAGE_PAGE,
+            previousPageBlock: DATA_PAGE_PAGE,
           }),
         });
         const firstAnswer = requests
@@ -172,7 +172,7 @@ describe("offline map intent classification and Unicode follow-ups", () => {
         expect(_hasActionKind({ request: firstAnswer, action: "reply" })).toBe(
           true,
         );
-        expect(_offersDashboardTool(firstAnswer)).toBe(false);
+        expect(_offersDataPageTool(firstAnswer)).toBe(false);
       }
     },
   );
@@ -207,7 +207,7 @@ describe("offline map intent classification and Unicode follow-ups", () => {
       await agent.ask({
         message: buildAgentTurnText({
           message: `${recapPrompt}${followUp}`,
-          pageBlock: DASHBOARD_PAGE,
+          pageBlock: DATA_PAGE_PAGE,
         }),
         askOptions: {
           latestUserText: followUp,
@@ -219,7 +219,7 @@ describe("offline map intent classification and Unicode follow-ups", () => {
       expect(_hasActionKind({ request: firstAnswer, action: "reply" })).toBe(
         true,
       );
-      expect(_offersDashboardTool(firstAnswer)).toBe(false);
+      expect(_offersDataPageTool(firstAnswer)).toBe(false);
       expect(findQuestionValues).not.toHaveBeenCalled();
     }
 

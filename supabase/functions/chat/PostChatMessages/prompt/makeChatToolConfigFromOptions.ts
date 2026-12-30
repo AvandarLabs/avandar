@@ -5,12 +5,12 @@ import {
   PROPOSE_CASE_TYPE_TOOL_DEFINITIONS,
 } from "@sbfn/chat/PostChatMessages/prompt/caseManagerToolDefinitions.ts";
 import {
-  DASHBOARD_BLOCK_KINDS,
-  DASHBOARD_BLOCK_KINDS_V6,
-} from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
+  DATA_PAGE_BLOCK_KINDS,
+  DATA_PAGE_BLOCK_KINDS_V6,
+} from "$/agent/dataPageBlocks/DataPageBlockFields.ts";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext.ts";
 
-const DASHBOARD_TOOL_BASE_PROPERTIES = {
+const DATA_PAGE_TOOL_BASE_PROPERTIES = {
   prompt: {
     type: "string",
     description: "DataViz only: short label for the chart.",
@@ -93,11 +93,11 @@ const DASHBOARD_TOOL_BASE_PROPERTIES = {
   },
 } as const;
 
-function _buildDashboardToolDefinition(supportsDashboardMaps: boolean) {
+function _buildDataPageToolDefinition(supportsDataPageMaps: boolean) {
   return {
     type: "function",
     function: {
-      name: "addDashboardBlock",
+      name: "addDataPageBlock",
       description:
         "Append a new dashboard block (P-block) to the page the user is editing. Set `kind` and the fields for that block type.",
       parameters: {
@@ -105,15 +105,15 @@ function _buildDashboardToolDefinition(supportsDashboardMaps: boolean) {
         properties: {
           kind: {
             type: "string",
-            enum: supportsDashboardMaps
-              ? DASHBOARD_BLOCK_KINDS
-              : DASHBOARD_BLOCK_KINDS_V6,
-            description: supportsDashboardMaps
+            enum: supportsDataPageMaps
+              ? DATA_PAGE_BLOCK_KINDS
+              : DATA_PAGE_BLOCK_KINDS_V6,
+            description: supportsDataPageMaps
               ? "Block type to create. Use HeadingBlock for titles, ParagraphBlock for body text, DataViz for SQL-driven charts/tables, and Map for a saved workspace map."
               : "Block type to create. Use HeadingBlock for titles, ParagraphBlock for body text, DataViz only for SQL-driven charts/tables.",
           },
-          ...DASHBOARD_TOOL_BASE_PROPERTIES,
-          ...(supportsDashboardMaps
+          ...DATA_PAGE_TOOL_BASE_PROPERTIES,
+          ...(supportsDataPageMaps
             ? {
                 mapId: {
                   type: "string",
@@ -136,7 +136,7 @@ export function makeChatToolConfigFromOptions(
   options: Readonly<{
     clarificationCapReached: boolean;
     app?: ChatPageContext.ChatApp;
-    supportsDashboardMaps?: boolean;
+    supportsDataPageMaps?: boolean;
   }>,
 ): Record<string, unknown> {
   const explorerTools = buildDataExplorerToolDefinitions(
@@ -159,7 +159,7 @@ export function makeChatToolConfigFromOptions(
   const tools = [
     ...clarifyTools,
     ...generateSqlTools,
-    _buildDashboardToolDefinition(Boolean(options.supportsDashboardMaps)),
+    _buildDataPageToolDefinition(Boolean(options.supportsDataPageMaps)),
   ];
   return { tools, tool_choice: "auto" };
 }

@@ -7,7 +7,7 @@ import { NuxRoot } from "@/components/Nux/NuxRoot/NuxRoot";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import { DEFAULT_MODAL_PROPS } from "@/config/Theme";
 import { PluginHost } from "@/lib/plugins/PluginHost/PluginHost";
-import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import { DataPageEditorStateManager } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { useSpotlightActions } from "@/components/layouts/RootLayout/useSpotlightActions/useSpotlightActions";
 import type { AppLinks } from "@/config/AppLinks/AppLinks";
@@ -39,7 +39,7 @@ export function WorkspaceLayoutContents({
     <ModalsProvider modalProps={DEFAULT_MODAL_PROPS}>
       <PluginHost>
         <DataExplorerStateManager.Provider>
-          <DashboardEditorStateManager.Provider>
+          <DataPageEditorStateManager.Provider>
             <ChatPanelProvider>
               <NuxStateManager.Provider>
                 <AppDropzone>
@@ -57,7 +57,7 @@ export function WorkspaceLayoutContents({
                 </AppDropzone>
               </NuxStateManager.Provider>
             </ChatPanelProvider>
-          </DashboardEditorStateManager.Provider>
+          </DataPageEditorStateManager.Provider>
         </DataExplorerStateManager.Provider>
       </PluginHost>
     </ModalsProvider>

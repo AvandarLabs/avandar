@@ -239,7 +239,7 @@ when the gate matches.
 ### Phase: AvaPage schema migrations
 
 - **Gate:** the diff touches any file under
-  `src/views/DashboardApp/AvaPage/migrations/`. Skip otherwise.
+  `src/views/DataPagesApp/AvaPage/migrations/`. Skip otherwise.
 - **Reference:** this phase's rules live in
   [`references/avapage-schema-migrations.md`](references/avapage-schema-migrations.md).
   Open it and run it as its own phase.

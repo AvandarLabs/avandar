@@ -58,7 +58,7 @@ function _seedQueryClient(): QueryClient {
   queryClient.setQueryData([OPTIONS.workspaceId, "mapLayerData", "layer-1"], {
     type: "rows",
   });
-  queryClient.setQueryData(["DashboardClient", "getAll"], []);
+  queryClient.setQueryData(["DataPageClient", "getAll"], []);
   return queryClient;
 }
 
@@ -94,7 +94,7 @@ describe("refreshPlacesDatasetCaches", () => {
       ])?.isInvalidated,
     ).toBe(true);
     expect(
-      queryClient.getQueryState(["DashboardClient", "getAll"])?.isInvalidated,
+      queryClient.getQueryState(["DataPageClient", "getAll"])?.isInvalidated,
     ).toBe(false);
   });
 

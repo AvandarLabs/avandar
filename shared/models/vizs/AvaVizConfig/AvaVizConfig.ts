@@ -16,7 +16,7 @@ import type {
  * renames and SQL edits.
  *
  * Use it wherever a chart is edited or saved, for example a chart on a
- * dashboard or in the Data Explorer. Renderers take the `UiVizConfig` form.
+ * data page or in the Data Explorer. Renderers take the `UiVizConfig` form.
  */
 export namespace AvaVizConfig {
   /** Public type for t. */

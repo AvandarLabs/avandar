@@ -6,7 +6,7 @@ import {
   openChatPanelIfClosed,
 } from "./helpers/chatPanelFlow";
 import { dismissBlockingOverlays } from "./helpers/dataExplorerFlow";
-import { deleteDashboardsByIds, seedDashboard } from "./helpers/seedDashboard";
+import { deleteDataPagesByIds, seedDataPage } from "./helpers/seedDataPage";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
@@ -107,16 +107,16 @@ test.describe("unified chat session", () => {
       supabaseAdminClient: admin,
       slug: e2eWorkerDb.workspaceSlug,
     });
-    const dashboardIds: string[] = [];
+    const dataPageIds: string[] = [];
 
     try {
-      const dashboardId = await seedDashboard({
+      const dataPageId = await seedDataPage({
         admin,
         workspaceId,
         ownerEmail: e2eWorkerDb.primaryUser.email,
         name: "E2E unified chat dashboard",
       });
-      dashboardIds.push(dashboardId);
+      dataPageIds.push(dataPageId);
 
       await mountMockChat({
         page,
@@ -140,7 +140,7 @@ test.describe("unified chat session", () => {
         .click();
       await expect(page).toHaveURL(
         new RegExp(
-          `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${dashboardId}`,
+          `/${e2eWorkerDb.workspaceSlug}/dashboards/edit/${dataPageId}`,
         ),
         { timeout: MEDIUM_WAIT },
       );
@@ -155,7 +155,7 @@ test.describe("unified chat session", () => {
       });
       await expect(page.getByText(/View changed:/)).toHaveCount(0);
     } finally {
-      await deleteDashboardsByIds({ admin, dashboardIds });
+      await deleteDataPagesByIds({ admin, dataPageIds });
     }
   });
 

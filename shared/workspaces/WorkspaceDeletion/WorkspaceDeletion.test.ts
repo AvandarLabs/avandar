@@ -5,14 +5,14 @@ import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 import type { WorkspaceCleanupFailure } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
 
 const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111";
-const DASHBOARD_ID = "22222222-2222-4222-8222-222222222222";
+const DATA_PAGE_ID = "22222222-2222-4222-8222-222222222222";
 
 /** The most rows PostgREST returns for one request, its `max_rows` setting. */
 const POSTGREST_MAX_ROWS = 1000;
 
 type FakeStore = {
   subscription: { id: string; polar_subscription_id: string | null } | null;
-  dashboardIds: string[];
+  dataPageIds: string[];
   filesByBucket: Record<string, string[]>;
   failingRemoveBucket: string | undefined;
   calls: string[];
@@ -21,7 +21,7 @@ type FakeStore = {
 function _createStore(overrides: Partial<FakeStore> = {}): FakeStore {
   return {
     subscription: null,
-    dashboardIds: [],
+    dataPageIds: [],
     filesByBucket: {},
     failingRemoveBucket: undefined,
     calls: [],
@@ -96,21 +96,21 @@ function _createFakeStorage(store: FakeStore) {
 }
 
 /**
- * Dashboard rows `fromRow` to `toRow` inclusive, cut short at PostgREST's
+ * Data page rows `fromRow` to `toRow` inclusive, cut short at PostgREST's
  * 1,000-row cap without an error, as a real response is.
  */
-function _readDashboardRows({
-  dashboardIds,
+function _readDataPageRows({
+  dataPageIds,
   fromRow,
   toRow,
 }: Readonly<{
-  dashboardIds: readonly string[];
+  dataPageIds: readonly string[];
   fromRow: number;
   toRow: number;
 }>) {
   const endRow = Math.min(toRow + 1, fromRow + POSTGREST_MAX_ROWS);
   return {
-    data: dashboardIds.slice(fromRow, endRow).map((id) => {
+    data: dataPageIds.slice(fromRow, endRow).map((id) => {
       return { id };
     }),
   };
@@ -126,13 +126,13 @@ function _createFakeFilteredQuery(store: FakeStore) {
       };
     },
     order: () => {
-      const sortedIds = store.dashboardIds.toSorted();
+      const sortedIds = store.dataPageIds.toSorted();
       return {
         range: (fromRow: number, toRow: number) => {
           return {
             throwOnError: async () => {
-              return _readDashboardRows({
-                dashboardIds: sortedIds,
+              return _readDataPageRows({
+                dataPageIds: sortedIds,
                 fromRow,
                 toRow,
               });
@@ -142,8 +142,8 @@ function _createFakeFilteredQuery(store: FakeStore) {
       };
     },
     throwOnError: async () => {
-      return _readDashboardRows({
-        dashboardIds: store.dashboardIds,
+      return _readDataPageRows({
+        dataPageIds: store.dataPageIds,
         fromRow: 0,
         toRow: Number.POSITIVE_INFINITY,
       });
@@ -194,10 +194,10 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
   it("revokes and deletes the subscription, removes files and snapshots, then deletes the workspace row", async () => {
     const store = _createStore({
       subscription: { id: "subscription-1", polar_subscription_id: "polar-1" },
-      dashboardIds: [DASHBOARD_ID],
+      dataPageIds: [DATA_PAGE_ID],
       filesByBucket: {
         workspaces: [`${WORKSPACE_ID}/datasets/a.parquet`],
-        published: [`dashboards/${DASHBOARD_ID}/snapshot.json`],
+        published: [`data-pages/${DATA_PAGE_ID}/snapshot.json`],
       },
     });
 
@@ -241,19 +241,19 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
   });
 
   it("removes the snapshot of a dashboard past PostgREST's 1,000-row cap", async () => {
-    const dashboardIds = Array.from(
+    const dataPageIds = Array.from(
       { length: POSTGREST_MAX_ROWS + 1 },
       (_, index) => {
-        return `dashboard-${String(index).padStart(4, "0")}`;
+        return `data-page-${String(index).padStart(4, "0")}`;
       },
     );
     // The last id in both stored and sorted order, so a single unpaged read
     // never returns it.
-    const beyondCapDashboardId = `dashboard-${POSTGREST_MAX_ROWS}`;
+    const beyondCapDataPageId = `data-page-${POSTGREST_MAX_ROWS}`;
     const store = _createStore({
-      dashboardIds,
+      dataPageIds,
       filesByBucket: {
-        published: [`dashboards/${beyondCapDashboardId}/snapshot.json`],
+        published: [`data-pages/${beyondCapDataPageId}/snapshot.json`],
       },
     });
 

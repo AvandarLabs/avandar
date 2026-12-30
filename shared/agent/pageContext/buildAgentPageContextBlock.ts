@@ -16,8 +16,8 @@ import type { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts
 
 const APP_LABELS: Record<AgentPageApp, string> = {
   "data-explorer": "Data Explorer",
-  dashboards: "Dashboard list",
-  dashboard: "Dashboard",
+  data_pages: "Dashboard list",
+  data_page: "Dashboard",
   dataset: "Dataset",
   "data-sources": "Data sources",
   map: "Map",
@@ -35,14 +35,14 @@ type IsSensitive = (text: string) => boolean;
 /** Page text with personal values hidden, before it leaves the device. */
 type HideText = (text: string) => string;
 
-/** A dashboard whose tiles are the listed ones, with the rest counted. */
-type ListedDashboard = NonNullable<AgentPageContext["dashboard"]> & {
+/** A data page whose tiles are the listed ones, with the rest counted. */
+type ListedDataPage = NonNullable<AgentPageContext["data_page"]> & {
   hiddenTileCount?: number;
 };
 
 /** The page with its SQL redacted and only the listed charts kept. */
-export type RedactedPageContext = Omit<AgentPageContext, "dashboard"> & {
-  dashboard?: ListedDashboard;
+export type RedactedPageContext = Omit<AgentPageContext, "data_page"> & {
+  dataPage?: ListedDataPage;
 };
 
 /**
@@ -59,25 +59,25 @@ export function redactAgentPageContext(
   const redact = (sql: string): string => {
     return redactBlockSql(sql, redactSql);
   };
-  const { explorer, dashboard } = context;
+  const { explorer, dataPage } = context;
   return {
     ...context,
     ...(explorer?.sql
       ? { explorer: { ...explorer, sql: redact(explorer.sql) } }
       : {}),
-    ...(dashboard
+    ...(dataPage
       ? {
-          dashboard: {
-            ...dashboard,
+          dataPage: {
+            ...dataPage,
             // Every chart is redacted, so a value only a chart past the
             // listing cap filters on is still masked in names and titles.
-            tiles: dashboard.tiles
+            tiles: dataPage.tiles
               .map((tile) => {
                 return { ...tile, sql: redact(tile.sql) };
               })
               .slice(0, MAX_PAGE_TILES),
             hiddenTileCount: Math.max(
-              dashboard.tiles.length - MAX_PAGE_TILES,
+              dataPage.tiles.length - MAX_PAGE_TILES,
               0,
             ),
           },
@@ -124,17 +124,17 @@ function _explorerLines({
   ];
 }
 
-function _dashboardLines({
-  dashboard,
+function _dataPageLines({
+  dataPage,
   options,
 }: {
-  dashboard: ListedDashboard;
+  dataPage: ListedDataPage;
   options: BlockRenderOptions;
 }): string[] {
-  const listed = dashboard.tiles;
-  const hiddenCount = dashboard.hiddenTileCount ?? 0;
+  const listed = dataPage.tiles;
+  const hiddenCount = dataPage.hiddenTileCount ?? 0;
   return [
-    `Dashboard: ${quoteBlockText(options.mask(dashboard.name))}`,
+    `Dashboard: ${quoteBlockText(options.mask(dataPage.name))}`,
     ...(listed.length > 0 ? ["Charts on this dashboard:"] : []),
     ...listed.map((tile, index) => {
       return formatTileLine(tile, index, options);
@@ -173,8 +173,8 @@ export function renderAgentPageContextBlock(
     ...(context.explorer
       ? _explorerLines({ explorer: context.explorer, options: render })
       : []),
-    ...(context.dashboard
-      ? _dashboardLines({ dashboard: context.dashboard, options: render })
+    ...(context.dataPage
+      ? _dataPageLines({ dataPage: context.dataPage, options: render })
       : []),
     ...(context.map
       ? [`Map: ${quoteBlockText(render.mask(context.map.name))}`]
@@ -199,7 +199,7 @@ type BuildAgentPageContextBlockOptions = {
  * strings and SQL is collapsed to one line, so neither can start a new line
  * or end the block.
  *
- * `redactSql` hides personal values in page SQL (dashboard charts and the
+ * `redactSql` hides personal values in page SQL (data page charts and the
  * Data Explorer's query) before the block leaves the device, for example by
  * swapping them for placeholders the browser maps back. Comments are
  * dropped from page SQL first. `maskText` then hides values that SQL

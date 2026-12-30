@@ -5,8 +5,8 @@
  */
 export type AgentPageApp =
   | "data-explorer"
-  | "dashboards"
-  | "dashboard"
+  | "data_pages"
+  | "data_page"
   | "dataset"
   | "data-sources"
   | "map"
@@ -15,7 +15,7 @@ export type AgentPageApp =
   | "case-manager"
   | "other";
 
-/** A chart on the open dashboard. */
+/** A chart on the open data page. */
 export type AgentPageTile = {
   title: string;
   chartType: string;
@@ -35,7 +35,7 @@ export type AgentPageContext = {
     sql?: string;
     resultColumns: ReadonlyArray<{ name: string; dataType: string }>;
   };
-  dashboard?: { id: string; name: string; tiles: readonly AgentPageTile[] };
+  dataPage?: { id: string; name: string; tiles: readonly AgentPageTile[] };
   map?: { id: string; name: string };
   caseType?: { id: string; name: string };
 };

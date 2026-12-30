@@ -5,8 +5,8 @@ import { RichTextComposerTestFixtures } from "./RichTextComposerTestFixtures";
 const {
   mocks,
   WORKSPACE_ID,
-  MEASLES_DASHBOARD,
-  MEXICO_DASHBOARD,
+  MEASLES_DATA_PAGE,
+  MEXICO_DATA_PAGE,
   GADGET_ATTRS_JSON,
   _renderComposer,
   _getEditingArea,
@@ -22,7 +22,7 @@ const {
 
 describe("RichTextComposer gadget search", () => {
   it("searches the workspace for the typed query and shows searching first", async () => {
-    mocks.searchGadgets.mockResolvedValue([MEASLES_DASHBOARD]);
+    mocks.searchGadgets.mockResolvedValue([MEASLES_DATA_PAGE]);
     _renderComposer({ initialContent: undefined, workspaceId: WORKSPACE_ID });
     act(() => {
       _getEditor().commands.insertContent("@meas");
@@ -49,7 +49,7 @@ describe("RichTextComposer gadget search", () => {
     expect(JSON.stringify(document)).toContain(
       `{"type":"gadgetLink","attrs":${GADGET_ATTRS_JSON}}`,
     );
-    expect(plainText).toContain("[dashboard]");
+    expect(plainText).toContain("[data_page]");
     expect(plainText).not.toContain("Measles by borough");
   });
 
@@ -119,7 +119,7 @@ describe("RichTextComposer gadget search timing", () => {
     await _type("@meas");
     await _advanceTime(150);
     await act(async () => {
-      pendingSearches[0]?.resolve([MEASLES_DASHBOARD]);
+      pendingSearches[0]?.resolve([MEASLES_DATA_PAGE]);
     });
     expect(screen.getByText("Measles by borough")).toBeInTheDocument();
 
@@ -141,10 +141,10 @@ describe("RichTextComposer gadget search timing", () => {
     const [staleSearch, latestSearch] = pendingSearches;
     expect(staleSearch?.params.signal?.aborted).toBe(true);
     await act(async () => {
-      latestSearch?.resolve([MEASLES_DASHBOARD]);
+      latestSearch?.resolve([MEASLES_DATA_PAGE]);
     });
     await act(async () => {
-      staleSearch?.resolve([MEXICO_DASHBOARD]);
+      staleSearch?.resolve([MEXICO_DATA_PAGE]);
     });
     expect(screen.getByText("Measles by borough")).toBeInTheDocument();
     expect(screen.queryByText("Mexico imports")).not.toBeInTheDocument();
@@ -161,7 +161,7 @@ describe("RichTextComposer gadget search timing", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(pendingSearches[0]?.params.signal?.aborted).toBe(true);
     await act(async () => {
-      pendingSearches[0]?.resolve([MEASLES_DASHBOARD]);
+      pendingSearches[0]?.resolve([MEASLES_DATA_PAGE]);
     });
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(screen.queryByText("Measles by borough")).not.toBeInTheDocument();
@@ -173,7 +173,7 @@ describe("RichTextComposer gadget search timing", () => {
 describe("RichTextComposer gadget insertion", () => {
   it("swallows a space already after the query when linking", async () => {
     const onSubmit = vi.fn().mockResolvedValue(true);
-    mocks.searchGadgets.mockResolvedValue([MEASLES_DASHBOARD]);
+    mocks.searchGadgets.mockResolvedValue([MEASLES_DATA_PAGE]);
     _renderComposer({
       onSubmit,
       initialContent: _paragraphDocument("@meas more"),

@@ -60,23 +60,23 @@ export const PermissionRegistry = {
       "data_explorer__can_manage_explorer",
     ] as const,
   },
-  /** Dashboards exposed by `PermissionRegistry`. */
-  dashboards: {
-    viewer: ["dashboards__can_view_dashboard"] as const,
+  /** Data pages exposed by `PermissionRegistry`. */
+  data_pages: {
+    viewer: ["data_pages__can_view_data_page"] as const,
     editor: [
-      "dashboards__can_view_dashboard",
-      "dashboards__can_edit_dashboard",
+      "data_pages__can_view_data_page",
+      "data_pages__can_edit_data_page",
     ] as const,
     admin: [
-      "dashboards__can_view_dashboard",
-      "dashboards__can_edit_dashboard",
-      "dashboards__can_manage_dashboards",
+      "data_pages__can_view_data_page",
+      "data_pages__can_edit_data_page",
+      "data_pages__can_manage_data_pages",
       // Server-side counterpart:
-      // util__auth_user_meets_min_app_role(workspace_id, 'dashboards',
-      // 'admin'), enforced by tr__dashboards__enforce_publish_publicly. Keep
+      // util__auth_user_meets_min_app_role(workspace_id, 'data pages',
+      // 'admin'), enforced by tr__data_pages__enforce_publish_publicly. Keep
       // the two in step: this registry is a UI catalog and grants nothing on
       // its own.
-      "dashboards__can_publish_publicly",
+      "data_pages__can_publish_publicly",
     ] as const,
   },
   /** Gis exposed by `PermissionRegistry`. */

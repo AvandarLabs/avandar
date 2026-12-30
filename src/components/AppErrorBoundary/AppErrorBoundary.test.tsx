@@ -19,7 +19,7 @@ vi.mock("@/lib/offline/AppUpdateWait/AppUpdateWait", () => {
   };
 });
 const missingError = Object.assign(
-  new Error("Could not find the table 'public.dashboards' in the schema cache"),
+  new Error("Could not find the table 'public.data_pages' in the schema cache"),
   { code: "PGRST205" },
 );
 describe("AppErrorBoundary", () => {

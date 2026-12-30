@@ -1,5 +1,5 @@
 import { recordClarificationShown } from "@/components/ChatPanel/recordClarificationShown/recordClarificationShown";
-import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock";
+import { addAgentDataPageBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dataPageBlocks/addAgentDataPageBlock/addAgentDataPageBlock";
 import {
   createExplorerShowQuery,
   getTurnQuestionLabel,
@@ -135,10 +135,10 @@ export function createConversationAgentHost(
         signal,
       });
     },
-    addDashboardBlock: (request) => {
-      return addAgentDashboardBlock({
+    addDataPageBlock: (request) => {
+      return addAgentDataPageBlock({
         turn: state.turnRef.current,
-        cards: state.dashboardCards,
+        cards: state.dataPageCards,
         request,
       });
     },
@@ -166,7 +166,7 @@ export function createAgentConversation(
     results: [],
     resultsByTurn: [],
     sqlVault: createSqlPlaceholderVault(),
-    dashboardCards: [],
+    dataPageCards: [],
   };
   const host = createConversationAgentHost(state);
   return Object.assign(state, {

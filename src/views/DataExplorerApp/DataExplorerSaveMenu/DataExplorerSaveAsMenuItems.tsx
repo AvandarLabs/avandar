@@ -4,7 +4,7 @@ import { modals } from "@mantine/modals";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { SaveAsNewDatasetForm } from "@/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm";
-import { SaveToDashboardModal } from "@/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal";
+import { SaveToDataPageModal } from "@/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageModal";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { QueryResultColumnBindingRegistry } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings.types";
 import type { UnknownDataFrame } from "@avandar/utils";
@@ -49,7 +49,7 @@ function _openSaveAsNewDatasetModal(
   });
 }
 
-type OpenSaveToDashboardModalOptions = {
+type OpenSaveToDataPageModalOptions = {
   columnBindings: QueryResultColumnBindingRegistry;
   forceCreateMode: boolean;
   nlPrompt: string | undefined;
@@ -58,14 +58,14 @@ type OpenSaveToDashboardModalOptions = {
   workspaceSlug: string;
 };
 
-function _openSaveToDashboardModal(
-  options: OpenSaveToDashboardModalOptions,
+function _openSaveToDataPageModal(
+  options: OpenSaveToDataPageModalOptions,
 ): void {
   const modalId = modals.open({
     withCloseButton: true,
     size: "lg",
     children: (
-      <SaveToDashboardModal
+      <SaveToDataPageModal
         columnBindings={options.columnBindings}
         rawSql={options.savableSql}
         prompt={options.nlPrompt}
@@ -81,7 +81,7 @@ function _openSaveToDashboardModal(
   });
 }
 
-/** Save-as-dataset and save-to-dashboard items in the Explorer Save menu. */
+/** Save-as-dataset and save-to-data-page items in the Explorer Save menu. */
 export function DataExplorerSaveAsMenuItems(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const state = DataExplorerStateManager.useState();
@@ -105,12 +105,12 @@ export function DataExplorerSaveAsMenuItems(props: Readonly<Props>): ReactNode {
       <Menu.Item
         disabled={props.isSaveDisabled || !state.columnBindings}
         rightSection={props.runAQueryFirstHint}
-        {...NuxAnchors.props(NuxAnchors.ids.explorerSaveToDashboardItem)}
+        {...NuxAnchors.props(NuxAnchors.ids.explorerSaveToDataPageItem)}
         onClick={() => {
           if (!state.columnBindings) {
             return;
           }
-          _openSaveToDashboardModal({
+          _openSaveToDataPageModal({
             columnBindings: state.columnBindings,
             forceCreateMode: props.shouldForceCreateMode,
             nlPrompt: state.nlPrompt,

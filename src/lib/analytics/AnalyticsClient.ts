@@ -109,6 +109,6 @@ function createAnalyticsClient(): WithLogger<
 
 /**
  * Records product-usage analytics events from the client.
- * Use it, for example, to record a dashboard export interaction.
+ * Use it, for example, to record a data page export interaction.
  */
 export const AnalyticsClient = createAnalyticsClient();

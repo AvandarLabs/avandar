@@ -2,7 +2,7 @@ import { getUnavailableGadgetName } from "$/agent/mentions/AgentGadgetContext";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import {
-  DASHBOARD_MENTION_PLACEHOLDER,
+  DATA_PAGE_MENTION_PLACEHOLDER,
   OTHER_MENTION_PLACEHOLDER,
 } from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
@@ -40,19 +40,19 @@ function _allowDatasetMention(options: {
   );
 }
 
-function _isResolvedDashboardMention(options: {
+function _isResolvedDataPageMention(options: {
   ref: Gadget.Ref;
   turn: Readonly<DataAgentTurnOptions>;
   inputs: MentionResolverInputs | undefined;
 }): boolean {
-  if (options.ref.gadgetType !== "dashboard") {
+  if (options.ref.gadgetType !== "data_page") {
     return false;
   }
   const { gadgetContext } = options.turn;
   if (gadgetContext) {
     return (
       gadgetContext.contexts?.get(ChatMentionToken.buildRefKey(options.ref))
-        ?.kind === "dashboard"
+        ?.kind === "data_page"
     );
   }
   const name = options.inputs?.nameOf(options.ref) ?? "";
@@ -83,13 +83,13 @@ function _neutralizeMentionsForIntent(options: {
         return " a map ";
       }
       if (
-        _isResolvedDashboardMention({
+        _isResolvedDataPageMention({
           ref: segment.ref,
           turn: options.turn,
           inputs: options.inputs,
         })
       ) {
-        return ` ${DASHBOARD_MENTION_PLACEHOLDER} `;
+        return ` ${DATA_PAGE_MENTION_PLACEHOLDER} `;
       }
       return ` ${OTHER_MENTION_PLACEHOLDER} `;
     })

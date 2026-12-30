@@ -51,7 +51,7 @@ describe("releasable API proxy", () => {
     const upstreamPort = await _listen(
       http.createServer((request, response) => {
         paths.push(request.url ?? "");
-        response.end('{"max_shareable_dashboards_allowed":1}');
+        response.end('{"max_shareable_data_pages_allowed":1}');
       }),
     );
     let mainTable: "present" | "missing" = "present";
@@ -92,7 +92,7 @@ describe("releasable API proxy", () => {
       details: null,
       hint: null,
       message:
-        "Could not find the table 'public.dashboards' in the schema cache",
+        "Could not find the table 'public.data_pages' in the schema cache",
     });
     expect(
       await (

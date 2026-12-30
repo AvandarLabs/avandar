@@ -31,8 +31,8 @@ vi.mock(
       return { status: "unavailable" };
     };
     return {
-      useDashboardSummary: unavailable,
-      useDashboardTileSummary: unavailable,
+      useDataPageSummary: unavailable,
+      useDataPageTileSummary: unavailable,
       useDatasetSummary: unavailable,
       useMapSummary: unavailable,
       useConceptSummary: unavailable,

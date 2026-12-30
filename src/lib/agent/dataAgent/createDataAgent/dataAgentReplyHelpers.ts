@@ -1,5 +1,5 @@
-import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
-import { ADD_DASHBOARD_BLOCK_TOOL } from "$/agent/dataAgent/dataAgentTools";
+import { DataPageBlockFields } from "$/agent/dataPageBlocks/DataPageBlockFields";
+import { ADD_DATA_PAGE_BLOCK_TOOL } from "$/agent/dataAgent/dataAgentTools";
 import { MAX_QUERY_RUNS_PER_ANSWER } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type { DataAgentReplyFailure } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
@@ -36,8 +36,8 @@ function _endedOnFailedChart({
   state: DataAgentRunState;
 }>): boolean {
   return (
-    lastToolNames.includes(ADD_DASHBOARD_BLOCK_TOOL.name) &&
-    !state.dashboardBlock &&
+    lastToolNames.includes(ADD_DATA_PAGE_BLOCK_TOOL.name) &&
+    !state.dataPageBlock &&
     state.queryRuns >= MAX_QUERY_RUNS_PER_ANSWER
   );
 }
@@ -77,12 +77,12 @@ function _collectMapToolCallIds(assistant: AssistantMessage): Set<string> {
     assistant.content.flatMap((block) => {
       if (
         block.type !== "toolCall" ||
-        block.name !== ADD_DASHBOARD_BLOCK_TOOL.name
+        block.name !== ADD_DATA_PAGE_BLOCK_TOOL.name
       ) {
         return [];
       }
       const rawBlock = block.arguments.block;
-      return DashboardBlockFields.isMapDashboardBlockInput(rawBlock)
+      return DataPageBlockFields.isMapDataPageBlockInput(rawBlock)
         ? [block.id]
         : [];
     }),
@@ -136,7 +136,7 @@ function _classifyLastMapToolCall({
   state: DataAgentRunState;
 }>): MapToolClassification | undefined {
   const fromState = _classifyMapState(state);
-  if (fromState || state.dashboardBlock) {
+  if (fromState || state.dataPageBlock) {
     return fromState;
   }
   const lastAssistant = _findLastAssistant(messages);
@@ -160,7 +160,7 @@ function _classifyLastMapToolCall({
 /**
  * Why the answer has no text of its own, if it does not: a Map placement
  * failed, hit a connection error, or ended without an editable target, or a
- * dashboard chart's query cap ran out. Called by `createDataAgent`.
+ * data page chart's query cap ran out. Called by `createDataAgent`.
  */
 export function getDataAgentReplyFailureFromMessages(
   options: Readonly<{
@@ -203,10 +203,10 @@ export function getDataAgentReplyTextFromMessages(
   if (_classifyLastMapToolCall({ messages, state }) !== undefined) {
     return "";
   }
-  if (endedOnToolCall && state.dashboardBlock) {
-    return state.dashboardBlock.mapPlacement
+  if (endedOnToolCall && state.dataPageBlock) {
+    return state.dataPageBlock.mapPlacement
       ? ""
-      : state.dashboardBlock.summary;
+      : state.dataPageBlock.summary;
   }
   if (_endedOnFailedChart({ lastToolNames, state })) {
     return "";

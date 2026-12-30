@@ -6,17 +6,17 @@ import { i18n } from "@lingui/core";
 import { dehydrate, hydrate } from "@tanstack/react-query";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
-import { prepareMapSnapshots } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapSnapshots";
-import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
+import { DataPageParsers } from "$/models/DataPage/DataPageParsers";
+import { prepareMapSnapshots } from "@/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/dataPageMapSnapshots";
+import { publishDataPage } from "@/clients/dataPages/DataPageClient/publishDataPage";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { ConceptClient } from "@/clients/ontology/ConceptClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
-import { readUploadedNotes } from "./dashboardVirtualChartCache.helpers";
-import { virtualChartCacheMocks as mocks } from "./dashboardVirtualChartCache.mocks";
+import { readUploadedNotes } from "./dataPageVirtualChartCache.helpers";
+import { virtualChartCacheMocks as mocks } from "./dataPageVirtualChartCache.mocks";
 import {
   allColumns,
   allDatasets,
@@ -48,8 +48,8 @@ afterAll(async () => {
 });
 
 async function _publish(): Promise<void> {
-  const dashboard = {
-    ...root.dashboard,
+  const dataPage = {
+    ...root.dataPage,
     config: {
       content: [
         {
@@ -63,24 +63,24 @@ async function _publish(): Promise<void> {
     },
   };
   const settings = { version: 1 as const, slices: {} };
-  await publishDashboard({
+  await publishDataPage({
     context: {
       clientLogger: createWebLogger({ enabled: false }),
       dbClient: AvaSupabase.db(),
-      parsers: DashboardParsers,
-      getDashboardById: async () => {
-        return dashboard;
+      parsers: DataPageParsers,
+      getDataPageById: async () => {
+        return dataPage;
       },
       getPublishSettings: async () => {
         return { settings, updatedAt: undefined };
       },
       savePublishSettings: mocks.save,
-      validateDashboardSlug: async () => {
+      validateDataPageSlug: async () => {
         return { isValid: true };
       },
     },
     params: {
-      dashboardId: dashboard.id,
+      dataPageId: dataPage.id,
       visibility: "public",
       publishSettings: { settings, expectedUpdatedAt: undefined },
     },
@@ -158,7 +158,7 @@ it("publishes rows from a case type added to a cached workspace catalog", async 
 });
 
 await vi.hoisted(async () => {
-  await import("./dashboardVirtualChartCache.mocks");
+  await import("./dataPageVirtualChartCache.mocks");
 });
 
 /** Dehydrates and rehydrates the query cache to simulate a page reload. */
@@ -182,7 +182,7 @@ it("serves cached columns and datasets offline across reloads after a publish", 
         rawSql: `SELECT notes FROM "concept_${conceptId}"`,
       });
       await prepareMapSnapshots({
-        dashboard: root.dashboard,
+        dataPage: root.dataPage,
         visibility: "public",
       });
       expect(
@@ -219,7 +219,7 @@ it("serves cached ordinary rows offline after a failed publish", async () => {
       mocks.columns.mockRejectedValue(new Error("Failed to fetch"));
       await expect(
         prepareMapSnapshots({
-          dashboard: root.dashboard,
+          dataPage: root.dataPage,
           visibility: "public",
         }),
       ).rejects.toThrow();

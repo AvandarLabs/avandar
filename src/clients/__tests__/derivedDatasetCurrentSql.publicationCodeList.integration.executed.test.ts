@@ -7,8 +7,8 @@ import { i18n } from "@lingui/core";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { uuid } from "$/lib/uuid";
-import { DashboardParsers } from "$/models/Dashboard/DashboardParsers";
-import { publishDashboard } from "@/clients/dashboards/DashboardClient/publishDashboard";
+import { DataPageParsers } from "$/models/DataPage/DataPageParsers";
+import { publishDataPage } from "@/clients/dataPages/DataPageClient/publishDataPage";
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
@@ -18,26 +18,26 @@ import { AvaDexie } from "@/db/dexie/AvaDexie";
 import {
   readUploadedNotes,
   withWarmNative,
-} from "./dashboardVirtualChartCache.helpers";
+} from "./dataPageVirtualChartCache.helpers";
 import {
   resetVirtualChartCacheMocks,
   virtualChartCacheMocks as mocks,
-} from "./dashboardVirtualChartCache.mocks";
+} from "./dataPageVirtualChartCache.mocks";
 import {
   createConceptPublicationFixture,
   createMapPublicationFixture,
 } from "./mapPublication.fixtures";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { WarmNativeRun } from "./dashboardVirtualChartCache.helpers";
+import type { WarmNativeRun } from "./dataPageVirtualChartCache.helpers";
 
 await vi.hoisted(async () => {
-  await import("./dashboardVirtualChartCache.mocks");
+  await import("./dataPageVirtualChartCache.mocks");
 });
 
 const primary = createMapPublicationFixture({ name: "Collection A" });
@@ -66,10 +66,10 @@ const allColumns = [primary, secondary, intermediate, root].flatMap(
   },
 );
 const sqlById = new Map<Dataset.Id, string>();
-let dashboard: Dashboard.T;
+let dataPage: DataPage.T;
 let settings: PublishSettings.T;
 
-function _claim(current: Dashboard.T): Dashboard.T {
+function _claim(current: DataPage.T): DataPage.T {
   return {
     ...current,
     snapshotTransitionKind: "publish",
@@ -88,8 +88,8 @@ beforeEach(async () => {
   sqlById.clear();
   sqlById.set(root.dataset.id, rootSql);
   sqlById.set(intermediate.dataset.id, conceptSql);
-  dashboard = {
-    ...root.dashboard,
+  dataPage = {
+    ...root.dataPage,
     config: {
       content: [
         {
@@ -126,25 +126,25 @@ afterAll(async () => {
 
 async function _publish(
   visibility: "public" | "workspace" = "public",
-): Promise<Dashboard.T> {
-  return await publishDashboard({
+): Promise<DataPage.T> {
+  return await publishDataPage({
     context: {
       clientLogger: createWebLogger({ enabled: false }),
       dbClient: AvaSupabase.db(),
-      parsers: DashboardParsers,
-      getDashboardById: async () => {
-        return dashboard;
+      parsers: DataPageParsers,
+      getDataPageById: async () => {
+        return dataPage;
       },
       getPublishSettings: async () => {
         return { settings, updatedAt: undefined };
       },
       savePublishSettings: mocks.save,
-      validateDashboardSlug: async () => {
+      validateDataPageSlug: async () => {
         return { isValid: true };
       },
     },
     params: {
-      dashboardId: dashboard.id,
+      dataPageId: dataPage.id,
       visibility,
       publishSettings: { settings, expectedUpdatedAt: undefined },
     },

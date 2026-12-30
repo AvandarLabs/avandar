@@ -79,7 +79,7 @@ describe("serializeChatComposerDocument", () => {
  * chip's `data-sub-id` is any non-empty string.
  */
 describe("serializeChatComposerDocument privacy leaks", () => {
-  const DASHBOARD_ID = "66666666-6666-4666-8666-666666666666";
+  const DATA_PAGE_ID = "66666666-6666-4666-8666-666666666666";
 
   it.each([
     ["a space", "block 1"],
@@ -100,8 +100,8 @@ describe("serializeChatComposerDocument privacy leaks", () => {
               {
                 type: "gadgetLink",
                 attrs: {
-                  gadgetType: "dashboard_tile",
-                  gadgetId: DASHBOARD_ID,
+                  gadgetType: "data_page_tile",
+                  gadgetId: DATA_PAGE_ID,
                   subId,
                 },
               },
@@ -119,7 +119,7 @@ describe("serializeChatComposerDocument privacy leaks", () => {
           return segment.kind === "text" ? segment.text : "";
         })
         .join("");
-      expect(leftover).not.toContain(DASHBOARD_ID);
+      expect(leftover).not.toContain(DATA_PAGE_ID);
     },
   );
 });

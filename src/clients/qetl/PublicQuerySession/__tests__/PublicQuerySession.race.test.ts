@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
 
@@ -11,7 +11,7 @@ type QueryMediatorCreateParameters = Parameters<
   typeof QueryMediatorFactory.create
 >;
 
-const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
+const DATA_PAGE_ID = "11111111-1111-4111-8111-111111111111" as DataPage.Id;
 const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 const FIRST_REVISION = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const SECOND_REVISION = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -45,7 +45,7 @@ const {
   fetchPublicDatasetToIndexedDBMock,
   getByIdMock,
   hasTableOrViewMock,
-  listDatasetIdsForDashboardMock,
+  listDatasetIdsForDataPageMock,
   loadParquetMock,
   loggerMock,
 } = vi.hoisted(() => {
@@ -59,7 +59,7 @@ const {
     fetchPublicDatasetToIndexedDBMock: vi.fn(),
     getByIdMock: vi.fn(),
     hasTableOrViewMock: vi.fn(),
-    listDatasetIdsForDashboardMock: vi.fn(),
+    listDatasetIdsForDataPageMock: vi.fn(),
     loadParquetMock: vi.fn(),
     loggerMock: mockedLogger,
   };
@@ -133,7 +133,7 @@ vi.mock(
   () => {
     return {
       PublicDatasetParquetStorageClient: {
-        listDatasetIdsForDashboard: listDatasetIdsForDashboardMock,
+        listDatasetIdsForDataPage: listDatasetIdsForDataPageMock,
       },
     };
   },
@@ -152,7 +152,7 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 beforeEach(() => {
   vi.clearAllMocks();
   getByIdMock.mockResolvedValue(undefined);
-  listDatasetIdsForDashboardMock.mockResolvedValue([DATASET_ID]);
+  listDatasetIdsForDataPageMock.mockResolvedValue([DATASET_ID]);
 });
 
 type SnapshotState = {
@@ -238,7 +238,7 @@ function _loadRevision(
 > {
   return options.client.loadDatasetsToMemory({
     bucket: PUBLIC_BUCKET,
-    dashboardId: DASHBOARD_ID,
+    dataPageId: DATA_PAGE_ID,
     datasetIds: [DATASET_ID],
     snapshotRevision: options.snapshotRevision,
   });
@@ -267,7 +267,7 @@ describe("public snapshot DuckDB coordination", () => {
     });
     const firstRevisionQuery = PublicQuerySession.runQuery({
       rawSql: `select * from "${DATASET_ID}"`,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       visibility: "public",
       snapshotRevision: FIRST_REVISION,
     });
@@ -309,7 +309,7 @@ describe("public snapshot DuckDB coordination", () => {
     await expect(
       PublicQuerySession.runQuery({
         rawSql: `select * from "${DATASET_ID}"`,
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         visibility: "public",
         snapshotRevision: FIRST_REVISION,
       }),
@@ -335,7 +335,7 @@ it("reads a workspace-published chart's snapshot after a live map reads the same
     await import("@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator");
   await LocalPublicDatasetRawDataClient.loadDatasetsToMemory({
     bucket: "published-private",
-    dashboardId: DASHBOARD_ID,
+    dataPageId: DATA_PAGE_ID,
     datasetIds: [DATASET_ID],
     snapshotRevision: FIRST_REVISION,
   });
@@ -356,7 +356,7 @@ it("reads a workspace-published chart's snapshot after a live map reads the same
   await expect(
     PublicQuerySession.runQuery({
       rawSql: `SELECT * FROM "${DATASET_ID}"`,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       visibility: "workspace",
       snapshotRevision: FIRST_REVISION,
     }),
@@ -364,7 +364,7 @@ it("reads a workspace-published chart's snapshot after a live map reads the same
   expect(executeChart).toHaveBeenCalledOnce();
   expect(fetchPublicDatasetToIndexedDBMock).toHaveBeenLastCalledWith({
     bucket: "published-private",
-    dashboardId: DASHBOARD_ID,
+    dataPageId: DATA_PAGE_ID,
     datasetId: DATASET_ID,
     snapshotRevision: FIRST_REVISION,
   });

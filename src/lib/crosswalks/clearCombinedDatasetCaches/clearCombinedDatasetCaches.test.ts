@@ -58,7 +58,7 @@ function _seedQueryClient(): QueryClient {
     "DatasetClient",
     "DatasetColumnClient",
     "DictionaryBindingClient",
-    "DashboardClient",
+    "DataPageClient",
   ].forEach((name) => {
     queryClient.setQueryData([name, "getAll"], []);
   });
@@ -92,7 +92,7 @@ describe("clearCombinedDatasetCaches", () => {
       },
     );
     expect(
-      queryClient.getQueryState(["DashboardClient", "getAll"])?.isInvalidated,
+      queryClient.getQueryState(["DataPageClient", "getAll"])?.isInvalidated,
     ).toBe(false);
     expect(mocks.invalidateCrosswalkQueries).toHaveBeenCalledWith(queryClient);
   });

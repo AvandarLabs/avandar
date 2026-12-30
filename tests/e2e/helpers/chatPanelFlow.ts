@@ -19,7 +19,7 @@ export async function openChatPanelIfClosed(page: Page): Promise<void> {
 }
 
 /**
- * Returns a locator for the chat composer input on Data Explorer or dashboard
+ * Returns a locator for the chat composer input on Data Explorer or data page
  * pages.
  * Use it, for example, when an E2E flow needs to interact with the composer.
  */

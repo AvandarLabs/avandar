@@ -17,7 +17,7 @@ describe("useHasPermission", () => {
       {
         data_sources: undefined,
         data_explorer: undefined,
-        dashboards: "viewer",
+        data_pages: "viewer",
         gis: undefined,
         case_types: undefined,
         case_records: undefined,
@@ -27,7 +27,7 @@ describe("useHasPermission", () => {
     ]);
 
     const { result } = renderHook(() => {
-      return useHasPermission("dashboards__can_view_dashboard");
+      return useHasPermission("data_pages__can_view_data_page");
     });
 
     expect(result.current).toBe(true);
@@ -38,7 +38,7 @@ describe("useHasPermission", () => {
       {
         data_sources: undefined,
         data_explorer: undefined,
-        dashboards: "viewer",
+        data_pages: "viewer",
         gis: undefined,
         case_types: undefined,
         case_records: undefined,
@@ -48,7 +48,7 @@ describe("useHasPermission", () => {
     ]);
 
     const { result } = renderHook(() => {
-      return useHasPermission("dashboards__can_edit_dashboard");
+      return useHasPermission("data_pages__can_edit_data_page");
     });
 
     expect(result.current).toBe(false);
@@ -59,7 +59,7 @@ describe("useHasPermission", () => {
       {
         data_sources: "admin",
         data_explorer: "admin",
-        dashboards: "admin",
+        data_pages: "admin",
         gis: "admin",
         case_types: "admin",
         case_records: "admin",

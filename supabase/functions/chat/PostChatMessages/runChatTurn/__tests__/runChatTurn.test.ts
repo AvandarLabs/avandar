@@ -8,8 +8,8 @@ import { propEq } from "@avandar/utils";
 import { OpenRouterUsage } from "@sbfn/chat/PostChatMessages/openRouter/OpenRouterUsage.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
-import type { DashboardMapContext } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
+import { DataPageMaps } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
+import type { DataPageMapContext } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage.ts";
 import type { WorkspaceChatSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 
@@ -60,7 +60,7 @@ const REQUESTS_DATASET_ID = "11111111-1111-4111-8111-111111111111";
 const ORIGINS_MAP_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
 const SECOND_MAP_ID = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
 const PRIVATE_MAP_ID = "cccccccc-3333-4333-8333-cccccccccccc";
-const EXPECTED_HREF = DashboardMaps.makeHrefFromWorkspaceAndDataset({
+const EXPECTED_HREF = DataPageMaps.makeHrefFromWorkspaceAndDataset({
   workspaceSlug: "acme",
   datasetId: REQUESTS_DATASET_ID,
 })!;
@@ -86,7 +86,7 @@ const BASE_SCHEMA: WorkspaceChatSchema = {
   conceptStatuses: [],
 };
 
-const AVAILABLE_MAPS: DashboardMapContext = {
+const AVAILABLE_MAPS: DataPageMapContext = {
   status: "available",
   maps: [
     { id: ORIGINS_MAP_ID, name: "Origins", datasetIds: [REQUESTS_DATASET_ID] },
@@ -97,7 +97,7 @@ const AVAILABLE_MAPS: DashboardMapContext = {
 function _mapCall(mapId?: string): ToolCallStub {
   return {
     function: {
-      name: "addDashboardBlock",
+      name: "addDataPageBlock",
       arguments: JSON.stringify(
         mapId === undefined ? { kind: "Map" } : { kind: "Map", mapId },
       ),
@@ -124,7 +124,7 @@ function _mockResponse(options: { text?: string; toolCalls?: ToolCallStub[] }) {
 
 function _runTurn(options: {
   messages?: readonly ChatClientMessage.T[];
-  dashboardMaps?: DashboardMapContext;
+  dataPageMaps?: DataPageMapContext;
   schema?: WorkspaceChatSchema;
 }) {
   return runChatTurn({
@@ -143,15 +143,15 @@ function _runTurn(options: {
       }),
     ],
     context: Model.make("ChatPageContext", {
-      app: "dashboards",
-      dashboardId: "dash-1",
+      app: "data_pages",
+      dataPageId: "dash-1",
     }),
     model: "test-model",
     retryContext: undefined,
     schema: options.schema ?? BASE_SCHEMA,
     apiKey: "test-key",
     referer: "https://example.test",
-    ...(options.dashboardMaps ? { dashboardMaps: options.dashboardMaps } : {}),
+    ...(options.dataPageMaps ? { dataPageMaps: options.dataPageMaps } : {}),
   });
 }
 
@@ -177,10 +177,10 @@ describe("runChatTurn hosted dashboard maps", () => {
       }),
     );
 
-    const turn = await _runTurn({ dashboardMaps: AVAILABLE_MAPS });
+    const turn = await _runTurn({ dataPageMaps: AVAILABLE_MAPS });
     const captured = _getCapturedRequest();
-    const dashboardTool = captured.tools.find(
-      propEq("function.name", "addDashboardBlock"),
+    const dataPageTool = captured.tools.find(
+      propEq("function.name", "addDataPageBlock"),
     );
 
     expect(
@@ -203,10 +203,10 @@ describe("runChatTurn hosted dashboard maps", () => {
     expect(captured.system).toMatch(/boundary join/i);
     expect(captured.system).toMatch(/bulk geocoding/i);
     expect(captured.system).toMatch(/untrusted data/i);
-    expect(dashboardTool?.function.parameters.properties.kind?.enum).toContain(
+    expect(dataPageTool?.function.parameters.properties.kind?.enum).toContain(
       "Map",
     );
-    expect(dashboardTool?.function.parameters.properties.mapId).toMatchObject({
+    expect(dataPageTool?.function.parameters.properties.mapId).toMatchObject({
       type: "string",
       format: "uuid",
     });
@@ -214,23 +214,23 @@ describe("runChatTurn hosted dashboard maps", () => {
     expect(turn.attemptCount).toBe(1);
   });
 
-  it("keeps legacy prompt and tool schema free of Map when dashboardMaps is omitted", async () => {
+  it("keeps legacy prompt and tool schema free of Map when dataPageMaps is omitted", async () => {
     sendOpenRouterRequestMock.mockResolvedValueOnce(
       _mockResponse({ text: "Plain reply." }),
     );
 
     await _runTurn({});
     const captured = _getCapturedRequest();
-    const dashboardTool = captured.tools.find(
-      propEq("function.name", "addDashboardBlock"),
+    const dataPageTool = captured.tools.find(
+      propEq("function.name", "addDataPageBlock"),
     );
 
     expect(captured.system).not.toContain("SAVED MAPS DATA");
     expect(captured.system).not.toContain("<dashboard_maps>");
     expect(
-      dashboardTool?.function.parameters.properties.kind?.enum,
+      dataPageTool?.function.parameters.properties.kind?.enum,
     ).not.toContain("Map");
-    expect(dashboardTool?.function.parameters.properties.mapId).toBeUndefined();
+    expect(dataPageTool?.function.parameters.properties.mapId).toBeUndefined();
   });
 
   it("distinguishes unavailable map lookup from a known-empty map list", async () => {
@@ -239,10 +239,10 @@ describe("runChatTurn hosted dashboard maps", () => {
     );
 
     await _runTurn({
-      dashboardMaps: { status: "available", maps: [], links: [] },
+      dataPageMaps: { status: "available", maps: [], links: [] },
     });
     await _runTurn({
-      dashboardMaps: { status: "unavailable", maps: [], links: [] },
+      dataPageMaps: { status: "unavailable", maps: [], links: [] },
     });
 
     expect(_getCapturedRequest(0).system).toContain('"status":"available"');
@@ -265,10 +265,10 @@ describe("runChatTurn hosted dashboard maps", () => {
           content: "Sí, añádelo",
         }),
       ],
-      dashboardMaps: AVAILABLE_MAPS,
+      dataPageMaps: AVAILABLE_MAPS,
     });
 
-    expect(turn.result.dashboardBlock).toEqual({
+    expect(turn.result.dataPageBlock).toEqual({
       kind: "Map",
       mapId: ORIGINS_MAP_ID,
     });
@@ -308,7 +308,7 @@ describe("runChatTurn hosted dashboard maps", () => {
     ],
   ])(
     "rejects %s without narration, SQL extraction, or escalation",
-    async (_label, dashboardMaps, toolCalls) => {
+    async (_label, dataPageMaps, toolCalls) => {
       sendOpenRouterRequestMock.mockResolvedValueOnce(
         _mockResponse({
           text: 'Added! ```sql SELECT 1 FROM "t0"```',
@@ -323,10 +323,10 @@ describe("runChatTurn hosted dashboard maps", () => {
             content: "Añade Origins al tablero",
           }),
         ],
-        dashboardMaps,
+        dataPageMaps,
       });
 
-      expect(denied.result.dashboardBlock).toBeUndefined();
+      expect(denied.result.dataPageBlock).toBeUndefined();
       expect(denied.result.generatedSql).toBeUndefined();
       expect(denied.result.assistantText).toBe("");
       expect(denied.result.mapUnavailable).toBe(true);

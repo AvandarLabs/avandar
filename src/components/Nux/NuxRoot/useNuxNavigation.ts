@@ -5,7 +5,7 @@ import { NuxProgressClient } from "@/clients/NuxProgressClient/NuxProgressClient
 import { navigateToNuxMilestoneRoute } from "@/components/Nux/NuxRoot/navigateToNuxMilestoneRoute";
 import { nuxSelectors } from "@/components/Nux/NuxStateManager/nuxSelectors/nuxSelectors";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
-import { FIRST_DASHBOARD_MILESTONES } from "@/components/Nux/tutorials/firstDashboard/firstDashboard";
+import { FIRST_DATA_PAGE_MILESTONES } from "@/components/Nux/tutorials/firstDataPage/firstDataPage";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { NuxProgress } from "$/models/NuxProgress/NuxProgress";
 import type { NuxWorkspaceArtifacts } from "@/clients/NuxProgressClient/NuxProgressClient";
@@ -18,13 +18,13 @@ type OpenNuxMilestoneOptions = {
   key: NuxProgress.MilestoneKey;
   navigate: ReturnType<typeof useNavigate>;
   pathname: string;
-  recentDashboardId: string | undefined;
+  recentDataPageId: string | undefined;
   recentDatasetId: string | undefined;
   workspaceSlug: string;
 };
 
 function _openNuxMilestone(options: OpenNuxMilestoneOptions): void {
-  const milestone = FIRST_DASHBOARD_MILESTONES.find(propEq("key", options.key));
+  const milestone = FIRST_DATA_PAGE_MILESTONES.find(propEq("key", options.key));
   const prerequisitesMet =
     milestone === undefined ||
     nuxSelectors.areMilestonePrerequisitesMet(
@@ -33,7 +33,7 @@ function _openNuxMilestone(options: OpenNuxMilestoneOptions): void {
     );
   if (
     !prerequisitesMet ||
-    (options.key === "share_dashboard" && !options.artifacts?.hasDashboard)
+    (options.key === "share_data_page" && !options.artifacts?.hasDataPage)
   ) {
     return;
   }
@@ -45,7 +45,7 @@ function _openNuxMilestone(options: OpenNuxMilestoneOptions): void {
     milestone,
     navigate: options.navigate,
     pathname: options.pathname,
-    recentDashboardId: options.recentDashboardId,
+    recentDataPageId: options.recentDataPageId,
     recentDatasetId: options.recentDatasetId,
     workspaceSlug: options.workspaceSlug,
   });
@@ -80,8 +80,8 @@ export function useNuxNavigation(): (key: NuxProgress.MilestoneKey) => void {
         key,
         navigate,
         pathname,
-        recentDashboardId:
-          state.recentDashboardId ?? artifacts?.latestDashboardId,
+        recentDataPageId:
+          state.recentDataPageId ?? artifacts?.latestDataPageId,
         recentDatasetId: state.recentDatasetId,
         workspaceSlug: workspace.slug,
       });
@@ -93,7 +93,7 @@ export function useNuxNavigation(): (key: NuxProgress.MilestoneKey) => void {
       pathname,
       state.completedMilestones,
       state.recentDatasetId,
-      state.recentDashboardId,
+      state.recentDataPageId,
       workspace.slug,
     ],
   );

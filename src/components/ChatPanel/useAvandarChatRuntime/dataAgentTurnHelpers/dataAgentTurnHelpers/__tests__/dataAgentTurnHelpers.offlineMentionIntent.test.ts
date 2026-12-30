@@ -66,7 +66,7 @@ const DONDE_VIVEN: DataAgentDataset = {
 const ORIGINS_MAP_ID = "33333333-3333-4333-8333-333333333333";
 const COLLIDING_DASH_ID = "44444444-4444-4444-8444-444444444444";
 const UNKNOWN_DATASET_ID = "99999999-9999-4999-8999-999999999999";
-const DASHBOARD_PAGE = "<current_page>\nDashboard: Budget\n</current_page>";
+const DATA_PAGE_PAGE = "<current_page>\nDashboard: Budget\n</current_page>";
 
 function _token(ref: Gadget.Ref): string {
   return ChatMentionToken.buildToken(ref);
@@ -91,7 +91,7 @@ function _nameOf(ref: Gadget.Ref): string {
   if (ref.gadgetType === "map" && ref.gadgetId === ORIGINS_MAP_ID) {
     return "Origins";
   }
-  if (ref.gadgetType === "dashboard" && ref.gadgetId === COLLIDING_DASH_ID) {
+  if (ref.gadgetType === "data_page" && ref.gadgetId === COLLIDING_DASH_ID) {
     return DONDE_VIVEN.name;
   }
   return "an unavailable dataset";
@@ -100,7 +100,7 @@ function _nameOf(ref: Gadget.Ref): string {
 function _makeOfflineConv(options: {
   turnRef: AgentConversationState["turnRef"];
   llm: LocalLlm;
-  addDashboardBlock: ReturnType<typeof vi.fn>;
+  addDataPageBlock: ReturnType<typeof vi.fn>;
 }): DataAgentConversation {
   const datasets = [COUNTY_MAP, DONDE_VIVEN];
   return {
@@ -108,7 +108,7 @@ function _makeOfflineConv(options: {
     results: [],
     resultsByTurn: [],
     sqlVault: createSqlPlaceholderVault(),
-    dashboardCards: [],
+    dataPageCards: [],
     datasets,
     dataAgent: createOfflineDataAgent({
       datasets,
@@ -121,7 +121,7 @@ function _makeOfflineConv(options: {
           ],
           rowCount: 2,
         }),
-        addDashboardBlock: options.addDashboardBlock,
+        addDataPageBlock: options.addDataPageBlock,
       }),
       llm: options.llm,
       models: { answer: "answer-model", router: "router-model" },
@@ -155,13 +155,13 @@ function _createDataRouterLlm(answerReplies: readonly string[]) {
 
 function _buildHarness(llm: LocalLlm) {
   const conversations = new Map<string, DataAgentConversation>();
-  const addDashboardBlock = vi.fn().mockResolvedValue({
+  const addDataPageBlock = vi.fn().mockResolvedValue({
     kind: "card_shown" as const,
-    dashboardName: "Budget",
+    dataPageName: "Budget",
   });
   const createConversation = vi.fn(
     (turnRef: AgentConversationState["turnRef"]) => {
-      return _makeOfflineConv({ turnRef, llm, addDashboardBlock });
+      return _makeOfflineConv({ turnRef, llm, addDataPageBlock });
     },
   );
   const askOffline = (thread: readonly string[], chatGeneration = 0) => {
@@ -173,7 +173,7 @@ function _buildHarness(llm: LocalLlm) {
       },
       buildTurnInputs: () => {
         return {
-          blocks: { pageBlock: DASHBOARD_PAGE },
+          blocks: { pageBlock: DATA_PAGE_PAGE },
           nameOf: _nameOf,
           maskAssistantText: keepText,
         };
@@ -181,7 +181,7 @@ function _buildHarness(llm: LocalLlm) {
       createConversation,
     });
   };
-  return { askOffline, addDashboardBlock };
+  return { askOffline, addDataPageBlock };
 }
 
 const COUNTY_CHIP = _token({
@@ -205,7 +205,7 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
     const { llm, requests } = createLlm([
       '{"action":"add_dashboard_block","args":{"dashboard":"Budget","block":{"kind":"DataViz","prompt":"Bar chart by county","vizType":"bar","sql":"SELECT \\"county\\", \\"total\\" FROM \\"t0\\""},"summary":"Added bar chart."}}',
     ]);
-    const { askOffline, addDashboardBlock } = _buildHarness(llm);
+    const { askOffline, addDataPageBlock } = _buildHarness(llm);
 
     await askOffline([
       `Make a bar chart from ${COUNTY_CHIP}`,
@@ -220,7 +220,7 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
       _hasActionKind({ request: first, action: "add_dashboard_block" }),
     ).toBe(true);
     expect(_hasActionKind({ request: first, action: "reply" })).toBe(false);
-    expect(addDashboardBlock).toHaveBeenCalledTimes(1);
+    expect(addDataPageBlock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps live chart + assent + destination out of map mode and preserves unaltered named text", async () => {
@@ -232,7 +232,7 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
       '{"action":"reply","text":"Here is the chart."}',
       '{"action":"add_dashboard_block","args":{"dashboard":"Budget","block":{"kind":"DataViz","prompt":"Bar chart by county","vizType":"bar","sql":"SELECT \\"county\\", \\"total\\" FROM \\"t0\\""},"summary":"Added bar chart."}}',
     ]);
-    const { askOffline, addDashboardBlock } = _buildHarness(llm);
+    const { askOffline, addDataPageBlock } = _buildHarness(llm);
 
     await askOffline([`Make a bar chart from ${COUNTY_CHIP}`]);
     const firstTurnRequest = requests.find(propEq("modelId", "answer-model"));
@@ -279,7 +279,7 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
     expect(_hasActionKind({ request: thirdTurnRequest, action: "reply" })).toBe(
       false,
     );
-    expect(addDashboardBlock).toHaveBeenCalledTimes(1);
+    expect(addDataPageBlock).toHaveBeenCalledTimes(1);
   });
 
   it("preserves explicit map requests with dataset chips and actual map gadget refs", async () => {
@@ -292,7 +292,7 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
       const { llm, requests } = createLlm([
         '{"action":"reply","text":"Reconnect to discover or add saved maps."}',
       ]);
-      const { askOffline, addDashboardBlock } = _buildHarness(llm);
+      const { askOffline, addDataPageBlock } = _buildHarness(llm);
 
       await askOffline([prompt]);
       const first = requests.find(propEq("modelId", "answer-model"));
@@ -301,7 +301,7 @@ describe("mention-neutralized direct intent (P6-R1.1)", () => {
         _hasActionKind({ request: first, action: "add_dashboard_block" }),
       ).toBe(false);
       expect(findQuestionValues).not.toHaveBeenCalled();
-      expect(addDashboardBlock).not.toHaveBeenCalled();
+      expect(addDataPageBlock).not.toHaveBeenCalled();
     }
   });
 });
@@ -362,7 +362,7 @@ describe("question-mark dataset chip selection vs real questions (P6-R1.2)", () 
         subId: null,
       }),
       _token({
-        gadgetType: "dashboard",
+        gadgetType: "data_page",
         gadgetId: COLLIDING_DASH_ID,
         subId: null,
       }),

@@ -5,7 +5,7 @@ import type { RelationRef } from "$/models/relations/RelationRef/RelationRef.ts"
  * Which principal a cached relation belongs to. Never optional: a workspace
  * session and a public session are two distinct, always-present forms
  * (`w:<workspaceId>:<userId>` and
- * `p:<bucket>:<dashboardId>:<snapshotRevision>`), so there is no
+ * `p:<bucket>:<dataPageId>:<snapshotRevision>`), so there is no
  * representable "no principal" that could accidentally match across
  * sessions.
  */

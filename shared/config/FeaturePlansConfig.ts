@@ -71,10 +71,10 @@ export const FreePlanLimitsConfig = {
   maxSeatsAllowed: 2,
   /** Max datasets allowed exposed by `FreePlanLimitsConfig`. */
   maxDatasetsAllowed: 5,
-  /** Max dashboards allowed exposed by `FreePlanLimitsConfig`. */
+  /** Max data pages allowed exposed by `FreePlanLimitsConfig`. */
   maxDashboardsAllowed: 5,
-  /** Max shareable dashboards allowed exposed by `FreePlanLimitsConfig`. */
-  maxShareableDashboardsAllowed: 1,
+  /** Max shareable data pages allowed exposed by `FreePlanLimitsConfig`. */
+  maxShareableDataPagesAllowed: 1,
   /**
    * Address lookups allowed each month on the free plan. Mirrors
    * `util__geocoding_monthly_allowance`, which enforces it.
@@ -88,10 +88,10 @@ export const BasicPlanLimitsConfig = {
   maxDatasetsBase: 10,
   /** Datasets per additional seat exposed by `BasicPlanLimitsConfig`. */
   datasetsPerAdditionalSeat: 5,
-  /** Max dashboards allowed exposed by `BasicPlanLimitsConfig`. */
+  /** Max data pages allowed exposed by `BasicPlanLimitsConfig`. */
   maxDashboardsAllowed: null, // unlimited
-  /** Max shareable dashboards allowed exposed by `BasicPlanLimitsConfig`. */
-  maxShareableDashboardsAllowed: null, // unlimited
+  /** Max shareable data pages allowed exposed by `BasicPlanLimitsConfig`. */
+  maxShareableDataPagesAllowed: null, // unlimited
   /**
    * Address lookups allowed each month on the basic plan. Mirrors
    * `util__geocoding_monthly_allowance`, which enforces it.
@@ -105,10 +105,10 @@ export const PremiumPlanLimitsConfig = {
   maxDatasetsBase: 100,
   /** Datasets per additional seat exposed by `PremiumPlanLimitsConfig`. */
   datasetsPerAdditionalSeat: 10,
-  /** Max dashboards allowed exposed by `PremiumPlanLimitsConfig`. */
+  /** Max data pages allowed exposed by `PremiumPlanLimitsConfig`. */
   maxDashboardsAllowed: null, // unlimited
-  /** Max shareable dashboards allowed exposed by `PremiumPlanLimitsConfig`. */
-  maxShareableDashboardsAllowed: null, // unlimited
+  /** Max shareable data pages allowed exposed by `PremiumPlanLimitsConfig`. */
+  maxShareableDataPagesAllowed: null, // unlimited
   /**
    * Address lookups allowed each month on the premium plan. Mirrors
    * `util__geocoding_monthly_allowance`, which enforces it.

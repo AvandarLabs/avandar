@@ -10,7 +10,7 @@ export function isAppLinkAvailableOffline(link: AppLink): boolean {
   return (
     key === "workspace-home" ||
     key === "data-explorer" ||
-    key === "dashboards" ||
+    key === "data_pages" ||
     key === "dataImport" ||
     key === "data-manager" ||
     key === "workspace-settings" ||

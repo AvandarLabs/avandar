@@ -245,9 +245,9 @@ export const DataExplorerStateManager = createAppStateManager({
 
     /**
      * Record the natural-language prompt that produced the current `rawSql`.
-     * Used by the "Save to dashboard" flow to seed the DataViz block's
+     * Used by the "Save to data page" flow to seed the DataViz block's
      * `nlQuery.prompt` so the saved block renders identically to one created
-     * inside the dashboard editor.
+     * inside the data page editor.
      */
     setNlPrompt: (
       state: DataExplorerAppState,

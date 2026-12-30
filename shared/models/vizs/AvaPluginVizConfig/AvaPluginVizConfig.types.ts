@@ -17,7 +17,7 @@ export type PluginVizColumnPickerDataType =
  * manifest.
  *
  * Use it wherever a plugin chart is edited or saved, for example a plugin
- * chart on a dashboard. Renderers take the `UiPluginVizConfig` form.
+ * chart on a data page. Renderers take the `UiPluginVizConfig` form.
  */
 export type AvaPluginVizConfig = Readonly<{
   vizType: "plugin";

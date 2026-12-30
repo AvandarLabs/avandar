@@ -19,13 +19,13 @@ export const CLIENT_ANALYTICS_EVENT_NAMES = [
   "dataset.imported",
   "query.ran",
   "query.failed",
-  "dashboard.published",
-  "dashboard.share_settings_updated",
-  "dashboard.unpublished",
-  "dashboard.block_added_via_chat",
-  "dashboard.filter_changed",
-  "dashboard.pdf_export_opened",
-  "dashboard.pdf_exported",
+  "data_page.published",
+  "data_page.share_settings_updated",
+  "data_page.unpublished",
+  "data_page.block_added_via_chat",
+  "data_page.filter_changed",
+  "data_page.pdf_export_opened",
+  "data_page.pdf_exported",
   "chat.message_sent",
   "chat.sql_generated",
   "nux.started",
@@ -42,7 +42,7 @@ export const CLIENT_ANALYTICS_EVENT_NAMES = [
 export const SERVER_ANALYTICS_EVENT_NAMES = [
   "chat.turn_completed",
   "chat.turn_failed",
-  "dashboard.public_viewed",
+  "data_page.public_viewed",
 ] as const;
 
 /**
@@ -59,7 +59,7 @@ export const DB_ANALYTICS_EVENT_NAMES = [
   "workspace.invite_accepted",
   "member.removed",
   "dataset.deleted",
-  "dashboard.deleted",
+  "data_page.deleted",
   "subscription.created",
   "subscription.plan_changed",
   "subscription.status_changed",

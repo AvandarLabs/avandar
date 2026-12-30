@@ -9,7 +9,7 @@ import type { ParsedAttempt } from "@sbfn/chat/PostChatMessages/parsing/parseOpe
  * Reduces a parsed attempt to the single outcome recorded on the turn.
  *
  * The order is load-bearing. `generatedSql`, `clarification`, and
- * `dashboardBlock` are mutually exclusive by the parser's own guards, but
+ * `dataPageBlock` are mutually exclusive by the parser's own guards, but
  * `text` is not: `parseOpenRouterResponse` always sets it to the raw model
  * text, and the SQL-extraction branch only runs when that text is non-empty,
  * so a turn that produced SQL carries both. `text` therefore has to rank last
@@ -22,8 +22,8 @@ function _classifyOutcome(parsed: ParsedAttempt): ChatTurnOutcome {
     ? "sql"
     : parsed.clarification
       ? "clarification"
-      : parsed.dashboardBlock
-        ? "dashboard_block"
+      : parsed.dataPageBlock
+        ? "data_page_block"
         : parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0
           ? "text"
           : parsed.text

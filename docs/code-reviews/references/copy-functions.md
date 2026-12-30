@@ -23,7 +23,7 @@ functions that pass. Both checks must hold:
    is proof the function is something else.
 2. **The return type is `string`**, or a record whose values are all
    `string`. A string-literal union return type (`AppType`, `ResourceType`,
-   `"gis" | "dashboards"`) is a key the program branches on, not text a person
+   `"gis" | "data_pages"`) is a key the program branches on, not text a person
    reads.
 
 A function that fails either check is an ordinary conversion. Flag it twice:
@@ -60,7 +60,7 @@ is a conversion wearing a copy name in a copy directory):
 // src/components/permissions/ShareResourceModal/copy/appForResource.ts
 export function appForResource(type: ResourceType): AppType {
   return matchLiteral(type, {
-    dashboard: "dashboards",
+    data_page: "data_pages",
     dataset: "data_sources",
     map: "gis",
   } as const);
@@ -73,7 +73,7 @@ This is good:
 // .../ShareResourceModal/getAppTypeFromResourceType/getAppTypeFromResourceType.ts
 export function getAppTypeFromResourceType(type: ResourceType): AppType {
   return matchLiteral(type, {
-    dashboard: "dashboards",
+    data_page: "data_pages",
     dataset: "data_sources",
     map: "gis",
   } as const);
@@ -92,7 +92,7 @@ reaches. Count the callers of the added function across the repo and route it:
 
 1. **Two or more sub-systems** call it: `shared/copy/`. A sub-system is a
    top-level product area or cross-cutting feature, for example
-   `src/views/GisApp/`, `src/views/DashboardApp/`,
+   `src/views/GisApp/`, `src/views/DataPagesApp/`,
    `src/views/DataExplorerApp/`, or `src/components/permissions/`. `appLabel`
    qualifies: the share modal, the workspace settings form, and the map route
    all render it.

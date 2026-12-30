@@ -9,7 +9,7 @@ import type {
 const PERMISSIONS_THAT_DEFINE_ROUTE_ACCESS = {
   data_sources: "data_sources__can_list_sources",
   data_explorer: "data_explorer__can_run_query",
-  dashboards: "dashboards__can_view_dashboard",
+  data_pages: "data_pages__can_view_data_page",
   gis: "gis__can_view_map",
   case_types: "case_types__can_view_case_type",
   case_records: "case_records__can_view_record",
@@ -32,7 +32,7 @@ function rolesMatrixWithAppRole({
   return {
     data_sources: app === "data_sources" ? role : undefined,
     data_explorer: app === "data_explorer" ? role : undefined,
-    dashboards: app === "dashboards" ? role : undefined,
+    data_pages: app === "data_pages" ? role : undefined,
     gis: app === "gis" ? role : undefined,
     case_types: app === "case_types" ? role : undefined,
     case_records: app === "case_records" ? role : undefined,
@@ -183,9 +183,9 @@ describe("Permissions.parseAppTypeFromPermissionKey", () => {
     ).toBe("data_explorer");
     expect(
       Permissions.parseAppTypeFromPermissionKey(
-        "dashboards__can_view_dashboard",
+        "data_pages__can_view_data_page",
       ),
-    ).toBe("dashboards");
+    ).toBe("data_pages");
     expect(
       Permissions.parseAppTypeFromPermissionKey(
         "settings__can_manage_workspace_users",
@@ -280,23 +280,23 @@ describe("Permissions.workspace app route catalog permissions", () => {
   });
 
   it("denies editor-only keys when member is viewer for that app", () => {
-    const roles = rolesMatrixWithAppRole({ app: "dashboards", role: "viewer" });
+    const roles = rolesMatrixWithAppRole({ app: "data_pages", role: "viewer" });
     expect(
       Permissions.rolesMatrixHasPermission({
         roles,
-        permissionKey: "dashboards__can_view_dashboard",
+        permissionKey: "data_pages__can_view_data_page",
       }),
     ).toBe(true);
     expect(
       Permissions.rolesMatrixHasPermission({
         roles,
-        permissionKey: "dashboards__can_edit_dashboard",
+        permissionKey: "data_pages__can_edit_data_page",
       }),
     ).toBe(false);
     expect(
       Permissions.rolesMatrixHasPermission({
         roles,
-        permissionKey: "dashboards__can_manage_dashboards",
+        permissionKey: "data_pages__can_manage_data_pages",
       }),
     ).toBe(false);
   });

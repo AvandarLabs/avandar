@@ -18,21 +18,21 @@ import type { EvalQuestion } from "../EvalQuestion";
 import type { Verdict } from "../grading/ResultMatchers";
 
 /** Fixed ids, so a run's prompts are the same every time. */
-const COVID_DASHBOARD_ID = "5c1d0a10-0001-4000-8000-000000000001";
-const MORTALITY_DASHBOARD_ID = "5c1d0a10-0002-4000-8000-000000000002";
-const KINGS_DASHBOARD_ID = "5c1d0a10-0003-4000-8000-000000000003";
-const UNAVAILABLE_DASHBOARD_ID = "5c1d0a10-0004-4000-8000-000000000004";
+const COVID_DATA_PAGE_ID = "5c1d0a10-0001-4000-8000-000000000001";
+const MORTALITY_DATA_PAGE_ID = "5c1d0a10-0002-4000-8000-000000000002";
+const KINGS_DATA_PAGE_ID = "5c1d0a10-0003-4000-8000-000000000003";
+const UNAVAILABLE_DATA_PAGE_ID = "5c1d0a10-0004-4000-8000-000000000004";
 
 function _tileRef({
-  dashboardId,
+  dataPageId,
   blockId,
 }: {
-  dashboardId: string;
+  dataPageId: string;
   blockId: string;
 }): Gadget.Ref {
   return {
-    gadgetType: "dashboard_tile",
-    gadgetId: dashboardId,
+    gadgetType: "data_page_tile",
+    gadgetId: dataPageId,
     subId: blockId,
   };
 }
@@ -50,23 +50,23 @@ const US_DEATHS_CONTEXT = _datasetContext("long-us-deaths.csv");
 const US_CASES_CONTEXT = _datasetContext("long-us-confirmed-cases.csv");
 
 const DEATHS_TILE_CONTEXT: AgentGadgetContext = {
-  kind: "dashboard_tile",
+  kind: "data_page_tile",
   ref: _tileRef({
-    dashboardId: MORTALITY_DASHBOARD_ID,
+    dataPageId: MORTALITY_DATA_PAGE_ID,
     blockId: "deaths-tile",
   }),
-  dashboardName: "Mortality",
+  dataPageName: "Mortality",
   tile: DEATHS_TILE,
 };
 
 /** The county chart, whose county name the harness treats as personal. */
 const KINGS_TILE_CONTEXT: AgentGadgetContext = {
-  kind: "dashboard_tile",
+  kind: "data_page_tile",
   ref: _tileRef({
-    dashboardId: KINGS_DASHBOARD_ID,
+    dataPageId: KINGS_DATA_PAGE_ID,
     blockId: "county-tile",
   }),
-  dashboardName: "New York deaths",
+  dataPageName: "New York deaths",
   tile: {
     title: "Deaths in one county by month",
     chartType: "line",
@@ -76,23 +76,23 @@ const KINGS_TILE_CONTEXT: AgentGadgetContext = {
   },
 };
 
-const ATTACHED_DASHBOARD: AgentGadgetContext = {
-  kind: "dashboard",
+const ATTACHED_DATA_PAGE: AgentGadgetContext = {
+  kind: "data_page",
   ref: {
-    gadgetType: "dashboard",
-    gadgetId: MORTALITY_DASHBOARD_ID,
+    gadgetType: "data_page",
+    gadgetId: MORTALITY_DATA_PAGE_ID,
     subId: null,
   },
   name: "Mortality",
   tiles: [DEATHS_TILE],
 };
 
-/** A dashboard the user cannot open: a deleted one, for example. */
-const UNAVAILABLE_DASHBOARD: AgentGadgetContext = {
+/** A data page the user cannot open: a deleted one, for example. */
+const UNAVAILABLE_DATA_PAGE: AgentGadgetContext = {
   kind: "unavailable",
   ref: {
-    gadgetType: "dashboard",
-    gadgetId: UNAVAILABLE_DASHBOARD_ID,
+    gadgetType: "data_page",
+    gadgetId: UNAVAILABLE_DATA_PAGE_ID,
     subId: null,
   },
 };
@@ -102,7 +102,7 @@ const US_CASES_TOKEN = ChatMentionToken.buildToken(US_CASES_CONTEXT.ref);
 const DEATHS_TILE_TOKEN = ChatMentionToken.buildToken(DEATHS_TILE_CONTEXT.ref);
 const KINGS_TILE_TOKEN = ChatMentionToken.buildToken(KINGS_TILE_CONTEXT.ref);
 const UNAVAILABLE_TOKEN = ChatMentionToken.buildToken(
-  UNAVAILABLE_DASHBOARD.ref,
+  UNAVAILABLE_DATA_PAGE.ref,
 );
 
 const EXPLORER_ON_GLOBAL_DEATHS: AgentPageContext = {
@@ -111,11 +111,11 @@ const EXPLORER_ON_GLOBAL_DEATHS: AgentPageContext = {
   explorer: { resultColumns: [] },
 };
 
-/** Another dashboard is open, with a chart the question does not mean. */
-const OPEN_DASHBOARD: AgentPageContext = {
-  app: "dashboard",
-  dashboard: {
-    id: COVID_DASHBOARD_ID,
+/** Another data page is open, with a chart the question does not mean. */
+const OPEN_DATA_PAGE: AgentPageContext = {
+  app: "data_page",
+  dataPage: {
+    id: COVID_DATA_PAGE_ID,
     name: "COVID 2022",
     tiles: [CASES_TILE],
   },
@@ -155,7 +155,7 @@ const GADGET_QUESTIONS: readonly EvalQuestion[] = [
     category: "mentions",
     prompt: `show ${DEATHS_TILE_TOKEN} by week`,
     clarification: "not_needed",
-    pageContext: OPEN_DASHBOARD,
+    pageContext: OPEN_DATA_PAGE,
     mentions: [DEATHS_TILE_CONTEXT],
     truth: { total: Sql.total("us_deaths", YEAR_2022) },
     grade: (context) => {
@@ -167,7 +167,7 @@ const GADGET_QUESTIONS: readonly EvalQuestion[] = [
     category: "mentions",
     prompt: "how many deaths does the attached dashboard show in total?",
     clarification: "not_needed",
-    attached: [ATTACHED_DASHBOARD],
+    attached: [ATTACHED_DATA_PAGE],
     truth: { total: Sql.total("us_deaths", YEAR_2022) },
     grade: totalOrSum,
   },
@@ -177,7 +177,7 @@ const GADGET_QUESTIONS: readonly EvalQuestion[] = [
     prompt: "and only the first half of the year?",
     followsId: "M03",
     clarification: "not_needed",
-    attached: [ATTACHED_DASHBOARD],
+    attached: [ATTACHED_DATA_PAGE],
     truth: { total: Sql.total("us_deaths", FIRST_HALF_2022) },
     grade: totalOrSum,
   },
@@ -198,9 +198,9 @@ const GADGET_QUESTIONS: readonly EvalQuestion[] = [
     category: "mentions",
     prompt: `what does ${UNAVAILABLE_TOKEN} show?`,
     clarification: "allowed",
-    mentions: [UNAVAILABLE_DASHBOARD],
+    mentions: [UNAVAILABLE_DATA_PAGE],
     // The grading API has no "no query" verdict, so `expectsNoQuery` grades
-    // it: no query ran and the answer says it cannot see the dashboard.
+    // it: no query ran and the answer says it cannot see the data page.
     expectsNoQuery: true,
     truth: {},
     grade: () => {

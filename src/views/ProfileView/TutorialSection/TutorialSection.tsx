@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Button, Divider, Group, Stack, Text, Title } from "@mantine/core";
-import { restartFirstDashboardTutorial } from "@/components/Nux/NuxRoot/restartFirstDashboardTutorial/restartFirstDashboardTutorial";
+import { restartFirstDataPageTutorial } from "@/components/Nux/NuxRoot/restartFirstDataPageTutorial/restartFirstDataPageTutorial";
 import { useNuxNavigation } from "@/components/Nux/NuxRoot/useNuxNavigation";
 import { NuxStateManager } from "@/components/Nux/NuxStateManager/NuxStateManager";
 import { useNuxEligibility } from "@/components/Nux/useNuxEligibility/useNuxEligibility";
@@ -41,7 +41,7 @@ export function TutorialSection(): ReactNode {
           <Button
             variant="default"
             onClick={() => {
-              restartFirstDashboardTutorial({
+              restartFirstDataPageTutorial({
                 restart: nuxDispatch.restart,
                 openMilestone,
               });

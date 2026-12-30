@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
-import { DashboardConfigs } from "$/models/Dashboard/DashboardConfig/DashboardConfigs";
+import { DataPageConfigs } from "$/models/DataPage/DataPageConfig/DataPageConfigs";
 import { makeProjectionDescriptorsFromSql } from "$/models/queries/QueryResultColumnBindings/makeProjectionDescriptorsFromSql/makeProjectionDescriptorsFromSql";
 import { reconcileQueryResultColumnBindings } from "$/models/queries/QueryResultColumnBindings/reconcileQueryResultColumnBindings/reconcileQueryResultColumnBindings";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
-import { makeSavedColumnBindingsFromDataVizProps } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/makeSavedColumnBindingsFromDataVizProps/makeSavedColumnBindingsFromDataVizProps";
-import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
-import { createDataVizBlock } from "@/views/DataExplorerApp/SaveToDashboardModal/createDataVizBlock/createDataVizBlock";
-import type { Props as DataVizProps } from "@/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
+import { makeSavedColumnBindingsFromDataVizProps } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/makeSavedColumnBindingsFromDataVizProps/makeSavedColumnBindingsFromDataVizProps";
+import { upgradeAvaPageData } from "@/views/DataPagesApp/AvaPage/utils/upgradeAvaPageData";
+import { createDataVizBlock } from "@/views/DataExplorerApp/SaveToDataPageModal/createDataVizBlock/createDataVizBlock";
+import type { Props as DataVizProps } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 
 it("reopens a serialized styled selection against a supported renamed QueryResult column", () => {
   const columns = [
@@ -42,7 +42,7 @@ it("reopens a serialized styled selection against a supported renamed QueryResul
     },
   });
   const saved = JSON.parse(
-    JSON.stringify({ ...DashboardConfigs.makeEmpty(), content: [block] }),
+    JSON.stringify({ ...DataPageConfigs.makeEmpty(), content: [block] }),
   );
   const reopened = upgradeAvaPageData(saved);
   const chart = reopened.content[0]! as {

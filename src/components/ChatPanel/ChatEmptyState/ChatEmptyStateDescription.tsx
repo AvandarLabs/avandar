@@ -24,7 +24,7 @@ export function ChatEmptyStateDescription({
         <Trans>
           Type a question and I will generate the SQL and run it for you.
         </Trans>
-      ) : app === "dashboards" ? (
+      ) : app === "data_pages" ? (
         <Trans>
           Ask me to add a chart to this dashboard. I will pick a viz type, write
           the SQL, and drop a block onto the page.

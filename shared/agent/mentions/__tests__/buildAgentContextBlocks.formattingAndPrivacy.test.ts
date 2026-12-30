@@ -5,10 +5,10 @@ import {
   DASH_ID,
   DATASET,
   DATASET_ID,
-  makeDashboardGadget,
+  makeDataPageGadget,
   makeTile,
   makeTileMention,
-  SPRINGFIELD_DASHBOARD,
+  SPRINGFIELD_DATA_PAGE,
 } from "$/agent/mentions/__tests__/buildAgentContextBlocks.fixtures.ts";
 import {
   buildAgentContextBlocks,
@@ -19,7 +19,7 @@ import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext.ts"
 describe("buildAgentContextBlocks formatting and privacy", () => {
   it("redacts SQL that a cap leaves out but never sends it", () => {
     const redacted: string[] = [];
-    const dashboard = ({
+    const dataPage = ({
       name,
       sqlPrefix,
     }: {
@@ -27,8 +27,8 @@ describe("buildAgentContextBlocks formatting and privacy", () => {
       sqlPrefix: string;
     }): AgentGadgetContext => {
       return {
-        kind: "dashboard",
-        ref: { gadgetType: "dashboard", gadgetId: DASH_ID, subId: null },
+        kind: "data_page",
+        ref: { gadgetType: "data_page", gadgetId: DASH_ID, subId: null },
         name,
         tiles: Array.from({ length: 14 }, (_, index) => {
           return makeTile(`Chart ${index + 1}`, `${sqlPrefix} ${index + 1}`);
@@ -37,8 +37,8 @@ describe("buildAgentContextBlocks formatting and privacy", () => {
     };
     const blocks = buildAgentContextBlocks({
       attached: [
-        dashboard({ name: "A", sqlPrefix: "SELECT A" }),
-        dashboard({ name: "B", sqlPrefix: "SELECT B" }),
+        dataPage({ name: "A", sqlPrefix: "SELECT A" }),
+        dataPage({ name: "B", sqlPrefix: "SELECT B" }),
       ],
       mentioned: Array.from({ length: 6 }, (_, index) => {
         return makeTileMention(
@@ -90,7 +90,7 @@ describe("buildAgentContextBlocks formatting and privacy", () => {
     const vault = createFakeVault();
     const { attachedBlock } = buildAgentContextBlocks({
       attached: [
-        SPRINGFIELD_DASHBOARD,
+        SPRINGFIELD_DATA_PAGE,
         {
           kind: "map",
           ref: { gadgetType: "map", gadgetId: DATASET_ID, subId: null },
@@ -112,7 +112,7 @@ describe("buildAgentContextBlocks formatting and privacy", () => {
     const vault = createFakeVault();
     const { attachedBlock } = buildAgentContextBlocks({
       attached: [
-        SPRINGFIELD_DASHBOARD,
+        SPRINGFIELD_DATA_PAGE,
         {
           kind: "concept",
           ref: { gadgetType: "concept", gadgetId: DATASET_ID, subId: null },
@@ -153,14 +153,14 @@ describe("buildAgentContextBlocks formatting and privacy", () => {
     const calls: string[] = [];
     buildAgentContextBlocks({
       page: {
-        app: "dashboard",
-        dashboard: {
+        app: "data_page",
+        dataPage: {
           id: "p",
           name: "Page",
           tiles: [makeTile("T", "SELECT 2")],
         },
       },
-      attached: [makeDashboardGadget("A", 1)],
+      attached: [makeDataPageGadget("A", 1)],
       mentioned: [],
       aliases: ALIASES,
       redactSql: (sql) => {
@@ -184,7 +184,7 @@ describe("buildAgentContextBlocks formatting and privacy", () => {
   it("masks a value from an attached chart's SQL in a mentioned name", () => {
     const vault = createFakeVault();
     const { attachedBlock, mentionedBlock } = buildAgentContextBlocks({
-      attached: [SPRINGFIELD_DASHBOARD],
+      attached: [SPRINGFIELD_DATA_PAGE],
       mentioned: [{ ...DATASET, name: "Springfield clinics" }],
       aliases: ALIASES,
       redactSql: vault.redactSql,
@@ -201,15 +201,15 @@ describe("buildAgentContextBlocks formatting and privacy", () => {
     const vault = createFakeVault();
     const { mentionedBlock } = buildAgentContextBlocks({
       page: {
-        app: "dashboard",
-        dashboard: {
+        app: "data_page",
+        dataPage: {
           id: DASH_ID,
           name: "Springfield",
           tiles: [makeTile("T", "SELECT 'Springfield'")],
         },
       },
       attached: [],
-      mentioned: [makeDashboardGadget("Springfield", 1)],
+      mentioned: [makeDataPageGadget("Springfield", 1)],
       aliases: ALIASES,
       redactSql: vault.redactSql,
       maskText: vault.maskText,
@@ -224,8 +224,8 @@ describe("buildAgentContextBlocks formatting and privacy", () => {
     const { attachedBlock } = buildAgentContextBlocks({
       attached: [
         {
-          kind: "dashboard",
-          ref: { gadgetType: "dashboard", gadgetId: DASH_ID, subId: null },
+          kind: "data_page",
+          ref: { gadgetType: "data_page", gadgetId: DASH_ID, subId: null },
           name: "Visits",
           tiles: [makeTile("jane@example.org")],
         },
@@ -242,7 +242,7 @@ describe("buildAgentContextBlocks formatting and privacy", () => {
 
   it("masks a dashboard's name", () => {
     const { attachedBlock } = buildAgentContextBlocks({
-      attached: [makeDashboardGadget("Visits by Jane Doe", 0)],
+      attached: [makeDataPageGadget("Visits by Jane Doe", 0)],
       mentioned: [],
       aliases: ALIASES,
       maskText: (text) => {

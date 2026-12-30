@@ -1,13 +1,13 @@
 import { expect, test } from "./fixtures/e2e.fixture";
 import { signInWithEmailPassword } from "./helpers/auth";
-import { createDashboardWithDataVizBlock } from "./helpers/createDashboardWithDataVizBlock";
-import { deleteDashboardsByIds } from "./helpers/seedDashboard";
+import { createDataPageWithDataVizBlock } from "./helpers/createDataPageWithDataVizBlock";
+import { deleteDataPagesByIds } from "./helpers/seedDataPage";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
 } from "./helpers/supabaseAdminClient";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
-import type { SeededVizConfig } from "./helpers/createDashboardWithDataVizBlock";
+import type { SeededVizConfig } from "./helpers/createDataPageWithDataVizBlock";
 import type { Page } from "@playwright/test";
 
 /** One visualization type, the SQL that seeds it, and the proof it drew. */
@@ -32,7 +32,7 @@ const TOTAL_CASES_BY_DATE_SQL =
 
 /**
  * Per-viz-type seeds used to verify every visualization renders inside the
- * dashboard editor.
+ * data page editor.
  *
  * Each result is a literal `VALUES` query, which is what
  * `docs/rules/e2e-testing.md` asks of a spec that asserts rendering: what is
@@ -44,7 +44,7 @@ const TOTAL_CASES_BY_DATE_SQL =
  * on-demand registration in `WorkspaceQuerySession.runQuery`. A query by
  * dataset id races that registration, so a case either draws in ~4s or never
  * draws at all and fails hard at its 15s ceiling. A literal result has nothing
- * to register. `save-to-dashboard-renders-in-editor` seeds the same way for
+ * to register. `save-to-data-page-renders-in-editor` seeds the same way for
  * the same reason.
  *
  * The column names in each `sql` below (varchar Admin2 / Province_State,
@@ -172,7 +172,7 @@ async function _blockAiGeneration(page: Page): Promise<void> {
 
 type AssertEveryVisualizationOptions = {
   admin: AdminClient;
-  dashboardIds: string[];
+  dataPageIds: string[];
   ownerEmail: string;
   page: Page;
   workspaceId: string;
@@ -184,16 +184,16 @@ async function _assertEveryVisualization(
 ): Promise<void> {
   for (const vizCase of VIZ_TYPE_CASES) {
     await test.step(`renders ${vizCase.vizType}`, async () => {
-      const dashboardId = await createDashboardWithDataVizBlock({
+      const dataPageId = await createDataPageWithDataVizBlock({
         admin: options.admin,
         workspaceId: options.workspaceId,
         ownerEmail: options.ownerEmail,
         rawSql: vizCase.sql,
         vizConfig: vizCase.vizConfig,
       });
-      options.dashboardIds.push(dashboardId);
+      options.dataPageIds.push(dataPageId);
       await options.page.goto(
-        `/${options.workspaceSlug}/dashboards/edit/${dashboardId}`,
+        `/${options.workspaceSlug}/dashboards/edit/${dataPageId}`,
       );
       const editorFrame = options.page.locator("iframe").first().contentFrame();
       const chartElement = editorFrame.locator(vizCase.visibleSelector);
@@ -209,7 +209,7 @@ test.describe("DataViz PBlock - every visualization", () => {
   }) => {
     const admin = createSupabaseAdminClient();
     const { workspaceSlug, primaryUser } = e2eWorkerDb;
-    const seededDashboardIds: string[] = [];
+    const seededDataPageIds: string[] = [];
 
     try {
       await signInWithEmailPassword(page, {
@@ -225,14 +225,14 @@ test.describe("DataViz PBlock - every visualization", () => {
       });
       await _assertEveryVisualization({
         admin,
-        dashboardIds: seededDashboardIds,
+        dataPageIds: seededDataPageIds,
         ownerEmail: primaryUser.email,
         page,
         workspaceId,
         workspaceSlug,
       });
     } finally {
-      await deleteDashboardsByIds({ admin, dashboardIds: seededDashboardIds });
+      await deleteDataPagesByIds({ admin, dataPageIds: seededDataPageIds });
     }
   });
 });

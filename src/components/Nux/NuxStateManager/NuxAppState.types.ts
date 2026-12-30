@@ -32,10 +32,10 @@ export type NuxAppState = {
    * not state worth a database column.
    */
   recentDatasetId: string | undefined;
-  recentDashboardId: string | undefined;
+  recentDataPageId: string | undefined;
   /**
    * When true, artifact catch-up is skipped so a profile restart is not
-   * immediately overwritten by datasets and dashboards that already exist.
+   * immediately overwritten by datasets and data pages that already exist.
    */
   isCatchUpSuppressed: boolean;
   /**

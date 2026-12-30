@@ -3,7 +3,7 @@ import {
   ALIASES,
   DASH_ID,
   DATASET,
-  makeDashboardGadget,
+  makeDataPageGadget,
   makeDatasetGadget,
   makeTile,
   makeTileMention,
@@ -55,7 +55,7 @@ describe("buildAgentContextBlocks caps and mentions", () => {
 
   it("lists 12 charts per dashboard and counts the rest", () => {
     const { attachedBlock } = buildAgentContextBlocks({
-      attached: [makeDashboardGadget("A", 14)],
+      attached: [makeDataPageGadget("A", 14)],
       mentioned: [],
       aliases: ALIASES,
     });
@@ -66,9 +66,9 @@ describe("buildAgentContextBlocks caps and mentions", () => {
   it("gives SQL to at most 24 charts across the attached gadgets", () => {
     const { attachedBlock } = buildAgentContextBlocks({
       attached: [
-        makeDashboardGadget("A", 12),
-        makeDashboardGadget("B", 12),
-        makeDashboardGadget("C", 12),
+        makeDataPageGadget("A", 12),
+        makeDataPageGadget("B", 12),
+        makeDataPageGadget("C", 12),
       ],
       mentioned: [],
       aliases: ALIASES,
@@ -79,7 +79,7 @@ describe("buildAgentContextBlocks caps and mentions", () => {
 
   it("lists a mentioned chart past the budget by title only", () => {
     const { mentionedBlock } = buildAgentContextBlocks({
-      attached: [makeDashboardGadget("A", 12), makeDashboardGadget("B", 12)],
+      attached: [makeDataPageGadget("A", 12), makeDataPageGadget("B", 12)],
       mentioned: [makeTileMention("x", "Late chart", "SELECT 42")],
       aliases: ALIASES,
     });
@@ -91,7 +91,7 @@ describe("buildAgentContextBlocks caps and mentions", () => {
 
   it("does not spend the chart budget on a chart with no SQL", () => {
     const { mentionedBlock } = buildAgentContextBlocks({
-      attached: [makeDashboardGadget("A", 12), makeDashboardGadget("B", 11)],
+      attached: [makeDataPageGadget("A", 12), makeDataPageGadget("B", 11)],
       mentioned: [
         makeTileMention("empty", "Empty chart", ""),
         makeTileMention("late", "Late chart", "SELECT 42"),
@@ -105,8 +105,8 @@ describe("buildAgentContextBlocks caps and mentions", () => {
 
   it("does not spend the chart budget on a dashboard chart with no SQL", () => {
     const withEmptyCharts: AgentGadgetContext = {
-      kind: "dashboard",
-      ref: { gadgetType: "dashboard", gadgetId: DASH_ID, subId: null },
+      kind: "data_page",
+      ref: { gadgetType: "data_page", gadgetId: DASH_ID, subId: null },
       name: "B",
       tiles: Array.from({ length: 12 }, (_, index) => {
         return index < 6
@@ -116,9 +116,9 @@ describe("buildAgentContextBlocks caps and mentions", () => {
     };
     const { attachedBlock } = buildAgentContextBlocks({
       attached: [
-        makeDashboardGadget("A", 12),
+        makeDataPageGadget("A", 12),
         withEmptyCharts,
-        makeDashboardGadget("C", 12),
+        makeDataPageGadget("C", 12),
       ],
       mentioned: [],
       aliases: ALIASES,
@@ -188,11 +188,11 @@ describe("buildAgentContextBlocks caps and mentions", () => {
   it("points at the page instead of repeating its dashboard", () => {
     const { mentionedBlock } = buildAgentContextBlocks({
       page: {
-        app: "dashboard",
-        dashboard: { id: DASH_ID, name: "A", tiles: [] },
+        app: "data_page",
+        dataPage: { id: DASH_ID, name: "A", tiles: [] },
       },
       attached: [],
-      mentioned: [makeDashboardGadget("A", 1)],
+      mentioned: [makeDataPageGadget("A", 1)],
       aliases: ALIASES,
     });
     expect(mentionedBlock).toBe(
@@ -236,8 +236,8 @@ describe("maxSqlTiles", () => {
     return makeTile(title, `SELECT '${title}'`);
   };
   const page = {
-    app: "dashboard" as const,
-    dashboard: {
+    app: "data_page" as const,
+    dataPage: {
       id: "d-1",
       name: "COVID 2022",
       tiles: [
@@ -279,8 +279,8 @@ describe("maxSqlTiles", () => {
       page,
       attached: [
         {
-          kind: "dashboard",
-          ref: { gadgetType: "dashboard", gadgetId: "d-2", subId: null },
+          kind: "data_page",
+          ref: { gadgetType: "data_page", gadgetId: "d-2", subId: null },
           name: "Mortality",
           tiles: [sqlTile("five")],
         },

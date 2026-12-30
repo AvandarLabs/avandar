@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  DASHBOARD_ID,
+  DATA_PAGE_ID,
   DATASET_ID,
   DATASET_PATH,
   downloadMock,
@@ -22,7 +22,7 @@ describe("PublicDatasetParquetStorageClient transfers", () => {
 
     await PublicDatasetParquetStorageClient.uploadDataset({
       bucket: SnapshotStorageUtils.PRIVATE_BUCKET_NAME,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       datasetId: DATASET_ID,
       snapshotRevision: SNAPSHOT_REVISION,
       parquetBlob: new Blob(["parquet"]),
@@ -44,7 +44,7 @@ describe("PublicDatasetParquetStorageClient transfers", () => {
 
     const result = await PublicDatasetParquetStorageClient.downloadDataset({
       bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       datasetId: DATASET_ID,
       snapshotRevision: SNAPSHOT_REVISION,
       throwIfNotFound: true,
@@ -63,14 +63,14 @@ describe("PublicDatasetParquetStorageClient transfers", () => {
 
     await PublicDatasetParquetStorageClient.downloadDataset({
       bucket: SnapshotStorageUtils.PUBLIC_BUCKET_NAME,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       datasetId: DATASET_ID,
       snapshotRevision: SnapshotStorageUtils.LEGACY_SNAPSHOT_REVISION,
       throwIfNotFound: true,
     });
 
     expect(downloadMock).toHaveBeenCalledWith(
-      `dashboards/${DASHBOARD_ID}/datasets/${DATASET_ID}.parquet`,
+      `data-pages/${DATA_PAGE_ID}/datasets/${DATASET_ID}.parquet`,
     );
   });
 
@@ -81,9 +81,9 @@ describe("PublicDatasetParquetStorageClient transfers", () => {
     });
 
     const datasetIds =
-      await PublicDatasetParquetStorageClient.listDatasetIdsForDashboard({
+      await PublicDatasetParquetStorageClient.listDatasetIdsForDataPage({
         bucket: SnapshotStorageUtils.PRIVATE_BUCKET_NAME,
-        dashboardId: DASHBOARD_ID,
+        dataPageId: DATA_PAGE_ID,
         snapshotRevision: SNAPSHOT_REVISION,
       });
 
@@ -92,7 +92,7 @@ describe("PublicDatasetParquetStorageClient transfers", () => {
       SnapshotStorageUtils.PRIVATE_BUCKET_NAME,
     );
     expect(listMock).toHaveBeenCalledWith(
-      `dashboards/${DASHBOARD_ID}/revisions/${SNAPSHOT_REVISION}/datasets`,
+      `data-pages/${DATA_PAGE_ID}/revisions/${SNAPSHOT_REVISION}/datasets`,
       expect.objectContaining({ limit: 1000 }),
     );
   });
@@ -100,14 +100,14 @@ describe("PublicDatasetParquetStorageClient transfers", () => {
   it("lists the reserved legacy generation from its legacy folder", async () => {
     listMock.mockResolvedValue({ data: [], error: null });
 
-    await PublicDatasetParquetStorageClient.listDatasetIdsForDashboard({
+    await PublicDatasetParquetStorageClient.listDatasetIdsForDataPage({
       bucket: SnapshotStorageUtils.PRIVATE_BUCKET_NAME,
-      dashboardId: DASHBOARD_ID,
+      dataPageId: DATA_PAGE_ID,
       snapshotRevision: SnapshotStorageUtils.LEGACY_SNAPSHOT_REVISION,
     });
 
     expect(listMock).toHaveBeenCalledWith(
-      `dashboards/${DASHBOARD_ID}/datasets`,
+      `data-pages/${DATA_PAGE_ID}/datasets`,
       expect.objectContaining({ limit: 1000 }),
     );
   });

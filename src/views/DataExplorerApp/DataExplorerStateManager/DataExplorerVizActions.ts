@@ -259,7 +259,7 @@ export const DataExplorerVizActions = {
 
   /**
    * Stores the column bindings of the latest bound query result, which the
-   * next result is bound from and "Save to dashboard" saves with the chart.
+   * next result is bound from and "Save to data page" saves with the chart.
    * Chart configs on provisional SQL column IDs, remembered ones included,
    * move to the IDs these bindings give the same expressions.
    */

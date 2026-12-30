@@ -13,7 +13,7 @@ import type {
 const CLEANUP_FAILURE_MESSAGES = {
   polarRevoke: "Workspace deletion: Polar subscription revocation failed",
   workspaceFiles: "Workspace deletion: storage cleanup failed",
-  dashboardSnapshots: "Workspace deletion: snapshot cleanup failed",
+  dataPageSnapshots: "Workspace deletion: snapshot cleanup failed",
 } as const satisfies Record<WorkspaceCleanupStep, string>;
 
 /**

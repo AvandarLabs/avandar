@@ -1,7 +1,7 @@
 import {
-  formatDashboardCardLine,
-  REDACTED_DASHBOARD_NAME,
-} from "$/agent/dashboardBlocks/dashboardCardLine";
+  formatDataPageCardLine,
+  REDACTED_DATA_PAGE_NAME,
+} from "$/agent/dataPageBlocks/dataPageCardLine";
 import { getAgentGadgetName } from "$/agent/mentions/AgentGadgetContext";
 import {
   buildAgentContextBlocks,
@@ -10,7 +10,7 @@ import {
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { omitEmptyPageBlock } from "$/agent/pageContext/omitEmptyPageBlock/omitEmptyPageBlock";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
-import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
+import { AgentDataPageCardStore } from "@/components/ChatPanel/AgentDataPageCardStore/AgentDataPageCardStore";
 import { createAgentPageNameLoader } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/agentPageNameLoader";
 import { createAgentPageContext } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/createAgentPageContext";
 import { parseAgentPageRoute } from "@/components/ChatPanel/useAvandarChatRuntime/agentPageContext/parseAgentPageRoute";
@@ -25,7 +25,7 @@ import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
+import type { AgentDataPageCardIdentity } from "@/components/ChatPanel/AgentDataPageCardStore/AgentDataPageCardStore";
 import type {
   AgentTurnGadgetContext,
   DataAgentConversation,
@@ -33,13 +33,13 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { AgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { SqlLiteralDetectors } from "@/lib/agent/dataAgent/pagePrivacy/findSensitiveSqlLiterals";
-import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 
 /** The page state the adapter has when a turn starts. */
 export type AgentPageInputs = {
   pathname: string;
   chatPageContext: ChatPageContext.T;
-  dashboardEditorState: DashboardEditorAppState;
+  dataPageEditorState: DataPageEditorAppState;
 };
 
 /**
@@ -115,13 +115,13 @@ type TurnInputsOptions = {
 /** The SQL a gadget's charts filter with, empty strings left out. */
 function _gadgetSql(context: AgentGadgetContext | undefined): string[] {
   switch (context?.kind) {
-    case "dashboard":
+    case "data_page":
       return context.tiles
         .map((tile) => {
           return tile.sql;
         })
         .filter(Boolean);
-    case "dashboard_tile":
+    case "data_page_tile":
       return [context.tile.sql].filter(Boolean);
     default:
       return [];
@@ -222,10 +222,10 @@ function _buildBlocks(
       });
 }
 
-/** The session the turn's dashboard cards belong to, when it is known. */
+/** The session the turn's data page cards belong to, when it is known. */
 function _cardIdentityOf(
   turn: Readonly<DataAgentTurnOptions>,
-): AgentDashboardCardIdentity | undefined {
+): AgentDataPageCardIdentity | undefined {
   const userId = turn.currentUser?.id;
   return userId && turn.sessionId
     ? { workspaceId: turn.workspaceId, userId, sessionId: turn.sessionId }
@@ -239,33 +239,33 @@ function _cardIdentityOf(
  * hosted turn's name that looks personal on its own is replaced, since the
  * user may have picked a name the model never saw.
  */
-function _dashboardCardInputs(
+function _dataPageCardInputs(
   options: Readonly<{
     turn: Readonly<DataAgentTurnOptions>;
     isHosted: boolean;
     mask: (text: string) => string;
   }>,
-): Pick<AgentTurnInputs, "dashboardCardLines" | "onReplied"> {
+): Pick<AgentTurnInputs, "dataPageCardLines" | "onReplied"> {
   const identity = _cardIdentityOf(options.turn);
   if (!identity) {
-    return { dashboardCardLines: [] };
+    return { dataPageCardLines: [] };
   }
   const maskName = (name: string): string => {
     return options.isHosted && isPersonalDataText(name)
-      ? REDACTED_DASHBOARD_NAME
+      ? REDACTED_DATA_PAGE_NAME
       : options.mask(name);
   };
-  const unreported = AgentDashboardCardStore.listUnreported(identity);
+  const unreported = AgentDataPageCardStore.listUnreported(identity);
   if (unreported.length === 0) {
-    return { dashboardCardLines: [] };
+    return { dataPageCardLines: [] };
   }
   return {
-    dashboardCardLines: unreported.map(({ status }) => {
-      return formatDashboardCardLine(
+    dataPageCardLines: unreported.map(({ status }) => {
+      return formatDataPageCardLine(
         status.status === "confirmed"
           ? {
               kind: "confirmed",
-              dashboardName: status.dashboardName,
+              dataPageName: status.dataPageName,
               isUnsaved: status.isUnsaved,
             }
           : { kind: "cancelled" },
@@ -273,7 +273,7 @@ function _dashboardCardInputs(
       );
     }),
     onReplied: () => {
-      AgentDashboardCardStore.markReported(
+      AgentDataPageCardStore.markReported(
         identity,
         unreported.map(({ cardId }) => {
           return cardId;
@@ -288,7 +288,7 @@ function _keepText(text: string): string {
 }
 
 /**
- * The turn's blocks, the mention names, and the lines about dashboard cards
+ * The turn's blocks, the mention names, and the lines about data page cards
  * the user resolved since the agent last heard. A `hosted` turn masks every
  * name with the conversation's vault after every block's SQL is redacted. A
  * `device` turn keeps real names. When the gadgets failed to load, a
@@ -331,6 +331,6 @@ export function buildAgentTurnInputs(
     ...(isHosted ? { unmaskReplyText: conversation.sqlVault.unmaskText } : {}),
     // Built after the blocks, so the vault holds every value a name could
     // match.
-    ..._dashboardCardInputs({ turn: options.turn, isHosted, mask }),
+    ..._dataPageCardInputs({ turn: options.turn, isHosted, mask }),
   };
 }

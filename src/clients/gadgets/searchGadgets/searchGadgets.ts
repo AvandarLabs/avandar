@@ -15,7 +15,7 @@ export type GadgetSearchResult = {
 };
 
 // The generated RPC row type declares `sub_id` and `sub_label` as `string`,
-// but both are SQL nulls for every gadget that is not a dashboard tile, so
+// but both are SQL nulls for every gadget that is not a data page tile, so
 // each row is parsed rather than trusted.
 const GadgetSearchRowSchema = z.object({
   gadget_type: z.string(),

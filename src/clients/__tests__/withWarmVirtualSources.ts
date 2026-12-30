@@ -15,7 +15,7 @@ import {
   loadCsvMock,
   runQueryMock,
   operations,
-} from "./dashboardVirtualConceptCacheMocks";
+} from "./dataPageVirtualConceptCacheMocks";
 import type { createMapPublicationFixture } from "./mapPublication.fixtures";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {

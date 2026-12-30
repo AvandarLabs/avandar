@@ -76,7 +76,7 @@ describe("parseOpenRouterResponse", () => {
         tool_calls: [
           {
             function: {
-              name: "addDashboardBlock",
+              name: "addDataPageBlock",
               arguments: JSON.stringify({
                 kind: "DataViz",
                 prompt: "Cases over time",
@@ -94,7 +94,7 @@ describe("parseOpenRouterResponse", () => {
       datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
     });
 
-    expect(parsed.dashboardBlock).toMatchObject({
+    expect(parsed.dataPageBlock).toMatchObject({
       kind: "DataViz",
       sql: `SELECT "date", COUNT(*) FROM "${CHOLERA_ID}" GROUP BY 1`,
     });
@@ -277,7 +277,7 @@ describe("parseOpenRouterResponse", () => {
         tool_calls: [
           {
             function: {
-              name: "addDashboardBlock",
+              name: "addDataPageBlock",
               arguments: JSON.stringify({
                 kind: "Map",
                 mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
@@ -293,7 +293,7 @@ describe("parseOpenRouterResponse", () => {
       datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
     });
 
-    expect(parsed.dashboardBlock).toBeUndefined();
+    expect(parsed.dataPageBlock).toBeUndefined();
     expect(parsed.generatedSql).toBeUndefined();
     expect(parsed.text).toBe("");
     expect(parsed.mapUnavailable).toBe(true);
@@ -306,7 +306,7 @@ describe("parseOpenRouterResponse", () => {
         tool_calls: [
           {
             function: {
-              name: "addDashboardBlock",
+              name: "addDataPageBlock",
               arguments: JSON.stringify({ kind: "Map", mapId }),
             },
           },
@@ -320,7 +320,7 @@ describe("parseOpenRouterResponse", () => {
       allowedMapIds: new Set([mapId]),
     });
 
-    expect(parsed.dashboardBlock).toEqual({ kind: "Map", mapId });
+    expect(parsed.dataPageBlock).toEqual({ kind: "Map", mapId });
     expect(parsed.generatedSql).toBeUndefined();
     expect(parsed.text).toBe("");
     expect(parsed.mapUnavailable).toBeUndefined();
@@ -340,7 +340,7 @@ describe("parseOpenRouterResponse", () => {
     });
     const mapCall = (kind: string) => {
       return toolCall({
-        name: "addDashboardBlock",
+        name: "addDataPageBlock",
         rawArgs: JSON.stringify({ kind, mapId }),
       });
     };
@@ -352,7 +352,7 @@ describe("parseOpenRouterResponse", () => {
       {
         calls: [
           toolCall({
-            name: "addDashboardBlock",
+            name: "addDataPageBlock",
             rawArgs: '{"kind": " Map ", "mapId": ',
           }),
         ],
@@ -370,7 +370,7 @@ describe("parseOpenRouterResponse", () => {
         datasets: [{ id: CHOLERA_ID, name: "Cholera cases" }],
         allowedMapIds: allowed,
       });
-      expect(parsed.dashboardBlock).toBeUndefined();
+      expect(parsed.dataPageBlock).toBeUndefined();
       expect(parsed.generatedSql).toBeUndefined();
       expect(parsed.text).toBe("");
       expect(parsed.mapUnavailable).toBe(true);

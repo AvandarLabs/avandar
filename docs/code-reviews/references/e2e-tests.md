@@ -40,7 +40,7 @@ apply it with these repo-local specifics:
   preconditions it may legitimately seed before the flow starts: workspaces,
   users, memberships, owner profiles, role groups, and fixture datasets.
 - The running client's stale-cache failure mode here is a React Query desync,
-  which made `save-to-dashboard-renders` flaky before its rewrite.
+  which made `save-to-data-page-renders` flaky before its rewrite.
 
   **Find candidates** (admin DB writes inside test files):
 
@@ -138,8 +138,8 @@ apply it with these repo-local specifics:
 - A test that asserts *rendering* (a chart/element appears) should seed a
   constant/literal result, not build and query a real dataset, so it does not
   inherit the data pipeline's flakiness. Query a real dataset only when the
-  query itself is under test. Example: `save-to-dashboard-renders` seeds its bar
-  chart with a literal `VALUES` query, like `save-to-dashboard`'s
+  query itself is under test. Example: `save-to-data-page-renders` seeds its bar
+  chart with a literal `VALUES` query, like `save-to-data-page`'s
   `SELECT 1 AS mocked_column`.
 - Flag a render-only test that uploads a dataset and queries it by id when a
   literal producing the same result shape would do.
@@ -188,7 +188,7 @@ apply it with these repo-local specifics:
   **opposite** (it needs a **warm** process) must stay on the shared `page`: a
   heavy route that is slow to compile/render cold (e.g. the Puck
   dashboard-editor iframe with recharts) fails **harder** on a freshly launched
-  browser. `dashboard-chat-block` (~14.7k-row upload) is that counter-example —
+  browser. `data-page-chat-block` (~14.7k-row upload) is that counter-example —
   it clears the row-count bar but its flake is cold-render, so it uses `page`.
   Flag a diff that puts such a test on `freshBrowserPage`, and confirm a
   candidate's flake is parse-slowness-on-an-aged-process before opting it in.
@@ -217,9 +217,9 @@ apply it with these repo-local specifics:
 - Cleanup must run even when the test fails or throws. Use one of the two
   supported patterns:
   1. **`try { … } finally { … }` around the test body**, calling the repo's
-     admin cleanup helpers (`deleteDashboardsByIds`, `deleteDatasetAndShares`,
+     admin cleanup helpers (`deleteDataPagesByIds`, `deleteDatasetAndShares`,
      `restoreE2ESecondaryMemberRoleGroup`, etc.) from `tests/e2e/helpers/`. Track
-     created ids in arrays (`createdDashboardIds: string[]`) and push as you
+     created ids in arrays (`createdDataPageIds: string[]`) and push as you
      create.
   2. **A Playwright fixture** that owns setup _and_ teardown for the resource.
      Fixtures in `tests/e2e/fixtures/` already follow this pattern (for example
@@ -274,16 +274,16 @@ apply it with these repo-local specifics:
   ```ts
   test("creates a dashboard", async ({ page, e2eWorkerDb }) => {
     const admin = createSupabaseAdminClient();
-    const createdDashboardIds: string[] = [];
+    const createdDataPageIds: string[] = [];
     try {
       await page.getByRole("button", { name: "Create a dashboard" }).click();
-      const dashboardId = parseDashboardIdFromUrl(page.url());
-      if (dashboardId) {
-        createdDashboardIds.push(dashboardId);
+      const dataPageId = parseDataPageIdFromUrl(page.url());
+      if (dataPageId) {
+        createdDataPageIds.push(dataPageId);
       }
       // ...assertions...
     } finally {
-      await deleteDashboardsByIds({ admin, dashboardIds: createdDashboardIds });
+      await deleteDataPagesByIds({ admin, dataPageIds: createdDataPageIds });
     }
   });
   ```

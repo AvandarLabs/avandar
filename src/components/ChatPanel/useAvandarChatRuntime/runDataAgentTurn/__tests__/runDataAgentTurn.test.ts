@@ -3,7 +3,7 @@ import { definePlugin } from "@avandar/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runDataAgentTurn } from "../runDataAgentTurn";
 import {
-  DASHBOARD_ID,
+  DATA_PAGE_ID,
   DATASET_A,
   DATASET_B,
   FIT_REGRESSION_DECLARATION,
@@ -83,7 +83,7 @@ vi.mock(
     return {
       createAgentPageNameLoader: () => {
         return {
-          getDashboard: vi.fn().mockResolvedValue(undefined),
+          getDataPage: vi.fn().mockResolvedValue(undefined),
           getMapName: vi.fn().mockResolvedValue(undefined),
           getCaseTypeName: vi.fn().mockResolvedValue(undefined),
         };
@@ -349,7 +349,7 @@ describe("runDataAgentTurn", () => {
 
     await runDataAgentTurn(
       makeDataAgentTurn("workspace-fallback", "How many?"),
-      makeAgentPage(`/acme/dashboards/edit/${DASHBOARD_ID}`),
+      makeAgentPage(`/acme/dashboards/edit/${DATA_PAGE_ID}`),
     );
     await _lastAgentOptions().host.showQuery({ sql: "SELECT 1", summary: "s" });
 

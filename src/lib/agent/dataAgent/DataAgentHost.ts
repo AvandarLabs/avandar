@@ -1,4 +1,4 @@
-import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { ChatGeneratedDataPageBlock } from "$/types/chat.types";
 
 /** How a query the agent ran for the user ended. */
 export type DataAgentQueryOutcome =
@@ -25,8 +25,8 @@ export type DataAgentUserAnswer =
   | { kind: "dismissed" }
   | { kind: "deferred" };
 
-/** How adding a dashboard block ended. */
-export type DataAgentDashboardBlockOutcome =
+/** How adding a data page block ended. */
+export type DataAgentDataPageBlockOutcome =
   | { kind: "added_to_editor" }
   | { kind: "card_shown" }
   | { kind: "no_current" }
@@ -105,29 +105,29 @@ export type DataAgentHost = {
     }>,
   ) => Promise<boolean>;
   /**
-   * Runs a dashboard chart's SQL on this device without showing it, so the
+   * Runs a data page chart's SQL on this device without showing it, so the
    * agent learns whether it works before anything is added. Returns the
    * result's shape, never rows. Absent on a host that cannot add to
-   * dashboards.
+   * data pages.
    */
   checkQuery?: (
     sql: string,
     signal?: AbortSignal,
   ) => Promise<DataAgentQueryOutcome>;
   /**
-   * Adds a valid block to the dashboard the agent named: unsaved into the
-   * open editor, or as a card the user confirms. `dashboard` is the name as
+   * Adds a valid block to the data page the agent named: unsaved into the
+   * open editor, or as a card the user confirms. `data_page` is the name as
    * the model wrote it, or "current". Absent on a host that cannot add to
-   * dashboards.
+   * data pages.
    */
-  addDashboardBlock?: (
+  addDataPageBlock?: (
     request: Readonly<{
-      dashboard: string;
-      block: ChatGeneratedDashboardBlock;
+      dataPage: string;
+      block: ChatGeneratedDataPageBlock;
       /** Aborts when the user stops the run, before placing the block. */
       signal?: AbortSignal;
     }>,
-  ) => Promise<DataAgentDashboardBlockOutcome>;
+  ) => Promise<DataAgentDataPageBlockOutcome>;
   /**
    * True when `text` is exactly a page placeholder (`<value 1>`) this host
    * restores before SQL runs. A lookup treats such a value as already

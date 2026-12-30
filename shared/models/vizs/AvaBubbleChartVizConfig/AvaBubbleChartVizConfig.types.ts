@@ -4,7 +4,7 @@ import type { AvaBubbleSeries } from "$/models/vizs/series.types.ts";
 /**
  * The `AvaVizConfig` of a multi-series bubble chart, keyed by column ID.
  * Use it wherever a bubble chart is edited or saved, for example a chart on
- * a dashboard. Renderers take the `UiVizConfig` form instead.
+ * a data page. Renderers take the `UiVizConfig` form instead.
  */
 export type AvaBubbleChartVizConfig = {
   vizType: "bubble";
