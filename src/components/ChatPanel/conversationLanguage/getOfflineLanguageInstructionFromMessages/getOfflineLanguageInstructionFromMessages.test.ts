@@ -92,4 +92,42 @@ describe("getOfflineLanguageInstructionFromMessages", () => {
       ]),
     ).toBeUndefined();
   });
+
+  it("keeps the Spanish app fallback instruction when a French thread switches to Italian or German", async () => {
+    await activateLocale("es");
+    const italianInstruction = getOfflineLanguageInstructionFromMessages([
+      {
+        role: "user",
+        content: "Combien de dossiers avons-nous reçus cette semaine ?",
+      },
+      { role: "user", content: "Mostrami i dati per mese e per regione" },
+    ]);
+    expect(italianInstruction).toContain("the language of the user's question");
+    expect(italianInstruction).toContain("in Spanish if that is unclear");
+
+    const germanInstruction = getOfflineLanguageInstructionFromMessages([
+      {
+        role: "user",
+        content: "Combien de dossiers avons-nous reçus cette semaine ?",
+      },
+      {
+        role: "user",
+        content: "Vergleiche die Kosten in Berlin und die Kosten in Hamburg",
+      },
+    ]);
+    expect(germanInstruction).toContain("the language of the user's question");
+    expect(germanInstruction).toContain("in Spanish if that is unclear");
+  });
+
+  it("keeps the French instruction when a French thread follows up with Non, plus court.", async () => {
+    await activateLocale("fr");
+    const instruction = getOfflineLanguageInstructionFromMessages([
+      {
+        role: "user",
+        content: "Combien de dossiers avons-nous reçus cette semaine ?",
+      },
+      { role: "user", content: "Non, plus court." },
+    ]);
+    expect(instruction).toContain("in French.");
+  });
 });

@@ -227,4 +227,105 @@ describe("getSupportedLocaleFromText", () => {
       kind: "unknown",
     });
   });
+
+  it("classifies Italian and German requests using shared words as unsupported without misclassifying English", () => {
+    expect(
+      getLanguageDetectionFromText("Mostrami i dati per mese e per regione"),
+    ).toEqual({ kind: "unsupported" });
+    expect(
+      getLanguageDetectionFromText(
+        "Vergleiche die Kosten in Berlin und die Kosten in Hamburg",
+      ),
+    ).toEqual({ kind: "unsupported" });
+    expect(getLanguageDetectionFromText("show sales in Düsseldorf")).toEqual({
+      kind: "supported",
+      locale: "en",
+    });
+    expect(
+      getLanguageDetectionFromText("visits per patient per month"),
+    ).toEqual({ kind: "unknown" });
+    expect(getLanguageDetectionFromText("patients who die per month")).toEqual({
+      kind: "supported",
+      locale: "en",
+    });
+    expect(getLanguageDetectionFromText("patients who die in 2024")).toEqual({
+      kind: "supported",
+      locale: "en",
+    });
+    expect(getLanguageDetectionFromText("cases in Texas per month")).toEqual({
+      kind: "supported",
+      locale: "en",
+    });
+    expect(getLanguageDetectionFromText("e-mail per day")).toEqual({
+      kind: "unknown",
+    });
+    expect(
+      getLanguageDetectionFromText("e-commerce orders per month"),
+    ).toEqual({ kind: "unknown" });
+    expect(getLanguageDetectionFromText("non-profit e-commerce")).toEqual({
+      kind: "unknown",
+    });
+    expect(
+      getLanguageDetectionFromText("cases per week, e.g. clinics"),
+    ).toEqual({ kind: "unknown" });
+    expect(getLanguageDetectionFromText("non-urgent, i.e. routine")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("Plan E per month")).toEqual({
+      kind: "unknown",
+    });
+  });
+
+  it("keeps short French follow-ups with non from switching to English", () => {
+    expect(getLanguageDetectionFromText("Non, plus court.")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("Non, plus simple.")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("Non, plus détaillé.")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("Non, par e-mail")).toEqual({
+      kind: "supported",
+      locale: "fr",
+    });
+    expect(
+      getLanguageDetectionFromText("non-emergency visits per week"),
+    ).toEqual({ kind: "unknown" });
+  });
+
+  it("keeps lowercase er follow-ups inconclusive without misclassifying German or Norwegian as English", () => {
+    expect(getLanguageDetectionFromText("er visits per month")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("avg er visits per day")).toEqual({
+      kind: "unknown",
+    });
+    expect(
+      getLanguageDetectionFromText("what about er visits per month?"),
+    ).toEqual({ kind: "supported", locale: "en" });
+    expect(getLanguageDetectionFromText("Hat er in Berlin gewohnt?")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("Hva er i tabellen?")).toEqual({
+      kind: "unknown",
+    });
+    expect(getLanguageDetectionFromText("Hvor mange saker er det?")).toEqual({
+      kind: "unsupported",
+    });
+    expect(getLanguageDetectionFromText("Wie viele Fälle hat er?")).toEqual({
+      kind: "unsupported",
+    });
+  });
+
+  it("recognizes English questions opening with Can I, Do I, and Did I while keeping proper-name lists inconclusive", () => {
+    expect(getSupportedLocaleFromText("Can I export cases?")).toBe("en");
+    expect(getSupportedLocaleFromText("Can I see open cases?")).toBe("en");
+    expect(getSupportedLocaleFromText("Do I need consent?")).toBe("en");
+    expect(getSupportedLocaleFromText("Did I miss anything?")).toBe("en");
+    expect(getSupportedLocaleFromText("Can I export the cases?")).toBe("en");
+    expect(getSupportedLocaleFromText("Los Angeles, El Paso")).toBeUndefined();
+    expect(getSupportedLocaleFromText("De La Cruz")).toBeUndefined();
+  });
 });

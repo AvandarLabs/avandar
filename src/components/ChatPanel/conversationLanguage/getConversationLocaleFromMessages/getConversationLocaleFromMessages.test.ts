@@ -279,4 +279,74 @@ describe("getConversationLocaleFromMessages", () => {
       }),
     ).toBeUndefined();
   });
+
+  it("stops thread fallback when a French chat switches to Italian or German using shared words", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("Combien de dossiers avons-nous reçus cette semaine ?"),
+          _user("Mostrami i dati per mese e per regione"),
+        ],
+      }),
+    ).toBeUndefined();
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("Combien de dossiers avons-nous reçus cette semaine ?"),
+          _user("Vergleiche die Kosten in Berlin und die Kosten in Hamburg"),
+        ],
+      }),
+    ).toBeUndefined();
+  });
+
+  it("keeps French when the user replies Non, plus court.", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("Combien de dossiers avons-nous reçus cette semaine ?"),
+          _user("Non, plus court."),
+        ],
+      }),
+    ).toBe("fr");
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("Combien de dossiers avons-nous reçus cette semaine ?"),
+          _user("Non, plus détaillé."),
+        ],
+      }),
+    ).toBe("fr");
+  });
+
+  it("keeps English for lowercase er follow-ups", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("How many cases do we have in each city?"),
+          _user("er visits per month"),
+        ],
+      }),
+    ).toBe("en");
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("How many cases do we have in each city?"),
+          _user("avg er visits per day"),
+        ],
+      }),
+    ).toBe("en");
+  });
+
+  it("switches to English for Can I and Do I questions after a Spanish turn", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [_user("¿Cuántos casos hay?"), _user("Can I export cases?")],
+      }),
+    ).toBe("en");
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [_user("¿Cuántos casos hay?"), _user("Do I need consent?")],
+      }),
+    ).toBe("en");
+  });
 });

@@ -45,7 +45,7 @@ export const LANGUAGE_WORDS = {
     une chaque ce cet cette ces ça au aux plus il elle y a ont seulement
     maintenant fais montre montrez ajoute donne je tu vous nous veux
     besoin sans tous toutes tout entre depuis se son sa ses leur dans sur
-    avons ne pas moi à été être votre vos si mais
+    avons ne pas moi à été être votre vos si mais non
   `),
   sw: _makeWordSet(`
     ya wa za la cha vya na ni kwa katika kwenye ngapi mangapi wangapi nini
@@ -59,7 +59,7 @@ export const LANGUAGE_WORDS = {
     zeige ein eine einen mit von auf aus bitte im den dem il gli che per
     non sono quanti quante quanto di della dei delle nel con una mostra
     ogni ho abbiamo het een van hoeveel hebben niet voor ons wij laat zien
-    elke og er ikke hvor mange att och är inte hur många ile jest nie dla
+    elke og ikke hvor mange att och är inte hur många ile jest nie dla
     pokaż yang dan berapa untuk dari tampilkan setiap
   `),
 } as const satisfies Record<string, ReadonlySet<string>>;
