@@ -2,6 +2,7 @@
  * Pure staging transforms for isolated desktop driver builds.
  */
 
+import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 
 /** Supported macOS Rust target triples for the desktop driver build. */
@@ -105,7 +106,7 @@ function _buildDriverAnchorSnippet(flavor: DriverBuildFlavor, builderSource: str
     "{",
     `    let builder = ${builderSource};`,
     '    if std::env::var_os("TAURI_WEBDRIVER_PORT").is_some() {',
-    "        builder.plugin(tauri_plugin_wdio_webdriver::init())",
+    "        builder.plugin(tauri_plugin_wdio_webdriver::init()).plugin(profile_driver::observer())",
     "    } else {",
     "        builder",
     "    }",
@@ -271,7 +272,17 @@ export function patchLibRsForDriver(
   const replacement = _buildDriverAnchorSnippet(
     options.flavor, options.libRsSource.slice(startIndex, endIndex),
   );
-  return `${options.libRsSource.slice(0, startIndex)}${replacement}${options.libRsSource.slice(endIndex)}`;
+  const staged = `${options.libRsSource.slice(0, startIndex)}${replacement}${options.libRsSource.slice(endIndex)}`;
+  if (options.flavor === "driver-crash") {
+    return staged;
+  }
+  const launcher = "Arc::new(window::DefaultPartLauncher)";
+  if (staged.split(launcher).length !== 2) {
+    throw new Error("Expected exactly one desktop part launcher in the staged host");
+  }
+  // Inline the source so the existing overlay digest covers every fixture byte.
+  const fixture = readFileSync(new URL("./fixtures/profile_driver.rs", import.meta.url), "utf8");
+  return `${staged.replace(launcher, "Arc::new(profile_driver::launcher(app))")}\n${fixture}`;
 }
 
 /** Appends only the embedded WebDriver test ACL entry to a capability. */

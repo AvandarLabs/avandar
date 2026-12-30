@@ -3,10 +3,14 @@
  * desktop driver runner.
  */
 
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { rmSync } from "node:fs";
+import { lstat } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
+import { promisify } from "node:util";
 import { terminateChildProcess } from "./driverFileHelpers";
 import { makeTailByteCapture } from "./driverLogCaptureHelpers";
+import { parseAndInspectInfoPlist } from "./releasePlistHelpers";
 import type { TailByteCapture } from "./driverLogCaptureHelpers";
 import type { ChildProcess } from "node:child_process";
 
@@ -305,4 +309,56 @@ export async function terminateProcessTree(
     }
   }
   await terminateChildProcess(child);
+}
+
+const execFileAsync = promisify(execFile);
+
+/** Identifies a packaged executable for the passive single-instance check. */
+async function _readApplicationId(executable: string): Promise<string | undefined> {
+  const macOS = dirname(executable);
+  if (basename(macOS) !== "MacOS" || basename(dirname(macOS)) !== "Contents") {
+    return undefined;
+  }
+  const { metadata } = await parseAndInspectInfoPlist(join(macOS, "../Info.plist"));
+  if (metadata?.executableName !== basename(executable) ||
+      !/^[a-zA-Z0-9.-]+$/.test(metadata.bundleIdentifier)) {
+    return undefined;
+  }
+  return metadata.bundleIdentifier;
+}
+
+/**
+ * Gives runApp and probeNoDriverListener the live owner of this exact
+ * single-instance socket, without opening a connection or focusing the app.
+ * Missing or ambiguous OS evidence leaves the early exit unattributed.
+ */
+export async function readIncumbentPid(executable: string): Promise<number | undefined> {
+  if (process.platform !== "darwin") {
+    return undefined;
+  }
+  try {
+    const identifier = await _readApplicationId(executable);
+    if (!identifier) {
+      return undefined;
+    }
+    // Mirror the macOS single-instance plugin's identifier normalization.
+    const socket = `/tmp/${identifier.replace(/[.-]/g, "_")}_si.sock`;
+    if (!(await lstat(socket)).isSocket()) {
+      return undefined;
+    }
+    const { stdout } = await execFileAsync("/usr/sbin/lsof",
+      ["-nP", "-a", "-U", "-Fpcn", "--", socket], { timeout: 3000 });
+    const lines = stdout.split("\n");
+    const owners = lines.filter((line) => /^p[1-9]\d*$/.test(line));
+    if (owners.length !== 1 || !lines.includes(`n${socket}`)) {
+      return undefined;
+    }
+    const pid = Number(owners[0]?.slice(1));
+    const owner = await execFileAsync("/bin/ps", ["-ww", "-p", String(pid), "-o", "comm="], { timeout: 1500 });
+    const running = owner.stdout.trim();
+    return basename(running) === basename(executable) &&
+      (await _readApplicationId(running)) === identifier ? pid : undefined;
+  } catch {
+    return undefined;
+  }
 }

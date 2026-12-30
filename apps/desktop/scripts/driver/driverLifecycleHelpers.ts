@@ -3,7 +3,7 @@
  * construction, and final evidence/log reconciliation for `runApp`.
  */
 
-import { mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -305,8 +305,8 @@ function _buildFinalEvidenceRecord(
 
 /** Creates an isolated temporary user-data and WDIO-log tree for one run. */
 export async function createIsolatedRunDirs(): Promise<IsolatedRunDirs> {
-  const isolatedRootDir = await mkdtemp(join(tmpdir(), "avandar-driver-run-"));
-  const userDataDir = join(isolatedRootDir, "user");
+  const isolatedRootDir = await realpath(await mkdtemp(join(tmpdir(), "avandar-driver-run-")));
+  const userDataDir = join(isolatedRootDir, "José user");
   const wdioLogDir = join(isolatedRootDir, "wdio-logs");
   await Promise.all([
     mkdir(wdioLogDir, { recursive: true }),

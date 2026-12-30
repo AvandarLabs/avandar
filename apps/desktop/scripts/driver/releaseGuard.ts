@@ -16,6 +16,7 @@ import {
   makeIsolatedUserHomeEnv,
   provisionIsolatedUserHome,
 } from "./driverIsolationHelpers";
+import { readIncumbentPid } from "./driverRunHelpers";
 import { makeStandinProcessEnv } from "./makeStandinProcessEnv";
 import { RELEASE_FRONTEND_STANDIN_ENV } from "./releaseAudit.constants";
 import { inspectCargoGraph } from "./releaseGraphHelpers";
@@ -59,6 +60,8 @@ const DEFAULT_LISTENER_OBSERVATION_MS = 2500;
 const LISTENER_POLL_INTERVAL_MS = 100;
 const execFileAsync = promisify(execFile);
 
+class EarlyReleaseExit extends Error {}
+
 async function _assertPortCheckStep(
   options: Readonly<{
     child: ReturnType<typeof spawn>;
@@ -78,7 +81,7 @@ async function _assertPortCheckStep(
     );
   }
   if (options.child.exitCode !== null || options.child.signalCode !== null) {
-    throw new Error(
+    throw new EarlyReleaseExit(
       `Release executable exited before driver port observation completed (exit=${String(options.child.exitCode)} signal=${String(options.child.signalCode)})`,
     );
   }
@@ -281,12 +284,15 @@ export async function probeNoDriverListener(
   options: Readonly<{
     executablePath: string;
     args?: readonly string[];
+    readIncumbent?: typeof readIncumbentPid;
     observationMs?: number;
   }>,
 ): Promise<void> {
   const driverPort = await allocateFreeLoopbackPort();
   const isolatedHome = await mkdtemp(join(tmpdir(), "avandar-release-probe-"));
   await provisionIsolatedUserHome(isolatedHome);
+  const readOwner = options.readIncumbent ?? readIncumbentPid;
+  const before = await readOwner(options.executablePath);
   const child = spawn(options.executablePath, [...(options.args ?? [])], {
     env: _buildProbeEnv({ isolatedHome, driverPort }),
     stdio: ["ignore", "pipe", "pipe"],
@@ -312,6 +318,12 @@ export async function probeNoDriverListener(
         return spawnError;
       },
     });
+  } catch (error) {
+    if (error instanceof EarlyReleaseExit && child.exitCode === 0 &&
+        before !== undefined && (await readOwner(options.executablePath)) === before) {
+      throw new Error("Avandar is already running. Close it before checking the release.");
+    }
+    throw error;
   } finally {
     if (spawnError === undefined) {
       await terminateChildProcess(child);

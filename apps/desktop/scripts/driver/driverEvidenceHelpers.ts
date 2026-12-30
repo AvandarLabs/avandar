@@ -114,6 +114,8 @@ export type SavedScreenshotResult = {
 export const BUILT_IN_DRIVER_SPECS: ReadonlySet<string> = new Set([
   "tests/launch.spec.ts",
   "tests/inspect.spec.ts",
+  "tests/profile.spec.ts",
+  "tests/web-signin.spec.ts",
 ]);
 
 function _sanitizeOptionalText(

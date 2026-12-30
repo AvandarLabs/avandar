@@ -278,34 +278,15 @@ fn a_real_full_disposable_volume_never_publishes() {
     let lease = Profile::open(owned.path(), Uuid::from_u128(1), Uuid::from_u128(2)).expect("lease");
     let mut staged = files::stage(&lease, WORKSPACE).expect("reserve stage before filling");
     let id = staged.id();
-    let mut filler =
-        fs::File::create_new(owned.path().join("owned-capacity-fixture")).expect("owned filler");
+    // A failed write on another descriptor need not exhaust this file's
+    // allocation. Exercise ordinary staged writes, bounded by the volume size.
     let chunk = vec![0_u8; 65536];
-    let mut exhausted = false;
-    for _ in 0..=total / 65536 {
-        match filler.write_all(&chunk) {
-            Ok(()) => {}
-            Err(error)
-                if error.kind() == io::ErrorKind::StorageFull
-                    || matches!(error.raw_os_error(), Some(28 | 112)) =>
-            {
-                exhausted = true;
-                break;
-            }
-            Err(error) => panic!("unexpected fixture storage error: {:?}", error.kind()),
-        }
-    }
-    assert!(
-        exhausted,
-        "bounded fixture must exhaust the disposable volume"
-    );
-    let error = staged
-        .write_bytes(&chunk)
-        .expect_err("real storage exhaustion");
+    let error = (0..=total / 65536)
+        .find_map(|_| staged.write_bytes(&chunk).err())
+        .expect("staging must exhaust the disposable volume");
     assert_eq!(error.code, HostErrorCode::InsufficientSpace);
     assert!(!path(&lease, id).exists());
     drop(staged);
-    drop(filler);
 }
 
 #[test]

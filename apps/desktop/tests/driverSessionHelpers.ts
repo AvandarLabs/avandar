@@ -3,7 +3,8 @@
  * reused across desktop launch and inspect specs.
  */
 
-import { $, $$, browser } from "@wdio/globals";
+import assert from "node:assert/strict";
+import { $, browser } from "@wdio/globals";
 import {
   DEFAULT_SCREENSHOT_FILENAME,
   DRIVER_RUN_ENV,
@@ -23,18 +24,12 @@ export const DISPOSABLE_CHECK_EMAIL = "driver-check@example.invalid";
 /** Disposable non-credential email used by default during inspect runs. */
 export const DISPOSABLE_INSPECT_EMAIL = "driver-inspect@example.invalid";
 
-/** Test ID selector for the signed-out desktop continue button. */
-export const CONTINUE_BROWSER_TESTID =
-  '[data-testid="desktop-continue-browser"]';
+/** The signed-out action shared by launch and interactive inspection. */
+export const CONTINUE_SELECTOR = 'button[aria-expanded="false"]';
 
-/** Test ID selector for the browser handoff cancel button. */
-export const HANDOFF_CANCEL_TESTID = '[data-testid="desktop-handoff-cancel"]';
-
-/** Interactive target detected on an anonymous desktop window. */
-export type ReachableLaunchState =
-  | { kind: "web-signin"; selector: string }
-  | { kind: "desktop-signed-out"; buttonText: string }
-  | { kind: "desktop-browser-handoff"; buttonText: string };
+const CONTINUE_LABEL = "Continue in your browser";
+const BROWSER_NOTE =
+  "Browser sign-in is not available in this desktop build yet. Local readiness checks remain available below.";
 
 /**
  * Resolved interactive parameters read from env by the interactive desktop
@@ -49,37 +44,8 @@ export type SessionInspectConfig = {
 };
 
 const DEFAULT_WAITFOR_TIMEOUT_MS = 15000;
-const EMAIL_INPUT_SELECTOR = 'input[name="email"]';
-const CONTINUE_IN_BROWSER_TEXT = "continue in your browser";
-const CANCEL_TEXT = "cancel";
-
 function _getEvidenceDir(): string {
   return process.env[DRIVER_RUN_ENV.evidenceDir] ?? "";
-}
-
-function _normalizeText(text: string): string {
-  return text.replace(/\s+/g, " ").trim().toLowerCase();
-}
-
-async function _findFirstMatchingElement(
-  options: Readonly<{
-    elements: WebdriverIO.ElementArray;
-    index: number;
-    predicate: (element: WebdriverIO.Element) => Promise<boolean>;
-  }>,
-): Promise<WebdriverIO.Element | undefined> {
-  const current = options.elements[options.index];
-  if (current === undefined) {
-    return undefined;
-  }
-  if (await options.predicate(current)) {
-    return current;
-  }
-  return _findFirstMatchingElement({
-    elements: options.elements,
-    index: options.index + 1,
-    predicate: options.predicate,
-  });
 }
 
 /** Returns the bounded interaction timeout configured for this driver run. */
@@ -174,107 +140,12 @@ export async function readVisibleText(selector: string): Promise<string> {
   return text.replace(/\s+/g, " ").trim();
 }
 
-/** Returns an element only when it exists in the DOM and is displayed. */
-export async function findDisplayedElementBySelector(
-  selector: string,
-): Promise<WebdriverIO.Element | undefined> {
-  try {
-    const element = await $(selector).getElement();
-    return (await element.isExisting()) && (await element.isDisplayed())
-      ? element
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Reads concatenated visible text from all displayed alert/status regions. */
-export async function readDisplayedAlertOrStatusText(): Promise<string> {
-  const regions = await $$('[role="alert"], [role="status"]').getElements();
-  const texts = await regions.map(async (region) => {
-    try {
-      if (!(await region.isDisplayed())) {
-        return "";
-      }
-      return (await region.getText()).replace(/\s+/g, " ").trim();
-    } catch {
-      return "";
-    }
-  });
-  return texts
-    .filter((entry) => {
-      return entry.length > 0;
-    })
-    .join(" | ");
-}
-
-/** Finds the first visible `<button>` whose label contains `textFragment`. */
-export async function findVisibleButtonByText(
-  textFragment: string,
-): Promise<WebdriverIO.Element | undefined> {
-  const normalizedTarget = _normalizeText(textFragment);
-  const buttons = await $$("button").getElements();
-  return _findFirstMatchingElement({
-    elements: buttons,
-    index: 0,
-    predicate: async (button) => {
-      try {
-        if (!(await button.isDisplayed())) {
-          return false;
-        }
-        const label = _normalizeText(await button.getText());
-        return label.includes(normalizedTarget);
-      } catch {
-        return false;
-      }
-    },
-  });
-}
-
 /** Returns true when the given selector matches `document.activeElement`. */
 export async function isSelectorFocused(selector: string): Promise<boolean> {
   return browser.execute((cssSelector: string) => {
     const node = document.querySelector(cssSelector);
     return node !== null && document.activeElement === node;
   }, selector);
-}
-
-/** Detects which anonymous start state is currently visible in the window. */
-export async function detectReachableLaunchState(): Promise<
-  ReachableLaunchState | undefined
-> {
-  if (
-    (await findDisplayedElementBySelector(HANDOFF_CANCEL_TESTID)) !== undefined
-  ) {
-    return { kind: "desktop-browser-handoff", buttonText: CANCEL_TEXT };
-  }
-  if (
-    (await findDisplayedElementBySelector(CONTINUE_BROWSER_TESTID)) !==
-    undefined
-  ) {
-    return {
-      kind: "desktop-signed-out",
-      buttonText: CONTINUE_IN_BROWSER_TEXT,
-    };
-  }
-  if ((await findVisibleButtonByText(CONTINUE_IN_BROWSER_TEXT)) !== undefined) {
-    return {
-      kind: "desktop-signed-out",
-      buttonText: CONTINUE_IN_BROWSER_TEXT,
-    };
-  }
-  if (
-    (await findDisplayedElementBySelector(EMAIL_INPUT_SELECTOR)) !== undefined
-  ) {
-    return { kind: "web-signin", selector: EMAIL_INPUT_SELECTOR };
-  }
-  if ((await findVisibleButtonByText(CANCEL_TEXT)) !== undefined) {
-    const bodyText = _normalizeText(await readVisibleText("body"));
-    if (bodyText.includes("browser") || bodyText.includes("sign in")) {
-      return { kind: "desktop-browser-handoff", buttonText: CANCEL_TEXT };
-    }
-  }
-  return undefined;
 }
 
 /** Reads optional inspect actions from per-run environment variables. */
@@ -288,4 +159,58 @@ export function getInspectConfigFromEnv(
     typeText: env[DRIVER_RUN_ENV.inspectTypeText],
     screenshotName: env[DRIVER_RUN_ENV.inspectScreenshotName] ?? "inspect.png",
   };
+}
+
+type RenderSample = { state: string; elapsedMs: number };
+
+/**
+ * Reads the staged WebView's render trace captured from document creation,
+ * including the frames that precede WebDriver attachment.
+ */
+export async function waitForDesktopStart(): Promise<string> {
+  const timeout = getSessionWaitforTimeoutMs();
+  const readFrames = async () => browser.execute(() => {
+    return (window as Window & { __desktopFrames?: RenderSample[] }).__desktopFrames;
+  });
+  await browser.waitUntil(async () => Boolean((await readFrames())?.length), {
+    timeout,
+    interval: 100,
+    timeoutMsg: "Missing first rendered desktop frame",
+  });
+  await recordSessionPhase({
+    phase: "connect",
+    patch: { observedTextBefore: JSON.stringify(await readFrames()) },
+  });
+  await $(CONTINUE_SELECTOR).waitForDisplayed({ timeout });
+  assert.equal(await readVisibleText(CONTINUE_SELECTOR), CONTINUE_LABEL);
+  const trace = await readFrames();
+  assert.ok(trace?.length, "Missing first rendered desktop frame");
+  const first = trace[0];
+  assert.ok(first && first.elapsedMs >= 0 && first.elapsedMs < 2000,
+    `First visible desktop content exceeded two seconds: ${JSON.stringify(trace)}`);
+  assert.ok(trace.some((frame) => frame.state === "signedOut" || frame.state === "failedPart"),
+    "The original WebView must reach the signed-out action without a retry");
+  return JSON.stringify(trace);
+}
+
+/**
+ * Checks the signed-out action and the exact safety explanation for launch,
+ * inspect, and the packaged responsiveness checks.
+ */
+export async function verifySignedOutAction(): Promise<string> {
+  const button = await $(CONTINUE_SELECTOR);
+  await button.waitForClickable({ timeout: getSessionWaitforTimeoutMs() });
+  assert.equal(await readVisibleText(CONTINUE_SELECTOR), CONTINUE_LABEL);
+  assert.equal(await $('[role="alert"]').isExisting(), false, "Unexpected failed-part alert");
+  assert.equal(await button.getAttribute("aria-expanded"), "false");
+  await button.click();
+  await browser.waitUntil(async () => {
+    return (await button.getAttribute("aria-expanded")) === "true";
+  }, { timeout: getSessionWaitforTimeoutMs() });
+  const note = '[role="status"]';
+  await $(note).waitForDisplayed({ timeout: getSessionWaitforTimeoutMs() });
+  const explanation = await readVisibleText(note);
+  assert.equal(explanation, BROWSER_NOTE);
+  assert.equal(await $('[role="alert"]').isExisting(), false, "Unexpected failed-part alert");
+  return explanation;
 }

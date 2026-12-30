@@ -69,7 +69,11 @@ bundles:
 
 ## Core commands
 
-Run commands serially from the repository root.
+Run commands serially from the repository root. Close every running copy of
+Avandar and the staged test app before a driver run or release probe. macOS
+forwards a second launch to its existing window. If a command reports an
+already running copy, quit that copy before repeating the command. An
+unexpected early exit still needs investigation.
 
 ### Build the staged driver `.app`
 
@@ -98,6 +102,37 @@ process tree:
 ```sh
 pnpm --filter @avandar/desktop driver:run -- --target aarch64-apple-darwin --spec tests/launch.spec.ts
 pnpm --filter @avandar/desktop driver:run -- --target x86_64-apple-darwin --spec tests/launch.spec.ts
+```
+
+### Verify profiles, app signals and responsiveness
+
+Build the standalone signal host for the machine running the tests. If using
+a custom Cargo target directory, point `AVANDAR_SIGNAL_HOST` at that target's
+`debug/sync-test-host` executable. Each command below uses a fresh app process.
+
+```sh
+cargo build --locked --manifest-path packages/shared/sync/test-host/Cargo.toml
+pnpm --filter @avandar/desktop driver:run --target aarch64-apple-darwin --spec tests/profile.spec.ts
+AVANDAR_DRIVER_SCENARIO=slow-start pnpm --filter @avandar/desktop driver:run --target aarch64-apple-darwin --spec tests/profile.spec.ts
+AVANDAR_DRIVER_SCENARIO=slow-retry pnpm --filter @avandar/desktop driver:run --target aarch64-apple-darwin --spec tests/profile.spec.ts
+```
+
+Repeat with `x86_64-apple-darwin` for the Intel app. The two delay checks
+start or retry a native part with a ten-second delay. Other parts must remain
+usable, with visible content within two seconds and a working Quit command.
+The negative control below must **fail** with a failed-part alert.
+
+```sh
+AVANDAR_DRIVER_SCENARIO=failed pnpm --filter @avandar/desktop driver:run --target aarch64-apple-darwin --spec tests/launch.spec.ts
+```
+
+For a supervised physical wake check, use the following command. After
+the signed-out action appears and local storage shows Ready, put the Mac to
+sleep and wake it once within two minutes. The active lease must receive
+exactly one OS wake notification. This mode injects no wake events.
+
+```sh
+AVANDAR_DRIVER_SCENARIO=wake pnpm --filter @avandar/desktop driver:run --target aarch64-apple-darwin --spec tests/profile.spec.ts --timeout-ms 180000
 ```
 
 ### Run the local desktop gate (`desktop:check`)
@@ -139,55 +174,29 @@ Run `driver:inspect` from the repository root. Pass `$(pwd)` in
 `--evidence-dir` so evidence writes under the repository root even though
 `pnpm --filter @avandar/desktop` executes inside `apps/desktop/`. By default
 `driver:inspect` targets the host Mac architecture, opens the packaged `.app`,
-waits for visible content, clicks the reachable anonymous control (or the
-selector passed to `--click`), skips default typing when `--click` is passed
-without `--type-selector` or `--type-text`, waits briefly for text updates,
-reads the text from `--read-selector` (default `body`), and saves a PNG
-screenshot.
-
-On the current anonymous web `/signin` screen, the only `<button>` elements are
-the password visibility toggle (which changes no visible `body` text) and the
-credential submit button (which must never be clicked). Click
-`a[href="/forgot-password"]` to exercise a safe local client-side navigation
-with a visible text transition (`"Welcome back!"` to `"Forgot your password?"`),
-zero credential submission, and zero external traffic:
+waits for **Continue in your browser**, clicks it, verifies its expanded
+state and reads the explanation without submitting credentials. Use the
+following command to inspect the same action explicitly.
 
 ```sh
 pnpm --filter @avandar/desktop driver:inspect -- \
   --read-selector "body" \
-  --click 'a[href="/forgot-password"]' \
+  --click 'button[aria-expanded="false"]' \
   --screenshot-name "inspect.png" \
   --evidence-dir "$(pwd)/.temp/desktop-driver/manual-check"
 ```
 
-Expected CLI summary output (exact paths and byte counts vary):
+The English fixture must show “Browser sign-in is not available in this
+desktop build yet. Local readiness checks remain available below.” A failed
+part alert fails the check. The launch check also minimizes the window, opens
+a second copy, verifies native focus and uses the original WebDriver session.
+The trace in the launch report records the first visible frame and any
+handshake recovery before the signed-out action appears.
 
-```text
-desktop-driver passed (exit=0)
-target: aarch64-apple-darwin | spec: tests/inspect.spec.ts | phase: complete
-evidence: .temp/desktop-driver/manual-check
-state: clicked:a[href="/forgot-password"]
-text-before: Welcome back! ...
-text: Forgot your password? ...
-text-changed: true
-screenshot: .temp/desktop-driver/manual-check/inspect.png (... bytes)
-```
-
-To target the email input on the current anonymous `/signin` screen directly
-with disposable non-credential text:
-
-```sh
-pnpm --filter @avandar/desktop driver:inspect -- \
-  --read-selector "body" \
-  --type-selector 'input[name="email"]' \
-  --type-text "driver-inspect@example.invalid" \
-  --screenshot-name "after-type.png" \
-  --evidence-dir "$(pwd)/.temp/desktop-driver/manual-check"
-```
-
-When the signed-out desktop start shell is active instead of the web `/signin`
-route, pass `--click '[data-testid="desktop-continue-browser"]'` to exercise
-its browser sign-in trigger.
+Use `tests/web-signin.spec.ts` only for an explicit web sign-in smoke check on
+a bundle that serves that route. The packaged desktop checks require the
+desktop action. Custom inspection accepts `--click`, `--type-selector` and
+`--type-text` for disposable inputs.
 
 Read the printed CLI summary or inspect the redacted evidence directory at the
 repository root:
@@ -287,7 +296,8 @@ be launched for another.
 The checked-in `apps/desktop/src-tauri/` crate never depends on the WebDriver
 plugin or its capability ACL. Only the disposable staged copy under
 `apps/desktop/build/driver-stage/` receives `tauri-plugin-wdio-webdriver` and
-the `wdio-webdriver:default` permission.
+the `wdio-webdriver:default` permission. The staged driver also embeds its
+render observer and native profile fixtures. The release has no fixture controls.
 
 `buildAndVerifyRelease` (invoked by the `release-guard` stage) enforces this
 boundary fail-closed:

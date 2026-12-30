@@ -13,6 +13,7 @@ import {
   readEvidenceReport,
   sanitizeDriverText,
   writeEvidenceReport,
+  updateEvidenceReport,
 } from "./driverEvidenceHelpers";
 import {
   allocateFreeLoopbackPort,
@@ -22,6 +23,7 @@ import {
   createIsolatedRunDirs,
   makeRunnerEnvFromOptions,
 } from "./driverLifecycleHelpers";
+import { readIncumbentPid } from "./driverRunHelpers";
 import { parseDriverTargetTriple } from "./driverStageHelpers";
 import { executeDriverSession } from "./executeDriverSession";
 import type { BuildDriverOptions } from "./buildDriver";
@@ -68,6 +70,7 @@ export type RunAppOptions = {
     options?: Readonly<BuildDriverOptions>,
   ) => Promise<string>;
   allocatePort?: () => Promise<number>;
+  readIncumbent?: typeof readIncumbentPid;
   runnerCommand?: string;
   runnerArgs?: readonly string[];
   env?: Readonly<NodeJS.ProcessEnv>;
@@ -146,7 +149,9 @@ async function _startDriverSession(
     mochaTimeoutMs: Math.max(5000, runTimeoutMs - 5000),
     inspect: runOptions.inspect,
   });
-  return executeDriverSession({
+  const readOwner = runOptions.readIncumbent ?? readIncumbentPid;
+  const before = await readOwner(run.binaryPath);
+  const exitCode = await executeDriverSession({
     desktopDir,
     runnerEnv,
     port,
@@ -156,6 +161,22 @@ async function _startDriverSession(
     runTimeoutMs,
     runOptions,
   });
+  if (before !== undefined && exitCode !== 0) {
+    const report = await readEvidenceReport(evidenceDir);
+    // WDIO reports the app's own exit separately from its runner exit.
+    if (report?.connected === false &&
+        report.logs.some((line) => line.includes(
+          "Tauri app exited before the embedded WebDriver server became ready (code=0, signal=null)",
+        )) && (await readOwner(run.binaryPath)) === before) {
+      await updateEvidenceReport({
+        evidenceDir,
+        patch: {
+          error: "This copy of Avandar is already running. Close it before starting the driver.",
+        },
+      });
+    }
+  }
+  return exitCode;
 }
 
 function _writeCliSummary(

@@ -74,7 +74,9 @@ function _syncCurrentLabels(options: {
   state: MenuSyncState;
 }): void {
   const { activeI18n, syncMenu, state } = options;
-  if (!state.isActive) {
+  // On cold launch the provider activates its first locale after mount.
+  // Lingui emits "change" once the corresponding catalog is ready.
+  if (!state.isActive || !activeI18n.locale) {
     return;
   }
   const labels = windowMenu(activeI18n);

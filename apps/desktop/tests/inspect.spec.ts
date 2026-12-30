@@ -12,11 +12,10 @@ import {
 } from "../scripts/driver/driverEvidenceHelpers";
 import {
   captureSessionScreenshot,
-  CONTINUE_BROWSER_TESTID,
-  detectReachableLaunchState,
+  CONTINUE_SELECTOR,
+  verifySignedOutAction,
+  waitForDesktopStart,
   DISPOSABLE_INSPECT_EMAIL,
-  findDisplayedElementBySelector,
-  findVisibleButtonByText,
   getInspectConfigFromEnv,
   getSessionWaitforTimeoutMs,
   readVisibleText,
@@ -30,30 +29,14 @@ async function _runClickStep(
     timeoutMs: number;
   }>,
 ): Promise<string> {
-  if (options.config.clickSelector !== undefined) {
+  if (options.config.clickSelector !== undefined && options.config.clickSelector !== CONTINUE_SELECTOR) {
     const target = await $(options.config.clickSelector);
     await target.waitForClickable({ timeout: options.timeoutMs });
     await target.click();
     return `clicked:${options.config.clickSelector}`;
   }
-  const detected = await detectReachableLaunchState();
-  if (detected?.kind === "web-signin") {
-    const emailInput = await $(detected.selector);
-    await emailInput.waitForClickable({ timeout: options.timeoutMs });
-    await emailInput.click();
-    return "clicked:web-signin-email";
-  }
-  if (detected?.kind === "desktop-signed-out") {
-    const button =
-      (await findDisplayedElementBySelector(CONTINUE_BROWSER_TESTID)) ??
-      (await findVisibleButtonByText("continue in your browser"));
-    if (button !== undefined) {
-      await button.waitForClickable({ timeout: options.timeoutMs });
-      await button.click();
-      return "clicked:desktop-continue-browser";
-    }
-  }
-  return "opened-readonly";
+  await verifySignedOutAction();
+  return "clicked:desktop-continue-browser";
 }
 
 async function _runTypeStep(
@@ -102,18 +85,7 @@ describe("packaged desktop inspect", () => {
   it("renders non-empty visible text, preserves typed input when typing runs, and saves a non-empty inspect screenshot", async () => {
     const timeoutMs = getSessionWaitforTimeoutMs();
     const inspectConfig = getInspectConfigFromEnv();
-    await browser.waitUntil(
-      async () => {
-        const bodyText = await readVisibleText("body");
-        return bodyText.length > 0;
-      },
-      {
-        timeout: timeoutMs,
-        interval: 250,
-        timeoutMsg:
-          "Timed out waiting for visible content in the desktop window",
-      },
-    );
+    await waitForDesktopStart();
     await recordSessionPhase({ phase: "ready" });
     const observedBefore = await readVisibleText(inspectConfig.readSelector);
     assert.ok(
@@ -132,7 +104,7 @@ describe("packaged desktop inspect", () => {
           timeoutMs,
         })
       : false;
-    if (shouldRunInspectTypeStep(inspectConfig)) {
+    if ((inspectConfig.typeSelector !== undefined || inspectConfig.typeText !== undefined) && shouldRunInspectTypeStep(inspectConfig)) {
       await _runTypeStep({ config: inspectConfig, timeoutMs });
     }
     const observedAfter = await readVisibleText(inspectConfig.readSelector);

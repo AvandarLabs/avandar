@@ -182,6 +182,21 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     }).toThrow(/must not already contain/i);
   });
 
+  it("stages a profile launcher and an observer before startup only in the driver", async () => {
+    const libRsSource = await readFile(
+      fileURLToPath(new URL("../../../src-tauri/src/lib.rs", import.meta.url)),
+      "utf8",
+    );
+    const staged = patchLibRsForDriver({ libRsSource, flavor: "driver" });
+    expect(staged).toContain("profile_driver::launcher(app)");
+    expect(staged).toContain("profile_driver::observer()");
+    expect(libRsSource).not.toContain("profile_driver");
+    expect(() => patchLibRsForDriver({
+      libRsSource: libRsSource.replace("window::DefaultPartLauncher", "unknown"),
+      flavor: "driver",
+    })).toThrow(/launcher/i);
+  });
+
   it("registers exactly one single-instance plugin before either driver flavor", async () => {
     const sampleLib = await readFile(
       fileURLToPath(new URL("../../../src-tauri/src/lib.rs", import.meta.url)),
