@@ -5,7 +5,7 @@ a database shaped the way production is shaped *before* the migration. That is
 a different question from the one `pnpm db:reset` answers, which is only
 whether migrations apply cleanly to an empty database.
 
-Run by `scripts/test-dashboard-publishing-migrations.sh`, which is the second
+Run by `scripts/test-data-page-publishing-migrations.sh`, which is the second
 half of `pnpm test:db`.
 
 ## Why they are not under `supabase/tests/`
@@ -46,7 +46,7 @@ exception fails the run.
 
 1. Write `<name>.prelude.sql` and `<name>.assertions.sql` here.
 2. Add a `run_migration_replay` call to
-   `scripts/test-dashboard-publishing-migrations.sh` naming the migration.
+   `scripts/test-data-page-publishing-migrations.sh` naming the migration.
 3. Assert on the data the migration backfills, not on schema shape alone.
    Schema shape is already covered by `pnpm db:reset` plus the pgTAP suites in
    `supabase/tests/database/`.

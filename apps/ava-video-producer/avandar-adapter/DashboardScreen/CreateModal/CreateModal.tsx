@@ -1,5 +1,5 @@
 import { Modal, Stack, Text, Title } from "@mantine/core";
-import { SaveToDashboardCreateMode } from "@/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateMode";
+import { SaveToDataPageCreateMode } from "@/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateMode";
 import { getCreateModalStyles } from "./getCreateModalStyles";
 import { useCreateModalTargets } from "./useCreateModalTargets";
 import type { ReactNode } from "react";
@@ -31,7 +31,7 @@ export function CreateModal({ frame }: Readonly<Props>): ReactNode {
             We'll add this visualization to your new dashboard.
           </Text>
         </Stack>
-        <SaveToDashboardCreateMode
+        <SaveToDataPageCreateMode
           key={name}
           defaultName={name}
           isCreating={frame >= 306}

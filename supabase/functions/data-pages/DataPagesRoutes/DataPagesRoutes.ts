@@ -57,7 +57,7 @@ function _hasSlugCollision(
 }
 
 /** Defines HTTP routes for data page publication helpers. */
-export const DataPagesRoutes = defineRoutes<DataPagesApi>("data_pages", {
+export const DataPagesRoutes = defineRoutes<DataPagesApi>("data-pages", {
   /**
    * Check whether a data page slug is available for the requested audience.
    *

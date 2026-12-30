@@ -49,7 +49,7 @@ const ACTIVE_TABLES = [
   "data_catalog_listings",
   "data_catalog_listings__relation_columns",
   "data_catalog_drives",
-  "dashboards",
+  "data_pages",
   "concepts",
   "concept_statuses",
   "data_dictionaries",
@@ -100,6 +100,9 @@ const ACTIVE_TABLES = [
  * historical-migration parsing.
  */
 const DEPRECATED_TABLES = [
+  // Renamed to `data_pages`. Both names have to be known, so that the files
+  // before and after the rename are divided the same way.
+  "dashboards",
   // Dropped by 20250929162612 ("Adding support for optimized datasets"),
   // replaced by the unified datasets / datasets__csv_file model.
   "datasets__local_csv",

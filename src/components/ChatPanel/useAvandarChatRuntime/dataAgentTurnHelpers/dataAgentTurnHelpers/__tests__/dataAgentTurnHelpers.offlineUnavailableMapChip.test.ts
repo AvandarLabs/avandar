@@ -34,7 +34,7 @@ import type {
 
 const clients = vi.hoisted(() => {
   return {
-    data_page: { getById: vi.fn() },
+    dataPage: { getById: vi.fn() },
     dataset: { getById: vi.fn() },
     map: { getById: vi.fn() },
   };

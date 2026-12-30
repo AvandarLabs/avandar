@@ -9,7 +9,7 @@ const SNAPSHOT_REVISION = "33333333-3333-4333-8333-333333333333";
 
 function _makeDataPage(
   visibility: DataPage.Visibility,
-): Parameters<typeof getAvaPageMetadataFromDataPage>[0]["data_page"] {
+): Parameters<typeof getAvaPageMetadataFromDataPage>[0]["dataPage"] {
   // The metadata resolver reads only the data page identity, workspace, and
   // visibility. Keeping this fixture focused makes those routing inputs clear.
   return {

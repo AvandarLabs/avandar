@@ -190,6 +190,6 @@ describe("RichTextComposer gadget insertion", () => {
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     });
     const [, plainText] = await _postAndGetCall(onSubmit);
-    expect(plainText).toBe("[dashboard] more");
+    expect(plainText).toBe("[data_page] more");
   });
 });

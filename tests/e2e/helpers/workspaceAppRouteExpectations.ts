@@ -32,7 +32,7 @@ export const WORKSPACE_APP_ROUTES = {
     path: "/data-explorer",
     allowedUrlPattern: /\/data-explorer/,
   },
-  data_pages: {
+  dataPages: {
     label: "Dashboards",
     path: "/dashboards",
     allowedUrlPattern: /\/dashboards/,

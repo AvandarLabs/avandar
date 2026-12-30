@@ -36,7 +36,7 @@ type IsSensitive = (text: string) => boolean;
 type HideText = (text: string) => string;
 
 /** A data page whose tiles are the listed ones, with the rest counted. */
-type ListedDataPage = NonNullable<AgentPageContext["data_page"]> & {
+type ListedDataPage = NonNullable<AgentPageContext["dataPage"]> & {
   hiddenTileCount?: number;
 };
 

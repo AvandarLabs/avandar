@@ -67,7 +67,7 @@ describe("parseArgs", () => {
 
   it("parses multiline inline --scope= values", () => {
     const result = TranslationCli.parseArgs([
-      "--scope=WorkspaceSettingsPage,\nsrc/views/Dashboard",
+      "--scope=WorkspaceSettingsPage,\nsrc/views/DataPage",
     ]);
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -97,7 +97,7 @@ describe("parseArgs", () => {
   it("supports comma-separated scopes within a single flag", () => {
     const result = TranslationCli.parseArgs([
       "--scope",
-      "WorkspaceSettingsPage, src/views/Dashboard ,,",
+      "WorkspaceSettingsPage, src/views/DataPage ,,",
     ]);
     expect(result.ok).toBe(true);
     if (result.ok) {

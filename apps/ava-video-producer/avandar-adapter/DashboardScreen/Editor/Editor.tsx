@@ -1,18 +1,18 @@
 import { Puck } from "@puckeditor/core";
 import { useLayoutEffect, useRef } from "react";
-import { DASHBOARD_EDITOR_INITIAL_PUCK_UI } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorView.constants";
-import editorCss from "@/views/DashboardApp/DashboardEditorView/DashboardEditorView.module.css";
-import { useFullWidthCanvasViewport } from "@/views/DashboardApp/DashboardEditorView/useFullWidthCanvasViewport/useFullWidthCanvasViewport";
+import { DATA_PAGE_EDITOR_INITIAL_PUCK_UI } from "@/views/DataPagesApp/DataPageEditorView/DataPageEditorView.constants";
+import editorCss from "@/views/DataPagesApp/DataPageEditorView/DataPageEditorView.module.css";
+import { useFullWidthCanvasViewport } from "@/views/DataPagesApp/DataPageEditorView/useFullWidthCanvasViewport/useFullWidthCanvasViewport";
 import { EditorActions } from "./EditorActions/EditorActions";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
-import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
-import type { useDashboardPuckConfig } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { AvaPageData } from "@/views/DataPagesApp/AvaPage/AvaPage.types";
+import type { useDataPagePuckConfig } from "@/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/useDataPagePuckConfig";
 import type { ReactNode } from "react";
 
 type Props = {
-  config: ReturnType<typeof useDashboardPuckConfig>;
+  config: ReturnType<typeof useDataPagePuckConfig>;
   data: AvaPageData;
-  dashboardId: Dashboard.Id;
+  dataPageId: DataPage.Id;
   height: number;
 };
 
@@ -23,7 +23,7 @@ type Props = {
 export function Editor({
   config,
   data,
-  dashboardId,
+  dataPageId,
   height,
 }: Readonly<Props>): ReactNode {
   const { onAction, PuckOverride } = useFullWidthCanvasViewport();
@@ -38,20 +38,20 @@ export function Editor({
   return (
     <div
       ref={rootRef}
-      className={editorCss.compactDashboardEditor}
+      className={editorCss.compactDataPageEditor}
       style={{ height }}
     >
       <Puck
         config={config}
         data={data}
         height={`${height}px`}
-        ui={DASHBOARD_EDITOR_INITIAL_PUCK_UI}
+        ui={DATA_PAGE_EDITOR_INITIAL_PUCK_UI}
         iframe={{ enabled: false }}
         onAction={onAction}
         overrides={{
           puck: PuckOverride,
           headerActions: () => {
-            return <EditorActions dashboardId={dashboardId} />;
+            return <EditorActions dataPageId={dataPageId} />;
           },
         }}
       />

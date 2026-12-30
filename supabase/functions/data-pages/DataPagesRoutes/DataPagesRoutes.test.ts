@@ -164,7 +164,7 @@ async function _validateSlug(options: {
 }): Promise<{ isValid: true } | { isValid: false; reason: string }> {
   const { clients, dataPageId, slug, visibility } = options;
 
-  return await DataPagesRoutes.dataPages["/validate-slug"].POST.state.action({
+  return await DataPagesRoutes["data-pages"]["/validate-slug"].POST.state.action({
     body: { slug, dataPageId, visibility },
     info: undefined,
     pathParams: undefined,

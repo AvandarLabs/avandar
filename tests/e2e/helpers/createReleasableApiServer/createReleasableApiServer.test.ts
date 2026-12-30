@@ -84,7 +84,7 @@ describe("releasable API proxy", () => {
     expect(paths).toHaveLength(2);
     mainTable = "missing";
     const missing = await fetch(
-      `http://127.0.0.1:${proxyPort}/rest/v1/dashboards`,
+      `http://127.0.0.1:${proxyPort}/rest/v1/data_pages`,
     );
     expect(missing.status).toBe(404);
     expect(await missing.json()).toEqual({

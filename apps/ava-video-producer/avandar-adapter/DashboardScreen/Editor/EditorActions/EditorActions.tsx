@@ -1,20 +1,20 @@
 import { Button } from "@mantine/core";
 import { IconShare, IconTrash } from "@tabler/icons-react";
-import { SaveDashboardButton } from "@/views/DashboardApp/DashboardEditorView/SaveDashboardButton/SaveDashboardButton";
-import { ViewDashboardButton } from "@/views/DashboardApp/DashboardEditorView/ViewDashboardButton";
+import { SaveDataPageButton } from "@/views/DataPagesApp/DataPageEditorView/SaveDataPageButton/SaveDataPageButton";
+import { ViewDataPageButton } from "@/views/DataPagesApp/DataPageEditorView/ViewDataPageButton";
 import css from "./EditorActions.module.css";
-import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
 
-type Props = { dashboardId: Dashboard.Id };
+type Props = { dataPageId: DataPage.Id };
 const _noop = () => {};
 /**
  * Render the product draft actions; share and delete remain inactive fixtures.
  */
-export function EditorActions({ dashboardId }: Readonly<Props>): ReactNode {
+export function EditorActions({ dataPageId }: Readonly<Props>): ReactNode {
   return (
     <>
-      <SaveDashboardButton onSave={_noop} />
+      <SaveDataPageButton onSave={_noop} />
       <Button
         size="compact-sm"
         variant="default"
@@ -26,9 +26,9 @@ export function EditorActions({ dashboardId }: Readonly<Props>): ReactNode {
         data-video-target="dashboard-view"
         className={css.editorActionsViewAction}
       >
-        <ViewDashboardButton
+        <ViewDataPageButton
           workspaceSlug="avandar-labs"
-          dashboardId={dashboardId}
+          dataPageId={dataPageId}
           hasUnsavedChanges={false}
         />
       </span>

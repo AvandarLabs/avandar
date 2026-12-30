@@ -27,7 +27,7 @@ export type DataPageSlugValidationFailure = {
 
 /** HTTP contract for data-page-specific edge routes. */
 export type DataPagesApi = APITypeDef<
-  "data_pages",
+  "data-pages",
   ["/validate-slug"],
   {
     /**

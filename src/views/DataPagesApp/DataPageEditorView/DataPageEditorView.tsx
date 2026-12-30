@@ -263,7 +263,7 @@ function useDataPageEditorViewState(
     dataPageTitle,
     ...editorState,
     initialEditorData,
-    isShareOnlyAccess: !!appRoles && !appRoles.dataPages,
+    isShareOnlyAccess: !!appRoles && !appRoles.data_pages,
     metadata: useDataPageEditorMetadata(dataPage),
     onSave,
     puckConfig,

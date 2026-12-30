@@ -127,7 +127,7 @@ function _createApiServer(
       return;
     }
     const mainTable = getMainTable();
-    const isMainTable = target.pathname === "/rest/v1/dashboards";
+    const isMainTable = target.pathname === "/rest/v1/data_pages";
     if (isMainTable && mainTable === "unreachable") {
       request.socket.destroy();
       return;

@@ -36,17 +36,18 @@ const v7Schemas = v5Schemas;
 
 // v8 drops `LocalPublicDataset` entirely and v9 recreates it with a compound
 // primary key, because IndexedDB cannot re-key a store in place.
-const v9Schemas = {
+// v12 and v13 do the same to give the key its current name.
+const v13PublicSchemas = {
   ...v7Schemas,
   LocalPublicDataset: {
-    primaryKey: "[dashboardId+datasetId]",
-    indexes: ["dashboardId"],
+    primaryKey: "[dataPageId+datasetId]",
+    indexes: ["dataPageId"],
   },
 } as const;
 
 // v10 adds the relation cache's two tables and deletes nothing.
-const v10Schemas = {
-  ...v9Schemas,
+const currentSchemas = {
+  ...v13PublicSchemas,
   RelationCacheEntry: {
     primaryKey: "identityKey",
     indexes: ["tableName", "principalKey", "lastQueriedAt"],
@@ -218,13 +219,13 @@ async function _seedV10DatabaseWithRelationCache(
 async function _assertCompoundKeyRoundTrips(): Promise<void> {
   const table = db.table("LocalPublicDataset");
   await table.put({
-    dashboardId: "new-dashboard",
+    dataPageId: "new-page",
     datasetId: "new-dataset",
     downloadedAt: "2026-01-01T00:00:00.000Z",
   });
   await expect(
-    table.get(["new-dashboard", "new-dataset"]),
-  ).resolves.toMatchObject({ dashboardId: "new-dashboard" });
+    table.get(["new-page", "new-dataset"]),
+  ).resolves.toMatchObject({ dataPageId: "new-page" });
   await table.clear();
 }
 
@@ -233,16 +234,13 @@ afterAll(async () => {
 });
 
 describe("AvaDexie v11 schema", () => {
-  it("clears relation-cache rows that predate stale-at times, so live sources are acquired again, and keeps everything else", async () => {
+  it("clears relation-cache rows that predate stale-at times, so live sources are acquired again, and keeps everything that cannot be downloaded again", async () => {
     await _upgradeFromLegacyDatabase(_seedV10DatabaseWithRelationCache);
 
     await expect(db.table("RelationCacheEntry").count()).resolves.toBe(0);
     await expect(db.table("RelationCachePayload").count()).resolves.toBe(0);
     await expect(
       db.table("LocalDataset").get("staged-dataset"),
-    ).resolves.toBeDefined();
-    await expect(
-      db.table("LocalPublicDataset").get(["kept-dashboard", "kept-dataset"]),
     ).resolves.toBeDefined();
     await expect(
       db.table("ConsentAuditEntry").get("kept-consent"),
@@ -253,8 +251,21 @@ describe("AvaDexie v11 schema", () => {
   });
 });
 
-describe("AvaDexie v10 schema", () => {
-  it("is still the current table layout under v11, and keeps every earlier table", async () => {
+describe("AvaDexie v13 schema", () => {
+  it("creates the public snapshot cache again under its current key", async () => {
+    await _upgradeFromLegacyDatabase(_seedV10DatabaseWithRelationCache);
+
+    expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
+      "dataPageId",
+      "datasetId",
+    ]);
+    await expect(db.table("LocalPublicDataset").count()).resolves.toBe(0);
+    await _assertCompoundKeyRoundTrips();
+  });
+});
+
+describe("AvaDexie tables", () => {
+  it("has every table of every earlier version", async () => {
     await db.open();
 
     expect(
@@ -263,9 +274,9 @@ describe("AvaDexie v10 schema", () => {
           return name;
         })
         .sort(),
-    ).toEqual([...Object.keys(v10Schemas), "meta"].sort());
+    ).toEqual([...Object.keys(currentSchemas), "meta"].sort());
 
-    Object.entries(v10Schemas).forEach(
+    Object.entries(currentSchemas).forEach(
       ([tableName, { primaryKey, indexes }]) => {
         const table = db.table(tableName);
 
@@ -306,11 +317,11 @@ describe("AvaDexie v10 schema", () => {
     // by datasetId alone they overwrite each other, so a private snapshot can
     // be served into a public dashboard's render.
     expect(db.LocalPublicDataset.schema.primKey.keyPath).toEqual([
-      "dashboardId",
+      "dataPageId",
       "datasetId",
     ]);
     expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
-      "dashboardId",
+      "dataPageId",
       "datasetId",
     ]);
   });
@@ -321,7 +332,7 @@ describe("AvaDexie v10 schema", () => {
     // The store must be physically recreated. Dexie reports the declared
     // compound key either way, so only the backing store proves the rebuild.
     expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
-      "dashboardId",
+      "dataPageId",
       "datasetId",
     ]);
     await expect(db.table("LocalPublicDataset").count()).resolves.toBe(0);
@@ -344,7 +355,7 @@ describe("AvaDexie v10 schema", () => {
     await _upgradeFromLegacyDatabase(_seedV7Database);
 
     expect(_readStoredKeyPath("LocalPublicDataset")).toEqual([
-      "dashboardId",
+      "dataPageId",
       "datasetId",
     ]);
     await expect(db.table("LocalPublicDataset").count()).resolves.toBe(0);

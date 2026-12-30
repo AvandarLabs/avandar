@@ -36,7 +36,7 @@ const links = [
   NavbarLinks.workspaceHome("avandar-labs"),
   NavbarLinks.dataImport("avandar-labs"),
   NavbarLinks.dataExplorer("avandar-labs"),
-  NavbarLinks.dashboards("avandar-labs"),
+  NavbarLinks.dataPages("avandar-labs"),
   NavbarLinks.map("avandar-labs"),
   NavbarLinks.ontologyDesignerHome("avandar-labs"),
 ];

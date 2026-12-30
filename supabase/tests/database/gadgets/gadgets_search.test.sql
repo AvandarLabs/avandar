@@ -280,7 +280,7 @@ select lives_ok (
     into v_found
     from public.rpc_gadgets__search ('e4100001-0000-4000-8000-000000000001'::uuid, 'measles', 20) s;
 
-    if v_found is distinct from 'concept:Measles case,dashboard:Measles by borough' then
+    if v_found is distinct from 'concept:Measles case,data_page:Measles by borough' then
       raise exception 'searching "measles" returned %', v_found;
     end if;
   end $chk$;

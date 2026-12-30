@@ -15,7 +15,7 @@ import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptAttribute } from "$/models/ontology/ConceptAttribute/ConceptAttribute";
 
 type MapPublicationFixture = {
-  data_page: DataPage.T;
+  dataPage: DataPage.T;
   map: AvaMap.T;
   dataset: Dataset.T;
   datasetColumns: DatasetColumn.T[];
@@ -119,7 +119,7 @@ export function createMapPublicationFixture(
     datasetColumns,
     layer,
     map,
-    data_page: _makeMapDataPage(map),
+    dataPage: _makeMapDataPage(map),
   };
 }
 

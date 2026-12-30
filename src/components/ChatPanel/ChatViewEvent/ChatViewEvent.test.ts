@@ -53,7 +53,7 @@ describe("ChatViewEvent", () => {
       "[View changed: app=data-explorer; route=/acme/data-explorer; dataset=ds-1; dashboard=none]",
     );
     expect(ChatViewEvent.format(DATA_PAGE)).toBe(
-      "[View changed: app=dashboards; route=/acme/dashboards/edit/11111111-1111-4111-8111-111111111111; dataset=none; dashboard=11111111-1111-4111-8111-111111111111]",
+      "[View changed: app=data_pages; route=/acme/dashboards/edit/11111111-1111-4111-8111-111111111111; dataset=none; dashboard=11111111-1111-4111-8111-111111111111]",
     );
   });
 

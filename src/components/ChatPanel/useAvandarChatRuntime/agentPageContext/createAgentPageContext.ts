@@ -73,7 +73,7 @@ function _extractEditorTiles(editorData: unknown): readonly AgentPageTile[] {
 async function _loadSavedDataPage(options: {
   idOrSlug: string;
   loader: AgentPageNameLoader;
-}): Promise<AgentPageContext["data_page"]> {
+}): Promise<AgentPageContext["dataPage"]> {
   const { idOrSlug, loader } = options;
   return await _tryLoad(async () => {
     const dataPage = await loader.getDataPage(idOrSlug);
@@ -89,7 +89,7 @@ async function _loadSavedDataPage(options: {
 
 async function _readDataPage(
   options: Readonly<CreateAgentPageContextOptions & { idOrSlug: string }>,
-): Promise<AgentPageContext["data_page"]> {
+): Promise<AgentPageContext["dataPage"]> {
   const { idOrSlug } = options;
   const { activeDataPageId, editorData } = options.dataPageEditorState;
   if (activeDataPageId !== idOrSlug || !editorData) {

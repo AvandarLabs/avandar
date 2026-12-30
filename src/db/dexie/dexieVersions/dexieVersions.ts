@@ -366,10 +366,91 @@ const DBDefinitions = [
       await tx.table("RelationCachePayload").clear();
     },
   }),
+
+  // Deletes the public snapshot cache so that v13 can create it again with
+  // `dataPageId` in its key instead of `dashboardId`. The rows are copies of
+  // files that can be downloaded again.
+  AvaDexieVersionManager.defineVersion<12>({
+    db,
+    version: 12,
+    models: {
+      LocalDataset: {
+        primaryKey: "datasetId",
+        columnsToIndex: ["userId", "workspaceId"],
+      },
+      ConsentAuditEntry: {
+        primaryKey: "id",
+        columnsToIndex: [
+          "workspaceId",
+          "userId",
+          "timestamp",
+          "context",
+          "decision",
+        ],
+      },
+      ClarificationAuditEntry: {
+        primaryKey: "id",
+        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
+      },
+      RelationCacheEntry: {
+        primaryKey: "identityKey",
+        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
+        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
+        // the handful of `tableName` candidates in JS instead of indexing a
+        // compound (principalKey, tableName) key.
+        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
+      },
+      RelationCachePayload: {
+        primaryKey: "identityKey",
+      },
+    },
+    modelsToDelete: ["LocalPublicDataset"],
+  }),
+
+  // Creates the public snapshot cache again, keyed on [dataPageId+datasetId].
+  AvaDexieVersionManager.defineVersion<13>({
+    db,
+    version: 13,
+    models: {
+      LocalDataset: {
+        primaryKey: "datasetId",
+        columnsToIndex: ["userId", "workspaceId"],
+      },
+      LocalPublicDataset: {
+        primaryKey: ["dataPageId", "datasetId"],
+        columnsToIndex: ["dataPageId"],
+      },
+      ConsentAuditEntry: {
+        primaryKey: "id",
+        columnsToIndex: [
+          "workspaceId",
+          "userId",
+          "timestamp",
+          "context",
+          "decision",
+        ],
+      },
+      ClarificationAuditEntry: {
+        primaryKey: "id",
+        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
+      },
+      RelationCacheEntry: {
+        primaryKey: "identityKey",
+        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
+        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
+        // the handful of `tableName` candidates in JS instead of indexing a
+        // compound (principalKey, tableName) key.
+        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
+      },
+      RelationCachePayload: {
+        primaryKey: "identityKey",
+      },
+    },
+  }),
 ] as const;
 
 AvaDexieVersionManager.registerVersions(DBDefinitions);
 
 /** Registry key for the current AvaDexie schema version. */
 export const CURRENT_AVA_DEXIE_VERSION =
-  "v11" as const satisfies keyof AvaDexieSchemas;
+  "v13" as const satisfies keyof AvaDexieSchemas;

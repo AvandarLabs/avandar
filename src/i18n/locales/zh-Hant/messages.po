@@ -101,7 +101,7 @@ msgstr "您需要 Data Sources 的編輯權限才能變更此字典。"
 msgid "Remove field"
 msgstr "移除欄位"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateMode.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateMode.tsx
 msgid "Dashboard name"
 msgstr "儀表板名稱"
 
@@ -114,7 +114,7 @@ msgstr "儀表板名稱"
 msgid "Other"
 msgstr "其他"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Avandar read your file and already figured out what each column "
 "contains. Give the dataset a name, then save."
 msgstr "Avandar 已讀取您的檔案，並判斷出每個欄位的內容。請為資料集命名，然後儲存。"
@@ -150,7 +150,7 @@ msgstr "{0, plural, one {您的資料不會變更。# 個欄位會保留原有�
 msgid "Open link in the same tab"
 msgstr "在相同分頁中開啟連結"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx
 msgid "Run a query to see results."
 msgstr "執行查詢以查看結果。"
 
@@ -164,7 +164,7 @@ msgid "You're offline. Reconnect to the internet, then choose {saveMenuItem} "
 "create a copy."
 msgstr "您目前處於離線狀態。請重新連線至網際網路，然後再次從「儲存」選單選取 {saveMenuItem}。這會更新相同的資料集，因此不會建立副本。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Start (e.g. 2024-01-01)"
 msgstr "開始日期（例如：2024-01-01）"
 
@@ -339,11 +339,11 @@ msgid "{removedCount, plural, one {# column no longer uses a dictionary.} other 
 "{# columns no longer use a dictionary.}}"
 msgstr "{removedCount, plural, one {# 個欄已不再使用字典。} other {# 個欄已不再使用字典。}}"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Right span"
 msgstr "右側範圍"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardUnavailableNote.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageUnavailableNote.tsx
 msgid "This can't be added right now. Reload the page or ask again."
 msgstr "目前無法新增。請重新載入頁面，或再試一次。"
 
@@ -400,7 +400,7 @@ msgstr "數據集加載失敗。請稍後再試或聯繫支持。"
 msgid "The column matching this dataset's rows to a case"
 msgstr "將此資料集的資料列與個案相互對應的欄位"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Name it"
 msgstr "為它命名"
 
@@ -412,7 +412,7 @@ msgstr "拖曳以重新排序，或按住 Alt 並按向上或向下箭頭鍵"
 msgid "Skip this step"
 msgstr "略過此步驟"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/openVanitySlugChangeConfirmModal.tsx
 msgid "The previous URL will become invalid and unreachable. Anyone using the "
 "old link will no longer be able to reach this dashboard."
 msgstr "先前的 URL 將失效且無法存取。使用舊連結的任何人將無法再存取此儀表板。"
@@ -453,7 +453,7 @@ msgstr "詢問 Avandar"
 msgid "Choose an X axis and at least one series to draw it."
 msgstr "選擇 X 軸和至少一個數列以繪製圖表。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Let the map use a dataset that holds only what may be public, take it "
 "off this dashboard, or change what you publish from \"{datasetName}\"."
 msgstr "讓地圖使用僅包含可公開資料的資料集、將地圖從此儀表板移除，或變更您要從「{datasetName}」發布的內容。"
@@ -467,9 +467,9 @@ msgid "An error occurred while loading the file"
 msgstr "載入檔案時發生錯誤"
 
 #: src/components/DatasetPreviewBlock/DatasetPreviewColumnsSection.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createListBlockConfig.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnTypeSelect.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataList.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
 msgid "Type"
 msgstr "類型"
 
@@ -486,7 +486,7 @@ msgstr "小寫"
 msgid "How to apply the dictionary"
 msgstr "如何套用字典"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Finish or remove the filter on \"{columnName}\" in \"{datasetName}\"."
 msgstr "完成或移除「{datasetName}」中「{columnName}」上的篩選條件。"
 
@@ -571,12 +571,12 @@ msgstr "無法使用的代碼清單"
 msgid "Code lists · {codeListCount}"
 msgstr "代碼清單 · {codeListCount}"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFiltersPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFiltersPField.tsx
 msgid "No filters yet. Add one to let viewers refine this chart without "
 "affecting any others."
 msgstr "尚未添加過濾器。添加一個以讓觀眾在不影響其他圖表的情況下精煉此圖表。"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardMapAudienceAlert/DashboardMapAudienceAlert.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageMapAudienceAlert/DataPageMapAudienceAlert.tsx
 msgid "Not everyone can see every map"
 msgstr "並非所有人都能查看每張地圖"
 
@@ -597,7 +597,7 @@ msgid "A saved dataset or column reference is no longer available. Choose a "
 "replacement in the layer inspector."
 msgstr "已無法使用已儲存的資料集或欄位參照。請在圖層檢查器中選擇替代項目。"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
 msgid "Enter your question or instructions in natural language to generate a "
 "SQL query"
 msgstr "以自然語言輸入您的問題或指示以生成 SQL 查詢"
@@ -607,7 +607,7 @@ msgstr "以自然語言輸入您的問題或指示以生成 SQL 查詢"
 msgid "Could not update {pluginName}"
 msgstr "無法更新 {pluginName}"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
 msgid "H4"
 msgstr "H4"
 
@@ -639,7 +639,7 @@ msgstr "{fieldName}（每年）"
 msgid "label"
 msgstr "標籤"
 
-#: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/RowFilterEditor.tsx
+#: src/views/DataPagesApp/DataPageShareModal/CustomSliceEditor/RowFilterEditor.tsx
 msgid "Row filters"
 msgstr "行過濾器"
 
@@ -734,8 +734,8 @@ msgstr "不介於"
 msgid "Expand"
 msgstr "展開"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 msgid "Callout"
 msgstr "標註框"
 
@@ -814,7 +814,7 @@ msgstr "沒有圖層可以使用此緩衝區進行篩選。"
 msgid "Views"
 msgstr "檢視"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createListBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
 msgid "Second point"
 msgstr "第二點"
 
@@ -852,7 +852,7 @@ msgid "The place is removed from its dataset, so it disappears from every map "
 "and chart that uses it."
 msgstr "此地點已從其資料集移除，因此會從所有使用它的地圖和圖表中消失。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar layout"
 msgstr "側邊欄版面配置"
 
@@ -932,9 +932,9 @@ msgstr "發生什麼情況"
 
 #: src/components/caseFields/useFieldValueFormatter/useFieldValueFormatter.ts
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "No"
 msgstr "否"
 
@@ -971,7 +971,7 @@ msgstr "選擇一個欄位"
 msgid "Matching"
 msgstr "比對中"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Checking whether that custom URL is available."
 msgstr "正在檢查該自訂 URL 是否可用。"
 
@@ -989,7 +989,7 @@ msgstr "當"
 msgid "That archive doesn't contain a CSV, Excel, or PDF file."
 msgstr "該壓縮檔不包含 CSV、Excel 或 PDF 檔案。"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
 msgid "Save and re-run query"
 msgstr "保存並重新執行查詢"
 
@@ -1041,8 +1041,8 @@ msgstr "顯示圖例"
 msgid "Pan and select"
 msgstr "平移並選取"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createListBlockConfig.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
 msgid "List"
 msgstr "清單"
 
@@ -1066,7 +1066,7 @@ msgstr "正在載入圖表"
 msgid "Expand drawer"
 msgstr "展開抽屜"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotatorFooter.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotatorFooter.tsx
 msgid "Export annotated PDF"
 msgstr "導出註解 PDF"
 
@@ -1079,7 +1079,7 @@ msgid "The column that names each case in the UI"
 msgstr "在 UI 中標示每個個案名稱的欄位"
 
 #. placeholder {0}: options.failure.limit ?? 64
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "The custom URL cannot exceed {0} characters"
 msgstr "自訂 URL 不得超過 {0} 個字元"
 
@@ -1143,7 +1143,7 @@ msgid "For more control over your subscription, you can manage your "
 "subscription in your"
 msgstr "要更好地控制您的訂閱，您可以在您的訂閱中進行管理"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Extra large"
 msgstr "特大"
 
@@ -1151,11 +1151,11 @@ msgstr "特大"
 msgid "log"
 msgstr "記錄"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Click \"Save to dashboard\"."
 msgstr "點選「儲存至儀表板」。"
 
-#: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageListEmptyState.tsx
 msgid "Nothing has been created or shared with you yet. Create a dashboard to "
 "track key metrics and insights."
 msgstr "目前還沒有建立或與您分享任何內容。建立儀表板來追蹤重要指標與洞察。"
@@ -1174,7 +1174,7 @@ msgstr "儲存：{0}"
 msgid "Free"
 msgstr "免費"
 
-#: src/views/DashboardApp/AvaPage/pfields/VizConfigPField/VizConfigContent.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/VizConfigPField/VizConfigContent.tsx
 msgid "The table visualization has no extra settings."
 msgstr "表格視覺化沒有額外的設置。"
 
@@ -1212,7 +1212,7 @@ msgstr "要刪除地圖嗎？"
 msgid "Use this basemap"
 msgstr "使用此底圖"
 
-#: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
+#: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
 msgid "Monospace headlines"
 msgstr "等寬標題"
 
@@ -1245,13 +1245,13 @@ msgstr "依受指派人篩選"
 msgid "Leave unmapped"
 msgstr "保留未對應的值"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotatorFooter.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotatorFooter.tsx
 msgid "← Back"
 msgstr "← 返回"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers.ts
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/publishQueryAssertionHelpers.ts
-#: src/clients/dashboards/getDerivedDatasetReads/getDerivedDatasetReads.ts
+#: src/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/dataPageMapReadHelpers.ts
+#: src/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/publishQueryAssertionHelpers.ts
+#: src/clients/dataPages/getDerivedDatasetReads/getDerivedDatasetReads.ts
 msgid "a dataset hidden from you"
 msgstr "您無法查看的資料集"
 
@@ -1408,7 +1408,7 @@ msgstr "選擇工作表"
 msgid "Fixing query…"
 msgstr "修正查詢中…"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Only workspace admins can publish to the web."
 msgstr "只有工作區管理員可以發布到網路。"
 
@@ -1416,7 +1416,7 @@ msgstr "只有工作區管理員可以發布到網路。"
 msgid "Other color"
 msgstr "其他顏色"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Let your colleagues open what you just built."
 msgstr "讓您的同事開啟您剛建立的內容。"
 
@@ -1441,7 +1441,7 @@ msgstr "平均值"
 msgid "There was an error loading Google services."
 msgstr "載入 Google 服務時發生錯誤。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Hide published date"
 msgstr "隱藏發布日期"
 
@@ -1477,7 +1477,7 @@ msgstr "標準差"
 msgid "Get a count of how many values there are"
 msgstr "獲取值的數量"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createFigureBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createFigureBlockConfig.tsx
 msgid "Caption"
 msgstr "圖說"
 
@@ -1486,8 +1486,8 @@ msgid "Post the first update below. Type @ to mention a teammate or link a "
 "dashboard, dataset, or case."
 msgstr "在下方發布第一則更新。輸入 @ 可提及協作者，或連結儀表板、資料集或案件。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Collapse at"
 msgstr "收合於"
 
@@ -1515,7 +1515,7 @@ msgstr "\"{displayName}\" 處理完成，準備使用。"
 msgid "{publisher} · version {version} · {license} license"
 msgstr "{publisher} · 版本 {version} · {license} 授權"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPicker.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPagePicker.tsx
 msgid "Which dashboard?"
 msgstr "哪個儀表板？"
 
@@ -1523,7 +1523,7 @@ msgstr "哪個儀表板？"
 msgid "Cases"
 msgstr "案件"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/VisibilityAlert.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/VisibilityAlert.tsx
 msgid "This dashboard is <0>public</0>. Anyone with the link can view it."
 msgstr "此儀表板為<0>公開</0>。任何取得連結的人都能查看。"
 
@@ -1539,13 +1539,13 @@ msgstr "其他…"
 msgid "Changing plan to {newPlanName} ({newPlanSubType})"
 msgstr "將計劃更改為 {newPlanName} ({newPlanSubType})"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/useDataPagePuckConfig.tsx
 msgid "Content"
 msgstr "內容"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "The map \"{mapName}\" shows {columns} from \"{datasetName}\", which you "
 "chose not to publish."
 msgstr "地圖「{mapName}」會顯示「{datasetName}」中的 {columns}，但您選擇不發布這些資料。"
@@ -1559,7 +1559,7 @@ msgstr "檢視 {0}"
 msgid "Use suggestion"
 msgstr "使用建議"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "You can choose to let everyone in your workspace see your dashboard, or "
 "only specific people, or even just for yourself. You can always change "
 "this whenever you want."
@@ -1570,7 +1570,7 @@ msgstr "您可以選擇讓工作區中的所有人查看您的儀表板、僅限
 msgid "Add at least one status."
 msgstr "請至少新增一個狀態。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Unpublish"
 msgstr "取消發布"
 
@@ -1591,19 +1591,19 @@ msgstr "在 \"{displayName}\" 中檢測到 1 列的類型與匯入預覽不同�
 msgid "The sheet has a header row"
 msgstr "該工作表有一個標題列"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageMapPreview.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/config/AppLinks/AppLinks.tsx
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
-#: src/views/DashboardApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
 msgid "Map"
 msgstr "地圖"
 
 #: shared/copy/vizTypeLabel.ts
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionShapeSelect.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "Table"
 msgstr "表格"
 
@@ -1663,11 +1663,11 @@ msgstr "僅附加作為參考"
 msgid "Role group updated"
 msgstr "角色組已更新"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createGridConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createGridConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Small"
 msgstr "小"
 
@@ -1726,12 +1726,12 @@ msgstr "沒有關鍵字"
 
 #. placeholder {0}: formatCatalogListingDate(new Date(listing.lastUpdatedAt))
 #. placeholder {0}: formatCatalogListingDate(updatedDate)
-#. placeholder {0}: formatDashboardDate(dashboard.updatedAt, i18n)
-#: src/views/DashboardApp/DashboardListView/DashboardCard/BadgeRow.tsx
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardRow.tsx
+#. placeholder {0}: formatDataPageDate(dataPage.updatedAt, i18n)
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageRow.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogListingDetailHeader.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingList/DataCatalogListingRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaHeader.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
 msgid "Updated {0}"
 msgstr "已更新 {0}"
 
@@ -1760,7 +1760,7 @@ msgstr "重設密碼需要連接到互聯網。"
 msgid "Y axis minimum"
 msgstr "Y 軸最小值"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Publish publicly"
 msgstr "公開發布"
 
@@ -1789,7 +1789,7 @@ msgstr "目前尚無圖層。"
 msgid "Could not read these records."
 msgstr "無法讀取這些記錄。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Narrow"
 msgstr "窄"
 
@@ -1798,7 +1798,7 @@ msgid "Nothing is applied to this column. Pick a match in the table to apply "
 "it."
 msgstr "此欄未套用任何內容。請在表格中選擇相符項目以套用。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Choose how much of each dataset to publish. The default: \"Only what's "
 "queried\": uploads just the columns your visualizations read. Widen the "
 "scope if you've added viewer-editable filters and want viewers to be "
@@ -1894,7 +1894,7 @@ msgid "Assign to"
 msgstr "指派給"
 
 #: src/components/permissions/ShareResourceModal/ShareResourceButton/ShareResourceButton.tsx
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareButton.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareButton.tsx
 msgid "Share “{resourceName}”"
 msgstr "分享 “{resourceName}”"
 
@@ -1902,7 +1902,7 @@ msgstr "分享 “{resourceName}”"
 msgid "The datasets this plugin imported are loaded."
 msgstr "此外掛匯入的資料集已載入。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "Checking what each map publishes"
 msgstr "正在檢查每張地圖發布的內容"
 
@@ -1915,7 +1915,7 @@ msgstr "登入"
 msgid "Save as new dataset"
 msgstr "另存為新數據集"
 
-#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
+#: src/views/DataPagesApp/DataPageShareModal/mapPublishErrorMessage.ts
 msgid "We couldn't load what the map \"{mapName}\" needs to publish. Open it in "
 "Maps to check its layers."
 msgstr "我們無法載入地圖「{mapName}」發布所需的內容。請在 Maps 中開啟地圖，查看其圖層。"
@@ -1938,11 +1938,11 @@ msgstr "正在從 {1} 取得 {0}"
 msgid "The example could not be read. The column is still filled this way."
 msgstr "無法讀取範例。欄位仍會以此方式填入。"
 
-#: src/views/DashboardApp/DashboardListView/DashboardCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
 msgid "Published to workspace"
 msgstr "已發布至工作區"
 
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Single select"
 msgstr "單選"
 
@@ -2042,8 +2042,8 @@ msgstr "地點會儲存在資料集中，因此任何地圖、圖表或查詢都
 msgid "Discovery query failed."
 msgstr "發現查詢失敗。"
 
-#: src/views/DashboardApp/AvaPage/pfields/ContainerMaxWidthPField/ContainerMaxWidthPField.tsx
-#: src/views/DashboardApp/AvaPage/pfields/ContainerMaxWidthPField/useContainerMaxWidthPFieldConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/ContainerMaxWidthPField/ContainerMaxWidthPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/ContainerMaxWidthPField/useContainerMaxWidthPFieldConfig.tsx
 msgid "Container max width"
 msgstr "容器最大寬度"
 
@@ -2051,7 +2051,7 @@ msgstr "容器最大寬度"
 msgid "Protocol"
 msgstr "通訊協定"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Build your first dashboard"
 msgstr "建立您的第一個儀表板"
 
@@ -2084,7 +2084,7 @@ msgstr "請先執行查詢。"
 msgid "Seat limit reached"
 msgstr "已達到座位限制"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useUnpublishDataPageMutation.ts
 msgid "Could not unpublish dashboard"
 msgstr "無法取消發布儀表板"
 
@@ -2135,7 +2135,7 @@ msgstr "顯示較少"
 msgid "Metadata"
 msgstr "元數據"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
@@ -2176,7 +2176,7 @@ msgstr "建議需要連線或離線模型。您仍可自行撰寫描述。"
 msgid "Search datasets"
 msgstr "搜尋資料集"
 
-#: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckbox.tsx
+#: src/views/DataPagesApp/DataPageShareModal/CustomSliceEditor/ColumnCheckbox.tsx
 msgid "no longer in this dataset"
 msgstr "已不在此資料集中"
 
@@ -2259,7 +2259,7 @@ msgstr "{datasetName} 是由其他資料建立，因此只能使用連結資料�
 msgid "Regular expression"
 msgstr "正規表示式"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardCandidateOption.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageCandidateOption.tsx
 msgid "edited {editedDate}"
 msgstr "編輯於 {editedDate}"
 
@@ -2303,7 +2303,7 @@ msgstr "添加到工作區"
 msgid "Workspace Name"
 msgstr "工作區名稱"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishDataPageStatus.tsx
 msgid "Your dashboard is published at:"
 msgstr "您的儀表板已發布於："
 
@@ -2341,7 +2341,7 @@ msgstr "用於學習的資料集"
 msgid "Your question contains language that may bias the AI's answer."
 msgstr "您的問題包含可能會影響 AI 回答的語言。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Vertical padding"
 msgstr "垂直內距"
 
@@ -2410,11 +2410,11 @@ msgid "Natural"
 msgstr "自然"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DashboardApp/DashboardListView/DashboardCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
 msgid "Public"
 msgstr "公開"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Viewer lets people look at it. Editor lets them change it. Viewer is the "
 "safe default, and you can change anyone's role later."
 msgstr "檢視者可以查看內容，編輯者可以變更內容。檢視者是安全的預設角色，之後您可以變更任何人的角色。"
@@ -2431,7 +2431,7 @@ msgstr "在頁面上顯示副標題"
 msgid "Export preview"
 msgstr "匯出預覽"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Hide title"
 msgstr "隱藏標題"
 
@@ -2440,7 +2440,7 @@ msgstr "隱藏標題"
 msgid "{0} data truncated"
 msgstr "{0} 筆資料已截斷"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Share it with your workspace"
 msgstr "與您的工作區分享"
 
@@ -2535,7 +2535,7 @@ msgstr "沒有可對應的項目"
 msgid "Add {displayName} to workspace"
 msgstr "將 {displayName} 新增至工作區"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/DivergenceAlert.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/DivergenceAlert.tsx
 msgid "The published copy still serves the previous audience. Use the button "
 "below to apply your change."
 msgstr "已發布的版本仍會提供給先前的受眾。請使用下方按鈕套用您的變更。"
@@ -2548,7 +2548,7 @@ msgstr "隱藏教學"
 msgid "Username"
 msgstr "使用者名稱"
 
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Column name in SQL"
 msgstr "SQL 中的列名"
 
@@ -2568,11 +2568,7 @@ msgstr "新增欄位，例如「審核備註」"
 msgid "{areaValue} m²"
 msgstr "{areaValue} m²"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardOpenLink.tsx
-msgid "Open {dataPageName}"
-msgstr "開啟 {dataPageName}"
-
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPagePendingButtons.tsx
 #: src/components/ChatPanel/ClarificationCard/ClarificationAnswerActions.tsx
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
@@ -2603,7 +2599,7 @@ msgstr "一個 {conceptName} 可以包含來自不同資料集的欄位。選擇
 msgid "Replace the uploaded file"
 msgstr "取代已上傳的檔案"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardAccessDeniedView/DashboardAccessDeniedView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageAccessDeniedView/DataPageAccessDeniedView.tsx
 msgid "Ask the dashboard's owner to share it with you."
 msgstr "請要求儀表板擁有者與您分享。"
 
@@ -2628,8 +2624,8 @@ msgstr "使用 {0} 建立新地圖"
 msgid "No dataset has that name"
 msgstr "沒有該名稱的資料集"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/useAnnotatedPdfExport.ts
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/useAnnotatedPdfExport.ts
 msgid "Couldn't export PDF"
 msgstr "無法導出 PDF"
 
@@ -2647,8 +2643,8 @@ msgid "Sized by value"
 msgstr "依值調整大小"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftIdentityFields.tsx
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresConnectionForm/PostgresConnectionFields.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Label"
 msgstr "標籤"
 
@@ -2668,8 +2664,8 @@ msgstr "您目前離線，因此無法傳送任何內容。已保留規則式結
 msgid "No values found in this column."
 msgstr "此欄中找不到任何值。"
 
-#: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
-#: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageListEmptyState.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "Create a dashboard"
 msgstr "創建儀表板"
 
@@ -2734,7 +2730,7 @@ msgstr "您的工作階段已過期。正在將您重新導向至登入頁面。
 msgid "This dataset can be stored in the cloud."
 msgstr "此資料集可儲存至雲端。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 12"
 msgstr "第 12 欄"
 
@@ -2754,7 +2750,7 @@ msgstr "離線模型未下載"
 msgid "Missing value"
 msgstr "缺少值"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardMapAudienceAlert/DashboardMapAudienceAlert.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageMapAudienceAlert/DataPageMapAudienceAlert.tsx
 msgid "Some people who can open this dashboard cannot open {mapList}. They will "
 "see \"You don't have access to this map\" in its place."
 msgstr "部分能開啟此儀表板的人員無法開啟 {mapList}。他們會在該位置看到「您沒有權限存取此地圖」。"
@@ -2804,12 +2800,12 @@ msgid "Turn on for values that mean no answer was recorded, such as \"Unknown\" 
 msgstr "對於代表未記錄答案的值（例如「Unknown」或 99），請開啟此選項。您的資料不會變更。字典顯示此值時會將其標記為遺漏值，並告知 "
 "Avandar 的 AI 此值為遺漏值，因此不會將其視為實際答案。"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Let's save your results now"
 msgstr "現在來儲存您的結果"
 
 #: src/components/caseStatuses/StatusColorPicker/StatusColorPicker.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Custom"
 msgstr "自定義"
@@ -2981,7 +2977,7 @@ msgstr " 已發布至 "
 msgid "{0} suppressed"
 msgstr "已隱藏 {0} 筆"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "All columns"
 msgstr "所有列"
 
@@ -2989,7 +2985,7 @@ msgstr "所有列"
 msgid "Data Summary"
 msgstr "數據摘要"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageFailedMessage.tsx
 msgid "This dashboard is no longer available."
 msgstr "此儀表板已無法使用。"
 
@@ -3034,7 +3030,7 @@ msgid "Creating a dictionary needs edit access to Data Sources. Ask a workspace 
 "admin for it."
 msgstr "建立字典需要具備 Data Sources 的編輯存取權限。請向工作區管理員申請。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 3"
 msgstr "第 3 欄"
 
@@ -3047,12 +3043,12 @@ msgstr "關於遺漏值"
 msgid "/month"
 msgstr "/月"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters.tsx
 msgid "Filters for this chart"
 msgstr "此圖表的篩選器"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
 msgid "Align"
 msgstr "對齊"
 
@@ -3077,7 +3073,7 @@ msgstr "正在此裝置上讀取 {datasetName} 的值"
 msgid "Buffer around a layer"
 msgstr "圖層周圍的緩衝區"
 
-#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
+#: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Publish every column, all rows. Maximum flexibility for viewers, maximum "
 "exposure."
 msgstr "發布每一列，所有行。為觀眾提供最大的靈活性，最大限度地曝光。"
@@ -3117,8 +3113,8 @@ msgstr "Positron"
 msgid "Boundary disclaimer (Always included)"
 msgstr "邊界免責聲明（一定包含）"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
 #: src/views/DataExplorerApp/notifyDerivedColumnsAdded/notifyDerivedColumnsAdded.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
 msgid "Undo"
 msgstr "撤銷"
 
@@ -3181,7 +3177,7 @@ msgid "You chose not to send values to the AI provider, so suggestions are off "
 "for this dictionary. You can still map values yourself."
 msgstr "您選擇不將值傳送給 AI 提供者，因此此字典已關閉建議功能。您仍可自行對應值。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 msgid "Subtitle"
 msgstr "副標題"
@@ -3208,11 +3204,11 @@ msgstr "Excel 檔案"
 msgid "Combine"
 msgstr "合併"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotatorCaptureStatus.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotatorCaptureStatus.tsx
 msgid "Couldn't capture the dashboard for annotation."
 msgstr "無法捕捉儀表板以進行註解。"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/MapPBlock.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/MapPBlock/MapPBlock.tsx
 msgid "Dashboard filters don't apply to this map yet."
 msgstr "儀表板篩選條件目前尚未套用至此地圖。"
 
@@ -3241,8 +3237,8 @@ msgstr "此點位於幾內亞灣，幾乎總是代表以零表示的遺漏值。
 msgid "Kind for {entryName}"
 msgstr "{entryName} 的類型"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilterInput.tsx
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilterInput.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
 msgid "Contains…"
 msgstr "包含…"
 
@@ -3323,11 +3319,11 @@ msgid "No entries yet. Add one for each kind of column this dictionary "
 "describes."
 msgstr "尚無項目。請為此字典描述的每種欄類型新增一個項目。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createGridConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createGridConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Medium"
 msgstr "中"
 
@@ -3416,7 +3412,7 @@ msgstr "按群組"
 msgid "Please select a file to import"
 msgstr "請選擇一個檔案以導入"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "We couldn't check what the map \"{mapName}\" shows from "
 "\"{datasetName}\"."
 msgstr "我們無法檢查地圖「{mapName}」會從「{datasetName}」顯示哪些內容。"
@@ -3425,9 +3421,9 @@ msgstr "我們無法檢查地圖「{mapName}」會從「{datasetName}」顯示�
 msgid "Role for everyone in the workspace"
 msgstr "工作區中的每個人都有角色"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createGridConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createGridConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Gap"
 msgstr "間距"
 
@@ -3498,7 +3494,7 @@ msgstr "什麼是來源值和目標值？"
 msgid "Unit"
 msgstr "單位"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "The custom URL can only contain lowercase letters, numbers, and hyphens"
 msgstr "自訂 URL 只能包含小寫字母、數字和連字號"
 
@@ -3559,12 +3555,12 @@ msgstr "撰寫公式，或選擇其他方式填入此欄。"
 msgid "Read as a date"
 msgstr "讀取為日期"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Default value (optional)"
 msgstr "預設值（可選）"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/useSaveToDashboardModal.tsx
-#: src/views/GisApp/export/AddMapToDashboardModal/useAddMapToDashboard.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/useSaveToDataPageModal.tsx
+#: src/views/GisApp/export/AddMapToDataPageModal/useAddMapToDataPage.tsx
 msgid "Your user profile is not loaded yet. Please retry."
 msgstr "您的用戶檔案尚未加載。請重試。"
 
@@ -3573,7 +3569,7 @@ msgid "Apply it to a dataset to explain its values and describe its columns. "
 "The datasets it is applied to are listed here."
 msgstr "將其套用至資料集，以說明其值並描述其欄位。套用此字典的資料集會列於此處。"
 
-#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
+#: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Map settings decide what each map publishes from this dataset."
 msgstr "地圖設定決定每張地圖從此資料集發布哪些內容。"
 
@@ -3666,7 +3662,7 @@ msgstr "平均"
 msgid "Sync online"
 msgstr "同步至線上"
 
-#: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
 msgid "Generating…"
 msgstr "生成中…"
 
@@ -3747,12 +3743,12 @@ msgstr "您確定要將此用戶從工作區中移除嗎？"
 msgid "Enter an ID for your workspace."
 msgstr "輸入工作區的 ID。"
 
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/FilterPBlock.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlock.tsx
 msgid "Configure this filter: set its id, label, and column name in the side "
 "panel."
 msgstr "配置此過濾器：在側邊面板中設置其 ID、標籤和列名稱。"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Formal"
 msgstr "正式"
 
@@ -3788,7 +3784,7 @@ msgid "{datasetName} was left out: a column it fills from holds a different "
 msgstr "已排除 "
 "{datasetName}：它填入的欄位值類型，與第一個具有相同版面配置之資料集的同欄位不同。請移除該資料集，或在來源處修正該欄位的類型。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedUrlEditorActions.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishedUrlEditorActions.tsx
 msgid "Save URL"
 msgstr "儲存網址"
 
@@ -3821,7 +3817,7 @@ msgstr "檢測到偏見："
 msgid "The {pluginId} plugin ran into an error while drawing this chart."
 msgstr "{pluginId} 外掛在繪製此圖表時發生錯誤。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 msgid "Body"
 msgstr "內文"
 
@@ -3866,7 +3862,7 @@ msgstr "FROM 子句不是純資料表參照。"
 msgid "Sign Out"
 msgstr "登出"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Section"
 msgstr "區段"
 
@@ -3928,8 +3924,8 @@ msgstr "僅彙總"
 msgid "Unknown group"
 msgstr "未知群組"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
 msgid "Paragraph"
 msgstr "段落"
 
@@ -4058,7 +4054,7 @@ msgstr "建立個案類型"
 msgid "Storage"
 msgstr "儲存空間"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Publish it"
 msgstr "發佈"
 
@@ -4118,7 +4114,7 @@ msgstr "請先修正上方的狀態，再建立此案件類型。"
 msgid "{0} duplicate boundary keys"
 msgstr "{0} 個重複的邊界鍵"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Fix the custom URL before publishing."
 msgstr "請先修正自訂 URL，再發布。"
 
@@ -4131,8 +4127,8 @@ msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
 msgstr "{attachedCount, plural, one {# 個以參考資料形式附加} other {# 個以參考資料形式附加}}"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerQueryModeControl.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMethodControls.tsx
 msgid "Manual"
 msgstr "手動"
@@ -4158,7 +4154,7 @@ msgstr "附加為參考"
 msgid "Set by a conversion"
 msgstr "由轉換設定"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishDataPageStatus.tsx
 msgid "By default we use a direct UUID-based link."
 msgstr "預設使用直接以 UUID 為基礎的連結。"
 
@@ -4179,7 +4175,7 @@ msgstr "隱藏 Y 軸"
 msgid "or"
 msgstr "或"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createListBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
 msgid "Items"
 msgstr "項目"
 
@@ -4213,8 +4209,8 @@ msgstr "有兩個狀態名稱相同。請分別為它們命名。"
 msgid "Its features are removed from this workspace."
 msgstr "其功能已從此工作區移除。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishPlanMessages.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/PublishPlanMessages.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 msgid "This dashboard can't be published yet"
 msgstr "此儀表板尚未準備好發布"
 
@@ -4309,7 +4305,7 @@ msgstr "找不到與「{tableName}」相符的已知資料集。"
 msgid "Dictionary failed to load"
 msgstr "字典載入失敗"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/useDataVizPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/useDataVizPBlockConfig.tsx
 msgid "Data Visualization"
 msgstr "數據可視化"
 
@@ -4362,7 +4358,7 @@ msgstr "平移、縮放並點選圖徵以閱讀內容。若要編輯圖層，請
 msgid "Could not create the places dataset."
 msgstr "無法建立地點資料集。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 msgid "Info"
 msgstr "資訊"
 
@@ -4388,7 +4384,7 @@ msgid "Please refresh and try again. If it still does not work, please contact "
 "support"
 msgstr "請重新整理後再試一次。如果仍無法運作，請聯絡支援服務"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfExportChoice.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfExportChoice.tsx
 msgid "Export this dashboard as a PDF, or sketch on it first. Annotations "
 "support text, arrows, and freehand drawing with adjustable roughness "
 "(RoughJS)."
@@ -4446,8 +4442,8 @@ msgid "Loading features..."
 msgstr "正在載入圖徵……"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/useValuePickerOptions.ts
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 #: src/views/DataExplorerApp/AggregationSelect.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Max"
 msgstr "最大"
 
@@ -4500,13 +4496,13 @@ msgid "{keyboardShortcut} to save"
 msgstr "{keyboardShortcut} 以保存"
 
 #: src/routes/_auth/$workspaceSlug/ontology-designer/index.tsx
-#: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/CrosswalkActionsMenu/CrosswalkActionsMenu.tsx
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryActionsMenu/DataDictionaryActionsMenu.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetActionsMenu.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
+#: src/views/DataPagesApp/DataPageEditorView/DeleteDataPageButton.tsx
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerActionsMenu/LayerActionItems.tsx
@@ -4517,11 +4513,11 @@ msgstr "{keyboardShortcut} 以保存"
 msgid "Delete"
 msgstr "刪除"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusMessage.tsx
 msgid "Nothing was added."
 msgstr "未新增任何內容。"
 
-#: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/LimitMessage.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareableLimitReachedModal/LimitMessage.tsx
 msgid "Your workspace is on the Free plan, which lets you share or publish one "
 "dashboard. Upgrade to our Starter or Impact plan to share as many "
 "dashboards as you like."
@@ -4555,7 +4551,7 @@ msgid "Your update was not posted. It is still in the box, so you can try "
 "again."
 msgstr "您的更新尚未發布。內容仍保留在輸入框中，您可以再試一次。"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "PDF downloaded."
 msgstr "PDF 已下載。"
 
@@ -4593,7 +4589,7 @@ msgstr "目前尚無可用的分類值。"
 msgid "Combine conditions with"
 msgstr "合併條件，使用"
 
-#: src/views/DashboardApp/AvaPage/pfields/VizConfigPField/VizConfigContent.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/VizConfigPField/VizConfigContent.tsx
 msgid "Generate a query to configure this visualization."
 msgstr "生成查詢以配置此可視化。"
 
@@ -4614,7 +4610,7 @@ msgstr "選擇一個欄位"
 msgid "{numColumns} columns"
 msgstr "{numColumns} 欄"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Normal"
 msgstr "一般"
 
@@ -4624,7 +4620,7 @@ msgstr "一般"
 msgid "Filters"
 msgstr "篩選條件"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfExportActions.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfExportActions.tsx
 msgid "Annotate, then export"
 msgstr "標註後再匯出"
 
@@ -4686,7 +4682,7 @@ msgstr "依意義比對，而不只是依名稱比對。如果這些記錄代表
 msgid "Minimum"
 msgstr "最小值"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useUnpublishDataPageMutation.ts
 msgid "Dashboard unpublished."
 msgstr "已取消發布儀表板。"
 
@@ -4708,7 +4704,7 @@ msgid "No case types or datasets match"
 msgstr "沒有符合的個案類型或資料集"
 
 #: shared/copy/vizSettingGroupLabel.ts
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createGridConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createGridConfig.tsx
 msgid "Grid"
 msgstr "網格"
 
@@ -4721,7 +4717,7 @@ msgstr "目前沒有可合併的內容。請至少對應一個未略過的資料
 msgid "Saving again. {failureLabel}"
 msgstr "正在重試儲存。{failureLabel}"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Your dashboard exists, but nobody else can open it yet. Let's choose who "
 "to share it with."
 msgstr "您的儀表板已建立，但其他人目前還無法開啟。請選擇要與哪些人分享。"
@@ -4764,11 +4760,11 @@ msgstr "已隱藏"
 msgid "Dataset name is required"
 msgstr "數據集名稱為必填項"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Main"
 msgstr "主要"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts
+#: src/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/dataPagePublishSnapshots/dataPagePublishSnapshots.ts
 msgid "Unable to publish dashboard"
 msgstr "無法發佈儀表板"
 
@@ -4824,11 +4820,11 @@ msgstr "Avandar 無法開啟此 Google Sheet。它可能已被刪除，或您可
 msgid "Password updated successfully"
 msgstr "密碼更新成功"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "Narrowest"
 msgstr "最窄"
 
-#: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
+#: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
 msgid "Graphite"
 msgstr "石墨"
 
@@ -4865,7 +4861,7 @@ msgid "A map plots your datasets, derived datasets, and profiles as layers you "
 "can style, save, and share."
 msgstr "地圖會將您的資料集、衍生資料集和設定檔以圖層呈現，您可以設定樣式、儲存及分享這些圖層。"
 
-#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
+#: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Custom selection"
 msgstr "自定義選擇"
 
@@ -4881,7 +4877,7 @@ msgstr "東"
 msgid "Too many searches. You can try again now."
 msgstr "搜尋次數過多。現在可以重試。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 5"
 msgstr "第 5 欄"
 
@@ -4919,7 +4915,7 @@ msgid "Geometry support is still downloading. This can take a moment on a slow "
 msgstr "幾何功能正在下載。在網路較慢時可能需要稍等。"
 
 #: src/components/AppDropzone/openFileImportFlow.tsx
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardPendingButtons.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPagePendingButtons.tsx
 #: src/components/ChatPanel/OfflineModeControl/OfflineModeDialog.tsx
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedHeader.tsx
@@ -4928,16 +4924,10 @@ msgstr "幾何功能正在下載。在網路較慢時可能需要稍等。"
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposerFooter.tsx
 #: src/routes/_auth/$workspaceSlug/ontology-designer/index.tsx
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
-#: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotatorFooter.tsx
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfExportChoice.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedUrlEditorActions.tsx
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerDeleteDatasetMenuItem.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/SavedDatasetsView.tsx
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateFooter.tsx
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListFooter.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateFooter.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListFooter.tsx
 #: src/views/DataExplorerApp/SqlQueryView/SqlQueryEditorSection.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyDictionariesHeader.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/AddDatasetsModal/AddDatasetsActions.tsx
@@ -4954,6 +4944,12 @@ msgstr "幾何功能正在下載。在網路較慢時可能需要稍等。"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestAllConfirmDropdown.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/SuggestEntryConfirmDropdown.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/NewDictionaryHeader.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/SqlTabContent.tsx
+#: src/views/DataPagesApp/DataPageEditorView/DeleteDataPageButton.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotatorFooter.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfExportChoice.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/openVanitySlugChangeConfirmModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishedUrlEditorActions.tsx
 #: src/views/GisApp/MapListView/DeleteMapButton.tsx
 #: src/views/GisApp/panels/FeatureInspector/PlaceFeatureActions/PlaceFeatureActions.tsx
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
@@ -4986,7 +4982,7 @@ msgstr "尚未設定屬性或資料集。"
 msgid "No longer being worked on."
 msgstr "已不再處理。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 8"
 msgstr "第 8 欄"
 
@@ -5007,8 +5003,8 @@ msgstr "正在列出資料表…"
 msgid "Datasets with the same columns are mapped once, together."
 msgstr "具有相同欄位的資料集會一起對應一次。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceHeading.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceHeading.tsx
 msgid "Data scope"
 msgstr "數據範圍"
 
@@ -5112,8 +5108,8 @@ msgid "These datasets were not deleted because you can't delete them, and they "
 "are still in Data Sources: {refusedList}"
 msgstr "這些資料集未被刪除，因為您沒有刪除它們的權限，它們仍在資料來源中：{refusedList}"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/DateRangeFilterInput.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/NumberRangeFilterInput.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/DateRangeFilterInput.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/NumberRangeFilterInput.tsx
 msgid "to"
 msgstr "至"
 
@@ -5184,7 +5180,7 @@ msgstr "已抑制 {0} 個區域"
 msgid "Matches {percent} of the columns in the other datasets."
 msgstr "與其他資料集中的 {percent} 欄相符。"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/usePdfAnnotationCanvasState.ts
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/usePdfAnnotationCanvasState.ts
 msgid "Annotation text:"
 msgstr "標註文本："
 
@@ -5201,7 +5197,7 @@ msgstr "僅會讀取欄名和短欄位中的不重複值。資料列不會離開
 msgid "Apply area filter"
 msgstr "套用區域篩選條件"
 
-#: src/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugField.tsx
+#: src/views/DataPagesApp/DataPageShareModal/VanitySlugField/VanitySlugField.tsx
 msgid "A short, memorable URL for flyers, reports, and QR codes."
 msgstr "適合傳單、報告和 QR Code 的簡短易記網址。"
 
@@ -5219,7 +5215,7 @@ msgstr "要對應的代碼清單"
 msgid "Saved the records for {slotTitle}"
 msgstr "已儲存 {slotTitle} 的記錄"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishDataPageStatus.tsx
 msgid "Using your custom URL."
 msgstr "使用您的自訂網址。"
 
@@ -5227,7 +5223,7 @@ msgstr "使用您的自訂網址。"
 msgid "Address"
 msgstr "地址"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "You can't save to a dashboard until you've run a query."
 msgstr "執行查詢後才能儲存至儀表板。"
 
@@ -5261,11 +5257,11 @@ msgstr "用白話描述您想管理的內容。Avandar 會為您建立。"
 msgid "Some coordinates are outside the valid range."
 msgstr "部分座標超出有效範圍。"
 
-#: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
+#: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
 msgid "Ocean"
 msgstr "海洋"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/VisibilityAlert.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/VisibilityAlert.tsx
 msgid "Not published yet. Nobody can open this dashboard from a link until you "
 "publish it."
 msgstr "尚未發布。在您發布之前，沒有人可以透過連結開啟此儀表板。"
@@ -5280,7 +5276,7 @@ msgstr "部分緯度或經度不是數字。"
 msgid "Summary"
 msgstr "摘要"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Run a query first"
 msgstr "請先執行查詢"
 
@@ -5340,7 +5336,7 @@ msgstr "{0} 中沒有任何欄位的名稱被辨識為座標。請在上方選�
 msgid "Assignee unavailable"
 msgstr "受指派人無法使用"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
 msgid "We couldn't check which columns \"{chartName}\" uses from "
 "\"{datasetName}\". Look at the published dashboard to make sure it "
 "works."
@@ -5433,7 +5429,7 @@ msgid "Each point moves by the same amount every time this map is opened, so a "
 "reader cannot average several views back to the real location."
 msgstr "每個點在每次開啟此地圖時都會以相同的幅度移動，因此讀者無法透過平均多個檢視畫面還原真實位置。"
 
-#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
+#: src/views/DataPagesApp/DataPageShareModal/mapPublishErrorMessage.ts
 msgid "Only someone who can edit the map \"{mapName}\" can publish it. Ask an "
 "editor of the map to publish this dashboard."
 msgstr "只有能編輯地圖「{mapName}」的人員才能發布此地圖。請要求地圖編輯者發布此儀表板。"
@@ -5443,10 +5439,10 @@ msgid "Link to the source record"
 msgstr "連結至來源紀錄"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
-#: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
 #: src/views/DataExplorerApp/AggregationSelect.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmContentSummary.tsx
 msgid "None"
@@ -5495,11 +5491,11 @@ msgid "Grid shape"
 msgstr "網格形狀"
 
 #. placeholder {0}: error instanceof Error ? error.message : String(error)
-#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
+#: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Failed to save dashboard: {0}"
 msgstr "儀表板儲存失敗：{0}"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Publish"
 msgstr "發布"
 
@@ -5550,7 +5546,7 @@ msgstr "刪除工作區失敗"
 msgid "Loading fields"
 msgstr "正在載入欄位"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Here you can see a full statistical profile of your data: ranges, "
 "distributions, and what's missing."
 msgstr "您可以在這裡查看資料的完整統計剖析：範圍、分布，以及缺少的資料。"
@@ -5566,8 +5562,8 @@ msgstr "檢測到個人數據 + 偏見框架"
 msgid "New dictionary"
 msgstr "新增字典"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlSyncWarningAlert.tsx
 #: src/views/DataExplorerApp/SqlQueryView/SqlQueryViewLayout.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/SqlSyncWarningAlert.tsx
 msgid "Manual form shows an approximation"
 msgstr "手動表單顯示近似值"
 
@@ -5598,11 +5594,11 @@ msgid "N"
 msgstr "北"
 
 #. placeholder {0}: options.failure.limit ?? 3
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "The custom URL must be at least {0} characters"
 msgstr "自訂 URL 至少必須包含 {0} 個字元"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishDataPageStatus.tsx
 msgid "Your dashboard will be published to:"
 msgstr "您的儀表板將發布到："
 
@@ -5631,15 +5627,15 @@ msgstr "只有工作區管理員可以新增資料集，因此未建立連結的
 msgid "Type a value"
 msgstr "輸入值"
 
-#: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "Opens on"
 msgstr "開啟於"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 11"
 msgstr "第 11 欄"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 7"
 msgstr "第 7 欄"
 
@@ -5740,8 +5736,8 @@ msgstr "識別"
 msgid "Installed"
 msgstr "已安裝"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataPageBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 msgid "Could not verify access to this map right now. Check your connection and "
 "try again."
 msgstr "目前無法驗證您是否有權存取此地圖。請檢查連線後再試一次。"
@@ -5768,7 +5764,7 @@ msgstr "此內容可能已刪除，或你沒有存取權限。請要求留言作
 msgid "Give this code list a name."
 msgstr "為此代碼清單命名。"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Bring a spreadsheet into Avandar."
 msgstr "將試算表匯入 Avandar。"
 
@@ -5782,8 +5778,8 @@ msgid "description"
 msgstr "描述"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/useValuePickerOptions.ts
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 #: src/views/DataExplorerApp/AggregationSelect.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Min"
 msgstr "最小"
 
@@ -5815,13 +5811,13 @@ msgstr "撰寫更新。輸入 @ 可提及協作者，或連結儀表板、資料
 msgid "{0, plural, one {# column} other {# columns}}"
 msgstr "{0, plural, one {# 個欄} other {# 個欄}}"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCodeBlockConfig.tsx
 msgid "Code"
 msgstr "程式碼"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/useLocalFiltersPFieldConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/useLocalFiltersPFieldConfig.tsx
 msgid "Local filters (viewer-editable, this chart only)"
 msgstr "本地過濾器（可由查看者編輯，僅此圖表）"
 
@@ -5850,7 +5846,7 @@ msgstr "使用此字典的資料集載入失敗。請稍後再試，或聯絡支
 msgid "Table or view to import"
 msgstr "要匯入的資料表或檢視"
 
-#: src/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugInput.tsx
+#: src/views/DataPagesApp/DataPageShareModal/VanitySlugField/VanitySlugInput.tsx
 msgid "e.g. cholera-outbreak-2024"
 msgstr "例如 cholera-outbreak-2024"
 
@@ -5917,7 +5913,7 @@ msgid "Combining datasets needs edit access to Data Sources. Ask a workspace "
 "admin for it."
 msgstr "合併資料集需要「資料來源」的編輯權限。請向工作區管理員申請。"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Default values, comma-separated or JSON array"
 msgstr "預設值，以逗號分隔或 JSON 陣列"
 
@@ -5925,7 +5921,7 @@ msgstr "預設值，以逗號分隔或 JSON 陣列"
 msgid "Confirm Action"
 msgstr "確認操作"
 
-#: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageListEmptyState.tsx
 msgid "No dashboards to show"
 msgstr "沒有可顯示的儀表板"
 
@@ -5941,11 +5937,11 @@ msgstr "來自這 {regionCount} 個區域的列"
 msgid "Y axis maximum"
 msgstr "Y 軸最大值"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateFooter.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateFooter.tsx
 msgid "Create dashboard & save"
 msgstr "創建儀表板並儲存"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Your data is summarized"
 msgstr "您的資料已摘要"
 
@@ -5953,7 +5949,7 @@ msgstr "您的資料已摘要"
 msgid "No topics"
 msgstr "沒有主題"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Padding"
 msgstr "內距"
 
@@ -5974,7 +5970,7 @@ msgstr "圖層設定已儲存。恢復網路連線後重試，或重新載入頁
 msgid "{plainTextLength} of {RICH_TEXT_MAX_TEXT_LENGTH} characters"
 msgstr "{plainTextLength} / {RICH_TEXT_MAX_TEXT_LENGTH} 個字元"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Theme"
 msgstr "主題"
 
@@ -5990,7 +5986,7 @@ msgstr "維持原樣"
 msgid "Register"
 msgstr "註冊"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 msgid "We couldn't load the data needed to check what this dashboard will "
 "publish."
 msgstr "我們無法載入檢查此儀表板將發布內容所需的資料。"
@@ -6013,7 +6009,7 @@ msgstr "沒有項目符合「{filter}」。項目會依自身名稱及其相符�
 msgid "Reading a sample of this dataset to find its columns."
 msgstr "正在讀取此資料集的範例，以找出其欄位。"
 
-#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
+#: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
 msgstr "儀表板成功儲存！"
 
@@ -6038,7 +6034,7 @@ msgstr "經度"
 msgid "Close preview"
 msgstr "關閉預覽"
 
-#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
+#: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Publish only the columns your dashboard reads. Narrowest, most private."
 msgstr "僅發布儀表板所需的列。最狹窄，最私密。"
 
@@ -6051,7 +6047,7 @@ msgstr "每月都會新增連接器。如果您需要某個資料庫或服務，
 msgid "Global Admin"
 msgstr "全域管理員"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "Comma (,)"
 msgstr "逗號 (,)"
 
@@ -6102,7 +6098,7 @@ msgid "{firstName} opens first. Apply it to the others from each dataset's "
 "menu."
 msgstr "{firstName} 會先開啟。請從每個資料集的選單將其套用至其他資料集。"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewBanner.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPagePreviewBanner/DataPagePreviewBanner.tsx
 msgid "Back to editor"
 msgstr "返回編輯器"
 
@@ -6126,7 +6122,7 @@ msgstr "{flaggedRowCount} / {0} 列需要檢閱。我們依位置將這些值與
 msgid "Y axis"
 msgstr "Y 軸"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 9"
 msgstr "第 9 欄"
 
@@ -6146,7 +6142,7 @@ msgstr "請檢查您的電子郵件"
 msgid "Add them too"
 msgstr "也一併新增"
 
-#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
+#: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Pick columns and add row constraints (enum, number range, date range)."
 msgstr "選擇列並添加行約束（枚舉、數字範圍、日期範圍）。"
 
@@ -6168,7 +6164,7 @@ msgid "Some layouts hold only datasets you can't open, so the reference can't "
 "change."
 msgstr "部分版面配置僅包含您無法開啟的資料集，因此參照無法變更。"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/usePdfDashboardCapture.ts
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/usePdfDataPageCapture.ts
 msgid "Couldn't capture dashboard"
 msgstr "無法捕捉儀表板"
 
@@ -6190,7 +6186,7 @@ msgstr "ID 欄位保持其原值。"
 msgid "Congratulations"
 msgstr "恭喜"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotatorCaptureStatus.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotatorCaptureStatus.tsx
 msgid "Capturing dashboard…"
 msgstr "捕捉儀表板中…"
 
@@ -6226,8 +6222,8 @@ msgid "You do not have permission to manage plugins. Ask a workspace admin to "
 msgstr "您沒有管理外掛的權限。請要求工作區管理員進行變更。"
 
 #: src/components/permissions/ShareResourceModal/useGeneralAccessControl.ts
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/usePdfDashboardCapture.ts
-#: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/usePdfDataPageCapture.ts
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
 msgid "Please try again."
 msgstr "請再試一次。"
 
@@ -6235,7 +6231,7 @@ msgstr "請再試一次。"
 msgid "Choose the value that comes last alphabetically"
 msgstr "選擇依字母順序排在最後的值"
 
-#: src/views/DashboardApp/DashboardShareModal/AddRowFilterMenu.tsx
+#: src/views/DataPagesApp/DataPageShareModal/AddRowFilterMenu.tsx
 msgid "+ Add row filter"
 msgstr "+ 添加行過濾器"
 
@@ -6264,9 +6260,9 @@ msgstr "添加人員或用戶組"
 msgid "Size column"
 msgstr "大小列"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilter.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingTable.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/PublishSliceRowFilter.tsx
 msgid "Values"
 msgstr "值"
 
@@ -6307,7 +6303,7 @@ msgstr "相同值"
 msgid "Some coordinates are 0, 0."
 msgstr "部分座標為 0, 0。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 msgid "We couldn't load the columns for datasets used by maps."
 msgstr "我們無法載入地圖所使用資料集的欄位。"
 
@@ -6319,7 +6315,7 @@ msgstr "正在尋找意義相同的欄"
 msgid "The exposure must end after it starts."
 msgstr "暴露結束時間必須晚於開始時間。"
 
-#: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
 "visualization."
 msgstr "在儀表板中添加過濾器區塊以啟用此視覺化的全局過濾。"
@@ -6328,7 +6324,7 @@ msgstr "在儀表板中添加過濾器區塊以啟用此視覺化的全局過濾
 msgid "Recommended with this dataset"
 msgstr "推薦搭配此資料集"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Full"
 msgstr "完整"
 
@@ -6427,7 +6423,7 @@ msgstr "好笑"
 msgid "{0} distinct"
 msgstr "{0} 個不同值"
 
-#: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "QR 碼"
 
@@ -6464,7 +6460,7 @@ msgstr "{entryName}・描述"
 msgid "Invite sent"
 msgstr "邀請已發送"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "{maxAllowed, plural, one {Your plan allows # shared or public "
 "dashboard.} other {Your plan allows # shared or public dashboards.}}"
 msgstr "{maxAllowed, plural, one {您的方案允許 # 個已分享或公開的儀表板。} other {您的方案允許 # "
@@ -6474,8 +6470,8 @@ msgstr "{maxAllowed, plural, one {您的方案允許 # 個已分享或公開的�
 msgid "You are offline"
 msgstr "您目前處於離線狀態"
 
-#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
-#: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
+#: src/views/DataPagesApp/DataPageShareModal/mapPublishErrorMessage.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "A map could not be prepared for publishing. Open it in Maps to check its "
 "layers."
 msgstr "無法準備地圖以供發布。請在地圖中開啟地圖，檢查其圖層。"
@@ -6495,12 +6491,12 @@ msgid "Layer {0} is set to Displace, which only works for points. Choose "
 msgstr "圖層 {0} 設為「位移」，但此選項僅適用於點。請在其敏感度設定中選擇其他處理選項。"
 
 #. placeholder {0}: error.message
-#: src/views/DataExplorerApp/SaveToDashboardModal/useSaveToDashboardModal.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/useSaveToDataPageModal.tsx
 msgid "Failed to save to dashboard: {0}"
 msgstr "儲存到儀表板失敗：{0}"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "Header row"
 msgstr "標題列"
 
@@ -6520,7 +6516,7 @@ msgstr "過去一個月內更新"
 msgid "Add a value"
 msgstr "新增值"
 
-#: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
+#: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
 msgid "Rose"
 msgstr "玫瑰"
 
@@ -6580,7 +6576,7 @@ msgstr "PDF 第 {0} 頁"
 msgid "{attributeCount, plural, one {# attribute} other {# attributes}}"
 msgstr "{attributeCount, plural, one {# 個屬性} other {# 個屬性}}"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Get an answer out of the data you just added."
 msgstr "從您剛新增的資料中取得答案。"
 
@@ -6596,7 +6592,7 @@ msgstr "條"
 msgid "No {conceptName} records yet"
 msgstr "尚無 {conceptName} 記錄"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChartPreview.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageChartPreview.tsx
 msgid "This chart has no rows yet."
 msgstr "此圖表目前沒有資料列。"
 
@@ -6604,7 +6600,7 @@ msgstr "此圖表目前沒有資料列。"
 msgid "More dataset actions"
 msgstr "更多資料集動作"
 
-#: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
+#: src/views/DataPagesApp/DataPageEditorView/DeleteDataPageButton.tsx
 msgid "Delete dashboard?"
 msgstr "刪除儀表板？"
 
@@ -6706,7 +6702,7 @@ msgstr "為您的工作區成員創建群組。數據集和儀表板可以配置
 msgid "Preview:"
 msgstr "預覽："
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Background"
 msgstr "背景"
 
@@ -6775,7 +6771,7 @@ msgstr "外框寬度"
 msgid "No values to summarize."
 msgstr "沒有值可供總結。"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "Dashboard not ready"
 msgstr "儀表板尚未準備好"
 
@@ -6839,7 +6835,7 @@ msgstr "要重新套用 {dictionaryName} 嗎？"
 msgid "Day"
 msgstr "日"
 
-#: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
 msgid "Apply every global filter on the dashboard."
 msgstr "在儀表板上應用所有全局過濾器。"
 
@@ -6969,7 +6965,7 @@ msgstr "返回 {datasetName} 中的原始值"
 msgid "The source file isn't in a format Avandar can read as a table."
 msgstr "來源檔案的格式不是 Avandar 可讀取為資料表的格式。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createFigureBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createFigureBlockConfig.tsx
 msgid "Image"
 msgstr "圖片"
 
@@ -7049,7 +7045,7 @@ msgstr "它匯入的資料集"
 msgid "Next: map values"
 msgstr "下一步：對應值"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/DataSection.tsx
 msgid "Data"
 msgstr "數據"
@@ -7070,7 +7066,7 @@ msgstr "已保留規則式結果。"
 
 #: src/components/offline/OfflineUnavailableTooltipLabel.tsx
 #: src/lib/hooks/browser/useOfflineGate/useOfflineGate.ts
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Unavailable offline"
 msgstr "離線不可用"
 
@@ -7125,8 +7121,8 @@ msgid "Sized"
 msgstr "已設定大小"
 
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListFooter.tsx
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListFooter.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageModal.tsx
 msgid "Save to dashboard"
 msgstr "儲存到儀表板"
 
@@ -7220,17 +7216,17 @@ msgstr "驗證失敗"
 msgid "Hex"
 msgstr "六邊形"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/GoogleSheetsParseControls.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "Tab"
 msgstr "索引標籤"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardLoadErrorState.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageLoadErrorState.tsx
 msgid "Some published datasets could not be loaded. Please try again later."
 msgstr "某些已發佈的數據集無法加載。請稍後再試。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createListBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
 msgid "First point"
 msgstr "第一個點"
 
@@ -7348,7 +7344,7 @@ msgstr "時間範圍結束：{endLabel}"
 msgid "Home"
 msgstr "首頁"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "Pipe (|)"
 msgstr "管道符號 (|)"
 
@@ -7371,22 +7367,22 @@ msgid "A file you drop stays on this device until you save. A link is "
 "downloaded by Avandar first, then read here the same way."
 msgstr "您拖放的檔案會留在此裝置上，直到您儲存為止。Avandar 會先下載連結中的檔案，然後以相同方式在此讀取。"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPart.tsx
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPlaceholder.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlockPart.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageBlockPlaceholder.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFooterActions.tsx
-#: src/views/GisApp/GisAppAddToDashboardModal.tsx
+#: src/views/GisApp/GisAppAddToDataPageModal.tsx
 msgid "Add to dashboard"
 msgstr "新增至儀表板"
 
-#: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
+#: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
 msgid "Avandar (default)"
 msgstr "Avandar（預設）"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Add your first dataset"
 msgstr "新增您的第一個資料集"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Wide"
 msgstr "寬"
 
@@ -7412,7 +7408,7 @@ msgid "No datasets match your search and filters. Try fewer filters or "
 "different words."
 msgstr "沒有資料集符合您的搜尋和篩選條件。請嘗試減少篩選條件或使用不同的關鍵字。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
 msgid "A dataset used by {charts} is unavailable. Open each affected chart and "
 "choose a dataset you can access."
 msgstr "{charts} 所使用的資料集無法使用。請開啟每個受影響的圖表，然後選擇您有權存取的資料集。"
@@ -7421,7 +7417,7 @@ msgstr "{charts} 所使用的資料集無法使用。請開啟每個受影響的
 msgid "is true"
 msgstr "為真"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 msgid "URL"
 msgstr "URL"
 
@@ -7477,7 +7473,7 @@ msgid "Unavailable item"
 msgstr "無法使用的項目"
 
 #. placeholder {0}: error.message
-#: src/views/GisApp/export/AddMapToDashboardModal/useAddMapToDashboard.tsx
+#: src/views/GisApp/export/AddMapToDataPageModal/useAddMapToDataPage.tsx
 msgid "Could not add the map: {0}"
 msgstr "無法新增地圖：{0}"
 
@@ -7502,7 +7498,7 @@ msgstr "更新失敗"
 msgid "Attach"
 msgstr "附加"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Fix the problems above before publishing."
 msgstr "請先修正上述問題，再發布。"
 
@@ -7512,7 +7508,6 @@ msgstr "線性"
 
 #: src/components/Nux/NuxTour/NuxTooltip/NuxTooltipFooter.tsx
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotatorCaptureStatus.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachFooter.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveFooter.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedValuesFooter.tsx
@@ -7522,6 +7517,7 @@ msgstr "線性"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewColumnsFooter.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveFooter.tsx
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotatorCaptureStatus.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationEditorHeader.tsx
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReport.tsx
@@ -7533,7 +7529,7 @@ msgstr "返回"
 msgid "Next: attach"
 msgstr "下一步：附加"
 
-#: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/SubscribedLimitMessage.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareableLimitReachedModal/SubscribedLimitMessage.tsx
 msgid "Your current plan only lets you share or publish {maxAllowed, plural, "
 "one {# dashboard} other {# dashboards}}. Contact us to raise the limit "
 "for your workspace."
@@ -7563,7 +7559,7 @@ msgstr "{hiddenCount, plural, one {另有 # 個您看不到的資料集會保留
 msgid "has a value"
 msgstr "有值"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "The custom URL cannot contain spaces"
 msgstr "自訂 URL 不得包含空格"
 
@@ -7611,8 +7607,8 @@ msgstr "澄清答案"
 msgid "Chart types: {chartTypes}"
 msgstr "圖表類型：{chartTypes}"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel.tsx
 #: src/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptSqlPopover.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/SqlTabPanel.tsx
 msgid "Generated SQL"
 msgstr "生成的 SQL"
 
@@ -7628,7 +7624,7 @@ msgstr "<0>Shift</0> <1>Enter</1> 嵌入"
 msgid " m"
 msgstr " m"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardAccessDeniedView/DashboardAccessDeniedView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageAccessDeniedView/DataPageAccessDeniedView.tsx
 msgid "You need access"
 msgstr "您需要存取權限"
 
@@ -7712,7 +7708,7 @@ msgstr "連線"
 msgid "Drop to import"
 msgstr "拖放以導入"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilter.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/PublishSliceRowFilter.tsx
 msgid "Date range"
 msgstr "日期範圍"
 
@@ -7822,12 +7818,12 @@ msgid "A dataset in this crosswalk couldn't be read, so it can't be part of the 
 "combined dataset. Check that it still exists and that you can open it."
 msgstr "無法讀取此交叉對照表中的某個資料集，因此無法將它納入合併資料集。請確認該資料集仍存在，且您可以開啟它。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "\"{datasetName}\" no longer has {columns}. Under \"Advanced options\", "
 "choose again what to publish."
 msgstr "「{datasetName}」已不再包含 {columns}。請在「進階選項」下重新選擇要發布的內容。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "\"{chartName}\" reads columns that \"{datasetName}\" no longer has. Fix "
 "the chart or remove it."
 msgstr "「{chartName}」讀取「{datasetName}」中已不存在的欄位。請修正圖表或將其移除。"
@@ -7872,7 +7868,7 @@ msgstr "不支援此檔案類型"
 msgid "Unmatched values ({countText})"
 msgstr "未相符的值（{countText}）"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterEditor.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterEditor.tsx
 msgid "Label, e.g. Region"
 msgstr "標籤，例如：區域"
 
@@ -7928,7 +7924,7 @@ msgid "One per line, with the source value first: 1 = Male, 1: Male, or 1, "
 "Male."
 msgstr "每行一組，來源值放在前面：1 = Male、1: Male 或 1, Male。"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
 msgid "Generate Query"
 msgstr "生成查詢"
 
@@ -7940,7 +7936,7 @@ msgstr "沒有可用的頻率數據。"
 msgid "We couldn't check this dataset's columns. Try adding it again."
 msgstr "我們無法檢查此資料集的欄位。請再次嘗試新增。"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageModal.tsx
 msgid "We'll add this visualization to your new dashboard."
 msgstr "我們將把這個視覺化添加到您的新儀表板。"
 
@@ -7965,7 +7961,7 @@ msgid "{datasetName} was saved, but it could not be opened. Open it from the "
 "dataset list."
 msgstr "{datasetName} 已儲存，但無法開啟。請從資料集清單中開啟。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilter.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/PublishSliceRowFilter.tsx
 msgid "Number range"
 msgstr "數字範圍"
 
@@ -7973,7 +7969,7 @@ msgstr "數字範圍"
 msgid "Which way to convert"
 msgstr "轉換方向"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/openVanitySlugChangeConfirmModal.tsx
 msgid "Replace URL"
 msgstr "取代 URL"
 
@@ -7983,12 +7979,12 @@ msgstr "{formattedNumResults}+ 個資料集"
 
 #: src/components/DatasetPreviewBlock/DatasetPreviewColumnsSection.tsx
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
-#: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPickerHeader.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingColumns/DataCatalogListingColumns.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsTableHead.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageShareModal/CustomSliceEditor/ColumnPickerHeader.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListColumnFields.tsx
 msgid "Columns"
 msgstr "列"
@@ -8074,7 +8070,7 @@ msgstr "原始值會保留在旁邊的欄位中，欄位名稱以 _original 結�
 msgid "\"{value}\" is not a valid regular expression."
 msgstr "「{value}」不是有效的正規表示式。"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardLoadErrorState.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageLoadErrorState.tsx
 msgid "Unable to load dashboard"
 msgstr "無法加載儀表板"
 
@@ -8148,7 +8144,7 @@ msgstr "{numResults, plural, one {# 個資料集} other {# 個資料集}}"
 msgid "This query could not run"
 msgstr "此查詢無法執行"
 
-#: src/views/DashboardApp/DashboardEditorView/ViewDashboardButton.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ViewDataPageButton.tsx
 #: src/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableRow.tsx
 msgid "View"
 msgstr "查看"
@@ -8175,7 +8171,7 @@ msgid "{foundCount, plural, one {Found # more match. It's marked Suggested.} "
 msgstr "{foundCount, plural, one {又找到 # 個相符項目。已標記為建議。} other {又找到 # "
 "個相符項目。已標記為建議。}}"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Start with a spreadsheet"
 msgstr "從試算表開始"
 
@@ -8228,8 +8224,8 @@ msgid "{0} deleted successfully"
 msgstr "{0} 刪除成功"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
-#: src/views/DataExplorerApp/SaveToDashboardModal/useSaveToDashboardModal.tsx
-#: src/views/GisApp/export/AddMapToDashboardModal/useAddMapToDashboard.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/useSaveToDataPageModal.tsx
+#: src/views/GisApp/export/AddMapToDataPageModal/useAddMapToDataPage.tsx
 msgid "Open dashboard"
 msgstr "打開儀表板"
 
@@ -8238,7 +8234,7 @@ msgid "Some matches have the same address at different locations. Compare their 
 "map pins before choosing."
 msgstr "部分結果的地址相同，但位置不同。請先比較它們在地圖上的標記，再進行選擇。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
 msgid "H1"
 msgstr "H1"
 
@@ -8257,11 +8253,15 @@ msgid "Data holding a source value becomes its target value, and data holding a 
 "1 becomes Male, and Male becomes 1."
 msgstr "包含來源值的資料會變成其目標值，而包含目標值的資料會變成同一組配對中的來源值。例如，1 會變成 Male，而 Male 會變成 1。"
 
+#: src/views/DataExplorerApp/SaveToDataPageModal/useSaveToDataPageModal.tsx
+msgid "Added to \"{dataPageName}\""
+msgstr "已新增至「{dataPageName}」"
+
 #: src/components/badges/SourceBadge.tsx
 msgid "From dataset"
 msgstr "來自數據集"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "End (e.g. 2024-12-31)"
 msgstr "結束（例如：2024-12-31）"
 
@@ -8281,7 +8281,7 @@ msgstr "開啟儀表板圖塊"
 msgid "Per month"
 msgstr "按月"
 
-#: src/views/DashboardApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
 msgid "No maps match"
 msgstr "沒有相符的地圖"
 
@@ -8298,7 +8298,7 @@ msgstr "此 SQL 的部分內容無法在手動表單中表示。表單會顯示�
 msgid "Database"
 msgstr "資料庫"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfButton.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfButton.tsx
 msgid "Export PDF"
 msgstr "導出 PDF"
 
@@ -8322,21 +8322,21 @@ msgstr "{names} 包含相同的值，因此共用這份清單。只需對應一�
 msgid "Don't apply"
 msgstr "不要套用"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/openVanitySlugChangeConfirmModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/openVanitySlugChangeConfirmModal.tsx
 msgid "Change custom URL?"
 msgstr "要變更自訂 URL 嗎？"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesLabelColorRow.tsx
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 #: src/views/GisApp/panels/LayerInspector/AnnotationFeatureInspector/AnnotationFeatureFields.tsx
 #: src/views/GisApp/panels/LayerInspector/StyleSection/StyleSection.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
 msgid "Color"
 msgstr "顏色"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataPageBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 msgid "That map is no longer available in this workspace."
 msgstr "該地圖已不再提供於此工作區。"
 
@@ -8385,7 +8385,7 @@ msgstr "略過的列數"
 msgid "Databases"
 msgstr "資料庫"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewVisibilitySummary.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPagePreviewBanner/DataPagePreviewVisibilitySummary.tsx
 msgid "Not yet published. Viewers will not see this."
 msgstr "尚未發布。檢視者將無法看到此內容。"
 
@@ -8397,11 +8397,11 @@ msgstr "選擇一個或多個"
 msgid "Import {title}"
 msgstr "匯入 {title}"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createGridConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createGridConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Large"
 msgstr "大"
 
@@ -8472,7 +8472,7 @@ msgstr "執行資料探索工具時，將計算欄位新增至資料探索查詢
 msgid "View records"
 msgstr "查看記錄"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListFooter.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListFooter.tsx
 msgid "Create new dashboard"
 msgstr "創建新儀表板"
 
@@ -8499,8 +8499,8 @@ msgstr "創建工作區"
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -8514,7 +8514,7 @@ msgstr "再試一次"
 msgid "Add a field filled in by hand"
 msgstr "新增手動填寫的欄位"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingActions/PublishingActions.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishingActions/PublishingActions.tsx
 msgid "Upgrade plan"
 msgstr "升級方案"
 
@@ -8527,7 +8527,7 @@ msgstr "{0, plural, one {找到 # 個值} other {找到 # 個值}}"
 msgid "{datasetName} (source values)"
 msgstr "{datasetName}（來源值）"
 
-#: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
+#: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
 msgid "Forest"
 msgstr "森林"
 
@@ -8575,7 +8575,7 @@ msgstr "項目"
 msgid "Suggested from the column name and values"
 msgstr "根據欄位名稱和值建議"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 msgid "Embed"
 msgstr "嵌入"
 
@@ -8684,8 +8684,8 @@ msgstr "時間欄"
 msgid "{displayLabel}: {0} values"
 msgstr "{displayLabel}：{0} 個值"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
 msgid "Card"
 msgstr "卡片"
 
@@ -8751,7 +8751,7 @@ msgid "\"{resourceName}\" will still be public: anyone with the link keeps "
 "access until you unpublish it."
 msgstr "「{resourceName}」仍會保持公開：任何取得連結的人都能繼續存取，直到您取消發布為止。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/DivergenceAlert.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/DivergenceAlert.tsx
 msgid "This dashboard is still public on the web. Anyone with the link can view "
 "it until you press the button below."
 msgstr "此儀表板仍公開於網路上。任何取得連結的人都能檢視，直到您按下下方按鈕為止。"
@@ -8777,7 +8777,7 @@ msgstr "結果"
 msgid "Select columns"
 msgstr "選擇列"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "You cannot publish while there are unsaved changes. Save first."
 msgstr "在有未保存的更改時無法發布。請先保存。"
 
@@ -8809,7 +8809,7 @@ msgstr " 尚未發布。"
 msgid "{datasetCount, plural, one {# dataset} other {# datasets}}"
 msgstr "{datasetCount, plural, one {# 個資料集} other {# 個資料集}}"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedUrlEditorActions.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishedUrlEditorActions.tsx
 msgid "Cancel URL change"
 msgstr "取消網址變更"
 
@@ -8817,7 +8817,7 @@ msgstr "取消網址變更"
 msgid "Draw an area to filter by"
 msgstr "繪製要篩選的區域"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageModal.tsx
 msgid "Pick a dashboard, or create a new one."
 msgstr "選擇一個儀表板，或創建一個新儀表板。"
 
@@ -8858,9 +8858,9 @@ msgstr "清除有爭議狀態欄"
 
 #: src/components/caseFields/useFieldValueFormatter/useFieldValueFormatter.ts
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "Yes"
 msgstr "是"
 
@@ -8962,8 +8962,8 @@ msgstr "無法儲存：部分地圖設定無效。你的變更仍顯示在畫面
 msgid "Choose the most frequent value"
 msgstr "選擇最常見的值"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/useAnnotatedPdfExport.ts
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/useAnnotatedPdfExport.ts
 msgid "Please try again. The PDF was not created."
 msgstr "請再試一次。PDF未創建。"
 
@@ -9069,7 +9069,7 @@ msgstr "/月（每年支付）"
 msgid "A dictionary this crosswalk uses has changed."
 msgstr "此對照表使用的字典已變更。"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateFooter.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateFooter.tsx
 msgid "Back to dashboards"
 msgstr "返回儀表板"
 
@@ -9081,11 +9081,11 @@ msgstr "沒有資料列"
 msgid "Shared drives"
 msgstr "共用雲端硬碟"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
 msgid "H3"
 msgstr "H3"
 
-#: src/views/DashboardApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
 msgid "Pick a map"
 msgstr "選擇地圖"
 
@@ -9132,12 +9132,12 @@ msgid "Your workspace is on the Free plan, which supports up to 2 seats. To "
 "invite more team members, upgrade to a paid plan for unlimited seats."
 msgstr "您的工作區目前使用免費計劃，最多支持 2 個席位。要邀請更多團隊成員，請升級到付費計劃以獲得無限制席位。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
 msgid "\"{chartName}\" uses {columns} from \"{datasetName}\". People who open "
 "the published dashboard won't see that data."
 msgstr "「{chartName}」使用「{datasetName}」中的 {columns}。開啟已發布儀表板的人將看不到這些資料。"
 
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Options (comma-separated, for select modes)"
 msgstr "選項（以逗號分隔，適用於選擇模式）"
 
@@ -9181,7 +9181,7 @@ msgstr "年轉換為月"
 msgid "min"
 msgstr "分鐘"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateMode.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateMode.tsx
 msgid "You don't have any dashboards yet."
 msgstr "您尚未擁有任何儀表板。"
 
@@ -9216,7 +9216,7 @@ msgstr "建立「{trimmedSearch}」"
 msgid "Search data sources"
 msgstr "搜尋資料來源"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Tool"
 msgstr "工具"
 
@@ -9298,7 +9298,7 @@ msgstr "正在載入 {layerName}"
 msgid "One of the colors is not in the palette. Pick another color."
 msgstr "其中一個顏色不在調色盤中。請選擇其他顏色。"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "This is the data explorer. Ask a question in your own words, like \"how "
 "many people were served by our programs\"."
 msgstr "這是資料探索工具。請用自己的話提出問題，例如「我們的計畫服務了多少人」。"
@@ -9342,7 +9342,7 @@ msgid "Want a quick tour? In about 5 minutes you'll go from a spreadsheet to "
 "your first dashboard."
 msgstr "想快速導覽嗎？大約 5 分鐘內，您就能從試算表建立第一個儀表板。"
 
-#: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/SubscribedLimitMessage.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareableLimitReachedModal/SubscribedLimitMessage.tsx
 msgid "Your current plan only lets you share or publish {maxAllowed, plural, "
 "one {# dashboard} other {# dashboards}}. Upgrade to our Starter or "
 "Impact plan to share as many dashboards as you like."
@@ -9373,7 +9373,7 @@ msgstr "顯示目前版本"
 msgid "Orientation"
 msgstr "方向"
 
-#: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
+#: src/views/DataPagesApp/DataPageEditorView/DeleteDataPageButton.tsx
 msgid "Dashboard deleted successfully!"
 msgstr "儀表板已成功刪除！"
 
@@ -9419,9 +9419,9 @@ msgstr "{0, plural, one {# 個回應} other {# 個回應}}"
 msgid "Ask about your data..."
 msgstr "詢問您的數據..."
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCardConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 #: src/views/GisApp/export/ExportSheet/ExportSheetHeaderLineFields.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendTextControls.tsx
 msgid "Title"
@@ -9440,7 +9440,7 @@ msgid "{threshold}% or above"
 msgstr "{threshold}% 或以上"
 
 #. placeholder {0}: summary.featureCount
-#: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersList.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishMapLayersPreview/PublishMapLayersList.tsx
 msgid "{0, plural, one {# feature} other {# features}}"
 msgstr "{0, plural, one {# 個圖徵} other {# 個圖徵}}"
 
@@ -9461,11 +9461,11 @@ msgstr "{publisher} · 版本 {version}"
 msgid "Nothing matches your filter"
 msgstr "沒有符合篩選條件的項目"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 4"
 msgstr "第 4 欄"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardLoadingState.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageLoadingState.tsx
 msgid "Preparing data for the visualizations…"
 msgstr "正在為可視化準備數據…"
 
@@ -9477,7 +9477,7 @@ msgstr "選擇 {slotTitle} 的記錄"
 msgid "Received a non-string value for a select field"
 msgstr "接收到非字串值的選擇欄位"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Left span"
 msgstr "左側跨度"
 
@@ -9607,7 +9607,7 @@ msgstr "未找到已保存的資料集。"
 msgid "Case Manager"
 msgstr "案件管理員"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageMapPreview.tsx
 msgid "Couldn't load map details. Check your connection and try again."
 msgstr "無法載入地圖詳細資料。請檢查連線後再試一次。"
 
@@ -9620,16 +9620,16 @@ msgstr "內建"
 msgid "Location: {latitude}, {longitude}"
 msgstr "位置：{latitude}, {longitude}"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishDashboardStatus.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishDataPageStatus.tsx
 msgid "By default we use a direct UUID-based link. Add a custom path below for "
 "a nicer URL."
 msgstr "根據預設，我們會使用直接的 UUID 連結。請在下方新增自訂路徑，讓 URL 更簡潔。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Make internal"
 msgstr "設為內部"
 
-#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
+#: src/views/DataPagesApp/DataPageShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" has filters that no longer match its data. Open "
 "the map and fix them before publishing."
 msgstr "地圖「{mapName}」的篩選條件已不再符合其資料。請開啟地圖並修正篩選條件後再發布。"
@@ -9692,7 +9692,7 @@ msgstr "無論採用哪種方式，代碼清單和說明都會附加至 {dataset
 msgid "Next: describe columns"
 msgstr "下一步：描述欄位"
 
-#: src/views/DashboardApp/DashboardListView/formatDashboardDate.ts
+#: src/views/DataPagesApp/DataPageListView/formatDataPageDate.ts
 msgid "recently"
 msgstr "最近"
 
@@ -9717,13 +9717,13 @@ msgid "No members or user groups yet. Invite members or create user groups in "
 "Workspace settings."
 msgstr "尚無成員或用戶組。請在工作區設置中邀請成員或創建用戶組。"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
 msgid "SQL"
 msgstr "SQL"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createListBlockConfig.tsx
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
 msgid "Ordered"
 msgstr "有序"
 
@@ -9731,12 +9731,12 @@ msgstr "有序"
 msgid "Fewer than {MIN_EXACT_APPROXIMATE_COUNT} features"
 msgstr "少於 {MIN_EXACT_APPROXIMATE_COUNT} 個圖徵"
 
-#: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/RowFilterEditor.tsx
+#: src/views/DataPagesApp/DataPageShareModal/CustomSliceEditor/RowFilterEditor.tsx
 msgid "No row filters. The slice will include every row in the dataset (for the "
 "selected columns)."
 msgstr "沒有行過濾器。切片將包括資料集中每一行（針對所選列）。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "\"{datasetName}\" uses {sources}. Under \"Advanced options\", choose "
 "Whole dataset or Custom selection for \"{datasetName}\"."
 msgstr "「{datasetName}」使用 "
@@ -9758,7 +9758,7 @@ msgstr "X 軸標籤"
 msgid "Offline-only"
 msgstr "僅限離線"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "This custom URL is reserved. Try adding a word to it."
 msgstr "此自訂 URL 已被保留。請嘗試在其中加入一個字詞。"
 
@@ -9769,8 +9769,8 @@ msgstr "此自訂 URL 已被保留。請嘗試在其中加入一個字詞。"
 msgid "Reference"
 msgstr "參照"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createListBlockConfig.tsx
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
 msgid "Unordered"
 msgstr "無序"
 
@@ -9778,9 +9778,9 @@ msgstr "無序"
 msgid "Empty"
 msgstr "空的"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilterInput.tsx
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
-#: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilterInput.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/FilterPBlockInput.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
 msgid "All"
 msgstr "全部"
 
@@ -9800,7 +9800,7 @@ msgstr "保留大小寫"
 msgid "{fieldName} must be at least {minLength} characters long"
 msgstr "{fieldName} 必須至少 {minLength} 個字符長"
 
-#: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
+#: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
 msgid "System sans"
 msgstr "系統無襯線"
 
@@ -9846,7 +9846,7 @@ msgstr "時間格式"
 msgid "Select aggregation"
 msgstr "選擇聚合"
 
-#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
+#: src/views/DataPagesApp/DataPageShareModal/QueriedSlicePreview.tsx
 msgid "We can't tell which columns the charts need from this dataset, so every "
 "column will be published."
 msgstr "我們無法判斷圖表需要此資料集中的哪些欄位，因此將發布所有欄位。"
@@ -9861,7 +9861,7 @@ msgstr "類別 {0}：{1} 個值"
 msgid "Translate values with"
 msgstr "使用以下工具翻譯值"
 
-#: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
 msgid "Ignore all global filters: this visualization is unfiltered."
 msgstr "忽略所有全局篩選器：此可視化未經篩選。"
 
@@ -9885,11 +9885,11 @@ msgstr "您無法編輯對照表"
 msgid "{fieldName} per day"
 msgstr "{fieldName}（每天）"
 
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Multi select"
 msgstr "多重選擇"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
 msgid "Unable to load dashboard datasets"
 msgstr "無法加載儀表板資料集"
 
@@ -9897,7 +9897,7 @@ msgstr "無法加載儀表板資料集"
 msgid "Already in this workspace"
 msgstr "已在此工作區"
 
-#: src/views/DashboardApp/DashboardListView/DashboardCard/DashboardCard.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageCard/DataPageCard.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard.tsx
 msgid "No description has been added yet."
 msgstr "尚未添加描述。"
@@ -9936,7 +9936,7 @@ msgid "Connecting to database"
 msgstr "正在連線至資料庫"
 
 #. placeholder {0}: error.message
-#: src/views/DataExplorerApp/SaveToDashboardModal/useSaveToDashboardModal.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/useSaveToDataPageModal.tsx
 msgid "Failed to create dashboard: {0}"
 msgstr "無法創建儀表板：{0}"
 
@@ -9961,11 +9961,11 @@ msgstr "所有變更皆已儲存"
 msgid "you@example.com"
 msgstr "you@example.com"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Dashboard share settings updated."
 msgstr "儀表板分享設定已更新。"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Sketch"
 msgstr "草圖"
 
@@ -9973,7 +9973,7 @@ msgstr "草圖"
 msgid "What this column means, so teammates read it the same way"
 msgstr "此欄的意義，讓團隊成員以相同方式理解"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 1"
 msgstr "第 1 欄"
 
@@ -9981,7 +9981,7 @@ msgstr "第 1 欄"
 msgid "{mapped} of {total} rows mapped"
 msgstr "已對應 {mapped} / {total} 筆資料列"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "We couldn't load what you chose to publish. Close this window and try "
 "again."
 msgstr "我們無法載入您選擇要發布的內容。請關閉此視窗後再試一次。"
@@ -10046,9 +10046,9 @@ msgid "I couldn't build that chart. Its query kept failing."
 msgstr "無法建立該圖表。其查詢持續失敗。"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Right"
 msgstr "右"
 
@@ -10160,7 +10160,7 @@ msgstr "只有部分人員可以開啟此案件。無權限的此案件協作者
 msgid "Categories"
 msgstr "類別"
 
-#: src/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots/dashboardPublishSnapshots.ts
+#: src/clients/dataPages/DataPageClient/dataPageSnapshotHelpers/dataPagePublishSnapshots/dataPagePublishSnapshots.ts
 msgid "Some datasets are not synced online yet or failed to publish. "
 "{errorMessage}"
 msgstr "部分資料集尚未同步至線上，或發布失敗。{errorMessage}"
@@ -10173,7 +10173,7 @@ msgstr "來自這張圖表的列"
 msgid "member"
 msgstr "成員"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Typography"
 msgstr "字體排版"
 
@@ -10227,11 +10227,11 @@ msgstr "選擇使用相同值的資料集。Avandar 會讀取每個欄位，找�
 msgid "Ask about your data"
 msgstr "詢問您的數據"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/PublishSliceRowFilterInput.tsx
 msgid "Enter values; press Enter after each"
 msgstr "輸入值；每個值後按 Enter"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Hide author"
 msgstr "隱藏作者"
 
@@ -10245,7 +10245,7 @@ msgstr "歡迎回來，{0}"
 msgid "Change"
 msgstr "更改"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlSyncWarningAlert.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/SqlSyncWarningAlert.tsx
 msgid "Parts of this SQL could not be represented in the Manual form. The form "
 "shows a best-effort approximation; the SQL above is what actually runs."
 msgstr "此 SQL 的部分無法以手動形式表示。該表單顯示最佳努力的近似值；上面的 SQL 是實際執行的內容。"
@@ -10254,7 +10254,7 @@ msgstr "此 SQL 的部分無法以手動形式表示。該表單顯示最佳努�
 msgid "This chart couldn't render"
 msgstr "此圖表無法呈現"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Please try again. Your dashboard has not been published."
 msgstr "請再試一次。您的儀表板尚未發布。"
 
@@ -10273,7 +10273,7 @@ msgstr "正在載入儀表板圖塊"
 msgid "Email"
 msgstr "電子郵件"
 
-#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
+#: src/views/DataPagesApp/DataPageShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" is colored by a column that is never published, "
 "such as an exact location or a place's ID. Before publishing, open the "
 "map and choose another color column for: {layerNames}."
@@ -10292,7 +10292,7 @@ msgstr "分類 {classNumber} 顏色"
 msgid "Process data again"
 msgstr "重新處理數據"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfExportActions.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfExportActions.tsx
 msgid "Export as PDF"
 msgstr "匯出為 PDF"
 
@@ -10312,7 +10312,7 @@ msgstr "它可能已被刪除。請從資料來源開啟其他字典。"
 msgid "Open case"
 msgstr "開啟案件"
 
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 #: src/views/GisApp/panels/LayerInspector/FilterSection/FilterSection.tsx
 msgid "Filter"
 msgstr "過濾"
@@ -10321,7 +10321,7 @@ msgstr "過濾"
 msgid "How values map"
 msgstr "值的對應方式"
 
-#: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
+#: src/views/DataPagesApp/DataPageEditorView/DeleteDataPageButton.tsx
 msgid "This cannot be undone."
 msgstr "這無法撤銷。"
 
@@ -10350,7 +10350,7 @@ msgstr "天數至年數"
 msgid "Convert values and add column descriptions"
 msgstr "轉換值並新增欄位描述"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusMessage.tsx
 msgid "It is in the open editor. Save the dashboard to keep it."
 msgstr "內容位於開啟的編輯器中。請儲存儀表板以保留內容。"
 
@@ -10358,7 +10358,7 @@ msgstr "內容位於開啟的編輯器中。請儲存儀表板以保留內容。
 msgid "not chosen yet"
 msgstr "尚未選擇"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardMapAudienceAlert/useLimitedAudienceMapNames.ts
+#: src/views/DataPagesApp/DataPageShareModal/DataPageMapAudienceAlert/useLimitedAudienceMapNames.ts
 msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {您無法查看的 1 張地圖} other {您無法查看的 # 張地圖}}"
@@ -10383,7 +10383,7 @@ msgstr "沒有資料集"
 msgid "US Letter"
 msgstr "US Letter"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
 msgid "Level"
 msgstr "層級"
 
@@ -10419,8 +10419,8 @@ msgstr "上傳數據集"
 msgid "No matching P-code."
 msgstr "沒有相符的 P-code。"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters.tsx
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters.tsx
 msgid "Reset"
 msgstr "重置"
 
@@ -10585,7 +10585,7 @@ msgid "{totalCount, plural, one {# feature} other {# features}} in {layerName} "
 msgstr "{totalCount, plural, one {# 個圖徵} other {# 個圖徵}} 位於 {layerName} 中，距離 "
 "{sourceLayerName} {distanceText} 以內"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Let's let others see your dashboard"
 msgstr "讓其他人查看您的儀表板"
 
@@ -10622,7 +10622,7 @@ msgstr "甜甜圈樣式"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusList.tsx
-#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
+#: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusList/CaseTypeStatusListRow.tsx
 msgid "Default"
 msgstr "預設"
@@ -10673,7 +10673,7 @@ msgstr "{code} - UTM 北帶 {0}"
 msgid "Some plugins could not be loaded. Reload the page to try again."
 msgstr "部分外掛無法載入。請重新載入頁面再試一次。"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Reload Avandar to publish. These choices were saved by a newer version."
 msgstr "請重新載入 Avandar 以發布。這些選項已由較新版本儲存。"
 
@@ -10687,7 +10687,7 @@ msgstr "在此資料庫中找不到資料表或檢視表。請確認資料庫使
 msgid "Finished syncing {0} records"
 msgstr "已完成同步 {0} 筆記錄"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListBox.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListBox.tsx
 msgid "No dashboards match “{searchQuery}”."
 msgstr "沒有儀表板符合 “{searchQuery}”。"
 
@@ -10695,12 +10695,12 @@ msgstr "沒有儀表板符合 “{searchQuery}”。"
 msgid "Position"
 msgstr "位置"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createListBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
 msgid "List item"
 msgstr "清單項目"
 
 #. placeholder {0}: props.roughness.toFixed(1)
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Roughness ({0})"
 msgstr "粗糙度 ({0})"
 
@@ -10745,7 +10745,7 @@ msgstr "要移除 {slotTitle} 的記錄嗎？"
 msgid "Confirm Password"
 msgstr "確認密碼"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createQuoteBlockConfig.tsx
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "Attribution"
 msgstr "署名"
@@ -10758,7 +10758,7 @@ msgstr "新的地點資料集名稱"
 msgid "Column types updated"
 msgstr "列類型已更新"
 
-#: src/views/DashboardApp/DashboardListView/DashboardCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
 msgid "Partially offline"
 msgstr "部分離線"
 
@@ -10783,8 +10783,8 @@ msgstr "來源標註（一定包含）"
 msgid "Status name"
 msgstr "狀態名稱"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/SqlTabPanel.tsx
 #: src/views/DataExplorerApp/SqlQueryView/SqlReadOnlyBlock.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/SqlTabPanel.tsx
 msgid "Edit query"
 msgstr "編輯查詢"
 
@@ -10828,7 +10828,7 @@ msgid "Not now"
 msgstr "現在不要"
 
 #: src/components/permissions/ShareResourceModal/useShareResourceModalState/useResourceShareMutations.ts
-#: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/ShareableLimitReachedModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareableLimitReachedModal/ShareableLimitReachedModal.tsx
 msgid "Shared dashboard limit reached"
 msgstr "已達分享儀表板上限"
 
@@ -10884,7 +10884,7 @@ msgstr "顯示名稱"
 msgid "Dataset is now synced online"
 msgstr "資料集現在已在線同步"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 msgid "Height"
 msgstr "高度"
 
@@ -10914,7 +10914,7 @@ msgid "We could not verify your browser. Please try again. If this keeps "
 "happening, turn off content blockers for this site."
 msgstr "我們無法驗證您的瀏覽器。請再試一次。如果問題持續發生，請關閉此網站的內容封鎖器。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
 msgid "Write your paragraph here..."
 msgstr "在此輸入您的段落…"
 
@@ -10927,7 +10927,7 @@ msgstr "發送消息"
 msgid "Clear area filter"
 msgstr "清除區域篩選條件"
 
-#: src/views/DashboardApp/DashboardShareModal/CopyShareUrlButton.tsx
+#: src/views/DataPagesApp/DataPageShareModal/CopyShareUrlButton.tsx
 msgid "Copied!"
 msgstr "已複製！"
 
@@ -10935,7 +10935,7 @@ msgstr "已複製！"
 msgid "date"
 msgstr "日期"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceEmptyState.tsx
 msgid "This dashboard doesn't reference any datasets: nothing to publish."
 msgstr "此儀表板未引用任何數據集：無法發布。"
 
@@ -10974,7 +10974,7 @@ msgid "A confirmation email has been sent to your email address."
 msgstr "確認電子郵件已發送至您的電子郵件地址。"
 
 #. placeholder {0}: error.message
-#: src/views/GisApp/export/AddMapToDashboardModal/useAddMapToDashboard.tsx
+#: src/views/GisApp/export/AddMapToDataPageModal/useAddMapToDataPage.tsx
 msgid "Could not create the dashboard: {0}"
 msgstr "無法建立儀表板：{0}"
 
@@ -10982,7 +10982,7 @@ msgstr "無法建立儀表板：{0}"
 msgid "Show exact locations?"
 msgstr "顯示精確位置？"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Just ask"
 msgstr "直接提問"
 
@@ -11016,7 +11016,7 @@ msgstr "1 個圖層"
 msgid "Space"
 msgstr "空格"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Pick what they can do"
 msgstr "選擇他們可以執行的操作"
 
@@ -11087,7 +11087,7 @@ msgstr "正在載入對照表"
 msgid "The latitude must be between -90 and 90."
 msgstr "緯度必須介於 -90 和 90 之間。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 msgid "Neutral"
 msgstr "中性"
 
@@ -11163,7 +11163,7 @@ msgid "Import spreadsheets, connect to Google Sheets, or add data from other "
 "sources to start analyzing your information."
 msgstr "導入電子表格，連接到 Google Sheets，或從其他來源添加數據以開始分析您的信息。"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardViewerView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
 msgid "Please try again later."
 msgstr "請稍後再試。"
 
@@ -11173,7 +11173,7 @@ msgstr "請稍後再試。"
 msgid "Send <0>{0}</0> value{1} to the AI?"
 msgstr "將 <0>{0}</0> 值{1} 發送到 AI 嗎？"
 
-#: src/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugInput.tsx
+#: src/views/DataPagesApp/DataPageShareModal/VanitySlugField/VanitySlugInput.tsx
 msgid "Custom URL path"
 msgstr "自訂 URL 路徑"
 
@@ -11223,6 +11223,10 @@ msgstr "立即更新"
 msgid "Mean"
 msgstr "平均值"
 
+#: src/views/DataExplorerApp/SaveToDataPageModal/useSaveToDataPageModal.tsx
+msgid "Created \"{dataPageName}\""
+msgstr "已創建「{dataPageName}」"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall.ts
 msgid "{pluginName} is still installed. You may not have permission to "
 "uninstall it."
@@ -11238,7 +11242,7 @@ msgid "{unlabeledCount, plural, one {# value needs a target value} other {# "
 "values need a target value}}"
 msgstr "{unlabeledCount, plural, one {# 個值需要目標值} other {# 個值需要目標值}}"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationCanvas/PdfAnnotationCanvas.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationCanvas/PdfAnnotationCanvas.tsx
 msgid "Dashboard snapshot"
 msgstr "儀表板快照"
 
@@ -11268,7 +11272,7 @@ msgstr "緯度"
 msgid "The {0} can only render up to {1} {2}, so only displaying the first {3}."
 msgstr "{0} 最多只能呈現 {1} 個 {2}，因此僅顯示前 {3} 個。"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "The custom URL cannot be empty"
 msgstr "自訂 URL 不得為空白"
 
@@ -11294,7 +11298,7 @@ msgid "The combined dataset needs at least one column, and no two columns can "
 "share a name."
 msgstr "合併的資料集至少需要一個欄，且任何兩個欄的名稱都不能相同。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceRowFilter/PublishSliceRowFilter.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceRowFilter/PublishSliceRowFilter.tsx
 msgid "Remove row filter"
 msgstr "移除行篩選"
 
@@ -11389,8 +11393,8 @@ msgstr "這是一個會讀取 {datasetName} 並在載入時轉換其值的新資
 #: shared/copy/appLabel.ts
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/config/AppLinks/AppLinks.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 #: src/views/GisApp/MapListView/MapListView.tsx
 msgid "Maps"
 msgstr "地圖"
@@ -11423,7 +11427,7 @@ msgstr "只有工作區設定管理員可以打開工作區設定。"
 msgid "Could not load {pluginName}"
 msgstr "無法載入 {pluginName}"
 
-#: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
 msgid "Pick which global filters apply to this visualization."
 msgstr "選擇適用於此視覺化的全域篩選。"
 
@@ -11483,7 +11487,7 @@ msgstr "欄位描述已成功更新！"
 msgid "This tool needs geometry support, which could not be loaded."
 msgstr "此工具需要幾何功能，但該功能無法載入。"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfButton.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfButton.tsx
 msgid "Save your changes first: the PDF reflects the saved dashboard."
 msgstr "請先保存您的更改：PDF反映已保存的儀表板。"
 
@@ -11551,7 +11555,7 @@ msgstr "私人資源"
 msgid "Select the columns you want in this {conceptName}"
 msgstr "選擇您想在此 {conceptName} 中的欄位"
 
-#: src/views/DashboardApp/AvaPage/pfields/VizConfigPField/useVizConfigPFieldConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/VizConfigPField/useVizConfigPFieldConfig.tsx
 msgid "Visualization Settings"
 msgstr "視覺化設定"
 
@@ -11675,7 +11679,7 @@ msgid "Rows from this text"
 msgstr "來自這段文字的列"
 
 #: src/components/VisualizationContainer/VizSettingsForm/VizTypeSelect/VizTypeSelect.tsx
-#: src/views/DashboardApp/AvaPage/pfields/VizTypePField/useVizTypePFieldConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/VizTypePField/useVizTypePFieldConfig.tsx
 msgid "Visualization Type"
 msgstr "視覺化類型"
 
@@ -11695,12 +11699,12 @@ msgid "I can only add that to a dashboard. Open a dashboard and ask me again "
 "there."
 msgstr "我只能將其新增至儀表板。請開啟儀表板後再於其中詢問我。"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Your plan does not allow sharing more dashboards."
 msgstr "您的方案不允許分享更多儀表板。"
 
 #: src/utils/notifications/notify.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 msgid "Warning"
 msgstr "警告"
 
@@ -11716,8 +11720,8 @@ msgid "When on, members of this group only get access if they already have "
 msgstr "當啟用時，該組的成員僅在他們已經在工作區中擁有 {app} 訪問權限時才能訪問。當禁用時，該組的每個成員都可以在此訪問，即使他們通常無法打開 "
 "{app}。"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDividerBlockConfig.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDividerBlockConfig.tsx
 msgid "Divider"
 msgstr "分隔線"
 
@@ -11747,7 +11751,7 @@ msgstr "此欄位的填入方式"
 msgid "Untitled status"
 msgstr "未命名狀態"
 
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Loading what you chose to publish."
 msgstr "正在載入您選擇要發布的內容。"
 
@@ -11778,7 +11782,7 @@ msgstr "結果"
 msgid "Add entry"
 msgstr "新增項目"
 
-#: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/useGlobalFilterSubscriptionPFieldConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/useGlobalFilterSubscriptionPFieldConfig.tsx
 msgid "Global filters"
 msgstr "全域篩選"
 
@@ -11787,9 +11791,9 @@ msgid "We could not load the datasets this plugin imported."
 msgstr "我們無法載入此外掛匯入的資料集。"
 
 #: shared/copy/vizSettingGroupLabel.ts
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/useDataPagePuckConfig.tsx
 msgid "Layout"
 msgstr "版面配置"
 
@@ -11819,7 +11823,7 @@ msgstr "建立字典"
 msgid "Click to convert instead."
 msgstr "改為點擊以轉換。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/VisibilityAlert.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/VisibilityAlert.tsx
 msgid "This dashboard is published to your workspace. Only people you have "
 "given access can open the link below."
 msgstr "此儀表板已發布至您的工作區。只有您授予存取權限的人員才能開啟下方連結。"
@@ -11866,7 +11870,7 @@ msgstr "邊界比對報告"
 msgid "Dataset Name"
 msgstr "資料集名稱"
 
-#: src/views/DashboardApp/DashboardShareModal/CopyShareUrlButton.tsx
+#: src/views/DataPagesApp/DataPageShareModal/CopyShareUrlButton.tsx
 msgid "Copy share link"
 msgstr "複製分享連結"
 
@@ -11955,11 +11959,11 @@ msgstr "重新將 {dictionaryName} 套用至 {datasetName}"
 msgid "This dataset isn't a places dataset, so places can't be added to it."
 msgstr "此資料集不是地點資料集，因此無法將地點新增至其中。"
 
-#: src/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugInput.tsx
+#: src/views/DataPagesApp/DataPageShareModal/VanitySlugField/VanitySlugInput.tsx
 msgid "Custom URL is available"
 msgstr "自訂網址可用"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createGridConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createGridConfig.tsx
 msgid "Number of rows"
 msgstr "行數"
 
@@ -11985,11 +11989,11 @@ msgstr "表單為近似結果"
 msgid "Restricted"
 msgstr "受限"
 
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Contains (free-text)"
 msgstr "包含（自由文字）"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/DivergenceAlert.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/DivergenceAlert.tsx
 msgid "This dashboard is not published yet. Use the button below to publish it "
 "to the audience you picked."
 msgstr "此儀表板尚未發布。請使用下方按鈕，將其發布給您選擇的受眾。"
@@ -12010,11 +12014,11 @@ msgstr "發送反饋"
 msgid "{periodCount, plural, one {Show all # year} other {Show all # years}}"
 msgstr "{periodCount, plural, one {顯示全部 # 年} other {顯示全部 # 年}}"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardLoadingState.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageLoadingState.tsx
 msgid "Loading dashboard datasets"
 msgstr "載入儀表板資料集"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Welcome to your data source manager. Pick a CSV or Excel file from your "
 "computer. No spreadsheet handy? <0>Download our sample</0> and use that."
 msgstr "歡迎使用資料來源管理員。請從電腦選取 CSV 或 Excel 檔案。手邊沒有試算表嗎？<0>下載我們的範例</0>並使用該檔案。"
@@ -12027,7 +12031,7 @@ msgstr "您無法建立字典"
 msgid "Geometry unavailable"
 msgstr "幾何功能不可用"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardCandidateOption.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageCandidateOption.tsx
 msgid "{chartCount, plural, one {# chart} other {# charts}}"
 msgstr "{chartCount, plural, one {# 張圖表} other {# 張張圖表}}"
 
@@ -12088,7 +12092,7 @@ msgid "WHERE clause contains a \"{nodeType}\" node that the form does not "
 "support."
 msgstr "WHERE 子句包含表單不支援的「{nodeType}」節點。"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Dashboard published!"
 msgstr "儀表板已發佈！"
 
@@ -12140,10 +12144,6 @@ msgstr "已套用版本 {appliedVersion}，目前版本為 {nowVersion}"
 msgid "Target values"
 msgstr "目標值"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/useSaveToDashboardModal.tsx
-msgid "Added to \"{dataPageName}\""
-msgstr "已新增至「{dataPageName}」"
-
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/useDatasetImportCopy.ts
 msgid "No rows were read successfully. Adjust the parse settings below, or "
 "check that the file is not empty."
@@ -12182,8 +12182,8 @@ msgid "The owner always has admin access. To change owner, use the {resource} "
 "settings."
 msgstr "擁有者始終具有管理員訪問權限。要更改擁有者，請使用 {resource} 設定。"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/ManualQueryTabPanel.tsx
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/ManualQueryTabPanel.tsx
 msgid "Loading datasets…"
 msgstr "載入數據集中…"
 
@@ -12237,10 +12237,6 @@ msgstr "重新整理 {0} 筆記錄"
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftAttributeRow/AttributeNameFields.tsx
 msgid "join key"
 msgstr "連接鍵"
-
-#: src/views/DataExplorerApp/SaveToDashboardModal/useSaveToDashboardModal.tsx
-msgid "Created \"{dataPageName}\""
-msgstr "已創建「{dataPageName}」"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogUpdatedWithinSelect.tsx
 msgid "Past month"
@@ -12309,7 +12305,7 @@ msgstr "已讀取的區域"
 msgid "Bar layout"
 msgstr "長條圖配置"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Choose at least one column to publish from \"{datasetName}\"."
 msgstr "請至少選擇要從「{datasetName}」發布的一個欄位。"
 
@@ -12388,7 +12384,7 @@ msgstr "我會根據您的資料集名稱和欄位建議案件類型。請從選
 msgid "Approximate city location"
 msgstr "城市層級的近似位置"
 
-#: src/views/DashboardApp/DashboardEditorView/ViewDashboardButton.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ViewDataPageButton.tsx
 msgid "Unsaved changes will not appear in preview. Save first."
 msgstr "未保存的更改將不會出現在預覽中。請先保存。"
 
@@ -12560,7 +12556,7 @@ msgstr "推薦搭配：{0}"
 msgid "... and {remainingCount} more"
 msgstr "... 和 {remainingCount} 個更多"
 
-#: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPickerHeader.tsx
+#: src/views/DataPagesApp/DataPageShareModal/CustomSliceEditor/ColumnPickerHeader.tsx
 msgid "Just what's queried"
 msgstr "僅查詢的內容"
 
@@ -12568,7 +12564,7 @@ msgstr "僅查詢的內容"
 msgid "Apply calibration"
 msgstr "套用校準"
 
-#: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
 msgid "Could not generate QR code"
 msgstr "無法生成 QR 碼"
 
@@ -12593,7 +12589,7 @@ msgstr "百分比"
 msgid "Each case type is a kind of record you manage."
 msgstr "每個案件類型都是您管理的一種記錄。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Some charts use data you are not publishing"
 msgstr "部分圖表使用了您未發布的資料"
 
@@ -12627,7 +12623,7 @@ msgstr "{label}，第 {ordinal} 個結果"
 msgid "Only match"
 msgstr "僅比對"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Could not publish dashboard"
 msgstr "無法發布儀表板"
 
@@ -12786,10 +12782,10 @@ msgstr "播放"
 msgid "Manage how you appear in {0} and the account you use to sign in."
 msgstr "管理您在 {0} 的顯示方式及用於登入的帳戶。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createGridConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createGridConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Extra small"
 msgstr "特小"
 
@@ -12850,7 +12846,7 @@ msgstr "已對應"
 msgid "Change status"
 msgstr "變更狀態"
 
-#: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnCheckbox.tsx
+#: src/views/DataPagesApp/DataPageShareModal/CustomSliceEditor/ColumnCheckbox.tsx
 msgid "queried"
 msgstr "查詢的"
 
@@ -12882,13 +12878,13 @@ msgstr "保存數據集時出錯"
 
 #: src/components/providers/AvandarAppProvider.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
-#: src/views/DashboardApp/DashboardEditorView/SaveDashboardButton/SaveDashboardButton.tsx
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/PublishedUrlEditorActions.tsx
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveMenu.tsx
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyStepLabels.ts
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryStepLabels.ts
+#: src/views/DataPagesApp/DataPageEditorView/SaveDataPageButton/SaveDataPageButton.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishedUrlEditorActions.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentCard/CommentCardEditor.tsx
 #: src/views/ProfileView/DisplayNameSection.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
@@ -12952,7 +12948,7 @@ msgid "Last indexed"
 msgstr "上次建立索引時間"
 
 #. placeholder {0}: columns.length
-#: src/views/DashboardApp/DashboardShareModal/QueriedSlicePreview.tsx
+#: src/views/DataPagesApp/DataPageShareModal/QueriedSlicePreview.tsx
 msgid "{0, plural, one {Will publish # column:} other {Will publish # "
 "columns:}}"
 msgstr "{0, plural, one {將發布 # 列：} other {將發布 # 列：}}"
@@ -12979,7 +12975,7 @@ msgstr "Require"
 msgid "Import a table or view from a database your organization runs"
 msgstr "從貴組織管理的資料庫匯入資料表或檢視"
 
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Default value"
 msgstr "默認值"
 
@@ -13026,6 +13022,10 @@ msgstr "正在設為僅限離線…"
 msgid "Grouped"
 msgstr "分組"
 
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageOpenLink.tsx
+msgid "Open {dataPageName}"
+msgstr "開啟 {dataPageName}"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/OtherMatchesNote.tsx
 msgid "Also matches {names}."
 msgstr "也符合 {names}。"
@@ -13056,7 +13056,7 @@ msgstr "此工作區已不存在，或您已被撤銷存取權。如果您認為
 msgid "We could not load what reads this dataset."
 msgstr "我們無法載入讀取此資料集的內容。"
 
-#: src/views/DashboardApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/MapPickerPField/MapPickerPField.tsx
 msgid "Loading maps"
 msgstr "正在載入地圖"
 
@@ -13082,7 +13082,7 @@ msgstr "建議的目標值已填入。請在儲存前檢查。"
 msgid "Plugin chart"
 msgstr "插件圖表"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "The map \"{mapName}\" reads \"{datasetName}\", and maps don't use the "
 "filters you added to it."
 msgstr "地圖「{mapName}」會讀取「{datasetName}」，而地圖不會套用您新增至該資料集的篩選條件。"
@@ -13108,11 +13108,11 @@ msgstr "選擇規則（例如：最常見）"
 msgid "Database is unreachable"
 msgstr "無法連線至資料庫"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "Add tabular data to render a simple table."
 msgstr "新增表格資料以呈現簡單表格。"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Multi-select"
 msgstr "多選"
 
@@ -13156,7 +13156,7 @@ msgstr "加載更多中..."
 msgid "Dataset \"{datasetName}\" saved successfully"
 msgstr "資料集「{datasetName}」已成功儲存"
 
-#: src/views/DashboardApp/DashboardShareModal/VanitySlugField/VanitySlugField.tsx
+#: src/views/DataPagesApp/DataPageShareModal/VanitySlugField/VanitySlugField.tsx
 msgid "Custom URL (optional)"
 msgstr "自定義 URL（可選）"
 
@@ -13176,7 +13176,7 @@ msgstr "數據集名稱"
 msgid "Email address updated"
 msgstr "電子郵件地址已更新"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardAccessDeniedView/DashboardAccessDeniedView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageAccessDeniedView/DataPageAccessDeniedView.tsx
 msgid "Sign in with a different account"
 msgstr "使用其他帳戶登入"
 
@@ -13185,7 +13185,7 @@ msgid "Ready to add the map to your dashboard. Confirm the card below to save "
 "it."
 msgstr "已準備好將地圖新增至您的儀表板。請確認下方的卡片以儲存。"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Freehand"
 msgstr "手繪"
 
@@ -13212,7 +13212,7 @@ msgstr "刪除字典"
 msgid "Visualizations"
 msgstr "視覺化"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createFigureBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createFigureBlockConfig.tsx
 msgid "Alt text"
 msgstr "替代文字"
 
@@ -13233,7 +13233,7 @@ msgstr "切換工作區"
 msgid "Added a card: \"{0}\"."
 msgstr "已新增卡片：「{0}」。"
 
-#: src/views/DashboardApp/DashboardEditorView/ShareOnlyAccessAlert.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ShareOnlyAccessAlert.tsx
 msgid "You can view this dashboard because it was shared with you."
 msgstr "您可以查看此儀表板，因為它已與您共享。"
 
@@ -13298,7 +13298,7 @@ msgstr "Avandar 目前尚無法新增此類資料集。"
 msgid "Clear filters"
 msgstr "清除篩選條件"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Single-select"
 msgstr "單選"
 
@@ -13316,7 +13316,7 @@ msgid "Your workspace is on the Free plan, which supports up to 5 datasets. "
 "you can add to your workspace."
 msgstr "您的工作區在免費計劃中，最多支持 5 個數據集。升級到我們的入門或影響計劃以增加可以添加到工作區的數據集數量。"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Avandar turns your question into a query to show you the answers."
 msgstr "Avandar 會將您的問題轉換為查詢，以顯示答案。"
 
@@ -13325,7 +13325,7 @@ msgstr "Avandar 會將您的問題轉換為查詢，以顯示答案。"
 msgid "Status"
 msgstr "狀態"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 msgid "Tone"
 msgstr "語氣"
 
@@ -13383,7 +13383,7 @@ msgstr "計費入口網站。"
 msgid "Dates"
 msgstr "日期"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 2"
 msgstr "第 2 欄"
 
@@ -13391,11 +13391,11 @@ msgstr "第 2 欄"
 msgid "Data not ready"
 msgstr "資料尚未準備就緒"
 
-#: src/views/DashboardApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/MapViewPField/MapViewPField.tsx
 msgid "The map's saved view"
 msgstr "地圖的已儲存檢視"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
 msgstr "文本包含"
 
@@ -13471,7 +13471,7 @@ msgstr "地圖"
 msgid "New user group"
 msgstr "新使用者群組"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Keep that chart somewhere you can come back to."
 msgstr "將該圖表儲存到方便日後返回的位置。"
 
@@ -13480,9 +13480,9 @@ msgid "Bring in your first dataset"
 msgstr "匯入您的第一個資料集"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Left"
 msgstr "靠左"
 
@@ -13552,7 +13552,7 @@ msgstr "編輯地點"
 msgid "See less"
 msgstr "顯示較少"
 
-#: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
+#: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
 msgid "Amber"
 msgstr "琥珀色"
 
@@ -13568,7 +13568,7 @@ msgstr "對應值並描述"
 msgid "Add an area layer, such as a buffer, to filter by it."
 msgstr "請新增面圖層（例如緩衝區），以便依此篩選。"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Save it"
 msgstr "儲存"
 
@@ -13657,7 +13657,7 @@ msgstr "由 {usedByText} 使用。"
 msgid "Waiting"
 msgstr "等待中"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useSlugValidation/makeSlugErrorMessageFromValidationFailure.ts
 msgid "This custom URL is already taken"
 msgstr "此自訂 URL 已被使用"
 
@@ -13677,7 +13677,7 @@ msgstr "正在載入功能"
 msgid "This dataset will be offline-only"
 msgstr "此資料集將僅限離線使用"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar"
 msgstr "側邊欄"
 
@@ -13685,7 +13685,7 @@ msgstr "側邊欄"
 msgid "{pluginName}: this command is not available"
 msgstr "{pluginName}：此指令無法使用"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Published Date"
 msgstr "發布日期"
 
@@ -13740,7 +13740,7 @@ msgstr "該分頁已不在此試算表中，可能已重新命名或刪除。請
 msgid "See more"
 msgstr "顯示更多"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
 msgid "Try again."
 msgstr "再試一次。"
 
@@ -13778,7 +13778,7 @@ msgstr "SELECT 中的未命名欄位運算式；已略過。"
 msgid "Building match"
 msgstr "建築物相符"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageStatusMessage.tsx
 msgid "Added to the dashboard."
 msgstr "已新增至儀表板。"
 
@@ -13801,15 +13801,15 @@ msgid "Stored only on this computer. Teammates and other devices cannot open "
 "it."
 msgstr "僅儲存在這台電腦上。團隊成員和其他裝置無法開啟。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Hide subtitle"
 msgstr "隱藏副標題"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Author"
 msgstr "作者"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "This is the last step. Publish, and anyone in your workspace can open "
 "this dashboard."
 msgstr "這是最後一步。發布後，您工作區中的任何人都可以開啟此儀表板。"
@@ -13818,7 +13818,7 @@ msgstr "這是最後一步。發布後，您工作區中的任何人都可以開
 msgid "Loading save options"
 msgstr "正在載入儲存選項"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFiltersPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFiltersPField.tsx
 msgid "Add filter"
 msgstr "新增篩選器"
 
@@ -13826,7 +13826,7 @@ msgstr "新增篩選器"
 msgid "Loading plugins"
 msgstr "正在載入插件"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Schema version"
 msgstr "結構描述版本"
 
@@ -13858,7 +13858,7 @@ msgstr "僅顯示數量。工作區管理員永遠無法查看私人內容。您
 msgid "What this status means"
 msgstr "此狀態的含義"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Every column will be published"
 msgstr "將發布所有欄位"
 
@@ -13882,7 +13882,7 @@ msgid "For each dataset, pick the column that uniquely identifies a "
 "{conceptName}. We use those columns to merge rows into one record."
 msgstr "針對每個資料集，選取可唯一識別 {conceptName} 的欄位。我們會使用這些欄位，將資料列合併為一筆記錄。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewIssueDetails.tsx
 msgid "The query in {chartName} can't be checked for publishing. Edit or remove "
 "that chart before publishing."
 msgstr "無法檢查 {chartName} 中的查詢是否可發布。請在發布前編輯或移除該圖表。"
@@ -13913,7 +13913,7 @@ msgstr "包含 {0}"
 msgid "Link label"
 msgstr "連結標籤"
 
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Filter id (stable)"
 msgstr "篩選器 ID（穩定）"
 
@@ -13942,7 +13942,7 @@ msgstr "街道層級的近似位置"
 msgid "Entry"
 msgstr "項目"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Horizontal padding"
 msgstr "水平內距"
 
@@ -13967,7 +13967,7 @@ msgstr "此來源需要登入才能下載此資料集。"
 msgid "Dataset ready"
 msgstr "數據集已準備好"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
 msgid "H2"
 msgstr "H2"
 
@@ -13979,7 +13979,7 @@ msgstr "在合併後的資料集中"
 msgid "Entry no longer available"
 msgstr "項目已無法使用"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createQuoteBlockConfig.tsx
 msgid "Add a pull quote..."
 msgstr "新增引文…"
 
@@ -14077,8 +14077,8 @@ msgstr "選取資料集以查看其欄位、來源，以及最近一次變更的
 msgid "Source column"
 msgstr "來源欄位"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createGridConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createGridConfig.tsx
 msgid "Number of columns"
 msgstr "欄位數量"
 
@@ -14108,7 +14108,7 @@ msgstr "{droppedRowCount} 筆資料列未對應"
 msgid "Edit role group"
 msgstr "編輯角色群組"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageFailedMessage.tsx
 msgid "Couldn't save. Check your connection and try again."
 msgstr "無法儲存。請檢查您的連線，然後再試一次。"
 
@@ -14141,12 +14141,12 @@ msgstr "重新排序 {valueName}"
 msgid "No records are assigned to this person"
 msgstr "沒有指派給此使用者的記錄"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Update & republish"
 msgstr "更新並重新發布"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
 msgid "Center"
 msgstr "置中"
 
@@ -14190,7 +14190,7 @@ msgstr "從 Case Manager 同步此案件類型，以便從您的資料建立記�
 msgid "Role group created"
 msgstr "角色群組已創建"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Choose who you want to share this with"
 msgstr "選擇您要分享的對象"
 
@@ -14218,7 +14218,7 @@ msgstr "這些邊界在目前的查詢中沒有可回報的值。"
 msgid "1 field"
 msgstr "1 個欄位"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCodeBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCodeBlockConfig.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceLanguageTab/WorkspaceLanguageTab.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -14239,7 +14239,7 @@ msgid "Click Offline under the message box to use them. Chat also uses them on "
 "its own when you lose your connection."
 msgstr "按一下訊息框下方的「離線」即可使用這些模型。失去連線時，聊天也會自動使用這些模型。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createFigureBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createFigureBlockConfig.tsx
 msgid "Image URL"
 msgstr "圖片 URL"
 
@@ -14262,8 +14262,8 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "字典未儲存。請檢查醒目標示的欄位，然後重試。"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataPageBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
 "it."
@@ -14273,7 +14273,7 @@ msgstr "已將地圖新增至您的儀表板（尚未儲存）。請儲存儀表
 msgid "Regenerate with the error"
 msgstr "使用錯誤重新生成"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCalloutBlockConfig.tsx
 msgid "Add context, methodology, or a key takeaway."
 msgstr "新增背景資訊、方法說明或關鍵重點。"
 
@@ -14313,7 +14313,7 @@ msgstr "請檢查您的連線，然後再次點擊按鈕以重試。"
 msgid "This layer's features cannot be listed."
 msgstr "無法列出此圖層的圖徵。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 6"
 msgstr "第 6 欄"
 
@@ -14353,8 +14353,8 @@ msgstr "{hiddenLayoutCount, plural, one {# 個版面配置僅包含您無法開�
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/config/AppLinks/AppLinks.tsx
-#: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListBox.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListBox.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
 msgid "Dashboards"
 msgstr "儀表板"
 
@@ -14398,9 +14398,9 @@ msgstr "您目前的計畫僅支援最多 {0} 個資料集。升級到我們的�
 msgid "Its features come back for every member."
 msgstr "每位成員都會恢復使用其功能。"
 
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
-#: src/views/DashboardApp/AvaPage/pfields/NLQueryPField/useNLQueryPFieldConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/PromptTabPanel.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/useNLQueryPFieldConfig.tsx
 msgid "Prompt"
 msgstr "提示"
 
@@ -14448,7 +14448,7 @@ msgstr "預設狀態"
 msgid "Tiles"
 msgstr "圖塊"
 
-#: src/views/DashboardApp/DashboardShareModal/ShareableLimitReachedModal/SubscribedLimitMessage.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareableLimitReachedModal/SubscribedLimitMessage.tsx
 msgid "Your current plan only lets you share or publish {maxAllowed, plural, "
 "one {# dashboard} other {# dashboards}}. Upgrade to our Impact plan to "
 "share as many dashboards as you like."
@@ -14546,7 +14546,7 @@ msgid "Indexed by"
 msgstr "建立索引者"
 
 #: src/components/ChatPanel/ClarificationCard/MultiOptionList.tsx
-#: src/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPickerHeader.tsx
+#: src/views/DataPagesApp/DataPageShareModal/CustomSliceEditor/ColumnPickerHeader.tsx
 msgid "Select all"
 msgstr "全選"
 
@@ -14579,11 +14579,11 @@ msgid "This list is ordered, lowest level first. Reorder it on the dictionary "
 "after saving if the order is wrong."
 msgstr "此清單已排序，最低層級在前。如果順序不正確，儲存後請在字典中重新排序。"
 
-#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
+#: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Only what's queried (recommended)"
 msgstr "僅查詢的內容（推薦）"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Untitled"
 msgstr "未命名"
 
@@ -14592,7 +14592,7 @@ msgid "Draw a box around a table, chart, or block of text on the page, or "
 "highlight a sentence. Avandar reads only what you mark."
 msgstr "在頁面上框選表格、圖表或文字區塊，或反白一個句子。Avandar 只會讀取您標記的內容。"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewBanner.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPagePreviewBanner/DataPagePreviewBanner.tsx
 msgid "Previewing this dashboard"
 msgstr "預覽此儀表板"
 
@@ -14661,7 +14661,7 @@ msgstr "其他相符項目"
 msgid "Point geometry"
 msgstr "點幾何"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Let's move these results to a dashboard"
 msgstr "讓我們將這些結果移至儀表板"
 
@@ -14718,8 +14718,8 @@ msgstr "此項目的新代碼清單"
 msgid "Add the datasets to combine."
 msgstr "新增要合併的資料集。"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageFailedMessage.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageMapPreview.tsx
 msgid "This map is no longer available."
 msgstr "此地圖已不再提供。"
 
@@ -14763,7 +14763,7 @@ msgstr "分級"
 msgid "More from the source"
 msgstr "來自來源的更多資訊"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/useUnpublishDataPageMutation.ts
 msgid "Please try again. Your dashboard is still published."
 msgstr "請再試一次。您的儀表板仍已發布。"
 
@@ -14772,7 +14772,7 @@ msgstr "請再試一次。您的儀表板仍已發布。"
 msgid "Red"
 msgstr "紅色"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Please try again. The published dashboard has not changed, so your new "
 "choices don't apply to it yet."
 msgstr "請再試一次。已發布的儀表板尚未變更，因此您的新選擇目前尚未套用。"
@@ -14795,18 +14795,18 @@ msgid "Keyword: {keyword}"
 msgstr "關鍵字：{keyword}"
 
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCardHeaderRow.tsx
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterColumnSelect.tsx
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/SortFields.tsx
 #: src/views/DataExplorerApp/QueryForm/QueryFiltersField/FilterFieldSelector/FilterFieldSelector.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedValuesTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SourceColumnSelect.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterColumnSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 msgid "Column"
 msgstr "欄位"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterEditor.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterEditor.tsx
 msgid "Remove local filter"
 msgstr "移除本地篩選器"
 
@@ -14856,9 +14856,9 @@ msgstr "請保持這個分頁開啟，直到完成。"
 msgid "Remove column {columnName}"
 msgstr "移除欄 {columnName}"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createTableBlockConfig.tsx
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/CsvParseControls.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "Delimiter"
 msgstr "分隔符"
 
@@ -14884,7 +14884,7 @@ msgstr "讀取為"
 msgid "Nothing is assigned to you."
 msgstr "沒有指派給您的項目。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/DataPageConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
 msgstr "第 {rowNum} 列 / 第 {colNum} 欄"
 
@@ -14913,7 +14913,7 @@ msgstr "請聯絡支援團隊以取得協助。"
 msgid "No columns have been added yet."
 msgstr "尚未添加任何欄位。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/PublishingAdvancedOptions.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/PublishingAdvancedOptions.tsx
 msgid "Advanced options"
 msgstr "進階選項"
 
@@ -14988,7 +14988,7 @@ msgstr "未勾選任何欄，因此字典會是空的。請返回並勾選字典
 msgid "Bin into a grid"
 msgstr "分箱至網格"
 
-#: src/views/DashboardApp/DashboardShareModal/mapPublishErrorMessage.ts
+#: src/views/DataPagesApp/DataPageShareModal/mapPublishErrorMessage.ts
 msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
 "but the popup leaves that column out, so publishing would reveal its "
 "values. Before publishing, open the map and use different columns for "
@@ -15029,12 +15029,12 @@ msgid "Bar gap"
 msgstr "長條圖間距"
 
 #: shared/copy/avaDataTypeLabel.ts
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createListBlockConfig.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Text"
@@ -15071,7 +15071,7 @@ msgstr "HAVING 使用複雜引數上的彙總函式 {funcName}；映射將述詞
 msgid "Save Dataset"
 msgstr "儲存資料集"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar position"
 msgstr "側邊欄位置"
 
@@ -15094,7 +15094,7 @@ msgstr "X 軸刻度顏色"
 msgid "Continue"
 msgstr "繼續"
 
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardListMode.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageListMode.tsx
 msgid "Search dashboards"
 msgstr "搜尋儀表板"
 
@@ -15131,7 +15131,7 @@ msgstr "尚未繪製"
 msgid "Selected document: {0}"
 msgstr "選定的文件：{0}"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Subtle"
 msgstr "細微"
 
@@ -15164,7 +15164,7 @@ msgstr "未找到工作區"
 msgid "{columnCountText} · {codedText}"
 msgstr "{columnCountText} · {codedText}"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Click \"Save\" to open the menu."
 msgstr "按一下「儲存」以開啟選單。"
 
@@ -15181,12 +15181,12 @@ msgid "Your workspace has used all {currentSeatUsage} of its {totalSeats} "
 "seats."
 msgstr "您的工作區已使用所有 {currentSeatUsage} 的 {totalSeats} 座位。"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "Someone else changed what this dashboard publishes, or your access "
 "changed. Close this window, open it again, and check the choices."
 msgstr "其他人已變更此儀表板發布的內容，或您的存取權限已變更。請關閉此視窗、重新開啟，然後檢查這些選項。"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "There's your answer"
 msgstr "這就是您的答案"
 
@@ -15228,7 +15228,7 @@ msgstr "無法載入此案件的活動"
 msgid "That query failed"
 msgstr "該查詢失敗"
 
-#: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/MapPBlockEmptyState.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/MapPBlock/MapPBlockEmptyState.tsx
 msgid "Pick a map in this block's settings."
 msgstr "請在此區塊的設定中選擇地圖。"
 
@@ -15271,7 +15271,7 @@ msgstr "無法尋找含義相同的欄位。此處的相符項目是依名稱和
 msgid "Pick"
 msgstr "選取"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Give the dashboard a name, then create it."
 msgstr "為儀表板命名，然後建立儀表板。"
 
@@ -15339,7 +15339,7 @@ msgstr "一般訪問"
 msgid "All topics"
 msgstr "所有主題"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/useDataPagePuckConfig.tsx
 msgid "Media"
 msgstr "媒體"
 
@@ -15363,7 +15363,7 @@ msgstr "尚無地圖"
 msgid "Change the records for {slotTitle}"
 msgstr "變更 {slotTitle} 的記錄"
 
-#: src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx
 msgid "Add a prompt and generate SQL to configure this visualization."
 msgstr "新增提示並生成 SQL 以配置此視覺化。"
 
@@ -15372,7 +15372,7 @@ msgid "Combined by"
 msgstr "合併依據"
 
 #: src/components/RichText/Gadget/GadgetActionsMenu/useGadgetActions.ts
-#: src/views/DashboardApp/DashboardShareModal/CopyShareUrlButton.tsx
+#: src/views/DataPagesApp/DataPageShareModal/CopyShareUrlButton.tsx
 msgid "Copy link"
 msgstr "複製連結"
 
@@ -15442,7 +15442,7 @@ msgstr "正在載入資料表和檢視表…"
 msgid "You need Case Records editor access to assign a record."
 msgstr "您需要 Case Records 編輯者存取權才能指派記錄。"
 
-#: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
+#: src/components/Nux/tutorials/firstDataPage/firstDataPage.ts
 msgid "Ask your first question"
 msgstr "提出您的第一個問題"
 
@@ -15450,7 +15450,7 @@ msgstr "提出您的第一個問題"
 msgid "Unavailable dataset"
 msgstr "無法使用的資料集"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishDashboardStatus/ChangeUrlButton.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/ChangeUrlButton.tsx
 msgid "Change URL"
 msgstr "變更網址"
 
@@ -15480,7 +15480,7 @@ msgid "{codedCount, plural, one {# with a code list: open the tag to read it} "
 "other {# with a code list: open the tag to read it}}"
 msgstr "{codedCount, plural, one {# 個有代碼清單：開啟標籤即可查看} other {# 個有代碼清單：開啟標籤即可查看}}"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageFailedMessage.tsx
 msgid "The dashboard changed while saving. Try again."
 msgstr "儲存時儀表板已變更。請再試一次。"
 
@@ -15504,7 +15504,7 @@ msgstr "略過此資料集"
 msgid "A dictionary this crosswalk uses changed. Reload the page and try again."
 msgstr "此交叉對照使用的字典已變更。請重新載入頁面後再試一次。"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewVisibilitySummary.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPagePreviewBanner/DataPagePreviewVisibilitySummary.tsx
 msgid "Published to your workspace."
 msgstr "已發布至您的工作區。"
 
@@ -15609,11 +15609,11 @@ msgid "Choose Displace or Aggregate only when the layer holds protection or "
 "health data that must not be mapped to a household."
 msgstr "僅當圖層包含不得對應至個別家庭的保護或健康資料時，才選擇「位移」或「彙總」。"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Stroke ({strokeWidth}px)"
 msgstr "筆劃 ({strokeWidth}px)"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishingActions/PrimaryActionLabel.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Publish to workspace"
 msgstr "發布至工作區"
 
@@ -15681,7 +15681,7 @@ msgstr "{datasetName} 已排除：自完成對應後，其欄位已有變更。�
 msgid "SELECT references column \"{columnName}\" not present in the dataset."
 msgstr "SELECT 參照的欄位「{columnName}」不在資料集內。"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/PublishesEveryColumnMessage.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/PublishesEveryColumnMessage.tsx
 msgid "Every column of \"{datasetName}\" will be published, not only those the "
 "charts show. To publish fewer, choose them under \"Advanced options\"."
 msgstr "「{datasetName}」的所有欄位都會發布，而不僅是圖表顯示的欄位。若要發布較少欄位，請在「進階選項」下選取。"
@@ -15693,8 +15693,8 @@ msgid "Upload a CSV, Excel, or PDF file, connect a Google Sheet, or browse the "
 msgstr "上傳 CSV、Excel 或 PDF 檔案、連結 Google Sheet，或瀏覽開放資料目錄。Avandar "
 "中的其他功能都建立在您從這裡匯入的內容之上。"
 
-#. placeholder {0}: dashboard.name
-#: src/views/GisApp/export/AddMapToDashboardModal/useAddMapToDashboard.tsx
+#. placeholder {0}: dataPage.name
+#: src/views/GisApp/export/AddMapToDataPageModal/useAddMapToDataPage.tsx
 msgid "Added this map to \"{0}\""
 msgstr "已將此地圖新增至「{0}」"
 
@@ -15732,12 +15732,12 @@ msgstr "載入中"
 msgid "Names the codes in {columnList}"
 msgstr "為 {columnList} 中的代碼命名"
 
-#: src/views/DashboardApp/DashboardEditorView/DeleteDashboardButton.tsx
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfButton.tsx
+#: src/views/DataPagesApp/DataPageEditorView/DeleteDataPageButton.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfButton.tsx
 msgid "Dashboard is not loaded yet."
 msgstr "儀表板尚未加載。"
 
-#: src/views/DashboardApp/AvaPage/utils/DashboardDesignTokens/DashboardDesignTokens.ts
+#: src/views/DataPagesApp/AvaPage/utils/DataPageDesignTokens/DataPageDesignTokens.ts
 msgid "Editorial serif"
 msgstr "編輯 serif"
 
@@ -15745,12 +15745,12 @@ msgstr "編輯 serif"
 msgid "Suggest target values"
 msgstr "建議目標值"
 
-#: src/views/DashboardApp/DashboardEditorView/DashboardEditorView.tsx
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/ExportPdfModal.tsx
-#: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
-#: src/views/DashboardApp/DashboardViewerView/DashboardViewerView.tsx
-#: src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal.tsx
-#: src/views/GisApp/export/AddMapToDashboardModal/AddMapToDashboardModal.tsx
+#: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageModal.tsx
+#: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPageViewerView.tsx
+#: src/views/GisApp/export/AddMapToDataPageModal/AddMapToDataPageModal.tsx
 msgid "Untitled dashboard"
 msgstr "無標題儀表板"
 
@@ -15770,7 +15770,7 @@ msgstr "清除 {label}"
 msgid "Scatter Plot"
 msgstr "散佈圖"
 
-#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+#: src/views/DataPagesApp/DataPageShareModal/useDataPagePublishingControl/usePublishDataPageMutation/usePublishDataPageMutation.ts
 msgid "This dashboard changed after you opened this window. Close this window, "
 "open it again, and review what will be published."
 msgstr "您開啟此視窗後，此儀表板已有變更。請關閉此視窗後重新開啟，並檢查即將發布的內容。"
@@ -15852,7 +15852,7 @@ msgstr "用於登錄您的帳戶。"
 msgid "Could not zoom to this cluster."
 msgstr "無法縮放至此叢集。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createFigureBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createFigureBlockConfig.tsx
 msgid "Add an image URL to render a figure."
 msgstr "新增圖片 URL 以呈現圖片。"
 
@@ -15860,8 +15860,8 @@ msgstr "新增圖片 URL 以呈現圖片。"
 msgid "Role & user groups"
 msgstr "角色與用戶群組"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogResultsHeader/DataCatalogActiveFilterChips.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
 msgid "Clear all"
 msgstr "清除所有"
 
@@ -15903,9 +15903,9 @@ msgstr "選取讀者應該看到的欄位"
 msgid "Removed statuses that records still use"
 msgstr "已移除紀錄仍在使用的狀態"
 
-#: src/views/DashboardApp/DashboardEditorView/ShareOnlyAccessAlert.tsx
-#: src/views/DashboardApp/DashboardListView/DashboardCard/BadgeRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaHeaderActions.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ShareOnlyAccessAlert.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
 msgid "Shared with you"
 msgstr "與您共享"
 
@@ -15913,11 +15913,11 @@ msgstr "與您共享"
 msgid "Run a query to configure a chart."
 msgstr "執行查詢以設定圖表。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createEmbedBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createEmbedBlockConfig.tsx
 msgid "Add a URL to embed a visualization or external content."
 msgstr "新增 URL 以嵌入視覺化內容或外部內容。"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar span"
 msgstr "側邊欄跨度"
 
@@ -15925,7 +15925,7 @@ msgstr "側邊欄跨度"
 msgid "matches pattern (legacy)"
 msgstr "符合模式（舊版）"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSectionConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createSectionConfig.tsx
 msgid "Max width"
 msgstr "最大寬度"
 
@@ -15937,7 +15937,7 @@ msgstr "變更位置"
 msgid "Not offline"
 msgstr "不離線"
 
-#: src/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewVisibilitySummary.tsx
+#: src/views/DataPagesApp/DataPageViewerView/DataPagePreviewBanner/DataPagePreviewVisibilitySummary.tsx
 msgid "This dashboard is published publicly."
 msgstr "此儀表板已公開發佈。"
 
@@ -15972,8 +15972,8 @@ msgstr "核准"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/permissions/ShareResourceModal/ShareResourceButton/ShareResourceButton.tsx
-#: src/views/DashboardApp/DashboardShareModal/DashboardShareButton.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
+#: src/views/DataPagesApp/DataPageShareModal/DataPageShareButton.tsx
 msgid "Share"
 msgstr "分享"
 
@@ -15981,7 +15981,7 @@ msgstr "分享"
 msgid "Learned from"
 msgstr "學習來源"
 
-#: src/views/DashboardApp/DashboardShareModal/SliceModeEditor/SliceModeEditor.tsx
+#: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Whole dataset"
 msgstr "整個數據集"
 
@@ -16013,8 +16013,8 @@ msgstr "{rowsText}，來自 {datasetsText}"
 msgid "Skip to layer settings"
 msgstr "跳至圖層設定"
 
-#. placeholder {0}: dashboard.name
-#: src/views/GisApp/export/AddMapToDashboardModal/useAddMapToDashboard.tsx
+#. placeholder {0}: dataPage.name
+#: src/views/GisApp/export/AddMapToDataPageModal/useAddMapToDataPage.tsx
 msgid "Created \"{0}\" with this map"
 msgstr "已使用此地圖建立「{0}」"
 
@@ -16046,7 +16046,7 @@ msgstr "刪除地點"
 msgid "Bottom left"
 msgstr "左下"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createDashboardRootConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Page title"
 msgstr "頁面標題"
 
@@ -16054,19 +16054,19 @@ msgstr "頁面標題"
 msgid "Add a dictionary above to pick its entries for these columns by hand."
 msgstr "請先在上方新增字典，再手動選取要套用至這些欄的項目。"
 
-#: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSubscriptionPField.tsx
 msgid "Some"
 msgstr "一些"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Arrow"
 msgstr "箭頭"
 
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createColumnsConfig.tsx
 msgid "Column 10"
 msgstr "第 10 欄"
 
-#: src/views/DashboardApp/DashboardShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
+#: src/views/DataPagesApp/DataPageShareModal/PublishMapLayersPreview/PublishMapLayersPreview.tsx
 msgid "Maps are published as what they show: each layer's shapes and popup "
 "columns, with displaced and aggregated layers already protected. The "
 "data behind them is not published."
@@ -16080,12 +16080,12 @@ msgstr "在 Y 軸上按一下有標籤的刻度。"
 msgid "Could not connect to the database"
 msgstr "無法連線至資料庫"
 
-#: src/views/DashboardApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
+#: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Values, comma-separated"
 msgstr "值，以逗號分隔"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
 msgid "Heading"
 msgstr "標題"
 
@@ -16093,9 +16093,9 @@ msgstr "標題"
 msgid "Add at least one series with an X and a Y column to draw it."
 msgstr "新增至少一個包含 X 和 Y 欄的數列以繪製圖表。"
 
-#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
+#: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
-#: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createQuoteBlockConfig.tsx
+#: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createQuoteBlockConfig.tsx
 msgid "Quote"
 msgstr "引用"
 
@@ -16154,7 +16154,7 @@ msgstr "按週"
 msgid "Processing, {remainingLabel} remaining"
 msgstr "處理中，剩餘 {remainingLabel}"
 
-#: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
+#: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationStyleControls.tsx
 msgid "Loose"
 msgstr "鬆散"
 
@@ -16175,7 +16175,7 @@ msgid "Annotation text"
 msgstr "註記文字"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
-#: src/views/DashboardApp/DashboardShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
+#: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Untitled chart"
 msgstr "未命名圖表"
 
@@ -16264,7 +16264,7 @@ msgstr "助手無法回答這個問題。請稍後再試。"
 msgid "Recommended next steps"
 msgstr "推薦的下一步"
 
-#: src/views/GisApp/export/AddMapToDashboardModal/AddMapToDashboardModal.tsx
+#: src/views/GisApp/export/AddMapToDataPageModal/AddMapToDataPageModal.tsx
 msgid "Pick a dashboard to add this map to, or create one."
 msgstr "選擇要新增此地圖的儀表板，或建立新的儀表板。"
 
@@ -16280,7 +16280,7 @@ msgstr "底端"
 msgid "Added {columnList}"
 msgstr "已新增 {columnList}"
 
-#: src/views/DashboardApp/DashboardListView/DashboardCard/BadgeRow.tsx
+#: src/views/DataPagesApp/DataPageListView/DataPageCard/BadgeRow.tsx
 msgid "Offline ready"
 msgstr "已準備離線"
 
@@ -16308,7 +16308,7 @@ msgstr "距離（{unitLabel}）"
 msgid "This plugin no longer includes {filePath}."
 msgstr "此外掛不再包含 {filePath}。"
 
-#: src/views/DashboardApp/DashboardShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
 msgid "Download PNG"
 msgstr "下載 PNG"
 
@@ -16317,7 +16317,7 @@ msgstr "下載 PNG"
 msgid "Description of {0}"
 msgstr "{0} 的說明"
 
-#: src/views/DashboardApp/DashboardShareModal/ShareUrlActions.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlActions.tsx
 msgid "Show QR code"
 msgstr "顯示 QR 碼"
 
@@ -16349,7 +16349,7 @@ msgstr "變為"
 msgid "Choose the minimum value"
 msgstr "選擇最小值"
 
-#: src/views/DashboardApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
+#: src/views/DataPagesApp/AvaPage/pblocks/FilterPBlock/useFilterPBlockConfig.tsx
 msgid "Mode"
 msgstr "模式"
 
