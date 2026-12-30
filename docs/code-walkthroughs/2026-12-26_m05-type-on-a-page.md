@@ -739,9 +739,10 @@ Live screenshots are blocked because no development server is running in this en
 
 App toolbar excerpt when another tab saved a newer revision (SaveStatus stale state, schematic: exact word breaks vary by width and language):
 +------------------------------------------------------------------------------+
-| Page  [ Not saved. This page was changed somewhere else. Copy ... ] [ Undo ] [ Redo ] |
+| Page  [ Not saved. This page was changed somewhere ... ]   [ Undo ] [ Redo ] |
 +------------------------------------------------------------------------------+
 Full status text: "Not saved. This page was changed somewhere else. Copy anything you want to keep, then reload. Reloading loses your unsaved changes." The status wraps inside its max width of 380 beside Undo and Redo on one toolbar row at the checked window size, so the toolbar is taller in stale only and its height varies by language. The full toolbar row also holds the sidebar toggle, the Page title, the offline indicator, Send feedback when enabled, and Chat when available.
+Checked at 1440x720. At about 800px or less with chat open and Send feedback enabled, Chat can leave the toolbar in French and Swahili even when the page is saved: French measures 22 of 48px of Chat inside at 800px and 0 of 48px at 768px, against 44 of 44px and 34 of 42px before the one-row fix. Send feedback is off by default, and with it off Chat stays inside at those widths. Revisit narrow toolbar wrapping before this editor opens to users off its development-only route.
 
 Wireframe key:
   A  PageBar inside AppSlate toolbarButtonSection: SaveStatus + UndoRedoButtons
@@ -948,6 +949,10 @@ marked "No action required".
 
    ```sh
    pnpm test:e2e tests/e2e/data-page-gadget-blocks.spec.ts
+   ```
+
+   ```sh
+   pnpm test:e2e tests/e2e/data-page-toolbar.spec.ts
    ```
 
 </small>
