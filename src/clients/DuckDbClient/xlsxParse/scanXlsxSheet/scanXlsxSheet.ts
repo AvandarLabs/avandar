@@ -33,8 +33,9 @@ const NEXT_TAG =
 const ROW_START = /^<(?:\w+:)?row/;
 const CELL_START = /^<(?:\w+:)?c/;
 const OPEN_CELL = /<(?:\w+:)?c[\s>]/;
-const ROW_NUMBER = /\sr=["'](\d+)["']/;
-const CELL_REFERENCE = /\sr=["']([A-Z]+)\d+["']/;
+const REFERENCE_ATTRIBUTE = /\sr=["']([^"']*)["']/;
+const ROW_DIGITS = /^\d+$/;
+const CELL_REFERENCE = /^([A-Z]+)(\d+)$/;
 const CELL_TYPE = /\st=["'](\w+)["']/;
 const CELL_STYLE = /\ss=["'](\d+)["']/;
 const CELL_VALUE =
@@ -113,7 +114,7 @@ function _addDataCell({
   if ((rowIndex + 1) * width > MAX_TABLE_CELLS) {
     throw new XlsxImportError({ code: "table-too-large" });
   }
-  scan.lastDataRow = Math.max(scan.lastDataRow, scan.row);
+  scan.lastDataRow = scan.row;
   const column = scan.columns.get(scan.column) ?? {
     kinds: new Set(),
     hasFraction: false,
@@ -159,6 +160,24 @@ function _addCell({
   }
 }
 
+function _readCellColumn({
+  scan,
+  attributes,
+}: {
+  scan: TableScan;
+  attributes: string;
+}): number {
+  const rawReference = REFERENCE_ATTRIBUTE.exec(attributes)?.[1];
+  if (rawReference === undefined) {
+    return scan.column + 1;
+  }
+  const match = CELL_REFERENCE.exec(rawReference);
+  if (!match || Number(match[2]) !== scan.row) {
+    throw new XlsxImportError({ code: "not-a-workbook" });
+  }
+  return _getColumnNumber(match[1]!);
+}
+
 function _readCell({
   scan,
   attributes,
@@ -169,9 +188,11 @@ function _readCell({
   content: string;
 }): void {
   _assertBound({ value: scan.row, max: MAX_ROWS });
-  const reference = CELL_REFERENCE.exec(attributes);
-  const column = reference ? _getColumnNumber(reference[1]!) : scan.column + 1;
+  const column = _readCellColumn({ scan, attributes });
   _assertBound({ value: column, max: MAX_COLUMNS });
+  if (column <= scan.column) {
+    throw new XlsxImportError({ code: "not-a-workbook" });
+  }
   scan.column = column;
   if (scan.tableRow === undefined) {
     scan.tableRow = scan.row + scan.rowsToSkip;
@@ -196,6 +217,29 @@ function _readCell({
   }
 }
 
+function _readRow({
+  scan,
+  attributes,
+}: {
+  scan: TableScan;
+  attributes: string;
+}): void {
+  const rawRow = REFERENCE_ATTRIBUTE.exec(attributes)?.[1];
+  if (rawRow !== undefined && !ROW_DIGITS.test(rawRow)) {
+    throw new XlsxImportError({ code: "not-a-workbook" });
+  }
+  const row = rawRow === undefined ? scan.row + 1 : Number(rawRow);
+  _assertBound({ value: row, max: MAX_ROWS });
+  if (row <= scan.row) {
+    throw new XlsxImportError({ code: "not-a-workbook" });
+  }
+  scan.row = row;
+  scan.column = 0;
+  if (scan.tableRow !== undefined && scan.row > scan.lastDataRow + 1) {
+    scan.isDone = true;
+  }
+}
+
 /** Reads one more piece of the worksheet's XML. */
 function _readPiece({ scan, xml }: { scan: TableScan; xml: string }): void {
   const text = scan.unread + xml;
@@ -209,14 +253,7 @@ function _readPiece({ scan, xml }: { scan: TableScan; xml: string }): void {
     position = NEXT_TAG.lastIndex;
     const [matched, rowAttributes = "", attributes = "", content = ""] = tag;
     if (ROW_START.test(matched)) {
-      const rowNumber = ROW_NUMBER.exec(rowAttributes)?.[1];
-      const row = rowNumber ? Number(rowNumber) : scan.row + 1;
-      _assertBound({ value: row, max: MAX_ROWS });
-      scan.row = row;
-      scan.column = 0;
-      if (scan.tableRow !== undefined && scan.row > scan.lastDataRow + 1) {
-        scan.isDone = true;
-      }
+      _readRow({ scan, attributes: rowAttributes });
     } else if (CELL_START.test(matched)) {
       _readCell({ scan, attributes, content });
     } else {
@@ -297,11 +334,9 @@ function _yieldToPage(): Promise<void> {
 async function _readSheet({
   options,
   pieces,
-  requireComplete,
 }: {
   options: Readonly<ScanOptions>;
   pieces: Iterable<Uint8Array>;
-  requireComplete: boolean;
 }): Promise<XlsxTable | undefined> {
   const scan = _makeTableScan(options);
   const decoder = new TextDecoder();
@@ -317,8 +352,8 @@ async function _readSheet({
       sliceStart = performance.now();
     }
   }
-  if (requireComplete && !scan.isDone) {
-    throw new Error("Incomplete worksheet stream");
+  if (!scan.isDone) {
+    throw new XlsxImportError({ code: "not-a-workbook" });
   }
   return _makeTable(scan);
 }
@@ -346,7 +381,6 @@ export async function scanXlsxSheet(
     return await _readSheet({
       options,
       pieces: XlsxSheetBytes.stream(options),
-      requireComplete: true,
     });
   } catch (error) {
     options.signal?.throwIfAborted();
@@ -359,7 +393,6 @@ export async function scanXlsxSheet(
     return await _readSheet({
       options,
       pieces: XlsxSheetBytes.unzip(options),
-      requireComplete: false,
     });
   } catch (cause) {
     options.signal?.throwIfAborted();

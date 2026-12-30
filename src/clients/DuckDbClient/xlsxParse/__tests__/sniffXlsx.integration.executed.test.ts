@@ -244,6 +244,26 @@ describe("sniffXlsx worksheets", () => {
     });
     expect((await _sniff({ file })).previewRows).toEqual([{ a: 1 }]);
   });
+
+  it("refuses out-of-order cells and truncated worksheet XML without breaking DuckDB", async () => {
+    const outOfOrder = _sheet(
+      '<row r="1"><c r="C1"><v>3</v></c><c r="A1"><v>1</v></c></row>',
+    );
+    const truncated = makeWorkbookFile({
+      sheets: { Data: "" },
+      parts: {
+        "xl/worksheets/sheet1.xml":
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1"><v>1</v></c></row>',
+      },
+    });
+    await expect(_sniff({ file: outOfOrder })).rejects.toMatchObject({
+      code: "not-a-workbook",
+    });
+    await expect(_sniff({ file: truncated })).rejects.toMatchObject({
+      code: "not-a-workbook",
+    });
+    expect(wasm.query("SELECT 1 AS ok")).toEqual([{ ok: 1 }]);
+  });
 });
 
 describe("sniffXlsx Parquet", () => {

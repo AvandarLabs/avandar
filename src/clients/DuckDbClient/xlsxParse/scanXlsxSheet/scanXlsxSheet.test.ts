@@ -364,12 +364,50 @@ describe("scanXlsxSheet", () => {
     ]);
   });
 
-  it("keeps the highest row count when rows appear out of order", async () => {
-    const table = await _scan({
-      bytes: _zip(
+  it.each([
+    [
+      "out-of-order rows",
+      _zip(
         '<row r="1"><c r="A1"><v>1</v></c></row><row r="2"><c r="A2"><v>2</v></c></row><row r="1"><c r="B1"><v>3</v></c></row>',
       ),
+    ],
+    [
+      "duplicate rows",
+      _zip(
+        '<row r="1"><c r="A1"><v>1</v></c></row><row r="1"><c r="B1"><v>2</v></c></row>',
+      ),
+    ],
+    [
+      "out-of-order cells",
+      _zip('<row r="1"><c r="C1"><v>3</v></c><c r="A1"><v>1</v></c></row>'),
+    ],
+    [
+      "duplicate cells",
+      _zip('<row r="1"><c r="A1"><v>1</v></c><c r="A1"><v>2</v></c></row>'),
+    ],
+    [
+      "a cell reference on another row",
+      _zip('<row r="1"><c r="A5"><v>1</v></c></row>'),
+    ],
+    [
+      "a malformed cell reference",
+      _zip('<row r="1"><c r="BAD"><v>1</v></c></row>'),
+    ],
+    [
+      "a malformed row reference",
+      _zip('<row r="bad"><c r="A1"><v>1</v></c></row>'),
+    ],
+    [
+      "truncated worksheet XML without closing sheetData",
+      zipSync({
+        [PATH]: strToU8(
+          '<worksheet><sheetData><row r="1"><c r="A1"><v>1</v></c></row>',
+        ),
+      }),
+    ],
+  ])("refuses %s as not-a-workbook", async (_, bytes) => {
+    await expect(_scan({ bytes })).rejects.toMatchObject({
+      code: "not-a-workbook",
     });
-    expect(table?.rowCount).toBe(2);
   });
 });
