@@ -3,6 +3,7 @@
  * `locationSameSessionAuth.integration.test.ts`.
  */
 
+import { Model } from "@avandar/models";
 import { MIMEType } from "@avandar/utils";
 import {
   LOCATED_CITY_COLUMN_ID,
@@ -17,8 +18,30 @@ import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/Loc
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { Profile } from "$/models/Profile/Profile";
+import type { CatalogReadsTestDependencies } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
+import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { QueryMediatorFactory as QueryMediatorFactoryType } from "@/clients/qetl/QueryMediator/QueryMediator";
+import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator.types";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
+
+/** Deferred promise handle pair for deterministic concurrency tests. */
+export type SameSessionDeferred<T> = Readonly<{
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (reason?: unknown) => void;
+}>;
+
+/** Query result shape returned by mocked unconfigured street SQL queries. */
+export type StreetQueryResult = Readonly<{
+  data: ReadonlyArray<Readonly<{ street_name: string }>>;
+}>;
+
+/** Deferred handles controlling one suspended `runRawQueryMock` call. */
+export type SuspendedRawQuery = Readonly<{
+  queryStarted: SameSessionDeferred<void>;
+  finishRawQuery: SameSessionDeferred<StreetQueryResult>;
+}>;
 
 /** Secondary dataset ID tracked as joined in desktop mirror-refresh tests. */
 export const JOINED_DATASET_ID =
@@ -28,9 +51,9 @@ export const JOINED_DATASET_ID =
 export const STREET_QUERY_SQL = `SELECT "street_name" FROM "${LOCATED_DATASET_ID}"`;
 
 /** Default single-row query result for unconfigured dataset tests. */
-export const STREET_QUERY_RESULT = {
-  data: [{ street_name: "221B Baker St" }],
-};
+export const STREET_QUERY_RESULT: StreetQueryResult = Object.freeze({
+  data: Object.freeze([Object.freeze({ street_name: "221B Baker St" })]),
+});
 
 /** Physical columns for the unconfigured dataset in same-session tests. */
 export const UNCONFIGURED_COLUMNS: readonly DatasetColumn.T[] = [
@@ -48,12 +71,14 @@ export const UNCONFIGURED_COLUMNS: readonly DatasetColumn.T[] = [
   }),
 ];
 
+const FIXTURE_PROFILE_ID = "00000000-0000-4000-8000-000000000010" as Profile.Id;
+const FIXTURE_TIMESTAMP = "2026-12-20T10:00:00.000Z";
 const SEEDED_PARQUET_BLOB = new Blob(["seeded-physical-parquet"], {
   type: MIMEType.APPLICATION_PARQUET,
 });
 
 /** Creates a manually resolvable/rejectable promise pair. */
-export function createDeferred<T>() {
+export function createDeferred<T>(): SameSessionDeferred<T> {
   let resolve!: (value: T) => void;
   let reject!: (reason?: unknown) => void;
   const promise = new Promise<T>((res, rej) => {
@@ -63,8 +88,19 @@ export function createDeferred<T>() {
   return { promise, resolve, reject };
 }
 
+/** Captures a `LocationReadScope` ticket for the unconfigured dataset. */
+export function captureLocatedDatasetTicket(): LocationReadScopeTicket {
+  return LocationReadScope.capture({
+    userId: LOCATED_USER_ID,
+    workspaceId: LOCATED_WORKSPACE_ID,
+    datasetId: LOCATED_DATASET_ID,
+  });
+}
+
 /** Seeds an in-memory relation cache with the default unconfigured dataset. */
-export async function createSeededUnconfiguredRelationCache(): Promise<InMemoryRelationCache> {
+export async function createSeededUnconfiguredRelationCache(): Promise<
+  InMemoryRelationCache
+> {
   const relationCache = createInMemoryRelationCache();
   await relationCache.write({
     identity: {
@@ -84,12 +120,12 @@ export async function createSeededUnconfiguredRelationCache(): Promise<InMemoryR
 export function suspendNextRawQuery(
   runRawQueryMock: Readonly<{
     mockImplementationOnce: (
-      fn: () => Promise<typeof STREET_QUERY_RESULT>,
+      fn: () => Promise<StreetQueryResult>,
     ) => unknown;
   }>,
-) {
+): SuspendedRawQuery {
   const queryStarted = createDeferred<void>();
-  const finishRawQuery = createDeferred<typeof STREET_QUERY_RESULT>();
+  const finishRawQuery = createDeferred<StreetQueryResult>();
   runRawQueryMock.mockImplementationOnce(() => {
     queryStarted.resolve();
     return finishRawQuery.promise;
@@ -103,7 +139,7 @@ export function createSameSessionWorkspaceMediator(
     queryMediatorFactory: typeof QueryMediatorFactoryType;
     relationCache: InMemoryRelationCache;
   }>,
-) {
+): IQueryMediator {
   return options.queryMediatorFactory.create("QueryMediator", {
     state: {
       workspaceAuthorization: {
@@ -126,7 +162,8 @@ export function createSameSessionWorkspaceMediator(
 }
 
 /** Returns dataset-only authorization overrides for `CatalogReads` builders. */
-export function createSameSessionCatalogAuthDeps() {
+export function createSameSessionCatalogAuthDeps():
+  CatalogReadsTestDependencies {
   return {
     waitForPlatform: async (): Promise<"web"> => {
       return "web";
@@ -135,10 +172,19 @@ export function createSameSessionCatalogAuthDeps() {
       return true;
     },
     getDatasetById: async ({ id }: { id: Dataset.Id }): Promise<Dataset.T> => {
-      return {
+      return Model.make("Dataset", {
         id,
         workspaceId: LOCATED_WORKSPACE_ID,
-      } as Dataset.T;
+        ownerId: LOCATED_USER_ID,
+        ownerProfileId: FIXTURE_PROFILE_ID,
+        name: "Unconfigured Dataset",
+        description: undefined,
+        sourceType: "csv_file",
+        isRestricted: false,
+        dateOfLastSync: undefined,
+        createdAt: FIXTURE_TIMESTAMP,
+        updatedAt: FIXTURE_TIMESTAMP,
+      });
     },
     assertMembershipFn: async () => {
       return LOCATED_USER_ID;

@@ -265,17 +265,19 @@ async function _assertInitialSnapshotsOrRetire(
   );
 }
 
+type RetireAndThrowIfObsoleteAfterLoadOptions = Readonly<{
+  loadOptions: Readonly<LoadRelationBytesOptions>;
+  scopeGuard: Readonly<{
+    workspaceAuthorization?: WorkspaceRunnerAuthorization;
+    ticketsByDatasetId?: Readonly<Record<string, LocationReadScopeTicket>>;
+  }>;
+  touchedDatasetIds: ReadonlySet<Dataset.Id>;
+  uncommittedDatasetIds: ReadonlySet<Dataset.Id>;
+  settled: ReadonlyArray<PromiseSettledResult<SingleRelationLoadEntry>>;
+}>;
+
 async function _retireAndThrowIfObsoleteAfterLoad(
-  options: Readonly<{
-    loadOptions: Readonly<LoadRelationBytesOptions>;
-    scopeGuard: Readonly<{
-      workspaceAuthorization?: WorkspaceRunnerAuthorization;
-      ticketsByDatasetId?: Readonly<Record<string, LocationReadScopeTicket>>;
-    }>;
-    touchedDatasetIds: ReadonlySet<Dataset.Id>;
-    uncommittedDatasetIds: ReadonlySet<Dataset.Id>;
-    settled: ReadonlyArray<PromiseSettledResult<SingleRelationLoadEntry>>;
-  }>,
+  options: RetireAndThrowIfObsoleteAfterLoadOptions,
 ): Promise<void> {
   const scopeError = getQueryScopeErrorIfObsolete(options.scopeGuard);
   const obsoleteSnapshotDatasetIds = getObsoleteSnapshotDatasetIds(

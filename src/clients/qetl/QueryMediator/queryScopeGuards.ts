@@ -297,13 +297,16 @@ export async function runWithLeasedScopeGuard<Result>(
     return result;
   } catch (error: unknown) {
     const scopeError = getQueryScopeErrorIfObsolete(options);
-    if (scopeError !== undefined) {
-      await retireObsoleteDatasetsUnderLease(options);
-      throw isLocationAuthDeniedError(error) ? error : scopeError;
-    }
     const obsoleteSnapshotDatasetIds = getObsoleteSnapshotDatasetIds(
       options.snapshotProofsByDatasetId,
     );
+    if (scopeError !== undefined) {
+      await retireObsoleteDatasetsUnderLease({
+        ...options,
+        obsoleteSnapshotDatasetIds,
+      });
+      throw isLocationAuthDeniedError(error) ? error : scopeError;
+    }
     if (obsoleteSnapshotDatasetIds.length > 0) {
       await retireObsoleteDatasetsUnderLease({
         ...options,

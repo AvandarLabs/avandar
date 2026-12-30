@@ -34,15 +34,32 @@ const latestBuilderAttemptIdBySlot = new Map<string, number>();
 
 let requestSequence = 0;
 
-function _slotKey(
-  options: Readonly<{ kind: LocationSnapshotKind; datasetId: Dataset.Id }>,
-): string {
+type RequestSlotOptions = Readonly<{
+  kind: LocationSnapshotKind;
+  datasetId: Dataset.Id;
+}>;
+
+type RequestIdOptions = RequestSlotOptions & Readonly<{ requestId: number }>;
+
+function _slotKey(options: RequestSlotOptions): string {
   return `${options.kind}:${options.datasetId}`;
 }
 
+function _getTrackedEpochAndRevisionIds(): Dataset.Id[] {
+  return [
+    ...datasetSnapshotEpochById.keys(),
+    ...datasetFoundEpochById.keys(),
+    ...knownBindingRevisionByDatasetId.keys(),
+  ];
+}
+
 function _advanceEpochsAndResetTracking(
-  datasetIds: ReadonlySet<Dataset.Id>,
+  options: Readonly<{
+    datasetIds: ReadonlySet<Dataset.Id>;
+    preserveUnboundRevisions: boolean;
+  }>,
 ): void {
+  const { datasetIds, preserveUnboundRevisions } = options;
   datasetIds.forEach((datasetId) => {
     datasetSnapshotEpochById.set(
       datasetId,
@@ -53,7 +70,13 @@ function _advanceEpochsAndResetTracking(
       (datasetFoundEpochById.get(datasetId) ?? 0) + 1,
     );
   });
-  knownBindingRevisionByDatasetId.clear();
+  if (preserveUnboundRevisions) {
+    datasetIds.forEach((datasetId) => {
+      knownBindingRevisionByDatasetId.delete(datasetId);
+    });
+  } else {
+    knownBindingRevisionByDatasetId.clear();
+  }
   latestRequestIdBySlot.clear();
   latestBuilderAttemptIdBySlot.clear();
 }
@@ -152,13 +175,10 @@ export function advanceDatasetFoundEpoch(datasetId: Dataset.Id): number {
 
 /** Advances all tracked dataset epochs and clears revisions on revokes. */
 export function advanceAllTrackedSnapshotEpochs(): void {
-  _advanceEpochsAndResetTracking(
-    new Set<Dataset.Id>([
-      ...datasetSnapshotEpochById.keys(),
-      ...datasetFoundEpochById.keys(),
-      ...knownBindingRevisionByDatasetId.keys(),
-    ]),
-  );
+  _advanceEpochsAndResetTracking({
+    datasetIds: new Set<Dataset.Id>(_getTrackedEpochAndRevisionIds()),
+    preserveUnboundRevisions: false,
+  });
 }
 
 /**
@@ -169,11 +189,7 @@ export function advanceCatalogTransitionSnapshotEpochs(
   joinedDatasetIds: readonly Dataset.Id[],
 ): void {
   const targetIds = new Set<Dataset.Id>(joinedDatasetIds);
-  for (const id of [
-    ...datasetSnapshotEpochById.keys(),
-    ...datasetFoundEpochById.keys(),
-    ...knownBindingRevisionByDatasetId.keys(),
-  ]) {
+  _getTrackedEpochAndRevisionIds().forEach((id) => {
     if (
       (datasetSnapshotEpochById.get(id) ?? 0) > 0 ||
       (datasetFoundEpochById.get(id) ?? 0) > 0 ||
@@ -181,8 +197,11 @@ export function advanceCatalogTransitionSnapshotEpochs(
     ) {
       targetIds.add(id);
     }
-  }
-  _advanceEpochsAndResetTracking(targetIds);
+  });
+  _advanceEpochsAndResetTracking({
+    datasetIds: targetIds,
+    preserveUnboundRevisions: true,
+  });
 }
 
 /** Allocates a monotonically increasing request ID for location reads. */
@@ -192,56 +211,36 @@ export function nextLocationRequestId(): number {
 }
 
 /** Records `requestId` as the latest watermark for `(kind, datasetId)`. */
-export function setLatestRequestId(
-  options: Readonly<{
-    kind: LocationSnapshotKind;
-    datasetId: Dataset.Id;
-    requestId: number;
-  }>,
-): void {
+export function setLatestRequestId(options: RequestIdOptions): void {
   latestRequestIdBySlot.set(_slotKey(options), options.requestId);
 }
 
 /** Returns the latest recorded executor request ID for `(kind, datasetId)`. */
 export function getLatestRequestId(
-  options: Readonly<{ kind: LocationSnapshotKind; datasetId: Dataset.Id }>,
+  options: RequestSlotOptions,
 ): number | undefined {
   return latestRequestIdBySlot.get(_slotKey(options));
 }
 
 /** Reports whether `requestId` still matches the latest request watermark. */
-export function isLatestRequestId(
-  options: Readonly<{
-    kind: LocationSnapshotKind;
-    datasetId: Dataset.Id;
-    requestId: number;
-  }>,
-): boolean {
+export function isLatestRequestId(options: RequestIdOptions): boolean {
   return latestRequestIdBySlot.get(_slotKey(options)) === options.requestId;
 }
 
 /** Records the latest pre-token builder attempt ID for `(kind, datasetId)`. */
-export function setLatestBuilderAttemptId(
-  options: Readonly<{
-    kind: LocationSnapshotKind;
-    datasetId: Dataset.Id;
-    requestId: number;
-  }>,
-): void {
+export function setLatestBuilderAttemptId(options: RequestIdOptions): void {
   latestBuilderAttemptIdBySlot.set(_slotKey(options), options.requestId);
 }
 
 /** Returns the latest pre-token builder attempt ID for `(kind, datasetId)`. */
 export function getLatestBuilderAttemptId(
-  options: Readonly<{ kind: LocationSnapshotKind; datasetId: Dataset.Id }>,
+  options: RequestSlotOptions,
 ): number | undefined {
   return latestBuilderAttemptIdBySlot.get(_slotKey(options));
 }
 
 /** Clears recorded active request and builder IDs for `(kind, datasetId)`. */
-export function clearLatestRequestId(
-  options: Readonly<{ kind: LocationSnapshotKind; datasetId: Dataset.Id }>,
-): void {
+export function clearLatestRequestId(options: RequestSlotOptions): void {
   const key = _slotKey(options);
   latestRequestIdBySlot.delete(key);
   latestBuilderAttemptIdBySlot.delete(key);
@@ -270,9 +269,7 @@ export function clearKnownBindingRevision(datasetId: Dataset.Id): void {
 export function getAllTrackedDatasetIds(): Dataset.Id[] {
   return Array.from(
     new Set<Dataset.Id>([
-      ...datasetSnapshotEpochById.keys(),
-      ...datasetFoundEpochById.keys(),
-      ...knownBindingRevisionByDatasetId.keys(),
+      ..._getTrackedEpochAndRevisionIds(),
       ...QueryableRelationColumns.getRecordedDatasetIds(),
     ]),
   );

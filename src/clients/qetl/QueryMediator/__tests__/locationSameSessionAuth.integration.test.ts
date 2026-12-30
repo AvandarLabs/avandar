@@ -21,6 +21,7 @@ import {
   makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import {
+  captureLocatedDatasetTicket,
   createSameSessionCatalogAuthDeps,
   createSameSessionWorkspaceMediator,
   createSeededUnconfiguredRelationCache,
@@ -201,6 +202,45 @@ function _createWorkspaceMediator() {
   });
 }
 
+async function _runSuspendedUnboundQuery(
+  options: Readonly<{
+    mediator?: ReturnType<typeof _createWorkspaceMediator>;
+    onSuspended: () => void;
+  }>,
+): Promise<void> {
+  const { queryStarted, finishRawQuery } = suspendNextRawQuery(runRawQueryMock);
+  const mediator = options.mediator ?? _createWorkspaceMediator();
+  const query = mediator.runQuery({ rawSql: STREET_QUERY_SQL });
+  await queryStarted.promise;
+  options.onSuspended();
+  finishRawQuery.resolve(STREET_QUERY_RESULT);
+  await expect(query).resolves.toEqual(STREET_QUERY_RESULT);
+}
+
+async function _assertUnboundProofSurvivesThenInvalidatesOnRebind(
+  onSuspended: () => void,
+): Promise<void> {
+  const ticket = captureLocatedDatasetTicket();
+  const unboundRead = await CatalogReads.readGeocodingBindingWithProof(ticket);
+  expect(unboundRead.binding).toBeNull();
+
+  await _runSuspendedUnboundQuery({ onSuspended });
+  await LocationReadScope.flushPendingCleanups();
+  expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
+  expect(loadParquetMock).toHaveBeenCalledTimes(1);
+  expect(LocationSnapshots.isConsumptionProofCurrent(unboundRead.proof)).toBe(
+    true,
+  );
+
+  bindingGetByDatasetIdMock.mockResolvedValueOnce(
+    makeLocationSettingsForTest(),
+  );
+  await CatalogReads.readGeocodingBindingWithProof(ticket);
+  expect(LocationSnapshots.isConsumptionProofCurrent(unboundRead.proof)).toBe(
+    false,
+  );
+}
+
 beforeAll(async () => {
   ({ QueryMediatorFactory } =
     await import("@/clients/qetl/QueryMediator/QueryMediator"));
@@ -234,23 +274,19 @@ afterEach(async () => {
 
 describe("QueryMediator same-session auth and reconnect stability", () => {
   it("keeps in-flight no-settings queries running with zero view drops and zero extra reloads across unchanged SIGNED_IN, TOKEN_REFRESHED, and online reconnect", async () => {
-    const { queryStarted, finishRawQuery } =
-      suspendNextRawQuery(runRawQueryMock);
     const mediator = _createWorkspaceMediator();
-
-    const firstQuery = mediator.runQuery({ rawSql: STREET_QUERY_SQL });
-    await queryStarted.promise;
-
-    LocationReadScope.onAuthChange("SIGNED_IN", LOCATED_USER_ID, {
-      sessionId: "sess-1",
+    await _runSuspendedUnboundQuery({
+      mediator,
+      onSuspended: () => {
+        LocationReadScope.onAuthChange("SIGNED_IN", LOCATED_USER_ID, {
+          sessionId: "sess-1",
+        });
+        LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID, {
+          sessionId: "sess-1",
+        });
+        LocationReadScope.onReconnect();
+      },
     });
-    LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID, {
-      sessionId: "sess-1",
-    });
-    LocationReadScope.onReconnect();
-
-    finishRawQuery.resolve(STREET_QUERY_RESULT);
-    await expect(firstQuery).resolves.toEqual(STREET_QUERY_RESULT);
     expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
 
@@ -317,31 +353,26 @@ describe("QueryMediator same-session auth and reconnect stability", () => {
   });
 
   it("keeps an in-flight ordinary unbound query intact across mirrorRefreshed and preserves subsequent reconnect stability", async () => {
-    const first = suspendNextRawQuery(runRawQueryMock);
     const mediator = _createWorkspaceMediator();
-
-    const firstQuery = mediator.runQuery({ rawSql: STREET_QUERY_SQL });
-    await first.queryStarted.promise;
-
-    LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID, {
-      mirrorRefreshed: true,
+    await _runSuspendedUnboundQuery({
+      mediator,
+      onSuspended: () => {
+        LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID, {
+          mirrorRefreshed: true,
+        });
+      },
     });
-    first.finishRawQuery.resolve(STREET_QUERY_RESULT);
-    await expect(firstQuery).resolves.toEqual(STREET_QUERY_RESULT);
     await LocationReadScope.flushPendingCleanups();
-
     expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
 
     getTableOrViewNamesMock.mockResolvedValue([LOCATED_DATASET_ID]);
-    const second = suspendNextRawQuery(runRawQueryMock);
-    const secondQuery = mediator.runQuery({ rawSql: STREET_QUERY_SQL });
-    await second.queryStarted.promise;
-
-    LocationReadScope.onReconnect();
-    second.finishRawQuery.resolve(STREET_QUERY_RESULT);
-    await expect(secondQuery).resolves.toEqual(STREET_QUERY_RESULT);
-
+    await _runSuspendedUnboundQuery({
+      mediator,
+      onSuspended: () => {
+        LocationReadScope.onReconnect();
+      },
+    });
     expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
   });
@@ -352,36 +383,17 @@ describe("QueryMediator same-session auth and reconnect stability", () => {
         CatalogReads.getFoundLocationsQuery(LOCATED_DATASET_ID),
       ),
     ).toEqual([]);
-    const ticket = LocationReadScope.capture({
-      userId: LOCATED_USER_ID,
-      workspaceId: LOCATED_WORKSPACE_ID,
-      datasetId: LOCATED_DATASET_ID,
+    await _assertUnboundProofSurvivesThenInvalidatesOnRebind(() => {
+      LocationReadScope.onReconnect();
     });
-    const unboundRead =
-      await CatalogReads.readGeocodingBindingWithProof(ticket);
-    expect(unboundRead.binding).toBeNull();
+  });
 
-    const { queryStarted, finishRawQuery } =
-      suspendNextRawQuery(runRawQueryMock);
-    const mediator = _createWorkspaceMediator();
-    const inFlightQuery = mediator.runQuery({ rawSql: STREET_QUERY_SQL });
-    await queryStarted.promise;
-
-    LocationReadScope.onReconnect();
-    finishRawQuery.resolve(STREET_QUERY_RESULT);
-    await expect(inFlightQuery).resolves.toEqual(STREET_QUERY_RESULT);
-    expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
-    expect(loadParquetMock).toHaveBeenCalledTimes(1);
-    expect(LocationSnapshots.isConsumptionProofCurrent(unboundRead.proof)).toBe(
-      true,
-    );
-
-    bindingGetByDatasetIdMock.mockResolvedValueOnce(
-      makeLocationSettingsForTest(),
-    );
-    await CatalogReads.readGeocodingBindingWithProof(ticket);
-    expect(LocationSnapshots.isConsumptionProofCurrent(unboundRead.proof)).toBe(
-      false,
-    );
+  it("keeps an in-flight unbound query intact across consecutive onReconnect and mirrorRefreshed transitions while invalidating on real rebind", async () => {
+    await _assertUnboundProofSurvivesThenInvalidatesOnRebind(() => {
+      LocationReadScope.onReconnect();
+      LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID, {
+        mirrorRefreshed: true,
+      });
+    });
   });
 });

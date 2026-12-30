@@ -3,6 +3,7 @@
  * mock client collaborators, and ticket/deferred helpers.
  */
 
+import { Model } from "@avandar/models";
 import { QueryClient } from "@tanstack/react-query";
 import { vi } from "vitest";
 import {
@@ -15,7 +16,16 @@ import {
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { Profile } from "$/models/Profile/Profile";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+
+/** Deferred promise handle pair for `CatalogReads` concurrency tests. */
+export type CatalogReadsDeferred<T> = Readonly<{
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (reason?: unknown) => void;
+}>;
 
 /** Test harness state installed before each `CatalogReads` test. */
 export type CatalogReadsTestHarness = Readonly<{
@@ -27,8 +37,11 @@ export type CatalogReadsTestHarness = Readonly<{
   assertRelationsMock: ReturnType<typeof vi.fn>;
 }>;
 
+const FIXTURE_PROFILE_ID = "00000000-0000-4000-8000-000000000010" as Profile.Id;
+const FIXTURE_TIMESTAMP = "2026-12-20T10:00:00.000Z";
+
 /** Creates a manually resolvable/rejectable promise pair. */
-export function createDeferred<T>() {
+export function createDeferred<T>(): CatalogReadsDeferred<T> {
   let resolve!: (value: T) => void;
   let reject!: (reason?: unknown) => void;
   const promise = new Promise<T>((res, rej) => {
@@ -38,14 +51,23 @@ export function createDeferred<T>() {
   return { promise, resolve, reject };
 }
 
-/** Builds a minimal dataset row for authorization unit tests. */
+/** Builds a valid `Dataset.T` row for authorization unit tests. */
 export function makeCatalogTestDataset(
   overrides: Readonly<{ id?: Dataset.Id; workspaceId?: Workspace.Id }> = {},
 ): Dataset.T {
-  return {
+  return Model.make("Dataset", {
     id: overrides.id ?? LOCATED_DATASET_ID,
     workspaceId: overrides.workspaceId ?? LOCATED_WORKSPACE_ID,
-  } as Dataset.T;
+    ownerId: LOCATED_USER_ID,
+    ownerProfileId: FIXTURE_PROFILE_ID,
+    name: "Catalog Dataset",
+    description: undefined,
+    sourceType: "csv_file",
+    isRestricted: false,
+    dateOfLastSync: undefined,
+    createdAt: FIXTURE_TIMESTAMP,
+    updatedAt: FIXTURE_TIMESTAMP,
+  });
 }
 
 /** Resolves the simulated web platform for `CatalogReads` unit tests. */
@@ -56,7 +78,7 @@ export async function waitForWebPlatform(): Promise<"web"> {
 /** Captures a `LocationReadScope` ticket for the default test principal. */
 export function captureCatalogTestTicket(
   datasetId: Dataset.Id = LOCATED_DATASET_ID,
-) {
+): LocationReadScopeTicket {
   return LocationReadScope.capture({
     userId: LOCATED_USER_ID,
     workspaceId: LOCATED_WORKSPACE_ID,

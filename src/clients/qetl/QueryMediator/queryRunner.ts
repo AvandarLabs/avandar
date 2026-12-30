@@ -177,6 +177,7 @@ async function _runLeasedQuery<RowObject extends UnknownObject>(
         });
       }
       assertQueryScopeCurrent(scopeGuard);
+      queryOptions.signal?.throwIfAborted();
       if (attempt > 0) {
         throw error;
       }

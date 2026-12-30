@@ -207,5 +207,6 @@ export function resetScopeStoreForTest(): void {
   workspaceEpochByWorkspaceId.clear();
   datasetIdsByWorkspaceId.clear();
   catalogOnlyCacheTransitionDepth = 0;
+  catalogOnlyCacheTransitionId = 0;
   dependencies = { ...defaultDependencies };
 }

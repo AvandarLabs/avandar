@@ -50,16 +50,18 @@ function _logSkippedJoin(
   });
 }
 
+type HandleBoundFoundErrorOptions = Readonly<{
+  error: unknown;
+  datasetId: string;
+  ticket: LocationReadScopeTicket;
+  binding: DatasetGeocodingBinding.T;
+  locationColumns: DatasetLocationColumns;
+  snapshotProofs: DatasetLocationSnapshotProofs;
+  batchGuard: BatchAbortGuard;
+}>;
+
 function _handleBoundFoundError(
-  options: Readonly<{
-    error: unknown;
-    datasetId: string;
-    ticket: LocationReadScopeTicket;
-    binding: DatasetGeocodingBinding.T;
-    locationColumns: DatasetLocationColumns;
-    snapshotProofs: DatasetLocationSnapshotProofs;
-    batchGuard: BatchAbortGuard;
-  }>,
+  options: HandleBoundFoundErrorOptions,
 ): DatasetLocationEntry {
   rethrowIfLocationLoadAborted({
     error: options.error,

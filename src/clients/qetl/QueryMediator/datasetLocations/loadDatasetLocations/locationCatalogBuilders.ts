@@ -129,15 +129,17 @@ export function freezeLocationColumns(
   });
 }
 
+type BuildReadyLocationEntryOptions = Readonly<{
+  datasetId: string;
+  binding: DatasetGeocodingBinding.T;
+  locationColumns: DatasetLocationColumns;
+  addresses: readonly GeocodedAddress.T[];
+  snapshotProofs: DatasetLocationSnapshotProofs;
+}>;
+
 /** Builds a frozen `"ready"` location entry with join SQL and stamp. */
 export function buildReadyLocationEntry(
-  options: Readonly<{
-    datasetId: string;
-    binding: DatasetGeocodingBinding.T;
-    locationColumns: DatasetLocationColumns;
-    addresses: readonly GeocodedAddress.T[];
-    snapshotProofs: DatasetLocationSnapshotProofs;
-  }>,
+  options: BuildReadyLocationEntryOptions,
 ): DatasetLocationEntry {
   const { datasetId, binding, locationColumns, addresses, snapshotProofs } =
     options;

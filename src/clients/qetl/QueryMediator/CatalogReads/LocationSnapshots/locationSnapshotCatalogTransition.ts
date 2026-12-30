@@ -39,6 +39,12 @@ function _syncCatalogTransitionTracking(): boolean {
   return true;
 }
 
+/** Clears transient ordinary-unbound tracking after a catalog transition. */
+export function resetCatalogTransitionTracking(): void {
+  activeCatalogTransitionId = undefined;
+  preservedOrdinaryUnboundDatasetIds.clear();
+}
+
 /** Marks a DuckDB projection stale unless preserved on catalog refresh. */
 export function invalidateProjectionForCacheEvent(datasetId: Dataset.Id): void {
   if (isInCatalogOnlyCacheTransition()) {
@@ -77,15 +83,14 @@ export function isOrdinaryUnboundCatalogTransition(
   if (preservedOrdinaryUnboundDatasetIds.has(datasetId)) {
     return true;
   }
-  const isUnboundBinding =
-    kind === "binding" && getKnownBindingRevision(datasetId) === null;
+  const isConfirmedUnbound = getKnownBindingRevision(datasetId) === null;
   const isUnboundEmptyFound =
     kind === "found" &&
     queryProof !== undefined &&
     queryProof.datasetId === datasetId &&
     queryProof.bindingRevision === null &&
     queryProof.snapshotValue === EMPTY_FOUND_LOCATIONS;
-  if (isUnboundBinding || isUnboundEmptyFound) {
+  if (isConfirmedUnbound || isUnboundEmptyFound) {
     preservedOrdinaryUnboundDatasetIds.add(datasetId);
     return true;
   }

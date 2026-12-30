@@ -9,6 +9,7 @@ import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/Loc
 import {
   invalidateProjectionForCacheEvent,
   isOrdinaryUnboundCatalogTransition,
+  resetCatalogTransitionTracking,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCatalogTransition";
 import {
   cancelAndClearQueryData,
@@ -69,9 +70,11 @@ function _ensureScopeSubscription(): void {
       advanceCatalogTransitionSnapshotEpochs(
         LocationReadScope.getTrackedJoinedDatasetIds(),
       );
+      resetCatalogTransitionTracking();
       return;
     }
     advanceAllTrackedSnapshotEpochs();
+    resetCatalogTransitionTracking();
   });
 }
 
@@ -100,8 +103,8 @@ function _advanceEpochsAndInvalidate(
       queryProof,
     });
     if (kind === "binding") {
-      clearKnownBindingRevision(datasetId);
       if (!preserveUnboundEpochs) {
+        clearKnownBindingRevision(datasetId);
         advanceDatasetSnapshotEpoch(datasetId);
       }
       if (clearBothRequestSlots) {

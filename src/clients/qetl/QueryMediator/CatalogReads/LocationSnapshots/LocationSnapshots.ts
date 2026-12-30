@@ -3,6 +3,7 @@ import {
   isObserverProofCurrentForQuery,
   promotePendingPublicationIfValid,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCacheObserver";
+import { resetCatalogTransitionTracking } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCatalogTransition";
 import {
   captureBuilderDiscardGuard,
   discardBuilderQueryIfOwned,
@@ -168,5 +169,8 @@ export const LocationSnapshots = {
     }
   },
   /** Resets module snapshot state between tests. */
-  resetForTest: resetLocationSnapshotStateForTest,
+  resetForTest: (): void => {
+    resetLocationSnapshotStateForTest();
+    resetCatalogTransitionTracking();
+  },
 };
