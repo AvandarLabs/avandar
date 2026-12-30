@@ -1,0 +1,10 @@
+;; macOS Seatbelt profile for offline native DuckDB verification.
+;; Denies all network access and blocks host DuckDB extension caches and
+;; package-manager PROJ directories so only bundled kit data is used.
+(version 1)
+(allow default)
+(deny network*)
+(deny file-read* (regex #"^/Users/[^/]+/\.duckdb(/|$)"))
+(deny file-write* (regex #"^/Users/[^/]+/\.duckdb(/|$)"))
+(deny file-read* (subpath "/opt/homebrew/share/proj"))
+(deny file-read* (subpath "/usr/local/share/proj"))
