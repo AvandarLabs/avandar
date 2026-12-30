@@ -455,6 +455,7 @@ describe("native DuckDB recipe and toolchain helpers", () => {
     assert.equal(geos.portVersion, "3.14.1");
 
     const expectedLicenses = getExpectedLicenseEntriesFromInputs(inputs);
+    assert.equal(expectedLicenses.length, 60);
     const names = expectedLicenses.map((entry) => entry.name);
     [
       "duckdb",
@@ -465,6 +466,7 @@ describe("native DuckDB recipe and toolchain helpers", () => {
       "sqlite3",
       "expat",
       "zlib",
+      "duckdb/alp",
       "duckdb/icu",
       "duckdb/thrift",
       "duckdb/parquet-format",
@@ -484,13 +486,128 @@ describe("native DuckDB recipe and toolchain helpers", () => {
       "duckdb-spatial/protozero",
       "geos/ryu",
       "geos/ryu-apache2",
+      "geos/nlohmann-json",
       "proj/nlohmann-json",
+      "proj/lrucache11",
+      "proj/geodesic",
+      "proj/dropbox-nn",
+      "proj/patterson",
+      "gdal/json-c",
+      "gdal/pmtiles",
+      "gdal/fast_float",
+      "gdal/libtiff",
+      "gdal/libgeotiff",
+      "gdal/libopencad",
+      "gdal/mitab",
+      "gdal/cpl-sha256",
+      "gdal/shapelib",
+      "gdal/libjpeg12",
+      "gdal/avce00",
+      "gdal/cpl-recode",
     ].forEach((requiredName) => {
       assert.ok(
         names.includes(requiredName),
         `Missing notice entry: ${requiredName}`,
       );
     });
+
+    const entryByName = new Map(
+      expectedLicenses.map((entry) => [entry.name, entry]),
+    );
+    const expectedUpstreamVersions = {
+      "duckdb/icu": "66.1",
+      "duckdb/fmt": "6.1.2",
+      "duckdb/zstd": "1.5.6",
+      "duckdb/brotli": "1.1.0",
+      "duckdb/lz4": "1.9.4",
+      "duckdb/mbedtls": "3.6.4",
+      "duckdb/miniz": "10.0.3",
+      "duckdb/utf8proc": "2.9.0",
+      "duckdb/httplib": "0.27.0",
+      "duckdb/yyjson": "0.9.0",
+      "duckdb/snappy": "1.2.1 (clang) / 1.1.7",
+      "duckdb/fsst": "20190218",
+      "duckdb-spatial/yyjson": "0.6.0",
+      "duckdb-spatial/protozero": "1.7.1",
+      "geos/nlohmann-json": "3.11.3",
+      "proj/nlohmann-json": "3.9.1",
+      "proj/geodesic": "2.0.0",
+      "gdal/libtiff": "4.6.0",
+      "gdal/libgeotiff": "1.7.1",
+      "gdal/json-c": "0.15.0",
+      "gdal/libopencad": "0.3.4",
+      "gdal/fast_float": "fe571b1da7f9",
+      "gdal/libjpeg12": "6b",
+    };
+    Object.entries(expectedUpstreamVersions).forEach(([name, version]) => {
+      assert.equal(
+        entryByName.get(name)?.version,
+        version,
+        `Unexpected version for ${name}`,
+      );
+    });
+
+    const sourceVersionByName = new Map(
+      inputs.sources.map((source) => [source.name, source.version]),
+    );
+    expectedLicenses
+      .filter((entry) => entry.name.includes("/"))
+      .forEach((entry) => {
+        const parentVersion = sourceVersionByName.get(entry.sourceName);
+        assert.notEqual(
+          entry.version,
+          parentVersion,
+          `Vendored notice ${entry.name} must not inherit parent version ${parentVersion}`,
+        );
+        if (!Object.hasOwn(expectedUpstreamVersions, entry.name)) {
+          assert.match(
+            entry.version,
+            /^vendored@/,
+            `Unversioned snapshot ${entry.name} must use vendored@ prefix`,
+          );
+        }
+      });
+
+    assert.throws(() => {
+      getExpectedLicenseEntriesFromInputs({
+        sources: [
+          {
+            name: "duckdb",
+            version: "1.5.5",
+            license: "MIT",
+            licenseFile: "LICENSE",
+            vendoredNotices: [
+              {
+                id: "fmt",
+                license: "MIT",
+                sourceRelativePath: "third_party/fmt/LICENSE",
+              },
+            ],
+          },
+        ],
+      });
+    }, /version/i);
+
+    assert.throws(() => {
+      getExpectedLicenseEntriesFromInputs({
+        sources: [
+          {
+            name: "duckdb",
+            version: "1.5.5",
+            license: "MIT",
+            licenseFile: "LICENSE",
+            vendoredNotices: [
+              {
+                id: "fmt",
+                version: "1.5.5",
+                license: "MIT",
+                sourceRelativePath: "third_party/fmt/LICENSE",
+              },
+            ],
+          },
+        ],
+      });
+    }, /parent version|version/i);
 
     const mbedtls = expectedLicenses.find(
       (entry) => entry.name === "duckdb/mbedtls",

@@ -69,7 +69,7 @@ disallowed optional extensions (`SKIP_EXTENSIONS`) are pinned in
 
 | Component | Version | Ref / Commit | License | Role in Kit |
 | --- | --- | --- | --- | --- |
-| `duckdb` | `1.5.5` | `d8cdaa33fda8df955cc76ef58a280f68f4cd43fa` | MIT | Core engine + `core_functions`, `icu`, `json`, `parquet` (28 staged vendored notices) |
+| `duckdb` | `1.5.5` | `d8cdaa33fda8df955cc76ef58a280f68f4cd43fa` | MIT | Core engine + `core_functions`, `icu`, `json`, `parquet` (29 staged vendored notices) |
 | `duckdb-spatial` | `eb1e57c9d92c` | `eb1e57c9d92c0f3f76eb03eaa52c315090f328cc` | MIT | Spatial SQL functions, geometry types, embedded `memvfs` `proj_db`, OGR/PROJ/GEOS bindings |
 | `geos` | `3.14.2dev` (port `3.14.1`, CAPI `3.14.2dev-CAPI-1.20.5`) | `7db6f62d50221a7ccac91c329a9a4fe61d172a56` | LGPL-2.1-only | Geometry predicates and operations (`ST_Intersects`, `ST_Buffer`) |
 | `gdal` | `3.8.5` | `v3.8.5` | MIT | Offline OGR vector drivers (41 offline drivers; `XLSX` off, network drivers off, plugin autoload off) |
@@ -134,6 +134,7 @@ published target kits under `.temp/desktop-duckdb/` (gitignored; override with
           zlib.txt
           vendored/
             duckdb/
+              alp.txt
               brotli.txt
               ...
               zstd.txt
@@ -141,19 +142,39 @@ published target kits under `.temp/desktop-duckdb/` (gitignored; override with
               protozero.txt
               shapelib.txt
               yyjson.txt
+            gdal/
+              avce00.txt
+              cpl-recode.txt
+              cpl-sha256.txt
+              fast_float.txt
+              json-c.txt
+              libgeotiff.txt
+              libjpeg12.txt
+              libopencad.txt
+              libtiff.txt
+              mitab.txt
+              pmtiles.txt
+              shapelib.txt
             geos/
+              nlohmann-json.txt
               ryu.txt
               ryu-apache2.txt
             proj/
+              dropbox-nn.txt
+              geodesic.txt
+              lrucache11.txt
               nlohmann-json.txt
+              patterson.txt
 ```
 
 `inputDigest` is a SHA-256 hash over canonicalized JSON containing the schema
-version, DuckDB version, target triple, macOS deployment target (`15.0`),
-compiler version, macOS SDK version, sorted extensions list, build options,
-`extensions.cmake` SHA-256, `recipeHelpers.mjs` SHA-256 (`recipeSha256`), and
-full sorted pinned source metadata (`sha256`, `sha512`, `license`,
-`licenseFile`, and `vendoredNotices`). All CMake and Ninja subprocesses run
+version, DuckDB version, target triple, target architecture/platform config,
+macOS deployment target (`15.0`), compiler version, macOS SDK version, sorted
+extensions list, build options, `extensions.cmake` SHA-256, combined
+`recipeSha256` over `recipeHelpers.mjs`, `buildNativeKit.mjs`, and committed
+notice files, and full sorted pinned source metadata (`sha256`, `sha512`,
+`license`, `licenseFile`, and `vendoredNotices` including notice file digests).
+All CMake and Ninja subprocesses run
 under an allowlisted environment (`PATH`, `HOME`, `TMPDIR`, `LANG`,
 `DEVELOPER_DIR` plus `MACOSX_DEPLOYMENT_TARGET`, `PKG_CONFIG_PATH`, and
 `PKG_CONFIG_LIBDIR`) so ambient `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, or search-path
@@ -163,7 +184,7 @@ Each cold build uses an isolated per-invocation scratch directory
 (`work-<digest12>-<pid>-<nonce>`), serializes same-key builds via a cache lock,
 stages into a hidden `.staging-*` directory, computes `artifactDigest` across
 all staged files, runs `validateKit` (verifying schema, `sdk` metadata,
-extension allowlist, exact ordered `linkFlags`, complete 42-entry `licenses`
+extension allowlist, exact ordered `linkFlags`, complete 60-entry `licenses`
 inventory, exact 14-archive inventory, path containment, `lipo -archs`
 single-target architecture, `_duckdb_open` and extension loader symbols,
 absence of `_RegisterOGRXLSX` in `libgdal.a`, exact GEOS CAPI string in
@@ -489,7 +510,7 @@ validates both kits and compares:
 - **Manifest inventory:** `version` (`1.5.5`), `target`,
   `sdk.deploymentTarget` (`15.0`), sorted `extensions` (`core_functions`,
   `icu`, `json`, `parquet`, `spatial`), sorted 14 `staticArchives` basenames,
-  and all 42 `(name, version, license)` notice records from `kit.licenses`
+  and all 60 `(name, version, license)` notice records from `kit.licenses`
   (ignoring non-functional `kit.build` timing metadata).
 - **On-disk artifact inventory (`getArtifactInventoryFromKit`):**
   - Exact `ar -t` member object lists (excluding `__.SYMDEF*`) across all 14
@@ -693,8 +714,8 @@ the same manifest schema as macOS:
   `gdal.lib`, `proj.lib`, `geos_c.lib`, `geos.lib`, `libexpatMD.lib`,
   `sqlite3.lib`, `zlibstatic.lib`
 - `share/proj/`: `proj.db` and support tables
-- `licenses/`: all 8 top-level notices plus all 34 vendored notices under
-  `licenses/vendored/`
+- `licenses/`: all 8 top-level notices plus all 52 vendored notices (60 total)
+  under `licenses/vendored/`
 - `kit.json`: `target: "x86_64-pc-windows-msvc"`,
   `library: "<kit>\\lib\\duckdb_static.lib"`, and `linkFlags` listing the 13
   transitive `.lib` files followed by Windows system libraries
@@ -810,7 +831,7 @@ Shared verified source archive cache (`.temp/desktop-duckdb/sources/`):
 | `include/` (DuckDB headers) | `5.43 MiB` (`5,689,624 B`) | `5.43 MiB` (`5,689,624 B`) | Compile-time only |
 | `share/proj/` (optional external PROJ data dir) | `8.04 MiB` (`8,433,594 B`) | `8.04 MiB` (`8,433,594 B`) | Optional; `ST_Transform` uses embedded `memvfs` `proj_db` |
 | `share/proj/proj.db` (external CRS SQLite database) | `7.92 MiB` (`8,302,592 B`) | `7.92 MiB` (`8,302,592 B`) | Validated via SQLite `PRAGMA quick_check` + CRS query |
-| `licenses/` (8 top-level + 34 vendored notices) | `194.51 KiB` (`199,181 B`) | `194.51 KiB` (`199,181 B`) | Shipped with app notices |
+| `licenses/` (8 top-level + 52 vendored notices, 60 total) | `194.51 KiB` (`199,181 B`) | `194.51 KiB` (`199,181 B`) | Shipped with app notices |
 | Pre-sign standalone probe binary (`preSignSize`) | `80.25 MiB` (`84,147,512 B`) | `82.75 MiB` (`86,774,328 B`) | Before `codesign --options runtime` |
 | **Post-sign standalone probe binary (`size`)** | **`79.80 MiB` (`83,676,432 B`)** | **`83.42 MiB` (`87,470,544 B`)** | Minimum runtime binary (embedded `memvfs` `proj_db`) |
 | **Signed Rust smoke binary (`duckdb = "=1.10505.0"`)** | **`74.15 MiB` (`77,755,472 B`)** | **`77.45 MiB` (`81,214,992 B`)** | Release Rust binary with embedded `memvfs` `proj_db` |

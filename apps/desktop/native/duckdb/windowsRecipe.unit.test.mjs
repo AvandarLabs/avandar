@@ -106,6 +106,34 @@ describe("Windows recipe patch and desktop DuckDB documentation accuracy", () =>
     assert.match(notice, /protozero/i);
     assert.match(notice, /ryu/i);
     assert.match(notice, /nlohmann/i);
+    assert.match(notice, /60 total\s+notice files: 8 top-level and 52 vendored/);
+    assert.match(doc, /52 vendored/);
+    assert.doesNotMatch(
+      notice,
+      /including all per-driver and third-party\s+subcomponent attributions/,
+    );
+    [
+      "libtiff",
+      "libgeotiff",
+      "json-c",
+      "pmtiles",
+      "libopencad",
+      "lrucache11",
+      "geodesic",
+      "mitab",
+      "alp",
+      "geos/nlohmann-json",
+      "libjpeg12",
+      "dropbox-nn",
+      "patterson",
+      "avce00",
+      "cpl-recode",
+    ].forEach((requiredNotice) => {
+      assert.ok(
+        notice.includes(requiredNotice),
+        `NOTICE.md must list ${requiredNotice}`,
+      );
+    });
     assert.doesNotMatch(
       notice,
       /whose upstream notices are preserved inside\s+the pinned DuckDB/,

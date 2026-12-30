@@ -568,6 +568,19 @@ export function getExpectedLicenseEntriesFromInputs(inputs) {
             `Vendored notice entry under '${source.name}' must define a non-empty id`,
           );
         }
+        if (
+          typeof notice.version !== "string" ||
+          notice.version.trim().length === 0
+        ) {
+          throw new Error(
+            `Vendored notice '${source.name}/${notice.id}' must define an explicit non-empty version`,
+          );
+        }
+        if (notice.version === source.version) {
+          throw new Error(
+            `Vendored notice '${source.name}/${notice.id}' must not reuse parent version '${source.version}'`,
+          );
+        }
         if (!notice.sourceRelativePath && !notice.repoLicenseFile) {
           throw new Error(
             `Vendored notice '${source.name}/${notice.id}' must define sourceRelativePath or repoLicenseFile`,
@@ -575,7 +588,7 @@ export function getExpectedLicenseEntriesFromInputs(inputs) {
         }
         return {
           name: `${source.name}/${notice.id}`,
-          version: notice.version ?? source.version,
+          version: notice.version,
           license: notice.license,
           relativePath: `licenses/vendored/${source.name}/${notice.id}.txt`,
           sourceName: source.name,

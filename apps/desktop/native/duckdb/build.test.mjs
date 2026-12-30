@@ -15,7 +15,12 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildKit, loadAndValidateKitFromPath, validateKit } from "./build.mjs";
+import {
+  buildKit,
+  DEFAULT_CACHE_DIR,
+  loadAndValidateKitFromPath,
+  validateKit,
+} from "./build.mjs";
 import {
   getExpectedLicenseEntriesFromInputs,
   KIT_STATIC_ARCHIVES,
@@ -939,6 +944,7 @@ describe("native DuckDB kit builder and validator", () => {
         vendoredNotices: [
           {
             id: "fmt",
+            version: "6.1.2",
             license: "MIT",
             sourceRelativePath: "third_party/fmt/LICENSE",
           },
@@ -959,6 +965,37 @@ describe("native DuckDB kit builder and validator", () => {
     assert.equal(buildCount, 3);
     assert.notEqual(noticeChangedKit.inputDigest, firstKit.inputDigest);
 
+    const noticeVersionChangedInputs = {
+      ...inputsV1,
+      sources: inputsV1.sources.map((source) => ({
+        ...source,
+        vendoredNotices: [
+          {
+            id: "fmt",
+            version: "6.1.3",
+            license: "MIT",
+            sourceRelativePath: "third_party/fmt/LICENSE",
+          },
+        ],
+      })),
+    };
+    const noticeVersionChangedKit = await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      inputsOverride: noticeVersionChangedInputs,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      inspectSymbols: _fakeInspectSymbols,
+      inspectGeosCapi: _fakeInspectGeosCapi,
+      buildRunner: _makeFakeBuildRunner({ onBuild }),
+    });
+
+    assert.equal(buildCount, 4);
+    assert.notEqual(
+      noticeVersionChangedKit.inputDigest,
+      noticeChangedKit.inputDigest,
+    );
+
     const inputsWithoutSha512 = {
       ...inputsV1,
       sources: inputsV1.sources.map((source) => {
@@ -977,7 +1014,7 @@ describe("native DuckDB kit builder and validator", () => {
       buildRunner: _makeFakeBuildRunner({ onBuild }),
     });
 
-    assert.equal(buildCount, 4);
+    assert.equal(buildCount, 5);
     assert.notEqual(sha512DigestChangedKit.inputDigest, firstKit.inputDigest);
 
     const sha512ChangedInputs = _makeTestInputs(cacheDir, {
@@ -1019,7 +1056,7 @@ describe("native DuckDB kit builder and validator", () => {
       buildRunner: _makeFakeBuildRunner({ onBuild }),
     });
 
-    assert.equal(buildCount, 5);
+    assert.equal(buildCount, 6);
     assert.notEqual(rebuiltKit.inputDigest, firstKit.inputDigest);
 
     const inputsDebugOption = {
@@ -1041,7 +1078,7 @@ describe("native DuckDB kit builder and validator", () => {
       buildRunner: _makeFakeBuildRunner({ onBuild }),
     });
 
-    assert.equal(buildCount, 6);
+    assert.equal(buildCount, 7);
     assert.notEqual(debugKit.inputDigest, rebuiltKit.inputDigest);
   });
 
@@ -1555,5 +1592,160 @@ describe("native DuckDB kit builder and validator", () => {
     assert.match(cmakeText, /duckdb_extension_load\(icu\)/);
     assert.match(cmakeText, /duckdb_extension_load\(spatial/);
     assert.doesNotMatch(cmakeText, /GIT_URL/);
+  });
+
+  it("maps compiled third-party archive members in a cached kit to staged non-empty notices", async (t) => {
+    const target =
+      process.arch === "arm64"
+        ? "aarch64-apple-darwin"
+        : "x86_64-apple-darwin";
+    let kit;
+    try {
+      kit = await buildKit({
+        target,
+        cacheDir: DEFAULT_CACHE_DIR,
+        offline: true,
+        cacheOnly: true,
+      });
+    } catch (error) {
+      if (/Cached kit not found/i.test(error?.message ?? "")) {
+        t.skip("Cached kit for current inputDigest is not built yet");
+        return;
+      }
+      throw error;
+    }
+
+    const archivePaths = [
+      kit.library,
+      ...kit.linkFlags.filter((flag) => flag.endsWith(".a")),
+    ];
+    const archiveByName = new Map(
+      archivePaths.map((archivePath) => [
+        path.basename(archivePath),
+        archivePath,
+      ]),
+    );
+    const licenseByName = new Map(
+      kit.licenses.map((entry) => [entry.name, entry]),
+    );
+
+    const memberMappings = [
+      { archive: "libgdal.a", member: "tif_open.c.o", notice: "gdal/libtiff" },
+      {
+        archive: "libgdal.a",
+        member: "geo_new.c.o",
+        notice: "gdal/libgeotiff",
+      },
+      {
+        archive: "libgdal.a",
+        member: "json_object.c.o",
+        notice: "gdal/json-c",
+      },
+      {
+        archive: "libgdal.a",
+        member: "ogrpmtilesdriver.cpp.o",
+        notice: "gdal/pmtiles",
+      },
+      {
+        archive: "libgdal.a",
+        member: "opencad.cpp.o",
+        notice: "gdal/libopencad",
+      },
+      {
+        archive: "libgdal.a",
+        member: "mitab_feature.cpp.o",
+        notice: "gdal/mitab",
+      },
+      {
+        archive: "libgdal.a",
+        member: "cpl_sha256.cpp.o",
+        notice: "gdal/cpl-sha256",
+      },
+      {
+        archive: "libgdal.a",
+        member: "shpopen_wrapper.c.o",
+        notice: "gdal/shapelib",
+      },
+      {
+        archive: "libgdal.a",
+        member: "jcapimin12.c.o",
+        notice: "gdal/libjpeg12",
+      },
+      { archive: "libgdal.a", member: "avc_bin.cpp.o", notice: "gdal/avce00" },
+      {
+        archive: "libgdal.a",
+        member: "cpl_recode_stub.cpp.o",
+        notice: "gdal/cpl-recode",
+      },
+      {
+        archive: "libgdal.a",
+        member: "cpl_strtod.cpp.o",
+        notice: "gdal/fast_float",
+      },
+      {
+        archive: "libproj.a",
+        member: "geodesic.c.o",
+        notice: "proj/geodesic",
+      },
+      {
+        archive: "libproj.a",
+        member: "patterson.cpp.o",
+        notice: "proj/patterson",
+      },
+      {
+        archive: "libproj.a",
+        member: "grids.cpp.o",
+        notice: "proj/lrucache11",
+      },
+      {
+        archive: "libgeos.a",
+        member: "GeoJSONReader.cpp.o",
+        notice: "geos/nlohmann-json",
+      },
+      {
+        archive: "libduckdb_static.a",
+        member: "ub_duckdb_storage_compression_alp.cpp.o",
+        notice: "duckdb/alp",
+      },
+    ];
+
+    const membersByArchive = new Map();
+    const getMembers = (archiveName) => {
+      if (!membersByArchive.has(archiveName)) {
+        const archivePath = archiveByName.get(archiveName);
+        assert.ok(archivePath, `Missing archive in kit: ${archiveName}`);
+        const raw = execFileSync("ar", ["-t", archivePath], {
+          encoding: "utf8",
+          maxBuffer: 16 * 1024 * 1024,
+        });
+        membersByArchive.set(
+          archiveName,
+          new Set(raw.split(/\r?\n/).map((line) => line.trim())),
+        );
+      }
+      return membersByArchive.get(archiveName);
+    };
+
+    memberMappings.forEach(({ archive, member, notice }) => {
+      assert.ok(
+        getMembers(archive).has(member),
+        `Expected compiled member '${member}' in ${archive}`,
+      );
+      const staged = licenseByName.get(notice);
+      assert.ok(staged, `Missing staged notice '${notice}' in kit.licenses`);
+      assert.ok(
+        fs.existsSync(staged.path),
+        `Staged notice file missing on disk: ${staged.path}`,
+      );
+      assert.ok(
+        fs.statSync(staged.path).size > 0,
+        `Staged notice file must not be empty: ${staged.path}`,
+      );
+    });
+
+    const dropboxNotice = licenseByName.get("proj/dropbox-nn");
+    assert.ok(dropboxNotice, "Missing staged notice 'proj/dropbox-nn'");
+    assert.ok(fs.existsSync(dropboxNotice.path));
+    assert.ok(fs.statSync(dropboxNotice.path).size > 0);
   });
 });
