@@ -1,8 +1,5 @@
 import { makeResolvedVideoThemeFromSource } from "../makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
-import {
-  BUILT_IN_VIDEO_THEMES,
-  makeVideoThemeLibraryFromDocuments,
-} from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { BUILT_IN_VIDEO_THEMES } from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { getExtendsChainFromThemeId } from "../mergeVideoThemeLayers/getExtendsChainFromThemeId/getExtendsChainFromThemeId";
 import type {
   ResolvedVideoTheme,
@@ -13,8 +10,8 @@ import type {
 } from "../videoTheme.types";
 /**
  * Everything a render needs to resolve a theme without reading `themes/`:
- * the theme id, the custom documents it depends on (its `extends` chain
- * without built-ins, which every bundle carries), and unsaved draft patches,
+ * the theme id, the authored documents it depends on (its `extends` chain
+ * without canonical bundled documents), and unsaved draft patches,
  * lowest precedence first (the theme-scope draft, then the item override
  * draft). Frozen into a `Film` and posted to the live player.
  */
@@ -46,7 +43,7 @@ function _fromLibrary({
     library,
     themeId,
   }).filter((document) => {
-    return !BUILT_IN_VIDEO_THEMES.has(document.id);
+    return document !== BUILT_IN_VIDEO_THEMES.get(document.id);
   });
   return { themeId, documents, patches };
 }
@@ -89,7 +86,13 @@ function _toSource({
     return cached;
   }
   const source: VideoThemeSource = {
-    library: makeVideoThemeLibraryFromDocuments(value.documents),
+    // Embedded documents are authored render inputs, even under a bundled id.
+    library: new Map([
+      ...BUILT_IN_VIDEO_THEMES,
+      ...value.documents.map((document) => {
+        return [document.id, document] as const;
+      }),
+    ]),
     themeId: value.themeId,
     scope: { overrideIds: [...overrideIds], patches: value.patches },
   };

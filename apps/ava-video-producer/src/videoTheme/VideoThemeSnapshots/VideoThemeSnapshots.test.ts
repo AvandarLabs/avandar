@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
-import { makeVideoThemeLibraryFromDocuments } from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import {
+  BUILT_IN_VIDEO_THEMES,
+  makeVideoThemeLibraryFromDocuments,
+} from "../makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { makeResolvedVideoThemeFromLibrary } from "../makeResolvedVideoThemeFromLibrary/makeResolvedVideoThemeFromLibrary";
 import {
   CLASSIC_VIDEO_THEME_SNAPSHOT,
   VideoThemeSnapshots,
@@ -24,6 +28,77 @@ const WARM: VideoThemeDocument = {
 const RED_GROUND = {
   other: { video: { atomic: { swatch: { ground: "#330000" } } } },
 };
+
+const ATLAS_THEMES = [
+  ["avandar-daylight", "metric-counter"],
+  ["avandar-night", "data-pipeline"],
+  ["folio", "source-merge"],
+  ["soundings", "schema-mapping"],
+  ["meridian", "metric-counter"],
+] as const;
+
+ATLAS_THEMES.forEach(([themeId, preset]) => {
+  test(`Atlas presets: ${themeId} snapshots omit bundled documents and retain scoped values`, () => {
+    assert.ok(BUILT_IN_VIDEO_THEMES.has(themeId));
+    const library = BUILT_IN_VIDEO_THEMES;
+    const snapshot = VideoThemeSnapshots.fromLibrary({ library, themeId });
+    assert.deepEqual(snapshot.documents, []);
+    assert.deepEqual(
+      VideoThemeSnapshots.toResolvedTheme({
+        snapshot: JSON.parse(JSON.stringify(snapshot)),
+        overrideIds: [preset],
+      }),
+      makeResolvedVideoThemeFromLibrary({
+        library,
+        themeId,
+        scope: { overrideIds: [preset] },
+      }),
+    );
+  });
+
+  test(`Atlas presets: a custom child of ${themeId} keeps inherited settings without parent overrides`, () => {
+    assert.ok(BUILT_IN_VIDEO_THEMES.has(themeId));
+    const child = {
+      schemaVersion: 1,
+      id: `${themeId}-child`,
+      label: "Child",
+      extends: themeId,
+    } as const;
+    const library = makeVideoThemeLibraryFromDocuments([child]);
+    const snapshot = VideoThemeSnapshots.fromLibrary({
+      library,
+      themeId: child.id,
+    });
+    assert.deepEqual(snapshot.documents, [child]);
+    const inherited = makeResolvedVideoThemeFromLibrary({ library, themeId });
+    const resolved = VideoThemeSnapshots.toResolvedTheme({
+      snapshot,
+      overrideIds: [preset],
+    });
+    assert.deepEqual(resolved.semantic, inherited.semantic);
+    assert.deepEqual(resolved.components, inherited.components);
+  });
+});
+
+[...ATLAS_THEMES.map(([themeId]) => { return themeId; }), "figtree-studio"].forEach((themeId) => {
+  test(`Atlas presets: embedded authored ${themeId} values survive protection and re-snapshot transport`, () => {
+    const authored = { ...WARM, id: themeId, label: "Authored theme", extends: "classic" };
+    const child = { schemaVersion: 1, id: "authored-child", label: "Authored child", extends: themeId } as const;
+    [themeId, child.id].forEach((selectedId) => {
+      const snapshot = {
+        themeId: selectedId,
+        documents: selectedId === child.id ? [authored, child] : [authored],
+        patches: [],
+      };
+      const restored = VideoThemeSnapshots.toSource({ snapshot, overrideIds: ["shared-object-handoff"] });
+      const resolved = VideoThemeSnapshots.toResolvedTheme({ snapshot, overrideIds: ["shared-object-handoff"] });
+      assert.equal(resolved.semantic.color.ground, selectedId === themeId ? "#111111" : "#201510");
+      const resnapshot = VideoThemeSnapshots.fromLibrary(restored);
+      assert.deepEqual(resnapshot.documents, snapshot.documents);
+      assert.deepEqual(VideoThemeSnapshots.toResolvedTheme({ snapshot: JSON.parse(JSON.stringify(resnapshot)), overrideIds: ["shared-object-handoff"] }), resolved);
+    });
+  });
+});
 
 test("an undefined snapshot means classic", () => {
   const theme = VideoThemeSnapshots.toResolvedTheme({
