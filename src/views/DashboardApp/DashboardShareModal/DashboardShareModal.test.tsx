@@ -1,7 +1,10 @@
+import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@/test-utils";
 import { DashboardShareModal } from "@/views/DashboardApp/DashboardShareModal/DashboardShareModal";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishBlocker } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { ReactElement } from "react";
 
 /**
@@ -21,6 +24,10 @@ const mocks = vi.hoisted(() => {
     hasPendingSlugCheck: false,
     isSlugRejected: false,
     isPlanBlocked: false,
+    settingsStatus: "ready",
+    isPublishPlanLoading: false,
+    hasPublishPlan: true,
+    blockers: [] as PublishBlocker[],
   };
 });
 
@@ -108,6 +115,11 @@ vi.mock(
           targetVisibility: "workspace",
           actionKind: "publish_workspace",
           isBusy: false,
+          settingsStatus: mocks.settingsStatus,
+          isPublishPlanLoading: mocks.isPublishPlanLoading,
+          publishPlan: mocks.hasPublishPlan
+            ? { datasets: [], warnings: [], blockers: mocks.blockers }
+            : undefined,
           normalisedSlug: mocks.normalisedSlug,
           hasPendingSlugCheck: mocks.hasPendingSlugCheck,
           isSlugRejected: mocks.isSlugRejected,
@@ -144,6 +156,10 @@ describe("DashboardShareModal", () => {
     mocks.hasPendingSlugCheck = false;
     mocks.isSlugRejected = false;
     mocks.isPlanBlocked = false;
+    mocks.settingsStatus = "ready";
+    mocks.isPublishPlanLoading = false;
+    mocks.hasPublishPlan = true;
+    mocks.blockers = [];
   });
 
   it("enables publishing when saved and online", () => {
@@ -152,6 +168,71 @@ describe("DashboardShareModal", () => {
     expect(
       screen.getByRole("button", { name: "Publish to workspace" }),
     ).toBeEnabled();
+  });
+
+  it.each([
+    ["loading", "Loading what you chose to publish."],
+    [
+      "failed",
+      "We couldn't load what you chose to publish. Close this window and try again.",
+    ],
+    [
+      "newer_version",
+      "Reload Avandar to publish. These choices were saved by a newer version.",
+    ],
+  ])(
+    "explains why publishing requires readable choices (%s)",
+    async (status, message) => {
+      mocks.settingsStatus = status;
+      renderModal();
+
+      const action = screen.getByRole("button", {
+        name: "Publish to workspace",
+      });
+      expect(action).toBeDisabled();
+      act(() => {
+        action.parentElement?.focus();
+      });
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(message);
+    },
+  );
+
+  it("waits for the publish preview before enabling the action", () => {
+    mocks.isPublishPlanLoading = true;
+    renderModal();
+
+    expect(
+      screen.getByRole("button", { name: "Publish to workspace" }),
+    ).toBeDisabled();
+  });
+
+  it("blocks the action when a finished preview has no publish plan", () => {
+    mocks.hasPublishPlan = false;
+    renderModal();
+
+    expect(
+      screen.getByRole("button", { name: "Publish to workspace" }),
+    ).toBeDisabled();
+  });
+
+  it("explains why the publish action requires a plan without blockers", async () => {
+    mocks.blockers = [
+      {
+        kind: "no_columns_selected",
+        datasetId: "00000000-0000-4000-8000-000000000001" as Dataset.Id,
+        datasetName: "Cases",
+      },
+    ];
+    renderModal();
+
+    const action = screen.getByRole("button", { name: "Publish to workspace" });
+    expect(action).toBeDisabled();
+    act(() => {
+      action.parentElement?.focus();
+    });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Fix the problems above before publishing.",
+    );
   });
 
   it("blocks publishing while the editor has unsaved changes", () => {

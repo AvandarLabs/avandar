@@ -1,7 +1,8 @@
 import { Stack } from "@mantine/core";
-import { ColumnPicker } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPicker";
+import { foldSqlIdentifier } from "$/models/DataPage/publishing/foldSqlIdentifier/foldSqlIdentifier";
+import { ColumnPicker } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/ColumnPicker/ColumnPicker";
 import { RowFilterEditor } from "@/views/DashboardApp/DashboardShareModal/CustomSliceEditor/RowFilterEditor";
-import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
+import type { PublishSliceConfig } from "$/models/DataPage/publishing/PublishSliceConfig/PublishSliceConfig";
 import type {
   FilterableColumn,
   PublishSliceDataset,
@@ -25,8 +26,16 @@ export function CustomSliceEditor({
       return { name: column.name, type: column.dataType };
     },
   );
-  const selectedColumnNames = new Set(slice.columns);
-  const queriedColumnNames = new Set(dataset.queriedColumns);
+  const selectedColumnNames = new Set(
+    slice.columns.map((name) => {
+      return foldSqlIdentifier(name);
+    }),
+  );
+  const queriedColumnNames = new Set(
+    dataset.queriedColumns.map((name) => {
+      return foldSqlIdentifier(name);
+    }),
+  );
   const setColumns = (columns: readonly string[]): void => {
     onChange({ ...slice, columns: [...columns] });
   };
