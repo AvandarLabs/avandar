@@ -4113,6 +4113,10 @@ msgstr "From a similar layout"
 msgid "Unsupported aggregate function \"{funcName}\" in SELECT; skipped."
 msgstr "Unsupported aggregate function \"{funcName}\" in SELECT; skipped."
 
+#: src/components/ChatPanel/SharedColumnsMenu/SharedDatasetItem.tsx
+msgid "Stop sharing {datasetName}"
+msgstr "Stop sharing {datasetName}"
+
 #: src/views/GisApp/panels/LayerPanel/AnnotationLayerRow/AnnotationLayerRow.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerSettingsPanel.tsx
 msgid "Annotations"
@@ -5249,6 +5253,12 @@ msgstr "{0, plural, one {# dataset} other {# datasets}}"
 msgid "Review matches"
 msgstr "Review matches"
 
+#: src/components/privacy/ColumnSharingPrompt/ColumnSharingPrompt.tsx
+msgid "To answer your question, the AI needs to read the values used in these "
+"columns of <0>{datasetName}</0>. It will not see any rows."
+msgstr "To answer your question, the AI needs to read the values used in these "
+"columns of <0>{datasetName}</0>. It will not see any rows."
+
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"
 msgstr "Combined dataset"
@@ -5445,6 +5455,10 @@ msgstr "Disabled"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is at most"
 msgstr "is at most"
+
+#: src/components/privacy/ColumnSharingPrompt/ColumnSharingChoices.tsx
+msgid "Columns to share"
+msgstr "Columns to share"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
 msgid "Per year"
@@ -7553,6 +7567,10 @@ msgstr "Add your first dataset"
 msgid "Wide"
 msgstr "Wide"
 
+#: src/components/ChatPanel/SharedColumnsMenu/SharedColumnsMenu.tsx
+msgid "The AI can read the values used in these columns."
+msgstr "The AI can read the values used in these columns."
+
 #: src/views/GisApp/MapViewer/MapViewerState.tsx
 msgid "Loading the map"
 msgstr "Loading the map"
@@ -7569,6 +7587,10 @@ msgstr "Type or paste an email below."
 #: src/views/GisApp/panels/FeatureInspector/ClusterFeatureTable/ClusterFeatureTableToolbar.tsx
 msgid "Zoom to cluster"
 msgstr "Zoom to cluster"
+
+#: src/components/privacy/privacy-helpers/openColumnSharingPrompt/openColumnSharingPrompt.tsx
+msgid "Share these values with the AI?"
+msgstr "Share these values with the AI?"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogNoMatchesState.tsx
 msgid "No datasets match your search and filters. Try fewer filters or "
@@ -8847,6 +8869,12 @@ msgstr "This will permanently delete <0>{0}</0> and all of its data. This "
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Unable to open the billing portal. Please try again later."
 msgstr "Unable to open the billing portal. Please try again later."
+
+#: src/components/privacy/ColumnSharingPrompt/ColumnSharingPrompt.tsx
+msgid "This browser remembers your choice for this dataset. You can stop "
+"sharing from the top of the chat."
+msgstr "This browser remembers your choice for this dataset. You can stop "
+"sharing from the top of the chat."
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/TimeColumnSelect/TimeColumnSelect.tsx
 msgid "Time column"
@@ -11127,6 +11155,10 @@ msgstr "Write your paragraph here..."
 msgid "Send message"
 msgstr "Send message"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/copy/unreadColumnLabelsSentence.ts
+msgid "This answer uses these values of {columnName}: {labelNames}."
+msgstr "This answer uses these values of {columnName}: {labelNames}."
+
 #: src/views/GisApp/shell/ClearAoiButton/ClearAoiButton.tsx
 msgid "Clear area filter"
 msgstr "Clear area filter"
@@ -11433,6 +11465,10 @@ msgstr "From {dictionaryName} › {entryName}. The values were converted to thes
 #: src/lib/offline/registerOfflineServiceWorker/ServiceWorkerUpdateNotification/ServiceWorkerUpdateNotification.tsx
 msgid "Update now"
 msgstr "Update now"
+
+#: src/components/ChatPanel/SharedColumnsMenu/SharedColumnsMenu.tsx
+msgid "Shared with the AI"
+msgstr "Shared with the AI"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
@@ -15387,6 +15423,10 @@ msgstr "Save Dataset"
 msgid "Sidebar position"
 msgstr "Sidebar position"
 
+#: src/components/privacy/ColumnSharingPrompt/ColumnSharingActions.tsx
+msgid "Don't share"
+msgstr "Don't share"
+
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "You don't have permission to search for an address."
 msgstr "You don't have permission to search for an address."
@@ -15766,6 +15806,10 @@ msgstr "Unavailable dataset"
 msgid "Change URL"
 msgstr "Change URL"
 
+#: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
+msgid "Column values"
+msgstr "Column values"
+
 #: src/views/GisApp/panels/LayerInspector/StyleSection/HeatmapControls/HeatmapRampSelect.tsx
 msgid "Ochre"
 msgstr "Ochre"
@@ -16079,6 +16123,10 @@ msgstr "Limit"
 msgid "Fix these issues before saving"
 msgstr "Fix these issues before saving"
 
+#: src/components/ChatPanel/SharedColumnsMenu/SharedDatasetItem.tsx
+msgid "Stop sharing"
+msgstr "Stop sharing"
+
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogFilterRail/DataCatalogFacetClearButton.tsx
 msgid "Clear {label}"
 msgstr "Clear {label}"
@@ -16288,6 +16336,7 @@ msgstr "Approve"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/permissions/ShareResourceModal/ShareResourceButton/ShareResourceButton.tsx
+#: src/components/privacy/ColumnSharingPrompt/ColumnSharingActions.tsx
 #: src/views/DashboardApp/DashboardShareModal/DashboardShareButton.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Share"
