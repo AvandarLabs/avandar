@@ -273,6 +273,22 @@ function _applyConfirmedRow(
   return { kind: "confirmed", row, sequence };
 }
 
+function _recordTransientReadFailure(options: {
+  caught: unknown;
+  lease: Readonly<WatchedJobLease>;
+}): void {
+  const { caught, lease } = options;
+  const watch = WatchedBackgroundJobsStore.get(lease.scope, lease.remoteId);
+  WatchedBackgroundJobsStore.recordReadFailure(lease);
+  if (!watch?.hasTransientReadFailure) {
+    logSafeBackgroundJobFailure({
+      caught,
+      devMsg: "Reading background job progress failed",
+    });
+  }
+  BackgroundJobProgressMirror.showTransientFailure(lease);
+}
+
 function _applyReadFailure(options: {
   caught: unknown;
   lease: Readonly<WatchedJobLease>;
@@ -309,12 +325,7 @@ function _applyReadFailure(options: {
   if (!_isLeaseCurrent(lease)) {
     return decline();
   }
-  logSafeBackgroundJobFailure({
-    caught,
-    devMsg: "Reading background job progress failed",
-  });
-  WatchedBackgroundJobsStore.recordReadFailure(lease);
-  BackgroundJobProgressMirror.showTransientFailure(lease);
+  _recordTransientReadFailure({ caught, lease });
   return { kind: "transient", sequence: lease.readSequence };
 }
 

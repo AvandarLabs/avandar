@@ -144,4 +144,65 @@ describe("useBackgroundJob failure logging", () => {
     );
     expect(_serializeCalls(loggerError)).not.toContain(SENTINEL);
   });
+
+  it("logs consecutive transient read failures once per outage streak and logs again after recovery", async () => {
+    const loggerError = _spyOnLoggerError();
+    let reads = 0;
+    const { state, activateUser, mountJob } = createCancelTestContext();
+    state.onById = ({ defaultRead }) => {
+      reads += 1;
+      if (reads === 2 || reads === 3 || reads === 4 || reads === 6) {
+        throw new Error(`GET /jobs/by-id failed #${reads}: ${SENTINEL}`);
+      }
+      return defaultRead();
+    };
+
+    await activateUser({ userId: CREATOR_NO_DATASET_ID });
+    const hook = mountJob(JOB_1_ID);
+    await advanceTimers(0);
+    expect(reads).toBe(1);
+    expect(loggerError).not.toHaveBeenCalled();
+
+    await advanceTimers(2_000);
+    await advanceTimers(2_000);
+    await advanceTimers(2_000);
+    expect(reads).toBe(4);
+    expect(loggerError).toHaveBeenCalledTimes(1);
+    expect(_serializeCalls(loggerError)).not.toContain(SENTINEL);
+
+    await advanceTimers(2_000);
+    expect(reads).toBe(5);
+    expect(loggerError).toHaveBeenCalledTimes(1);
+
+    await advanceTimers(2_000);
+    expect(reads).toBe(6);
+    expect(loggerError).toHaveBeenCalledTimes(2);
+    expect(_serializeCalls(loggerError)).not.toContain(SENTINEL);
+    hook.unmount();
+  });
+
+  it("logs once and suppresses repeats when initial polls fail before any confirmed row", async () => {
+    const loggerError = _spyOnLoggerError();
+    let reads = 0;
+    const { state, activateUser, mountJob } = createCancelTestContext();
+    state.onById = ({ defaultRead }) => {
+      reads += 1;
+      if (reads === 1 || reads === 2) {
+        throw new Error(`GET /jobs/by-id failed #${reads}: ${SENTINEL}`);
+      }
+      return defaultRead();
+    };
+
+    await activateUser({ userId: CREATOR_NO_DATASET_ID });
+    const hook = mountJob(JOB_1_ID);
+    await advanceTimers(0);
+    expect(reads).toBe(1);
+    expect(loggerError).toHaveBeenCalledTimes(1);
+
+    await advanceTimers(2_000);
+    expect(reads).toBe(2);
+    expect(loggerError).toHaveBeenCalledTimes(1);
+    expect(_serializeCalls(loggerError)).not.toContain(SENTINEL);
+    hook.unmount();
+  });
 });
