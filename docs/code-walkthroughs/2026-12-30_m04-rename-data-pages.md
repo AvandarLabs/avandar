@@ -164,7 +164,7 @@ rename reverted and `way-back.patch` applied:
 | `vitest run src/views/IndividualManagerApp apps/desktop/sync` | 161 pass |
 | `vitest run src/clients src/models` | 1,559 pass |
 | The desktop migrations | Generate |
-| The old code's 137 pgTAP files and 9 upgrade replays, against the restored database | Pass |
+| 137 of the old code's 138 pgTAP files (all but the background job concurrency test) and its 9 upgrade replays, against the restored database | Pass |
 
 ## Rebuilding before the merge
 

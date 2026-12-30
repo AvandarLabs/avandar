@@ -327,6 +327,18 @@ order by place;
 rollback;
 ```
 
+### Copies left in `data-pages/`
+
+The old code clears only `dashboards/`. When a workspace or a page is deleted,
+or a page is unpublished, after you went back, its copies under `data-pages/`
+stay. Nobody but the server can read them. If you go forward again,
+`copy-files` removes the copies that no published page points to.
+
+If you decide never to go forward, delete the `data-pages/` folder in both
+buckets, `published` and `published-private` (Supabase: **Storage**, the
+bucket, the folder, delete). Do it only after step 4 ended with `Everything is
+in place.`. **This cannot be undone.**
+
 ## Going forward again
 
 The first rename stays recorded as applied, so `supabase db push` does not run
@@ -356,6 +368,7 @@ Before this can be released it needs all of these:
 | `CACHE_SCHEMA_VERSION` in `queryPersister.ts` | Higher than `v14` |
 | The database reply cache name in `vite.config.ts` | Higher than `supabase-rest-v3` |
 | `skipWaiting: true` in `vite.config.ts` | Present: the version that went back cannot work with the renamed database |
+| A new way back | `way-back.patch` and the way-back SQL, rebuilt and tested against the new attempt, with browser database versions 18 and 19. The current patch does not apply to the new tree. Update the file names under "Going back" |
 
 Then release it with this runbook from the top.
 
