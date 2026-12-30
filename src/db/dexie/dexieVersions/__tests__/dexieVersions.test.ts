@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
-} from "./dexieVersions";
+} from "../dexieVersions";
 import {
   seedV6Database,
   seedV7Database,

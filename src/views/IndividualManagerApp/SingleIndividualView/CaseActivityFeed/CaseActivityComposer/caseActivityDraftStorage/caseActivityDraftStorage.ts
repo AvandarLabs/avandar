@@ -1,4 +1,4 @@
-import { translateStoredNames } from "$/models/DataPage/oldNames/oldNames";
+import { translateStoredNames } from "$/models/DataPage/translateStoredNames/translateStoredNames";
 import {
   isRichTextDocument,
   richTextToPlainText,

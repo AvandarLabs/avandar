@@ -28,7 +28,8 @@ const VIEWER_OVERRIDE = { app: "data_pages", role: "viewer" };
 
 describe("WorkspacesRoutes /invites/:inviteId/accept", () => {
   it("saves nothing when the base roles fail to load", async () => {
-    const { result, sent } = await acceptInvite(WorkspacesRoutes, {
+    const { result, sent } = await acceptInvite({
+      routes: WorkspacesRoutes,
       roleOverrides: [VIEWER_OVERRIDE],
       responses: {
         "GET role_group_app_roles": {
@@ -43,9 +44,10 @@ describe("WorkspacesRoutes /invites/:inviteId/accept", () => {
   });
 
   it("saves nothing when the invite has no role group", async () => {
-    const { result, sent } = await acceptInvite(WorkspacesRoutes, {
+    const { result, sent } = await acceptInvite({
+      routes: WorkspacesRoutes,
       roleOverrides: [],
-      roleGroupId: null,
+      omitRoleGroupId: true,
     });
 
     await expect(result).rejects.toThrow("missing role_group_id");
@@ -53,7 +55,8 @@ describe("WorkspacesRoutes /invites/:inviteId/accept", () => {
   });
 
   it("accepts the invite and saves the membership, profile, and tags", async () => {
-    const { result, sent } = await acceptInvite(WorkspacesRoutes, {
+    const { result, sent } = await acceptInvite({
+      routes: WorkspacesRoutes,
       roleOverrides: [],
     });
 

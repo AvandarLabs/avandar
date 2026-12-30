@@ -6,23 +6,29 @@ import {
 } from "@avandar/utils";
 import { Parser } from "node-sql-parser";
 
+/** Both storage buckets checked by the copy command. */
+export const PUBLISHED_BUCKETS = ["published", "published-private"] as const;
+
+/** Storage buckets that hold published page files. */
+export type Bucket = (typeof PUBLISHED_BUCKETS)[number];
+
 /** A folder that holds published files, one folder per page inside it. */
 export type FilesFolder = "dashboards" | "data-pages";
 
 /** A page whose stored row says it is published. */
-export type PublishedPage = Readonly<{
+export type PublishedPage = {
   id: string;
   visibility: "public" | "workspace";
   snapshotRevision: string;
   config: unknown;
-}>;
+};
 
 /** One stored file. `path` starts below its folder: `<pageId>/...`. */
-export type StoredFile = Readonly<{
+export type StoredFile = {
   path: string;
   size: number;
   eTag: string;
-}>;
+};
 
 /** Marks files that were stored before each publication had its own folder. */
 const LEGACY_SNAPSHOT_REVISION = "00000000-0000-0000-0000-000000000000";
@@ -91,12 +97,15 @@ function _getNamesInContent(config: unknown): string[] {
 /** Reads which stored files belong to what a page has published now. */
 export const PublishedPageFiles = {
   /** The bucket that holds a page's files. */
-  getBucket: (page: PublishedPage): "published" | "published-private" => {
+  getBucket: (page: Readonly<PublishedPage>): Bucket => {
     return page.visibility === "public" ? "published" : "published-private";
   },
 
   /** Whether a stored file is part of what the page has published now. */
-  isPublishedNow: (page: PublishedPage, path: string): boolean => {
+  isPublishedNow: (
+    options: Readonly<{ page: Readonly<PublishedPage>; path: string }>,
+  ): boolean => {
+    const { page, path } = options;
     return (
       path.startsWith(`${page.id}/revisions/${page.snapshotRevision}/`) ||
       (page.snapshotRevision === LEGACY_SNAPSHOT_REVISION &&
@@ -105,7 +114,7 @@ export const PublishedPageFiles = {
   },
 
   /** Every file the page's content needs, as paths below the folder. */
-  getNeededPaths: (page: PublishedPage): string[] => {
+  getNeededPaths: (page: Readonly<PublishedPage>): string[] => {
     // A workspace page draws its maps live: only a public one has map files
     const names = _getNamesInContent(page.config).filter((name) => {
       return page.visibility === "public" || !name.startsWith("maps/");

@@ -3832,7 +3832,7 @@ msgstr "avg"
 msgid "Sync online"
 msgstr "Sawazisha mtandaoni"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Generating…"
 msgstr "Inaundwa…"
 
@@ -6518,7 +6518,7 @@ msgstr "Huna ruhusa ya kudhibiti plugins. Mwombe msimamizi wa workspace afanye "
 
 #: src/components/permissions/ShareResourceModal/useGeneralAccessControl.ts
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/usePdfDataPageCapture.ts
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Please try again."
 msgstr "Tafadhali jaribu tena."
 
@@ -6730,7 +6730,7 @@ msgstr "Inachekesha"
 msgid "{0} distinct"
 msgstr "{0} tofauti"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "Nambari ya QR"
 
@@ -13135,7 +13135,7 @@ msgstr "Tu kile kilichoulizwa"
 msgid "Apply calibration"
 msgstr "Tumia urekebishaji"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Could not generate QR code"
 msgstr "Haiwezekani kuunda QR code"
 
@@ -17042,7 +17042,7 @@ msgstr "Umbali ({unitLabel})"
 msgid "This plugin no longer includes {filePath}."
 msgstr "Plugin hii haijumuishi tena {filePath}."
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Download PNG"
 msgstr "Pakua PNG"
 

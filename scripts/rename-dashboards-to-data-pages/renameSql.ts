@@ -1,11 +1,5 @@
 // oxlint-disable-next-line import/extensions -- Node strip-types needs .ts
-import {
-  renameComment,
-  renameNamesInSentence,
-  renameTables,
-  renameValue,
-  renameWords,
-} from "./renameWords.ts";
+import { RenameWords } from "./RenameWords/RenameWords.ts";
 
 /** Comments, quoted names and quoted values, in the order they appear. */
 const SQL_PARTS_REGEX =
@@ -21,19 +15,28 @@ export function renameSql(source: string): string {
   const parts: string[] = [];
   Array.from(source.matchAll(SQL_PARTS_REGEX)).forEach((match) => {
     const [text, comment, quotedName] = match;
-    parts.push(renameWords(source.slice(lastEnd, match.index), "value"));
+    parts.push(
+      RenameWords.renameWords({
+        text: source.slice(lastEnd, match.index),
+        context: "value",
+      }),
+    );
     if (
       comment !== undefined ||
       (quotedName !== undefined && /\s/u.test(text))
     ) {
-      parts.push(renameComment(text));
+      parts.push(RenameWords.renameComment(text));
     } else if (/\s/u.test(text) && !/[{"]/u.test(text)) {
-      parts.push(renameNamesInSentence(renameTables(text)));
+      parts.push(
+        RenameWords.renameNamesInSentence(RenameWords.renameTables(text)),
+      );
     } else {
-      parts.push(renameValue(text));
+      parts.push(RenameWords.renameValue(text));
     }
     lastEnd = match.index + text.length;
   });
-  parts.push(renameWords(source.slice(lastEnd), "value"));
+  parts.push(
+    RenameWords.renameWords({ text: source.slice(lastEnd), context: "value" }),
+  );
   return parts.join("");
 }

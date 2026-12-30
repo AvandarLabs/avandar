@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  renameComment,
-  renameConfig,
-  renamePath,
-  renameValue,
-  renameWords,
-} from "./renameWords";
+import { RenameWords } from "./RenameWords";
 
 describe("renameWords", () => {
   it.each([
@@ -25,9 +19,13 @@ describe("renameWords", () => {
     ["tr_dashboards__set_updated_at", "tr__data_pages__set_updated_at"],
     ["DashboardApp", "DataPagesApp"],
   ])("writes %s as %s in code", (before, after) => {
-    expect(renameWords(before, "code")).toBe(after);
+    expect(RenameWords.renameWords({ text: before, context: "code" })).toBe(
+      after,
+    );
     // Running the script again changes nothing
-    expect(renameWords(after, "code")).toBe(after);
+    expect(RenameWords.renameWords({ text: after, context: "code" })).toBe(
+      after,
+    );
   });
 
   it.each([
@@ -39,7 +37,7 @@ describe("renameWords", () => {
     "dashboard_maps",
     "dashboard-mention",
   ])("keeps %s", (name) => {
-    expect(renameWords(name, "code")).toBe(name);
+    expect(RenameWords.renameWords({ text: name, context: "code" })).toBe(name);
   });
 });
 
@@ -80,14 +78,14 @@ describe("renameValue", () => {
       "20260816020300_STORAGE-dashboard-snapshot-buckets.sql",
     ],
   ])("writes %s as %s", (before, after) => {
-    expect(renameValue(before)).toBe(after);
+    expect(RenameWords.renameValue(before)).toBe(after);
   });
 });
 
 describe("renameConfig", () => {
   it("renames settings, and keeps the word in the sentences beside them", () => {
     expect(
-      renameConfig(
+      RenameWords.renameConfig(
         [
           "# The project needs this hook enabled in its dashboard.",
           "[functions.dashboards]",
@@ -123,12 +121,12 @@ describe("renameComment", () => {
     // Backticks that nothing closes
     ["Write ``` before a dashboard", "Write ``` before a data page"],
   ])("writes %s as %s", (before, after) => {
-    expect(renameComment(before)).toBe(after);
+    expect(RenameWords.renameComment(before)).toBe(after);
   });
 
   it("renames a code example, and the words after it", () => {
     expect(
-      renameComment(
+      RenameWords.renameComment(
         [
           "/**",
           " * ```ts",
@@ -180,6 +178,6 @@ describe("renamePath", () => {
       "src/routes/_auth/$workspaceSlug/dashboards/index.tsx",
     ],
   ])("moves %s to %s", (before, after) => {
-    expect(renamePath(before)).toBe(after);
+    expect(RenameWords.renamePath(before)).toBe(after);
   });
 });

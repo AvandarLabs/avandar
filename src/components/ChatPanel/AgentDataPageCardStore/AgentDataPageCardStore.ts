@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import {
   OLD_PAGE_CARDS_KEY,
   translateStoredNames,
-} from "$/models/DataPage/oldNames/oldNames";
+} from "$/models/DataPage/translateStoredNames/translateStoredNames";
 
 /** The workspace, user, and session a data page card belongs to. */
 export type AgentDataPageCardIdentity = Readonly<{

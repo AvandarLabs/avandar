@@ -2,29 +2,29 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   limitParallel,
   MAX_PARALLEL_CALLS,
-} from "@ava-cli/DataPagesCli/CopyFilesCli/limitParallel/limitParallel";
-import { prop } from "@avandar/utils";
+} from "@ava-cli/DataPagesCli/CopyFilesCli/limitParallel";
+import { prop, propNotEq } from "@avandar/utils";
 import { createClient } from "@supabase/supabase-js";
 import { readAllRows } from "$/db/supabase/readAllRows";
 import type {
+  Bucket,
   FilesFolder,
   PublishedPage,
   StoredFile,
-} from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles/PublishedPageFiles";
+} from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles";
 import type { PublishedFilesStore } from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFiles";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type PageTable = "dashboards" | "data_pages";
-type Bucket = "published" | "published-private";
 
 /** The columns this command reads, which have one name before and after. */
-type PageRow = Readonly<{
+type PageRow = {
   id: string;
   visibility: "draft" | "workspace" | "public";
   snapshot_revision: string | null;
   snapshot_transition_kind: string | null;
   config: unknown;
-}>;
+};
 
 /** Entries per `storage.list()` page. */
 const LIST_PAGE_SIZE = 1000;
@@ -38,8 +38,6 @@ const UNKNOWN_TABLE_CODE = "PGRST205";
  * only this code tells a refusal apart.
  */
 const REFUSED_FILE_CODE = "NoSuchKey";
-const COLUMNS =
-  "id, visibility, snapshot_revision, snapshot_transition_kind, config";
 
 /** A failed call, as a line that names what was tried and why it failed. */
 function _describeFailure(
@@ -48,15 +46,6 @@ function _describeFailure(
   const { action, error } = options;
   const reason = error instanceof Error ? error.message : String(error);
   return `Could not ${action}: ${reason}`;
-}
-
-/** Whether Storage turned a request down because of its access rules. */
-function _isRefusal(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    "code" in error &&
-    error.code === REFUSED_FILE_CODE
-  );
 }
 
 async function _findPageTable(adminClient: SupabaseClient): Promise<PageTable> {
@@ -73,15 +62,17 @@ async function _findPageTable(adminClient: SupabaseClient): Promise<PageTable> {
   return "dashboards";
 }
 
-type ListFolderOptions = Readonly<{
+type ListFolderOptions = {
   adminClient: SupabaseClient;
   runList: ReturnType<typeof limitParallel>;
   bucket: Bucket;
   folderPath: string;
   offset?: number;
-}>;
+};
 
-async function _listFolder(options: ListFolderOptions): Promise<StoredFile[]> {
+async function _listFolder(
+  options: Readonly<ListFolderOptions>,
+): Promise<StoredFile[]> {
   const { adminClient, bucket, folderPath, offset = 0, runList } = options;
   const { data, error } = await runList(() => {
     return adminClient.storage.from(bucket).list(folderPath, {
@@ -123,7 +114,7 @@ async function _listFolder(options: ListFolderOptions): Promise<StoredFile[]> {
 
 async function _queryRows(
   options: Readonly<{ adminClient: SupabaseClient; table: PageTable }>,
-): Promise<Readonly<{ count: number | null; rows: PageRow[] }>> {
+): Promise<{ count: number | undefined; rows: PageRow[] }> {
   const { adminClient, table } = options;
   const { count } = await adminClient
     .from(table)
@@ -132,12 +123,14 @@ async function _queryRows(
   const rows = await readAllRows<PageRow>((fromRow, toRow) => {
     return adminClient
       .from(table)
-      .select(COLUMNS)
+      .select(
+        "id, visibility, snapshot_revision, snapshot_transition_kind, config",
+      )
       .order("id")
       .range(fromRow, toRow)
       .throwOnError();
   });
-  return { count, rows };
+  return { count: count ?? undefined, rows };
 }
 
 /**
@@ -167,16 +160,12 @@ async function _readRows(
 async function _readPages(adminClient: SupabaseClient) {
   const table = await _findPageTable(adminClient);
   const rows = await _readRows({ adminClient, table });
+  const openFolder: FilesFolder =
+    table === "data_pages" ? "data-pages" : "dashboards";
   return {
-    openFolder: (table === "data_pages"
-      ? "data-pages"
-      : "dashboards") as FilesFolder,
+    openFolder,
     busyPageIds: new Set(
-      rows
-        .filter((row) => {
-          return row.snapshot_transition_kind !== null;
-        })
-        .map(prop("id")),
+      rows.filter(propNotEq("snapshot_transition_kind", null)).map(prop("id")),
     ),
     pages: rows.flatMap((row): PublishedPage[] => {
       return row.visibility === "draft" || row.snapshot_revision === null
@@ -199,7 +188,7 @@ async function _deleteFiles(
     bucket: Bucket;
     paths: readonly string[];
   }>,
-): Promise<Readonly<{ removedPaths: readonly string[]; failure?: string }>> {
+): Promise<{ removedPaths: string[]; failure?: string }> {
   const { adminClient, bucket, paths } = options;
   const removedPaths: string[] = [];
   for (let start = 0; start < paths.length; start += REMOVE_LIMIT) {
@@ -273,7 +262,11 @@ async function _canVisitorOpen(
     return true;
   } catch (error: unknown) {
     // Anything but a refusal says nothing about the rules
-    if (_isRefusal(error)) {
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      error.code === REFUSED_FILE_CODE
+    ) {
       return false;
     }
     throw new Error(

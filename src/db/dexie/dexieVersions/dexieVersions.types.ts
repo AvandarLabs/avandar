@@ -1,17 +1,14 @@
 import type { DexieCrudModelSpec } from "@/clients/dexie/DexieCrudClient/DexieCrudClient.types";
 import type { LegacyLocalDatasetEntryModel } from "@/models/Legacy_LocalDatasetEntry/Legacy_LocalDatasetEntry.types";
 import type { LocalDatasetModel } from "@/models/LocalDataset/LocalDataset.types";
-import type {
-  LocalPublicDataset,
-  LocalPublicDatasetModel,
-} from "@/models/LocalPublicDataset/LocalPublicDataset.types";
+import type { LocalPublicDataset } from "@/models/LocalPublicDataset/LocalPublicDataset";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
 import type { ConsentAuditEntry } from "@/models/privacy/ConsentAuditEntry/ConsentAuditEntry";
 import type { RelationCacheEntryModel } from "@/models/RelationCacheEntry/RelationCacheEntry.types";
 import type { RelationCachePayloadModel } from "@/models/RelationCachePayload/RelationCachePayload.types";
 
-type LegacyLocalPublicDatasetRow = Omit<LocalPublicDataset, "dataPageId"> & {
-  dashboardId: LocalPublicDataset["dataPageId"];
+type LegacyLocalPublicDatasetRow = Omit<LocalPublicDataset.T, "dataPageId"> & {
+  dashboardId: LocalPublicDataset.T["dataPageId"];
 };
 
 /**
@@ -121,7 +118,7 @@ export type AvaDexieSchemas = {
     version: 13;
     models: [
       LocalDatasetModel,
-      LocalPublicDatasetModel,
+      LocalPublicDataset.Model,
       ConsentAuditEntry.Model,
       ClarificationAuditEntry.Model,
       RelationCacheEntryModel,

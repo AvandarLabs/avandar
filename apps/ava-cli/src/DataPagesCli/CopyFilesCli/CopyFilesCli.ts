@@ -11,11 +11,11 @@ import type { CommandHelpSpec } from "@ava-cli/utils/CommandHelp/CommandHelp";
 
 const COMMAND_NAME = "ava data-pages copy-files";
 
-type CopyFilesFlags = Readonly<{
+type CopyFilesFlags = {
   dryRun?: boolean;
   reverse?: boolean;
   cleanUp?: boolean;
-}>;
+};
 
 /** Keeps the list from the run before the change for the run after it. */
 function _createMissingFilesList(path: string): MissingFilesList {
@@ -35,7 +35,7 @@ function _createMissingFilesList(path: string): MissingFilesList {
   };
 }
 
-async function _run(flags: CopyFilesFlags): Promise<void> {
+async function _run(flags: Readonly<CopyFilesFlags>): Promise<void> {
   if (flags.reverse === true && flags.cleanUp === true) {
     CliTheme.error({
       command: COMMAND_NAME,
@@ -102,7 +102,7 @@ export const CopyFilesCli = Acclimate.createCli("copy-files")
     required: false,
     type: "boolean",
   })
-  .action((flags: CopyFilesFlags) => {
+  .action((flags: Readonly<CopyFilesFlags>) => {
     return _run(flags).catch((error: unknown) => {
       CliTheme.error({
         command: COMMAND_NAME,

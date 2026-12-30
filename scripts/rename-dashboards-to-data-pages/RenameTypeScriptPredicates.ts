@@ -31,7 +31,7 @@ const VALUE_NAME_PATHS = new Set([
 ]);
 
 /** Whether a node is a Lingui translation call or JSX element. */
-export function isLinguiNode(node: ts.Node): boolean {
+function _isLinguiNode(node: ts.Node): boolean {
   if (ts.isTaggedTemplateExpression(node)) {
     return ts.isIdentifier(node.tag) && LINGUI_TAGS.has(node.tag.text);
   }
@@ -52,7 +52,7 @@ export function isLinguiNode(node: ts.Node): boolean {
 }
 
 /** Whether a string literal is an import or module path. */
-export function isImportPath(node: ts.StringLiteralLike): boolean {
+function _isImportPath(node: ts.StringLiteralLike): boolean {
   const { parent } = node;
   return (
     ts.isImportDeclaration(parent) ||
@@ -77,7 +77,7 @@ function _getMemberNames(node: ts.Node): string[] {
 }
 
 /** Whether a key such as `dashboard:` is a stored value and not a variable. */
-export function isValueKey(
+function _isValueKey(
   options: Readonly<{ node: ts.Identifier; fileName: string }>,
 ): boolean {
   const { fileName, node } = options;
@@ -123,7 +123,7 @@ function _isToolArguments(object: ts.Node): boolean {
  * `add_dashboard_block`. The assistant's instructions name it, so it stays
  * together with the tool's name. Only that tool has it beside `summary`.
  */
-export function isToolParameter(node: ts.Node): boolean {
+function _isToolParameter(node: ts.Node): boolean {
   const { parent } = node;
   if (!ts.isIdentifier(node) || node.text !== "dashboard") {
     return false;
@@ -138,7 +138,7 @@ export function isToolParameter(node: ts.Node): boolean {
 }
 
 /** Whether `"Dashboard"` is the name of our model and not a label. */
-export function isModelName(node: ts.StringLiteralLike): boolean {
+function _isModelName(node: ts.StringLiteralLike): boolean {
   const { parent } = node;
   return (
     ts.isLiteralTypeNode(parent) ||
@@ -153,7 +153,7 @@ export function isModelName(node: ts.StringLiteralLike): boolean {
  * Whether a lone `"dashboard"` is a word people get: the noun of a gadget in
  * plain text, or the name of a PDF when the page has none.
  */
-export function isShownWord(node: ts.StringLiteralLike): boolean {
+function _isShownWord(node: ts.StringLiteralLike): boolean {
   if (node.text !== "dashboard") {
     return false;
   }
@@ -168,3 +168,19 @@ export function isShownWord(node: ts.StringLiteralLike): boolean {
     }) !== undefined
   );
 }
+
+/** AST predicates that classify TypeScript nodes during dashboard renaming. */
+export const RenameTypeScriptPredicates = {
+  /** Returns whether a node is a Lingui translation call or JSX element. */
+  isLinguiNode: _isLinguiNode,
+  /** Returns whether a string literal is a module import or export path. */
+  isImportPath: _isImportPath,
+  /** Returns whether an identifier is a stored value key. */
+  isValueKey: _isValueKey,
+  /** Returns whether a node is a tool parameter definition. */
+  isToolParameter: _isToolParameter,
+  /** Returns whether a string literal names the Dashboard model. */
+  isModelName: _isModelName,
+  /** Returns whether a string literal is user-facing copy. */
+  isShownWord: _isShownWord,
+};

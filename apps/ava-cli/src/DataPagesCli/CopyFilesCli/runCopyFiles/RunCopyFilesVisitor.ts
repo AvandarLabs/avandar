@@ -1,66 +1,63 @@
-import {
-  deleteAllFiles,
-  describeBucketFile,
-  flattenBucketFiles,
-  mapInParallel,
-  NEXT_STEPS,
-} from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFilesHelpers";
+import { RunCopyFilesHelpers } from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/RunCopyFilesHelpers";
 import { isDefined, prop } from "@avandar/utils";
-import type { FilesFolder } from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles/PublishedPageFiles";
+import type {
+  Bucket,
+  FilesFolder,
+} from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles";
 import type {
   MissingFilesList,
   PublishedFilesStore,
 } from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFiles";
 import type {
-  Bucket,
   Folders,
   PageFile,
   Problem,
-} from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFilesHelpers";
+} from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/RunCopyFilesHelpers";
 
-type CheckFolderAccessOptions = Readonly<{
+type CheckFolderAccessOptions = {
   store: PublishedFilesStore;
   bucket: Bucket;
   folder: FilesFolder;
   path: string;
   mustOpen: boolean;
-}>;
+};
 
 /** No problem when the folder answers as it must. */
 async function _checkFolderAccess(
-  options: CheckFolderAccessOptions,
+  options: Readonly<CheckFolderAccessOptions>,
 ): Promise<Problem | undefined> {
   const { bucket, folder, mustOpen, path, store } = options;
   try {
     const canOpen = await store.canVisitorOpen({ bucket, folder, path });
-    if (canOpen === mustOpen) {
-      return undefined;
-    }
+    return canOpen === mustOpen
+      ? undefined
+      : {
+          line: `A visitor ${mustOpen ? "cannot" : "can"} open ${folder}/${path}`,
+          nextStep: mustOpen
+            ? RunCopyFilesHelpers.NEXT_STEPS.cannotOpen
+            : RunCopyFilesHelpers.NEXT_STEPS.canOpenClosed,
+        };
   } catch (error: unknown) {
     return {
       line: error instanceof Error ? error.message : String(error),
-      nextStep: NEXT_STEPS.checkFailed,
+      nextStep: RunCopyFilesHelpers.NEXT_STEPS.checkFailed,
     };
   }
-  return {
-    line: `A visitor ${mustOpen ? "cannot" : "can"} open ${folder}/${path}`,
-    nextStep: mustOpen ? NEXT_STEPS.cannotOpen : NEXT_STEPS.canOpenClosed,
-  };
 }
 
 /** Opens every public file as a visitor, in both folders. */
-export async function checkFilesAsVisitor(
+async function _checkFilesAsVisitor(
   options: Readonly<{
-    folders: Folders;
+    folders: Readonly<Folders>;
     openFolder: FilesFolder;
     files: readonly PageFile[];
   }>,
-): Promise<Readonly<{ numOpened: number; problems: Problem[] }>> {
+): Promise<{ numOpened: number; problems: Problem[] }> {
   const { files, folders, openFolder } = options;
   const { sourceFolder, store, targetFolder } = folders;
   const closedFolder =
     openFolder === sourceFolder ? targetFolder : sourceFolder;
-  const results = await mapInParallel({
+  const results = await RunCopyFilesHelpers.mapInParallel({
     items: files,
     run: async ({ bucket, path }) => {
       const [open, closed] = await Promise.all([
@@ -92,31 +89,37 @@ export async function checkFilesAsVisitor(
 }
 
 /** Options for pruning outdated target-folder copies. */
-export type PruneOutdatedOptions = Readonly<{
+export type PruneOutdatedOptions = {
   isDryRun: boolean;
   folders: Folders;
   files: readonly PageFile[];
   busyPageIds: ReadonlySet<string>;
   hasProblems: boolean;
   writeLine: (text: string) => void;
-}>;
+};
 
 /** Removes outdated target copies when no problems block deletion. */
-export async function pruneOutdatedCopies(
-  options: PruneOutdatedOptions,
+async function _pruneOutdatedCopies(
+  options: Readonly<PruneOutdatedOptions>,
 ): Promise<Problem[]> {
   const { busyPageIds, files, folders, hasProblems, isDryRun, writeLine } =
     options;
-  const publishedNow = new Set(files.map(describeBucketFile));
-  const outdated = flattenBucketFiles(folders.targets).filter((file) => {
+  const publishedNow = new Set(
+    files.map(RunCopyFilesHelpers.describeBucketFile),
+  );
+  const outdated = RunCopyFilesHelpers.flattenBucketFiles(
+    folders.targets,
+  ).filter((file) => {
     return (
-      !publishedNow.has(describeBucketFile(file)) &&
+      !publishedNow.has(RunCopyFilesHelpers.describeBucketFile(file)) &&
       !busyPageIds.has(file.path.split("/")[0] ?? "")
     );
   });
   if (isDryRun) {
     outdated.forEach((file) => {
-      writeLine(`Would delete an outdated copy: ${describeBucketFile(file)}`);
+      writeLine(
+        `Would delete an outdated copy: ${RunCopyFilesHelpers.describeBucketFile(file)}`,
+      );
     });
     return [];
   }
@@ -130,31 +133,33 @@ export async function pruneOutdatedCopies(
     }
     return [];
   }
-  const result = await deleteAllFiles({
+  const result = await RunCopyFilesHelpers.deleteAllFiles({
     store: folders.store,
     folder: folders.targetFolder,
     files: outdated,
   });
   result.deleted.forEach((file) => {
-    writeLine(`Deleted an outdated copy: ${describeBucketFile(file)}`);
+    writeLine(
+      `Deleted an outdated copy: ${RunCopyFilesHelpers.describeBucketFile(file)}`,
+    );
   });
   return result.problems;
 }
 
 /** Options for checking files missing from both folders. */
-export type CheckMissingOptions = Readonly<{
+export type CheckMissingOptions = {
   files: readonly PageFile[];
   isDatabaseChanged: boolean;
   isDryRun: boolean;
   openFolder: FilesFolder;
   missingFilesList: MissingFilesList;
   writeLine: (text: string) => void;
-}>;
+};
 
 /** Reports files absent from both folders and updates the pre-change list. */
-export async function checkMissingFiles(
-  options: CheckMissingOptions,
-): Promise<Readonly<{ missing: PageFile[]; problems: Problem[] }>> {
+async function _checkMissingFiles(
+  options: Readonly<CheckMissingOptions>,
+): Promise<{ missing: PageFile[]; problems: Problem[] }> {
   const {
     files,
     isDatabaseChanged,
@@ -166,7 +171,7 @@ export async function checkMissingFiles(
   const missing = files.filter((file) => {
     return !file.source && !file.target;
   });
-  const missingLines = missing.map(describeBucketFile);
+  const missingLines = missing.map(RunCopyFilesHelpers.describeBucketFile);
   const missingBefore = isDatabaseChanged
     ? new Set(await missingFilesList.read())
     : new Set(missingLines);
@@ -188,3 +193,13 @@ export async function checkMissingFiles(
   }
   return { missing, problems };
 }
+
+/** Visitor access, outdated-copy pruning, and missing-file checks. */
+export const RunCopyFilesVisitor = {
+  /** Opens each published file as an anonymous visitor and reports failures. */
+  checkFilesAsVisitor: _checkFilesAsVisitor,
+  /** Deletes stale target copies that no longer match the source folder. */
+  pruneOutdatedCopies: _pruneOutdatedCopies,
+  /** Checks for expected source files that are missing from storage. */
+  checkMissingFiles: _checkMissingFiles,
+};

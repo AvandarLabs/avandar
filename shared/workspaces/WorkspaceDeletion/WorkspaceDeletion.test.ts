@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OLD_SNAPSHOT_FOLDER } from "$/models/DataPage/oldNames/oldNames.ts";
+import { OLD_SNAPSHOT_FOLDER } from "$/models/DataPage/translateStoredNames/translateStoredNames.ts";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest.ts";
 import { WorkspaceDeletion } from "$/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";

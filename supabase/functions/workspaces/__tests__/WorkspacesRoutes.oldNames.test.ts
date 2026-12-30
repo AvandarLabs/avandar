@@ -25,7 +25,8 @@ const { WorkspacesRoutes } =
 
 describe("WorkspacesRoutes /invites/:inviteId/accept", () => {
   it("saves nothing when an override names an old app name", async () => {
-    const { result, sent } = await acceptInvite(WorkspacesRoutes, {
+    const { result, sent } = await acceptInvite({
+      routes: WorkspacesRoutes,
       roleOverrides: [{ app: "dashboards", role: "viewer" }],
     });
 

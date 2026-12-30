@@ -6,7 +6,7 @@ import {
   refusalResponse,
   setUpStore,
   unknownTableResponse,
-} from "@ava-cli/DataPagesCli/CopyFilesCli/createPublishedFilesStore/createPublishedFilesStore.testFixtures";
+} from "@ava-cli/DataPagesCli/CopyFilesCli/createPublishedFilesStore/__tests__/createPublishedFilesStore.testFixtures";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const FILE = {
@@ -159,7 +159,7 @@ describe("createPublishedFilesStore, opening a file as a visitor", () => {
 });
 
 describe("createPublishedFilesStore, files", () => {
-  it("compares content that it reads past any cache", async () => {
+  it("passes a cacheNonce when downloading a file to hash", async () => {
     const { calls, store } = setUpStore(() => {
       return new Response("x");
     });

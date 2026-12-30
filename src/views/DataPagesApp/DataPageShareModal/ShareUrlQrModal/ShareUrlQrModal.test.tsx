@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@/test-utils";
-import { ShareUrlQrModal } from "@/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal";
+import { ShareUrlQrModal } from "@/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal";
 
 vi.mock("qrcode", () => {
   return {

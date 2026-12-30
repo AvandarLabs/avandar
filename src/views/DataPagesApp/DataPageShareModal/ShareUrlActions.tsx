@@ -4,7 +4,7 @@ import { Group } from "@mantine/core";
 import { IconQrcode } from "@tabler/icons-react";
 import { useState } from "react";
 import { CopyShareUrlButton } from "@/views/DataPagesApp/DataPageShareModal/CopyShareUrlButton";
-import { ShareUrlQrModal } from "@/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal";
+import { ShareUrlQrModal } from "@/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal";
 import type { ReactNode } from "react";
 
 type Props = {

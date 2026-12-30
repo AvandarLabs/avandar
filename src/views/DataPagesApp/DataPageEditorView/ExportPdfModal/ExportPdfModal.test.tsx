@@ -54,7 +54,7 @@ vi.mock(
 
 describe("ExportPdfModal", () => {
   it.each(["", "???"])(
-    "downloads dashboard.pdf when the name %j gives no file name",
+    "passes dashboard.pdf as the filename when the name %j gives no file name",
     (name) => {
       render(
         <ExportPdfModal

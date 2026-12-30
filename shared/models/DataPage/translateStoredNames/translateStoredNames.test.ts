@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { translateStoredNames } from "$/models/DataPage/oldNames/oldNames.ts";
+import { translateStoredNames } from "$/models/DataPage/translateStoredNames/translateStoredNames.ts";
 
 const ID = "a1b2c3d4-e5f6-4711-8abc-def012345678";
 

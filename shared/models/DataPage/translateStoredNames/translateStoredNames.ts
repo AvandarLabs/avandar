@@ -1,10 +1,4 @@
 /**
- * Data pages used to be called dashboards. These are the old names that the
- * app still reads from a browser or cleans up in storage. New code never needs
- * them.
- */
-
-/**
  * The storage folder published pages were in. Its files are copies that
  * nobody can open. Remove this once `ava data-pages copy-files --clean-up` has
  * run in production.
@@ -29,9 +23,9 @@ const RENAMED_TEXTS: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 /**
- * Turns the text of a localStorage record into one with today's names, so the
- * code that parses it knows one name only. The record itself stays as it is
- * until something writes it again.
+ * Turns the text of a localStorage record from legacy "dashboard" identifiers
+ * into today's "data page" names, so the code that parses it knows one name
+ * only. The record itself stays as it is until something writes it again.
  */
 export function translateStoredNames(text: string): string {
   return RENAMED_TEXTS.reduce((translated, [oldText, newText]) => {

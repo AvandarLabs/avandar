@@ -127,7 +127,7 @@ export async function seedV10DatabaseWithRelationCache(
   await _seedRowInEveryTable({ legacyDatabase, version: 10 });
 }
 
-/** A v11 database, which is what browsers hold before this upgrade. */
+/** Seeds a populated v11 database with one row in every table. */
 export async function seedV11Database(legacyDatabase: Dexie): Promise<void> {
   await _seedRowInEveryTable({ legacyDatabase, version: 11 });
 }

@@ -3,11 +3,11 @@ import { vi } from "vitest";
 import type { PublishedFilesStore } from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFiles";
 
 /** Recorded HTTP call made by `createPublishedFilesStore`. */
-export type StoreCall = Readonly<{
+export type StoreCall = {
   method: string;
   url: URL;
   body: Record<string, unknown>;
-}>;
+};
 
 /** Minimal published page row returned by the Data API. */
 export const PAGE_ROW = {
@@ -26,7 +26,7 @@ export const PAGE_ROW = {
 /** A store whose Supabase project answers every request with `answer`. */
 export function setUpStore(
   answer: (call: StoreCall) => Response | Promise<Response>,
-): Readonly<{ calls: StoreCall[]; store: PublishedFilesStore }> {
+): { calls: StoreCall[]; store: PublishedFilesStore } {
   const calls: StoreCall[] = [];
   vi.stubGlobal(
     "fetch",
@@ -77,7 +77,7 @@ export function databaseResponder(
   tables: Readonly<
     Record<string, { rows: unknown[]; count?: number } | Response>
   >,
-) {
+): (call: StoreCall) => Response {
   return ({ method, url }: StoreCall): Response => {
     const reply = tables[url.pathname.split("/").at(-1) ?? ""];
     if (reply === undefined) {

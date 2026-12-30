@@ -9,15 +9,15 @@ import {
   PUBLIC_FILE,
   setUpCopyFiles,
   TEAM_FILE,
-} from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFiles.testFixtures";
+} from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/__tests__/runCopyFiles.testFixtures";
 import { describe, expect, it } from "vitest";
-import type { PublishedPage } from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles/PublishedPageFiles";
+import type { PublishedPage } from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles";
 
 describe("runCopyFiles", () => {
   it("copies what each page has published now, in every stored form", async () => {
     const { getKeys, run, state } = setUpCopyFiles();
 
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
 
     expect(getKeys("/data-pages/")).toEqual(COPIED_KEYS);
     // Two folders in two buckets, then the folder with the new copies again
@@ -27,7 +27,7 @@ describe("runCopyFiles", () => {
   it("changes nothing in a dry run", async () => {
     const { getKeys, run, state } = setUpCopyFiles();
 
-    await expect(run("copy", true)).resolves.toBe(0);
+    await expect(run({ mode: "copy", isDryRun: true })).resolves.toBe(0);
 
     expect(getKeys("/data-pages/")).toEqual([]);
     expect(state.lines).toContain(`Would copy published/${PUBLIC_FILE}`);
@@ -35,9 +35,9 @@ describe("runCopyFiles", () => {
 
   it("copies nothing the second time", async () => {
     const { run, state } = setUpCopyFiles();
-    await run("copy");
+    await run({ mode: "copy" });
 
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
 
     expect(state.lines[0]).toContain("4 are already the same");
     expect(state.lines[0]).toContain("0 to copy");
@@ -47,7 +47,7 @@ describe("runCopyFiles", () => {
 
   it("follows what changed between the two runs", async () => {
     const { getKeys, run, state } = setUpCopyFiles();
-    await run("copy");
+    await run({ mode: "copy" });
     // Published again, and one page is not published any more
     state.pages = [{ ...PAGES[0]!, snapshotRevision: "r2" }, PAGES[2]!];
     state.files.set(
@@ -60,7 +60,7 @@ describe("runCopyFiles", () => {
     );
     state.openFolder = "data-pages";
 
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
 
     expect(getKeys("/data-pages/")).toEqual(
       [
@@ -79,7 +79,7 @@ describe("runCopyFiles", () => {
     });
     state.files.set(newFile, "new");
 
-    await run("copy");
+    await run({ mode: "copy" });
 
     expect(getKeys("/busy/")).toEqual([newFile]);
   });
@@ -98,7 +98,7 @@ describe("runCopyFiles", () => {
       });
     };
 
-    await run("copy");
+    await run({ mode: "copy" });
 
     expect(getKeys("/old-page/revisions/")).toEqual([newFile]);
   });
@@ -108,14 +108,14 @@ describe("runCopyFiles", () => {
     state.files.delete(`published/dashboards/${PUBLIC_FILE}`);
     state.files.set(`published/data-pages/${PUBLIC_FILE}`, "newer");
 
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
   });
 
   it("copies again when a copy has other content", async () => {
     const { run, state } = setUpCopyFiles();
     state.files.set(`published/data-pages/${PUBLIC_FILE}`, "PUBLIC");
 
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
 
     expect(state.files.get(`published/data-pages/${PUBLIC_FILE}`)).toBe(
       "public",
@@ -126,7 +126,7 @@ describe("runCopyFiles", () => {
     const { run, state } = setUpCopyFiles();
     state.corrupt = `data-pages/${PUBLIC_FILE}`;
 
-    await expect(run("copy")).resolves.toBe(1);
+    await expect(run({ mode: "copy" })).resolves.toBe(1);
 
     expect(state.lines).toContain(
       `Copied, but not the same: published/${PUBLIC_FILE}`,
@@ -137,7 +137,7 @@ describe("runCopyFiles", () => {
     const { run, state } = setUpCopyFiles({ openFolder: "data-pages" });
     state.exposed.add(`published/dashboards/${PUBLIC_FILE}`);
 
-    await expect(run("copy")).resolves.toBe(1);
+    await expect(run({ mode: "copy" })).resolves.toBe(1);
 
     expect(state.lines).toContain(
       `A visitor can open dashboards/${PUBLIC_FILE}`,
@@ -148,7 +148,7 @@ describe("runCopyFiles", () => {
     const { run, state } = setUpCopyFiles({ openFolder: "data-pages" });
     state.blocked.add(MAP_FILE);
 
-    await expect(run("copy")).resolves.toBe(1);
+    await expect(run({ mode: "copy" })).resolves.toBe(1);
 
     expect(state.lines).toContain(
       `A visitor cannot open data-pages/${MAP_FILE}`,
@@ -161,11 +161,11 @@ describe("runCopyFiles, files that are gone", () => {
     const { run, state } = setUpCopyFiles();
     state.files.delete(`published/dashboards/${LEGACY_FILE}`);
 
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
     expect(state.missing).toEqual([`published/${LEGACY_FILE}`]);
 
     state.openFolder = "data-pages";
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
     expect(state.lines).toContain(
       `Missing before the change, so it does not count: published/${LEGACY_FILE}`,
     );
@@ -178,7 +178,7 @@ describe("runCopyFiles, files that are gone", () => {
     });
     state.files.delete(`published/dashboards/${MAP_FILE}`);
 
-    await expect(run("copy")).resolves.toBe(1);
+    await expect(run({ mode: "copy" })).resolves.toBe(1);
 
     expect(state.lines).toContain(`Missing: published/${MAP_FILE}`);
   });
@@ -190,7 +190,7 @@ describe("runCopyFiles, files that are gone", () => {
     state.openFolder = "data-pages";
     state.pages = [{ ...PAGES[1]!, snapshotRevision: "r7" }];
 
-    await expect(run("copy")).resolves.toBe(1);
+    await expect(run({ mode: "copy" })).resolves.toBe(1);
   });
 });
 
@@ -213,7 +213,7 @@ describe("runCopyFiles, which files a page needs", () => {
       pages: [teamPage],
     });
 
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
   });
 
   it.each([
@@ -234,7 +234,7 @@ describe("runCopyFiles, which files a page needs", () => {
         ),
       });
 
-      await expect(run("copy")).resolves.toBe(0);
+      await expect(run({ mode: "copy" })).resolves.toBe(0);
 
       expect(state.lines.join("\n")).not.toContain("Missing");
     },
@@ -247,7 +247,7 @@ describe("runCopyFiles, which files a page needs", () => {
       files: {},
     });
 
-    await expect(run("copy")).resolves.toBe(1);
+    await expect(run({ mode: "copy" })).resolves.toBe(1);
 
     expect(state.lines).toContain(`Missing: published/${MAP_FILE}`);
   });
@@ -259,7 +259,7 @@ describe("runCopyFiles, which files a page needs", () => {
       pages: [page],
     });
 
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
   });
 
   it("needs no file for an id that is only a value in a query", async () => {
@@ -272,7 +272,7 @@ describe("runCopyFiles, which files a page needs", () => {
       pages: [page],
     });
 
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
   });
 
   it("still needs the dataset of a query that only DuckDB reads", async () => {
@@ -282,7 +282,7 @@ describe("runCopyFiles, which files a page needs", () => {
       pages: [page],
     });
 
-    await expect(run("copy")).resolves.toBe(1);
+    await expect(run({ mode: "copy" })).resolves.toBe(1);
 
     expect(state.lines).toContain(
       `Missing: published/public-page/revisions/r1/datasets/${MAP}.parquet`,
@@ -316,7 +316,7 @@ describe("runCopyFiles, charts in the first content format", () => {
       files: {},
     });
 
-    await expect(run("copy")).resolves.toBe(1);
+    await expect(run({ mode: "copy" })).resolves.toBe(1);
 
     expect(state.lines).toContain(`Missing: published/${LEGACY_FILE}`);
   });
@@ -331,6 +331,6 @@ describe("runCopyFiles, charts in the first content format", () => {
       pages: [page],
     });
 
-    await expect(run("copy")).resolves.toBe(0);
+    await expect(run({ mode: "copy" })).resolves.toBe(0);
   });
 });

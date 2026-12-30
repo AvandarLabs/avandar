@@ -5,7 +5,7 @@ import {
   clearCaseActivityDraftIfUnchanged,
   loadCaseActivityDraft,
   saveCaseActivityDraft,
-} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage";
+} from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage/caseActivityDraftStorage";
 
 const CASE_ONE = { userId: "u1", workspaceId: "w1", individualId: "i1" };
 const CASE_TWO = { ...CASE_ONE, individualId: "i2" };

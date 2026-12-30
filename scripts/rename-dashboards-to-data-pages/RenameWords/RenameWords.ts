@@ -160,7 +160,10 @@ function _renameName(
 }
 
 /** Renames every name in a piece of text that is all of one kind. */
-export function renameWords(text: string, context: WordContext): string {
+function _renameWords(
+  options: Readonly<{ text: string; context: WordContext }>,
+): string {
+  const { context, text } = options;
   return text.replace(NAME_REGEX, (name) => {
     return _renameName({ name, context });
   });
@@ -170,9 +173,9 @@ export function renameWords(text: string, context: WordContext): string {
  * Renames the names in a sentence that people may read, and leaves the word
  * "dashboard" itself alone.
  */
-export function renameNamesInSentence(text: string): string {
+function _renameNamesInSentence(text: string): string {
   return text
-    .replace(DATA_ATTRIBUTE_REGEX, renameValue)
+    .replace(DATA_ATTRIBUTE_REGEX, _renameValue)
     .replace(PUBLISHED_FOLDER_REGEX, "data-pages")
     .replace(STORAGE_FOLDER_REGEX, "data-pages")
     .replace(NAME_REGEX, (name) => {
@@ -197,7 +200,7 @@ function _renameAroundValues(
   return text
     .split(valueRegex)
     .map((part, index) => {
-      return index % 2 === 1 ? renameValue(part) : renameRest(part);
+      return index % 2 === 1 ? _renameValue(part) : renameRest(part);
     })
     .join("");
 }
@@ -209,7 +212,7 @@ function _renameCodeInComment(code: string): string {
       text: code,
       valueRegex: EXAMPLE_VALUE_REGEX,
       renameRest: (part) => {
-        return renameWords(part, "code");
+        return _renameWords({ text: part, context: "code" });
       },
     });
   }
@@ -217,16 +220,16 @@ function _renameCodeInComment(code: string): string {
     ? _renameAroundValues({
         text: code,
         valueRegex: QUOTED_VALUE_REGEX,
-        renameRest: renameNamesInSentence,
+        renameRest: _renameNamesInSentence,
       })
-    : renameValue(code);
+    : _renameValue(code);
 }
 
 /**
  * Renames a sentence in a comment. Text in backticks is code, a name or a
  * value, and an address in the app stays.
  */
-export function renameComment(text: string): string {
+function _renameComment(text: string): string {
   return text
     .split(CODE_IN_COMMENT_REGEX)
     .map((part, index) => {
@@ -235,8 +238,8 @@ export function renameComment(text: string): string {
         : part.replace(/\S*dashboard\S*/giu, (chunk) => {
             return /[/]|::|\.(?:ts|tsx|sql)\b/u.test(chunk) &&
               !WORDS_WITH_SLASH_REGEX.test(chunk)
-              ? renameValue(chunk)
-              : renameWords(chunk, "prose");
+              ? _renameValue(chunk)
+              : _renameWords({ text: chunk, context: "prose" });
           });
     })
     .join("")
@@ -250,7 +253,7 @@ export function renameComment(text: string): string {
  * the app and stay. `dashboards/...` with nothing before it is a path in
  * storage or on our server and gets the hyphen.
  */
-export function renameValue(text: string): string {
+function _renameValue(text: string): string {
   return text
     .replace(PUBLISHED_FOLDER_REGEX, "data-pages")
     .replace(/(?<=functions\/)dashboards(?=$|[/`"'])/gu, "data-pages")
@@ -273,13 +276,13 @@ export function renameValue(text: string): string {
  * Renames a file of settings. In the sentences beside them "dashboard" may be
  * the console of a service we use, so the word stays.
  */
-export function renameConfig(source: string): string {
+function _renameConfig(source: string): string {
   return source
     .split("\n")
     .map((line) => {
       return line.trimStart().startsWith("#")
-        ? renameNamesInSentence(line)
-        : renameValue(line);
+        ? _renameNamesInSentence(line)
+        : _renameValue(line);
     })
     .join("\n");
 }
@@ -300,7 +303,7 @@ const FOLDER_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 /** Renames a file path or an import path, one folder at a time. */
-export function renamePath(path: string): string {
+function _renamePath(path: string): string {
   const withFolders = FOLDER_NAMES.reduce((current, [from, to]) => {
     return current.replace(from, to);
   }, path);
@@ -312,10 +315,10 @@ export function renamePath(path: string): string {
         : segment
             .split(".")
             .map((part) => {
-              return renameWords(
-                part,
-                path.endsWith(".sql") ? "value" : "code",
-              );
+              return _renameWords({
+                text: part,
+                context: path.endsWith(".sql") ? "value" : "code",
+              });
             })
             .join(".");
     })
@@ -327,8 +330,26 @@ const SQL_TABLE_REGEX =
   /\b(?:(?:from|join|into|update|table|on)\s+(?:public\.)?|public\.)dashboards\b/giu;
 
 /** Renames SQL table references to `dashboards` into `data_pages`. */
-export function renameTables(text: string): string {
+function _renameTables(text: string): string {
   return text.replace(SQL_TABLE_REGEX, (match) => {
-    return match.slice(0, -"dashboards".length) + "data_pages";
+    return `${match.slice(0, -"dashboards".length)}data_pages`;
   });
 }
+
+/** Word, comment, value, config, path, and SQL table renamers. */
+export const RenameWords = {
+  /** Renames dashboard words in a code or value identifier. */
+  renameWords: _renameWords,
+  /** Renames dashboard identifiers appearing inside a prose sentence. */
+  renameNamesInSentence: _renameNamesInSentence,
+  /** Renames dashboard references inside a comment. */
+  renameComment: _renameComment,
+  /** Renames dashboard references inside a stored string value. */
+  renameValue: _renameValue,
+  /** Renames dashboard references inside configuration text. */
+  renameConfig: _renameConfig,
+  /** Renames dashboard segments inside a file or import path. */
+  renamePath: _renamePath,
+  /** Renames dashboard table names inside SQL text. */
+  renameTables: _renameTables,
+};

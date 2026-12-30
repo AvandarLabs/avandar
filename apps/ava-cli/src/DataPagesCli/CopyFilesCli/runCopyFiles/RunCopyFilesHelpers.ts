@@ -1,48 +1,49 @@
-import { MAX_PARALLEL_CALLS } from "@ava-cli/DataPagesCli/CopyFilesCli/limitParallel/limitParallel";
-import { PublishedPageFiles } from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles/PublishedPageFiles";
-import { prop } from "@avandar/utils";
+import {
+  limitParallel,
+  MAX_PARALLEL_CALLS,
+} from "@ava-cli/DataPagesCli/CopyFilesCli/limitParallel";
+import {
+  PUBLISHED_BUCKETS,
+  PublishedPageFiles,
+} from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles";
+import { makeMap, prop, propEq } from "@avandar/utils";
 import type {
+  Bucket,
   FilesFolder,
   PublishedPage,
   StoredFile,
-} from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles/PublishedPageFiles";
+} from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles";
 import type { PublishedFilesStore } from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFiles";
 
-/** Storage buckets that hold published page files. */
-export type Bucket = "published" | "published-private";
-
 /** Both folders as they are now, and the page files in them. */
-export type Folders = Readonly<{
+export type Folders = {
   store: PublishedFilesStore;
   sourceFolder: FilesFolder;
   targetFolder: FilesFolder;
   sources: Record<Bucket, Map<string, StoredFile>>;
   targets: Record<Bucket, Map<string, StoredFile>>;
-}>;
+};
 
 /**
  * A single file belonging to a published page, with its source and target
  * entries.
  */
-export type PageFile = Readonly<{
+export type PageFile = {
   page: PublishedPage;
   bucket: Bucket;
   path: string;
   source: StoredFile | undefined;
   target: StoredFile | undefined;
-}>;
+};
 
 /** A bucket-qualified file path without its folder prefix. */
-export type BucketFile = Readonly<{ bucket: Bucket; path: string }>;
+export type BucketFile = { bucket: Bucket; path: string };
 
 /** What went wrong with one file, and what the person running this can do. */
-export type Problem = Readonly<{ line: string; nextStep: string }>;
-
-/** Both storage buckets checked by the copy command. */
-export const BUCKETS = ["published", "published-private"] as const;
+export type Problem = { line: string; nextStep: string };
 
 /** One next step per kind of problem. */
-export const NEXT_STEPS = {
+const NEXT_STEPS = {
   /** Next step when a copied file differs from its source. */
   copyDiffers:
     "run this again, which replaces the copy. If it still differs, stop.",
@@ -78,19 +79,21 @@ export const NEXT_STEPS = {
 } as const;
 
 /** Runs `run` for every item, a few at a time, and keeps the order. */
-export async function mapInParallel<Item, Result>(
+async function _mapInParallel<Item, Result>(
   options: Readonly<{
     items: readonly Item[];
     run: (item: Item) => Promise<Result>;
   }>,
 ): Promise<Result[]> {
   const { items, run } = options;
-  const results: Result[] = [];
-  for (let start = 0; start < items.length; start += MAX_PARALLEL_CALLS) {
-    const group = items.slice(start, start + MAX_PARALLEL_CALLS);
-    results.push(...(await Promise.all(group.map(run))));
-  }
-  return results;
+  const runLimited = limitParallel(MAX_PARALLEL_CALLS);
+  return await Promise.all(
+    items.map((item) => {
+      return runLimited(() => {
+        return run(item);
+      });
+    }),
+  );
 }
 
 /** Turns a call that failed into a problem, so the other files still run. */
@@ -105,18 +108,14 @@ function _toProblem(error: unknown): Problem {
  * Lists every file in one folder across both buckets, indexed by relative
  * path.
  */
-export async function listByPath(
+async function _listByPath(
   options: Readonly<{ store: PublishedFilesStore; folder: FilesFolder }>,
 ): Promise<Record<Bucket, Map<string, StoredFile>>> {
   const { folder, store } = options;
   const [published, publishedPrivate] = await Promise.all(
-    BUCKETS.map(async (bucket) => {
+    PUBLISHED_BUCKETS.map(async (bucket) => {
       const files = await store.listFiles({ bucket, folder });
-      return new Map(
-        files.map((file) => {
-          return [file.path, file] as const;
-        }),
-      );
+      return makeMap(files, { key: "path" });
     }),
   );
   return {
@@ -126,7 +125,7 @@ export async function listByPath(
 }
 
 /** Resolves every file needed by or currently published for the given pages. */
-export function getPageFiles(
+function _getPageFiles(
   options: Readonly<{
     pages: readonly PublishedPage[];
     sources: Record<Bucket, Map<string, StoredFile>>;
@@ -139,7 +138,7 @@ export function getPageFiles(
     const targets = options.targets[bucket];
     const storedPaths = [...sources.keys(), ...targets.keys()].filter(
       (path) => {
-        return PublishedPageFiles.isPublishedNow(page, path);
+        return PublishedPageFiles.isPublishedNow({ page, path });
       },
     );
     const paths = new Set([
@@ -159,15 +158,15 @@ export function getPageFiles(
 }
 
 /** One line per file, with the page, the publication and the file in it. */
-export function describeBucketFile(file: BucketFile): string {
+function _describeBucketFile(file: Readonly<BucketFile>): string {
   return `${file.bucket}/${file.path}`;
 }
 
 /** All stored files of both buckets as one list. */
-export function flattenBucketFiles(
-  filesByBucket: Record<Bucket, Map<string, StoredFile>>,
+function _flattenBucketFiles(
+  filesByBucket: Readonly<Record<Bucket, Map<string, StoredFile>>>,
 ): BucketFile[] {
-  return BUCKETS.flatMap((bucket) => {
+  return PUBLISHED_BUCKETS.flatMap((bucket) => {
     return Array.from(filesByBucket[bucket].keys(), (path) => {
       return { bucket, path };
     });
@@ -181,7 +180,7 @@ async function _deleteBucketFiles(
     folder: FilesFolder;
     inBucket: readonly BucketFile[];
   }>,
-): Promise<Readonly<{ deleted: BucketFile[]; problems: Problem[] }>> {
+): Promise<{ deleted: BucketFile[]; problems: Problem[] }> {
   const { bucket, folder, inBucket, store } = options;
   if (inBucket.length === 0) {
     return { deleted: [], problems: [] };
@@ -194,7 +193,7 @@ async function _deleteBucketFiles(
       }),
     });
     const removed = new Set(removedPaths);
-    const wasRemoved = (file: BucketFile): boolean => {
+    const wasRemoved = (file: Readonly<BucketFile>): boolean => {
       return removed.has(`${folder}/${file.path}`);
     };
     return {
@@ -219,19 +218,17 @@ async function _deleteBucketFiles(
 }
 
 /** Deletes the files of one folder, and says which of them really went. */
-export async function deleteAllFiles(
+async function _deleteAllFiles(
   options: Readonly<{
     store: PublishedFilesStore;
     folder: FilesFolder;
     files: readonly BucketFile[];
   }>,
-): Promise<Readonly<{ deleted: BucketFile[]; problems: Problem[] }>> {
+): Promise<{ deleted: BucketFile[]; problems: Problem[] }> {
   const { files, folder, store } = options;
   const results = await Promise.all(
-    BUCKETS.map((bucket) => {
-      const inBucket = files.filter((file) => {
-        return file.bucket === bucket;
-      });
+    PUBLISHED_BUCKETS.map((bucket) => {
+      const inBucket = files.filter(propEq("bucket", bucket));
       return _deleteBucketFiles({ store, bucket, folder, inBucket });
     }),
   );
@@ -242,7 +239,7 @@ export async function deleteAllFiles(
 }
 
 async function _isSame(
-  options: Readonly<{ folders: Folders; file: PageFile }>,
+  options: Readonly<{ folders: Readonly<Folders>; file: Readonly<PageFile> }>,
 ): Promise<boolean> {
   const { file, folders } = options;
   const { sourceFolder, store, targetFolder } = folders;
@@ -261,13 +258,14 @@ async function _isSame(
 }
 
 /** Which files have a copy with other content, or none. */
-export async function compareFiles(
-  options: Readonly<{ folders: Folders; files: readonly PageFile[] }>,
-): Promise<
-  Readonly<{ same: PageFile[]; different: PageFile[]; problems: Problem[] }>
-> {
+async function _compareFiles(
+  options: Readonly<{
+    folders: Readonly<Folders>;
+    files: readonly PageFile[];
+  }>,
+): Promise<{ same: PageFile[]; different: PageFile[]; problems: Problem[] }> {
   const { files, folders } = options;
-  const results = await mapInParallel({
+  const results = await _mapInParallel({
     items: files,
     run: async (file) => {
       try {
@@ -292,7 +290,7 @@ export async function compareFiles(
 
 /** Copies one file over whatever is there. */
 async function _copyOneFile(
-  options: Readonly<{ folders: Folders; file: PageFile }>,
+  options: Readonly<{ folders: Readonly<Folders>; file: Readonly<PageFile> }>,
 ): Promise<void> {
   const { file, folders } = options;
   const { bucket, path, target } = file;
@@ -314,30 +312,43 @@ async function _copyOneFile(
   });
 }
 
+async function _tryCopyOneFile(
+  options: Readonly<{
+    folders: Readonly<Folders>;
+    file: PageFile;
+  }>,
+): Promise<{ file: PageFile; problem?: Problem }> {
+  const { file, folders } = options;
+  try {
+    await _copyOneFile({ folders, file });
+    return { file };
+  } catch (error: unknown) {
+    return { file, problem: _toProblem(error) };
+  }
+}
+
 /** Copies the files, lists the folder again and returns what went wrong. */
-export async function copyAndCompareFiles(
-  options: Readonly<{ folders: Folders; files: readonly PageFile[] }>,
+async function _copyAndCompareFiles(
+  options: Readonly<{
+    folders: Readonly<Folders>;
+    files: readonly PageFile[];
+  }>,
 ): Promise<Problem[]> {
   const { files, folders } = options;
   if (files.length === 0) {
     return [];
   }
-  const results = await mapInParallel({
+  const results = await _mapInParallel({
     items: files,
-    run: async (file) => {
-      try {
-        await _copyOneFile({ folders, file });
-        return { file };
-      } catch (error: unknown) {
-        return { file, problem: _toProblem(error) };
-      }
+    run: (file) => {
+      return _tryCopyOneFile({ folders, file });
     },
   });
-  const copies = await listByPath({
+  const copies = await _listByPath({
     store: folders.store,
     folder: folders.targetFolder,
   });
-  const { different, problems } = await compareFiles({
+  const { different, problems } = await _compareFiles({
     folders,
     files: results.flatMap(({ file, problem }) => {
       return problem
@@ -352,9 +363,31 @@ export async function copyAndCompareFiles(
     ...problems,
     ...different.map((file) => {
       return {
-        line: `Copied, but not the same: ${describeBucketFile(file)}`,
+        line: `Copied, but not the same: ${_describeBucketFile(file)}`,
         nextStep: NEXT_STEPS.copyDiffers,
       };
     }),
   ];
 }
+
+/** Storage listing, comparison, copying, and deletion helpers. */
+export const RunCopyFilesHelpers = {
+  /** Standard remediation messages for copy-files problems. */
+  NEXT_STEPS,
+  /** Runs an async mapper over items with bounded concurrency. */
+  mapInParallel: _mapInParallel,
+  /** Lists files in a folder across both buckets indexed by path. */
+  listByPath: _listByPath,
+  /** Collects expected page files from published page records. */
+  getPageFiles: _getPageFiles,
+  /** Formats a bucket and path pair for log output. */
+  describeBucketFile: _describeBucketFile,
+  /** Flattens a per-bucket file map into a single list. */
+  flattenBucketFiles: _flattenBucketFiles,
+  /** Deletes all files in a folder across both buckets. */
+  deleteAllFiles: _deleteAllFiles,
+  /** Compares source files against their target copies. */
+  compareFiles: _compareFiles,
+  /** Copies files to the target folder and verifies the copies match. */
+  copyAndCompareFiles: _copyAndCompareFiles,
+};

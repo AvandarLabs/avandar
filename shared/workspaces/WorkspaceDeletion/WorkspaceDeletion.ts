@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { readAllRows } from "$/db/supabase/readAllRows.ts";
-import { OLD_SNAPSHOT_FOLDER } from "$/models/DataPage/oldNames/oldNames.ts";
+import { OLD_SNAPSHOT_FOLDER } from "$/models/DataPage/translateStoredNames/translateStoredNames.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
 
 /** Entries per `storage.list()` page. */

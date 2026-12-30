@@ -3777,7 +3777,7 @@ msgstr "متوسط"
 msgid "Sync online"
 msgstr "مزامنة عبر الإنترنت"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Generating…"
 msgstr "يتم الإنشاء…"
 
@@ -6425,7 +6425,7 @@ msgstr "ليست لديك صلاحية لإدارة المكوّنات الإض�
 
 #: src/components/permissions/ShareResourceModal/useGeneralAccessControl.ts
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/usePdfDataPageCapture.ts
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Please try again."
 msgstr "يرجى المحاولة مرة أخرى."
 
@@ -6632,7 +6632,7 @@ msgstr "مضحك"
 msgid "{0} distinct"
 msgstr "{0} قيمة مميزة"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "رمز الاستجابة السريعة"
 
@@ -12957,7 +12957,7 @@ msgstr "فقط ما تم استعلامه"
 msgid "Apply calibration"
 msgstr "تطبيق المعايرة"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Could not generate QR code"
 msgstr "تعذر إنشاء رمز الاستجابة السريعة"
 
@@ -16816,7 +16816,7 @@ msgstr "المسافة ({unitLabel})"
 msgid "This plugin no longer includes {filePath}."
 msgstr "لم يعد هذا المكوّن الإضافي يتضمن {filePath}."
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Download PNG"
 msgstr "تحميل PNG"
 

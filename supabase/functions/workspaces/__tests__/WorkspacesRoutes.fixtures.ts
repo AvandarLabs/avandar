@@ -108,7 +108,7 @@ export const USER_ID = "00000000-0000-4000-8000-000000000001";
 function _buildAcceptInviteResponses(
   options: Readonly<{
     roleOverrides: unknown;
-    roleGroupId: string | null;
+    roleGroupId?: string;
     responses?: Record<string, CannedResponse>;
   }>,
 ): Record<string, CannedResponse> {
@@ -123,7 +123,7 @@ function _buildAcceptInviteResponses(
         {
           id: "invite-1",
           invite_status: "pending",
-          role_group_id: roleGroupId,
+          role_group_id: roleGroupId ?? null,
           role_overrides: roleOverrides,
           invite_user_group_ids: ["tag-1"],
         },
@@ -144,22 +144,35 @@ function _buildAcceptInviteResponses(
   };
 }
 
+type AcceptInviteOptions = {
+  routes: typeof WorkspacesRoutes;
+  roleOverrides: unknown;
+  roleGroupId?: string;
+  omitRoleGroupId?: boolean;
+  responses?: Record<string, CannedResponse>;
+};
+
 /**
  * Runs the accept action against a pending invite whose base group grants
  * admin on data pages. The caller passes the routes so that its module mocks
  * apply to them.
  */
 export async function acceptInvite(
-  routes: typeof WorkspacesRoutes,
-  options: Readonly<{
-    roleOverrides: unknown;
-    roleGroupId?: string | null;
-    responses?: Record<string, CannedResponse>;
-  }>,
+  options: Readonly<AcceptInviteOptions>,
 ): Promise<{ result: Promise<unknown>; sent: SentRequest[] }> {
-  const { roleOverrides, roleGroupId = "base-group", responses } = options;
+  const {
+    omitRoleGroupId = false,
+    responses,
+    roleGroupId = "base-group",
+    roleOverrides,
+    routes,
+  } = options;
   const { client, sent } = createRecordingSupabaseClient(
-    _buildAcceptInviteResponses({ roleOverrides, roleGroupId, responses }),
+    _buildAcceptInviteResponses({
+      roleOverrides,
+      roleGroupId: omitRoleGroupId ? undefined : roleGroupId,
+      responses,
+    }),
   );
   const result = routes.workspaces[
     "/invites/:inviteId/accept"

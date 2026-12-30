@@ -2,7 +2,7 @@ import { runCopyFiles } from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/ru
 import type {
   FilesFolder,
   PublishedPage,
-} from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles/PublishedPageFiles";
+} from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles";
 import type { PublishedFilesStore } from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFiles";
 
 /** Legacy snapshot revision UUID used before versioned revisions. */
@@ -108,14 +108,16 @@ export type CopyFilesTestState = {
 };
 
 /** Harness returned by `setUpCopyFiles`. */
-export type CopyFilesTestHarness = Readonly<{
+export type CopyFilesTestHarness = {
   state: CopyFilesTestState;
   getKeys: (start: string) => string[];
   run: (
-    mode: "copy" | "reverse" | "cleanUp",
-    isDryRun?: boolean,
+    options: Readonly<{
+      mode: "copy" | "reverse" | "cleanUp";
+      isDryRun?: boolean;
+    }>,
   ) => Promise<0 | 1>;
-}>;
+};
 
 function _failWhenAsked(
   options: Readonly<{ state: CopyFilesTestState; call: string }>,
@@ -135,15 +137,15 @@ async function _answer<Result>(
   return options.result;
 }
 
-type CopyStoreFileOptions = Readonly<{
+type CopyStoreFileOptions = {
   files: Map<string, string>;
   state: CopyFilesTestState;
   bucket: string;
   from: string;
   to: string;
-}>;
+};
 
-function _copyStoreFile(options: CopyStoreFileOptions): void {
+function _copyStoreFile(options: Readonly<CopyStoreFileOptions>): void {
   const { bucket, files, from, state, to } = options;
   _failWhenAsked({ state, call: `copy ${bucket}/${to}` });
   if (files.has(`${bucket}/${to}`)) {
@@ -178,16 +180,16 @@ function _listStoreFiles(
     });
 }
 
-type CanVisitorOpenStoreFileOptions = Readonly<{
+type CanVisitorOpenStoreFileOptions = {
   files: Map<string, string>;
   state: CopyFilesTestState;
   bucket: string;
   folder: string;
   path: string;
-}>;
+};
 
 function _canVisitorOpenStoreFile(
-  options: CanVisitorOpenStoreFileOptions,
+  options: Readonly<CanVisitorOpenStoreFileOptions>,
 ): boolean {
   const { bucket, files, folder, path, state } = options;
   const key = `${bucket}/${folder}/${path}`;
@@ -308,7 +310,7 @@ export function setUpCopyFiles(
         })
         .toSorted();
     },
-    run: (mode, isDryRun = false) => {
+    run: ({ isDryRun = false, mode }) => {
       state.lines = [];
       state.numListCalls = 0;
       return runCopyFiles({

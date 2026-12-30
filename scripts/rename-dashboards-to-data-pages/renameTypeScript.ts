@@ -1,22 +1,8 @@
 import ts from "typescript";
 // oxlint-disable-next-line import/extensions -- Node strip-types needs .ts
-import {
-  isImportPath,
-  isLinguiNode,
-  isModelName,
-  isShownWord,
-  isToolParameter,
-  isValueKey,
-} from "./renameTypeScriptPredicates.ts";
+import { RenameTypeScriptPredicates } from "./RenameTypeScriptPredicates.ts";
 // oxlint-disable-next-line import/extensions -- Node strip-types needs .ts
-import {
-  renameComment,
-  renameNamesInSentence,
-  renamePath,
-  renameTables,
-  renameValue,
-  renameWords,
-} from "./renameWords.ts";
+import { RenameWords } from "./RenameWords/RenameWords.ts";
 
 type Edit = { start: number; end: number; text: string };
 
@@ -60,16 +46,16 @@ function _renameString(
       })
       .join("");
   }
-  const withTables = renameTables(text);
+  const withTables = RenameWords.renameTables(text);
   if (/\s|\\n/u.test(text.trim())) {
     return _renameBetweenEscapes({
       text: withTables,
-      rename: renameNamesInSentence,
+      rename: RenameWords.renameNamesInSentence,
     });
   }
   return /^(?:Dashboards?|DASHBOARDS)$/u.test(text)
     ? text
-    : renameValue(withTables);
+    : RenameWords.renameValue(withTables);
 }
 
 /** A pattern often looks for the word people type, so that word stays. */
@@ -79,18 +65,18 @@ function _renamePattern(text: string): string {
     _renameBetweenEscapes({
       text: text.slice(0, end),
       rename: (part) => {
-        return part.split("$").map(renameNamesInSentence).join("$");
+        return part.split("$").map(RenameWords.renameNamesInSentence).join("$");
       },
     }) + text.slice(end)
   );
 }
 
-type RenameContext = Readonly<{
+type RenameContext = {
   file: ts.SourceFile;
   fileName: string;
   source: string;
   edits: Edit[];
-}>;
+};
 
 type RecordEditOptions = {
   ctx: RenameContext;
@@ -115,19 +101,19 @@ function _recordEdit(options: Readonly<RecordEditOptions>): void {
   }
 }
 
-type CollectCommentsOptions = Readonly<{
+type CollectCommentsOptions = {
   node: ts.Node;
   file: ts.SourceFile;
   source: string;
   comments: Map<number, number>;
   screenTexts: ts.JsxText[];
-}>;
+};
 
 /**
  * Walks every token, braces and bars included, because a comment may stand
  * before any of them.
  */
-function _collectComments(options: CollectCommentsOptions): void {
+function _collectComments(options: Readonly<CollectCommentsOptions>): void {
   const { comments, file, node, screenTexts, source } = options;
   // Text on the screen holds no comments, whatever it looks like.
   if (ts.isJsxText(node)) {
@@ -148,6 +134,29 @@ function _collectComments(options: CollectCommentsOptions): void {
   });
 }
 
+function _visitStringLiteralNode(
+  options: Readonly<{
+    ctx: RenameContext;
+    node: ts.StringLiteral | ts.NoSubstitutionTemplateLiteral;
+  }>,
+): void {
+  const { ctx, node } = options;
+  const isPath = RenameTypeScriptPredicates.isImportPath(node);
+  _recordEdit({
+    ctx,
+    start: node.getStart(ctx.file) + 1,
+    end: node.getEnd() - 1,
+    isText: true,
+    rename: (text) => {
+      return isPath
+        ? RenameWords.renamePath(text)
+        : text === "Dashboard" && RenameTypeScriptPredicates.isModelName(node)
+          ? "DataPage"
+          : _renameString({ text });
+    },
+  });
+}
+
 function _visitLeafNode(
   options: Readonly<{
     ctx: RenameContext;
@@ -159,7 +168,11 @@ function _visitLeafNode(
   if (ts.isIdentifier(node) || ts.isPrivateIdentifier(node)) {
     const context =
       ctx.fileName === DATABASE_TYPES_PATH ||
-      (ts.isIdentifier(node) && isValueKey({ node, fileName: ctx.fileName }))
+      (ts.isIdentifier(node) &&
+        RenameTypeScriptPredicates.isValueKey({
+          node,
+          fileName: ctx.fileName,
+        }))
         ? "value"
         : "code";
     _recordEdit({
@@ -167,29 +180,15 @@ function _visitLeafNode(
       start: node.getStart(ctx.file),
       end: node.getEnd(),
       rename: (text) => {
-        return renameWords(text, context);
+        return RenameWords.renameWords({ text, context });
       },
     });
   } else if (
-    ts.isStringLiteral(node) ||
-    ts.isNoSubstitutionTemplateLiteral(node)
+    (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
+    !isTranslated &&
+    !RenameTypeScriptPredicates.isShownWord(node)
   ) {
-    if (!isTranslated && !isShownWord(node)) {
-      const isPath = isImportPath(node);
-      _recordEdit({
-        ctx,
-        start: node.getStart(ctx.file) + 1,
-        end: node.getEnd() - 1,
-        isText: true,
-        rename: (text) => {
-          return isPath
-            ? renamePath(text)
-            : text === "Dashboard" && isModelName(node)
-              ? "DataPage"
-              : _renameString({ text });
-        },
-      });
-    }
+    _visitStringLiteralNode({ ctx, node });
   }
 }
 
@@ -201,7 +200,7 @@ function _visitNode(
   }>,
 ): void {
   const { ctx, isTranslated, node } = options;
-  if (isToolParameter(node)) {
+  if (RenameTypeScriptPredicates.isToolParameter(node)) {
     return;
   }
   _visitLeafNode({ ctx, node, isTranslated });
@@ -229,14 +228,18 @@ function _visitNode(
       rename: _renamePattern,
     });
   }
-  const isChildTranslated = isTranslated || isLinguiNode(node);
+  const isChildTranslated =
+    isTranslated || RenameTypeScriptPredicates.isLinguiNode(node);
   ts.forEachChild(node, (child) => {
     _visitNode({ ctx, node: child, isTranslated: isChildTranslated });
   });
 }
 
 /** Renames the code, stored values and comments of one TypeScript file. */
-export function renameTypeScript(fileName: string, source: string): string {
+export function renameTypeScript(
+  options: Readonly<{ fileName: string; source: string }>,
+): string {
+  const { fileName, source } = options;
   const file = ts.createSourceFile(
     fileName,
     source,
@@ -255,7 +258,13 @@ export function renameTypeScript(fileName: string, source: string): string {
       return start >= node.pos && start < node.end;
     });
     if (!isOnScreen) {
-      _recordEdit({ ctx, start, end, isText: true, rename: renameComment });
+      _recordEdit({
+        ctx,
+        start,
+        end,
+        isText: true,
+        rename: RenameWords.renameComment,
+      });
     }
   });
   return ctx.edits

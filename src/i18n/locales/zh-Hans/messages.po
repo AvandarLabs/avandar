@@ -3663,7 +3663,7 @@ msgstr "平均值"
 msgid "Sync online"
 msgstr "同步到云端"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Generating…"
 msgstr "生成中…"
 
@@ -6225,7 +6225,7 @@ msgstr "你没有管理插件的权限。请让工作区管理员进行更改。
 
 #: src/components/permissions/ShareResourceModal/useGeneralAccessControl.ts
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/usePdfDataPageCapture.ts
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Please try again."
 msgstr "请再试一次。"
 
@@ -6425,7 +6425,7 @@ msgstr "有趣"
 msgid "{0} distinct"
 msgstr "{0} 个不同值"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "二维码"
 
@@ -12564,7 +12564,7 @@ msgstr "仅查询的内容"
 msgid "Apply calibration"
 msgstr "应用校准"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Could not generate QR code"
 msgstr "无法生成二维码"
 
@@ -16310,7 +16310,7 @@ msgstr "距离（{unitLabel}）"
 msgid "This plugin no longer includes {filePath}."
 msgstr "此插件不再包含 {filePath}。"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Download PNG"
 msgstr "下载 PNG"
 

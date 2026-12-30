@@ -1,5 +1,5 @@
 import { prop } from "@avandar/utils";
-import { translateStoredNames } from "$/models/DataPage/oldNames/oldNames";
+import { translateStoredNames } from "$/models/DataPage/translateStoredNames/translateStoredNames";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import type {
   ChatClarifyRequest,

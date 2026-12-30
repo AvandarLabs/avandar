@@ -200,7 +200,7 @@ from
       ('data-pages/')
   ) as folder (name);
 
--- Counts the seeded files of one folder, past row level security.
+/** Counts the seeded files of one folder, past row level security. */
 create function pg_temp.file_count (p_folder text, p_metadata jsonb default null) returns bigint language sql security definer as $$
   select count(*)
   from storage.objects
@@ -209,10 +209,12 @@ create function pg_temp.file_count (p_folder text, p_metadata jsonb default null
     (p_metadata is null or metadata = p_metadata);
 $$;
 
--- What the current role can do with the files of one folder. The update and the
--- delete have no `where`, so Postgres applies only their own rules: a `where`
--- would also apply the read rules, which hide a write rule that allows too
--- much. Every write is rolled back.
+/**
+ * Returns what the current role can do with the files of one folder. The update
+ * and the delete have no `where`, so Postgres applies only their own rules: a
+ * `where` would also apply the read rules, which hide a write rule that allows
+ * too much. Every write is rolled back.
+ */
 create function pg_temp.reach (p_folder text) returns text language plpgsql as $$
 declare
   read_count bigint;

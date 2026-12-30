@@ -15,43 +15,36 @@ import { renameSql } from "./renameSql.ts";
 // oxlint-disable-next-line import/extensions -- Node strip-types needs .ts
 import { renameTypeScript } from "./renameTypeScript.ts";
 // oxlint-disable-next-line import/extensions -- Node strip-types needs .ts
-import {
-  renameComment,
-  renameConfig,
-  renamePath,
-  renameValue,
-  renameWords,
-} from "./renameWords.ts";
+import { RenameWords } from "./RenameWords/RenameWords.ts";
 
 const SKIPPED_PATHS =
   /^(?:(?:scripts\/rename-dashboards-to-data-pages|supabase\/migrations|supabase\/migration-upgrade-tests|apps\/desktop\/migrations|apps\/desktop\/scripts\/gen-sqlite-migrations|apps\/ava-video-producer|agent-skills|\.agents|\.claude|\.impeccable|\.videos|public)\/|docs\/(?!architecture\/|rules\/|nomenclature\/|code-reviews\/|plugin-authoring|adding-new-data-source-types|dashboards-and-visualizations-inventory))|\.gen\.|(?:^|\/)messages\.ts$|^(?:PRODUCT|DESIGN|README|AGENTS|CLAUDE)\.md$|^pnpm-lock\.yaml$/u;
 
 /** Files that name dashboards on purpose, so they are edited by hand. */
 const OLD_NAME_PATHS =
-  /^(?:docs\/architecture\/data-pages-rename-runbook\.md$|apps\/ava-cli\/src\/DataPagesCli\/|apps\/desktop\/sync\/syncable-tables\.ts$|shared\/models\/DataPage\/oldNames\/|src\/db\/dexie\/dexieVersions\/(?:dexieVersions\.(?:types\.|test\.|testFixtures\.)?|legacyDexieVersions\.)ts$|packages\/shared\/plugin-manifest\/src\/PluginManifest\/__tests__\/PluginManifestSchema\.aiTools\.test\.ts$|supabase\/storage\/published_buckets\.sql$|supabase\/tests\/database\/(?:function_bodies|data_pages\/old_snapshot_folder)\.test\.sql$)|\.oldNames\.test\.tsx?$/u;
+  /^(?:docs\/architecture\/data-pages-rename-runbook\.md$|apps\/ava-cli\/src\/DataPagesCli\/|apps\/desktop\/sync\/syncable-tables\.ts$|shared\/models\/DataPage\/translateStoredNames\/|src\/db\/dexie\/dexieVersions\/(?:(?:__tests__\/)?dexieVersions\.(?:types\.|test\.|testFixtures\.)?|legacyDexieVersions\.)ts$|packages\/shared\/plugin-manifest\/src\/PluginManifest\/__tests__\/PluginManifestSchema\.aiTools\.test\.ts$|supabase\/storage\/published_buckets\.sql$|supabase\/tests\/database\/(?:function_bodies|data_pages\/old_snapshot_folder)\.test\.sql$)|\.oldNames\.test\.tsx?$/u;
 
 const TEXT_FILE_REGEX =
   /\.(?:tsx?|mts|sql|po|md|css|toml|json|sh|ya?ml|m?js)$/u;
-
-/** Placeholders such as `{dashboardName}` come from the names of variables. */
-function _renameTranslations(source: string): string {
-  return source.replace(/\{[^{}\s,]*dashboard[^{}\s,]*(?=[},])/giu, (text) => {
-    return renameWords(text, "code");
-  });
-}
 
 function _renameSource(
   options: Readonly<{ path: string; source: string }>,
 ): string | undefined {
   const { path, source } = options;
   if (/\.(?:ts|tsx|mts)$/u.test(path)) {
-    return renameTypeScript(path, source);
+    return renameTypeScript({ fileName: path, source });
   }
   if (path.endsWith(".sql")) {
     return renameSql(source);
   }
   if (path.endsWith(".po")) {
-    return _renameTranslations(source);
+    // Placeholders such as `{dashboardName}` come from the names of variables.
+    return source.replace(
+      /\{[^{}\s,]*dashboard[^{}\s,]*(?=[},])/giu,
+      (text) => {
+        return RenameWords.renameWords({ text, context: "code" });
+      },
+    );
   }
   if (path.endsWith(".md")) {
     return renameMarkdown(source);
@@ -60,15 +53,17 @@ function _renameSource(
     return source
       .split(/(\/\*[\s\S]*?\*\/)/u)
       .map((part) => {
-        return part.startsWith("/*") ? renameComment(part) : renameValue(part);
+        return part.startsWith("/*")
+          ? RenameWords.renameComment(part)
+          : RenameWords.renameValue(part);
       })
       .join("");
   }
   if (/\.(?:toml|sh|ya?ml)$/u.test(path)) {
-    return renameConfig(source);
+    return RenameWords.renameConfig(source);
   }
   if (/\.(?:json|js|mjs)$/u.test(path)) {
-    return renameValue(source);
+    return RenameWords.renameValue(source);
   }
   return undefined;
 }
@@ -77,7 +72,7 @@ function _processPath(
   options: Readonly<{ path: string; isCheck: boolean }>,
 ): boolean {
   const { isCheck, path } = options;
-  const nextPath = renamePath(path);
+  const nextPath = RenameWords.renamePath(path);
   const source = TEXT_FILE_REGEX.test(path)
     ? readFileSync(path, "utf8")
     : undefined;

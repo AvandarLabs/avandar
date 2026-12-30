@@ -3776,7 +3776,7 @@ msgstr "avg"
 msgid "Sync online"
 msgstr "Sync online"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Generating…"
 msgstr "Generating…"
 
@@ -6429,7 +6429,7 @@ msgstr "You do not have permission to manage plugins. Ask a workspace admin to "
 
 #: src/components/permissions/ShareResourceModal/useGeneralAccessControl.ts
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/usePdfDataPageCapture.ts
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Please try again."
 msgstr "Please try again."
 
@@ -6638,7 +6638,7 @@ msgstr "Funny"
 msgid "{0} distinct"
 msgstr "{0} distinct"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "QR code"
 
@@ -12973,7 +12973,7 @@ msgstr "Just what's queried"
 msgid "Apply calibration"
 msgstr "Apply calibration"
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Could not generate QR code"
 msgstr "Could not generate QR code"
 
@@ -16842,7 +16842,7 @@ msgstr "Distance ({unitLabel})"
 msgid "This plugin no longer includes {filePath}."
 msgstr "This plugin no longer includes {filePath}."
 
-#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal.tsx
+#: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "Download PNG"
 msgstr "Download PNG"
 
