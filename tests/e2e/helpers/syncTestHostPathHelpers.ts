@@ -30,22 +30,22 @@ export type BuildSyncTestHostBinaryOptions = {
  * `startSyncHost` use for the configured target directory.
  */
 export function makeSyncTestHostPathsFromConfig(
-  config?: Readonly<{
+  config: Readonly<{
     repoRoot?: string;
     cargoTargetDir?: string;
     platform?: NodeJS.Platform;
-  }>,
+  }> = {},
 ): SyncTestHostPaths {
   const repoRoot =
-    config?.repoRoot ??
+    config.repoRoot ??
     resolve(fileURLToPath(new URL(".", import.meta.url)), "../../..");
-  const rawTargetDir = config?.cargoTargetDir ?? process.env.CARGO_TARGET_DIR;
+  const rawTargetDir = config.cargoTargetDir ?? process.env.CARGO_TARGET_DIR;
   const targetDir =
     rawTargetDir !== undefined && rawTargetDir.trim().length > 0
       ? resolve(repoRoot, rawTargetDir)
       : join(repoRoot, "packages/shared/sync/test-host/target");
   const binaryName =
-    (config?.platform ?? process.platform) === "win32"
+    (config.platform ?? process.platform) === "win32"
       ? "sync-test-host.exe"
       : "sync-test-host";
 
@@ -81,16 +81,16 @@ export function makeCargoBuildArgsFromSyncTestHostPaths(
  * `sync-test-host` do not require a manual `cargo build` first.
  */
 export function buildSyncTestHostBinary(
-  options?: Readonly<BuildSyncTestHostBinaryOptions>,
+  options: Readonly<BuildSyncTestHostBinaryOptions> = {},
 ): string {
   const paths = makeSyncTestHostPathsFromConfig(options);
   const args = makeCargoBuildArgsFromSyncTestHostPaths(paths);
-  if (options?.runCargo) {
+  if (options.runCargo) {
     options.runCargo({ args, cwd: paths.repoRoot });
   } else {
     execFileSync("cargo", [...args], { cwd: paths.repoRoot, stdio: "inherit" });
   }
-  if (!(options?.hasBinary ?? existsSync)(paths.binaryPath)) {
+  if (!(options.hasBinary ?? existsSync)(paths.binaryPath)) {
     throw new Error(`Missing sync-test-host binary at ${paths.binaryPath}.`);
   }
   return paths.binaryPath;

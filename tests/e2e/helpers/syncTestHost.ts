@@ -14,7 +14,7 @@ import {
   waitForSyncHostExit,
 } from "./syncTestHostClient";
 import { installOfflineSupabaseGate } from "./syncTestHostOfflineGate";
-import { makeSyncTestHostPathsFromConfig } from "./syncTestHostPaths";
+import { makeSyncTestHostPathsFromConfig } from "./syncTestHostPathHelpers";
 import type {
   Operation,
   Read,
@@ -41,11 +41,11 @@ export {
   buildSyncTestHostBinary,
   makeCargoBuildArgsFromSyncTestHostPaths,
   makeSyncTestHostPathsFromConfig,
-} from "./syncTestHostPaths";
+} from "./syncTestHostPathHelpers";
 export type {
   BuildSyncTestHostBinaryOptions,
   SyncTestHostPaths,
-} from "./syncTestHostPaths";
+} from "./syncTestHostPathHelpers";
 export type {
   BrowserSyncHostConfig,
   OfflineGateContextLike,
