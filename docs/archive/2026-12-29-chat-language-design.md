@@ -68,37 +68,52 @@ rewriting titles or replies that are already stored; adding languages.
 
 ### 4.1 Detecting the language
 
-`getSupportedLocaleFromText(text)` in `src/i18n/` returns one of the app's 8
-locales, or `undefined` for "not sure". It runs in the browser, so it also
-works offline and when the model fails.
+`getLanguageDetectionFromText(text)` in `src/i18n/` returns a 3-way
+classification: `{ kind: "supported", locale }` for one of the app's 8
+locales, `{ kind: "unsupported" }` when the text has clear evidence of a
+language the app does not translate, or `{ kind: "unknown" }` for "not sure".
+`getSupportedLocaleFromText(text)` wraps it and returns the locale or
+`undefined`. Both run in the browser, so they also work offline and when the
+model fails.
 
-- **Script first.** Arabic letters mean Arabic, unless the text has letters
-  that only Persian or Urdu use. Chinese text is Simplified or Traditional by
-  which characters it has that only one of the two uses. Japanese kana and
-  Korean mean "not sure".
+- **Script first, by majority.** The detector counts Latin words, Arabic-script
+  letters (excluding Arabic-Indic and Extended Arabic-Indic numerals), Han
+  characters, Japanese kana and Korean Hangul, and other non-Latin letter
+  scripts (requiring at least 2 letters). A non-Latin script decides only when
+  it outweighs competing scripts, so an isolated Arabic, Chinese, or Japanese
+  name inside an English question does not flip the language. Arabic letters
+  mean Arabic unless Persian or Urdu letters appear (which return
+  `unsupported`). Chinese text is Simplified or Traditional by unique character
+  counts; equal counts or neutral Han return `unknown`. Kana, Hangul, or other
+  unsupported scripts outweighing supported scripts return `unsupported`.
 - **Then common words.** Each of English, Spanish, Portuguese, French and
-  Swahili has a list of everyday function words. A word shared by several
-  languages counts for each, so it decides nothing. Letters that only one of
-  the languages uses add to its score.
-- **Never guess.** A tie or a score of zero is "not sure". So is a win for a
-  list of common words from languages the app does not support, such as German
-  and Italian.
+  Swahili has a list of everyday function words, alongside an `unsupported`
+  list for common European and Indonesian words. A word shared by several
+  languages (such as "plus" in English and French) is listed under each, so it
+  favors none. Spelling clues add points only once at least one common word for
+  that language matches, so accented names or apostrophes alone do not force a
+  locale.
+- **Never guess.** A tie, a score of zero, or a single matched word shorter
+  than 4 letters (score 1) returns `unknown`, keeping short place names, state
+  and OS codes, and domains from forcing either a supported or unsupported
+  classification. A clear win for the `unsupported` list returns `unsupported`.
 
-A draft was measured on the app's own translation files, about 3,500 strings
-in each of 8 languages:
+Measured on the app's own translation files, about 3,500 strings in each of 8
+languages:
 
 | Length | Wrong language | Right language | Not sure |
 | --- | --- | --- | --- |
-| 6 words or more | 0.3% or less | 91% to 100% | the rest |
-| 3 to 5 words | 0.2% or less | 46% to 100% | the rest |
-| 1 or 2 words | 0.2% or less | 12% to 98% | the rest |
+| 6 words or more | 0.3% or less | 90.5% to 99.9% | the rest |
+| 3 to 5 words | 0.2% or less | 33.0% to 38.8% (Latin scripts); 90.6% to 99.0% (Arabic and Chinese) | the rest |
+| 1 or 2 words | 0.1% or less | 2.6% to 8.9% (Latin scripts); 58.5% to 94.2% (Arabic and Chinese) | the rest |
 
-Two caveats. A few Portuguese and French entries were corrected after a first
-run on these same files, so the error rate is slightly flattering. The files
-hold interface text, not chat messages. On 115 chat-style messages written for
-this work, 108 came out as expected, 5 were "not sure", and 2 were unexpected:
-an Italian message was read as English, and "sí" alone was read as Spanish
-where the list expected "not sure".
+Tightening the single-short-word and spelling-clue guards lowered recall on 3
+to 5 word Latin-script strings from 45.8%-65.1% to 33.0%-38.8%, with 100% of
+the shift going to "not sure" (never to a wrong language) and Spanish wrong
+detections dropping from 0.09% to 0.00%. Two caveats remain: the files hold
+interface text rather than chat messages, and a short name with a language-only
+spelling clue on a listed short word (such as "São Paulo sales") can still
+score above 1.
 
 Three ready-made libraries were tried on 56 short messages before this. They
 got 40 to 51 right, confused short Spanish and Portuguese, and did not handle
@@ -107,16 +122,24 @@ Swahili reliably.
 ### 4.2 Conversation language
 
 `getConversationLocaleFromMessages({ messages, replyText })` applies section 2
-to a thread. When the model wrote text for this reply, that text is checked
-first, so a sentence joined to an answer always matches the answer. Before
-detection it removes code, quoted names, mentions, and the offline progress
-labels that are stored inside a reply.
+to a thread using `getLanguageDetectionFromText`. When the model wrote text for
+this reply, that text is checked first, so a sentence joined to an answer
+always matches the answer. Walking backwards through typed messages continues
+only past `unknown` results and stops on the first `supported` or `unsupported`
+result, returning `undefined` on `unsupported` so callers fall back to the app
+language instead of keeping a previous turn's locale. Before detection it
+removes code, mentions, offline progress labels, and quoted values: double,
+guillemet, corner, and boundary-aware straight (`'...'`) and curly (`‘...’`)
+single quotes (preserving contractions, French elisions, and plural
+possessives).
 
 `loadConversationI18n(...)` returns a Lingui instance for that language. It
 returns the app's own instance when the languages match, when the language is
 unclear, or when the translation file fails to load (the failure is logged).
-The web app's service worker is already configured to cache these files, so
-they are expected to load offline.
+Runtime catalog loads are wrapped with `runUntilAborted` and abandonment checks
+so stopping a turn interrupts an in-flight download. The web app's service
+worker is already configured to cache these files, so they are expected to load
+offline.
 
 ### 4.3 Fixed sentences
 
@@ -140,12 +163,14 @@ language (D1).
 
 ### 4.4 Sentences the server writes
 
-The server has three fixed English replies: no query was produced, no case
-types were created, and the introduction to a case type draft. `ChatResponse`
-gains an optional `fixedReply` field that names which one it is. The browser
-then shows its own translation. `assistantText` keeps the English sentence, so
-a tab opened before the release keeps working. This follows the existing
-`mapUnavailable` field.
+The server has four fixed English replies: no query was produced
+(`query_not_generated`), no case types were created (`case_types_not_created`),
+the introduction to a case type draft (`case_type_draft_ready`), and the legacy
+map fallback when a `Map` tool call is rejected on a client that does not
+accept dashboard maps (`map_not_added`). `ChatResponse` gains an optional
+`fixedReply` field that names which one it is. The browser then shows its own
+translation. `assistantText` keeps the English sentence, so a tab opened before
+the release keeps working. This follows the existing `mapUnavailable` field.
 
 ### 4.5 Hosted prompts
 
@@ -206,7 +231,10 @@ the app language (D6).
 
 "That query failed. Please fix the SQL and try again." and the message that
 restarts a failed value lookup are sent as if the person wrote them. They go
-out in the conversation language.
+out in the conversation language. `useConversationI18n` reports `isPending`
+while a different conversation catalog is loading, and both buttons stay
+disabled and guarded until the catalog settles (or falls back to the app
+language if the load fails).
 
 ### 4.10 Written rule
 
@@ -245,7 +273,7 @@ Unit tests, written first:
 - Reply assembly: a Spanish thread in an English app gets Spanish fixed
   sentences while progress labels and the fallback dialog stay in English.
 - Server: the rule is in the hosted prompt and in the wizard prompt, and each
-  of the three `fixedReply` values is set.
+  of the four `fixedReply` values is set.
 - Titles: v1 is unchanged, v2 asks for the message's language, and the excerpt
   skips clicked options without including an excluded message.
 
