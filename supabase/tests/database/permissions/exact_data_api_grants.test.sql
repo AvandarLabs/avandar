@@ -238,6 +238,7 @@ with expected_column_privileges as (
       array[
         'app',
         'app_version',
+        'build_id',
         'client',
         'event_name',
         'payload',

@@ -222,10 +222,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
       - uses: supabase/setup-cli@v1
         with:
           version: 2.114.0
 
       - run: supabase link --project-ref $SUPABASE_PROJECT_ID
       - run: supabase db push --include-all
+      - run: node scripts/build-identity/stampFunctions.mjs
       - run: supabase functions deploy

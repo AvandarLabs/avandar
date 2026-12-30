@@ -62,7 +62,7 @@ export function useSpotlightActions(
 ): Array<SpotlightActionData | SpotlightActionGroupData> {
   const router = useRouter();
   const { t } = useLingui();
-  const appVersion = import.meta.env.VITE_APP_VERSION;
+  const appVersion = `${import.meta.env.VITE_APP_VERSION} (${import.meta.env.VITE_BUILD_ID})`;
   const canViewCaseTypes = useHasPermission("case_types__can_view_case_type");
   const canCreateCaseType = useHasPermission(
     "case_types__can_create_case_type",
