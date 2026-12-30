@@ -1,0 +1,120 @@
+import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { CallSite } from "./CoverageSource.ts";
+
+const LIST_PATH = "shared/sync/exceptions.json";
+const POSITIONS = new Set(["line", "column"]);
+const EVIDENCE = new Set([...POSITIONS, "file", "symbol", "owner"]);
+
+function _key(site: Readonly<CallSite>, omitted: ReadonlySet<string>): string {
+  return JSON.stringify(Object.entries(site)
+    .filter(([key]) => { return !omitted.has(key); })
+    .sort(([left], [right]) => { return left.localeCompare(right); }));
+}
+
+function _changes(list: readonly CallSite[], base: readonly CallSite[]): {
+  added: CallSite[];
+  moved: { from: CallSite; to: CallSite }[];
+} {
+  const remaining = new Map<string, CallSite[]>();
+  base.forEach((site) => {
+    const key = _key(site, EVIDENCE);
+    remaining.set(key, [...(remaining.get(key) ?? []), site]);
+  });
+  const unmatched = list.filter((site) => {
+    const candidates = remaining.get(_key(site, EVIDENCE)) ?? [];
+    const exact = candidates.findIndex((candidate) => {
+      return _key(candidate, POSITIONS) === _key(site, POSITIONS);
+    });
+    if (exact >= 0) {
+      candidates.splice(exact, 1);
+    }
+    return exact < 0;
+  });
+  const added: CallSite[] = [];
+  const moved: { from: CallSite; to: CallSite }[] = [];
+  unmatched.forEach((site) => {
+    const previous = remaining.get(_key(site, EVIDENCE))?.shift();
+    if (previous) {
+      moved.push({ from: previous, to: site });
+    } else {
+      added.push(site);
+    }
+  });
+  return { added, moved };
+}
+
+function _git(args: readonly string[]): string {
+  return execFileSync("git", [...args], { encoding: "utf8", stdio: "pipe" }).trim();
+}
+
+function _revisions(base: string): { base: string; head: string } {
+  if (_git(["rev-parse", "--is-shallow-repository"]) === "true") {
+    throw new Error("Cannot compare exceptions in a shallow repository. Fetch complete history, then run sync:check-growth again.");
+  }
+  let requested: string;
+  try {
+    requested = _git(["rev-parse", "--verify", "--end-of-options", `${base}^{commit}`]);
+  } catch {
+    throw new Error(`Unknown base ${base}. Use a valid local branch or commit with the adopted exception list.`);
+  }
+  const head = _git(["rev-parse", "--verify", "HEAD"]);
+  try {
+    return { base: _git(["merge-base", requested, head]), head };
+  } catch {
+    throw new Error(`No merge base between ${requested} and ${head}. Choose a branch or commit with shared history.`);
+  }
+}
+
+function _readList(revision: string): CallSite[] {
+  let bytes: string;
+  try {
+    bytes = _git(["show", `${revision}:${LIST_PATH}`]);
+  } catch {
+    throw new Error(`Commit ${revision} has no exception list. Choose a base containing the reviewed initial list; record initial adoption separately.`);
+  }
+  const list = JSON.parse(bytes) as CallSite[];
+  if (!Array.isArray(list)) {
+    throw new Error(`Invalid exception list at ${revision}. Restore a JSON array of classified operations.`);
+  }
+  return list;
+}
+
+function _run(args: readonly string[]): void {
+  if (args.length !== 2 || args[0] !== "--base" || !args[1]) {
+    throw new Error("Usage: pnpm sync:check-growth --base <branch or commit>");
+  }
+  const revisions = _revisions(args[1]);
+  console.info(`Comparing base ${revisions.base} with HEAD ${revisions.head}`);
+  const base = _readList(revisions.base);
+  const list = _readList(revisions.head);
+  console.info(`Base ${revisions.base}: ${base.length} exceptions`);
+  console.info(`HEAD ${revisions.head}: ${list.length} exceptions`);
+  const changes = _changes(list, base);
+  changes.added.forEach((site) => { console.info(`Added ${JSON.stringify(site)}`); });
+  changes.moved.forEach(({ from, to }) => {
+    console.info(`Moved ${JSON.stringify(from)} -> ${JSON.stringify(to)}`);
+  });
+  checkExceptionGrowth(list, base);
+  console.info("Exception counts did not grow.");
+}
+
+/** Rejects an increased occurrence count for any unmanaged operation. */
+export function checkExceptionGrowth(list: readonly CallSite[], base: readonly CallSite[]): void {
+  const { added } = _changes(list, base);
+  if (added.length) {
+    throw new Error(`Exception growth: ${added.map((site) => {
+      return `${site.file} ${site.symbol} ${site.method} ${site.target}`;
+    }).join("; ")}. Register these operations with the sync layer; do not add exceptions for new work.`);
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    _run(process.argv.slice(2));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
+}

@@ -1,41 +1,21 @@
 /** Coverage gates report the exact new operation requiring registration. */
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AccessTables } from "$/sync/accessTables.ts";
-import { checkBaselineHistory, checkCoverage, inventory } from "$/sync/checkCoverage.ts";
+import { checkCoverage, inventory } from "$/sync/checkCoverage.ts";
 import { discoverClients, generateCatalog } from "$/sync/collect.ts";
+import { CoverageFixtures } from "$/sync/__tests__/CoverageFixtures.ts";
 import type { CallSite } from "$/sync/checkCoverage.ts";
 
-const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
-const FIXTURES: string[] = [];
+const ROOT = CoverageFixtures.ROOT;
 const CLOUD_CALL: CallSite = {
   file: "src/features/Unregistered.ts", symbol: "loadRows", method: "select",
   target: "datasets", kind: "query", owner: "datasets",
 };
 
-function _fixture(files: Readonly<Record<string, string>>): string {
-  const root = mkdtempSync(join(tmpdir(), "sync-coverage-"));
-  FIXTURES.push(root);
-  Object.entries(files).forEach(([file, text]) => {
-    mkdirSync(dirname(join(root, file)), { recursive: true });
-    writeFileSync(join(root, file), text);
-  });
-  return root;
-}
-
-function _routes(): string {
-  return `export const ChatRoutes = defineRoutes("chat", {
-    "/:workspaceId/messages": { POST: handler },
-    "/:workspaceId/title/:promptId": { POST: handler },
-    "/:workspaceId/session-secret": { GET: handler },
-  });`;
-}
-
-afterEach(() => { FIXTURES.splice(0).forEach((path) => { rmSync(path, { recursive: true, force: true }); }); });
+const _fixture = CoverageFixtures.create;
+afterEach(CoverageFixtures.removeAll);
 
 describe("sync coverage", () => {
   it("A new direct cloud call fails with its site", () => {
@@ -62,6 +42,29 @@ export async function load() { await import("@supabase/supabase-js"); return nat
     const sites = inventory(root);
     expect(sites.filter((site) => { return site.kind === "import"; })).toHaveLength(2);
     expect(sites).toContainEqual(expect.objectContaining({ method: "invoke", target: "read_rows", transport: "tauri" }));
+  });
+
+  it.each(["src/desktop", "shared/platform"])("registers native adapters in %s", (directory) => {
+    const root = _fixture({ [`${directory}/Read.ts`]: `import { invoke as read } from "@tauri-apps/api/core";
+export const load = () => read("read_rows");` });
+    const sites = inventory(root);
+    expect(sites).toHaveLength(2);
+    expect(sites.every((site) => { return site.kind === "registered"; })).toBe(true);
+    expect(() => { checkCoverage(sites, []); }).not.toThrow();
+  });
+
+  it("keeps native calls outside the adapters classified explicitly", () => {
+    const root = _fixture({ "src/components/Read.ts": `import { invoke as read } from "@tauri-apps/api/core";
+export const load = () => read("read_rows");` });
+    expect(inventory(root).map((site) => { return site.kind; })).toEqual(["import", "live"]);
+  });
+
+  it("retains privacy restrictions beside feature data import restrictions", () => {
+    const diagnostics = CoverageFixtures.lintImports();
+    ["issueAckToken", "registerAck", "@supabase/supabase-js", "dexie", "@tauri-apps/api/core"].forEach((name) => {
+      expect(diagnostics).toContain(name);
+    });
+    expect(diagnostics).toContain("Privacy chokepoint");
   });
 
   it("finds a mutation on an aliased query builder", () => {
@@ -104,7 +107,7 @@ const rows = remote.from("workspace_invites"); return rows.delete(); }` });
 
   it.each(['"chat/:workspaceId/unknown"', 'unknownPath'])("rejects an unknown route %s with its caller", (route) => {
     const root = _fixture({
-      "supabase/functions/chat/ChatRoutes.ts": _routes(),
+      "supabase/functions/chat/ChatRoutes.ts": CoverageFixtures.routes,
       "src/features/Unknown.ts": `export function send() { return APIClient.post({ route: ${route} }); }`,
     });
     expect(() => { inventory(root); }).toThrow(/Unknown route.*Unknown\.ts.*send/);
@@ -112,7 +115,7 @@ const rows = remote.from("workspace_invites"); return rows.delete(); }` });
 
   it("preserves both dynamic typed routes and their HTTP operation", () => {
     const root = _fixture({
-      "supabase/functions/chat/ChatRoutes.ts": _routes(),
+      "supabase/functions/chat/ChatRoutes.ts": CoverageFixtures.routes,
       "src/features/Chat.ts": `export function send(route: "chat/:workspaceId/messages" | "chat/:workspaceId/title/:promptId") { return APIClient.post({ route }); }`,
     });
     const calls = inventory(root).filter((site) => { return site.transport === "api"; });
@@ -127,8 +130,13 @@ return client.invokeFunction({ route, method }); }` });
     expect(inventory(root)).toContainEqual(expect.objectContaining({ method: "request.method", target: "request.route", transport: "api" }));
   });
 
-  it("accepts removing exceptions and moving lines", () => {
-    expect(() => { checkCoverage([{ ...CLOUD_CALL, line: 200 }], [CLOUD_CALL, { ...CLOUD_CALL, target: "maps" }]); }).not.toThrow();
+  it("accepts matching entries after moving source lines", () => {
+    expect(() => { checkCoverage([{ ...CLOUD_CALL, line: 200 }], [CLOUD_CALL]); }).not.toThrow();
+  });
+
+  it("rejects stale exceptions with their site and removal remedy", () => {
+    expect(() => { checkCoverage([], [CLOUD_CALL]); }).toThrow(/Stale.*Unregistered\.ts.*loadRows.*Remove/);
+    expect(() => { checkCoverage([CLOUD_CALL], [CLOUD_CALL, CLOUD_CALL]); }).toThrow(/Stale/);
   });
 
   it("rejects an additional identical call", () => {
@@ -145,16 +153,15 @@ return client.invokeFunction({ route, method }); }` });
     expect(() => { checkCoverage(inventory(root), []); }).not.toThrow();
   });
 
-  it("rejects baseline growth even when a contributor edits the list", () => {
-    const root = _fixture({ "shared/sync/exceptions.json": JSON.stringify([CLOUD_CALL]) });
-    const git = (args: string[]) => { return execFileSync("git", args, { cwd: root, encoding: "utf8" }); };
-    git(["init", "-q"]);
-    git(["add", "."]);
-    git(["-c", "user.name=Coverage fixture", "-c", "user.email=coverage@example.invalid", "commit", "-qm", "test: initial exceptions"]);
-    expect(() => { checkBaselineHistory(root, [CLOUD_CALL, { ...CLOUD_CALL, target: "maps" }]); }).toThrow(/unclassified/);
-    expect(() => { checkBaselineHistory(root, []); }).not.toThrow();
-    writeFileSync(join(root, ".git/shallow"), git(["rev-parse", "HEAD"]));
-    expect(() => { checkBaselineHistory(root, []); }).toThrow(/shallow.*fetch/i);
+  it("records only returned custom operations from named and delegated factories", () => {
+    const sites = inventory(_fixture(CoverageFixtures.factoryFiles));
+    const operations = sites.filter((site) => { return site.method.startsWith("custom-"); });
+    expect(operations.map((site) => { return [site.symbol, site.kind]; }).sort()).toEqual([
+      ["getIds", "query"], ["getRows", "query"], ["remove", "mutation"], ["save", "mutation"],
+    ]);
+    expect(operations.find((site) => { return site.symbol === "getRows"; })).toMatchObject({
+      file: "src/clients/queries.ts", line: 2, owner: "clients",
+    });
   });
 });
 
@@ -164,10 +171,22 @@ describe("application inventory", () => {
     sites = inventory(ROOT);
   });
 
-  it("every actual operation is covered by the shrinking checked-in baseline", () => {
+  it("the checked-in exceptions exactly match all actual unmanaged operations", () => {
     const baseline = JSON.parse(readFileSync(join(ROOT, "shared/sync/exceptions.json"), "utf8")) as CallSite[];
     checkCoverage(sites, baseline);
-    checkBaselineHistory(ROOT, baseline);
+    expect(baseline.every((site) => { return site.line === undefined && site.column === undefined; })).toBe(true);
+  });
+
+  it.each([
+    ["datasets", "query", ["getSourceDataset", "getWithColumns", "getAllDatasetsWithColumns", "getEditableIds"]],
+    ["datasets", "mutation", ["insertVirtualDataset", "insertCsvFileDataset", "insertXlsxFileDataset", "insertPdfFileDataset", "insertGoogleSheetsDataset", "insertOpenDataDataset", "insertPostgresTableDataset", "fullDelete"]],
+    ["dashboards", "mutation", ["publishDashboard", "validateDashboardSlug", "unpublishDashboard", "fullDelete"]],
+  ])("records the actual %s custom %s methods", (target, kind, expected) => {
+    const methods = sites.filter((site) => {
+      return site.target === target && site.kind === kind && site.method.startsWith("custom-");
+    });
+    expect(methods.map((site) => { return site.symbol; }).sort()).toEqual([...expected].sort());
+    expect(methods.every((site) => { return !!site.line && !!site.column; })).toBe(true);
   });
 
   it("keeps both hosted paths, consent requests and titles", () => {

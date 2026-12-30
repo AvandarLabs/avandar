@@ -649,6 +649,20 @@
           {
             "paths": [
               {
+                "name": "@/lib/privacy/sessionSecret",
+                "importNames": [
+                  "issueAckToken"
+                ],
+                "message": "Privacy chokepoint: ack tokens must only be minted inside decideIfDataCanCrossBoundary.tsx. Route your call through decideIfDataCanCrossBoundary() instead."
+              },
+              {
+                "name": "@/lib/privacy/pendingAcks",
+                "importNames": [
+                  "registerAck"
+                ],
+                "message": "Privacy chokepoint: pending acks must only be registered inside decideIfDataCanCrossBoundary.tsx. Route your call through decideIfDataCanCrossBoundary() instead."
+              },
+              {
                 "name": "@supabase/supabase-js",
                 "allowTypeImports": true,
                 "message": "Use a registered client. New direct data imports fail sync coverage."

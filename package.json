@@ -10,6 +10,7 @@
   "scripts": {
     "sync:generate": "node shared/sync/collect.ts",
     "sync:check": "node shared/sync/collect.ts --check",
+    "sync:check-growth": "node shared/sync/checkExceptionGrowth.ts",
     "dev": "./scripts/startAvandar.sh",
     "showcase": "pnpm --filter @avandar/ava-video-producer showcase",
     "dev:desktop": "./scripts/devDesktop.sh",
