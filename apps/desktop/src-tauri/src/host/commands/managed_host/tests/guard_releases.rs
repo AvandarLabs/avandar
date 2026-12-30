@@ -6,6 +6,7 @@ use std::sync::mpsc;
 
 #[derive(Debug, Eq, PartialEq)]
 enum Step {
+    OldLaunched,
     OldReleased,
     NewLaunched,
     OtherLaunched,
@@ -50,6 +51,11 @@ fn fail_ready_part<T: Send + 'static>(state: &mut HostState, guard: T) -> Result
     state
         .set_part_failed(Part::Database, retryable())
         .map(|_| ())
+}
+
+fn retry_database(host: &ManagedHost) {
+    host.with_state(|state| state.dispatch_raw(&caller(), "host_retry", r#"{"part":"database"}"#))
+        .expect("retry accepted");
 }
 
 fn reporting_host(steps: mpsc::Sender<Step>) -> HostState {
@@ -117,10 +123,7 @@ impl BlockedRelease {
     fn retry(&self) -> std::thread::JoinHandle<()> {
         let host = Arc::clone(&self.host);
         std::thread::spawn(move || {
-            host.with_state(|state| {
-                state.dispatch_raw(&caller(), "host_retry", r#"{"part":"database"}"#)
-            })
-            .expect("retry accepted");
+            retry_database(&host);
         })
     }
 }
@@ -171,6 +174,54 @@ fn a_retry_waits_until_the_old_guard_is_released() {
         retry_while_releasing().order(),
         [Step::OldReleased, Step::NewLaunched]
     );
+}
+
+#[test]
+fn a_retry_waits_until_a_superseded_attempt_has_released_its_guard() {
+    struct ReportingGuard(mpsc::Sender<Step>);
+    impl Drop for ReportingGuard {
+        fn drop(&mut self) {
+            let _ = self.0.send(Step::OldReleased);
+        }
+    }
+    let (steps_tx, steps) = mpsc::channel();
+    let (finish, finished) = mpsc::channel::<()>();
+    let first_attempt = Mutex::new(Some(finished));
+    let mut state = failed_host();
+    state.set_background_launcher(move |_, _| {
+        let ready = PartTransition::from_state(PartState::Ready);
+        let Some(finished) = first_attempt.lock().expect("attempts").take() else {
+            let _ = steps_tx.send(Step::NewLaunched);
+            return LaunchedPart::new(ready);
+        };
+        let guard = ReportingGuard(steps_tx.clone());
+        let _ = steps_tx.send(Step::OldLaunched);
+        let _ = finished.recv_timeout(Duration::from_secs(5));
+        LaunchedPart::with_resource(ready, guard)
+    });
+    let host = ManagedHost::new(state);
+    retry_database(&host);
+    assert_eq!(
+        steps.recv_timeout(Duration::from_secs(2)),
+        Ok(Step::OldLaunched)
+    );
+    host.with_state(|state| state.set_part_failed(Part::Database, retryable()))
+        .expect("running attempt superseded");
+    retry_database(&host);
+    assert_eq!(
+        steps.recv_timeout(Duration::from_millis(250)),
+        Err(mpsc::RecvTimeoutError::Timeout),
+        "the retry launched beside the running attempt"
+    );
+    assert_eq!(
+        host.with_state(|state| Ok(state.snapshot().parts.database))
+            .expect("snapshot"),
+        PartState::Starting
+    );
+    finish.send(()).expect("finish superseded attempt");
+    for expected in [Step::OldReleased, Step::NewLaunched] {
+        assert_eq!(steps.recv_timeout(Duration::from_secs(2)), Ok(expected));
+    }
 }
 
 #[test]
@@ -293,8 +344,7 @@ fn a_guard_that_panics_during_release_is_recorded_and_does_not_block_the_next_la
     let host = ManagedHost::new(reporting_host(steps_tx));
     host.with_state(|state| fail_ready_part(state, PanickingGuard))
         .expect("guard retired");
-    host.with_state(|state| state.dispatch_raw(&caller(), "host_retry", r#"{"part":"database"}"#))
-        .expect("retry accepted");
+    retry_database(&host);
     assert_eq!(
         steps.recv_timeout(Duration::from_secs(2)),
         Ok(Step::NewLaunched)
@@ -339,5 +389,27 @@ fn a_guard_without_a_worker_is_released_and_the_failure_is_recorded() {
     assert_eq!(
         release_failures(&host),
         [failure("guard_release_spawn_failed", Some(35))]
+    );
+}
+
+#[test]
+fn a_panicking_guard_without_a_worker_is_contained_and_both_failures_are_recorded() {
+    let (steps, _launched) = mpsc::channel();
+    let host = ManagedHost::from_state_with_spawner(reporting_host(steps), None, |_| {
+        Err(io::Error::other("PRIVATE_SPAWN_FAILURE"))
+    });
+    let retired = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        host.with_state(|state| fail_ready_part(state, PanickingGuard))
+    }));
+    assert!(
+        matches!(retired, Ok(Ok(()))),
+        "the panic reached the caller"
+    );
+    assert_eq!(
+        release_failures(&host),
+        [
+            failure("guard_release_panicked", None),
+            failure("guard_release_spawn_failed", None),
+        ]
     );
 }

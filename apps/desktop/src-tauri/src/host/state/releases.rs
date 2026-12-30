@@ -7,54 +7,80 @@ use std::time::Instant;
 
 use super::super::protocol::Part;
 
-/// Counts the retired guards of each part that are not yet fully released.
+/// What can still own a part's native resource outside the host state.
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+enum Owner {
+    /// An admitted attempt whose launcher or settlement is still running.
+    Attempt,
+    /// A retired guard whose release has not finished.
+    RetiredGuard,
+}
+
+type Unfinished = BTreeMap<(Part, Owner), usize>;
+
+/// Counts the running attempts and unreleased retired guards of each part.
 ///
 /// The host lock may be held while taking this lock, never the reverse.
 #[derive(Default)]
 pub(in crate::host) struct GuardReleases {
-    unfinished: Mutex<BTreeMap<Part, usize>>,
+    unfinished: Mutex<Unfinished>,
     finished: Condvar,
 }
 
 impl GuardReleases {
     /// Registers `guard` as unfinished until the returned release is dropped.
     pub(super) fn begin(self: &Arc<Self>, part: Part, guard: Box<dyn Send>) -> GuardRelease {
-        *self.unfinished().entry(part).or_default() += 1;
         GuardRelease {
             guard,
-            ticket: ReleaseTicket {
-                part,
-                releases: Arc::clone(self),
-            },
+            ticket: self.register(part, Owner::RetiredGuard),
         }
     }
 
-    /// Blocks until every retired guard of `part` is released.
+    /// Registers an admitted attempt as unfinished until the ticket is dropped.
+    pub(super) fn begin_attempt(self: &Arc<Self>, part: Part) -> OwnerTicket {
+        self.register(part, Owner::Attempt)
+    }
+
+    fn register(self: &Arc<Self>, part: Part, owner: Owner) -> OwnerTicket {
+        let key = (part, owner);
+        *self.unfinished().entry(key).or_default() += 1;
+        OwnerTicket {
+            key,
+            releases: Arc::clone(self),
+        }
+    }
+
+    /// Blocks until the running attempt of `part` has finished and every
+    /// retired guard of `part` is released.
     pub(in crate::host) fn wait_for_part(&self, part: Part) {
         drop(
             self.finished
                 .wait_while(self.unfinished(), |unfinished| {
-                    unfinished.contains_key(&part)
+                    unfinished.keys().any(|(owned, _)| *owned == part)
                 })
                 .unwrap_or_else(PoisonError::into_inner),
         );
     }
 
     /// Blocks until every retired guard is released or `deadline` passes.
-    /// Returns whether all of them were released.
+    /// Returns whether all of them were released. Running attempts do not
+    /// count.
     #[must_use]
     pub(in crate::host) fn wait_until(&self, deadline: Instant) -> bool {
         let remaining = deadline.saturating_duration_since(Instant::now());
-        let (unfinished, _) = self
+        let has_retired_guard = |unfinished: &mut Unfinished| {
+            unfinished
+                .keys()
+                .any(|(_, owner)| *owner == Owner::RetiredGuard)
+        };
+        let (mut unfinished, _) = self
             .finished
-            .wait_timeout_while(self.unfinished(), remaining, |unfinished| {
-                !unfinished.is_empty()
-            })
+            .wait_timeout_while(self.unfinished(), remaining, has_retired_guard)
             .unwrap_or_else(PoisonError::into_inner);
-        unfinished.is_empty()
+        !has_retired_guard(&mut unfinished)
     }
 
-    fn unfinished(&self) -> MutexGuard<'_, BTreeMap<Part, usize>> {
+    fn unfinished(&self) -> MutexGuard<'_, Unfinished> {
         self.unfinished
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -68,7 +94,7 @@ impl GuardReleases {
 /// guard is gone, also when the guard panics.
 pub(in crate::host) struct GuardRelease {
     guard: Box<dyn Send>,
-    ticket: ReleaseTicket,
+    ticket: OwnerTicket,
 }
 
 impl GuardRelease {
@@ -83,18 +109,19 @@ impl GuardRelease {
     }
 }
 
-struct ReleaseTicket {
-    part: Part,
+/// Keeps one owner registered as unfinished until it is dropped.
+pub(in crate::host) struct OwnerTicket {
+    key: (Part, Owner),
     releases: Arc<GuardReleases>,
 }
 
-impl Drop for ReleaseTicket {
+impl Drop for OwnerTicket {
     fn drop(&mut self) {
         let mut unfinished = self.releases.unfinished();
-        if let Some(count) = unfinished.get_mut(&self.part) {
+        if let Some(count) = unfinished.get_mut(&self.key) {
             *count -= 1;
             if *count == 0 {
-                unfinished.remove(&self.part);
+                unfinished.remove(&self.key);
             }
         }
         drop(unfinished);

@@ -19,7 +19,7 @@ use super::protocol::{
 };
 use super::sequencing::HostEventQueue;
 
-pub(super) use releases::{GuardRelease, GuardReleases};
+pub(super) use releases::{GuardRelease, GuardReleases, OwnerTicket};
 
 pub use types::{HostDiagnosticEntry, HostRequest, HostResponse, PartTransition};
 
@@ -184,7 +184,14 @@ impl HostState {
             .extend(guard.map(|guard| self.guard_releases.begin(part, guard)));
     }
 
-    pub(super) fn accepts_launch(&self, part: Part, generation: u64) -> bool {
+    /// Admits a current attempt and registers it under the same host lock. The
+    /// part's next attempt waits until the returned ticket is dropped.
+    pub(super) fn admit_launch(&self, part: Part, generation: u64) -> Option<OwnerTicket> {
+        self.accepts_launch(part, generation)
+            .then(|| self.guard_releases.begin_attempt(part))
+    }
+
+    fn accepts_launch(&self, part: Part, generation: u64) -> bool {
         !self.closed && self.generations.get(&part) == Some(&generation)
     }
 

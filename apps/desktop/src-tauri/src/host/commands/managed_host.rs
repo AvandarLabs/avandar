@@ -1,6 +1,7 @@
 //! Managed host state, native background launches, and guard releases.
 
 use std::io;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Instant;
 
@@ -22,14 +23,23 @@ fn spawn_part_worker(task: WorkerTask) -> io::Result<()> {
 }
 
 /// Records a worker that could not start, without the system's own message.
-fn record_spawn_failure(state: &mut HostState, event: &'static str, error: &io::Error) {
+fn record_spawn_failure(state: &mut HostState, event: &'static str, error: Option<&io::Error>) {
     state.record_diagnostic(
         event,
         Some(HostErrorCode::InternalError),
         None,
         error
-            .raw_os_error()
+            .and_then(io::Error::raw_os_error)
             .and_then(|code| u64::try_from(code).ok()),
+    );
+}
+
+fn record_release_panic(state: &mut HostState) {
+    state.record_diagnostic(
+        "guard_release_panicked",
+        Some(HostErrorCode::InternalError),
+        None,
+        None,
     );
 }
 
@@ -40,12 +50,7 @@ fn release_guard(state: &Weak<Mutex<HostState>>, release: GuardRelease) {
             return;
         };
         if let Ok(mut state) = state.lock() {
-            state.record_diagnostic(
-                "guard_release_panicked",
-                Some(HostErrorCode::InternalError),
-                None,
-                None,
-            );
+            record_release_panic(&mut state);
         }
     });
 }
@@ -98,16 +103,26 @@ impl ManagedHost {
     fn spawn_releases(&self, releases: Vec<GuardRelease>) {
         for release in releases {
             let state = Arc::downgrade(&self.state);
-            let result = (self.spawn)(Box::new(move || release_guard(&state, release)));
-            if let Err(error) = result {
-                // A task that gets no worker is dropped on this thread. Only
-                // then can a slow guard hold up the caller, and a quit beyond
-                // its deadline.
-                let _ = self.with_state(|state| {
-                    record_spawn_failure(state, "guard_release_spawn_failed", &error);
-                    Ok(())
-                });
+            // A task that gets no worker is dropped on this thread. Only then
+            // can a slow guard hold up the caller, and a quit beyond its
+            // deadline, and only then can a guard's panic arrive here.
+            let spawned = catch_unwind(AssertUnwindSafe(|| {
+                (self.spawn)(Box::new(move || release_guard(&state, release)))
+            }));
+            if matches!(spawned, Ok(Ok(()))) {
+                continue;
             }
+            let _ = self.with_state(|state| {
+                if spawned.is_err() {
+                    record_release_panic(state);
+                }
+                let error = spawned
+                    .as_ref()
+                    .ok()
+                    .and_then(|result| result.as_ref().err());
+                record_spawn_failure(state, "guard_release_spawn_failed", error);
+                Ok(())
+            });
         }
     }
 
@@ -142,25 +157,23 @@ impl ManagedHost {
             let part = work.part;
             let generation = work.generation;
             let result = (self.spawn)(Box::new(move || {
-                // The part's previous guard may still own what this attempt
-                // opens, such as a profile lock.
+                // The part's previous attempt or guard may still own what this
+                // attempt opens, such as a profile lock.
                 guard_releases.wait_for_part(part);
                 // Dispatch releases the state lock before spawning. Close or
                 // replacement may have won the race to start this attempt.
-                let admitted = state.upgrade().is_some_and(|state| {
-                    state
-                        .lock()
-                        .is_ok_and(|guard| guard.accepts_launch(part, generation))
+                let admitted = state.upgrade().and_then(|state| {
+                    let state = state.lock().ok()?;
+                    state.admit_launch(part, generation)
                 });
-                if !admitted {
+                let Some(attempt) = admitted else {
                     return;
-                }
-                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work.run))
-                    .unwrap_or_else(|_| {
-                        crate::window::startup::LaunchedPart::new(
-                            super::super::state::PartTransition::failed(HostError::internal()),
-                        )
-                    });
+                };
+                let outcome = catch_unwind(AssertUnwindSafe(work.run)).unwrap_or_else(|_| {
+                    crate::window::startup::LaunchedPart::new(
+                        super::super::state::PartTransition::failed(HostError::internal()),
+                    )
+                });
                 let releases = {
                     let Some(state) = state.upgrade() else {
                         return;
@@ -177,11 +190,12 @@ impl ManagedHost {
                 for release in releases {
                     release_guard(&state, release);
                 }
+                drop(attempt);
                 let _ = completed.send(());
             }));
             if let Err(error) = result {
                 let _ = self.with_state(|state| {
-                    record_spawn_failure(state, "part_launch_spawn_failed", &error);
+                    record_spawn_failure(state, "part_launch_spawn_failed", Some(&error));
                     state.finish_launch(
                         part,
                         generation,
