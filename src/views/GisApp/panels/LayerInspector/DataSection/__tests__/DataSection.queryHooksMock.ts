@@ -7,6 +7,33 @@ type MockQueryState = {
   fetchStatus: "fetching" | "idle";
 };
 
+function _makeInitialMockQueryState(enabled: boolean): MockQueryState {
+  return {
+    data: undefined,
+    isSuccess: false,
+    isError: false,
+    fetchStatus: enabled ? "fetching" : "idle",
+  };
+}
+
+function _makeSucceededMockQueryState(data: unknown): MockQueryState {
+  return {
+    data,
+    isSuccess: true,
+    isError: false,
+    fetchStatus: "idle",
+  };
+}
+
+function _makeFailedMockQueryState(): MockQueryState {
+  return {
+    data: undefined,
+    isSuccess: false,
+    isError: true,
+    fetchStatus: "idle",
+  };
+}
+
 /** Lightweight useQuery stand-in used by DataSection tests. */
 export function useMockDataSectionQuery(options: {
   enabled?: boolean;
@@ -16,12 +43,9 @@ export function useMockDataSectionQuery(options: {
   const enabled = options.enabled !== false;
   const queryFnRef = useRef(options.queryFn);
   queryFnRef.current = options.queryFn;
-  const [state, setState] = useState<MockQueryState>({
-    data: undefined,
-    isSuccess: false,
-    isError: false,
-    fetchStatus: enabled ? "fetching" : "idle",
-  });
+  const [state, setState] = useState<MockQueryState>(
+    _makeInitialMockQueryState(enabled),
+  );
   const queryKey = JSON.stringify(options.queryKey);
   useEffect(() => {
     if (!enabled) {
@@ -31,22 +55,12 @@ export function useMockDataSectionQuery(options: {
     void queryFnRef.current({ signal: new AbortController().signal }).then(
       (data) => {
         if (!isCancelled) {
-          setState({
-            data,
-            isSuccess: true,
-            isError: false,
-            fetchStatus: "idle",
-          });
+          setState(_makeSucceededMockQueryState(data));
         }
       },
       () => {
         if (!isCancelled) {
-          setState({
-            data: undefined,
-            isSuccess: false,
-            isError: true,
-            fetchStatus: "idle",
-          });
+          setState(_makeFailedMockQueryState());
         }
       },
     );
