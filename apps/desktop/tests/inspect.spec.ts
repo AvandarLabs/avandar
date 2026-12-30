@@ -29,7 +29,10 @@ async function _runClickStep(
     timeoutMs: number;
   }>,
 ): Promise<string> {
-  if (options.config.clickSelector !== undefined && options.config.clickSelector !== CONTINUE_SELECTOR) {
+  if (
+    options.config.clickSelector !== undefined &&
+    options.config.clickSelector !== CONTINUE_SELECTOR
+  ) {
     const target = await $(options.config.clickSelector);
     await target.waitForClickable({ timeout: options.timeoutMs });
     await target.click();
@@ -104,7 +107,11 @@ describe("packaged desktop inspect", () => {
           timeoutMs,
         })
       : false;
-    if ((inspectConfig.typeSelector !== undefined || inspectConfig.typeText !== undefined) && shouldRunInspectTypeStep(inspectConfig)) {
+    if (
+      (inspectConfig.typeSelector !== undefined ||
+        inspectConfig.typeText !== undefined) &&
+      shouldRunInspectTypeStep(inspectConfig)
+    ) {
       await _runTypeStep({ config: inspectConfig, timeoutMs });
     }
     const observedAfter = await readVisibleText(inspectConfig.readSelector);

@@ -20,32 +20,57 @@ async function _verifySecondLaunch(): Promise<void> {
   assert.ok(userDir && executable);
   const original = await browser.getWindowHandle();
   await writeFile(join(userDir, "request-minimize"), "");
-  await browser.waitUntil(async () => existsSync(join(userDir, "minimized")),
-    { timeout: 5000, timeoutMsg: "The original native window did not minimize" });
+  await browser.waitUntil(
+    async () => {
+      return existsSync(join(userDir, "minimized"));
+    },
+    {
+      timeout: 5000,
+      timeoutMsg: "The original native window did not minimize",
+    },
+  );
   const second = spawnSync(executable, [], {
     env: makeIsolatedUserHomeEnv({ userDir }),
     stdio: "ignore",
     timeout: 5000,
   });
   assert.equal(second.status, 0, "Second instance must forward and exit");
-  await browser.waitUntil(async () => existsSync(join(userDir, "focused")),
-    { timeout: 5000, timeoutMsg: "Second launch did not restore native focus" });
+  await browser.waitUntil(
+    async () => {
+      return existsSync(join(userDir, "focused"));
+    },
+    {
+      timeout: 5000,
+      timeoutMsg: "Second launch did not restore native focus",
+    },
+  );
   assert.equal(await browser.getWindowHandle(), original);
 }
 
 describe("packaged desktop launch", () => {
   it("restores the original signed-out window and explains browser sign-in without a failed part", async () => {
     const startup = await waitForDesktopStart();
-    await recordSessionPhase({ phase: "ready", patch: { observedTextBefore: startup } });
+    await recordSessionPhase({
+      phase: "ready",
+      patch: { observedTextBefore: startup },
+    });
     await recordSessionPhase({ phase: "interact" });
-    assert.equal(await $('[role="alert"]').isExisting(), false, "Unexpected failed-part alert");
+    assert.equal(
+      await $('[role="alert"]').isExisting(),
+      false,
+      "Unexpected failed-part alert",
+    );
     await _verifySecondLaunch();
     const explanation = await verifySignedOutAction();
     const screenshot = await captureSessionScreenshot("launch.png");
     assert.ok(screenshot.screenshotBytes > 0, screenshot.screenshotReason);
     await recordSessionPhase({
       phase: "complete",
-      patch: { status: "passed", activeState: "desktop-signed-out", observedText: explanation },
+      patch: {
+        status: "passed",
+        activeState: "desktop-signed-out",
+        observedText: explanation,
+      },
     });
   });
 });

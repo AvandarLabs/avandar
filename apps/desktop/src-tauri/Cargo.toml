@@ -18,7 +18,9 @@ calamine = { version = "=0.35.0", features = ["dates"] }
 crossbeam-channel = "=0.5.15"
 fs2 = "=0.4.3"
 futures-util = "=0.3.32"
-if-watch = { version = "=3.2.2", default-features = false, features = ["tokio"] }
+if-watch = { version = "=3.2.2", default-features = false, features = [
+  "tokio",
+] }
 same-file = "=1.0.6"
 sha2 = "=0.10.9"
 duckdb = { version = "=1.4.1", features = ["bundled", "parquet"] }

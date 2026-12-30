@@ -191,10 +191,15 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     expect(staged).toContain("profile_driver::launcher(app)");
     expect(staged).toContain("profile_driver::observer()");
     expect(libRsSource).not.toContain("profile_driver");
-    expect(() => patchLibRsForDriver({
-      libRsSource: libRsSource.replace("window::DefaultPartLauncher", "unknown"),
-      flavor: "driver",
-    })).toThrow(/launcher/i);
+    expect(() => {
+      return patchLibRsForDriver({
+        libRsSource: libRsSource.replace(
+          "window::DefaultPartLauncher",
+          "unknown",
+        ),
+        flavor: "driver",
+      });
+    }).toThrow(/launcher/i);
   });
 
   it("registers exactly one single-instance plugin before either driver flavor", async () => {
@@ -202,24 +207,34 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
       fileURLToPath(new URL("../../../src-tauri/src/lib.rs", import.meta.url)),
       "utf8",
     );
-    for (const flavor of ["driver", "driver-crash"] as const) {
+    (["driver", "driver-crash"] as const).forEach((flavor) => {
       const patched = patchLibRsForDriver({ libRsSource: sampleLib, flavor });
-      expect(patched.match(/tauri_plugin_single_instance::init/g)).toHaveLength(1);
-      expect(patched.indexOf("tauri_plugin_single_instance::init")).toBeLessThan(
-        patched.indexOf("tauri_plugin_wdio_webdriver::init"),
+      expect(patched.match(/tauri_plugin_single_instance::init/g)).toHaveLength(
+        1,
       );
-      expect(patched.includes("process::exit(42)")).toBe(flavor === "driver-crash");
-    }
+      expect(
+        patched.indexOf("tauri_plugin_single_instance::init"),
+      ).toBeLessThan(patched.indexOf("tauri_plugin_wdio_webdriver::init"));
+      expect(patched.includes("process::exit(42)")).toBe(
+        flavor === "driver-crash",
+      );
+    });
     expect(sampleLib).not.toContain("tauri_plugin_wdio_webdriver");
     expect(() => {
       patchLibRsForDriver({ libRsSource: "pub fn run() {}", flavor: "driver" });
     }).toThrow(/Failed to locate/i);
     expect(() => {
-      patchLibRsForDriver({ libRsSource: `${sampleLib}\n${sampleLib}`, flavor: "driver" });
+      patchLibRsForDriver({
+        libRsSource: `${sampleLib}\n${sampleLib}`,
+        flavor: "driver",
+      });
     }).toThrow(/found 2/i);
     expect(() => {
       patchLibRsForDriver({
-        libRsSource: sampleLib.replace("tauri_plugin_single_instance::init", "missing::init"),
+        libRsSource: sampleLib.replace(
+          "tauri_plugin_single_instance::init",
+          "missing::init",
+        ),
         flavor: "driver",
       });
     }).toThrow(/single.instance/i);

@@ -314,14 +314,20 @@ export async function terminateProcessTree(
 const execFileAsync = promisify(execFile);
 
 /** Identifies a packaged executable for the passive single-instance check. */
-async function _readApplicationId(executable: string): Promise<string | undefined> {
+async function _readApplicationId(
+  executable: string,
+): Promise<string | undefined> {
   const macOS = dirname(executable);
   if (basename(macOS) !== "MacOS" || basename(dirname(macOS)) !== "Contents") {
     return undefined;
   }
-  const { metadata } = await parseAndInspectInfoPlist(join(macOS, "../Info.plist"));
-  if (metadata?.executableName !== basename(executable) ||
-      !/^[a-zA-Z0-9.-]+$/.test(metadata.bundleIdentifier)) {
+  const { metadata } = await parseAndInspectInfoPlist(
+    join(macOS, "../Info.plist"),
+  );
+  if (
+    metadata?.executableName !== basename(executable) ||
+    !/^[a-zA-Z0-9.-]+$/.test(metadata.bundleIdentifier)
+  ) {
     return undefined;
   }
   return metadata.bundleIdentifier;
@@ -332,7 +338,9 @@ async function _readApplicationId(executable: string): Promise<string | undefine
  * single-instance socket, without opening a connection or focusing the app.
  * Missing or ambiguous OS evidence leaves the early exit unattributed.
  */
-export async function readIncumbentPid(executable: string): Promise<number | undefined> {
+export async function readIncumbentPid(
+  executable: string,
+): Promise<number | undefined> {
   if (process.platform !== "darwin") {
     return undefined;
   }
@@ -346,18 +354,29 @@ export async function readIncumbentPid(executable: string): Promise<number | und
     if (!(await lstat(socket)).isSocket()) {
       return undefined;
     }
-    const { stdout } = await execFileAsync("/usr/sbin/lsof",
-      ["-nP", "-a", "-U", "-Fpcn", "--", socket], { timeout: 3000 });
+    const { stdout } = await execFileAsync(
+      "/usr/sbin/lsof",
+      ["-nP", "-a", "-U", "-Fpcn", "--", socket],
+      { timeout: 3000 },
+    );
     const lines = stdout.split("\n");
-    const owners = lines.filter((line) => /^p[1-9]\d*$/.test(line));
+    const owners = lines.filter((line) => {
+      return /^p[1-9]\d*$/.test(line);
+    });
     if (owners.length !== 1 || !lines.includes(`n${socket}`)) {
       return undefined;
     }
     const pid = Number(owners[0]?.slice(1));
-    const owner = await execFileAsync("/bin/ps", ["-ww", "-p", String(pid), "-o", "comm="], { timeout: 1500 });
+    const owner = await execFileAsync(
+      "/bin/ps",
+      ["-ww", "-p", String(pid), "-o", "comm="],
+      { timeout: 1500 },
+    );
     const running = owner.stdout.trim();
     return basename(running) === basename(executable) &&
-      (await _readApplicationId(running)) === identifier ? pid : undefined;
+      (await _readApplicationId(running)) === identifier
+      ? pid
+      : undefined;
   } catch {
     return undefined;
   }

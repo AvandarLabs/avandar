@@ -54,23 +54,32 @@ describe("runApp startup crash and stdio drain", () => {
     { before: 52, after: 52, code: 42, forwarded: false },
     { before: 52, after: 53, code: 0, forwarded: false },
     { before: undefined, after: undefined, code: 0, forwarded: false },
-  ])("attributes a clean early app exit only to the same running copy ($before, $after, $code)", async ({ before, after, code, forwarded }) => {
-    const workspace = await _makeWorkspace();
-    const scriptPath = join(workspace.workspaceDir, "early-exit.mjs");
-    await writeFile(
-      scriptPath,
-      `console.error("Tauri app exited before the embedded WebDriver server became ready (code=${code}, signal=null)."); process.exitCode = 1;`,
-    );
-    const observations = [before, after];
-    const exitCode = await runStubDesktopSpec({
-      workspace,
-      scriptPath,
-      overrides: { readIncumbent: async () => observations.shift() },
-    });
-    const report = await readEvidenceReport(workspace.evidenceDir);
-    expect(exitCode).toBe(1);
-    expect(report?.error).toMatch(forwarded ? /already running/i : /exited before/i);
-  });
+  ])(
+    "attributes a clean early app exit only to the same running copy ($before, $after, $code)",
+    async ({ before, after, code, forwarded }) => {
+      const workspace = await _makeWorkspace();
+      const scriptPath = join(workspace.workspaceDir, "early-exit.mjs");
+      await writeFile(
+        scriptPath,
+        `console.error("Tauri app exited before the embedded WebDriver server became ready (code=${code}, signal=null)."); process.exitCode = 1;`,
+      );
+      const observations = [before, after];
+      const exitCode = await runStubDesktopSpec({
+        workspace,
+        scriptPath,
+        overrides: {
+          readIncumbent: async () => {
+            return observations.shift();
+          },
+        },
+      });
+      const report = await readEvidenceReport(workspace.evidenceDir);
+      expect(exitCode).toBe(1);
+      expect(report?.error).toMatch(
+        forwarded ? /already running/i : /exited before/i,
+      );
+    },
+  );
 
   it("fails promptly with launch phase and sanitized logs on startup crash", async () => {
     const workspace = await _makeWorkspace();

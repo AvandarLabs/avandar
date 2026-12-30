@@ -169,14 +169,22 @@ type RenderSample = { state: string; elapsedMs: number };
  */
 export async function waitForDesktopStart(): Promise<string> {
   const timeout = getSessionWaitforTimeoutMs();
-  const readFrames = async () => browser.execute(() => {
-    return (window as Window & { __desktopFrames?: RenderSample[] }).__desktopFrames;
-  });
-  await browser.waitUntil(async () => Boolean((await readFrames())?.length), {
-    timeout,
-    interval: 100,
-    timeoutMsg: "Missing first rendered desktop frame",
-  });
+  const readFrames = async () => {
+    return browser.execute(() => {
+      return (window as Window & { __desktopFrames?: RenderSample[] })
+        .__desktopFrames;
+    });
+  };
+  await browser.waitUntil(
+    async () => {
+      return Boolean((await readFrames())?.length);
+    },
+    {
+      timeout,
+      interval: 100,
+      timeoutMsg: "Missing first rendered desktop frame",
+    },
+  );
   await recordSessionPhase({
     phase: "connect",
     patch: { observedTextBefore: JSON.stringify(await readFrames()) },
@@ -186,10 +194,16 @@ export async function waitForDesktopStart(): Promise<string> {
   const trace = await readFrames();
   assert.ok(trace?.length, "Missing first rendered desktop frame");
   const first = trace[0];
-  assert.ok(first && first.elapsedMs >= 0 && first.elapsedMs < 2000,
-    `First visible desktop content exceeded two seconds: ${JSON.stringify(trace)}`);
-  assert.ok(trace.some((frame) => frame.state === "signedOut" || frame.state === "failedPart"),
-    "The original WebView must reach the signed-out action without a retry");
+  assert.ok(
+    first && first.elapsedMs >= 0 && first.elapsedMs < 2000,
+    `First visible desktop content exceeded two seconds: ${JSON.stringify(trace)}`,
+  );
+  assert.ok(
+    trace.some((frame) => {
+      return frame.state === "signedOut" || frame.state === "failedPart";
+    }),
+    "The original WebView must reach the signed-out action without a retry",
+  );
   return JSON.stringify(trace);
 }
 
@@ -201,16 +215,27 @@ export async function verifySignedOutAction(): Promise<string> {
   const button = await $(CONTINUE_SELECTOR);
   await button.waitForClickable({ timeout: getSessionWaitforTimeoutMs() });
   assert.equal(await readVisibleText(CONTINUE_SELECTOR), CONTINUE_LABEL);
-  assert.equal(await $('[role="alert"]').isExisting(), false, "Unexpected failed-part alert");
+  assert.equal(
+    await $('[role="alert"]').isExisting(),
+    false,
+    "Unexpected failed-part alert",
+  );
   assert.equal(await button.getAttribute("aria-expanded"), "false");
   await button.click();
-  await browser.waitUntil(async () => {
-    return (await button.getAttribute("aria-expanded")) === "true";
-  }, { timeout: getSessionWaitforTimeoutMs() });
+  await browser.waitUntil(
+    async () => {
+      return (await button.getAttribute("aria-expanded")) === "true";
+    },
+    { timeout: getSessionWaitforTimeoutMs() },
+  );
   const note = '[role="status"]';
   await $(note).waitForDisplayed({ timeout: getSessionWaitforTimeoutMs() });
   const explanation = await readVisibleText(note);
   assert.equal(explanation, BROWSER_NOTE);
-  assert.equal(await $('[role="alert"]').isExisting(), false, "Unexpected failed-part alert");
+  assert.equal(
+    await $('[role="alert"]').isExisting(),
+    false,
+    "Unexpected failed-part alert",
+  );
   return explanation;
 }

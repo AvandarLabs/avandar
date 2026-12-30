@@ -122,11 +122,15 @@ function _makeDefaultEvidenceDir(
   return resolve(options.repoRoot, ".temp/desktop-driver", runId);
 }
 
-async function _startDriverSession(
+async function _prepareDriverSession(
   options: Readonly<{ run: Readonly<PreparedRun>; dirs: IsolatedRunDirs }>,
-): Promise<number> {
+): Promise<{
+  initialEvidence: ReturnType<typeof makeInitialEvidence>;
+  runnerEnv: ReturnType<typeof makeRunnerEnvFromOptions>;
+  runTimeoutMs: number;
+}> {
   const { run, dirs } = options;
-  const { desktopDir, port, evidenceDir, runOptions } = run;
+  const { port, evidenceDir, runOptions } = run;
   runOptions.onUserDirCreated?.(dirs.userDataDir);
   const runTimeoutMs = runOptions.runTimeoutMs ?? DEFAULT_RUN_TIMEOUT_MS;
   const initialEvidence = makeInitialEvidence({
@@ -149,33 +153,65 @@ async function _startDriverSession(
     mochaTimeoutMs: Math.max(5000, runTimeoutMs - 5000),
     inspect: runOptions.inspect,
   });
-  const readOwner = runOptions.readIncumbent ?? readIncumbentPid;
+  return { initialEvidence, runnerEnv, runTimeoutMs };
+}
+
+async function _attributeIncumbentDriverExit(
+  options: Readonly<{
+    run: Readonly<PreparedRun>;
+    before: number | undefined;
+    exitCode: number;
+    readOwner: typeof readIncumbentPid;
+  }>,
+): Promise<void> {
+  const { run, before, exitCode, readOwner } = options;
+  if (before === undefined || exitCode === 0) {
+    return;
+  }
+  const report = await readEvidenceReport(run.evidenceDir);
+  // WDIO reports the app's own exit separately from its runner exit.
+  if (
+    report?.connected === false &&
+    report.logs.some((line) => {
+      return line.includes(
+        "Tauri app exited before the embedded WebDriver server became ready (code=0, signal=null)",
+      );
+    }) &&
+    (await readOwner(run.binaryPath)) === before
+  ) {
+    await updateEvidenceReport({
+      evidenceDir: run.evidenceDir,
+      patch: {
+        error:
+          "This copy of Avandar is already running. Close it before starting the driver.",
+      },
+    });
+  }
+}
+
+async function _startDriverSession(
+  options: Readonly<{ run: Readonly<PreparedRun>; dirs: IsolatedRunDirs }>,
+): Promise<number> {
+  const { run, dirs } = options;
+  const prepared = await _prepareDriverSession({ run, dirs });
+  const readOwner = run.runOptions.readIncumbent ?? readIncumbentPid;
   const before = await readOwner(run.binaryPath);
   const exitCode = await executeDriverSession({
-    desktopDir,
-    runnerEnv,
-    port,
-    evidenceDir,
+    desktopDir: run.desktopDir,
+    runnerEnv: prepared.runnerEnv,
+    port: run.port,
+    evidenceDir: run.evidenceDir,
     dirs,
-    initialEvidence,
-    runTimeoutMs,
-    runOptions,
+    initialEvidence: prepared.initialEvidence,
+    runTimeoutMs: prepared.runTimeoutMs,
+    runOptions: run.runOptions,
   });
-  if (before !== undefined && exitCode !== 0) {
-    const report = await readEvidenceReport(evidenceDir);
-    // WDIO reports the app's own exit separately from its runner exit.
-    if (report?.connected === false &&
-        report.logs.some((line) => line.includes(
-          "Tauri app exited before the embedded WebDriver server became ready (code=0, signal=null)",
-        )) && (await readOwner(run.binaryPath)) === before) {
-      await updateEvidenceReport({
-        evidenceDir,
-        patch: {
-          error: "This copy of Avandar is already running. Close it before starting the driver.",
-        },
-      });
-    }
-  }
+  await _attributeIncumbentDriverExit({
+    run,
+    before,
+    exitCode,
+    readOwner,
+  });
   return exitCode;
 }
 

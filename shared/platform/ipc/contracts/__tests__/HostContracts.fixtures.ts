@@ -174,8 +174,8 @@ export function makeLeakActionsFromMarker(
   ];
 }
 
-
-/** Stable native storage failures checked independently of JSON sample order. */
+/** Stable native storage failures checked independently of JSON sample
+ * order. */
 export const PROFILE_ERROR_CODES = [
   "profile_in_use",
   "storage_unavailable",

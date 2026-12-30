@@ -7,6 +7,7 @@ import type {
   HostSnapshot,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { DesktopDiagnosticCode } from "./DesktopErrorClassification";
 import type {
   DesktopResnapshotSession,
   PendingRetryAttempt,
@@ -130,6 +131,28 @@ async function _reconcileAfterRetrySettlement(options: {
   }
 }
 
+async function _reconcileRetryFailureAfterVersionChange(options: {
+  session: DesktopPartRetrySession;
+  part: Part;
+  attempt: PendingRetryAttempt;
+  diagnostic: {
+    part: Part;
+    code: DesktopDiagnosticCode;
+    retryable: boolean;
+  };
+}): Promise<void> {
+  const { session, part, attempt, diagnostic } = options;
+  if (session.partRetryStates[part] === undefined) {
+    DesktopDiagnostics.recordPartRetry(diagnostic);
+    await _reconcileAfterRetrySettlement({
+      session,
+      part,
+      startLastSeq: attempt.startLastSeq,
+      hadOverlap: attempt.hadOverlap,
+    });
+  }
+}
+
 async function _recordRetryFailure(options: {
   session: DesktopPartRetrySession;
   part: Part;
@@ -159,15 +182,12 @@ async function _recordRetryFailure(options: {
     return;
   }
   if (session.reconciler.partVersions[part] !== attempt.startPartVersion) {
-    if (session.partRetryStates[part] === undefined) {
-      DesktopDiagnostics.recordPartRetry(diagnostic);
-      await _reconcileAfterRetrySettlement({
-        session,
-        part,
-        startLastSeq: attempt.startLastSeq,
-        hadOverlap: attempt.hadOverlap,
-      });
-    }
+    await _reconcileRetryFailureAfterVersionChange({
+      session,
+      part,
+      attempt,
+      diagnostic,
+    });
     return;
   }
   DesktopDiagnostics.recordPartRetry(diagnostic);

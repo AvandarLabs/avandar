@@ -210,15 +210,22 @@ describe("verifyRelease (release isolation guard)", () => {
     { before: 52, after: 52, code: 42, forwarded: false },
     { before: 52, after: undefined, code: 0, forwarded: false },
     { before: undefined, after: undefined, code: 0, forwarded: false },
-  ])("attributes only a forwarded release launch to an existing copy ($before, $after, $code)", async ({ before, after, code, forwarded }) => {
-    const observations = [before, after];
-    await expect(probeNoDriverListener({
-      executablePath: process.execPath,
-      args: ["-e", `process.exit(${code})`],
-      observationMs: 1200,
-      readIncumbent: async () => observations.shift(),
-    })).rejects.toThrow(forwarded ? /already running/i : /exited before/i);
-  });
+  ])(
+    "attributes only a forwarded release launch to an existing copy ($before, $after, $code)",
+    async ({ before, after, code, forwarded }) => {
+      const observations = [before, after];
+      await expect(
+        probeNoDriverListener({
+          executablePath: process.execPath,
+          args: ["-e", `process.exit(${code})`],
+          observationMs: 1200,
+          readIncumbent: async () => {
+            return observations.shift();
+          },
+        }),
+      ).rejects.toThrow(forwarded ? /already running/i : /exited before/i);
+    },
+  );
 
   it("fails closed when a binary binds the driver port, exits early, or fails spawn", async () => {
     const dir = await _makeWorkspace();

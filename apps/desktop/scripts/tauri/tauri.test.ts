@@ -22,17 +22,12 @@ const DESKTOP_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const tempDirs: string[] = [];
 
 afterEach(() => {
-  for (const directory of tempDirs.splice(0)) {
+  tempDirs.splice(0).forEach((directory) => {
     rmSync(directory, { recursive: true, force: true });
-  }
+  });
 });
 
-function _runEntry(command: string): {
-  args: string[];
-  identifier: string;
-} {
-  const directory = mkdtempSync(join(tmpdir(), "avandar-tauri-entry-"));
-  tempDirs.push(directory);
+function _writeStandinCli(directory: string): string {
   const cliDirectory = join(directory, "node_modules/@tauri-apps/cli");
   const binDirectory = join(directory, "bin");
   mkdirSync(cliDirectory, { recursive: true });
@@ -43,25 +38,71 @@ function _runEntry(command: string): {
     join(cliDirectory, "package.json"),
     JSON.stringify({ name: "@tauri-apps/cli", main: "tauri.js" }),
   );
-  writeFileSync(join(binDirectory, "tauri"), `#!/usr/bin/env node\n${standin}`, {
-    mode: 0o755,
-  });
+  writeFileSync(
+    join(binDirectory, "tauri"),
+    `#!/usr/bin/env node\n${standin}`,
+    {
+      mode: 0o755,
+    },
+  );
   writeFileSync(
     join(binDirectory, "tauri.cmd"),
     '@node "%~dp0..\\node_modules\\@tauri-apps\\cli\\tauri.js" %*\r\n',
   );
-  for (const relativePath of [
+  return binDirectory;
+}
+
+function _copyTauriEntryFiles(directory: string): void {
+  [
     "scripts/tauri/tauri.mjs",
     "src-tauri/tauri.conf.json",
     "src-tauri/tauri.dev.conf.json",
-  ]) {
+  ].forEach((relativePath) => {
     const source = join(DESKTOP_ROOT, relativePath);
     if (existsSync(source)) {
       const destination = join(directory, relativePath);
       mkdirSync(dirname(destination), { recursive: true });
       copyFileSync(source, destination);
     }
-  }
+  });
+}
+
+function _readForwardedConfig(
+  options: Readonly<{
+    directory: string;
+    stdout: string;
+  }>,
+): { args: string[]; identifier: string } {
+  const args = JSON.parse(options.stdout.trim()) as string[];
+  let config = JSON.parse(
+    readFileSync(join(options.directory, "src-tauri/tauri.conf.json"), "utf8"),
+  ) as { identifier: string };
+  const forwardedEnd = args.indexOf("--");
+  const forwardedArgs =
+    forwardedEnd === -1 ? args : args.slice(0, forwardedEnd);
+  forwardedArgs.forEach((arg, index) => {
+    if (arg === "--config" || arg === "-c") {
+      const configPath = forwardedArgs[index + 1];
+      if (configPath === undefined) {
+        throw new Error("Tauri --config argument is missing a path");
+      }
+      config = {
+        ...config,
+        ...JSON.parse(readFileSync(configPath, "utf8")),
+      };
+    }
+  });
+  return { args, identifier: config.identifier };
+}
+
+function _runEntry(command: string): {
+  args: string[];
+  identifier: string;
+} {
+  const directory = mkdtempSync(join(tmpdir(), "avandar-tauri-entry-"));
+  tempDirs.push(directory);
+  const binDirectory = _writeStandinCli(directory);
+  _copyTauriEntryFiles(directory);
   const packageJson = JSON.parse(
     readFileSync(join(DESKTOP_ROOT, "package.json"), "utf8"),
   ) as { scripts: { tauri: string } };
@@ -74,20 +115,10 @@ function _runEntry(command: string): {
     },
   });
   expect(result.status, result.stderr).toBe(0);
-  const args = JSON.parse(result.stdout.trim()) as string[];
-  let config = JSON.parse(
-    readFileSync(join(directory, "src-tauri/tauri.conf.json"), "utf8"),
-  ) as { identifier: string };
-  for (let index = 0; index < args.length && args[index] !== "--"; index++) {
-    if (args[index] === "--config" || args[index] === "-c") {
-      config = {
-        ...config,
-        ...JSON.parse(readFileSync(args[index + 1], "utf8")),
-      };
-      index++;
-    }
-  }
-  return { args, identifier: config.identifier };
+  return _readForwardedConfig({
+    directory,
+    stdout: result.stdout,
+  });
 }
 
 describe("Tauri package entry", () => {

@@ -2,8 +2,11 @@
  * Pure staging transforms for isolated desktop driver builds.
  */
 
-import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
+import {
+  DRIVER_BUILDER_ANCHOR,
+  patchLibRsForDriver,
+} from "./driverLibRsHelpers";
 
 /** Supported macOS Rust target triples for the desktop driver build. */
 export const DRIVER_TARGET_TRIPLES = [
@@ -63,11 +66,7 @@ export const DRIVER_CRATE_VERSION = "=1.5.1";
 /** Capability permission appended only to staged test capabilities. */
 export const DRIVER_ACL_PERMISSION = "wdio-webdriver:default";
 
-/** Single builder expression replaced in the staged `src/lib.rs` copy. */
-export const DRIVER_BUILDER_ANCHOR = "tauri::Builder::default()";
-
-const RUST_TOKEN_PATTERN =
-  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|tauri::Builder::default\(\)/g;
+export { DRIVER_BUILDER_ANCHOR, patchLibRsForDriver };
 
 function _toRecord(
   options: Readonly<{ value: unknown; label: string }>,
@@ -86,32 +85,6 @@ function _toOptionalRecord(value: unknown): Record<string, unknown> {
   return typeof value !== "object" || value === null || Array.isArray(value)
     ? {}
     : (value as Record<string, unknown>);
-}
-
-function _buildDriverAnchorSnippet(flavor: DriverBuildFlavor, builderSource: string): string {
-  if (flavor === "driver-crash") {
-    return [
-      "{",
-      `    let builder = ${builderSource}`,
-      "        .plugin(tauri_plugin_wdio_webdriver::init());",
-      "    if std::process::id() != 0 {",
-      '        eprintln!("avandar-driver: injected startup crash");',
-      "        std::process::exit(42);",
-      "    }",
-      "    builder",
-      "}",
-    ].join("\n");
-  }
-  return [
-    "{",
-    `    let builder = ${builderSource};`,
-    '    if std::env::var_os("TAURI_WEBDRIVER_PORT").is_some() {',
-    "        builder.plugin(tauri_plugin_wdio_webdriver::init()).plugin(profile_driver::observer())",
-    "    } else {",
-    "        builder",
-    "    }",
-    "}",
-  ].join("\n");
 }
 
 function _getCapabilityNamesFromConfig(
@@ -214,75 +187,6 @@ export function patchCargoManifestForDriver(manifestToml: string): string {
   const insertAt = match.index + match[0].length;
   const pinnedLine = `\n${DRIVER_CRATE_NAME} = "${DRIVER_CRATE_VERSION}"`;
   return `${manifestToml.slice(0, insertAt)}${pinnedLine}${manifestToml.slice(insertAt)}`;
-}
-
-function _getSingleInstanceEnd(source: string, builderEnd: number): number {
-  const tail = source.slice(builderEnd);
-  const prefix = /^\s*\.plugin\(tauri_plugin_single_instance::init\(/.exec(tail);
-  const registrations = source.match(/tauri_plugin_single_instance::init\(/g);
-  if (prefix === null || registrations?.length !== 1) {
-    throw new Error("Expected exactly one single-instance registration first in the builder");
-  }
-  const pluginOpen = tail.indexOf("(");
-  const tokens = tail.slice(pluginOpen).matchAll(
-    /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|[()]/g,
-  );
-  let depth = 0;
-  for (const token of tokens) {
-    if (token[0] === "(") { depth += 1; }
-    if (token[0] === ")") {
-      depth -= 1;
-      if (depth === 0) { return builderEnd + pluginOpen + (token.index ?? 0) + 1; }
-    }
-  }
-  throw new Error("Unclosed single-instance registration in staged src/lib.rs");
-}
-
-/** Injects WebDriver after the host's single-instance registration. */
-export function patchLibRsForDriver(
-  options: Readonly<{
-    libRsSource: string;
-    flavor: DriverBuildFlavor;
-  }>,
-): string {
-  const matches = Array.from(
-    options.libRsSource.matchAll(RUST_TOKEN_PATTERN),
-  ).filter((tokenMatch) => {
-    return tokenMatch[0] === DRIVER_BUILDER_ANCHOR;
-  });
-  if (matches.length === 0) {
-    throw new Error(
-      `Failed to locate ${DRIVER_BUILDER_ANCHOR} anchor in staged src/lib.rs`,
-    );
-  }
-  if (matches.length > 1) {
-    throw new Error(
-      `Expected one ${DRIVER_BUILDER_ANCHOR} anchor in staged src/lib.rs, found ${matches.length}`,
-    );
-  }
-  const startIndex = matches[0]?.index;
-  if (startIndex === undefined) {
-    throw new Error(
-      `Unable to compute offset for ${DRIVER_BUILDER_ANCHOR} in staged src/lib.rs`,
-    );
-  }
-  const endIndex = _getSingleInstanceEnd(
-    options.libRsSource, startIndex + DRIVER_BUILDER_ANCHOR.length,
-  );
-  const replacement = _buildDriverAnchorSnippet(
-    options.flavor, options.libRsSource.slice(startIndex, endIndex),
-  );
-  const staged = `${options.libRsSource.slice(0, startIndex)}${replacement}${options.libRsSource.slice(endIndex)}`;
-  if (options.flavor === "driver-crash") {
-    return staged;
-  }
-  const launcher = "Arc::new(window::DefaultPartLauncher)";
-  if (staged.split(launcher).length !== 2) {
-    throw new Error("Expected exactly one desktop part launcher in the staged host");
-  }
-  // Inline the source so the existing overlay digest covers every fixture byte.
-  const fixture = readFileSync(new URL("./fixtures/profile_driver.rs", import.meta.url), "utf8");
-  return `${staged.replace(launcher, "Arc::new(profile_driver::launcher(app))")}\n${fixture}`;
 }
 
 /** Appends only the embedded WebDriver test ACL entry to a capability. */

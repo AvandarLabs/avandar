@@ -1,22 +1,11 @@
-import { execFile, spawn } from "node:child_process";
-import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { execFile } from "node:child_process";
+import { readdir, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { getMacArchFromTarget } from "./buildDriver";
-import {
-  allocateFreeLoopbackPort,
-  isLoopbackPortAccepting,
-  runCheckedCommand,
-  terminateChildProcess,
-} from "./driverFileHelpers";
+import { runCheckedCommand } from "./driverFileHelpers";
 import { invalidateFrontendBuildCache } from "./driverFrontendBuildHelpers";
-import {
-  makeIsolatedUserHomeEnv,
-  provisionIsolatedUserHome,
-} from "./driverIsolationHelpers";
-import { readIncumbentPid } from "./driverRunHelpers";
 import { makeStandinProcessEnv } from "./makeStandinProcessEnv";
 import { RELEASE_FRONTEND_STANDIN_ENV } from "./releaseAudit.constants";
 import { inspectCargoGraph } from "./releaseGraphHelpers";
@@ -29,6 +18,7 @@ import {
   getConfinedBundleExecutablePath,
   parseAndInspectInfoPlist,
 } from "./releasePlistHelpers";
+import { probeNoDriverListener } from "./releaseProbeHelpers";
 import {
   getHostFrontendDistDir,
   preparePristineReleaseStage,
@@ -41,6 +31,7 @@ export {
   preparePristineReleaseStage,
   RELEASE_FRONTEND_STANDIN_ENV,
 };
+export { probeNoDriverListener };
 export type { PristineReleaseStage };
 
 /** Additional release-source paths verified alongside the `.app` bundle. */
@@ -56,54 +47,7 @@ export type BuildAndVerifyReleaseOptions = {
   observationMs?: number;
 };
 
-const DEFAULT_LISTENER_OBSERVATION_MS = 2500;
-const LISTENER_POLL_INTERVAL_MS = 100;
 const execFileAsync = promisify(execFile);
-
-class EarlyReleaseExit extends Error {}
-
-async function _assertPortCheckStep(
-  options: Readonly<{
-    child: ReturnType<typeof spawn>;
-    driverPort: number;
-    getSpawnError: () => Error | undefined;
-  }>,
-): Promise<void> {
-  const spawnError = options.getSpawnError();
-  if (spawnError !== undefined) {
-    throw new Error(
-      `Release executable failed to launch for driver port probe: ${spawnError.message}`,
-    );
-  }
-  if (await isLoopbackPortAccepting(options.driverPort)) {
-    throw new Error(
-      `Release guard rejected executable: test driver listener bound port ${options.driverPort} when TAURI_WEBDRIVER_PORT was requested`,
-    );
-  }
-  if (options.child.exitCode !== null || options.child.signalCode !== null) {
-    throw new EarlyReleaseExit(
-      `Release executable exited before driver port observation completed (exit=${String(options.child.exitCode)} signal=${String(options.child.signalCode)})`,
-    );
-  }
-}
-
-async function _assertPortStaysClosed(
-  options: Readonly<{
-    child: ReturnType<typeof spawn>;
-    driverPort: number;
-    observationMs: number;
-    getSpawnError: () => Error | undefined;
-  }>,
-): Promise<void> {
-  const deadline = Date.now() + options.observationMs;
-  while (Date.now() < deadline) {
-    await _assertPortCheckStep(options);
-    await new Promise<void>((resolvePromise) => {
-      setTimeout(resolvePromise, LISTENER_POLL_INTERVAL_MS);
-    });
-  }
-  await _assertPortCheckStep(options);
-}
 
 async function _findSingleReleaseApp(macOsBundleDir: string): Promise<string> {
   const appEntries = (
@@ -182,18 +126,6 @@ async function _buildPristineReleaseBundle(
   return { bundlePath, stage };
 }
 
-function _buildProbeEnv(
-  options: Readonly<{ isolatedHome: string; driverPort: number }>,
-): NodeJS.ProcessEnv {
-  const { isolatedHome, driverPort } = options;
-  return {
-    ...makeStandinProcessEnv({}),
-    ...makeIsolatedUserHomeEnv({ userDir: isolatedHome }),
-    TAURI_WEBDRIVER_PORT: String(driverPort),
-    WDIO_EMBEDDED_SERVER: "true",
-  };
-}
-
 async function _inspectReleaseBundleDirectory(
   options: Readonly<{
     bundle: string;
@@ -269,68 +201,6 @@ export async function verifyRelease(
     throw new Error(
       `Release guard rejected bundle (${violations.length} violation(s)):\n- ${violations.join("\n- ")}`,
     );
-  }
-}
-
-/**
- * Launches a release executable with `TAURI_WEBDRIVER_PORT` requested in an
- * isolated environment and verifies no listener binds that port before
- * terminating only that spawned process.
- *
- * Called by `buildAndVerifyRelease` (and release-guard tests) after static
- * bundle verification succeeds.
- */
-export async function probeNoDriverListener(
-  options: Readonly<{
-    executablePath: string;
-    args?: readonly string[];
-    readIncumbent?: typeof readIncumbentPid;
-    observationMs?: number;
-  }>,
-): Promise<void> {
-  const driverPort = await allocateFreeLoopbackPort();
-  const isolatedHome = await mkdtemp(join(tmpdir(), "avandar-release-probe-"));
-  await provisionIsolatedUserHome(isolatedHome);
-  const readOwner = options.readIncumbent ?? readIncumbentPid;
-  const before = await readOwner(options.executablePath);
-  const child = spawn(options.executablePath, [...(options.args ?? [])], {
-    env: _buildProbeEnv({ isolatedHome, driverPort }),
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  child.stdout?.resume();
-  child.stderr?.resume();
-  let spawnError: Error | undefined;
-  child.once("error", (error) => {
-    spawnError = error;
-  });
-
-  try {
-    if (child.pid === undefined) {
-      await new Promise<void>((resolvePromise) => {
-        setImmediate(resolvePromise);
-      });
-    }
-    await _assertPortStaysClosed({
-      child,
-      driverPort,
-      observationMs: options.observationMs ?? DEFAULT_LISTENER_OBSERVATION_MS,
-      getSpawnError: () => {
-        return spawnError;
-      },
-    });
-  } catch (error) {
-    if (error instanceof EarlyReleaseExit && child.exitCode === 0 &&
-        before !== undefined && (await readOwner(options.executablePath)) === before) {
-      throw new Error("Avandar is already running. Close it before checking the release.");
-    }
-    throw error;
-  } finally {
-    if (spawnError === undefined) {
-      await terminateChildProcess(child);
-    }
-    child.stdout?.destroy();
-    child.stderr?.destroy();
-    await rm(isolatedHome, { recursive: true, force: true });
   }
 }
 

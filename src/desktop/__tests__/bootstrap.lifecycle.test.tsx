@@ -17,8 +17,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateLocale } from "@/i18n/i18n";
 import { messages as english } from "@/i18n/locales/en/messages";
 import { startDesktop, stopDesktop } from "../bootstrap";
-import { DesktopMenuSync } from "../DesktopMenuSync";
 import { DesktopAboutEvents } from "../DesktopAboutEvents";
+import { DesktopMenuSync } from "../DesktopMenuSync";
 import { windowMenu } from "../windowMenu";
 import {
   expectAccessibleCloseDialog,

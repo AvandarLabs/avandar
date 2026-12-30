@@ -296,16 +296,27 @@ describe("HostContracts sequence reconciliation", () => {
   });
 });
 
-
 describe("profile recovery failures", () => {
-  it.each(PROFILE_ERROR_CODES)("preserves %s and rejects private reason strings", (code) => {
-    const error = { code, retryable: code !== "profile_lease_lost", details: {} };
-    expect(HostContracts.parseError(error)).toEqual(error);
-    SECRET_MARKERS.forEach((marker) => {
-      _expectRedactedFailure({
-        marker,
-        action: () => HostContracts.parseError({ ...error, details: { reason: marker } }),
+  it.each(PROFILE_ERROR_CODES)(
+    "preserves %s and rejects private reason strings",
+    (code) => {
+      const error = {
+        code,
+        retryable: code !== "profile_lease_lost",
+        details: {},
+      };
+      expect(HostContracts.parseError(error)).toEqual(error);
+      SECRET_MARKERS.forEach((marker) => {
+        _expectRedactedFailure({
+          marker,
+          action: () => {
+            return HostContracts.parseError({
+              ...error,
+              details: { reason: marker },
+            });
+          },
+        });
       });
-    });
-  });
+    },
+  );
 });

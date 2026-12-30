@@ -305,7 +305,9 @@ function _buildFinalEvidenceRecord(
 
 /** Creates an isolated temporary user-data and WDIO-log tree for one run. */
 export async function createIsolatedRunDirs(): Promise<IsolatedRunDirs> {
-  const isolatedRootDir = await realpath(await mkdtemp(join(tmpdir(), "avandar-driver-run-")));
+  const isolatedRootDir = await realpath(
+    await mkdtemp(join(tmpdir(), "avandar-driver-run-")),
+  );
   const userDataDir = join(isolatedRootDir, "José user");
   const wdioLogDir = join(isolatedRootDir, "wdio-logs");
   await Promise.all([

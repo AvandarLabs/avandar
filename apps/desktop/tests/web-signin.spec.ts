@@ -41,7 +41,12 @@ describe("packaged web sign-in", () => {
     await $(selector).waitForDisplayed({ timeout: timeoutMs });
     await recordSessionPhase({ phase: "ready" });
     const result = await _exerciseWebSignInRoute({ selector, timeoutMs });
-    assert.ok((await captureSessionScreenshot("web-signin.png")).screenshotBytes > 0);
-    await recordSessionPhase({ phase: "complete", patch: { ...result, status: "passed" } });
+    assert.ok(
+      (await captureSessionScreenshot("web-signin.png")).screenshotBytes > 0,
+    );
+    await recordSessionPhase({
+      phase: "complete",
+      patch: { ...result, status: "passed" },
+    });
   });
 });
