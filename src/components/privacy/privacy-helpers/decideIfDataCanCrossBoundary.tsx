@@ -20,13 +20,15 @@ export type CrossBoundaryContext =
   | "generated_sql_assumptions"
   | "user_message_text"
   | "clarification_answer"
-  | "dictionary_suggestions";
+  | "dictionary_suggestions"
+  | "column_labels";
 
 /** Public type for cross boundary request. */
 export type CrossBoundaryRequest = {
   /**
    * For value-shaped requests, the actual values being sent. Required
-   * for `discovery_clarification` and `clarification_answer`.
+   * for `discovery_clarification`, `clarification_answer`, and
+   * `column_labels`.
    */
   values?: readonly unknown[];
 
@@ -194,6 +196,7 @@ async function _approveCleanSend(
     detectedPii: [],
     detectedBias: [],
     sourceColumn: req.sourceColumn,
+    valueCount: req.values?.length,
     isMedical: false,
     typedConfirmationCorrect: undefined,
   });
@@ -226,6 +229,7 @@ async function _recordCancelledDecision(options: {
     detectedPii: detected.pii,
     detectedBias: detected.bias,
     sourceColumn: req.sourceColumn,
+    valueCount: req.values?.length,
     isMedical,
     typedConfirmationCorrect: mode === "medical_strict" ? false : undefined,
   });
@@ -268,6 +272,7 @@ async function _recordAndFinalizeModalDecision(
     detectedPii: detected.pii,
     detectedBias: detected.bias,
     sourceColumn: req.sourceColumn,
+    valueCount: req.values?.length,
     isMedical: pii.isMedical,
     typedConfirmationCorrect: mode === "medical_strict" ? true : undefined,
   });

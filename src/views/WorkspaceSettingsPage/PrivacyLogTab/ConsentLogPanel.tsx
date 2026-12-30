@@ -32,6 +32,7 @@ function useContextLabels(): Record<ConsentAuditEntry.T["context"], string> {
     discovery_clarification: t`Discovery clarification`,
     generated_sql_assumptions: t`Generated SQL assumptions`,
     dictionary_suggestions: t`Dictionary suggestions`,
+    column_labels: t`Column values`,
   };
 }
 
