@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { verifyRelease } from "../releaseGuard";
 import {
   createHiddenMachOBundle,
+  createSymlinkConfinementFixtures,
   createSyntheticCargoBuildTree,
   makeInvalidCargoGraphCases,
 } from "./releaseGuard.evidence.fixtures";
@@ -290,6 +291,78 @@ describe("full-bundle release scanning and fail-closed evidence verification", (
         await expect(
           verifyRelease(cleanApp, graphCase.graphJson),
         ).rejects.toThrow(/missing|unresolved|disconnected/i);
+      }),
+    );
+  });
+
+  it("audits all matching sibling Cargo out directories and rejects poisoned or incomplete siblings", async () => {
+    const dir = await _makeWorkspace();
+    const cleanGraph = makeCargoMetadataJson([]);
+
+    const twoCleanTree = await createSyntheticCargoBuildTree(
+      join(dir, "two-clean"),
+      { extraSiblingOutDirs: [{ dirName: "avandar-desktop-oldhash" }] },
+    );
+    await expect(
+      verifyRelease(twoCleanTree.bundlePath, cleanGraph),
+    ).resolves.toBeUndefined();
+
+    const poisonedSiblingTree = await createSyntheticCargoBuildTree(
+      join(dir, "one-poisoned"),
+      {
+        extraSiblingOutDirs: [
+          {
+            dirName: "avandar-desktop-oldhash",
+            capabilitiesJson: JSON.stringify({
+              main: {
+                identifier: "main",
+                permissions: ["core:default", "wdio-webdriver:default"],
+              },
+            }),
+          },
+        ],
+      },
+    );
+    await expect(
+      verifyRelease(poisonedSiblingTree.bundlePath, cleanGraph),
+    ).rejects.toThrow(/cargo-out\/capabilities\.json/i);
+    await expect(
+      verifyRelease(poisonedSiblingTree.bundlePath, cleanGraph),
+    ).rejects.toThrow(/driver/i);
+
+    const incompleteSiblingTree = await createSyntheticCargoBuildTree(
+      join(dir, "one-missing-acl"),
+      {
+        extraSiblingOutDirs: [
+          {
+            dirName: "avandar-desktop-oldhash",
+            includeCapabilitiesJson: false,
+          },
+        ],
+      },
+    );
+    await expect(
+      verifyRelease(incompleteSiblingTree.bundlePath, cleanGraph),
+    ).rejects.toThrow(/missing.*(?:capability|ACL)/i);
+  });
+
+  it("rejects escaping script, asset directory, and HTML symlinks while allowing in-tree script aliases", async () => {
+    const dir = await _makeWorkspace();
+    const cleanGraph = makeCargoMetadataJson([]);
+    const cases = await createSymlinkConfinementFixtures(dir);
+
+    await Promise.all(
+      cases.map(async (testCase) => {
+        const result = verifyRelease(
+          testCase.bundle,
+          cleanGraph,
+          testCase.verifyOptions,
+        );
+        if (testCase.error !== undefined) {
+          await expect(result).rejects.toThrow(testCase.error);
+          return;
+        }
+        await expect(result).resolves.toBeUndefined();
       }),
     );
   });

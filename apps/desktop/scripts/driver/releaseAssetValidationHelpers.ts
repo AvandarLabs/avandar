@@ -3,7 +3,7 @@
  * validators shared across the desktop release guard helpers.
  */
 
-import { open, readFile, stat } from "node:fs/promises";
+import { open, readFile, realpath, stat } from "node:fs/promises";
 import { dirname, extname, resolve } from "node:path";
 import { isPathWithinDirectory } from "./driverFileHelpers";
 import { inspectTextForForbiddenPatterns } from "./releaseGraphHelpers";
@@ -105,10 +105,50 @@ function _isValidCapabilityEntry(entry: unknown): boolean {
   );
 }
 
+async function _readConfinedHtml(
+  options: Readonly<{ rootDir: string; htmlPath: string }>,
+): Promise<{ realRootDir: string; html: string } | { violation: string }> {
+  const realRootDir = await realpath(options.rootDir).catch(() => {
+    return undefined;
+  });
+  if (realRootDir === undefined) {
+    return {
+      violation: `missing release frontend directory: ${options.rootDir}`,
+    };
+  }
+  const realHtmlPath = await realpath(options.htmlPath).catch(() => {
+    return undefined;
+  });
+  if (realHtmlPath === undefined) {
+    return { violation: `missing release frontend HTML: ${options.htmlPath}` };
+  }
+  if (
+    !isPathWithinDirectory({
+      parentDir: realRootDir,
+      candidatePath: realHtmlPath,
+    })
+  ) {
+    return {
+      violation: `escaping release frontend HTML "${options.htmlPath}" outside ${options.rootDir}`,
+    };
+  }
+  const html = await readFile(realHtmlPath, "utf8").catch(() => {
+    return undefined;
+  });
+  return html === undefined
+    ? { violation: `missing release frontend HTML: ${options.htmlPath}` }
+    : { realRootDir, html };
+}
+
 async function _validateSingleLocalScript(
-  options: Readonly<{ rootDir: string; htmlDir: string; scriptSrc: string }>,
+  options: Readonly<{
+    rootDir: string;
+    realRootDir: string;
+    htmlDir: string;
+    scriptSrc: string;
+  }>,
 ): Promise<string[]> {
-  const { rootDir, htmlDir, scriptSrc } = options;
+  const { rootDir, realRootDir, htmlDir, scriptSrc } = options;
   const targetPath = scriptSrc.startsWith("/")
     ? resolve(rootDir, scriptSrc.slice(1))
     : resolve(htmlDir, scriptSrc);
@@ -119,15 +159,31 @@ async function _validateSingleLocalScript(
       `escaping local script reference "${scriptSrc}" outside ${rootDir}`,
     ];
   }
-  try {
-    const targetStats = await stat(targetPath);
-    if (!targetStats.isFile() || targetStats.size === 0) {
-      return [`empty referenced local script "${scriptSrc}" in ${rootDir}`];
-    }
-    return [];
-  } catch {
+  const realTargetPath = await realpath(targetPath).catch(() => {
+    return undefined;
+  });
+  if (realTargetPath === undefined) {
     return [`missing referenced local script "${scriptSrc}" in ${rootDir}`];
   }
+  if (
+    !isPathWithinDirectory({
+      parentDir: realRootDir,
+      candidatePath: realTargetPath,
+    })
+  ) {
+    return [
+      `escaping local script reference "${scriptSrc}" outside ${rootDir}`,
+    ];
+  }
+  const targetStats = await stat(realTargetPath).catch(() => {
+    return undefined;
+  });
+  if (targetStats === undefined) {
+    return [`missing referenced local script "${scriptSrc}" in ${rootDir}`];
+  }
+  return !targetStats.isFile() || targetStats.size === 0
+    ? [`empty referenced local script "${scriptSrc}" in ${rootDir}`]
+    : [];
 }
 
 /**
@@ -286,23 +342,21 @@ export function validateAclJsonContent(
 }
 
 /**
- * Verifies that a release frontend HTML entry file is non-empty and that every
- * local `<script src="...">` reference stays inside `rootDir` and points to a
- * non-empty file.
+ * Verifies that a release frontend HTML entry file and every referenced local
+ * `<script src="...">` stay confined inside `rootDir` (including after symlink
+ * resolution) and point to non-empty regular files.
  */
 export async function validateHtmlAndLocalScripts(
   options: Readonly<{ rootDir: string; htmlPath: string }>,
 ): Promise<string[]> {
-  let html: string;
-  try {
-    html = await readFile(options.htmlPath, "utf8");
-  } catch {
-    return [`missing release frontend HTML: ${options.htmlPath}`];
+  const htmlResult = await _readConfinedHtml(options);
+  if ("violation" in htmlResult) {
+    return [htmlResult.violation];
   }
-  if (html.trim().length === 0) {
+  if (htmlResult.html.trim().length === 0) {
     return [`empty release frontend HTML: ${options.htmlPath}`];
   }
-  const { localSrcs, violations } = extractLocalScriptSrcs(html);
+  const { localSrcs, violations } = extractLocalScriptSrcs(htmlResult.html);
   if (localSrcs.length === 0) {
     return [
       ...violations,
@@ -316,6 +370,7 @@ export async function validateHtmlAndLocalScripts(
     worker: async (scriptSrc) => {
       return _validateSingleLocalScript({
         rootDir: options.rootDir,
+        realRootDir: htmlResult.realRootDir,
         htmlDir,
         scriptSrc,
       });

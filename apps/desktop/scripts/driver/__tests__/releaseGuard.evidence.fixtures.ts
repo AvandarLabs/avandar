@@ -3,10 +3,23 @@
  * malformed-graph fixtures for release guard evidence tests.
  */
 
-import { chmod, mkdir, writeFile } from "node:fs/promises";
+import { chmod, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { brotliCompressSync } from "node:zlib";
-import { createSyntheticBundle } from "./releaseGuard.fixtures";
+import {
+  createIconOnlyBundle,
+  createSyntheticBundle,
+  writeCleanExternalReleaseDirs,
+} from "./releaseGuard.fixtures";
+
+/** Overrides for an extra sibling Cargo `out/` directory in the same tree. */
+export type SiblingCargoOutSpec = {
+  dirName: string;
+  capabilitiesJson?: string;
+  includeCapabilitiesJson?: boolean;
+  aclManifestsJson?: string;
+  stalePoisonedJs?: string;
+};
 
 /** Options for constructing a synthetic Cargo target tree with `out/` files. */
 export type CargoBuildTreeOptions = {
@@ -18,6 +31,7 @@ export type CargoBuildTreeOptions = {
   capabilitiesJson?: string;
   includeCapabilitiesJson?: boolean;
   aclManifestsJson?: string;
+  extraSiblingOutDirs?: readonly SiblingCargoOutSpec[];
 };
 
 type CompressedCargoAssets = {
@@ -137,6 +151,19 @@ export async function createSyntheticCargoBuildTree(
     assets,
     treeOptions: options,
   });
+  await Promise.all(
+    (options.extraSiblingOutDirs ?? []).map(async (extra) => {
+      const siblingOutDir = join(releaseDir, "build", extra.dirName, "out");
+      const siblingAssetsDir = join(siblingOutDir, "tauri-codegen-assets");
+      await mkdir(siblingAssetsDir, { recursive: true });
+      await _writeCargoOutEvidenceFiles({
+        outDir: siblingOutDir,
+        assetsDir: siblingAssetsDir,
+        assets,
+        treeOptions: extra,
+      });
+    }),
+  );
   return { bundlePath, outDir, assetsDir };
 }
 
@@ -212,4 +239,134 @@ export function makeInvalidCargoGraphCases(): Array<{
       }),
     },
   ];
+}
+
+type SymlinkTargetKind = "script" | "assets-dir" | "html" | "in-tree-alias";
+
+type SymlinkCaseEntry = {
+  bundle: string;
+  verifyOptions?: { capabilitiesDir: string; frontendDistDir: string };
+  error?: RegExp;
+};
+
+const CLEAN_JS_SOURCE = 'export const apiUrl = "https://app.standin.invalid/";\n';
+const CLEAN_ACL_JSON = JSON.stringify({
+  identifier: "main",
+  permissions: ["core:default"],
+});
+const SYMLINK_CASE_SPECS: ReadonlyArray<{
+  kind: SymlinkTargetKind;
+  error?: RegExp;
+}> = [
+  { kind: "script", error: /escaping local script reference/i },
+  { kind: "assets-dir", error: /escaping local script reference/i },
+  { kind: "html", error: /escaping/i },
+  { kind: "in-tree-alias" },
+];
+
+async function _populateSymlinkFrontendRoot(
+  options: Readonly<{
+    rootDir: string;
+    outsideDir: string;
+    kind: SymlinkTargetKind;
+  }>,
+): Promise<void> {
+  const { rootDir, outsideDir, kind } = options;
+  const htmlPath = join(rootDir, "index.html");
+  const assetsDir = join(rootDir, "assets");
+  if (kind === "html") {
+    await mkdir(assetsDir, { recursive: true });
+    await writeFile(join(assetsDir, "app.js"), CLEAN_JS_SOURCE, "utf8");
+    await rm(htmlPath, { force: true });
+    await symlink(join(outsideDir, "outside-index.html"), htmlPath);
+    return;
+  }
+  const src = kind === "in-tree-alias" ? "/assets/alias.js" : "/assets/app.js";
+  await writeFile(
+    htmlPath,
+    `<html><script type="module" src="${src}"></script></html>`,
+    "utf8",
+  );
+  if (kind === "assets-dir") {
+    await symlink(join(outsideDir, "outside-assets"), assetsDir);
+    return;
+  }
+  await mkdir(assetsDir, { recursive: true });
+  const scriptPath = join(assetsDir, "app.js");
+  if (kind === "script") {
+    await symlink(join(outsideDir, "outside-app.js"), scriptPath);
+    return;
+  }
+  await writeFile(scriptPath, CLEAN_JS_SOURCE, "utf8");
+  await symlink(scriptPath, join(assetsDir, "alias.js"));
+}
+
+async function _buildSymlinkPair(
+  options: Readonly<{
+    rootDir: string;
+    outsideDir: string;
+    iconOnly: string;
+    spec: Readonly<{ kind: SymlinkTargetKind; error?: RegExp }>;
+  }>,
+): Promise<SymlinkCaseEntry[]> {
+  const { rootDir, outsideDir, iconOnly, spec } = options;
+  const bundle = await createSyntheticBundle(rootDir, {
+    appName: `Sym-${spec.kind}.app`,
+    includeSelfContainedEvidence: false,
+    extraFiles: { "Contents/Resources/capabilities/main.json": CLEAN_ACL_JSON },
+  });
+  const ext = await writeCleanExternalReleaseDirs(
+    join(rootDir, `ext-${spec.kind}`),
+  );
+  await Promise.all([
+    _populateSymlinkFrontendRoot({
+      rootDir: join(bundle, "Contents/Resources"),
+      outsideDir,
+      kind: spec.kind,
+    }),
+    _populateSymlinkFrontendRoot({
+      rootDir: ext.distDir,
+      outsideDir,
+      kind: spec.kind,
+    }),
+  ]);
+  return [
+    { bundle, error: spec.error },
+    {
+      bundle: iconOnly,
+      verifyOptions: {
+        capabilitiesDir: ext.capsDir,
+        frontendDistDir: ext.distDir,
+      },
+      error: spec.error,
+    },
+  ];
+}
+
+/**
+ * Builds self-contained bundle and external `frontendDistDir` fixtures covering
+ * escaping script, directory, and HTML symlinks plus an in-tree script alias.
+ */
+export async function createSymlinkConfinementFixtures(
+  rootDir: string,
+): Promise<SymlinkCaseEntry[]> {
+  const outsideDir = join(rootDir, "outside");
+  const outsideAssetsDir = join(outsideDir, "outside-assets");
+  await mkdir(outsideAssetsDir, { recursive: true });
+  await Promise.all([
+    writeFile(join(outsideDir, "outside-app.js"), CLEAN_JS_SOURCE, "utf8"),
+    writeFile(join(outsideAssetsDir, "app.js"), CLEAN_JS_SOURCE, "utf8"),
+    writeFile(
+      join(outsideDir, "outside-index.html"),
+      '<html><script type="module" src="/assets/app.js"></script></html>',
+      "utf8",
+    ),
+  ]);
+  const iconOnly = await createIconOnlyBundle(rootDir, "SymlinkIconOnly.app");
+  const groups = await Promise.all(
+    SYMLINK_CASE_SPECS.map((spec) => {
+      return _buildSymlinkPair({ rootDir, outsideDir, iconOnly, spec });
+    }),
+  );
+  return groups.flat();
 }

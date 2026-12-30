@@ -305,8 +305,9 @@ async function _inspectCargoOutFrontend(
 }
 
 /**
- * Audits build-bound sibling Cargo `out/` ACL and Brotli frontend assets
- * matched uniquely to `primaryExecutablePath` via verbatim embedded HTML bytes.
+ * Audits every sibling Cargo `out/` directory whose embedded Brotli HTML
+ * matches `primaryExecutablePath` verbatim, requiring complete clean ACL and
+ * frontend evidence across all matches.
  */
 export async function inspectSiblingCargoBuildEvidence(
   options: Readonly<{ bundlePath: string; primaryExecutablePath: string }>,
@@ -328,26 +329,29 @@ export async function inspectSiblingCargoBuildEvidence(
   if (matches.length === 0) {
     return { foundAcl: false, foundFrontend: false, violations: [] };
   }
-  const matched = matches[0];
-  if (matches.length > 1 || matched === undefined) {
-    return {
-      foundAcl: false,
-      foundFrontend: false,
-      violations: [
-        `ambiguous sibling Cargo build outputs matching ${options.primaryExecutablePath}`,
-      ],
-    };
-  }
-  const [acl, frontend] = await Promise.all([
-    _inspectCargoOutAcl(matched.outDir),
-    _inspectCargoOutFrontend({
-      assetFiles: matched.assetFiles,
-      binaryBytes,
-    }),
-  ]);
+  const audits = await mapWithConcurrency({
+    items: matches,
+    limit: ASSET_SCAN_CONCURRENCY,
+    worker: async (match) => {
+      const [acl, frontend] = await Promise.all([
+        _inspectCargoOutAcl(match.outDir),
+        _inspectCargoOutFrontend({
+          assetFiles: match.assetFiles,
+          binaryBytes,
+        }),
+      ]);
+      return { acl, frontend };
+    },
+  });
   return {
-    foundAcl: acl.foundAcl,
-    foundFrontend: frontend.foundFrontend,
-    violations: [...acl.violations, ...frontend.violations],
+    foundAcl: audits.every((audit) => {
+      return audit.acl.foundAcl;
+    }),
+    foundFrontend: audits.every((audit) => {
+      return audit.frontend.foundFrontend;
+    }),
+    violations: audits.flatMap((audit) => {
+      return [...audit.acl.violations, ...audit.frontend.violations];
+    }),
   };
 }
