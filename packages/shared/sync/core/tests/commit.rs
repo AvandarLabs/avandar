@@ -1753,7 +1753,11 @@ fn read_note_id_timestamps(core: &Core) -> Vec<(String, String, String)> {
         .collect()
 }
 
-fn assert_monotonic_submitted_at_after_retire_and_clock_skew(db_path: &Path, prev_ts: &str) {
+fn assert_retirement_preserves_submitted_at_watermark(
+    mut core: Core,
+    db_path: &Path,
+    prev_ts: &str,
+) {
     let future_ts = "2099-01-01T00:00:00.000000+00:00";
     assert!(prev_ts < future_ts);
 
@@ -1764,6 +1768,19 @@ fn assert_monotonic_submitted_at_after_retire_and_clock_skew(db_path: &Path, pre
     )
     .expect("seed future last_submitted_at");
     drop(raw);
+
+    assert_eq!(
+        core.status()
+            .expect("status before retirement")
+            .accepted_count,
+        3
+    );
+    let retire_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &[], &[], true))]);
+    pull(&mut core, &retire_pull).expect("retire accepted ops");
+    let operations = core.operations().expect("operations after retirement");
+    assert_eq!(operations.len(), 1);
+    assert_eq!(operations[0].state, OperationState::Refused);
+    drop(core);
 
     let mut reopened = Core::open(db_path, submitted_at_catalog()).expect("reopen after retire");
     let receipt = reopened
@@ -1877,11 +1894,7 @@ fn waiting_inserts_preserve_distinct_submitted_at_across_pull_refusal_and_restar
         .expect("read reverted note A")[0];
     assert_eq!(note_a.get("body_text"), Some(&json!("note A")));
 
-    let retire_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &[], &[], true))]);
-    pull(&mut core, &retire_pull).expect("retire accepted ops");
-    drop(core);
-
-    assert_monotonic_submitted_at_after_retire_and_clock_skew(&db_path, &third_ts);
+    assert_retirement_preserves_submitted_at_watermark(core, &db_path, &third_ts);
 }
 
 #[test]
