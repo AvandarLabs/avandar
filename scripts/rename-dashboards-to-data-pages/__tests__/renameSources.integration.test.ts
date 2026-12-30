@@ -105,9 +105,9 @@ describe("renameTypeScript", () => {
     expect(
       renameTypeScript({ fileName: serverChatPath, source: appCode }),
     ).toBe(renamedAppCode);
-    expect(
-      renameTypeScript({ fileName: "example.ts", source: appCode }),
-    ).toBe(renamedAppCode);
+    expect(renameTypeScript({ fileName: "example.ts", source: appCode })).toBe(
+      renamedAppCode,
+    );
 
     expect(
       renameTypeScript({
