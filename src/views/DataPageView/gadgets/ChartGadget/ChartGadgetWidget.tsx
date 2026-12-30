@@ -1,5 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Box, Stack, Text } from "@mantine/core";
+import { VIZ_RENDER_LIMITS } from "$/config/GlobalVizConfig";
 import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestion";
 import { getDateColumns } from "@/components/VisualizationContainer/getDateColumns";
 import { useCategorySplitChartInput } from "@/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput";
@@ -23,7 +24,9 @@ function ChartResult({ blockId, settings, result }: Readonly<{ blockId: string; 
   const form = settings.query.form;
   const ranked = form?.order === "largest" || form?.order === "smallest";
   const isDateGroup = form?.by?.every !== undefined || (groupColumn !== undefined && dateColumns.has(groupColumn));
-  const count = ranked && !isDateGroup ? settings.topGroups : undefined;
+  const limit = bound.vizConfig.vizType === "plugin" ? undefined : VIZ_RENDER_LIMITS[bound.vizConfig.vizType]?.max;
+  const requested = ranked && !isDateGroup ? settings.topGroups : undefined;
+  const count = requested === undefined ? undefined : Math.min(requested, limit ?? requested);
   const cut = cutToTopGroups({ rows: result.data, groupColumn, count });
   const period = getResultPeriod(result.data, dateColumns);
   const input = useCategorySplitChartInput({ columns: bound.columns, data: [...cut.rows], dateColumns, vizConfig: bound.vizConfig });

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { VIZ_RENDER_LIMITS } from "$/config/GlobalVizConfig";
 import { render, screen } from "@/test-utils";
 import { ChartGadgetWidget } from "./ChartGadgetWidget";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
@@ -32,6 +33,13 @@ describe("ChartGadgetWidget group cut", () => {
     draw(base);
     expect(screen.getByTestId("rows").textContent).toBe("3");
     expect(screen.queryByText(/Showing the top/)).toBeNull();
+  });
+  it("caps an explicit count at the renderer limit while keeping every row of each group", () => {
+    const limit = VIZ_RENDER_LIMITS.bar.max;
+    mock.rows = Array.from({ length: limit + 1 }, (_, i) => [{ county: `group ${i}`, cases: i }, { county: `group ${i}`, cases: i + 1 }]).flat(); mock.date = false;
+    draw({ ...base, topGroups: limit + 50 });
+    expect(screen.getByTestId("rows").textContent).toBe(String(limit * 2));
+    expect(screen.getByText(`Showing the top ${limit} of ${limit + 1}`)).toBeTruthy();
   });
   it("does not cut date buckets even when result metadata is text", () => {
     mock.rows = rows; mock.date = false;
