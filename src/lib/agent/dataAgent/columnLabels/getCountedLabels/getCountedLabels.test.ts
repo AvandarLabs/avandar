@@ -66,6 +66,30 @@ describe("getCountedLabels", () => {
     ).toEqual([["En revisión", "Recibida"]]);
   });
 
+  it("counts all labels when COUNT receives zero for the other labels", () => {
+    expect(
+      _groupsOf(`SELECT count(CASE WHEN "Estado" = 'Cerrada' THEN 1 ELSE 0 END) FROM t0`),
+    ).toEqual([]);
+  });
+
+  it("excludes labels when COUNT receives NULL for them", () => {
+    expect(
+      _groupsOf(`SELECT count(CASE WHEN "Estado" = 'Cerrada' THEN 1 ELSE NULL END) FROM t0`),
+    ).toEqual([["Cerrada"]]);
+  });
+
+  it("returns unclear for a CASE nested inside another COUNT expression", () => {
+    expect(
+      _count(`SELECT count(coalesce(CASE WHEN "Estado" = 'Cerrada' THEN 1 END, 0)) FROM t0`),
+    ).toEqual({ kind: "unclear", columnNames: ["Estado"] });
+  });
+
+  it("excludes zero contributions to SUM", () => {
+    expect(
+      _groupsOf(`SELECT sum(CASE WHEN "Estado" = 'Cerrada' THEN 1 ELSE 0 END) FROM t0`),
+    ).toEqual([["Cerrada"]]);
+  });
+
   it("reads an aggregate that is only sorted by", () => {
     expect(
       _groupsOf(

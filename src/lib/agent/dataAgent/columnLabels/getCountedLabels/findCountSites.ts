@@ -8,6 +8,7 @@ import {
 } from "@/lib/agent/dataAgent/columnLabels/getCountedLabels/evaluateLabelCondition";
 import {
   COMPARISON_OPERATORS,
+  getAstNodes,
   getFunctionName,
   isAstNode,
 } from "@/lib/agent/dataAgent/pagePrivacy/sqlAstHelpers";
@@ -122,9 +123,11 @@ function _getPossibleResults({
 function _createCaseSite({
   caseNode,
   columnNames,
+  countNullOnly = false,
 }: {
   caseNode: AstNode;
   columnNames: ColumnNames;
+  countNullOnly?: boolean;
 }): CountSite {
   const branches = Array.isArray(caseNode.args)
     ? caseNode.args.filter(isAstNode)
@@ -139,7 +142,11 @@ function _createCaseSite({
     return !_getPossibleResults({
       options: { caseNode, branches },
       context: { columnNames, label },
-    }).every(_isZeroOrNull);
+    }).every((result) => {
+      return countNullOnly
+        ? !isAstNode(result) || result.type === "null"
+        : _isZeroOrNull(result);
+    });
   };
 }
 
@@ -205,6 +212,21 @@ export function findCountSites(
     ];
   }
   if (value.type === "aggr_func") {
+    const argument = isAstNode(value.args) ? value.args.expr : undefined;
+    if (String(value.name).toUpperCase() === "COUNT") {
+      if (isAstNode(argument) && argument.type === "case") {
+        return [
+          ..._getFilterSites({ node: value, columnNames }),
+          _createCaseSite({ caseNode: argument, columnNames, countNullOnly: true }),
+        ];
+      }
+      const hasNestedCase = getAstNodes(argument).some((node) => {
+        return node.type === "case" && usesLabelColumn(node, columnNames);
+      });
+      if (hasNestedCase) {
+        throw new UnreadableConditionError();
+      }
+    }
     return [
       ..._getFilterSites({ node: value, columnNames }),
       ...findCountSites(value.args, columnNames),
