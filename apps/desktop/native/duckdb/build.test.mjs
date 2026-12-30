@@ -8,7 +8,7 @@
  */
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -335,12 +335,218 @@ function _makeFakeBuildRunner(options = {}) {
   };
 }
 
+function _fakeInspectArchs() {
+  return ["arm64"];
+}
+
 function _fakeInspectSymbols(archivePath) {
   return VALID_TEST_SYMBOLS[path.basename(archivePath)] ?? [];
 }
 
 function _fakeInspectGeosCapi() {
   return EXPECTED_GEOS_CAPI;
+}
+
+function _getDeadPid() {
+  const child = spawnSync(process.execPath, ["-e", ""], {
+    stdio: "ignore",
+  });
+  assert.equal(child.status, 0);
+  assert.equal(typeof child.pid, "number");
+  assert.throws(
+    () => {
+      process.kill(child.pid, 0);
+    },
+    { code: "ESRCH" },
+  );
+  return child.pid;
+}
+
+async function _waitForFiles(filePaths, deadlineMs) {
+  if (filePaths.every((filePath) => fs.existsSync(filePath))) {
+    return;
+  }
+  if (Date.now() > deadlineMs) {
+    throw new Error(
+      `Timed out waiting for readiness files: ${filePaths.join(", ")}`,
+    );
+  }
+  await new Promise((resolve) => {
+    setTimeout(resolve, 10);
+  });
+  return _waitForFiles(filePaths, deadlineMs);
+}
+
+function _runChildNodeScript(script, options = {}) {
+  const { timeoutMs = 4000 } = options;
+  return new Promise((resolve, reject) => {
+    const startedAt = Date.now();
+    const child = spawn(
+      process.execPath,
+      ["--input-type=module", "-e", script],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const stdoutChunks = [];
+    const stderrChunks = [];
+    let timedOut = false;
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, timeoutMs);
+
+    child.stdout.on("data", (chunk) => {
+      stdoutChunks.push(chunk);
+    });
+    child.stderr.on("data", (chunk) => {
+      stderrChunks.push(chunk);
+    });
+    child.on("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.on("close", (exitCode, signal) => {
+      clearTimeout(timer);
+      resolve({
+        exitCode,
+        signal,
+        timedOut,
+        stdout: Buffer.concat(stdoutChunks).toString("utf8"),
+        stderr: Buffer.concat(stderrChunks).toString("utf8"),
+        elapsedMs: Date.now() - startedAt,
+      });
+    });
+  });
+}
+
+function _makeChildBuildScript(options) {
+  const {
+    cacheDir,
+    inputsFile,
+    templateDir,
+    buildLogPath,
+    delayMs = 0,
+    concurrency = 1,
+    readyFile,
+    goFile,
+  } = options;
+
+  return `
+    import fs from "node:fs";
+    import path from "node:path";
+    import { buildKit } from ${JSON.stringify(path.join(MODULE_DIR, "build.mjs"))};
+
+    const templateDir = ${JSON.stringify(templateDir)};
+    const templateKit = JSON.parse(
+      fs.readFileSync(path.join(templateDir, "kit.json"), "utf8"),
+    );
+    const symbols = ${JSON.stringify(VALID_TEST_SYMBOLS)};
+    const buildLogPath = ${JSON.stringify(buildLogPath)};
+    const delayMs = ${JSON.stringify(delayMs)};
+    const readyFile = ${readyFile ? JSON.stringify(readyFile) : "undefined"};
+    const goFile = ${goFile ? JSON.stringify(goFile) : "undefined"};
+
+    async function _waitForGo(filePath) {
+      if (fs.existsSync(filePath)) {
+        return;
+      }
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
+      return _waitForGo(filePath);
+    }
+
+    if (readyFile && goFile) {
+      fs.writeFileSync(readyFile, String(process.pid), "utf8");
+      await _waitForGo(goFile);
+    }
+
+    let startedAt = Date.now();
+
+    const buildOpts = {
+      target: "aarch64-apple-darwin",
+      cacheDir: ${JSON.stringify(cacheDir)},
+      inputsPath: ${JSON.stringify(inputsFile)},
+      offline: true,
+      toolchainOverride: ${JSON.stringify(FAKE_TOOLCHAIN)},
+      inspectArchs: () => ["arm64"],
+      inspectSymbols: (archivePath) => symbols[path.basename(archivePath)] ?? [],
+      inspectGeosCapi: () => ${JSON.stringify(EXPECTED_GEOS_CAPI)},
+      buildRunner: async ({ stagingDir, workDir }) => {
+        fs.appendFileSync(
+          buildLogPath,
+          \`\${process.pid}:\${Date.now() - startedAt}\\n\`,
+          "utf8",
+        );
+        fs.mkdirSync(workDir, { recursive: true });
+        fs.writeFileSync(path.join(workDir, "scratch.txt"), "active");
+        if (delayMs > 0) {
+          await new Promise((resolve) => {
+            setTimeout(resolve, delayMs);
+          });
+        }
+        ["include", "lib", "share", "licenses"].forEach((sub) => {
+          fs.cpSync(path.join(templateDir, sub), path.join(stagingDir, sub), {
+            recursive: true,
+          });
+        });
+        return {
+          extensions: templateKit.extensions,
+          licenses: templateKit.licenses.map((entry) => ({
+            ...entry,
+            path: path.join(stagingDir, path.relative(templateDir, entry.path)),
+          })),
+        };
+      },
+    };
+
+    startedAt = Date.now();
+    const kits = await Promise.all(
+      Array.from({ length: ${JSON.stringify(concurrency)} }, () =>
+        buildKit(buildOpts),
+      ),
+    );
+    const elapsedMs = Date.now() - startedAt;
+    process.stdout.write(
+      JSON.stringify({
+        elapsedMs,
+        kits: kits.map((kit) => ({
+          inputDigest: kit.inputDigest,
+          artifactDigest: kit.artifactDigest,
+        })),
+      }),
+    );
+  `;
+}
+
+async function _prepareCacheMissKey(options) {
+  const { cacheDir, inputsOverride } = options;
+  const seedKit = await buildKit({
+    target: "aarch64-apple-darwin",
+    cacheDir,
+    offline: true,
+    inputsOverride,
+    toolchainOverride: FAKE_TOOLCHAIN,
+    inspectArchs: _fakeInspectArchs,
+    inspectSymbols: _fakeInspectSymbols,
+    inspectGeosCapi: _fakeInspectGeosCapi,
+    buildRunner: _makeFakeBuildRunner(),
+  });
+  const versionDir = path.join(cacheDir, "aarch64-apple-darwin", "1.5.5");
+  const finalKitDir = path.join(versionDir, seedKit.inputDigest);
+  const workParent = path.join(
+    cacheDir,
+    "work",
+    "aarch64-apple-darwin",
+    "1.5.5",
+  );
+  fs.rmSync(finalKitDir, { recursive: true, force: true });
+  return {
+    inputDigest: seedKit.inputDigest,
+    versionDir,
+    finalKitDir,
+    workParent,
+  };
 }
 
 describe("native DuckDB kit builder and validator", () => {
@@ -1332,6 +1538,355 @@ describe("native DuckDB kit builder and validator", () => {
         (name) => name.startsWith(".staging-") || name.startsWith(".lock-"),
       );
     assert.deepEqual(residualEntries, []);
+  });
+
+  it("recovers promptly from an aged empty owner.json lock across concurrent callers", async (t) => {
+    const cacheDir = _makeTempDir("duckdb-kit-aged-corrupt-lock-");
+    const auxDir = _makeTempDir("duckdb-kit-aged-corrupt-aux-");
+    t.after(() => {
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+      fs.rmSync(auxDir, { recursive: true, force: true });
+    });
+
+    const inputsOverride = _makeTestInputs(cacheDir, {
+      duckdb: {
+        version: "1.5.5",
+        bytes: Buffer.from("aged-corrupt-owner-bytes"),
+      },
+    });
+    const inputsFile = path.join(cacheDir, "inputs.json");
+    fs.writeFileSync(inputsFile, JSON.stringify(inputsOverride, null, 2));
+
+    const { inputDigest, versionDir, workParent } = await _prepareCacheMissKey({
+      cacheDir,
+      inputsOverride,
+    });
+
+    const templateDir = path.join(auxDir, "template");
+    _makeFixtureKitDirectory({
+      rootDir: templateDir,
+      target: "aarch64-apple-darwin",
+      inputDigest,
+      inputs: inputsOverride,
+    });
+
+    const lockDir = path.join(versionDir, `.lock-${inputDigest}`);
+    const ownerPath = path.join(lockDir, "owner.json");
+    fs.mkdirSync(lockDir, { recursive: true });
+    fs.writeFileSync(ownerPath, "", "utf8");
+    const tenSecondsAgo = new Date(Date.now() - 10_000);
+    fs.utimesSync(ownerPath, tenSecondsAgo, tenSecondsAgo);
+
+    const buildLogPath = path.join(auxDir, "builds.log");
+    const script = _makeChildBuildScript({
+      cacheDir,
+      inputsFile,
+      templateDir,
+      buildLogPath,
+      delayMs: 40,
+      concurrency: 2,
+    });
+
+    const result = await _runChildNodeScript(script, { timeoutMs: 10_000 });
+    assert.equal(
+      result.timedOut,
+      false,
+      `Aged empty owner.json lock recovery timed out; stderr: ${result.stderr}`,
+    );
+    assert.equal(
+      result.exitCode,
+      0,
+      `Child process failed (${result.exitCode}): ${result.stderr}`,
+    );
+
+    const payload = JSON.parse(result.stdout);
+    assert.ok(
+      payload.elapsedMs < 2000,
+      `Expected recovery well under 2000ms, got ${payload.elapsedMs}ms`,
+    );
+    assert.equal(payload.kits.length, 2);
+    assert.equal(payload.kits[0].inputDigest, inputDigest);
+    assert.equal(payload.kits[1].inputDigest, inputDigest);
+    assert.equal(
+      payload.kits[0].artifactDigest,
+      payload.kits[1].artifactDigest,
+    );
+
+    const buildRuns = fs
+      .readFileSync(buildLogPath, "utf8")
+      .split(/\r?\n/)
+      .filter(Boolean);
+    assert.equal(buildRuns.length, 1);
+
+    const residualVersionEntries = fs
+      .readdirSync(versionDir)
+      .filter(
+        (name) =>
+          name.startsWith(".lock-") ||
+          name.startsWith(".lock-prep-") ||
+          name.startsWith(".staging-"),
+      );
+    assert.deepEqual(residualVersionEntries, []);
+
+    const residualWorkEntries = fs.existsSync(workParent)
+      ? fs.readdirSync(workParent)
+      : [];
+    assert.deepEqual(residualWorkEntries, []);
+  });
+
+  it("preserves the winning lock when two child processes race to recover a dead-PID lock", async (t) => {
+    const deadPid = _getDeadPid();
+    const scenarios = [`owner-${deadPid}-dead.json`, "owner.json"];
+
+    await scenarios.reduce(async (previous, ownerFileName) => {
+      await previous;
+      const cacheDir = _makeTempDir("duckdb-kit-dead-pid-race-");
+      const auxDir = _makeTempDir("duckdb-kit-dead-pid-aux-");
+      t.after(() => {
+        fs.rmSync(cacheDir, { recursive: true, force: true });
+        fs.rmSync(auxDir, { recursive: true, force: true });
+      });
+
+      const inputsOverride = _makeTestInputs(cacheDir, {
+        duckdb: {
+          version: "1.5.5",
+          bytes: Buffer.from(`dead-pid-race-${ownerFileName}`),
+        },
+      });
+      const inputsFile = path.join(cacheDir, "inputs.json");
+      fs.writeFileSync(inputsFile, JSON.stringify(inputsOverride, null, 2));
+
+      const { inputDigest, versionDir, workParent } =
+        await _prepareCacheMissKey({
+          cacheDir,
+          inputsOverride,
+        });
+
+      const templateDir = path.join(auxDir, "template");
+      _makeFixtureKitDirectory({
+        rootDir: templateDir,
+        target: "aarch64-apple-darwin",
+        inputDigest,
+        inputs: inputsOverride,
+      });
+
+      const lockDir = path.join(versionDir, `.lock-${inputDigest}`);
+      fs.mkdirSync(lockDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(lockDir, ownerFileName),
+        `${JSON.stringify({ pid: deadPid, token: "dead", createdAt: Date.now() })}\n`,
+        "utf8",
+      );
+
+      const barrierDir = path.join(auxDir, "barrier");
+      fs.mkdirSync(barrierDir, { recursive: true });
+      const readyA = path.join(barrierDir, "ready-a");
+      const readyB = path.join(barrierDir, "ready-b");
+      const goFile = path.join(barrierDir, "go");
+      const buildLogPath = path.join(auxDir, "builds.log");
+
+      const childPromiseA = _runChildNodeScript(
+        _makeChildBuildScript({
+          cacheDir,
+          inputsFile,
+          templateDir,
+          buildLogPath,
+          delayMs: 220,
+          concurrency: 1,
+          readyFile: readyA,
+          goFile,
+        }),
+        { timeoutMs: 10_000 },
+      );
+      const childPromiseB = _runChildNodeScript(
+        _makeChildBuildScript({
+          cacheDir,
+          inputsFile,
+          templateDir,
+          buildLogPath,
+          delayMs: 220,
+          concurrency: 1,
+          readyFile: readyB,
+          goFile,
+        }),
+        { timeoutMs: 10_000 },
+      );
+
+      await _waitForFiles([readyA, readyB], Date.now() + 8000);
+      fs.writeFileSync(goFile, "go", "utf8");
+
+      const [resultA, resultB] = await Promise.all([
+        childPromiseA,
+        childPromiseB,
+      ]);
+
+      assert.equal(
+        resultA.timedOut,
+        false,
+        `Contender A timed out for ${ownerFileName}; stderr: ${resultA.stderr}`,
+      );
+      assert.equal(
+        resultB.timedOut,
+        false,
+        `Contender B timed out for ${ownerFileName}; stderr: ${resultB.stderr}`,
+      );
+      assert.equal(
+        resultA.exitCode,
+        0,
+        `Contender A failed for ${ownerFileName}: ${resultA.stderr}`,
+      );
+      assert.equal(
+        resultB.exitCode,
+        0,
+        `Contender B failed for ${ownerFileName}: ${resultB.stderr}`,
+      );
+
+      const payloadA = JSON.parse(resultA.stdout);
+      const payloadB = JSON.parse(resultB.stdout);
+      assert.equal(payloadA.kits[0].inputDigest, inputDigest);
+      assert.equal(payloadB.kits[0].inputDigest, inputDigest);
+      assert.equal(
+        payloadA.kits[0].artifactDigest,
+        payloadB.kits[0].artifactDigest,
+      );
+
+      const buildRuns = fs
+        .readFileSync(buildLogPath, "utf8")
+        .split(/\r?\n/)
+        .filter(Boolean);
+      assert.equal(
+        buildRuns.length,
+        1,
+        `Expected buildRunner to run once for ${ownerFileName}, ran ${buildRuns.length} times`,
+      );
+      const runnerEnteredMs = Number(buildRuns[0].split(":")[1]);
+      assert.ok(
+        runnerEnteredMs < 3000,
+        `Expected dead-PID recovery to enter runner promptly for ${ownerFileName}, took ${runnerEnteredMs}ms`,
+      );
+
+      const residualVersionEntries = fs
+        .readdirSync(versionDir)
+        .filter(
+          (name) =>
+            name.startsWith(".lock-") ||
+            name.startsWith(".lock-prep-") ||
+            name.startsWith(".staging-"),
+        );
+      assert.deepEqual(residualVersionEntries, []);
+
+      const residualWorkEntries = fs.existsSync(workParent)
+        ? fs.readdirSync(workParent)
+        : [];
+      assert.deepEqual(residualWorkEntries, []);
+    }, Promise.resolve());
+  });
+
+  it("removes prior same-key staging and work leftovers unless keepWorkDir is true", async (t) => {
+    const cacheDir = _makeTempDir("duckdb-kit-leftovers-");
+    t.after(() => {
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+    });
+
+    const inputsOverride = _makeTestInputs(cacheDir, {
+      duckdb: {
+        version: "1.5.5",
+        bytes: Buffer.from("leftover-cleanup-bytes"),
+      },
+    });
+
+    const { inputDigest, versionDir, finalKitDir, workParent } =
+      await _prepareCacheMissKey({
+        cacheDir,
+        inputsOverride,
+      });
+
+    const digestPrefix = inputDigest.slice(0, 12);
+    const otherPrefix =
+      digestPrefix === "0".repeat(12) ? "1".repeat(12) : "0".repeat(12);
+
+    const leftoverStaging = path.join(
+      versionDir,
+      `.staging-${digestPrefix}-1-dead`,
+    );
+    const leftoverWork = path.join(workParent, `work-${digestPrefix}-1-dead`);
+    const otherStaging = path.join(
+      versionDir,
+      `.staging-${otherPrefix}-2-other`,
+    );
+    const otherWork = path.join(workParent, `work-${otherPrefix}-2-other`);
+
+    const seedDir = (dirPath, fileName) => {
+      fs.mkdirSync(dirPath, { recursive: true });
+      fs.writeFileSync(path.join(dirPath, fileName), "leftover", "utf8");
+    };
+
+    seedDir(leftoverStaging, "partial.tmp");
+    seedDir(leftoverWork, "partial.o");
+    seedDir(otherStaging, "keep.tmp");
+    seedDir(otherWork, "keep.o");
+
+    await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      keepWorkDir: false,
+      inputsOverride,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      inspectArchs: _fakeInspectArchs,
+      inspectSymbols: _fakeInspectSymbols,
+      inspectGeosCapi: _fakeInspectGeosCapi,
+      buildRunner: _makeFakeBuildRunner({
+        onBuild: ({ workDir }) => {
+          fs.mkdirSync(workDir, { recursive: true });
+          fs.writeFileSync(path.join(workDir, "active.tmp"), "active", "utf8");
+        },
+      }),
+    });
+
+    assert.equal(fs.existsSync(leftoverStaging), false);
+    assert.equal(fs.existsSync(leftoverWork), false);
+    assert.equal(fs.existsSync(otherStaging), true);
+    assert.equal(fs.existsSync(otherWork), true);
+
+    const residualLocksA = fs
+      .readdirSync(versionDir)
+      .filter((name) => name.startsWith(".lock-"));
+    assert.deepEqual(residualLocksA, []);
+
+    fs.rmSync(finalKitDir, { recursive: true, force: true });
+    seedDir(leftoverStaging, "partial.tmp");
+    seedDir(leftoverWork, "partial.o");
+
+    let keptRunWorkDir = "";
+    await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      keepWorkDir: true,
+      inputsOverride,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      inspectArchs: _fakeInspectArchs,
+      inspectSymbols: _fakeInspectSymbols,
+      inspectGeosCapi: _fakeInspectGeosCapi,
+      buildRunner: _makeFakeBuildRunner({
+        onBuild: ({ workDir }) => {
+          keptRunWorkDir = workDir;
+          fs.mkdirSync(workDir, { recursive: true });
+          fs.writeFileSync(path.join(workDir, "kept.tmp"), "kept", "utf8");
+        },
+      }),
+    });
+
+    assert.equal(fs.existsSync(leftoverStaging), true);
+    assert.equal(fs.existsSync(leftoverWork), true);
+    assert.ok(keptRunWorkDir.length > 0);
+    assert.equal(fs.existsSync(keptRunWorkDir), true);
+
+    const residualLocksB = fs
+      .readdirSync(versionDir)
+      .filter((name) => name.startsWith(".lock-"));
+    assert.deepEqual(residualLocksB, []);
   });
 
   it("rejects damaged cached kit when a published archive is modified", async (t) => {

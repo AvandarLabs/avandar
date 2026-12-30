@@ -73,7 +73,7 @@ const LOAD_STATIC_EXTENSION_PATTERN =
 const EXTENSION_LOAD_PATTERN =
   /^_?_ZN6duckdb(\d+)([A-Za-z0-9_]+)4LoadERNS_15ExtensionLoaderE$/;
 
-const LOCK_POLL_MS = 25;
+const LOCK_POLL_MS = 250;
 const STALE_OWNERLESS_LOCK_MS = 5000;
 const LOCK_TIMEOUT_MS = 60 * 60 * 1000;
 
@@ -827,91 +827,210 @@ function _makeKitManifest(options) {
   };
 }
 
-function _tryClearStaleLock(lockDir, lockOwnerPath) {
-  if (!fs.existsSync(lockDir)) {
+function _tryRemoveEmptyDir(dirPath) {
+  try {
+    fs.rmdirSync(dirPath);
     return true;
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      return true;
+    }
+    if (error?.code === "ENOTEMPTY" || error?.code === "EEXIST") {
+      return false;
+    }
+    throw error;
   }
+}
 
-  if (!fs.existsSync(lockOwnerPath)) {
-    try {
-      const stat = fs.statSync(lockDir);
-      if (Date.now() - stat.mtimeMs > STALE_OWNERLESS_LOCK_MS) {
-        fs.rmSync(lockDir, { recursive: true, force: true });
-        return true;
-      }
-    } catch {
+function _tryUnlinkAgedLockEntry(entryPath, staleLockMs) {
+  try {
+    const stat = fs.statSync(entryPath);
+    if (!stat.isFile()) {
+      return false;
+    }
+    if (Date.now() - stat.mtimeMs >= staleLockMs) {
+      fs.rmSync(entryPath, { force: true });
+      return true;
+    }
+    return false;
+  } catch (error) {
+    if (error?.code === "ENOENT") {
       return true;
     }
     return false;
   }
+}
+
+function _tryClearLockEntry(lockDir, entryName, staleLockMs) {
+  const entryPath = path.join(lockDir, entryName);
+  let rawContent;
+  try {
+    rawContent = fs.readFileSync(entryPath, "utf8");
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      return true;
+    }
+    return _tryUnlinkAgedLockEntry(entryPath, staleLockMs);
+  }
 
   let owner;
   try {
-    owner = JSON.parse(fs.readFileSync(lockOwnerPath, "utf8"));
+    owner = JSON.parse(rawContent);
   } catch {
+    return _tryUnlinkAgedLockEntry(entryPath, staleLockMs);
+  }
+
+  const hasValidPid =
+    typeof owner?.pid === "number" &&
+    Number.isInteger(owner.pid) &&
+    owner.pid > 0;
+  if (!hasValidPid) {
+    return _tryUnlinkAgedLockEntry(entryPath, staleLockMs);
+  }
+
+  if (owner.pid === process.pid) {
     return false;
   }
 
-  if (typeof owner?.pid === "number" && owner.pid !== process.pid) {
-    try {
-      process.kill(owner.pid, 0);
-      return false;
-    } catch (error) {
-      if (error?.code === "ESRCH") {
-        fs.rmSync(lockDir, { recursive: true, force: true });
-        return true;
-      }
+  try {
+    process.kill(owner.pid, 0);
+    return false;
+  } catch (error) {
+    if (error?.code === "ESRCH") {
+      fs.rmSync(entryPath, { force: true });
+      return true;
     }
+    return false;
   }
-
-  return false;
 }
 
-async function _acquireKeyLock(
-  lockDir,
-  lockOwnerPath,
-  lockToken,
-  deadlineMs = Date.now() + LOCK_TIMEOUT_MS,
-) {
+function _tryClearStaleLock(lockDir, staleLockMs = STALE_OWNERLESS_LOCK_MS) {
+  let entries;
   try {
-    fs.mkdirSync(lockDir);
+    entries = fs.readdirSync(lockDir);
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      return true;
+    }
+    throw error;
+  }
+
+  if (entries.length === 0) {
+    try {
+      const stat = fs.statSync(lockDir);
+      if (Date.now() - stat.mtimeMs >= staleLockMs) {
+        return _tryRemoveEmptyDir(lockDir);
+      }
+    } catch (error) {
+      if (error?.code === "ENOENT") {
+        return true;
+      }
+      throw error;
+    }
+    return false;
+  }
+
+  const clearedAnyEntry = entries.reduce((didClear, entryName) => {
+    const entryCleared = _tryClearLockEntry(lockDir, entryName, staleLockMs);
+    return didClear || entryCleared;
+  }, false);
+
+  if (!clearedAnyEntry) {
+    return false;
+  }
+
+  return _tryRemoveEmptyDir(lockDir);
+}
+
+async function _acquireKeyLock(options) {
+  const {
+    versionDir,
+    lockDir,
+    digestPrefix,
+    ownerFileName,
+    lockToken,
+    lockPollMs = LOCK_POLL_MS,
+    staleLockMs = STALE_OWNERLESS_LOCK_MS,
+    deadlineMs = Date.now() + LOCK_TIMEOUT_MS,
+  } = options;
+
+  // Publish a pre-populated sibling directory via atomic rename so no
+  // contender can observe a lock directory with a missing or empty owner file.
+  const prepDir = path.join(
+    versionDir,
+    `.lock-prep-${digestPrefix}-${process.pid}-${lockToken}`,
+  );
+  fs.mkdirSync(prepDir);
+
+  let acquired = false;
+  try {
     fs.writeFileSync(
-      lockOwnerPath,
+      path.join(prepDir, ownerFileName),
       `${JSON.stringify({ pid: process.pid, token: lockToken, createdAt: Date.now() })}\n`,
       "utf8",
     );
-    return;
-  } catch (error) {
-    if (error?.code !== "EEXIST") {
-      throw error;
+    try {
+      fs.renameSync(prepDir, lockDir);
+      acquired = true;
+    } catch (error) {
+      if (error?.code !== "ENOTEMPTY" && error?.code !== "EEXIST") {
+        throw error;
+      }
     }
+  } finally {
+    if (!acquired) {
+      fs.rmSync(prepDir, { recursive: true, force: true });
+    }
+  }
+
+  if (acquired) {
+    return;
   }
 
   if (Date.now() > deadlineMs) {
     throw new Error(`Timed out waiting for build lock: ${lockDir}`);
   }
 
-  const cleared = _tryClearStaleLock(lockDir, lockOwnerPath);
+  const cleared = _tryClearStaleLock(lockDir, staleLockMs);
   if (!cleared) {
     await new Promise((resolve) => {
-      setTimeout(resolve, LOCK_POLL_MS);
+      setTimeout(resolve, lockPollMs);
     });
+  } else {
+    await Promise.resolve();
   }
-  return _acquireKeyLock(lockDir, lockOwnerPath, lockToken, deadlineMs);
+
+  return _acquireKeyLock({
+    versionDir,
+    lockDir,
+    digestPrefix,
+    ownerFileName,
+    lockToken,
+    lockPollMs,
+    staleLockMs,
+    deadlineMs,
+  });
 }
 
-function _releaseKeyLock(lockDir, lockOwnerPath, lockToken) {
-  if (!fs.existsSync(lockOwnerPath)) {
+function _releaseKeyLock(lockDir, ownerFileName) {
+  // Unlink only this holder's unique owner file and remove the lock directory
+  // non-recursively so a concurrent winner is never disturbed.
+  fs.rmSync(path.join(lockDir, ownerFileName), { force: true });
+  _tryRemoveEmptyDir(lockDir);
+}
+
+function _removeMatchingSubdirs(parentDir, prefix) {
+  if (!fs.existsSync(parentDir)) {
     return;
   }
-  try {
-    const owner = JSON.parse(fs.readFileSync(lockOwnerPath, "utf8"));
-    if (owner?.pid === process.pid && owner?.token === lockToken) {
-      fs.rmSync(lockDir, { recursive: true, force: true });
-    }
-  } catch {
-    // Do not remove a lock whose ownership cannot be confirmed.
-  }
+  fs.readdirSync(parentDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith(prefix))
+    .forEach((entry) => {
+      fs.rmSync(path.join(parentDir, entry.name), {
+        recursive: true,
+        force: true,
+      });
+    });
 }
 
 function _readAndValidateCachedKit(finalKitDir, finalKitJsonPath, options) {
@@ -1073,6 +1192,8 @@ export async function buildKit(options) {
     offline = false,
     cacheOnly = false,
     keepWorkDir = false,
+    lockPollMs = LOCK_POLL_MS,
+    staleLockMs = STALE_OWNERLESS_LOCK_MS,
     recipeModuleDir = MODULE_DIR,
     recipeSha256Override,
     targetConfigOverride,
@@ -1160,11 +1281,20 @@ export async function buildKit(options) {
   }
 
   fs.mkdirSync(versionDir, { recursive: true });
+  const digestPrefix = inputDigest.slice(0, 12);
   const lockDir = path.join(versionDir, `.lock-${inputDigest}`);
-  const lockOwnerPath = path.join(lockDir, "owner.json");
   const lockToken = crypto.randomBytes(8).toString("hex");
+  const ownerFileName = `owner-${process.pid}-${lockToken}.json`;
 
-  await _acquireKeyLock(lockDir, lockOwnerPath, lockToken);
+  await _acquireKeyLock({
+    versionDir,
+    lockDir,
+    digestPrefix,
+    ownerFileName,
+    lockToken,
+    lockPollMs,
+    staleLockMs,
+  });
 
   try {
     if (fs.existsSync(finalKitDir)) {
@@ -1173,6 +1303,17 @@ export async function buildKit(options) {
         finalKitJsonPath,
         sharedValidateOptions,
       );
+    }
+
+    const workParentDir = path.join(
+      resolvedCacheDir,
+      "work",
+      target,
+      inputs.duckdbVersion,
+    );
+    if (!keepWorkDir) {
+      _removeMatchingSubdirs(versionDir, `.staging-${digestPrefix}-`);
+      _removeMatchingSubdirs(workParentDir, `work-${digestPrefix}-`);
     }
 
     const verifiedSources = await _acquireAndVerifySources({
@@ -1185,14 +1326,11 @@ export async function buildKit(options) {
     const nonce = crypto.randomBytes(6).toString("hex");
     const stagingDir = path.join(
       versionDir,
-      `.staging-${inputDigest.slice(0, 12)}-${process.pid}-${nonce}`,
+      `.staging-${digestPrefix}-${process.pid}-${nonce}`,
     );
     const workDir = path.join(
-      resolvedCacheDir,
-      "work",
-      target,
-      inputs.duckdbVersion,
-      `work-${inputDigest.slice(0, 12)}-${process.pid}-${nonce}`,
+      workParentDir,
+      `work-${digestPrefix}-${process.pid}-${nonce}`,
     );
 
     fs.mkdirSync(stagingDir, { recursive: true });
@@ -1297,7 +1435,7 @@ export async function buildKit(options) {
       }
     }
   } finally {
-    _releaseKeyLock(lockDir, lockOwnerPath, lockToken);
+    _releaseKeyLock(lockDir, ownerFileName);
   }
 }
 
