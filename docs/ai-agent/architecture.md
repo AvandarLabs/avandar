@@ -193,7 +193,7 @@ what the model sees.
 | Values the user named, matched exactly on the device | The matched stored value, labeled as an automatic match | Prompt only when the PII check flags it |
 | Values the user picked from a card | The picked values | Same |
 | What a column holds: empty share, number of different values, stored format | Those facts | None |
-| The labels of a short category column (`describe_columns`) | The whole list, when it passes the safety check | Once per dataset, person, and browser. The prompt shows every label. The person can stop sharing from the chat header. |
+| The labels of a short category column (`describe_columns`) | The whole list, when it passes the safety check | For selected columns in a dataset, scoped to the workspace, user, and browser. The prompt shows every label. The person can stop sharing from the chat header. |
 | Aggregates (not used yet) | The smallest summary computed locally | Always ask, explain what is sent |
 | Records (not used yet) | Capped rows after a local PII scan | Always ask |
 

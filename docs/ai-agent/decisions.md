@@ -979,10 +979,12 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
     empty, and how its dates or numbers are stored.
   - **Labels, only after the person agrees:** the distinct values of a short
     text category column, whole lists only, at most 30 labels of 60
-    characters. An agreement covers one dataset for one person in one
-    browser and can be withdrawn. A check of the column's name and values in
-    the app's 8 languages withholds anything that could hold people,
-    contact details, addresses, health data, or free text.
+    characters. An agreement covers selected columns in one dataset, scoped
+    to the workspace, user, and browser, and can be withdrawn. The policy
+    prohibits sharing lists that could hold names of people, contact details,
+    addresses, health data, or free text. Checks of name, content, and shape withhold matching
+    lists, but are heuristic and have known limits described in the spec's
+    section 5.
 
   With the full list, the agent chooses the labels an ordinary word means
   and does not ask. The app names every label a query counted that the
