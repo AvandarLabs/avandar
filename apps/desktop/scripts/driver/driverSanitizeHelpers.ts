@@ -47,7 +47,14 @@ const UNQUOTED_SECRET_PATTERN = new RegExp(
 );
 
 const UNQUOTED_PATH_CHAR = "(?:[^\\s\"':;,)\\]}|]|'(?=[A-Za-z0-9]))";
-const UNQUOTED_SPACE_SEGMENTS = `(?: +(?!(?:[A-Za-z0-9_-]+[:=]|(?:https?|wss?):\\/\\/))${UNQUOTED_PATH_CHAR}+)*`;
+const UNQUOTED_PATH_STOP = [
+  "['\"({]?[A-Za-z0-9_-]+['\"]?[ \\t]*[:=]",
+  "(?:https?|wss?|postgres(?:ql)?|ftp):\\/\\/",
+  "\\[REDACTED(?:_SQL|_JWT)?\\]",
+  "(?:Bearer|Basic)[ \\t]+\\[REDACTED\\]",
+  "<(?:repo|home|volume|mount|drive)>",
+].join("|");
+const UNQUOTED_SPACE_SEGMENTS = `(?: +(?!(?:${UNQUOTED_PATH_STOP}))${UNQUOTED_PATH_CHAR}+)*`;
 const UNQUOTED_SUBPATH_NONEMPTY = `${UNQUOTED_PATH_CHAR}+${UNQUOTED_SPACE_SEGMENTS}`;
 
 const GENERIC_HOME_PATTERNS: ReadonlyArray<
@@ -169,17 +176,25 @@ function _redactActiveHomePath(
   }, options.text);
 }
 
-function _redactPrivatePaths(
-  options: Readonly<{ text: string; homeDir: string; repoRoot: string }>,
+function _redactCredentials(text: string): string {
+  return text
+    .replace(COOKIE_HEADER_PATTERN, "$1[REDACTED]")
+    .replace(AUTH_HEADER_PATTERN, "$1[REDACTED]")
+    .replace(BEARER_OR_BASIC_PATTERN, "$1 [REDACTED]")
+    .replace(JWT_PATTERN, "[REDACTED_JWT]")
+    .replace(CREDENTIALED_URL_PATTERN, "$1[REDACTED]@")
+    .replace(SENSITIVE_QUERY_PATTERN, "$1[REDACTED]")
+    .replace(DOUBLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]$3")
+    .replace(SINGLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]$3")
+    .replace(UNCLOSED_DOUBLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]")
+    .replace(UNCLOSED_SINGLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]")
+    .replace(UNQUOTED_SECRET_PATTERN, "$1[REDACTED]");
+}
+
+function _redactNonRepoPrivatePaths(
+  options: Readonly<{ text: string; homeDir: string }>,
 ): string {
-  const withRepo = _redactRepoRootPath({
-    text: options.text,
-    repoRoot: options.repoRoot,
-  });
-  const withActiveHome = _redactActiveHomePath({
-    text: withRepo,
-    homeDir: options.homeDir,
-  });
+  const withActiveHome = _redactActiveHomePath(options);
   const withGenericHomes = GENERIC_HOME_PATTERNS.reduce(
     (current, [pattern, quote]) => {
       return current.replace(pattern, (_m, subpath: string | undefined) => {
@@ -211,27 +226,19 @@ export function sanitizeDriverText(
 ): string {
   const activeHome = options.homeDir ?? homedir();
   const activeRepoRoot = options.repoRoot ?? DEFAULT_REPO_ROOT;
-  const withPathsRedacted = _redactPrivatePaths({
+  const withRepoNormalized = _redactRepoRootPath({
     text,
-    homeDir: activeHome,
     repoRoot: activeRepoRoot,
   });
-  const withExtrasRedacted = _redactLiteralValues({
+  const withSecretsRedacted = _redactCredentials(withRepoNormalized);
+  const withSqlRedacted = redactSqlStatements(withSecretsRedacted);
+  const withPathsRedacted = _redactNonRepoPrivatePaths({
+    text: withSqlRedacted,
+    homeDir: activeHome,
+  });
+  return _redactLiteralValues({
     text: withPathsRedacted,
     values: options.extraRedactions ?? [],
     replacement: "[REDACTED]",
   });
-  const withSecretsRedacted = withExtrasRedacted
-    .replace(COOKIE_HEADER_PATTERN, "$1[REDACTED]")
-    .replace(AUTH_HEADER_PATTERN, "$1[REDACTED]")
-    .replace(BEARER_OR_BASIC_PATTERN, "$1 [REDACTED]")
-    .replace(JWT_PATTERN, "[REDACTED_JWT]")
-    .replace(CREDENTIALED_URL_PATTERN, "$1[REDACTED]@")
-    .replace(SENSITIVE_QUERY_PATTERN, "$1[REDACTED]")
-    .replace(DOUBLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]$3")
-    .replace(SINGLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]$3")
-    .replace(UNCLOSED_DOUBLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]")
-    .replace(UNCLOSED_SINGLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]")
-    .replace(UNQUOTED_SECRET_PATTERN, "$1[REDACTED]");
-  return redactSqlStatements(withSecretsRedacted);
 }

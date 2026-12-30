@@ -75,6 +75,42 @@ async function _writeMultiWdioLogRunnerScript(dir: string): Promise<string> {
   return scriptPath;
 }
 
+const PATH_ADJACENT_SECRET_LINES = [
+  'read /Users/demo/Reports/private.csv token = "MARKER_ONE"',
+  'error opening /Users/test/file.dat (api_key="MARKER_THREE")',
+  'read /Volumes/Case Files/private.csv password = "MARKER_FOUR\\',
+] as const;
+
+async function _runCliAndReadSurfaces(
+  options: Readonly<{
+    workspace: SyntheticDesktopWorkspace;
+    scriptPath: string;
+  }>,
+): Promise<{ exitCode: number; surfaces: readonly [string, string, string] }> {
+  const { workspace, scriptPath } = options;
+  const cliRun = await runStubDesktopCli({
+    workspace,
+    argv: [
+      "--target",
+      "aarch64-apple-darwin",
+      "--spec",
+      "tests/launch.spec.ts",
+      "--evidence-dir",
+      workspace.evidenceDir,
+    ],
+    scriptPath,
+  });
+  const [savedLog, savedEvidence] = await Promise.all([
+    readFile(join(workspace.evidenceDir, PROCESS_LOG_FILENAME), "utf8"),
+    readEvidenceReport(workspace.evidenceDir),
+  ]);
+  const evidenceLogs = (savedEvidence?.logs ?? []).join("\n");
+  return {
+    exitCode: cliRun.exitCode,
+    surfaces: [savedLog, evidenceLogs, cliRun.stderr],
+  };
+}
+
 afterEach(async () => {
   const dirs = tempDirs.splice(0, tempDirs.length);
   await Promise.all(
@@ -231,36 +267,72 @@ describe("diagnostic privacy redaction and tail-preserving log capture", () => {
     const scriptPath = await _writeNoisyStreamRunnerScript(
       workspace.workspaceDir,
     );
-
-    const cliRun = await runStubDesktopCli({
+    const { exitCode, surfaces } = await _runCliAndReadSurfaces({
       workspace,
-      argv: [
-        "--target",
-        "aarch64-apple-darwin",
-        "--spec",
-        "tests/launch.spec.ts",
-        "--evidence-dir",
-        workspace.evidenceDir,
-      ],
       scriptPath,
     });
-    const savedLog = await readFile(
-      join(workspace.evidenceDir, PROCESS_LOG_FILENAME),
-      "utf8",
-    );
-    const savedEvidence = await readEvidenceReport(workspace.evidenceDir);
-    const evidenceLogs = (savedEvidence?.logs ?? []).join("\n");
 
-    expect(cliRun.exitCode).not.toBe(0);
-    expect(savedLog).toContain("FATAL: final-crash-reason");
-    expect(savedLog).toContain("stderr-crash-detail");
-    expect(evidenceLogs).toContain("FATAL: final-crash-reason");
-    expect(evidenceLogs).toContain("stderr-crash-detail");
-    expect(cliRun.stderr).toContain("FATAL: final-crash-reason");
-    expect(cliRun.stderr).toContain("stderr-crash-detail");
-    expect(savedLog).not.toMatch(/BOUNDARY_SECRET|SECRET_SUFFIX_999/);
-    expect(evidenceLogs).not.toMatch(/BOUNDARY_SECRET|SECRET_SUFFIX_999/);
-    expect(cliRun.stderr).not.toMatch(/BOUNDARY_SECRET|SECRET_SUFFIX_999/);
+    expect(exitCode).not.toBe(0);
+    surfaces.forEach((surface) => {
+      expect(surface).toContain("FATAL: final-crash-reason");
+      expect(surface).toContain("stderr-crash-detail");
+      expect(surface).not.toMatch(/BOUNDARY_SECRET|SECRET_SUFFIX_999/);
+    });
+  });
+
+  it("redacts secrets and SQL after unquoted private paths and runs extra literal redactions last", () => {
+    const clean = sanitizeDriverText(
+      [
+        ...PATH_ADJACENT_SECRET_LINES,
+        "query on /Users/alpha/app.db INSERT INTO notes VALUES ('Jane', 'Secret two')",
+        "query on /Users/alpha/app.db SELECT email, name FROM clients WHERE name = 'Jane Secret'",
+        "query on /Users/alpha/app.db select email, name from clients where name = 'Jane Secret'",
+      ].join("\n"),
+    );
+
+    expect(clean).toBe(
+      [
+        'read <home>/<redacted-path> token = "[REDACTED]"',
+        'error opening <home>/<redacted-path> (api_key="[REDACTED]")',
+        'read <volume>/<redacted-path> password = "[REDACTED]',
+        "query on <home>/<redacted-path> [REDACTED_SQL]",
+        "query on <home>/<redacted-path> [REDACTED_SQL]",
+        "query on <home>/<redacted-path> [REDACTED_SQL]",
+      ].join("\n"),
+    );
+    expect(
+      sanitizeDriverText("opened /Users/alice/Documents/secret.csv", {
+        homeDir: "/Users/alice",
+        extraRedactions: ["alice"],
+      }),
+    ).toBe("opened <home>/<redacted-path>");
+  });
+
+  it("redacts path-adjacent secrets on exit 42 while preserving fatal lines and repo stack frames", async () => {
+    const workspace = await _makeWorkspace();
+    const scriptPath = join(workspace.workspaceDir, "path-secret-crash.mjs");
+    const payload = [
+      ...PATH_ADJACENT_SECRET_LINES,
+      `    at runSpec (${workspace.launchSpecPath}:42:5)`,
+      "FATAL: path-secret-crash",
+    ].join("\n");
+    const source = `process.exitCode = 42;\nprocess.stderr.end(${JSON.stringify(`${payload}\n`)});\n`;
+    await writeFile(scriptPath, source, "utf8");
+    const { exitCode, surfaces } = await _runCliAndReadSurfaces({
+      workspace,
+      scriptPath,
+    });
+    const leakPattern =
+      /MARKER_ONE|MARKER_THREE|MARKER_FOUR|private\.csv|file\.dat/;
+
+    expect(exitCode).toBe(42);
+    surfaces.forEach((surface) => {
+      expect(surface).not.toMatch(leakPattern);
+      expect(surface).toContain("FATAL: path-secret-crash");
+      expect(surface).toContain(
+        "at runSpec (<repo>/apps/desktop/tests/launch.spec.ts:42:5)",
+      );
+    });
   });
 
   it("preserves WDIO file tails across multiple log files with fair budgets and no secret suffix leak", async () => {
@@ -268,21 +340,18 @@ describe("diagnostic privacy redaction and tail-preserving log capture", () => {
     const scriptPath = await _writeMultiWdioLogRunnerScript(
       workspace.workspaceDir,
     );
-
     const exitCode = await runStubDesktopSpec({ workspace, scriptPath });
-    const savedLog = await readFile(
-      join(workspace.evidenceDir, PROCESS_LOG_FILENAME),
-      "utf8",
-    );
-    const savedEvidence = await readEvidenceReport(workspace.evidenceDir);
+    const [savedLog, savedEvidence] = await Promise.all([
+      readFile(join(workspace.evidenceDir, PROCESS_LOG_FILENAME), "utf8"),
+      readEvidenceReport(workspace.evidenceDir),
+    ]);
     const evidenceLogs = (savedEvidence?.logs ?? []).join("\n");
 
     expect(exitCode).not.toBe(0);
-    expect(savedLog).toContain("WDIO_FILE_FATAL_TAIL");
-    expect(savedLog).toContain("injected startup crash");
-    expect(evidenceLogs).toContain("WDIO_FILE_FATAL_TAIL");
-    expect(evidenceLogs).toContain("injected startup crash");
-    expect(savedLog).not.toMatch(/WDIO_PREFIX|BOUNDARY_SECRET_TAIL_777/);
-    expect(evidenceLogs).not.toMatch(/WDIO_PREFIX|BOUNDARY_SECRET_TAIL_777/);
+    [savedLog, evidenceLogs].forEach((surface) => {
+      expect(surface).toContain("WDIO_FILE_FATAL_TAIL");
+      expect(surface).toContain("injected startup crash");
+      expect(surface).not.toMatch(/WDIO_PREFIX|BOUNDARY_SECRET_TAIL_777/);
+    });
   });
 });

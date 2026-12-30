@@ -81,6 +81,30 @@ async function _writeHighLineCountCrashScript(dir: string): Promise<string> {
   return scriptPath;
 }
 
+async function _writeMultilineEdgeSqlCrashScript(dir: string): Promise<string> {
+  const scriptPath = join(dir, "multiline-edge-sql-crash.mjs");
+  const payload = [
+    "[Tauri:Backend:0] UPDATE clients SET",
+    "[Tauri:Backend:0]   note = 'UPDATE_MARKER'",
+    "[Tauri:Backend:0] WHERE id = 5;",
+    "[Tauri:Backend:0] FATAL: after-update",
+    "[Tauri:Backend:0] SELECT 'message from client' AS label,",
+    "[Tauri:Backend:0] name",
+    "[Tauri:Backend:0] FROM clients",
+    "[Tauri:Backend:0] WHERE note = 'SELECT_MARKER';",
+    "[Tauri:Backend:0] FATAL: after-select",
+    "[Tauri:Backend:0] Select an email address to continue.",
+    "[Tauri:Backend:0] UPDATE clients SET",
+    "[Tauri:Backend:0]     at updateClients (<repo>/src/u.ts:1:1)",
+  ].join("\n");
+  await writeFile(
+    scriptPath,
+    `process.exitCode = 42;\nprocess.stderr.end(${JSON.stringify(`${payload}\n`)});\n`,
+    "utf8",
+  );
+  return scriptPath;
+}
+
 afterEach(async () => {
   const dirs = tempDirs.splice(0, tempDirs.length);
   await Promise.all(
@@ -93,10 +117,19 @@ afterEach(async () => {
 describe("bounded SQL redaction and diagnostic fidelity", () => {
   it("redacts log-prefixed multiline SQL, unindented select lists, and quoted semicolons", () => {
     const raw = [
-      "2026-12-29T23:29:11.000Z INFO tauri-service: [Tauri:Backend:0] SELECT email",
-      "2026-12-29T23:29:11.000Z INFO tauri-service: [Tauri:Backend:0] FROM clients",
-      "2026-12-29T23:29:11.000Z INFO tauri-service: [Tauri:Backend:0] WHERE name = 'Jane Secret';",
-      "2026-12-29T23:29:11.000Z INFO tauri-service: [Tauri:Backend:0] FATAL: after-prefixed-sql",
+      "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] SELECT email",
+      "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] FROM clients",
+      "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] WHERE name = 'Jane Secret';",
+      "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] FATAL: after-prefixed-sql",
+      "",
+      "2026-12-29T23:29:11.000Z INFO tauri-service: [Tauri:Backend:0] SELECT phone",
+      "2026-12-29T23:29:11.000Z INFO tauri-service: [Tauri:Backend:0] FROM contacts",
+      "2026-12-29T23:29:11.000Z INFO tauri-service: [Tauri:Backend:0] WHERE owner = 'Single Segment Secret';",
+      "",
+      TRUNCATED_LOG_HEADER,
+      "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] FROM clients",
+      "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] WHERE name = 'Truncated Service Secret';",
+      "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] FATAL: after-truncated-service",
       "",
       "SELECT email,",
       "name",
@@ -114,13 +147,23 @@ describe("bounded SQL redaction and diagnostic fidelity", () => {
     const clean = sanitizeDriverText(raw);
 
     expect(clean).not.toMatch(
-      /Jane Secret|FROM clients|FRESH_SQL|LOWER_SQL|account_id|MORE_SQL/,
+      /Jane Secret|Single Segment Secret|Truncated Service Secret|FROM clients|FROM contacts|FRESH_SQL|LOWER_SQL|account_id|MORE_SQL/,
+    );
+    expect(clean).toContain(
+      "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] [REDACTED_SQL]",
+    );
+    expect(clean).toContain(
+      "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] FATAL: after-prefixed-sql",
     );
     expect(clean).toContain(
       "2026-12-29T23:29:11.000Z INFO tauri-service: [Tauri:Backend:0] [REDACTED_SQL]",
     );
     expect(clean).toContain(
-      "2026-12-29T23:29:11.000Z INFO tauri-service: [Tauri:Backend:0] FATAL: after-prefixed-sql",
+      [
+        TRUNCATED_LOG_HEADER,
+        "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] [REDACTED_SQL]",
+        "2026-12-29T23:32:02.606Z INFO tauri-service:service: [Tauri:Backend:0] FATAL: after-truncated-service",
+      ].join("\n"),
     );
     expect(clean).toContain("[REDACTED_SQL] FATAL: after-insert");
   });
@@ -197,6 +240,43 @@ describe("bounded SQL redaction and diagnostic fidelity", () => {
       expect(surface).toContain("FATAL: stderr-crash");
       expect(surface).toContain("FATAL: wdio-crash");
       expect(surface).toContain("Select an email address to continue.");
+    });
+  });
+
+  it("redacts multiline UPDATE SET and quoted-from SELECT across CLI surfaces while preserving stack frames", async () => {
+    const workspace = await _makeWorkspace();
+    const scriptPath = await _writeMultilineEdgeSqlCrashScript(
+      workspace.workspaceDir,
+    );
+    const cliRun = await runStubDesktopCli({
+      workspace,
+      argv: [
+        "--target",
+        "aarch64-apple-darwin",
+        "--spec",
+        "tests/launch.spec.ts",
+        "--evidence-dir",
+        workspace.evidenceDir,
+      ],
+      scriptPath,
+    });
+    const savedLog = await readFile(
+      join(workspace.evidenceDir, PROCESS_LOG_FILENAME),
+      "utf8",
+    );
+    const evidenceLogs = (
+      (await readEvidenceReport(workspace.evidenceDir))?.logs ?? []
+    ).join("\n");
+    const leakPattern =
+      /UPDATE_MARKER|SELECT_MARKER|note =|WHERE id = 5|message from client|FROM clients|\[Tauri:Backend:0\] name\b/;
+
+    expect(cliRun.exitCode).toBe(42);
+    [savedLog, evidenceLogs, cliRun.stderr].forEach((surface) => {
+      expect(surface).not.toMatch(leakPattern);
+      expect(surface).toContain("FATAL: after-update");
+      expect(surface).toContain("FATAL: after-select");
+      expect(surface).toContain("Select an email address to continue.");
+      expect(surface).toContain("at updateClients (<repo>/src/u.ts:1:1)");
     });
   });
 

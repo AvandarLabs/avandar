@@ -6,13 +6,13 @@
 import { TRUNCATED_LOG_HEADER } from "./driverLogCaptureHelpers";
 
 type SqlScanMode = "none" | "sql" | "await-from" | "after-truncation";
-
 type SqlScanState = { output: string[]; mode: SqlScanMode };
+type SqlStartResult = { redacted: string; mode: SqlScanMode };
 
 const MAX_FROM_LOOKAHEAD_LINES = 50;
 const TAG_PREFIX_PATTERN = /^(?:\[[^\]\r\n]+\] )+/;
 const TIMESTAMP_PREFIX_PATTERN =
-  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?[ \t]+(?:TRACE|DEBUG|INFO|WARN(?:ING)?|ERROR|FATAL)[ \t]+(?:[^\s:\r\n]+: )?(?:\[[^\]\r\n]+\] )*/;
+  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?[ \t]+(?:TRACE|DEBUG|INFO|WARN(?:ING)?|ERROR|FATAL)[ \t]+(?:\S+: )?(?:\[[^\]\r\n]+\] )*/;
 const SINGLE_QUOTED_SQL = "'[^'\\r\\n]*(?:'|(?=\\r|\\n|$))";
 const SQL_CHAR = `(?:${SINGLE_QUOTED_SQL}|[^'\\r\\n;])`;
 const SINGLE_QUOTED_STRIP_PATTERN = new RegExp(SINGLE_QUOTED_SQL, "g");
@@ -33,14 +33,6 @@ const SQL_INLINE_FROM_PATTERN = /\b(?:FROM|from)\b/;
 const STACK_FRAME_PATTERN = /^\s*at\s/;
 const LOG_BOUNDARY_LINE_PATTERN =
   /^(?:\[|\d{4}-\d{2}-\d{2}|(?:FATAL|ERROR|WARN|INFO|DEBUG|TRACE)\s*[:|[])/;
-const MULTILINE_CLAUSE_STARTERS: ReadonlyArray<readonly [RegExp, RegExp]> = [
-  [/\b(?:UPDATE|update)[ \t]+[`"[\w.]+[ \t]*(?=\r?$)/, /^\s*(?:SET|set)\b/],
-  [/\b(?:DELETE|delete)[ \t]*(?=\r?$)/, SQL_FROM_CLAUSE_PATTERN],
-  [
-    /\b(?:INSERT(?:[ \t]+OR[ \t]+\w+)?|REPLACE|insert(?:[ \t]+or[ \t]+\w+)?|replace)[ \t]*(?=\r?$)/,
-    /^\s*(?:INTO|into)\b/,
-  ],
-];
 const SQL_CONT_UPPER =
   "FROM|WHERE|AND|OR|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|CROSS|NATURAL|ON|USING|GROUP[ \\t]+BY|HAVING|ORDER[ \\t]+BY|LIMIT|OFFSET|UNION|INTERSECT|EXCEPT|VALUES|SET|RETURNING|INTO|WITH|AS|CASE|WHEN|THEN|ELSE|END|IN|NOT|IS|NULL|EXISTS|BETWEEN|LIKE|ILIKE|ON[ \\t]+CONFLICT|DO[ \\t]+(?:NOTHING|UPDATE)";
 const STRONG_TRUNCATED_UPPER =
@@ -51,6 +43,18 @@ const SQL_CONTINUATION_LINE_PATTERN = new RegExp(
 const STRONG_TRUNCATED_SQL_CLAUSE_PATTERN = new RegExp(
   `^\\s*(?:${STRONG_TRUNCATED_UPPER}|${STRONG_TRUNCATED_UPPER.toLowerCase()})\\b`,
 );
+const MULTILINE_CLAUSE_STARTERS: ReadonlyArray<readonly [RegExp, RegExp]> = [
+  [
+    /\b(?:UPDATE|update)[ \t]+[`"[\w.]+[ \t]+(?:SET|set)[ \t]*(?=\r?$)/,
+    SQL_CONTINUATION_LINE_PATTERN,
+  ],
+  [/\b(?:UPDATE|update)[ \t]+[`"[\w.]+[ \t]*(?=\r?$)/, /^\s*(?:SET|set)\b/],
+  [/\b(?:DELETE|delete)[ \t]*(?=\r?$)/, SQL_FROM_CLAUSE_PATTERN],
+  [
+    /\b(?:INSERT(?:[ \t]+OR[ \t]+\w+)?|REPLACE|insert(?:[ \t]+or[ \t]+\w+)?|replace)[ \t]*(?=\r?$)/,
+    /^\s*(?:INTO|into)\b/,
+  ],
+];
 
 function _splitLogPrefix(line: string): { prefix: string; body: string } {
   const tags = TAG_PREFIX_PATTERN.exec(line)?.[0] ?? "";
@@ -91,9 +95,26 @@ function _hasUpcomingFromClause(
   });
 }
 
+function _matchMultilineStarter(
+  options: Readonly<{ body: string; nextLine: string }>,
+): SqlStartResult | undefined {
+  const nextBody = _splitLogPrefix(options.nextLine).body;
+  const starter = _isSqlStopBoundary(nextBody)
+    ? undefined
+    : MULTILINE_CLAUSE_STARTERS.find(([startRe, nextRe]) => {
+        return startRe.test(options.body) && nextRe.test(nextBody);
+      });
+  return starter !== undefined
+    ? {
+        redacted: options.body.replace(starter[0], "[REDACTED_SQL]"),
+        mode: _nextSqlModeFromTail(options.body),
+      }
+    : undefined;
+}
+
 function _redactSqlStartLine(
   options: Readonly<{ lines: readonly string[]; index: number; body: string }>,
-): { redacted: string; mode: SqlScanMode } | undefined {
+): SqlStartResult | undefined {
   const { lines, index, body } = options;
   let lastMatch = "";
   const redacted = INLINE_SQL_PATTERNS.reduce((current, pattern) => {
@@ -104,10 +125,11 @@ function _redactSqlStartLine(
   }, body);
   if (lastMatch.length > 0) {
     const nextMode = _nextSqlModeFromTail(lastMatch);
+    const unquotedBody = body.replace(SINGLE_QUOTED_STRIP_PATTERN, "");
     const awaitsFrom =
       nextMode === "sql" &&
       MULTILINE_SELECT_START_PATTERN.test(body) &&
-      !SQL_INLINE_FROM_PATTERN.test(body) &&
+      !SQL_INLINE_FROM_PATTERN.test(unquotedBody) &&
       _hasUpcomingFromClause({ lines, startIndex: index });
     return { redacted, mode: awaitsFrom ? "await-from" : nextMode };
   }
@@ -121,16 +143,7 @@ function _redactSqlStartLine(
       mode: "await-from",
     };
   }
-  const nextBody = _splitLogPrefix(lines[index + 1] ?? "").body;
-  const starter = MULTILINE_CLAUSE_STARTERS.find(([startRe, nextRe]) => {
-    return startRe.test(body) && nextRe.test(nextBody);
-  });
-  return starter !== undefined
-    ? {
-        redacted: body.replace(starter[0], "[REDACTED_SQL]"),
-        mode: _nextSqlModeFromTail(body),
-      }
-    : undefined;
+  return _matchMultilineStarter({ body, nextLine: lines[index + 1] ?? "" });
 }
 
 function _consumeActiveSqlLine(
@@ -172,7 +185,8 @@ function _consumeActiveSqlLine(
  * statements from driver logs in linear time while preserving stack traces,
  * crash reasons, and ordinary UI prose.
  *
- * Called by `sanitizeDriverText` after credential and private path redaction.
+ * Called by `sanitizeDriverText` after repo-root normalization and credential
+ * redaction, before private path redaction.
  */
 export function redactSqlStatements(text: string): string {
   const lines = text.split("\n");
