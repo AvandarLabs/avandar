@@ -1,7 +1,7 @@
 //! Managed host state, native background launches, and guard releases.
 
 use std::io;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Instant;
 
 use super::super::state::{GuardRelease, GuardReleases};
@@ -19,6 +19,35 @@ fn spawn_part_worker(task: WorkerTask) -> io::Result<()> {
         .name("avandar-part-worker".into())
         .spawn(task)
         .map(|_| ())
+}
+
+/// Records a worker that could not start, without the system's own message.
+fn record_spawn_failure(state: &mut HostState, event: &'static str, error: &io::Error) {
+    state.record_diagnostic(
+        event,
+        Some(HostErrorCode::InternalError),
+        None,
+        error
+            .raw_os_error()
+            .and_then(|code| u64::try_from(code).ok()),
+    );
+}
+
+/// Releases one guard and records its panic. Call it without the state lock.
+fn release_guard(state: &Weak<Mutex<HostState>>, release: GuardRelease) {
+    release.finish(|| {
+        let Some(state) = state.upgrade() else {
+            return;
+        };
+        if let Ok(mut state) = state.lock() {
+            state.record_diagnostic(
+                "guard_release_panicked",
+                Some(HostErrorCode::InternalError),
+                None,
+                None,
+            );
+        }
+    });
 }
 
 /// Thread-safe host state that executes native launches and releases their
@@ -68,15 +97,35 @@ impl ManagedHost {
     /// the next launch of its own part.
     fn spawn_releases(&self, releases: Vec<GuardRelease>) {
         for release in releases {
-            // A task that gets no worker is dropped here, which still releases
-            // its guard.
-            let _ = (self.spawn)(Box::new(move || drop(release)));
+            let state = Arc::downgrade(&self.state);
+            let result = (self.spawn)(Box::new(move || release_guard(&state, release)));
+            if let Err(error) = result {
+                // A task that gets no worker is dropped on this thread. Only
+                // then can a slow guard hold up the caller, and a quit beyond
+                // its deadline.
+                let _ = self.with_state(|state| {
+                    record_spawn_failure(state, "guard_release_spawn_failed", &error);
+                    Ok(())
+                });
+            }
         }
     }
 
-    /// Waits until every retired guard is released or `deadline` passes.
+    /// Waits until every retired guard is released, or records that `deadline`
+    /// passed first.
     pub(crate) fn wait_for_guard_releases(&self, deadline: Instant) {
-        self.guard_releases.wait_until(deadline);
+        if self.guard_releases.wait_until(deadline) {
+            return;
+        }
+        let _ = self.with_state(|state| {
+            state.record_diagnostic(
+                "guard_release_timed_out",
+                Some(HostErrorCode::InternalError),
+                None,
+                None,
+            );
+            Ok(())
+        });
     }
 
     fn spawn_launches(
@@ -112,10 +161,10 @@ impl ManagedHost {
                             super::super::state::PartTransition::failed(HostError::internal()),
                         )
                     });
-                let Some(state) = state.upgrade() else {
-                    return;
-                };
                 let releases = {
+                    let Some(state) = state.upgrade() else {
+                        return;
+                    };
                     let Ok(mut state) = state.lock() else {
                         return;
                     };
@@ -125,19 +174,14 @@ impl ManagedHost {
                     }
                     state.take_releases()
                 };
-                drop(releases);
+                for release in releases {
+                    release_guard(&state, release);
+                }
                 let _ = completed.send(());
             }));
             if let Err(error) = result {
                 let _ = self.with_state(|state| {
-                    state.record_diagnostic(
-                        "part_launch_spawn_failed",
-                        Some(HostErrorCode::InternalError),
-                        None,
-                        error
-                            .raw_os_error()
-                            .and_then(|code| u64::try_from(code).ok()),
-                    );
+                    record_spawn_failure(state, "part_launch_spawn_failed", &error);
                     state.finish_launch(
                         part,
                         generation,

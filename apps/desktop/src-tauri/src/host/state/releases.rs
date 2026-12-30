@@ -1,6 +1,7 @@
 //! Release of native part guards outside the host lock.
 
 use std::collections::BTreeMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
@@ -20,8 +21,8 @@ impl GuardReleases {
     pub(super) fn begin(self: &Arc<Self>, part: Part, guard: Box<dyn Send>) -> GuardRelease {
         *self.unfinished().entry(part).or_default() += 1;
         GuardRelease {
-            _guard: guard,
-            _ticket: ReleaseTicket {
+            guard,
+            ticket: ReleaseTicket {
                 part,
                 releases: Arc::clone(self),
             },
@@ -40,15 +41,17 @@ impl GuardReleases {
     }
 
     /// Blocks until every retired guard is released or `deadline` passes.
-    pub(in crate::host) fn wait_until(&self, deadline: Instant) {
+    /// Returns whether all of them were released.
+    #[must_use]
+    pub(in crate::host) fn wait_until(&self, deadline: Instant) -> bool {
         let remaining = deadline.saturating_duration_since(Instant::now());
-        drop(
-            self.finished
-                .wait_timeout_while(self.unfinished(), remaining, |unfinished| {
-                    !unfinished.is_empty()
-                })
-                .unwrap_or_else(PoisonError::into_inner),
-        );
+        let (unfinished, _) = self
+            .finished
+            .wait_timeout_while(self.unfinished(), remaining, |unfinished| {
+                !unfinished.is_empty()
+            })
+            .unwrap_or_else(PoisonError::into_inner);
+        unfinished.is_empty()
     }
 
     fn unfinished(&self) -> MutexGuard<'_, BTreeMap<Part, usize>> {
@@ -64,8 +67,20 @@ impl GuardReleases {
 /// Fields drop in declaration order. The ticket therefore reports after the
 /// guard is gone, also when the guard panics.
 pub(in crate::host) struct GuardRelease {
-    _guard: Box<dyn Send>,
-    _ticket: ReleaseTicket,
+    guard: Box<dyn Send>,
+    ticket: ReleaseTicket,
+}
+
+impl GuardRelease {
+    /// Releases the guard and contains its panic. `on_panic` runs before
+    /// anyone who waits for this release continues.
+    pub(in crate::host) fn finish(self, on_panic: impl FnOnce()) {
+        let Self { guard, ticket } = self;
+        if catch_unwind(AssertUnwindSafe(|| drop(guard))).is_err() {
+            on_panic();
+        }
+        drop(ticket);
+    }
 }
 
 struct ReleaseTicket {
