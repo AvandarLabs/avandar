@@ -432,8 +432,9 @@ statement would run a second time, out of order.
 ### Rule 2: name it `{timestamp}_STORAGE-<description>.sql`
 
 The `_STORAGE` prefix is the marker that the file is exclusively storage and is
-therefore safe to replay. Anything without it must never appear in
-`[db.seed] sql_paths`.
+therefore safe to replay. The files in `supabase/storage/`, which hold only
+idempotent storage statements, may be listed too. Any other file without the
+prefix must never appear in `[db.seed] sql_paths`.
 
 A migration that merely mentions storage in passing, such as one adding a
 `public` helper used by a storage policy, does **not** get the prefix.

@@ -26,7 +26,7 @@ select is(
     'workspaces/d2004001-0000-4000-8000-000000000001/datasets/x.parquet'
   ),
   null::uuid,
-  'returns null when the prefix is not `dashboards`'
+  'returns null when the prefix is not `data-pages`'
 );
 
 select is(
