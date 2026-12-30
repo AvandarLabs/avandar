@@ -242,9 +242,9 @@ async function _assertCompoundKeyRoundTrips(): Promise<void> {
     datasetId: "new-dataset",
     downloadedAt: "2026-01-01T00:00:00.000Z",
   });
-  await expect(
-    table.get(["new-page", "new-dataset"]),
-  ).resolves.toMatchObject({ dataPageId: "new-page" });
+  await expect(table.get(["new-page", "new-dataset"])).resolves.toMatchObject({
+    dataPageId: "new-page",
+  });
   await table.clear();
 }
 

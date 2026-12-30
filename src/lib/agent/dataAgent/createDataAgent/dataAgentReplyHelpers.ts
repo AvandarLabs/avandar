@@ -1,5 +1,5 @@
-import { DataPageBlockFields } from "$/agent/dataPageBlocks/DataPageBlockFields";
 import { ADD_DATA_PAGE_BLOCK_TOOL } from "$/agent/dataAgent/dataAgentTools";
+import { DataPageBlockFields } from "$/agent/dataPageBlocks/DataPageBlockFields";
 import { MAX_QUERY_RUNS_PER_ANSWER } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type { DataAgentReplyFailure } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
@@ -204,9 +204,7 @@ export function getDataAgentReplyTextFromMessages(
     return "";
   }
   if (endedOnToolCall && state.dataPageBlock) {
-    return state.dataPageBlock.mapPlacement
-      ? ""
-      : state.dataPageBlock.summary;
+    return state.dataPageBlock.mapPlacement ? "" : state.dataPageBlock.summary;
   }
   if (_endedOnFailedChart({ lastToolNames, state })) {
     return "";

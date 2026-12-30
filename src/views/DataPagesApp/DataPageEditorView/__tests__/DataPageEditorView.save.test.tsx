@@ -166,10 +166,7 @@ vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => {
     DataPageClient: {
       getById,
       useUpdate: (config: {
-        onSuccess?: (
-          dataPage: DataPage.T,
-          variables: UpdateVariables,
-        ) => void;
+        onSuccess?: (dataPage: DataPage.T, variables: UpdateVariables) => void;
       }): [(...args: unknown[]) => void, boolean] => {
         const latestConfig = useRef(config);
         latestConfig.current = config;

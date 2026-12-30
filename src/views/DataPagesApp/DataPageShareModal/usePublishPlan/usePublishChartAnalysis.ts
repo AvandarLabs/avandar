@@ -64,9 +64,7 @@ export function usePublishChartAnalysis(
         });
   }, [analyzedCharts, chartDatasetIds, unsafeCharts]);
   const pageFilterColumns = useMemo(() => {
-    return DataPageSliceBuilder.getPageFilterColumnsFromDataPageConfig(
-      config,
-    );
+    return DataPageSliceBuilder.getPageFilterColumnsFromDataPageConfig(config);
   }, [config]);
   return {
     analyzedCharts,

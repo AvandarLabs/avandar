@@ -8,8 +8,8 @@ import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageCont
 import type { DataPage } from "$/models/DataPage/DataPage.ts";
 import type { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource.ts";
 import type { NuxProgress } from "$/models/NuxProgress/NuxProgress.ts";
-import type { DataPageFilterMode } from "$/types/dataPage.types.ts";
 import type { Database } from "$/types/database.types.ts";
+import type { DataPageFilterMode } from "$/types/dataPage.types.ts";
 
 /** App surface an event originated from. */
 export type AnalyticsApp = Database["public"]["Enums"]["app_type"];

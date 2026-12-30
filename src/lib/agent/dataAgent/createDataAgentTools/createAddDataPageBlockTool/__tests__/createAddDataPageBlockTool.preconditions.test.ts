@@ -19,9 +19,7 @@ describe("add_dashboard_block stale and network_error preconditions", () => {
     for (const [outcome, expectError] of cases) {
       const checkQuery = vi.fn();
       const approveValuesForModel = vi.fn().mockResolvedValue(true);
-      const addDataPageBlock = vi
-        .fn()
-        .mockResolvedValueOnce({ kind: outcome });
+      const addDataPageBlock = vi.fn().mockResolvedValueOnce({ kind: outcome });
       const host: DataAgentHost = {
         showQuery: vi.fn(),
         readColumnValues: vi.fn(),

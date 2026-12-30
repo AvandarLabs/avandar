@@ -237,9 +237,7 @@ describe("deleteStoredChatSession", () => {
       status: "cancelled",
       isReported: false,
     });
-    expect(AgentDataPageCardStore.listUnreported(cardIdentity)).toHaveLength(
-      1,
-    );
+    expect(AgentDataPageCardStore.listUnreported(cardIdentity)).toHaveLength(1);
 
     deleteStoredChatSession(IDENTITY, withArchived, closedId);
 

@@ -2,8 +2,8 @@ import { Paper } from "@avandar/ui";
 import { Trans } from "@lingui/react/macro";
 import { Box, LoadingOverlay, Stack, Text } from "@mantine/core";
 import { VisualizationContainer } from "@/components/VisualizationContainer/VisualizationContainer";
-import { DataVizLocalFilters } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters";
 import { QueryResultsError } from "@/views/DataExplorerApp/QueryResultsError/QueryResultsError";
+import { DataVizLocalFilters } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizLocalFilters/DataVizLocalFilters";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type {

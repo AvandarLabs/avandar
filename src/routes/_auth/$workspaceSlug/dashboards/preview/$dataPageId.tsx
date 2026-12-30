@@ -2,9 +2,9 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { z } from "zod";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { UserClient } from "@/clients/UserClient";
+import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { DataPageAccessDeniedView } from "@/views/DataPagesApp/DataPageViewerView/DataPageAccessDeniedView/DataPageAccessDeniedView";
 import { DataPageViewerView } from "@/views/DataPagesApp/DataPageViewerView/DataPageViewerView";
-import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { DataPage } from "$/models/DataPage/DataPage";
 
 /**

@@ -121,9 +121,7 @@ describe("gradeEvalAnswer with an expected dashboard write", () => {
     const graded = gradeEvalAnswer(
       HEADING_QUESTION,
       _createAnswer({
-        dataPageWrites: [
-          { ...HEADING_WRITE, dataPageId: OTHER_DATA_PAGE_ID },
-        ],
+        dataPageWrites: [{ ...HEADING_WRITE, dataPageId: OTHER_DATA_PAGE_ID }],
       }),
       {},
     );

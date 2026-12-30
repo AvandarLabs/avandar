@@ -11,11 +11,11 @@ import type {
   AgentTurnGadgetContext,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { AgentDataPageCandidate } from "@/lib/agent/dataAgent/dataPages/resolveAgentDataPageTarget";
 import type {
   DataAgentDataPageBlockOutcome,
   DataAgentHost,
 } from "@/lib/agent/dataAgent/DataAgentHost";
+import type { AgentDataPageCandidate } from "@/lib/agent/dataAgent/dataPages/resolveAgentDataPageTarget";
 
 type AddDataPageBlockRequest = Parameters<
   NonNullable<DataAgentHost["addDataPageBlock"]>

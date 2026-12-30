@@ -54,10 +54,7 @@ describe("nuxActions.forgetRecentDataPageIfMatches", () => {
       activeMilestoneKey: "share_data_page" as NuxProgress.MilestoneKey,
       activeStepIndex: 1,
     };
-    const nextState = nuxActions.forgetRecentDataPageIfMatches(
-      state,
-      "dash-1",
-    );
+    const nextState = nuxActions.forgetRecentDataPageIfMatches(state, "dash-1");
     expect(nextState.recentDataPageId).toBeUndefined();
     expect(nextState.activeMilestoneKey).toBeUndefined();
     expect(nextState.activeStepIndex).toBe(0);

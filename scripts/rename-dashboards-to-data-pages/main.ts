@@ -9,6 +9,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { renameMarkdown } from "./renameMarkdown.ts";
+import { renameSql } from "./renameSql.ts";
+import { renameTypeScript } from "./renameTypeScript.ts";
 import {
   renameComment,
   renameConfig,
@@ -16,8 +18,6 @@ import {
   renameValue,
   renameWords,
 } from "./renameWords.ts";
-import { renameSql } from "./renameSql.ts";
-import { renameTypeScript } from "./renameTypeScript.ts";
 
 const SKIPPED_PATHS =
   /^(?:(?:scripts\/rename-dashboards-to-data-pages|supabase\/migrations|supabase\/migration-upgrade-tests|apps\/desktop\/migrations|apps\/desktop\/scripts\/gen-sqlite-migrations|apps\/ava-video-producer|agent-skills|\.agents|\.claude|\.impeccable|\.videos|public)\/|docs\/(?!architecture\/|rules\/|nomenclature\/|code-reviews\/|plugin-authoring|adding-new-data-source-types|dashboards-and-visualizations-inventory))|\.gen\.|(?:^|\/)messages\.ts$|^(?:PRODUCT|DESIGN|README|AGENTS|CLAUDE)\.md$|^pnpm-lock\.yaml$/u;
@@ -65,7 +65,10 @@ function _renameSource(path: string, source: string): string | undefined {
 
 function _main(): void {
   const isCheck = process.argv.includes("--check");
-  const paths = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8", maxBuffer: 1e8 })
+  const paths = execFileSync("git", ["ls-files", "-z"], {
+    encoding: "utf8",
+    maxBuffer: 1e8,
+  })
     .split("\0")
     .filter((path) => {
       return (
@@ -78,9 +81,10 @@ function _main(): void {
   let numChanged = 0;
   for (const path of paths) {
     const nextPath = renamePath(path);
-    const source = /\.(?:tsx?|mts|sql|po|md|css|toml|json|sh|ya?ml|m?js)$/u.test(path)
-      ? readFileSync(path, "utf8")
-      : undefined;
+    const source =
+      /\.(?:tsx?|mts|sql|po|md|css|toml|json|sh|ya?ml|m?js)$/u.test(path)
+        ? readFileSync(path, "utf8")
+        : undefined;
     const nextSource =
       source !== undefined && /dashboard/iu.test(source)
         ? _renameSource(path, source)

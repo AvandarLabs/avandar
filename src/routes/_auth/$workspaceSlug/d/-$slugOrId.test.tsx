@@ -171,13 +171,13 @@ describe("/$workspaceSlug/d/$slugOrId", () => {
     render(<WorkspaceDataPagePage />);
 
     expect(result).toEqual({ kind: "render", dataPage });
-    expect(
-      makeDataPageRouteOutcomeFromWorkspaceRouteMock,
-    ).toHaveBeenCalledWith({
-      slugOrId: DATA_PAGE_SLUG,
-      workspaceSlug: WORKSPACE_SLUG,
-      deps: routeDepsSentinel,
-    });
+    expect(makeDataPageRouteOutcomeFromWorkspaceRouteMock).toHaveBeenCalledWith(
+      {
+        slugOrId: DATA_PAGE_SLUG,
+        workspaceSlug: WORKSPACE_SLUG,
+        deps: routeDepsSentinel,
+      },
+    );
     expect(
       makeDataPageRouteOutcomeFromWorkspaceRouteMock.mock.calls[0]?.[0].deps,
     ).toBe(routeDepsSentinel);

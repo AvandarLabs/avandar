@@ -1,6 +1,6 @@
-import { isDefined, prop } from "@avandar/utils";
 import { MAX_PARALLEL_CALLS } from "@ava-cli/DataPagesCli/CopyFilesCli/limitParallel/limitParallel";
 import { PublishedPageFiles } from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles/PublishedPageFiles";
+import { isDefined, prop } from "@avandar/utils";
 import type {
   FilesFolder,
   PublishedPage,
@@ -37,9 +37,7 @@ export type PublishedFilesStore = Readonly<{
    */
   deleteFiles: (
     options: Readonly<{ bucket: Bucket; paths: readonly string[] }>,
-  ) => Promise<
-    Readonly<{ removedPaths: readonly string[]; failure?: string }>
-  >;
+  ) => Promise<Readonly<{ removedPaths: readonly string[]; failure?: string }>>;
   /** A fingerprint of the whole content. */
   readHash: (location: FileLocation) => Promise<string>;
   /** Tries to open the file with the public key, as a visitor. */
@@ -386,9 +384,7 @@ async function _checkAsVisitor(
         line:
           `A visitor ${mustOpen ? "cannot" : "can"} open ` +
           `${folder}/${path}`,
-        nextStep: mustOpen
-          ? NEXT_STEPS.cannotOpen
-          : NEXT_STEPS.canOpenClosed,
+        nextStep: mustOpen ? NEXT_STEPS.cannotOpen : NEXT_STEPS.canOpenClosed,
       };
     };
     const [open, closed] = await Promise.all([
@@ -557,18 +553,14 @@ export async function runCopyFiles(options: CopyFilesOptions): Promise<0 | 1> {
   if (mode === "cleanUp" && problems.length === 0) {
     const oldFiles = _flatten(sources);
     if (isDryRun) {
-      writeLine(
-        `Would delete ${oldFiles.length} files in ${sourceFolder}/.`,
-      );
+      writeLine(`Would delete ${oldFiles.length} files in ${sourceFolder}/.`);
     } else {
       const result = await _deleteAll({
         store,
         folder: sourceFolder,
         files: oldFiles,
       });
-      writeLine(
-        `Deleted ${result.deleted.length} files in ${sourceFolder}/.`,
-      );
+      writeLine(`Deleted ${result.deleted.length} files in ${sourceFolder}/.`);
       problems.push(...result.problems);
     }
   }

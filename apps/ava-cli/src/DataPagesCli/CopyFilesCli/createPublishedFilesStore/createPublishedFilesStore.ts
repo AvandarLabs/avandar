@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
-import { prop } from "@avandar/utils";
-import { createClient } from "@supabase/supabase-js";
-import { readAllRows } from "$/db/supabase/readAllRows";
 import {
   limitParallel,
   MAX_PARALLEL_CALLS,
 } from "@ava-cli/DataPagesCli/CopyFilesCli/limitParallel/limitParallel";
+import { prop } from "@avandar/utils";
+import { createClient } from "@supabase/supabase-js";
+import { readAllRows } from "$/db/supabase/readAllRows";
 import type {
   PublishedPage,
   StoredFile,
@@ -82,7 +82,10 @@ export function createPublishedFilesStore(
   async function _findPageTable(): Promise<PageTable> {
     // Not a `head` request: its answer for an unknown table has no body, and
     // the client reads that as an empty table.
-    const { error } = await adminClient.from("data_pages").select("id").limit(1);
+    const { error } = await adminClient
+      .from("data_pages")
+      .select("id")
+      .limit(1);
     if (!error) {
       return "data_pages";
     }

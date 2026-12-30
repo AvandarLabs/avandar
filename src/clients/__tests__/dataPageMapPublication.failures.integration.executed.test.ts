@@ -173,9 +173,7 @@ describe("dashboard map publication failures", () => {
         createMapSnapshotFromMapId({
           mapId: scope === "map" ? uuid<AvaMap.Id>() : savedMap.id,
           workspaceId:
-            scope === "workspace"
-              ? uuid<Workspace.Id>()
-              : dataPage.workspaceId,
+            scope === "workspace" ? uuid<Workspace.Id>() : dataPage.workspaceId,
           loadedMap: inputsByMapId.get(savedMap.id)!,
         }),
       ).rejects.toThrow("unavailable or outside this workspace");

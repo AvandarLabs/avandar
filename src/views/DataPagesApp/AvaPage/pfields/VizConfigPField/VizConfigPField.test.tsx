@@ -15,8 +15,7 @@ import type { LegacyLocalFilter } from "../../pblocks/DataVizPBlock/DataVizPBloc
 
 const TEST_WORKSPACE_ID =
   "00000000-0000-4000-8000-000000000001" as Workspace.Id;
-const TEST_DATA_PAGE_ID =
-  "00000000-0000-4000-8000-000000000002" as DataPage.Id;
+const TEST_DATA_PAGE_ID = "00000000-0000-4000-8000-000000000002" as DataPage.Id;
 
 const editor = vi.hoisted<{
   dispatch: ReturnType<typeof vi.fn>;

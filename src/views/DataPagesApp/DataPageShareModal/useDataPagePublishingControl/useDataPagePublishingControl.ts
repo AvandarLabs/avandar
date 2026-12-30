@@ -116,12 +116,13 @@ function usePublishingFormState(
   initialDataPage: DataPage.T,
 ): PublishingFormState {
   const [currentDataPage, setCurrentDataPage] = useState(initialDataPage);
-  const [targetVisibility, setTargetVisibility] =
-    useState<DataPage.Visibility>(() => {
+  const [targetVisibility, setTargetVisibility] = useState<DataPage.Visibility>(
+    () => {
       return DataPagePublishingModule.getInitialTargetVisibility(
         initialDataPage,
       );
-    });
+    },
+  );
   const [slugInput, setSlugInput] = useState(currentDataPage.slug ?? "");
   const normalisedSlug = makeVanitySlugFromText(slugInput);
   return {

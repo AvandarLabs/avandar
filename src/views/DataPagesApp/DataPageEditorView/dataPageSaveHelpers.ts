@@ -35,9 +35,7 @@ export type SavePreparedDataPageOptions = {
 async function _prepareDocumentForSave(
   options: Readonly<Omit<SavePreparedDataPageOptions, "sequence">>,
 ): Promise<
-  | Awaited<
-      ReturnType<typeof DataPageColumnBindingPreparation.prepareDocument>
-    >
+  | Awaited<ReturnType<typeof DataPageColumnBindingPreparation.prepareDocument>>
   | undefined
 > {
   try {

@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Text, UnstyledButton } from "@mantine/core";
 import { IconCheck, IconLayoutDashboard } from "@tabler/icons-react";
 import { clsx } from "clsx";
-import { formatDataPageDate } from "@/views/DataPagesApp/DataPageListView/formatDataPageDate";
 import css from "@/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageModal.module.css";
+import { formatDataPageDate } from "@/views/DataPagesApp/DataPageListView/formatDataPageDate";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
 

@@ -61,9 +61,7 @@ export function NuxChecklistMilestoneList(props: Readonly<Props>): ReactNode {
             milestone={milestone}
             isDone={flags.isDone}
             isLocked={flags.isLocked}
-            lockedTooltip={
-              flags.shareDataPageBlocked ? blockedCopy : undefined
-            }
+            lockedTooltip={flags.shareDataPageBlocked ? blockedCopy : undefined}
             onOpen={() => {
               onOpenMilestone(milestone.key);
             }}

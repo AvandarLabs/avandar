@@ -3,9 +3,9 @@ import { DataPageConfigs } from "$/models/DataPage/DataPageConfig/DataPageConfig
 import { makeProjectionDescriptorsFromSql } from "$/models/queries/QueryResultColumnBindings/makeProjectionDescriptorsFromSql/makeProjectionDescriptorsFromSql";
 import { reconcileQueryResultColumnBindings } from "$/models/queries/QueryResultColumnBindings/reconcileQueryResultColumnBindings/reconcileQueryResultColumnBindings";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
+import { createDataVizBlock } from "@/views/DataExplorerApp/SaveToDataPageModal/createDataVizBlock/createDataVizBlock";
 import { makeSavedColumnBindingsFromDataVizProps } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/makeSavedColumnBindingsFromDataVizProps/makeSavedColumnBindingsFromDataVizProps";
 import { upgradeAvaPageData } from "@/views/DataPagesApp/AvaPage/utils/upgradeAvaPageData";
-import { createDataVizBlock } from "@/views/DataExplorerApp/SaveToDataPageModal/createDataVizBlock/createDataVizBlock";
 import type { Props as DataVizProps } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 
 it("reopens a serialized styled selection against a supported renamed QueryResult column", () => {

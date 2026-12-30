@@ -41,9 +41,7 @@ function useCardIdentity(): AgentDataPageCardIdentity | undefined {
  * the card shows its outcome after a reload and the agent hears of it on
  * the next turn.
  */
-export function AgentDataPageBlockPart(
-  props: DataMessagePartProps,
-): ReactNode {
+export function AgentDataPageBlockPart(props: DataMessagePartProps): ReactNode {
   const { t } = useLingui();
   const titleId = useId();
   const identity = useCardIdentity();

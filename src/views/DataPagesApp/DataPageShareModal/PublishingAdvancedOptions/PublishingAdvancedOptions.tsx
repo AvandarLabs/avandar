@@ -40,9 +40,7 @@ export function PublishingAdvancedOptions({
               <MapColumnsError onRetry={publishing.onRetryMapEditorColumns} />
             ) : null}
             {publishing.targetVisibility === "public" ? (
-              <PublishMapLayersPreview
-                dataPage={publishing.currentDataPage}
-              />
+              <PublishMapLayersPreview dataPage={publishing.currentDataPage} />
             ) : null}
           </Stack>
         </Accordion.Panel>

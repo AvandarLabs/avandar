@@ -275,17 +275,15 @@ describe("createConversationAgentHost placeholders", () => {
   });
 
   it("puts the real value in a dashboard card's block", async () => {
-    addAgentDataPageBlockMock.mockImplementation(
-      async ({ cards, request }) => {
-        cards.push(
-          AgentDataPageBlock.create({
-            block: request.block,
-            candidates: [{ id: "data-page-1", name: "Mortality" }],
-          }),
-        );
-        return { kind: "card_shown" };
-      },
-    );
+    addAgentDataPageBlockMock.mockImplementation(async ({ cards, request }) => {
+      cards.push(
+        AgentDataPageBlock.create({
+          block: request.block,
+          candidates: [{ id: "data-page-1", name: "Mortality" }],
+        }),
+      );
+      return { kind: "card_shown" };
+    });
     const state = makeAgentStateWithKings(makeAgentTurn("data_page"));
 
     await createConversationAgentHost(state).addDataPageBlock!({

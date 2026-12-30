@@ -264,8 +264,7 @@ async function _stagePublishSnapshot(
     }
   >,
 ): Promise<{ claimedDataPage: DataPage.T; snapshotRevision: string }> {
-  const { bucket, context, dataPage, logger, mapSnapshots, prepared } =
-    options;
+  const { bucket, context, dataPage, logger, mapSnapshots, prepared } = options;
   const claimedDataPage = await createTransitionClaim({
     context,
     dataPage,

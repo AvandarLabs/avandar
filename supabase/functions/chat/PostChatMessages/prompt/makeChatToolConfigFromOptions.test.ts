@@ -153,9 +153,9 @@ describe("makeChatToolConfigFromOptions", () => {
     expect(
       generateSql?.function.parameters.properties.sql?.description,
     ).toContain("aliases");
-    expect(
-      dataPage?.function.parameters.properties.sql?.description,
-    ).toContain("aliases");
+    expect(dataPage?.function.parameters.properties.sql?.description).toContain(
+      "aliases",
+    );
     expect(
       dataPage?.function.parameters.properties.sql?.description,
     ).not.toContain("dataset ids");

@@ -13,11 +13,7 @@ import { CovidTruthSql as Sql } from "./covidTruthSql";
 import type { AgentGadgetContext } from "$/agent/mentions/AgentGadgetContext";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { ChatGeneratedDataPageBlock } from "$/types/chat.types";
-import type {
-  EvalDataPage,
-  EvalQuestion,
-  GradeContext,
-} from "../EvalQuestion";
+import type { EvalDataPage, EvalQuestion, GradeContext } from "../EvalQuestion";
 import type { Verdict } from "../grading/ResultMatchers";
 
 /** Fixed ids, so a run's prompts are the same every time. */

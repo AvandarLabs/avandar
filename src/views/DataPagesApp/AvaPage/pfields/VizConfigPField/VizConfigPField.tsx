@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
-import { VizConfigContent } from "@/views/DataPagesApp/AvaPage/pfields/VizConfigPField/VizConfigContent";
 import { useDataQuery } from "@/views/DataExplorerApp/useDataQuery/useDataQuery";
+import { VizConfigContent } from "@/views/DataPagesApp/AvaPage/pfields/VizConfigPField/VizConfigContent";
 import { useDataVizAuthoring } from "../useDataVizAuthoring/useDataVizAuthoring";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";

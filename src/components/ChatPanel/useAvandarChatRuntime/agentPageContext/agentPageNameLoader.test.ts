@@ -52,9 +52,7 @@ describe("createAgentPageNameLoader", () => {
   });
 
   it("treats a dashboard from another workspace as missing", async () => {
-    dataPageClient.getById.mockResolvedValue(
-      _dataPageRow(OTHER_WORKSPACE_ID),
-    );
+    dataPageClient.getById.mockResolvedValue(_dataPageRow(OTHER_WORKSPACE_ID));
 
     const loader = createAgentPageNameLoader(WORKSPACE_ID);
 
@@ -65,9 +63,7 @@ describe("createAgentPageNameLoader", () => {
     dataPageClient.getAll.mockResolvedValue([_dataPageRow(WORKSPACE_ID)]);
 
     const dataPage =
-      await createAgentPageNameLoader(WORKSPACE_ID).getDataPage(
-        "measles-2026",
-      );
+      await createAgentPageNameLoader(WORKSPACE_ID).getDataPage("measles-2026");
 
     expect(dataPageClient.getAll).toHaveBeenCalledWith({
       where: {
@@ -81,9 +77,7 @@ describe("createAgentPageNameLoader", () => {
   });
 
   it("treats a slug match from another workspace as missing", async () => {
-    dataPageClient.getAll.mockResolvedValue([
-      _dataPageRow(OTHER_WORKSPACE_ID),
-    ]);
+    dataPageClient.getAll.mockResolvedValue([_dataPageRow(OTHER_WORKSPACE_ID)]);
 
     const loader = createAgentPageNameLoader(WORKSPACE_ID);
 

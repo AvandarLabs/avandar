@@ -105,10 +105,7 @@ function _readAttachedFlag({
  */
 export function getDataPageContextFromTurnBlocks(
   blocks: string,
-  previous: Pick<
-    TurnDataPageContext,
-    "isPageDataPage" | "isAttachedDataPage"
-  >,
+  previous: Pick<TurnDataPageContext, "isPageDataPage" | "isAttachedDataPage">,
 ): TurnDataPageContext {
   const mentioned = _readBlock({ blocks, tag: "mentioned" }) ?? "";
   return {

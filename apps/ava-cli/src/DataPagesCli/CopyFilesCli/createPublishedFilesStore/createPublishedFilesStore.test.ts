@@ -83,10 +83,7 @@ function _database(
 }
 
 function _unknownTable(): Response {
-  return _json(
-    { code: "PGRST205", message: "Could not find the table" },
-    404,
-  );
+  return _json({ code: "PGRST205", message: "Could not find the table" }, 404);
 }
 
 /** The Storage API's answer when a rule keeps a file from a visitor. */
@@ -140,10 +137,7 @@ describe("createPublishedFilesStore, the pages", () => {
   it("says why when the database does not answer the question", async () => {
     const { store } = _setUp(
       _database({
-        data_pages: _json(
-          { code: "42501", message: "permission denied" },
-          403,
-        ),
+        data_pages: _json({ code: "42501", message: "permission denied" }, 403),
       }),
     );
 

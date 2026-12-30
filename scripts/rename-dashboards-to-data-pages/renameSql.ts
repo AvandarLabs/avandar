@@ -21,7 +21,10 @@ export function renameSql(source: string): string {
   for (const match of source.matchAll(SQL_PARTS_REGEX)) {
     const [text, comment, quotedName] = match;
     parts.push(renameWords(source.slice(lastEnd, match.index), "value"));
-    if (comment !== undefined || (quotedName !== undefined && /\s/u.test(text))) {
+    if (
+      comment !== undefined ||
+      (quotedName !== undefined && /\s/u.test(text))
+    ) {
       parts.push(renameComment(text));
     } else if (/\s/u.test(text) && !/[{"]/u.test(text)) {
       parts.push(renameNamesInSentence(renameTables(text)));

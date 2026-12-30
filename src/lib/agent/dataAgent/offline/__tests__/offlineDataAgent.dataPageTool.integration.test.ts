@@ -362,13 +362,11 @@ describe("offline dashboard tool after a failed turn", () => {
 
   it("follows the turn the model heard when its call then failed", async () => {
     const { agent, requests, setIsDown } = _createFlakyOfflineAgent();
-    const [dataPageText, explorerText, unchangedExplorerText] = buildTurnTexts(
-      [
-        { message: "how many deaths in total?", page: DATA_PAGE_PAGE },
-        { message: "how many deaths in Ohio?", page: EXPLORER_PAGE },
-        { message: "how many deaths in Utah?", page: EXPLORER_PAGE },
-      ],
-    );
+    const [dataPageText, explorerText, unchangedExplorerText] = buildTurnTexts([
+      { message: "how many deaths in total?", page: DATA_PAGE_PAGE },
+      { message: "how many deaths in Ohio?", page: EXPLORER_PAGE },
+      { message: "how many deaths in Utah?", page: EXPLORER_PAGE },
+    ]);
     await agent.ask({ message: dataPageText! });
     setIsDown(true);
     await expect(agent.ask({ message: explorerText! })).rejects.toThrow(

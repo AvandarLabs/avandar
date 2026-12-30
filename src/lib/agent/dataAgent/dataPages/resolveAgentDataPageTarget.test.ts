@@ -88,9 +88,7 @@ describe("resolveAgentDataPageTarget", () => {
 
   it("goes to the editor when the one match is open there", async () => {
     await expect(
-      resolveAgentDataPageTarget(
-        _options({ openEditorDataPageId: COVID.id }),
-      ),
+      resolveAgentDataPageTarget(_options({ openEditorDataPageId: COVID.id })),
     ).resolves.toEqual({ kind: "editor", dataPageId: COVID.id });
   });
 

@@ -92,8 +92,7 @@ function _createQetlClient(
     snapshotRevision: string;
   }>,
 ): IQueryMediator {
-  const { bucket, dataPageId, publishedDatasetIds, snapshotRevision } =
-    options;
+  const { bucket, dataPageId, publishedDatasetIds, snapshotRevision } = options;
   const owner = { bucket, dataPageId, snapshotRevision } as const;
   return QueryMediatorFactory.create("QueryMediator", {
     state: {

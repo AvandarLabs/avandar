@@ -80,8 +80,7 @@ export function useNuxNavigation(): (key: NuxProgress.MilestoneKey) => void {
         key,
         navigate,
         pathname,
-        recentDataPageId:
-          state.recentDataPageId ?? artifacts?.latestDataPageId,
+        recentDataPageId: state.recentDataPageId ?? artifacts?.latestDataPageId,
         recentDatasetId: state.recentDatasetId,
         workspaceSlug: workspace.slug,
       });

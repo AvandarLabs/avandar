@@ -95,10 +95,7 @@ export function makeTile(
 }
 
 /** A data page of `count` ordinary charts, each with SQL. */
-export function makeFullDataPage(
-  name: string,
-  count = 12,
-): AgentGadgetContext {
+export function makeFullDataPage(name: string, count = 12): AgentGadgetContext {
   return {
     kind: "data_page",
     ref: makeRef("data_page"),

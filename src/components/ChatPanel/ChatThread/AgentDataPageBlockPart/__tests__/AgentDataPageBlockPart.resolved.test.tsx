@@ -268,9 +268,7 @@ describe("AgentDataPageBlockPart resolved card", () => {
       block: { kind: "Map", mapId: M1, name: "Fake" },
     };
     render(
-      <AgentDataPageBlockPart
-        {..._props(rawCard as AgentDataPageBlockData)}
-      />,
+      <AgentDataPageBlockPart {..._props(rawCard as AgentDataPageBlockData)} />,
     );
     expect(await screen.findByText("Origins")).toBeVisible();
     expect(screen.queryByText("Fake")).toBeNull();

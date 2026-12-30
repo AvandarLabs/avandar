@@ -30,9 +30,7 @@ export type DataPageMutationConfig = {
  * and cleanup units do not have to import the client they are wired into.
  */
 export type DataPageMutationContext = DataPageMutationConfig & {
-  getDataPageById: (
-    dataPageId: DataPage.Id,
-  ) => Promise<DataPage.T | undefined>;
+  getDataPageById: (dataPageId: DataPage.Id) => Promise<DataPage.T | undefined>;
   getPublishSettings: (
     dataPageId: DataPage.Id,
   ) => Promise<SavedPublishSettings>;

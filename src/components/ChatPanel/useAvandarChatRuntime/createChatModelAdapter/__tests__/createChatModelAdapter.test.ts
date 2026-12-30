@@ -282,9 +282,7 @@ describe("createChatModelAdapter", () => {
 
   it("opts into supportsDataPageMaps on web but omits it on desktop", async () => {
     await askSimple(createTestAdapter("data_pages"));
-    expect(apiPostMock.mock.calls[0]?.[0].body.supportsDataPageMaps).toBe(
-      true,
-    );
+    expect(apiPostMock.mock.calls[0]?.[0].body.supportsDataPageMaps).toBe(true);
 
     apiPostMock.mockClear();
     document.documentElement.dataset.avaPlatform = "desktop";

@@ -1,11 +1,11 @@
 import { Tabs } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { useNLPQuery } from "@/views/DataExplorerApp/QueryForm/useNLPQuery";
 import { ManualQueryTabPanel } from "@/views/DataPagesApp/AvaPage/pfields/NLQueryPField/ManualQueryTabPanel";
 import { PromptTabPanel } from "@/views/DataPagesApp/AvaPage/pfields/NLQueryPField/PromptTabPanel";
 import { SqlTabPanel } from "@/views/DataPagesApp/AvaPage/pfields/NLQueryPField/SqlTabPanel";
 import { useDataPageManualQueryState } from "@/views/DataPagesApp/AvaPage/pfields/NLQueryPField/useDataPageManualQueryState/useDataPageManualQueryState";
-import { useNLPQuery } from "@/views/DataExplorerApp/QueryForm/useNLPQuery";
 import type { AvaPageFieldProps } from "@/views/DataPagesApp/AvaPage/AvaPage.types";
 import type { ReactElement } from "react";
 

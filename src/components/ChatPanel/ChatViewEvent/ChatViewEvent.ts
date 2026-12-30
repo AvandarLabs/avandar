@@ -97,9 +97,7 @@ export const ChatViewEvent = {
       ...(pageContext.openDatasetId
         ? { openDatasetId: pageContext.openDatasetId }
         : {}),
-      ...(pageContext.dataPageId
-        ? { dataPageId: pageContext.dataPageId }
-        : {}),
+      ...(pageContext.dataPageId ? { dataPageId: pageContext.dataPageId } : {}),
     };
   },
 

@@ -28,9 +28,7 @@ export function loadCaseActivityDraft(
     if (storedValue === null) {
       return undefined;
     }
-    const parsedValue: unknown = JSON.parse(
-      translateStoredNames(storedValue),
-    );
+    const parsedValue: unknown = JSON.parse(translateStoredNames(storedValue));
     return isRichTextDocument(parsedValue) ? parsedValue : undefined;
   } catch {
     return undefined;

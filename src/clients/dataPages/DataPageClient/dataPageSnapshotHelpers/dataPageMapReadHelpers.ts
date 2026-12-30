@@ -250,9 +250,7 @@ async function _loadPublishInputs({
   includeCharts: boolean;
 }>): Promise<PublishDatasetInputs> {
   const mapIds =
-    visibility === "public"
-      ? DataPageMapBlocks.getMapIds(dataPage.config)
-      : [];
+    visibility === "public" ? DataPageMapBlocks.getMapIds(dataPage.config) : [];
   const chartIds = includeCharts
     ? getDatasetIdsFromDataPageConfig(dataPage.config)
     : [];

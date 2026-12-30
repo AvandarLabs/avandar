@@ -38,12 +38,9 @@ describe("renameWords", () => {
     "dashboard_card",
     "dashboard_maps",
     "dashboard-mention",
-  ])(
-    "keeps %s",
-    (name) => {
-      expect(renameWords(name, "code")).toBe(name);
-    },
-  );
+  ])("keeps %s", (name) => {
+    expect(renameWords(name, "code")).toBe(name);
+  });
 });
 
 describe("renameValue", () => {
@@ -53,20 +50,35 @@ describe("renameValue", () => {
     ["dashboard-list", "data-page-list"],
     // A folder in storage, and an address of our server
     ["dashboards/${id}/revisions", "data-pages/${id}/revisions"],
-    ["supabase/functions/dashboards/index.ts", "supabase/functions/data-pages/index.ts"],
+    [
+      "supabase/functions/dashboards/index.ts",
+      "supabase/functions/data-pages/index.ts",
+    ],
     ["supabase/functions/dashboards", "supabase/functions/data-pages"],
     // A folder of our code
-    ["src/clients/dashboards/DashboardClient.ts", "src/clients/dataPages/DataPageClient.ts"],
+    [
+      "src/clients/dashboards/DashboardClient.ts",
+      "src/clients/dataPages/DataPageClient.ts",
+    ],
     // Addresses in the app
-    ["/$workspaceSlug/dashboards/$dashboardId", "/$workspaceSlug/dashboards/$dataPageId"],
+    [
+      "/$workspaceSlug/dashboards/$dashboardId",
+      "/$workspaceSlug/dashboards/$dataPageId",
+    ],
     ["/public/dashboards/abc", "/public/dashboards/abc"],
     // A folder inside a storage bucket
-    ["/storage/v1/object/published/dashboards/${id}/revisions/", "/storage/v1/object/published/data-pages/${id}/revisions/"],
+    [
+      "/storage/v1/object/published/dashboards/${id}/revisions/",
+      "/storage/v1/object/published/data-pages/${id}/revisions/",
+    ],
     ["published-private/dashboards", "published-private/data-pages"],
     ["published\\/dashboards\\/", "published\\/data-pages\\/"],
     ["^/([^/]+)/dashboards${END}", "^/([^/]+)/dashboards${END}"],
     ["tabler-icon-layout-dashboard", "tabler-icon-layout-dashboard"],
-    ["20260816020300_STORAGE-dashboard-snapshot-buckets.sql", "20260816020300_STORAGE-dashboard-snapshot-buckets.sql"],
+    [
+      "20260816020300_STORAGE-dashboard-snapshot-buckets.sql",
+      "20260816020300_STORAGE-dashboard-snapshot-buckets.sql",
+    ],
   ])("writes %s as %s", (before, after) => {
     expect(renameValue(before)).toBe(after);
   });
@@ -145,13 +157,28 @@ describe("renameComment", () => {
 
 describe("renamePath", () => {
   it.each([
-    ["src/views/DashboardApp/DashboardListView.tsx", "src/views/DataPagesApp/DataPageListView.tsx"],
-    ["src/clients/dashboards/DashboardClient.ts", "src/clients/dataPages/DataPageClient.ts"],
-    ["supabase/schemas/10.dashboards.sql", "supabase/schemas/10.data_pages.sql"],
-    ["supabase/functions/dashboards/index.ts", "supabase/functions/data-pages/index.ts"],
+    [
+      "src/views/DashboardApp/DashboardListView.tsx",
+      "src/views/DataPagesApp/DataPageListView.tsx",
+    ],
+    [
+      "src/clients/dashboards/DashboardClient.ts",
+      "src/clients/dataPages/DataPageClient.ts",
+    ],
+    [
+      "supabase/schemas/10.dashboards.sql",
+      "supabase/schemas/10.data_pages.sql",
+    ],
+    [
+      "supabase/functions/dashboards/index.ts",
+      "supabase/functions/data-pages/index.ts",
+    ],
     ["@sbfn/dashboards/dashboards.types", "@sbfn/data-pages/dataPages.types"],
     // The folder is part of the address
-    ["src/routes/_auth/$workspaceSlug/dashboards/index.tsx", "src/routes/_auth/$workspaceSlug/dashboards/index.tsx"],
+    [
+      "src/routes/_auth/$workspaceSlug/dashboards/index.tsx",
+      "src/routes/_auth/$workspaceSlug/dashboards/index.tsx",
+    ],
   ])("moves %s to %s", (before, after) => {
     expect(renamePath(before)).toBe(after);
   });

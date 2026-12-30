@@ -288,9 +288,9 @@ describe("chained offline map intent recovery across rebuilds and restores (P5-R
       JSON.stringify({ action: "reply", text: "Reconnect for maps." }),
       JSON.stringify({ action: "reply", text: "Reconnect to add saved maps." }),
     ]);
-    const { askOffline, createConversation, addDataPageBlock } = _buildHarness(
-      { llm },
-    );
+    const { askOffline, createConversation, addDataPageBlock } = _buildHarness({
+      llm,
+    });
 
     await askOffline(["Show me a map of cases"]);
     const switchStart = requests.length;

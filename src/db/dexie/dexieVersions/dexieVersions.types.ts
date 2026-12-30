@@ -42,8 +42,14 @@ type LegacyLocalPublicDatasetModel = DexieCrudModelSpec<{
 export type AvaDexieSchemas = {
   v1: { version: 1; models: [LegacyLocalDatasetEntryModel] };
   v2: { version: 2; models: [LocalDatasetModel] };
-  v3: { version: 3; models: [LocalDatasetModel, LegacyLocalPublicDatasetModel] };
-  v4: { version: 4; models: [LocalDatasetModel, LegacyLocalPublicDatasetModel] };
+  v3: {
+    version: 3;
+    models: [LocalDatasetModel, LegacyLocalPublicDatasetModel];
+  };
+  v4: {
+    version: 4;
+    models: [LocalDatasetModel, LegacyLocalPublicDatasetModel];
+  };
   v5: {
     version: 5;
     models: [

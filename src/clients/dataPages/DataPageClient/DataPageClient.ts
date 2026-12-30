@@ -28,9 +28,7 @@ async function _validateDataPageSlug(
     visibility: PublishedVisibility;
   }>,
 ): Promise<{ isValid: true } | DataPageSlugValidationFailure> {
-  const logger = options.config.clientLogger.appendName(
-    "validateDataPageSlug",
-  );
+  const logger = options.config.clientLogger.appendName("validateDataPageSlug");
   logger.log("Checking dashboard slug availability", options);
   return APIClient.post({
     route: "data-pages/validate-slug",

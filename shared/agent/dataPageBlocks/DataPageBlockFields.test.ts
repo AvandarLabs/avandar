@@ -236,9 +236,9 @@ describe("isMapDataPageBlockInput", () => {
     expect(DataPageBlockFields.isMapDataPageBlockInput({ kind: "Map" })).toBe(
       true,
     );
-    expect(
-      DataPageBlockFields.isMapDataPageBlockInput({ kind: " Map " }),
-    ).toBe(true);
+    expect(DataPageBlockFields.isMapDataPageBlockInput({ kind: " Map " })).toBe(
+      true,
+    );
     expect(
       DataPageBlockFields.isMapDataPageBlockInput({ kind: "\tmap\n" }),
     ).toBe(true);

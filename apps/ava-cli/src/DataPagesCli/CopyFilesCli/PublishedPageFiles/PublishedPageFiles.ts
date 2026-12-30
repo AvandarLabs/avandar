@@ -27,8 +27,7 @@ export type StoredFile = Readonly<{
 /** Marks files that were stored before each publication had its own folder. */
 const LEGACY_SNAPSHOT_REVISION = "00000000-0000-0000-0000-000000000000";
 const UUID_REGEX = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
-const QUOTED_UUID_REGEX =
-  /"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})"/giu;
+const QUOTED_UUID_REGEX = /"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})"/giu;
 const PARSER = new Parser();
 
 function _getDatasetIds(sql: string): string[] {

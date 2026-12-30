@@ -145,9 +145,7 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
   it("masks a mentioned name that page SQL revealed", async () => {
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
     createAgentPageContextMock.mockResolvedValueOnce(
-      makeDataPageWithTile(
-        `SELECT * FROM t WHERE "patient_name" = 'Jane Doe'`,
-      ),
+      makeDataPageWithTile(`SELECT * FROM t WHERE "patient_name" = 'Jane Doe'`),
     );
 
     await runDataAgentTurn(

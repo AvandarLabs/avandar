@@ -57,15 +57,17 @@ function _makePageWithSql(rawSql: string): PublishedPage {
   };
 }
 
+type SetUpOptions = {
+  pages?: PublishedPage[];
+  files?: Record<string, string>;
+  openFolder?: FilesFolder;
+  busyPageIds?: string[];
+  missingBefore?: string[];
+};
+
 /** Storage in memory: `published/dashboards/<page>/...` to its content. */
 function _setUp(
-  options: Readonly<{
-    pages?: PublishedPage[];
-    files?: Record<string, string>;
-    openFolder?: FilesFolder;
-    busyPageIds?: string[];
-    missingBefore?: string[];
-  }> = {},
+  options: Readonly<SetUpOptions> = {},
 ) {
   const files = new Map(
     Object.entries(
@@ -394,9 +396,7 @@ describe("runCopyFiles, which files a page needs", () => {
   });
 
   it("finds the file of a dataset that a query spells in capitals", async () => {
-    const page = _makePageWithSql(
-      `SELECT * FROM "${DATASET.toUpperCase()}"`,
-    );
+    const page = _makePageWithSql(`SELECT * FROM "${DATASET.toUpperCase()}"`);
     const { run } = _setUp({ openFolder: "data-pages", pages: [page] });
 
     await expect(run("copy")).resolves.toBe(0);

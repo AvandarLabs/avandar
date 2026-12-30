@@ -7,10 +7,10 @@ import {
 } from "$/agent/dataAgent/dataAgentTools.ts";
 import { makeDataAgentToolsFromPluginAiTools } from "$/agent/dataAgent/makeDataAgentToolsFromPluginAiTools.ts";
 import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen.ts";
-import type { DataPageMapContext } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt.ts";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types.ts";
+import type { DataPageMapContext } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import type { Context, Message } from "@earendil-works/pi-ai";
 
 const CONVERSATION_ROLES = new Set(["user", "assistant", "toolResult"]);

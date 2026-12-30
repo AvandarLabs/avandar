@@ -20,11 +20,11 @@ describe("ShareUrlQrModal", () => {
   it("downloads the QR code as a dashboard-qr PNG", async () => {
     const downloadedNames: string[] = [];
     vi.spyOn(Date, "now").mockReturnValue(123);
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      downloadedNames.push(this.download);
-    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+      function (this: HTMLAnchorElement) {
+        downloadedNames.push(this.download);
+      },
+    );
     render(
       <ShareUrlQrModal
         url="https://example.com/d/page"

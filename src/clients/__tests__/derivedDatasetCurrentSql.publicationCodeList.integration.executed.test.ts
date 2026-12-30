@@ -8,9 +8,9 @@ import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { uuid } from "$/lib/uuid";
 import { DataPageParsers } from "$/models/DataPage/DataPageParsers";
-import { publishDataPage } from "@/clients/dataPages/DataPageClient/publishDataPage";
 import { DataDictionaryCodeListClient } from "@/clients/dataDictionaries/DataDictionaryCodeListClient";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
+import { publishDataPage } from "@/clients/dataPages/DataPageClient/publishDataPage";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { DexieRelationCache } from "@/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -27,11 +27,11 @@ import {
   createConceptPublicationFixture,
   createMapPublicationFixture,
 } from "./mapPublication.fixtures";
-import type { DataPage } from "$/models/DataPage/DataPage";
 import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { WarmNativeRun } from "./dataPageVirtualChartCache.helpers";

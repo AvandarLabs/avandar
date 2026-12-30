@@ -105,14 +105,16 @@ function _getLoneWord(word: string, context: WordContext): string {
   return `${isCapital ? "Data" : "data"}${isPlural ? "Pages" : "Page"}`;
 }
 
+type RenamePartOptions = {
+  word: string;
+  before: string;
+  after: string;
+  context: WordContext;
+  isPrivateName: boolean;
+};
+
 function _renamePart(
-  options: Readonly<{
-    word: string;
-    before: string;
-    after: string;
-    context: WordContext;
-    isPrivateName: boolean;
-  }>,
+  options: Readonly<RenamePartOptions>,
 ): string {
   const { after, before, context, isPrivateName, word } = options;
   const isPlural = word.toLowerCase().endsWith("s");
@@ -236,7 +238,10 @@ export function renameValue(text: string): string {
     .replace(PUBLISHED_FOLDER_REGEX, "data-pages")
     .replace(/(?<=functions\/)dashboards(?=$|[/`"'])/gu, "data-pages")
     .replace(/(?<=tests\/database\/)dashboards(?=\/)/gu, "data_pages")
-    .replace(/(?<=\b(?:clients|dataAgent)\/)dashboards(?=$|[/`"'])/gu, "dataPages")
+    .replace(
+      /(?<=\b(?:clients|dataAgent)\/)dashboards(?=$|[/`"'])/gu,
+      "dataPages",
+    )
     .replace(/(?<=\/)dashboards(?=$|\$\{|[/`"'?#\\)])/gu, "\u0000")
     .replace(STORAGE_FOLDER_REGEX, "data-pages")
     .replace(NAME_REGEX, (name, offset: number, whole: string) => {
@@ -265,9 +270,15 @@ export function renameConfig(source: string): string {
 const FOLDER_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
   // Folders of an address in the app keep their name.
   [/^(src\/routes\/.*)$/u, "$1"],
-  [/(^|\/)supabase\/functions\/dashboards(?=\/|$)/u, "$1supabase/functions/data-pages"],
+  [
+    /(^|\/)supabase\/functions\/dashboards(?=\/|$)/u,
+    "$1supabase/functions/data-pages",
+  ],
   [/^@sbfn\/dashboards(?=\/|$)/u, "@sbfn/data-pages"],
-  [/(^|\/)supabase\/tests\/database\/dashboards(?=\/|$)/u, "$1supabase/tests/database/data_pages"],
+  [
+    /(^|\/)supabase\/tests\/database\/dashboards(?=\/|$)/u,
+    "$1supabase/tests/database/data_pages",
+  ],
   [/(^|\/)(clients|dataAgent)\/dashboards(?=\/|$)/u, "$1$2/dataPages"],
 ];
 
@@ -284,7 +295,10 @@ export function renamePath(path: string): string {
         : segment
             .split(".")
             .map((part) => {
-              return renameWords(part, path.endsWith(".sql") ? "value" : "code");
+              return renameWords(
+                part,
+                path.endsWith(".sql") ? "value" : "code",
+              );
             })
             .join(".");
     })

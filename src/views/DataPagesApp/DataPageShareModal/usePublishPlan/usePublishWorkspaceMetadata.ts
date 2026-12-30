@@ -24,9 +24,7 @@ export function usePublishWorkspaceMetadata({
   return useQuery({
     queryKey: ["publish-workspace-metadata", dataPage, targetVisibility],
     queryFn: async () => {
-      const metadata = await loadPublishWorkspaceMetadata(
-        dataPage.workspaceId,
-      );
+      const metadata = await loadPublishWorkspaceMetadata(dataPage.workspaceId);
       nextWorkspaceMetadataVersion += 1;
       return { metadata, version: nextWorkspaceMetadataVersion };
     },

@@ -28,9 +28,7 @@ describe("AgentDataPageBlock", () => {
     });
 
     expect(card).not.toHaveProperty("summary");
-    expect(AgentDataPageBlock.parse({ ...card, summary: "old" })).toEqual(
-      card,
-    );
+    expect(AgentDataPageBlock.parse({ ...card, summary: "old" })).toEqual(card);
   });
 
   it("rejects stored data whose block is invalid or has no candidate", () => {

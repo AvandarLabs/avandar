@@ -14,10 +14,7 @@ describe("mention privacy attacks that held", () => {
   const describedFilter = makeTile("Visits", PERSONAL_SQL);
 
   it.each<[string, AgentGadgetContext]>([
-    [
-      "a mentioned dashboard's name",
-      makeFullDataPage("Jane Doe follow-up", 1),
-    ],
+    ["a mentioned dashboard's name", makeFullDataPage("Jane Doe follow-up", 1)],
     ["another tile's title", makeTile("Jane Doe by month", "SELECT 1")],
     [
       "another tile's dashboard name",

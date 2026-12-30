@@ -57,30 +57,28 @@ it.each([
     queryClient: client,
     filters: [],
   });
-  const savedDocument = await DataPageColumnBindingPreparation.prepareDocument(
-    {
-      data: {
-        ...DataPageConfigs.makeEmpty(),
-        content: [
-          { type: "DataViz", props: edited },
-          {
-            type: "Filter",
-            props: {
-              id: "filter-block",
-              filterId: "filter",
-              columnName: "region",
-              label: "Region",
-              mode: "select_single",
-              defaultValue: "North",
-              optionsRaw: "North,South",
-            },
+  const savedDocument = await DataPageColumnBindingPreparation.prepareDocument({
+    data: {
+      ...DataPageConfigs.makeEmpty(),
+      content: [
+        { type: "DataViz", props: edited },
+        {
+          type: "Filter",
+          props: {
+            id: "filter-block",
+            filterId: "filter",
+            columnName: "region",
+            label: "Region",
+            mode: "select_single",
+            defaultValue: "North",
+            optionsRaw: "North,South",
           },
-        ],
-      } as AvaPageData,
-      auth: AUTH,
-      queryClient: client,
-    },
-  );
+        },
+      ],
+    } as AvaPageData,
+    auth: AUTH,
+    queryClient: client,
+  });
   const saved = savedDocument.content[0]!.props;
   expect(JSON.stringify(props)).toBe(original);
   const reopened = JSON.parse(JSON.stringify(saved)) as Props & { id: string };

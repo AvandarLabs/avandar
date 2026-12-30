@@ -1,5 +1,5 @@
-import { DataPageConfigs } from "$/models/DataPage/DataPageConfig/DataPageConfigs";
 import { describe, expect, it, vi } from "vitest";
+import { DataPageConfigs } from "$/models/DataPage/DataPageConfig/DataPageConfigs";
 import { fireEvent, render, screen } from "@/test-utils";
 import { ExportPdfModal } from "@/views/DataPagesApp/DataPageEditorView/ExportPdfModal/ExportPdfModal";
 import type { DataPage } from "$/models/DataPage/DataPage";

@@ -41,8 +41,7 @@ function useLiveConfirmRefs(
         liveIdentityRef.current.workspaceId === started.identity.workspaceId &&
         liveIdentityRef.current.userId === started.identity.userId &&
         liveIdentityRef.current.sessionId === started.identity.sessionId &&
-        liveEditorStateRef.current.activeDataPageId ===
-          started.activeDataPageId
+        liveEditorStateRef.current.activeDataPageId === started.activeDataPageId
       );
     };
   };

@@ -207,9 +207,7 @@ function useCreateMapDataPage(
  * Adds a map to one of the user's data pages, or creates a data page holding
  * it, then shows a toast that links to the data page editor.
  */
-export function useAddMapToDataPage(
-  options: Options,
-): AddMapToDataPageActions {
+export function useAddMapToDataPage(options: Options): AddMapToDataPageActions {
   const updateActions = useUpdateMapDataPage(options);
   const [createDataPage, isCreating] = useCreateMapDataPage(options);
   return {

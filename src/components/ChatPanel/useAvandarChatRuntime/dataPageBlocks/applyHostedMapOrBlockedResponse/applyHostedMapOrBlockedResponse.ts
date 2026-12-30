@@ -64,8 +64,7 @@ function _isLiveDataPageTargetCurrent(turn: MapTurnContext): boolean {
   if (!shouldQueueDataPageBlock(targetDataPageId)) {
     return false;
   }
-  const activeDataPageId =
-    turn.dataPageEditorStateRef.current.activeDataPageId;
+  const activeDataPageId = turn.dataPageEditorStateRef.current.activeDataPageId;
   if (activeDataPageId !== undefined) {
     return activeDataPageId === targetDataPageId;
   }
@@ -89,10 +88,7 @@ async function _checkMapTargetDataPageEditability(
 
 function _makeChatResultFromVerifiedMapOutcome(options: {
   turn: MapTurnContext;
-  block: Extract<
-    NonNullable<ChatResponse.T["dataPageBlock"]>,
-    { kind: "Map" }
-  >;
+  block: Extract<NonNullable<ChatResponse.T["dataPageBlock"]>, { kind: "Map" }>;
   mapResult: Awaited<ReturnType<typeof readChatMap>>;
   editability: "editable" | "denied" | "network_error";
 }): ChatModelRunResult {
@@ -124,10 +120,7 @@ function _makeChatResultFromVerifiedMapOutcome(options: {
 
 async function _applyMapBlock(options: {
   turn: MapTurnContext;
-  block: Extract<
-    NonNullable<ChatResponse.T["dataPageBlock"]>,
-    { kind: "Map" }
-  >;
+  block: Extract<NonNullable<ChatResponse.T["dataPageBlock"]>, { kind: "Map" }>;
 }): Promise<ChatModelRunResult> {
   const { turn, block } = options;
   if (!_isLiveDataPageTargetCurrent(turn)) {

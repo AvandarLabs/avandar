@@ -14,15 +14,15 @@ import type {
   DataAgentReply,
 } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type {
-  AgentDataPageCandidate,
-  AgentDataPageTarget,
-} from "@/lib/agent/dataAgent/dataPages/resolveAgentDataPageTarget";
-import type {
   DataAgentDataPageBlockOutcome,
   DataAgentHost,
   DataAgentQueryOutcome,
   DataAgentUserAnswer,
 } from "@/lib/agent/dataAgent/DataAgentHost";
+import type {
+  AgentDataPageCandidate,
+  AgentDataPageTarget,
+} from "@/lib/agent/dataAgent/dataPages/resolveAgentDataPageTarget";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 
 /** Per-question mutable state captured by the eval host during one ask. */

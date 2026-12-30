@@ -2,8 +2,8 @@ import { DATA_PAGE_MAP_RULES } from "$/agent/dataPageMaps/dataPageMapRules.const
 import { DataPageMaps } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
-import type { DataPageMapContext } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools.ts";
+import type { DataPageMapContext } from "$/agent/dataPageMaps/DataPageMaps/DataPageMaps.ts";
 
 /**
  * A dataset as the data agent sees it: names, column types, and what an

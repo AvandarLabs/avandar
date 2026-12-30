@@ -100,9 +100,7 @@ function _makeDataPage(ownerId: string): DataPage.T {
 }
 
 function _renderList(dataPages: readonly DataPage.T[]): void {
-  render(
-    <DataPageListView dataPages={[...dataPages]} workspaceSlug="acme" />,
-  );
+  render(<DataPageListView dataPages={[...dataPages]} workspaceSlug="acme" />);
 }
 
 describe("DataPageListView", () => {

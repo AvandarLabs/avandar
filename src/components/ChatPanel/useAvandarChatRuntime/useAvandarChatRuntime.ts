@@ -16,9 +16,9 @@ import { makeNewChatThreadMessagesFromPageContext } from "@/components/ChatPanel
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { ActivePluginsContext } from "@/lib/plugins/PluginHost/ActivePluginsContext";
-import { DataPageEditorStateManager } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { useSqlToStructuredQuery } from "@/views/DataExplorerApp/QueryForm/useSqlToStructuredQuery";
+import { DataPageEditorStateManager } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 import type { ChatModelAdapter } from "@assistant-ui/react";
 
 function useInitialThreadMessages(deps: Readonly<ChatRuntimeDependencies>) {

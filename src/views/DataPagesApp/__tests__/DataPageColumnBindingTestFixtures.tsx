@@ -24,12 +24,12 @@ import { makeProjectionDescriptorsFromSql } from "$/models/queries/QueryResultCo
 import { reconcileQueryResultColumnBindings } from "$/models/queries/QueryResultColumnBindings/reconcileQueryResultColumnBindings/reconcileQueryResultColumnBindings";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { AvandarQueryClientProvider } from "@/components/providers/AvandarQueryClientProvider/AvandarQueryClientProvider";
+import { isWorkspaceRawSqlDataQueryKey } from "@/views/DataExplorerApp/useDataQuery/isWorkspaceRawSqlDataQueryKey";
+import { useDataQuery } from "@/views/DataExplorerApp/useDataQuery/useDataQuery";
 import { DataVizColumnBindings } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizColumnBindings";
 import { DataVizPBlock } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 import { useDataVizRuntimeColumnBindings } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/useDataVizRuntimeColumnBindings/useDataVizRuntimeColumnBindings";
 import { DataPageColumnBindingPreparation } from "@/views/DataPagesApp/AvaPage/utils/DataPageColumnBindingPreparation/DataPageColumnBindingPreparation";
-import { isWorkspaceRawSqlDataQueryKey } from "@/views/DataExplorerApp/useDataQuery/isWorkspaceRawSqlDataQueryKey";
-import { useDataQuery } from "@/views/DataExplorerApp/useDataQuery/useDataQuery";
 import { withDuckDb } from "../../../../tests/integration/queries/executedDuckDb";
 import type { Props as DataVizProps } from "@/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizPBlock";
 import type { PuckContext } from "@puckeditor/core";

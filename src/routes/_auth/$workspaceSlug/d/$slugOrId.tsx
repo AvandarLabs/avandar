@@ -2,9 +2,9 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { match } from "ts-pattern";
 import { DataPageRouteResolver } from "@/clients/dataPages/DataPageRouteResolver/DataPageRouteResolver";
 import { DataPageRouteUtils } from "@/clients/dataPages/DataPageRouteUtils/DataPageRouteUtils";
+import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { DataPageAccessDeniedView } from "@/views/DataPagesApp/DataPageViewerView/DataPageAccessDeniedView/DataPageAccessDeniedView";
 import { DataPageViewerView } from "@/views/DataPagesApp/DataPageViewerView/DataPageViewerView";
-import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
 

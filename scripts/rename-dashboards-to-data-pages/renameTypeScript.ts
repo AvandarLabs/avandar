@@ -49,19 +49,18 @@ function _isLinguiNode(node: ts.Node): boolean {
   }
   if (ts.isCallExpression(node)) {
     return (
-      ts.isIdentifier(node.expression) &&
-      LINGUI_CALLS.has(node.expression.text)
+      ts.isIdentifier(node.expression) && LINGUI_CALLS.has(node.expression.text)
     );
   }
   return (
-    ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)
-  ) &&
+    (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) &&
     LINGUI_ELEMENTS.has(
       (ts.isJsxElement(node)
         ? node.openingElement.tagName
         : node.tagName
       ).getText(),
-    );
+    )
+  );
 }
 
 function _isImportPath(node: ts.StringLiteralLike): boolean {
@@ -76,12 +75,11 @@ function _isImportPath(node: ts.StringLiteralLike): boolean {
 }
 
 function _getMemberNames(node: ts.Node): string[] {
-  const members =
-    ts.isObjectLiteralExpression(node)
-      ? node.properties
-      : ts.isTypeLiteralNode(node) || ts.isInterfaceDeclaration(node)
-        ? node.members
-        : undefined;
+  const members = ts.isObjectLiteralExpression(node)
+    ? node.properties
+    : ts.isTypeLiteralNode(node) || ts.isInterfaceDeclaration(node)
+      ? node.members
+      : undefined;
   return (members ?? []).flatMap((member) => {
     return member.name === undefined
       ? []
@@ -98,7 +96,9 @@ function _isValueKey(node: ts.Identifier, fileName: string): boolean {
       ts.isMethodDeclaration(parent)) &&
     parent.name === node;
   if (VALUE_NAME_PATHS.has(fileName)) {
-    return isKey || (ts.isPropertyAccessExpression(parent) && parent.name === node);
+    return (
+      isKey || (ts.isPropertyAccessExpression(parent) && parent.name === node)
+    );
   }
   const siblings = isKey ? _getMemberNames(parent.parent) : [];
   // What the chat knows about the screen has a field per kind of thing.
@@ -137,7 +137,7 @@ function _isToolParameter(node: ts.Node): boolean {
     return false;
   }
   return (ts.isPropertyAssignment(parent) || ts.isPropertySignature(parent)) &&
-      parent.name === node
+    parent.name === node
     ? _getMemberNames(parent.parent).includes("summary") ||
         _isToolArguments(parent.parent)
     : ts.isPropertyAccessExpression(parent) &&
@@ -165,14 +165,16 @@ function _isShownWord(node: ts.StringLiteralLike): boolean {
   if (node.text !== "dashboard") {
     return false;
   }
-  return ts.findAncestor(node.parent, (ancestor) => {
-    return (
-      (ts.isVariableDeclaration(ancestor) &&
-        ancestor.name.getText() === "GADGET_PLAIN_TEXT_NOUNS") ||
-      (ts.isFunctionDeclaration(ancestor) &&
-        /PdfFilename/u.test(ancestor.name?.text ?? ""))
-    );
-  }) !== undefined;
+  return (
+    ts.findAncestor(node.parent, (ancestor) => {
+      return (
+        (ts.isVariableDeclaration(ancestor) &&
+          ancestor.name.getText() === "GADGET_PLAIN_TEXT_NOUNS") ||
+        (ts.isFunctionDeclaration(ancestor) &&
+          /PdfFilename/u.test(ancestor.name?.text ?? ""))
+      );
+    }) !== undefined
+  );
 }
 
 /** An escape such as `\n` or `\b` is not part of the name after it. */
@@ -208,7 +210,9 @@ function _renameString(text: string, whole: string = text): string {
   if (/\s|\\n/u.test(text.trim())) {
     return _renameBetweenEscapes(withTables, renameNamesInSentence);
   }
-  return /^(?:Dashboards?|DASHBOARDS)$/u.test(text) ? text : renameValue(withTables);
+  return /^(?:Dashboards?|DASHBOARDS)$/u.test(text)
+    ? text
+    : renameValue(withTables);
 }
 
 /** A pattern often looks for the word people type, so that word stays. */
@@ -279,7 +283,10 @@ export function renameTypeScript(fileName: string, source: string): string {
       _edit(node.getStart(file), node.getEnd(), (text) => {
         return renameWords(text, context);
       });
-    } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    } else if (
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node)
+    ) {
       if (!isTranslated && !_isShownWord(node)) {
         const isPath = _isImportPath(node);
         _edit(node.getStart(file) + 1, node.getEnd() - 1, (text) => {
@@ -296,7 +303,9 @@ export function renameTypeScript(fileName: string, source: string): string {
       ts.isTemplateTail(node)
     ) {
       if (!isTranslated) {
-        const template = ts.isTemplateHead(node) ? node.parent : node.parent.parent;
+        const template = ts.isTemplateHead(node)
+          ? node.parent
+          : node.parent.parent;
         _edit(node.getStart(file), node.getEnd(), (text) => {
           return _renameString(text, template.getText(file));
         });

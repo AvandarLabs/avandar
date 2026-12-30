@@ -184,14 +184,14 @@ describe("renameTypeScript", () => {
       renameTypeScript(
         "example.ts",
         [
-          '/** Sends `dashboard.pdf_exported`. */',
+          "/** Sends `dashboard.pdf_exported`. */",
           'log("dashboard.pdf_exported");',
           'log("dashboard.pdf_export_opened");',
         ].join("\n"),
       ),
     ).toBe(
       [
-        '/** Sends `data_page.pdf_exported`. */',
+        "/** Sends `data_page.pdf_exported`. */",
         'log("data_page.pdf_exported");',
         'log("data_page.pdf_export_opened");',
       ].join("\n"),

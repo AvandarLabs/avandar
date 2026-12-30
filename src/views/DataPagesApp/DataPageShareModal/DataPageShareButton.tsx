@@ -80,8 +80,7 @@ export function DataPageShareButton(props: Readonly<Props>): ReactNode {
     resourceId: dataPage?.id,
     minRole: "editor",
   });
-  const isPublished =
-    dataPage !== undefined && dataPage.visibility !== "draft";
+  const isPublished = dataPage !== undefined && dataPage.visibility !== "draft";
   const onShareClick = (event: MouseEvent): void => {
     if (!dataPage || isDisabled) {
       event.preventDefault();

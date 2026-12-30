@@ -210,10 +210,7 @@ vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => {
     DataPageClient: {
       getById,
       useUpdate: (config: {
-        onSuccess?: (
-          dataPage: DataPage.T,
-          variables: UpdateVariables,
-        ) => void;
+        onSuccess?: (dataPage: DataPage.T, variables: UpdateVariables) => void;
       }) => {
         return useMockDataPageUpdate(config);
       },
@@ -282,10 +279,7 @@ describe("dashboard save ordering", () => {
     async (failSecond) => {
       control.deferMutation = true;
       renderWithProviders(
-        <DataPageEditorView
-          dataPage={_makeDataPage()}
-          workspaceSlug="test"
-        />,
+        <DataPageEditorView dataPage={_makeDataPage()} workspaceSlug="test" />,
       );
       _add();
       _save();
