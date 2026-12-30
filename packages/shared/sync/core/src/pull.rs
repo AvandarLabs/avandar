@@ -69,32 +69,32 @@ pub fn pull(core: &mut Core, transport: &dyn Transport) -> Result<(), SyncError>
         });
     }
 
-    let mut validated_tables = BTreeMap::new();
-    for (table_name, rows) in &response.rows {
-        let table_spec =
-            core.catalog()
+    let catalog = core.catalog();
+    let validated_tables = response
+        .rows
+        .iter()
+        .map(|(table_name, rows)| {
+            let table_spec = catalog
                 .table(table_name)
                 .ok_or_else(|| SyncError::UnknownTable {
                     table: table_name.clone(),
                 })?;
+            let validated_rows = rows
+                .iter()
+                .map(|row| validate_pulled_row(table_spec, catalog.workspace_id, row))
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok((table_name.clone(), validated_rows))
+        })
+        .collect::<Result<BTreeMap<_, _>, SyncError>>()?;
 
-        let mut validated_rows = Vec::with_capacity(rows.len());
-        for row in rows {
-            validated_rows.push(validate_pulled_row(
-                table_spec,
-                core.catalog().workspace_id,
-                row,
-            )?);
-        }
-        validated_tables.insert(table_name.clone(), validated_rows);
-    }
-
-    for table_spec in &core.catalog().tables {
-        if !validated_tables.contains_key(&table_spec.name) {
-            return Err(SyncError::IncompletePull {
-                detail: format!("pull response omitted catalog table {}", table_spec.name),
-            });
-        }
+    if let Some(missing_table) = catalog
+        .tables
+        .iter()
+        .find(|table| !validated_tables.contains_key(&table.name))
+    {
+        return Err(SyncError::IncompletePull {
+            detail: format!("pull response omitted catalog table {}", missing_table.name),
+        });
     }
 
     core.install_pull_snapshot(&validated_tables, &accepted_before_pull)

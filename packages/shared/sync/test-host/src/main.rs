@@ -9,9 +9,12 @@
 //! - Server mode: hosts `sync-core` over an authenticated loopback-only HTTP
 //!   transport wired to this worktree's local Supabase `PostgreSQL` instance.
 
+mod case_catalog;
+mod change_feed;
+mod crash_barrier;
 mod local_transport;
+mod signals_stdio;
 
-use std::collections::VecDeque;
 use std::io::{self, Read as IoRead, Write as IoWrite};
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
@@ -24,20 +27,21 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sync_core::{
-    Catalog, Change, ChangeEvent, ColumnDefault, ColumnSpec, ColumnType, ColumnWritePolicy, Core,
-    DeliveryError, Filter, Host, HostStatus, Operation, OperationRecord, OperationState, OrderBy,
-    Read, SignalControl, SignalKind, SyncError, TableSpec, observe_signals, pull, send_next,
+    Change, Core, DeliveryError, Filter, Host, HostStatus, Operation, OperationRecord,
+    OperationState, OrderBy, Read, SyncError, pull, send_next,
 };
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 use uuid::Uuid;
 
+use crate::case_catalog::build_case_comment_catalog;
+use crate::change_feed::ChangeFeed;
+use crate::crash_barrier::{BarrierHook, BarrierPoint};
 use crate::local_transport::{
-    BarrierHook, BarrierPoint, LocalPostgresTransport, validate_loopback_bind_addr,
-    validate_loopback_origin,
+    LocalPostgresTransport, validate_loopback_bind_addr, validate_loopback_origin,
 };
+use crate::signals_stdio::run_signals_stdio;
 
 const MAX_WAIT_MS: u64 = 15_000;
-const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
 const MAX_REQUEST_BODY_BYTES: usize = 2 * 1024 * 1024;
 
 struct ServerConfig {
@@ -107,56 +111,6 @@ struct StatusResponsePayload {
     connected: bool,
     status: HostStatus,
     pending_outcomes: Vec<PendingOutcomeSummary>,
-}
-
-struct ChangeFeed {
-    change_seq: u64,
-    evicted_through_seq: u64,
-    events: VecDeque<ChangeEvent>,
-}
-
-impl ChangeFeed {
-    const fn new(initial_seq: u64) -> Self {
-        Self {
-            change_seq: initial_seq,
-            evicted_through_seq: initial_seq,
-            events: VecDeque::new(),
-        }
-    }
-
-    fn push(&mut self, event: ChangeEvent) {
-        if self.events.len() >= MAX_RETAINED_CHANGE_EVENTS {
-            if let Some(evicted) = self.events.pop_front() {
-                self.evicted_through_seq = self.evicted_through_seq.max(evicted.seq);
-            }
-        }
-        self.change_seq = self.change_seq.max(event.seq);
-        self.events.push_back(event);
-    }
-
-    fn has_events_since(&self, since: u64) -> bool {
-        self.has_gap_since(since) || self.events.iter().any(|ev| ev.seq > since)
-    }
-
-    const fn has_gap_since(&self, since: u64) -> bool {
-        since < self.evicted_through_seq && since < self.change_seq
-    }
-
-    fn events_since(&self, since: u64) -> Vec<ChangeEvent> {
-        if self.has_gap_since(since) {
-            return vec![ChangeEvent {
-                seq: self.change_seq,
-                tables: ["activity_events", "comments", "individuals"]
-                    .map(str::to_owned)
-                    .to_vec(),
-            }];
-        }
-        self.events
-            .iter()
-            .filter(|ev| ev.seq > since)
-            .cloned()
-            .collect()
-    }
 }
 
 struct HostState {
@@ -262,37 +216,6 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
-}
-
-fn run_signals_stdio() -> ExitCode {
-    let mut input = Vec::new();
-    if let Err(err) = io::stdin().read_to_end(&mut input) {
-        eprintln!("failed reading signals from stdin: {err}");
-        return ExitCode::FAILURE;
-    }
-
-    let signals: Vec<SignalKind> = match serde_json::from_slice(&input) {
-        Ok(parsed) => parsed,
-        Err(err) => {
-            eprintln!("invalid signals JSON array on stdin: {err}");
-            return ExitCode::FAILURE;
-        }
-    };
-
-    let mut control = SignalControl::from_events(signals);
-    let observed = observe_signals(&mut control);
-
-    let mut stdout = io::stdout().lock();
-    if let Err(err) = serde_json::to_writer(&mut stdout, &observed) {
-        eprintln!("failed serializing observed signals: {err}");
-        return ExitCode::FAILURE;
-    }
-    if let Err(err) = writeln!(stdout) {
-        eprintln!("failed writing trailing newline: {err}");
-        return ExitCode::FAILURE;
-    }
-    let _ = stdout.flush();
-    ExitCode::SUCCESS
 }
 
 fn parse_server_config(args: &[String]) -> Result<ServerConfig, String> {
@@ -1112,246 +1035,4 @@ fn constant_time_eq(left: &str, right: &str) -> bool {
         diff |= x ^ y;
     }
     diff == 0
-}
-
-fn col(name: &str, column_type: ColumnType, nullable: bool) -> ColumnSpec {
-    ColumnSpec {
-        name: name.to_owned(),
-        column_type,
-        nullable,
-        write_policy: ColumnWritePolicy::ReadOnly,
-        default_value: None,
-    }
-}
-
-fn writable_col(
-    name: &str,
-    column_type: ColumnType,
-    nullable: bool,
-    write_policy: ColumnWritePolicy,
-    default_value: Option<ColumnDefault>,
-) -> ColumnSpec {
-    ColumnSpec {
-        name: name.to_owned(),
-        column_type,
-        nullable,
-        write_policy,
-        default_value,
-    }
-}
-
-fn individuals_table_spec() -> TableSpec {
-    TableSpec {
-        name: "individuals".to_owned(),
-        primary_key: "id".to_owned(),
-        workspace_column: Some("workspace_id".to_owned()),
-        writable: false,
-        columns: vec![
-            col("id", ColumnType::Uuid, false),
-            col("workspace_id", ColumnType::Uuid, false),
-            col("concept_id", ColumnType::Uuid, false),
-            col("name", ColumnType::Text, false),
-            col("external_id", ColumnType::Text, false),
-            col("status_id", ColumnType::Uuid, false),
-            col("assigned_to", ColumnType::Uuid, true),
-            col("missing_from_source_at", ColumnType::Timestamp, true),
-            col("created_at", ColumnType::Timestamp, false),
-            col("updated_at", ColumnType::Timestamp, false),
-        ],
-    }
-}
-
-fn comments_table_spec(person_id: Uuid) -> TableSpec {
-    TableSpec {
-        name: "comments".to_owned(),
-        primary_key: "id".to_owned(),
-        workspace_column: Some("workspace_id".to_owned()),
-        writable: true,
-        columns: vec![
-            writable_col(
-                "id",
-                ColumnType::Uuid,
-                false,
-                ColumnWritePolicy::InsertOptional,
-                None,
-            ),
-            writable_col(
-                "workspace_id",
-                ColumnType::Uuid,
-                false,
-                ColumnWritePolicy::InsertOptional,
-                None,
-            ),
-            writable_col(
-                "individual_id",
-                ColumnType::Uuid,
-                true,
-                ColumnWritePolicy::InsertRequired,
-                None,
-            ),
-            writable_col(
-                "author_user_id",
-                ColumnType::Uuid,
-                true,
-                ColumnWritePolicy::InsertOptional,
-                Some(ColumnDefault::Literal(Value::String(person_id.to_string()))),
-            ),
-            writable_col(
-                "body",
-                ColumnType::JsonObject,
-                true,
-                ColumnWritePolicy::InsertRequiredUpdatable,
-                None,
-            ),
-            writable_col(
-                "body_schema_version",
-                ColumnType::Integer,
-                false,
-                ColumnWritePolicy::InsertOptionalUpdatable,
-                Some(ColumnDefault::Literal(json!(1))),
-            ),
-            writable_col(
-                "body_text",
-                ColumnType::Text,
-                true,
-                ColumnWritePolicy::InsertRequiredUpdatable,
-                None,
-            ),
-            ColumnSpec {
-                name: "created_at".to_owned(),
-                column_type: ColumnType::Timestamp,
-                nullable: false,
-                write_policy: ColumnWritePolicy::ReadOnly,
-                default_value: Some(ColumnDefault::SubmittedAt),
-            },
-            ColumnSpec {
-                name: "updated_at".to_owned(),
-                column_type: ColumnType::Timestamp,
-                nullable: false,
-                write_policy: ColumnWritePolicy::ReadOnly,
-                default_value: Some(ColumnDefault::SubmittedAt),
-            },
-            col("edited_at", ColumnType::Timestamp, true),
-            writable_col(
-                "deleted_at",
-                ColumnType::Timestamp,
-                true,
-                ColumnWritePolicy::InsertOptionalUpdatable,
-                None,
-            ),
-        ],
-    }
-}
-
-fn activity_events_table_spec() -> TableSpec {
-    TableSpec {
-        name: "activity_events".to_owned(),
-        primary_key: "id".to_owned(),
-        workspace_column: Some("workspace_id".to_owned()),
-        writable: false,
-        columns: vec![
-            col("id", ColumnType::Uuid, false),
-            col("workspace_id", ColumnType::Uuid, false),
-            col("individual_id", ColumnType::Uuid, true),
-            col("kind", ColumnType::Text, false),
-            col("source", ColumnType::Text, false),
-            col("actor_user_id", ColumnType::Uuid, true),
-            col("comment_id", ColumnType::Uuid, true),
-            col("occurred_at", ColumnType::Timestamp, false),
-            col("recorded_at", ColumnType::Timestamp, false),
-            col("payload", ColumnType::Json, false),
-            col("payload_version", ColumnType::Integer, false),
-        ],
-    }
-}
-
-fn build_case_comment_catalog(workspace_id: Uuid, person_id: Uuid) -> Catalog {
-    Catalog::new(
-        workspace_id,
-        person_id,
-        vec![
-            individuals_table_spec(),
-            comments_table_spec(person_id),
-            activity_events_table_spec(),
-        ],
-    )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn restarted_change_feed_flags_lagging_cursor_and_stays_quiet_for_current_cursor() {
-        let fresh = ChangeFeed::new(0);
-        assert!(!fresh.has_events_since(0));
-        assert!(fresh.events_since(0).is_empty());
-
-        let mut feed = ChangeFeed::new(5);
-        let expected_reload = vec![ChangeEvent {
-            seq: 5,
-            tables: ["activity_events", "comments", "individuals"]
-                .map(str::to_owned)
-                .to_vec(),
-        }];
-
-        assert!(feed.has_events_since(4));
-        assert_eq!(feed.events_since(4), expected_reload);
-        assert!(feed.has_events_since(0));
-        assert_eq!(feed.events_since(0), expected_reload);
-        assert!(!feed.has_events_since(5));
-        assert!(feed.events_since(5).is_empty());
-        assert!(!feed.has_events_since(6));
-        assert!(feed.events_since(6).is_empty());
-
-        feed.push(ChangeEvent {
-            seq: 6,
-            tables: vec!["comments".to_owned()],
-        });
-        assert!(feed.has_events_since(5));
-        assert_eq!(
-            feed.events_since(5),
-            vec![ChangeEvent {
-                seq: 6,
-                tables: vec!["comments".to_owned()],
-            }]
-        );
-        assert_eq!(
-            feed.events_since(4),
-            vec![ChangeEvent {
-                seq: 6,
-                tables: ["activity_events", "comments", "individuals"]
-                    .map(str::to_owned)
-                    .to_vec(),
-            }]
-        );
-    }
-
-    #[test]
-    fn stale_change_cursor_invalidates_all_synced_tables() {
-        let mut feed = ChangeFeed::new(0);
-        feed.push(ChangeEvent {
-            seq: 1,
-            tables: vec!["comments".to_owned()],
-        });
-        for seq in 2..=258 {
-            feed.push(ChangeEvent {
-                seq,
-                tables: vec!["individuals".to_owned()],
-            });
-        }
-
-        assert!(feed.events.len() <= 256);
-        assert_eq!(
-            feed.events_since(0),
-            vec![ChangeEvent {
-                seq: feed.change_seq,
-                tables: ["activity_events", "comments", "individuals"]
-                    .map(str::to_owned)
-                    .to_vec(),
-            }]
-        );
-        assert_eq!(feed.events_since(2).len(), 256);
-        assert!(feed.events_since(feed.change_seq).is_empty());
-    }
 }

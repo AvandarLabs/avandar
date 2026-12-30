@@ -3,14 +3,13 @@ import { CommentParsers } from "$/models/comments/Comment/Comment";
 import { CommentReactionParsers } from "$/models/comments/CommentReaction/CommentReaction";
 import {
   createRdbCrudClient,
-  SYNC_TEST_HOST_GLOBAL_KEY,
+  getSyncTestHostRegistry,
 } from "$/RdbCrudClient/createRdbCrudClient";
 import { createUsableServiceClient } from "@/utils/createUsableServiceClient";
 import type { ActivityEvent } from "$/models/activity/ActivityEvent/ActivityEvent";
 import type { Comment } from "$/models/comments/Comment/Comment";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction";
 import type { Individual } from "$/models/ontology/Individual/Individual";
-import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient";
 
 /**
  * One feed entry: the event plus, for comment kinds, the comment and its
@@ -73,25 +72,18 @@ async function _readProjectedCaseActivityPage(
     before: ActivityFeedCursor | undefined;
   }>,
 ): Promise<ActivityFeedPage | undefined> {
-  const registry = (
-    globalThis as Partial<
-      Record<typeof SYNC_TEST_HOST_GLOBAL_KEY, SyncTestHostRegistry>
-    >
-  )[SYNC_TEST_HOST_GLOBAL_KEY];
+  const registry = getSyncTestHostRegistry();
   const injectedSyncHost =
     registry?.getHostForTable("activity_events") ??
     registry?.getHostForTable("comments");
   if (injectedSyncHost === undefined) {
     return undefined;
   }
-  const [
-    { AvaQueryClient },
-    { createCaseProjection, observeCaseActivityHost },
-  ] = await Promise.all([
+  const [{ AvaQueryClient }, { CaseProjection }] = await Promise.all([
     import("@/config/AvaQueryClient"),
-    import("../../../packages/shared/sync/test-host/caseProjection"),
+    import("../../../packages/shared/sync/test-host/CaseProjection/CaseProjection"),
   ]);
-  observeCaseActivityHost({
+  CaseProjection.observeHost({
     host: injectedSyncHost,
     onInvalidate: () => {
       void AvaQueryClient.invalidateQueries({
@@ -99,7 +91,7 @@ async function _readProjectedCaseActivityPage(
       });
     },
   });
-  return createCaseProjection({
+  return CaseProjection.createPageReader({
     host: injectedSyncHost,
     mapRow: _mapActivityFeedRow,
   })(params);

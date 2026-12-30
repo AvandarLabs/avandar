@@ -9,12 +9,9 @@
  * Response shape:
  * `{operationId, status: "accepted" | "refused", reason?, rows?}`
  *
- * Claims `(auth.uid(), operationId)` with the SHA-256 digest of the canonical
- * request JSONB before applying writes inside a subtransaction. Deterministic
- * refusals roll back every write in the subtransaction and store a
- * content-free refusal receipt. Transient errors (lock timeouts, deadlocks,
- * serialization failures, canceled statements) are left uncaught so the whole
- * transaction rolls back, including the receipt claim.
+ * Deterministic refusals leave a content-free receipt without applying any
+ * writes. Transient transaction failures leave no receipt, so the caller can
+ * retry the same operation.
  *
  * On replay of an accepted operation, readable rows are recomputed from
  * `public.comments` under the caller's current row policies; receipts never

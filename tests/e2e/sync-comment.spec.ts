@@ -1,34 +1,17 @@
 import { join } from "node:path";
 import { expect, test } from "./fixtures/e2e.fixture";
+import { expectCommentAdapterRestartOutcomes } from "./helpers/expectCommentAdapterRestartOutcomes";
 import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
-import { buildSyncTestHostBinary, startSyncHost } from "./helpers/syncTestHost";
-import { expectCommentAdapterRestartOutcomes } from "./helpers/syncTestHostCaseAdapterOracles";
-import {
-  captureSyncCaseScreenshot,
-  cleanupSyncCaseTest,
-  editCaseComment,
-  expectCaseCommentCardCount,
-  expectOfflineCommentRefusal,
-  getCommentCardFromPage,
-  openCaseForCommentRefusal,
-  openSyncCasePage,
-  postCaseComment,
-  seedSyncCaseContext,
-} from "./helpers/syncTestHostCaseHelpers";
-import {
-  countServerCaseComments,
-  expectCommentEditAudit,
-  makeDeniedCommentOperation,
-  readLocalCaseComments,
-  readNormalCaseActivity,
-  readProjectedCaseComments,
-} from "./helpers/syncTestHostCaseOracles";
+import { startSyncHost } from "./helpers/syncTestHost/startSyncHost";
+import { SyncTestHostBuild } from "./helpers/syncTestHost/SyncTestHostBuild/SyncTestHostBuild";
+import { SyncTestHostCase } from "./helpers/SyncTestHostCase";
+import { SyncTestHostCaseOracles } from "./helpers/SyncTestHostCaseOracles";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
 import {
   getUserIdByEmail,
   provisionFreshE2EWorkspaceForOwner,
 } from "./setup/e2eTestWorkspaceLifecycle";
-import type { TestHost } from "./helpers/syncTestHost";
+import type { TestHost } from "./helpers/syncTestHost/startSyncHost";
 import type { BrowserContext } from "@playwright/test";
 
 const SCREENSHOT_DIR = join(
@@ -39,7 +22,7 @@ const SCREENSHOT_DIR = join(
 
 test.beforeAll(() => {
   test.setTimeout(180_000);
-  buildSyncTestHostBinary();
+  SyncTestHostBuild.buildSyncTestHostBinary();
 });
 
 test("a local comment becomes one server card and shows a web edit", async ({
@@ -54,7 +37,7 @@ test("a local comment becomes one server card and shows a web edit", async ({
   let offlineContext: BrowserContext | undefined;
   let webContext: BrowserContext | undefined;
   try {
-    const setup = await seedSyncCaseContext({
+    const setup = await SyncTestHostCase.seedSyncCaseContext({
       admin,
       workspaceSlug,
       ownerEmail: primaryUser.email,
@@ -69,7 +52,7 @@ test("a local comment becomes one server card and shows a web edit", async ({
       pollIntervalMs: 300,
     });
     await host.pull();
-    const offline = await openSyncCasePage({
+    const offline = await SyncTestHostCase.openSyncCasePage({
       browser,
       baseURL,
       casePath: setup.casePath,
@@ -86,23 +69,26 @@ test("a local comment becomes one server card and shows a web edit", async ({
     await host.disconnect();
     expect((await host.status()).connected).toBe(false);
     gate.block();
-    await postCaseComment({ page: offline.page, text: "first" });
-    await expectCaseCommentCardCount({
+    await SyncTestHostCase.postCaseComment({
+      page: offline.page,
+      text: "first",
+    });
+    await SyncTestHostCase.expectCaseCommentCardCount({
       page: offline.page,
       text: "first",
       count: 1,
     });
-    await editCaseComment({
+    await SyncTestHostCase.editCaseComment({
       page: offline.page,
       from: "first",
       to: "local edit",
     });
-    await expectCaseCommentCardCount({
+    await SyncTestHostCase.expectCaseCommentCardCount({
       page: offline.page,
       text: "local edit",
       count: 1,
     });
-    await expectCaseCommentCardCount({
+    await SyncTestHostCase.expectCaseCommentCardCount({
       page: offline.page,
       text: "first",
       count: 0,
@@ -110,7 +96,7 @@ test("a local comment becomes one server card and shows a web edit", async ({
     expect((await host.status()).connected).toBe(false);
     expect(gate.escapedComments).toEqual([]);
     expect(gate.escapedActivity).toEqual([]);
-    const localRows = await readLocalCaseComments({
+    const localRows = await SyncTestHostCaseOracles.readLocalCaseComments({
       host,
       individualId: setup.individualId,
     });
@@ -118,7 +104,7 @@ test("a local comment becomes one server card and shows a web edit", async ({
     const localCommentId = String(localRows[0]?.id ?? "");
     expect(localRows[0]?.body_text).toBe("local edit");
     expect(
-      await countServerCaseComments({
+      await SyncTestHostCaseOracles.countServerCaseComments({
         admin,
         individualId: setup.individualId,
       }),
@@ -127,7 +113,7 @@ test("a local comment becomes one server card and shows a web edit", async ({
     await host.restart();
     expect((await host.status()).connected).toBe(false);
     await offline.page.reload({ waitUntil: "domcontentloaded" });
-    await expectCaseCommentCardCount({
+    await SyncTestHostCase.expectCaseCommentCardCount({
       page: offline.page,
       text: "local edit",
       count: 1,
@@ -147,18 +133,18 @@ test("a local comment becomes one server card and shows a web edit", async ({
       },
     });
     await expect(
-      getCommentCardFromPage({
+      SyncTestHostCase.getCommentCardFromPage({
         page: offline.page,
         text: "local edit",
       }).getByText("edited", { exact: true }),
     ).toBeVisible({ timeout: MEDIUM_WAIT });
-    await expectCaseCommentCardCount({
+    await SyncTestHostCase.expectCaseCommentCardCount({
       page: offline.page,
       text: "local edit",
       count: 1,
     });
 
-    const web = await openSyncCasePage({
+    const web = await SyncTestHostCase.openSyncCasePage({
       browser,
       baseURL,
       casePath: setup.casePath,
@@ -166,30 +152,34 @@ test("a local comment becomes one server card and shows a web edit", async ({
       password: primaryUser.password,
     });
     webContext = web.context;
-    await expectCaseCommentCardCount({
+    await SyncTestHostCase.expectCaseCommentCardCount({
       page: web.page,
       text: "local edit",
       count: 1,
     });
 
-    await expectCommentEditAudit({ admin, setup, commentId: localCommentId });
+    await SyncTestHostCaseOracles.expectCommentEditAudit({
+      admin,
+      setup,
+      commentId: localCommentId,
+    });
 
-    await editCaseComment({
+    await SyncTestHostCase.editCaseComment({
       page: web.page,
       from: "local edit",
       to: "web edit",
     });
-    await expectCaseCommentCardCount({
+    await SyncTestHostCase.expectCaseCommentCardCount({
       page: web.page,
       text: "web edit",
       count: 1,
     });
-    await expectCaseCommentCardCount({
+    await SyncTestHostCase.expectCaseCommentCardCount({
       page: offline.page,
       text: "web edit",
       count: 1,
     });
-    await expectCaseCommentCardCount({
+    await SyncTestHostCase.expectCaseCommentCardCount({
       page: offline.page,
       text: "local edit",
       count: 0,
@@ -197,13 +187,13 @@ test("a local comment becomes one server card and shows a web edit", async ({
     expect(gate.escapedComments).toEqual([]);
     expect(gate.escapedActivity).toEqual([]);
 
-    await captureSyncCaseScreenshot({
+    await SyncTestHostCase.captureSyncCaseScreenshot({
       page: offline.page,
       directory: SCREENSHOT_DIR,
       filename: "offline-comment-synced.png",
     });
   } finally {
-    await cleanupSyncCaseTest({
+    await SyncTestHostCase.cleanupSyncCaseTest({
       contexts: [webContext, offlineContext],
       hosts: [host],
       admin,
@@ -231,7 +221,7 @@ test("a caller without workspace access sees only what a normal read allows", as
       workspaceSlug: secondarySlug,
     });
     const [setup, secondaryId] = await Promise.all([
-      seedSyncCaseContext({
+      SyncTestHostCase.seedSyncCaseContext({
         admin,
         workspaceSlug,
         ownerEmail: primaryUser.email,
@@ -259,7 +249,7 @@ test("a caller without workspace access sees only what a normal read allows", as
     });
     await primaryHost.pull();
 
-    const primary = await openSyncCasePage({
+    const primary = await SyncTestHostCase.openSyncCasePage({
       browser,
       baseURL,
       casePath: setup.casePath,
@@ -271,11 +261,11 @@ test("a caller without workspace access sees only what a normal read allows", as
     await expect(
       primary.page.getByText("No activity on this case yet"),
     ).toBeVisible({ timeout: MEDIUM_WAIT });
-    await postCaseComment({
+    await SyncTestHostCase.postCaseComment({
       page: primary.page,
       text: "workspace member note",
     });
-    await expectCaseCommentCardCount({
+    await SyncTestHostCase.expectCaseCommentCardCount({
       page: primary.page,
       text: "workspace member note",
       count: 1,
@@ -284,12 +274,12 @@ test("a caller without workspace access sees only what a normal read allows", as
     await secondaryHost.pull();
 
     const [primaryRead, secondaryRead] = await Promise.all([
-      readNormalCaseActivity({
+      SyncTestHostCaseOracles.readNormalCaseActivity({
         email: primaryUser.email,
         password: primaryUser.password,
         individualId: setup.individualId,
       }),
-      readNormalCaseActivity({
+      SyncTestHostCaseOracles.readNormalCaseActivity({
         email: secondaryUser.email,
         password: secondaryUser.password,
         individualId: setup.individualId,
@@ -299,11 +289,11 @@ test("a caller without workspace access sees only what a normal read allows", as
     expect(secondaryRead).toEqual({ events: 0, comments: 0, individuals: 0 });
 
     const [primaryData, secondaryData] = await Promise.all([
-      readProjectedCaseComments({
+      SyncTestHostCaseOracles.readProjectedCaseComments({
         host: primaryHost,
         individualId: setup.individualId,
       }),
-      readProjectedCaseComments({
+      SyncTestHostCaseOracles.readProjectedCaseComments({
         host: secondaryHost,
         individualId: setup.individualId,
       }),
@@ -312,7 +302,7 @@ test("a caller without workspace access sees only what a normal read allows", as
     const entry = primaryData.entries[0]!;
     expect(entry.comment?.body_text).toBe("workspace member note");
     expect(
-      await readProjectedCaseComments({
+      await SyncTestHostCaseOracles.readProjectedCaseComments({
         host: primaryHost,
         individualId: setup.individualId,
         before: {
@@ -328,7 +318,7 @@ test("a caller without workspace access sees only what a normal read allows", as
     expect(await secondaryHost.read({ table: "activity_events" })).toEqual([]);
 
     await secondaryHost.request(
-      makeDeniedCommentOperation({
+      SyncTestHostCaseOracles.makeDeniedCommentOperation({
         workspaceId: setup.workspaceId,
         individualId: setup.individualId,
       }),
@@ -336,7 +326,7 @@ test("a caller without workspace access sees only what a normal read allows", as
     expect((await secondaryHost.sync()).status.refusedCount).toBe(1);
     expect(await secondaryHost.read({ table: "comments" })).toEqual([]);
 
-    const secondary = await openSyncCasePage({
+    const secondary = await SyncTestHostCase.openSyncCasePage({
       browser,
       baseURL,
       email: secondaryUser.email,
@@ -351,7 +341,7 @@ test("a caller without workspace access sees only what a normal read allows", as
     const deniedComment = secondary.page.getByText("workspace member note");
     await expect(deniedComment).toHaveCount(0);
   } finally {
-    await cleanupSyncCaseTest({
+    await SyncTestHostCase.cleanupSyncCaseTest({
       contexts: [secondaryContext, primaryContext],
       hosts: [secondaryHost, primaryHost],
       admin,
@@ -369,15 +359,16 @@ test("an open case page drops a refused comment card even when the following pul
   baseURL,
   e2eWorkerDb,
 }) => {
-  const { cleanup, ...scenario } = await openCaseForCommentRefusal({
-    admin: createSupabaseAdminClient(),
-    browser,
-    baseURL,
-    workspaceSlug: e2eWorkerDb.workspaceSlug,
-    ...e2eWorkerDb.primaryUser,
-  });
+  const { cleanup, ...scenario } =
+    await SyncTestHostCase.openCaseForCommentRefusal({
+      admin: createSupabaseAdminClient(),
+      browser,
+      baseURL,
+      workspaceSlug: e2eWorkerDb.workspaceSlug,
+      ...e2eWorkerDb.primaryUser,
+    });
   try {
-    await expectOfflineCommentRefusal(scenario);
+    await SyncTestHostCase.expectOfflineCommentRefusal(scenario);
   } finally {
     await cleanup();
   }

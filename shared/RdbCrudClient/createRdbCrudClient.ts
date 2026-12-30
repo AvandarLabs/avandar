@@ -13,8 +13,7 @@ import {
   getSyncPendingOutcomesFromStatusPayload,
   type SyncHost,
   type SyncPendingOutcome,
-  type SyncPendingOutcomeReader,
-} from "../../packages/shared/sync/src/bindCrud.ts";
+} from "../../packages/shared/sync/src/bindCrud/bindCrud.ts";
 import type { RdbCrudModelSpec } from "$/RdbCrudClient/RdbCrudClient.types.ts";
 import type {
   AnySupabaseCrudModelSpec,
@@ -38,14 +37,25 @@ export const SYNC_TEST_HOST_GLOBAL_KEY = "__AVANDAR_SYNC_TEST_HOST__" as const;
  */
 export type SyncTestHostRegistry = {
   host?: SyncHost;
-  getPendingOutcomes?: SyncPendingOutcomeReader;
+  getPendingOutcomes?: () => Promise<readonly unknown[]>;
   getHostForTable: (tableName: string) => SyncHost | undefined;
 };
 
-/** Reads validated pending outcomes for a bound table from the test host. */
+/** Looks up the injected registry from a test-gated CRUD or feed read. */
+export function getSyncTestHostRegistry(): SyncTestHostRegistry | undefined {
+  const globals = globalThis as Partial<
+    Record<typeof SYNC_TEST_HOST_GLOBAL_KEY, SyncTestHostRegistry>
+  >;
+  return globals[SYNC_TEST_HOST_GLOBAL_KEY];
+}
+
+/**
+ * Returns the test host's validated pending outcomes when it binds the given
+ * table and offers a status reader. Returns an empty array otherwise.
+ */
 export async function getSyncPendingOutcomesForTable(
   tableName: string,
-): Promise<readonly SyncPendingOutcome[]> {
+): Promise<SyncPendingOutcome[]> {
   if (
     typeof import.meta !== "undefined" &&
     import.meta.env !== undefined &&
@@ -53,11 +63,7 @@ export async function getSyncPendingOutcomesForTable(
     (import.meta.env.MODE === "test" ||
       import.meta.env.VITE_OFFLINE_CHAT_MOCK === "true")
   ) {
-    const registry = (
-      globalThis as Partial<
-        Record<typeof SYNC_TEST_HOST_GLOBAL_KEY, SyncTestHostRegistry>
-      >
-    )[SYNC_TEST_HOST_GLOBAL_KEY];
+    const registry = getSyncTestHostRegistry();
     if (registry?.getHostForTable(tableName) && registry.getPendingOutcomes) {
       return getSyncPendingOutcomesFromStatusPayload({
         pendingOutcomes: await registry.getPendingOutcomes(),
@@ -71,15 +77,12 @@ export async function getSyncPendingOutcomesForTable(
  * Builds a function that waits for the page's platform and returns the CRUD
  * functions of its backend: a test-only sync host when injected in a test
  * build, SQLite in the desktop shell, or REST on web.
- *
- * The `import.meta.env.*` checks stay inline so Vite/Rollup dead-code
- * elimination prunes `bindCrud` and the test-host lookup from ordinary dev and
- * production bundles.
  */
 function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
   modelSpec: Readonly<RdbCrudModelSpec<M>>,
 ): () => Promise<RdbCrudFunctions<M>> {
   const { modelName, tableName, parsers, dbTablePrimaryKey } = modelSpec;
+  // Inline env checks let Vite prune the test binding from ordinary bundles.
   if (
     typeof import.meta !== "undefined" &&
     import.meta.env !== undefined &&
@@ -87,11 +90,9 @@ function _createBackendGetter<M extends AnySupabaseCrudModelSpec>(
     (import.meta.env.MODE === "test" ||
       import.meta.env.VITE_OFFLINE_CHAT_MOCK === "true")
   ) {
-    const injectedSyncHost = (
-      globalThis as Partial<
-        Record<typeof SYNC_TEST_HOST_GLOBAL_KEY, SyncTestHostRegistry>
-      >
-    )[SYNC_TEST_HOST_GLOBAL_KEY]?.getHostForTable(String(tableName));
+    const injectedSyncHost = getSyncTestHostRegistry()?.getHostForTable(
+      String(tableName),
+    );
     if (injectedSyncHost !== undefined) {
       const syncCrudFunctions: RdbCrudFunctions<M> = bindCrud<M>(
         modelSpec,

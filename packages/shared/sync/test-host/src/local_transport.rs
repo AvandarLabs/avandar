@@ -1,16 +1,14 @@
 #![forbid(unsafe_code)]
 
-//! Loopback-only local `PostgreSQL` transport and crash barriers for the sync test host.
+//! Loopback-only local `PostgreSQL` transport for the sync test host.
 
 use std::fmt::Write as _;
-use std::fs::{self, OpenOptions};
+use std::fs::OpenOptions;
 use std::io::Write as _;
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::thread;
-use std::time::Duration;
 
 use postgres::config::Host as PgHost;
 use postgres::{Config, NoTls};
@@ -21,84 +19,7 @@ use thiserror::Error;
 use url::Url;
 use uuid::Uuid;
 
-/// Synchronization barrier point where tests may hard-kill the host process.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(clippy::enum_variant_names)]
-pub enum BarrierPoint {
-    /// Immediately after `Core::submit` commits to `SQLite`, before any upstream send.
-    AfterLocalCommit,
-    /// After the operation is marked `sending` and dispatched, before `PostgreSQL` commits.
-    AfterDispatch,
-    /// After `PostgreSQL` commits `private.sync_apply`, before returning the reply to `sync-core`.
-    AfterServerCommit,
-}
-
-impl BarrierPoint {
-    /// Parses a barrier point identifier from an environment variable.
-    #[must_use]
-    pub fn from_env_value(raw: &str) -> Option<Self> {
-        match raw.trim() {
-            "after_local_commit" => Some(Self::AfterLocalCommit),
-            "after_dispatch" => Some(Self::AfterDispatch),
-            "after_server_commit" => Some(Self::AfterServerCommit),
-            _ => None,
-        }
-    }
-
-    /// Returns the wire/environment identifier for this barrier point.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::AfterLocalCommit => "after_local_commit",
-            Self::AfterDispatch => "after_dispatch",
-            Self::AfterServerCommit => "after_server_commit",
-        }
-    }
-}
-
-/// File-backed synchronization barrier that signals readiness and parks until killed or released.
-#[derive(Debug)]
-pub struct BarrierHook {
-    point: BarrierPoint,
-    dir: PathBuf,
-    fired: AtomicBool,
-}
-
-impl BarrierHook {
-    /// Creates a new one-shot barrier hook writing its marker under `dir`.
-    #[must_use]
-    pub const fn new(point: BarrierPoint, dir: PathBuf) -> Self {
-        Self {
-            point,
-            dir,
-            fired: AtomicBool::new(false),
-        }
-    }
-
-    /// Signals `reached` and blocks until `release` appears (or the process is killed)
-    /// when `point` matches the configured barrier.
-    pub fn trigger_if(&self, point: BarrierPoint) {
-        if self.point != point {
-            return;
-        }
-        if self.fired.swap(true, Ordering::SeqCst) {
-            return;
-        }
-
-        let tmp_path = self.dir.join("reached.tmp");
-        let final_path = self.dir.join("reached");
-        if let Ok(mut file) = fs::File::create(&tmp_path) {
-            let _ = file.write_all(point.as_str().as_bytes());
-            let _ = file.sync_all();
-            let _ = fs::rename(&tmp_path, &final_path);
-        }
-
-        let release_path = self.dir.join("release");
-        while !release_path.exists() {
-            thread::sleep(Duration::from_millis(10));
-        }
-    }
-}
+use crate::crash_barrier::{BarrierHook, BarrierPoint};
 
 /// Errors produced while configuring or verifying the local `PostgreSQL` transport.
 #[derive(Debug, Error)]
@@ -120,11 +41,11 @@ pub enum TransportError {
     UnverifiedCaller,
 }
 
-/// Validates that `host` resolves strictly to `127.0.0.1`.
+/// Accepts `127.0.0.1` or case-insensitive `localhost` as IPv4 loopback.
 ///
 /// # Errors
 ///
-/// Returns [`TransportError::NonLoopbackBind`] for any address other than `127.0.0.1`.
+/// Returns [`TransportError::NonLoopbackBind`] for any other input after trimming.
 pub fn validate_loopback_bind_addr(host: &str) -> Result<Ipv4Addr, TransportError> {
     let trimmed = host.trim();
     if trimmed.eq_ignore_ascii_case("localhost") {
@@ -169,16 +90,19 @@ pub fn validate_loopback_postgres_url(raw: &str) -> Result<Config, TransportErro
     if config.get_hosts().is_empty() {
         return Err(TransportError::NonLoopbackDatabase);
     }
-    for pg_host in config.get_hosts() {
-        match pg_host {
-            PgHost::Tcp(tcp_host) if is_loopback_host(tcp_host) => {}
-            _ => return Err(TransportError::NonLoopbackDatabase),
-        }
+    if !config
+        .get_hosts()
+        .iter()
+        .all(|host| matches!(host, PgHost::Tcp(tcp_host) if is_loopback_host(tcp_host)))
+    {
+        return Err(TransportError::NonLoopbackDatabase);
     }
-    for ip in config.get_hostaddrs() {
-        if !ip.is_loopback() {
-            return Err(TransportError::NonLoopbackDatabase);
-        }
+    if !config
+        .get_hostaddrs()
+        .iter()
+        .all(std::net::IpAddr::is_loopback)
+    {
+        return Err(TransportError::NonLoopbackDatabase);
     }
 
     Ok(config)
@@ -258,6 +182,7 @@ impl LocalPostgresTransport {
         self.connected.store(connected, Ordering::SeqCst);
     }
 
+    /// Disconnects upstream after the next apply commits and returns its reply.
     pub fn disconnect_after_next_apply(&self) {
         self.disconnect_after_next_apply
             .store(true, Ordering::SeqCst);
@@ -441,7 +366,10 @@ impl Session for LocalPostgresTransport {
             TransportError::UnverifiedCaller => SessionError::Rejected {
                 detail: "caller not found in local Supabase".to_owned(),
             },
-            _ => SessionError::Unavailable {
+            TransportError::NonLoopbackBind
+            | TransportError::NonLoopbackDatabase
+            | TransportError::NonLoopbackOrigin
+            | TransportError::ConnectionFailed => SessionError::Unavailable {
                 detail: err.to_string(),
             },
         })?;
