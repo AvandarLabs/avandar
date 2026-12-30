@@ -116,7 +116,9 @@ function _orderStoredColumns(
   }>,
 ): Array<Omit<StoredColumnRow, "column_idx">> {
   const sorted = sortObjList(options.storedColumns, {
-    sortBy: prop(options.column),
+    // `prop` can return null for `dictionary_binding_id`. `sortObjList`
+    // already sorts nullish keys last at runtime.
+    sortBy: prop(options.column) as (row: StoredColumnRow) => string | number,
   });
   const ordered = options.ascending ? sorted : sorted.reverse();
   return ordered.map((row) => {

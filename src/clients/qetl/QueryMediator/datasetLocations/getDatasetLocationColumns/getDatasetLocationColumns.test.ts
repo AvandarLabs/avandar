@@ -44,12 +44,13 @@ function _makeColumn(
   }>,
 ): DatasetColumn.T {
   return {
+    __type: "DatasetColumn",
     id: options.id,
     name: options.name,
     originalName: options.originalName,
     datasetId: options.overrides?.datasetId ?? DATASET_A,
     workspaceId: options.overrides?.workspaceId ?? WORKSPACE_A,
-    dataType: options.overrides?.dataType ?? "text",
+    dataType: options.overrides?.dataType ?? "varchar",
     detectedDataType: options.overrides?.detectedDataType ?? "VARCHAR",
     originalDataType: "VARCHAR",
     description: undefined,
@@ -63,6 +64,7 @@ function _makeBinding(
   overrides?: Partial<DatasetGeocodingBinding.T>,
 ): DatasetGeocodingBinding.T {
   return {
+    __type: "DatasetGeocodingBinding",
     id: BINDING_ID,
     datasetId: DATASET_A,
     workspaceId: WORKSPACE_A,
@@ -87,31 +89,31 @@ describe("getDatasetLocationColumns", () => {
         id: CITY_ID,
         name: "municipality_code",
         originalName: "city_raw",
-        overrides: { dataType: "number", columnIdx: 0 },
+        overrides: { dataType: "double", columnIdx: 0 },
       }),
       _makeColumn({
         id: REAL_LAT_ID,
         name: "latitude",
         originalName: "latitude",
-        overrides: { dataType: "number", columnIdx: 1 },
+        overrides: { dataType: "double", columnIdx: 1 },
       }),
       _makeColumn({
         id: STREET_ID,
         name: "street_renamed",
         originalName: "street_raw",
-        overrides: { dataType: "text", columnIdx: 2 },
+        overrides: { dataType: "varchar", columnIdx: 2 },
       }),
       _makeColumn({
         id: LAT_OUT_ID,
         name: "location_latitude_2",
         originalName: "location_latitude_2",
-        overrides: { dataType: "number", columnIdx: 3 },
+        overrides: { dataType: "double", columnIdx: 3 },
       }),
       _makeColumn({
         id: LNG_OUT_ID,
         name: "custom_longitude",
         originalName: "location_longitude_2",
-        overrides: { dataType: "number", columnIdx: 4 },
+        overrides: { dataType: "double", columnIdx: 4 },
       }),
       _makeColumn({
         id: MATCH_OUT_ID,

@@ -7,8 +7,7 @@ import {
 import { PostgresRelationId } from "$/connectors/postgres/PostgresRelationId/PostgresRelationId.ts";
 
 const DATASET_SOURCE_READ_ERROR = "Failed to read dataset source";
-const LOCATION_SETTINGS_READ_ERROR =
-  "Failed to read dataset location settings";
+const LOCATION_SETTINGS_READ_ERROR = "Failed to read dataset location settings";
 const DATASET_COLUMNS_READ_ERROR = "Failed to read dataset columns";
 
 type DatasetScope = {

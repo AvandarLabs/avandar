@@ -59,9 +59,7 @@ export type TwoAttemptDeferred<Result> = Readonly<{
 }>;
 
 /** Creates a two-call async handler backed by independent deferred promises. */
-export function createTwoAttemptDeferred<
-  Result,
->(): TwoAttemptDeferred<Result> {
+export function createTwoAttemptDeferred<Result>(): TwoAttemptDeferred<Result> {
   const startedFirst = createDeferred<void>();
   const first = createDeferred<Result>();
   const startedSecond = createDeferred<void>();

@@ -35,8 +35,8 @@ import {
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { probeRelationCache } from "@/clients/qetl/QueryMediator/getRelationSources";
-import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
+import { QueryMediatorFactory } from "@/clients/qetl/QueryMediator/QueryMediator";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -263,7 +263,7 @@ describe("locationScope revocation and isolation regressions", () => {
     });
     await loadStarted.promise;
 
-    // Trigger real not-a-member denial for WORKSPACE_1 while inFlightQuery runs.
+    // Deny WORKSPACE_1 membership while inFlightQuery is still running.
     fetchWorkspacesMock.mockResolvedValueOnce([]);
     await AvaQueryClient.invalidateQueries({
       queryKey: WORKSPACES_KEY,
@@ -308,8 +308,7 @@ describe("locationScope revocation and isolation regressions", () => {
     });
     await conceptPlanStarted.promise;
 
-    // Revoke DATASET_1 (advancing datasetEpoch without advancing sessionGeneration)
-    // while concept planning is still awaiting.
+    // Revoke DATASET_1 while concept planning is still awaiting.
     LocationReadScope.revoke(DATASET_1);
     deferredPlans.resolve([]);
 
@@ -326,8 +325,7 @@ describe("locationScope revocation and isolation regressions", () => {
     expect(runRawQueryMock).toHaveBeenCalledTimes(1);
     runRawQueryMock.mockClear();
 
-    // Switch to User B without manually invalidating AvaQueryClient: User A's
-    // warm WorkspaceClient/DatasetClient lists must be invalidated automatically.
+    // Switch to User B; warm workspace lists must invalidate automatically.
     getCurrentSessionMock.mockResolvedValue({ user: { id: USER_B } });
     fetchWorkspacesMock.mockResolvedValueOnce([]);
     LocationReadScope.onAuthChange("SIGNED_IN", USER_B);
@@ -345,7 +343,8 @@ describe("locationScope revocation and isolation regressions", () => {
     getCurrentSessionMock.mockResolvedValue({ user: { id: USER_A } });
     LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
     const workspacesStarted = createDeferred<void>();
-    const deferredWorkspaces = createDeferred<Array<{ id: typeof WORKSPACE_1 }>>();
+    const deferredWorkspaces =
+      createDeferred<Array<{ id: typeof WORKSPACE_1 }>>();
     fetchWorkspacesMock.mockImplementationOnce(() => {
       workspacesStarted.resolve();
       return deferredWorkspaces.promise;
@@ -355,8 +354,7 @@ describe("locationScope revocation and isolation regressions", () => {
       workspaceId: WORKSPACE_1,
     });
     await workspacesStarted.promise;
-    // Schedule TOKEN_REFRESHED in the microtask after assertWorkspaceMembership
-    // finishes its own check, right before _authorizeWorkspaceSessionEntry resumes.
+    // Refresh the token after membership passes, before session entry resumes.
     const workspacesQuery = AvaQueryClient.getQueryCache().find({
       queryKey: WORKSPACES_KEY,
     });

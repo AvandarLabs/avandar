@@ -45,8 +45,7 @@ export const OTHER_WORKSPACE_ID =
   "99999999-9999-4999-8999-999999999999" as Workspace.Id;
 
 /** Secondary user UUID for account-switch and foreign-principal tests. */
-export const OTHER_USER_ID =
-  "00000000-0000-4000-8000-000000000002" as User.Id;
+export const OTHER_USER_ID = "00000000-0000-4000-8000-000000000002" as User.Id;
 
 /** Secondary dataset UUID for lease-expansion and foreign-dataset tests. */
 export const OTHER_DATASET_ID =

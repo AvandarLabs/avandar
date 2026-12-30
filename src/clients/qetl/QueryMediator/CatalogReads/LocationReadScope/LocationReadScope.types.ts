@@ -10,7 +10,9 @@ import type { Platform } from "$/platform/types/Platform.types";
 import type { DuckDbTableMethods } from "@/clients/DuckDbClient/duckDbClientMethods.types";
 import type { QueryClient } from "@tanstack/react-query";
 
-/** Immutable ticket binding a dataset location read to an authenticated scope. */
+/**
+ * Immutable ticket binding a dataset location read to an authenticated scope.
+ */
 export type LocationReadScopeTicket = Readonly<{
   userId: User.Id;
   workspaceId: Workspace.Id;
@@ -54,10 +56,14 @@ export type LocationReadScopeEvent =
       datasetEpoch: number;
     }>;
 
-/** Listener notified synchronously on scope revocations and auth transitions. */
+/**
+ * Listener notified synchronously on scope revocations and auth transitions.
+ */
 export type LocationReadScopeListener = (event: LocationReadScopeEvent) => void;
 
-/** Inputs for authorizing one dataset location read against the active session. */
+/**
+ * Inputs for authorizing one dataset location read against the active session.
+ */
 export type AuthorizeDatasetReadOptions = Readonly<{
   workspaceId: Workspace.Id;
   datasetId: Dataset.Id;

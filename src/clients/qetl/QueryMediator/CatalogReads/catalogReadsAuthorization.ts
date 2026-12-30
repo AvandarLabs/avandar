@@ -8,11 +8,11 @@
 
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
+import { runWithAuthorizingLocationQuery } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
 import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import { runWithAuthorizingLocationQuery } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
 import { revokeDatasetScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";

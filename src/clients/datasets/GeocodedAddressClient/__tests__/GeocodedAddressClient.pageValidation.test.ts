@@ -14,8 +14,7 @@ import {
 } from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.fixtures";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 
-const OTHER_DATASET_ID =
-  "c2400009-0000-4000-8000-000000000009" as Dataset.Id;
+const OTHER_DATASET_ID = "c2400009-0000-4000-8000-000000000009" as Dataset.Id;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -159,11 +158,7 @@ describe.each([
       const spies = spyConsole();
       const harness = createTestClient({
         desktop,
-        pages: [
-          [R0, R1],
-          [boundary, R2],
-          [],
-        ],
+        pages: [[R0, R1], [boundary, R2], []],
         pageSize: 2,
       });
 

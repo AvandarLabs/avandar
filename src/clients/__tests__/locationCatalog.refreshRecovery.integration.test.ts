@@ -32,8 +32,7 @@ import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocoding
 import type { LocationCatalogHarness } from "@/clients/__tests__/locationCatalog.fixtures";
 
 const SIX_MINUTES_MS = 6 * 60 * 1000;
-const CATALOG_DATASET_3 =
-  "22222222-2222-4222-8222-222222222203" as Dataset.Id;
+const CATALOG_DATASET_3 = "22222222-2222-4222-8222-222222222203" as Dataset.Id;
 const BINDING_KEY_1 = DatasetGeocodingBindingClient.QueryKeys.getByDatasetId({
   datasetId: CATALOG_DATASET_1,
 });
@@ -181,9 +180,21 @@ function _setDatasetSnapshots(
 }
 
 type MountedLocationObservers = Readonly<{
-  bindingObs: QueryObserver<DatasetGeocodingBinding.T | null>;
-  foundObs: QueryObserver<ReturnType<typeof parseDbRows>>;
-  inactiveObs: QueryObserver<DatasetGeocodingBinding.T | null>;
+  bindingObs: QueryObserver<
+    DatasetGeocodingBinding.T | null,
+    Error,
+    DatasetGeocodingBinding.T | null | undefined
+  >;
+  foundObs: QueryObserver<
+    ReturnType<typeof parseDbRows>,
+    Error,
+    ReturnType<typeof parseDbRows> | undefined
+  >;
+  inactiveObs: QueryObserver<
+    DatasetGeocodingBinding.T | null,
+    Error,
+    DatasetGeocodingBinding.T | null | undefined
+  >;
   unsubAll: () => void;
 }>;
 

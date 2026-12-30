@@ -12,6 +12,7 @@ import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBind
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DatasetLocationsCatalog } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
 import type { QueryClient } from "@tanstack/react-query";
@@ -150,6 +151,10 @@ function _makeLocationBinding(
     latitudeColumnId: LAT_ID,
     longitudeColumnId: LNG_ID,
     matchColumnId: MATCH_ID,
+    countryCode: "us",
+    language: "en",
+    consentedAt: "2026-11-13T00:00:00.000Z",
+    consentedBy: "00000000-0000-4000-8000-000000000001" as User.Id,
     createdAt: "2026-11-13T00:00:00.000Z",
     updatedAt: "2026-11-13T00:00:00.000Z",
     ...overrides,

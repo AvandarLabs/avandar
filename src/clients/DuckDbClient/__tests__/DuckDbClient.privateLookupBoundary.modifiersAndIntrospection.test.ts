@@ -20,7 +20,7 @@ const LOCATION_LOOKUP_TABLE = `"ava_geo_${DATASET_ID}"`;
 const UNINSPECTABLE_SOURCE = /uninspectable-source/;
 const UNSUPPORTED_SYNTAX = /unsupported-syntax/;
 
-const REFUSED_CASES: readonly [string, string, RegExp][] = [
+const REFUSED_CASES: ReadonlyArray<[string, string, RegExp]> = [
   [
     "FROM ONLY private lookup",
     `WITH "only" AS (SELECT 1) SELECT * FROM ONLY ${LOCATION_LOOKUP_TABLE}`,
@@ -212,10 +212,7 @@ describe("DuckDbClient modifier, catalog-introspection, and EXPLAIN boundary", (
   });
 
   describe.each([
-    [
-      "quoted CTE named only",
-      `WITH "only" AS (SELECT 1) SELECT * FROM "only"`,
-    ],
+    ["quoted CTE named only", `WITH "only" AS (SELECT 1) SELECT * FROM "only"`],
     [
       "quoted CTE named lateral",
       `WITH "lateral" AS (SELECT 1) SELECT * FROM "lateral"`,

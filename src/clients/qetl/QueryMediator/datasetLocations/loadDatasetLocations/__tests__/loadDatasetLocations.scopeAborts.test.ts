@@ -5,6 +5,8 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import {
   LOCATED_USER_ID,
   LOCATED_WORKSPACE_ID,
@@ -12,8 +14,6 @@ import {
   makeLocatedColumnsForTest,
   makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
-import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
-import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import {
   LocationReadScope,
   LocationReadScopeError,

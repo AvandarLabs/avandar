@@ -93,9 +93,7 @@ let getColumnsMock: CollectorCatalogMocks["getColumnsMock"];
 let getBindingMock: CollectorCatalogMocks["getBindingMock"];
 let getFoundMock: CollectorCatalogMocks["getFoundMock"];
 
-function _assertZeroSqlAndStorage(
-  runQuerySpy: ReturnType<typeof vi.fn>,
-): void {
+function _assertZeroSqlAndStorage(runQuerySpy: ReturnType<typeof vi.fn>): void {
   expect(runQuerySpy).not.toHaveBeenCalled();
   expect(withConnectionMock).not.toHaveBeenCalled();
   expect(runRawQueryMock).not.toHaveBeenCalled();

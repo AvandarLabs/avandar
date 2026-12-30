@@ -256,9 +256,8 @@ async function _createMediator(cache: InMemoryRelationCache) {
         userId: LOCATED_USER_ID,
         workspaceId: LOCATED_WORKSPACE_ID,
         sessionGeneration: LocationReadScope.getSessionGeneration(),
-        workspaceEpoch: LocationReadScope.getWorkspaceEpoch(
-          LOCATED_WORKSPACE_ID,
-        ),
+        workspaceEpoch:
+          LocationReadScope.getWorkspaceEpoch(LOCATED_WORKSPACE_ID),
       },
       getQueryDependencies: getDatasetIds,
       getDuckDbLeaseDatasetIds: getDatasetIds,

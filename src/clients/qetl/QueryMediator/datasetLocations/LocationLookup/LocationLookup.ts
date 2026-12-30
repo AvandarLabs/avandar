@@ -55,7 +55,7 @@ function _formatCsvRow(address: Readonly<GeocodedAddress.T>): string {
 }
 
 function _buildCsvText(
-  addresses: readonly Readonly<GeocodedAddress.T>[],
+  addresses: ReadonlyArray<Readonly<GeocodedAddress.T>>,
 ): string {
   if (addresses.length === 0) {
     return LOOKUP_CSV_HEADER;
@@ -64,8 +64,8 @@ function _buildCsvText(
 }
 
 function _buildRowRevisions(
-  addresses: readonly Readonly<GeocodedAddress.T>[],
-): readonly (readonly [string, string, string, string, string])[] {
+  addresses: ReadonlyArray<Readonly<GeocodedAddress.T>>,
+): ReadonlyArray<readonly [string, string, string, string, string]> {
   return [...addresses]
     .sort((left, right) => {
       if (left.id < right.id) {
@@ -91,7 +91,7 @@ function _buildStamp(
   options: Readonly<{
     binding: Readonly<DatasetGeocodingBinding.T>;
     locationColumns: DatasetLocationColumns;
-    addresses: readonly Readonly<GeocodedAddress.T>[];
+    addresses: ReadonlyArray<Readonly<GeocodedAddress.T>>;
   }>,
 ): string {
   const { binding, locationColumns, addresses } = options;

@@ -47,7 +47,7 @@ function _makeLocationJoin(
   };
 }
 
-function _makeArrowTable(rows: readonly Record<string, unknown>[]) {
+function _makeArrowTable(rows: ReadonlyArray<Record<string, unknown>>) {
   return {
     schema: { fields: [] },
     toArray: () => {
@@ -68,7 +68,7 @@ function _getDefaultQueryRows(
     existingViews: Set<string>;
     storedHeaders: readonly string[];
   }>,
-): Record<string, unknown>[] {
+): Array<Record<string, unknown>> {
   const { existingViews, sql, storedHeaders } = options;
   if (sql.includes("information_schema.tables")) {
     const names = sql.includes("table_type = 'VIEW'")
@@ -247,7 +247,9 @@ describe("DuckDbClient location lookup parquet loads", () => {
       });
     });
     indices.forEach((index, position) => {
-      expect(index).toBeGreaterThan(position === 0 ? -1 : indices[position - 1]!);
+      expect(index).toBeGreaterThan(
+        position === 0 ? -1 : indices[position - 1]!,
+      );
     });
 
     const publicSql = sqlCalls.find((sql) => {

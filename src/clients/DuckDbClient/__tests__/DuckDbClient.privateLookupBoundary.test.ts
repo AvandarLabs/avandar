@@ -19,7 +19,7 @@ const LOCATION_LOOKUP_TABLE = `"ava_geo_${DATASET_ID}"`;
 const UNINSPECTABLE_SOURCE = /uninspectable-source/;
 const UNSUPPORTED_SYNTAX = /unsupported-syntax/;
 
-const REFUSED_BOUNDARY_CASES: readonly [string, string, RegExp][] = [
+const REFUSED_BOUNDARY_CASES: ReadonlyArray<[string, string, RegExp]> = [
   [
     "SELECT with ON conflict = 1 before comma-joined lookup",
     `SELECT * FROM (SELECT 1 AS conflict) r JOIN range(1) t ON conflict = 1, ${LOCATION_LOOKUP_TABLE}`,

@@ -12,6 +12,7 @@ import {
   TRUSTED_INTERNAL_SQL,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { dropDuckDbTableViewAndFile } from "@/clients/DuckDbClient/duckDbTableIntrospection";
+import { LocationJoinSql } from "@/clients/DuckDbClient/LocationJoinSql/LocationJoinSql";
 import {
   cleanupTrackedLocationLookups,
   dropTrackedLocationLookup,
@@ -21,7 +22,6 @@ import {
   replaceLocationLookup,
   resetTrackedLocationLookupsForTest,
 } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
-import { LocationJoinSql } from "@/clients/DuckDbClient/LocationJoinSql/LocationJoinSql";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type * as duckdb from "@duckdb/duckdb-wasm";
@@ -79,6 +79,41 @@ function _makeFakeRunRawQuery(
   );
 }
 
+type FakeLifecycleClientDoubleOptions = Readonly<{
+  connect: () => Promise<duckdb.AsyncDuckDBConnection>;
+  closeConnection: () => Promise<void>;
+  db: duckdb.AsyncDuckDB;
+  existingViews: Set<string>;
+  failOnSql?: (sql: string) => Error | undefined;
+  rawCallOptions: Array<Record<PropertyKey, unknown> | undefined>;
+  sqlCalls: string[];
+}>;
+
+function _makeFakeLifecycleClientDouble(
+  options: FakeLifecycleClientDoubleOptions,
+): DuckDbClientOperations {
+  const client: DuckDbClientOperations =
+    createPartialDoubleForTest<DuckDbClientOperations>({
+      connect: options.connect,
+      closeConnection: options.closeConnection,
+      getDb: vi.fn(async () => {
+        return options.db;
+      }),
+      runRawQuery: _makeFakeRunRawQuery({
+        failOnSql: options.failOnSql,
+        rawCallOptions: options.rawCallOptions,
+        sqlCalls: options.sqlCalls,
+      }),
+      dropTableViewAndFile: _makeDropTableViewAndFile({
+        getClient: () => {
+          return client;
+        },
+        existingViews: options.existingViews,
+      }),
+    });
+  return client;
+}
+
 function _createFakeLifecycleClient(
   options: Readonly<{
     existingViews?: Set<string>;
@@ -97,27 +132,24 @@ function _createFakeLifecycleClient(
   const connect = vi.fn(async () => {
     return conn;
   });
-  const runRawQuery = _makeFakeRunRawQuery({
+  const client = _makeFakeLifecycleClientDouble({
+    connect,
+    closeConnection,
+    db,
+    existingViews,
     failOnSql: options.failOnSql,
     rawCallOptions,
     sqlCalls,
   });
-  const client: DuckDbClientOperations =
-    createPartialDoubleForTest<DuckDbClientOperations>({
-      connect,
-      closeConnection,
-      getDb: vi.fn(async () => {
-        return db;
-      }),
-      runRawQuery,
-      dropTableViewAndFile: _makeDropTableViewAndFile({
-        getClient: () => {
-          return client;
-        },
-        existingViews,
-      }),
-    });
-  return { client, closeConnection, conn, connect, db, rawCallOptions, sqlCalls };
+  return {
+    client,
+    closeConnection,
+    conn,
+    connect,
+    db,
+    rawCallOptions,
+    sqlCalls,
+  };
 }
 
 afterEach(() => {
@@ -188,7 +220,8 @@ describe("locationLookupLifecycle", () => {
     const { client, closeConnection, connect, sqlCalls } =
       _createFakeLifecycleClient({
         failOnSql: (sql) => {
-          return shouldFailDrop && sql === `DROP TABLE IF EXISTS "ava_geo_${DATASET_A}"`
+          return shouldFailDrop &&
+            sql === `DROP TABLE IF EXISTS "ava_geo_${DATASET_A}"`
             ? new Error("drop table failed")
             : undefined;
         },
@@ -267,7 +300,8 @@ describe("locationLookupLifecycle", () => {
     const { client } = _createFakeLifecycleClient({
       existingViews: new Set([DATASET_A, DATASET_C]),
       failOnSql: (sql) => {
-        return failDatasetA && sql === `DROP TABLE IF EXISTS "ava_geo_${DATASET_A}"`
+        return failDatasetA &&
+          sql === `DROP TABLE IF EXISTS "ava_geo_${DATASET_A}"`
           ? new Error("A drop failed")
           : undefined;
       },
@@ -284,7 +318,7 @@ describe("locationLookupLifecycle", () => {
     );
     expect(hasTrackedLocationLookup(DATASET_A)).toBe(true);
     expect(hasTrackedLocationLookup(DATASET_C)).toBe(false);
-    expect(leaseSpy.mock.calls[0]?.[0].datasetIds.sort()).toEqual([
+    expect([...(leaseSpy.mock.calls[0]?.[0].datasetIds ?? [])].sort()).toEqual([
       DATASET_A,
       DATASET_C,
     ]);

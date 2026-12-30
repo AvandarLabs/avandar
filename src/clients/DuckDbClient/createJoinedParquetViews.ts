@@ -4,8 +4,8 @@ import {
   getLocationLookupTableName,
   getRowNumberedViewName,
 } from "@/clients/DuckDbClient/duckDbSqlText";
-import { replaceLocationLookup } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { LocationJoinSql } from "@/clients/DuckDbClient/LocationJoinSql/LocationJoinSql";
+import { replaceLocationLookup } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { readStoredHeaders } from "@/clients/DuckDbClient/readStoredHeaders/readStoredHeaders";
 import type {
   DuckDbLoadParquetOptions,

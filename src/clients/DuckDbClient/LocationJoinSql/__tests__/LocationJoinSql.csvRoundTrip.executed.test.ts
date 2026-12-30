@@ -26,6 +26,7 @@ function _makeAddress(
     Readonly<{ id: GeocodedAddress.Id; addressKey: string }>,
 ): GeocodedAddress.T {
   return {
+    __type: "GeocodedAddress",
     datasetId: DATASET_ID,
     workspaceId: WORKSPACE_ID,
     addressText: overrides.addressKey,
@@ -125,12 +126,9 @@ describe("LocationLookup.buildCsvText with LocationJoinSql, executed", () => {
       },
     ]);
     expect(
-      result.joinedRows.map((row) => [
-        row.row_id,
-        row.latitude,
-        row.longitude,
-        row.location_match,
-      ]),
+      result.joinedRows.map((row) => {
+        return [row.row_id, row.latitude, row.longitude, row.location_match];
+      }),
     ).toEqual([
       [1, 1.1, -2.2, "address"],
       [2, 3.3, -4.4, "street"],

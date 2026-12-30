@@ -45,8 +45,7 @@ export const OTHER_WORKSPACE_ID =
   "11111111-1111-4111-8111-111111111102" as Workspace.Id;
 
 /** Secondary user UUID used for principal-mismatch checks. */
-export const OTHER_USER_ID =
-  "00000000-0000-4000-8000-000000000002" as User.Id;
+export const OTHER_USER_ID = "00000000-0000-4000-8000-000000000002" as User.Id;
 
 /** Colliding physical column UUID used to verify ID-only output lookup. */
 export const COLLIDING_LAT_COLUMN_ID =

@@ -205,9 +205,8 @@ describe("collectAddressChains snapshot trust, recovery, deletion, and deferred 
 
   it("rejects when settings are deleted or the account switches mid-flight under deferred promises", async () => {
     const readStarted = createDeferred();
-    const finishRead = createDeferred<
-      ReturnType<typeof makeFiveKeyDistinctAddresses>
-    >();
+    const finishRead =
+      createDeferred<ReturnType<typeof makeFiveKeyDistinctAddresses>>();
     readDistinctAddressesMock.mockImplementationOnce(() => {
       readStarted.resolve();
       return finishRead.promise;
@@ -233,9 +232,8 @@ describe("collectAddressChains snapshot trust, recovery, deletion, and deferred 
     await expect(deletionPromise).rejects.toThrow(/settings changed/i);
 
     const switchStarted = createDeferred();
-    const finishSwitchRead = createDeferred<
-      ReturnType<typeof makeFiveKeyDistinctAddresses>
-    >();
+    const finishSwitchRead =
+      createDeferred<ReturnType<typeof makeFiveKeyDistinctAddresses>>();
     getBindingMock.mockResolvedValue(makeLocationSettingsForTest());
     readDistinctAddressesMock.mockImplementationOnce(() => {
       switchStarted.resolve();

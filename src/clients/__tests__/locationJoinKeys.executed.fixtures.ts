@@ -15,8 +15,8 @@ import {
   getRawValuesViewName,
   getRowNumberedViewName,
 } from "@/clients/DuckDbClient/duckDbSqlText";
-import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { LocationJoinSql } from "@/clients/DuckDbClient/LocationJoinSql/LocationJoinSql";
+import { resetTrackedLocationLookupsForTest } from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import {
   LOCATION_MATCH_NOT_FOUND,
   LOCATION_MATCH_PLACED_BY_HAND,
@@ -63,8 +63,7 @@ export type LocationJoinKeysCrossCheckResult = {
 };
 
 const WORKSPACE_ID = "10000000-0000-4000-8000-000000000001" as Workspace.Id;
-const DEFAULT_DATASET_ID =
-  "20000000-0000-4000-8000-000000000001" as Dataset.Id;
+const DEFAULT_DATASET_ID = "20000000-0000-4000-8000-000000000001" as Dataset.Id;
 const NO_PRECISION_META = {
   precision: undefined,
   matchedLevel: undefined,

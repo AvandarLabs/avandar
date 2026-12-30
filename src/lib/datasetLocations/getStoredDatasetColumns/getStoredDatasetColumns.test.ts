@@ -11,8 +11,7 @@ import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocoding
 const ID_COL = "11111111-1111-4111-8111-111111111111" as DatasetColumn.Id;
 const STREET_COL = "22222222-2222-4222-8222-222222222222" as DatasetColumn.Id;
 const CITY_COL = "33333333-3333-4333-8333-333333333333" as DatasetColumn.Id;
-const REAL_LAT_COL =
-  "44444444-4444-4444-8444-444444444444" as DatasetColumn.Id;
+const REAL_LAT_COL = "44444444-4444-4444-8444-444444444444" as DatasetColumn.Id;
 const BOUND_LAT_COL =
   "55555555-5555-4555-8555-555555555555" as DatasetColumn.Id;
 const BOUND_LNG_COL =
@@ -73,12 +72,11 @@ describe("getStoredDatasetColumns", () => {
       binding,
     });
 
-    expect(stored.map((column) => column.id)).toEqual([
-      ID_COL,
-      STREET_COL,
-      CITY_COL,
-      REAL_LAT_COL,
-    ]);
+    expect(
+      stored.map((column) => {
+        return column.id;
+      }),
+    ).toEqual([ID_COL, STREET_COL, CITY_COL, REAL_LAT_COL]);
   });
 
   it("preserves original order and keep-original records for conversion processing", () => {

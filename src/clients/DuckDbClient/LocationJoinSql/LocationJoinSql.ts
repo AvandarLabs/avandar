@@ -26,9 +26,7 @@ type BuildJoinedSelectOptions = {
   reservedNames: readonly string[];
 };
 
-function _pickUnusedHelperColumnName(
-  reservedNames: readonly string[],
-): string {
+function _pickUnusedHelperColumnName(reservedNames: readonly string[]): string {
   const collidingLower = new Set(
     reservedNames
       .map((name) => {

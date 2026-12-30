@@ -6,9 +6,6 @@
 
 import { dehydrate, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
-import { FICTION } from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.fixtures";
-import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import {
   CATALOG_DATASET_1,
   CATALOG_DATASET_2,
@@ -19,12 +16,15 @@ import {
   makeCatalogDbRow,
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
+import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
+import { FICTION } from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.fixtures";
+import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { AvandarQueryClientProvider } from "@/components/providers/AvandarQueryClientProvider/AvandarQueryClientProvider";
+import type { LocationCatalogHarness } from "@/clients/__tests__/locationCatalog.fixtures";
 import type { DehydrateOptions } from "@tanstack/react-query";
 import type { ReactElement } from "react";
-import type { LocationCatalogHarness } from "@/clients/__tests__/locationCatalog.fixtures";
 
 const ROW_1 = makeCatalogDbRow({
   id: "c2700001-0000-4000-8000-000000000001",
@@ -136,9 +136,9 @@ describe("locationCatalog integration", () => {
     expect(await harness.readBinding("runner", CATALOG_DATASET_2)).toEqual(
       binding2,
     );
-    expect(await harness.readFound("runner", { datasetId: CATALOG_DATASET_1 })).toEqual(
-      parseDbRows([ROW_1]),
-    );
+    expect(
+      await harness.readFound("runner", { datasetId: CATALOG_DATASET_1 }),
+    ).toEqual(parseDbRows([ROW_1]));
 
     // An ordinary non-location query still dehydrates; location queries do not.
     harness.queryClient.setQueryData(["DatasetColumnClient", "getAll"], []);
@@ -186,7 +186,8 @@ describe("locationCatalog integration", () => {
       expect(observer.getCurrentResult().data).toEqual(liveBinding);
     });
 
-    // Hydrated found entry must also be bypassed and replaced with verified read.
+    // Hydrated found entry must also be bypassed and replaced with verified
+    // read.
     const found = await harness.readFound("component");
     expect(found).toEqual(parseDbRows([ROW_2]));
 
@@ -220,7 +221,10 @@ describe("locationCatalog integration", () => {
     // Desktop mirror reads use SQLite and never expose raw SQLite error text.
     harness.setOnline(true);
     harness.setPlatform("desktop");
-    LocationReadScope.onAuthChange("TOKEN_REFRESHED", LocationReadScope.getAuthenticatedUserId());
+    LocationReadScope.onAuthChange(
+      "TOKEN_REFRESHED",
+      LocationReadScope.getAuthenticatedUserId(),
+    );
     harness.setFoundClientOptions({ pages: [[ROW_1]], pageSize: 2 });
     const desktopRows = await harness.readFound("runner");
     expect(desktopRows).toEqual(parseDbRows([ROW_1]));

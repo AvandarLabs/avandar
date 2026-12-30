@@ -71,7 +71,9 @@ function _assertScopeEpochUnchanged(guard: EpochGuard): void {
   ) {
     throw new LocationReadScopeError("workspace-epoch-mismatch");
   }
-  if (callbacks.getDatasetEpoch(guard.datasetId) !== guard.expectedDatasetEpoch) {
+  if (
+    callbacks.getDatasetEpoch(guard.datasetId) !== guard.expectedDatasetEpoch
+  ) {
     throw new LocationReadScopeError("dataset-epoch-mismatch");
   }
 }

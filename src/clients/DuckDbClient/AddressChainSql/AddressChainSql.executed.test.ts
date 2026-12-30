@@ -287,15 +287,7 @@ describe("AddressChainSql, executed", () => {
     expect(() => {
       return AddressChainSql.buildDistinctAddresses({
         relationSql: "read_parquet('dataset.parquet')",
-        addressColumnOriginalNames: [
-          "c1",
-          "c2",
-          "c3",
-          "c4",
-          "c5",
-          "c6",
-          "c7",
-        ],
+        addressColumnOriginalNames: ["c1", "c2", "c3", "c4", "c5", "c6", "c7"],
       });
     }).toThrow("Expected 1 to 6 address columns, got 7");
   });

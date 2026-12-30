@@ -21,7 +21,8 @@ export const USER_A = "11111111-1111-4111-8111-111111111111" as User.Id;
 /** Secondary test user ID for account-switch integration scenarios. */
 export const USER_B = "22222222-2222-4222-8222-222222222222" as User.Id;
 /** Primary workspace ID shared across location scope integration suites. */
-export const WORKSPACE_1 = "33333333-3333-4333-8333-333333333333" as Workspace.Id;
+export const WORKSPACE_1 =
+  "33333333-3333-4333-8333-333333333333" as Workspace.Id;
 /** Foreign workspace ID used to verify membership denial boundaries. */
 export const FOREIGN_WORKSPACE =
   "33333333-3333-4333-8333-333333333399" as Workspace.Id;
@@ -34,10 +35,7 @@ export const FOREIGN_DATASET =
 export const CONCEPT_1 = "55555555-5555-4555-8555-555555555555" as Concept.Id;
 
 /** TanStack Query key for the current user's workspace list. */
-export const WORKSPACES_KEY = [
-  "WorkspaceClient",
-  "getWorkspacesOfCurrentUser",
-];
+export const WORKSPACES_KEY = ["WorkspaceClient", "getWorkspacesOfCurrentUser"];
 /** Builds the TanStack Query key for a workspace's dataset list. */
 export function getDatasetsKey(workspaceId: Workspace.Id): unknown[] {
   return ["DatasetClient", "getAll", workspaceId];
@@ -123,9 +121,8 @@ export function makeCachedWorkspaceListClient(
       return options.clientName;
     },
     withCache: (queryClient: QueryClient) => {
-      const readAll =
-        (method: "fetchQuery" | "ensureQueryData") =>
-        async (filter?: {
+      const readAll = (method: "fetchQuery" | "ensureQueryData") => {
+        return async (filter?: {
           where?: { workspace_id?: { eq?: Workspace.Id } };
         }) => {
           const wsId = filter?.where?.workspace_id?.eq ?? WORKSPACE_1;
@@ -139,6 +136,7 @@ export function makeCachedWorkspaceListClient(
             ? await queryClient.fetchQuery(queryOptions)
             : await queryClient.ensureQueryData(queryOptions);
         };
+      };
       return {
         withFetchQuery: () => {
           return { getAll: readAll("fetchQuery") };
@@ -166,9 +164,10 @@ export async function readScopedLocation(options: {
     datasetId: options.datasetId,
   });
   const queryKey =
-    options.keyKind === "found"
-      ? getFoundKey(options.datasetId)
-      : getBindingKey(options.datasetId);
+    ticket &&
+    (options.keyKind === "found"
+      ? getFoundKey(ticket.datasetId)
+      : getBindingKey(ticket.datasetId));
   LocationReadScope.evictUnownedLocationEntry({
     queryClient: AvaQueryClient,
     queryKey,

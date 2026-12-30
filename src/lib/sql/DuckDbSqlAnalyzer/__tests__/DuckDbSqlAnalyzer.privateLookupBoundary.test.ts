@@ -153,11 +153,7 @@ describe("DuckDbSqlAnalyzer: private lookup boundary hardening", () => {
         "CREATE TABLE IF NOT EXISTS reject_errors (x INT)",
         [],
       ],
-      [
-        "INSERT INTO reject_errors",
-        "INSERT INTO reject_errors VALUES (1)",
-        [],
-      ],
+      ["INSERT INTO reject_errors", "INSERT INTO reject_errors VALUES (1)", []],
       [
         "CREATE VIEW targeting private lookup with AS TABLE owned dataset",
         `CREATE VIEW ${LOOKUP_TABLE} AS TABLE "${JOINED_DATASET_ID}"`,

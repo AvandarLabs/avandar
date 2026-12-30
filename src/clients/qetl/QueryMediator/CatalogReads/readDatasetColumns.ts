@@ -65,10 +65,12 @@ function _fetchDatasetColumns(
     ) => Promise<DatasetColumn.T[]>;
   }>,
 ): Promise<DatasetColumn.T[]> {
-  const { datasetIds, queryClient, queryKey, readOverride } = options;
+  const { datasetIds, queryClient, readOverride } = options;
   if (readOverride !== undefined) {
     return queryClient.fetchQuery({
-      queryKey,
+      queryKey: DatasetColumnClient.QueryKeys.getAll(
+        where("dataset_id", "in", datasetIds),
+      ),
       queryFn: () => {
         return readOverride(datasetIds);
       },

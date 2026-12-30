@@ -18,8 +18,7 @@ type QueryMediatorCreateParameters = Parameters<
 >;
 
 const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
-const FOREIGN_DATASET_ID =
-  "33333333-3333-4333-8333-333333333333" as Dataset.Id;
+const FOREIGN_DATASET_ID = "33333333-3333-4333-8333-333333333333" as Dataset.Id;
 const DASHBOARD_ID = "11111111-1111-4111-8111-111111111111" as Dashboard.Id;
 
 // `vi.mock` factories are hoisted above every other statement, so ids the

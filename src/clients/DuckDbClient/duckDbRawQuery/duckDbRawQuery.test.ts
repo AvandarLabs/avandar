@@ -119,9 +119,7 @@ const SNAPSHOT_OWNER: PublicSnapshotDuckDbOwner = {
   snapshotRevision: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
 };
 
-function _createCapturingClient(
-  queryImpl: ReturnType<typeof vi.fn>,
-): Readonly<{
+function _createCapturingClient(queryImpl: ReturnType<typeof vi.fn>): Readonly<{
   client: DuckDbClientOperations;
   loggerError: ReturnType<typeof vi.fn>;
   loggerLog: ReturnType<typeof vi.fn>;

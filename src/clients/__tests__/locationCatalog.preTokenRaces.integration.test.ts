@@ -6,8 +6,6 @@
 
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it } from "vitest";
-import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
-import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import {
   CATALOG_DATASET_1,
   CATALOG_WORKSPACE_1,
@@ -18,6 +16,8 @@ import {
   makeCatalogDbRow,
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
+import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
+import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { LocationCatalogHarness } from "@/clients/__tests__/locationCatalog.fixtures";
@@ -96,7 +96,8 @@ describe("locationCatalog late-resolving cancelled pre-token component reads", (
     expect(harness.queryClient.getQueryData(foundKey)).toEqual([]);
     expect(harness.getFoundWebQueries()).toBe(foundCallsBeforeResolve);
 
-    // 2. Slow getDatasetById resolves late after Request 2 published authoritative `null`.
+    // 2. Slow getDatasetById resolves late after Request 2 published
+    // authoritative `null`.
     await harness.queryClient.invalidateQueries({
       queryKey: bindingKey,
       refetchType: "none",
@@ -144,7 +145,8 @@ describe("locationCatalog late-resolving cancelled pre-token component reads", (
     expect(harness.queryClient.getQueryData(bindingKey)).toBeNull();
     expect(harness.getBindingCalls()).toBe(bindingCallsBeforeResolve);
 
-    // 3. Slow binding read inside getFoundLocationsQuery resolves late after Request 2 published `[]`.
+    // 3. Slow binding read inside getFoundLocationsQuery resolves late after
+    // Request 2 published `[]`.
     CatalogReads.setDependenciesForTest({
       getDatasetById: async ({ id }) => {
         return { id, workspaceId: CATALOG_WORKSPACE_1 } as Dataset.T;
@@ -244,7 +246,8 @@ describe("locationCatalog late-resolving cancelled pre-token component reads", (
     );
     await req2TransportStarted.promise;
 
-    // Request 1's pre-token auth resolves while Request 2 is awaiting transport.
+    // Request 1's pre-token auth resolves while Request 2 is awaiting
+    // transport.
     slowAuth1.resolve({
       id: CATALOG_DATASET_1,
       workspaceId: CATALOG_WORKSPACE_1,
@@ -258,7 +261,8 @@ describe("locationCatalog late-resolving cancelled pre-token component reads", (
       parseDbRows([ROW_1]),
     );
 
-    // Explicit observer.refetch() superseded by a newer refetch also protects `[]`.
+    // Explicit observer.refetch() superseded by a newer refetch also protects
+    // `[]`.
     const slowRefetchAuth = createDeferred<Dataset.T | undefined>();
     const slowRefetchStarted = createDeferred<void>();
     let refetchAuthCalls = 0;

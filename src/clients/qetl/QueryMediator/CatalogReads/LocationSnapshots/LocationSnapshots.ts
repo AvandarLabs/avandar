@@ -81,9 +81,13 @@ export const LocationSnapshots = {
   validateAndFreezeBinding,
   /** Validates and freezes a complete found-location list for `ticket`. */
   validateAndFreezeFoundLocations,
-  /** Normalizes a catalog failure into a fixed safe error without raw causes. */
+  /**
+   * Normalizes a catalog failure into a fixed safe error without raw causes.
+   */
   normalizeError: normalizeLocationCatalogError,
-  /** Attaches QueryCache invalidation and eviction observers to `queryClient`. */
+  /**
+   * Attaches QueryCache invalidation and eviction observers to `queryClient`.
+   */
   ensureObserved: ensureLocationSnapshotCacheObserver,
   /** Returns the stored snapshot proof for a live Query, if any. */
   getProof: getProofForQuery,
@@ -91,33 +95,57 @@ export const LocationSnapshots = {
   hasMatchingProof: hasMatchingSnapshotProof,
   /** Reports whether `query` holds a valid proof for the active session. */
   hasValidObserverProof: isObserverProofCurrentForQuery,
-  /** Synchronously withholds observer data that lacks a matching valid proof. */
+  /**
+   * Synchronously withholds observer data that lacks a matching valid proof.
+   */
   selectVerifiedSnapshot: _selectVerifiedSnapshot,
   /** Deduplicates identical in-flight scopes and evicts unverified entries. */
   prepareQueryBeforeFetch: prepareLocationQueryBeforeFetch,
-  /** Registers a new monitored request on `liveQuery` with monotone ID guards. */
+  /**
+   * Registers a new monitored request on `liveQuery` with monotone ID guards.
+   */
   beginRequest: beginLocationSnapshotRequest,
-  /** Verifies signal, scope, epochs, request ID, and query-instance identity. */
+  /**
+   * Verifies signal, scope, epochs, request ID, and query-instance identity.
+   */
   assertRequestCurrent: assertLocationSnapshotRequestCurrent,
-  /** Stages a verified frozen snapshot for synchronous promotion on `setData`. */
+  /**
+   * Stages a verified frozen snapshot for synchronous promotion on `setData`.
+   */
   stagePublication: stageLocationSnapshotPublication,
-  /** Discards stale cached data and proofs only if `token` still owns the Query. */
+  /**
+   * Discards stale cached data and proofs only if `token` still owns the Query.
+   */
   discardOnUnsafeFailure: discardLocationQueryIfOwned,
-  /** Discards stale data on pre-token builder failure only if `guard` still owns the Query. */
+  /**
+   * Discards stale data on pre-token builder failure only if `guard` still owns
+   * the Query.
+   */
   discardBuilderOnUnsafeFailure: discardBuilderQueryIfOwned,
   /** Captures a pre-token monotone guard for a dataset-only builder attempt. */
   captureBuilderDiscardGuard,
   /** Reports whether a pre-token builder attempt still owns its Query slot. */
   isBuilderGuardCurrent,
-  /** Runs a binding lookup while protecting an active found query from bootstrap cleanup. */
+  /**
+   * Runs a binding lookup while protecting an active found query from bootstrap
+   * cleanup.
+   */
   runWithFoundBuilderBootstrap,
-  /** Records whether an upcoming builder fetch on `query` is an explicit refetch. */
+  /**
+   * Records whether an upcoming builder fetch on `query` is an explicit
+   * refetch.
+   */
   setExplicitRefetch: setExplicitRefetchForQuery,
-  /** Consumes and returns whether the current builder fetch is an explicit refetch. */
+  /**
+   * Consumes and returns whether the current builder fetch is an explicit
+   * refetch.
+   */
   consumeExplicitRefetch: consumeExplicitRefetchForQuery,
   /** Removes any mismatched found query when a dataset is confirmed unbound. */
   clearFoundQueriesForUnboundDataset,
-  /** Releases active in-flight marker on `liveQuery` after `queryFn` settles. */
+  /**
+   * Releases active in-flight marker on `liveQuery` after `queryFn` settles.
+   */
   finishRequest: (token: LocationSnapshotRequestToken): void => {
     const active = getInFlightRequest(token.liveQuery);
     if (active?.requestId === token.requestId) {

@@ -101,8 +101,7 @@ async function _readCurrentUserWorkspaces(
     _rejectChangedGeneration(workspaceId);
   }
   if (
-    LocationReadScope.getWorkspaceEpoch(workspaceId) !==
-      workspaceEpochBefore ||
+    LocationReadScope.getWorkspaceEpoch(workspaceId) !== workspaceEpochBefore ||
     LocationReadScope.getWorkspaceAuthRevocationEpoch() !==
       workspaceAuthRevocationEpochBefore
   ) {

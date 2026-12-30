@@ -66,33 +66,52 @@ vi.mock("@/config/AvaQueryClient", async () => {
     }),
   };
 });
-
 vi.mock("$/platform/waitForPlatform/waitForPlatform", () => {
-  return { waitForPlatform: () => waitForPlatformMock() };
-});
-
-vi.mock("@/clients/AuthClient/AuthClient", () => {
-  return { AuthClient: { getCurrentSession: () => getCurrentSessionMock() } };
-});
-
-vi.mock("@/clients/WorkspaceClient", () => {
   return {
-    WorkspaceClient: {
-      getClientName: () => "WorkspaceClient",
-      QueryKeys: { getWorkspacesOfCurrentUser: () => WORKSPACES_KEY },
-      withCache: (queryClient: QueryClient) => ({
-        withFetchQuery: () => ({
-          getWorkspacesOfCurrentUser: () =>
-            queryClient.fetchQuery({
-              queryKey: WORKSPACES_KEY,
-              queryFn: () => fetchWorkspacesMock(),
-            }),
-        }),
-      }),
+    waitForPlatform: () => {
+      return waitForPlatformMock();
     },
   };
 });
-
+vi.mock("@/clients/AuthClient/AuthClient", () => {
+  return {
+    AuthClient: {
+      getCurrentSession: () => {
+        return getCurrentSessionMock();
+      },
+    },
+  };
+});
+vi.mock("@/clients/WorkspaceClient", () => {
+  return {
+    WorkspaceClient: {
+      getClientName: () => {
+        return "WorkspaceClient";
+      },
+      QueryKeys: {
+        getWorkspacesOfCurrentUser: () => {
+          return WORKSPACES_KEY;
+        },
+      },
+      withCache: (queryClient: QueryClient) => {
+        return {
+          withFetchQuery: () => {
+            return {
+              getWorkspacesOfCurrentUser: () => {
+                return queryClient.fetchQuery({
+                  queryKey: WORKSPACES_KEY,
+                  queryFn: () => {
+                    return fetchWorkspacesMock();
+                  },
+                });
+              },
+            };
+          },
+        };
+      },
+    },
+  };
+});
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: makeCachedWorkspaceListClient({
@@ -102,7 +121,6 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
     }),
   };
 });
-
 vi.mock("@/clients/ontology/ConceptClient", () => {
   return {
     ConceptClient: makeCachedWorkspaceListClient({
@@ -116,20 +134,31 @@ vi.mock("@/clients/ontology/ConceptClient", () => {
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return {
     DuckDbClient: {
-      dropTableViewAndFile: (args: unknown) => dropTableViewAndFileMock(args),
-      getTableOrViewNames: () => getTableOrViewNamesMock(),
-      loadParquet: vi.fn(async () => ({})),
-      runRawQuery: (sql: unknown, opts: unknown) => runRawQueryMock(sql, opts),
+      dropTableViewAndFile: (args: unknown) => {
+        return dropTableViewAndFileMock(args);
+      },
+      getTableOrViewNames: () => {
+        return getTableOrViewNamesMock();
+      },
+      loadParquet: vi.fn(async () => {
+        return {};
+      }),
+      runRawQuery: (sql: unknown, opts: unknown) => {
+        return runRawQueryMock(sql, opts);
+      },
     },
   };
 });
 
 vi.mock(
   "@/clients/qetl/QueryMediator/conceptRelation/getConceptRelationPlansFromSql/getConceptRelationPlansFromSql",
-  () => ({
-    getConceptRelationPlansFromSql: (args: unknown) =>
-      getConceptRelationPlansFromSqlMock(args),
-  }),
+  () => {
+    return {
+      getConceptRelationPlansFromSql: (args: unknown) => {
+        return getConceptRelationPlansFromSqlMock(args);
+      },
+    };
+  },
 );
 
 vi.mock("@/clients/qetl/QueryMediator/queryRunnerRelationLoading", () => {
@@ -138,7 +167,11 @@ vi.mock("@/clients/qetl/QueryMediator/queryRunnerRelationLoading", () => {
 
 vi.mock(
   "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations",
-  () => ({ loadConceptRelations: vi.fn(async () => {}) }),
+  () => {
+    return {
+      loadConceptRelations: vi.fn(async () => {}),
+    };
+  },
 );
 
 beforeEach(() => {
@@ -221,7 +254,9 @@ describe("locationScope integration", () => {
       WorkspaceRelationsDeniedError,
     );
     expect(locationTransportMock).not.toHaveBeenCalled();
-    expect(AvaQueryClient.getQueryData(getBindingKey(DATASET_1))).toBeUndefined();
+    expect(
+      AvaQueryClient.getQueryData(getBindingKey(DATASET_1)),
+    ).toBeUndefined();
 
     getTableOrViewNamesMock.mockResolvedValue([DATASET_1]);
     await expect(probeRelationCache([DATASET_1])).resolves.toEqual([DATASET_1]);
@@ -244,7 +279,9 @@ describe("locationScope integration", () => {
           sessionGeneration: LocationReadScope.getSessionGeneration(),
           workspaceEpoch: LocationReadScope.getWorkspaceEpoch(WORKSPACE_1),
         },
-        getQueryDependencies: async () => [DATASET_1],
+        getQueryDependencies: async () => {
+          return [DATASET_1];
+        },
         relationCache: createInMemoryRelationCache(),
         principalKey: `w:${WORKSPACE_1}:${USER_A}`,
       },
@@ -283,7 +320,9 @@ describe("locationScope integration", () => {
 
     LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
     const ipcDeferred = createDeferred<Platform>();
-    waitForPlatformMock.mockImplementationOnce(() => ipcDeferred.promise);
+    waitForPlatformMock.mockImplementationOnce(() => {
+      return ipcDeferred.promise;
+    });
     getCurrentSessionMock.mockClear();
 
     const pendingIpcQuery = WorkspaceQuerySession.runQuery({
@@ -320,9 +359,9 @@ describe("locationScope integration", () => {
 
     getConceptRelationPlansFromSqlMock.mockResolvedValue([]);
     LocationReadScope.revoke(DATASET_1);
-    expect(DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_1)).toBe(
-      true,
-    );
+    expect(
+      DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_1),
+    ).toBe(true);
     await expect(
       WorkspaceQuerySession.runQuery({
         rawSql: `SELECT * FROM "${DATASET_1}"`,

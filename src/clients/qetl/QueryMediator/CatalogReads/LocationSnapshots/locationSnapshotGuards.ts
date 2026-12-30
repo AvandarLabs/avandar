@@ -157,6 +157,18 @@ export function clearFoundQueriesForUnboundDataset(
   });
 }
 
+function _captureRequestEpochs(ticket: LocationReadScopeTicket): Readonly<{
+  workspaceEpoch: number;
+  snapshotEpoch: number;
+  foundEpoch: number;
+}> {
+  return {
+    workspaceEpoch: LocationReadScope.getWorkspaceEpoch(ticket.workspaceId),
+    snapshotEpoch: getDatasetSnapshotEpoch(ticket.datasetId),
+    foundEpoch: getDatasetFoundEpoch(ticket.datasetId),
+  };
+}
+
 function _registerRequestToken(
   options: LocationSnapshotRequestOptions &
     Readonly<{
@@ -164,40 +176,42 @@ function _registerRequestToken(
       priorValidProof: ReturnType<typeof getProofForQuery>;
     }>,
 ): LocationSnapshotRequestToken {
-  const { queryKey, kind, ticket, bindingRevision, liveQuery, priorValidProof } =
-    options;
   const requestId = nextLocationRequestId();
-  const workspaceEpoch = LocationReadScope.getWorkspaceEpoch(ticket.workspaceId);
-  const snapshotEpoch = getDatasetSnapshotEpoch(ticket.datasetId);
-  const foundEpoch = getDatasetFoundEpoch(ticket.datasetId);
-  setLatestRequestId({ kind, datasetId: ticket.datasetId, requestId });
+  const epochs = _captureRequestEpochs(options.ticket);
+  setLatestRequestId({
+    kind: options.kind,
+    datasetId: options.ticket.datasetId,
+    requestId,
+  });
   setInFlightRequest({
-    query: liveQuery,
+    query: options.liveQuery,
     request: {
       requestId,
-      kind,
-      ticket,
-      workspaceEpoch,
-      snapshotEpoch,
-      foundEpoch,
-      bindingRevision,
+      kind: options.kind,
+      ticket: options.ticket,
+      workspaceEpoch: epochs.workspaceEpoch,
+      snapshotEpoch: epochs.snapshotEpoch,
+      foundEpoch: epochs.foundEpoch,
+      bindingRevision: options.bindingRevision,
     },
   });
   return Object.freeze({
     requestId,
-    kind,
-    queryKey,
-    liveQuery,
-    ticket,
-    workspaceEpoch,
-    snapshotEpoch,
-    foundEpoch,
-    bindingRevision,
-    priorValidProof,
+    kind: options.kind,
+    queryKey: options.queryKey,
+    liveQuery: options.liveQuery,
+    ticket: options.ticket,
+    workspaceEpoch: epochs.workspaceEpoch,
+    snapshotEpoch: epochs.snapshotEpoch,
+    foundEpoch: epochs.foundEpoch,
+    bindingRevision: options.bindingRevision,
+    priorValidProof: options.priorValidProof,
   });
 }
 
-/** Registers a monitored location request with monotone ID and epoch capture. */
+/**
+ * Registers a monitored location request with monotone ID and epoch capture.
+ */
 export function beginLocationSnapshotRequest(
   options: LocationSnapshotRequestOptions,
 ): LocationSnapshotRequestToken {

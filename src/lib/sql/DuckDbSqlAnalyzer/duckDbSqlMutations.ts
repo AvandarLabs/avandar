@@ -236,7 +236,9 @@ function _isInspectableMutationTarget(
   }>,
 ): boolean {
   const { mutationKeyword, relationIndex, tokens } = options;
-  if (getDatasetIdFromRelationAtIndex({ tokens, relationIndex }) !== undefined) {
+  if (
+    getDatasetIdFromRelationAtIndex({ tokens, relationIndex }) !== undefined
+  ) {
     return true;
   }
   const identifier = getIdentifierParts({ tokens, startIndex: relationIndex });

@@ -215,10 +215,7 @@ function _getNeededColumnsForLoad(
     locationBinding: binding,
     locationState,
   });
-  if (
-    mappedColumns === "all" ||
-    !coversColumns(mappedColumns, selectedNames)
-  ) {
+  if (mappedColumns === "all" || !coversColumns(mappedColumns, selectedNames)) {
     return "all";
   }
   return [...selectedNames];

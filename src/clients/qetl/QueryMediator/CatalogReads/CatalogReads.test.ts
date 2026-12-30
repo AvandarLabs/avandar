@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
 import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
+import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
+import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import {
   FOUND_LOCATION_ID,
   LOCATED_DATASET_ID,
@@ -18,8 +20,6 @@ import {
   makeLocatedColumnsForTest,
   makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
-import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
-import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import {
   LocationReadScope,
@@ -83,7 +83,11 @@ beforeEach(() => {
     return LOCATED_USER_ID;
   });
   assertRelationsMock = vi.fn(
-    async ({ referencedDatasetIds }: { referencedDatasetIds: readonly string[] }) => {
+    async ({
+      referencedDatasetIds,
+    }: {
+      referencedDatasetIds: readonly string[];
+    }) => {
       return [...referencedDatasetIds] as Dataset.Id[];
     },
   );
@@ -155,9 +159,7 @@ describe("CatalogReads query builders and exact keys", () => {
 
     const unbound = await CatalogReads.readGeocodingBinding(ticket);
     expect(unbound).toBeNull();
-    expect(
-      await CatalogReads.readFoundLocations(ticket, unbound),
-    ).toEqual([]);
+    expect(await CatalogReads.readFoundLocations(ticket, unbound)).toEqual([]);
     expect(
       await queryClient.fetchQuery(
         CatalogReads.getFoundLocationsQuery(LOCATED_DATASET_ID),
@@ -256,7 +258,8 @@ describe("CatalogReads dataset-only authorization and observer gating", () => {
       queryClient,
       CatalogReads.getGeocodingBindingQuery(LOCATED_DATASET_ID),
     );
-    // Synchronous check before subscription/fetch completes must withhold unowned data.
+    // Synchronous check before subscription/fetch completes must withhold
+    // unowned data.
     expect(observer.getCurrentResult().data).toBeUndefined();
     const unsub = observer.subscribe(() => {});
     expect(observer.getCurrentResult().data).toBeUndefined();
@@ -293,7 +296,8 @@ describe("CatalogReads dataset-only authorization and observer gating", () => {
     expect(r1).toBe(r2);
     expect(r1).toEqual([rowA]);
 
-    // Switching owner invalidates ticketA and prevents reusing or deduping A's entry.
+    // Switching owner invalidates ticketA and prevents reusing or deduping A's
+    // entry.
     LocationReadScope.onAuthChange("SIGNED_IN", USER_B);
     await expect(CatalogReads.readGeocodingBinding(ticketA)).rejects.toThrow(
       LocationReadScopeError,

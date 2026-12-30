@@ -137,7 +137,7 @@ function _mockRawReadResults(): void {
   });
 }
 
-function _useApplyRawReads() {
+function useApplyRawReads() {
   const data = useApplyDictionariesData(APPLY_DATASET_ID);
   const profiles = useDatasetProfiles({
     dataset: data.dataset,
@@ -290,7 +290,7 @@ describe("ApplyDictionaries raw reads gating", () => {
           : pendingProfile.promise;
       });
 
-      const { result } = renderHook(_useApplyRawReads, { wrapper });
+      const { result } = renderHook(useApplyRawReads, { wrapper });
 
       await waitFor(() => {
         expect(result.current.data.columns).toHaveLength(2);
@@ -318,7 +318,7 @@ describe("ApplyDictionaries raw reads gating", () => {
     "drops prior ready targets, profiles, and preview on %s without starting new reads",
     async (transition) => {
       _mockRawReadResults();
-      const { result } = renderHook(_useApplyRawReads, { wrapper });
+      const { result } = renderHook(useApplyRawReads, { wrapper });
 
       await waitFor(() => {
         expect(result.current.profiles.status).toBe("ready");
@@ -341,7 +341,7 @@ describe("ApplyDictionaries raw reads gating", () => {
     "recovers targets, profiles, and preview cleanly after same-user %s",
     async (trigger) => {
       _mockRawReadResults();
-      const { result } = renderHook(_useApplyRawReads, { wrapper });
+      const { result } = renderHook(useApplyRawReads, { wrapper });
       await waitFor(() => {
         expect(result.current.profiles.status).toBe("ready");
         expect(result.current.preview.status).toBe("ready");

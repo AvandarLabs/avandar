@@ -238,7 +238,7 @@ async function _executeRawQuery<RowObject extends UnknownRow>(
     });
   } catch (error) {
     options.signal?.throwIfAborted();
-    _rethrowLoggedRawQueryError({
+    return _rethrowLoggedRawQueryError({
       error,
       logger: client.logger,
       queryString,

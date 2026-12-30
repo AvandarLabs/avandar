@@ -7,8 +7,6 @@
 
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
-import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import {
   CATALOG_DATASET_1,
   CATALOG_USER_A,
@@ -20,6 +18,8 @@ import {
   makeCatalogDbRow,
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
+import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
+import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import {
   LocationReadScope,
@@ -150,7 +150,8 @@ describe.each(MODES)(
           }),
         ),
       ).toBeUndefined();
-      // Subsequent read for User A runs fresh and never reuses cancelled A1 rows.
+      // Subsequent read for User A runs fresh and never reuses cancelled A1
+      // rows.
       harness.setFoundClientOptions({ pages: [[ROW_2]] });
       expect(await harness.readFound(mode)).toEqual(parseDbRows([ROW_2]));
       await harness.queryClient.invalidateQueries({
@@ -193,7 +194,8 @@ describe.each(MODES)(
       expect(foundObserver.getCurrentResult().data).toEqual([]);
       expect(harness.getFoundWebQueries()).toBe(webQueriesAfterEmpty);
 
-      // Authoritative `[]` remains readable offline with zero extra transport calls.
+      // Authoritative `[]` remains readable offline with zero extra transport
+      // calls.
       harness.setOnline(false);
       harness.setFoundClientOptions({
         webError: new TypeError("Failed to fetch"),
@@ -245,7 +247,8 @@ describe.each(MODES)(
       expect(await harness.readBinding(mode)).toBeNull();
       expect(harness.getBindingCalls()).toBe(callsAfterNull);
 
-      // Late failure on Request 1 must also not disrupt a newer in-flight Request 2.
+      // Late failure on Request 1 must also not disrupt a newer in-flight
+      // Request 2.
       harness.setOnline(true);
       await harness.queryClient.invalidateQueries({
         queryKey: bindingKey,

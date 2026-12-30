@@ -29,7 +29,9 @@ export type IQueryMediator = Module<
     getQueryDependencies: (rawSql: string) => Promise<Dataset.Id[]>;
     /** Verify expanded dataset dependencies belong to the active workspace. */
     assertQueryDependencies?: QetlRunnerOptions["assertQueryDependencies"];
-    /** Explicit verified workspace/user pair and generation for workspace runs. */
+    /**
+     * Explicit verified workspace/user pair and generation for workspace runs.
+     */
     workspaceAuthorization?: QetlRunnerOptions["workspaceAuthorization"];
     /**
      * Plan the concept relations the query names, refusing any the caller may

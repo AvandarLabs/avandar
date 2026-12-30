@@ -57,7 +57,7 @@ const EXPECTED_RECOVERED_ROWS = [
     latitude: "real",
     lat_renamed: 42.3539,
     lng_renamed: -71.1337,
-    match_renamed: "postal_code",
+    match_renamed: "address",
   },
 ];
 const UNBOUND_SAME_NAME_COLUMNS: readonly DatasetColumn.T[] = [

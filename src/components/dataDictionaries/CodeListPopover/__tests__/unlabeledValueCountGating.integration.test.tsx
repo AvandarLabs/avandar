@@ -120,9 +120,7 @@ function _makeLocationSettings(): DatasetGeocodingBinding.T {
   });
 }
 
-function _makeConvertBinding(
-  columnId: DatasetColumn.Id,
-): DictionaryBinding.T {
+function _makeConvertBinding(columnId: DatasetColumn.Id): DictionaryBinding.T {
   return Model.make("DictionaryBinding", {
     id: "88888888-8888-4888-8888-888888888888" as DictionaryBinding.Id,
     workspaceId: WORKSPACE_ID,

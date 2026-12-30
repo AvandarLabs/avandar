@@ -50,7 +50,9 @@ export const DEFAULT_LOCATION_OUTPUTS: DuckDbLocationColumnNames = {
 
 /** Empty projection clauses representing an unprojected stored parquet file. */
 export const EMPTY_PROJECTION_CLAUSES = {
+  /** Empty `EXCLUDE` clause for an unprojected stored parquet file. */
   excludeClause: "",
+  /** Empty `REPLACE` clause for an unprojected stored parquet file. */
   replaceClause: "",
 } as const;
 

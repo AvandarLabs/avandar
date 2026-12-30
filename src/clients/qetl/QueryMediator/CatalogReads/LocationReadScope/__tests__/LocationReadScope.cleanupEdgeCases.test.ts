@@ -109,9 +109,9 @@ describe("LocationReadScope back-to-back cleanups and public snapshot isolation"
 
     expect(dropTableViewAndFileMock).toHaveBeenCalledTimes(1);
     expect(QueryableRelationColumns.isReloadRequired(DATASET_A)).toBe(false);
-    expect(DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A)).toBe(
-      false,
-    );
+    expect(
+      DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A),
+    ).toBe(false);
   });
 
   it("clears reloadRequired and invalid markers after authorizeDatasetRead relation denial triggers duplicate revocations", async () => {
@@ -151,9 +151,9 @@ describe("LocationReadScope back-to-back cleanups and public snapshot isolation"
 
     expect(dropTableViewAndFileMock).toHaveBeenCalledTimes(1);
     expect(QueryableRelationColumns.isReloadRequired(DATASET_A)).toBe(false);
-    expect(DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A)).toBe(
-      false,
-    );
+    expect(
+      DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A),
+    ).toBe(false);
   });
 
   it("clears workspace reloadRequired when public snapshot ownership is established after an ordinary workspace sign-out", () => {
@@ -177,9 +177,9 @@ describe("LocationReadScope back-to-back cleanups and public snapshot isolation"
     });
 
     expect(QueryableRelationColumns.isReloadRequired(DATASET_A)).toBe(false);
-    expect(DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A)).toBe(
-      false,
-    );
+    expect(
+      DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A),
+    ).toBe(false);
   });
 
   it("clears reloadRequired and leaves public snapshot intact when revocation fires mid-public-load", async () => {

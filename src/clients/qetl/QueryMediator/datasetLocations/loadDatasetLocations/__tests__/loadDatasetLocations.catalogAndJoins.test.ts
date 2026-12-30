@@ -129,8 +129,7 @@ describe("loadDatasetLocations mixed catalog reads", () => {
     expect(catalog.stampByDatasetId[BOUND_DATASET_ID]).toBe(
       LocationLookup.buildStamp({
         binding,
-        locationColumns:
-          catalog.locationColumnsByDatasetId[BOUND_DATASET_ID]!,
+        locationColumns: catalog.locationColumnsByDatasetId[BOUND_DATASET_ID]!,
         addresses: [foundRow],
       }),
     );
@@ -174,8 +173,7 @@ describe("loadDatasetLocations mixed catalog reads", () => {
     expect(catalog.stampByDatasetId[BOUND_DATASET_ID]).toBe(
       LocationLookup.buildStamp({
         binding,
-        locationColumns:
-          catalog.locationColumnsByDatasetId[BOUND_DATASET_ID]!,
+        locationColumns: catalog.locationColumnsByDatasetId[BOUND_DATASET_ID]!,
         addresses: [],
       }),
     );

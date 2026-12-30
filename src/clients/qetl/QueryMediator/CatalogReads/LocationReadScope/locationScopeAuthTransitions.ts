@@ -5,8 +5,8 @@
  * initial session reads.
  */
 
-import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
 import { purgeUnownedLocationQueries } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationQueryCacheCleanup";
+import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScopeError";
 import {
   advanceSessionGeneration,
   getScopeDependencies,

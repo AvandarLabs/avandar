@@ -7,6 +7,12 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  LOCATED_DATASET_ID,
+  LOCATED_PRINCIPAL_KEY,
+  LOCATED_WORKSPACE_ID,
+  makeLocatedColumnForTest,
+} from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
+import {
   ACQUIRED_PARQUET_BLOB,
   acquireMock,
   createLocatedWorkspaceMediator,
@@ -21,12 +27,6 @@ import {
   resetLocatedCoverageTestState,
   runRawQueryMock,
 } from "@/clients/qetl/QueryMediator/__tests__/locationColumnsOnLoad.coverage.fixtures";
-import {
-  LOCATED_DATASET_ID,
-  LOCATED_PRINCIPAL_KEY,
-  LOCATED_WORKSPACE_ID,
-  makeLocatedColumnForTest,
-} from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import {
   LocationReadScope,
@@ -93,9 +93,8 @@ async function _createMediatorForCurrentUser(
         userId,
         workspaceId: LOCATED_WORKSPACE_ID,
         sessionGeneration: LocationReadScope.getSessionGeneration(),
-        workspaceEpoch: LocationReadScope.getWorkspaceEpoch(
-          LOCATED_WORKSPACE_ID,
-        ),
+        workspaceEpoch:
+          LocationReadScope.getWorkspaceEpoch(LOCATED_WORKSPACE_ID),
       },
       getQueryDependencies: async () => {
         return [LOCATED_DATASET_ID];

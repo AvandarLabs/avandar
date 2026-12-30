@@ -4,6 +4,13 @@
  */
 
 import { vi } from "vitest";
+import { GeocodedAddressParsers } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import {
+  FICTION,
+  makeDbRow,
+} from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.fixtures";
+import { createGeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import {
   LOCATED_CITY_COLUMN_ID,
   LOCATED_DATASET_ID,
@@ -16,13 +23,6 @@ import {
   LOCATION_SETTINGS_ID,
   makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
-import { GeocodedAddressParsers } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
-import {
-  FICTION,
-  makeDbRow,
-} from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.fixtures";
-import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { createGeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
@@ -46,8 +46,7 @@ export const CATALOG_WORKSPACE_1 = LOCATED_WORKSPACE_ID;
 /** Primary user ID shared across location catalog integration suites. */
 export const CATALOG_USER_A = LOCATED_USER_ID;
 /** Secondary user ID for account-switch scenarios. */
-export const CATALOG_USER_B =
-  "00000000-0000-4000-8000-000000000002" as User.Id;
+export const CATALOG_USER_B = "00000000-0000-4000-8000-000000000002" as User.Id;
 
 /** Entry point mode used to parameterize runner vs component tests. */
 export type CatalogEntryMode = "runner" | "component";

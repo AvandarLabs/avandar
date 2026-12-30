@@ -258,9 +258,8 @@ export async function createLocatedWorkspaceMediator(
         userId: LOCATED_USER_ID,
         workspaceId: LOCATED_WORKSPACE_ID,
         sessionGeneration: LocationReadScope.getSessionGeneration(),
-        workspaceEpoch: LocationReadScope.getWorkspaceEpoch(
-          LOCATED_WORKSPACE_ID,
-        ),
+        workspaceEpoch:
+          LocationReadScope.getWorkspaceEpoch(LOCATED_WORKSPACE_ID),
       };
   return QueryMediatorFactory.create("QueryMediator", {
     state: {

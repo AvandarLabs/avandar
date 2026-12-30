@@ -7,13 +7,6 @@
 
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it } from "vitest";
-import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
-import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
-import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
-import {
-  LocationReadScope,
-  LocationReadScopeError,
-} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   CATALOG_DATASET_1,
   CATALOG_USER_A,
@@ -25,6 +18,13 @@ import {
   makeCatalogDbRow,
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
+import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
+import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
+import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { LocationCatalogHarness } from "@/clients/__tests__/locationCatalog.fixtures";
 

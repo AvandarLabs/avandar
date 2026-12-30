@@ -83,9 +83,7 @@ async function _authorizeInsideQueryFn(
 
 function _tryReuseFreshSnapshot<
   Value extends DatasetGeocodingBinding.T | null | GeocodedAddress.T[],
->(
-  options: TryReuseFreshOptions,
-): { hit: true; value: Value } | { hit: false } {
+>(options: TryReuseFreshOptions): { hit: true; value: Value } | { hit: false } {
   const { isExplicitRefetch, liveQuery, queryClient, kind, ticket } = options;
   if (isExplicitRefetch || liveQuery === undefined) {
     return { hit: false };
@@ -296,11 +294,26 @@ function _createExplicitRefetchBehavior<
   };
 }
 
+function _makeSharedCatalogQueryFn<Data>(
+  options: BuildSharedCatalogQueryOptions<Data>,
+): CatalogQuery<Data>["queryFn"] {
+  return async (context) => {
+    const queryClient = context?.client ?? options.runtime.getQueryClient();
+    return await options.runQueryFn({
+      datasetId: options.datasetId,
+      queryKey: options.queryKey,
+      activeClient: queryClient,
+      signal: context?.signal,
+      runtime: options.runtime,
+    });
+  };
+}
+
 function _buildSharedCatalogQuery<Data>(
   options: BuildSharedCatalogQueryOptions<Data>,
 ): CatalogQuery<Data> {
-  const { datasetId, queryKey, kind, runtime, runQueryFn } = options;
-  let activeClient = runtime.getQueryClient();
+  const { datasetId, queryKey, kind, runtime } = options;
+  const activeClient = runtime.getQueryClient();
   LocationSnapshots.ensureObserved(activeClient);
   return {
     queryKey,
@@ -322,16 +335,7 @@ function _buildSharedCatalogQuery<Data>(
         data,
       });
     },
-    queryFn: async (context) => {
-      activeClient = context?.client ?? runtime.getQueryClient();
-      return await runQueryFn({
-        datasetId,
-        queryKey,
-        activeClient,
-        signal: context?.signal,
-        runtime,
-      });
-    },
+    queryFn: _makeSharedCatalogQueryFn(options),
   };
 }
 

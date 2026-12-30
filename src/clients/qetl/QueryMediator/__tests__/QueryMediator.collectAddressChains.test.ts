@@ -350,9 +350,8 @@ describe("QueryMediator.collectAddressChains", () => {
   it("requests all columns on alias collision, blocks concurrent replacement, and retires views on account switch", async () => {
     _mockCollisionCatalog();
     const readStarted = createDeferred();
-    const finishRead = createDeferred<
-      ReturnType<typeof makeFiveKeyDistinctAddresses>
-    >();
+    const finishRead =
+      createDeferred<ReturnType<typeof makeFiveKeyDistinctAddresses>>();
     readDistinctAddressesMock.mockImplementationOnce(() => {
       readStarted.resolve();
       return finishRead.promise;

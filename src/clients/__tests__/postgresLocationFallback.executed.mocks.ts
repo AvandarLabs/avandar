@@ -63,7 +63,7 @@ export const PG_FOUND_LOCATION: GeocodedAddress.T = makeFoundLocationForTest({
   addressText: "02134",
   latitude: 42.3539,
   longitude: -71.1337,
-  precision: "postal_code",
+  precision: "address",
   source: "provider",
 });
 
@@ -291,9 +291,8 @@ export async function createExecutedPostgresMediator(
         userId: LOCATED_USER_ID,
         workspaceId: LOCATED_WORKSPACE_ID,
         sessionGeneration: LocationReadScope.getSessionGeneration(),
-        workspaceEpoch: LocationReadScope.getWorkspaceEpoch(
-          LOCATED_WORKSPACE_ID,
-        ),
+        workspaceEpoch:
+          LocationReadScope.getWorkspaceEpoch(LOCATED_WORKSPACE_ID),
       },
       getQueryDependencies: async () => {
         return [LOCATED_DATASET_ID];

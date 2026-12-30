@@ -68,11 +68,7 @@ function _buildLocationTupleParts(
   const bindingRevision = getGeocodingBindingRevision(options.binding);
   return match(options.locationState)
     .with("unread-settings", () => {
-      return [
-        "unread-settings",
-        "unread-settings",
-        "unread-settings",
-      ] as const;
+      return ["unread-settings", "unread-settings", "unread-settings"] as const;
     })
     .with("broken", () => {
       return [bindingRevision ?? "broken", "broken", "broken"] as const;

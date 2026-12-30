@@ -137,10 +137,7 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 vi.mock("@/clients/qetl/QueryMediator/QueryMediator", () => {
   return {
     QueryMediatorFactory: {
-      create: (
-        _name: string,
-        options: { state: Record<string, unknown> },
-      ) => {
+      create: (_name: string, options: { state: Record<string, unknown> }) => {
         createMediatorMock(options.state);
         mediatorStateRef.current = options.state;
         return {

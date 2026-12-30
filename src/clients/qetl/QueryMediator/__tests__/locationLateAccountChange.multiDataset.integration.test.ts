@@ -6,6 +6,19 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import {
+  markLocationLookupTracked,
+  resetTrackedLocationLookupsForTest,
+} from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
+import {
+  LOCATED_DATASET_ID,
+  LOCATED_PRINCIPAL_KEY,
+  LOCATED_WORKSPACE_ID,
+  makeFoundLocationForTest,
+  makeLocatedColumnForTest,
+  makeLocationSettingsForTest,
+} from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import {
   ACQUIRED_PARQUET_BLOB,
   createLocatedWorkspaceMediator,
@@ -20,19 +33,6 @@ import {
   resetLocatedCoverageTestState,
   runRawQueryMock,
 } from "@/clients/qetl/QueryMediator/__tests__/locationColumnsOnLoad.coverage.fixtures";
-import {
-  LOCATED_DATASET_ID,
-  LOCATED_PRINCIPAL_KEY,
-  LOCATED_WORKSPACE_ID,
-  makeFoundLocationForTest,
-  makeLocatedColumnForTest,
-  makeLocationSettingsForTest,
-} from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
-import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
-import {
-  markLocationLookupTracked,
-  resetTrackedLocationLookupsForTest,
-} from "@/clients/DuckDbClient/locationLookupLifecycle/locationLookupLifecycle";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import {
   LocationReadScope,
@@ -144,9 +144,8 @@ async function _createUserBD2Mediator() {
         userId: USER_B,
         workspaceId: LOCATED_WORKSPACE_ID,
         sessionGeneration: LocationReadScope.getSessionGeneration(),
-        workspaceEpoch: LocationReadScope.getWorkspaceEpoch(
-          LOCATED_WORKSPACE_ID,
-        ),
+        workspaceEpoch:
+          LocationReadScope.getWorkspaceEpoch(LOCATED_WORKSPACE_ID),
       },
       getQueryDependencies: async () => {
         return [DATASET_2];

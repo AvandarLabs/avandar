@@ -19,7 +19,6 @@ const USER_B = "22222222-2222-4222-8222-222222222222" as User.Id;
 const WORKSPACE_ID = "33333333-3333-4333-8333-333333333333" as Workspace.Id;
 const DATASET_A = "44444444-4444-4444-8444-444444444444" as Dataset.Id;
 const DATASET_B = "55555555-5555-4555-8555-555555555555" as Dataset.Id;
-
 const BINDING_KEY_A = [
   "DatasetGeocodingBindingClient",
   "getByDatasetId",
@@ -35,11 +34,13 @@ const FOUND_KEY_B = [
   "getAllByDatasetId",
   { datasetId: DATASET_B },
 ] as const;
-const WORKSPACES_KEY = ["WorkspaceClient", "getWorkspacesOfCurrentUser"] as const;
+const WORKSPACES_KEY = [
+  "WorkspaceClient",
+  "getWorkspacesOfCurrentUser",
+] as const;
 const DATASETS_KEY = ["DatasetClient", "getAll", WORKSPACE_ID] as const;
 const COLUMNS_KEY = ["DatasetColumnClient", "getAll", DATASET_A] as const;
 const CONCEPTS_KEY = ["ConceptClient", "getAll", WORKSPACE_ID] as const;
-
 function _createDeferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason?: unknown) => void;

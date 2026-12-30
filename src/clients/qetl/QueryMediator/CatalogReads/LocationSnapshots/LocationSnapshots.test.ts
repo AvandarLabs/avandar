@@ -34,8 +34,7 @@ import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColum
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
-const OTHER_DATASET_ID =
-  "22222222-2222-4222-8222-222222222299" as Dataset.Id;
+const OTHER_DATASET_ID = "22222222-2222-4222-8222-222222222299" as Dataset.Id;
 const OTHER_WORKSPACE_ID =
   "11111111-1111-4111-8111-111111111199" as Workspace.Id;
 const OTHER_COLUMN_ID =
@@ -141,7 +140,10 @@ describe("LocationSnapshots validation and freezing", () => {
     expect(Object.isFrozen(frozen)).toBe(true);
     expect(Object.isFrozen(frozen?.addressColumnIds)).toBe(true);
     expect(
-      LocationSnapshots.validateAndFreezeBinding({ binding: undefined, ticket }),
+      LocationSnapshots.validateAndFreezeBinding({
+        binding: undefined,
+        ticket,
+      }),
     ).toBeNull();
   });
 
@@ -296,7 +298,8 @@ describe("LocationSnapshots QueryCache invalidation observation", () => {
       true,
     );
 
-    // Public snapshot ownership stays protected when workspace queries invalidate.
+    // Public snapshot ownership stays protected when workspace queries
+    // invalidate.
     DatasetDuckDbCoordinator.setPublicSnapshotDatasetOwner({
       datasetId: LOCATED_DATASET_ID,
       owner: PUBLIC_OWNER,

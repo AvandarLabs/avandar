@@ -42,10 +42,7 @@ const FOUND_CLIENT_PREFIX = "GeocodedAddressClient";
 const observedQueryClients = new WeakMap<QueryClient, () => void>();
 let scopeSubscribed = false;
 
-export {
-  isObserverProofCurrentForQuery,
-  promotePendingPublicationIfValid,
-};
+export { isObserverProofCurrentForQuery, promotePendingPublicationIfValid };
 
 function _ensureScopeSubscription(): void {
   if (scopeSubscribed) {
@@ -185,7 +182,11 @@ function _onLocationQueryInvalidated(
 ): void {
   const { queryClient, query, kind } = options;
   const datasetIds = _getAffectedDatasetIds(query);
-  _advanceEpochsAndInvalidate({ datasetIds, kind, clearBothRequestSlots: true });
+  _advanceEpochsAndInvalidate({
+    datasetIds,
+    kind,
+    clearBothRequestSlots: true,
+  });
   cancelAndClearQueryData({ query, markInvalidated: true, cancelFetch: true });
   if (kind !== "binding") {
     return;
@@ -222,7 +223,11 @@ function _onLocationQuerySuccess(
     return;
   }
   if (promotePendingPublicationIfValid({ queryClient, query }) === undefined) {
-    cancelAndClearQueryData({ query, markInvalidated: true, cancelFetch: false });
+    cancelAndClearQueryData({
+      query,
+      markInvalidated: true,
+      cancelFetch: false,
+    });
   }
 }
 
@@ -252,7 +257,11 @@ function _onLocationQueryUpdated(
       kind,
       clearBothRequestSlots: false,
     });
-    cancelAndClearQueryData({ query, markInvalidated: true, cancelFetch: false });
+    cancelAndClearQueryData({
+      query,
+      markInvalidated: true,
+      cancelFetch: false,
+    });
   }
 }
 

@@ -37,6 +37,7 @@ function _makeBinding(
   overrides?: Partial<DatasetGeocodingBinding.T>,
 ): DatasetGeocodingBinding.T {
   return {
+    __type: "DatasetGeocodingBinding",
     id: BINDING_ID,
     datasetId: DATASET_ID,
     workspaceId: WORKSPACE_ID,
@@ -72,6 +73,7 @@ function _makeAddress(
   overrides?: Partial<GeocodedAddress.T>,
 ): GeocodedAddress.T {
   return {
+    __type: "GeocodedAddress",
     id: ROW_A_ID,
     datasetId: DATASET_ID,
     workspaceId: WORKSPACE_ID,

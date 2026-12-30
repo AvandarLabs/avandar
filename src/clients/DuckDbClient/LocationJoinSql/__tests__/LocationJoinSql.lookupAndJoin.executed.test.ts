@@ -22,7 +22,7 @@ const CORE_LOOKUP_CSV = [
 ].join("\n");
 
 function _pickSchemaTail(
-  schema: readonly Record<string, unknown>[],
+  schema: ReadonlyArray<Record<string, unknown>>,
 ): Array<Record<string, unknown>> {
   return schema.slice(-3).map((column) => {
     return {

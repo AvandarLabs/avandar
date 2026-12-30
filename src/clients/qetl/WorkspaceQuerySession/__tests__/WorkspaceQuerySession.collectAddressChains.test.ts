@@ -24,8 +24,7 @@ import type { QueryClient } from "@tanstack/react-query";
 const USER_A = "66666666-6666-4666-8666-666666666666" as User.Id;
 const USER_B = "66666666-6666-4666-8666-666666666667" as User.Id;
 const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
-const FOREIGN_DATASET_ID =
-  "33333333-3333-4333-8333-333333333333" as Dataset.Id;
+const FOREIGN_DATASET_ID = "33333333-3333-4333-8333-333333333333" as Dataset.Id;
 const MEMBER_WORKSPACE_ID =
   "55555555-5555-4555-8555-555555555555" as Workspace.Id;
 const FOREIGN_WORKSPACE_ID =
@@ -159,10 +158,7 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 vi.mock("@/clients/qetl/QueryMediator/QueryMediator", () => {
   return {
     QueryMediatorFactory: {
-      create: (
-        _name: string,
-        options: { state: Record<string, unknown> },
-      ) => {
+      create: (_name: string, options: { state: Record<string, unknown> }) => {
         createMediatorMock(options.state);
         return {
           runQuery: vi.fn(),

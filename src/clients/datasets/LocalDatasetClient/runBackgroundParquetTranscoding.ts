@@ -58,9 +58,7 @@ export function getReconcilableColumnsByOriginalName({
   );
 }
 
-async function _loadReconcilableColumns(
-  datasetId: DatasetId,
-): Promise<
+async function _loadReconcilableColumns(datasetId: DatasetId): Promise<
   | Readonly<{
       columns: readonly DatasetColumn.T[];
       binding: DatasetGeocodingBinding.T | null;

@@ -207,9 +207,7 @@ function _assertConsistentBoundaryRow(
       candidate: options.row,
     })
   ) {
-    throw new Error(
-      "Found location boundary row does not match previous page",
-    );
+    throw new Error("Found location boundary row does not match previous page");
   }
 }
 

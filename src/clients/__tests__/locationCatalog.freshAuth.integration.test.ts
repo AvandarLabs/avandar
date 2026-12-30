@@ -5,12 +5,9 @@
  * updates without explicitly invoking `LocationReadScope`.
  */
 
+import { where } from "@avandar/utils";
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { where } from "@avandar/utils";
-import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
-import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import {
   CATALOG_DATASET_1,
   CATALOG_DATASET_2,
@@ -21,6 +18,9 @@ import {
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
 import { createAsyncPagedFoundClient } from "@/clients/__tests__/locationCatalog.transport.fixtures";
+import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
+import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
+import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";

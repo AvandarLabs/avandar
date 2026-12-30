@@ -144,19 +144,16 @@ vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", async () => {
   ).NO_DICTIONARY_BINDINGS_CLIENT_MODULE;
 });
 
-vi.mock(
-  "@/clients/dataDictionaries/DataDictionaryCodeListClient",
-  async () => {
-    const { buildCachedClientMock } =
-      await import("@/clients/qetl/QueryMediator/__tests__/buildCachedClientMock");
-    return {
-      DataDictionaryCodeListClient: buildCachedClientMock({
-        clientName: "DataDictionaryCodeListClient",
-        methods: { getAll: codeListsGetAllMock },
-      }),
-    };
-  },
-);
+vi.mock("@/clients/dataDictionaries/DataDictionaryCodeListClient", async () => {
+  const { buildCachedClientMock } =
+    await import("@/clients/qetl/QueryMediator/__tests__/buildCachedClientMock");
+  return {
+    DataDictionaryCodeListClient: buildCachedClientMock({
+      clientName: "DataDictionaryCodeListClient",
+      methods: { getAll: codeListsGetAllMock },
+    }),
+  };
+});
 
 vi.mock(
   "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient",
@@ -216,9 +213,8 @@ function _createWorkspaceMediator() {
         userId: LOCATED_USER_ID,
         workspaceId: LOCATED_WORKSPACE_ID,
         sessionGeneration: LocationReadScope.getSessionGeneration(),
-        workspaceEpoch: LocationReadScope.getWorkspaceEpoch(
-          LOCATED_WORKSPACE_ID,
-        ),
+        workspaceEpoch:
+          LocationReadScope.getWorkspaceEpoch(LOCATED_WORKSPACE_ID),
       },
       getQueryDependencies: async () => {
         return [LOCATED_DATASET_ID];

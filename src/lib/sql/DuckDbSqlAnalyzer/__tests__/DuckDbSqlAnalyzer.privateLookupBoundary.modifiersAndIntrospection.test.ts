@@ -185,7 +185,10 @@ describe("DuckDbSqlAnalyzer: modifiers, catalog introspection, and EXPLAIN targe
 
   describe("EXPLAIN-wrapped unsupported statements", () => {
     it.each([
-      ["EXPLAIN (ANALYZE) PRAGMA threads=1", "EXPLAIN (ANALYZE) PRAGMA threads=1"],
+      [
+        "EXPLAIN (ANALYZE) PRAGMA threads=1",
+        "EXPLAIN (ANALYZE) PRAGMA threads=1",
+      ],
       [
         "EXPLAIN ANALYZE PRAGMA max_expression_depth=777",
         "EXPLAIN ANALYZE PRAGMA max_expression_depth=777",

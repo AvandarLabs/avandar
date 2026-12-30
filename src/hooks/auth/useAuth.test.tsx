@@ -176,7 +176,8 @@ describe("useAuth LocationReadScope integration", () => {
       authCallback?.("SIGNED_OUT", null);
     });
 
-    // UI keeps the offline user, yet LocationReadScope still received SIGNED_OUT.
+    // UI keeps the offline user, yet LocationReadScope still received
+    // SIGNED_OUT.
     expect(result.current.user?.id).toBe(USER_A);
     expect(onAuthChangeSpy).toHaveBeenCalledWith("SIGNED_OUT", undefined);
     unmount();
@@ -196,7 +197,8 @@ describe("useAuth LocationReadScope integration", () => {
     });
     expect(authCallback).toBeDefined();
 
-    // Newer auth event switches to USER_B while initial session is still pending.
+    // Newer auth event switches to USER_B while initial session is still
+    // pending.
     act(() => {
       authCallback?.("SIGNED_IN", _makeSession(USER_B));
     });

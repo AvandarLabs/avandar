@@ -104,7 +104,8 @@ export function isBuilderGuardCurrent(
   if (
     options?.allowEpochAdvance !== true &&
     (getDatasetSnapshotEpoch(datasetId) !== guard.snapshotEpoch ||
-      (kind === "found" && getDatasetFoundEpoch(datasetId) !== guard.foundEpoch))
+      (kind === "found" &&
+        getDatasetFoundEpoch(datasetId) !== guard.foundEpoch))
   ) {
     return false;
   }
@@ -244,10 +245,7 @@ export function cancelAndRemoveFoundQueriesForDataset(
         return;
       }
       affected += 1;
-      if (
-        query === excludeQuery ||
-        isActiveFoundBuilderBootstrapQuery(query)
-      ) {
+      if (query === excludeQuery || isActiveFoundBuilderBootstrapQuery(query)) {
         _clearBootstrapQueryStaleData(query);
         return;
       }

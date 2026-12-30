@@ -102,10 +102,12 @@ beforeEach(() => {
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  dropTableViewAndFileMock = vi.fn(async ({ tableOrViewName }: { tableOrViewName: string }) => {
-    DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(tableOrViewName);
-    resetTrackedLocationLookupsForTest();
-  });
+  dropTableViewAndFileMock = vi.fn(
+    async ({ tableOrViewName }: { tableOrViewName: string }) => {
+      DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(tableOrViewName);
+      resetTrackedLocationLookupsForTest();
+    },
+  );
   LocationReadScope.resetForTest();
   QueryableRelationColumns.clear();
   resetTrackedLocationLookupsForTest();
@@ -263,9 +265,9 @@ describe("LocationReadScope physical invalidation", () => {
 
     expect(cleanupErrors).toHaveLength(1);
     expect(QueryableRelationColumns.isReloadRequired(DATASET_A)).toBe(true);
-    expect(DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A)).toBe(
-      true,
-    );
+    expect(
+      DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A),
+    ).toBe(true);
     expect(LocationReadScope.getTrackedJoinedDatasetIds()).toContain(DATASET_A);
 
     // Safe replacement reload clears both forced-reload and invalid state.
@@ -277,9 +279,9 @@ describe("LocationReadScope physical invalidation", () => {
       projectionKey: "safe-reloaded-key",
     });
     expect(QueryableRelationColumns.isReloadRequired(DATASET_A)).toBe(false);
-    expect(DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A)).toBe(
-      false,
-    );
+    expect(
+      DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A),
+    ).toBe(false);
   });
 
   it("never drops a dataset reloaded under the new epoch when revokeWorkspace cleanup acquires the lease", async () => {
@@ -374,9 +376,9 @@ describe("LocationReadScope physical invalidation", () => {
 
     expect(cleanupErrors).toHaveLength(1);
     expect(QueryableRelationColumns.isReloadRequired(DATASET_A)).toBe(false);
-    expect(DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A)).toBe(
-      false,
-    );
+    expect(
+      DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(DATASET_A),
+    ).toBe(false);
     expect(
       QueryableRelationColumns.isProjectionCurrent({
         datasetId: DATASET_A,

@@ -261,9 +261,8 @@ export async function createExecutedLocationMediator(
         userId: LOCATED_USER_ID,
         workspaceId: LOCATED_WORKSPACE_ID,
         sessionGeneration: LocationReadScope.getSessionGeneration(),
-        workspaceEpoch: LocationReadScope.getWorkspaceEpoch(
-          LOCATED_WORKSPACE_ID,
-        ),
+        workspaceEpoch:
+          LocationReadScope.getWorkspaceEpoch(LOCATED_WORKSPACE_ID),
       },
       getQueryDependencies: async (rawSql) => {
         return rawSql.includes(VIRTUAL_DATASET_ID)

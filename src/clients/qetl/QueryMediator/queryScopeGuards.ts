@@ -121,9 +121,7 @@ export function getQueryScopeErrorIfObsolete(
 function _isWorkspaceAuthObsolete(
   workspaceAuthorization: WorkspaceRunnerAuthorization | undefined,
 ): boolean {
-  return (
-    getQueryScopeErrorIfObsolete({ workspaceAuthorization }) !== undefined
-  );
+  return getQueryScopeErrorIfObsolete({ workspaceAuthorization }) !== undefined;
 }
 
 function _selectObsoleteDatasetIds(
@@ -279,8 +277,11 @@ function _linkCallerAbortSignal(
 export function createScopeLinkedQuerySignal(
   options: ScopeLinkedSignalOptions,
 ): Readonly<{ signal: AbortSignal | undefined; cleanup: () => void }> {
-  const { signal: callerSignal, workspaceAuthorization, ticketsByDatasetId } =
-    options;
+  const {
+    signal: callerSignal,
+    workspaceAuthorization,
+    ticketsByDatasetId,
+  } = options;
   if (
     workspaceAuthorization === undefined &&
     ticketsByDatasetId === undefined

@@ -275,8 +275,7 @@ function _getIndexAfterCteDeclaration(
     tokens,
     openingIndex: cursor,
   });
-  return bodyClosingIndex === undefined ||
-    bodyClosingIndex >= statementEndIndex
+  return bodyClosingIndex === undefined || bodyClosingIndex >= statementEndIndex
     ? undefined
     : bodyClosingIndex + 1;
 }

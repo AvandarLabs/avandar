@@ -14,7 +14,7 @@ export type DatasetLocationColumns = Readonly<{
 function _indexScopedColumns(
   options: Readonly<{
     binding: Readonly<DatasetGeocodingBinding.T>;
-    columns: readonly Readonly<DatasetColumn.T>[];
+    columns: ReadonlyArray<Readonly<DatasetColumn.T>>;
   }>,
 ): Map<string, Readonly<DatasetColumn.T>> {
   const { binding, columns } = options;
@@ -112,7 +112,7 @@ function _getOutputColumns(
 export function getDatasetLocationColumns(
   options: Readonly<{
     binding: Readonly<DatasetGeocodingBinding.T> | null | undefined;
-    columns: readonly Readonly<DatasetColumn.T>[];
+    columns: ReadonlyArray<Readonly<DatasetColumn.T>>;
   }>,
 ): DatasetLocationColumns | undefined {
   const { binding, columns } = options;

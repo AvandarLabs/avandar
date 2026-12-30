@@ -182,10 +182,7 @@ function _coversAllPhysicalHeaders(
 export function getParquetColumnNamesFromNeeded(
   options: GetParquetColumnNamesFromNeededOptions,
 ): readonly string[] | "all" {
-  if (
-    options.needed === "all" ||
-    options.locationState === "unread-settings"
-  ) {
+  if (options.needed === "all" || options.locationState === "unread-settings") {
     return "all";
   }
   if (

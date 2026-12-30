@@ -233,9 +233,7 @@ describe("GeocodedAddressClient platform readiness", () => {
   it("marks initial browser offline fetch TypeError as transient using navigator.onLine", async () => {
     const spies = spyConsole();
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
-    const fetchError = new TypeError(
-      `Failed to fetch: ${FICTION.addressText}`,
-    );
+    const fetchError = new TypeError(`Failed to fetch: ${FICTION.addressText}`);
     const { client } = _createRealPlatformHarness({ webError: fetchError });
 
     const thrown = await client

@@ -7,8 +7,6 @@
 
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
-import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import {
   CATALOG_DATASET_1,
   CATALOG_USER_A,
@@ -21,6 +19,8 @@ import {
   makeCatalogDbRow,
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
+import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
+import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -56,7 +56,8 @@ describe("locationCatalog external auth cancellation during authorization", () =
       datasetId: CATALOG_DATASET_1,
     });
 
-    // 1. External SIGNED_OUT while awaiting waitForPlatform cancels and removes Query.
+    // 1. External SIGNED_OUT while awaiting waitForPlatform cancels and removes
+    // Query.
     const slowPlatform = createDeferred<Platform>();
     const slowPlatformStarted = createDeferred<void>();
     CatalogReads.setDependenciesForTest({
@@ -78,7 +79,8 @@ describe("locationCatalog external auth cancellation during authorization", () =
     slowPlatform.resolve("web");
     await userASignOutRead;
 
-    // 2. External account switch User A -> User B while User A awaits DatasetClient.getById.
+    // 2. External account switch User A -> User B while User A awaits
+    // DatasetClient.getById.
     const bindingB = makeCatalogBinding({ countryCode: "us" });
     LocationReadScope.onAuthChange("SIGNED_IN", CATALOG_USER_A);
     const slowAuthA = createDeferred<Dataset.T | undefined>();
@@ -114,7 +116,8 @@ describe("locationCatalog external auth cancellation during authorization", () =
       harness.queryClient.getQueryCache().find({ queryKey: bindingKey }),
     ).toBeUndefined();
 
-    // User B immediately fetches for the same dataset before User A's promise settles.
+    // User B immediately fetches for the same dataset before User A's promise
+    // settles.
     expect(
       await harness.queryClient.fetchQuery(
         CatalogReads.getGeocodingBindingQuery(CATALOG_DATASET_1),
@@ -134,7 +137,8 @@ describe("locationCatalog external auth cancellation during authorization", () =
     await _flushSettledHandlers();
     expect(harness.queryClient.getQueryData(bindingKey)).toEqual(bindingB);
 
-    // 3. External LocationReadScope.revoke(datasetId) during auth cancels and removes Query.
+    // 3. External LocationReadScope.revoke(datasetId) during auth cancels and
+    // removes Query.
     const slowAuthRevoke = createDeferred<Dataset.T | undefined>();
     const slowAuthRevokeStarted = createDeferred<void>();
     CatalogReads.setDependenciesForTest({
@@ -192,7 +196,8 @@ describe("locationCatalog unbound getFoundLocationsQuery observer stability", ()
     expect(harness.getBindingCalls()).toBe(1);
     expect(harness.getFoundWebQueries()).toBe(0);
 
-    // 1. Fresh online getGeocodingBindingQuery must not wipe or orphan foundObserver.
+    // 1. Fresh online getGeocodingBindingQuery must not wipe or orphan
+    // foundObserver.
     expect(
       await harness.queryClient.fetchQuery(
         CatalogReads.getGeocodingBindingQuery(CATALOG_DATASET_1),
@@ -206,7 +211,8 @@ describe("locationCatalog unbound getFoundLocationsQuery observer stability", ()
       harness.queryClient.getQueryCache().find({ queryKey: foundKey }),
     ).toBe(mountedFoundQuery);
 
-    // 2. Fresh offline getGeocodingBindingQuery must also keep foundObserver intact.
+    // 2. Fresh offline getGeocodingBindingQuery must also keep foundObserver
+    // intact.
     harness.setOnline(false);
     expect(
       await harness.queryClient.fetchQuery(
@@ -217,7 +223,8 @@ describe("locationCatalog unbound getFoundLocationsQuery observer stability", ()
     expect(foundObserver.getCurrentResult().data).toEqual([]);
     expect(harness.queryClient.getQueryData(foundKey)).toEqual([]);
 
-    // 3. Stale null -> null binding refresh must keep valid unbound foundObserver intact.
+    // 3. Stale null -> null binding refresh must keep valid unbound
+    // foundObserver intact.
     harness.setOnline(true);
     now += SIX_MINUTES_MS + 1;
     expect(

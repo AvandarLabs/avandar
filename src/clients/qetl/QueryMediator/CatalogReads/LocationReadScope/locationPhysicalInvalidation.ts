@@ -133,11 +133,15 @@ function _finalizeSuccessfulDrop(options: FinalizeDropOptions): void {
   if (!_wasReloadedAfterRevocation(options)) {
     joinedDatasetsById.delete(options.datasetId);
   }
-  if (revocationSeqByDatasetId.get(options.datasetId) !== options.revocationSeq) {
+  if (
+    revocationSeqByDatasetId.get(options.datasetId) !== options.revocationSeq
+  ) {
     return;
   }
   QueryableRelationColumns.clearReloadRequired(options.datasetId);
-  if (!DatasetDuckDbCoordinator.hasActivePublicSnapshotOwner(options.datasetId)) {
+  if (
+    !DatasetDuckDbCoordinator.hasActivePublicSnapshotOwner(options.datasetId)
+  ) {
     DatasetDuckDbCoordinator.clearPublicSnapshotDatasetOwner(options.datasetId);
   }
 }
@@ -220,7 +224,9 @@ function _queueDatasetPhysicalCleanup(options: QueuedCleanupOptions): void {
   pendingCleanups.add(cleanupPromise);
 }
 
-/** Records a dataset loaded with location views for later revocation cleanup. */
+/**
+ * Records a dataset loaded with location views for later revocation cleanup.
+ */
 export function trackJoinedDatasetLoad(
   options: Readonly<{
     datasetId: Dataset.Id;

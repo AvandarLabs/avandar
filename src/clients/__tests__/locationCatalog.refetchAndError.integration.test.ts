@@ -7,8 +7,6 @@
 
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
-import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import {
   CATALOG_DATASET_1,
   CATALOG_WORKSPACE_1,
@@ -19,6 +17,8 @@ import {
   makeCatalogDbRow,
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
+import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
+import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { LocationCatalogHarness } from "@/clients/__tests__/locationCatalog.fixtures";
@@ -181,7 +181,8 @@ describe("locationCatalog explicit refetch, fetchedAt expiry, and error status",
     expect(harness.queryClient.getQueryData(bindingKey)).toBeUndefined();
     unsub();
 
-    // Direct error dispatch on a query that still holds prior data preserves error status.
+    // Direct error dispatch on a query that still holds prior data preserves
+    // error status.
     harness.queryClient.setQueryData(foundKey, parseDbRows([ROW_1]));
     const foundQuery = harness.queryClient
       .getQueryCache()
@@ -270,7 +271,8 @@ describe("locationCatalog component getFoundLocationsQuery direct binding transi
       ),
     ).toEqual(parseDbRows([ROW_1]));
 
-    // Direct bindingV1 -> bindingV2 via getFoundLocationsQuery without reading binding first.
+    // Direct bindingV1 -> bindingV2 via getFoundLocationsQuery without reading
+    // binding first.
     harness.setBindingResult(async () => {
       return bindingV2;
     });
@@ -281,7 +283,8 @@ describe("locationCatalog component getFoundLocationsQuery direct binding transi
       ),
     ).toEqual(parseDbRows([ROW_3]));
 
-    // Direct bindingV2 -> null via getFoundLocationsQuery without reading binding first.
+    // Direct bindingV2 -> null via getFoundLocationsQuery without reading
+    // binding first.
     harness.setBindingResult(async () => {
       return undefined;
     });

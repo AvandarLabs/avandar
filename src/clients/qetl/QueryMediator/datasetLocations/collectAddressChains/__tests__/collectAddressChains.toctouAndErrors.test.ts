@@ -83,14 +83,15 @@ let getBindingMock: CollectorCatalogMocks["getBindingMock"];
 async function _acquireBlockingLease() {
   const blockerHeld = createDeferred();
   const releaseBlocker = createDeferred();
-  const blocker =
-    DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+  const blocker = DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation(
+    {
       datasetIds: [LOCATED_DATASET_ID],
       operation: async () => {
         blockerHeld.resolve();
         await releaseBlocker.promise;
       },
-    });
+    },
+  );
   await blockerHeld.promise;
   return { blocker, releaseBlocker };
 }

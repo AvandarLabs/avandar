@@ -89,8 +89,8 @@ export const ParquetLoadContext = {
       tableName: string;
     }>,
   ): ParquetLoadCheckContext | undefined => {
-    return contextByLease.get(options.datasetDuckDbLease)?.get(
-      options.tableName,
-    );
+    return contextByLease
+      .get(options.datasetDuckDbLease)
+      ?.get(options.tableName);
   },
 };

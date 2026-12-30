@@ -72,9 +72,7 @@ describe("readStoredHeaders", () => {
   it("escapes single quotes in the registered file name literal", async () => {
     const conn = {} as duckdb.AsyncDuckDBConnection;
     const datasetDuckDbLease = {} as DatasetDuckDbLease;
-    const { client, runRawQuery } = _createReadClient([
-      { column_name: "id" },
-    ]);
+    const { client, runRawQuery } = _createReadClient([{ column_name: "id" }]);
 
     const headers = await readStoredHeaders({
       client,

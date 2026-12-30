@@ -103,10 +103,8 @@ function _makeBindingRow(
     workspaceId: APPLY_WORKSPACE_ID,
     datasetId: APPLY_DATASET_ID,
     datasetColumnId: options.datasetColumnId,
-    dictionaryId:
-      "77777777-7777-4777-8777-777777777701" as DataDictionary.Id,
-    entryId:
-      "77777777-7777-4777-8777-777777777702" as DataDictionaryEntry.Id,
+    dictionaryId: "77777777-7777-4777-8777-777777777701" as DataDictionary.Id,
+    entryId: "77777777-7777-4777-8777-777777777702" as DataDictionaryEntry.Id,
     codeListId:
       "77777777-7777-4777-8777-777777777703" as DataDictionaryCodeList.Id,
     mode: "convert",

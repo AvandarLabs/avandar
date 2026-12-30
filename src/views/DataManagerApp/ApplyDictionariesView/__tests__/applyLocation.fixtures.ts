@@ -21,11 +21,9 @@ import type { ReactNode } from "react";
 export const APPLY_WORKSPACE_ID =
   "11111111-1111-4111-8111-111111111111" as Workspace.Id;
 /** Primary authenticated user UUID for located apply-dictionary tests. */
-export const APPLY_USER_A =
-  "00000000-0000-4000-8000-000000000001" as User.Id;
+export const APPLY_USER_A = "00000000-0000-4000-8000-000000000001" as User.Id;
 /** Second user UUID used for owner-switch access tests. */
-export const APPLY_USER_B =
-  "00000000-0000-4000-8000-000000000002" as User.Id;
+export const APPLY_USER_B = "00000000-0000-4000-8000-000000000002" as User.Id;
 /** Located dataset UUID for apply-dictionary tests. */
 export const APPLY_DATASET_ID =
   "22222222-2222-4222-8222-222222222222" as Dataset.Id;
@@ -36,11 +34,17 @@ const DICT_ID = "44444444-4444-4444-8444-444444444444" as DictionaryBinding.Id;
 
 /** Column IDs for the located apply-dictionary fixture set. */
 export const APPLY_COLUMN_IDS = {
+  /** Street address column ID for the located apply fixture. */
   street: "55555555-5555-4555-8555-555555555501" as DatasetColumn.Id,
+  /** Physical latitude column ID kept beside bound outputs. */
   realLat: "55555555-5555-4555-8555-555555555502" as DatasetColumn.Id,
+  /** Unbound copied latitude column ID used as a kept physical copy. */
   keptCopy: "55555555-5555-4555-8555-555555555503" as DatasetColumn.Id,
+  /** Bound latitude output column ID. */
   boundLat: "55555555-5555-4555-8555-555555555504" as DatasetColumn.Id,
+  /** Bound longitude output column ID. */
   boundLng: "55555555-5555-4555-8555-555555555505" as DatasetColumn.Id,
+  /** Bound location-match output column ID. */
   boundMatch: "55555555-5555-4555-8555-555555555506" as DatasetColumn.Id,
 } as const;
 

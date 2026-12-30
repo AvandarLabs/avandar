@@ -4,8 +4,8 @@
  * kept copies, and live lookup-table replacement.
  */
 
-import { describe, expect, it } from "vitest";
 import { quoteSqlLiteral } from "@avandar/utils/sql";
+import { describe, expect, it } from "vitest";
 import { getParquetProjectionClauses } from "@/clients/DuckDbClient/duckDbSqlText";
 import {
   EMPTY_PROJECTION_CLAUSES,

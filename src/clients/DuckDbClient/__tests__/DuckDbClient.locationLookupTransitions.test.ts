@@ -45,7 +45,7 @@ function _makeLocationJoin(): DuckDbLocationJoin {
   };
 }
 
-function _makeArrowTable(rows: readonly Record<string, unknown>[]) {
+function _makeArrowTable(rows: ReadonlyArray<Record<string, unknown>>) {
   return {
     schema: { fields: [] },
     toArray: () => {
@@ -62,7 +62,7 @@ function _makeArrowTable(rows: readonly Record<string, unknown>[]) {
 
 function _getQueryRows(
   options: Readonly<{ sql: string; existingViews: Set<string> }>,
-): Record<string, unknown>[] {
+): Array<Record<string, unknown>> {
   const { existingViews, sql } = options;
   if (sql.includes("information_schema.tables")) {
     const names = sql.includes("table_type = 'VIEW'")

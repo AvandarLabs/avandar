@@ -6,9 +6,6 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { HttpClientError } from "$/utils/HttpClientFactory/HttpClientError";
-import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
-import { FICTION } from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.fixtures";
-import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import {
   CATALOG_DATASET_1,
   CATALOG_USER_A,
@@ -20,6 +17,9 @@ import {
   makeCatalogDbRow,
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
+import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
+import { FICTION } from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.fixtures";
+import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import {
@@ -124,7 +124,8 @@ describe.each(MODES)(
       );
       harness.assertNoMarkersInError(postInvBindingErr);
 
-      // Re-warm and explicitly invalidate only found locations -> cold failure offline.
+      // Re-warm and explicitly invalidate only found locations -> cold failure
+      // offline.
       harness.setOnline(true);
       harness.setBindingResult(async () => {
         return binding;
@@ -248,7 +249,9 @@ describe.each(MODES)(
 
       await warm();
       harness.setFoundClientOptions({
-        pages: [[{ ...ROW_1, status: "corrupt", address_text: FICTION.addressText }]],
+        pages: [
+          [{ ...ROW_1, status: "corrupt", address_text: FICTION.addressText }],
+        ],
       });
       const corruptErr = await catchRejection(harness.readFound(mode));
       expect((corruptErr as Error).message).toBe(

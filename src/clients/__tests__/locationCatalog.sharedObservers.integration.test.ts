@@ -8,8 +8,6 @@
 
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
-import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import {
   CATALOG_DATASET_1,
   CATALOG_WORKSPACE_1,
@@ -19,6 +17,8 @@ import {
   makeCatalogDbRow,
   parseDbRows,
 } from "@/clients/__tests__/locationCatalog.fixtures";
+import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
+import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
@@ -85,9 +85,9 @@ describe("locationCatalog shared query options after runner reads", () => {
     now += SIX_MINUTES_MS + 1;
     harness.setFoundClientOptions({ pages: [[ROW_1]] });
     expect(await harness.readBinding("runner")).toEqual(bindingV1);
-    expect(
-      await harness.readFound("runner", { binding: bindingV1 }),
-    ).toEqual(parseDbRows([ROW_1]));
+    expect(await harness.readFound("runner", { binding: bindingV1 })).toEqual(
+      parseDbRows([ROW_1]),
+    );
 
     // Binding becomes unbound while found transport would return ROW_2 if
     // replayed.
@@ -296,9 +296,9 @@ describe("locationCatalog unobserved binding GC preservation", () => {
     harness.setFoundClientOptions({
       webError: new TypeError("Failed to fetch"),
     });
-    expect(
-      await harness.readFound("runner", { binding: bindingV1 }),
-    ).toEqual(parseDbRows([ROW_1]));
+    expect(await harness.readFound("runner", { binding: bindingV1 })).toEqual(
+      parseDbRows([ROW_1]),
+    );
     expect(harness.getFoundWebQueries()).toBe(0);
 
     unsubFound();

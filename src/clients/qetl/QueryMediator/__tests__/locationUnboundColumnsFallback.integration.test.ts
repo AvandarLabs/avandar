@@ -8,6 +8,13 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  LOCATED_CITY_COLUMN_ID,
+  LOCATED_DATASET_ID,
+  LOCATED_PRINCIPAL_KEY,
+  LOCATED_STREET_COLUMN_ID,
+  makeLocatedColumnForTest,
+} from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
+import {
   ACQUIRED_PARQUET_BLOB,
   createLocatedWorkspaceMediator,
   datasetColumnGetAllMock,
@@ -18,13 +25,6 @@ import {
   locationSettingsGetByDatasetIdMock,
   resetLocatedCoverageTestState,
 } from "@/clients/qetl/QueryMediator/__tests__/locationColumnsOnLoad.coverage.fixtures";
-import {
-  LOCATED_CITY_COLUMN_ID,
-  LOCATED_DATASET_ID,
-  LOCATED_PRINCIPAL_KEY,
-  LOCATED_STREET_COLUMN_ID,
-  makeLocatedColumnForTest,
-} from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";

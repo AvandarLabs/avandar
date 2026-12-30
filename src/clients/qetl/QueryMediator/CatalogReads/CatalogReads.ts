@@ -104,9 +104,7 @@ function _readFreshVerifiedSnapshot<Data>(
   return { hit: false };
 }
 
-function _assertLiveProofAfterFetch(
-  options: FreshSnapshotLookupOptions,
-): void {
+function _assertLiveProofAfterFetch(options: FreshSnapshotLookupOptions): void {
   LocationReadScope.assertCurrent(options.ticket);
   const liveQuery = options.queryClient.getQueryCache().find({
     queryKey: options.queryKey,
