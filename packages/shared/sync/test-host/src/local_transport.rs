@@ -34,11 +34,18 @@ pub enum TransportError {
     #[error("refusing non-loopback CORS origin")]
     NonLoopbackOrigin,
     /// Connecting to local `PostgreSQL` failed while verifying caller identity.
-    #[error("could not connect to local Supabase database")]
-    ConnectionFailed,
+    #[error("could not connect to local Supabase database{}", sqlstate_suffix(.sqlstate.as_deref()))]
+    ConnectionFailed { sqlstate: Option<String> },
+    /// The caller verification query failed after connecting to local `PostgreSQL`.
+    #[error("caller identity verification query failed{}", sqlstate_suffix(.sqlstate.as_deref()))]
+    CallerVerificationQueryFailed { sqlstate: Option<String> },
     /// The configured caller UUID was not found in local `auth.users`.
     #[error("caller identity not found in local Supabase auth.users")]
     UnverifiedCaller,
+}
+
+fn sqlstate_suffix(sqlstate: Option<&str>) -> String {
+    sqlstate.map_or_else(String::new, |code| format!(" (sqlstate {code})"))
 }
 
 /// Accepts `127.0.0.1` or case-insensitive `localhost` as IPv4 loopback.
@@ -198,15 +205,21 @@ impl LocalPostgresTransport {
     ///
     /// # Errors
     ///
-    /// Returns [`TransportError::ConnectionFailed`] or [`TransportError::UnverifiedCaller`].
+    /// Returns [`TransportError::ConnectionFailed`] if the connection fails,
+    /// [`TransportError::CallerVerificationQueryFailed`] if the query fails, or
+    /// [`TransportError::UnverifiedCaller`] if the query finds no caller.
     pub fn verify_caller_identity(&self) -> Result<(), TransportError> {
-        let mut client = self
-            .db_config
-            .connect(NoTls)
-            .map_err(|_| TransportError::ConnectionFailed)?;
+        let mut client =
+            self.db_config
+                .connect(NoTls)
+                .map_err(|err| TransportError::ConnectionFailed {
+                    sqlstate: err.as_db_error().map(|e| e.code().code().to_owned()),
+                })?;
         let found = client
             .query_opt("SELECT 1 FROM auth.users WHERE id = $1", &[&self.person_id])
-            .map_err(|_| TransportError::ConnectionFailed)?;
+            .map_err(|err| TransportError::CallerVerificationQueryFailed {
+                sqlstate: err.as_db_error().map(|e| e.code().code().to_owned()),
+            })?;
         if found.is_none() {
             return Err(TransportError::UnverifiedCaller);
         }
@@ -369,7 +382,8 @@ impl Session for LocalPostgresTransport {
             TransportError::NonLoopbackBind
             | TransportError::NonLoopbackDatabase
             | TransportError::NonLoopbackOrigin
-            | TransportError::ConnectionFailed => SessionError::Unavailable {
+            | TransportError::ConnectionFailed { .. }
+            | TransportError::CallerVerificationQueryFailed { .. } => SessionError::Unavailable {
                 detail: err.to_string(),
             },
         })?;
@@ -389,4 +403,26 @@ fn encode_hex(bytes: &[u8]) -> String {
         let _ = write!(&mut out, "{byte:02x}");
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::TcpListener;
+
+    use super::*;
+
+    #[test]
+    fn verify_caller_identity_distinguishes_connection_failure_from_unverified_caller() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("bind loopback port");
+        let port = listener.local_addr().expect("get loopback address").port();
+        drop(listener);
+
+        let db_url = format!("postgres://postgres@127.0.0.1:{port}/postgres");
+        let transport = LocalPostgresTransport::new(&db_url, Uuid::new_v4(), false, None, None)
+            .expect("configure loopback transport");
+        assert!(matches!(
+            transport.verify_caller_identity(),
+            Err(TransportError::ConnectionFailed { .. })
+        ));
+    }
 }

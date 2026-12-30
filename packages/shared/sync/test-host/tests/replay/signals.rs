@@ -43,3 +43,36 @@ fn signals_stdio_observes_lifecycle_sequence_without_database() {
     });
     assert_eq!(observed, SIGNALS_SEQUENCE);
 }
+
+#[test]
+fn signals_stdio_redacts_invalid_stdin_from_stderr() {
+    for input in [
+        r#"["TEST_SIGNAL_MARKER_ALPHA"]"#,
+        r#"{"value":"TEST_SIGNAL_MARKER_ALPHA""#,
+    ] {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_sync-test-host"))
+            .arg("--signals-stdio")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("spawn sync-test-host --signals-stdio");
+        child
+            .stdin
+            .take()
+            .expect("signals stdin")
+            .write_all(input.as_bytes())
+            .expect("write invalid signals JSON");
+
+        let output = child.wait_with_output().expect("wait signals-stdio");
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
+        let stderr = String::from_utf8(output.stderr).expect("UTF-8 stderr");
+        assert!(!stderr.is_empty());
+        assert!(!stderr.contains("TEST_SIGNAL_MARKER_ALPHA"));
+        assert_eq!(
+            stderr.trim_end(),
+            "invalid signals JSON array on stdin (Data)"
+        );
+    }
+}

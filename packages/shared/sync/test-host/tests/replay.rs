@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::io::{BufRead, BufReader, Read as IoRead, Write as IoWrite};
-use std::net::TcpStream;
+use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
@@ -238,6 +238,10 @@ struct HostSpawnSpec<'a> {
 
 impl SpawnedHost {
     fn spawn(spec: &HostSpawnSpec<'_>) -> Self {
+        Self::spawn_with_poll_interval(spec, 0)
+    }
+
+    fn spawn_with_poll_interval(spec: &HostSpawnSpec<'_>, poll_interval_ms: u64) -> Self {
         let bin = env!("CARGO_BIN_EXE_sync-test-host");
         let mut cmd = Command::new(bin);
         cmd.args([
@@ -254,7 +258,10 @@ impl SpawnedHost {
         .env("SYNC_TEST_HOST_PAGE_TOKEN", spec.page_token)
         .env("SYNC_TEST_HOST_CONTROL_TOKEN", spec.control_token)
         .env("SYNC_TEST_HOST_DISPATCH_LOG", spec.dispatch_log)
-        .env("SYNC_TEST_HOST_POLL_INTERVAL_MS", "0")
+        .env(
+            "SYNC_TEST_HOST_POLL_INTERVAL_MS",
+            poll_interval_ms.to_string(),
+        )
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
@@ -490,6 +497,10 @@ fn http_json(
     }
     stream.flush().expect("flush HTTP request");
 
+    read_http_json(stream)
+}
+
+fn read_http_json(mut stream: TcpStream) -> (u16, Value) {
     let mut raw = Vec::new();
     stream
         .read_to_end(&mut raw)
@@ -1455,6 +1466,93 @@ fn unverified_caller_cannot_reconnect_or_execute_private_sql() {
     assert_eq!(fixture.comment_count(comment_id), 0);
 
     host.shutdown();
+}
+
+fn spawn_disconnected_host(dir: &TempDir, poll_interval_ms: u64) -> SpawnedHost {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("bind loopback port");
+    let db_port = listener.local_addr().expect("get loopback address").port();
+    drop(listener);
+
+    SpawnedHost::spawn_with_poll_interval(
+        &HostSpawnSpec {
+            db_url: &format!("postgres://postgres@127.0.0.1:{db_port}/postgres"),
+            db_path: &dir.path().join("offline.sqlite"),
+            workspace_id: Uuid::new_v4(),
+            person_id: Uuid::new_v4(),
+            page_token: &format!("page-{}", Uuid::new_v4().simple()),
+            control_token: &format!("ctrl-{}", Uuid::new_v4().simple()),
+            port: 0,
+            dispatch_log: &dir.path().join("dispatch.jsonl"),
+            barrier: None,
+            start_disconnected: true,
+        },
+        poll_interval_ms,
+    )
+}
+
+fn assert_clean_host_exit(host: &mut SpawnedHost, deadline: Instant) {
+    while Instant::now() < deadline {
+        if let Some(status) = host.child.try_wait().expect("check host exit status") {
+            assert!(status.success(), "host must exit successfully: {status}");
+            return;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    panic!("host did not exit within two seconds of shutdown");
+}
+
+#[test]
+fn reconnect_returns_503_when_database_is_unreachable_instead_of_unverified_caller() {
+    let dir = TempDir::new().expect("tempdir");
+    let mut host = spawn_disconnected_host(&dir, 0);
+
+    let (status, response) = host.control_post("/control/reconnect");
+    assert_eq!(status, 503);
+    assert_eq!(response["code"], "upstream_disconnected");
+
+    let deadline = Instant::now() + Duration::from_secs(2);
+    assert_eq!(
+        host.control_post("/control/shutdown"),
+        (200, json!({ "ok": true }))
+    );
+    assert_clean_host_exit(&mut host, deadline);
+}
+
+#[test]
+fn shutdown_wakes_long_poll_and_polling_loop_promptly() {
+    let dir = TempDir::new().expect("tempdir");
+    let mut host = spawn_disconnected_host(&dir, 10_000);
+    let mut stream =
+        TcpStream::connect((Ipv4Addr::LOCALHOST, host.port)).expect("connect long poll to host");
+    write!(
+        stream,
+        "GET /changes?since=0&waitMs=10000 HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\nX-Sync-Host-Token: {}\r\n\r\n",
+        host.port, host.page_token,
+    )
+    .expect("send long-poll request");
+    stream
+        .set_read_timeout(Some(Duration::from_millis(100)))
+        .expect("set initial long-poll read timeout");
+    let pending = stream
+        .peek(&mut [0])
+        .expect_err("long poll must still be pending");
+    assert!(matches!(
+        pending.kind(),
+        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+    ));
+    stream
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .expect("bound long-poll response read");
+    let long_poll = thread::spawn(move || read_http_json(stream));
+
+    let deadline = Instant::now() + Duration::from_secs(2);
+    assert_eq!(
+        host.control_post("/control/shutdown"),
+        (200, json!({ "ok": true }))
+    );
+    let (status, _) = long_poll.join().expect("long poll must receive a response");
+    assert_eq!(status, 200);
+    assert_clean_host_exit(&mut host, deadline);
 }
 
 #[test]

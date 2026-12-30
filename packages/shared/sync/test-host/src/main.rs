@@ -37,7 +37,7 @@ use crate::case_catalog::build_case_comment_catalog;
 use crate::change_feed::ChangeFeed;
 use crate::crash_barrier::{BarrierHook, BarrierPoint};
 use crate::local_transport::{
-    LocalPostgresTransport, validate_loopback_bind_addr, validate_loopback_origin,
+    LocalPostgresTransport, TransportError, validate_loopback_bind_addr, validate_loopback_origin,
 };
 use crate::signals_stdio::run_signals_stdio;
 
@@ -123,9 +123,26 @@ struct HostState {
     change_feed: Mutex<ChangeFeed>,
     change_cond: Condvar,
     shutdown: AtomicBool,
+    shutdown_lock: Mutex<bool>,
+    shutdown_cond: Condvar,
 }
 
 impl HostState {
+    fn trigger_shutdown(&self) {
+        self.shutdown.store(true, Ordering::SeqCst);
+        let mut stopped = self
+            .shutdown_lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *stopped = true;
+        drop(stopped);
+        self.shutdown_cond.notify_all();
+
+        // Hold the feed lock so a long poll cannot miss the shutdown notification.
+        let _feed = self.change_feed.lock();
+        self.change_cond.notify_all();
+    }
+
     // The caller holds the core lock so committed events reach the feed in order.
     fn publish_core_changes(&self, core: &Core) {
         let Ok(mut feed) = self.change_feed.lock() else {
@@ -374,23 +391,32 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
         change_feed: Mutex::new(ChangeFeed::new(initial_seq)),
         change_cond: Condvar::new(),
         shutdown: AtomicBool::new(false),
+        shutdown_lock: Mutex::new(false),
+        shutdown_cond: Condvar::new(),
     });
 
-    if config.poll_interval_ms > 0 {
+    let poll_handle: Option<thread::JoinHandle<()>> = (config.poll_interval_ms > 0).then(|| {
         let poll_state = Arc::clone(&state);
         let interval = Duration::from_millis(config.poll_interval_ms);
         thread::spawn(move || {
-            while !poll_state.shutdown.load(Ordering::SeqCst) {
-                thread::sleep(interval);
-                if poll_state.shutdown.load(Ordering::SeqCst) {
+            while let Ok(stopped) = poll_state.shutdown_lock.lock() {
+                let Ok((stopped, _)) =
+                    poll_state
+                        .shutdown_cond
+                        .wait_timeout_while(stopped, interval, |stopped| !*stopped)
+                else {
+                    break;
+                };
+                if *stopped || poll_state.shutdown.load(Ordering::SeqCst) {
                     break;
                 }
+                drop(stopped);
                 if poll_state.transport.is_connected() {
                     let _ = poll_state.sync_cycle();
                 }
             }
-        });
-    }
+        })
+    });
 
     {
         let mut stdout = io::stdout().lock();
@@ -402,15 +428,25 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
         let _ = stdout.flush();
     }
 
+    let mut worker_handles: Vec<thread::JoinHandle<()>> = Vec::new();
     for request in server.incoming_requests() {
         if state.shutdown.load(Ordering::SeqCst) {
             break;
         }
+        worker_handles.retain(|handle| !handle.is_finished());
         let req_state = Arc::clone(&state);
         let req_server = Arc::clone(&server);
-        thread::spawn(move || {
+        worker_handles.push(thread::spawn(move || {
             handle_http_request(&req_state, &req_server, request);
-        });
+        }));
+    }
+
+    state.trigger_shutdown();
+    if let Some(handle) = poll_handle {
+        let _ = handle.join();
+    }
+    for handle in worker_handles {
+        let _ = handle.join();
     }
 
     Ok(())
@@ -522,10 +558,14 @@ fn handle_control_route(
                 state.transport.verify_caller_identity()
             };
             if let Err(err) = verification {
+                let (status, code) = match err {
+                    TransportError::UnverifiedCaller => (403, "unverified_caller"),
+                    _ => (503, "upstream_disconnected"),
+                };
                 let _ = respond_json(
                     request,
-                    403,
-                    &json!({ "code": "unverified_caller", "error": err.to_string() }),
+                    status,
+                    &json!({ "code": code, "error": err.to_string() }),
                     cors_origin,
                 );
                 return;
@@ -583,8 +623,7 @@ fn handle_control_route(
             handle_status(state, request, cors_origin);
         }
         (Method::Post, "/control/shutdown") => {
-            state.shutdown.store(true, Ordering::SeqCst);
-            state.change_cond.notify_all();
+            state.trigger_shutdown();
             let _ = respond_json(request, 200, &json!({ "ok": true }), cors_origin);
             server.unblock();
         }

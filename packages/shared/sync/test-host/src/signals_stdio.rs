@@ -8,14 +8,14 @@ use sync_core::{SignalControl, SignalKind, observe_signals};
 pub(crate) fn run_signals_stdio() -> ExitCode {
     let mut input = Vec::new();
     if let Err(err) = io::stdin().read_to_end(&mut input) {
-        eprintln!("failed reading signals from stdin: {err}");
+        eprintln!("failed reading signals from stdin ({:?})", err.kind());
         return ExitCode::FAILURE;
     }
 
     let signals: Vec<SignalKind> = match serde_json::from_slice(&input) {
         Ok(parsed) => parsed,
         Err(err) => {
-            eprintln!("invalid signals JSON array on stdin: {err}");
+            eprintln!("invalid signals JSON array on stdin ({:?})", err.classify());
             return ExitCode::FAILURE;
         }
     };
