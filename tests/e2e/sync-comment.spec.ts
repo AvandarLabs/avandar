@@ -82,7 +82,6 @@ test("a local comment becomes one server card and shows a web edit", async ({
     await expect(
       offline.page.getByText("No activity on this case yet"),
     ).toBeVisible({ timeout: MEDIUM_WAIT });
-
     await host.disconnect();
     expect((await host.status()).connected).toBe(false);
     gate.block();
@@ -123,7 +122,6 @@ test("a local comment becomes one server card and shows a web edit", async ({
         individualId: setup.individualId,
       }),
     ).toBe(0);
-
     await host.kill();
     await host.restart();
     expect((await host.status()).connected).toBe(false);
@@ -139,7 +137,13 @@ test("a local comment becomes one server card and shows a web edit", async ({
     await host.reconnect();
     expect(await host.status()).toMatchObject({
       connected: true,
-      status: { waitingCount: 0, sendingCount: 0, acceptedCount: 0 },
+      status: {
+        waitingCount: 0,
+        sendingCount: 0,
+        acceptedCount: 0,
+        refusedCount: 0,
+        blockedCount: 0,
+      },
     });
     await expect(
       getCommentCardFromPage({

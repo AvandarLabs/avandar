@@ -843,16 +843,77 @@ fn assert_pending_after_restart(restarted: &SpawnedHost, point: CrashPoint, oper
     }
 }
 
+fn total_operation_count(core_status: &Value) -> usize {
+    let count_field = |key: &str| {
+        usize::try_from(core_status.get(key).and_then(Value::as_u64).expect(key))
+            .expect("count fits usize")
+    };
+    count_field("waitingCount")
+        + count_field("sendingCount")
+        + count_field("acceptedCount")
+        + count_field("refusedCount")
+        + count_field("blockedCount")
+}
+
+#[test]
+fn total_operation_count_includes_refused_and_blocked() {
+    let refused_status = json!({
+        "waitingCount": 0,
+        "sendingCount": 0,
+        "acceptedCount": 0,
+        "refusedCount": 1,
+        "blockedCount": 0,
+    });
+    let blocked_status = json!({
+        "waitingCount": 0,
+        "sendingCount": 0,
+        "acceptedCount": 0,
+        "refusedCount": 0,
+        "blockedCount": 1,
+    });
+    assert_eq!(
+        total_operation_count(&refused_status),
+        1,
+        "refused operation"
+    );
+    assert_eq!(
+        total_operation_count(&blocked_status),
+        1,
+        "blocked operation"
+    );
+}
+
 fn collect_settled_run(
     fixture: &LocalDbFixture,
     restarted: SpawnedHost,
     comment_id: Uuid,
     dispatch_log: &Path,
 ) -> ReplayRun {
-    let (sync_status, sync_body) = restarted.control_post("/control/sync");
+    let (send_status, send_body) = restarted.control_post("/control/send-next");
     assert_eq!(
-        sync_status, 200,
-        "restarted host sync must settle cleanly: {sync_body}"
+        send_status, 200,
+        "restarted host must replay the operation: {send_body}"
+    );
+    let send_core_status = &send_body["status"];
+    assert_eq!(send_core_status["waitingCount"], 0);
+    assert_eq!(send_core_status["sendingCount"], 0);
+    assert_eq!(send_core_status["acceptedCount"], 1);
+    assert_eq!(send_core_status["refusedCount"], 0);
+    assert_eq!(send_core_status["blockedCount"], 0);
+
+    let (ops_status, ops_body) = restarted.control_get("/control/operations");
+    assert_eq!(ops_status, 200, "list operations after replay: {ops_body}");
+    let operations = ops_body
+        .as_array()
+        .expect("operations response must be an array");
+    assert_eq!(operations.len(), 1, "one operation must await pull");
+    assert_eq!(operations[0]["state"], "accepted");
+    assert_eq!(operations[0].get("refusalReason"), Some(&Value::Null));
+
+    let (pull_status, pull_body) = restarted.control_post("/control/pull");
+    assert_eq!(
+        pull_status, 200,
+        "restarted host must settle the accepted operation: {pull_body}"
     );
 
     let (status_code, status_body) = restarted.control_get("/control/status");
@@ -860,12 +921,19 @@ fn collect_settled_run(
     let core_status = status_body
         .get("status")
         .expect("control status must include core status");
-    let count_field = |key: &str| {
-        usize::try_from(core_status.get(key).and_then(Value::as_u64).expect(key))
-            .expect("count fits usize")
-    };
-    let pending_count =
-        count_field("waitingCount") + count_field("sendingCount") + count_field("acceptedCount");
+    assert_eq!(
+        core_status["refusedCount"], 0,
+        "no operations may be refused after settled replay"
+    );
+    assert_eq!(
+        core_status["blockedCount"], 0,
+        "no operations may be blocked after settled replay"
+    );
+    let pending_count = total_operation_count(core_status);
+
+    let (ops_status, ops_body) = restarted.control_get("/control/operations");
+    assert_eq!(ops_status, 200, "list operations after pull: {ops_body}");
+    assert_eq!(ops_body, json!([]), "queue must be empty after pull");
 
     let (read_comments_status, read_comments) = restarted.page_request(&json!({
         "table": "comments",
