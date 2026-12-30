@@ -2,7 +2,7 @@
 
 /**
  * A copy keeps its source content and settings together while deletion, a
- * first draft, or an old-format save overlaps it in another connection.
+ * first draft, old-format save, or share revocation overlaps another connection.
  */
 begin;
 set search_path to extensions, public;
@@ -77,6 +77,13 @@ begin
     execute function public.test_pause_page_copy();
   $setup$);
 
+  if p_change = 'revoke_before' then
+    perform dblink_exec(v_connection, $draft$
+      insert into public.data_pages__drafts (data_page_id, document, revision)
+      values ('dc005001-0000-4000-8000-000000000001', '{"version":1}', 1);
+    $draft$);
+  end if;
+
   perform dblink_connect('page_copier', v_connection);
   perform dblink_connect('source_changer', v_connection);
   perform dblink_exec('page_copier', $copy_begin$
@@ -111,6 +118,14 @@ begin
         if p_change <> 'claim_before' then
           delete from public.data_pages where id = 'dc005001-0000-4000-8000-000000000001';
         end if;
+      elsif p_change in ('revoke_before', 'revoke_after') then
+        if p_change = 'revoke_before' then
+          perform 1 from public.data_pages
+          where id = 'dc005001-0000-4000-8000-000000000001' for no key update;
+        end if;
+        delete from public.resource_shares
+        where resource_type = 'data_page' and resource_id = 'dc005001-0000-4000-8000-000000000001'
+          and principal_id = 'dc000002-0000-4000-8000-000000000002';
       elsif p_change = 'draft_before' then
         perform public.rpc_data_pages__save_draft('dc005001-0000-4000-8000-000000000001', 0, '{"version":1}');
       elsif p_change = 'config_before' then
@@ -125,13 +140,13 @@ begin
   $change_begin$);
   select pid into v_copy_pid from dblink('page_copier', 'select pg_backend_pid()') as writer(pid int);
   select pid into v_change_pid from dblink('source_changer', 'select pg_backend_pid()') as writer(pid int);
-  v_copy_query := case when p_change in ('draft_before', 'config_before') then
+  v_copy_query := case when p_change in ('draft_before', 'config_before', 'revoke_before') then
     'select pg_temp.try_copy(null)'
   else
     $query$select pg_temp.try_copy('{"version":1,"header":{"title":"Kept copy"}}')$query$
   end;
 
-  if p_change = 'delete_after' then
+  if p_change in ('delete_after', 'revoke_after') then
     perform pg_advisory_lock(8008003);
     perform dblink_send_query('page_copier', v_copy_query);
     while not (pg_backend_pid() = any(pg_blocking_pids(v_copy_pid))) loop
@@ -143,7 +158,7 @@ begin
     perform dblink_send_query('source_changer', v_change_query);
     while dblink_is_busy('source_changer') = 1 and not (v_copy_pid = any(pg_blocking_pids(v_change_pid))) loop
       if clock_timestamp() > v_deadline then
-        raise exception 'The source deletion did not overlap the copy';
+        raise exception 'The source change did not overlap the copy';
       end if;
       perform pg_sleep(0.01);
     end loop;
@@ -177,6 +192,9 @@ begin
   select result into v_stored from dblink(v_connection, $read$
     select jsonb_build_object(
       'source_count', (select count(*) from public.data_pages where id = 'dc005001-0000-4000-8000-000000000001'),
+      'share_count', (select count(*) from public.resource_shares
+        where resource_type = 'data_page' and resource_id = 'dc005001-0000-4000-8000-000000000001'
+          and principal_id = 'dc000002-0000-4000-8000-000000000002'),
       'copy_count', count(p.id), 'draft_count', count(d.data_page_id),
       'config', jsonb_agg(p.config) -> 0, 'document', jsonb_agg(d.document) -> 0,
       'settings', jsonb_agg(s.settings) -> 0
@@ -202,7 +220,7 @@ exception when others then
 end;
 $$;
 
-select plan(14);
+select plan(20);
 create temporary table copy_races (change text, result jsonb);
 insert into copy_races values ('delete_after', pg_temp.overlap_copy('delete_after'));
 select is((select result ->> 'error' from copy_races where change = 'delete_after'), null::text,
@@ -241,5 +259,28 @@ select is((select result -> 'config' from copy_races where change = 'config_befo
   '{"content":["latest"],"root":{}}'::jsonb, 'a legacy copy waiting on a source save keeps its committed config');
 select is((select result -> 'settings' from copy_races where change = 'config_before'),
   '{"version":1,"slices":{},"later":true}'::jsonb, 'the accepted legacy copy also keeps the source settings');
+insert into copy_races values ('revoke_after', pg_temp.overlap_copy('revoke_after'));
+select ok(
+  (select
+    (result ->> 'error' is null and result -> 'copy_count' = '1'::jsonb and result -> 'draft_count' = '1'::jsonb and
+      result -> 'document' = '{"version":1,"header":{"title":"Kept copy"}}'::jsonb and
+      result -> 'settings' = '{"version":1,"slices":{},"later":true}'::jsonb) or
+    (result ->> 'error' = '42501:data_page_not_editable' and
+      result -> 'copy_count' = '0'::jsonb and result -> 'draft_count' = '0'::jsonb)
+  from copy_races where change = 'revoke_after'),
+  'revocation after the source read permits only a complete copy or an atomic refusal'
+);
+select is((select result -> 'share_count' from copy_races where change = 'revoke_after'), '0'::jsonb,
+  'the source owner actually revokes the share while the copy is paused');
+
+insert into copy_races values ('revoke_before', pg_temp.overlap_copy('revoke_before'));
+select is((select result ->> 'error' from copy_races where change = 'revoke_before'), '42501:data_page_not_editable',
+  'a copy rechecks source access after waiting for the parent lock');
+select is((select result -> 'copy_count' from copy_races where change = 'revoke_before'), '0'::jsonb,
+  'revocation during the parent wait cannot hide a draft and admit a legacy copy');
+select is((select result -> 'draft_count' from copy_races where change = 'revoke_before'), '0'::jsonb,
+  'a copy denied after waiting leaves no copied draft');
+select is((select result -> 'share_count' from copy_races where change = 'revoke_before'), '0'::jsonb,
+  'the source share is revoked before the parent wait ends');
 select * from finish();
 rollback;

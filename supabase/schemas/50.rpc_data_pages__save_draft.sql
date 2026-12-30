@@ -16,6 +16,7 @@ set
 declare
   v_revision bigint;
   v_title text := btrim(p_document -> 'header' ->> 'title');
+  v_rename_required boolean;
 begin
   if not (
     public.util__auth_user_can_update_resource ('data_page'::public.resource_type, p_data_page_id) and
@@ -28,7 +29,12 @@ begin
 
   -- Always lock the page before its draft. A stale first insert also locks
   -- the page in its trigger before waiting on the draft's unique key.
-  perform 1
+  select
+    p.visibility = 'draft'::public.data_page_visibility and
+    p.snapshot_transition_kind is null and
+    v_title <> '' and
+    p.name is distinct from v_title
+  into v_rename_required
   from public.data_pages p
   where p.id = p_data_page_id
   for no key update;
@@ -55,14 +61,18 @@ begin
       using errcode = 'check_violation', hint = 'stale_draft';
   end if;
 
-  update public.data_pages p
-  set name = v_title
-  where
-    p.id = p_data_page_id and
-    p.visibility = 'draft'::public.data_page_visibility and
-    p.snapshot_transition_kind is null and
-    v_title <> '' and
-    p.name is distinct from v_title;
+  if v_rename_required then
+    update public.data_pages p
+    set name = v_title
+    where p.id = p_data_page_id;
+
+    -- Access can change after the draft write. A required rename must succeed
+    -- with it, or the exception rolls back the draft as well.
+    if not found then
+      raise exception 'You cannot edit this page'
+        using errcode = 'insufficient_privilege', hint = 'data_page_not_editable';
+    end if;
+  end if;
 
   return v_revision;
 end;

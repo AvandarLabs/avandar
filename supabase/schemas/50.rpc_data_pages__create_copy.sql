@@ -18,6 +18,9 @@ declare
   v_data_page_id uuid := gen_random_uuid();
   v_source public.data_pages%rowtype;
   v_profile_id uuid;
+  v_can_copy boolean;
+  v_has_draft boolean;
+  v_settings jsonb;
 begin
   if not (
     public.util__auth_user_can_update_resource ('data_page'::public.resource_type, p_source_data_page_id) and
@@ -42,8 +45,25 @@ begin
       using errcode = 'insufficient_privilege', hint = 'data_page_not_editable';
   end if;
 
-  if p_document is null and
-    exists (select 1 from public.data_pages__drafts d where d.data_page_id = p_source_data_page_id) then
+  -- Recheck access after waiting, and read private source data in that same
+  -- snapshot. Later revocation must not silently remove part of the copy.
+  select
+    public.util__auth_user_can_update_resource ('data_page'::public.resource_type, p.id) and
+    public.util__auth_user_may_select_data_page (p.id) and
+    public.data_pages__auth_user_has_draft_grant (p.id),
+    exists (select 1 from public.data_pages__drafts d where d.data_page_id = p.id),
+    s.settings
+  into v_can_copy, v_has_draft, v_settings
+  from public.data_pages p
+  left join public.data_pages__publish_settings s on s.data_page_id = p.id
+  where p.id = p_source_data_page_id;
+
+  if not found or v_can_copy is not true then
+    raise exception 'You cannot copy this page'
+      using errcode = 'insufficient_privilege', hint = 'data_page_not_editable';
+  end if;
+
+  if p_document is null and v_has_draft then
     raise exception 'This page is in a newer format'
       using errcode = 'check_violation', hint = 'data_page_has_draft';
   end if;
@@ -72,10 +92,10 @@ begin
     values (v_data_page_id, p_document, 1);
   end if;
 
-  insert into public.data_pages__publish_settings (data_page_id, settings)
-  select v_data_page_id, s.settings
-  from public.data_pages__publish_settings s
-  where s.data_page_id = p_source_data_page_id;
+  if v_settings is not null then
+    insert into public.data_pages__publish_settings (data_page_id, settings)
+    values (v_data_page_id, v_settings);
+  end if;
 
   return v_data_page_id;
 end;
