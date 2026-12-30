@@ -4,6 +4,8 @@ import { isSessionError } from "@/components/AppErrorBoundary/isSessionError";
 import { ManualRecoveryScreen } from "@/components/AppErrorBoundary/ManualRecoveryScreen";
 import { SessionRecoveringScreen } from "@/components/AppErrorBoundary/SessionRecoveringScreen";
 import { SessionRecovery } from "@/components/AppErrorBoundary/SessionRecovery/SessionRecovery";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
+import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 
 /**
@@ -42,6 +44,20 @@ export function AppErrorBoundary({
     },
     [sessionError, looping],
   );
+
+  useEffect(
+    function waitOutAppUpdate() {
+      AppUpdateWait.reportError(error);
+      if (!sessionError && !isAppUpdatingError(error)) {
+        void AppUpdateWait.checkForUpdate();
+      }
+    },
+    [error, sessionError],
+  );
+
+  if (isAppUpdatingError(error)) {
+    return null;
+  }
 
   if (sessionError) {
     return looping ? <ManualRecoveryScreen /> : <SessionRecoveringScreen />;

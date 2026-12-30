@@ -5599,6 +5599,10 @@ msgstr "Hatukuweza kuangalia ni safu wima zipi \"{chartName}\" inatumia kutoka "
 "\"{datasetName}\". Angalia dashibodi iliyochapishwa ili kuhakikisha "
 "inafanya kazi."
 
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
+msgid "Avandar is being updated"
+msgstr "Avandar inasasishwa"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
 msgstr "Hamishia umiliki wa rasilimali za faragha kwanza"
@@ -8884,6 +8888,7 @@ msgstr "Jumuisha kishikilia nafasi bbox-epsg-3857 ambapo seva inatarajia "
 msgid "Create Workspace"
 msgstr "Unda Mahali pa Kazi"
 
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
@@ -8999,6 +9004,12 @@ msgstr "Pakua PDF"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useColumnNameError.ts
 msgid "Enter a name."
 msgstr "Weka jina."
+
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
+msgid "This usually takes a few minutes. The page will reload by itself when "
+"it's ready."
+msgstr "Kwa kawaida huchukua dakika chache. Ukurasa utajipakia upya wenyewe "
+"ukiwa tayari."
 
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "From {dictionaryName} › {entryName}. Attached as reference. The values "
@@ -13495,6 +13506,12 @@ msgstr "Yeyusha"
 msgid "Column bound. No values assigned; outlines render as settled."
 msgstr "Safu imefungwa. Hakuna thamani zilizowekwa; mipaka inaonyeshwa kuwa "
 "imethibitishwa."
+
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
+msgid "This is taking longer than usual. You can try again now, or come back "
+"later."
+msgstr "Hii inachukua muda mrefu kuliko kawaida. Unaweza kujaribu tena sasa, au "
+"urudi baadaye."
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Google Sheets"

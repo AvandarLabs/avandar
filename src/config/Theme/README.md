@@ -161,6 +161,7 @@ One tier per layer, all declared in `Theme.ts`. Never write a bare number.
 | `MODAL_ABOVE_NUX_TOUR_Z_INDEX` | 403   | Modals that interrupt the tour                           |
 | `POPOVER_Z_INDEX`              | 500   | Menus, popovers, comboboxes, tooltips                    |
 | `NOTIFICATIONS_Z_INDEX`        | 10000 | Toasts                                                   |
+| `APP_UPDATE_Z_INDEX`           | 10001 | The update screen. Above everything, toasts included.    |
 
 The slate tier is bounded on both sides: above the shell so the slate drop
 shadow is not clipped at the sidebar edge, and below 200 so Mantine's own

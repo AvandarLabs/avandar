@@ -5,6 +5,7 @@ import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { UserClient } from "@/clients/UserClient";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AppLinks } from "@/config/AppLinks/AppLinks";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import type {
   PermissionKey,
   RoleLevel,
@@ -100,6 +101,7 @@ async function _checkUserPermissions(
   ) {
     return;
   }
+  await AppUpdateWait.assertNotUpdating();
   throw redirect({
     to: "/$workspaceSlug/access-denied",
     params: { workspaceSlug: context.workspaceSlug },

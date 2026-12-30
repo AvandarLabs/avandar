@@ -5620,6 +5620,10 @@ msgstr "No pudimos comprobar qué columnas usa \"{chartName}\" de "
 "\"{datasetName}\". Revise el panel publicado para asegurarse de que "
 "funcione."
 
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
+msgid "Avandar is being updated"
+msgstr "Avandar se está actualizando"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
 msgstr "Primero, reasigne los recursos privados"
@@ -8927,6 +8931,7 @@ msgstr "Incluya el marcador de posición bbox-epsg-3857 donde el servidor espera
 msgid "Create Workspace"
 msgstr "Crear espacio de trabajo"
 
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
@@ -9043,6 +9048,12 @@ msgstr "Descargar PDF"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useColumnNameError.ts
 msgid "Enter a name."
 msgstr "Ingrese un nombre."
+
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
+msgid "This usually takes a few minutes. The page will reload by itself when "
+"it's ready."
+msgstr "Esto suele tardar unos minutos. La página se volverá a cargar "
+"automáticamente cuando esté lista."
 
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "From {dictionaryName} › {entryName}. Attached as reference. The values "
@@ -13559,6 +13570,12 @@ msgstr "Disolver"
 msgid "Column bound. No values assigned; outlines render as settled."
 msgstr "Límite de columna. No se asignaron valores; los contornos se muestran "
 "como establecidos."
+
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
+msgid "This is taking longer than usual. You can try again now, or come back "
+"later."
+msgstr "Esto está tardando más de lo habitual. Puedes intentarlo de nuevo ahora "
+"o volver más tarde."
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Google Sheets"

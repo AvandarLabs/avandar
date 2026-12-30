@@ -5670,6 +5670,10 @@ msgstr "Nous n’avons pas pu vérifier quelles colonnes « {chartName} » uti
 "depuis « {datasetName} ». Consultez le tableau de bord publié pour vous "
 "assurer qu’il fonctionne."
 
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
+msgid "Avandar is being updated"
+msgstr "Avandar est en cours de mise à jour"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
 msgstr "Réattribuez d’abord les ressources privées"
@@ -9005,6 +9009,7 @@ msgstr "Incluez l’espace réservé bbox-epsg-3857 là où le serveur attend la
 msgid "Create Workspace"
 msgstr "Créer un espace de travail"
 
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DashboardApp/DashboardShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
@@ -9121,6 +9126,12 @@ msgstr "Télécharger le PDF"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/useColumnNameError.ts
 msgid "Enter a name."
 msgstr "Saisissez un nom."
+
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
+msgid "This usually takes a few minutes. The page will reload by itself when "
+"it's ready."
+msgstr "Cela prend généralement quelques minutes. La page se rechargera "
+"automatiquement lorsque tout sera prêt."
 
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "From {dictionaryName} › {entryName}. Attached as reference. The values "
@@ -13679,6 +13690,12 @@ msgstr "Dissoudre"
 msgid "Column bound. No values assigned; outlines render as settled."
 msgstr "Limite de la colonne. Aucune valeur attribuée ; les contours "
 "s’affichent comme établis."
+
+#: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
+msgid "This is taking longer than usual. You can try again now, or come back "
+"later."
+msgstr "Cette opération prend plus de temps que prévu. Vous pouvez réessayer "
+"maintenant ou revenir plus tard."
 
 #: src/components/badges/SourceBadge.tsx
 msgid "From Google Sheets"

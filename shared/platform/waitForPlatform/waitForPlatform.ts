@@ -1,5 +1,6 @@
 import { isIpcBridgeAvailable } from "$/platform/ipc/client.ts";
 import { isDesktop } from "$/platform/isDesktop.ts";
+import { isElectrobunPage } from "$/platform/isElectrobunPage/isElectrobunPage.ts";
 import type { Platform } from "$/platform/types/Platform.types.ts";
 
 const POLL_INTERVAL_MS = 25;
@@ -10,20 +11,6 @@ const POLL_INTERVAL_MS = 25;
  * many seconds to get there.
  */
 const READY_TIMEOUT_MS = 30_000;
-
-/**
- * Whether Electrobun hosts this page, including before `isDesktop()` is true.
- *
- * Electrobun's own preload assigns `window.__electrobunWebviewId`, a plain
- * counter, in the page main world at document start. It is therefore set
- * before any page script runs, on every navigation and reload.
- */
-function _isElectrobunPage(): boolean {
-  const { window: pageWindow } = globalThis as {
-    window?: { __electrobunWebviewId?: number };
-  };
-  return pageWindow?.__electrobunWebviewId !== undefined;
-}
 
 /**
  * Tells which platform hosts the page, once that platform can be used. On web
@@ -38,7 +25,7 @@ function _isElectrobunPage(): boolean {
  * @returns The platform, ready to use.
  */
 export async function waitForPlatform(): Promise<Platform> {
-  if (!isDesktop() && !_isElectrobunPage()) {
+  if (!isDesktop() && !isElectrobunPage()) {
     return "web";
   }
 

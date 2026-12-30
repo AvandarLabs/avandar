@@ -16,6 +16,7 @@ import {
 import { E2E_TURNSTILE_SITE_KEY } from "./tests/e2e/setup/stubTurnstileScript";
 
 dotenv.config({ path: path.resolve(process.cwd(), ".env.development") });
+E2EPreflight.assertLocalSupabaseEnv();
 ensureE2EViteFeatureFlags();
 
 // `ava supabase switch` pins AVA_VITE_DEV_PORT in `.env.development`, so a

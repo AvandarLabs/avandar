@@ -3,6 +3,7 @@ import { t } from "@lingui/core/macro";
 import { notifications } from "@mantine/notifications";
 import { createElement } from "react";
 import { registerSW } from "virtual:pwa-register";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
 import { ServiceWorkerUpdateNotification } from "@/lib/offline/registerOfflineServiceWorker/ServiceWorkerUpdateNotification/ServiceWorkerUpdateNotification";
 
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
@@ -96,32 +97,65 @@ function _pollForUpdates(options: Readonly<UpdateNotificationOptions>): void {
   });
 }
 
+function _startServiceWorkerRegistration(): void {
+  let registration: ServiceWorkerRegistration | undefined;
+  let registering = false;
+  let reconnectedWhileRegistering = false;
+
+  const _onOnline = () => {
+    if (registering) {
+      reconnectedWhileRegistering = true;
+      return;
+    }
+    _register();
+  };
+
+  const _register = () => {
+    if (registering || registration || AppUpdateWait.getStatus() !== "idle") {
+      return;
+    }
+    registering = true;
+    const updateServiceWorker = registerSW({
+      immediate: true,
+      onRegisteredSW(_swScriptUrl, swRegistration) {
+        registering = false;
+        registration = swRegistration;
+        if (registration) {
+          window.removeEventListener("online", _onOnline);
+          _pollForUpdates({ registration, updateServiceWorker });
+        }
+      },
+      onRegisterError() {
+        registering = false;
+        if (reconnectedWhileRegistering) {
+          reconnectedWhileRegistering = false;
+          _register();
+        }
+      },
+      onNeedRefresh() {
+        if (registration) {
+          _showUpdateNotification({ registration, updateServiceWorker });
+        }
+      },
+    });
+  };
+  window.addEventListener("online", _onOnline);
+  _register();
+}
+
 /**
  * Registers the PWA service worker in production builds and shows a
  * dismissible notification once a new deployed version is ready, repeating
  * it periodically until the user accepts. Accepting it reloads only the tab
  * that accepted; every other open tab keeps running its current session
  * undisturbed. No-op in dev mode.
+ * Registration waits until an update has finished, avoiding a download that
+ * the next retry would discard.
  */
 export function registerOfflineServiceWorker(): void {
   if (import.meta.env.DEV) {
     return;
   }
 
-  let registration: ServiceWorkerRegistration | undefined;
-
-  const updateServiceWorker = registerSW({
-    immediate: true,
-    onRegisteredSW(_swScriptUrl, swRegistration) {
-      registration = swRegistration;
-      if (registration) {
-        _pollForUpdates({ registration, updateServiceWorker });
-      }
-    },
-    onNeedRefresh() {
-      if (registration) {
-        _showUpdateNotification({ registration, updateServiceWorker });
-      }
-    },
-  });
+  AppUpdateWait.runOnceOver(_startServiceWorkerRegistration);
 }

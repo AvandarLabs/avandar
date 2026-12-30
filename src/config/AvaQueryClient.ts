@@ -1,15 +1,44 @@
 import { getIsOnline } from "@avandar/browser-utils";
-import { QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { z } from "zod";
 import { SessionExpiredError } from "$/ServerApiClient";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { ConceptRelationDeniedError } from "@/clients/qetl/QueryMediator/conceptRelation/ConceptRelationDeniedError";
+import { AppUpdateWait } from "@/lib/offline/AppUpdateWait/AppUpdateWait";
+import { isAppUpdatingError } from "@/lib/offline/isAppUpdatingError/isAppUpdatingError";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 
+const SCHEMA_MISMATCH_ERROR_CODES = new Set(["PGRST204", "42703", "22P02"]);
+
+function _isSchemaMismatchError(error: unknown): boolean {
+  try {
+    if (error instanceof z.ZodError) {
+      return true;
+    }
+    if (typeof error !== "object" || error === null || !("code" in error)) {
+      return false;
+    }
+    const { code } = error;
+    return typeof code === "string" && SCHEMA_MISMATCH_ERROR_CODES.has(code);
+  } catch {
+    return false;
+  }
+}
+
+function _onCacheError(error: unknown): void {
+  AppUpdateWait.reportError(error);
+  if (!isAppUpdatingError(error) && _isSchemaMismatchError(error)) {
+    void AppUpdateWait.checkForUpdate();
+  }
+}
+
 /** Ava query client available to config callers. */
 export const AvaQueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: _onCacheError }),
+  mutationCache: new MutationCache({ onError: _onCacheError }),
   defaultOptions: {
     queries: {
       // No background refetches: queries that should re-fetch on focus or
