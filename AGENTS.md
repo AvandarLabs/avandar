@@ -55,6 +55,7 @@
 | Gadgets | `docs/architecture/gadgets.md` |
 | Finding locations from addresses (location settings, found locations, address keys, monthly allowance) | `docs/architecture/geocoding-architecture.md` |
 | Service worker, app updates, offline copy | `docs/architecture/app-updates-architecture.md` |
+| Releasing the rename to data pages, or going back | `docs/architecture/data-pages-rename-runbook.md` |
 | App shell, slate, z-index | `docs/nomenclature/app-shell-nomenclature.md` |
 | `Ava` and `Ui` type prefixes | `docs/nomenclature/type-prefix-nomenclature.md` |
 | `plugins/` | `docs/plugin-authoring.md` |

@@ -4,6 +4,7 @@ This document is the canonical description of Avandar’s granular workspace
 permissions model (per-app roles, role groups, user groups, resource shares,
 and restriction). Humans and agents should treat it as the source of truth;
 when implementation diverges, update the code **or** this file in the same PR.
+In code and the database a dashboard is called a data page.
 
 **Related legacy state:** today production uses `public.user_roles.role` with
 values `admin` | `member`. The migration below maps that to the new tables
