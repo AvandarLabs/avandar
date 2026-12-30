@@ -197,6 +197,11 @@ impl HostState {
         self.pending_close_reemitted_at_seq = Some(seq);
     }
 
+    /// Clears the post-snapshot pending-close replay guard when a fresh main document loads.
+    pub const fn clear_pending_close_reemitted_at(&mut self) {
+        self.pending_close_reemitted_at_seq = None;
+    }
+
     /// Clears the pending close confirmation identifier only when it matches `id`.
     ///
     /// Used to roll back host state if emitting the corresponding `close` event fails.

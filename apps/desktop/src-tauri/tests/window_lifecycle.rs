@@ -15,15 +15,15 @@ use avandar_desktop::window::{
     APP_IDENTIFIER, AboutDeliveryState, CleanupOutcome, CloseAction, CloseExitMode,
     DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DebouncedGeometryWriter, EditAction,
     FocusableWindow, GEOMETRY_FILENAME, ManagedWindowState, MenuDispatch, MenuItemId, MenuPlatform,
-    PartLauncher, Rect, ShutdownCoordinator, WindowAction, WindowWorkState, bootstrap_host_parts,
-    build_host_state, build_menu_spec, content_area_within, default_bootstrap_menu_labels,
-    default_bounds, deliver_close_request_with, dispatch_menu_id, dispatch_menu_item,
-    exit_mode_for_reason, flush_deferred_about_with, load_saved_geometry,
-    outer_bounds_from_content, rect_from_physical, rect_from_virtual_desktop_physical,
+    PartLauncher, PendingClose, Rect, ShutdownCoordinator, WindowAction, WindowWorkState,
+    bootstrap_host_parts, build_host_state, build_menu_spec, content_area_within,
+    default_bootstrap_menu_labels, default_bounds, deliver_close_request_with, dispatch_menu_id,
+    dispatch_menu_item, exit_mode_for_reason, flush_deferred_about_with,
+    handle_main_document_load_start, load_saved_geometry, outer_bounds_from_content,
+    rect_from_physical, rect_from_virtual_desktop_physical,
     reemit_pending_close_after_snapshot_with, restore_and_focus_window, restore_bounds,
     restore_framed_bounds, run_bounded_cleanup, save_geometry, scaled_default_bounds,
     scaled_default_framed_bounds, should_capture_window_geometry,
-    should_flush_geometry_on_run_event,
 };
 use tauri::menu::{HELP_SUBMENU_ID, WINDOW_SUBMENU_ID};
 use tempfile::TempDir;
@@ -1217,18 +1217,46 @@ fn setup_installs_non_fatal_menu_before_window_restore_and_exit_flushes_geometry
         "single-instance plugin must remain first"
     );
 
-    assert!(should_flush_geometry_on_run_event(&tauri::RunEvent::Exit));
-    assert!(!should_flush_geometry_on_run_event(&tauri::RunEvent::Ready));
+    assert!(
+        lib_source.contains(".on_page_load(window::handle_page_load)"),
+        "lib.rs must register window::handle_page_load on the Tauri builder"
+    );
 
     let runtime_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/window/runtime.rs");
     let runtime_source = fs::read_to_string(&runtime_path).expect("runtime.rs must exist");
-    let exit_arm_start = runtime_source
-        .find("RunEvent::Exit")
-        .expect("handle_run_event must match RunEvent::Exit");
-    let exit_arm_slice = &runtime_source[exit_arm_start..];
+    let handler_start = runtime_source
+        .find("pub fn handle_run_event")
+        .expect("handle_run_event must exist");
+    let handler = &runtime_source[handler_start..];
+    let exit_arm_start = handler
+        .find("RunEvent::Exit =>")
+        .expect("handle_run_event must handle RunEvent::Exit");
+    let after_exit_arm = &handler[exit_arm_start + "RunEvent::Exit =>".len()..];
+    let exit_arm_end = after_exit_arm
+        .find("RunEvent::")
+        .or_else(|| after_exit_arm.find("_ =>"))
+        .unwrap_or(after_exit_arm.len());
+    let exit_arm = &after_exit_arm[..exit_arm_end];
     assert!(
-        exit_arm_slice.contains("flush_geometry()"),
-        "RunEvent::Exit must flush pending window geometry"
+        exit_arm.contains("flush_geometry()"),
+        "RunEvent::Exit arm must flush pending window geometry"
+    );
+
+    let page_load_start = runtime_source
+        .find("pub fn handle_page_load")
+        .expect("handle_page_load must exist");
+    let after_page_load = &runtime_source[page_load_start..];
+    let page_load_end = after_page_load
+        .find("\npub fn ")
+        .or_else(|| after_page_load.find("\nfn "))
+        .unwrap_or(after_page_load.len());
+    let page_load_body = &after_page_load[..page_load_end];
+    assert!(
+        page_load_body.contains("MAIN_WEBVIEW_LABEL")
+            && page_load_body.contains("MAIN_WINDOW_LABEL")
+            && page_load_body.contains("PageLoadEvent::Started")
+            && page_load_body.contains("handle_main_document_load_start("),
+        "handle_page_load must guard main webview/window PageLoadEvent::Started and reset replay state"
     );
 
     let temp = TempDir::new().expect("tempdir must create");
@@ -1351,6 +1379,36 @@ fn reemit_and_collect_close_events(
     (emitted, events)
 }
 
+fn assert_pending_close(
+    host: &ManagedHost,
+    window_state: &ManagedWindowState,
+    expected_id: u64,
+    expected_reason: CloseReason,
+) {
+    assert_eq!(
+        window_state.pending_close(),
+        Some(PendingClose {
+            id: expected_id,
+            reason: expected_reason,
+        })
+    );
+    assert_eq!(
+        host.with_state(|state| Ok(state.pending_close_id()))
+            .expect("host state readable"),
+        Some(expected_id)
+    );
+}
+
+fn assert_reemit_suppressed(
+    host: &ManagedHost,
+    window_state: &ManagedWindowState,
+    snapshot_seq: u64,
+) {
+    let (did_reemit, events) = reemit_and_collect_close_events(host, window_state, snapshot_seq);
+    assert!(!did_reemit);
+    assert!(events.is_empty());
+}
+
 #[test]
 fn lost_close_prompt_recovers_on_repeated_request_and_post_snapshot_without_livelock() {
     let window_state = Arc::new(ManagedWindowState::new(None));
@@ -1391,13 +1449,20 @@ fn lost_close_prompt_recovers_on_repeated_request_and_post_snapshot_without_live
     let (did_reemit, reemitted) = reemit_and_collect_close_events(&host, &window_state, snap.seq);
     assert!(did_reemit);
     assert_single_close_event(&reemitted, 3, id1, CloseReason::Quit);
+    assert_reemit_suppressed(&host, &window_state, 3);
 
-    let (did_second_reemit, second_reemit) =
+    // A fresh main document load clears only the replay guard, preserving pending close and work flags.
+    handle_main_document_load_start(&host);
+    assert_pending_close(&host, &window_state, id1, CloseReason::Quit);
+    let (did_reload_reemit, reload_reemitted) =
         reemit_and_collect_close_events(&host, &window_state, 3);
-    assert!(!did_second_reemit);
-    assert!(second_reemit.is_empty());
+    assert!(did_reload_reemit);
+    assert_single_close_event(&reload_reemitted, 4, id1, CloseReason::Quit);
 
-    // Repeated Quit re-asks with id1 at seq 4; a failing re-emit preserves pending state.
+    // An immediate same-document follow-up at seq 4 remains suppressed.
+    assert_reemit_suppressed(&host, &window_state, 4);
+
+    // Repeated Quit re-asks with id1 at seq 5; a failing re-emit preserves pending state.
     assert_eq!(
         window_state.request_close(CloseReason::Quit),
         CloseAction::Ask {
@@ -1408,7 +1473,7 @@ fn lost_close_prompt_recovers_on_repeated_request_and_post_snapshot_without_live
     let (repeated_ok, repeated) =
         deliver_and_collect_close_events(&host, &window_state, id1, CloseReason::Quit);
     assert!(repeated_ok);
-    assert_single_close_event(&repeated, 4, id1, CloseReason::Quit);
+    assert_single_close_event(&repeated, 5, id1, CloseReason::Quit);
 
     assert!(!deliver_close_request_with(
         &host,
@@ -1417,18 +1482,12 @@ fn lost_close_prompt_recovers_on_repeated_request_and_post_snapshot_without_live
         CloseReason::Quit,
         |_event| -> Result<(), &'static str> { Err("simulated_reemit_failure") },
     ));
-    assert_eq!(
-        window_state.pending_close().map(|pending| pending.id),
-        Some(id1)
-    );
-    assert_eq!(
-        host.with_state(|state| Ok(state.pending_close_id()))
-            .expect("host state readable"),
-        Some(id1)
-    );
+    assert_pending_close(&host, &window_state, id1, CloseReason::Quit);
 
-    // Stay clears both coordinator and host; stale delivery cannot resurrect pending_close_id.
+    // Stay clears both coordinator and host; stale delivery or reload cannot resurrect pending_close_id.
     reply_stay_and_assert_cleared(&host, &window_state, id1);
+    handle_main_document_load_start(&host);
+    assert_reemit_suppressed(&host, &window_state, 5);
     let (stale_ok, stale_events) =
         deliver_and_collect_close_events(&host, &window_state, id1, CloseReason::Quit);
     assert!(!stale_ok);

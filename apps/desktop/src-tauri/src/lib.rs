@@ -56,6 +56,7 @@ pub fn run() -> tauri::Result<()> {
             window::handle_menu_event(app, event.id().as_ref());
         })
         .on_window_event(window::handle_window_event)
+        .on_page_load(window::handle_page_load)
         .invoke_handler(tauri::generate_handler![
             host::commands::host_snapshot,
             host::commands::host_retry,

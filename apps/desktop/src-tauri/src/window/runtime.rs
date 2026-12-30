@@ -16,7 +16,10 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
-use tauri::{AppHandle, Emitter, EventTarget, Manager, RunEvent, Runtime, Window, WindowEvent};
+use tauri::webview::{PageLoadEvent, PageLoadPayload};
+use tauri::{
+    AppHandle, Emitter, EventTarget, Manager, RunEvent, Runtime, Webview, Window, WindowEvent,
+};
 
 use crate::host::{
     CloseReason, HOST_EVENT_CHANNEL, HostError, HostEvent, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL,
@@ -633,10 +636,28 @@ pub fn handle_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) 
     }
 }
 
-/// Returns `true` when `event` signals process exit and pending window geometry should flush.
-#[must_use]
-pub const fn should_flush_geometry_on_run_event(event: &RunEvent) -> bool {
-    matches!(event, RunEvent::Exit)
+/// Clears only the per-document close-replay suppression marker on main document load start.
+///
+/// Preserves any active pending close identifier, reason, and work flags so the replacement
+/// renderer's initial `host_snapshot` automatically replays the confirmation once.
+pub fn handle_main_document_load_start(host: &ManagedHost) {
+    let _ = host.with_state(|state| {
+        state.clear_pending_close_reemitted_at();
+        Ok(())
+    });
+}
+
+/// Resets per-document close-replay suppression when the `main` webview starts loading a document.
+pub fn handle_page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>) {
+    if webview.label() != MAIN_WEBVIEW_LABEL
+        || webview.window().label() != MAIN_WINDOW_LABEL
+        || !matches!(payload.event(), PageLoadEvent::Started)
+    {
+        return;
+    }
+    if let Some(host) = webview.app_handle().try_state::<ManagedHost>() {
+        handle_main_document_load_start(&host);
+    }
 }
 
 /// Handles application-level exit and macOS dock reopen events.
