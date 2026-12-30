@@ -11,8 +11,7 @@ const A = "11111111-1111-4111-8111-111111111111";
 describe("ChartGadgetDescriptor", () => {
   it("clears a registry stamped for different SQL when publishing", () => {
     const patient = "Zelda Quimby";
-    const oldSql =
-      `SELECT obsolete_county FROM old_table WHERE patient = '${patient}'`;
+    const oldSql = `SELECT obsolete_county FROM old_table WHERE patient = '${patient}'`;
     const settings = {
       query: {
         sql: "SELECT district FROM current_table",

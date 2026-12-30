@@ -1,84 +1,29 @@
-import { AvaQueryProvider } from "@avandar/query-hooks";
 /** Exercises chart settings and SQL edits against executed result schemas. */
-import { EditorView } from "@codemirror/view";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
-import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
+import { fireEvent, screen, waitFor } from "@/test-utils";
 import {
   applyDataQuestion,
   emptyChartSettings,
 } from "../ChartGadget/applyDataQuestion/applyDataQuestion";
 import { bindChartColumns } from "../ChartGadget/bindChartColumns/bindChartColumns";
-import { ChartGadgetSettings } from "../ChartGadget/ChartGadgetSettings";
 import { GadgetSettingsContext } from "../GadgetSettingsContext";
 import {
   columns,
   makeSavedChartSettings,
   sql,
 } from "./chartColumnEdits.fixtures";
+import {
+  drawChartSettings,
+  run,
+  runChartSql,
+} from "./chartColumnEdits.testUtils";
 import type { ChartGadgetSettings as Settings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
-import type { ReactElement } from "react";
 
-const run = vi.hoisted(() => {
-  return vi.fn();
-});
-vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
-  return { WorkspaceQuerySession: { runQuery: run } };
-});
-vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
-  return {
-    useCurrentWorkspace: () => {
-      return { id: "workspace" };
-    },
-  };
-});
-vi.mock("@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets", () => {
-  return {
-    useSetupDatasets: () => {
-      return [];
-    },
-  };
-});
-vi.mock("@/components/sql/sql-helpers/useSqlDisplayCatalog", () => {
-  return {
-    useSqlDisplayCatalog: () => {
-      return { catalog: { datasets: [] } };
-    },
-  };
-});
-
-function _draw(element: ReactElement): ReturnType<typeof render> {
-  const client = new QueryClient();
-  return render(element, {
-    wrapper: ({ children }) => {
-      return (
-        <QueryClientProvider client={client}>
-          <AvaQueryProvider onError={vi.fn()}>{children}</AvaQueryProvider>
-        </QueryClientProvider>
-      );
-    },
-  });
-}
-
-async function _runSql(query: string): Promise<void> {
-  fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
-  const content = await screen.findByRole("textbox", { name: "SQL" });
-  const editor = EditorView.findFromDOM(content);
-  if (!editor) {
-    throw new Error("The SQL editor was not mounted");
-  }
-  act(() => {
-    editor.dispatch({
-      changes: { from: 0, to: editor.state.doc.length, insert: query },
-    });
-  });
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Run" }));
-  });
-}
+const { ChartGadgetSettings } =
+  await import("../ChartGadget/ChartGadgetSettings");
 
 it.each([
   ["aggregation", sql, sql.replace("sum", "avg")],
@@ -107,13 +52,13 @@ it.each([
       data: [{ county: "Current", cases: 2 }],
       numRows: 1,
     });
-    _draw(
+    drawChartSettings(
       <ChartGadgetSettings
         settings={makeSavedChartSettings({ query: before })}
         onChange={changed}
       />,
     );
-    await _runSql(after);
+    await runChartSql(after);
     await waitFor(() => {
       return expect(changed).toHaveBeenCalledOnce();
     });
@@ -142,30 +87,28 @@ it.each([
   },
 );
 
-it("clears a series with duplicate result names without dropping its styling or draft", async () => {
+it("holds a series with duplicate result names without dropping its styling or draft", async () => {
   const changed = vi.fn();
+  const initial = makeSavedChartSettings();
   run.mockResolvedValueOnce({
     id: "result",
     columns: [columns[0]!, columns[1]!, columns[1]!],
     data: [],
     numRows: 0,
   });
-  _draw(
-    <ChartGadgetSettings
-      settings={makeSavedChartSettings()}
-      onChange={changed}
-    />,
+  drawChartSettings(
+    <ChartGadgetSettings settings={initial} onChange={changed} />,
   );
-  await _runSql(`${sql} LIMIT 5`);
+  await runChartSql(`${sql} LIMIT 5`);
   await waitFor(() => {
     return expect(changed).toHaveBeenCalledOnce();
   });
   const saved = changed.mock.lastCall![0] as Settings;
   expect(saved.columns.vizConfig).toMatchObject({
-    series: [
-      { key: undefined, label: "Cases!", color: "#123456" },
-      { key: undefined, label: "Still choosing" },
-    ],
+    series:
+      "series" in initial.columns.vizConfig
+        ? initial.columns.vizConfig.series
+        : [],
   });
   const bound = bindChartColumns({
     blockId: "b",
@@ -211,7 +154,7 @@ it("saves a drawing against the current question registry while the context show
     question: { ...question, by: { columnName: "district" } },
   });
   const changed = vi.fn();
-  _draw(
+  drawChartSettings(
     <GadgetSettingsContext.Provider
       value={{
         blockId: "b",
@@ -270,7 +213,7 @@ it("projects a drawing saved while the context shows old rows", () => {
     },
   };
   const changed = vi.fn();
-  _draw(
+  drawChartSettings(
     <GadgetSettingsContext.Provider
       value={{
         blockId: "b",
@@ -313,13 +256,13 @@ it("saves only executed columns after a successful SQL replacement", async () =>
     data: [{ district: "current", cases: 2 }],
     numRows: 1,
   });
-  _draw(
+  drawChartSettings(
     <ChartGadgetSettings
       settings={makeSavedChartSettings()}
       onChange={changed}
     />,
   );
-  await _runSql(after);
+  await runChartSql(after);
   await waitFor(() => {
     return expect(changed).toHaveBeenCalledOnce();
   });
@@ -360,7 +303,7 @@ it("lets the author restore unresolved slots through Colors and labels", async (
   };
   const result = { ...QueryResult.makeEmpty(), columns };
   const changed = vi.fn();
-  const view = _draw(
+  const view = drawChartSettings(
     <GadgetSettingsContext.Provider value={{ blockId: "b", result }}>
       <ChartGadgetSettings settings={broken} onChange={changed} />
     </GadgetSettingsContext.Provider>,

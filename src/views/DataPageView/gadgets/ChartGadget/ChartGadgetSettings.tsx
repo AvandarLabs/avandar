@@ -2,6 +2,7 @@ import { Stack } from "@mantine/core";
 import { hashKey } from "@tanstack/react-query";
 import { useContext, useMemo, useState } from "react";
 import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestion";
+import { makeColumnSlotsFromAvaVizConfig } from "$/models/vizs/AvaVizConfig/makeColumnSlotsFromAvaVizConfig";
 import { GadgetSettingsContext } from "../GadgetSettingsContext";
 import { GadgetSettingsData } from "../GadgetSetup/GadgetSettingsData";
 import {
@@ -82,6 +83,15 @@ function _applyEditedQuery({
   settings: Settings;
   columns?: readonly QueryResult.Column[];
 }): Settings {
+  if (
+    !makeColumnSlotsFromAvaVizConfig<string>(settings.columns.vizConfig).some(
+      (slot) => {
+        return slot.key !== undefined;
+      },
+    )
+  ) {
+    return withChartGroupLimit(settings);
+  }
   const boundQuery = columns
     ? bindChartColumns({
         blockId,

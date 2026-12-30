@@ -1,9 +1,10 @@
-import { setValue } from "@avandar/utils";
+import { propEq, setValue } from "@avandar/utils";
 import { makeProjectionDescriptorsFromSql } from "$/models/queries/QueryResultColumnBindings/makeProjectionDescriptorsFromSql/makeProjectionDescriptorsFromSql";
 import { reconcileQueryResultColumnBindings } from "$/models/queries/QueryResultColumnBindings/reconcileQueryResultColumnBindings/reconcileQueryResultColumnBindings";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { makeColumnSlotsFromAvaVizConfig } from "$/models/vizs/AvaVizConfig/makeColumnSlotsFromAvaVizConfig";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
+import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { QueryResultColumnBindings } from "$/models/queries/QueryResultColumnBindings/QueryResultColumnBindings";
 import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
@@ -51,36 +52,47 @@ function _replaceColumnId({
   ) as AvaVizConfig.T;
 }
 
-function _refitInvalidColumnIds({
-  config,
-  previous,
-  columns,
-}: Readonly<{
-  config: AvaVizConfig.T;
+type ColumnRefitOptions = {
   previous: QueryResultColumnBindings.Registry | undefined;
   columns: readonly QueryResult.ColumnWithId[];
-}>): AvaVizConfig.T {
-  return makeColumnSlotsFromAvaVizConfig(config).reduce(
+  rawColumns: readonly QueryResult.Column[];
+};
+
+function _getReplacementColumnId(
+  options: Readonly<ColumnRefitOptions & { key: QueryColumn.Id | undefined }>,
+): QueryColumn.Id | undefined {
+  const { key, previous, columns, rawColumns } = options;
+  if (!key || columns.some(propEq("id", key))) {
+    return key;
+  }
+  const prior = previous?.columns.filter(propEq("id", key)) ?? [];
+  const matchesName = (column: QueryResult.Column) => {
+    return column.name.toLowerCase() === prior[0]?.name.toLowerCase();
+  };
+  const matches = columns.filter(matchesName);
+  const count = rawColumns.filter(matchesName).length;
+  // The saved ID holds an unresolved choice against automatic hydration.
+  const unique = count === 1 && matches.length === 1;
+  return prior.length === 1 && (count === 0 || unique) ? matches[0]?.id : key;
+}
+
+function _refitInvalidColumnIds({
+  config,
+  ...options
+}: Readonly<ColumnRefitOptions & { config: AvaVizConfig.T }>): AvaVizConfig.T {
+  const retiredSeries = new Set<number>();
+  const updated = makeColumnSlotsFromAvaVizConfig(config).reduce(
     (updatedConfig, slot) => {
-      if (
-        !slot.key ||
-        columns.some((column) => {
-          return column.id === slot.key;
-        })
-      ) {
+      const replacement = _getReplacementColumnId({
+        ...options,
+        key: slot.key,
+      });
+      if (replacement === slot.key) {
         return updatedConfig;
       }
-      const prior =
-        previous?.columns.filter((column) => {
-          return column.id === slot.key;
-        }) ?? [];
-      const matches =
-        prior.length === 1
-          ? columns.filter((column) => {
-              return column.name === prior[0]!.name;
-            })
-          : [];
-      const replacement = matches.length === 1 ? matches[0]!.id : undefined;
+      if (replacement === undefined && slot.target.startsWith("series.")) {
+        retiredSeries.add(Number(slot.target.split(".")[1]));
+      }
       return _replaceColumnId({
         config: updatedConfig,
         target: slot.target,
@@ -89,6 +101,14 @@ function _refitInvalidColumnIds({
     },
     config,
   );
+  return "series" in updated
+    ? ({
+        ...updated,
+        series: updated.series.filter((_, index) => {
+          return !retiredSeries.has(index);
+        }),
+      } as AvaVizConfig.T)
+    : updated;
 }
 
 function _reconcileChartColumns({
@@ -114,30 +134,66 @@ function _reconcileChartColumns({
   });
 }
 
+function _hydrateWithDrafts({
+  config,
+  columns,
+}: {
+  config: AvaVizConfig.T;
+  columns: readonly QueryResult.ColumnWithId[];
+}): AvaVizConfig.T {
+  const slots = makeColumnSlotsFromAvaVizConfig(config);
+  // Drafts stay intact but do not block a drawable automatic series.
+  if (
+    "series" in config &&
+    !config.series.some((_, index) => {
+      return !slots.some((slot) => {
+        return (
+          slot.target.startsWith(`series.${index}.`) && slot.key === undefined
+        );
+      });
+    })
+  ) {
+    const hydrated = AvaVizConfigs.hydrateFromQueryResult<
+      typeof config.vizType
+    >({ ...config, series: [] }, columns);
+    return {
+      ...hydrated,
+      series: [...hydrated.series, ...config.series],
+    } as AvaVizConfig.T;
+  }
+  return AvaVizConfigs.hydrateFromQueryResult(config, columns);
+}
+
 function _hydrateBoundConfig({
   settings,
   binding,
-  previous,
   refitInvalidColumnNames,
+  rawColumns,
 }: {
   settings: ChartGadgetSettings;
   binding: ReturnType<typeof reconcileQueryResultColumnBindings>;
-  previous: QueryResultColumnBindings.Registry | undefined;
   refitInvalidColumnNames: boolean;
+  rawColumns: readonly QueryResult.Column[];
 }): AvaVizConfig.T {
-  const config =
+  let config =
     settings.columns.keyedBy === "columnId"
       ? settings.columns.vizConfig
       : AvaVizConfigs.makeFromUiVizConfig({
           config: settings.columns.vizConfig,
           columns: binding.columns,
         }).config;
-  return AvaVizConfigs.hydrateFromQueryResult(
-    refitInvalidColumnNames
-      ? _refitInvalidColumnIds({ config, previous, columns: binding.columns })
-      : config,
-    binding.columns,
-  );
+  if (refitInvalidColumnNames) {
+    config = _refitInvalidColumnIds({
+      config,
+      columns: binding.columns,
+      rawColumns,
+      previous:
+        settings.columns.keyedBy === "columnId"
+          ? settings.columns.registry
+          : undefined,
+    });
+  }
+  return _hydrateWithDrafts({ config, columns: binding.columns });
 }
 
 /**
@@ -183,8 +239,8 @@ export function bindChartColumns({
     vizConfig: _hydrateBoundConfig({
       settings,
       binding,
-      previous,
       refitInvalidColumnNames,
+      rawColumns: columns,
     }),
   };
 }

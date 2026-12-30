@@ -3,8 +3,8 @@ import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizCo
 import {
   applyDataQuestion,
   emptyChartSettings,
-} from "../applyDataQuestion/applyDataQuestion";
-import { bindChartColumns } from "./bindChartColumns";
+} from "../../applyDataQuestion/applyDataQuestion";
+import { bindChartColumns } from "../bindChartColumns";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 
