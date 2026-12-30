@@ -3,19 +3,34 @@ import { test as viewerTest } from "./fixtures/e2eWithGlobalViewerMembership.fix
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { createE2ESupabaseViewerClient, getSupabaseAnonKeyFromEnv, getSupabaseUrlFromEnv } from "./helpers/supabase";
 import { provisionFreshE2EWorkspaceForOwner, purgeE2EWorkspacesForOwner } from "./setup/e2eTestWorkspaceLifecycle";
-import { signInWithEmailPassword } from "./helpers/auth";
+import { submitSignInForm } from "./helpers/auth";
+import { dismissBillingModalIfVisible } from "./helpers/dismissBillingModal";
 import { readDraft, seedDataPageWithDraft } from "./helpers/dataPageHelpers";
 import { parseDataPageIdFromEditorUrl } from "./helpers/parseDataPageIdFromEditorUrl";
 import { deleteDataPagesByIds } from "./helpers/seedDataPage";
 import { createSupabaseAdminClient, getWorkspaceIdBySlug } from "./helpers/supabaseAdminClient";
 import { LONG_WAIT } from "./helpers/timeouts";
+import type { Page } from "@playwright/test";
+
+async function _signInToWorkspace(
+  page: Page,
+  options: Readonly<{ email: string; password: string; workspaceSlug: string }>,
+): Promise<void> {
+  const workspacePath = `/${options.workspaceSlug}`;
+  await page.goto(`/signin?redirect=${encodeURIComponent(workspacePath)}`, {
+    waitUntil: "domcontentloaded",
+  });
+  await submitSignInForm(page, options);
+  await expect(page).toHaveURL((url) => url.pathname === workspacePath, { timeout: LONG_WAIT });
+  await dismissBillingModalIfVisible(page);
+}
 
 test("a created page keeps its title and text after reloading", async ({ page, e2eWorkerDb }) => {
   const admin = createSupabaseAdminClient();
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
   const ids: string[] = [];
   try {
-    await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
+    await _signInToWorkspace(page, { ...primaryUser, workspaceSlug });
     await page.getByRole("link", { name: "Dashboards" }).click();
     await page.getByRole("button", { name: "Create a dashboard" }).first().click();
     await expect(page).toHaveURL(new RegExp(`/${workspaceSlug}/dashboards/edit/`), { timeout: LONG_WAIT });
@@ -43,12 +58,13 @@ test("an offline edit can be saved after reconnecting", async ({ page, context, 
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
   const ids: string[] = [];
   try {
-    await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
+    await _signInToWorkspace(page, { ...primaryUser, workspaceSlug });
     await page.getByRole("link", { name: "Dashboards" }).click();
     await page.getByRole("button", { name: "Create a dashboard" }).first().click();
     await expect(page.getByLabel("Page title")).toBeVisible({ timeout: LONG_WAIT });
     const id = parseDataPageIdFromEditorUrl(page.url());
-    if (id) ids.push(id);
+    if (!id) throw new Error("No page id in editor URL");
+    ids.push(id);
     await context.setOffline(true);
     await page.getByLabel("Page content").click();
     await page.keyboard.type("An offline note.");
@@ -56,6 +72,7 @@ test("an offline edit can be saved after reconnecting", async ({ page, context, 
     await page.getByRole("button", { name: "Try again" }).click();
     await context.setOffline(false);
     await expect(page.getByRole("paragraph").filter({ hasText: /^Saved$/ })).toBeVisible({ timeout: LONG_WAIT });
+    await expect.poll(async () => JSON.stringify(await readDraft({ admin, dataPageId: id })), { timeout: LONG_WAIT }).toContain("An offline note.");
   } finally {
     await context.setOffline(false);
     await deleteDataPagesByIds({ admin, dataPageIds: ids });
@@ -68,7 +85,7 @@ for (const choice of ["copy", "show theirs", "keyboard"] as const) {
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
   const ids: string[] = [];
   try {
-    await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
+    await _signInToWorkspace(page, { ...primaryUser, workspaceSlug });
     await page.getByRole("link", { name: "Dashboards" }).click();
     await page.getByRole("button", { name: "Create a dashboard" }).first().click();
     await expect(page.getByLabel("Page content")).toBeVisible({ timeout: LONG_WAIT });
@@ -134,7 +151,7 @@ test("a page keeps text typed just before its tab closes", async ({ page, e2eWor
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
   const ids: string[] = [];
   try {
-    await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
+    await _signInToWorkspace(page, { ...primaryUser, workspaceSlug });
     await page.getByRole("link", { name: "Dashboards" }).click();
     await page.getByRole("button", { name: "Create a dashboard" }).first().click();
     await expect(page.getByLabel("Page content")).toBeVisible({ timeout: LONG_WAIT });
@@ -144,11 +161,18 @@ test("a page keeps text typed just before its tab closes", async ({ page, e2eWor
     await expect(page.getByLabel("Page title")).toBeFocused();
     await page.getByLabel("Page content").click();
     await expect(page.getByLabel("Page content")).toBeFocused();
+    // Hold the ordinary debounce while the real browser closes the tab.
+    await page.clock.install();
+    const pauseAt = await page.evaluate(() => Date.now() + 1000);
+    await page.clock.pauseAt(pauseAt);
     await page.keyboard.type("Last words");
     const typedAt = Date.now();
     await expect(page.getByLabel("Page content")).toContainText("Last words");
     expect(Date.now() - typedAt).toBeLessThan(1000);
-    await page.close({ runBeforeUnload: true });
+    await Promise.all([
+      page.waitForEvent("close"),
+      page.close({ runBeforeUnload: true }),
+    ]);
     await expect.poll(async () => JSON.stringify(await readDraft({ admin, dataPageId: id })), { timeout: LONG_WAIT }).toContain("Last words");
   } finally {
     await deleteDataPagesByIds({ admin, dataPageIds: ids });
