@@ -1,4 +1,8 @@
 import { AvaEnv, DEFAULT_ENV_NAME } from "@ava-cli/AvaEnv/AvaEnv";
+import {
+  DATA_PAGES_COMMAND_HELP_SPECS,
+  DataPagesCli,
+} from "@ava-cli/DataPagesCli/DataPagesCli";
 import { DevCli } from "@ava-cli/DevCli/DevCli";
 import { NewBoilerplateCli } from "@ava-cli/DevCli/NewBoilerplateCli/NewBoilerplateCli";
 import { PipelineCli } from "@ava-cli/PipelineCli/PipelineCli";
@@ -37,6 +41,7 @@ const cli = Acclimate.createCli("ava")
     defaultValue: DEFAULT_ENV_NAME,
     type: "string",
   })
+  .addCommand("data-pages", DataPagesCli)
   .addCommand("dev", DevCli)
   .addCommand("new", NewBoilerplateCli)
   .addCommand("pipeline", PipelineCli)
@@ -52,7 +57,11 @@ const cli = Acclimate.createCli("ava")
 // silently ignored. The root's own global options are part of every spec.
 const helpOutcome = CommandHelp.processArgv({
   argv: process.argv.slice(2),
-  specs: [...SUPABASE_COMMAND_HELP_SPECS, ...USER_COMMAND_HELP_SPECS],
+  specs: [
+    ...DATA_PAGES_COMMAND_HELP_SPECS,
+    ...SUPABASE_COMMAND_HELP_SPECS,
+    ...USER_COMMAND_HELP_SPECS,
+  ],
   rootCli: cli,
 });
 if (helpOutcome !== "continue") {
