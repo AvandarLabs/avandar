@@ -16,8 +16,8 @@ import {
   setNavigatorOnLine,
 } from "./createChatModelAdapter.fixtures";
 import type { ChatClarifyRequest } from "$/types/chat.types";
-import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
+import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { ChatModelAdapter, ChatModelRunResult } from "@assistant-ui/react";
 
 type AgentTurnInput = {
@@ -132,6 +132,20 @@ const BLANK_REPLY: ChatModelRunResult = {
   content: [{ type: "text", text: "" }],
 };
 
+function _mockCardTurn(
+  options: Readonly<{
+    mock: ReturnType<typeof vi.fn>;
+    result?: ChatModelRunResult;
+  }>,
+): void {
+  options.mock.mockImplementation(
+    async (turn: AgentTurnInput): Promise<ChatModelRunResult> => {
+      turn.chatPanelDispatch.setPendingClarification(CLARIFICATION);
+      return options.result ?? BLANK_REPLY;
+    },
+  );
+}
+
 async function _runTurn(
   options: Readonly<{
     sessionKind?: ChatSessionKind;
@@ -192,59 +206,19 @@ describe("createChatModelAdapter question-card reply marking", () => {
   });
 
   it.each([
-    {
-      label: "data agent online",
-      isAgentEnabled: true,
-      isOffline: false,
-      sessionKind: "data" as const,
-      expectOfflineAnswer: false,
-    },
-    {
-      label: "data agent offline",
-      isAgentEnabled: true,
-      isOffline: true,
-      sessionKind: "data" as const,
-      expectOfflineAnswer: true,
-    },
-    {
-      label: "chat edge function",
-      isAgentEnabled: false,
-      isOffline: false,
-      sessionKind: "data" as const,
-      expectOfflineAnswer: false,
-    },
-    {
-      label: "case type wizard online",
-      isAgentEnabled: false,
-      isOffline: false,
-      sessionKind: "case-design" as const,
-      expectOfflineAnswer: false,
-    },
-    {
-      label: "case type wizard offline",
-      isAgentEnabled: false,
-      isOffline: true,
-      sessionKind: "case-design" as const,
-      expectOfflineAnswer: true,
-    },
-  ])(
-    "marks a completed blank question-card reply on $label",
-    async ({ isAgentEnabled, isOffline, sessionKind, expectOfflineAnswer }) => {
+    ["data agent online", true, false, "data"],
+    ["data agent offline", true, true, "data"],
+    ["chat edge function", false, false, "data"],
+    ["case type wizard online", false, false, "case-design"],
+    ["case type wizard offline", false, true, "case-design"],
+  ] as const)(
+    "marks a completed blank question-card reply on %s",
+    async (_label, isAgentEnabled, isOffline, sessionKind) => {
       isAgentEnabledMock.mockReturnValue(isAgentEnabled);
       OfflineModeStore.setOn(isOffline);
       const setPendingClarification = vi.fn();
-      runDataAgentTurnMock.mockImplementation(
-        async (turn: AgentTurnInput): Promise<ChatModelRunResult> => {
-          turn.chatPanelDispatch.setPendingClarification(CLARIFICATION);
-          return BLANK_REPLY;
-        },
-      );
-      runOfflineDataAgentTurnMock.mockImplementation(
-        async (turn: AgentTurnInput): Promise<ChatModelRunResult> => {
-          turn.chatPanelDispatch.setPendingClarification(CLARIFICATION);
-          return BLANK_REPLY;
-        },
-      );
+      _mockCardTurn({ mock: runDataAgentTurnMock });
+      _mockCardTurn({ mock: runOfflineDataAgentTurnMock });
 
       const result = await _runTurn({
         sessionKind,
@@ -260,11 +234,9 @@ describe("createChatModelAdapter question-card reply marking", () => {
         }),
       );
       expect(result.metadata?.custom?.askedOnCard).toBe(true);
-      if (expectOfflineAnswer) {
-        expect(result.metadata?.custom?.isOfflineAnswer).toBe(true);
-      } else {
-        expect(result.metadata?.custom?.isOfflineAnswer).toBeUndefined();
-      }
+      expect(result.metadata?.custom?.isOfflineAnswer).toBe(
+        isOffline ? true : undefined,
+      );
     },
   );
 
@@ -275,12 +247,10 @@ describe("createChatModelAdapter question-card reply marking", () => {
   });
 
   it("does not mark a question-card reply that also includes prose text", async () => {
-    runDataAgentTurnMock.mockImplementation(
-      async (turn: AgentTurnInput): Promise<ChatModelRunResult> => {
-        turn.chatPanelDispatch.setPendingClarification(CLARIFICATION);
-        return { content: [{ type: "text", text: "I need one detail." }] };
-      },
-    );
+    _mockCardTurn({
+      mock: runDataAgentTurnMock,
+      result: { content: [{ type: "text", text: "I need one detail." }] },
+    });
 
     const result = await _runTurn();
 
@@ -292,17 +262,15 @@ describe("createChatModelAdapter question-card reply marking", () => {
       sql: "SELECT 1 AS count",
       title: "Case count",
     });
-    runDataAgentTurnMock.mockImplementation(
-      async (turn: AgentTurnInput): Promise<ChatModelRunResult> => {
-        turn.chatPanelDispatch.setPendingClarification(CLARIFICATION);
-        return {
-          content: [
-            { type: "text", text: "" },
-            AgentQueryResult.toDataPart(queryResult),
-          ],
-        };
+    _mockCardTurn({
+      mock: runDataAgentTurnMock,
+      result: {
+        content: [
+          { type: "text", text: "" },
+          AgentQueryResult.toDataPart(queryResult),
+        ],
       },
-    );
+    });
 
     const result = await _runTurn();
 

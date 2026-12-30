@@ -2,10 +2,19 @@ import { Model } from "@avandar/models";
 import { vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { createChatModelAdapter } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
+import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
+import type {
+  AgentPageContext,
+  AgentPageTile,
+} from "$/agent/pageContext/AgentPageContext";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
-import type { ChatModelAdapter } from "@assistant-ui/react";
+import type {
+  ChatModelAdapter,
+  ChatModelRunResult,
+  ThreadMessageLike,
+} from "@assistant-ui/react";
 
 /** Dashboard used by the hosted privacy suite and its test adapter. */
 export const DASHBOARD_ID = "cccccccc-3333-4333-8333-cccccccccccc";
@@ -73,4 +82,55 @@ export function makeChatSessions(): ChatSessionActions {
     deleteArchivedSession: vi.fn(),
     setSessionTitle: vi.fn(),
   };
+}
+
+/** Builds a dashboard page fixture, optionally filtering on a value. */
+export function makeDashboardPage(lastNameValue?: string): AgentPageContext {
+  const tiles: AgentPageTile[] = lastNameValue
+    ? [
+        {
+          title: "Visits",
+          chartType: "table",
+          sql: `SELECT * FROM t WHERE "last_name" = '${lastNameValue}' AND (`,
+        },
+      ]
+    : [];
+  return {
+    app: "dashboard",
+    dashboard: { id: DASHBOARD_ID, name: "Outbreak", tiles },
+  };
+}
+
+/** Builds a user message for hosted reply privacy tests. */
+export function makeUserMessage(text: string): ThreadMessageLike {
+  return { role: "user", content: [{ type: "text", text }], metadata: {} };
+}
+
+/** Round-trips a model run result through JSON as ChatThreadStore keeps it. */
+export function toStoredReply(result: ChatModelRunResult): ThreadMessageLike {
+  return JSON.parse(
+    JSON.stringify({
+      role: "assistant",
+      content: result.content,
+      metadata: { custom: result.metadata?.custom ?? {} },
+    }),
+  );
+}
+
+/** Requests a stored session title with standard test session defaults. */
+export function requestTestSessionTitle(
+  params: Readonly<{
+    messages: readonly ThreadMessageLike[];
+    mask: ((text: string) => string) | undefined;
+  }>,
+): void {
+  requestStoredSessionTitle({
+    messages: params.messages,
+    mask: params.mask,
+    sessionId: "s1",
+    workspaceId: "ws-1",
+    sessions: makeChatSessions(),
+    locale: "en",
+    placeholders: { data: "New chat", "case-design": "New case type" },
+  });
 }

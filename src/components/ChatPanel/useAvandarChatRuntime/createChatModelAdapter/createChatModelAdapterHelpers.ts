@@ -132,6 +132,23 @@ function _createAbandonmentGuards(
   };
 }
 
+function _readTurnRefs(options: Readonly<CreateChatModelAdapterOptions>) {
+  const sessionKind = options.sessionKindRef.current;
+  const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
+  return {
+    workspaceId: options.workspaceIdRef.current,
+    workspaceSlug: options.workspaceRef.current.slug,
+    currentUser: options.userRef.current,
+    currentPageContext: options.pageContextRef.current,
+    currentPathname: options.pathnameRef.current,
+    currentDashboardEditorState: options.dashboardEditorStateRef.current,
+    sessionKind,
+    sessionId: options.activeSessionIdRef.current,
+    isAgentTurn,
+    attachedRefs: isAgentTurn ? options.contextTrayRef.current : [],
+  };
+}
+
 /** Captures per-turn refs, guards, dispatch, and progress reporter. */
 export function captureTurnSnapshot(
   params: Readonly<{
@@ -145,33 +162,20 @@ export function captureTurnSnapshot(
     chatGenerationRef: options.chatGenerationRef,
     abortSignal,
   });
-  const sessionKind = options.sessionKindRef.current;
-  const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
-  const workspaceId = options.workspaceIdRef.current;
-  const currentUser = options.userRef.current;
-  const sessionId = options.activeSessionIdRef.current;
+  const refs = _readTurnRefs(options);
   let didShowQuestionCard = false;
   return {
     ...guards,
+    ...refs,
     didShowQuestionCard: () => {
       return didShowQuestionCard;
     },
-    workspaceId,
-    workspaceSlug: options.workspaceRef.current.slug,
-    currentUser,
-    currentPageContext: options.pageContextRef.current,
-    currentPathname: options.pathnameRef.current,
-    currentDashboardEditorState: options.dashboardEditorStateRef.current,
-    sessionKind,
-    sessionId,
-    isAgentTurn,
-    attachedRefs: isAgentTurn ? options.contextTrayRef.current : [],
     chatPanelDispatch: buildTurnChatPanelDispatch({
       options,
       isTurnAbandoned: guards.isTurnAbandoned,
-      workspaceId,
-      userId: currentUser?.id,
-      sessionId,
+      workspaceId: refs.workspaceId,
+      userId: refs.currentUser?.id,
+      sessionId: refs.sessionId,
       assistantMessageId,
       onClarificationChange: (isShown) => {
         didShowQuestionCard = isShown;

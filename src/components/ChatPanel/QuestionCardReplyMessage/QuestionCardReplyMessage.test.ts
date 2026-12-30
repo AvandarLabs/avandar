@@ -67,24 +67,21 @@ describe("QuestionCardReplyMessage", () => {
     it.each([
       ["a query result data part", AgentQueryResult.PART_NAME],
       ["a dashboard block data part", AgentDashboardBlock.PART_NAME],
-    ])(
-      "leaves blank text paired with %s unmarked",
-      (_label, dataPartName) => {
-        const result: ChatModelRunResult = {
-          content: [
-            { type: "text", text: "" },
-            { type: "data", name: dataPartName, data: {} },
-          ],
-        };
+    ])("leaves blank text paired with %s unmarked", (_label, dataPartName) => {
+      const result: ChatModelRunResult = {
+        content: [
+          { type: "text", text: "" },
+          { type: "data", name: dataPartName, data: {} },
+        ],
+      };
 
-        const marked = QuestionCardReplyMessage.markIfBlank(result);
+      const marked = QuestionCardReplyMessage.markIfBlank(result);
 
-        expect(marked).toBe(result);
-        expect(QuestionCardReplyMessage.isAskedOnCard(marked.metadata)).toBe(
-          false,
-        );
-      },
-    );
+      expect(marked).toBe(result);
+      expect(QuestionCardReplyMessage.isAskedOnCard(marked.metadata)).toBe(
+        false,
+      );
+    });
 
     it.each([
       [

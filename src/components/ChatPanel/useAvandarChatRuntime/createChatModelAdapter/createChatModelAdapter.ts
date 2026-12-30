@@ -270,6 +270,51 @@ function _startTurnTracker(
   return tracker;
 }
 
+function _finalizeTurnResult(
+  params: Readonly<{
+    snapshot: Readonly<TurnContextSnapshot>;
+    result: ChatModelRunResult;
+  }>,
+): ChatModelRunResult {
+  const { snapshot, result } = params;
+  const finished = snapshot.finishIfCurrent(result);
+  if (!snapshot.isTurnAbandoned() && snapshot.didShowQuestionCard()) {
+    return QuestionCardReplyMessage.markIfBlank(finished);
+  }
+  return finished;
+}
+
+async function _executeChatModelTurn(
+  params: Readonly<{
+    turn: RunChatModelTurnParams;
+    snapshot: Readonly<TurnContextSnapshot>;
+    tracker: ReturnType<typeof _startTurnTracker>;
+  }>,
+): Promise<ChatModelRunResult> {
+  const { turn, snapshot, tracker } = params;
+  const consent = await prepareAndConsentTurn({
+    ...snapshot,
+    ...turn,
+    pendingScope: tracker.scope,
+    messageNotSentText: turn.options.copyRef.current.messageNotSent,
+    onHostedDecision: tracker.record,
+  });
+  if (snapshot.isTurnAbandoned() || consent.status === "stop") {
+    return tracker.wrap(
+      consent.status === "stop" && !snapshot.isTurnAbandoned()
+        ? consent.result
+        : { content: [] },
+    );
+  }
+  const dispatched = await _dispatchConsentedTurn({ turn, snapshot, consent });
+  if (dispatched.isLocalMode) {
+    tracker.clear();
+  }
+  return tracker.wrap(
+    _finalizeTurnResult({ snapshot, result: dispatched.result }),
+  );
+}
+
 async function _runChatModelTurn(
   params: RunChatModelTurnParams,
 ): Promise<ChatModelRunResult> {
@@ -283,34 +328,7 @@ async function _runChatModelTurn(
   }
   const tracker = _startTurnTracker({ turn: params, snapshot });
   try {
-    const consent = await prepareAndConsentTurn({
-      ...snapshot,
-      ...params,
-      pendingScope: tracker.scope,
-      messageNotSentText: params.options.copyRef.current.messageNotSent,
-      onHostedDecision: tracker.record,
-    });
-    if (snapshot.isTurnAbandoned() || consent.status === "stop") {
-      return tracker.wrap(
-        consent.status === "stop" && !snapshot.isTurnAbandoned()
-          ? consent.result
-          : { content: [] },
-      );
-    }
-    const dispatched = await _dispatchConsentedTurn({
-      turn: params,
-      snapshot,
-      consent,
-    });
-    if (dispatched.isLocalMode) {
-      tracker.clear();
-    }
-    const finished = snapshot.finishIfCurrent(dispatched.result);
-    const marked =
-      !snapshot.isTurnAbandoned() && snapshot.didShowQuestionCard()
-        ? QuestionCardReplyMessage.markIfBlank(finished)
-        : finished;
-    return tracker.wrap(marked);
+    return await _executeChatModelTurn({ turn: params, snapshot, tracker });
   } catch (error) {
     if (snapshot.isTurnAbandoned()) {
       return tracker.wrap({ content: [] });

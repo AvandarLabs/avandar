@@ -19,17 +19,14 @@ import {
 } from "vitest";
 import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import { QuestionCardReplyMessage } from "@/components/ChatPanel/QuestionCardReplyMessage/QuestionCardReplyMessage";
-import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import {
-  DASHBOARD_ID,
-  makeChatSessions,
+  makeDashboardPage,
   makeHostedReplyPrivacyFixture,
+  makeUserMessage,
+  requestTestSessionTitle,
+  toStoredReply,
 } from "./hostedReplyPrivacy.fixtures";
-import type {
-  AgentPageContext,
-  AgentPageTile,
-} from "$/agent/pageContext/AgentPageContext";
 import type { HostedReplyPrivacyFixture } from "./hostedReplyPrivacy.fixtures";
 import type {
   ChatModelAdapter,
@@ -114,50 +111,14 @@ const DATASET = {
 /** What the model writes: it only ever reads `<value 1>`. */
 const MODEL_REPLY = "<value 1> had 2 visits.";
 const SHOWN_REPLY = "Doe had 2 visits.";
-
-/** Builds a dashboard page fixture, optionally filtering on a value. */
-function _makeDashboardPage(lastNameValue?: string): AgentPageContext {
-  const tiles: AgentPageTile[] = lastNameValue
-    ? [
-        {
-          title: "Visits",
-          chartType: "table",
-          sql: `SELECT * FROM t WHERE "last_name" = '${lastNameValue}' AND (`,
-        },
-      ]
-    : [];
-  return {
-    app: "dashboard",
-    dashboard: { id: DASHBOARD_ID, name: "Outbreak", tiles },
-  };
-}
-
-const PAGE_WITH_DOE = _makeDashboardPage("Doe");
-const PAGE_WITH_SMITH = _makeDashboardPage("Smith");
-const PAGE_WITHOUT_VALUES = _makeDashboardPage();
-
-function _userMessage(text: string): ThreadMessageLike {
-  return { role: "user", content: [{ type: "text", text }], metadata: {} };
-}
+const PAGE_WITH_DOE = makeDashboardPage("Doe");
+const PAGE_WITH_SMITH = makeDashboardPage("Smith");
+const PAGE_WITHOUT_VALUES = makeDashboardPage();
 
 /** What the browser stores with an answer and no model may read. */
 const HIDDEN_WORDS = /Doe|did you mean|Kings|actionRecord/;
 
-const LAST_WEEK_QUESTION = _userMessage("And last week?");
-
-/**
- * The thread as the chat stores it after a reply: the result's content and
- * metadata, round-tripped through JSON as `ChatThreadStore` keeps them.
- */
-function _storedReply(result: ChatModelRunResult): ThreadMessageLike {
-  return JSON.parse(
-    JSON.stringify({
-      role: "assistant",
-      content: result.content,
-      metadata: { custom: result.metadata?.custom ?? {} },
-    }),
-  );
-}
+const LAST_WEEK_QUESTION = makeUserMessage("And last week?");
 
 async function _run(options: {
   fixture: HostedReplyPrivacyFixture;
@@ -180,9 +141,9 @@ async function _firstTurn(fixture: HostedReplyPrivacyFixture): Promise<{
 }> {
   createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
   askMock.mockResolvedValueOnce({ text: MODEL_REPLY });
-  const question = _userMessage("Who visited?");
+  const question = makeUserMessage("Who visited?");
   const result = await _run({ fixture, messages: [question] });
-  return { result, thread: [question, _storedReply(result)] };
+  return { result, thread: [question, toStoredReply(result)] };
 }
 
 describe("hosted reply privacy", () => {
@@ -250,14 +211,9 @@ describe("hosted reply privacy", () => {
     const fixture = makeHostedReplyPrivacyFixture();
     const { thread } = await _firstTurn(fixture);
 
-    requestStoredSessionTitle({
+    requestTestSessionTitle({
       messages: thread,
       mask: fixture.titleMaskRef.current,
-      sessionId: "s1",
-      workspaceId: "ws-1",
-      sessions: makeChatSessions(),
-      locale: "en",
-      placeholders: { data: "New chat", "case-design": "New case type" },
     });
 
     await vi.waitFor(() => {
@@ -275,7 +231,7 @@ describe("hosted reply privacy", () => {
     const messages = [
       ...thread,
       {
-        ..._userMessage(wireAnswer),
+        ...makeUserMessage(wireAnswer),
         metadata: ChatActionRecord.toMetadata({
           version: 1,
           kind: "clarification-answer",
@@ -293,19 +249,14 @@ describe("hosted reply privacy", () => {
     fixture.chatGenerationRef.current += 1;
     await _run({
       fixture,
-      messages: [...messages, _storedReply(reply), LAST_WEEK_QUESTION],
+      messages: [...messages, toStoredReply(reply), LAST_WEEK_QUESTION],
     });
     expect(_askedText(2)).toContain("Clarification answer:");
     expect(JSON.stringify(askMock.mock.calls)).not.toMatch(HIDDEN_WORDS);
 
-    requestStoredSessionTitle({
-      messages: [...messages, _storedReply(reply)],
+    requestTestSessionTitle({
+      messages: [...messages, toStoredReply(reply)],
       mask: fixture.titleMaskRef.current,
-      sessionId: "s1",
-      workspaceId: "ws-1",
-      sessions: makeChatSessions(),
-      locale: "en",
-      placeholders: { data: "New chat", "case-design": "New case type" },
     });
 
     await vi.waitFor(() => {
@@ -322,7 +273,7 @@ describe("hosted reply privacy", () => {
     fixture.chatGenerationRef.current += 1;
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_SMITH);
     askMock.mockResolvedValueOnce({ text: "<value 1> had 0 visits." });
-    const question = _userMessage("Who visited?");
+    const question = makeUserMessage("Who visited?");
 
     const result = await _run({ fixture, messages: [question] });
 
@@ -346,7 +297,7 @@ describe("hosted reply privacy", () => {
 
     const result = await _run({
       fixture,
-      messages: [...thread, _userMessage("What did you say before?")],
+      messages: [...thread, makeUserMessage("What did you say before?")],
     });
 
     expect(result.content?.[0]).toEqual({
@@ -378,7 +329,7 @@ describe("hosted reply privacy", () => {
     const fixture = makeHostedReplyPrivacyFixture();
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
     askMock.mockResolvedValueOnce({ text: "<value 9> had 2 visits." });
-    const question = _userMessage("Who visited?");
+    const question = makeUserMessage("Who visited?");
 
     const result = await _run({ fixture, messages: [question] });
 
@@ -391,15 +342,15 @@ describe("hosted reply privacy", () => {
 
   it("keeps askedOnCard metadata out of hosted turns, reload recaps, title requests, and analytics", async () => {
     const fixture = makeHostedReplyPrivacyFixture();
-    const skippedCardReply = _storedReply(
+    const skippedCardReply = toStoredReply(
       QuestionCardReplyMessage.markIfBlank({
         content: [{ type: "text", text: "" }],
       }),
     );
     const messages = [
-      _userMessage("Show cases"),
+      makeUserMessage("Show cases"),
       skippedCardReply,
-      _userMessage("Show total visits"),
+      makeUserMessage("Show total visits"),
     ];
     createAgentPageContextMock.mockResolvedValue(PAGE_WITHOUT_VALUES);
     askMock.mockResolvedValue({ text: "42 visits." });
@@ -408,17 +359,12 @@ describe("hosted reply privacy", () => {
     fixture.chatGenerationRef.current += 1;
     await _run({
       fixture,
-      messages: [...messages, _storedReply(reply), LAST_WEEK_QUESTION],
+      messages: [...messages, toStoredReply(reply), LAST_WEEK_QUESTION],
     });
 
-    requestStoredSessionTitle({
-      messages: [...messages, _storedReply(reply)],
+    requestTestSessionTitle({
+      messages: [...messages, toStoredReply(reply)],
       mask: fixture.titleMaskRef.current,
-      sessionId: "s1",
-      workspaceId: "ws-1",
-      sessions: makeChatSessions(),
-      locale: "en",
-      placeholders: { data: "New chat", "case-design": "New case type" },
     });
 
     await vi.waitFor(() => {
