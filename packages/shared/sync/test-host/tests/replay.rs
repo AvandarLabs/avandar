@@ -1938,6 +1938,42 @@ fn submit_comment(host: &SpawnedHost, fixture: &LocalDbFixture, individual_id: U
     comment_id
 }
 
+fn assert_refusal_change_published(host: &SpawnedHost, since: u64, scenario: &str) {
+    let changes = get_changes(host, since);
+    assert!(
+        changes["events"]
+            .as_array()
+            .expect("change events")
+            .iter()
+            .any(|event| {
+                event["seq"].as_u64().is_some_and(|seq| seq > since)
+                    && event["tables"]
+                        .as_array()
+                        .is_some_and(|tables| tables.contains(&json!("comments")))
+            }),
+        "{scenario}: refusal must publish a comments change after sequence {since}: {changes}"
+    );
+}
+
+fn assert_only_surviving_comment(host: &SpawnedHost, surviving_id: Option<Uuid>, scenario: &str) {
+    let (status, rows) = host.page_request(&json!({ "table": "comments" }));
+    assert_eq!(status, 200, "{scenario}: {rows}");
+    let comment_ids: Vec<_> = rows
+        .as_array()
+        .expect("local rows")
+        .iter()
+        .map(|row| row["id"].clone())
+        .collect();
+    assert_eq!(
+        comment_ids,
+        surviving_id
+            .map(|id| json!(id))
+            .into_iter()
+            .collect::<Vec<_>>(),
+        "{scenario}"
+    );
+}
+
 #[test]
 fn refusal_publishes_change_event_on_send_next_and_when_later_send_or_pull_fails() {
     let fixture = LocalDbFixture::create();
@@ -1981,37 +2017,8 @@ fn refusal_publishes_change_event_on_send_next_and_when_later_send_or_pull_fails
             assert_eq!(response["code"], "upstream_disconnected");
         }
 
-        let changes = get_changes(&host, since);
-        assert!(
-            changes["events"]
-                .as_array()
-                .expect("change events")
-                .iter()
-                .any(|event| {
-                    event["seq"].as_u64().is_some_and(|seq| seq > since)
-                        && event["tables"]
-                            .as_array()
-                            .is_some_and(|tables| tables.contains(&json!("comments")))
-                }),
-            "{scenario}: refusal must publish a comments change after sequence {since}: {changes}"
-        );
-
-        let (status, rows) = host.page_request(&json!({ "table": "comments" }));
-        assert_eq!(status, 200, "{scenario}: {rows}");
-        let comment_ids: Vec<_> = rows
-            .as_array()
-            .expect("local rows")
-            .iter()
-            .map(|row| row["id"].clone())
-            .collect();
-        assert_eq!(
-            comment_ids,
-            surviving_id
-                .map(|id| json!(id))
-                .into_iter()
-                .collect::<Vec<_>>(),
-            "{scenario}"
-        );
+        assert_refusal_change_published(&host, since, scenario);
+        assert_only_surviving_comment(&host, surviving_id, scenario);
         host.shutdown();
     }
 }

@@ -1253,55 +1253,13 @@ impl Core {
             )?;
         }
 
-        tx.execute("DELETE FROM base_rows", [])?;
-
-        for table_spec in &self.catalog.tables {
-            tx.execute(&format!("DELETE FROM \"{}\"", table_spec.name), [])?;
-            let rows = validated_tables.get(&table_spec.name).ok_or_else(|| {
-                SyncError::IncompletePull {
-                    detail: format!("missing table {} in pull snapshot", table_spec.name),
-                }
-            })?;
-            for row in rows {
-                insert_full_row(&tx, table_spec, row)?;
-            }
-        }
-
-        let overlay_ops = load_overlay_operations(&tx)?;
-        for (req_bytes, submitted_at) in overlay_ops {
-            let wire: WireApplyRequest = serde_json::from_slice(&req_bytes)?;
-            for wire_change in &wire.changes {
-                let table_spec = self.catalog.table(&wire_change.table).ok_or_else(|| {
-                    SyncError::UnknownTable {
-                        table: wire_change.table.clone(),
-                    }
-                })?;
-                let row_key = parse_uuid("key", &wire_change.key)?;
-                snapshot_base_row_if_absent(&tx, table_spec, row_key)?;
-                apply_overlay_change(
-                    &tx,
-                    table_spec,
-                    self.catalog.workspace_id,
-                    row_key,
-                    wire_change.kind,
-                    &wire_change.data,
-                    &submitted_at,
-                )?;
-            }
-        }
-
-        let mut changed_tables = Vec::new();
-        for (table, before) in self.catalog.tables.iter().zip(before_rows) {
-            if load_all_rows_by_pk(&tx, table)? != before {
-                changed_tables.push(table.name.clone());
-            }
-        }
+        replace_pull_snapshot_rows(&tx, &self.catalog, validated_tables)?;
+        let changed_tables = diff_snapshot_tables(&tx, &self.catalog.tables, before_rows)?;
 
         tx.execute("UPDATE state SET last_pull_complete = 1 WHERE id = 1", [])?;
         let event = if changed_tables.is_empty() {
             None
         } else {
-            changed_tables.sort();
             Some(ChangeEvent {
                 seq: bump_state_change_seq(&tx)?,
                 tables: changed_tables,
@@ -2346,6 +2304,67 @@ fn encode_filter_value(
     }
     let normalized = validate_and_normalize_value(table_name, col, value)?;
     encode_sql_value(col, &normalized)
+}
+
+fn replace_pull_snapshot_rows(
+    tx: &Transaction<'_>,
+    catalog: &Catalog,
+    validated_tables: &BTreeMap<String, Vec<Row>>,
+) -> Result<(), SyncError> {
+    tx.execute("DELETE FROM base_rows", [])?;
+
+    for table_spec in &catalog.tables {
+        tx.execute(&format!("DELETE FROM \"{}\"", table_spec.name), [])?;
+        let rows =
+            validated_tables
+                .get(&table_spec.name)
+                .ok_or_else(|| SyncError::IncompletePull {
+                    detail: format!("missing table {} in pull snapshot", table_spec.name),
+                })?;
+        for row in rows {
+            insert_full_row(tx, table_spec, row)?;
+        }
+    }
+
+    let overlay_ops = load_overlay_operations(tx)?;
+    for (req_bytes, submitted_at) in overlay_ops {
+        let wire: WireApplyRequest = serde_json::from_slice(&req_bytes)?;
+        for wire_change in &wire.changes {
+            let table_spec =
+                catalog
+                    .table(&wire_change.table)
+                    .ok_or_else(|| SyncError::UnknownTable {
+                        table: wire_change.table.clone(),
+                    })?;
+            let row_key = parse_uuid("key", &wire_change.key)?;
+            snapshot_base_row_if_absent(tx, table_spec, row_key)?;
+            apply_overlay_change(
+                tx,
+                table_spec,
+                catalog.workspace_id,
+                row_key,
+                wire_change.kind,
+                &wire_change.data,
+                &submitted_at,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn diff_snapshot_tables(
+    tx: &Transaction<'_>,
+    tables: &[TableSpec],
+    before_rows: Vec<Vec<Row>>,
+) -> Result<Vec<String>, SyncError> {
+    let mut changed_tables = Vec::new();
+    for (table, before) in tables.iter().zip(before_rows) {
+        if load_all_rows_by_pk(tx, table)? != before {
+            changed_tables.push(table.name.clone());
+        }
+    }
+    changed_tables.sort();
+    Ok(changed_tables)
 }
 
 fn load_all_rows_by_pk(

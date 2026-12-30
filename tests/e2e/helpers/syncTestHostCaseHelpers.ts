@@ -11,7 +11,7 @@ import { stubTurnstileScript } from "../setup/stubTurnstileScript";
 import { deleteSeededCaseRecord, seedCaseRecord } from "./seedCaseRecord";
 import { getWorkspaceIdBySlug } from "./supabaseAdminClient";
 import { getSupabaseUrlFromEnv } from "./supabaseEnv";
-import { installOfflineSupabaseGate } from "./syncTestHost";
+import { installOfflineSupabaseGate, startSyncHost } from "./syncTestHost";
 import { LONG_WAIT, MEDIUM_WAIT } from "./timeouts";
 import type { createSupabaseAdminClient } from "./supabaseAdminClient";
 import type { OfflineSupabaseGate, TestHost } from "./syncTestHost";
@@ -236,4 +236,98 @@ export async function cleanupSyncCaseTest(
       await teardownE2EWorkspaceBySlug(options.secondaryWorkspace);
     }
   }
+}
+
+/** Opens a case with polling disabled so the test can control send and pull. */
+export async function openCaseForCommentRefusal(
+  options: Readonly<{
+    admin: ReturnType<typeof createSupabaseAdminClient>;
+    browser: Browser;
+    baseURL: string | undefined;
+    workspaceSlug: string;
+    email: string;
+    password: string;
+  }>,
+): Promise<{
+  admin: ReturnType<typeof createSupabaseAdminClient>;
+  host: TestHost;
+  offline: Awaited<ReturnType<typeof openSyncCasePage>>;
+  individualId: string;
+  cleanup: () => Promise<void>;
+}> {
+  const { admin, browser, baseURL, workspaceSlug, email, password } = options;
+  const setup = await seedSyncCaseContext({
+    admin,
+    workspaceSlug,
+    ownerEmail: email,
+    caseTypeName: "E2E refused comment",
+    recordName: "E2E refused comment case",
+  });
+  let host: TestHost | undefined;
+  let context: BrowserContext | undefined;
+  const cleanup = () => {
+    return cleanupSyncCaseTest({
+      contexts: [context],
+      hosts: [host],
+      admin,
+      conceptId: setup.conceptId,
+    });
+  };
+
+  try {
+    host = await startSyncHost({
+      workspaceId: setup.workspaceId,
+      personId: setup.ownerId,
+      allowedOrigin: baseURL ? new URL(baseURL).origin : undefined,
+      pollIntervalMs: 0,
+    });
+    await host.pull();
+    const offline = await openSyncCasePage({
+      browser,
+      baseURL,
+      casePath: setup.casePath,
+      host,
+      withGate: true,
+      email,
+      password,
+    });
+    context = offline.context;
+    return { admin, host, offline, individualId: setup.individualId, cleanup };
+  } catch (error) {
+    await cleanup();
+    throw error;
+  }
+}
+
+/** Asserts the pending card disappears when its send is refused and pull fails. */
+export async function expectOfflineCommentRefusal(options: Readonly<{
+  admin: ReturnType<typeof createSupabaseAdminClient>;
+  host: TestHost;
+  offline: Awaited<ReturnType<typeof openSyncCasePage>>;
+  individualId: string;
+}>): Promise<void> {
+  const { admin, host, offline, individualId } = options;
+  const { page, gate } = offline;
+  await expect(page.getByText("No activity on this case yet")).toBeVisible({
+    timeout: MEDIUM_WAIT,
+  });
+
+  const text = "will be refused offline";
+  await host.disconnect();
+  gate!.block();
+  await postCaseComment({ page, text });
+  await expectCaseCommentCardCount({ page, text, count: 1 });
+
+  const { error } = await admin
+    .from("individuals")
+    .delete()
+    .eq("id", individualId);
+  expect(error).toBeNull();
+  await host.disconnectAfterApply();
+  await expect(host.reconnect()).rejects.toMatchObject({
+    code: "upstream_disconnected",
+    status: 503,
+  });
+  await expectCaseCommentCardCount({ page, text, count: 0 });
+  expect((await host.status()).status.refusedCount).toBe(1);
 }

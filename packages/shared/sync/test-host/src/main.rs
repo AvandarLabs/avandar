@@ -132,7 +132,36 @@ struct StatusResponsePayload {
 
 struct ChangeFeed {
     change_seq: u64,
+    evicted_through_seq: u64,
     events: VecDeque<ChangeEvent>,
+}
+
+impl ChangeFeed {
+    fn push(&mut self, event: ChangeEvent) {
+        if self.events.len() >= MAX_RETAINED_CHANGE_EVENTS {
+            if let Some(evicted) = self.events.pop_front() {
+                self.evicted_through_seq = self.evicted_through_seq.max(evicted.seq);
+            }
+        }
+        self.change_seq = self.change_seq.max(event.seq);
+        self.events.push_back(event);
+    }
+
+    fn events_since(&self, since: u64) -> Vec<ChangeEvent> {
+        if since < self.evicted_through_seq && since < self.change_seq {
+            return vec![ChangeEvent {
+                seq: self.change_seq,
+                tables: ["activity_events", "comments", "individuals"]
+                    .map(str::to_owned)
+                    .to_vec(),
+            }];
+        }
+        self.events
+            .iter()
+            .filter(|ev| ev.seq > since)
+            .cloned()
+            .collect()
+    }
 }
 
 struct HostState {
@@ -156,11 +185,7 @@ impl HostState {
         let new_events = core.changes_since(feed.change_seq);
         let has_new_events = !new_events.is_empty();
         for event in new_events {
-            if feed.events.len() >= MAX_RETAINED_CHANGE_EVENTS {
-                feed.events.pop_front();
-            }
-            feed.change_seq = feed.change_seq.max(event.seq);
-            feed.events.push_back(event);
+            feed.push(event);
         }
         feed.change_seq = feed.change_seq.max(core.change_seq());
         if has_new_events {
@@ -430,6 +455,7 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
         barrier: config.barrier,
         change_feed: Mutex::new(ChangeFeed {
             change_seq: initial_seq,
+            evicted_through_seq: 0,
             events: VecDeque::new(),
         }),
         change_cond: Condvar::new(),
@@ -912,12 +938,7 @@ fn handle_changes(state: &HostState, request: Request, query_str: &str, cors_ori
         }
     }
 
-    let events: Vec<ChangeEvent> = feed
-        .events
-        .iter()
-        .filter(|ev| ev.seq > since)
-        .cloned()
-        .collect();
+    let events = feed.events_since(since);
     let change_seq = feed.change_seq;
     drop(feed);
 
@@ -1248,4 +1269,41 @@ fn build_case_comment_catalog(workspace_id: Uuid, person_id: Uuid) -> Catalog {
             activity_events_table_spec(),
         ],
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stale_change_cursor_invalidates_all_synced_tables() {
+        let mut feed = ChangeFeed {
+            change_seq: 0,
+            evicted_through_seq: 0,
+            events: VecDeque::new(),
+        };
+        feed.push(ChangeEvent {
+            seq: 1,
+            tables: vec!["comments".to_owned()],
+        });
+        for seq in 2..=258 {
+            feed.push(ChangeEvent {
+                seq,
+                tables: vec!["individuals".to_owned()],
+            });
+        }
+
+        assert!(feed.events.len() <= 256);
+        assert_eq!(
+            feed.events_since(0),
+            vec![ChangeEvent {
+                seq: feed.change_seq,
+                tables: ["activity_events", "comments", "individuals"]
+                    .map(str::to_owned)
+                    .to_vec(),
+            }]
+        );
+        assert_eq!(feed.events_since(2).len(), 256);
+        assert!(feed.events_since(feed.change_seq).is_empty());
+    }
 }

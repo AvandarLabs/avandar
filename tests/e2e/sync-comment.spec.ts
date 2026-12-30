@@ -7,7 +7,9 @@ import {
   cleanupSyncCaseTest,
   editCaseComment,
   expectCaseCommentCardCount,
+  expectOfflineCommentRefusal,
   getCommentCardFromPage,
+  openCaseForCommentRefusal,
   openSyncCasePage,
   postCaseComment,
   seedSyncCaseContext,
@@ -373,79 +375,21 @@ test("a caller without workspace access sees only what a normal read allows", as
   }
 });
 
-async function _expectOfflineCommentRefusal(options: {
-  admin: ReturnType<typeof createSupabaseAdminClient>;
-  host: TestHost;
-  offline: Awaited<ReturnType<typeof openSyncCasePage>>;
-  individualId: string;
-}): Promise<void> {
-  const { admin, host, offline, individualId } = options;
-  const { page, gate } = offline;
-  await expect(page.getByText("No activity on this case yet")).toBeVisible({
-    timeout: MEDIUM_WAIT,
-  });
-
-  const text = "will be refused offline";
-  await host.disconnect();
-  gate!.block();
-  await postCaseComment({ page, text });
-  await expectCaseCommentCardCount({ page, text, count: 1 });
-
-  const { error } = await admin
-    .from("individuals")
-    .delete()
-    .eq("id", individualId);
-  expect(error).toBeNull();
-  await host.disconnectAfterApply();
-  await expect(host.reconnect()).rejects.toMatchObject({
-    code: "upstream_disconnected",
-    status: 503,
-  });
-  await expectCaseCommentCardCount({ page, text, count: 0 });
-  expect((await host.status()).status.refusedCount).toBe(1);
-}
-
 test("an open case page drops a refused comment card even when the following pull fails", async ({
   browser,
   baseURL,
   e2eWorkerDb,
 }) => {
-  const admin = createSupabaseAdminClient();
-  const { primaryUser, workspaceSlug } = e2eWorkerDb;
-  const setup = await seedSyncCaseContext({
-    admin,
-    workspaceSlug,
-    ownerEmail: primaryUser.email,
-    caseTypeName: "E2E refused comment",
-    recordName: "E2E refused comment case",
+  const { cleanup, ...scenario } = await openCaseForCommentRefusal({
+    admin: createSupabaseAdminClient(),
+    browser,
+    baseURL,
+    workspaceSlug: e2eWorkerDb.workspaceSlug,
+    ...e2eWorkerDb.primaryUser,
   });
-  let host: TestHost | undefined;
-  let context: BrowserContext | undefined;
   try {
-    host = await startSyncHost({
-      workspaceId: setup.workspaceId,
-      personId: setup.ownerId,
-      allowedOrigin: baseURL ? new URL(baseURL).origin : undefined,
-      pollIntervalMs: 0,
-    });
-    await host.pull();
-    const offline = await openSyncCasePage({
-      browser,
-      baseURL,
-      casePath: setup.casePath,
-      host,
-      withGate: true,
-      ...primaryUser,
-    });
-    context = offline.context;
-    const { individualId } = setup;
-    await _expectOfflineCommentRefusal({ admin, host, offline, individualId });
+    await expectOfflineCommentRefusal(scenario);
   } finally {
-    await cleanupSyncCaseTest({
-      contexts: [context],
-      hosts: [host],
-      admin,
-      conceptId: setup.conceptId,
-    });
+    await cleanup();
   }
 });
