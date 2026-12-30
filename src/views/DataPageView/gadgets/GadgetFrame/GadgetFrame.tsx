@@ -40,7 +40,7 @@ function PlainFrame({ block, mode, onChange, view, Body }: Readonly<Props & { vi
   const automatic = i18n._(view.label);
   return <section className={css.gadgetFrame} aria-label={block.name || automatic}>
     <GadgetTitleLine title={automatic} name={block.name} hidden={block.hideName} mode={mode} isNumber={false} onName={name => onChange?.({ name: name || undefined }, "name")} />
-    <div className={css.gadgetFrameBody}><ResettableGadgetBoundary kind={block.kind} mode={mode} retry={() => {}}><Body block={block} /></ResettableGadgetBoundary></div>
+    <div data-gadget-body="" className={css.gadgetFrameBody}><ResettableGadgetBoundary kind={block.kind} mode={mode} retry={() => {}}><Body block={block} /></ResettableGadgetBoundary></div>
   </section>;
 }
 
@@ -108,7 +108,7 @@ function DataFrame({ block, data, mode, scope, onChange, view }: Readonly<Props 
       {mode === "edit" && drawing && state.kind !== "not_set_up" && state.kind !== "locked" ? <GadgetToolbar kind={block.kind} opened={settingsOpen} setOpened={setSettingsOpen}><GadgetSettingsContext.Provider value={{ blockId: block.id, result: state.kind === "ready" && state.result.type === "rows" ? state.result.rows : undefined, showTitleControl: showTitle }}><Suspense fallback={null}>{drawing.renderSettings({ settings: block.settings, onChange: saveSettings })}</Suspense></GadgetSettingsContext.Provider></GadgetToolbar> : null}
     </GadgetTitleLine>}
     <GadgetFilterLine />
-    <div className={css.gadgetFrameBody}><ResettableGadgetBoundary kind={block.kind} mode={mode} retry={retry}>
+    <div data-gadget-body="" className={css.gadgetFrameBody}><ResettableGadgetBoundary kind={block.kind} mode={mode} retry={retry}>
       {state.kind === "locked" ? <Trans>This part can't be changed here. It's kept as it is.</Trans> : state.kind === "not_set_up" ? block.kind === "chart" ? <GadgetSetupCard kind="chart" settings={block.settings as ChartGadgetSettings} onChange={saveSettings} onAdded={added} /> : block.kind === "number" ? <NumberSetupCard settings={block.settings as NumberGadgetSettings} onChange={saveSettings} onAdded={added} /> : <MapSetupCard settings={block.settings as MapGadgetSettings} onChange={saveSettings} onAdded={added} /> : state.kind === "ready" && drawing ? <div className={state.isRefreshing ? css.refreshing : css.drawing}>{drawing.renderWidget({ block, data, filters: scope.applied, mode })}</div> : <GadgetStateMessage state={state} mode={mode} isMap={block.kind === "map"} retry={retry} choose={() => setSettingsOpen(true)} />}
     </ResettableGadgetBoundary></div>
     <span className={css.live} aria-live="polite">{announcement}</span>

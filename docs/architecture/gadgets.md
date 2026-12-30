@@ -5,6 +5,10 @@ dashboard tile, a dataset, a map, a case type, or another case. "Gadget" is
 the umbrella term in code, schema, and docs only. The UI never says it: each
 gadget is called by its own noun, and the verbs are "link" and "embed".
 
+A data page also contains chart, number, and map blocks called gadgets in code.
+Those blocks draw content on a page. The gadget references on this page are
+links and embeds in comments and chat; they refer to workspace resources.
+
 This page is the registry of which tables are gadgets, which never will be,
 and which are not gadgets yet. The design is in
 [gadget-references-design.md](../archive/gadget-references-design.md).

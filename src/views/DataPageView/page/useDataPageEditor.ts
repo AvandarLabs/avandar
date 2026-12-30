@@ -23,7 +23,10 @@ function _focusGadget(options: {
   const host = widgetHosts.getSnapshot().find(({ block }) => {
     return block.id === blockId;
   });
-  const control = host?.element.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+  const body = host?.element.querySelector("[data-gadget-body]");
+  const control =
+    body?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ??
+    host?.element.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
   control?.focus();
   return control !== null && control !== undefined;
 }

@@ -1,5 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { BarChart as MantineBarChart } from "@mantine/charts";
+import { useLingui } from "@lingui/react/macro";
+import { Rectangle } from "recharts";
 import { buildMantineAxisLabelProps } from "@/lib/ui/viz/axis/buildMantineAxisLabelProps";
 import { useBarChartStyleProps } from "@/lib/ui/viz/axis/useBarChartStyleProps";
 import { useDateAxisFormatters } from "@/lib/ui/viz/axis/useDateAxisFormatters";
@@ -8,7 +10,7 @@ import { renderXYComposite } from "@/lib/ui/viz/renderXYComposite";
 import type { BarSeries } from "$/models/vizs/UiVizConfig/UiVizConfig.types";
 import type { ChartStyleProps } from "@/lib/ui/viz/applyChartStyle/applyChartStyle";
 import type { XYChartProps } from "@/lib/ui/viz/ChartTypes";
-import type { BarProps } from "recharts";
+import type { BarProps, BarShapeProps } from "recharts";
 
 type Props = XYChartProps & {
   /**
@@ -81,6 +83,7 @@ function useBarChartSetup(props: Props): {
 
 /** Renders bar chart. */
 export function BarChart(props: Props): JSX.Element {
+  const { t } = useLingui();
   const { height = 500, withLegend = false, layout = "group", barGap } = props;
   const { allBars, tooltipProps, styleProps } = useBarChartSetup(props);
 
@@ -112,7 +115,23 @@ export function BarChart(props: Props): JSX.Element {
         return { name: s.key, label: s.label, color: s.color };
       })}
       barProps={(s) => {
-        return _getBarProps({ barSeries, seriesName: s.name });
+        return {
+          ..._getBarProps({ barSeries, seriesName: s.name }),
+          shape: (bar: BarShapeProps) => {
+            const row = props.data[bar.index];
+            const x = row?.[props.xAxisKey];
+            const category = tooltipProps?.labelFormatter(x) ?? String(x ?? "");
+            const series = s.label ?? s.name;
+            const value = String(row?.[s.name] ?? "");
+            return (
+              <Rectangle
+                {...bar}
+                role="img"
+                aria-label={t`${category}, ${series}: ${value}`}
+              />
+            );
+          },
+        };
       }}
       barChartProps={{
         margin: chartMargin,

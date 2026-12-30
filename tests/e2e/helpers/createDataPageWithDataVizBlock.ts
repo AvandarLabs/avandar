@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 export type SeededVizConfig =
   | { vizType: "table" }
+  | { vizType: "plugin"; pluginId: string; pluginVizId: string; columnSettings: Record<string, string>; settings: Record<string, string> }
   | {
       vizType: "bar";
       xAxisKey: string;
@@ -56,6 +57,10 @@ type CreateDataPageWithDataVizBlockOptions = Readonly<{
   rawSql: string;
   vizConfig: SeededVizConfig;
   name?: string;
+  additionalBlocks?: ReadonlyArray<{
+    rawSql: string;
+    vizConfig: Exclude<SeededVizConfig, { vizType: "plugin" }>;
+  }>;
 }> &
   (
     | Readonly<{ visibility?: "draft"; snapshotRevision?: undefined }>
@@ -86,6 +91,7 @@ function _makeDataVizContent(
         },
         vizType: options.vizConfig.vizType,
         vizConfig: options.vizConfig,
+        ...(options.vizConfig.vizType === "plugin" ? { columnBindingVersion: 0, globalFilterSubscription: { mode: "all", subscribedFilterIds: [] }, localFilters: [] } : {}),
       },
     },
   ];
@@ -109,8 +115,17 @@ export async function createDataPageWithDataVizBlock(
   });
   const config = DataPageSeedHelpers.makeDataPageConfigFromContent({
     title: dataPageName,
-    content: _makeDataVizContent({ blockId, rawSql, vizConfig }),
+    content: [
+      ..._makeDataVizContent({ blockId, rawSql, vizConfig }),
+      ...(options.additionalBlocks ?? []).flatMap((block) =>
+        _makeDataVizContent({ ...block, blockId: crypto.randomUUID() }),
+      ),
+    ],
   });
+  if (vizConfig.vizType === "plugin") {
+    const root = config.root as { props: Record<string, unknown> };
+    root.props.schemaVersion = 5;
+  }
   const dataPageSeed = {
     admin,
     config,
