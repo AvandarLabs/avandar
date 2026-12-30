@@ -17,11 +17,46 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotState";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
+  LocationSnapshotConsumptionProof,
   LocationSnapshotKind,
   LocationSnapshotProof,
   PendingLocationSnapshot,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
 import type { Query, QueryClient } from "@tanstack/react-query";
+
+/** Extracts a frozen consumption proof from a live `LocationSnapshotProof`. */
+export function toConsumptionProof(
+  proof: LocationSnapshotProof,
+): LocationSnapshotConsumptionProof {
+  return Object.freeze({
+    kind: proof.kind,
+    datasetId: proof.datasetId,
+    snapshotEpoch: proof.snapshotEpoch,
+    foundEpoch: proof.foundEpoch,
+    bindingRevision: proof.bindingRevision,
+    requestId: proof.requestId,
+  });
+}
+
+/**
+ * Reports whether a previously consumed location snapshot proof still matches
+ * the active per-dataset snapshot epochs and known binding revision.
+ */
+export function isConsumptionProofCurrent(
+  proof: LocationSnapshotConsumptionProof,
+): boolean {
+  if (getDatasetSnapshotEpoch(proof.datasetId) !== proof.snapshotEpoch) {
+    return false;
+  }
+  const knownRevision = getKnownBindingRevision(proof.datasetId);
+  if (knownRevision !== undefined && knownRevision !== proof.bindingRevision) {
+    return false;
+  }
+  if (proof.kind === "binding") {
+    return true;
+  }
+  return getDatasetFoundEpoch(proof.datasetId) === proof.foundEpoch;
+}
 
 /** Reports whether proof scope, epochs, and binding revision are current. */
 export function isProofScopeAndEpochsCurrent(

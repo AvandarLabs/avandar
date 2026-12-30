@@ -12,12 +12,27 @@ import {
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { isLocationAuthDeniedError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
+import {
+  assertLocationSnapshotsCurrent,
+  getObsoleteSnapshotDatasetIds,
+  LocationSnapshotObsoleteError,
+  markSnapshotObsoleteErrorRetired,
+} from "@/clients/qetl/QueryMediator/locationSnapshotObsolete";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import type { DatasetLocationSnapshotProofs } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
 import type { WorkspaceRunnerAuthorization } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+
+export {
+  assertLocationSnapshotsCurrent,
+  getObsoleteSnapshotDatasetIds,
+  isSnapshotObsoleteErrorRetired,
+  LocationSnapshotObsoleteError,
+  markSnapshotObsoleteErrorRetired,
+} from "@/clients/qetl/QueryMediator/locationSnapshotObsolete";
 
 /** Inputs for checking active workspace auth and dependency tickets. */
 export type QueryScopeGuardOptions = Readonly<{
@@ -30,6 +45,7 @@ export type RetireObsoleteDatasetsOptions = QueryScopeGuardOptions &
   Readonly<{
     datasetIds: readonly Dataset.Id[];
     uncommittedDatasetIds?: readonly Dataset.Id[];
+    obsoleteSnapshotDatasetIds?: readonly Dataset.Id[];
     datasetDuckDbLease: DatasetDuckDbLease;
   }>;
 
@@ -37,12 +53,17 @@ export type RetireObsoleteDatasetsOptions = QueryScopeGuardOptions &
  * Inputs for running one async step under an active leased scope guard.
  *
  * Passed by `queryRunner` and `queryRunnerRelationLoading` to retire obsolete
- * dataset views under the held lease if scope changes before completion or on
- * rejection.
+ * dataset views under the held lease if scope or snapshots change before
+ * completion or on rejection.
  */
 export type RunWithLeasedScopeGuardOptions<Result> =
   RetireObsoleteDatasetsOptions &
-    Readonly<{ operation: () => Promise<Result> }>;
+    Readonly<{
+      operation: () => Promise<Result>;
+      snapshotProofsByDatasetId?: Readonly<
+        Record<string, DatasetLocationSnapshotProofs>
+      >;
+    }>;
 
 /** Inputs for linking final DuckDB SQL cancellation to scope revocations. */
 export type ScopeLinkedSignalOptions = QueryScopeGuardOptions &
@@ -93,6 +114,36 @@ export function assertDependencyTicketsCurrent(
   Object.values(tickets).forEach((ticket) => {
     LocationReadScope.assertCurrent(ticket);
   });
+}
+
+/**
+ * Captures per-dataset location read scope tickets for a workspace runner
+ * session, or returns `undefined` for `stored` or non-workspace sessions.
+ */
+export function captureDependencyTickets(
+  options: Readonly<{
+    workspaceAuthorization?: WorkspaceRunnerAuthorization;
+    datasetColumnSource?: "catalog" | "stored";
+    queryDependencies: readonly Dataset.Id[];
+  }>,
+): Readonly<Record<string, LocationReadScopeTicket>> | undefined {
+  const { workspaceAuthorization: auth, datasetColumnSource } = options;
+  if (auth === undefined || datasetColumnSource === "stored") {
+    return undefined;
+  }
+  assertWorkspaceAuthorizationCurrent(auth);
+  return Object.fromEntries(
+    options.queryDependencies.map((datasetId) => {
+      return [
+        datasetId,
+        LocationReadScope.capture({
+          userId: auth.userId,
+          workspaceId: auth.workspaceId,
+          datasetId,
+        }),
+      ];
+    }),
+  );
 }
 
 /** Asserts that workspace auth and every dependency ticket are current. */
@@ -151,6 +202,11 @@ function _selectObsoleteDatasetIds(
   });
   options.uncommittedDatasetIds?.forEach((datasetId) => {
     obsoleteIds.add(datasetId);
+  });
+  options.obsoleteSnapshotDatasetIds?.forEach((datasetId) => {
+    if (options.datasetDuckDbLease.datasetIds.has(datasetId)) {
+      obsoleteIds.add(datasetId);
+    }
   });
   if (isWorkspaceObsolete) {
     LocationReadScope.getTrackedJoinedDatasetIds().forEach((datasetId) => {
@@ -237,12 +293,25 @@ export async function runWithLeasedScopeGuard<Result>(
   try {
     const result = await options.operation();
     assertQueryScopeCurrent(options);
+    assertLocationSnapshotsCurrent(options.snapshotProofsByDatasetId);
     return result;
   } catch (error: unknown) {
     const scopeError = getQueryScopeErrorIfObsolete(options);
     if (scopeError !== undefined) {
       await retireObsoleteDatasetsUnderLease(options);
       throw isLocationAuthDeniedError(error) ? error : scopeError;
+    }
+    const obsoleteSnapshotDatasetIds = getObsoleteSnapshotDatasetIds(
+      options.snapshotProofsByDatasetId,
+    );
+    if (obsoleteSnapshotDatasetIds.length > 0) {
+      await retireObsoleteDatasetsUnderLease({
+        ...options,
+        obsoleteSnapshotDatasetIds,
+      });
+      throw markSnapshotObsoleteErrorRetired(
+        new LocationSnapshotObsoleteError(obsoleteSnapshotDatasetIds),
+      );
     }
     throw error;
   }

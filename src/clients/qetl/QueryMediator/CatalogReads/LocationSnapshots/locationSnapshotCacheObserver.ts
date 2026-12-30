@@ -19,6 +19,7 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotProofPromotion";
 import {
   advanceAllTrackedSnapshotEpochs,
+  advanceCatalogTransitionSnapshotEpochs,
   advanceDatasetFoundEpoch,
   advanceDatasetSnapshotEpoch,
   clearAllMetadataForQuery,
@@ -26,7 +27,9 @@ import {
   clearLatestRequestId,
   getAllTrackedDatasetIds,
   getCatalogQueryKindFromKey,
+  getDatasetFoundEpoch,
   getDatasetIdsFromQueryKey,
+  getKnownBindingRevision,
   getProofForQuery,
   invalidateLocationProjection,
   isInternalQueryUpdate,
@@ -60,7 +63,9 @@ function _ensureScopeSubscription(): void {
       return;
     }
     if (event.scope === "catalog") {
-      advanceAllTrackedSnapshotEpochs();
+      advanceCatalogTransitionSnapshotEpochs(
+        LocationReadScope.getTrackedJoinedDatasetIds(),
+      );
       return;
     }
     advanceAllTrackedSnapshotEpochs();
@@ -86,6 +91,19 @@ function _getAffectedDatasetIds(query: Query): Dataset.Id[] {
   return keyIds.length > 0 ? keyIds : getAllTrackedDatasetIds();
 }
 
+function _isOrdinaryUnboundCatalogTransition(
+  options: Readonly<{ datasetId: Dataset.Id; kind: LocationSnapshotKind }>,
+): boolean {
+  const { datasetId, kind } = options;
+  return (
+    isInCatalogOnlyCacheTransition() &&
+    kind === "binding" &&
+    getKnownBindingRevision(datasetId) === null &&
+    getDatasetFoundEpoch(datasetId) === 0 &&
+    !LocationReadScope.getTrackedJoinedDatasetIds().includes(datasetId)
+  );
+}
+
 function _advanceEpochsAndInvalidate(
   options: Readonly<{
     datasetIds: readonly Dataset.Id[];
@@ -95,14 +113,22 @@ function _advanceEpochsAndInvalidate(
 ): void {
   const { datasetIds, kind, clearBothRequestSlots } = options;
   datasetIds.forEach((datasetId) => {
+    const preserveUnboundEpochs = _isOrdinaryUnboundCatalogTransition({
+      datasetId,
+      kind,
+    });
     if (kind === "binding") {
       clearKnownBindingRevision(datasetId);
-      advanceDatasetSnapshotEpoch(datasetId);
+      if (!preserveUnboundEpochs) {
+        advanceDatasetSnapshotEpoch(datasetId);
+      }
       if (clearBothRequestSlots) {
         clearLatestRequestId({ kind: "binding", datasetId });
       }
     }
-    advanceDatasetFoundEpoch(datasetId);
+    if (!preserveUnboundEpochs) {
+      advanceDatasetFoundEpoch(datasetId);
+    }
     clearLatestRequestId({
       kind: clearBothRequestSlots ? "found" : kind,
       datasetId,

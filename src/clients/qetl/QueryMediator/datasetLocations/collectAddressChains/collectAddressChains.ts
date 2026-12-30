@@ -11,6 +11,7 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { buildCollectAddressChainsResult } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/buildCollectAddressChainsResult";
 import {
   assertAuthorizedCollectorDataset,
@@ -27,6 +28,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import type { LocationSnapshotConsumptionProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { ValidatedCollectAddressChainsOptions } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChainsPolicyHelpers";
 import type { ValidatedCollectorCatalog } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/readValidatedCollectorCatalog";
 import type {
@@ -106,15 +108,40 @@ function _buildLeasedScopeGuard(context: LeasedCollectionContext) {
   };
 }
 
+type VerifiedFoundSnapshot = Readonly<{
+  rows: GeocodedAddress.T[];
+  bindingProof: LocationSnapshotConsumptionProof;
+  foundProof: LocationSnapshotConsumptionProof | undefined;
+}>;
+
+function _assertProofStillCurrent(
+  proof: LocationSnapshotConsumptionProof | undefined,
+): void {
+  if (
+    proof !== undefined &&
+    !LocationSnapshots.isConsumptionProofCurrent(proof)
+  ) {
+    throw new Error(LOCATION_SETTINGS_CHANGED_ERROR_MESSAGE);
+  }
+}
+
 async function _assertCatalogCoherent(
-  context: LeasedCollectionContext,
+  options: Readonly<{
+    context: LeasedCollectionContext;
+    requireBindingProofCurrent: boolean;
+  }>,
 ): Promise<ValidatedCollectorCatalog> {
+  const { context, requireBindingProofCurrent } = options;
   const refreshedCatalog = await readValidatedCollectorCatalog({
     runnerOptions: context.runnerOptions,
     auth: context.auth,
     ticket: context.ticket,
     selectedNames: context.validatedOptions.addressColumnOriginalNames,
   });
+  if (requireBindingProofCurrent) {
+    _assertProofStillCurrent(context.catalog.bindingProof);
+  }
+  _assertProofStillCurrent(refreshedCatalog.bindingProof);
   if (
     refreshedCatalog.bindingRevision !== context.catalog.bindingRevision ||
     refreshedCatalog.matchesActiveBinding !==
@@ -131,7 +158,10 @@ async function _revalidatePostQueueContext(
   const postQueueCatalog = await runWithLeasedScopeGuard({
     ..._buildLeasedScopeGuard(context),
     operation: () => {
-      return _assertCatalogCoherent(context);
+      return _assertCatalogCoherent({
+        context,
+        requireBindingProofCurrent: false,
+      });
     },
   });
   return { ...context, catalog: postQueueCatalog };
@@ -202,23 +232,42 @@ async function _assertPhysicalStoredHeaders(
 
 async function _readVerifiedFoundSnapshot(
   context: LeasedCollectionContext,
-): Promise<GeocodedAddress.T[]> {
+): Promise<VerifiedFoundSnapshot> {
   return await runWithLeasedScopeGuard({
     ..._buildLeasedScopeGuard(context),
     operation: async () => {
-      const currentCatalog = await _assertCatalogCoherent(context);
+      const currentCatalog = await _assertCatalogCoherent({
+        context,
+        requireBindingProofCurrent: true,
+      });
       if (
         !currentCatalog.matchesActiveBinding ||
         currentCatalog.binding === null
       ) {
-        return [];
+        _assertProofStillCurrent(currentCatalog.bindingProof);
+        return {
+          rows: [],
+          bindingProof: currentCatalog.bindingProof,
+          foundProof: undefined,
+        };
       }
-      const rows = await CatalogReads.readFoundLocations(
-        context.ticket,
-        currentCatalog.binding,
-      );
-      await _assertCatalogCoherent(context);
-      return rows;
+      const { rows, proof: foundProof } =
+        await CatalogReads.readFoundLocationsWithProof(
+          context.ticket,
+          currentCatalog.binding,
+        );
+      if (foundProof === undefined) {
+        throw new Error(LOCATION_SETTINGS_CHANGED_ERROR_MESSAGE);
+      }
+      _assertProofStillCurrent(currentCatalog.bindingProof);
+      _assertProofStillCurrent(foundProof);
+      await _assertCatalogCoherent({
+        context,
+        requireBindingProofCurrent: true,
+      });
+      _assertProofStillCurrent(currentCatalog.bindingProof);
+      _assertProofStillCurrent(foundProof);
+      return { rows, bindingProof: currentCatalog.bindingProof, foundProof };
     },
   });
 }
@@ -249,11 +298,13 @@ async function _runLeasedCollection(
       });
     },
   });
-  const foundLocations = await _readVerifiedFoundSnapshot(activeContext);
+  const foundSnapshot = await _readVerifiedFoundSnapshot(activeContext);
   assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
+  _assertProofStillCurrent(foundSnapshot.bindingProof);
+  _assertProofStillCurrent(foundSnapshot.foundProof);
   return buildCollectAddressChainsResult({
     distinctAddresses,
-    foundLocations,
+    foundLocations: foundSnapshot.rows,
     countryName,
     onlyMissing: validatedOptions.onlyMissing,
     limit: validatedOptions.limit,

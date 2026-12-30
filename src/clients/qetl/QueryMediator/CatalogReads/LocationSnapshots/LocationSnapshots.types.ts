@@ -21,6 +21,16 @@ export type LocationSnapshotValue =
   | null
   | readonly GeocodedAddress.T[];
 
+/** Lightweight consumption proof capturing snapshot epochs and binding rev. */
+export type LocationSnapshotConsumptionProof = Readonly<{
+  kind: LocationSnapshotKind;
+  datasetId: Dataset.Id;
+  snapshotEpoch: number;
+  foundEpoch: number;
+  bindingRevision: string | null;
+  requestId: number;
+}>;
+
 /** Scope and revision proof attached weakly to a cached location Query. */
 export type LocationSnapshotProof = Readonly<{
   kind: LocationSnapshotKind;

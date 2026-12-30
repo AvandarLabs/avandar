@@ -22,7 +22,10 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import type { DatasetLocationsCatalog } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
+import type {
+  DatasetLocationsCatalog,
+  DatasetLocationSnapshotProofs,
+} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
 import type {
   AcquiredRelationBytes,
   DatasetColumnSource,
@@ -266,6 +269,8 @@ async function _loadMissingRelations(
   const { cachedRelations, fetchedRelationBytes } =
     await runWithLeasedScopeGuard({
       ...options.scopeGuard,
+      snapshotProofsByDatasetId:
+        options.catalog.locations.snapshotProofsByDatasetId,
       operation: () => {
         return _acquireRelations({
           datasetIds: options.datasetIds,
@@ -321,6 +326,7 @@ async function _probeMissingRelations(
         });
   const notInQueryableTier = await runWithLeasedScopeGuard({
     ...scopeGuard,
+    snapshotProofsByDatasetId: catalog.locations.snapshotProofsByDatasetId,
     operation: () => {
       return probeRelationCache(
         queryOptions.queryDependencies,
@@ -348,7 +354,7 @@ export async function loadQueryRelations(
     runQuery: QetlRunQuery;
     runnerOptions: QetlRunnerOptions;
   }>,
-): Promise<void> {
+): Promise<Readonly<Record<string, DatasetLocationSnapshotProofs>>> {
   const { queryOptions, runnerOptions } = options;
   const datasetColumnSource = runnerOptions.datasetColumnSource ?? "catalog";
   const scopeGuard = _buildLeasedScopeGuard({
@@ -382,4 +388,5 @@ export async function loadQueryRelations(
     neededByDatasetId,
     scopeGuard,
   });
+  return catalog.locations.snapshotProofsByDatasetId ?? {};
 }

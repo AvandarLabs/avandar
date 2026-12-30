@@ -57,6 +57,7 @@ describe("loadDatasetLocations mixed catalog reads", () => {
       bindingByDatasetId: {},
       locationColumnsByDatasetId: {},
       locationJoinByDatasetId: {},
+      snapshotProofsByDatasetId: {},
       stampByDatasetId: {},
       stateByDatasetId: {},
     });

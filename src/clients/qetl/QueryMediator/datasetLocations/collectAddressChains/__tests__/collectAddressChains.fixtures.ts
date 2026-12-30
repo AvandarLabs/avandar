@@ -4,6 +4,7 @@
  */
 
 import { Model } from "@avandar/models";
+import { QueryClient } from "@tanstack/react-query";
 import { vi } from "vitest";
 import { makePrincipalKeyFromWorkspaceSession } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -325,6 +326,16 @@ export function setupCollectorCatalogMocks(): CollectorCatalogMocks {
     },
   });
   return { getColumnsMock, getBindingMock, getFoundMock };
+}
+
+/** Installs a 6-minute `QueryClient` on `CatalogReads` and scope for tests. */
+export function installTimedCollectorQueryClient(): QueryClient {
+  const timedClient = new QueryClient({
+    defaultOptions: { queries: { staleTime: 6 * 60 * 1000, retry: false } },
+  });
+  CatalogReads.setDependenciesForTest({ queryClient: timedClient });
+  LocationReadScope.setDependenciesForTest({ queryClient: timedClient });
+  return timedClient;
 }
 
 /** Re-exports binding factory for concise collector test imports. */

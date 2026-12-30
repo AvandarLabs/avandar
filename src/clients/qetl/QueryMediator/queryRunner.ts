@@ -1,6 +1,5 @@
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
-import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { loadConceptRelations } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptRelations";
 import { getConceptSpineTableNameFromRef } from "@/clients/qetl/QueryMediator/conceptRelation/loadConceptSpine/loadConceptSpine";
 import { expandRelationRefs } from "@/clients/qetl/QueryMediator/expandRelationRefs/expandRelationRefs";
@@ -9,7 +8,11 @@ import {
   assertDependencyTicketsCurrent,
   assertQueryScopeCurrent,
   assertWorkspaceAuthorizationCurrent,
+  captureDependencyTickets,
   createScopeLinkedQuerySignal,
+  isSnapshotObsoleteErrorRetired,
+  LocationSnapshotObsoleteError,
+  retireObsoleteDatasetsUnderLease,
   runWithLeasedScopeGuard,
 } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -18,41 +21,15 @@ import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoo
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { ConceptRelationPlan } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
+import type { DatasetLocationSnapshotProofs } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/loadDatasetLocations";
 import type {
   QetlRunnerOptions,
   QetlRunQuery,
   RunLeasedQueryOptions,
   RunQetlQueryOptions,
 } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type { QueryScopeGuardOptions } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import type { UnknownObject } from "@avandar/utils";
-
-function _captureDependencyTickets(
-  options: Readonly<{
-    runnerOptions: QetlRunnerOptions;
-    queryDependencies: readonly Dataset.Id[];
-  }>,
-): Readonly<Record<string, LocationReadScopeTicket>> | undefined {
-  const auth = options.runnerOptions.workspaceAuthorization;
-  if (
-    auth === undefined ||
-    options.runnerOptions.datasetColumnSource === "stored"
-  ) {
-    return undefined;
-  }
-  assertWorkspaceAuthorizationCurrent(auth);
-  return Object.fromEntries(
-    options.queryDependencies.map((datasetId) => {
-      return [
-        datasetId,
-        LocationReadScope.capture({
-          userId: auth.userId,
-          workspaceId: auth.workspaceId,
-          datasetId,
-        }),
-      ];
-    }),
-  );
-}
 
 async function _validateExpandedDependencies(
   options: Readonly<{
@@ -99,17 +76,24 @@ async function _runFinalDuckDbQuery<RowObject extends UnknownObject>(
       );
 }
 
+type LeasedQueryContext = Readonly<{
+  runnerOptions: QetlRunnerOptions;
+  queryOptions: RunLeasedQueryOptions;
+  runQuery: QetlRunQuery;
+}>;
+
+type SnapshotProofMap = Readonly<Record<string, DatasetLocationSnapshotProofs>>;
+
 async function _executeScopedFinalSql<RowObject extends UnknownObject>(
   options: Readonly<{
     runnerOptions: QetlRunnerOptions;
     queryOptions: RunLeasedQueryOptions;
+    scopeGuard: QueryScopeGuardOptions;
+    snapshotProofsByDatasetId: SnapshotProofMap;
   }>,
 ): Promise<Blob | QueryResult.T<RowObject>> {
-  const { runnerOptions, queryOptions } = options;
-  const scopeGuard = {
-    workspaceAuthorization: runnerOptions.workspaceAuthorization,
-    ticketsByDatasetId: queryOptions.locationReadScopeTicketsByDatasetId,
-  };
+  const { runnerOptions, queryOptions, scopeGuard, snapshotProofsByDatasetId } =
+    options;
   const { signal, cleanup } = createScopeLinkedQuerySignal({
     ...scopeGuard,
     signal: queryOptions.signal,
@@ -119,6 +103,7 @@ async function _executeScopedFinalSql<RowObject extends UnknownObject>(
       ...scopeGuard,
       datasetIds: queryOptions.queryDependencies,
       datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+      snapshotProofsByDatasetId,
       operation: () => {
         return _runFinalDuckDbQuery<RowObject>({
           runnerOptions,
@@ -132,12 +117,36 @@ async function _executeScopedFinalSql<RowObject extends UnknownObject>(
   }
 }
 
+async function _runLeasedQueryAttempt<RowObject extends UnknownObject>(
+  options: LeasedQueryContext &
+    Readonly<{ scopeGuard: QueryScopeGuardOptions }>,
+): Promise<Blob | QueryResult.T<RowObject>> {
+  const { runnerOptions, queryOptions, scopeGuard } = options;
+  const snapshotProofsByDatasetId = await loadQueryRelations(options);
+  // Strictly after the datasets: a concept's view reads their `ava_rows_`
+  // views, and DuckDB binds a view's sources when it is defined.
+  await runWithLeasedScopeGuard({
+    ...scopeGuard,
+    datasetIds: queryOptions.queryDependencies,
+    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+    snapshotProofsByDatasetId,
+    operation: () => {
+      return loadConceptRelations({
+        conceptRelations: queryOptions.conceptRelations,
+        datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+      });
+    },
+  });
+  return await _executeScopedFinalSql<RowObject>({
+    runnerOptions,
+    queryOptions,
+    scopeGuard,
+    snapshotProofsByDatasetId,
+  });
+}
+
 async function _runLeasedQuery<RowObject extends UnknownObject>(
-  options: Readonly<{
-    runnerOptions: QetlRunnerOptions;
-    queryOptions: RunLeasedQueryOptions;
-    runQuery: QetlRunQuery;
-  }>,
+  options: LeasedQueryContext,
 ): Promise<Blob | QueryResult.T<RowObject>> {
   const { runnerOptions, queryOptions } = options;
   const scopeGuard = {
@@ -149,24 +158,31 @@ async function _runLeasedQuery<RowObject extends UnknownObject>(
     datasetIds: queryOptions.queryDependencies,
     datasetDuckDbLease: queryOptions.datasetDuckDbLease,
   });
-  await loadQueryRelations(options);
-  // Strictly after the datasets: a concept's view reads their `ava_rows_`
-  // views, and DuckDB binds a view's sources when it is defined.
-  await runWithLeasedScopeGuard({
-    ...scopeGuard,
-    datasetIds: queryOptions.queryDependencies,
-    datasetDuckDbLease: queryOptions.datasetDuckDbLease,
-    operation: () => {
-      return loadConceptRelations({
-        conceptRelations: queryOptions.conceptRelations,
-        datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await _runLeasedQueryAttempt<RowObject>({
+        ...options,
+        scopeGuard,
       });
-    },
-  });
-  return await _executeScopedFinalSql<RowObject>({
-    runnerOptions,
-    queryOptions,
-  });
+    } catch (error: unknown) {
+      if (!(error instanceof LocationSnapshotObsoleteError)) {
+        throw error;
+      }
+      if (!isSnapshotObsoleteErrorRetired(error)) {
+        await retireObsoleteDatasetsUnderLease({
+          ...scopeGuard,
+          datasetIds: queryOptions.queryDependencies,
+          obsoleteSnapshotDatasetIds: error.datasetIds,
+          datasetDuckDbLease: queryOptions.datasetDuckDbLease,
+        });
+      }
+      assertQueryScopeCurrent(scopeGuard);
+      if (attempt > 0) {
+        throw error;
+      }
+    }
+  }
+  throw new LocationSnapshotObsoleteError(queryOptions.queryDependencies);
 }
 
 /**
@@ -267,6 +283,19 @@ function _toLeasedQueryOptions(
   };
 }
 
+function _captureRunnerTickets(
+  options: Readonly<{
+    runnerOptions: QetlRunnerOptions;
+    datasetIds: readonly Dataset.Id[];
+  }>,
+) {
+  return captureDependencyTickets({
+    workspaceAuthorization: options.runnerOptions.workspaceAuthorization,
+    datasetColumnSource: options.runnerOptions.datasetColumnSource,
+    queryDependencies: options.datasetIds,
+  });
+}
+
 async function _prepareAuthorizedQueryPlan(
   options: Readonly<{
     runnerOptions: QetlRunnerOptions;
@@ -282,9 +311,9 @@ async function _prepareAuthorizedQueryPlan(
   );
   // Capture tickets for direct dependencies immediately so a revocation during
   // concept planning cannot be masked by capturing at a post-revocation epoch.
-  const namedTickets = _captureDependencyTickets({
+  const namedTickets = _captureRunnerTickets({
     runnerOptions,
-    queryDependencies: namedDatasetIds,
+    datasetIds: namedDatasetIds,
   });
   const conceptRelations = await _getConceptRelationPlans(options);
   assertWorkspaceAuthorizationCurrent(auth);
@@ -299,9 +328,9 @@ async function _prepareAuthorizedQueryPlan(
     queryDependencies,
   });
   assertDependencyTicketsCurrent(namedTickets);
-  const expandedTickets = _captureDependencyTickets({
+  const expandedTickets = _captureRunnerTickets({
     runnerOptions,
-    queryDependencies: expandedOnlyIds,
+    datasetIds: expandedOnlyIds,
   });
   const locationReadScopeTicketsByDatasetId =
     namedTickets === undefined && expandedTickets === undefined

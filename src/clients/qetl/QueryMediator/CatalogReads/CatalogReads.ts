@@ -2,7 +2,6 @@ import { getIsOnline } from "@avandar/browser-utils";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
 import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
 import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
-import { isSnapshotProofFreshByTime } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsAuthorization";
 import {
   executeBindingRead,
   executeFoundLocationsRead,
@@ -11,10 +10,8 @@ import {
   buildFoundLocationsQuery,
   buildGeocodingBindingQuery,
 } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsQueryBuilders";
-import {
-  LocationReadScope,
-  LocationReadScopeError,
-} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { readScopedLocationSnapshot } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsScopedSnapshot";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { getScopeDependencies } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
 import {
   EMPTY_FOUND_LOCATIONS,
@@ -29,23 +26,27 @@ import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/Geocoded
 import type {
   CatalogQuery,
   CatalogReadsTestDependencies,
-  FreshSnapshotLookupOptions,
-  TicketReadOptions,
 } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import type {
-  DefaultError,
-  Query,
-  QueryClient,
-  QueryFunctionContext,
-  QueryKey,
-  QueryOptions,
-} from "@tanstack/react-query";
+import type { LocationSnapshotConsumptionProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
+import type { Query, QueryClient } from "@tanstack/react-query";
 
 export type {
   CatalogQuery,
   CatalogReadsTestDependencies,
 } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
+
+/** Binding value paired with its frozen consumption proof. */
+export type GeocodingBindingReadWithProof = Readonly<{
+  binding: DatasetGeocodingBinding.T | null;
+  proof: LocationSnapshotConsumptionProof;
+}>;
+
+/** Found-location rows paired with their optional frozen consumption proof. */
+export type FoundLocationsReadWithProof = Readonly<{
+  rows: GeocodedAddress.T[];
+  proof: LocationSnapshotConsumptionProof | undefined;
+}>;
 
 let testDependencies: CatalogReadsTestDependencies = {};
 
@@ -78,163 +79,20 @@ function _getAuthDependencies() {
   };
 }
 
-function _readFreshVerifiedSnapshot<Data>(
-  options: FreshSnapshotLookupOptions,
-): { hit: true; value: Data } | { hit: false } {
-  const { queryClient, kind, ticket, bindingRevision } = options;
-  const prepared = LocationSnapshots.prepareQueryBeforeFetch(options);
-  const expectedRevision = kind === "found" ? bindingRevision : undefined;
-  const proof =
-    prepared !== undefined ? LocationSnapshots.getProof(prepared) : undefined;
-  if (
-    prepared !== undefined &&
-    proof !== undefined &&
-    LocationSnapshots.hasMatchingProof({
-      queryClient,
-      query: prepared,
-      kind,
-      ticket,
-      bindingRevision: expectedRevision,
-    }) &&
-    isSnapshotProofFreshByTime({ queryClient, query: prepared, proof })
-  ) {
-    LocationReadScope.assertCurrent(ticket);
-    return { hit: true, value: proof.snapshotValue as Data };
-  }
-  return { hit: false };
-}
-
-function _assertLiveProofAfterFetch(options: FreshSnapshotLookupOptions): void {
-  LocationReadScope.assertCurrent(options.ticket);
-  const liveQuery = options.queryClient.getQueryCache().find({
-    queryKey: options.queryKey,
-  });
-  const expectedRevision =
-    options.kind === "found" ? options.bindingRevision : undefined;
-  if (
-    liveQuery === undefined ||
-    !LocationSnapshots.hasMatchingProof({
-      queryClient: options.queryClient,
-      query: liveQuery,
-      kind: options.kind,
-      ticket: options.ticket,
-      bindingRevision: expectedRevision,
-    })
-  ) {
-    throw new LocationReadScopeError("dataset-epoch-mismatch");
-  }
-}
-
-function _restoreSharedBuilderOptions<Data>(
-  options: Readonly<{
-    queryClient: QueryClient;
-    queryKey: QueryKey;
-    buildDatasetQuery: () => CatalogQuery<Data>;
-  }>,
-): void {
-  const { queryClient, queryKey, buildDatasetQuery } = options;
-  const liveQuery = queryClient.getQueryCache().find<Data>({ queryKey });
-  if (liveQuery === undefined) {
-    return;
-  }
-  const observerWithFn = liveQuery.observers.find((observer) => {
-    return typeof observer.options.queryFn === "function";
-  });
-  const restoredOptions: QueryOptions<Data, DefaultError, Data, QueryKey> =
-    observerWithFn !== undefined
-      ? observerWithFn.options
-      : queryClient.defaultQueryOptions<
-          Data,
-          DefaultError,
-          Data | undefined,
-          Data,
-          QueryKey
-        >(buildDatasetQuery());
-  liveQuery.setOptions(restoredOptions);
-}
-
-function _createSingleUseRunnerQueryFn<Data>(
-  options: Readonly<{
-    queryClient: QueryClient;
-    queryKey: QueryKey;
-    executeFetch: (context: QueryFunctionContext) => Promise<Data>;
-    buildDatasetQuery: () => CatalogQuery<Data>;
-  }>,
-): (context: QueryFunctionContext) => Promise<Data> {
-  const { queryClient, queryKey, executeFetch, buildDatasetQuery } = options;
-  let runnerInvocationConsumed = false;
-  let runnerSignal: AbortSignal | undefined;
-  return async (context) => {
-    if (
-      !runnerInvocationConsumed ||
-      (runnerSignal !== undefined && context.signal === runnerSignal)
-    ) {
-      runnerInvocationConsumed = true;
-      runnerSignal = context.signal;
-      return await executeFetch(context);
-    }
-    const liveQuery = (context.client ?? queryClient)
-      .getQueryCache()
-      .find({ queryKey });
-    if (liveQuery !== undefined) {
-      LocationSnapshots.setExplicitRefetch({
-        query: liveQuery,
-        isExplicitRefetch: true,
-      });
-    }
-    return await buildDatasetQuery().queryFn(context);
-  };
-}
-
-async function _readScopedLocationSnapshot<Data>(
-  options: TicketReadOptions<Data>,
-): Promise<Data> {
-  const { queryClient, queryKey, kind, ticket, buildDatasetQuery } = options;
-  LocationReadScope.assertCurrent(ticket);
-  LocationSnapshots.ensureObserved(queryClient);
-  const fresh = _readFreshVerifiedSnapshot<Data>(options);
-  if (fresh.hit) {
-    return fresh.value;
-  }
-  const guardedQueryFn = _createSingleUseRunnerQueryFn({
-    queryClient,
-    queryKey,
-    executeFetch: options.executeFetch,
-    buildDatasetQuery,
-  });
-  try {
-    const result = await queryClient.fetchQuery({
-      queryKey,
-      meta: { persist: false },
-      structuralSharing: false,
-      staleTime: Number.NEGATIVE_INFINITY,
-      retry: false,
-      queryFn: guardedQueryFn,
-    });
-    _assertLiveProofAfterFetch(options);
-    return result;
-  } catch (error) {
-    if (!LocationReadScope.isCurrent(ticket)) {
-      LocationReadScope.assertCurrent(ticket);
-    }
-    throw LocationSnapshots.normalizeError({ error, kind });
-  } finally {
-    _restoreSharedBuilderOptions({ queryClient, queryKey, buildDatasetQuery });
-  }
-}
-
-async function _readGeocodingBindingWithClient(
+async function _readGeocodingBindingWithProofAndClient(
   options: Readonly<{
     ticket: Readonly<LocationReadScopeTicket>;
     queryClient: QueryClient;
     excludeFoundQuery?: Query;
   }>,
-): Promise<DatasetGeocodingBinding.T | null> {
+): Promise<GeocodingBindingReadWithProof> {
   const { ticket, queryClient, excludeFoundQuery } = options;
   const queryKey = DatasetGeocodingBindingClient.QueryKeys.getByDatasetId({
     datasetId: ticket.datasetId,
   });
-  return await _readScopedLocationSnapshot<DatasetGeocodingBinding.T | null>({
+  const snapshot = await readScopedLocationSnapshot<
+    DatasetGeocodingBinding.T | null
+  >({
     queryClient,
     queryKey,
     kind: "binding",
@@ -254,15 +112,27 @@ async function _readGeocodingBindingWithClient(
       });
     },
   });
+  return { binding: snapshot.value, proof: snapshot.proof };
 }
 
-async function _readBoundFoundLocations(
+async function _readGeocodingBindingWithClient(
+  options: Readonly<{
+    ticket: Readonly<LocationReadScopeTicket>;
+    queryClient: QueryClient;
+    excludeFoundQuery?: Query;
+  }>,
+): Promise<DatasetGeocodingBinding.T | null> {
+  const result = await _readGeocodingBindingWithProofAndClient(options);
+  return result.binding;
+}
+
+async function _readBoundFoundLocationsWithProof(
   options: Readonly<{
     ticket: Readonly<LocationReadScopeTicket>;
     binding: Readonly<DatasetGeocodingBinding.T>;
     queryClient: QueryClient;
   }>,
-): Promise<GeocodedAddress.T[]> {
+): Promise<FoundLocationsReadWithProof> {
   const { ticket, binding, queryClient } = options;
   const validatedBinding = LocationSnapshots.validateAndFreezeBinding({
     binding,
@@ -271,7 +141,7 @@ async function _readBoundFoundLocations(
   const queryKey = GeocodedAddressClient.QueryKeys.getAllByDatasetId({
     datasetId: ticket.datasetId,
   });
-  return await _readScopedLocationSnapshot<GeocodedAddress.T[]>({
+  const snapshot = await readScopedLocationSnapshot<GeocodedAddress.T[]>({
     queryClient,
     queryKey,
     kind: "found",
@@ -291,15 +161,16 @@ async function _readBoundFoundLocations(
       });
     },
   });
+  return { rows: snapshot.value, proof: snapshot.proof };
 }
 
-async function _readFoundLocationsWithClient(
+async function _readFoundLocationsWithProofAndClient(
   options: Readonly<{
     ticket: Readonly<LocationReadScopeTicket>;
     binding: Readonly<DatasetGeocodingBinding.T> | null;
     queryClient: QueryClient;
   }>,
-): Promise<GeocodedAddress.T[]> {
+): Promise<FoundLocationsReadWithProof> {
   const { ticket, binding, queryClient } = options;
   LocationReadScope.assertCurrent(ticket);
   LocationSnapshots.ensureObserved(queryClient);
@@ -309,20 +180,12 @@ async function _readFoundLocationsWithClient(
       datasetId: ticket.datasetId,
       ticket,
     });
-    return EMPTY_FOUND_LOCATIONS;
+    return { rows: EMPTY_FOUND_LOCATIONS, proof: undefined };
   }
-  return await _readBoundFoundLocations({ ticket, binding, queryClient });
-}
-
-async function _readDatasetColumns(
-  datasetIds: readonly Dataset.Id[],
-  options?: Readonly<{ allowStaleFallback?: boolean }>,
-): Promise<DatasetColumn.T[] | undefined> {
-  return await readDatasetColumnsWithFallback({
-    datasetIds,
-    queryClient: _getQueryClient(),
-    allowStaleFallback: options?.allowStaleFallback,
-    readOverride: testDependencies.getDatasetColumns,
+  return await _readBoundFoundLocationsWithProof({
+    ticket,
+    binding,
+    queryClient,
   });
 }
 
@@ -367,19 +230,50 @@ export const CatalogReads = {
       queryClient: _getQueryClient(),
     });
   },
+  /** Reads validated location settings and their consumption proof. */
+  readGeocodingBindingWithProof: (
+    ticket: Readonly<LocationReadScopeTicket>,
+  ): Promise<GeocodingBindingReadWithProof> => {
+    return _readGeocodingBindingWithProofAndClient({
+      ticket,
+      queryClient: _getQueryClient(),
+    });
+  },
   /** Reads a dataset's validated found locations under an authorized ticket. */
-  readFoundLocations: (
+  readFoundLocations: async (
     ticket: Readonly<LocationReadScopeTicket>,
     binding: Readonly<DatasetGeocodingBinding.T> | null,
   ): Promise<GeocodedAddress.T[]> => {
-    return _readFoundLocationsWithClient({
+    const result = await _readFoundLocationsWithProofAndClient({
+      ticket,
+      binding,
+      queryClient: _getQueryClient(),
+    });
+    return result.rows;
+  },
+  /** Reads validated found locations and their consumption proof. */
+  readFoundLocationsWithProof: (
+    ticket: Readonly<LocationReadScopeTicket>,
+    binding: Readonly<DatasetGeocodingBinding.T> | null,
+  ): Promise<FoundLocationsReadWithProof> => {
+    return _readFoundLocationsWithProofAndClient({
       ticket,
       binding,
       queryClient: _getQueryClient(),
     });
   },
   /** Reads dataset columns with optional cache fallback on failure. */
-  readDatasetColumns: _readDatasetColumns,
+  readDatasetColumns: (
+    datasetIds: readonly Dataset.Id[],
+    options?: Readonly<{ allowStaleFallback?: boolean }>,
+  ): Promise<DatasetColumn.T[] | undefined> => {
+    return readDatasetColumnsWithFallback({
+      datasetIds,
+      queryClient: _getQueryClient(),
+      allowStaleFallback: options?.allowStaleFallback,
+      readOverride: testDependencies.getDatasetColumns,
+    });
+  },
   /** Overrides runtime collaborators for deterministic tests. */
   setDependenciesForTest: (overrides: CatalogReadsTestDependencies): void => {
     testDependencies = { ...testDependencies, ...overrides };

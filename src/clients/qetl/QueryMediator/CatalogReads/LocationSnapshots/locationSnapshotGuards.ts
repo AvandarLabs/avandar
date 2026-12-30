@@ -31,6 +31,7 @@ import {
   setPendingPublication,
   withInternalQueryUpdate,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotState";
+import { EMPTY_FOUND_LOCATIONS } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotValidation";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type {
@@ -302,29 +303,46 @@ export function assertLocationSnapshotRequestCurrent(
   }
 }
 
-/** Stages a verified snapshot and clears stale found queries on change. */
-export function stageLocationSnapshotPublication<
-  Value extends LocationSnapshotValue,
->(options: StageLocationSnapshotOptions<Value>): Value {
+function _computePublishedSnapshotEpochs<Value extends LocationSnapshotValue>(
+  options: StageLocationSnapshotOptions<Value>,
+): Readonly<{ snapshotEpoch: number; foundEpoch: number }> {
   const {
     queryClient,
     token,
     snapshotValue,
     bindingRevision,
-    fetchedAt,
     excludeFoundQuery,
     skipBindingTransition,
   } = options;
-  const nextEpochs =
-    token.kind === "binding" && skipBindingTransition !== true
-      ? applyBindingTransitionOnPublish({
-          queryClient,
-          token,
-          bindingRevision,
-          excludeFoundQuery,
-          hasMatchingProof: hasMatchingSnapshotProof,
-        })
-      : { snapshotEpoch: token.snapshotEpoch, foundEpoch: token.foundEpoch };
+  if (skipBindingTransition === true) {
+    return { snapshotEpoch: token.snapshotEpoch, foundEpoch: token.foundEpoch };
+  }
+  if (token.kind === "binding") {
+    return applyBindingTransitionOnPublish({
+      queryClient,
+      token,
+      bindingRevision,
+      excludeFoundQuery,
+      hasMatchingProof: hasMatchingSnapshotProof,
+    });
+  }
+  const isUnchangedUnboundEmpty =
+    bindingRevision === null &&
+    token.priorValidProof?.bindingRevision === null &&
+    snapshotValue === EMPTY_FOUND_LOCATIONS;
+  if (isUnchangedUnboundEmpty) {
+    return { snapshotEpoch: token.snapshotEpoch, foundEpoch: token.foundEpoch };
+  }
+  const foundEpoch = advanceDatasetFoundEpoch(token.ticket.datasetId);
+  return { snapshotEpoch: token.snapshotEpoch, foundEpoch };
+}
+
+/** Stages a verified snapshot and clears stale found queries on change. */
+export function stageLocationSnapshotPublication<
+  Value extends LocationSnapshotValue,
+>(options: StageLocationSnapshotOptions<Value>): Value {
+  const { token, snapshotValue, bindingRevision, fetchedAt } = options;
+  const nextEpochs = _computePublishedSnapshotEpochs(options);
 
   setPendingPublication({
     query: token.liveQuery,

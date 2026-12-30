@@ -1,83 +1,34 @@
-import { LocationJoinSql } from "@/clients/DuckDbClient/LocationJoinSql/LocationJoinSql";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
-import {
-  LocationReadScope,
-  LocationReadScopeError,
-} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { getDatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
+import {
+  buildDatasetLocationsCatalog,
+  buildReadyLocationEntry,
+  freezeLocationColumns,
+  validateLocationLoadTickets,
+} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationCatalogBuilders";
 import {
   createBatchAbortGuard,
   rethrowIfLocationLoadAborted,
 } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationLoadAbortGuard";
-import {
-  LocationLookup,
-  UNREAD_LOCATIONS_STAMP,
-} from "@/clients/qetl/QueryMediator/datasetLocations/LocationLookup/LocationLookup";
+import { UNREAD_LOCATIONS_STAMP } from "@/clients/qetl/QueryMediator/datasetLocations/LocationLookup/LocationLookup";
 import { Logger } from "@/utils/Logger";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
-import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
-import type { DuckDbLocationJoin } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import type { LocationSnapshotConsumptionProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { DatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
 import type {
-  BatchAbortGuard,
-  LocationLoadTicketEntry,
-} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationLoadAbortGuard";
+  DatasetLocationEntry,
+  DatasetLocationsCatalog,
+  DatasetLocationSnapshotProofs,
+} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationCatalogBuilders";
+import type { BatchAbortGuard } from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationLoadAbortGuard";
 
-/**
- * Per-dataset status of location catalog resolution for one workspace query.
- *
- * - `unbound`: confirmed to have no location settings.
- * - `unread-settings`: location settings failed with an ordinary error.
- * - `broken`: location settings were read, but required input or output
- *   columns are missing or drifted in the dataset column catalog.
- * - `unread-rows`: settings and columns are valid, but found locations failed
- *   with an ordinary transport or validation error.
- * - `ready`: settings, columns, and found locations (including an empty list)
- *   are validated and ready to join.
- */
-export type DatasetLocationState =
-  | "unbound"
-  | "unread-settings"
-  | "broken"
-  | "unread-rows"
-  | "ready";
-
-/**
- * Coherent per-dataset location settings, validated column names, DuckDB join
- * specifications, projection stamps, and safe condition states for one
- * workspace query.
- *
- * Consumed by `loadColumnReplacements` and query relation loading so physical
- * column filtering, projection keys, and joined view loads act on one
- * validated snapshot per dataset.
- */
-export type DatasetLocationsCatalog = Readonly<{
-  bindingByDatasetId: Readonly<Record<string, DatasetGeocodingBinding.T>>;
-  locationColumnsByDatasetId: Readonly<Record<string, DatasetLocationColumns>>;
-  locationJoinByDatasetId: Readonly<Record<string, DuckDbLocationJoin>>;
-  stampByDatasetId: Readonly<Record<string, string>>;
-  stateByDatasetId: Readonly<Record<string, DatasetLocationState>>;
-}>;
-
-/** Empty frozen catalog returned when a query names no dataset tickets. */
-export const NO_DATASET_LOCATIONS: DatasetLocationsCatalog = Object.freeze({
-  bindingByDatasetId: Object.freeze({}),
-  locationColumnsByDatasetId: Object.freeze({}),
-  locationJoinByDatasetId: Object.freeze({}),
-  stampByDatasetId: Object.freeze({}),
-  stateByDatasetId: Object.freeze({}),
-});
-
-type DatasetLocationEntry = Readonly<{
-  datasetId: string;
-  state: DatasetLocationState;
-  binding?: DatasetGeocodingBinding.T;
-  locationColumns?: DatasetLocationColumns;
-  locationJoin?: DuckDbLocationJoin;
-  stamp?: string;
-}>;
+export type {
+  DatasetLocationsCatalog,
+  DatasetLocationSnapshotProofs,
+  DatasetLocationState,
+} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationCatalogBuilders";
 
 type DegradedLocationState = "unread-settings" | "broken" | "unread-rows";
 
@@ -85,6 +36,7 @@ type LoadBoundDatasetLocationOptions = Readonly<{
   datasetId: string;
   ticket: LocationReadScopeTicket;
   binding: DatasetGeocodingBinding.T;
+  bindingProof: LocationSnapshotConsumptionProof;
   columns: ReadonlyArray<Readonly<DatasetColumn.T>> | undefined;
   batchGuard: BatchAbortGuard;
 }>;
@@ -98,121 +50,131 @@ function _logSkippedJoin(
   });
 }
 
-function _validateTicketEntries(
-  tickets: Readonly<Record<string, LocationReadScopeTicket>>,
-): readonly LocationLoadTicketEntry[] {
-  const entries = Object.entries(tickets);
-  let expectedUserId: string | undefined;
-  let expectedWorkspaceId: string | undefined;
-  let expectedPlatform: string | undefined;
-  entries.forEach(([datasetId, ticket]) => {
-    if (ticket === undefined || ticket === null) {
-      throw new LocationReadScopeError("missing-identity");
-    }
-    LocationReadScope.assertCurrent(ticket);
-    if (datasetId !== ticket.datasetId) {
-      throw new LocationReadScopeError("missing-identity");
-    }
-    if (expectedUserId === undefined) {
-      expectedUserId = ticket.userId;
-      expectedWorkspaceId = ticket.workspaceId;
-      expectedPlatform = ticket.platform;
-      return;
-    }
-    if (ticket.userId !== expectedUserId) {
-      throw new LocationReadScopeError("owner-mismatch");
-    }
-    if (ticket.workspaceId !== expectedWorkspaceId) {
-      throw new LocationReadScopeError("workspace-epoch-mismatch");
-    }
-    if (ticket.platform !== expectedPlatform) {
-      throw new LocationReadScopeError("platform-mismatch");
-    }
-  });
-  return entries;
-}
-
-function _freezeLocationColumns(
-  locationColumns: DatasetLocationColumns,
-): DatasetLocationColumns {
-  return Object.freeze({
-    addressColumnOriginalNames: Object.freeze([
-      ...locationColumns.addressColumnOriginalNames,
-    ]),
-    outputColumnNames: Object.freeze({
-      latitude: locationColumns.outputColumnNames.latitude,
-      longitude: locationColumns.outputColumnNames.longitude,
-      locationMatch: locationColumns.outputColumnNames.locationMatch,
-    }),
-  });
-}
-
-function _buildReadyEntry(
+function _handleBoundFoundError(
   options: Readonly<{
+    error: unknown;
     datasetId: string;
+    ticket: LocationReadScopeTicket;
     binding: DatasetGeocodingBinding.T;
     locationColumns: DatasetLocationColumns;
-    addresses: readonly GeocodedAddress.T[];
+    snapshotProofs: DatasetLocationSnapshotProofs;
+    batchGuard: BatchAbortGuard;
   }>,
 ): DatasetLocationEntry {
-  const { datasetId, binding, locationColumns, addresses } = options;
-  const locationJoin: DuckDbLocationJoin = Object.freeze({
-    addressKeySql: LocationJoinSql.buildRowAddressKeySql(
-      locationColumns.addressColumnOriginalNames,
-    ),
-    lookupCsvText: LocationLookup.buildCsvText(addresses),
-    lookupRowCount: addresses.length,
-    outputColumnNames: locationColumns.outputColumnNames,
+  rethrowIfLocationLoadAborted({
+    error: options.error,
+    datasetId: options.ticket.datasetId,
+    batchGuard: options.batchGuard,
   });
-  const stamp = LocationLookup.buildStamp({
-    binding,
-    locationColumns,
-    addresses,
-  });
+  _logSkippedJoin({ datasetId: options.datasetId, state: "unread-rows" });
   return {
-    datasetId,
-    state: "ready",
-    binding,
-    locationColumns,
-    locationJoin,
-    stamp,
+    datasetId: options.datasetId,
+    state: "unread-rows",
+    binding: options.binding,
+    locationColumns: options.locationColumns,
+    stamp: UNREAD_LOCATIONS_STAMP,
+    snapshotProofs: options.snapshotProofs,
   };
+}
+
+type ReadBoundFoundOptions = Readonly<{
+  datasetId: string;
+  ticket: LocationReadScopeTicket;
+  binding: DatasetGeocodingBinding.T;
+  bindingProof: LocationSnapshotConsumptionProof;
+  locationColumns: DatasetLocationColumns;
+  batchGuard: BatchAbortGuard;
+}>;
+
+async function _readFoundAndBuildEntry(
+  options: ReadBoundFoundOptions,
+): Promise<DatasetLocationEntry> {
+  const { datasetId, ticket, binding, bindingProof, locationColumns } = options;
+  const bindingOnlyProofs = Object.freeze({ bindingProof });
+  try {
+    const found = await CatalogReads.readFoundLocationsWithProof(
+      ticket,
+      binding,
+    );
+    options.batchGuard.assertCurrent();
+    const snapshotProofs = Object.freeze({
+      bindingProof,
+      ...(found.proof === undefined ? {} : { foundProof: found.proof }),
+    });
+    return buildReadyLocationEntry({
+      datasetId,
+      binding,
+      locationColumns,
+      addresses: found.rows,
+      snapshotProofs,
+    });
+  } catch (error) {
+    return _handleBoundFoundError({
+      ...options,
+      error,
+      snapshotProofs: bindingOnlyProofs,
+    });
+  }
 }
 
 async function _loadBoundDatasetLocation(
   options: LoadBoundDatasetLocationOptions,
 ): Promise<DatasetLocationEntry> {
-  const { datasetId, ticket, binding, columns, batchGuard } = options;
+  const { datasetId, ticket, binding, bindingProof, columns, batchGuard } =
+    options;
   const matchedColumns =
     columns === undefined
       ? undefined
       : getDatasetLocationColumns({ binding, columns });
   if (matchedColumns === undefined) {
     _logSkippedJoin({ datasetId, state: "broken" });
-    return { datasetId, state: "broken", binding };
+    return {
+      datasetId,
+      state: "broken",
+      binding,
+      snapshotProofs: Object.freeze({ bindingProof }),
+    };
   }
-  const locationColumns = _freezeLocationColumns(matchedColumns);
+  const locationColumns = freezeLocationColumns(matchedColumns);
   batchGuard.assertCurrent();
-  let addresses: readonly GeocodedAddress.T[];
+  return await _readFoundAndBuildEntry({
+    datasetId,
+    ticket,
+    binding,
+    bindingProof,
+    locationColumns,
+    batchGuard,
+  });
+}
+
+async function _readBindingOrDegrade(
+  options: Readonly<{
+    datasetId: string;
+    ticket: LocationReadScopeTicket;
+    batchGuard: BatchAbortGuard;
+  }>,
+): Promise<
+  | Readonly<{
+      ok: true;
+      binding: DatasetGeocodingBinding.T | null;
+      bindingProof: LocationSnapshotConsumptionProof;
+    }>
+  | Readonly<{ ok: false; entry: DatasetLocationEntry }>
+> {
+  const { datasetId, ticket, batchGuard } = options;
   try {
-    addresses = await CatalogReads.readFoundLocations(ticket, binding);
+    const { binding, proof } =
+      await CatalogReads.readGeocodingBindingWithProof(ticket);
+    return { ok: true, binding, bindingProof: proof };
   } catch (error) {
     rethrowIfLocationLoadAborted({
       error,
       datasetId: ticket.datasetId,
       batchGuard,
     });
-    _logSkippedJoin({ datasetId, state: "unread-rows" });
-    return {
-      datasetId,
-      state: "unread-rows",
-      binding,
-      locationColumns,
-      stamp: UNREAD_LOCATIONS_STAMP,
-    };
+    _logSkippedJoin({ datasetId, state: "unread-settings" });
+    return { ok: false, entry: { datasetId, state: "unread-settings" } };
   }
-  batchGuard.assertCurrent();
-  return _buildReadyEntry({ datasetId, binding, locationColumns, addresses });
 }
 
 async function _loadSingleDatasetLocation(
@@ -225,21 +187,22 @@ async function _loadSingleDatasetLocation(
 ): Promise<DatasetLocationEntry> {
   const { datasetId, ticket, columns, batchGuard } = options;
   batchGuard.assertCurrent();
-  let binding: DatasetGeocodingBinding.T | null;
-  try {
-    binding = await CatalogReads.readGeocodingBinding(ticket);
-  } catch (error) {
-    rethrowIfLocationLoadAborted({
-      error,
-      datasetId: ticket.datasetId,
-      batchGuard,
-    });
-    _logSkippedJoin({ datasetId, state: "unread-settings" });
-    return { datasetId, state: "unread-settings" };
+  const bindingRead = await _readBindingOrDegrade({
+    datasetId,
+    ticket,
+    batchGuard,
+  });
+  if (!bindingRead.ok) {
+    return bindingRead.entry;
   }
   batchGuard.assertCurrent();
+  const { binding, bindingProof } = bindingRead;
   if (binding === null) {
-    return { datasetId, state: "unbound" };
+    return {
+      datasetId,
+      state: "unbound",
+      snapshotProofs: Object.freeze({ bindingProof }),
+    };
   }
   if (
     binding.datasetId !== ticket.datasetId ||
@@ -252,66 +215,21 @@ async function _loadSingleDatasetLocation(
     datasetId,
     ticket,
     binding,
+    bindingProof,
     columns,
     batchGuard,
   });
 }
 
-function _freezeOptionalRecord<Value>(
-  options: Readonly<{
-    entries: readonly DatasetLocationEntry[];
-    pick: (entry: DatasetLocationEntry) => Value | undefined;
-  }>,
-): Readonly<Record<string, Value>> {
-  return Object.freeze(
-    Object.fromEntries(
-      options.entries.flatMap((entry) => {
-        const selected = options.pick(entry);
-        return selected === undefined
-          ? []
-          : [[entry.datasetId, selected] as const];
-      }),
-    ),
-  );
-}
-
-function _buildCatalog(
-  entries: readonly DatasetLocationEntry[],
-): DatasetLocationsCatalog {
-  return Object.freeze({
-    bindingByDatasetId: _freezeOptionalRecord({
-      entries,
-      pick: (entry) => {
-        return entry.binding;
-      },
-    }),
-    locationColumnsByDatasetId: _freezeOptionalRecord({
-      entries,
-      pick: (entry) => {
-        return entry.locationColumns;
-      },
-    }),
-    locationJoinByDatasetId: _freezeOptionalRecord({
-      entries,
-      pick: (entry) => {
-        return entry.locationJoin;
-      },
-    }),
-    stampByDatasetId: _freezeOptionalRecord({
-      entries,
-      pick: (entry) => {
-        return entry.stamp;
-      },
-    }),
-    stateByDatasetId: Object.freeze(
-      Object.fromEntries(
-        entries.map((entry) => {
-          return [entry.datasetId, entry.state] as const;
-        }),
-      ),
-    ),
-  });
-}
+/** Empty frozen catalog returned when a query names no dataset tickets. */
+export const NO_DATASET_LOCATIONS: DatasetLocationsCatalog = Object.freeze({
+  bindingByDatasetId: Object.freeze({}),
+  locationColumnsByDatasetId: Object.freeze({}),
+  locationJoinByDatasetId: Object.freeze({}),
+  stampByDatasetId: Object.freeze({}),
+  stateByDatasetId: Object.freeze({}),
+  snapshotProofsByDatasetId: Object.freeze({}),
+});
 
 /**
  * Reads one coherent location catalog for every named dataset in a workspace
@@ -327,7 +245,7 @@ export async function loadDatasetLocations(
     columns: ReadonlyArray<Readonly<DatasetColumn.T>> | undefined;
   }>,
 ): Promise<DatasetLocationsCatalog> {
-  const ticketEntries = _validateTicketEntries(options.tickets);
+  const ticketEntries = validateLocationLoadTickets(options.tickets);
   if (ticketEntries.length === 0) {
     return NO_DATASET_LOCATIONS;
   }
@@ -343,5 +261,5 @@ export async function loadDatasetLocations(
     }),
   );
   batchGuard.assertCurrent();
-  return _buildCatalog(entries);
+  return buildDatasetLocationsCatalog(entries);
 }

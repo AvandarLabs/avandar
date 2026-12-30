@@ -24,10 +24,12 @@ import {
   createDeferred,
   createStubDuckDbConnection,
   createStubRunQueryForTest,
+  installTimedCollectorQueryClient,
   makeCollectorColumnsForTest,
   makeCollectorDatasetForTest,
   makeCollisionColumnsForTest,
   makeFiveKeyDistinctAddresses,
+  makeLocationSettingsForTest,
   makeWorkspaceRunnerOptionsForTest,
   resetCollectorTestState,
   setupCollectorCatalogMocks,
@@ -80,6 +82,51 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 
 let getColumnsMock: CollectorCatalogMocks["getColumnsMock"];
 let getBindingMock: CollectorCatalogMocks["getBindingMock"];
+let getFoundMock: CollectorCatalogMocks["getFoundMock"];
+
+const DEFAULT_COLS = ["street", "city"] as const;
+
+function _makeRequest(
+  overrides: Readonly<{
+    addressColumnOriginalNames?: readonly string[];
+    onlyMissing?: boolean;
+  }> = {},
+) {
+  const { runQuery, runQuerySpy } = createStubRunQueryForTest();
+  const runnerOptions = makeWorkspaceRunnerOptionsForTest();
+  const request = {
+    runnerOptions,
+    runQuery,
+    collectOptions: {
+      datasetId: LOCATED_DATASET_ID,
+      addressColumnOriginalNames:
+        overrides.addressColumnOriginalNames ?? DEFAULT_COLS,
+      countryName: "United Kingdom",
+      onlyMissing: overrides.onlyMissing ?? true,
+    },
+  };
+  return { request, runnerOptions, runQuery, runQuerySpy };
+}
+
+function _catchError(promise: Promise<unknown>): Promise<unknown> {
+  return promise.catch((error: unknown) => {
+    return error;
+  });
+}
+
+function _captureTicket() {
+  return LocationReadScope.capture({
+    userId: LOCATED_USER_ID,
+    workspaceId: LOCATED_WORKSPACE_ID,
+    datasetId: LOCATED_DATASET_ID,
+  });
+}
+
+function _expectZeroDuckDbCalls(runQuerySpy: ReturnType<typeof vi.fn>): void {
+  expect(runQuerySpy).not.toHaveBeenCalled();
+  expect(withConnectionMock).not.toHaveBeenCalled();
+  expect(readDistinctAddressesMock).not.toHaveBeenCalled();
+}
 
 async function _acquireBlockingLease() {
   const blockerHeld = createDeferred();
@@ -102,7 +149,8 @@ beforeEach(() => {
   LocationReadScope.setDependenciesForTest({
     duckDbClient: { dropTableViewAndFile: dropTableViewAndFileMock },
   });
-  ({ getColumnsMock, getBindingMock } = setupCollectorCatalogMocks());
+  ({ getColumnsMock, getBindingMock, getFoundMock } =
+    setupCollectorCatalogMocks());
   datasetGetByIdMock.mockResolvedValue(makeCollectorDatasetForTest());
   withConnectionMock.mockImplementation(
     async (cb: (conn: duckdb.AsyncDuckDBConnection) => Promise<unknown>) => {
@@ -110,11 +158,9 @@ beforeEach(() => {
     },
   );
   runRawQueryMock.mockResolvedValue({
-    data: [
-      { column_name: "street" },
-      { column_name: "city" },
-      { column_name: "notes" },
-    ],
+    data: ["street", "city", "notes"].map((name) => {
+      return { column_name: name };
+    }),
   });
   readDistinctAddressesMock.mockResolvedValue(makeFiveKeyDistinctAddresses());
 });
@@ -128,80 +174,51 @@ afterEach(() => {
 describe("collectAddressChains post-queue and mid-query catalog TOCTOU", () => {
   it("fails closed with zero distinct SQL when an input column is deleted while queued behind a lease", async () => {
     const { blocker, releaseBlocker } = await _acquireBlockingLease();
-    const { runQuery, runQuerySpy } = createStubRunQueryForTest();
-    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
-
-    const collectPromise = collectAddressChains({
-      runnerOptions,
-      runQuery,
-      collectOptions: {
-        datasetId: LOCATED_DATASET_ID,
-        addressColumnOriginalNames: ["street", "city"],
-        countryName: "United Kingdom",
-        onlyMissing: true,
-      },
-    });
+    const { request, runnerOptions, runQuerySpy } = _makeRequest();
+    const collectPromise = collectAddressChains(request);
     await vi.waitFor(() => {
       expect(getColumnsMock).toHaveBeenCalledTimes(1);
       expect(runnerOptions.getDuckDbLeaseDatasetIds).toHaveBeenCalledTimes(1);
     });
-
     getColumnsMock.mockResolvedValue(
-      makeCollectorColumnsForTest().filter((column) => {
-        return column.id !== LOCATED_STREET_COLUMN_ID;
+      makeCollectorColumnsForTest().filter((col) => {
+        return col.id !== LOCATED_STREET_COLUMN_ID;
       }),
     );
     await AvaQueryClient.invalidateQueries();
     releaseBlocker.resolve();
     await blocker;
-
     await expect(collectPromise).rejects.toThrow(
       /physical stored dataset columns/i,
     );
-    expect(runQuerySpy).not.toHaveBeenCalled();
-    expect(withConnectionMock).not.toHaveBeenCalled();
-    expect(readDistinctAddressesMock).not.toHaveBeenCalled();
+    _expectZeroDuckDbCalls(runQuerySpy);
   });
 
   it("recomputes needed columns to all when a post-queue alias collision appears before runQuery", async () => {
     const { blocker, releaseBlocker } = await _acquireBlockingLease();
-    const { runQuery, runQuerySpy } = createStubRunQueryForTest();
-    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
+    const { request, runnerOptions, runQuerySpy } = _makeRequest({
+      addressColumnOriginalNames: ["col_b"],
+      onlyMissing: false,
+    });
     getBindingMock.mockResolvedValue(undefined);
     getColumnsMock.mockResolvedValueOnce(
-      makeCollisionColumnsForTest().map((column) => {
-        return column.originalName === "col_a"
-          ? { ...column, name: "col_a" }
-          : column;
+      makeCollisionColumnsForTest().map((col) => {
+        return col.originalName === "col_a" ? { ...col, name: "col_a" } : col;
       }),
     );
     runRawQueryMock.mockResolvedValue({
-      data: [
-        { column_name: "col_a" },
-        { column_name: "col_b" },
-        { column_name: "notes" },
-      ],
+      data: ["col_a", "col_b", "notes"].map((name) => {
+        return { column_name: name };
+      }),
     });
-
-    const collectPromise = collectAddressChains({
-      runnerOptions,
-      runQuery,
-      collectOptions: {
-        datasetId: LOCATED_DATASET_ID,
-        addressColumnOriginalNames: ["col_b"],
-        countryName: "United Kingdom",
-        onlyMissing: false,
-      },
-    });
+    const collectPromise = collectAddressChains(request);
     await vi.waitFor(() => {
       expect(runnerOptions.getDuckDbLeaseDatasetIds).toHaveBeenCalledTimes(1);
     });
-
     getColumnsMock.mockResolvedValue(makeCollisionColumnsForTest());
     await AvaQueryClient.invalidateQueries();
     releaseBlocker.resolve();
     await blocker;
-
     await collectPromise;
     const runQueryArg = runQuerySpy.mock.calls[0]?.[0] as RunQetlQueryOptions;
     expect(runQueryArg.neededColumnsByDatasetId).toEqual({
@@ -212,52 +229,28 @@ describe("collectAddressChains post-queue and mid-query catalog TOCTOU", () => {
   it("rejects before returning when an input column is deleted while runQuery is in flight", async () => {
     const loadStarted = createDeferred();
     const finishLoad = createDeferred();
-    const { runQuery, runQuerySpy } = createStubRunQueryForTest();
+    const { request, runQuerySpy } = _makeRequest();
     runQuerySpy.mockImplementationOnce(async () => {
       loadStarted.resolve();
       await finishLoad.promise;
       return { data: [] };
     });
-    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
-
-    const collectPromise = collectAddressChains({
-      runnerOptions,
-      runQuery,
-      collectOptions: {
-        datasetId: LOCATED_DATASET_ID,
-        addressColumnOriginalNames: ["street", "city"],
-        countryName: "United Kingdom",
-        onlyMissing: true,
-      },
-    });
+    const collectPromise = collectAddressChains(request);
     await loadStarted.promise;
-
     getColumnsMock.mockResolvedValue(
-      makeCollectorColumnsForTest().filter((column) => {
-        return column.id !== LOCATED_STREET_COLUMN_ID;
+      makeCollectorColumnsForTest().filter((col) => {
+        return col.id !== LOCATED_STREET_COLUMN_ID;
       }),
     );
     await AvaQueryClient.invalidateQueries();
     finishLoad.resolve();
-
     await expect(collectPromise).rejects.toThrow(
       /physical stored dataset columns/i,
     );
   });
 
   it("rejects with zero SQL when an invalidated warm column cache fails to refetch", async () => {
-    const { runQuery, runQuerySpy } = createStubRunQueryForTest();
-    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
-    const request = {
-      runnerOptions,
-      runQuery,
-      collectOptions: {
-        datasetId: LOCATED_DATASET_ID,
-        addressColumnOriginalNames: ["street", "city"],
-        countryName: "United Kingdom",
-        onlyMissing: false,
-      },
-    };
+    const { request, runQuerySpy } = _makeRequest({ onlyMissing: false });
     await collectAddressChains(request);
     vi.clearAllMocks();
 
@@ -265,40 +258,78 @@ describe("collectAddressChains post-queue and mid-query catalog TOCTOU", () => {
     getColumnsMock.mockRejectedValueOnce(new Error("column fetch failed"));
 
     await expect(collectAddressChains(request)).rejects.toThrow(/catalog/i);
-    expect(runQuerySpy).not.toHaveBeenCalled();
-    expect(withConnectionMock).not.toHaveBeenCalled();
-    expect(readDistinctAddressesMock).not.toHaveBeenCalled();
+    _expectZeroDuckDbCalls(runQuerySpy);
   });
 
   it("throws WorkspaceRelationsDeniedError and revokes dataset scope when DatasetClient.getById resolves to undefined through real QueryClient", async () => {
-    const { runQuery, runQuerySpy } = createStubRunQueryForTest();
-    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
-    const ticket = LocationReadScope.capture({
-      userId: LOCATED_USER_ID,
-      workspaceId: LOCATED_WORKSPACE_ID,
-      datasetId: LOCATED_DATASET_ID,
-    });
+    const { request, runQuerySpy } = _makeRequest();
+    const ticket = _captureTicket();
     datasetGetByIdMock.mockResolvedValueOnce(undefined);
-    const thrown = await collectAddressChains({
-      runnerOptions,
-      runQuery,
-      collectOptions: {
-        datasetId: LOCATED_DATASET_ID,
-        addressColumnOriginalNames: ["street", "city"],
-        countryName: "United Kingdom",
-        onlyMissing: true,
-      },
-    }).catch((error: unknown) => {
-      return error;
-    });
+    const thrown = await _catchError(collectAddressChains(request));
 
     expect(thrown).toBeInstanceOf(WorkspaceRelationsDeniedError);
     expect(String(thrown)).not.toContain("Query data cannot be undefined");
     expect(LocationReadScope.isCurrent(ticket)).toBe(false);
-    expect(runQuerySpy).not.toHaveBeenCalled();
-    expect(withConnectionMock).not.toHaveBeenCalled();
-    expect(readDistinctAddressesMock).not.toHaveBeenCalled();
+    _expectZeroDuckDbCalls(runQuerySpy);
   });
+
+  it.each(["same-binding-empty-found", "rebound-settings"] as const)(
+    "rejects when %s occurs between readFoundLocations and final collection return",
+    async (mutationKind) => {
+      let nowMs = Date.now();
+      vi.spyOn(Date, "now").mockImplementation(() => {
+        return nowMs;
+      });
+      const timedClient = installTimedCollectorQueryClient();
+      const { request } = _makeRequest();
+      let foundReturned = false;
+      const finalStarted = createDeferred();
+      const finishFinal = createDeferred();
+      const origFound = getFoundMock.getMockImplementation()!;
+      getFoundMock.mockImplementationOnce(async (params) => {
+        const rows = await origFound(params);
+        foundReturned = true;
+        return rows;
+      });
+      const origReadCols = CatalogReads.readDatasetColumns;
+      vi.spyOn(CatalogReads, "readDatasetColumns").mockImplementation(
+        async (ids, opts) => {
+          if (foundReturned) {
+            finalStarted.resolve();
+            await finishFinal.promise;
+          }
+          return await origReadCols(ids, opts);
+        },
+      );
+      const collectPromise = collectAddressChains(request);
+      collectPromise.catch(() => {});
+      await finalStarted.promise;
+      nowMs += 7 * 60 * 1000;
+      const ticket = _captureTicket();
+      if (mutationKind === "same-binding-empty-found") {
+        getFoundMock.mockResolvedValueOnce([]);
+        const refreshed = await CatalogReads.readFoundLocations(
+          ticket,
+          makeLocationSettingsForTest(),
+        );
+        expect(refreshed).toEqual([]);
+        expect(getFoundMock).toHaveBeenCalledTimes(2);
+      } else {
+        getBindingMock.mockResolvedValue(
+          makeLocationSettingsForTest({
+            countryCode: "us",
+            updatedAt: "2026-12-20T12:00:00.000Z",
+          }),
+        );
+        await CatalogReads.readGeocodingBinding(ticket);
+      }
+      finishFinal.resolve();
+      await expect(collectPromise).rejects.toThrow(
+        "Location settings changed while collecting addresses",
+      );
+      timedClient.clear();
+    },
+  );
 });
 
 describe("collectAddressChains DuckDB error sanitization", () => {
@@ -307,92 +338,54 @@ describe("collectAddressChains DuckDB error sanitization", () => {
     const loggerWarnSpy = vi.spyOn(Logger, "warn");
     const headerMarker = "SECRET_HEADER_DUCKDB_MARKER_991";
     const loadMarker = "SECRET_LOAD_DUCKDB_MARKER_772";
-    const { runQuery, runQuerySpy } = createStubRunQueryForTest();
-    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
-    const request = {
-      runnerOptions,
-      runQuery,
-      collectOptions: {
-        datasetId: LOCATED_DATASET_ID,
-        addressColumnOriginalNames: ["street", "city"],
-        countryName: "United Kingdom",
-        onlyMissing: true,
-      },
-    };
-
-    runRawQueryMock.mockRejectedValueOnce(
-      new Error(`IO Error near "${headerMarker}"`),
-    );
-    const headerError = await collectAddressChains(request).catch(
-      (error: unknown) => {
-        return error;
-      },
-    );
-    expect(headerError).toBeInstanceOf(Error);
-    expect(String(headerError)).not.toContain(headerMarker);
-    expect((headerError as Error & { cause?: unknown }).cause).toBeUndefined();
+    const { request, runQuerySpy } = _makeRequest();
+    runRawQueryMock.mockRejectedValueOnce(new Error(`IO "${headerMarker}"`));
+    const headerErr = await _catchError(collectAddressChains(request));
+    expect(headerErr).toBeInstanceOf(Error);
+    expect(String(headerErr)).not.toContain(headerMarker);
+    expect((headerErr as Error & { cause?: unknown }).cause).toBeUndefined();
     const rawOpts = runRawQueryMock.mock.calls[0]?.[1] as RawQueryOptions;
     expect(rawOpts[SANITIZE_RAW_QUERY_ERRORS]).toBe(true);
-
-    runQuerySpy.mockRejectedValueOnce(
-      new Error(`Binder Error near "${loadMarker}"`),
-    );
-    const loadError = await collectAddressChains(request).catch(
-      (error: unknown) => {
-        return error;
-      },
-    );
-    expect(loadError).toBeInstanceOf(Error);
-    expect(String(loadError)).not.toContain(loadMarker);
-    expect((loadError as Error & { cause?: unknown }).cause).toBeUndefined();
-
-    const loggedText = JSON.stringify([
+    runQuerySpy.mockRejectedValueOnce(new Error(`Binder "${loadMarker}"`));
+    const loadErr = await _catchError(collectAddressChains(request));
+    expect(loadErr).toBeInstanceOf(Error);
+    expect(String(loadErr)).not.toContain(loadMarker);
+    expect((loadErr as Error & { cause?: unknown }).cause).toBeUndefined();
+    const logged = JSON.stringify([
       ...loggerErrorSpy.mock.calls,
       ...loggerWarnSpy.mock.calls,
     ]);
-    expect(loggedText).not.toContain(headerMarker);
-    expect(loggedText).not.toContain(loadMarker);
+    expect(logged).not.toContain(headerMarker);
+    expect(logged).not.toContain(loadMarker);
   });
 
   it("preserves scope, membership, and relation denial errors thrown during internal load", async () => {
-    const { runQuery, runQuerySpy } = createStubRunQueryForTest();
-    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
-    const request = {
-      runnerOptions,
-      runQuery,
-      collectOptions: {
-        datasetId: LOCATED_DATASET_ID,
-        addressColumnOriginalNames: ["street", "city"],
-        countryName: "United Kingdom",
-        onlyMissing: true,
-      },
-    };
-
-    runQuerySpy.mockRejectedValueOnce(
-      new LocationReadScopeError("dataset-epoch-mismatch"),
-    );
-    await expect(collectAddressChains(request)).rejects.toBeInstanceOf(
-      LocationReadScopeError,
-    );
-
-    runQuerySpy.mockRejectedValueOnce(
-      new WorkspaceMembershipDeniedError({
-        code: "not-a-member",
-        workspaceId: LOCATED_WORKSPACE_ID,
-      }),
-    );
-    await expect(collectAddressChains(request)).rejects.toBeInstanceOf(
-      WorkspaceMembershipDeniedError,
-    );
-
-    runQuerySpy.mockRejectedValueOnce(
-      new WorkspaceRelationsDeniedError({
-        workspaceId: LOCATED_WORKSPACE_ID,
-        deniedDatasetIds: [LOCATED_DATASET_ID],
-      }),
-    );
-    await expect(collectAddressChains(request)).rejects.toBeInstanceOf(
-      WorkspaceRelationsDeniedError,
-    );
+    const { request, runQuerySpy } = _makeRequest();
+    const cases = [
+      [
+        new LocationReadScopeError("dataset-epoch-mismatch"),
+        LocationReadScopeError,
+      ],
+      [
+        new WorkspaceMembershipDeniedError({
+          code: "not-a-member",
+          workspaceId: LOCATED_WORKSPACE_ID,
+        }),
+        WorkspaceMembershipDeniedError,
+      ],
+      [
+        new WorkspaceRelationsDeniedError({
+          workspaceId: LOCATED_WORKSPACE_ID,
+          deniedDatasetIds: [LOCATED_DATASET_ID],
+        }),
+        WorkspaceRelationsDeniedError,
+      ],
+    ] as const;
+    for (const [error, ErrorCtor] of cases) {
+      runQuerySpy.mockRejectedValueOnce(error);
+      await expect(collectAddressChains(request)).rejects.toBeInstanceOf(
+        ErrorCtor,
+      );
+    }
   });
 });

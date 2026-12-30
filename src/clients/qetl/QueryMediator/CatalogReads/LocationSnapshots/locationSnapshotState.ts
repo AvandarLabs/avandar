@@ -40,6 +40,24 @@ function _slotKey(
   return `${options.kind}:${options.datasetId}`;
 }
 
+function _advanceEpochsAndResetTracking(
+  datasetIds: ReadonlySet<Dataset.Id>,
+): void {
+  datasetIds.forEach((datasetId) => {
+    datasetSnapshotEpochById.set(
+      datasetId,
+      (datasetSnapshotEpochById.get(datasetId) ?? 0) + 1,
+    );
+    datasetFoundEpochById.set(
+      datasetId,
+      (datasetFoundEpochById.get(datasetId) ?? 0) + 1,
+    );
+  });
+  knownBindingRevisionByDatasetId.clear();
+  latestRequestIdBySlot.clear();
+  latestBuilderAttemptIdBySlot.clear();
+}
+
 /** Identifies whether a query key targets bindings, found rows, or columns. */
 export function getCatalogQueryKindFromKey(
   queryKey: QueryKey,
@@ -132,22 +150,39 @@ export function advanceDatasetFoundEpoch(datasetId: Dataset.Id): number {
   return nextFoundEpoch;
 }
 
-/**
- * Advances all tracked dataset epochs and clears revisions on broad revokes.
- */
+/** Advances all tracked dataset epochs and clears revisions on revokes. */
 export function advanceAllTrackedSnapshotEpochs(): void {
-  const datasetIds = new Set<Dataset.Id>([
+  _advanceEpochsAndResetTracking(
+    new Set<Dataset.Id>([
+      ...datasetSnapshotEpochById.keys(),
+      ...datasetFoundEpochById.keys(),
+      ...knownBindingRevisionByDatasetId.keys(),
+    ]),
+  );
+}
+
+/**
+ * Advances epochs for bound, found-tracked, or joined datasets on catalog
+ * reconnect/mirror-refresh without disturbing ordinary no-settings queries.
+ */
+export function advanceCatalogTransitionSnapshotEpochs(
+  joinedDatasetIds: readonly Dataset.Id[],
+): void {
+  const targetIds = new Set<Dataset.Id>(joinedDatasetIds);
+  for (const id of [
     ...datasetSnapshotEpochById.keys(),
     ...datasetFoundEpochById.keys(),
     ...knownBindingRevisionByDatasetId.keys(),
-  ]);
-  datasetIds.forEach((datasetId) => {
-    advanceDatasetSnapshotEpoch(datasetId);
-    advanceDatasetFoundEpoch(datasetId);
-  });
-  knownBindingRevisionByDatasetId.clear();
-  latestRequestIdBySlot.clear();
-  latestBuilderAttemptIdBySlot.clear();
+  ]) {
+    if (
+      (datasetSnapshotEpochById.get(id) ?? 0) > 0 ||
+      (datasetFoundEpochById.get(id) ?? 0) > 0 ||
+      (knownBindingRevisionByDatasetId.get(id) ?? null) !== null
+    ) {
+      targetIds.add(id);
+    }
+  }
+  _advanceEpochsAndResetTracking(targetIds);
 }
 
 /** Allocates a monotonically increasing request ID for location reads. */
@@ -156,9 +191,7 @@ export function nextLocationRequestId(): number {
   return requestSequence;
 }
 
-/**
- * Records `requestId` as the latest request watermark for `(kind, datasetId)`.
- */
+/** Records `requestId` as the latest watermark for `(kind, datasetId)`. */
 export function setLatestRequestId(
   options: Readonly<{
     kind: LocationSnapshotKind;
@@ -205,9 +238,7 @@ export function getLatestBuilderAttemptId(
   return latestBuilderAttemptIdBySlot.get(_slotKey(options));
 }
 
-/**
- * Clears any recorded active request and builder IDs for `(kind, datasetId)`.
- */
+/** Clears recorded active request and builder IDs for `(kind, datasetId)`. */
 export function clearLatestRequestId(
   options: Readonly<{ kind: LocationSnapshotKind; datasetId: Dataset.Id }>,
 ): void {
@@ -230,16 +261,12 @@ export function setKnownBindingRevision(
   knownBindingRevisionByDatasetId.set(options.datasetId, options.revision);
 }
 
-/**
- * Drops the tracked binding revision when a binding Query is cleared/evicted.
- */
+/** Drops tracked binding revision when a binding Query clears or evicts. */
 export function clearKnownBindingRevision(datasetId: Dataset.Id): void {
   knownBindingRevisionByDatasetId.delete(datasetId);
 }
 
-/**
- * Lists every dataset ID currently tracked in snapshot state or projections.
- */
+/** Lists every dataset ID tracked in snapshot state or projections. */
 export function getAllTrackedDatasetIds(): Dataset.Id[] {
   return Array.from(
     new Set<Dataset.Id>([
@@ -251,9 +278,7 @@ export function getAllTrackedDatasetIds(): Dataset.Id[] {
   );
 }
 
-/**
- * Marks a dataset's DuckDB projection as needing reload unless publicly owned.
- */
+/** Marks a dataset's DuckDB projection stale unless publicly owned. */
 export function invalidateLocationProjection(datasetId: Dataset.Id): void {
   if (DatasetDuckDbCoordinator.hasActivePublicSnapshotOwner(datasetId)) {
     return;
@@ -322,28 +347,21 @@ export function deleteInFlightRequest(query: Query): void {
   inFlightRequestByQuery.delete(query);
 }
 
-/**
- * Records whether the upcoming builder invocation on `query` is an explicit
- * refetch.
- */
+/** Records whether the next builder fetch on `query` is an explicit refetch. */
 export function setExplicitRefetchForQuery(
   options: Readonly<{ query: Query; isExplicitRefetch: boolean }>,
 ): void {
   explicitRefetchByQuery.set(options.query, options.isExplicitRefetch);
 }
 
-/**
- * Consumes and returns whether the active builder fetch is an explicit refetch.
- */
+/** Consumes whether the active builder fetch on `query` is explicit. */
 export function consumeExplicitRefetchForQuery(query: Query): boolean {
   const isExplicitRefetch = explicitRefetchByQuery.get(query) === true;
   explicitRefetchByQuery.delete(query);
   return isExplicitRefetch;
 }
 
-/**
- * Marks an active found query while it resolves its binding inside a builder.
- */
+/** Marks a found query while it resolves its binding inside a builder. */
 export async function runWithFoundBuilderBootstrap<T>(
   options: Readonly<{ query: Query | undefined; run: () => Promise<T> }>,
 ): Promise<T> {
@@ -358,10 +376,7 @@ export async function runWithFoundBuilderBootstrap<T>(
   }
 }
 
-/**
- * Reports whether `query` is currently bootstrapping its binding inside a found
- * builder.
- */
+/** Reports whether `query` is bootstrapping its binding in a found builder. */
 export function isActiveFoundBuilderBootstrapQuery(query: Query): boolean {
   return activeFoundBuilderBootstrapQueries.has(query);
 }

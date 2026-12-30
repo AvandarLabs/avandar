@@ -17,6 +17,7 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import type { LocationSnapshotConsumptionProof } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import type { DatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
 import type {
   QetlRunnerOptions,
@@ -30,6 +31,7 @@ import type {
 export type ValidatedCollectorCatalog = Readonly<{
   binding: DatasetGeocodingBinding.T | null;
   bindingRevision: string | null;
+  bindingProof: LocationSnapshotConsumptionProof;
   matchesActiveBinding: boolean;
   neededColumnsForLoad: readonly string[] | "all";
 }>;
@@ -225,11 +227,12 @@ function _getNeededColumnsForLoad(
 function _buildValidatedCatalogResult(
   options: Readonly<{
     binding: DatasetGeocodingBinding.T | null;
+    bindingProof: LocationSnapshotConsumptionProof;
     scopedColumns: readonly DatasetColumn.T[];
     selectedNames: readonly string[];
   }>,
 ): ValidatedCollectorCatalog {
-  const { binding, scopedColumns, selectedNames } = options;
+  const { binding, bindingProof, scopedColumns, selectedNames } = options;
   const physicalNameCounts = _countPhysicalOriginalNames({
     scopedColumns,
     binding,
@@ -242,6 +245,7 @@ function _buildValidatedCatalogResult(
   return {
     binding,
     bindingRevision: LocationSnapshots.getBindingRevision(binding),
+    bindingProof,
     matchesActiveBinding: _matchesOrderedSelection({
       boundLocationColumns,
       selectedNames,
@@ -283,7 +287,8 @@ export async function readValidatedCollectorCatalog(
       "Failed to read dataset column catalog for address chain collection",
     );
   }
-  const binding = await CatalogReads.readGeocodingBinding(ticket);
+  const { binding, proof: bindingProof } =
+    await CatalogReads.readGeocodingBindingWithProof(ticket);
   assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
   const scopedColumns = allColumns.filter((column) => {
     return (
@@ -293,6 +298,7 @@ export async function readValidatedCollectorCatalog(
   });
   return _buildValidatedCatalogResult({
     binding,
+    bindingProof,
     scopedColumns,
     selectedNames,
   });

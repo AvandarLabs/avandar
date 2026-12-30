@@ -131,6 +131,7 @@ function _fallbackOrThrowUnsafe<
       bindingRevision: prior.bindingRevision,
       fetchedAt: prior.fetchedAt,
       excludeFoundQuery,
+      skipBindingTransition: true,
     });
   }
   LocationSnapshots.discardOnUnsafeFailure({ queryClient, token });

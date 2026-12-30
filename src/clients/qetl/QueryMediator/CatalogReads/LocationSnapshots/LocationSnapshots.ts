@@ -18,6 +18,10 @@ import {
   stageLocationSnapshotPublication,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotGuards";
 import {
+  isConsumptionProofCurrent,
+  toConsumptionProof,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotProofPromotion";
+import {
   consumeExplicitRefetchForQuery,
   deleteInFlightRequest,
   getInFlightRequest,
@@ -49,6 +53,7 @@ export {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotValidation";
 export type {
   LocationBuilderDiscardGuard,
+  LocationSnapshotConsumptionProof,
   LocationSnapshotKind,
   LocationSnapshotProof,
   LocationSnapshotRequestToken,
@@ -97,6 +102,10 @@ export const LocationSnapshots = {
   ensureObserved: ensureLocationSnapshotCacheObserver,
   /** Returns the stored snapshot proof for a live Query, if any. */
   getProof: getProofForQuery,
+  /** Extracts a frozen consumption proof from a live snapshot proof. */
+  toConsumptionProof,
+  /** Reports whether a consumed snapshot proof is still current. */
+  isConsumptionProofCurrent,
   /** Reports whether `query` holds a current proof matching `ticket`. */
   hasMatchingProof: hasMatchingSnapshotProof,
   /** Reports whether `query` holds a valid proof for the active session. */
