@@ -47,6 +47,11 @@ export const ChatTurnProgressStore = createExternalStore({
           }
         },
 
+        /** Removes only the reply's active step, keeping its opening timestamp. */
+        clearCurrentStep: (messageId: string): void => {
+          state.stepsByMessageId.delete(messageId);
+        },
+
         /** Forgets the reply's step and opening timestamp. */
         clearStep: (messageId: string): void => {
           state.stepsByMessageId.delete(messageId);

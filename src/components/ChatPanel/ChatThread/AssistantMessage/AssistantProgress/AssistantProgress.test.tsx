@@ -12,6 +12,7 @@ import { ChatSessionContext } from "@/components/ChatPanel/ChatSessionProvider/u
 import { AssistantMessage } from "@/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage";
 import { UserMessage } from "@/components/ChatPanel/ChatThread/UserMessage/UserMessage";
 import { ChatTurnProgressStore } from "@/components/ChatPanel/ChatTurnProgress/ChatTurnProgressStore";
+import { createChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import { render, screen } from "@/test-utils";
 import type { ChatTurnStep } from "@/components/ChatPanel/ChatTurnProgress/ChatTurnStep.types";
 import type {
@@ -315,5 +316,40 @@ describe("AssistantProgress", () => {
       screen.getByText("Getting the results from your data…"),
     ).toBeVisible();
     expect(screen.queryByText("Working on your question…")).toBeNull();
+  });
+
+  it("resumes on the active step on remount after a pre-step waiting overlay closed", async () => {
+    const reporter = createChatTurnProgressReporter({
+      messageId: REPLY_ID,
+      isAbandoned: () => {
+        return false;
+      },
+    });
+    reporter.setWaitingForUser(true);
+
+    const firstRender = await _renderRunningReply();
+    _wait(500);
+    expect(screen.getByText("Waiting for your OK…")).toBeVisible();
+
+    act(() => {
+      reporter.setWaitingForUser(false);
+    });
+    act(() => {
+      reporter.report("getting-results");
+    });
+    _wait(500);
+    expect(
+      screen.getByText("Getting the results from your data…"),
+    ).toBeVisible();
+
+    firstRender.unmount();
+
+    await _renderRunningReply();
+
+    expect(
+      screen.getByText("Getting the results from your data…"),
+    ).toBeVisible();
+    expect(screen.queryByText("Working on your question…")).toBeNull();
+    reporter.finish();
   });
 });

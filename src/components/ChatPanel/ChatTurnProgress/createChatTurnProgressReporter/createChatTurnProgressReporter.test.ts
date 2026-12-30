@@ -63,6 +63,36 @@ describe("createChatTurnProgressReporter", () => {
     expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();
   });
 
+  it("keeps the opening timestamp when a waiting overlay closes before any step", () => {
+    const { messageId, reporter } = _createTurn();
+    ChatTurnProgressStore.markOpeningShown({ messageId, shownAt: 100 });
+
+    reporter.setWaitingForUser(true);
+    reporter.setWaitingForUser(false);
+
+    expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();
+    expect(ChatTurnProgressStore.getOpeningShownAt(messageId)).toBe(100);
+
+    reporter.finish();
+    expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();
+    expect(ChatTurnProgressStore.getOpeningShownAt(messageId)).toBeUndefined();
+  });
+
+  it("keeps the opening timestamp when an offline loading overlay closes before any step", () => {
+    const { messageId, reporter } = _createTurn();
+    ChatTurnProgressStore.markOpeningShown({ messageId, shownAt: 100 });
+
+    reporter.setLoadingOfflineAssistant(true);
+    reporter.setLoadingOfflineAssistant(false);
+
+    expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();
+    expect(ChatTurnProgressStore.getOpeningShownAt(messageId)).toBe(100);
+
+    reporter.finish();
+    expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();
+    expect(ChatTurnProgressStore.getOpeningShownAt(messageId)).toBeUndefined();
+  });
+
   it("returns to the covered step when the offline model has loaded", () => {
     const { messageId, reporter } = _createTurn();
     reporter.report("deciding");
@@ -118,11 +148,13 @@ describe("createChatTurnProgressReporter", () => {
     });
 
     reporter.report("reading-datasets");
+    ChatTurnProgressStore.markOpeningShown({ messageId, shownAt: 250 });
     expect(ChatTurnProgressStore.getStep(messageId)).toBe("reading-datasets");
 
     controller.abort();
 
     expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();
+    expect(ChatTurnProgressStore.getOpeningShownAt(messageId)).toBeUndefined();
 
     reporter.report("getting-results");
     expect(ChatTurnProgressStore.getStep(messageId)).toBeUndefined();

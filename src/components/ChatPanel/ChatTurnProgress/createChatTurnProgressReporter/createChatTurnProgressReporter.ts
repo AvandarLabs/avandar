@@ -47,7 +47,7 @@ function _syncProgressStep(
   if (step) {
     ChatTurnProgressStore.setStep({ messageId: options.messageId, step });
   } else {
-    ChatTurnProgressStore.clearStep(options.messageId);
+    ChatTurnProgressStore.clearCurrentStep(options.messageId);
   }
 }
 
