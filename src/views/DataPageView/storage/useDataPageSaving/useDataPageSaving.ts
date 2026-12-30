@@ -23,8 +23,9 @@ export type DataPageSaving = DataPageSavingState & {
 function _attachSaveListeners(options: {
   editor: Editor;
   saver: ReturnType<typeof createDataPageSaver>;
+  requiresClosingSaveConfirmation: boolean;
 }): () => void {
-  const { editor, saver } = options;
+  const { editor, saver, requiresClosingSaveConfirmation } = options;
   saver.resume();
   const saveBeforeLeaving = () => {
     if (document.visibilityState === "hidden") {
@@ -54,7 +55,7 @@ function _attachSaveListeners(options: {
       return;
     }
     // AppUpdateWait dispatches a synthetic event to check for unfinished work.
-    if (!event.isTrusted || !saver.saveWhileClosing("beforeunload")) {
+    if (!event.isTrusted || !saver.saveWhileClosing("beforeunload") || requiresClosingSaveConfirmation) {
       event.preventDefault();
     }
   };
@@ -92,6 +93,7 @@ export function useDataPageSaving(
   }>,
 ): DataPageSaving {
   const { editor, isReadOnly } = options;
+  const requiresClosingSaveConfirmation = options.store.requiresClosingSaveConfirmation === true;
   const [saver] = useState(() => {
     return createDataPageSaver({
       store: options.store,
@@ -108,9 +110,9 @@ export function useDataPageSaving(
       if (isReadOnly) {
         return undefined;
       }
-      return _attachSaveListeners({ editor, saver });
+      return _attachSaveListeners({ editor, saver, requiresClosingSaveConfirmation });
     },
-    [editor, saver, isReadOnly],
+    [editor, saver, isReadOnly, requiresClosingSaveConfirmation],
   );
   const state = useSyncExternalStore(saver.subscribe, saver.getSnapshot);
   useEffect(

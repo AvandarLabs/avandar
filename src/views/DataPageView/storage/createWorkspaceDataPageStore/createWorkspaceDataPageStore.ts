@@ -1,5 +1,6 @@
 import { hashKey } from "@tanstack/react-query";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { isDesktop } from "$/platform/isDesktop";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
@@ -131,6 +132,7 @@ export function createWorkspaceDataPageStore(
     return save(document, revision);
   };
   return {
+    requiresClosingSaveConfirmation: !isDesktop(),
     load: async () => {
       if (await getAccountFailure()) {
         throw new Error("The page's account is no longer signed in");

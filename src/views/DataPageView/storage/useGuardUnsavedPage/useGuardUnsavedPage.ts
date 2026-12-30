@@ -55,12 +55,10 @@ export function useGuardUnsavedPage(options: Readonly<{
       pending.current = undefined;
     };
   }, [isActive]);
-  const finish = useCallback((choice: Choice, close = true) => {
+  const finish = useCallback((choice: Choice) => {
     pending.current?.resolve(choice);
-    if (close) {
-      pending.current = undefined;
-    }
-    if (mounted.current && close) {
+    pending.current = undefined;
+    if (mounted.current) {
       setQuestion(undefined);
       setError(undefined);
     }
@@ -166,7 +164,6 @@ export function useGuardUnsavedPage(options: Readonly<{
       setError(i18n._(copyFailureMessage(failed[0]!.reason)));
       const remaining = latest.current.heldVersions.versions.map((version) => version.id);
       setQuestion({ kind: "held", ids: question.ids.filter((id) => remaining.includes(id)) });
-      finish("stay", false);
       return;
     }
     finish("leave");

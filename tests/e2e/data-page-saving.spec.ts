@@ -198,9 +198,72 @@ test("a page keeps text typed just before its tab closes", async ({ page, e2eWor
     expect(Date.now() - typedAt).toBeLessThan(1000);
     await Promise.all([
       page.waitForEvent("close"),
+      page.waitForEvent("dialog").then(async (dialog) => {
+        expect(dialog.type()).toBe("beforeunload");
+        await dialog.accept();
+      }),
       page.close({ runBeforeUnload: true }),
     ]);
     await expect.poll(async () => JSON.stringify(await readDraft({ admin, dataPageId: id })), { timeout: LONG_WAIT }).toContain("Last words");
+  } finally {
+    await deleteDataPagesByIds({ admin, dataPageIds: ids });
+  }
+});
+
+test("Stay keeps a competing edit typed just before closing available as a saved copy", async ({ page, context, browser, e2eWorkerDb }) => {
+  const admin = createSupabaseAdminClient();
+  const { workspaceSlug, primaryUser } = e2eWorkerDb;
+  const ids: string[] = [];
+  try {
+    await _signInToWorkspace(page, { ...primaryUser, workspaceSlug });
+    await page.getByRole("link", { name: "Dashboards" }).click();
+    await page.getByRole("button", { name: "Create a dashboard" }).first().click();
+    await expect(page.getByLabel("Page content")).toBeVisible({ timeout: LONG_WAIT });
+    const original = parseDataPageIdFromEditorUrl(page.url());
+    if (!original) {
+      throw new Error("No page id in editor URL");
+    }
+    ids.push(original);
+    const other = await browser.newContext({ baseURL: new URL(page.url()).origin, storageState: await context.storageState() });
+    try {
+      const second = await other.newPage();
+      await second.goto(page.url());
+      await expect(second.getByLabel("Page content")).toBeVisible({ timeout: LONG_WAIT });
+      await page.getByLabel("Page content").click();
+      await page.keyboard.type("First version");
+      await expect.poll(async () => JSON.stringify(await readDraft({ admin, dataPageId: original })), { timeout: LONG_WAIT }).toContain("First version");
+      await second.getByLabel("Page content").click();
+      await expect(second.getByLabel("Page content")).toBeFocused();
+      await second.clock.install();
+      await second.clock.pauseAt(await second.evaluate(() => Date.now() + 1000));
+      await second.keyboard.type("Second version before closing");
+      const closingRequest = second.waitForRequest((request) => request.url().endsWith("/rpc/rpc_data_pages__save_draft") && request.method() === "POST");
+      const warning = second.waitForEvent("dialog");
+      await second.close({ runBeforeUnload: true });
+      const dialog = await warning;
+      expect(dialog.type()).toBe("beforeunload");
+      await dialog.dismiss();
+      expect((await closingRequest).postDataJSON()).toMatchObject({ p_expected_revision: 1 });
+      expect(second.isClosed()).toBe(false);
+      await expect(second.getByLabel("Page content")).toHaveText("Second version before closing");
+      await second.clock.resume();
+      const band = second.getByRole("alert");
+      await expect(band).toBeVisible({ timeout: LONG_WAIT });
+      await band.getByRole("button", { name: "Keep mine as a copy" }).click();
+      await expect(second).not.toHaveURL(page.url(), { timeout: LONG_WAIT });
+      const copy = parseDataPageIdFromEditorUrl(second.url());
+      if (!copy) {
+        throw new Error("No copy id in editor URL");
+      }
+      ids.push(copy);
+      expect(JSON.stringify(await readDraft({ admin, dataPageId: original }))).toContain("First version");
+      expect(JSON.stringify(await readDraft({ admin, dataPageId: copy }))).toContain("Second version before closing");
+      await expect(second.getByLabel("Page content")).toHaveText("Second version before closing");
+      await second.reload();
+      await expect(second.getByLabel("Page content")).toHaveText("Second version before closing");
+    } finally {
+      await other.close();
+    }
   } finally {
     await deleteDataPagesByIds({ admin, dataPageIds: ids });
   }

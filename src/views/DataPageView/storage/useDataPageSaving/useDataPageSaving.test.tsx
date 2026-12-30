@@ -209,7 +209,7 @@ describe("useDataPageSaving", () => {
     expect(result.current).toMatchObject({ status: "saved", revision: 5 });
   });
 
-  it("warns on a newer edit until an ordinary save recovers the canceled handoff", async () => {
+  it("warns for an unconfirmed web close and reconciles its save after Stay", async () => {
     const accountId = "34000000-0000-4000-8000-000000000003" as User.Id;
     const dataPageId = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
     const client = {
@@ -229,7 +229,6 @@ describe("useDataPageSaving", () => {
     });
     const { change, result } = _setUp({ store });
     change();
-    window.addEventListener("beforeunload", (event) => event.preventDefault(), { once: true });
     expect(_dispatchBrowserUnload().defaultPrevented).toBe(true);
     const [first] = client.saveDraftWhileClosing.mock.calls[0]!;
     expect(first.expectedRevision).toBe(4);
@@ -248,9 +247,10 @@ describe("useDataPageSaving", () => {
     expect(client.saveDraft.mock.calls.map(([request]) => request.expectedRevision)).toEqual([4, 5]);
     expect(client.saveDraft.mock.calls[1]?.[0].document).not.toEqual(first.document);
     expect(result.current).toMatchObject({ status: "saved", revision: 6 });
+    expect(_dispatchBrowserUnload().defaultPrevented).toBe(false);
 
     change();
-    expect(_dispatchBrowserUnload().defaultPrevented).toBe(false);
+    expect(_dispatchBrowserUnload().defaultPrevented).toBe(true);
     expect(client.saveDraftWhileClosing).toHaveBeenCalledTimes(2);
     expect(client.saveDraftWhileClosing.mock.calls[1]?.[0].expectedRevision).toBe(6);
     window.dispatchEvent(new Event("pagehide"));
@@ -265,6 +265,50 @@ describe("useDataPageSaving", () => {
     expect(saveWhileClosing).toHaveBeenCalledTimes(1);
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a desktop closing handoff proceed without confirmation", () => {
+    document.documentElement.dataset.avaPlatform = "desktop";
+    try {
+      const accountId = "34000000-0000-4000-8000-000000000003" as User.Id;
+      const client = {
+        getDraft: vi.fn<DataPageDraftClientApi["getDraft"]>(),
+        saveDraft: vi.fn<DataPageDraftClientApi["saveDraft"]>(),
+        saveDraftWhileClosing: vi.fn<DataPageDraftClientApi["saveDraftWhileClosing"]>().mockReturnValue(true),
+      };
+      const store = createWorkspaceDataPageStore({
+        accountId,
+        dataPageId: "34000000-0000-4000-8000-000000000001" as DataPage.Id,
+        workspaceId: "34000000-0000-4000-8000-000000000002" as Workspace.Id,
+        queryClient: new QueryClient(),
+        client,
+        getCurrentAccountId: async () => accountId,
+      });
+      const { change } = _setUp({ store });
+      change();
+      expect(_dispatchBrowserUnload().defaultPrevented).toBe(false);
+      window.dispatchEvent(new Event("pagehide"));
+      expect(client.saveDraftWhileClosing).toHaveBeenCalledTimes(1);
+      expect(client.saveDraft).not.toHaveBeenCalled();
+    } finally {
+      delete document.documentElement.dataset.avaPlatform;
+    }
+  });
+
+  it("keeps the development page guarded until its direct browser save completes", async () => {
+    const key = "data-page-closing-hook-test";
+    localStorage.setItem(key, JSON.stringify({ document: DataPageDocument.toJson(DataPageDocument.makeEmpty()), revision: 4 }));
+    try {
+      const { change, result, unmount } = _setUp({ store: createBrowserDataPageStore({ key }) });
+      change();
+      expect(_dispatchBrowserUnload().defaultPrevented).toBe(true);
+      await act(async () => { await result.current.saveNow(); });
+      expect(localStorage.getItem(key)).toContain("A sentence");
+      expect(_dispatchBrowserUnload().defaultPrevented).toBe(false);
+      unmount();
+    } finally {
+      localStorage.removeItem(key);
+    }
   });
 
   it.each(["failed", "stale"] as const)(

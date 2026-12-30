@@ -20,4 +20,7 @@ export type DataPageStore = {
 
   /** Hands a change over while the tab closes. False or absent: it could not be. */
   saveWhileClosing?: (document: DataPageDocument.T, revision: number) => boolean;
+
+  /** A queued closing save still needs confirmation before silently leaving. */
+  requiresClosingSaveConfirmation?: boolean;
 };

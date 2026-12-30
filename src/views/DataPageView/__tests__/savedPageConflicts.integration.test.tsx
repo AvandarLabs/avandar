@@ -225,8 +225,8 @@ it("copies every held version before completing navigation", async () => {
   ]);
 });
 
-it("stays with only the failed version when copying several before navigation", async () => {
-  const { router } = await _open();
+it("retries only the failed copy before reaching the original destination", async () => {
+  const { router, onCopiesSaved } = await _open();
   await _conflict("First");
   fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
   await screen.findByText("This is the newer version. Yours is still here.");
@@ -237,6 +237,20 @@ it("stays with only the failed version when copying several before navigation", 
   await screen.findByText(/We couldn't make a copy/);
   expect(screen.queryByText("Destination")).toBeNull();
   expect(state.session!.heldVersions.versions).toHaveLength(1);
+  expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
+  const copiedDocuments = vi.mocked(DataPageDraftClient.createPageCopy).mock.calls.map(([request]) => request.document);
+  expect(JSON.stringify(copiedDocuments[0])).toContain("First");
+  expect(JSON.stringify(copiedDocuments[1])).toContain("Second");
+  vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValueOnce("retry-copy" as DataPageIdentity["dataPageId"]);
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Keep mine as a copy" }));
+  await screen.findByText("Destination");
+  expect(router.state.location.pathname).toBe("/next");
+  expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(3);
+  expect(vi.mocked(DataPageDraftClient.createPageCopy).mock.calls[2]?.[0].document).toEqual(copiedDocuments[1]);
+  expect(onCopiesSaved.mock.calls.flatMap(([copies]) => copies)).toEqual([
+    { dataPageId: "copy", name: "Meals (copy)" },
+    { dataPageId: "retry-copy", name: "Meals (copy)" },
+  ]);
 });
 
 it("has no copy action at the development address and protects held versions on tab close", async () => {
