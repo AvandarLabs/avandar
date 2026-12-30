@@ -69,13 +69,14 @@ function usePageEditorGuard(
   options: Readonly<{
     heldVersions: ReturnType<typeof useHeldVersions>;
     isActive: boolean;
+    guardSignOut: boolean;
     onCopiesSaved: Props["onCopiesSaved"];
   }>,
 ): {
   guard: ReturnType<typeof useGuardUnsavedPage>;
   onGuardControls: (controls: DataPageEditorGuardControls | undefined) => void;
 } {
-  const { heldVersions, isActive, onCopiesSaved } = options;
+  const { heldVersions, isActive, guardSignOut, onCopiesSaved } = options;
   const controls = useRef<DataPageEditorGuardControls | undefined>(undefined);
   const onGuardControls = useCallback(
     (nextControls: DataPageEditorGuardControls | undefined) => {
@@ -88,6 +89,7 @@ function usePageEditorGuard(
     saving,
     heldVersions,
     isActive,
+    guardSignOut,
     onCopiesSaved,
     holdCurrentVersion: () => {
       return controls.current?.holdCurrentVersion();
@@ -143,6 +145,7 @@ export function DataPageView({
   const { guard, onGuardControls } = usePageEditorGuard({
     heldVersions,
     isActive,
+    guardSignOut: page !== undefined,
     onCopiesSaved,
   });
   return (

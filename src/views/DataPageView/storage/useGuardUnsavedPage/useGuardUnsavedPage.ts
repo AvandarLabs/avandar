@@ -1,5 +1,6 @@
-import { useBlocker } from "@tanstack/react-router";
+import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { registerSavedPageSignOutGuard } from "@/lib/auth/savedPageSignOutGuard";
 import { useCopyChoices } from "./useCopyChoices";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { LeavePageDialog, LeavePageQuestion } from "./LeavePageDialog";
@@ -28,6 +29,7 @@ type UseGuardUnsavedPageOptions = {
   saving: DataPageSaving;
   heldVersions: HeldVersions;
   isActive?: boolean;
+  guardSignOut?: boolean;
   onCopiesSaved?: (copies: SavedHeldVersion[]) => void;
   holdCurrentVersion: () => void;
 };
@@ -229,9 +231,11 @@ function useNavigationGuard(
     latest: GuardOptionsRef;
     questionState: QuestionState;
     isActive: boolean;
+    guardSignOut: boolean;
   }>,
 ): RefObject<boolean> {
-  const { latest, isActive, questionState } = options;
+  const { latest, isActive, questionState, guardSignOut } = options;
+  const router = useRouter();
   const { mounted, pending, ask } = questionState;
   const navigationPending = useRef(false);
   const askAboutHeldVersions = useCallback(() => {
@@ -256,6 +260,12 @@ function useNavigationGuard(
     return latest.current.heldVersions.versions.length > 0;
   }, [latest]);
   useBlocker({ shouldBlockFn, enableBeforeUnload, disabled: !isActive });
+  useEffect(() => {
+    if (isActive && guardSignOut) {
+      return registerSavedPageSignOutGuard(router, shouldBlockFn);
+    }
+    return undefined;
+  }, [router, isActive, guardSignOut, shouldBlockFn]);
   return navigationPending;
 }
 
@@ -316,6 +326,7 @@ export function useGuardUnsavedPage(
     latest,
     questionState,
     isActive,
+    guardSignOut: options.guardSignOut === true,
   });
   const copyChoices = useCopyChoices({ latest, questionState });
   return {

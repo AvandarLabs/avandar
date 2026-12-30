@@ -379,3 +379,39 @@ export function registerDataPageConflictScenarios(): void {
     });
   });
 }
+
+async function _chooseSignOut(page: Page): Promise<void> {
+  await page.locator('nav button[aria-haspopup="menu"]').first().click();
+  await page.getByRole("menuitem", { name: "Sign Out", exact: true }).click();
+}
+
+/** Registers sign-out coverage using the workspace menu and a real conflict. */
+export function registerDataPageSignOutScenario(): void {
+  test("Sign Out asks before dropping a held dashboard version", async ({
+    page,
+    context,
+    browser,
+    e2eWorkerDb,
+  }) => {
+    const admin = createSupabaseAdminClient();
+    const original = await _openOriginal({ page, e2eWorkerDb });
+    try {
+      const other = await _openCompetingContext({ browser, context, page });
+      try {
+        const { second } = await _prepareConflict({ page, other, admin, original });
+        await _chooseSignOut(second);
+        const dialog = second.getByRole("dialog", { name: "Keep your version?" });
+        await expect(dialog).toBeVisible();
+        await dialog.getByRole("button", { name: "Stay" }).click();
+        await expect(second.getByLabel("Page content")).toContainText("Second version");
+        await _chooseSignOut(second);
+        await dialog.getByRole("button", { name: "Delete my version" }).click();
+        await expect(second).toHaveURL(/\/signin/);
+      } finally {
+        await other.close();
+      }
+    } finally {
+      await deleteDataPagesByIds({ admin, dataPageIds: [original] });
+    }
+  });
+}

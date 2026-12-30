@@ -2,7 +2,10 @@ import { expect, test } from "./fixtures/e2e.fixture";
 import "./helpers/dataPageAccessScenarios";
 import { readDraft } from "./helpers/dataPageHelpers";
 import { parseDataPageIdFromEditorUrl } from "./helpers/parseDataPageIdFromEditorUrl";
-import { registerDataPageConflictScenarios } from "./helpers/registerDataPageConflictScenarios";
+import {
+  registerDataPageConflictScenarios,
+  registerDataPageSignOutScenario,
+} from "./helpers/registerDataPageConflictScenarios";
 import { deleteDataPagesByIds } from "./helpers/seedDataPage";
 import { signInToDataPageWorkspace } from "./helpers/signInToDataPageWorkspace";
 import { createSupabaseAdminClient } from "./helpers/supabaseAdminClient";
@@ -122,6 +125,7 @@ test("an offline edit can be saved after reconnecting", async ({
 });
 
 registerDataPageConflictScenarios();
+registerDataPageSignOutScenario();
 
 test("a page keeps text typed just before its tab closes", async ({
   page,

@@ -36,7 +36,7 @@ Creation and copying have their own RPCs. A new page and its initial draft are c
 
 `createDataPageSaver` serializes saves and waits one second after an edit before sending it. Edits arriving during a request remain pending. An unanswered save reports an unsaved state and retries. The page bar reports a lost connection for browser saves. Desktop saves go to SQLite whether the browser reports a connection or not. A stale revision stops automatic writes for conflict recovery. A confirmed refusal also stops retries and editing. The author can select and copy the text before leaving. `useDataPageSaving` connects the saver to page lifecycle events. When a web tab closes with a pending edit, the app attempts to send a keepalive request and the browser asks the author before leaving with an unconfirmed change. Choosing Stay keeps the local text and its ordinary save pending, so a rejected stale request can become a recoverable conflict.
 
-`useGuardUnsavedPage` coordinates in-app navigation with pending saves. It waits for the current edit to settle and offers a choice when leaving could lose work. Canceling navigation keeps the editor and its pending changes available. The page bar presents saving, saved and unsaved states, with labels for workspace, desktop and development storage.
+`useGuardUnsavedPage` coordinates in-app navigation with pending saves. It waits for the current edit to settle and offers a choice when leaving could lose work. The workspace menu runs the same check before signing out from a saved page. Choosing Stay keeps the session, editor and pending changes available. The page bar presents saving, saved and unsaved states, with labels for workspace, desktop and development storage.
 
 ## 5. Recover from concurrent edits
 
