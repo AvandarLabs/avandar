@@ -110,8 +110,15 @@ export function createWorkspaceDataPageStore(
       // An offline read may only have the older cached draft.
       return { status: "failed" };
     }
+    // Another author can save identical content against the same revision.
+    if (
+      stored.revision !== expectedRevision + 1 ||
+      stored.updatedBy !== accountId
+    ) {
+      return { status: "stale" };
+    }
     const storedHash = hashKey([stored.document]);
-    if (stored.revision !== expectedRevision + 1 || !unconfirmed.has(storedHash)) {
+    if (!unconfirmed.has(storedHash)) {
       return { status: "stale" };
     }
     refreshLists();

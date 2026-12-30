@@ -93,6 +93,23 @@ describe("createWorkspaceDataPageStore", () => {
     });
   });
 
+  it.each([
+    { author: "another account", updatedBy: "account-b" as User.Id },
+    { author: "an unknown account", updatedBy: undefined },
+  ])("does not write over an identical draft by $author after a lost answer", async ({ updatedBy }) => {
+    const { store, client } = _setUp();
+    client.saveDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "failed" });
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5, updatedBy });
+    client.saveDraft.mockResolvedValueOnce({ status: "stale" })
+      .mockResolvedValueOnce({ status: "saved", revision: 6 });
+
+    const changed = { ...PAGE, header: { title: "More cases" } };
+    await expect(store.save(changed, 4)).resolves.toEqual({ status: "stale" });
+    expect(client.saveDraft.mock.calls.map(([request]) => request.expectedRevision))
+      .toEqual([4, 4]);
+  });
+
   it.each(["committed", "not committed", "conflict"])(
     "retries from the recovered revision after a second lost answer (%s)",
     async (outcome) => {

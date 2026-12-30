@@ -59,20 +59,35 @@ type SaverState = {
   running: { generation: number; result: Promise<SaveDataPageResult> } | undefined;
   timeoutId: ReturnType<typeof setTimeout> | undefined;
   disposed: boolean;
+  finalRead:
+    | { generation: number; document: DataPageDocument.T | undefined }
+    | undefined;
   generation: number;
   handedOverGeneration: number | undefined;
   failures: number;
   holds: number;
 };
 
-async function _trySave(options: {
-  store: DataPageStore;
-  getDocument: () => DataPageDocument.T;
-  revision: number;
-}): Promise<SaveDataPageResult> {
-  const { store, getDocument, revision } = options;
+function _readDocument(state: SaverState): DataPageDocument.T | undefined {
   try {
-    const document = getDocument();
+    return state.getDocument();
+  } catch (error) {
+    Logger.error("A page could not be read from the editor", { error });
+    return undefined;
+  }
+}
+
+async function _trySave(state: SaverState): Promise<SaveDataPageResult> {
+  const { finalRead, store } = state;
+  const { revision } = state.snapshot;
+  const document =
+    finalRead?.generation === state.generation
+      ? finalRead.document
+      : _readDocument(state);
+  if (document === undefined) {
+    return { status: "failed" };
+  }
+  try {
     const problems = DataPageDocument.getStorageProblems(document);
     if (problems.length > 0) {
       Logger.error("A page was not saved because it would not read back", {
@@ -101,7 +116,7 @@ function _setSnapshot(options: {
 function _saveAfter(options: { state: SaverState; delay: number }): void {
   const { state, delay } = options;
   clearTimeout(state.timeoutId);
-  if (state.holds > 0) {
+  if (state.holds > 0 || state.disposed) {
     return;
   }
   state.timeoutId = setTimeout(() => {
@@ -124,13 +139,10 @@ function _saveAfter(options: { state: SaverState; delay: number }): void {
 
 /** Runs one save and records what came of it. */
 async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
+  const { generation } = state;
   state.hasChanges = false;
   _setSnapshot({ state, changes: { status: "saving" } });
-  const result = await _trySave({
-    store: state.store,
-    getDocument: state.getDocument,
-    revision: state.snapshot.revision,
-  });
+  const result = await _trySave(state);
   state.running = undefined;
   match(result)
     .with({ status: "saved" }, ({ revision }) => {
@@ -151,7 +163,8 @@ async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
         RETRY_DELAYS_MS[Math.min(state.failures, RETRY_DELAYS_MS.length - 1)]!;
       state.failures += 1;
       _setSnapshot({ state, changes: { status: "unsaved" } });
-      if (!state.disposed) {
+      // A newer edit already has its own deadline or is waiting on this save.
+      if (state.generation === generation) {
         _saveAfter({ state, delay });
       }
     })
@@ -268,6 +281,7 @@ function _createSaverState(
     running: undefined,
     timeoutId: undefined,
     disposed: false,
+    finalRead: undefined,
     generation: 0,
     handedOverGeneration: undefined,
     failures: 0,
@@ -300,14 +314,23 @@ export function createDataPageSaver(
     },
     resume: () => {
       state.disposed = false;
+      state.finalRead = undefined;
       state.failures = 0;
       if (state.hasChanges && state.snapshot.status !== "stale") {
         _saveAfter({ state, delay: RETRY_DELAYS_MS[0] });
       }
     },
     dispose: () => {
-      state.disposed = true;
       clearTimeout(state.timeoutId);
+      if (state.running && state.hasChanges && !state.disposed) {
+        // The view can disappear before the earlier save returns its revision.
+        // Keep even a failed read so we never fall back to a detached editor.
+        state.finalRead = {
+          generation: state.generation,
+          document: _readDocument(state),
+        };
+      }
+      state.disposed = true;
     },
     markChanged: () => {
       _markChanged(state);

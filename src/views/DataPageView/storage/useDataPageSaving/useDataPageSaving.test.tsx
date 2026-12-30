@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
+import { PluginKey } from "@tiptap/pm/state";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -15,7 +16,10 @@ import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { DataPageDraftClientApi } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient.types";
-import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
+import type {
+  DataPageStore,
+  SaveDataPageResult,
+} from "@/views/DataPageView/storage/DataPageStore.types";
 import type { ReactNode } from "react";
 
 const editors: Editor[] = [];
@@ -102,6 +106,35 @@ describe("useDataPageSaving", () => {
     window.dispatchEvent(new Event("online"));
     window.dispatchEvent(new Event("pagehide"));
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves the clean edit after unmount destroys the view during an earlier save", async () => {
+    const { change, editor, save, unmount } = _setUp({ strict: true });
+    editor.registerPlugin(AddLine.createPlugin({
+      pluginKey: new PluginKey(),
+      isSearch: () => true,
+    }));
+    const first = Promise.withResolvers<SaveDataPageResult>();
+    save.mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce({ status: "saved", revision: 6 });
+    change();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    act(() => {
+      editor.commands.insertContent(" revised");
+      AddLine.open(editor.view, 0);
+    });
+    expect(editor.getText()).toContain("/");
+    unmount();
+    editor.destroy();
+    expect(save).toHaveBeenCalledTimes(1);
+
+    first.resolve({ status: "saved", revision: 5 });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1]?.[1]).toBe(5);
+    expect(save.mock.calls[1]?.[0].blocks).toMatchObject([
+      { type: "paragraph", content: [{ type: "text", text: "A sentence revised" }] },
+    ]);
   });
 
   it("resumes automatic saving after StrictMode rehearses cleanup", async () => {
