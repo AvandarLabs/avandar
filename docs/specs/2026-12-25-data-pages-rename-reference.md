@@ -88,8 +88,9 @@ About 17 more functions keep their name and mention dashboards inside. In total 
 | Permission keys `dashboards__can_view_dashboard` and the rest | `data_pages__can_view_data_page` and the rest. Never stored |
 | Route parameter `$dashboardId` | `$dataPageId`. The folder `$workspaceSlug/dashboards` moves to `$workspaceSlug/pages` in M22 |
 | Onboarding key `first_dashboard`, steps `build_dashboard`, `share_dashboard` | `first_data_page`, `build_data_page`, `share_data_page` |
-| Chat tags `<dashboard_card>` | `<data_page_card>` |
+| Chat tags `<dashboard_card>` and `<dashboard_maps>` | `<data_page_card>` and `<data_page_maps>`, **in M22**, with the new prompt version |
 | Chat tool `add_dashboard_block` | `add_data_page_block`, **in M22**, with the new prompt version |
+| Argument `dashboard` of that tool | Renamed **in M22**, with the tool |
 
 ## Saved data (M04)
 
@@ -154,7 +155,7 @@ Release P2. The owner runs every step. M04 delivers the runbook with exact comma
 | When | Step | Result |
 | --- | --- | --- |
 | At least 14 days before | Release P1, with M02 | Open tabs learn to wait out the change |
-| Before | Merge or close #380, #383 and the branch `feat/ava-873-dashboard-chat-title-placement`. List reports or scripts outside the repository that use the old names. Confirm how the website is held (below) | Nothing left on old names |
+| Before | #380 and #383 are merged. Merge or close the branch `feat/ava-873-dashboard-chat-title-placement`. List reports or scripts outside the repository that use the old names. Confirm how the website is held (below) | Nothing left on old names |
 | The day before | Copy command | Copies every published file and compares it. Nobody can open the copies yet |
 | The day before | Tell people when Avandar will be away, and that unsaved edits are lost | |
 | Release, at a quiet hour | Check the backup, then merge to `main` | After about 15 minutes of tests, database and server change together. **The interruption starts** |
