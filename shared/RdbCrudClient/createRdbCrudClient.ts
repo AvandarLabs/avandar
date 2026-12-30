@@ -1,4 +1,3 @@
-import type {} from "$/types/env.d.ts";
 import {
   createModelCrudClient,
   createSqliteCrudClient,
@@ -16,6 +15,7 @@ import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
 import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport.ts";
 import type { RdbCrudModelSpec } from "$/RdbCrudClient/RdbCrudClient.types.ts";
+import type {} from "$/types/env.d.ts";
 import type {
   AnySupabaseCrudModelSpec,
   ClientReturningOnlyPromises,

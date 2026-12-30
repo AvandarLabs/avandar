@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, TestProviders } from "@/test-utils";
 import { createPostgrestErrorForTest } from "@/test-utils/__tests__/supabaseFixtures";
 import { useRecordStatusChange } from "@/views/IndividualManagerApp/SingleIndividualView/useRecordStatusChange/useRecordStatusChange";
-import type { PostgrestError } from "@supabase/supabase-js";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { PostgrestError } from "@supabase/supabase-js";
 import type { ReactNode } from "react";
 
 type UpdateOptions = {

@@ -4,10 +4,10 @@ import { fireEvent, render, screen } from "@/test-utils";
 import { createPostgrestErrorForTest } from "@/test-utils/__tests__/supabaseFixtures";
 import { pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
 import { EditStatusesForm } from "@/views/OntologyDesignerApp/ConceptMetaView/EditStatusesModal/EditStatusesForm/EditStatusesForm";
-import type { PostgrestError } from "@supabase/supabase-js";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { PostgrestError } from "@supabase/supabase-js";
 
 const CONCEPT_ID = "00000000-0000-4000-8000-0000000000c1" as Concept.Id;
 const ACTIVE_ID = "00000000-0000-4000-8000-0000000000a1" as ConceptStatus.Id;
