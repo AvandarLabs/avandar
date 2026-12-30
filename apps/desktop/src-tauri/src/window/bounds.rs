@@ -323,12 +323,6 @@ pub fn rect_from_virtual_desktop_physical(x: i32, y: i32, width: u32, height: u3
     rect_from_physical(x, y, width, height, 1.0)
 }
 
-/// Builds the geometry file path scoped under `identifier`.
-#[must_use]
-pub fn geometry_file_path(base_config_dir: &Path, identifier: &str) -> PathBuf {
-    base_config_dir.join(identifier).join(GEOMETRY_FILENAME)
-}
-
 /// Loads saved window geometry if present and strictly valid.
 #[must_use]
 pub fn load_saved_geometry(path: &Path) -> Option<Rect> {
@@ -777,15 +771,5 @@ pub fn capture_window_geometry<R: Runtime>(window: &WebviewWindow<R>) -> Option<
             size.height,
             scale_factor,
         )
-    }
-}
-
-/// Captures `window`'s current normal geometry and persists it directly to `path`.
-pub fn persist_window_geometry<R: Runtime>(window: &WebviewWindow<R>, path: Option<&Path>) {
-    let Some(geometry_path) = path else {
-        return;
-    };
-    if let Some(rect) = capture_window_geometry(window) {
-        let _ = save_geometry(geometry_path, rect);
     }
 }

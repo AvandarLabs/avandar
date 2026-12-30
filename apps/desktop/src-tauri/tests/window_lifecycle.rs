@@ -18,7 +18,7 @@ use avandar_desktop::window::{
     PartLauncher, Rect, ShutdownCoordinator, WindowAction, WindowWorkState, bootstrap_host_parts,
     build_host_state, build_menu_spec, content_area_within, default_bootstrap_menu_labels,
     default_bounds, deliver_close_request_with, dispatch_menu_id, dispatch_menu_item,
-    exit_mode_for_reason, flush_deferred_about_with, geometry_file_path, load_saved_geometry,
+    exit_mode_for_reason, flush_deferred_about_with, load_saved_geometry,
     outer_bounds_from_content, rect_from_physical, rect_from_virtual_desktop_physical,
     reemit_pending_close_after_snapshot_with, restore_and_focus_window, restore_bounds,
     restore_framed_bounds, run_bounded_cleanup, save_geometry, scaled_default_bounds,
@@ -211,8 +211,20 @@ fn restore_bounds_handles_dpi_defaults_non_finite_and_disconnected_displays() {
 
 #[test]
 fn geometry_persistence_stores_only_geometry_under_app_identifier() {
+    let tauri_conf_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tauri.conf.json");
+    let tauri_conf: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(&tauri_conf_path).expect("tauri.conf.json must exist"),
+    )
+    .expect("tauri.conf.json must parse");
+    assert_eq!(tauri_conf["identifier"].as_str(), Some(APP_IDENTIFIER));
+
+    let lib_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/lib.rs");
+    let lib_source = fs::read_to_string(&lib_path).expect("lib.rs must exist");
+    assert!(lib_source.contains("app_config_dir()"));
+    assert!(lib_source.contains("window::GEOMETRY_FILENAME"));
+
     let temp = TempDir::new().expect("tempdir must create");
-    let path = geometry_file_path(temp.path(), APP_IDENTIFIER);
+    let path = temp.path().join(APP_IDENTIFIER).join(GEOMETRY_FILENAME);
     assert!(
         path.ends_with(PathBuf::from(APP_IDENTIFIER).join(GEOMETRY_FILENAME)),
         "geometry path must sit under com.avandarlabs.desktop: {path:?}"
@@ -268,16 +280,16 @@ fn shutdown_coordinator_handles_all_reasons_double_quit_and_single_close_permit(
 
         let cleanup_calls = Arc::new(AtomicUsize::new(0));
         let cleanup_calls_clone = Arc::clone(&cleanup_calls);
-        let first_permit = clean.run_cleanup_and_permit(Duration::from_millis(200), move |_| {
+        assert_eq!(clean.begin_cleanup(), Some(reason));
+        assert_eq!(clean.begin_cleanup(), None);
+        let outcome = run_bounded_cleanup(Duration::from_millis(200), move |_| {
             cleanup_calls_clone.fetch_add(1, Ordering::SeqCst);
             true
         });
-        assert_eq!(first_permit, Some((reason, CleanupOutcome::Completed)));
+        assert_eq!(outcome, CleanupOutcome::Completed);
+        assert_eq!(clean.mark_close_permitted(), Some(reason));
         assert!(clean.is_close_permitted());
-        assert_eq!(
-            clean.run_cleanup_and_permit(Duration::from_millis(200), |_| true),
-            None
-        );
+        assert_eq!(clean.mark_close_permitted(), None);
         assert_eq!(cleanup_calls.load(Ordering::SeqCst), 1);
 
         // Dirty or importing keeps one in-flight confirmation and re-asks with the same ID and reason.
@@ -333,7 +345,9 @@ fn unresponsive_cleanup_times_out_within_budget_and_still_permits_single_close()
     );
 
     let started = Instant::now();
-    let permit = coordinator.run_cleanup_and_permit(Duration::from_millis(40), move |cancelled| {
+    assert_eq!(coordinator.begin_cleanup(), Some(CloseReason::Quit));
+    assert_eq!(coordinator.begin_cleanup(), None);
+    let outcome = run_bounded_cleanup(Duration::from_millis(40), move |cancelled| {
         let (lock, condvar) = &*release_worker;
         let mut guard = lock.lock().expect("test lock must succeed");
         while !*guard {
@@ -345,16 +359,14 @@ fn unresponsive_cleanup_times_out_within_budget_and_still_permits_single_close()
     });
     let elapsed = started.elapsed();
 
-    assert_eq!(permit, Some((CloseReason::Quit, CleanupOutcome::TimedOut)));
+    assert_eq!(outcome, CleanupOutcome::TimedOut);
     assert!(
         elapsed < Duration::from_secs(1),
         "unresponsive cleanup must time out promptly, took {elapsed:?}"
     );
+    assert_eq!(coordinator.mark_close_permitted(), Some(CloseReason::Quit));
     assert!(coordinator.is_close_permitted());
-    assert_eq!(
-        coordinator.run_cleanup_and_permit(Duration::from_millis(40), |_| true),
-        None
-    );
+    assert_eq!(coordinator.mark_close_permitted(), None);
 
     // Release the blocked test thread so no worker leaks at process exit.
     {
@@ -759,6 +771,25 @@ fn second_launch_unminimizes_and_focuses_main_without_interpreting_arguments() {
         single_instance_pos, first_plugin_pos,
         "tauri-plugin-single-instance must be registered FIRST in tauri::Builder::default()"
     );
+
+    // Verify focus_main_window delegates to restore_and_focus_window without duplicating calls.
+    let startup_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/window/startup.rs");
+    let startup_source =
+        fs::read_to_string(&startup_path).expect("src/window/startup.rs must exist");
+    let focus_fn_start = startup_source
+        .find("pub fn focus_main_window")
+        .expect("focus_main_window must exist");
+    let focus_fn_body = &startup_source[focus_fn_start..];
+    assert!(
+        focus_fn_body.contains("restore_and_focus_window("),
+        "focus_main_window must delegate to restore_and_focus_window"
+    );
+    assert!(
+        !focus_fn_body.contains("window.unminimize()")
+            && !focus_fn_body.contains("window.show()")
+            && !focus_fn_body.contains("window.set_focus()"),
+        "focus_main_window must not duplicate direct window focus calls"
+    );
 }
 
 #[test]
@@ -984,7 +1015,7 @@ fn debounced_geometry_writer_coalesces_skips_maximized_and_handles_windows_mixed
     assert!(!should_capture_window_geometry(false, false, true));
 
     let temp = TempDir::new().expect("tempdir must create");
-    let path = geometry_file_path(temp.path(), APP_IDENTIFIER);
+    let path = temp.path().join(APP_IDENTIFIER).join(GEOMETRY_FILENAME);
     let writer = DebouncedGeometryWriter::new(path.clone(), Duration::from_secs(30));
     writer.record(Rect::new(10.0, 20.0, 1000.0, 700.0));
     writer.record(Rect::new(50.0, 60.0, 1200.0, 780.0));
@@ -1201,7 +1232,7 @@ fn setup_installs_non_fatal_menu_before_window_restore_and_exit_flushes_geometry
     );
 
     let temp = TempDir::new().expect("tempdir must create");
-    let path = geometry_file_path(temp.path(), APP_IDENTIFIER);
+    let path = temp.path().join(APP_IDENTIFIER).join(GEOMETRY_FILENAME);
     let state = ManagedWindowState::with_debounce(Some(path.clone()), Duration::from_secs(30));
     let rect = Rect::new(140.0, 90.0, 1240.0, 760.0);
     state.record_geometry(rect);

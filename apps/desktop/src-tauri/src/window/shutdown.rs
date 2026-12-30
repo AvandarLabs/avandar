@@ -219,21 +219,6 @@ impl ShutdownCoordinator {
             ShutdownPhase::Idle | ShutdownPhase::Pending(_) | ShutdownPhase::Closing { .. } => None,
         }
     }
-
-    /// Runs bounded cleanup once after approval and returns the single close permit.
-    pub fn run_cleanup_and_permit<F>(
-        &mut self,
-        timeout: Duration,
-        cleanup: F,
-    ) -> Option<(CloseReason, CleanupOutcome)>
-    where
-        F: FnOnce(Arc<AtomicBool>) -> bool + Send + 'static,
-    {
-        let _started_reason = self.begin_cleanup()?;
-        let outcome = run_bounded_cleanup(timeout, cleanup);
-        let permitted_reason = self.mark_close_permitted()?;
-        Some((permitted_reason, outcome))
-    }
 }
 
 /// Runs `cleanup` with a hard `timeout`, signaling cancellation if unresponsive.

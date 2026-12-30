@@ -11,8 +11,8 @@ pub use bounds::{
     APP_IDENTIFIER, DEFAULT_GEOMETRY_DEBOUNCE, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH,
     DebouncedGeometryWriter, GEOMETRY_FILENAME, MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH, Rect,
     capture_window_geometry, collect_available_work_areas, content_area_within, default_bounds,
-    geometry_file_path, load_saved_geometry, outer_bounds_from_content, persist_window_geometry,
-    rect_from_physical, rect_from_virtual_desktop_physical, restore_bounds, restore_framed_bounds,
+    load_saved_geometry, outer_bounds_from_content, rect_from_physical,
+    rect_from_virtual_desktop_physical, restore_bounds, restore_framed_bounds,
     restore_window_geometry, save_geometry, scaled_default_bounds, scaled_default_framed_bounds,
     should_capture_window_geometry,
 };

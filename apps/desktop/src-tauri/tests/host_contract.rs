@@ -5,18 +5,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use avandar_desktop::host::{
-    Action, CallerContext, CloseReason, EventReconciler, HOST_EVENT_CHANNEL,
-    HOST_EVENT_QUEUE_CAPACITY, HostCloseReplyRequest, HostError, HostErrorCode, HostErrorDetail,
-    HostEvent, HostEventPayload, HostEventQueue, HostMenuPayload, HostParts, HostPartsPayload,
-    HostPlatform, HostRequest, HostResponse, HostRetryRequest, HostSetMenuRequest, HostSnapshot,
-    HostState, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, MAX_ERROR_DETAIL_ENTRIES,
-    MAX_MENU_LABEL_LENGTH, MAX_PAYLOAD_BYTES, MAX_SAFE_WIRE_INT, ManagedHost, MenuAction,
-    MenuLabels, Part, PartState, PartTransition, REVIEWED_HOST_COMMANDS,
-    REVIEWED_HOST_PERMISSION_IDENTIFIERS, REVIEWED_MAIN_CAPABILITY_PERMISSIONS,
-    TrustedOriginPolicy, authorize_caller, caller_context_from_parts, csp_disallows_child_frames,
-    next_action, parse_close_reply_request_json, parse_error_json, parse_event_json,
-    parse_retry_request_json, parse_set_menu_request_json, parse_snapshot_json,
-    serialize_bounded_json_body,
+    Action, CallerContext, CloseReason, HOST_EVENT_CHANNEL, HOST_EVENT_QUEUE_CAPACITY,
+    HostCloseReplyRequest, HostError, HostErrorCode, HostErrorDetail, HostEventPayload,
+    HostEventQueue, HostMenuPayload, HostParts, HostPartsPayload, HostPlatform, HostRequest,
+    HostResponse, HostRetryRequest, HostSetMenuRequest, HostSnapshot, HostState,
+    MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, MAX_ERROR_DETAIL_ENTRIES, MAX_MENU_LABEL_LENGTH,
+    MAX_PAYLOAD_BYTES, MAX_SAFE_WIRE_INT, ManagedHost, MenuAction, MenuLabels, Part, PartState,
+    PartTransition, REVIEWED_HOST_COMMANDS, REVIEWED_HOST_PERMISSION_IDENTIFIERS,
+    REVIEWED_MAIN_CAPABILITY_PERMISSIONS, TrustedOriginPolicy, authorize_caller,
+    caller_context_from_parts, csp_disallows_child_frames, next_action,
+    parse_close_reply_request_json, parse_error_json, parse_event_json, parse_retry_request_json,
+    parse_set_menu_request_json, parse_snapshot_json, serialize_bounded_json_body,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -318,35 +317,6 @@ fn sequence_reconciliation_and_bounded_event_queue_enforce_order() {
     assert_eq!(next_action(7, 4), Action::IgnoreDuplicate);
     assert_eq!(next_action(7, 8), Action::Apply);
     assert_eq!(next_action(7, 9), Action::Resnapshot);
-
-    let mut reconciler = EventReconciler::new(7);
-    let gapped_event = HostEvent {
-        seq: 9,
-        payload: HostEventPayload::Menu(HostMenuPayload {
-            action: MenuAction::About,
-        }),
-    };
-    let newer_event = HostEvent {
-        seq: 10,
-        payload: HostEventPayload::Menu(HostMenuPayload {
-            action: MenuAction::About,
-        }),
-    };
-    assert_eq!(reconciler.on_event(&gapped_event), Action::Resnapshot);
-    assert!(reconciler.needs_resnapshot());
-    assert_eq!(reconciler.on_event(&newer_event), Action::Resnapshot);
-    assert_eq!(reconciler.last_seq(), 7);
-
-    let fresh_snapshot = HostSnapshot {
-        seq: 10,
-        platform: HostPlatform::Desktop,
-        parts: HostParts::default(),
-        part_errors: BTreeMap::new(),
-    };
-    reconciler.apply_snapshot(&fresh_snapshot);
-    assert!(!reconciler.needs_resnapshot());
-    assert_eq!(reconciler.last_seq(), 10);
-    assert_eq!(reconciler.on_event(&newer_event), Action::IgnoreDuplicate);
 
     let mut queue = HostEventQueue::with_capacity(4);
     for step in 0..7_u64 {
@@ -1138,75 +1108,6 @@ fn payload_too_large_clamps_counts_to_safe_wire_integer() {
     let serialized = serde_json::to_string(&error).expect("HostError must serialize");
     let round_tripped = parse_error_json(&serialized).expect("clamped error must round-trip");
     assert_eq!(round_tripped, error);
-}
-
-#[test]
-fn stale_snapshot_after_gap_does_not_clear_resnapshot_requirement() {
-    let mut reconciler = EventReconciler::new(7);
-    let event_9 = HostEvent {
-        seq: 9,
-        payload: HostEventPayload::Menu(HostMenuPayload {
-            action: MenuAction::About,
-        }),
-    };
-    let event_10 = HostEvent {
-        seq: 10,
-        payload: HostEventPayload::Menu(HostMenuPayload {
-            action: MenuAction::About,
-        }),
-    };
-    let event_11 = HostEvent {
-        seq: 11,
-        payload: HostEventPayload::Menu(HostMenuPayload {
-            action: MenuAction::About,
-        }),
-    };
-    let event_12 = HostEvent {
-        seq: 12,
-        payload: HostEventPayload::Menu(HostMenuPayload {
-            action: MenuAction::About,
-        }),
-    };
-
-    assert_eq!(reconciler.on_event(&event_9), Action::Resnapshot);
-    assert_eq!(reconciler.resnapshot_target_seq(), Some(9));
-    assert_eq!(reconciler.on_event(&event_10), Action::Resnapshot);
-    assert_eq!(reconciler.resnapshot_target_seq(), Some(10));
-
-    let stale_snapshot_8 = HostSnapshot {
-        seq: 8,
-        platform: HostPlatform::Desktop,
-        parts: HostParts::default(),
-        part_errors: BTreeMap::new(),
-    };
-    reconciler.apply_snapshot(&stale_snapshot_8);
-    assert!(reconciler.needs_resnapshot());
-    assert_eq!(reconciler.last_seq(), 8);
-
-    let stale_snapshot_9 = HostSnapshot {
-        seq: 9,
-        platform: HostPlatform::Desktop,
-        parts: HostParts::default(),
-        part_errors: BTreeMap::new(),
-    };
-    reconciler.apply_snapshot(&stale_snapshot_9);
-    assert!(reconciler.needs_resnapshot());
-    assert_eq!(reconciler.last_seq(), 9);
-    assert_eq!(reconciler.on_event(&event_11), Action::Resnapshot);
-    assert_eq!(reconciler.resnapshot_target_seq(), Some(11));
-
-    let fresh_snapshot_11 = HostSnapshot {
-        seq: 11,
-        platform: HostPlatform::Desktop,
-        parts: HostParts::default(),
-        part_errors: BTreeMap::new(),
-    };
-    reconciler.apply_snapshot(&fresh_snapshot_11);
-    assert!(!reconciler.needs_resnapshot());
-    assert_eq!(reconciler.resnapshot_target_seq(), None);
-    assert_eq!(reconciler.last_seq(), 11);
-    assert_eq!(reconciler.on_event(&event_12), Action::Apply);
-    assert_eq!(reconciler.last_seq(), 12);
 }
 
 #[test]

@@ -26,5 +26,5 @@ pub use protocol::{
     parse_close_reply_request_json, parse_event_json, parse_retry_request_json,
     parse_set_menu_request_json, parse_snapshot_json,
 };
-pub use sequencing::{Action, EventReconciler, HostEventQueue, next_action};
+pub use sequencing::{Action, HostEventQueue, next_action};
 pub use state::{HostDiagnosticEntry, HostRequest, HostResponse, HostState, PartTransition};

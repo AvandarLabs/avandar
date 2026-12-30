@@ -113,15 +113,32 @@ pub fn restore_and_focus_window<W: FocusableWindow>(window: &mut W) {
     window.set_focus();
 }
 
+struct MainWebviewWindow<'a, R: Runtime>(&'a tauri::WebviewWindow<R>);
+
+impl<R: Runtime> FocusableWindow for MainWebviewWindow<'_, R> {
+    fn is_minimized(&self) -> bool {
+        self.0.is_minimized().unwrap_or(false)
+    }
+
+    fn unminimize(&mut self) {
+        let _ = self.0.unminimize();
+    }
+
+    fn show(&mut self) {
+        let _ = self.0.show();
+    }
+
+    fn set_focus(&mut self) {
+        let _ = self.0.set_focus();
+    }
+}
+
 /// Unminimizes, shows, and focuses the `main` Tauri window on a second instance launch.
 ///
 /// Deliberately accepts no command-line arguments so second-launch arguments are never parsed.
 pub fn focus_main_window<R: Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW_LABEL) {
-        if window.is_minimized().unwrap_or(false) {
-            let _ = window.unminimize();
-        }
-        let _ = window.show();
-        let _ = window.set_focus();
+        let mut target = MainWebviewWindow(&window);
+        restore_and_focus_window(&mut target);
     }
 }

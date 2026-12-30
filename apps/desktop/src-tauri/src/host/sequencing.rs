@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 
 use super::error::HostError;
-use super::protocol::{HostEvent, HostEventPayload, HostSnapshot, MAX_SAFE_WIRE_INT};
+use super::protocol::{HostEvent, HostEventPayload, MAX_SAFE_WIRE_INT};
 
 /// Decision produced when reconciling an incoming event sequence number.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -12,7 +12,7 @@ pub enum Action {
     IgnoreDuplicate,
     /// Event is the exact next sequence; apply it immediately.
     Apply,
-    /// Sequence gap detected; request a fresh [`HostSnapshot`] before applying newer state.
+    /// Sequence gap detected; request a fresh snapshot before applying newer state.
     Resnapshot,
 }
 
@@ -25,78 +25,6 @@ pub const fn next_action(last_seq: u64, incoming_seq: u64) -> Action {
         Action::Apply
     } else {
         Action::Resnapshot
-    }
-}
-
-/// Stateful event sequence tracker enforcing gap-triggered resnapshot before applying newer events.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct EventReconciler {
-    last_seq: u64,
-    resnapshot_target_seq: Option<u64>,
-}
-
-impl EventReconciler {
-    /// Creates a reconciler anchored at `initial_seq`.
-    #[must_use]
-    pub const fn new(initial_seq: u64) -> Self {
-        Self {
-            last_seq: initial_seq,
-            resnapshot_target_seq: None,
-        }
-    }
-
-    /// Returns the latest applied sequence number.
-    #[must_use]
-    pub const fn last_seq(&self) -> u64 {
-        self.last_seq
-    }
-
-    /// Returns whether a sequence gap is awaiting a fresh snapshot at or above the observed gap.
-    #[must_use]
-    pub const fn needs_resnapshot(&self) -> bool {
-        self.resnapshot_target_seq.is_some()
-    }
-
-    /// Returns the minimum snapshot sequence required to clear an active gap, if any.
-    #[must_use]
-    pub const fn resnapshot_target_seq(&self) -> Option<u64> {
-        self.resnapshot_target_seq
-    }
-
-    /// Applies a [`HostSnapshot`], advancing `last_seq` and clearing any gap only when
-    /// `snapshot.seq` reaches or exceeds the highest observed gap sequence.
-    pub const fn apply_snapshot(&mut self, snapshot: &HostSnapshot) {
-        if snapshot.seq >= self.last_seq {
-            self.last_seq = snapshot.seq;
-            if matches!(self.resnapshot_target_seq, Some(target_seq) if snapshot.seq >= target_seq)
-            {
-                self.resnapshot_target_seq = None;
-            }
-        }
-    }
-
-    /// Evaluates an incoming [`HostEvent`] against the current sequence state.
-    pub const fn on_event(&mut self, event: &HostEvent) -> Action {
-        if let Some(target_seq) = self.resnapshot_target_seq {
-            if event.seq <= self.last_seq {
-                return Action::IgnoreDuplicate;
-            }
-            if event.seq > target_seq {
-                self.resnapshot_target_seq = Some(event.seq);
-            }
-            return Action::Resnapshot;
-        }
-        match next_action(self.last_seq, event.seq) {
-            Action::IgnoreDuplicate => Action::IgnoreDuplicate,
-            Action::Apply => {
-                self.last_seq = event.seq;
-                Action::Apply
-            }
-            Action::Resnapshot => {
-                self.resnapshot_target_seq = Some(event.seq);
-                Action::Resnapshot
-            }
-        }
     }
 }
 
