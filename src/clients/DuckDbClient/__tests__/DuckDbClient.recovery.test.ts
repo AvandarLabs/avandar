@@ -1,0 +1,124 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { createDuckDbSpatialAvailabilityStore } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
+import {
+  createDeferred,
+  queryMock,
+  resetDuckDbOwnershipMocks,
+  resetMock,
+  stubWorker,
+} from "./DuckDbClient.ownership.fixtures";
+import type { ILogger } from "@avandar/logger";
+
+async function _makeManager() {
+  const { makeDuckDbConnectionManager } =
+    await import("@/clients/DuckDbClient/makeDuckDbConnectionManager");
+  const spatialAvailability = createDuckDbSpatialAvailabilityStore();
+  const logger = createPartialDoubleForTest<ILogger>({
+    error: vi.fn(),
+    log: vi.fn(),
+    warn: vi.fn(),
+  });
+  const manager = makeDuckDbConnectionManager({
+    logger,
+    spatialAvailability,
+  });
+  return { logger, manager, spatialAvailability };
+}
+
+describe("DuckDbClient invalidation recovery", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    resetDuckDbOwnershipMocks();
+    stubWorker();
+  });
+
+  it("returns false without starting DuckDB when getDb was never called", async () => {
+    const { manager } = await _makeManager();
+
+    expect(await manager.recoverDb()).toBe(false);
+    expect(queryMock).not.toHaveBeenCalled();
+    expect(resetMock).not.toHaveBeenCalled();
+  });
+
+  it("returns false and preserves connections and extensions when SELECT 1 succeeds", async () => {
+    const { manager, spatialAvailability } = await _makeManager();
+    const conn = await manager.connect();
+    expect(await manager.ensureExcel()).toBe(true);
+    expect(await manager.ensureSpatial()).toBe(true);
+    expect(spatialAvailability.getSnapshot()).toBe("available");
+
+    expect(await manager.recoverDb()).toBe(false);
+
+    expect(resetMock).not.toHaveBeenCalled();
+    expect(manager.openConnections.has(conn)).toBe(true);
+    expect(spatialAvailability.getSnapshot()).toBe("available");
+
+    queryMock.mockClear();
+    expect(await manager.ensureExcel()).toBe(true);
+    expect(await manager.ensureSpatial()).toBe(true);
+    expect(queryMock).not.toHaveBeenCalled();
+    await manager.closeConnection(conn);
+    expect(conn.close).toHaveBeenCalledOnce();
+  });
+
+  it("resets once on invalidation, reloads parquet, drops stale connections, and clears extensions", async () => {
+    const { manager, spatialAvailability } = await _makeManager();
+    const preResetConn = await manager.connect();
+    expect(await manager.ensureExcel()).toBe(true);
+    expect(await manager.ensureSpatial()).toBe(true);
+    expect(spatialAvailability.getSnapshot()).toBe("available");
+
+    const resetStarted = createDeferred();
+    const releaseReset = createDeferred();
+    resetMock.mockImplementation(async () => {
+      resetStarted.resolve();
+      await releaseReset.promise;
+    });
+    queryMock.mockImplementation(async (sql: string) => {
+      if (sql === "SELECT 1") {
+        throw new Error("FATAL Error: database has been invalidated");
+      }
+    });
+
+    const firstRecovery = manager.recoverDb();
+    const secondRecovery = manager.recoverDb();
+    await resetStarted.promise;
+
+    let hasConnectedDuringReset = false;
+    const postResetConnect = manager.connect().then((conn) => {
+      hasConnectedDuringReset = true;
+      return conn;
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(hasConnectedDuringReset).toBe(false);
+
+    queryMock.mockClear();
+    releaseReset.resolve();
+    expect(await Promise.all([firstRecovery, secondRecovery])).toEqual([
+      true,
+      true,
+    ]);
+    expect(resetMock).toHaveBeenCalledOnce();
+    expect(queryMock).toHaveBeenCalledWith("LOAD parquet;");
+    expect(spatialAvailability.getSnapshot()).toBe("loading");
+
+    const postResetConn = await postResetConnect;
+    expect(hasConnectedDuringReset).toBe(true);
+    expect(postResetConn).not.toBe(preResetConn);
+
+    await manager.closeConnection(preResetConn);
+    expect(preResetConn.close).not.toHaveBeenCalled();
+
+    await manager.closeConnection(postResetConn);
+    expect(postResetConn.close).toHaveBeenCalledOnce();
+
+    queryMock.mockClear();
+    expect(await manager.ensureExcel()).toBe(true);
+    expect(await manager.ensureSpatial()).toBe(true);
+    expect(queryMock).toHaveBeenCalledWith("LOAD excel;");
+    expect(queryMock).toHaveBeenCalledWith("LOAD spatial;");
+    expect(spatialAvailability.getSnapshot()).toBe("available");
+  });
+});

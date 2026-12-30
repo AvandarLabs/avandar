@@ -32,6 +32,8 @@ async function _readTestFile(path: string): Promise<File> {
   return new File([Uint8Array.from(await readFile(path))], "workbook.xlsx");
 }
 
+let storedParquetCount = 0;
+
 /** Reads the stored Parquet back, as a saved dataset would. */
 async function _queryParquet({
   parquet,
@@ -40,7 +42,7 @@ async function _queryParquet({
   parquet: Blob | undefined;
   select: string;
 }) {
-  const path = "stored.parquet";
+  const path = `stored_${++storedParquetCount}.parquet`;
   const db = await wasm.client.getDb();
   await db.registerFileBuffer(
     path,
@@ -315,6 +317,48 @@ describe("sniffXlsx worksheets", () => {
     await expect(_sniff({ file: truncated })).rejects.toMatchObject({
       code: "not-a-workbook",
     });
+    expect(wasm.query("SELECT 1 AS ok")).toEqual([{ ok: 1 }]);
+  });
+
+  it("recovers from DuckDB invalidation on an out-of-bounds shared string index", async () => {
+    const damaged = makeWorkbookFile({
+      sheets: {
+        Data: [
+          '<row r="1"><c r="A1" t="s"><v>0</v></c></row>',
+          '<row r="2"><c r="A2" t="s"><v>99</v></c></row>',
+        ].join(""),
+      },
+      sharedStrings: ["only"],
+    });
+    await expect(_sniff({ file: damaged })).rejects.toMatchObject({
+      code: "not-a-workbook",
+    });
+    expect(wasm.query("SELECT 1 AS ok")).toEqual([{ ok: 1 }]);
+
+    const valid = _sheet(`${makeRow(text("a"))}${makeRow(num(7))}`);
+    const recovered = await _sniff({ file: valid });
+    expect(recovered.previewRows).toEqual([{ a: 7 }]);
+    expect(
+      await _queryParquet({
+        parquet: recovered.parquetData,
+        select: "a::INT AS a",
+      }),
+    ).toEqual([{ a: 7 }]);
+  });
+
+  it("ignores an out-of-bounds shared string below the table when reading headers", async () => {
+    const file = makeWorkbookFile({
+      sheets: {
+        Data: [
+          '<row r="1"><c r="A1" t="s"><v>0</v></c></row>',
+          '<row r="2"><c r="A2"><v>42</v></c></row>',
+          '<row r="4"><c r="A4" t="s"><v>99</v></c></row>',
+        ].join(""),
+      },
+      sharedStrings: ["ok"],
+    });
+    const result = await _sniff({ file });
+    expect(result.previewRows).toEqual([{ ok: 42 }]);
     expect(wasm.query("SELECT 1 AS ok")).toEqual([{ ok: 1 }]);
   });
 });

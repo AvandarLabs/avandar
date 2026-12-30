@@ -111,6 +111,23 @@ async function _startEngine(): Promise<DuckDBBindings> {
   return db;
 }
 
+function _isEngineHealthy(db: DuckDBBindings): boolean {
+  let probe: ReturnType<DuckDBBindings["connect"]> | undefined;
+  try {
+    probe = db.connect();
+    probe.query("SELECT 1");
+    return true;
+  } catch {
+    return false;
+  } finally {
+    try {
+      probe?.close();
+    } catch {
+      // Ignore close errors on an invalidated probe connection.
+    }
+  }
+}
+
 /**
  * Starts DuckDB-WASM in Node, with the `excel` extension loaded, for tests
  * that must run on the engine version the browser uses rather than on the
@@ -119,23 +136,45 @@ async function _startEngine(): Promise<DuckDBBindings> {
  */
 export async function startDuckDbWasm(): Promise<DuckDbWasm> {
   const db = await _startEngine();
-  const main = db.connect();
+  let main = db.connect();
   main.query("INSTALL excel; LOAD excel;");
+  let isExcelLoaded = true;
 
   const registeredFiles = new Set<string>();
   const asyncDb = _makeAsyncDb({ db, registeredFiles });
+  const openConnections = new Set<duckdb.AsyncDuckDBConnection>();
   const client = createPartialDoubleForTest<DuckDbClientOperations>({
     connect: async () => {
-      return _makeAsyncConnection(db);
+      const connection = _makeAsyncConnection(db);
+      openConnections.add(connection);
+      return connection;
     },
     closeConnection: async (connection: duckdb.AsyncDuckDBConnection) => {
+      if (!openConnections.delete(connection)) {
+        return;
+      }
       await connection.close();
     },
     ensureExcel: async () => {
+      if (!isExcelLoaded) {
+        main.query("LOAD excel;");
+        isExcelLoaded = true;
+      }
       return true;
     },
     getDb: async () => {
       return asyncDb;
+    },
+    recoverDb: async () => {
+      if (_isEngineHealthy(db)) {
+        return false;
+      }
+      openConnections.clear();
+      db.reset();
+      main = db.connect();
+      main.query("LOAD parquet;");
+      isExcelLoaded = false;
+      return true;
     },
     logger: createPartialDoubleForTest<ILogger>({
       error: () => {},

@@ -9,19 +9,34 @@ import {
 } from "./makeWorkbookFile";
 import type { SniffXlsxOptions } from "../sniffXlsx";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
+import type { ILogger } from "@avandar/logger";
+import type * as duckdb from "@duckdb/duckdb-wasm";
 
 const FILE = makeWorkbookFile({
   sheets: { Data: makeRow(text("a")) + makeRow(num(1)) },
 });
 
+const closeConnection = vi.fn<DuckDbClientOperations["closeConnection"]>();
 const connect = vi.fn<DuckDbClientOperations["connect"]>();
 const ensureExcel = vi.fn<DuckDbClientOperations["ensureExcel"]>();
+const getDb = vi.fn<DuckDbClientOperations["getDb"]>();
+const recoverDb = vi.fn<DuckDbClientOperations["recoverDb"]>();
+const runRawQuery = vi.fn<DuckDbClientOperations["runRawQuery"]>();
 
 function _sniff(options: Partial<SniffXlsxOptions>) {
   return sniffXlsx({
     client: createPartialDoubleForTest<DuckDbClientOperations>({
+      closeConnection,
       connect,
       ensureExcel,
+      getDb,
+      logger: createPartialDoubleForTest<ILogger>({
+        error: vi.fn(),
+        log: vi.fn(),
+        warn: vi.fn(),
+      }),
+      recoverDb,
+      runRawQuery,
     }),
     file: FILE,
     maxPreviewRows: 200,
@@ -30,8 +45,21 @@ function _sniff(options: Partial<SniffXlsxOptions>) {
 }
 
 beforeEach(() => {
-  connect.mockReset();
+  closeConnection.mockReset().mockResolvedValue(undefined);
+  connect
+    .mockReset()
+    .mockResolvedValue(
+      createPartialDoubleForTest<duckdb.AsyncDuckDBConnection>({}),
+    );
   ensureExcel.mockReset().mockResolvedValue(true);
+  getDb.mockReset().mockResolvedValue(
+    createPartialDoubleForTest<duckdb.AsyncDuckDB>({
+      dropFile: vi.fn().mockResolvedValue(undefined),
+      registerFileBuffer: vi.fn().mockResolvedValue(undefined),
+    }),
+  );
+  recoverDb.mockReset().mockResolvedValue(false);
+  runRawQuery.mockReset();
 });
 
 describe("sniffXlsx refusals", () => {
@@ -128,5 +156,26 @@ describe("sniffXlsx refusals", () => {
     expect(results[0]!.columns).not.toBe(results[1]!.columns);
     expect(results[0]!.previewRows).not.toBe(results[1]!.previewRows);
     expect(connect).not.toHaveBeenCalled();
+  });
+
+  it("maps DuckDB invalidation errors to not-a-workbook when recoverDb resets the engine", async () => {
+    const internalError = new Error("INTERNAL Error: out of bounds");
+    runRawQuery.mockRejectedValueOnce(internalError);
+    recoverDb.mockResolvedValueOnce(true);
+
+    await expect(_sniff({})).rejects.toMatchObject({
+      code: "not-a-workbook",
+      cause: internalError,
+    });
+    expect(recoverDb).toHaveBeenCalledOnce();
+  });
+
+  it("rethrows the original DuckDB error when recoverDb finds the engine healthy", async () => {
+    const conversionError = new Error("Conversion Error: bad cast");
+    runRawQuery.mockRejectedValueOnce(conversionError);
+    recoverDb.mockResolvedValueOnce(false);
+
+    await expect(_sniff({})).rejects.toBe(conversionError);
+    expect(recoverDb).toHaveBeenCalledOnce();
   });
 });

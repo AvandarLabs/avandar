@@ -29,6 +29,23 @@ export type DuckDbConnectionManager = {
    * ready. Fetched once, but a failed fetch is tried again on the next call.
    */
   ensureExcel: () => Promise<boolean>;
+  /**
+   * Probes the shared database and resets it in place when DuckDB has been
+   * invalidated. Returns `true` if a reset ran, or `false` if the database
+   * has not started or is still healthy.
+   */
+  recoverDb: () => Promise<boolean>;
+};
+
+type DbRecoveryContext = {
+  clearExtensions: () => void;
+  logger: ILogger;
+  openConnections: Set<duckdb.AsyncDuckDBConnection>;
+  spatialAvailability: DuckDbSpatialAvailabilityStore;
+};
+
+type DbLifecycleOptions = DbRecoveryContext & {
+  onBundleSelected: (hasPthreadWorker: boolean) => void;
 };
 
 function _formatDuckDbWorkerError(event: ErrorEvent): string {
@@ -194,50 +211,147 @@ function _makeExtensionLoader(
     hasPthreadWorker: () => boolean;
     logger: ILogger;
   }>,
-): (name: DuckDbNetworkExtension) => Promise<boolean> {
+): {
+  ensureExtension: (name: DuckDbNetworkExtension) => Promise<boolean>;
+  clearExtensions: () => void;
+} {
   const extensionPromises = new Map<DuckDbNetworkExtension, Promise<boolean>>();
 
-  return (name): Promise<boolean> => {
-    const existing = extensionPromises.get(name);
-    if (existing) {
-      return existing;
-    }
-    const loading = _loadOptionalDuckDbExtension({ ...options, name });
-    extensionPromises.set(name, loading);
-    if (name === "excel") {
-      const forget = () => {
-        extensionPromises.delete(name);
-      };
-      void loading.then((isLoaded) => {
-        if (!isLoaded) {
-          forget();
-        }
-      }, forget);
-    }
-    return loading;
+  return {
+    clearExtensions: () => {
+      extensionPromises.clear();
+    },
+    ensureExtension: (name): Promise<boolean> => {
+      const existing = extensionPromises.get(name);
+      if (existing) {
+        return existing;
+      }
+      const loading = _loadOptionalDuckDbExtension({ ...options, name });
+      extensionPromises.set(name, loading);
+      if (name === "excel") {
+        const forget = () => {
+          if (extensionPromises.get(name) === loading) {
+            extensionPromises.delete(name);
+          }
+        };
+        void loading.then((isLoaded) => {
+          if (!isLoaded) {
+            forget();
+          }
+        }, forget);
+      }
+      return loading;
+    },
   };
 }
 
-function _createDbGetter(
-  options: Readonly<{
-    onBundleSelected: (hasPthreadWorker: boolean) => void;
-    spatialAvailability: DuckDbSpatialAvailabilityStore;
-  }>,
-): () => Promise<duckdb.AsyncDuckDB> {
-  let dbPromise: Promise<duckdb.AsyncDuckDB> | undefined;
-
-  return async (): Promise<duckdb.AsyncDuckDB> => {
-    if (!dbPromise) {
-      dbPromise = _initializeDuckDb(options.onBundleSelected).catch(
-        (error: unknown) => {
-          dbPromise = undefined;
-          options.spatialAvailability.set("unavailable");
-          throw error;
-        },
-      );
+async function _isDbHealthy(db: duckdb.AsyncDuckDB): Promise<boolean> {
+  let probe: duckdb.AsyncDuckDBConnection | undefined;
+  try {
+    probe = await db.connect();
+    await probe.query("SELECT 1");
+    return true;
+  } catch {
+    return false;
+  } finally {
+    try {
+      await probe?.close();
+    } catch {
+      // Ignore close errors on an invalidated probe connection.
     }
+  }
+}
+
+async function _resetInvalidatedDb(
+  options: Readonly<{
+    context: Readonly<DbRecoveryContext>;
+    db: duckdb.AsyncDuckDB;
+  }>,
+): Promise<void> {
+  const { context, db } = options;
+  const { clearExtensions, logger, openConnections, spatialAvailability } =
+    context;
+  logger.warn(
+    "DuckDB instance was invalidated; resetting in place and reloading parquet.",
+  );
+  openConnections.clear();
+  clearExtensions();
+  if (spatialAvailability.getSnapshot() === "available") {
+    spatialAvailability.set("loading");
+  }
+  await db.reset();
+  const conn = await db.connect();
+  try {
+    await _loadRequiredDuckDbExtensions(conn);
+  } finally {
+    try {
+      await conn.close();
+    } catch {
+      // Ignore close errors on the temporary recovery connection.
+    }
+  }
+}
+
+async function _runDbRecovery(
+  options: Readonly<{
+    activeDbPromise: Promise<duckdb.AsyncDuckDB>;
+    context: Readonly<DbRecoveryContext>;
+  }>,
+): Promise<boolean> {
+  let db: duckdb.AsyncDuckDB;
+  try {
+    db = await options.activeDbPromise;
+  } catch {
+    return false;
+  }
+  if (await _isDbHealthy(db)) {
+    return false;
+  }
+  await _resetInvalidatedDb({ context: options.context, db });
+  return true;
+}
+
+function _createDbLifecycle(options: Readonly<DbLifecycleOptions>): {
+  getDb: () => Promise<duckdb.AsyncDuckDB>;
+  recoverDb: () => Promise<boolean>;
+} {
+  let dbPromise: Promise<duckdb.AsyncDuckDB> | undefined;
+  let recoveryPromise: Promise<boolean> | undefined;
+
+  const getDb = async (): Promise<duckdb.AsyncDuckDB> => {
+    if (recoveryPromise) {
+      await recoveryPromise.catch(() => {});
+    }
+    dbPromise ??= _initializeDuckDb(options.onBundleSelected).catch(
+      (error: unknown) => {
+        dbPromise = undefined;
+        options.spatialAvailability.set("unavailable");
+        throw error;
+      },
+    );
     return dbPromise;
   };
+
+  const recoverDb = (): Promise<boolean> => {
+    if (recoveryPromise) {
+      return recoveryPromise;
+    }
+    if (!dbPromise) {
+      return Promise.resolve(false);
+    }
+    const running = _runDbRecovery({
+      activeDbPromise: dbPromise,
+      context: options,
+    }).finally(() => {
+      if (recoveryPromise === running) {
+        recoveryPromise = undefined;
+      }
+    });
+    recoveryPromise = running;
+    return running;
+  };
+
+  return { getDb, recoverDb };
 }
 
 /** Creates the lazily started DuckDB instance and its connection tracker. */
@@ -248,33 +362,42 @@ export function makeDuckDbConnectionManager(options: {
   const { logger, spatialAvailability } = options;
   const openConnections = new Set<duckdb.AsyncDuckDBConnection>();
   let hasPthreadWorker = false;
+  let clearExtensions = () => {};
 
-  const getDb = _createDbGetter({
+  const { getDb, recoverDb } = _createDbLifecycle({
+    clearExtensions: () => {
+      clearExtensions();
+    },
+    logger,
     onBundleSelected: (selectedHasPthreadWorker) => {
       hasPthreadWorker = selectedHasPthreadWorker;
     },
+    openConnections,
     spatialAvailability,
   });
 
-  const ensureExtension = _makeExtensionLoader({
+  const extensions = _makeExtensionLoader({
     getDb,
     hasPthreadWorker: () => {
       return hasPthreadWorker;
     },
     logger,
   });
+  clearExtensions = extensions.clearExtensions;
 
   return {
     ensureExcel: () => {
-      return ensureExtension("excel");
+      return extensions.ensureExtension("excel");
     },
     ensureSpatial: async () => {
-      const isAvailable = await ensureExtension("spatial");
+      const isAvailable = await extensions.ensureExtension("spatial");
       spatialAvailability.set(isAvailable ? "available" : "unavailable");
       return isAvailable;
     },
     closeConnection: async (conn) => {
-      openConnections.delete(conn);
+      if (!openConnections.delete(conn)) {
+        return;
+      }
       await conn.close();
     },
     connect: async () => {
@@ -285,5 +408,6 @@ export function makeDuckDbConnectionManager(options: {
     },
     getDb,
     openConnections,
+    recoverDb,
   };
 }

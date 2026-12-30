@@ -145,13 +145,15 @@ export async function assertUnleasedDropDoesNotDeadlock(
 }
 
 /** Drop file mock available to duck db client tests. */
-const { dropFileMock, queryMock, registerFileHandleMock } = vi.hoisted(() => {
-  return {
-    dropFileMock: vi.fn(),
-    queryMock: vi.fn(),
-    registerFileHandleMock: vi.fn(),
-  };
-});
+const { dropFileMock, queryMock, registerFileHandleMock, resetMock } =
+  vi.hoisted(() => {
+    return {
+      dropFileMock: vi.fn(),
+      queryMock: vi.fn(),
+      registerFileHandleMock: vi.fn(),
+      resetMock: vi.fn(),
+    };
+  });
 
 vi.mock("@/clients/DuckDbClient/duckDbManualBundles", () => {
   return {
@@ -182,27 +184,27 @@ vi.mock("@/utils/Logger", () => {
 });
 
 vi.mock("@duckdb/duckdb-wasm", () => {
-  const connection = {
-    close: vi.fn(),
-    query: queryMock,
-  };
-
   type MockAsyncDuckDbResult = {
     connect: ReturnType<typeof vi.fn>;
     dropFile: typeof dropFileMock;
     registerFileHandle: typeof registerFileHandleMock;
     instantiate: ReturnType<typeof vi.fn>;
+    reset: typeof resetMock;
     terminate: ReturnType<typeof vi.fn>;
   };
 
   function _MockAsyncDuckDb(): MockAsyncDuckDbResult {
     return {
       connect: vi.fn(async () => {
-        return connection;
+        return {
+          close: vi.fn(async () => {}),
+          query: queryMock,
+        };
       }),
       dropFile: dropFileMock,
       registerFileHandle: registerFileHandleMock,
       instantiate: vi.fn(),
+      reset: resetMock,
       terminate: vi.fn(),
     };
   }
@@ -225,7 +227,8 @@ export function resetDuckDbOwnershipMocks(): void {
   dropFileMock.mockReset();
   queryMock.mockReset();
   registerFileHandleMock.mockReset();
+  resetMock.mockReset();
   vi.unstubAllGlobals();
 }
 
-export { dropFileMock, queryMock, registerFileHandleMock };
+export { dropFileMock, queryMock, registerFileHandleMock, resetMock };

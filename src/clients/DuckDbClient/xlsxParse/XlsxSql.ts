@@ -7,8 +7,6 @@ import type {
 } from "@/clients/DuckDbClient/xlsxParse/scanXlsxSheet/scanXlsxSheet";
 import type { XlsxCellKind } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
 
-/** The last row an Excel worksheet can have. */
-const MAX_SHEET_ROW = 1_048_576;
 const NEWLINE = "\n".charCodeAt(0);
 const TIMESTAMP_TEXT = "'%Y-%m-%d %H:%M:%S.%g'";
 
@@ -160,7 +158,7 @@ function _makeCellSql({
 
 /** Reads the header row as text, one column per table column. */
 function makeHeaderSql(source: Readonly<XlsxTableSource>): string {
-  const { columns, headerRow } = source.table;
+  const { columns, firstDataRow, headerRow, rowCount } = source.table;
   const headers = columns.map((column) => {
     const cell = quoteSqlIdentifier(column.letters);
     const text = _makeTextSql({
@@ -173,7 +171,7 @@ function makeHeaderSql(source: Readonly<XlsxTableSource>): string {
   const rows = _makeReadSql({
     source,
     firstRow: headerRow!,
-    lastRow: MAX_SHEET_ROW,
+    lastRow: firstDataRow + rowCount - 1,
   });
   return `SELECT ${headers.join(", ")} FROM ${rows} LIMIT 1`;
 }

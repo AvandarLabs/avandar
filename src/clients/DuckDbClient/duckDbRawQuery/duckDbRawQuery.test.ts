@@ -22,6 +22,7 @@ it("closes a connection that opens after its query was cancelled", async () => {
     getTableRowCount: vi.fn(),
     getTableSchema: vi.fn(),
     loadParquet: vi.fn(),
+    recoverDb: vi.fn(),
     runRawQuery: vi.fn(),
     runStructuredQuery: vi.fn(),
   };

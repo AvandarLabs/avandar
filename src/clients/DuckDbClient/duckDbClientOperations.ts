@@ -105,6 +105,11 @@ export type DuckDbClientOperations = {
     options: Readonly<DuckDbLoadParquetOptions>,
   ) => Promise<DuckDbLoadParquetResult>;
   logger: ILogger;
+  /**
+   * Probes the shared database and resets it in place when invalidated.
+   * Returns `true` if a reset ran, or `false` when still healthy.
+   */
+  recoverDb: () => Promise<boolean>;
   runRawQuery: DuckDbRunRawQuery;
   runStructuredQuery: <RowObject extends UnknownRow>(
     options: Readonly<DuckDbStructuredQuery>,

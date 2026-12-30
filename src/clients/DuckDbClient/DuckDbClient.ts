@@ -82,6 +82,7 @@ function _createGetOperations(
       getTableSchema: client.getTableSchema,
       loadParquet: client.loadParquet,
       logger: options.logger,
+      recoverDb: options.connections.recoverDb,
       runRawQuery: client.runRawQuery,
       runStructuredQuery: client.runStructuredQuery,
     };

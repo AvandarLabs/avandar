@@ -54,6 +54,7 @@ type Client = Pick<
   | "ensureExcel"
   | "getDb"
   | "logger"
+  | "recoverDb"
   | "runRawQuery"
 >;
 
@@ -294,16 +295,27 @@ async function _prepareTable({
     };
   }
   await _assertExcelReady(options);
-  return await _convertTable({
-    options,
-    bytes,
-    source: {
-      workbookPath: `${uuid()}__workbook.xlsx`,
-      sheetName: sheet.name,
-      isDate1904: workbook.isDate1904,
-      table,
-    },
-  });
+  try {
+    return await _convertTable({
+      options,
+      bytes,
+      source: {
+        workbookPath: `${uuid()}__workbook.xlsx`,
+        sheetName: sheet.name,
+        isDate1904: workbook.isDate1904,
+        table,
+      },
+    });
+  } catch (error) {
+    if (
+      !(error instanceof XlsxImportError) &&
+      !options.signal?.aborted &&
+      (await options.client.recoverDb())
+    ) {
+      throw new XlsxImportError({ code: "not-a-workbook", cause: error });
+    }
+    throw error;
+  }
 }
 
 /**
