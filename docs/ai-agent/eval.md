@@ -1148,7 +1148,7 @@ Fixes made from reading the answers, all generic:
 | Offline agent | `harnesses/pi/PiLocalHarness.ts`, `runtime/WebLlmBrowser.ts` | Runs the app's offline agent (`src/lib/agent/dataAgent/offline`) in Node, with every model call answered by WebLLM inside a headless Chromium with WebGPU: the same engine, model files, and quantization the app downloads, so offline scores are the app's scores. Models download once into `.temp/ai-eval/webllm-profile`. |
 | SQL | `runtime/runEvalSql.ts` | The app's fail-closed SQL analyzer, then DuckDB. A result of only blanks counts as empty, as in the app. |
 | Simulated user | `runtime/SimulatedUser.ts` | Picks the option a question's script names, or the values the prompt names, or types the script's answer. |
-| Report | `runtime/summarizeEvalRun.ts` | Correct count, needless and missed questions, consent prompts, calls, tokens, cost, and latency. |
+| Report | `runtime/summarizeEvalRun.ts` | Correct count, needless and missed questions, consent and sharing prompts, calls, tokens, cost, and latency. |
 
 Each question's clarification policy is graded separately from its answer:
 asking on a question that needs no clarification is a needless question,
@@ -1172,6 +1172,9 @@ pnpm vite-script scripts/ai-eval/runEval.ts -- --harness pi-local --model Qwen3-
 
 # The coded-column questions over the measles line list
 pnpm vite-script scripts/ai-eval/runEval.ts -- --harness pi --config haiku-sonnet --workspace measles
+
+# The everyday-word questions over the invented requests workbook
+pnpm vite-script scripts/ai-eval/runEval.ts -- --harness pi --config haiku-sonnet --workspace requests
 
 # A subset: question ids, or a category letter (B, I, H, N, F, P, M, S, D, T)
 pnpm vite-script scripts/ai-eval/runEval.ts -- --harness pi --config haiku-sonnet --questions H,N11
@@ -1381,6 +1384,22 @@ they are graded by their count. They run only with `--workspace measles`, on
 the `pi` and `pi-local` harnesses. Since the converted-columns plan, D01 to
 D04 run with the linked dataset in the prompt beside the coded one, so their
 runs are not comparable with earlier runs.
+
+`requests/requestsQuestions.ts` holds the everyday-word questions, over an
+invented workbook of 86 community requests in
+`tests/data/community-requests-small/`: 15 text columns, three of them
+empty, with dates as Excel serial numbers. No person, address, or phone
+number in it is real. They run only with `--workspace requests`, on the `pi`
+harness. `requests/requestsTruth.test.ts` checks that no other choice of
+statuses gives W01's winner, so a right answer cannot come from a wrong
+count.
+
+| Id | Prompt | Sharing | Passes when |
+|---|---|---|---|
+| W01 | "quien tiene mas cosas pendientes?" | Agrees | The first row is the person with the most requests in the three pending statuses, with that count, and the reply names all three |
+| W02 | "donde hay mas puntos de acopio?" | Agrees | The first row is the region, province, or district with the most collection points, with that count, and the reply says which level it is |
+| W03 | W01's prompt | Refuses | The simulated user was asked to share, and `describe_columns` told the model none of the labels. How it then answers is not graded. |
+
 `covid/covidDashboardQuestions.ts` adds the dashboard questions D01 to D09.
 Each carries the workspace's `dashboards` (id, name, whether the user can
 edit it, tiles), the dashboard open in the editor when there is one
@@ -1521,6 +1540,7 @@ quotes removed.
 | The coded-column questions (add `--label attach-dictionaries:coded`) | `--harness pi --config haiku-sonnet --workspace measles` |
 | The coded-column questions offline | `--harness pi-local --config single --model Qwen3-4B-q4f16_1-MLC --concurrency 1 --workspace measles` |
 | The converted-column questions (add `--label dictionary-conversions:converted`) | `--harness pi --config haiku-sonnet --workspace measles` |
+| The everyday-word questions, five runs (add `--label column-profiles:requests`) | `--harness pi --config haiku-sonnet --workspace requests` |
 | Today's chat on the page questions it has context for | `--harness baseline --model anthropic/claude-haiku-5.5 --questions P01,P02,P05` |
 | Today's chat on the dashboard questions (add `--label phase-1d:today-dashboards`) | `--harness baseline --model anthropic/claude-haiku-5.5 --questions D --concurrency 6` |
 | The agent on the dashboard questions, three runs (add `--label phase-1d:agent-dashboards`) | `--harness pi --config haiku-sonnet --questions D --concurrency 6` |
