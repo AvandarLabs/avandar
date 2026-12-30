@@ -23,7 +23,6 @@ describe("factory discovery", () => {
   it.each([
     `import * as Crud from "${FACTORY}"; Crud.createRdbCrudClient({tableName:"notes"});`,
     `${NAMED} const detached = make; detached({tableName:"notes"});`,
-    `${NAMED} export const lazy = () => make({tableName:"notes"});`,
     `${NAMED} export const label = "notes";`,
     `import {createRdbCrudClient as make, createRdbCrudClient as other} from "${FACTORY}"; make({tableName:"notes"});`,
   ])(
@@ -35,9 +34,22 @@ describe("factory discovery", () => {
       });
       expect(() => {
         findClientModules(root);
-      }).toThrow(/Client\.ts:2.*createRdbCrudClient/);
+      }).toThrow(/Client\.ts.*createRdbCrudClient/);
     },
   );
+
+  it("rejects a deferred factory during catalog registration", async () => {
+    const factory = join(ROOT, "shared/RdbCrudClient/createRdbCrudClient.ts");
+    const root = _fixture({
+      "src/Client.ts": `import {createRdbCrudClient as make} from ${JSON.stringify(factory)};
+        export const lazy = () => make({tableName:"notes"});`,
+      "shared/Empty.ts": "",
+    });
+    const modules = findClientModules(root);
+    await expect(discoverClients({ modules })).rejects.toThrow(
+      /factory call did not register at module load/,
+    );
+  }, 60000);
 
   it.each([
     "make()",
@@ -50,7 +62,7 @@ describe("factory discovery", () => {
     "make({tableName:'notes', mutations() { return {save}; }})",
     "make({tableName:'notes', queries: unknownFactory})",
     "make({tableName:'notes', mutations: () => ({})})",
-    "make({tableName:'notes', queries: () => ({[key]: read})})",
+    "make({tableName:'notes', queries() { return {read}; }})",
   ])(
     "reports the source and supported form for unsupported factory metadata in %s",
     (body) => {
