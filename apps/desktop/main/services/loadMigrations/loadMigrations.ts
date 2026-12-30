@@ -1,6 +1,14 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { Migration } from "../SqliteService/Sqlite";
+
+/**
+ * A migration step identified by its filename, which orders the step and
+ * acts as its key in the migration history.
+ */
+export type Migration = Readonly<{
+  name: string;
+  sql: string;
+}>;
 
 /**
  * Suffix the migration generator stamps onto every emitted file. Picked
