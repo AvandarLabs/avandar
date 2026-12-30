@@ -6,6 +6,7 @@ export type SaveDataPageResult =
   | { status: "saved"; revision: number }
   /** Someone else stored a newer version. Nothing was written. */
   | { status: "stale"; updatedBy?: User.Id }
+  | { status: "refused" }
   | { status: "failed" };
 
 /** Where one page is kept. The editor knows nothing else about storage. */

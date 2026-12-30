@@ -4750,8 +4750,8 @@ msgid "Mention a teammate or link a dashboard, dataset, or case"
 msgstr "提及同事，或链接仪表板、数据集或案例"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Avandar did not answer"
-msgstr "Avandar 没有响应"
+#~ msgid "Avandar did not answer"
+#~ msgstr "Avandar 没有响应"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
@@ -5447,6 +5447,10 @@ msgstr "我们无法检查“{chartName}”使用“{datasetName}”中的哪些
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "Avandar 正在更新"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "You can no longer edit this dashboard"
+msgstr "你无法再编辑此仪表板"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
@@ -9245,6 +9249,11 @@ msgstr "这些列似乎包含人员姓名，因此其中的值不会发送用于
 #: src/clients/storage/DatasetParquetStorageClient/startDatasetUpload.ts
 msgid "Syncing dataset online"
 msgstr "正在在线同步数据集"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "The original dashboard can no longer be edited. Copy your text by hand "
+"to keep it."
+msgstr "原仪表板已无法编辑。请手动复制你的文本以便保留。"
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
@@ -14695,6 +14704,12 @@ msgstr "字典已保存"
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Record"
 msgstr "记录"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your access was removed or the dashboard was deleted. Copy any text you "
+"want to keep. Ask the dashboard's owner or your workspace admin for "
+"access."
+msgstr "你的访问权限已被撤销，或仪表板已被删除。请复制要保留的文字，并联系仪表板所有者或工作区管理员申请访问权限。"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"

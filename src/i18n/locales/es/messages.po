@@ -2352,7 +2352,9 @@ msgstr "{fieldName} por semana"
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
 msgid "We couldn't confirm the copy. Keep this tab open and check your "
 "dashboard list in another tab before trying again."
-msgstr "No pudimos confirmar que se creó la copia. Deja esta pestaña abierta y comprueba tu lista de tableros en otra pestaña antes de volver a intentarlo."
+msgstr "No pudimos confirmar que se creó la copia. Deja esta pestaña abierta y "
+"comprueba tu lista de tableros en otra pestaña antes de volver a "
+"intentarlo."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
@@ -4990,8 +4992,8 @@ msgstr "Menciona a un compañero de equipo o enlaza un panel, conjunto de datos 
 "o caso"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Avandar did not answer"
-msgstr "Avandar no respondió"
+#~ msgid "Avandar did not answer"
+#~ msgstr "Avandar no respondió"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
@@ -5724,6 +5726,10 @@ msgstr "No pudimos comprobar qué columnas usa \"{chartName}\" de "
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "Avandar se está actualizando"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "You can no longer edit this dashboard"
+msgstr "Ya no puedes editar este tablero"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
@@ -9714,6 +9720,11 @@ msgstr "Estas columnas parecen contener nombres de personas, por lo que sus "
 #: src/clients/storage/DatasetParquetStorageClient/startDatasetUpload.ts
 msgid "Syncing dataset online"
 msgstr "Sincronizando el conjunto de datos en línea"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "The original dashboard can no longer be edited. Copy your text by hand "
+"to keep it."
+msgstr "El tablero original ya no se puede editar. Copia tu texto manualmente para conservarlo."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
@@ -15435,6 +15446,12 @@ msgstr "Diccionario guardado"
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Record"
 msgstr "Registro"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your access was removed or the dashboard was deleted. Copy any text you "
+"want to keep. Ask the dashboard's owner or your workspace admin for "
+"access."
+msgstr "Se te retiró el acceso o se eliminó el tablero. Copia el texto que quieras conservar. Pide acceso al propietario del tablero o al administrador del espacio de trabajo."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"

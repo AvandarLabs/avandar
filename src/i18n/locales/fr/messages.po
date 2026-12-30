@@ -2373,7 +2373,9 @@ msgstr "{fieldName} par semaine"
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
 msgid "We couldn't confirm the copy. Keep this tab open and check your "
 "dashboard list in another tab before trying again."
-msgstr "Nous n’avons pas pu confirmer la création de la copie. Gardez cet onglet ouvert et consultez la liste de vos tableaux de bord dans un autre onglet avant de réessayer."
+msgstr "Nous n’avons pas pu confirmer la création de la copie. Gardez cet "
+"onglet ouvert et consultez la liste de vos tableaux de bord dans un "
+"autre onglet avant de réessayer."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
@@ -5036,8 +5038,8 @@ msgstr "Mentionnez un membre de l’équipe ou créez un lien vers un tableau de
 "bord, un jeu de données ou un dossier"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Avandar did not answer"
-msgstr "Avandar n’a pas répondu"
+#~ msgid "Avandar did not answer"
+#~ msgstr "Avandar n’a pas répondu"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
@@ -5775,6 +5777,10 @@ msgstr "Nous n’avons pas pu vérifier quelles colonnes « {chartName} » uti
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "Avandar est en cours de mise à jour"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "You can no longer edit this dashboard"
+msgstr "Vous ne pouvez plus modifier ce tableau de bord"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
@@ -9797,6 +9803,11 @@ msgstr "Ces colonnes semblent contenir des noms de personnes ; leurs valeurs ne 
 #: src/clients/storage/DatasetParquetStorageClient/startDatasetUpload.ts
 msgid "Syncing dataset online"
 msgstr "Synchronisation du jeu de données en ligne"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "The original dashboard can no longer be edited. Copy your text by hand "
+"to keep it."
+msgstr "Le tableau de bord d’origine ne peut plus être modifié. Copiez votre texte manuellement pour le conserver."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
@@ -15563,6 +15574,12 @@ msgstr "Dictionnaire enregistré"
 msgid "Record"
 msgstr "Enregistrement"
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your access was removed or the dashboard was deleted. Copy any text you "
+"want to keep. Ask the dashboard's owner or your workspace admin for "
+"access."
+msgstr "Votre accès a été retiré ou le tableau de bord a été supprimé. Copiez le texte que vous souhaitez conserver. Demandez l’accès au propriétaire du tableau de bord ou à l’administrateur de votre espace de travail."
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"
 msgstr "entier"
@@ -16621,7 +16638,8 @@ msgstr "Aucun champ pour le moment"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
 msgid "If you leave now, you may lose your last changes."
-msgstr "Si vous quittez maintenant, vous risquez de perdre vos dernières modifications."
+msgstr "Si vous quittez maintenant, vous risquez de perdre vos dernières "
+"modifications."
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Landscape"

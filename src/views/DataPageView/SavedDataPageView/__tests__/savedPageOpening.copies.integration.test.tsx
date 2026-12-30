@@ -231,3 +231,24 @@ it("keeps the requested destination after a guarded copy and links the saved ver
   );
   expect(router.state.location.pathname).toBe("/acme/dashboards");
 });
+
+it.each([
+  {
+    hint: "data_page_not_editable",
+    message: /The original dashboard can no longer be edited.*Copy your text by hand/,
+  },
+  {
+    hint: undefined,
+    message: /Ask your workspace admin for access to create dashboards/,
+  },
+])("explains a refused copy when the hint is $hint", async ({ hint, message }) => {
+  await openSavedPage();
+  await screen.findByRole("textbox", { name: "Page title" });
+  await causeSavedPageConflict("Words to preserve");
+  vi.mocked(DataPageDraftClient.createPageCopy).mockRejectedValueOnce({
+    code: "42501",
+    hint,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+  await screen.findByText(message);
+});

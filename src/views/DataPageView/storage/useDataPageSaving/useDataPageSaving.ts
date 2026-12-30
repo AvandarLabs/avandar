@@ -102,13 +102,13 @@ function _attachSaveListeners(options: {
   };
 }
 
-function useReadOnlyWhenStale(
+function useReadOnlyWhenSaveStops(
   options: Readonly<{ editor: Editor; status: DataPageSavingState["status"] }>,
 ): void {
   const { editor, status } = options;
   useEffect(
-    function makeStalePageReadOnly() {
-      if (status === "stale") {
+    function makeStoppedPageReadOnly() {
+      if (status === "stale" || status === "refused") {
         editor.setEditable(false);
         editor.view.dom.setAttribute("aria-readonly", "true");
       }
@@ -159,7 +159,7 @@ export function useDataPageSaving(
     [editor, saver, isReadOnly, requiresClosingSaveConfirmation],
   );
   const state = useSyncExternalStore(saver.subscribe, saver.getSnapshot);
-  useReadOnlyWhenStale({ editor, status: state.status });
+  useReadOnlyWhenSaveStops({ editor, status: state.status });
   return {
     ...state,
     getSnapshot: saver.getSnapshot,

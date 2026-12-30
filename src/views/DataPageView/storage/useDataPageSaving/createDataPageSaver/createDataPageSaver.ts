@@ -19,7 +19,7 @@ export type DataPageSavingState = {
    * `saving` from the first change on, until it is stored. `unsaved` after a
    * failure, while it tries again. `stale` is final: a newer version exists.
    */
-  status: "saved" | "saving" | "unsaved" | "stale";
+  status: "saved" | "saving" | "unsaved" | "stale" | "refused";
 
   /** The last revision this editor saved or loaded. */
   revision: number;
@@ -168,6 +168,11 @@ async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
         changes: { status: "stale", conflictingAuthorId: updatedBy },
       });
     })
+    .with({ status: "refused" }, () => {
+      clearTimeout(state.timeoutId);
+      state.hasChanges = false;
+      _setSnapshot({ state, changes: { status: "refused" } });
+    })
     .with({ status: "failed" }, () => {
       state.hasChanges = true;
       const delay =
@@ -191,6 +196,9 @@ async function _saveNow(state: SaverState): Promise<SaveDataPageResult> {
     return generation === state.generation ? outcome : _saveNow(state);
   }
   const { status, revision } = state.snapshot;
+  if (status === "refused") {
+    return { status };
+  }
   if (status === "stale") {
     return { status: "stale", updatedBy: state.snapshot.conflictingAuthorId };
   }
@@ -203,7 +211,7 @@ async function _saveNow(state: SaverState): Promise<SaveDataPageResult> {
 }
 
 function _markChanged(state: SaverState): void {
-  if (state.snapshot.status === "stale") {
+  if (state.snapshot.status === "stale" || state.snapshot.status === "refused") {
     return;
   }
   state.hasChanges = true;
@@ -245,6 +253,7 @@ function _canSaveWhileClosing(state: SaverState): boolean {
     state.running === undefined &&
     state.failures === 0 &&
     state.snapshot.status !== "stale" &&
+    state.snapshot.status !== "refused" &&
     state.store.saveWhileClosing !== undefined
   );
 }

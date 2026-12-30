@@ -3,6 +3,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { isDesktop } from "$/platform/isDesktop";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
+import { isDataPageEditRefusal } from "@/clients/dataPages/drafts/isDataPageEditRefusal";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
 import { Logger } from "@/utils/Logger";
@@ -145,6 +146,9 @@ function _writeDraft(
       expectedAccountId: accountId,
     })
     .catch((error: unknown) => {
+      if (isDataPageEditRefusal(error)) {
+        return { status: "refused" } as const;
+      }
       Logger.warn("The page could not be saved", { dataPageId, error });
       return undefined;
     });
@@ -175,6 +179,10 @@ function _createSaveDraft(
         unconfirmed.add(sent);
       }
       return afterWrite ?? { status: "failed" };
+    }
+    if (result.status === "refused") {
+      clearPending();
+      return result;
     }
     if (result.status === "saved") {
       clearPending();

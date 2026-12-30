@@ -2349,7 +2349,8 @@ msgstr "{fieldName} por semana"
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
 msgid "We couldn't confirm the copy. Keep this tab open and check your "
 "dashboard list in another tab before trying again."
-msgstr "Não pudemos confirmar se a cópia foi criada. Mantenha esta aba aberta e confira sua lista de painéis em outra aba antes de tentar novamente."
+msgstr "Não pudemos confirmar se a cópia foi criada. Mantenha esta aba aberta e "
+"confira sua lista de painéis em outra aba antes de tentar novamente."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
@@ -4983,8 +4984,8 @@ msgid "Mention a teammate or link a dashboard, dataset, or case"
 msgstr "Mencione um colega de equipe ou vincule um dashboard, dataset ou caso"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Avandar did not answer"
-msgstr "O Avandar não respondeu"
+#~ msgid "Avandar did not answer"
+#~ msgstr "O Avandar não respondeu"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
@@ -5717,6 +5718,10 @@ msgstr "Não foi possível verificar quais colunas \"{chartName}\" usa de "
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "O Avandar está sendo atualizado"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "You can no longer edit this dashboard"
+msgstr "Você não pode mais editar este painel"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
@@ -9695,6 +9700,11 @@ msgstr "Estas colunas parecem identificar pessoas, então seus valores não são
 #: src/clients/storage/DatasetParquetStorageClient/startDatasetUpload.ts
 msgid "Syncing dataset online"
 msgstr "Sincronizando o conjunto de dados online"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "The original dashboard can no longer be edited. Copy your text by hand "
+"to keep it."
+msgstr "O painel original não pode mais ser editado. Copie seu texto manualmente para guardá-lo."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
@@ -15400,6 +15410,12 @@ msgstr "Dicionário salvo"
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Record"
 msgstr "Registro"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your access was removed or the dashboard was deleted. Copy any text you "
+"want to keep. Ask the dashboard's owner or your workspace admin for "
+"access."
+msgstr "Seu acesso foi removido ou o painel foi excluído. Copie o texto que quiser guardar. Peça acesso ao proprietário do painel ou ao administrador do espaço de trabalho."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"

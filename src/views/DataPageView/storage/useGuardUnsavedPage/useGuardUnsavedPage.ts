@@ -272,7 +272,9 @@ function _buildDialogProps(
   const { onKeep, working, isWorking } = copyChoices;
   return {
     question,
-    canCopy: latest.current.heldVersions.canCopy,
+    canCopy:
+      latest.current.saving.getSnapshot().status !== "refused" &&
+      latest.current.heldVersions.canCopy,
     isWorking,
     error,
     onExitTransitionEnd: () => {

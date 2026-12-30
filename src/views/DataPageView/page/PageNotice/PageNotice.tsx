@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { Text } from "@mantine/core";
+import { Box, Text } from "@mantine/core";
+import css from "./PageNotice.module.css";
 import { useElementSize, useMergedRef } from "@mantine/hooks";
 import { useEffect, useRef, useState } from "react";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
@@ -14,15 +15,15 @@ import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/use
 import type { ReactNode, Ref, RefObject } from "react";
 
 function useConflictBand(
-  options: Readonly<{ stale: boolean; isLeaveDialogActive: boolean }>,
+  options: Readonly<{ active: boolean; isLeaveDialogActive: boolean }>,
 ): Ref<HTMLDivElement> {
-  const { stale, isLeaveDialogActive } = options;
+  const { active, isLeaveDialogActive } = options;
   const { ref, height } = useElementSize<HTMLDivElement>();
   const band = useRef<HTMLDivElement>(null);
   const bandRef = useMergedRef(ref, band);
   const focusedConflict = useRef(false);
   useEffect(() => {
-    if (!stale) {
+    if (!active) {
       focusedConflict.current = false;
     } else if (
       !isLeaveDialogActive &&
@@ -32,17 +33,17 @@ function useConflictBand(
       focusedConflict.current = true;
       band.current.focus();
     }
-  }, [stale, isLeaveDialogActive]);
+  }, [active, isLeaveDialogActive]);
   useEffect(() => {
     const scrollArea = band.current?.parentElement;
-    if (!stale || !scrollArea) {
+    if (!active || !scrollArea) {
       return undefined;
     }
     scrollArea.style.setProperty("--data-page-sticky-offset", `${height}px`);
     return () => {
       scrollArea.style.removeProperty("--data-page-sticky-offset");
     };
-  }, [height, stale, ref]);
+  }, [height, active, ref]);
   return bandRef;
 }
 
@@ -113,7 +114,7 @@ function usePageNoticeState() {
   const { saving, heldVersions, page } = session;
   const stale = saving.status === "stale";
   const bandRef = useConflictBand({
-    stale,
+    active: stale || saving.status === "refused",
     isLeaveDialogActive: session.isLeaveDialogActive,
   });
   const { copyingId, error, keep } = useKeepHeldVersion({
@@ -142,10 +143,19 @@ function usePageNoticeState() {
 /** Shows the conflict choices and preserved versions above the page sheet. */
 export function PageNotice(): ReactNode {
   const notice = usePageNoticeState();
-  const { isReadOnly, heldVersions, page } = notice.session;
+  const { isReadOnly, heldVersions, page, saving } = notice.session;
+  const { t } = useLingui();
+  const refused = saving.status === "refused";
   return (
     <>
-      {notice.stale ? (
+      {refused ? (
+        <Box ref={notice.bandRef} className={css.band} tabIndex={-1} role="alert">
+          <Text fw={600}>{t`You can no longer edit this dashboard`}</Text>
+          <Text size="sm">
+            {t`Your access was removed or the dashboard was deleted. Copy any text you want to keep. Ask the dashboard's owner or your workspace admin for access.`}
+          </Text>
+        </Box>
+      ) : notice.stale ? (
         <DataPageConflictBand
           bandRef={notice.bandRef}
           isSameAuthor={notice.isSameAuthor}
@@ -161,7 +171,7 @@ export function PageNotice(): ReactNode {
         <ReloadNotice dataPageId={page?.dataPageId} canRead />
       ) : null}
       <DataPageHeldVersionList
-        heldVersions={heldVersions}
+        heldVersions={refused ? { ...heldVersions, canCopy: false } : heldVersions}
         copyingId={notice.copyingId}
         onKeep={notice.keep}
         onDrop={notice.session.askToDropHeldVersion}

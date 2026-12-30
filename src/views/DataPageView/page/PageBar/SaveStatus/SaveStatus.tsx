@@ -79,11 +79,7 @@ function useSaveStatus(
   const noConnection = platform !== "desktop" && !online;
   const failed = status === "unsaved" || (noConnection && status !== "saved");
   const failureEpisode = failed || (hadFailure.current && status !== "saved");
-  const failureReason = noConnection
-    ? t`No connection`
-    : platform === "desktop"
-      ? undefined
-      : t`Avandar did not answer`;
+  const failureReason = noConnection ? t`No connection` : undefined;
   const showSaving = useDelayedSaving({ status, failureEpisode });
   useEffect(() => {
     if (failureEpisode) {

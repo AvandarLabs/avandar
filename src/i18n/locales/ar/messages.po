@@ -2301,7 +2301,8 @@ msgstr "{fieldName} لكل أسبوع"
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
 msgid "We couldn't confirm the copy. Keep this tab open and check your "
 "dashboard list in another tab before trying again."
-msgstr "لم نتمكن من تأكيد إنشاء النسخة. أبقِ علامة التبويب هذه مفتوحة وتحقق من قائمة لوحات المعلومات في علامة تبويب أخرى قبل المحاولة مجددًا."
+msgstr "لم نتمكن من تأكيد إنشاء النسخة. أبقِ علامة التبويب هذه مفتوحة وتحقق من "
+"قائمة لوحات المعلومات في علامة تبويب أخرى قبل المحاولة مجددًا."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
@@ -4898,8 +4899,8 @@ msgstr "أشر إلى أحد أعضاء الفريق أو أضف رابطًا إ
 "بيانات أو حالة"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Avandar did not answer"
-msgstr "لم يستجب Avandar"
+#~ msgid "Avandar did not answer"
+#~ msgstr "لم يستجب Avandar"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
@@ -5618,6 +5619,10 @@ msgstr "تعذّر علينا التحقق من الأعمدة التي يستخ
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "جارٍ تحديث Avandar"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "You can no longer edit this dashboard"
+msgstr "لم يعد بإمكانك تعديل لوحة المعلومات هذه"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
@@ -9537,6 +9542,11 @@ msgstr "تبدو هذه الأعمدة وكأنها تحتوي على أسماء
 #: src/clients/storage/DatasetParquetStorageClient/startDatasetUpload.ts
 msgid "Syncing dataset online"
 msgstr "جارٍ مزامنة مجموعة البيانات عبر الإنترنت"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "The original dashboard can no longer be edited. Copy your text by hand "
+"to keep it."
+msgstr "لم يعد تعديل لوحة المعلومات الأصلية ممكنًا. انسخ نصك يدويًا للاحتفاظ به."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
@@ -15143,6 +15153,12 @@ msgstr "تم حفظ القاموس"
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Record"
 msgstr "السجل"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your access was removed or the dashboard was deleted. Copy any text you "
+"want to keep. Ask the dashboard's owner or your workspace admin for "
+"access."
+msgstr "أُلغي وصولك أو حُذفت لوحة المعلومات. انسخ أي نص تريد الاحتفاظ به. اطلب الوصول من مالك لوحة المعلومات أو من مسؤول مساحة العمل."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"

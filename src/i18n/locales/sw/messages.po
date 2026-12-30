@@ -2343,7 +2343,9 @@ msgstr "{fieldName} kwa wiki"
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
 msgid "We couldn't confirm the copy. Keep this tab open and check your "
 "dashboard list in another tab before trying again."
-msgstr "Hatukuweza kuthibitisha kuwa nakala iliundwa. Acha kichupo hiki wazi na uangalie orodha ya dashibodi zako katika kichupo kingine kabla ya kujaribu tena."
+msgstr "Hatukuweza kuthibitisha kuwa nakala iliundwa. Acha kichupo hiki wazi na "
+"uangalie orodha ya dashibodi zako katika kichupo kingine kabla ya "
+"kujaribu tena."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
@@ -4972,8 +4974,8 @@ msgid "Mention a teammate or link a dashboard, dataset, or case"
 msgstr "Mtaje mwenzako wa timu au uunganishe dashibodi, seti ya data, au kesi"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Avandar did not answer"
-msgstr "Avandar haikujibu"
+#~ msgid "Avandar did not answer"
+#~ msgstr "Avandar haikujibu"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
@@ -5703,6 +5705,10 @@ msgstr "Hatukuweza kuangalia ni safu wima zipi \"{chartName}\" inatumia kutoka "
 #: src/components/AppErrorBoundary/AppUpdateScreen/AppUpdateStatusBody.tsx
 msgid "Avandar is being updated"
 msgstr "Avandar inasasishwa"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "You can no longer edit this dashboard"
+msgstr "Huwezi kuhariri dashibodi hii tena"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
@@ -9667,6 +9673,11 @@ msgstr "Safu hizi zinaonekana kuwa zinataja watu, kwa hivyo thamani zake "
 #: src/clients/storage/DatasetParquetStorageClient/startDatasetUpload.ts
 msgid "Syncing dataset online"
 msgstr "Inasawazisha seti ya data mtandaoni"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "The original dashboard can no longer be edited. Copy your text by hand "
+"to keep it."
+msgstr "Dashibodi ya asili haiwezi kuhaririwa tena. Nakili maandishi yako mwenyewe ili uyahifadhi."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
@@ -15352,6 +15363,12 @@ msgstr "Kamusi imehifadhiwa"
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Record"
 msgstr "Rekodi"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your access was removed or the dashboard was deleted. Copy any text you "
+"want to keep. Ask the dashboard's owner or your workspace admin for "
+"access."
+msgstr "Ruhusa yako imeondolewa au dashibodi imefutwa. Nakili maandishi yoyote unayotaka kuhifadhi. Omba ruhusa kwa mmiliki wa dashibodi au msimamizi wa nafasi yako ya kazi."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"

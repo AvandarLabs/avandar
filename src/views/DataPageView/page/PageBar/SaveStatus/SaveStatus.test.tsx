@@ -188,25 +188,18 @@ it("announces one failure episode across repeated retries and one confirmed reco
   }
 });
 
-it.each(["online", "offline"] as const)(
-  "describes the %s failure reason when the retry action receives keyboard focus",
-  async (connection) => {
-    const view = render(_render({ saving: _saving("unsaved") }));
-    if (connection === "offline") {
-      act(() => {
-        return window.dispatchEvent(new Event("offline"));
-      });
-    }
-    const reason =
-      connection === "offline" ? "No connection" : "Avandar did not answer";
-    const retry = view.getByRole("button", { name: "Try again" });
-    act(() => {
-      return retry.focus();
-    });
-    expect(document.activeElement).toBe(retry);
-    expect(
-      view.getByRole("button", { name: "Try again", description: reason }),
-    ).toBe(retry);
-    expect(await view.findByRole("tooltip", { name: reason })).toBeTruthy();
-  },
-);
+it("explains an offline failure when the retry action receives keyboard focus", async () => {
+  const view = render(_render({ saving: _saving("unsaved") }));
+  act(() => {
+    return window.dispatchEvent(new Event("offline"));
+  });
+  const retry = view.getByRole("button", { name: "Try again" });
+  act(() => {
+    return retry.focus();
+  });
+  expect(document.activeElement).toBe(retry);
+  expect(
+    view.getByRole("button", { name: "Try again", description: "No connection" }),
+  ).toBe(retry);
+  expect(await view.findByRole("tooltip", { name: "No connection" })).toBeTruthy();
+});
