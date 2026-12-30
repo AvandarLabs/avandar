@@ -75,6 +75,11 @@ forwards a second launch to its existing window. If a command reports an
 already running copy, quit that copy before repeating the command. An
 unexpected early exit still needs investigation.
 
+Keep the staged app visible and uncovered until content appears. macOS may
+pause drawing when the window is hidden or covered. A startup failure reports
+the last sampled document visibility. A late frame with a visible sample does
+not establish why drawing was delayed.
+
 ### Build the staged driver `.app`
 
 Builds a disposable instrumented debug `.app` from a staged copy of

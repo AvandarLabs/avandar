@@ -163,40 +163,63 @@ export function getInspectConfigFromEnv(
 
 type RenderSample = { state: string; elapsedMs: number };
 
+const MISSING_FIRST_FRAME = "Missing first rendered desktop frame";
+
+async function _readStartupSample() {
+  return browser.execute(() => {
+    return {
+      frames: (window as Window & { __desktopFrames?: RenderSample[] })
+        .__desktopFrames,
+      visibility: document.visibilityState,
+    };
+  });
+}
+
+async function _waitForFirstFrame(timeout: number): Promise<void> {
+  let visibility: DocumentVisibilityState | "unknown" = "unknown";
+  try {
+    await browser.waitUntil(
+      async () => {
+        const sample = await _readStartupSample();
+        visibility = sample.visibility;
+        return Boolean(sample.frames?.length);
+      },
+      { timeout, interval: 100, timeoutMsg: MISSING_FIRST_FRAME },
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message === MISSING_FIRST_FRAME) {
+      throw new Error(
+        `${MISSING_FIRST_FRAME} (last document visibility: ${visibility})`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+}
+
 /**
  * Reads the staged WebView's render trace captured from document creation,
  * including the frames that precede WebDriver attachment.
  */
 export async function waitForDesktopStart(): Promise<string> {
   const timeout = getSessionWaitforTimeoutMs();
-  const readFrames = async () => {
-    return browser.execute(() => {
-      return (window as Window & { __desktopFrames?: RenderSample[] })
-        .__desktopFrames;
-    });
-  };
-  await browser.waitUntil(
-    async () => {
-      return Boolean((await readFrames())?.length);
-    },
-    {
-      timeout,
-      interval: 100,
-      timeoutMsg: "Missing first rendered desktop frame",
-    },
-  );
+  await _waitForFirstFrame(timeout);
   await recordSessionPhase({
     phase: "connect",
-    patch: { observedTextBefore: JSON.stringify(await readFrames()) },
+    patch: {
+      observedTextBefore: JSON.stringify((await _readStartupSample()).frames),
+    },
   });
   await $(CONTINUE_SELECTOR).waitForDisplayed({ timeout });
   assert.equal(await readVisibleText(CONTINUE_SELECTOR), CONTINUE_LABEL);
-  const trace = await readFrames();
-  assert.ok(trace?.length, "Missing first rendered desktop frame");
+  const { frames: trace, visibility } = await _readStartupSample();
+  const visibilityDetail = `last document visibility: ${visibility}`;
+  assert.ok(trace?.length, `${MISSING_FIRST_FRAME} (${visibilityDetail})`);
   const first = trace[0];
   assert.ok(
     first && first.elapsedMs >= 0 && first.elapsedMs < 2000,
-    `First visible desktop content exceeded two seconds: ${JSON.stringify(trace)}`,
+    `First visible desktop content exceeded two seconds (${visibilityDetail}): ` +
+      JSON.stringify(trace),
   );
   assert.ok(
     trace.some((frame) => {
