@@ -1,6 +1,7 @@
 import { SampleGadgetView } from "@/views/DataPageView/gadgets/SampleGadget/SampleGadgetView";
 import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";
 
+// Data-backed views are registered together once their settings are available.
 const ALL_VIEWS: readonly AnyGadgetView[] = import.meta.env.DEV
   ? [SampleGadgetView]
   : [];
