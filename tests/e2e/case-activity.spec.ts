@@ -3,7 +3,7 @@ import { signInWithEmailPassword } from "./helpers/auth";
 import {
   deleteSeededCaseRecord,
   seedCaseRecord,
-} from "./helpers/seedCaseRecord";
+} from "./helpers/seedCaseRecord/seedCaseRecord";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,

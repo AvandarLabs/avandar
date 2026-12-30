@@ -112,11 +112,23 @@ Use one build configuration for the app identifier, Supabase project, public key
 
 **Starting when something is broken.** The window opens even if sign-in, the database or DuckDB fails to start. Each part reports its own state. A small page explains what the person cannot do, why if known, and what to do next. Offer retry only for a part that could start on another attempt. Keep [problem reports](#logs-crashes-and-problem-reports) available separately.
 
+T35 provides a way to start native parts without blocking the main thread
+or holding the host lock.
+Retry uses the same path. A slow part must leave the window responsive and
+the other parts usable. T06 and T05 use that path for sessions and queries.
+T25 offers the same problem report if the window cannot get its first snapshot.
+
 **Choosing a recovery step.** Follow the [error message rules](../rules/error-messages.md) for the text and the code that selects it. Use a stable code or error type to choose [translated copy](../rules/i18n.md), with a useful fallback for an unknown cause. Never match or display an arbitrary error string. Log the original error where it is caught, including custom mutation error handlers, through the [restricted logger](#logs-crashes-and-problem-reports). Only safe diagnostic fields may be recorded.
 
 Offer a one-click fix whenever the app can determine the change, check it against the original failure and make it without losing work or exceeding the person's permissions. Describe the change, including any partial result, and apply it only on request. Show at most three fixes, best first. Name an existing control when it already does the job. If no fix is possible, give instructions or name who can help.
 
 **Closing.** One coordinator handles quit, close, restart and update. It asks when there is unsaved work or a running import, gives the core and running jobs a short time to finish, and then closes. A forced exit can skip all of this, so nothing may depend on it. The core is tested for that case.
+
+T09 connects unsaved editor state to the host. A reload clears that window’s
+editor flag. T11 keeps a running import independent of the window, including
+on the startup recovery page. Every close request checks current work again.
+Choosing Stay preserves the edit or import. Test system quit and logout on
+the Mac as well as the close button. Repeat after the T28 upgrade.
 
 ### What the window may do
 
@@ -403,7 +415,18 @@ A hardened Mac app only loads native libraries signed by Apple or by the app's o
 
 **How (a) is built.** The Rust crate can build in `json`, `icu` and `parquet`, but its build refuses extra extensions such as `spatial`. So build DuckDB once per system with its own [extension build](https://duckdb.org/docs/stable/dev/building/building_extensions), keep the result by version and digest, and link the crate to it. This is a separate, cached step. An ordinary app build does not repeat it.
 
-**T34 proves this first,** before anything depends on it. If the build cannot be made to work, work continues on local builds with (b), and the owner approves or rejects it before any signed release. With (b), T34 proves that instead, T05 starts the helper with the one exception, T10 adds the download and its messages, and T29 and U1 check that Apple accepts it. The rest of the plan is the same.
+[T34’s Mac builds](https://github.com/AvandarLabs/avandar/pull/408) verified option (a)
+on Apple Silicon and under Rosetta. T05 links the kit only into the helper.
+The projection database is embedded. Test an offline transform without an
+external projection directory. T29 and T33 check that the shipped helper
+can be relinked with a replacement GEOS on each architecture. Keep library
+validation enabled.
+
+**Fallback.** If the static build stops working, try the signed library (c).
+If that also fails, use (b) for local builds only. The owner must approve
+that exception before a signed release. T05 would start the helper with
+the exception, T10 would add the download and its messages, and T29 and U1
+would check that Apple accepts it.
 
 ### Import, save and maps
 
@@ -571,6 +594,14 @@ These parts of the updater were read in its source and change log. T28 tests the
   do not run for milestone pull requests. Run the applicable suites on that
   commit, with one end-to-end spec at a time.
 - **Two builds.** One contains the test driver. The release build does not, and a check refuses a release build that contains the driver, a password form, test credentials, a development address or a relaxed setting. Install, launch and update are tested with the release build.
+- **Packaged checks.** Register the single-instance plugin first in both builds.
+  T35 checks the first screen and a second launch with the driver connected.
+  T06 allows loopback addresses for local services. Keep one isolated home
+  across restarts within a test. Default runs share no state.
+- **Build inputs.** Driver and release builds use the same external Rust
+  dependencies. Changes to their manifests or sources invalidate the driver
+  cache. A copied or mounted release needs evidence of its capabilities and
+  web files from that same build. Check Windows executables and installers too.
 - **Local services only.** Local Supabase, test captcha keys, stand-ins for Google and billing, a local proxy with a private certificate, and a proxy that drops connections.
 - **Windows as early as possible.** T01 adds the compile-only check for Windows to the local checks, so that wrong types and missing functions show up at once. It cannot show how Windows behaves.
 - **Rehearsal before accounts.** T32 runs the whole release with throwaway keys, publishes nothing, and stops when a secret is missing.
@@ -641,8 +672,8 @@ T milestones are the desktop app. S milestones are the offline core and are defi
 | 1 | T02 | A real window starts, and explains itself when something fails |
 | 1 | T03 | Every build says exactly which code it is |
 | 1 | T34 | DuckDB with map calculations works in a hardened Mac app (D10) |
-| 2 | T06 | A person stays signed in and can reopen the app offline |
 | 2 | T35 | Each person has a private folder, and files are published safely |
+| 2 | T06 | After T35, a person stays signed in and can reopen the app offline |
 | 3 | T05 | DuckDB queries files on disk from a confined helper |
 | 3 | T08 | All cloud traffic goes through one native path |
 | 3 | T14 | People sign in through the browser |
@@ -664,7 +695,7 @@ T milestones are the desktop app. S milestones are the offline core and are defi
 | 12 | T32 | The release is rehearsed on a Mac and handed over |
 | After T32 | - | Write and deliver the Data Pages follow-up (D7). Its plan is approved on the owner's behalf. Repeat affected T31 and T32 checks |
 | 13 | T33 | First desktop builds on GitHub. Prove Windows, real Intel and macOS 15 on the pushed commit under [PX4](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#made-for-the-owner) |
-| After T33 | - | One extra final milestone for any [outstanding changes](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#outstanding-changes) listed on milestone pull requests. One slice and one pull request per item |
+| After T33 | - | [Final follow-up milestone](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#final-follow-up-milestone) for T01-F1, T34-O1, T34-O2, T34-O3 and later items. One slice and one pull request per item |
 | Owner only | U1, U2, U3 | Accounts and certificates, then merge and tests on clean computers, then launch |
 
 | Wave | ID | Outcome |
