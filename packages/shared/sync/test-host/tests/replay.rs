@@ -883,6 +883,67 @@ fn total_operation_count_includes_refused_and_blocked() {
     );
 }
 
+#[test]
+fn empty_operations_queue_assertion_redacts_stored_request_bytes() {
+    assert_empty_operations_queue(&json!([]));
+
+    let marker = "TEST_QUEUE_MARKER_ALPHA";
+    let request_bytes = marker.as_bytes();
+    let retained_ops = json!([{
+        "lastError": marker,
+        "refusalReason": marker,
+        "requestBytes": request_bytes,
+    }]);
+    let panic = std::panic::catch_unwind(|| {
+        assert_empty_operations_queue(&retained_ops);
+    })
+    .expect_err("a retained operation must fail the empty queue assertion");
+    let message = panic
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .or_else(|| panic.downcast_ref::<&str>().copied())
+        .expect("the empty queue assertion must panic with a message");
+
+    let compact_bytes = request_bytes
+        .iter()
+        .map(u8::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    let debug_bytes = format!("{request_bytes:?}");
+    let mut lowercase_hex = String::new();
+    for byte in request_bytes {
+        write!(lowercase_hex, "{byte:02x}").expect("format request byte as hex");
+    }
+    let uppercase_hex = lowercase_hex.to_ascii_uppercase();
+
+    assert!(message.contains("queue must be empty after pull"));
+    assert!(message.contains("found 1 operations"));
+    for representation in [
+        marker,
+        &compact_bytes,
+        &debug_bytes,
+        &lowercase_hex,
+        &uppercase_hex,
+    ] {
+        assert!(
+            !message.contains(representation),
+            "queue assertion exposed stored request data"
+        );
+    }
+}
+
+fn assert_empty_operations_queue(ops_body: &Value) {
+    let operations = ops_body
+        .as_array()
+        .expect("operations response must be a JSON array");
+    assert_eq!(
+        operations.len(),
+        0,
+        "queue must be empty after pull (found {} operations)",
+        operations.len()
+    );
+}
+
 fn collect_settled_run(
     fixture: &LocalDbFixture,
     restarted: SpawnedHost,
@@ -890,10 +951,7 @@ fn collect_settled_run(
     dispatch_log: &Path,
 ) -> ReplayRun {
     let (send_status, send_body) = restarted.control_post("/control/send-next");
-    assert_eq!(
-        send_status, 200,
-        "restarted host must replay the operation: {send_body}"
-    );
+    assert_eq!(send_status, 200, "restarted host must replay the operation");
     let send_core_status = &send_body["status"];
     assert_eq!(send_core_status["waitingCount"], 0);
     assert_eq!(send_core_status["sendingCount"], 0);
@@ -902,7 +960,7 @@ fn collect_settled_run(
     assert_eq!(send_core_status["blockedCount"], 0);
 
     let (ops_status, ops_body) = restarted.control_get("/control/operations");
-    assert_eq!(ops_status, 200, "list operations after replay: {ops_body}");
+    assert_eq!(ops_status, 200, "list operations after replay");
     let operations = ops_body
         .as_array()
         .expect("operations response must be an array");
@@ -910,10 +968,10 @@ fn collect_settled_run(
     assert_eq!(operations[0]["state"], "accepted");
     assert_eq!(operations[0].get("refusalReason"), Some(&Value::Null));
 
-    let (pull_status, pull_body) = restarted.control_post("/control/pull");
+    let (pull_status, _) = restarted.control_post("/control/pull");
     assert_eq!(
         pull_status, 200,
-        "restarted host must settle the accepted operation: {pull_body}"
+        "restarted host must settle the accepted operation"
     );
 
     let (status_code, status_body) = restarted.control_get("/control/status");
@@ -932,8 +990,8 @@ fn collect_settled_run(
     let pending_count = total_operation_count(core_status);
 
     let (ops_status, ops_body) = restarted.control_get("/control/operations");
-    assert_eq!(ops_status, 200, "list operations after pull: {ops_body}");
-    assert_eq!(ops_body, json!([]), "queue must be empty after pull");
+    assert_eq!(ops_status, 200, "list operations after pull");
+    assert_empty_operations_queue(&ops_body);
 
     let (read_comments_status, read_comments) = restarted.page_request(&json!({
         "table": "comments",
