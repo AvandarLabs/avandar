@@ -46,7 +46,11 @@ function _tableSql(table: CatalogTable): string {
   if (!("column" in scope) || scope.through) {
     return create;
   }
-  return `${create}\nCREATE INDEX IF NOT EXISTS ${_identifier(`idx_${table.name}__${scope.column}`)} ON ${name} (${_identifier(scope.column)});`;
+  const scopeColumn = _identifier(scope.column);
+  // SQLite index names combine validated source names and may exceed their
+  // 63-character limit. Keep the full name shared with the Rust core.
+  const indexName = `"idx_${table.name}__${scope.column}"`;
+  return `${create}\nCREATE INDEX IF NOT EXISTS ${indexName} ON ${name} (${scopeColumn});`;
 }
 
 /**

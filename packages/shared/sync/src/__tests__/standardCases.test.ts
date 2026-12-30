@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { discoverStandardClients } from "@sync/src/__tests__/standardCases.fixtures.ts";
 import {
   buildStandardHost,
@@ -42,6 +43,80 @@ it("Reordered modules generate identical bytes", () => {
   };
   expect(generateTables(reversed)).toEqual(generateTables(forward));
 });
+
+it.each([45, 46, 63])(
+  "preserves full workspace index names for %i-character table identifiers",
+  (length) => {
+    const tables = ["a", "b"].map((suffix) => {
+      return {
+        ...forward.tables[0]!,
+        name: `${"t".repeat(length - 1)}${suffix}`,
+      };
+    });
+    const catalog = { ...forward, tables };
+    expect(() => {
+      return generateTables(catalog);
+    }).not.toThrow();
+    const db = new DatabaseSync(":memory:");
+    try {
+      db.exec(generateTables(catalog));
+      const expected = tables.map(({ name }) => {
+        return `idx_${name}__workspace_id`;
+      });
+      expect(
+        db
+          .prepare(
+            "SELECT name FROM sqlite_schema WHERE type = 'index' AND name LIKE 'idx_%' ORDER BY name",
+          )
+          .all()
+          .map(({ name }) => {
+            return name;
+          }),
+      ).toEqual(expected);
+      expected.forEach((name) => {
+        expect(
+          db
+            .prepare("SELECT name FROM pragma_index_info(?) ORDER BY seqno")
+            .all(name)
+            .map((column) => {
+              return column.name;
+            }),
+        ).toEqual(["workspace_id"]);
+      });
+    } finally {
+      db.close();
+    }
+  },
+);
+
+const invalidIdentifiers = [
+  "",
+  "Uppercase",
+  "has-dash",
+  "t".repeat(64),
+  "sqlite_reserved",
+  'has"quote',
+];
+it.each(invalidIdentifiers)(
+  "rejects invalid source table identifier %j",
+  (name) => {
+    const catalog = { ...forward, tables: [{ ...forward.tables[0]!, name }] };
+    expect(() => {
+      return generateTables(catalog);
+    }).toThrow(/Invalid local catalog identifier/);
+  },
+);
+it.each(invalidIdentifiers)(
+  "rejects invalid source column identifier %j",
+  (name) => {
+    const table = forward.tables[0]!;
+    const columns = [...table.columns, { ...table.columns[0]!, name }];
+    const catalog = { ...forward, tables: [{ ...table, columns }] };
+    expect(() => {
+      return generateTables(catalog);
+    }).toThrow(/Invalid local catalog identifier/);
+  },
+);
 
 async function _roundTrip(
   label: CatalogTable,
