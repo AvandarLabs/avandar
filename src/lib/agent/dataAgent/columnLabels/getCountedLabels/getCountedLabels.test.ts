@@ -111,6 +111,24 @@ describe("getCountedLabels", () => {
     expect(_groupsOf(sql)).toContainEqual(["En revisión", "Recibida"]);
   });
 
+  it("does not attribute an unrelated nested source's qualified column", () => {
+    expect(
+      _count(`SELECT count(*) FROM t0 a WHERE EXISTS (SELECT 1 FROM t1 b WHERE b."Estado" = 'Cerrada')`),
+    ).toEqual({ kind: "read", columns: [] });
+  });
+
+  it("reads the shared column inside an independent nested query", () => {
+    expect(
+      _groupsOf(`SELECT count(*) FROM t1 b WHERE EXISTS (SELECT 1 FROM t0 a WHERE a."Estado" = 'Cerrada')`),
+    ).toEqual([["Cerrada"]]);
+  });
+
+  it("returns unclear when an unrelated nested source uses an unqualified column", () => {
+    expect(
+      _count(`SELECT count(*) FROM t0 a WHERE EXISTS (SELECT 1 FROM t1 b WHERE "Estado" = 'Cerrada')`),
+    ).toEqual({ kind: "unclear", columnNames: ["Estado"] });
+  });
+
   it("does not attribute another joined table's qualified column to the shared table", () => {
     expect(
       _count(`SELECT count(*) FROM t0 a JOIN t1 b ON a.id = b.id WHERE b."Estado" = 'Cerrada'`),

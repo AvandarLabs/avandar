@@ -274,8 +274,8 @@ function _getLocalNodes(value: unknown): AstNode[] {
   return [value, ...Object.values(value).flatMap(_getLocalNodes)];
 }
 
-/** Protects label matching from ambiguous join references. */
-function _resolveJoinReferences(statement: AstNode, list: UsedList): void {
+/** Protects label matching from references to unrelated or ambiguous sources. */
+function _resolveSourceReferences(statement: AstNode, list: UsedList): void {
   const names = getColumnAliases({
     statement,
     names: new Set([list.columnName.toLowerCase()]),
@@ -283,9 +283,17 @@ function _resolveJoinReferences(statement: AstNode, list: UsedList): void {
   const selects = getAstNodes(statement).filter((node) => {
     return node.type === "select";
   });
+  const namedQueries = new Set(
+    selects.flatMap((select) => {
+      return _toArray(select.with).filter(isAstNode).flatMap((entry) => {
+        const name = isAstNode(entry.name) ? entry.name.value : entry.name;
+        return typeof name === "string" ? [name.toLowerCase()] : [];
+      });
+    }),
+  );
   selects.forEach((select) => {
     const sources = _toArray(select.from).filter(isAstNode);
-    if (sources.length < 2) {
+    if (sources.length === 0) {
       return;
     }
     const localNodes = _getLocalNodes(
@@ -300,6 +308,26 @@ function _resolveJoinReferences(statement: AstNode, list: UsedList): void {
       );
     });
     if (references.length === 0) {
+      return;
+    }
+    if (sources.length === 1) {
+      const source = sources[0]!;
+      if (typeof source.table !== "string") {
+        return;
+      }
+      const tableName = source.table.toLowerCase();
+      if (list.tableNames.includes(tableName) || namedQueries.has(tableName)) {
+        return;
+      }
+      const sourceName = String(source.as ?? source.table).toLowerCase();
+      references.forEach((reference) => {
+        const qualifier =
+          typeof reference.table === "string" ? reference.table.toLowerCase() : "";
+        if (qualifier !== sourceName) {
+          throw new Error("The nested column's source is unclear.");
+        }
+        reference.column = null;
+      });
       return;
     }
     const sharedSources = sources.filter((source) => {
@@ -353,7 +381,7 @@ function _getColumnGroups({
   list: UsedList;
 }): LabelGroup[] {
   const scopedStatement = structuredClone(statement);
-  _resolveJoinReferences(scopedStatement, list);
+  _resolveSourceReferences(scopedStatement, list);
   const columnNames = getColumnAliases({
     statement: scopedStatement,
     names: new Set([list.columnName.toLowerCase()]),
