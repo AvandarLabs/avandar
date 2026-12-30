@@ -1,5 +1,6 @@
 import { useQuery } from "@avandar/query-hooks";
 import { getRouteApi } from "@tanstack/react-router";
+import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
 import type {
@@ -25,7 +26,7 @@ function _retryFailedMount(cached: {
     : true;
 }
 
-/** Loads a gadget and retains its last result while its settings refresh. */
+/** Loads a gadget's requested data and retains its result during refresh. */
 export function useGadgetResult({
   block,
   data,
@@ -40,9 +41,13 @@ export function useGadgetResult({
   const { user } = ROOT_ROUTE.useRouteContext();
   const actorId = user?.id;
   const loadRequest = { kind: block.kind, settings: block.settings };
+  const dataRequest = {
+    kind: block.kind,
+    request: GadgetDescriptors.openBlock(block)?.loadRequest,
+  };
   const [load, , query] = useQuery({
     enabled: isReady,
-    queryKey: ["data-page-gadget", data.key, actorId, loadRequest, filters],
+    queryKey: ["data-page-gadget", data.key, actorId, dataRequest, filters],
     queryFn: () => {
       return data.load(loadRequest, filters);
     },
