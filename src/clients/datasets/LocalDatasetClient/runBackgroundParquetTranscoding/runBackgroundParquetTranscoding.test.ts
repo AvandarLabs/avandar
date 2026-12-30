@@ -251,6 +251,72 @@ describe("runBackgroundParquetTranscoding toasts", () => {
       detail: "Invalid Input Error: row 4",
     });
   });
+
+  async function _runWorkbookFailure(options: {
+    error: Error;
+    isShownByCaller?: boolean;
+  }): Promise<void> {
+    const file = new File(["workbook"], "cases.xlsx");
+    const owner = await LocalDatasetSourceCache.putParsingDataset({
+      datasetId,
+      workspaceId,
+      userId,
+      file,
+      sourceFileType: "xlsx",
+      parseOptions: { type: "xlsx", sheet: "Todas" },
+    });
+    mocks.loadPrepared.mockRejectedValueOnce(options.error);
+    await expect(
+      runBackgroundParquetTranscoding({
+        datasetId,
+        workspaceId,
+        userId,
+        isShownByCaller: options.isShownByCaller,
+        source: {
+          kind: "xlsx",
+          owner,
+          file,
+          options: { type: "xlsx", sheet: "Todas" },
+          prepared: {
+            sheets: ["Todas"],
+            defaultSheet: "Todas",
+            columns: [],
+            previewRows: [],
+            rowCount: 1,
+            parquetData: new Blob(["parquet"]),
+          },
+        },
+      }),
+    ).rejects.toThrow();
+  }
+
+  it("persists failed status without showing a toast when a workbook job aborts", async () => {
+    await _runWorkbookFailure({
+      error: new DOMException("Aborted", "AbortError"),
+    });
+
+    expect((await db.LocalDataset.get(datasetId))?.parseStatus).toBe("failed");
+    expect(mocks.notifyError).not.toHaveBeenCalled();
+  });
+
+  it("persists failed status without showing a toast when the caller shows workbook errors", async () => {
+    await _runWorkbookFailure({
+      error: new Error("COPY failed"),
+      isShownByCaller: true,
+    });
+
+    expect((await db.LocalDataset.get(datasetId))?.parseStatus).toBe("failed");
+    expect(mocks.notifyError).not.toHaveBeenCalled();
+  });
+
+  it("shows a workbook error toast once when the caller does not show errors", async () => {
+    await _runWorkbookFailure({
+      error: new Error("COPY failed"),
+    });
+
+    expect((await db.LocalDataset.get(datasetId))?.parseStatus).toBe("failed");
+    expect(mocks.notifyError).toHaveBeenCalledTimes(1);
+  });
   it("reconciles typed workbook columns by original name while preserving legacy saved choices", async () => {
     const makeColumn = (
       overrides: Partial<DatasetColumn.T>,

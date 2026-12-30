@@ -122,6 +122,7 @@ async function _prepareAndLoad(options: {
   const job = runBackgroundParquetTranscoding({
     ...params,
     lease,
+    isShownByCaller: params.requireReady,
     source: {
       kind: "xlsx",
       owner,

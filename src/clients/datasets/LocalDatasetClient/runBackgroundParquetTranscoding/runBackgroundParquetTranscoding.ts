@@ -27,10 +27,12 @@ function _loadSourceIntoDuckDb({
   datasetId,
   source,
   lease,
+  signal,
 }: {
   datasetId: Dataset.Id;
   source: BackgroundTranscodeSource;
   lease?: DatasetDuckDbLease;
+  signal?: AbortSignal;
 }): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {
   if (source.kind === "csv") {
     return DuckDbClient.loadCsv({
@@ -54,6 +56,7 @@ function _loadSourceIntoDuckDb({
     hasHeader: source.options.hasHeader,
     rowsToSkip: source.options.rowsToSkip,
     datasetDuckDbLease: lease,
+    ...(signal ? { signal } : {}),
   });
 }
 
@@ -133,6 +136,7 @@ async function _performTranscode({
       datasetId,
       source: resolved,
       lease,
+      signal: params.signal,
     });
     await completeBackgroundParquetTranscode({
       params: { ...params, source: resolved },
@@ -186,6 +190,7 @@ export async function runBackgroundParquetTranscoding(
       owner,
       error,
       displayName: params.displayName ?? source.file.name,
+      isShownByCaller: params.isShownByCaller,
     });
     throw error;
   }

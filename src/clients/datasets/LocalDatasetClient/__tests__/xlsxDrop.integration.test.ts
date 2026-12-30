@@ -160,4 +160,37 @@ describe("explicit workbook drop and queued resume", () => {
     );
     expect(mocks.loadXlsx).not.toHaveBeenCalled();
   });
+
+  it("aborts the signal passed to loadXlsx when dropping during an unsaved resume", async () => {
+    const file = makeWorkbookFile();
+    await LocalDatasetSourceCache.putParsingDataset({
+      ...IDS,
+      file,
+      sourceFileType: "xlsx",
+      parseOptions: { type: "xlsx", sheet: "Todas", rowsToSkip: 2 },
+    });
+    const entered = Promise.withResolvers<AbortSignal | undefined>();
+    const release = Promise.withResolvers<void>();
+    mocks.loadXlsx.mockImplementationOnce(async (options) => {
+      entered.resolve(options.signal);
+      await release.promise;
+      throw new DOMException("Aborted", "AbortError");
+    });
+    const resume = mutations
+      .resumeImport({ datasetId: IDS.datasetId })
+      .catch(() => {
+        return undefined;
+      });
+    const signal = await entered.promise;
+    expect(signal).toBeDefined();
+    expect(signal?.aborted).toBe(false);
+    const drop = mutations.dropLocalDataset({ datasetId: IDS.datasetId });
+    await vi.waitFor(() => {
+      return expect(signal?.aborted).toBe(true);
+    });
+    release.resolve();
+    await resume;
+    await drop;
+    expect(await AvaDexie.DB.LocalDataset.get(IDS.datasetId)).toBeUndefined();
+  });
 });

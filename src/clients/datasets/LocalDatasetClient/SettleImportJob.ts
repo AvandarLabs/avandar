@@ -84,7 +84,15 @@ type OnTranscodeFailureOptions = {
   error: unknown;
   generation: number;
   owner?: string;
+  isShownByCaller?: boolean;
 };
+
+function _isAbortError(error: unknown): boolean {
+  return (
+    (error instanceof DOMException || error instanceof Error) &&
+    error.name === "AbortError"
+  );
+}
 
 function _clearSettledJobLater({
   datasetId,
@@ -105,6 +113,7 @@ async function recordTranscodeFailure({
   error,
   generation,
   owner,
+  isShownByCaller = false,
 }: OnTranscodeFailureOptions): Promise<void> {
   if (ImportJobsManager.getJob(datasetId)?.generation !== generation) {
     return;
@@ -123,18 +132,22 @@ async function recordTranscodeFailure({
     return;
   }
   ImportJobsManager.markFailed(datasetId, message, generation);
-  if (workbookMessage) {
-    Logger.error(error, { devMsg: "Could not import workbook" });
-    notifyError({
-      title: i18n._(msg`Could not import "${displayName}"`),
-      message: workbookMessage,
-    });
-  } else {
-    notifyError({
-      title: i18n._(msg`Dataset failed to process`),
-      message: i18n._(msg`"${displayName}" could not be parsed.`),
-      detail: message,
-    });
+  if (!_isAbortError(error)) {
+    if (workbookMessage) {
+      if (!isShownByCaller) {
+        Logger.error(error, { devMsg: "Could not import workbook" });
+        notifyError({
+          title: i18n._(msg`Could not import "${displayName}"`),
+          message: workbookMessage,
+        });
+      }
+    } else {
+      notifyError({
+        title: i18n._(msg`Dataset failed to process`),
+        message: i18n._(msg`"${displayName}" could not be parsed.`),
+        detail: message,
+      });
+    }
   }
   _clearSettledJobLater({ datasetId, generation });
 }

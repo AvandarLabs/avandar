@@ -17,6 +17,7 @@ export type DuckDbLoadXlsxOptions = {
   sheet?: string;
   hasHeader?: boolean;
   rowsToSkip?: number;
+  signal?: AbortSignal;
 };
 
 /**
@@ -111,6 +112,7 @@ async function loadXlsxIntoDuckDb(
     hasHeader: options.hasHeader,
     rowsToSkip: options.rowsToSkip,
     maxPreviewRows: 0,
+    ...(options.signal ? { signal: options.signal } : {}),
   });
   const result = await loadPreparedXlsxIntoDuckDb({ ...options, prepared });
   return { ...result, sheet: options.sheet };

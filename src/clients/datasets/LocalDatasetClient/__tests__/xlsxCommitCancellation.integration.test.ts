@@ -60,6 +60,7 @@ it("settles an installed source when caller cancellation arrives at commit", asy
       await file.arrayBuffer(),
     );
     expect(mocks.markFailed).toHaveBeenCalledOnce();
+    expect(mocks.notifyError).not.toHaveBeenCalled();
     expect(
       (await ImportJobsManager.waitForCompletion(IDS.datasetId))?.status,
     ).toBe("failed");

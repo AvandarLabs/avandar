@@ -51,6 +51,7 @@ describe("workbook recovery", () => {
       );
       expect(mocks.markSucceeded).not.toHaveBeenCalled();
       expect(mocks.notifySuccess).not.toHaveBeenCalled();
+      expect(mocks.notifyError).not.toHaveBeenCalled();
       if (empty) {
         expect(
           await AvaDexie.DB.LocalDataset.get(IDS.datasetId),

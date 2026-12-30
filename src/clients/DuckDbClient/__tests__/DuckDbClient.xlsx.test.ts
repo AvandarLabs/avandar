@@ -100,6 +100,26 @@ describe("DuckDbClient XLSX loading", () => {
     expect(result.columns).toEqual(PREPARED.columns);
   });
 
+  it("forwards an AbortSignal to sniffXlsx when loading an unprepared workbook", async () => {
+    const { client, target } = _setup();
+    const controller = new AbortController();
+    await DuckDbXlsxLoad.loadXlsxIntoDuckDb({
+      ...target,
+      file: FILE,
+      sheet: "Data",
+      signal: controller.signal,
+    });
+    expect(sniffXlsx).toHaveBeenCalledExactlyOnceWith({
+      client,
+      file: FILE,
+      sheet: "Data",
+      hasHeader: undefined,
+      rowsToSkip: undefined,
+      maxPreviewRows: 0,
+      signal: controller.signal,
+    });
+  });
+
   it("rejects a worksheet without data rows before it touches the view", async () => {
     const { dropTableViewAndFile, loadParquet, target } = _setup();
     await expect(

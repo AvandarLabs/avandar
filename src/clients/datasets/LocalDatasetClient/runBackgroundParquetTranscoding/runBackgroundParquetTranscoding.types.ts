@@ -34,4 +34,5 @@ export type RunBackgroundParquetTranscodingParams = {
   source: BackgroundTranscodeSource;
   lease?: DatasetDuckDbLease;
   signal?: AbortSignal;
+  isShownByCaller?: boolean;
 };
