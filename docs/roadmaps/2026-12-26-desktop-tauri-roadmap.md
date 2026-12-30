@@ -35,8 +35,8 @@ while approval is pending. See [How the branch works](#how-the-branch-works).
 
 Build and check waves 1 to 12 on a Mac with local Supabase. After T32, write and
 deliver the [Data Pages follow-up](#working-beside-data-pages), then repeat the
-affected checks. **T33 is the first GitHub desktop build.** After T33, handle any
-outstanding changes in [one final milestone](#outstanding-changes).
+affected checks. **T33 is the first GitHub desktop build.** After T33, complete the
+[final follow-up milestone](#final-follow-up-milestone).
 
 **Stop before U1.** The owner handles U1 through U3, including the merge from
 `feat/tauri` into `develop` in U2. If a check needs a different system, a missing
@@ -75,20 +75,20 @@ details in the offline design.
 
 | Wave | ID | Milestone | Source issues | Depends on | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | T01 | Build, run and test the real app on one Mac | - | None | Pending |
-| 1 | T02 | A real app window that starts and fails safely | `AVA-286`, `AVA-287` | None | Pending |
-| 1 | T03 | Every build says exactly which code it is | `AVA-468` | None | Pending |
-| 1 | T34 | DuckDB with maps, working in a hardened Mac app | - | None. Decision D10 | Pending |
+| 1 | T01 | Build, run and test the real app on one Mac | - | None | [PR #406](https://github.com/AvandarLabs/avandar/pull/406) |
+| 1 | T02 | A real app window that starts and fails safely | `AVA-286`, `AVA-287` | None | [PR #407](https://github.com/AvandarLabs/avandar/pull/407) |
+| 1 | T03 | Every build says exactly which code it is | `AVA-468` | None | [PR #402](https://github.com/AvandarLabs/avandar/pull/402) |
+| 1 | T34 | DuckDB with maps, working in a hardened Mac app | - | None. Decision D10 | [PR #408](https://github.com/AvandarLabs/avandar/pull/408) |
 | 1 | S01 | [One comment makes the whole trip](../specs/2026-12-26-offline-first-architecture-design.md#s01-one-comment-makes-the-whole-trip) | `AVA-367` (part) | None | Pending |
-| 2 | T06 | Stay signed in and reopen offline | `AVA-369` | T02 | Pending |
-| 2 | T35 | A private folder, safe files and app signals | `AVA-370` (part) | T02 | Pending |
-| 2 | S02 | [The server functions are complete](../specs/2026-12-26-offline-first-architecture-design.md#s02-the-server-functions-are-complete) | - | S01 | Pending |
-| 2 | S03 | [Every client is found by itself](../specs/2026-12-26-offline-first-architecture-design.md#s03-every-client-is-found-by-itself) | `AVA-367` (part) | S01 | Pending |
+| 2 | T35 | A private folder, safe files and app signals | `AVA-370` (part) | T01, T02, S01 for the signal check | Pending |
+| 2 | T06 | Stay signed in and reopen offline | `AVA-369` | T02, T35 | Pending |
+| 2 | S02 | [The server functions are complete](../specs/2026-12-26-offline-first-architecture-design.md#s02-the-server-functions-are-complete) | - | S01, T03 | Pending |
+| 2 | S03 | [Every client is found by itself](../specs/2026-12-26-offline-first-architecture-design.md#s03-every-client-is-found-by-itself) | `AVA-367` (part) | S01, T01 | Pending |
 | 3 | T05 | Datasets on disk, queried by native DuckDB | `AVA-368` (part), `AVA-370` | T34, T35 | Pending |
 | 3 | T08 | All cloud traffic goes through the native side | `AVA-285` (part) | T06, T35 | Pending |
 | 3 | T14 | Sign in through the browser | `AVA-791` | T06 | Pending |
 | 3 | S04 | [A whole workspace arrives and stays correct](../specs/2026-12-26-offline-first-architecture-design.md#s04-a-whole-workspace-arrives-and-stays-correct) | `AVA-292`, `AVA-770` | S02, S03 | Pending |
-| 3 | S05 | [The queue survives anything](../specs/2026-12-26-offline-first-architecture-design.md#s05-the-queue-survives-anything) | `AVA-290`, `AVA-291` (part), `AVA-295` | S02, S03 | Pending |
+| 3 | S05 | [The queue survives anything](../specs/2026-12-26-offline-first-architecture-design.md#s05-the-queue-survives-anything) | `AVA-290`, `AVA-291` (part), `AVA-295` | S02, S03, S04 | Pending |
 | 3 | S10 | [Records for this computer only](../specs/2026-12-26-offline-first-architecture-design.md#s10-records-for-this-computer-only) | - | S03 | Pending |
 | 4 | T07 | CSV, Excel and Parquet files import natively | `AVA-368` (part) | T05 | Pending |
 | 4 | T09 | Switch to Tauri and remove Electrobun and Bun | `AVA-285` | T01, T08 | Pending |
@@ -125,8 +125,8 @@ details in the offline design.
 | 12 | T32 | The release, rehearsed on a Mac, and the handover guide | `AVA-288` (part) | T31 | Pending |
 | After T32 | - | Write and deliver the **Data Pages follow-up roadmap** (D7), then repeat affected checks | - | T32 | Pending |
 | 13 | T33 | Windows, Intel and the full release proven on GitHub | `AVA-289` | Data Pages delivered and rechecked | Pending |
-| After T33 | - | [Outstanding changes](#outstanding-changes), one pull request per item | - | All other implementation milestones | If needed |
-| Last | **U1** | **Needs the owner: accounts, certificates and secrets** | `AVA-288` | T33 and any outstanding changes. Decision D12 | Pending |
+| After T33 | - | [Final follow-up milestone](#final-follow-up-milestone), one pull request per item | #406, #408 | All other implementation milestones | Pending |
+| Last | **U1** | **Needs the owner: accounts, certificates and secrets** | `AVA-288` | The final follow-up milestone. Decision D12 | Pending |
 | Last | **U2** | **Needs the owner: merge, production settings and tests on clean computers** | `AVA-288`, `AVA-289`, `AVA-791`, `AVA-659` | U1 | Pending |
 | Last | **U3** | **Needs the owner: launch** | `AVA-288` | U2 | Pending |
 
@@ -138,8 +138,8 @@ by capability.
 ```text
             Desktop app                                Offline core
 Wave 1      T01   T02   T03   T34                      S01
-Wave 2      T06 (T02)   T35 (T02)                      S02   S03
-Wave 3      T05 (T34, T35)   T08 (T06, T35)            S04   S05   S10
+Wave 2      T35 (T01, T02, S01) -> T06                 S02   S03
+Wave 3      T05 (T34, T35)   T08 (T06, T35)            S04 -> S05   S10
             T14 (T06)
 Wave 4      T07 (T05)   T09 (T01, T08)                 S06   S07   S11
 Wave 5      T10 (T05, T09)                             S08   S12   S14
@@ -155,15 +155,16 @@ Wave 11     T31     every feature, on a Mac
 Wave 12     T32     release rehearsal and guides, on a Mac
 Follow-up   Write and deliver Data Pages on the desktop, repeat affected T31 and T32 checks
 Wave 13     T33     first GitHub desktop builds, Windows, real Intel, macOS 15, release rehearsal
-If needed   One final milestone for outstanding changes
+After T33   Final follow-up milestone, one slice per item
 ------------------- stop before U1 -----------------------------------------
 Owner       U1 -> U2 (merge feat/tauri into develop) -> U3
 ```
 
-The longest chain is T02, T06 or T35, T08, T09, T10, T11, S16, S20, S21, S23,
-T31, T32, the Data Pages follow-up and T33. When capacity is limited, take that chain
-first. In waves 1 to 5 the next most important are S01 to S06 and S12, which S16
-also waits for.
+Start wave 2 with T35, S02 and S03. T35 brings the packaged driver and host
+together before T06. S02 needs T03’s database changes and S03 needs T01’s
+package lock. In wave 3, S04 updates the shared store before S05. Keep the
+pull and send paths separate. S16 needs both the desktop file path through
+T11 and the offline work through S12.
 
 ### When each offline milestone can start in the app
 
@@ -262,6 +263,7 @@ request anyway** and list the outstanding items. Track them across milestones.
 After T33 and all other implementation work, address that list in **one extra
 final milestone**, with **one slice and one pull request per item**. Recheck
 each fix. The same target and owner approval rules apply to every pull request.
+The [final milestone](#final-follow-up-milestone) lists the current items.
 
 ### Where each target is checked
 
@@ -297,6 +299,12 @@ as done for the work that depends on it.
 
 | Milestone | Check | Why it waits | Runs in |
 | --- | --- | --- | --- |
+| T01 | Pin the test driver’s transitive dependencies and compare lockfiles from two fresh checkouts | The staged build reuses its local lockfile | T33, before enabling native checks |
+| T02 | Repeat denied host calls through the packaged driver on all targets | The host and driver were built separately | T33 |
+| T02 | Check window placement at 100% and 150% scale, mixed displays, maximized state and restart | Requires Windows and changes to the display setup | T33, with physical display checks in U2 if needed |
+| T02 | Drag the title bar with a real pointer | Needs direct interaction | U2 |
+| T02 | Check the window on real Intel hardware and macOS 15 | Local Intel checks use Rosetta | T33 |
+| T34 | Build the Windows kit and run its offline check. Repeat the Intel check on hardware | Requires the native runners | T33 |
 
 ### Checks every milestone passes
 
@@ -538,7 +546,7 @@ are separate from the owner's decisions above.
 - **Outcome:** Once signed in, a person stays signed in across restarts and can open the
   app without a connection. The native side owns the whole session.
 - **Source issues:** `AVA-369`.
-- **Dependencies:** T02.
+- **Dependencies:** T02, T35.
 - **In scope:**
   - **First, a short proof** that local Supabase's OAuth server gives this app a session that
     works: sign in with PKCE and an app link, refresh, data access rules, file storage and one
@@ -575,8 +583,11 @@ are separate from the owner's decisions above.
   absent, never half written. The offline core learns when the app starts, wakes, reconnects
   or closes.
 - **Source issues:** `AVA-370` (part).
-- **Dependencies:** T02.
+- **Dependencies:** T01, T02 and S01 for the signal comparison.
 - **In scope:**
+  - The first packaged check with both T01 and T02. Check the first screen,
+    the signed-out action and single-instance focus with the driver attached.
+    Verify the host’s startup, reload, quit and restart paths.
   - The **Profile** port: one folder per project and person, held by one process. Open, lock,
     close and delete it. Keep it out of backups and search where the system allows.
   - The local part of the **Files** port: private temporary file, length and digest, flush,
@@ -595,6 +606,8 @@ are separate from the owner's decisions above.
   - Only the person's own system account can read the folder.
   - Deleting a folder while a file in it is open finishes at the next start.
   - Each signal arrives in the test host and in the packaged app, including a real sleep and wake.
+  - When one part takes ten seconds to start or retry, the window shows content
+    within two seconds. Other parts work and the app can quit.
 - **Readiness & verification:** Rust tests with faults, a small test disk, and the T01 driver.
 - **Deferred to milestone spec:** Folder layout and the exact Windows calls.
 
@@ -749,6 +762,9 @@ are separate from the owner's decisions above.
 - **Source issues:** `AVA-285`.
 - **Dependencies:** T01, T08.
 - **In scope:**
+  - Connect editor state to the closing question. Cover the Mac’s Dock, keyboard,
+    window button, scripted quit and logout. If no safe system hook covers these,
+    get a decision before T09 ships. Recheck after the T28 upgrade.
   - Pointing every desktop client at the Tauri side. Until S09, all of them work online only.
   - Removing Electrobun, Bun, the one-time copy of tables, their tests, scripts, types and
     exceptions, and the old trial workflow.
@@ -769,6 +785,9 @@ are separate from the owner's decisions above.
   - The web suites pass unchanged.
   - Open a crosswalk through the temporary online adapter. Its mappings match the web
     for the same person, including when the list exceeds the normal row limit.
+  - With a dashboard edit pending, closing or quitting asks first. Choosing Stay
+    preserves the draft, selection and undo history. After a save, closing needs no
+    confirmation.
 - **Readiness & verification:** The T01 checks, a local Supabase and the seed user. S03 should
   land first, because both change how clients are created.
 - **Deferred to milestone spec:** The order of removal and which old tests become Rust
@@ -831,6 +850,8 @@ are separate from the owner's decisions above.
   - When a file is locked, moved or unreadable, explain the next
     step for that cause.
   - Dragging inside the dashboard editor still works on both systems.
+  - If startup fails during an import, the recovery page still offers Stay and Quit.
+    Once the import ends, a previous question cannot block the next close.
 - **Readiness & verification:** T01 driver and the T07 sample files. Automated tests supply the
   chosen file at the native edge. Check the real dialog and a real drop directly.
 - **Deferred to milestone spec:** Limits and how PDF pages reach the native importer.
@@ -1093,7 +1114,10 @@ are separate from the owner's decisions above.
   - One Mac disk image for both kinds of Mac. Measure its size. Above 250 MB, make one per kind.
   - Two forms of the Windows installer: the normal one, and one for the Microsoft Store that is silent and
     downloads nothing. The Store takes the second (D12).
-  - Icons, names, version details and third-party licence notices.
+  - Icons, names, version details and third-party licence notices. Require the
+    corrected T34-O2 wording and label before generating notices. Use only
+    verified corrected copies for rehearsals until the source fix lands.
+    Include the GEOS source and the material to relink each shipped helper.
   - Signing every program file, and Apple's hardened mode with no exception on the main app.
   - Everything Apple's and Microsoft's services are known to require that can be checked locally.
   - Upgrading, reinstalling and removing, and what happens to data each time.
@@ -1110,6 +1134,8 @@ are separate from the owner's decisions above.
   - Uninstalling keeps local work and says so.
   - Check the source commit from the repository root before packaging. A release
     requires a clean checkout and a matching build ID.
+  - Check the full notice inventory and the pinned GEOS source archive. Relink each
+    Mac helper with a marked GEOS and verify the marker and offline map calculations.
 - **Readiness & verification:** The development Mac for both Mac versions, in a keychain made for the test. The
   Windows installers are first built, signed and run in T33.
 - **Deferred to milestone spec:** The installer's options.
@@ -1199,6 +1225,10 @@ are separate from the owner's decisions above.
     and no release or service secrets. Follow the usual
     [milestone pull request rules](#how-the-branch-works).
   - The DuckDB build from T34 for Windows, and the confined helper there.
+    Verify the runtime library in every archive, compare offline results with
+    the reference and repeat T29’s relinking check on Windows.
+  - Before U2, make the web checks build the sync test host before using it
+    or keep its specs in a separate job with Rust.
   - Every automated test, the T31 feature list, the update test and the installer and signing tests on each target.
   - The release rehearsal from T32 on all targets, through the release workflow. Its files stay with the GitHub run
     and are never published as a release. The repository is public, so anyone signed in to GitHub can download them for
@@ -1225,23 +1255,40 @@ are separate from the owner's decisions above.
     commit differs only in documents, name both commits and show the difference.
     Otherwise check the new commit twice.
   - The push publishes no package or release and changes nothing on staging or production.
+  - Two clean checkouts resolve the same driver dependencies. A timed-out Windows run
+    leaves no child processes or temporary profile.
 - **Readiness & verification:** GitHub's Mac and Windows computers, without release secrets.
 - **Deferred to milestone spec:** Caching, time limits, which changes start the full run, whether a push also starts a
   web preview, and how tests on GitHub reach a Supabase stack. The local one needs Docker, which GitHub's Mac and
   Windows computers may not offer.
 
+## Final follow-up milestone
+
+After T33 and any larger platform fixes, complete the [outstanding changes](#outstanding-changes)
+before U1. Give each item its own slice, pull request and verification record.
+Add later items here as they arise. The owner approves each merge separately.
+
+| Slice | Source | Finish when |
+| --- | --- | --- |
+| T01-F1 | [#406](https://github.com/AvandarLabs/avandar/pull/406) | The driver’s local reporting tests cover paths with spaces, adjacent credentials and SQL, and readable repository paths |
+| T34-O1 | [#408](https://github.com/AvandarLabs/avandar/pull/408) | The kit verifier gives the same useful, path-free diagnostics for relative and absolute inputs. Relinking reports retain their provenance |
+| T34-O2 | [#408](https://github.com/AvandarLabs/avandar/pull/408) | The Lucent notice matches the pinned source and the libtiff licence label matches the included text. Rebuild both Mac kits, compare their archives and recheck installer notices from the corrected sources |
+| T34-O3 | [#408](https://github.com/AvandarLabs/avandar/pull/408) | After T34-O2, the build guide matches the generated notice inventory, files and cleanup order. A test checks the guide |
+
+Repeat the affected T33 checks on the integrated result.
+
 ## Part 4: The Final Stage, Which Needs the Owner
 
-**Stop before U1.** The owner takes over after T33 and the final milestone for
-any [outstanding changes](#outstanding-changes). The guide from T32 has the
-exact clicks and commands for U1 through U3.
+**Stop before U1.** The owner takes over after the
+[final follow-up milestone](#final-follow-up-milestone). The guide from T32
+has the exact clicks and commands for U1 through U3.
 
 ## U1: Needs the Owner: Accounts, Certificates and Secrets
 
 - **Outcome:** Every account, certificate and key exists, is backed up, and is stored where only the release
   workflow can use it.
 - **Source issues:** `AVA-288`.
-- **Dependencies:** T33 and any outstanding changes. Decision D12.
+- **Dependencies:** The final follow-up milestone. Decision D12.
 - **In scope:** This list, in this order, because the first three can take days.
 
 | # | What the owner gets or does | Notes |
@@ -1292,7 +1339,7 @@ exact clicks and commands for U1 through U3.
 
 | # | Check on each computer |
 | --- | --- |
-| 1 | Download in a browser and install, with the network off for the first opening. On Windows also install from the Store. Write down every warning the system shows |
+| 1 | Download in a browser and install, with the network off for the first opening. Drag the title bar with a real pointer. On Windows also install from the Store. Write down every warning the system shows |
 | 2 | Sign in through the browser with a real account and the real captcha |
 | 3 | Import a file, open a Data Page and a map, export a PDF |
 | 4 | Connect a real Google account and choose a sheet |

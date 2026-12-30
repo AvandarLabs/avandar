@@ -609,7 +609,7 @@ The other milestones, 18 of the 23, need nothing from the shell.
 | S02 | The server functions are complete and tested for every role | S01 | No |
 | S03 | Every client is found by itself, and the exceptions are listed | S01 | No |
 | S04 | A whole workspace arrives and stays correct | S02, S03 | No |
-| S05 | The queue survives refusals, lost answers and crashes | S02, S03 | No |
+| S05 | The queue survives refusals, lost answers and crashes | S02, S03, S04 | No |
 | S06 | Conflicts keep both versions, from the web too | S05 | No |
 | S07 | Combined reads and server answers work offline | S04 | No |
 | S08 | People see what is waiting, refused or replaced | S06 | No |
@@ -631,11 +631,13 @@ The other milestones, 18 of the 23, need nothing from the shell.
 
 These are the [combined waves](../roadmaps/2026-12-26-desktop-tauri-roadmap.md#dependency-flow)
 for delivery. S09 waits for T09, S16 for T11, and S23 for T15 and T25.
+For integration, S02 needs T03’s database changes and S03 needs T01’s
+package lock. Neither needs the running desktop app.
 
 ```text
 Wave 1   S01
 Wave 2   S02  S03
-Wave 3   S04  S05  S10
+Wave 3   S04 -> S05   S10
 Wave 4   S06  S07  S11
 Wave 5   S08  S09  S12  S14
 Wave 6   S13  S15  S17  S22
@@ -645,7 +647,12 @@ Wave 9   S21
 Wave 10  S23
 ```
 
-Milestones on one line can run at the same time, each in its own worktree. S04 and S05 both add to the sync loop in the Rust core, so S01 must leave pulling and sending as separate parts. S06 and S07 both touch shared clients. S06 changes how records are edited, S07 how they are read. S18 and S19 both use the seat count, so S19 owns the seat command and S18 calls it through the interface S17 defines. If the shell is late, only S09, S13, S16, S20 and S23 wait, plus S21 at the end. The longest chain is S01, S02, S05, S06, S12, S16, S20, S21, S23.
+Milestones in one wave can run together when they edit independent files.
+S03 moves the catalog out of `store.rs`. S04 then adds the first-pull guard
+and transaction access there. S05 starts from that revision and changes the
+queue and events in the same file. Pulling and sending stay separate.
+
+S06 and S07 both touch shared clients. S06 changes how records are edited, S07 how they are read. S18 and S19 both use the seat count, so S19 owns the seat command and S18 calls it through the interface S17 defines. If the shell is late, only S09, S13, S16, S20 and S23 wait, plus S21 at the end. The longest chain is S01, S02, S04, S05, S06, S12, S16, S20, S21, S23.
 
 ### S01. One comment makes the whole trip
 
@@ -673,6 +680,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   5. A caller who is not signed in cannot sync. The private sync helpers cannot be called directly by a client.
   6. [Deletion evidence](#proof-of-deletion-px5) and the prior writer check work for every synced table. The access results match today's rules.
   7. Compare crosswalk layouts, memberships and mappings with direct reads for each role. A visible crosswalk alone does not grant access to its children.
+  8. The public apply function can claim and settle a receipt. Direct calls to either receipt helper fail. Check the exact grants.
 
 ### S03. Every client is found by itself
 
@@ -680,6 +688,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 - **Depends on:** S01.
 - **Scope:** The build step that imports the clients and joins them with schema facts from the existing generator. The generated catalog and local tables from it, replacing the hand-kept table list. `serverOnly` marks. The list of tables that decide access and its test. The generated standard tests. The checked-in list of exceptions: every custom query, custom write, procedure call, server route and direct import that has not moved yet.
 - **Out of scope:** Moving those exceptions.
+- **Package.** Use `@avandar/sync` at the public boundary. Keep dynamic defaults in the catalog as expressions evaluated on insert.
 - **Done when:**
   1. A test adds a made-up model with a client only. It appears in the catalog and passes the standard tests on the test host.
   2. Removing a parser field, adding an unlisted table, calling an unknown route or importing Supabase in a feature each fail a named check with a message that says how to fix it.
@@ -690,6 +699,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
      and the conditional dashboard write from a chat card. They use existing
      tables. Chat history and cards are local records (S10). The [consent secret](2026-08-11-tauri-desktop-migration-design.md#desktop-consent-px1) is live and native-only on desktop.
   6. Inventory the five crosswalk tables, the two mapping read paths, both editor checks and the new save result. Generate the current membership index once.
+  7. Two inserts in the same open store get their own creation times and the active person’s ID. Replaying an insert preserves those values.
 
 ### S04. A whole workspace arrives and stays correct
 
@@ -710,7 +720,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
 ### S05. The queue survives anything
 
 - **Outcome:** No edit is lost or applied twice, whatever fails and whenever.
-- **Depends on:** S02, S03.
+- **Depends on:** S02, S03, S04.
 - **Scope:** The ordered line per workspace. All states in this document except Prepared. Waiting on a refused insert. Repeating an unknown request before pulling. Retry times. Undo before sending. The operation id in the shared form hook and in saved drafts. Full disk and damaged files. The simulation with random edits and crashes.
 - **Out of scope:** Comparing values (S06). Screens (S08).
 - **Done when:**
@@ -719,6 +729,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   3. Stop the app at each file, database and network step. On restart, report a failed local save only if the edit is absent. A saved edit with a missing server reply stays pending.
   4. The lost answer, reload and send again case makes one comment.
   5. With a full disk, a save fails with a clear reason and earlier work is intact.
+  6. A slow reader can detect a gap and refresh after the event buffer fills. The change sequence never goes backwards.
 
 ### S06. Conflicts keep both versions
 
@@ -748,6 +759,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   5. After an offline restart, chat can read permitted datasets, columns and
      codes without a browser cache. Keep hosted chat and its saved-map checks
      live. A stored card cannot establish current access.
+  6. A pending comment appears in the offline activity feed in the production build without the test host’s projection. Delivery leaves one copy.
 
 ### S08. People see what is waiting, refused or replaced
 
@@ -773,6 +785,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   3. No token appears in the window, the logs or the local database.
   4. Killing the app and reloading its window during a save both end correctly.
   5. Open a synced crosswalk offline after restarting the app. Only permitted mappings appear, even without a fresh hidden-layout count.
+  6. An update without a workspace ID uses the active workspace. An update naming another workspace is refused before it is queued.
 
 ### S10. Records for this computer only
 
@@ -955,6 +968,7 @@ Milestones on one line can run at the same time, each in its own worktree. S04 a
   1. The example installs the packed files in an empty folder outside the repository and passes the S01 and S06 tests with its own schema.
   2. A search finds no Avandar table, route, name or alias in the three parts.
   3. The example has no file from this repository apart from the packed ones.
+  4. The installed apply function can claim and settle receipts in the example schema. Direct calls to the receipt helpers fail.
 
 ### S23. A full day offline, at full size
 
