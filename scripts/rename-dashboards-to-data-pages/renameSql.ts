@@ -1,3 +1,4 @@
+// oxlint-disable-next-line import/extensions -- Node strip-types needs .ts
 import {
   renameComment,
   renameNamesInSentence,
@@ -12,13 +13,13 @@ const SQL_PARTS_REGEX =
 
 /**
  * Renames one SQL file. A function body between `$$` is code like the rest.
- * A quoted name with spaces is the name of a rule. A quoted value with spaces is
- * a message people may read, so the word "dashboard" in it stays.
+ * A quoted name with spaces is the name of a rule. A quoted value with spaces
+ * is a message people may read, so the word "dashboard" in it stays.
  */
 export function renameSql(source: string): string {
   let lastEnd = 0;
   const parts: string[] = [];
-  for (const match of source.matchAll(SQL_PARTS_REGEX)) {
+  Array.from(source.matchAll(SQL_PARTS_REGEX)).forEach((match) => {
     const [text, comment, quotedName] = match;
     parts.push(renameWords(source.slice(lastEnd, match.index), "value"));
     if (
@@ -32,7 +33,7 @@ export function renameSql(source: string): string {
       parts.push(renameValue(text));
     }
     lastEnd = match.index + text.length;
-  }
+  });
   parts.push(renameWords(source.slice(lastEnd), "value"));
   return parts.join("");
 }

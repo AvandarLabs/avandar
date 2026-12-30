@@ -5,7 +5,7 @@ import {
   renamePath,
   renameValue,
   renameWords,
-} from "./renameWords.ts";
+} from "./renameWords";
 
 describe("renameWords", () => {
   it.each([

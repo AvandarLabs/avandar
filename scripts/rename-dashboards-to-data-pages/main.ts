@@ -8,9 +8,13 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+// oxlint-disable-next-line import/extensions -- Node strip-types needs .ts
 import { renameMarkdown } from "./renameMarkdown.ts";
+// oxlint-disable-next-line import/extensions -- Node strip-types needs .ts
 import { renameSql } from "./renameSql.ts";
+// oxlint-disable-next-line import/extensions -- Node strip-types needs .ts
 import { renameTypeScript } from "./renameTypeScript.ts";
+// oxlint-disable-next-line import/extensions -- Node strip-types needs .ts
 import {
   renameComment,
   renameConfig,
@@ -24,7 +28,10 @@ const SKIPPED_PATHS =
 
 /** Files that name dashboards on purpose, so they are edited by hand. */
 const OLD_NAME_PATHS =
-  /^(?:docs\/architecture\/data-pages-rename-runbook\.md$|apps\/ava-cli\/src\/DataPagesCli\/|apps\/desktop\/sync\/syncable-tables\.ts$|shared\/models\/DataPage\/oldNames\/|src\/db\/dexie\/dexieVersions\/dexieVersions\.(?:types\.|test\.)?ts$|packages\/shared\/plugin-manifest\/src\/PluginManifest\/__tests__\/PluginManifestSchema\.aiTools\.test\.ts$|supabase\/storage\/published_buckets\.sql$|supabase\/tests\/database\/(?:function_bodies|data_pages\/old_snapshot_folder)\.test\.sql$)|\.oldNames\.test\.tsx?$/u;
+  /^(?:docs\/architecture\/data-pages-rename-runbook\.md$|apps\/ava-cli\/src\/DataPagesCli\/|apps\/desktop\/sync\/syncable-tables\.ts$|shared\/models\/DataPage\/oldNames\/|src\/db\/dexie\/dexieVersions\/(?:dexieVersions\.(?:types\.|test\.|testFixtures\.)?|legacyDexieVersions\.)ts$|packages\/shared\/plugin-manifest\/src\/PluginManifest\/__tests__\/PluginManifestSchema\.aiTools\.test\.ts$|supabase\/storage\/published_buckets\.sql$|supabase\/tests\/database\/(?:function_bodies|data_pages\/old_snapshot_folder)\.test\.sql$)|\.oldNames\.test\.tsx?$/u;
+
+const TEXT_FILE_REGEX =
+  /\.(?:tsx?|mts|sql|po|md|css|toml|json|sh|ya?ml|m?js)$/u;
 
 /** Placeholders such as `{dashboardName}` come from the names of variables. */
 function _renameTranslations(source: string): string {
@@ -33,7 +40,10 @@ function _renameTranslations(source: string): string {
   });
 }
 
-function _renameSource(path: string, source: string): string | undefined {
+function _renameSource(
+  options: Readonly<{ path: string; source: string }>,
+): string | undefined {
+  const { path, source } = options;
   if (/\.(?:ts|tsx|mts)$/u.test(path)) {
     return renameTypeScript(path, source);
   }
@@ -63,6 +73,39 @@ function _renameSource(path: string, source: string): string | undefined {
   return undefined;
 }
 
+function _processPath(
+  options: Readonly<{ path: string; isCheck: boolean }>,
+): boolean {
+  const { isCheck, path } = options;
+  const nextPath = renamePath(path);
+  const source = TEXT_FILE_REGEX.test(path)
+    ? readFileSync(path, "utf8")
+    : undefined;
+  const nextSource =
+    source !== undefined && /dashboard/iu.test(source)
+      ? _renameSource({ path, source })
+      : undefined;
+  const hasNewSource = nextSource !== undefined && nextSource !== source;
+  if (!hasNewSource && nextPath === path) {
+    return false;
+  }
+  if (isCheck) {
+    console.log(path);
+    return true;
+  }
+  if (hasNewSource) {
+    writeFileSync(path, nextSource);
+  }
+  if (nextPath !== path) {
+    if (existsSync(nextPath)) {
+      throw new Error(`Both ${path} and ${nextPath} exist.`);
+    }
+    mkdirSync(dirname(nextPath), { recursive: true });
+    execFileSync("git", ["mv", path, nextPath]);
+  }
+  return true;
+}
+
 function _main(): void {
   const isCheck = process.argv.includes("--check");
   const paths = execFileSync("git", ["ls-files", "-z"], {
@@ -78,37 +121,9 @@ function _main(): void {
         existsSync(path)
       );
     });
-  let numChanged = 0;
-  for (const path of paths) {
-    const nextPath = renamePath(path);
-    const source =
-      /\.(?:tsx?|mts|sql|po|md|css|toml|json|sh|ya?ml|m?js)$/u.test(path)
-        ? readFileSync(path, "utf8")
-        : undefined;
-    const nextSource =
-      source !== undefined && /dashboard/iu.test(source)
-        ? _renameSource(path, source)
-        : undefined;
-    const hasNewSource = nextSource !== undefined && nextSource !== source;
-    if (!hasNewSource && nextPath === path) {
-      continue;
-    }
-    numChanged += 1;
-    if (isCheck) {
-      console.log(path);
-      continue;
-    }
-    if (hasNewSource) {
-      writeFileSync(path, nextSource);
-    }
-    if (nextPath !== path) {
-      if (existsSync(nextPath)) {
-        throw new Error(`Both ${path} and ${nextPath} exist.`);
-      }
-      mkdirSync(dirname(nextPath), { recursive: true });
-      execFileSync("git", ["mv", path, nextPath]);
-    }
-  }
+  const numChanged = paths.filter((path) => {
+    return _processPath({ path, isCheck });
+  }).length;
   console.log(`${numChanged} files ${isCheck ? "would change" : "changed"}.`);
   if (isCheck && numChanged > 0) {
     process.exitCode = 1;

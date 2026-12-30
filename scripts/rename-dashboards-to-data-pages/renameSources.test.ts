@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { renameMarkdown } from "./renameMarkdown.ts";
-import { renameSql } from "./renameSql.ts";
-import { renameTypeScript } from "./renameTypeScript.ts";
+import { renameMarkdown } from "./renameMarkdown";
+import { renameSql } from "./renameSql";
+import { renameTypeScript } from "./renameTypeScript";
 
 describe("renameTypeScript", () => {
   it("tells a variable from a stored value", () => {

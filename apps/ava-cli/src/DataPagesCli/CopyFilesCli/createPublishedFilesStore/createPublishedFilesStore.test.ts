@@ -1,103 +1,13 @@
-import { createPublishedFilesStore } from "@ava-cli/DataPagesCli/CopyFilesCli/createPublishedFilesStore/createPublishedFilesStore";
+import {
+  brokenOffResponse,
+  databaseResponder,
+  jsonResponse,
+  PAGE_ROW,
+  refusalResponse,
+  setUpStore,
+  unknownTableResponse,
+} from "@ava-cli/DataPagesCli/CopyFilesCli/createPublishedFilesStore/createPublishedFilesStore.testFixtures";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-type Call = Readonly<{
-  method: string;
-  url: URL;
-  body: Record<string, unknown>;
-}>;
-
-const ROW = {
-  id: "page-1",
-  visibility: "public",
-  snapshot_revision: "r1",
-  snapshot_transition_kind: null,
-  config: {},
-};
-
-/** A store whose Supabase project answers every request with `answer`. */
-function _setUp(answer: (call: Call) => Response | Promise<Response>) {
-  const calls: Call[] = [];
-  vi.stubGlobal(
-    "fetch",
-    async (input: string | URL, init: RequestInit = {}) => {
-      const call: Call = {
-        method: init.method ?? "GET",
-        url: new URL(String(input)),
-        body: typeof init.body === "string" ? JSON.parse(init.body) : {},
-      };
-      calls.push(call);
-      return await answer(call);
-    },
-  );
-  return {
-    calls,
-    store: createPublishedFilesStore({
-      apiUrl: "http://localhost:1",
-      adminKey: "admin-key",
-      visitorKey: "visitor-key",
-    }),
-  };
-}
-
-function _json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
-
-/** An answer that starts to arrive and then breaks off. */
-function _brokenOff(): Response {
-  return new Response(
-    new ReadableStream({
-      start: (controller) => {
-        controller.error(new Error("connection lost"));
-      },
-    }),
-  );
-}
-
-/** What the Data API answers, with one reply per table. */
-function _database(
-  tables: Readonly<
-    Record<string, { rows: unknown[]; count?: number } | Response>
-  >,
-) {
-  return ({ method, url }: Call): Response => {
-    const reply = tables[url.pathname.split("/").at(-1) ?? ""];
-    if (reply === undefined) {
-      return _json({}, 400);
-    }
-    if (reply instanceof Response) {
-      return reply.clone();
-    }
-    return method === "HEAD"
-      ? new Response(null, {
-          headers: {
-            "content-range": `*/${reply.count ?? reply.rows.length}`,
-          },
-        })
-      : _json(reply.rows);
-  };
-}
-
-function _unknownTable(): Response {
-  return _json({ code: "PGRST205", message: "Could not find the table" }, 404);
-}
-
-/** The Storage API's answer when a rule keeps a file from a visitor. */
-function _refusal(): Response {
-  return _json(
-    {
-      statusCode: "404",
-      error: "not_found",
-      message: "Object not found",
-      code: "NoSuchKey",
-    },
-    400,
-  );
-}
 
 const FILE = {
   bucket: "published",
@@ -112,7 +22,9 @@ afterEach(() => {
 
 describe("createPublishedFilesStore, the pages", () => {
   it("reads data_pages once the database uses the new names", async () => {
-    const { store } = _setUp(_database({ data_pages: { rows: [ROW] } }));
+    const { store } = setUpStore(
+      databaseResponder({ data_pages: { rows: [PAGE_ROW] } }),
+    );
 
     await expect(store.readPages()).resolves.toMatchObject({
       openFolder: "data-pages",
@@ -121,10 +33,10 @@ describe("createPublishedFilesStore, the pages", () => {
   });
 
   it("reads dashboards while data_pages does not exist", async () => {
-    const { store } = _setUp(
-      _database({
-        data_pages: _unknownTable(),
-        dashboards: { rows: [ROW] },
+    const { store } = setUpStore(
+      databaseResponder({
+        data_pages: unknownTableResponse(),
+        dashboards: { rows: [PAGE_ROW] },
       }),
     );
 
@@ -135,9 +47,12 @@ describe("createPublishedFilesStore, the pages", () => {
   });
 
   it("says why when the database does not answer the question", async () => {
-    const { store } = _setUp(
-      _database({
-        data_pages: _json({ code: "42501", message: "permission denied" }, 403),
+    const { store } = setUpStore(
+      databaseResponder({
+        data_pages: jsonResponse({
+          body: { code: "42501", message: "permission denied" },
+          status: 403,
+        }),
       }),
     );
 
@@ -147,10 +62,13 @@ describe("createPublishedFilesStore, the pages", () => {
   });
 
   it("names the pages when reading them fails", async () => {
-    const { store } = _setUp(({ method, url }) => {
+    const { store } = setUpStore(({ method, url }) => {
       return method === "GET" && url.searchParams.get("limit") === "1"
-        ? _json([ROW])
-        : _json({ code: "XX000", message: "connection lost" }, 500);
+        ? jsonResponse({ body: [PAGE_ROW] })
+        : jsonResponse({
+            body: { code: "XX000", message: "connection lost" },
+            status: 500,
+          });
     });
 
     await expect(store.readPages()).rejects.toThrow(
@@ -159,8 +77,8 @@ describe("createPublishedFilesStore, the pages", () => {
   });
 
   it("stops when it read fewer pages than the database counts", async () => {
-    const { store } = _setUp(
-      _database({ data_pages: { rows: [ROW], count: 2 } }),
+    const { store } = setUpStore(
+      databaseResponder({ data_pages: { rows: [PAGE_ROW], count: 2 } }),
     );
 
     await expect(store.readPages()).rejects.toThrow(
@@ -171,7 +89,7 @@ describe("createPublishedFilesStore, the pages", () => {
 
 describe("createPublishedFilesStore, opening a file as a visitor", () => {
   it("answers yes when the file arrives", async () => {
-    const { store } = _setUp(() => {
+    const { store } = setUpStore(() => {
       return new Response("x", { status: 206 });
     });
 
@@ -179,28 +97,34 @@ describe("createPublishedFilesStore, opening a file as a visitor", () => {
   });
 
   it("answers no when the storage rules refuse it", async () => {
-    const { store } = _setUp(_refusal);
+    const { store } = setUpStore(refusalResponse);
 
     await expect(store.canVisitorOpen(FILE)).resolves.toBe(false);
   });
 
   it.each([
     ["a network failure", undefined],
-    ["too many requests", _json({ message: "Too many requests" }, 429)],
-    ["a server error", _json({ message: "Internal error" }, 500)],
+    [
+      "too many requests",
+      jsonResponse({ body: { message: "Too many requests" }, status: 429 }),
+    ],
+    [
+      "a server error",
+      jsonResponse({ body: { message: "Internal error" }, status: 500 }),
+    ],
     [
       "a wrong key",
-      _json(
-        {
+      jsonResponse({
+        body: {
           statusCode: "404",
           message: "Bucket not found",
           code: "NoSuchBucket",
         },
-        400,
-      ),
+        status: 400,
+      }),
     ],
   ])("fails, naming the file, for %s", async (_name, reply) => {
-    const { store } = _setUp(() => {
+    const { store } = setUpStore(() => {
       if (reply === undefined) {
         throw new TypeError("fetch failed");
       }
@@ -213,7 +137,7 @@ describe("createPublishedFilesStore, opening a file as a visitor", () => {
   });
 
   it("fails, naming the file, for an answer that breaks off", async () => {
-    const { store } = _setUp(_brokenOff);
+    const { store } = setUpStore(brokenOffResponse);
 
     await expect(store.canVisitorOpen(FILE)).rejects.toThrow(
       `Could not check ${FILE_NAME} as a visitor: connection lost`,
@@ -221,7 +145,7 @@ describe("createPublishedFilesStore, opening a file as a visitor", () => {
   });
 
   it("asks past any cache, with another nonce every time", async () => {
-    const { calls, store } = _setUp(_refusal);
+    const { calls, store } = setUpStore(refusalResponse);
 
     await store.canVisitorOpen(FILE);
     await store.canVisitorOpen(FILE);
@@ -236,7 +160,7 @@ describe("createPublishedFilesStore, opening a file as a visitor", () => {
 
 describe("createPublishedFilesStore, files", () => {
   it("compares content that it reads past any cache", async () => {
-    const { calls, store } = _setUp(() => {
+    const { calls, store } = setUpStore(() => {
       return new Response("x");
     });
 
@@ -246,7 +170,7 @@ describe("createPublishedFilesStore, files", () => {
   });
 
   it("names the file it could not download", async () => {
-    const { store } = _setUp(_refusal);
+    const { store } = setUpStore(refusalResponse);
 
     await expect(store.readHash(FILE)).rejects.toThrow(
       `Could not download ${FILE_NAME} to compare it: Object not found`,
@@ -254,7 +178,7 @@ describe("createPublishedFilesStore, files", () => {
   });
 
   it("names the file whose content stops arriving", async () => {
-    const { store } = _setUp(_brokenOff);
+    const { store } = setUpStore(brokenOffResponse);
 
     await expect(store.readHash(FILE)).rejects.toThrow(
       `Could not download ${FILE_NAME} to compare it: connection lost`,
@@ -262,8 +186,11 @@ describe("createPublishedFilesStore, files", () => {
   });
 
   it("names both places of a copy that fails", async () => {
-    const { store } = _setUp(() => {
-      return _json({ message: "Internal error" }, 500);
+    const { store } = setUpStore(() => {
+      return jsonResponse({
+        body: { message: "Internal error" },
+        status: 500,
+      });
     });
 
     await expect(
@@ -274,8 +201,11 @@ describe("createPublishedFilesStore, files", () => {
   });
 
   it("names the folder it could not list", async () => {
-    const { store } = _setUp(() => {
-      return _json({ message: "Internal error" }, 500);
+    const { store } = setUpStore(() => {
+      return jsonResponse({
+        body: { message: "Internal error" },
+        status: 500,
+      });
     });
 
     await expect(
@@ -287,13 +217,15 @@ describe("createPublishedFilesStore, files", () => {
     const names = Array.from({ length: 1005 }, (_value, index) => {
       return `file-${index}`;
     });
-    const { store } = _setUp(({ body }) => {
+    const { store } = setUpStore(({ body }) => {
       const offset = Number(body["offset"]);
-      return _json(
-        names.slice(offset, offset + Number(body["limit"])).map((name) => {
-          return { id: name, name, metadata: { size: 1, eTag: name } };
-        }),
-      );
+      return jsonResponse({
+        body: names
+          .slice(offset, offset + Number(body["limit"]))
+          .map((name) => {
+            return { id: name, name, metadata: { size: 1, eTag: name } };
+          }),
+      });
     });
 
     const files = await store.listFiles({
@@ -312,7 +244,7 @@ describe("createPublishedFilesStore, files", () => {
   it("lists folders inside folders, a few at a time", async () => {
     let numRunning = 0;
     let maxRunning = 0;
-    const { store } = _setUp(async ({ body }) => {
+    const { store } = setUpStore(async ({ body }) => {
       numRunning += 1;
       maxRunning = Math.max(maxRunning, numRunning);
       await new Promise((resolve) => {
@@ -323,17 +255,18 @@ describe("createPublishedFilesStore, files", () => {
       const depth = prefix.split("/").length;
       // 30 pages, each with one folder, each with one file
       if (depth === 1) {
-        return _json(
-          Array.from({ length: 30 }, (_value, index) => {
+        return jsonResponse({
+          body: Array.from({ length: 30 }, (_value, index) => {
             return { id: null, name: `page-${index}` };
           }),
-        );
+        });
       }
-      return _json(
-        depth === 2
-          ? [{ id: null, name: "datasets" }]
-          : [{ id: prefix, name: "x", metadata: { size: 1, eTag: "e" } }],
-      );
+      return jsonResponse({
+        body:
+          depth === 2
+            ? [{ id: null, name: "datasets" }]
+            : [{ id: prefix, name: "x", metadata: { size: 1, eTag: "e" } }],
+      });
     });
 
     const files = await store.listFiles({
@@ -351,18 +284,18 @@ describe("createPublishedFilesStore, files", () => {
   });
 
   it("deletes in groups and returns what storage removed", async () => {
-    const { calls, store } = _setUp(({ body }) => {
+    const { calls, store } = setUpStore(({ body }) => {
       const prefixes = body["prefixes"] as string[];
       // Storage leaves out what it did not remove
-      return _json(
-        prefixes
+      return jsonResponse({
+        body: prefixes
           .filter((name) => {
             return name !== "dashboards/file-7";
           })
           .map((name) => {
             return { name };
           }),
-      );
+      });
     });
 
     const result = await store.deleteFiles({
@@ -381,15 +314,15 @@ describe("createPublishedFilesStore, files", () => {
 
   it("stops at a group that fails, and keeps what was removed", async () => {
     let numCalls = 0;
-    const { calls, store } = _setUp(({ body }) => {
+    const { calls, store } = setUpStore(({ body }) => {
       numCalls += 1;
       return numCalls === 2
-        ? _json({ message: "Internal error" }, 500)
-        : _json(
-            (body["prefixes"] as string[]).map((name) => {
+        ? jsonResponse({ body: { message: "Internal error" }, status: 500 })
+        : jsonResponse({
+            body: (body["prefixes"] as string[]).map((name) => {
               return { name };
             }),
-          );
+          });
     });
 
     const result = await store.deleteFiles({

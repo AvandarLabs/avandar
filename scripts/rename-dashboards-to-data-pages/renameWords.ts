@@ -89,10 +89,15 @@ function _isShownToPeople(
 }
 
 const NAME_REGEX = /[A-Za-z0-9_$-]*dashboard[A-Za-z0-9_$-]*/gi;
-/** The plural ends in "s" only where the word ends: `DashboardShare` has none. */
+/**
+ * The plural ends in "s" only where the word ends: `DashboardShare` has none.
+ */
 const WORD_REGEX = /DASHBOARDS?(?![A-Z])|[Dd]ashboards(?![a-z])|[Dd]ashboard/gu;
 
-function _getLoneWord(word: string, context: WordContext): string {
+function _getLoneWord(
+  options: Readonly<{ word: string; context: WordContext }>,
+): string {
+  const { context, word } = options;
   const isPlural = word.toLowerCase().endsWith("s");
   const isCapital = word.startsWith("D");
   const last = isPlural ? "pages" : "page";
@@ -113,16 +118,14 @@ type RenamePartOptions = {
   isPrivateName: boolean;
 };
 
-function _renamePart(
-  options: Readonly<RenamePartOptions>,
-): string {
+function _renamePart(options: Readonly<RenamePartOptions>): string {
   const { after, before, context, isPrivateName, word } = options;
   const isPlural = word.toLowerCase().endsWith("s");
   if (word === word.toUpperCase()) {
     return isPlural ? "DATA_PAGES" : "DATA_PAGE";
   }
   if (before === "" && after === "") {
-    return _getLoneWord(word, context);
+    return _getLoneWord({ word, context });
   }
   if (word.startsWith("D")) {
     return isPlural ? "DataPages" : "DataPage";
@@ -134,7 +137,10 @@ function _renamePart(
   return `data${separator}${isPlural ? "pages" : "page"}`;
 }
 
-function _renameName(name: string, context: WordContext): string {
+function _renameName(
+  options: Readonly<{ name: string; context: WordContext }>,
+): string {
+  const { context, name } = options;
   if (KEPT_NAMES.has(name) || KEPT_NAME_REGEX.test(name)) {
     return name;
   }
@@ -156,7 +162,7 @@ function _renameName(name: string, context: WordContext): string {
 /** Renames every name in a piece of text that is all of one kind. */
 export function renameWords(text: string, context: WordContext): string {
   return text.replace(NAME_REGEX, (name) => {
-    return _renameName(name, context);
+    return _renameName({ name, context });
   });
 }
 
@@ -172,7 +178,7 @@ export function renameNamesInSentence(text: string): string {
     .replace(NAME_REGEX, (name) => {
       return /^dashboards?$/iu.test(name) || /^dashboards?-/iu.test(name)
         ? name
-        : _renameName(name, "value");
+        : _renameName({ name, context: "value" });
     });
 }
 
@@ -181,10 +187,13 @@ export function renameNamesInSentence(text: string): string {
  * those parts, and `renameRest` renames everything between them.
  */
 function _renameAroundValues(
-  text: string,
-  valueRegex: RegExp,
-  renameRest: (part: string) => string,
+  options: Readonly<{
+    text: string;
+    valueRegex: RegExp;
+    renameRest: (part: string) => string;
+  }>,
 ): string {
+  const { renameRest, text, valueRegex } = options;
   return text
     .split(valueRegex)
     .map((part, index) => {
@@ -196,18 +205,26 @@ function _renameAroundValues(
 /** Renames a block of code, or a name or an expression between backticks. */
 function _renameCodeInComment(code: string): string {
   if (code.startsWith("```")) {
-    return _renameAroundValues(code, EXAMPLE_VALUE_REGEX, (part) => {
-      return renameWords(part, "code");
+    return _renameAroundValues({
+      text: code,
+      valueRegex: EXAMPLE_VALUE_REGEX,
+      renameRest: (part) => {
+        return renameWords(part, "code");
+      },
     });
   }
   return /\s/u.test(code)
-    ? _renameAroundValues(code, QUOTED_VALUE_REGEX, renameNamesInSentence)
+    ? _renameAroundValues({
+        text: code,
+        valueRegex: QUOTED_VALUE_REGEX,
+        renameRest: renameNamesInSentence,
+      })
     : renameValue(code);
 }
 
 /**
- * Renames a sentence in a comment. Text in backticks is code, a name or a value,
- * and an address in the app stays.
+ * Renames a sentence in a comment. Text in backticks is code, a name or a
+ * value, and an address in the app stays.
  */
 export function renameComment(text: string): string {
   return text
@@ -247,7 +264,7 @@ export function renameValue(text: string): string {
     .replace(NAME_REGEX, (name, offset: number, whole: string) => {
       return _isShownToPeople({ name, text: whole, offset })
         ? name
-        : _renameName(name, "value");
+        : _renameName({ name, context: "value" });
     })
     .replaceAll("\u0000", "dashboards");
 }
@@ -309,6 +326,7 @@ export function renamePath(path: string): string {
 const SQL_TABLE_REGEX =
   /\b(?:(?:from|join|into|update|table|on)\s+(?:public\.)?|public\.)dashboards\b/giu;
 
+/** Renames SQL table references to `dashboards` into `data_pages`. */
 export function renameTables(text: string): string {
   return text.replace(SQL_TABLE_REGEX, (match) => {
     return match.slice(0, -"dashboards".length) + "data_pages";

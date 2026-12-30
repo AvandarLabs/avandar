@@ -7,10 +7,12 @@ import { prop } from "@avandar/utils";
 import { createClient } from "@supabase/supabase-js";
 import { readAllRows } from "$/db/supabase/readAllRows";
 import type {
+  FilesFolder,
   PublishedPage,
   StoredFile,
 } from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles/PublishedPageFiles";
 import type { PublishedFilesStore } from "@ava-cli/DataPagesCli/CopyFilesCli/runCopyFiles/runCopyFiles";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 type PageTable = "dashboards" | "data_pages";
 type Bucket = "published" | "published-private";
@@ -40,7 +42,10 @@ const COLUMNS =
   "id, visibility, snapshot_revision, snapshot_transition_kind, config";
 
 /** A failed call, as a line that names what was tried and why it failed. */
-function _describeFailure(action: string, error: unknown): string {
+function _describeFailure(
+  options: Readonly<{ action: string; error: unknown }>,
+): string {
+  const { action, error } = options;
   const reason = error instanceof Error ? error.message : String(error);
   return `Could not ${action}: ${reason}`;
 }
@@ -52,6 +57,253 @@ function _isRefusal(error: unknown): boolean {
     "code" in error &&
     error.code === REFUSED_FILE_CODE
   );
+}
+
+async function _findPageTable(adminClient: SupabaseClient): Promise<PageTable> {
+  // Not a `head` request: its answer for an unknown table has no body, and
+  // the client reads that as an empty table.
+  const { error } = await adminClient.from("data_pages").select("id").limit(1);
+  if (!error) {
+    return "data_pages";
+  }
+  if (error.code !== UNKNOWN_TABLE_CODE) {
+    // A plain object, which would print as nothing a person can read
+    throw new Error(`Could not read the published pages: ${error.message}`);
+  }
+  return "dashboards";
+}
+
+type ListFolderOptions = Readonly<{
+  adminClient: SupabaseClient;
+  runList: ReturnType<typeof limitParallel>;
+  bucket: Bucket;
+  folderPath: string;
+  offset?: number;
+}>;
+
+async function _listFolder(options: ListFolderOptions): Promise<StoredFile[]> {
+  const { adminClient, bucket, folderPath, offset = 0, runList } = options;
+  const { data, error } = await runList(() => {
+    return adminClient.storage.from(bucket).list(folderPath, {
+      limit: LIST_PAGE_SIZE,
+      offset,
+      sortBy: { column: "name", order: "asc" },
+    });
+  });
+  if (error) {
+    throw new Error(
+      _describeFailure({ action: `list ${bucket}/${folderPath}/`, error }),
+      { cause: error },
+    );
+  }
+  const files = await Promise.all(
+    data.map(async (entry): Promise<StoredFile[]> => {
+      const path = `${folderPath}/${entry.name}`;
+      return entry.id === null
+        ? await _listFolder({ adminClient, runList, bucket, folderPath: path })
+        : [
+            {
+              path,
+              size: Number(entry.metadata?.["size"] ?? -1),
+              eTag: String(entry.metadata?.["eTag"] ?? path),
+            },
+          ];
+    }),
+  );
+  if (data.length < LIST_PAGE_SIZE) {
+    return files.flat();
+  }
+  const laterFiles = await _listFolder({
+    ...options,
+    offset: offset + LIST_PAGE_SIZE,
+  });
+  return [...files.flat(), ...laterFiles];
+}
+
+async function _queryRows(
+  options: Readonly<{ adminClient: SupabaseClient; table: PageTable }>,
+): Promise<Readonly<{ count: number | null; rows: PageRow[] }>> {
+  const { adminClient, table } = options;
+  const { count } = await adminClient
+    .from(table)
+    .select("id", { count: "exact", head: true })
+    .throwOnError();
+  const rows = await readAllRows<PageRow>((fromRow, toRow) => {
+    return adminClient
+      .from(table)
+      .select(COLUMNS)
+      .order("id")
+      .range(fromRow, toRow)
+      .throwOnError();
+  });
+  return { count, rows };
+}
+
+/**
+ * Reads every row, and makes sure of it. A page that is left out would look
+ * unpublished, and its files would be deleted.
+ */
+async function _readRows(
+  options: Readonly<{ adminClient: SupabaseClient; table: PageTable }>,
+): Promise<PageRow[]> {
+  const { count, rows } = await _queryRows(options).catch((error: unknown) => {
+    throw new Error(
+      _describeFailure({ action: "read the published pages", error }),
+      { cause: error },
+    );
+  });
+  const numRead = new Set(rows.map(prop("id"))).size;
+  if (numRead !== count) {
+    throw new Error(
+      `Could not read every published page: read ${numRead} of ${count}. ` +
+        "Check that the Data API setting Max rows is at least 1000. If it " +
+        "is, a page was added or deleted during the read.",
+    );
+  }
+  return rows;
+}
+
+async function _readPages(adminClient: SupabaseClient) {
+  const table = await _findPageTable(adminClient);
+  const rows = await _readRows({ adminClient, table });
+  return {
+    openFolder: (table === "data_pages"
+      ? "data-pages"
+      : "dashboards") as FilesFolder,
+    busyPageIds: new Set(
+      rows
+        .filter((row) => {
+          return row.snapshot_transition_kind !== null;
+        })
+        .map(prop("id")),
+    ),
+    pages: rows.flatMap((row): PublishedPage[] => {
+      return row.visibility === "draft" || row.snapshot_revision === null
+        ? []
+        : [
+            {
+              id: row.id,
+              visibility: row.visibility,
+              snapshotRevision: row.snapshot_revision,
+              config: row.config,
+            },
+          ];
+    }),
+  };
+}
+
+async function _deleteFiles(
+  options: Readonly<{
+    adminClient: SupabaseClient;
+    bucket: Bucket;
+    paths: readonly string[];
+  }>,
+): Promise<Readonly<{ removedPaths: readonly string[]; failure?: string }>> {
+  const { adminClient, bucket, paths } = options;
+  const removedPaths: string[] = [];
+  for (let start = 0; start < paths.length; start += REMOVE_LIMIT) {
+    const group = paths.slice(start, start + REMOVE_LIMIT);
+    const { data, error } = await adminClient.storage
+      .from(bucket)
+      .remove(group);
+    if (error) {
+      return {
+        removedPaths,
+        failure: _describeFailure({
+          action:
+            `delete ${group.length} files from ${bucket}, starting at ` +
+            `${group[0]}`,
+          error,
+        }),
+      };
+    }
+    removedPaths.push(...data.map(prop("name")));
+  }
+  return { removedPaths };
+}
+
+async function _readHash(
+  options: Readonly<{
+    adminClient: SupabaseClient;
+    bucket: Bucket;
+    folder: FilesFolder;
+    path: string;
+  }>,
+): Promise<string> {
+  const { adminClient, bucket, folder, path } = options;
+  try {
+    // Past any cache: a replaced file must not look like the one before
+    const { data, error } = await adminClient.storage
+      .from(bucket)
+      .download(`${folder}/${path}`, { cacheNonce: randomUUID() });
+    if (error) {
+      throw error;
+    }
+    const content = Buffer.from(await data.arrayBuffer());
+    return createHash("sha256").update(content).digest("hex");
+  } catch (error: unknown) {
+    throw new Error(
+      _describeFailure({
+        action: `download ${bucket}/${folder}/${path} to compare it`,
+        error,
+      }),
+      { cause: error },
+    );
+  }
+}
+
+async function _canVisitorOpen(
+  options: Readonly<{
+    visitorClient: SupabaseClient;
+    bucket: Bucket;
+    folder: FilesFolder;
+    path: string;
+  }>,
+): Promise<boolean> {
+  const { bucket, folder, path, visitorClient } = options;
+  try {
+    // Past any cache: a CDN keeps answers given under earlier rules
+    const { error } = await visitorClient.storage
+      .from(bucket)
+      .download(`${folder}/${path}`, { cacheNonce: randomUUID() });
+    if (error) {
+      throw error;
+    }
+    return true;
+  } catch (error: unknown) {
+    // Anything but a refusal says nothing about the rules
+    if (_isRefusal(error)) {
+      return false;
+    }
+    throw new Error(
+      _describeFailure({
+        action: `check ${bucket}/${folder}/${path} as a visitor`,
+        error,
+      }),
+      { cause: error },
+    );
+  }
+}
+
+async function _copyFile(
+  options: Readonly<{
+    adminClient: SupabaseClient;
+    bucket: Bucket;
+    from: string;
+    to: string;
+  }>,
+): Promise<void> {
+  const { adminClient, bucket, from, to } = options;
+  const { error } = await adminClient.storage.from(bucket).copy(from, to);
+  if (error) {
+    throw new Error(
+      _describeFailure({
+        action: `copy ${bucket}/${from} to ${bucket}/${to}`,
+        error,
+      }),
+      { cause: error },
+    );
+  }
 }
 
 /**
@@ -69,8 +321,6 @@ export function createPublishedFilesStore(
   const visitorClient = createClient(options.apiUrl, options.visitorKey, {
     auth,
     global: {
-      // One byte proves that a visitor may open the file. Not more: the local
-      // Storage API never finishes an answer that is shorter than the range.
       fetch: (input, init) => {
         const headers = new Headers(init?.headers);
         headers.set("Range", "bytes=0-0");
@@ -78,219 +328,34 @@ export function createPublishedFilesStore(
       },
     },
   });
-
-  async function _findPageTable(): Promise<PageTable> {
-    // Not a `head` request: its answer for an unknown table has no body, and
-    // the client reads that as an empty table.
-    const { error } = await adminClient
-      .from("data_pages")
-      .select("id")
-      .limit(1);
-    if (!error) {
-      return "data_pages";
-    }
-    if (error.code !== UNKNOWN_TABLE_CODE) {
-      // A plain object, which would print as nothing a person can read
-      throw new Error(`Could not read the published pages: ${error.message}`);
-    }
-    return "dashboards";
-  }
-
   const runList = limitParallel(MAX_PARALLEL_CALLS);
 
-  async function _listFolder(
-    bucket: Bucket,
-    folderPath: string,
-    offset = 0,
-  ): Promise<StoredFile[]> {
-    const { data, error } = await runList(() => {
-      return adminClient.storage.from(bucket).list(folderPath, {
-        limit: LIST_PAGE_SIZE,
-        offset,
-        sortBy: { column: "name", order: "asc" },
-      });
-    });
-    if (error) {
-      throw new Error(
-        _describeFailure(`list ${bucket}/${folderPath}/`, error),
-        { cause: error },
-      );
-    }
-    const files = await Promise.all(
-      data.map(async (entry): Promise<StoredFile[]> => {
-        const path = `${folderPath}/${entry.name}`;
-        // A folder has no id
-        return entry.id === null
-          ? await _listFolder(bucket, path)
-          : [
-              {
-                path,
-                size: Number(entry.metadata?.["size"] ?? -1),
-                eTag: String(entry.metadata?.["eTag"] ?? path),
-              },
-            ];
-      }),
-    );
-    const laterFiles =
-      data.length < LIST_PAGE_SIZE
-        ? []
-        : await _listFolder(bucket, folderPath, offset + LIST_PAGE_SIZE);
-    return [...files.flat(), ...laterFiles];
-  }
-
-  async function _queryRows(
-    table: PageTable,
-  ): Promise<Readonly<{ count: number | null; rows: PageRow[] }>> {
-    const { count } = await adminClient
-      .from(table)
-      .select("id", { count: "exact", head: true })
-      .throwOnError();
-    const rows = await readAllRows<PageRow>((fromRow, toRow) => {
-      return adminClient
-        .from(table)
-        .select(COLUMNS)
-        .order("id")
-        .range(fromRow, toRow)
-        .throwOnError();
-    });
-    return { count, rows };
-  }
-
-  /**
-   * Reads every row, and makes sure of it. A page that is left out would look
-   * unpublished, and its files would be deleted.
-   */
-  async function _readRows(table: PageTable): Promise<PageRow[]> {
-    const { count, rows } = await _queryRows(table).catch((error: unknown) => {
-      throw new Error(_describeFailure("read the published pages", error), {
-        cause: error,
-      });
-    });
-    const numRead = new Set(rows.map(prop("id"))).size;
-    if (numRead !== count) {
-      throw new Error(
-        `Could not read every published page: read ${numRead} of ${count}. ` +
-          "Check that the Data API setting Max rows is at least 1000. If it " +
-          "is, a page was added or deleted during the read.",
-      );
-    }
-    return rows;
-  }
-
   return {
-    readPages: async () => {
-      const table = await _findPageTable();
-      const rows = await _readRows(table);
-      return {
-        openFolder: table === "data_pages" ? "data-pages" : "dashboards",
-        busyPageIds: new Set(
-          rows
-            .filter((row) => {
-              return row.snapshot_transition_kind !== null;
-            })
-            .map((row) => {
-              return row.id;
-            }),
-        ),
-        pages: rows.flatMap((row): PublishedPage[] => {
-          return row.visibility === "draft" || row.snapshot_revision === null
-            ? []
-            : [
-                {
-                  id: row.id,
-                  visibility: row.visibility,
-                  snapshotRevision: row.snapshot_revision,
-                  config: row.config,
-                },
-              ];
-        }),
-      };
+    readPages: () => {
+      return _readPages(adminClient);
     },
-
     listFiles: async ({ bucket, folder }) => {
-      const files = await _listFolder(bucket, folder);
+      const files = await _listFolder({
+        adminClient,
+        runList,
+        bucket,
+        folderPath: folder,
+      });
       return files.map((file) => {
         return { ...file, path: file.path.slice(folder.length + 1) };
       });
     },
-
-    copyFile: async ({ bucket, from, to }) => {
-      const { error } = await adminClient.storage.from(bucket).copy(from, to);
-      if (error) {
-        throw new Error(
-          _describeFailure(`copy ${bucket}/${from} to ${bucket}/${to}`, error),
-          { cause: error },
-        );
-      }
+    copyFile: (params) => {
+      return _copyFile({ adminClient, ...params });
     },
-
-    deleteFiles: async ({ bucket, paths }) => {
-      const removedPaths: string[] = [];
-      for (let start = 0; start < paths.length; start += REMOVE_LIMIT) {
-        const group = paths.slice(start, start + REMOVE_LIMIT);
-        const { data, error } = await adminClient.storage
-          .from(bucket)
-          .remove(group);
-        if (error) {
-          return {
-            removedPaths,
-            failure: _describeFailure(
-              `delete ${group.length} files from ${bucket}, starting at ` +
-                `${group[0]}`,
-              error,
-            ),
-          };
-        }
-        removedPaths.push(...data.map(prop("name")));
-      }
-      return { removedPaths };
+    deleteFiles: (params) => {
+      return _deleteFiles({ adminClient, ...params });
     },
-
-    readHash: async ({ bucket, folder, path }) => {
-      try {
-        // Past any cache: a replaced file must not look like the one before
-        const { data, error } = await adminClient.storage
-          .from(bucket)
-          .download(`${folder}/${path}`, { cacheNonce: randomUUID() });
-        if (error) {
-          throw error;
-        }
-        const content = Buffer.from(await data.arrayBuffer());
-        return createHash("sha256").update(content).digest("hex");
-      } catch (error: unknown) {
-        throw new Error(
-          _describeFailure(
-            `download ${bucket}/${folder}/${path} to compare it`,
-            error,
-          ),
-          { cause: error },
-        );
-      }
+    readHash: (location) => {
+      return _readHash({ adminClient, ...location });
     },
-
-    canVisitorOpen: async ({ bucket, folder, path }) => {
-      try {
-        // Past any cache: a CDN keeps answers given under earlier rules
-        const { error } = await visitorClient.storage
-          .from(bucket)
-          .download(`${folder}/${path}`, { cacheNonce: randomUUID() });
-        if (error) {
-          throw error;
-        }
-        return true;
-      } catch (error: unknown) {
-        // Anything but a refusal says nothing about the rules
-        if (_isRefusal(error)) {
-          return false;
-        }
-        throw new Error(
-          _describeFailure(
-            `check ${bucket}/${folder}/${path} as a visitor`,
-            error,
-          ),
-          { cause: error },
-        );
-      }
+    canVisitorOpen: (location) => {
+      return _canVisitorOpen({ visitorClient, ...location });
     },
   };
 }
