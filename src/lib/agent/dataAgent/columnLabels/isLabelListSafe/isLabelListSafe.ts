@@ -58,9 +58,10 @@ function _isPrivateColumnName(columnName: string): boolean {
 }
 
 function _hasIdentifyingDigits(label: string): boolean {
-  const groups = label.match(DIGIT_GROUPS_PATTERN) ?? [];
+  const matchingLabel = label.replace(/\p{Pd}/gu, "-");
+  const groups = matchingLabel.match(DIGIT_GROUPS_PATTERN) ?? [];
   return (
-    LONG_DIGIT_RUN_PATTERN.test(label) ||
+    LONG_DIGIT_RUN_PATTERN.test(matchingLabel) ||
     groups.some((group) => {
       const digitCount = group.match(/\p{Nd}/gu)?.length ?? 0;
       return digitCount >= MIN_GROUPED_DIGITS && !PERIOD_PATTERN.test(group);
@@ -105,7 +106,7 @@ export function isLabelListSafe(
   return (
     isShortCategoryList &&
     !_isPrivateColumnName(columnName) &&
-    detectPii({ columnName, values: labels }).severity === "clean" &&
-    labels.every(_isSafeLabel)
+    labels.every(_isSafeLabel) &&
+    detectPii({ columnName, values: labels }).severity === "clean"
   );
 }

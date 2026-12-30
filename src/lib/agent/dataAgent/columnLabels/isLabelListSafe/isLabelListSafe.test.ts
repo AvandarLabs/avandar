@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { PII_COLUMN_NAME_KEYWORDS } from "@/components/privacy/privacy-helpers/detectPii/detectPii";
+import { describe, expect, it, vi } from "vitest";
+import * as PiiDetection from "@/components/privacy/privacy-helpers/detectPii/detectPii";
 import { isLabelListSafe } from "@/lib/agent/dataAgent/columnLabels/isLabelListSafe/isLabelListSafe";
 
 const STATUSES = ["Atendida", "Cerrada", "En revisión", "Recibida"];
@@ -84,7 +84,7 @@ describe("isLabelListSafe", () => {
     expect(_isNameSafe(columnName)).toBe(false);
   });
 
-  it.each(PII_COLUMN_NAME_KEYWORDS)(
+  it.each(PiiDetection.PII_COLUMN_NAME_KEYWORDS)(
     "withholds a column whose name holds the keyword %s",
     (keyword) => {
       expect(_isNameSafe(keyword)).toBe(false);
@@ -97,7 +97,10 @@ describe("isLabelListSafe", () => {
     [["Not Started", "In Progress", "On Hold"]],
     [["Centro Comunitario", "Puntos de Acopio", "Food Assistance"]],
     [["2024-2025", "2025-2026"]],
+    [["2024\u20112025", "2025\u20132026"]],
     [["2026-01", "2026-02"]],
+    [["2026\u201101", "2026\u201302"]],
+    [["2026\u201101\u201115", "2026\u201302\u201315"]],
     [["1.5", "2.75", "3.0"]],
     [["18 - 25", "26 - 40", "41+"]],
     [["ALTA", "MEDIA", "BAJA"]],
@@ -109,12 +112,17 @@ describe("isLabelListSafe", () => {
 
   it.each([
     ["a full name", "Rosa Quispe"],
+    ["a name with a composed accent", "Rosa Pérez"],
+    ["a name with a decomposed accent", "Rosa Pe\u0301rez"],
     ["a name with connectors", "Marlene de la Cruz"],
     ["a name with an initial", "J. Mamani"],
     ["a name in capitals", "JUAN MAMANI"],
     ["a given name alone", "fernanda"],
     ["an Arabic name", "محمد السيد"],
     ["a Chinese name", "王伟"],
+    ["a Chinese given name", "小明"],
+    ["a separately written Chinese full name", "王 小明"],
+    ["a one-character Chinese given name", "伟"],
     ["an email address", "ayuda@example.org"],
     ["a handle", "@ayuda"],
     ["a web address", "www.example.org"],
@@ -125,6 +133,8 @@ describe("isLabelListSafe", () => {
     ["a Unicode web address", "例子.公司"],
     ["a phone number", "+51 987 654 321"],
     ["a short phone number", "555-0123"],
+    ["a phone number with a non-breaking hyphen", "555\u20110123"],
+    ["a phone number with an en dash", "555\u20130123"],
     ["an ID in dotted groups", "12.345.678-9"],
     ["six digits in a row", "Caso 104882"],
     ["Arabic digits", "٠١٢٣٤٥٦٧"],
@@ -138,6 +148,24 @@ describe("isLabelListSafe", () => {
 
   it("allows a label of 60 characters", () => {
     expect(_areLabelsSafe(["x".repeat(60)])).toBe(true);
+  });
+
+  it("withholds an overlong label before inspecting values for PII", () => {
+    const detector = vi.spyOn(PiiDetection, "detectPii");
+
+    try {
+      expect(_areLabelsSafe(["Abierta", "x".repeat(61)])).toBe(false);
+      expect(detector).not.toHaveBeenCalled();
+    } finally {
+      detector.mockRestore();
+    }
+  });
+
+  it("keeps the stored spelling of canonically equivalent labels", () => {
+    const labels = Object.freeze(["En revisión", "En revisio\u0301n"]);
+
+    expect(_areLabelsSafe(labels)).toBe(true);
+    expect(labels).toEqual(["En revisión", "En revisio\u0301n"]);
   });
 
   it("withholds a list of more than 30 labels", () => {

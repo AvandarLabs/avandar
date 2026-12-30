@@ -135,8 +135,8 @@ export const ORDINARY_LABEL_WORDS: ReadonlySet<string> = new Set(
 const CHINESE_FAMILY_NAMES =
   "王李张張刘劉陈陳杨楊赵趙吴吳郑鄭孙孫郭邓鄧冯馮蒋蔣蔡彭吕呂魏薛潘袁曹董梁谢謝韩韓沈姚廖邹鄒陆陸崔邱秦徐";
 
-/** Common Chinese given names, of one or two characters. */
-const CHINESE_GIVEN_NAMES: readonly string[] = _splitWords([
+/** Chinese given names `looksLikePersonName` matches alone or in full names. */
+export const CHINESE_GIVEN_NAMES: readonly string[] = _splitWords([
   `
     伟 偉 芳 娜 敏 静 靜 丽 麗 强 強 磊 军 軍 勇 艳 艷 杰 傑 娟 涛 濤 霞 刚 剛 婷 玲 秀英 秀兰 秀蘭 秀珍 桂英 玉兰
     玉蘭 建国 建國 建华 建華 志强 志強 小明 美玲 淑芬

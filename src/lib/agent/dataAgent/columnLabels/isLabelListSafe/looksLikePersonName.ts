@@ -1,5 +1,6 @@
 import {
   CHINESE_FULL_NAME_PATTERN,
+  CHINESE_GIVEN_NAMES,
   GIVEN_NAMES,
   NAME_CONNECTORS,
   ORDINARY_LABEL_WORDS,
@@ -48,12 +49,13 @@ function _isCapitalizedName(label: string): boolean {
  * `isLabelListSafe`.
  */
 export function looksLikePersonName(label: string): boolean {
-  const hasGivenName = getColumnNameWords(label).some((word) => {
-    return GIVEN_NAMES.has(word);
+  const matchingLabel = label.normalize("NFC");
+  const hasGivenName = getColumnNameWords(matchingLabel).some((word) => {
+    return GIVEN_NAMES.has(word) || CHINESE_GIVEN_NAMES.includes(word);
   });
   return (
     hasGivenName ||
-    CHINESE_FULL_NAME_PATTERN.test(label.trim()) ||
-    _isCapitalizedName(label)
+    CHINESE_FULL_NAME_PATTERN.test(matchingLabel.trim()) ||
+    _isCapitalizedName(matchingLabel)
   );
 }
