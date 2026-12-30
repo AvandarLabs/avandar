@@ -119,4 +119,27 @@ describe("runWithAdapterRestartHost", () => {
     expect(result).toBe("done");
     expect(events).toEqual(["pull", "run", "cleanup", "dispose"]);
   });
+
+  it("preserves the pull error when host disposal rejects", async () => {
+    const pullError = new Error("initial pull failed");
+    const host = {
+      pull: async () => {
+        throw pullError;
+      },
+      dispose: vi.fn(async () => {
+        throw new Error("disposal failed");
+      }),
+    };
+
+    await expect(
+      runWithAdapterRestartHost({
+        startHost: async () => {
+          return host;
+        },
+        run: vi.fn(async () => {}),
+      }),
+    ).rejects.toBe(pullError);
+
+    expect(host.dispose).toHaveBeenCalledTimes(1);
+  });
 });

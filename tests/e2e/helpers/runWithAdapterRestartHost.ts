@@ -3,15 +3,16 @@ import type { TestHost } from "./syncTestHostTypes";
 /**
  * Gives `expectCommentAdapterRestartOutcomes` a host ready for browser checks
  * and disposes it after caller cleanup, even if the initial pull fails.
+ * Host disposal is best-effort so the primary error takes precedence.
  */
 export async function runWithAdapterRestartHost<
   THost extends Pick<TestHost, "pull" | "dispose">,
   TResult,
->(options: {
+>(options: Readonly<{
   startHost: () => Promise<THost>;
   run: (host: THost) => Promise<TResult>;
   cleanup?: () => Promise<void>;
-}): Promise<TResult> {
+}>): Promise<TResult> {
   let host: THost | undefined;
   try {
     host = await options.startHost();
