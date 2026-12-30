@@ -217,6 +217,7 @@ declare
   v_column record;
   v_field text;
   v_projection text;
+  v_read_sql text;
   v_wire_projection text;
   v_columns text;
   v_values text;
@@ -227,6 +228,7 @@ declare
   v_count bigint;
   v_previous uuid;
   v_replay boolean;
+  v_strict boolean;
   v_has_workspace boolean;
   v_workspace_required boolean;
   v_children jsonb;
@@ -432,9 +434,10 @@ begin
       -- The ordered pass already locked all rows the caller can update.
       -- FOR UPDATE applies UPDATE policies as well as SELECT and would hide
       -- rows the caller can read and delete but cannot update.
-      execute format('select to_jsonb(r) from (select %s from public.%I where %I=$1 %s) r',v_projection,v_table,v_pk,
-        case when (v_change->>'hasWorkspace')::boolean and v_workspace is not null then 'and workspace_id=$2' else '' end)
-        into v_current using v_key,v_workspace;
+      v_read_sql := format('select to_jsonb(r) from (select %s from public.%I where %I=$1 %s) r',
+        v_projection,v_table,v_pk,
+        case when (v_change->>'hasWorkspace')::boolean and v_workspace is not null then 'and workspace_id=$2' else '' end);
+      execute v_read_sql into v_current using v_key,v_workspace;
       if v_kind='upsert' then
         v_kind := case when v_current is null then 'insert' else 'update' end;
         if v_kind='update' then v_data := v_data-v_pk; end if;
@@ -452,8 +455,10 @@ begin
         select string_agg(format('%I',key),',') into v_columns from jsonb_object_keys(v_from) key;
         execute format('select to_jsonb(r) from (select %s from jsonb_populate_record(null::public.%I,$1)) r',v_columns,v_table) into v_from using v_from;
       end if;
-      if coalesce((v_change->>'onlyIfUnchanged')::boolean,false) and
-        (v_from='{}'::jsonb or v_current is distinct from v_from) then raise exception using errcode='AV001',message='changed'; end if;
+      v_strict := coalesce((v_change->>'onlyIfUnchanged')::boolean,false);
+      if v_strict and (v_from='{}'::jsonb or v_current is distinct from v_from) then
+        raise exception using errcode='AV001',message='changed';
+      end if;
       v_child_changed := false;
       v_child_snapshots := '{}'::jsonb;
       v_children := coalesce(v_change->'children','[]'::jsonb);
@@ -486,7 +491,7 @@ begin
         v_child_digest := encode(sha256(convert_to(v_child_rows::text,'UTF8')),'hex');
         if v_child->>'digest' is distinct from v_child_digest then
           v_child_changed := true;
-          if coalesce((v_change->>'onlyIfUnchanged')::boolean,false) then raise exception using errcode='AV001',message='changed'; end if;
+          if v_strict then raise exception using errcode='AV001',message='changed'; end if;
         end if;
       end loop;
       if v_kind='delete' then
@@ -509,8 +514,23 @@ begin
         if to_regprocedure('private.sync_before_delete(text,uuid)') is not null then
           perform private.sync_before_delete(v_table,v_key);
         end if;
-        execute format('delete from public.%I where %I=$1',v_table,v_pk) using v_key;
+        -- A caller may delete rows that FOR UPDATE cannot lock. PostgreSQL
+        -- rechecks this predicate against the latest tuple after waiting for
+        -- another writer. Compare only columns the caller can read.
+        execute format('delete from public.%I where %I=$1
+          and (select to_jsonb(r) from (select %s) r)=$2',
+          v_table,v_pk,v_projection) using v_key,v_current;
         get diagnostics v_count=row_count;
+        if v_count=0 then
+          -- Keep the ordinary refusal for rows that disappeared or were
+          -- filtered by policy. Retry an overwrite with fresh replacement
+          -- metadata only when a different readable row is now present.
+          execute v_read_sql into v_read using v_key,v_workspace;
+          if v_read is not null and v_read is distinct from v_current then
+            if v_strict then raise exception using errcode='AV001',message='changed'; end if;
+            raise exception using errcode='40001',message='Concurrent change';
+          end if;
+        end if;
       else
         v_columns := ''; v_values := ''; v_assignments := ''; v_upsert_assignments := '';
         for v_field in select k from jsonb_object_keys(v_data) k order by k collate "C" loop

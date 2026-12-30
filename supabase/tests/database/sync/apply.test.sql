@@ -237,5 +237,44 @@ select is(pg_temp.apply_probe('[{"table":"sync_workspace_probe","key":"d2100041-
  "data":{"label":"missing workspace"}}]')->>'reason',
  'invalid_workspace','workspace edits require the operation workspace');
 select is((select label from public.sync_workspace_probe),'original','mismatched operations preserve the original row');
+reset role;
+
+-- A strict delete needs only the projection the caller can read. The
+-- column-scoped reader has the pull version grant and no UPDATE privilege.
+create table public.sync_delete_probe (
+  id uuid primary key,
+  label text not null,
+  internal_detail text not null
+);
+alter table public.sync_delete_probe enable row level security;
+revoke all on public.sync_delete_probe from public, authenticated;
+grant select(id,label,xmin), delete on public.sync_delete_probe to authenticated;
+create policy probe_select on public.sync_delete_probe for select to authenticated using (true);
+create policy probe_delete on public.sync_delete_probe for delete to authenticated using (label='remove');
+insert into public.sync_delete_probe values
+  ('d2100051-0000-4000-8000-000000000051','remove','internal'),
+  ('d2100052-0000-4000-8000-000000000052','keep','internal'),
+  ('d2100053-0000-4000-8000-000000000053','remove','internal');
+set local role authenticated;
+select ok(not has_any_column_privilege('public.sync_delete_probe','UPDATE')
+  and not has_column_privilege('public.sync_delete_probe','internal_detail','SELECT')
+  and has_column_privilege('public.sync_delete_probe','xmin','SELECT'),
+  'the delete fixture has a limited readable projection and no update rights');
+select is(pg_temp.apply_probe('[{
+  "table":"sync_delete_probe","key":"d2100051-0000-4000-8000-000000000051",
+  "kind":"delete","onlyIfUnchanged":true,
+  "from":{"id":"d2100051-0000-4000-8000-000000000051","label":"remove"}
+}]')->>'status','accepted','a current readable snapshot permits deletion without whole-table SELECT');
+select is(pg_temp.apply_probe('[{
+  "table":"sync_delete_probe","key":"d2100052-0000-4000-8000-000000000052",
+  "kind":"delete","onlyIfUnchanged":true,
+  "from":{"id":"d2100052-0000-4000-8000-000000000052","label":"keep"}
+}]')->>'reason','unavailable','a policy-filtered delete does not claim the unchanged row changed');
+select is(pg_temp.apply_probe('[{
+  "table":"sync_delete_probe","key":"d2100053-0000-4000-8000-000000000053",
+  "kind":"delete","from":{"label":"earlier"}
+}]')->>'status','accepted','an ordinary overwrite also needs only readable columns');
+select is((select array_agg(label) from public.sync_delete_probe),array['keep'],
+  'only the permitted rows were deleted');
 select * from finish();
 rollback;
