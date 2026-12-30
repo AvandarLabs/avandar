@@ -185,6 +185,42 @@ describe("createDataPageSaver", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("waits for an acknowledged revision on saveNow after a canceled unload", async () => {
+    const save = vi.fn<DataPageStore["save"]>().mockResolvedValue({ status: "saved", revision: 5 });
+    const saveWhileClosing = vi.fn(() => true);
+    const document = DataPageDocument.makeEmpty();
+    const saver = createDataPageSaver({
+      store: { save, saveWhileClosing, load: vi.fn() },
+      revision: 4,
+      getDocument: () => document,
+    });
+    saver.markChanged();
+    expect(saver.saveWhileClosing("beforeunload")).toBe(true);
+    expect(saveWhileClosing).toHaveBeenCalledExactlyOnceWith(document, 4);
+    await expect(saver.saveNow()).resolves.toEqual({ status: "saved", revision: 5 });
+    expect(save).toHaveBeenCalledExactlyOnceWith(document, 4);
+    expect(saver.getSnapshot()).toEqual({ status: "saved", revision: 5 });
+  });
+
+  it("hands over a new edit after an earlier unload was canceled", () => {
+    const saveWhileClosing = vi.fn(() => true);
+    let document = DataPageDocument.makeEmpty();
+    const saver = createDataPageSaver({
+      store: { save: vi.fn(), saveWhileClosing, load: vi.fn() },
+      revision: 4,
+      getDocument: () => document,
+    });
+    saver.markChanged();
+    expect(saver.saveWhileClosing("beforeunload")).toBe(true);
+    expect(saver.saveWhileClosing("beforeunload")).toBe(true);
+    document = { ...document, header: { title: "Another edit" } };
+    saver.markChanged();
+    expect(saver.saveWhileClosing("beforeunload")).toBe(true);
+    expect(saver.saveWhileClosing()).toBe(true);
+    expect(saveWhileClosing).toHaveBeenCalledTimes(2);
+    expect(saveWhileClosing).toHaveBeenLastCalledWith(document, 4);
+  });
+
   it.each(["failed", "running", "unreadable", "unstorable", "rejected"])(
     "refuses a closing handoff when the page is %s",
     async (condition) => {

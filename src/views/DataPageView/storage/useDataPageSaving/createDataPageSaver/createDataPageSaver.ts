@@ -40,8 +40,11 @@ export type DataPageSaver = {
   /** Whether a waiting change could still be handed over while the tab closes. */
   canSaveWhileClosing: () => boolean;
 
-  /** Hands a waiting change over while the tab closes. False when it did not. */
-  saveWhileClosing: () => boolean;
+  /**
+   * Whether this edit was handed over. A cancelable beforeunload keeps it
+   * pending for a normal save until pagehide confirms the tab is leaving.
+   */
+  saveWhileClosing: (event?: "beforeunload" | "pagehide") => boolean;
 
   /** Saves now if anything waits. Resolves when that is stored or refused. */
   saveNow: () => Promise<SaveDataPageResult>;
@@ -57,6 +60,7 @@ type SaverState = {
   timeoutId: ReturnType<typeof setTimeout> | undefined;
   disposed: boolean;
   generation: number;
+  handedOverGeneration: number | undefined;
   failures: number;
   holds: number;
 };
@@ -210,9 +214,12 @@ function _canSaveWhileClosing(state: SaverState): boolean {
   );
 }
 
-function _saveWhileClosing(state: SaverState): boolean {
+function _queueClosingSave(state: SaverState): boolean {
   if (!_canSaveWhileClosing(state)) {
     return false;
+  }
+  if (state.handedOverGeneration === state.generation) {
+    return true;
   }
   try {
     const document = state.getDocument();
@@ -229,8 +236,7 @@ function _saveWhileClosing(state: SaverState): boolean {
     });
     return false;
   }
-  state.hasChanges = false;
-  clearTimeout(state.timeoutId);
+  state.handedOverGeneration = state.generation;
   return true;
 }
 
@@ -252,6 +258,7 @@ function _createSaverState(
     timeoutId: undefined,
     disposed: false,
     generation: 0,
+    handedOverGeneration: undefined,
     failures: 0,
     holds: 0,
   };
@@ -300,8 +307,13 @@ export function createDataPageSaver(
     canSaveWhileClosing: () => {
       return _canSaveWhileClosing(state);
     },
-    saveWhileClosing: () => {
-      return _saveWhileClosing(state);
+    saveWhileClosing: (event = "pagehide") => {
+      const handedOver = _queueClosingSave(state);
+      if (handedOver && event === "pagehide") {
+        state.hasChanges = false;
+        clearTimeout(state.timeoutId);
+      }
+      return handedOver;
     },
     saveNow: () => {
       return _saveNow(state);

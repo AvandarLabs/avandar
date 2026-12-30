@@ -48,8 +48,11 @@ function _attachSaveListeners(options: {
     }
   };
   const onBeforeUnload = (event: BeforeUnloadEvent) => {
-    // Only the transport knows whether it can accept this document right now.
-    if (saver.getSnapshot().status !== "saved" && !saver.saveWhileClosing()) {
+    if (saver.getSnapshot().status === "saved") {
+      return;
+    }
+    // AppUpdateWait dispatches a synthetic event to check for unfinished work.
+    if (!event.isTrusted || !saver.saveWhileClosing("beforeunload")) {
       event.preventDefault();
     }
   };

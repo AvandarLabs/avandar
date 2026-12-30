@@ -20,6 +20,15 @@ import type { ReactNode } from "react";
 
 const editors: Editor[] = [];
 
+/** Happy DOM does not set the browser's isTrusted flag on dispatched events. */
+function _dispatchBrowserUnload(): Event {
+  const event = Object.assign(new Event("beforeunload", { cancelable: true }), {
+    isTrusted: true,
+  });
+  window.dispatchEvent(event);
+  return event;
+}
+
 function _setUp(options: { store?: DataPageStore; strict?: boolean; isReadOnly?: boolean } = {}) {
   const save = vi.fn<DataPageStore["save"]>().mockResolvedValue({ status: "saved", revision: 5 });
   const saveWhileClosing = vi.fn(() => true);
@@ -122,16 +131,31 @@ describe("useDataPageSaving", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
-  it("hands over a waiting change at beforeunload only once across pagehide", async () => {
+  it("holds an update probe until the ordinary save finishes without handing over the edit", async () => {
+    const { change, save, saveWhileClosing, result } = _setUp();
+    const probe = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    change();
+    expect(probe()).toBe(true);
+    expect(probe()).toBe(true);
+    expect(saveWhileClosing).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ status: "saved", revision: 5 });
+    expect(probe()).toBe(false);
+  });
+
+  it("hands over a waiting change only once across repeated beforeunload and pagehide", async () => {
     const { change, save, saveWhileClosing } = _setUp();
-    const clean = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(clean);
-    expect(clean.defaultPrevented).toBe(false);
+    expect(_dispatchBrowserUnload().defaultPrevented).toBe(false);
     expect(saveWhileClosing).not.toHaveBeenCalled();
     change();
-    const ready = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(ready);
-    expect(ready.defaultPrevented).toBe(false);
+    expect(_dispatchBrowserUnload().defaultPrevented).toBe(false);
+    expect(_dispatchBrowserUnload().defaultPrevented).toBe(false);
     expect(saveWhileClosing).toHaveBeenCalledTimes(1);
     await act(async () => {
       window.dispatchEvent(new Event("pagehide"));
@@ -141,13 +165,22 @@ describe("useDataPageSaving", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("keeps the normal save scheduled when another guard cancels navigation", async () => {
+    const { change, save, saveWhileClosing, result } = _setUp();
+    change();
+    window.addEventListener("beforeunload", (event) => event.preventDefault(), { once: true });
+    expect(_dispatchBrowserUnload().defaultPrevented).toBe(true);
+    expect(saveWhileClosing).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ status: "saved", revision: 5 });
+  });
+
   it("warns when the transport refuses a closing save and keeps the edit pending", async () => {
     const { change, save, saveWhileClosing } = _setUp();
     saveWhileClosing.mockReturnValue(false);
     change();
-    const event = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(true);
+    expect(_dispatchBrowserUnload().defaultPrevented).toBe(true);
     expect(saveWhileClosing).toHaveBeenCalledTimes(1);
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(save).toHaveBeenCalledTimes(1);
@@ -160,9 +193,7 @@ describe("useDataPageSaving", () => {
       change();
       save.mockResolvedValueOnce({ status });
       await act(async () => { await result.current.saveNow(); });
-      const event = new Event("beforeunload", { cancelable: true });
-      window.dispatchEvent(event);
-      expect(event.defaultPrevented).toBe(true);
+      expect(_dispatchBrowserUnload().defaultPrevented).toBe(true);
       expect(saveWhileClosing).not.toHaveBeenCalled();
     },
   );
@@ -172,9 +203,7 @@ describe("useDataPageSaving", () => {
     change();
     await act(async () => {
       const pending = result.current.saveNow();
-      const event = new Event("beforeunload", { cancelable: true });
-      window.dispatchEvent(event);
-      expect(event.defaultPrevented).toBe(true);
+      expect(_dispatchBrowserUnload().defaultPrevented).toBe(true);
       expect(saveWhileClosing).not.toHaveBeenCalled();
       await pending;
     });
