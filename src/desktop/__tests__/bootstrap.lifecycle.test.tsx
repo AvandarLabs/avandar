@@ -33,6 +33,7 @@ import {
   makeDeferred,
   makeHostSnapshot,
   makeMockDesktopHost,
+  READY_HOST_PARTS,
   startUnhandledRejectionCapture,
 } from "./bootstrap.fixtures";
 import {
@@ -46,6 +47,7 @@ import {
   expectGappedLifecycleEventsHeld,
   expectMenuSyncDiagnosticsAndBoundedRetry,
   expectMissedCloseRecoversAfterResnapshot,
+  startTransientRootLoadFailure,
 } from "./bootstrap.lifecycle.fixtures";
 import type {
   CloseReason,
@@ -215,6 +217,48 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
     await waitFor(() => {
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
+  });
+
+  it("preserves pre-mount About across a failed DesktopRoot load and handshake retry", async () => {
+    const { deferredSnap1, bootPromise } =
+      await startTransientRootLoadFailure(hostController);
+    hostController.emitHostEvent({
+      seq: 2,
+      kind: "menu",
+      payload: { action: "about" },
+    });
+    await act(async () => {
+      deferredSnap1.resolve(makeHostSnapshot({ seq: 1 }));
+      await bootPromise;
+    });
+
+    const retryButton = await screen.findByRole("button", { name: "Retry" });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    fireEvent.click(retryButton);
+    await screen.findByRole("main");
+    const aboutStatus = await screen.findByRole("status");
+    expect(aboutStatus).toHaveTextContent("About Avandar");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+
+    fireEvent.click(
+      within(aboutStatus).getByRole("button", { name: "Dismiss" }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    await act(async () => {
+      hostController.emitHostEvent({
+        seq: 4,
+        kind: "parts",
+        payload: READY_HOST_PARTS,
+      });
+    });
+    await waitFor(() => {
+      expect(hostController.snapshotCalls).toBe(3);
+    });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("deduplicates repeated close events and ignores late settled close IDs", async () => {

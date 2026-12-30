@@ -69,6 +69,7 @@ type DesktopSession = DesktopResnapshotSession & {
   reactRoot?: Root;
   pendingEvents: HostEvent[];
   retryingParts: Set<Part>;
+  deferredStartupAboutSeq?: number;
 };
 
 const MAX_BUFFERED_EVENTS = 64;
@@ -129,6 +130,12 @@ function _processHostEvent(options: {
     return;
   }
   if (!session.reconciler) {
+    if (event.kind === "menu" && event.payload.action === "about") {
+      session.deferredStartupAboutSeq = Math.max(
+        session.deferredStartupAboutSeq ?? 0,
+        event.seq,
+      );
+    }
     if (session.pendingEvents.length >= MAX_BUFFERED_EVENTS) {
       session.pendingEvents.shift();
     }
@@ -138,6 +145,15 @@ function _processHostEvent(options: {
   const previousSnapshot = session.reconciler.snapshot;
   const reconciled = reconcileHostEvent({ state: session.reconciler, event });
   session.reconciler = reconciled.state;
+  if (
+    reconciled.action !== "ignore" &&
+    event.kind === "menu" &&
+    event.payload.action === "about" &&
+    session.deferredStartupAboutSeq !== undefined &&
+    event.seq >= session.deferredStartupAboutSeq
+  ) {
+    session.deferredStartupAboutSeq = undefined;
+  }
   if (reconciled.action === "apply") {
     _applyReconciledEvent({
       session,
@@ -244,14 +260,29 @@ async function _mountDesktopStart(options: {
   clearDesktopHandshakeDiagnostic();
   syncDesktopPartDiagnosticsFromSnapshot(initialSnapshot);
   session.reconciler = makeReconcilerFromSnapshot(initialSnapshot);
-  const renderRoot = (): void => {
-    _renderDesktopRoot({ session, runtime, DesktopRoot });
-  };
   session.pendingEvents.splice(0).forEach((event) => {
     _processHostEvent({ session, event });
   });
-  session.renderStart = renderRoot;
-  renderRoot();
+  if (session.deferredStartupAboutSeq !== undefined) {
+    const deferredSeq = session.deferredStartupAboutSeq;
+    session.deferredStartupAboutSeq = undefined;
+    if (session.reconciler.lastSeq >= deferredSeq) {
+      dispatchDesktopAboutEvent();
+    } else {
+      _processHostEvent({
+        session,
+        event: {
+          seq: deferredSeq,
+          kind: "menu",
+          payload: { action: "about" },
+        },
+      });
+    }
+  }
+  session.renderStart = () => {
+    _renderDesktopRoot({ session, runtime, DesktopRoot });
+  };
+  session.renderStart();
 }
 
 async function _mountHandshakeRecovery(options: {
@@ -274,16 +305,17 @@ async function _mountHandshakeRecovery(options: {
   if (session.disposed) {
     return;
   }
-  const onRetryHandshake = (): Promise<void> => {
-    return _runHandshakeAttempt({ session, options: bootOptions });
-  };
   session.reactRoot = renderDesktopFrameChild({
     existingRoot: session.reactRoot,
     runtime,
     child: runtime.createElement(DesktopHandshakeRecovery, {
       failureReason: failure.reason,
       canRetry: failure.retryable,
-      onRetry: failure.retryable ? onRetryHandshake : undefined,
+      onRetry: failure.retryable
+        ? () => {
+            return _runHandshakeAttempt({ session, options: bootOptions });
+          }
+        : undefined,
     }),
   });
 }
@@ -336,6 +368,7 @@ function _makeDesktopSession(): DesktopSession {
   };
   _activeCleanup = () => {
     session.disposed = true;
+    session.deferredStartupAboutSeq = undefined;
     _resetTransportState(session);
     resetDesktopAboutEvents();
     resetDesktopDiagnostics();

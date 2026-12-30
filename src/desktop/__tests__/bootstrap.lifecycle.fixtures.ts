@@ -11,7 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import { expect } from "vitest";
-import { stopDesktop } from "../bootstrap";
+import { startDesktop, stopDesktop } from "../bootstrap";
 import {
   getDesktopDiagnostics,
   resetDesktopDiagnostics,
@@ -362,4 +362,34 @@ export async function expectMenuSyncDiagnosticsAndBoundedRetry(
   } finally {
     capture.stop();
   }
+}
+
+/** Starts desktop boot with one transient `DesktopRoot` load failure. */
+export async function startTransientRootLoadFailure(
+  hostController: MockDesktopHost,
+): Promise<{
+  deferredSnap1: Deferred<HostSnapshot>;
+  bootPromise: Promise<void>;
+}> {
+  const deferredSnap1 = makeDeferred<HostSnapshot>();
+  let snapCall = 0;
+  hostController.setSnapshotHandler(() => {
+    snapCall += 1;
+    return snapCall === 1
+      ? deferredSnap1.promise
+      : Promise.resolve(makeHostSnapshot({ seq: snapCall === 2 ? 2 : 4 }));
+  });
+  let rootAttempts = 0;
+  const bootPromise = startDesktop({
+    loadDesktopRoot: () => {
+      rootAttempts += 1;
+      return rootAttempts === 1
+        ? Promise.reject(new Error("transient chunk load"))
+        : import("../DesktopRoot");
+    },
+  });
+  await waitFor(() => {
+    expect(hostController.order).toContain("invoke:host_snapshot");
+  });
+  return { deferredSnap1, bootPromise };
 }
