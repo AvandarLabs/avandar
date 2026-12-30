@@ -2304,6 +2304,12 @@ msgstr "{totalCount, plural, one {Read {readLabel} of # dataset} other {Read "
 msgid "{fieldName} per week"
 msgstr "{fieldName} per week"
 
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "We couldn't confirm the copy. Keep this tab open and check your "
+"dashboard list in another tab before trying again."
+msgstr "We couldn't confirm the copy. Keep this tab open and check your "
+"dashboard list in another tab before trying again."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
 msgstr "X axis minimum"
@@ -6314,8 +6320,8 @@ msgid "Reading a sample of this dataset to find its columns."
 msgstr "Reading a sample of this dataset to find its columns."
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Your last changes are not saved"
-msgstr "Your last changes are not saved"
+#~ msgid "Your last changes are not saved"
+#~ msgstr "Your last changes are not saved"
 
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
@@ -9571,6 +9577,10 @@ msgstr "Back to dashboards"
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "No rows"
 msgstr "No rows"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "We couldn't confirm your last save"
+msgstr "We couldn't confirm your last save"
 
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
@@ -13850,8 +13860,8 @@ msgstr "Each series is one (X, Y) cloud of points. Add more to compare multiple 
 "metric pairs on the same chart."
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
-msgid "If you leave now, they are lost."
-msgstr "If you leave now, they are lost."
+#~ msgid "If you leave now, they are lost."
+#~ msgstr "If you leave now, they are lost."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -15668,10 +15678,10 @@ msgid "Keep this tab open until it finishes."
 msgstr "Keep this tab open until it finishes."
 
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
-msgid "We couldn't make a copy. Your changes are still here. Check your "
-"connection, then choose \"Keep mine as a copy\" again."
-msgstr "We couldn't make a copy. Your changes are still here. Check your "
-"connection, then choose \"Keep mine as a copy\" again."
+#~ msgid "We couldn't make a copy. Your changes are still here. Check your "
+#~ "connection, then choose \"Keep mine as a copy\" again."
+#~ msgstr "We couldn't make a copy. Your changes are still here. Check your "
+#~ "connection, then choose \"Keep mine as a copy\" again."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
@@ -16187,6 +16197,10 @@ msgstr "Neutral failure"
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "No fields yet"
 msgstr "No fields yet"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "If you leave now, you may lose your last changes."
+msgstr "If you leave now, you may lose your last changes."
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Landscape"

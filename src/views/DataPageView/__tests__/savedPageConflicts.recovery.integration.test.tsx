@@ -39,7 +39,7 @@ it("defers a delayed conflict's focus until the leave dialog releases it once", 
     await vi.advanceTimersByTimeAsync(2100);
   });
   const dialog = screen.getByRole("dialog", {
-    name: "Your last changes are not saved",
+    name: "We couldn't confirm your last save",
   });
   const stay = within(dialog).getByRole("button", { name: "Stay" });
   act(() => {
@@ -232,7 +232,7 @@ it.each(["success", "failure"] as const)(
       await act(async () => {
         pending.reject(new Error("offline"));
       });
-      await screen.findByText(/We couldn't make a copy/);
+      await screen.findByText(/We couldn't confirm the copy/);
       expect(conflictFixtureState.session!.heldVersions.versions).toHaveLength(
         1,
       );

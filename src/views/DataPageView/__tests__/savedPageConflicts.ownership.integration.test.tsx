@@ -94,7 +94,7 @@ it("keeps newer dirty edits after a held copy is stored until the author saves o
     }),
   );
   const unsaved = await screen.findByRole("dialog", {
-    name: "Your last changes are not saved",
+    name: "We couldn't confirm your last save",
   });
   expect(screen.queryByText("Destination")).toBeNull();
   expect(conflictFixtureState.session!.heldVersions.versions).toHaveLength(0);
@@ -149,7 +149,7 @@ it("saves newer dirty edits separately after the author deletes an older held ve
     }),
   );
   const unsaved = await screen.findByRole("dialog", {
-    name: "Your last changes are not saved",
+    name: "We couldn't confirm your last save",
   });
   fireEvent.click(within(unsaved).getByRole("button", { name: "Stay" }));
   await waitFor(() => {

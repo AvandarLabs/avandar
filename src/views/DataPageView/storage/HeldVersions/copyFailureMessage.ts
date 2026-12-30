@@ -15,5 +15,5 @@ export function copyFailureMessage(error: unknown): MessageDescriptor {
   ) {
     return msg`We couldn't make a copy. Your changes are still here. Ask your workspace admin for access to create dashboards, then choose "Keep mine as a copy" again.`;
   }
-  return msg`We couldn't make a copy. Your changes are still here. Check your connection, then choose "Keep mine as a copy" again.`;
+  return msg`We couldn't confirm the copy. Keep this tab open and check your dashboard list in another tab before trying again.`;
 }

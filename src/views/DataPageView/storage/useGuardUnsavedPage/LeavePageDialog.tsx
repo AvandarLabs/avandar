@@ -45,7 +45,7 @@ export function LeavePageDialog({
           ? count > 1
             ? t`Keep your ${count} versions?`
             : t`Keep your version?`
-          : t`Your last changes are not saved`
+          : t`We couldn't confirm your last save`
       }
       size={440}
       withCloseButton={false}

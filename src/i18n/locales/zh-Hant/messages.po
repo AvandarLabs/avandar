@@ -2228,6 +2228,11 @@ msgstr "{totalCount, plural, one {已讀取 # 個資料集中的 {readLabel}} ot
 msgid "{fieldName} per week"
 msgstr "{fieldName}（每週）"
 
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "We couldn't confirm the copy. Keep this tab open and check your "
+"dashboard list in another tab before trying again."
+msgstr "我們無法確認副本是否已建立。請保持此分頁開啟，在另一個分頁中查看你的儀表板清單，然後再試。"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
 msgstr "X 軸最小值"
@@ -6115,8 +6120,8 @@ msgid "Reading a sample of this dataset to find its columns."
 msgstr "正在讀取此資料集的範例，以找出其欄位。"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Your last changes are not saved"
-msgstr "您最近的變更尚未儲存"
+#~ msgid "Your last changes are not saved"
+#~ msgstr "您最近的變更尚未儲存"
 
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
@@ -9272,6 +9277,10 @@ msgstr "返回儀表板"
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "No rows"
 msgstr "沒有資料列"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "We couldn't confirm your last save"
+msgstr "我們無法確認上次儲存是否成功"
 
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
@@ -13414,8 +13423,8 @@ msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 msgstr "每個系列是一個 (X, Y) 點雲。添加更多以在同一圖表上比較多個指標對。"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
-msgid "If you leave now, they are lost."
-msgstr "如果現在離開，這些變更將會遺失。"
+#~ msgid "If you leave now, they are lost."
+#~ msgstr "如果現在離開，這些變更將會遺失。"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -15176,9 +15185,9 @@ msgid "Keep this tab open until it finishes."
 msgstr "請保持這個分頁開啟，直到完成。"
 
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
-msgid "We couldn't make a copy. Your changes are still here. Check your "
-"connection, then choose \"Keep mine as a copy\" again."
-msgstr "無法建立副本。您的變更仍在這裡。請檢查連線，然後再次選擇「將我的版本儲存為副本」。"
+#~ msgid "We couldn't make a copy. Your changes are still here. Check your "
+#~ "connection, then choose \"Keep mine as a copy\" again."
+#~ msgstr "無法建立副本。您的變更仍在這裡。請檢查連線，然後再次選擇「將我的版本儲存為副本」。"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
@@ -15668,6 +15677,10 @@ msgstr "中立失敗"
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "No fields yet"
 msgstr "尚無欄位"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "If you leave now, you may lose your last changes."
+msgstr "如果現在離開，你可能會遺失最近的變更。"
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Landscape"

@@ -35,7 +35,7 @@ it("retries only the failed copy before reaching the original destination", asyn
       name: "Keep them as copies",
     }),
   );
-  await screen.findByText(/We couldn't make a copy/);
+  await screen.findByText(/We couldn't confirm the copy/);
   expect(screen.queryByText("Destination")).toBeNull();
   expect(conflictFixtureState.session!.heldVersions.versions).toHaveLength(1);
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
@@ -163,8 +163,13 @@ it("waits two seconds for an ordinary save before asking to leave", async () => 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(1);
   });
-  expect(screen.getByRole("dialog")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Stay" }));
+  const dialog = screen.getByRole("dialog", {
+    name: "We couldn't confirm your last save",
+  });
+  expect(
+    within(dialog).getByText("If you leave now, you may lose your last changes."),
+  ).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
   pending.resolve({ status: "saved", revision: 2 });
   await act(async () => {
     await vi.advanceTimersByTimeAsync(10);
@@ -244,7 +249,7 @@ it("uses one two-second deadline for all edits made during a leave save", async 
     await vi.advanceTimersByTimeAsync(1);
   });
   const dialog = screen.getByRole("dialog", {
-    name: "Your last changes are not saved",
+    name: "We couldn't confirm your last save",
   });
   fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
   await act(async () => {

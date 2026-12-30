@@ -2340,6 +2340,11 @@ msgstr "{totalCount, plural, one {Imesomwa {readLabel} kati ya seti # ya data} "
 msgid "{fieldName} per week"
 msgstr "{fieldName} kwa wiki"
 
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "We couldn't confirm the copy. Keep this tab open and check your "
+"dashboard list in another tab before trying again."
+msgstr "Hatukuweza kuthibitisha kuwa nakala iliundwa. Acha kichupo hiki wazi na uangalie orodha ya dashibodi zako katika kichupo kingine kabla ya kujaribu tena."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
 msgstr "Kima cha chini cha mhimili wa X"
@@ -6404,8 +6409,8 @@ msgid "Reading a sample of this dataset to find its columns."
 msgstr "Inasoma sampuli ya mkusanyiko huu wa data ili kupata safu wima zake."
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Your last changes are not saved"
-msgstr "Mabadiliko yako ya mwisho hayajahifadhiwa"
+#~ msgid "Your last changes are not saved"
+#~ msgstr "Mabadiliko yako ya mwisho hayajahifadhiwa"
 
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
@@ -9696,6 +9701,10 @@ msgstr "Rudi kwa dashibodi"
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "No rows"
 msgstr "Hakuna safu"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "We couldn't confirm your last save"
+msgstr "Hatukuweza kuthibitisha hifadhi yako ya mwisho"
 
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
@@ -14024,8 +14033,8 @@ msgstr "Kila series ni wingu moja la (X, Y) la alama. Ongeza zaidi ili "
 "kulinganisha jozi nyingi za metriki kwenye chati moja."
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
-msgid "If you leave now, they are lost."
-msgstr "Ukiondoka sasa, yatapotea."
+#~ msgid "If you leave now, they are lost."
+#~ msgstr "Ukiondoka sasa, yatapotea."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -15857,10 +15866,10 @@ msgid "Keep this tab open until it finishes."
 msgstr "Acha kichupo hiki wazi hadi ikamilike."
 
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
-msgid "We couldn't make a copy. Your changes are still here. Check your "
-"connection, then choose \"Keep mine as a copy\" again."
-msgstr "Hatukuweza kuunda nakala. Mabadiliko yako bado yako hapa. Angalia "
-"muunganisho wako, kisha uchague \"Hifadhi langu kama nakala\" tena."
+#~ msgid "We couldn't make a copy. Your changes are still here. Check your "
+#~ "connection, then choose \"Keep mine as a copy\" again."
+#~ msgstr "Hatukuweza kuunda nakala. Mabadiliko yako bado yako hapa. Angalia "
+#~ "muunganisho wako, kisha uchague \"Hifadhi langu kama nakala\" tena."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
@@ -16383,6 +16392,10 @@ msgstr "Kushindwa kwa kawaida"
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "No fields yet"
 msgstr "Bado hakuna sehemu"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "If you leave now, you may lose your last changes."
+msgstr "Ukiondoka sasa, huenda ukapoteza mabadiliko yako ya mwisho."
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Landscape"

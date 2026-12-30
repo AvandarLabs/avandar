@@ -2370,6 +2370,11 @@ msgstr "{totalCount, plural, one {Lecture de {readLabel} sur # jeu de données} 
 msgid "{fieldName} per week"
 msgstr "{fieldName} par semaine"
 
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "We couldn't confirm the copy. Keep this tab open and check your "
+"dashboard list in another tab before trying again."
+msgstr "Nous n’avons pas pu confirmer la création de la copie. Gardez cet onglet ouvert et consultez la liste de vos tableaux de bord dans un autre onglet avant de réessayer."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
 msgstr "Minimum de l’axe X"
@@ -6489,8 +6494,8 @@ msgstr "Lecture d’un échantillon de ce jeu de données pour trouver ses "
 "colonnes."
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Your last changes are not saved"
-msgstr "Vos dernières modifications ne sont pas enregistrées"
+#~ msgid "Your last changes are not saved"
+#~ msgstr "Vos dernières modifications ne sont pas enregistrées"
 
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
@@ -9827,6 +9832,10 @@ msgstr "Retour aux tableaux de bord"
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "No rows"
 msgstr "Aucune ligne"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "We couldn't confirm your last save"
+msgstr "Nous n’avons pas pu confirmer le dernier enregistrement"
 
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
@@ -14217,8 +14226,8 @@ msgstr "Chaque série est un nuage de points (X, Y). Ajoutez-en plus pour "
 "comparer plusieurs paires de métriques sur le même graphique."
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
-msgid "If you leave now, they are lost."
-msgstr "Si vous partez maintenant, elles seront perdues."
+#~ msgid "If you leave now, they are lost."
+#~ msgstr "Si vous partez maintenant, elles seront perdues."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -16075,11 +16084,11 @@ msgid "Keep this tab open until it finishes."
 msgstr "Gardez cet onglet ouvert jusqu’à la fin."
 
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
-msgid "We couldn't make a copy. Your changes are still here. Check your "
-"connection, then choose \"Keep mine as a copy\" again."
-msgstr "Impossible de créer une copie. Vos modifications sont toujours ici. "
-"Vérifiez votre connexion, puis choisissez à nouveau « Conserver ma "
-"version comme copie »."
+#~ msgid "We couldn't make a copy. Your changes are still here. Check your "
+#~ "connection, then choose \"Keep mine as a copy\" again."
+#~ msgstr "Impossible de créer une copie. Vos modifications sont toujours ici. "
+#~ "Vérifiez votre connexion, puis choisissez à nouveau « Conserver ma "
+#~ "version comme copie »."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
@@ -16609,6 +16618,10 @@ msgstr "Échec neutre"
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "No fields yet"
 msgstr "Aucun champ pour le moment"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "If you leave now, you may lose your last changes."
+msgstr "Si vous quittez maintenant, vous risquez de perdre vos dernières modifications."
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Landscape"

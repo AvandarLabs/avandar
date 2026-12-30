@@ -18,7 +18,7 @@ export function LeavePageDialogContent(props: Readonly<Props>): ReactNode {
       <Text>
         {held
           ? t`You changed this page, and someone else did too. Your version is not saved yet.`
-          : t`If you leave now, they are lost.`}
+          : t`If you leave now, you may lose your last changes.`}
       </Text>
       {error ? (
         <Text role="alert" size="sm">

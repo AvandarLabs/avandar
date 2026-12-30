@@ -99,7 +99,9 @@ it("refreshes the page list and my summaries when a copy's reply is lost", async
 
   fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
 
-  await screen.findByText(/We couldn't make a copy/);
+  await screen.findByText(
+    "We couldn't confirm the copy. Keep this tab open and check your dashboard list in another tab before trying again.",
+  );
   expect(
     screen.getByRole("button", { name: "Keep mine as a copy" }),
   ).toBeEnabled();
@@ -124,7 +126,7 @@ it("leaves the new account's lists untouched when a pending copy settles", async
 
   fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
 
-  await screen.findByText(/We couldn't make a copy/);
+  await screen.findByText(/We couldn't confirm the copy/);
   expect(invalidated()).toEqual({
     pages: false,
     summaries: false,

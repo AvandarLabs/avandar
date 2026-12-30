@@ -2298,6 +2298,11 @@ msgstr "{totalCount, plural, one {تمت قراءة {readLabel} من # مجمو�
 msgid "{fieldName} per week"
 msgstr "{fieldName} لكل أسبوع"
 
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "We couldn't confirm the copy. Keep this tab open and check your "
+"dashboard list in another tab before trying again."
+msgstr "لم نتمكن من تأكيد إنشاء النسخة. أبقِ علامة التبويب هذه مفتوحة وتحقق من قائمة لوحات المعلومات في علامة تبويب أخرى قبل المحاولة مجددًا."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis minimum"
 msgstr "الحد الأدنى للمحور X"
@@ -6311,8 +6316,8 @@ msgid "Reading a sample of this dataset to find its columns."
 msgstr "جارٍ قراءة عينة من مجموعة البيانات هذه للعثور على أعمدتها."
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Your last changes are not saved"
-msgstr "لم تُحفظ تغييراتك الأخيرة"
+#~ msgid "Your last changes are not saved"
+#~ msgstr "لم تُحفظ تغييراتك الأخيرة"
 
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
@@ -9566,6 +9571,10 @@ msgstr "العودة إلى لوحات التحكم"
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
 msgid "No rows"
 msgstr "لا توجد صفوف"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "We couldn't confirm your last save"
+msgstr "لم نتمكن من تأكيد آخر عملية حفظ"
 
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
@@ -13831,8 +13840,8 @@ msgstr "كل سلسلة هي سحابة واحدة من النقاط (X، Y). أ
 "متعددة من المقاييس على نفس الرسم البياني."
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
-msgid "If you leave now, they are lost."
-msgstr "إذا غادرت الآن فستُفقد."
+#~ msgid "If you leave now, they are lost."
+#~ msgstr "إذا غادرت الآن فستُفقد."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -15646,10 +15655,10 @@ msgid "Keep this tab open until it finishes."
 msgstr "أبقِ علامة التبويب هذه مفتوحة حتى يكتمل الأمر."
 
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
-msgid "We couldn't make a copy. Your changes are still here. Check your "
-"connection, then choose \"Keep mine as a copy\" again."
-msgstr "تعذر إنشاء نسخة. لا تزال تغييراتك هنا. تحقق من اتصالك، ثم اختر "
-"«الاحتفاظ بإصداري كنسخة» مجددًا."
+#~ msgid "We couldn't make a copy. Your changes are still here. Check your "
+#~ "connection, then choose \"Keep mine as a copy\" again."
+#~ msgstr "تعذر إنشاء نسخة. لا تزال تغييراتك هنا. تحقق من اتصالك، ثم اختر "
+#~ "«الاحتفاظ بإصداري كنسخة» مجددًا."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
@@ -16162,6 +16171,10 @@ msgstr "فشل محايد"
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "No fields yet"
 msgstr "لا توجد حقول بعد"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialogContent.tsx
+msgid "If you leave now, you may lose your last changes."
+msgstr "إذا غادرت الآن، فقد تفقد تغييراتك الأخيرة."
 
 #: src/views/GisApp/export/ExportSheet/ExportSheetPaperOrientationFields.tsx
 msgid "Landscape"
