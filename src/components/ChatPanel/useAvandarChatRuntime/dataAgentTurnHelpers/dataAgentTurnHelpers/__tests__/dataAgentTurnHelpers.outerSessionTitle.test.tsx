@@ -52,7 +52,9 @@ function OuterEntryThread({ adapter, onRuntime }: Readonly<Props>): ReactNode {
     [onRuntime, runtime],
   );
   return (
-    <AssistantRuntimeProvider runtime={runtime}>{null}</AssistantRuntimeProvider>
+    <AssistantRuntimeProvider runtime={runtime}>
+      {null}
+    </AssistantRuntimeProvider>
   );
 }
 

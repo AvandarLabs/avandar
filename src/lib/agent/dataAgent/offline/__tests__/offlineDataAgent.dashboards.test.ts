@@ -142,7 +142,10 @@ describe("offline dashboard requests", () => {
   it("asks which table as the first action when two tables fit a pin", async () => {
     const message = "Pin the sales chart to the dashboard above the table";
     const { llm, requests } = createLlm([
-      JSON.stringify({ action: "reply", text: "Which table, first or second?" }),
+      JSON.stringify({
+        action: "reply",
+        text: "Which table, first or second?",
+      }),
     ]);
     const addDashboardBlock = vi.fn();
     const host = createHost({ addDashboardBlock });
