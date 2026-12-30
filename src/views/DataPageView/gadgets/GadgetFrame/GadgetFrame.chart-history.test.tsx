@@ -1,6 +1,6 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@/test-utils";
+import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
@@ -47,4 +47,25 @@ it("undoes a chart series label as one field", async () => {
   expect(saved().columns.vizConfig).toMatchObject({ vizType: "line" });
   act(() => { editor.commands.undo(); });
   expect(saved().columns.vizConfig).toMatchObject({ vizType: "bar" });
+});
+
+it("undoes typed axis minimum and maximum independently", async () => {
+  const hosts = createWidgetHostRegistry();
+  const block: DataPageDocument.GadgetBlock = { id: "chart", type: "gadget", kind: "chart", settings: { query: { sql: "SELECT 1" }, columns: { keyedBy: "columnId", vizConfig: { vizType: "scatter", series: [{ key: "y", xKey: "x" }] }, registry: { version: 1, scopeKey: "chart", sqlKey: "SELECT 1", columns: [] } } } };
+  editor = new Editor({ element: document.body.appendChild(document.createElement("div")), extensions: createDataPageExtensions({ widgetHosts: hosts, onEnterGadget: () => false, onEnterTitle: () => {} }), content: DataPageEditorAdapter.toEditor({ ...DataPageDocument.makeEmpty(), blocks: [block] }) });
+  render(<DataPageEditorSessionContext.Provider value={{ editor, widgetHosts: hosts } as DataPageEditorSession}><WidgetHostLayer /></DataPageEditorSessionContext.Provider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit chart" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Colors and labels" }));
+  const axis = () => (DataPageDocument.getGadgetBlocks(DataPageEditorAdapter.fromEditor(editor.getJSON()))[0]!.settings as { columns: { vizConfig: { chartStyle?: { xAxis?: { min?: number; max?: number } } } } }).columns.vizConfig.chartStyle?.xAxis;
+  const minimum = screen.getByLabelText("X axis minimum");
+  for (const value of ["1", "12", "123"]) fireEvent.change(minimum, { target: { value } });
+  await waitFor(() => expect(axis()).toMatchObject({ min: 123 }));
+  const maximum = screen.getByLabelText("X axis maximum");
+  for (const value of ["4", "45", "456"]) fireEvent.change(maximum, { target: { value } });
+  expect(axis()).toMatchObject({ min: 123, max: 456 });
+  act(() => { editor.commands.undo(); });
+  expect(axis()).toMatchObject({ min: 123 });
+  expect(axis()).not.toHaveProperty("max");
+  act(() => { editor.commands.undo(); });
+  expect(axis()?.min).toBeUndefined();
 });

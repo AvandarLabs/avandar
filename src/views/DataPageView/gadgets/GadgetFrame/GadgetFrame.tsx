@@ -71,10 +71,14 @@ function settingsBurst(before: Json, after: Json): string | undefined {
   const change = changes[0]!;
   const path = change.path;
   const textValue = (value: unknown) => value === undefined || typeof value === "string";
-  if (!textValue(change.before) || !textValue(change.after)) return undefined;
-  if (path.length === 1 && path[0] === "unit") return "settings:unit";
+  if (path.length === 1 && path[0] === "unit" && textValue(change.before) && textValue(change.after)) return "settings:unit";
   const field = path.at(-1);
-  if (path[0] === "columns" && path[1] === "vizConfig" && field && ["label", "color", "labelColor", "tickColor", "stackId"].includes(field)) return `settings:${JSON.stringify(path)}`;
+  if (path[0] !== "columns" || path[1] !== "vizConfig" || !field) return undefined;
+  const textField = ["label", "color", "labelColor", "tickColor", "stackId"].includes(field) && textValue(change.before) && textValue(change.after);
+  const numericValue = (value: unknown) => textValue(value) || typeof value === "number";
+  const axisNumber = path.length === 5 && path[2] === "chartStyle" && ["xAxis", "yAxis"].includes(path[3]!) && ["min", "max", "tickInterval", "tickAngle"].includes(field);
+  const seriesNumber = path.length === 5 && path[2] === "series" && ["strokeWidth", "fillOpacity"].includes(field);
+  if (textField || ((axisNumber || seriesNumber) && numericValue(change.before) && numericValue(change.after))) return `settings:${JSON.stringify(path)}`;
   return undefined;
 }
 function DataFrame({ block, data, mode, scope, onChange, view }: Readonly<Props & { view: AnyGadgetView | undefined }>): ReactNode {
