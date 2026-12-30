@@ -1,30 +1,15 @@
-import { readFile } from "node:fs/promises";
-import { propEq } from "@avandar/utils";
-
-const FONT_REGISTRY_FILE = new URL(
-  "../../../src/videoTheme/videoFontRegistry/videoFontRegistry.json",
-  import.meta.url,
-);
-
-type FontRegistryEntry = {
-  source: string;
-  face: string;
-  weight: string;
-  file: string;
-};
+import { VideoFonts } from "../../../src/videoTheme/videoFontRegistry/VideoFonts";
 
 /**
- * `@font-face` rules for every bundled video font, served by the showcase
- * from `public/fonts`, so every page that loads the theme CSS also gets the
- * fonts a video theme may name. `refreshPalette` writes them into the
- * showcase theme stylesheet.
+ * Generates `@font-face` rules for legacy bundled video fonts from the shared
+ * `VideoFonts` registry, served by the showcase from `public/fonts`.
+ *
+ * Curated generic font instances are intentionally excluded here: they are
+ * loaded on demand with SHA-256 verification via `ensureFontAssets` so the
+ * same CSS family alias is never registered twice by both CSS and JS.
  */
 export async function makeFontFaceCssFromRegistry(): Promise<string> {
-  const registry: Record<string, FontRegistryEntry> = JSON.parse(
-    await readFile(FONT_REGISTRY_FILE, "utf8"),
-  );
-  return Object.values(registry)
-    .filter(propEq("source", "bundled"))
+  return VideoFonts.listBundledVideoFonts()
     .map((font) => {
       return `@font-face {
   font-display: swap;

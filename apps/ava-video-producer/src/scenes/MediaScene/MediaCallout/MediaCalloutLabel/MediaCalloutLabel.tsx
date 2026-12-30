@@ -43,6 +43,7 @@ export function MediaCalloutLabel({
         ...StageTheme.getStageTextStyle({
           role: caption,
           fields: ["lineHeight", "fontWeight"],
+          sizePx: label.fontSize,
         }),
         color: scene.foreground,
         background: scene.ground,

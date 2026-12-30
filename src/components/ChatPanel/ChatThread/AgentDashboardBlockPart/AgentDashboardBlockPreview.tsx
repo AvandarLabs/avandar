@@ -1,7 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
+import { match, P } from "ts-pattern";
 import { AgentDashboardChartPreview } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardChartPreview";
+import { AgentDashboardMapPreview } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview";
 import { AgentDashboardTextPreview } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview";
+import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import type { Placement } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 import type { ReactNode } from "react";
@@ -14,6 +17,35 @@ function usePlacementLabel(placement: Placement): string | undefined {
   return placement.side === "before"
     ? t`Placement: before block #${placement.ordinal}`
     : t`Placement: after block #${placement.ordinal}`;
+}
+
+function _renderBlockPreview(block: ChatGeneratedDashboardBlock): ReactNode {
+  return match(block)
+    .with({ kind: "DataViz" }, (chartBlock) => {
+      return <AgentDashboardChartPreview block={chartBlock} />;
+    })
+    .with({ kind: "Map" }, (mapBlock) => {
+      return <AgentDashboardMapPreview block={mapBlock} />;
+    })
+    .with(
+      {
+        kind: P.union(
+          "HeadingBlock",
+          "ParagraphBlock",
+          "QuoteBlock",
+          "DividerBlock",
+          "CalloutBlock",
+          "ListBlock",
+          "CodeBlock",
+          "TableBlock",
+          "Card",
+        ),
+      },
+      (textBlock) => {
+        return <AgentDashboardTextPreview block={textBlock} />;
+      },
+    )
+    .exhaustive();
 }
 
 /** What the card would rename or add, as the dashboard would show it. */
@@ -36,7 +68,6 @@ export function AgentDashboardBlockPreview({
       </Text>
     );
   }
-  const { block } = card.proposal;
   return (
     <Stack gap="xs">
       {placementLabel ? (
@@ -44,11 +75,7 @@ export function AgentDashboardBlockPreview({
           {placementLabel}
         </Text>
       ) : null}
-      {block.kind === "DataViz" ? (
-        <AgentDashboardChartPreview block={block} />
-      ) : (
-        <AgentDashboardTextPreview block={block} />
-      )}
+      {_renderBlockPreview(card.proposal.block)}
     </Stack>
   );
 }

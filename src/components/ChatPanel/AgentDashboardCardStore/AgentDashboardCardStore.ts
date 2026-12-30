@@ -28,7 +28,10 @@ export type AgentDashboardCardStatus =
       isReported: boolean;
       operation?: "rename" | "insert";
     }
-  | { status: "failed"; reason: "stale" | "network" | "unavailable" };
+  | {
+      status: "failed";
+      reason: "stale" | "network" | "unavailable" | "map_unavailable";
+    };
 
 /** A confirmed or cancelled card the agent has not heard about. */
 export type UnreportedDashboardCard = {
@@ -84,7 +87,7 @@ function _isStatus(value: unknown): value is AgentDashboardCardStatus {
         _isOptionalOperation(record.operation)
       );
     case "failed":
-      return ["stale", "network", "unavailable"].includes(
+      return ["stale", "network", "unavailable", "map_unavailable"].includes(
         String(record.reason),
       );
     default:

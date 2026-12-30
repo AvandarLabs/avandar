@@ -55,20 +55,23 @@ const getVisibleTexts = ({
     ...Object.values(input.copy),
     input.labels.source,
     input.labels.destination,
-    ...(frame >= 50 ? [input.labels.condition] : []),
-    ...(frame >= 95 ? [input.labels.retained] : []),
-    ...(frame >= 139 ? [input.labels.transferred] : []),
+    ...(frame >= 65 ? [input.labels.condition] : []),
+    ...(frame >= 87 ? [input.labels.retained] : []),
+    ...(frame >= 106 ? [input.labels.transferred] : []),
     input.metric.label,
-    input.metric.unit,
+    `${input.predicate.operator} ${input.predicate.threshold} ${input.metric.unit}`,
   ];
 };
 
 function _accounting(markup: string): Array<{ kind: string; content: string }> {
-  return [
-    ...markup.matchAll(/<g data-accounting="([^"]+)"[^>]*>(.*?)<\/g><\/g>/g),
-  ].map(([, kind, content]) => {
-    return { kind, content };
-  });
+  // Each part starts with the kind and holds what is painted up to the next.
+  return markup
+    .split('<g data-accounting="')
+    .slice(1)
+    .map((part) => {
+      const [kind] = part.split('"');
+      return { kind, content: part };
+    });
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PredicatePushdownBoundaryTestState = {

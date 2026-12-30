@@ -25,12 +25,14 @@ prompt:
 creativeDirection:
   id: motionAtlas.private-case-conversation.creativeDirection
   message:
-    Begin with three people seated around one small consultation table. The
-    participant displays the authored privacy request; the supporter acknowledges,
-    stands and walks to a separate waiting seat. A door or screen closes between the two
-    spaces while the participant and worker remain at the original table. Hold the
-    participant's empty adjacent chair and the supporter's waiting position, without
-    portraying abandonment or a completed assessment.
+    Begin with three people seated around one small consultation table and the doorway
+    open. The participant asks to speak privately in a speech bubble over their seat, and
+    the worker agrees in one over theirs. The supporter stands, walks through the doorway
+    and sits down in the waiting room. Only then a door swings shut, or a folding screen
+    comes down, between the rooms. When the doorway is closed, the meeting room stands
+    out and the closing line appears. Hold the empty chair at the table and the
+    supporter's waiting position, without portraying abandonment or a completed
+    assessment.
 intent:
   id: motionAtlas.private-case-conversation.intent
   message: Show that the participant can choose who is present for a conversation.
@@ -90,21 +92,23 @@ aliases:
     message: supporter choice
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 31
     description:
       id: motionAtlas.private-case-conversation.beat.0
-      message: Three people share the consultation table.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        Three people share the consultation table. The participant's request appears
+        over their seat at 14 and the worker's answer over theirs at 25.
+  - startFrame: 32
+    endFrame: 111
     description:
       id: motionAtlas.private-case-conversation.beat.1
       message:
-        Supporter stands during 36–44, walks out during 44–84; separator closes during
-        86–108.
-  - startFrame: 108
+        The supporter stands during 32–43, walks through the doorway during 44–83 and
+        sits down by 87. The door or screen closes during 88–109.
+  - startFrame: 112
     endFrame: 179
     description:
       id: motionAtlas.private-case-conversation.beat.2
       message:
-        Participant and worker remain seated; optional waiting inset retains the
-        supporter.
+        The meeting room stands out and the closing line appears. Participant and
+        worker stay at the table, and the supporter waits next door if shown.

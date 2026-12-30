@@ -1,12 +1,16 @@
+import { VIDEO_FONT_REGISTRY } from "../../../../videoTheme/videoFontRegistry/VideoFonts";
 import { Text } from "../../../graphics-common/Text";
 import { getConservativeWidthFromText } from "../../../text/getConservativeWidthFromText";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { MeasuredForkLabel } from "./MeasuredForkLabel";
+import type { TextFitHint } from "../../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 const GRAPHEME_SEGMENTER: Intl.Segmenter = new Intl.Segmenter(undefined, {
   granularity: "grapheme",
 });
-type Props = {
+/** Authored text, baseline and bounds for one fork label. */
+export type ForkLabelProps = {
   text: string;
   x: number;
   y: number;
@@ -18,6 +22,7 @@ type Props = {
   size?: number;
   width?: number;
   fill?: string;
+  fit?: TextFitHint;
 };
 /** Inputs for append. */
 function _append({
@@ -67,7 +72,7 @@ function _wrap({
       : _append({ lines: result, text: token, width, size: fontSize });
   }, []);
 }
-/** Stable, bounded SVG lines preserve every authored character. */
+/** Preserves authored wrapping and applies the caller's fit policy. */
 export function ForkLabel({
   text,
   x,
@@ -76,14 +81,30 @@ export function ForkLabel({
   size,
   width = 168,
   fill,
-}: Readonly<Props>): ReactNode {
+  fit,
+}: Readonly<ForkLabelProps>): ReactNode {
   const roleStyle = GraphicThemeHooks.useGraphicTokens().text.graphic[role];
   const fontSize = size ?? roleStyle.fontSize;
   const { lineGap } = GraphicThemeHooks.useGraphicProps({
     name: "DecisionFork",
     props: {},
   });
+  /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+     Classic wraps with its own conservative widths and draws one Text per
+     line, so each profile has its own label component. */
+  if (VIDEO_FONT_REGISTRY[roleStyle.fontId].source === "curated") {
+    return (
+      <MeasuredForkLabel
+        {...{ text, x, y, role, width, fill, fit, fontSize, lineGap }}
+      />
+    );
+  }
   const lines = _wrap({ text, width, fontSize });
+  const classicFit: TextFitHint = {
+    ...fit,
+    width,
+    classicValidation: fit?.classicValidation ?? { policy: "width-only" },
+  };
   return (
     <g aria-label={text}>
       {lines.map((line, index) => {
@@ -92,7 +113,7 @@ export function ForkLabel({
           // Wrapped text uses fixed line slots within one fork
           // label. Duplicate lines carry no independent state.
           // react-doctor-disable-next-line no-array-index-as-key
-          <Text key={index} role={role} x={x} y={y + index * (fontSize + lineGap)} fittedSize={fontSize} anchor="middle" fill={fill}>
+          <Text key={index} role={role} x={x} y={y + index * (fontSize + lineGap)} fittedSize={fontSize} anchor="middle" fill={fill} fit={classicFit}>
             {line}
           </Text>
         );

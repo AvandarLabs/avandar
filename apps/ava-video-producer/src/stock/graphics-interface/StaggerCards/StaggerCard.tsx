@@ -8,6 +8,7 @@ import { CardIcon } from "./CardIcon";
 import {
   ARRIVE_AT,
   ARRIVE_STEP,
+  CARD_SIZE,
   DONE_AT,
   DONE_STEP,
 } from "./StaggerCards.constants";
@@ -41,7 +42,7 @@ export function StaggerCard(props: Readonly<Props>): ReactNode {
       at={ARRIVE_AT + props.cardIndex * ARRIVE_STEP}
       index={props.cardIndex}
     >
-      <Panel x={x} y={y} width={264} height={166}>
+      <Panel x={x} y={y} {...CARD_SIZE}>
         <CardIcon {...drawing} />
         <CardContent {...drawing} />
         <CardCompletion {...drawing} />

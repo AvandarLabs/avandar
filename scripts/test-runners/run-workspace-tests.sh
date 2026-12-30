@@ -17,6 +17,7 @@ pnpm test:ava-cli
 pnpm test:etl
 pnpm test:dev-fanout-server
 pnpm test:pipeline-server
+pnpm test:job-server
 pnpm test:logger
 pnpm test:clients
 pnpm test:models

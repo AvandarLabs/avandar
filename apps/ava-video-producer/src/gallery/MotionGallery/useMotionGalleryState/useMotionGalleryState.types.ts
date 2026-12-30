@@ -19,6 +19,7 @@ export type MotionGalleryState = {
   setPlaying: Dispatch<SetStateAction<boolean>>;
   drafts: Partial<Record<StockPresetId, ContentDraft>>;
   onOpen: (preset: Preset) => void;
+  onOpenExample: (presetId: string, fixtureId: string) => void;
   onSave: (id: StockPresetId) => void;
   selected: Preset | undefined;
   savedPresets: Preset[];

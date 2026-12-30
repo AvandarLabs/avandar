@@ -5,8 +5,8 @@ description:
   id: motionAtlas.plugin-capability-install.description
   message:
     An optional utility seats into a workspace only after an authored installation
-    choice. Its category-count stencil then reads the retained records and reveals one
-    derived tally, making added capability distinct from data replacement.
+    choice. Only then it reads the retained records one by one and counts each in its
+    category, making added capability distinct from data replacement.
 category:
   id: motionAtlas.plugin-capability-install.category
   message: Modular capability
@@ -16,15 +16,17 @@ useWhen:
 creativeDirection:
   id: motionAtlas.plugin-capability-install.creativeDirection
   message:
-    Frames 0-11 reveal a work surface, a bounded record strip, and an empty tool
-    socket on the 960x600 canvas. Frames 12-55 bring the named utility beside the socket
-    and display the supplied decision. For install, frames 56-90 seat the utility and
-    align its counting stencil with the unchanged category field. Frames 91-132 draw one
-    tally mark per retained record into its category, resolving compact bars on a common
-    integer scale. For defer, the utility stays beside the empty socket and no tally
-    appears. Hold the retained records, decision, and resulting capability through frame
-    167, then use the shared opaque exit through frame 179. All movement is frame-driven
-    React/SVG at 30fps.
+    The retained records stand on the left with the field's name centered over its
+    own column, and an empty, dashed tool place on the right, on the 960x600 canvas. The
+    named utility fades in outside that place from frame 12. The supplied decision is
+    told at frame 39, and an installed utility moves into its place until frame 67,
+    where the words of the place change with it. The result opens at frame 68 beside
+    its own title, with an empty track and 0 for every category. From frame 73 one
+    record is read every seven frames. Its category cell is outlined, and in the same
+    frame its category gains one segment and one count. Records and counts then rest from
+    frame 125. For defer, the utility stays outside, the place says so at frame 67, and
+    no result appears. The shared opaque exit runs over frames 168-179. All movement is
+    frame-driven React/SVG at 30fps.
 intent:
   id: motionAtlas.plugin-capability-install.intent
   message: Show that a chosen extension adds an operation over retained data.
@@ -33,7 +35,7 @@ distinction:
   message:
     Unlike dashboard-slot-assembly, a new operation becomes available before it
     acts on retained data. Unlike pipeline-step-splice, no processing chain is rewired.
-    The socketed stencil visibly derives a result from the existing records rather than
+    The seated utility visibly derives a result from the existing records rather than
     introducing a renamed card collection.
 prompt:
   id: motionAtlas.plugin-capability-install.prompt
@@ -108,27 +110,29 @@ motionBeats:
     endFrame: 11
     description:
       id: motionAtlas.plugin-capability-install.motionBeats.0
-      message: Reveal retained records and empty socket.
+      message: The retained records and an empty tool place.
   - startFrame: 12
-    endFrame: 55
+    endFrame: 38
     description:
       id: motionAtlas.plugin-capability-install.motionBeats.1
-      message: Present utility and authored choice.
-  - startFrame: 56
-    endFrame: 90
+      message: The utility appears outside its place.
+  - startFrame: 39
+    endFrame: 67
     description:
       id: motionAtlas.plugin-capability-install.motionBeats.2
-      message: Install seats one utility; defer leaves the socket empty.
-  - startFrame: 91
-    endFrame: 132
+      message: The choice is told. Install moves the utility into its place;
+        defer leaves it outside.
+  - startFrame: 68
+    endFrame: 124
     description:
       id: motionAtlas.plugin-capability-install.motionBeats.3
-      message: Installed stencil counts every retained record.
-  - startFrame: 133
+      message: The installed utility reads the records one by one and counts
+        each in its category.
+  - startFrame: 125
     endFrame: 167
     description:
       id: motionAtlas.plugin-capability-install.motionBeats.4
-      message: Hold the chosen outcome.
+      message: Hold the unchanged records beside the finished counts, or the empty place.
   - startFrame: 168
     endFrame: 179
     description:

@@ -1,53 +1,62 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { useCappedStroke } from "../../primitives/useCappedStroke";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { SERVICE_PART } from "./getServiceLayoutFromInput";
+import { ServiceModuleHandle } from "./ServiceModuleHandle";
+import { ServiceModuleLabel } from "./ServiceModuleLabel";
+import type { RoomyType } from "../../primitives/RoomyLabel/roomyLabelHelpers";
+import type { ServicePoint } from "./getWorkerFromSteps";
 import type { ReactNode } from "react";
 
 type Props = {
-  module: { id: string; label: string };
-  x: number;
-  y: number;
-  isReplacement?: boolean;
+  part: { id: string; label: string };
+  /** Which of the parts it is. */
+  kind: "old" | "new" | "neighbor";
+  fieldPath: ReadonlyArray<string | number>;
+  place: ServicePoint;
+  type: RoomyType;
+  /** Whether the old part stands in its place at the side. */
   isRemoved?: boolean;
   accent: string;
 };
-/**
- * A complete module keeps its original identity and readable label in transit.
- */
+
+/** A part with its name and its handle, wherever it is. */
 export function ServiceModule({
-  module,
-  x,
-  y,
-  isReplacement = false,
+  part: { id, label },
+  kind,
+  fieldPath,
+  place: { x, y },
+  type,
   isRemoved = false,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { color } = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const stroke = useCappedStroke("default");
+  const isNew = kind === "new";
+  const { width, height } = SERVICE_PART;
+  const radius = scales.corner(6);
   return (
-    <g>
-      <StockRect
-        data-module={isReplacement ? undefined : module.id}
-        data-replacement={isReplacement ? module.id : undefined}
-        data-removed-original={isRemoved ? module.id : undefined}
-        x={x}
-        y={y}
-        width={136}
-        height={128}
-        rx={scales.corner(6)}
-        fill={tokens.color.surface}
-        stroke={isReplacement ? accent : tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+    <g data-service-part={kind}>
+      {/* Whatever a part passes never shows through a theme's clear cards. */}
+      <rect {...{ x, y, width, height }} rx={radius} fill={color.ground} />
+      <SteadyRect
+        data-module={isNew ? undefined : id}
+        data-replacement={isNew ? id : undefined}
+        data-removed-original={isRemoved ? id : undefined}
+        {...{ x, y, width, height }}
+        rx={radius}
+        fill={color.surface}
+        stroke={isNew ? accent : color.line}
+        strokeWidth={stroke}
       />
-      <LabelSlots labels={[[module.label, x + 10, y + 24, 116, 14, 5]]} />
-      <SketchedShape
-        shape={{ kind: "path", d: `M${x + 60} ${y} v-8 h16 v8` }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={tokens.color.accentAlt}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+      <ServiceModuleLabel
+        {...{ fieldPath, type }}
+        text={label}
+        place={{ x, y }}
+        outline={{ radius, stroke: stroke / 2 }}
       />
+      <ServiceModuleHandle place={{ x, y }} isQuiet={isRemoved} />
     </g>
   );
 }

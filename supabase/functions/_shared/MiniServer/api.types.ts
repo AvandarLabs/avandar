@@ -38,6 +38,8 @@ export type ValidPathParams<Pattern extends `/${string}`> = {
 
 type ValidRouteAPI<Path extends URLPathPattern> = {
   returnType: ValidReturnType;
+  /** Client payload for a handler returning HTTP 204 with no body. */
+  clientReturnType?: null;
   pathParams?: ValidPathParams<Path>;
   queryParams?: Record<string, unknown>;
   body?: ValidBody;

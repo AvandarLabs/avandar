@@ -1,30 +1,31 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ConversationPerson } from "./ConversationPerson/ConversationPerson";
-import { WaitingSpace } from "./WaitingSpace";
+import type { SupporterPose } from "./getConversationSceneFromFrame";
 import type { Input } from "./PrivateCaseConversation.schema";
+import type { SeatedRole, SeatLabel } from "./useSeatLabels";
 import type { ReactNode } from "react";
 
-type Props = { frame: number; input: Input; accent: string };
+type Props = {
+  input: Input;
+  seatLabels: Record<SeatedRole, SeatLabel>;
+  supporter: SupporterPose;
+  supporterOpacity: number;
+  accent: string;
+};
 
-/** Inset visibility changes neither the meeting roles nor the walking path. */
+/** All three people, in front of both rooms and the wall between them. */
 export function ConversationPeople({
-  frame,
-  input,
-  accent,
+  input: { people },
+  ...shared
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const opacity = input.showWaitingSupporter ? 1 : 1 - motion.reveal(frame, 84);
   return (
     <g>
-      <WaitingSpace input={input} opacity={opacity} />
-      {input.people.map((person) => {
+      {people.map((person, index) => {
         return (
           <ConversationPerson
             key={person.id}
             person={person}
-            frame={frame}
-            waitingOpacity={opacity}
-            accent={accent}
+            index={index}
+            {...shared}
           />
         );
       })}

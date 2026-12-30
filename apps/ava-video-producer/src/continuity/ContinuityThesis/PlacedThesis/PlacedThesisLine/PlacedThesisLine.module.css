@@ -1,0 +1,5 @@
+/* Covers the stage, so a row keeps its place when its paragraph moves in. */
+.placedThesisLine {
+  inset: 0;
+  position: absolute;
+}

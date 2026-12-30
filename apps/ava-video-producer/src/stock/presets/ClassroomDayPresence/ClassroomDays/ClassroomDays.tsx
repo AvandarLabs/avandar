@@ -1,7 +1,4 @@
-import { Text } from "../../../graphics-common/Text";
 import { FitText } from "../../../primitives/FitText/FitText";
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClassroomDay } from "./ClassroomDay";
 import type { Input } from "../ClassroomDayPresence.schema";
 import type { ReactNode } from "react";
@@ -26,6 +23,7 @@ export function ClassroomDays({
       })}
       <FitText
         text={input.caption}
+        fit={{ slotId: "caption", fieldPath: ["caption"] }}
         x={32}
         y={124}
         width={896}

@@ -1,68 +1,65 @@
-import { propEq } from "@avandar/utils";
-import { Motion } from "../../../../motion";
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getExclusionFromFrame } from "../getExclusionFromFrame";
-import { SubscriptionRecords } from "./SubscriptionRecords";
+import { getSubscriptionTotals } from "../getSubscriptionTotals";
+import { SUBSCRIPTION_CUES } from "../subscriptionCues.constants";
+import { getSubscriptionPlace } from "../subscriptionLayoutHelpers";
+import { SubscriptionPanel } from "./SubscriptionPanel";
+import { SubscriptionRows } from "./SubscriptionRows";
+import { SubscriptionTotalsLabels } from "./SubscriptionTotalsLabels";
+import { SubscriptionValueName } from "./SubscriptionValueName";
+import { SubscriptionViewName } from "./SubscriptionViewName";
+import { useSubscriptionPanel } from "./useSubscriptionPanel";
 import type { Input } from "../FilterSubscriptionScope.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  view: Input["views"][number];
-  index: number;
-  input: Input;
-  frame: number;
-  accent: string;
-};
+type Props = { input: Input; index: number; frame: number };
 
-/** Frames between neighbouring views appearing. */
-const VIEW_STAGGER_FRAMES = 3;
+/** The latest a stagger of the theme lets the last view start. */
+const LATEST_START = 21;
 
-/** Frames a view takes to fade in. */
-const VIEW_FRAMES = 25;
-
-/** One view retains the common denominator unless it subscribes. */
+/** One view of the records, with the totals of the rows that count in it. */
 export function SubscriptionView({
-  view,
-  index,
   input,
+  index,
   frame,
-  accent,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const x = 48 + index * (864 / input.views.length),
-    width = 864 / input.views.length - 18;
-  const progress = getExclusionFromFrame({ frame, motion });
-  const rows =
-    view.subscribed && progress === 1
-      ? input.records.filter(propEq("category", input.selectedCategory))
-      : input.records;
-  const sum = rows.reduce((total, record) => {
-    return total + record.value;
-  }, 0);
+  const { stagger } = GraphicThemeHooks.useGraphicMotion();
+  const view = input.views[index];
+  const { metric } = input;
+  const totals = getSubscriptionTotals({ input, view, frame });
+  const place = getSubscriptionPlace({ input, index });
+  const panel = useSubscriptionPanel(place);
+  const { views: start, viewsEnd } = SUBSCRIPTION_CUES;
+  const delay = index * stagger.list || 0;
   return (
-    <g
+    <CueFadeIn
       data-view={view.id}
-      data-count={rows.length}
-      data-sum={sum}
-      data-value-unit={input.metric.valueUnit}
-      data-count-unit={input.metric.countUnit}
-      opacity={Motion.ramp({
-        frame,
-        at: 13 + index * motion.scaleStagger(VIEW_STAGGER_FRAMES),
-        dur: motion.scale(VIEW_FRAMES),
-        easing: motion.reveal.easing,
-      })}
+      data-count={totals.records.length}
+      data-sum={totals.sum}
+      data-value-unit={metric.valueUnit}
+      data-count-unit={metric.countUnit}
+      frame={frame}
+      cue={Math.min(start + delay, LATEST_START)}
+      last={viewsEnd}
+      step="reveal"
     >
-      <SubscriptionRecords
-        view={view}
-        input={input}
-        frame={frame}
-        accent={accent}
-        x={x}
-        width={width}
-        rows={rows}
-        sum={sum}
+      <SubscriptionPanel panel={panel} totalsTop={place.totalsTop} />
+      <SubscriptionViewName
+        {...{ panel, views: input.views }}
+        viewIndex={index}
       />
-    </g>
+      <SubscriptionValueName
+        {...{ panel, text: metric.valueLabel }}
+        viewIndex={index}
+      />
+      <SubscriptionRows
+        {...{ input, frame, totals, place, panel }}
+        viewIndex={index}
+      />
+      <SubscriptionTotalsLabels
+        {...{ input, totals, panel }}
+        viewIndex={index}
+      />
+    </CueFadeIn>
   );
 }

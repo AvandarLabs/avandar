@@ -70,7 +70,7 @@ export const CHANGED_INPUT: Input = {
   installations: [
     {
       id: "awning",
-      label: "Proposed awning",
+      label: "Street awning",
       zoneId: "stop",
       kind: "awning",
       addedShadeM2: 60,

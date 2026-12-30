@@ -7,6 +7,7 @@ import {
   createSpatialEnvelopeResult,
   SCHOOL_POSITION,
 } from "@/clients/maps/MapSnapshot/compileMapSnapshot/compileMapSnapshot.fixtures";
+import { MapSnapshotJson } from "@/clients/maps/MapSnapshot/MapSnapshotJson/MapSnapshotJson";
 import { buildJitterSeed } from "@/views/GisApp/layers/buildJitterSeed/buildJitterSeed";
 import { jitterCoordinate } from "@/views/GisApp/layers/jitterCoordinate/jitterCoordinate";
 import {
@@ -114,6 +115,26 @@ export async function compileTestSnapshot(
     },
     placesDatasetIds: options.placesDatasetIds ?? new Set(),
   });
+}
+
+/** Publishes `layer` and reads it back from the file the public page loads. */
+export async function publishAndRead(
+  compileFn: typeof compileMapSnapshot,
+  layer: MapLayer.T,
+): Promise<{ fileText: string; stored: MapSnapshot }> {
+  const fileText = MapSnapshotJson.toJson(
+    await compileTestSnapshot(compileFn, [layer]),
+  );
+  return { fileText, stored: MapSnapshotJson.fromJson(fileText) };
+}
+
+/** Reads the color a snapshot stores for its first layer, a circle layer. */
+export function getStoredColor(snapshot: MapSnapshot): MapLayer.Color {
+  const { symbology } = snapshot.config.layers[0]!;
+  if (symbology.type !== "circle") {
+    throw new Error("Expected the published layer to draw circles");
+  }
+  return symbology.color;
 }
 
 /** Reads features of the indexed layer from a compiled snapshot. */

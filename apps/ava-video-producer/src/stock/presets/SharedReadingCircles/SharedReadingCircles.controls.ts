@@ -290,7 +290,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.shared-reading-circles.controls.showGroupCounts.help",
       message:
-        "Show each group size over the full learner array length and the separate physical book inventory. boolean; counts derive only from supplied arrays",
+        "Show how many books and learners there are and, at each open book, how many of the class read it. The numbers of the readers stay either way. boolean; counts derive only from supplied arrays",
     },
   },
   {

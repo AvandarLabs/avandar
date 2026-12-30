@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.map-cluster-unfold.description
   message:
-    Several fixed point records gather into authored map clusters at one zoom
-    state. The clusters unfold into their original members when the view changes,
-    preserving every identity and the total count.
+    Numbered points on a map move into their authored groups, which show how many
+    they hold, and return to their own places. The list beside the map and the total
+    stay the same throughout.
 category:
   id: motionAtlas.map-cluster-unfold.category
   message: Map clustering
@@ -23,12 +23,14 @@ creativeDirection:
   id: motionAtlas.map-cluster-unfold.creativeDirection
   message:
     React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-52 draw all points on a schematic map. Frames 53-82 contract members into their
-    supplied cluster centers with derived count labels. Frames 82-99 hold the exact
-    grouped positions and visible counts. Stationary coincident locations retain count
-    badges throughout movement. Frames 99-139 expand the same identities back to their
-    original points while a total ledger stays fixed. Hold at frames 140-165; fade to
+    This is schematic local geography with no real basemap. Frames 12-44 bring in the
+    numbered points, the list beside the map and the total, which never changes. Frames
+    45-77 move the points toward the supplied middles of their groups while small rings
+    keep their true places. At frame 78 the heading changes and every group shows its
+    count, on the map and under its name, with the numbers of its points. Frames 78-103
+    hold. At frame 104 the counts go, the heading reads Unfolding, and the same points
+    return on the same courses. From frame 137 the picture is the one of frame 44 again.
+    Points that share a place keep one mark and one count. Hold to frame 165; fade to
     the same opaque ground at frames 166-179 for an editorial loop.
 intent:
   id: motionAtlas.map-cluster-unfold.intent
@@ -94,35 +96,35 @@ notFor:
       distinct visible marks when IDs are enabled.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 11
     description:
       id: motionAtlas.map-cluster-unfold.motionBeats.0
-      message: Reveal the schematic scene.
-  - startFrame: 13
-    endFrame: 52
+      message: Reveal the map and its headings.
+  - startFrame: 12
+    endFrame: 44
     description:
       id: motionAtlas.map-cluster-unfold.motionBeats.1
-      message: Draw every source point at its authored coordinates.
-  - startFrame: 53
-    endFrame: 82
+      message: Bring in every point with its number, the list beside the map and the total.
+  - startFrame: 45
+    endFrame: 77
     description:
       id: motionAtlas.map-cluster-unfold.motionBeats.2
-      message: Contract the same points into supplied cluster centers with derived counts.
-  - startFrame: 82
-    endFrame: 99
+      message: Move the points toward their groups while small rings keep their true places.
+  - startFrame: 78
+    endFrame: 103
     description:
       id: motionAtlas.map-cluster-unfold.motionBeats.groupedHold
-      message: Hold exact grouped coordinates with visible derived map counts.
-  - startFrame: 99
-    endFrame: 139
+      message: Change the heading and show the count and the members of each group.
+  - startFrame: 104
+    endFrame: 136
     description:
       id: motionAtlas.map-cluster-unfold.motionBeats.3
-      message: Expand the same identities back to their original coordinates.
-  - startFrame: 140
+      message: Drop the counts and move the same points back on the same courses.
+  - startFrame: 137
     endFrame: 165
     description:
       id: motionAtlas.map-cluster-unfold.motionBeats.4
-      message: Hold the complete resolved relationship.
+      message: Hold every point in its own place under the first heading.
   - startFrame: 166
     endFrame: 179
     description:

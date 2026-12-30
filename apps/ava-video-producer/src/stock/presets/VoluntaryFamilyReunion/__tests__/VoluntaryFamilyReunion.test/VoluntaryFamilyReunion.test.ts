@@ -147,12 +147,12 @@ test("six emitted heads remain separated and turn toward the meeting", () => {
 test("I5 every authored member arrives inside the actual meeting structure", () => {
   fixtures.forEach(({ input }) => {
     const markup = _render({ frame: 150, input: input });
-    const structure = markup.match(
-      /d="M70 405 H890 M([^ ]+) 340 V405 M([^ ]+) 340 V405/,
+    const roof = markup.match(
+      /<path data-meeting-roof[^>]*d="M([^ ]+) \S+ L\S+ \S+ L([^ ]+) /,
     );
-    assert.ok(structure);
-    const left = Number(structure[1]),
-      right = Number(structure[2]);
+    assert.ok(roof);
+    const left = Number(roof[1]),
+      right = Number(roof[2]);
     const heads = [
       ...markup.matchAll(/<g data-member="[^"]*"[^>]*>(.*?)<\/g>/g),
     ].map((member) => {

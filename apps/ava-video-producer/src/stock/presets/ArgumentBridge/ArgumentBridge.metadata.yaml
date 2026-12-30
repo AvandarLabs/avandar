@@ -22,11 +22,13 @@ prompt:
 creativeDirection:
   id: motionAtlas.argument-bridge.creativeDirection
   message:
-    Two or three premise strips arrive separately along the lower third. Their ends
-    extend and join into a single bridge deck, with a central connector label appearing
-    only once the premises are readable. The conclusion rises onto that deck and holds
-    above all visible premises. Nothing is transported through the bridge; it is an
-    explicit visual model of an argument's support.
+    Two or three premise cards arrive as equals, with what they have in common in a
+    strip of its own under them. Once they are read, one rail grows over all of them,
+    with a short post per premise if asked for. Only the joined rail sends up the
+    connective, and only then does the conclusion rise off it. A suggestion is dashed
+    and has no posts, and a requirement has brackets around the rail's ends. Nothing is
+    transported through the bridge; it is an explicit visual model of an argument's
+    support.
 intent:
   id: motionAtlas.argument-bridge.intent
   message: Show which stated reasons support an authored conclusion.
@@ -34,7 +36,7 @@ distinction:
   id: motionAtlas.argument-bridge.distinction
   message:
     Unlike source-merge, premises remain separate and readable as reasons rather
-    than moving as data into a destination. The deck and relationship text distinguish
+    than moving as data into a destination. The rail and relationship text distinguish
     logical support from transport or aggregation.
 tags:
   - id: motionAtlas.argument-bridge.tags.0
@@ -83,22 +85,36 @@ notFor:
     message: Support geometry is rhetorical and carries no confidence score or evidence weight.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 45
     description:
       id: motionAtlas.argument-bridge.motionBeats.0
-      message: Establish the authored starting arrangement.
-  - startFrame: 36
-    endFrame: 107
+      message: The premise cards and the heading under them arrive and are read.
+  - startFrame: 46
+    endFrame: 84
     description:
       id: motionAtlas.argument-bridge.motionBeats.1
       message:
-        Two or three premise strips arrive separately along the lower third. Their ends
-        extend and join into a single bridge deck, with a central connector label
-        appearing only once the premises are readable. The conclusion rises onto that
-        deck and holds above all visible premises. Nothing is transported through the
-        bridge; it is an explicit visual model of an argument's support.
-  - startFrame: 108
-    endFrame: 167
+        One rail grows over every card, with a post per premise if enabled, and is
+        joined.
+  - startFrame: 85
+    endFrame: 98
     description:
       id: motionAtlas.argument-bridge.motionBeats.2
-      message: Hold the resolved authored relationships before the shared exit.
+      message:
+        A stub grows from the joined rail to the connective's place. A requirement
+        gets its brackets.
+  - startFrame: 99
+    endFrame: 110
+    description:
+      id: motionAtlas.argument-bridge.motionBeats.3
+      message: The connective says how the premises carry the conclusion.
+  - startFrame: 111
+    endFrame: 130
+    description:
+      id: motionAtlas.argument-bridge.motionBeats.4
+      message: The conclusion rises off the connective on a stub of its own.
+  - startFrame: 131
+    endFrame: 167
+    description:
+      id: motionAtlas.argument-bridge.motionBeats.5
+      message: Hold the whole argument before the shared exit.

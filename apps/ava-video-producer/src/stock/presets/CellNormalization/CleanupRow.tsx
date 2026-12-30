@@ -1,9 +1,11 @@
-import { Motion } from "../../../motion";
-import { StockRect } from "../../primitives/StockRect";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CleanupCells } from "./CleanupCells";
 import { CleanupRowCopy } from "./CleanupRowCopy";
+import { CLEANUP_ROW_GRID, getCleanupEditSpan } from "./getCleanupEditSpan";
 import type { Input } from "./CellNormalization.schema";
+import type { RowTextPlacement } from "./CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -13,11 +15,73 @@ type Props = {
   input: Input;
   accent: string;
 };
-/** Frames a changed cell takes to cross-fade to its replacement. */
-const EDIT_FRAMES = 64;
 /** A row's corner before the corner style scales it. */
 const ROW_CORNER = 3;
-/** Each row remains anchored while only its changed data crossfades. */
+const ROW_RECT = { x: 64, y: 0, width: 832, height: CLEANUP_ROW_GRID.height };
+
+function _getRowText({
+  index,
+  radius,
+  strokeWidth,
+}: Readonly<{
+  index: number;
+  radius: number;
+  strokeWidth: number;
+}>): RowTextPlacement {
+  const { x: left, y: top, width, height } = ROW_RECT;
+  return {
+    index,
+    container: { left, top, width, height, radius, stroke: strokeWidth / 2 },
+    offset: { x: 0, y: CLEANUP_ROW_GRID.top + index * CLEANUP_ROW_GRID.pitch },
+  };
+}
+
+function _getRowCues({
+  input,
+  row,
+  index,
+  frame,
+}: Readonly<Omit<Props, "accent">>) {
+  const changed = row.before !== row.after;
+  const changedCount = input.rows.filter((item) => {
+    return item.before !== item.after;
+  }).length;
+  const changedIndex = input.rows.slice(0, index).filter((item) => {
+    return item.before !== item.after;
+  }).length;
+  const { from, to } = getCleanupEditSpan(
+    changedIndex,
+    Math.max(1, changedCount),
+  );
+  const replaced = changed && frame >= to;
+  return { replaced, marking: changed && frame >= from && !replaced };
+}
+
+function _getEntranceOpacity({
+  frame,
+  index,
+  rowCount,
+  motion,
+}: Readonly<{
+  frame: number;
+  index: number;
+  rowCount: number;
+  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
+}>): number {
+  const stagger = Number.isFinite(motion.stagger.list)
+    ? motion.stagger.list
+    : 0;
+  // Leave eight frames for the last row before the retained values reveal.
+  const from = 11 + index * Math.min(stagger, (43 - 8 - 11) / (rowCount - 1));
+  return getSteadyProgress({
+    frame,
+    from,
+    to: Math.min(43, from + 1 + motion.word),
+    easing: motion.reveal.easing,
+  });
+}
+
+/** An anchored row marks changes before switching its full value. */
 export function CleanupRow({
   row,
   index,
@@ -28,37 +92,36 @@ export function CleanupRow({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const edit =
-    row.before !== row.after
-      ? Motion.ramp({
-          frame,
-          at: 40 + index * motion.stagger.list,
-          dur: motion.scale(EDIT_FRAMES),
-          easing: motion.travel.easing,
-        })
-      : 0;
+  const { replaced, marking } = _getRowCues({ input, row, index, frame });
+  const strokeWidth = Math.min(3, scales.stroke(tokens.stroke.hairline));
+  const rowText = _getRowText({
+    index,
+    radius: scales.corner(ROW_CORNER),
+    strokeWidth,
+  });
   return (
     <g
       data-cleanup-row={row.id}
-      transform={`translate(0 ${142 + index * 88})`}
-      opacity={motion.reveal(frame, 12 + index * motion.stagger.list)}
+      transform={`translate(0 ${rowText.offset.y})`}
+      opacity={_getEntranceOpacity({
+        frame,
+        index,
+        rowCount: input.rows.length,
+        motion,
+      })}
     >
-      <StockRect
-        x={64}
-        y={0}
-        width={832}
-        height={82}
-        rx={scales.corner(ROW_CORNER)}
+      <SteadyRect
+        {...ROW_RECT}
+        rx={rowText.container.radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
+        strokeWidth={strokeWidth}
       />
       <CleanupCells
-        row={row}
-        edit={edit}
+        {...{ row, marking, replaced, rowText, accent }}
         showWhitespace={input.showWhitespace}
-        accent={accent}
       />
-      <CleanupRowCopy row={row} input={input} frame={frame} />
+      <CleanupRowCopy row={row} input={input} frame={frame} rowText={rowText} />
     </g>
   );
 }

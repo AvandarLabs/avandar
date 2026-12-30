@@ -1,9 +1,9 @@
-import { Motion } from "../../../../motion";
 import { FitText } from "../../../primitives/FitText/FitText";
+import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getSocketPointFromIndex } from "../getSocketPointFromIndex";
 import { LeaseCollar } from "../LeaseCollar";
-import { EXPIRY_CUE } from "../leaseShape";
+import { LEASE_SETUP } from "../leaseShape";
 import { SocketRing } from "./SocketRing";
 import type { Input } from "../ExpiringLease.schema";
 import type { ReactNode } from "react";
@@ -14,6 +14,8 @@ type Props = {
   input: Input;
   frame: number;
   accent: string;
+  occupied: boolean;
+  elapsed: number;
 };
 const LABEL = {
   y: 100,
@@ -33,46 +35,48 @@ const LABEL = {
   | "breakLongWords"
   | "normalizeWhitespace"
 >;
-/** Frames the holder's socket takes to open at expiry. */
-const OPEN_FRAMES = 8;
-/** Expiry opens a socket while preserving its previous empty location. */
+/** Only the occupied socket paints the active ring and countdown. */
 export function LeaseSocket({
   participant,
   index,
   input,
   frame,
   accent,
+  occupied,
+  elapsed,
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const { x, y } = getSocketPointFromIndex({
     index,
     numParticipants: input.participants.length,
   });
-  const isHolder = participant.id === input.holderId;
-  const opening = isHolder
-    ? Motion.ramp({
-        frame,
-        at: EXPIRY_CUE,
-        dur: motion.scale(OPEN_FRAMES),
-        easing: motion.exit.easing,
-      })
-    : 0;
-  const collarProps = { input, frame, x, y, accent };
+  const opacity = getSteadyProgress({
+    frame,
+    from: LEASE_SETUP - 1,
+    to: LEASE_SETUP + Math.min(16, motion.word),
+    easing: motion.reveal.easing,
+  });
   return (
-    <g opacity={motion.reveal(frame, 14 + index * motion.stagger.list)}>
+    <g opacity={opacity}>
       <g
         data-socket={participant.id}
-        data-socket-owner={
-          isHolder && frame < EXPIRY_CUE ? participant.id : undefined
-        }
+        data-socket-owner={occupied ? participant.id : undefined}
       >
-        <SocketRing x={x} y={y} opening={opening} />
+        <SocketRing x={x} y={y} occupied={occupied} />
       </g>
-      {isHolder && input.showLifetime ? (
-        <LeaseCollar {...collarProps} />
+      {occupied && input.showLifetime ? (
+        <LeaseCollar {...{ input, elapsed, x, y, accent }} />
       ) : undefined}
       {input.showLabels ? (
-        <FitText {...LABEL} text={participant.label} x={x} />
+        <FitText
+          {...LABEL}
+          text={participant.label}
+          x={x}
+          fit={{
+            slotId: `participants.${index}.label`,
+            fieldPath: ["participants", index, "label"],
+          }}
+        />
       ) : undefined}
     </g>
   );

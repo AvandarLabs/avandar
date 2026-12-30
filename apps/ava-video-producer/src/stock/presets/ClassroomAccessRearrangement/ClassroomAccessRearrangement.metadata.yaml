@@ -18,19 +18,25 @@ useWhen:
 prompt:
   id: motionAtlas.classroom-access-rearrangement.prompt
   message:
-    Reveal a crowded row arrangement with the same learners waiting at its edge.
-    Pull desks apart to make a clear schematic approach, rotate the shared table toward
-    the group, and reveal the selected teaching-surface adaptations. Move every learner
-    into the common activity space; retain the selected access cues during the hold. Do
-    not transform bodies or separate one learner into a distant special zone. Fade out.
+    Show a crowded row of desks across the way in, with the learners waiting outside.
+    Part the desks to both walls, then turn the shared table toward the group and set
+    the words of the board larger, each only if selected, and name each change when it
+    is complete. Once the room is at rest, change its label, open the edge of the floor
+    at the entrance and draw the approach. Only then let the learners go in, one after
+    another, the first one on wheels ahead, along clear ways to their places around the
+    table. Hold the full group. Do not transform bodies or separate one learner into a
+    distant special zone. Fade out.
 creativeDirection:
   id: motionAtlas.classroom-access-rearrangement.creativeDirection
   message:
-    Reveal a crowded row arrangement with the same learners waiting at its edge.
-    Pull desks apart to make a clear schematic approach, rotate the shared table toward
-    the group, and reveal the selected teaching-surface adaptations. Move every learner
-    into the common activity space; retain the selected access cues during the hold. Do
-    not transform bodies or separate one learner into a distant special zone. Fade out.
+    Show a crowded row of desks across the way in, with the learners waiting outside.
+    Part the desks to both walls, then turn the shared table toward the group and set
+    the words of the board larger, each only if selected, and name each change when it
+    is complete. Once the room is at rest, change its label, open the edge of the floor
+    at the entrance and draw the approach. Only then let the learners go in, one after
+    another, the first one on wheels ahead, along clear ways to their places around the
+    table. Hold the full group. Do not transform bodies or separate one learner into a
+    distant special zone. Fade out.
 intent:
   id: motionAtlas.classroom-access-rearrangement.intent
   message:
@@ -96,33 +102,38 @@ notFor:
       real learner's complete access requirements.
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 32
     description:
       id: motionAtlas.ClassroomAccessRearrangement.beat.0
-      message: Reveal the crowded row of desks and stable walking or wheeled participant icons.
-  - startFrame: 36
-    endFrame: 75
+      message:
+        A row of desks stands across the closed floor of the activity. The learners, on
+        foot or on wheels, wait outside with the numbers of their roster.
+  - startFrame: 33
+    endFrame: 69
     description:
       id: motionAtlas.ClassroomAccessRearrangement.beat.1
       message:
-        Pull desks apart, rotate the shared table only if selected, and reveal the
-        selected larger board text.
-  - startFrame: 76
-    endFrame: 95
+        The desks part to both walls, the table turns only if it is shared, and the
+        words on the board grow only if large print is selected. Each change is named
+        when it is complete.
+  - startFrame: 70
+    endFrame: 81
     description:
       id: motionAtlas.ClassroomAccessRearrangement.beat.2
       message:
-        Learners enter through cleared side lanes while their keyed roster remains
-        readable.
-  - startFrame: 96
-    endFrame: 107
+        The room is at rest and gets its new label. The edge of the floor opens at the
+        entrance, and the optional approach is drawn through it.
+  - startFrame: 82
+    endFrame: 119
     description:
       id: motionAtlas.ClassroomAccessRearrangement.beat.3
       message:
-        Finish the selected shared-circle or open-horseshoe arrangement inside the same
-        common activity.
-  - startFrame: 108
+        The learners go in one after another, the first one on wheels ahead, to their
+        places in the selected shared circle or open horseshoe.
+  - startFrame: 120
     endFrame: 179
     description:
       id: motionAtlas.ClassroomAccessRearrangement.beat.4
-      message: Retain every learner and selected adaptation through the shared fade.
+      message:
+        Hold the whole group at the same activity in the changed room through the
+        shared fade.

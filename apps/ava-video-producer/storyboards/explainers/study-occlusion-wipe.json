@@ -2,7 +2,7 @@
   "version": 1,
   "id": "occlusion-wipe",
   "title": "Occlusion wipe",
-  "description": "Cover a scene boundary with a moving opaque edge, retaining an opaque background throughout.",
+  "description": "Cover one finished diagram with an opaque band and uncover the next, while the titles swap whole in a still lane above it.",
   "sourceNotes": [
     "Extracted from product-to-qetl; uses the same continuity renderer and typed content contracts.",
     "Reusable geometry, timing and editorial relationships. Product state remains scripted demonstration data."
@@ -30,6 +30,7 @@
             "id": "example-0",
             "title": "One source becomes part of a question.",
             "subtitle": "Connected-source integration is the architectural explanation.",
+            "titleClearBefore": 0,
             "content": {
               "kind": "stock",
               "request": {
@@ -77,41 +78,16 @@
                   "ease": "glide"
                 },
                 {
-                  "at": 81,
-                  "x": 290,
-                  "y": 275,
-                  "zoom": 1.7,
-                  "ease": "push"
-                },
-                {
-                  "at": 136,
-                  "x": 290,
-                  "y": 275,
-                  "zoom": 1.7,
-                  "ease": "glide"
-                },
-                {
-                  "at": 150,
-                  "x": 650,
-                  "y": 325,
-                  "zoom": 1.7,
-                  "ease": "whip"
-                },
-                {
-                  "at": 198,
-                  "x": 650,
-                  "y": 325,
-                  "zoom": 1.7,
-                  "ease": "glide"
-                },
-                {
-                  "at": 226,
-                  "x": 480,
-                  "y": 300,
-                  "zoom": 1,
+                  "at": 134,
+                  "x": 535,
+                  "y": 303,
+                  "zoom": 1.15,
                   "ease": "glide"
                 }
-              ]
+              ],
+              "cameraOptions": {
+                "shutterAngle": 0
+              }
             },
             "duration": 240,
             "transition": {
@@ -154,6 +130,10 @@
                 }
               },
               "settleFrame": 150,
+              "clock": {
+                "holdFrame": 45,
+                "releaseAt": 24
+              },
               "camera": [
                 {
                   "at": 0,
@@ -170,46 +150,26 @@
                   "ease": "glide"
                 },
                 {
-                  "at": 81,
+                  "at": 114,
                   "x": 480,
-                  "y": 210,
-                  "zoom": 1.65,
-                  "ease": "push"
-                },
-                {
-                  "at": 136,
-                  "x": 480,
-                  "y": 210,
-                  "zoom": 1.65,
-                  "ease": "glide"
-                },
-                {
-                  "at": 150,
-                  "x": 660,
-                  "y": 360,
-                  "zoom": 1.8,
-                  "ease": "whip"
-                },
-                {
-                  "at": 198,
-                  "x": 660,
-                  "y": 360,
-                  "zoom": 1.8,
-                  "ease": "glide"
-                },
-                {
-                  "at": 226,
-                  "x": 480,
-                  "y": 300,
-                  "zoom": 1,
+                  "y": 305,
+                  "zoom": 1.1,
                   "ease": "glide"
                 }
-              ]
+              ],
+              "cameraOptions": {
+                "shutterAngle": 0
+              }
             },
             "duration": 240,
             "transition": {
               "kind": "wipe",
-              "frames": 24
+              "frames": 24,
+              "scope": "body",
+              "titleFrom": 0.58,
+              "band": {
+                "width": 240
+              }
             }
           }
         ]
@@ -222,7 +182,7 @@
       "shotId": "explanation",
       "startFrame": 15,
       "endFrame": 205,
-      "text": "Keep a meaningful object or relationship in view.",
+      "text": "Close one view before opening the next.",
       "beatId": "example-0"
     },
     {
@@ -230,7 +190,7 @@
       "shotId": "explanation",
       "startFrame": 39,
       "endFrame": 205,
-      "text": "Let the next scene continue the explanation.",
+      "text": "Then give the new question the whole stage.",
       "beatId": "example-1"
     }
   ],

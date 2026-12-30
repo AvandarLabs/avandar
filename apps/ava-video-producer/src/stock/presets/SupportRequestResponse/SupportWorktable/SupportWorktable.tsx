@@ -15,7 +15,10 @@ export function SupportWorktable(props: Readonly<Props>): ReactNode {
 
   return (
     <g opacity={presentation.motion.reveal(props.frame, 16)}>
-      <LabelSlots labels={[[props.input.task.label, 320, 238, 290, 16, 3]]} />
+      <LabelSlots
+        fits={[{ slotId: "task.label", fieldPath: ["task", "label"] }]}
+        labels={[[props.input.task.label, 320, 238, 290, 16, 3]]}
+      />
       <SupportTaskBody {...presentation} />
       <SupportTaskMark {...presentation} />
       <SketchedShape

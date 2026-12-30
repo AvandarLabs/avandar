@@ -16,8 +16,10 @@ export function assertEverySectionRetainsItsFinalView({
   input,
 }: Readonly<{ finalView: string; input: Readonly<Input> }>): void {
   const chosen = { ...input, finalView: finalView as Input["finalView"] };
-  const setup = _render({ frame: 36, input: chosen }),
-    middle = _render({ frame: 78, input: chosen }),
+  // Loose, on the way into the report, bound, and landed in the tray.
+  const setup = _render({ frame: 42, input: chosen }),
+    middle = _render({ frame: 50, input: chosen }),
+    bound = _render({ frame: 73, input: chosen }),
     hold = _render({ frame: 150, input: chosen });
   assert.deepEqual(
     [...hold.matchAll(/data-page="([^"]*)"/g)].map((match) => {
@@ -29,15 +31,16 @@ export function assertEverySectionRetainsItsFinalView({
     (hold.match(/data-page-paper=/g) ?? []).length,
     input.sections.length,
   );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: SvgAttributes.fromMarker({
-        markup: setup,
-        marker: "page-paper",
+  ["page-paper", "header-paper"].forEach((marker) => {
+    assert.equal(
+      SvgAttributes.getNumberFromMarkup({
+        attributes: SvgAttributes.fromMarker({ markup: setup, marker }),
+        name: "width",
       }),
-      name: "width",
-    }),
-    740,
-  );
+      740,
+      marker,
+    );
+  });
+  _assertEverySectionRetainsItsMiddle({ middle, hold: bound, input });
   _assertEverySectionRetainsItsMiddle({ middle, hold, input });
 }

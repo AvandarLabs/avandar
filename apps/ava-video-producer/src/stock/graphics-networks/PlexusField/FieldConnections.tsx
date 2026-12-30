@@ -10,7 +10,17 @@ type Props = Drawing;
 export function FieldConnections(props: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="heading" x={props.margin} y={HEADING_Y}>
+      <Text
+        role="heading"
+        x={props.margin}
+        y={HEADING_Y}
+        fit={{
+          slotId: "heading",
+          fieldPath: ["heading"],
+          width: 832,
+          classicReference: { fontId: "arial", fontSize: 22, width: 832 },
+        }}
+      >
         {props.input.heading}
       </Text>
       {props.input.showConnections

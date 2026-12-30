@@ -1,0 +1,12 @@
+/*
+ * The text and its input share padding and a 1px border so swapping between
+ * them does not move anything. The negative inline margin pulls that padding
+ * outside the box, so the text lines up with the content around it and only
+ * the hover background reaches past it.
+ */
+.editableDisplayTextWrapper {
+  --editable-text-inset: calc(0.375rem * var(--mantine-scale) + 1px);
+
+  max-width: 100%;
+  min-width: 0;
+}

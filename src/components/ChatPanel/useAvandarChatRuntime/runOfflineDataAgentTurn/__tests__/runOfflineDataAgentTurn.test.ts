@@ -105,9 +105,9 @@ describe("runOfflineDataAgentTurn", () => {
             : { app: "data-explorer" };
         },
       );
-      askMock.mockImplementation(async (text: string) => {
+      askMock.mockImplementation(async ({ message }: { message: string }) => {
         return {
-          text: text.includes("Newest") ? "Newest answer" : "Older answer",
+          text: message.includes("Newest") ? "Newest answer" : "Older answer",
         };
       });
       const olderTurn = _createTurnOptions({
@@ -193,11 +193,14 @@ describe("runOfflineDataAgentTurn", () => {
   });
 
   it("runs the agent on the offline bundle through the engine store", async () => {
-    await runOfflineDataAgentTurn(_createTurnOptions({ chatGeneration: 2 }));
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({ chatGeneration: 2, workspaceSlug: "acme" }),
+    );
 
     const options = _lastAgentOptions();
     expect(options.models).toEqual(LocalChatModel.OFFLINE_BUNDLE);
     expect(options.llm).toBe(OfflineChatEngineStore);
+    expect(options.workspaceSlug).toBe("acme");
     expect(
       options.datasets.map((dataset) => {
         return dataset.name;
@@ -232,6 +235,15 @@ describe("runOfflineDataAgentTurn", () => {
   it("keeps one agent for every turn of a conversation", async () => {
     await runOfflineDataAgentTurn(_createTurnOptions({ chatGeneration: 4 }));
     await runOfflineDataAgentTurn(_createTurnOptions({ chatGeneration: 4 }));
+
+    expect(createOfflineDataAgentMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates one agent for two first turns sent at once", async () => {
+    await Promise.all([
+      runOfflineDataAgentTurn(_createTurnOptions({ chatGeneration: 40 })),
+      runOfflineDataAgentTurn(_createTurnOptions({ chatGeneration: 40 })),
+    ]);
 
     expect(createOfflineDataAgentMock).toHaveBeenCalledTimes(1);
   });
@@ -298,7 +310,8 @@ describe("runOfflineDataAgentTurn", () => {
       }),
     );
 
-    const askedText: string = askMock.mock.calls[0]![0];
+    const askedText = (askMock.mock.calls[0]![0] as { message: string })
+      .message;
     expect(askedText.startsWith("<current_page>")).toBe(true);
     expect(askedText).toContain("COVID 2022");
   });
@@ -309,7 +322,9 @@ describe("runOfflineDataAgentTurn", () => {
       _onPage({ app: "data-explorer", explorer: { resultColumns: [] } }),
     );
 
-    expect(askMock.mock.calls[0]![0]).toBe("How many cases?");
+    expect((askMock.mock.calls[0]![0] as { message: string }).message).toBe(
+      "How many cases?",
+    );
   });
 
   it("sends a follow-up the query on screen, then an unchanged line", async () => {
@@ -329,9 +344,15 @@ describe("runOfflineDataAgentTurn", () => {
     await runOfflineDataAgentTurn(turn, _onPage(withQuery));
     await runOfflineDataAgentTurn(turn, _onPage(withQuery));
 
-    expect(askMock.mock.calls[0]![0]).not.toContain("<current_page>");
-    expect(askMock.mock.calls[1]![0]).toContain("Query on screen:");
-    expect(askMock.mock.calls[2]![0]).toContain(
+    expect(
+      (askMock.mock.calls[0]![0] as { message: string }).message,
+    ).not.toContain("<current_page>");
+    expect(
+      (askMock.mock.calls[1]![0] as { message: string }).message,
+    ).toContain("Query on screen:");
+    expect(
+      (askMock.mock.calls[2]![0] as { message: string }).message,
+    ).toContain(
       "<current_page>Unchanged since the last message.</current_page>",
     );
   });

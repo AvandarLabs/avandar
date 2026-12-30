@@ -7,6 +7,19 @@ import type { ReactNode } from "react";
 
 type Props = Drawing;
 
+const PRODUCE_FIT = {
+  slotId: "displayCopy.produce",
+  fieldPath: ["displayCopy", "produce"],
+} as const;
+const TRANSPORT_FIT = {
+  slotId: "displayCopy.transport",
+  fieldPath: ["displayCopy", "transport"],
+} as const;
+const RECEIVE_FIT = {
+  slotId: "displayCopy.receive",
+  fieldPath: ["displayCopy", "receive"],
+} as const;
+
 /** Renders the stream footer layer for PacketStream. */
 export function StreamFooter(props: Readonly<Props>): ReactNode {
   return (
@@ -17,17 +30,17 @@ export function StreamFooter(props: Readonly<Props>): ReactNode {
         stroke={props.color.line}
         strokeWidth={props.hairline}
       />
-      <Text role="meta" x={64} y={538}>
+      <Text role="meta" x={64} y={538} fit={PRODUCE_FIT}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].produce,
         })}
       </Text>
-      <Text role="meta" x={480} y={538} anchor="middle">
+      <Text role="meta" x={480} y={538} anchor="middle" fit={TRANSPORT_FIT}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].transport,
         })}
       </Text>
-      <Text role="meta" x={896} y={538} anchor="end">
+      <Text role="meta" x={896} y={538} anchor="end" fit={RECEIVE_FIT}>
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].receive,
         })}

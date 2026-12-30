@@ -1,4 +1,4 @@
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
@@ -9,7 +9,7 @@ export function UnitCard({ accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <StockRect
+    <SteadyRect
       x={-12}
       y={-14}
       width={24}
@@ -17,7 +17,7 @@ export function UnitCard({ accent }: Readonly<Props>): ReactNode {
       rx={scales.corner(tokens.corner.chip)}
       fill={tokens.color.surface}
       stroke={accent}
-      strokeWidth={scales.stroke(tokens.stroke.outline)}
+      strokeWidth={Math.min(4, scales.stroke(tokens.stroke.outline))}
     />
   );
 }

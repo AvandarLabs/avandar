@@ -4,7 +4,7 @@ import { propEq } from "@avandar/utils";
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
+import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import { makeDataAgentTurn } from "../../runDataAgentTurn/__tests__/runDataAgentTurn.fixtures";
 import { runOfflineDataAgentTurn } from "../runOfflineDataAgentTurn";
@@ -17,13 +17,15 @@ import {
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 
-vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
   return {
-    canEditDashboard: async () => {
-      return true;
-    },
-    loadWorkspaceDashboardCandidates: async () => {
-      return [{ id: "literal-dashboard", name: "[dashboard 1]" }];
+    AgentDashboards: {
+      canEditDashboard: async () => {
+        return true;
+      },
+      loadWorkspaceDashboardCandidates: async () => {
+        return [{ id: "literal-dashboard", name: "[dashboard 1]" }];
+      },
     },
   };
 });
@@ -63,9 +65,12 @@ describe("offline alias-shaped dashboard literals through the actual runner", ()
         const host = createOfflineDataAgentMock.mock.calls.at(-1)![0]
           .host as DataAgentHost;
         const state = createDataAgentRunState();
-        const tool = createAddDashboardBlockTool(
-          createPartialDoubleForTest<QueryToolContext>({ host, state }),
-        );
+        const tool = createAddDashboardBlockTool({
+          context: createPartialDoubleForTest<QueryToolContext>({
+            host,
+            state,
+          }),
+        });
         outcome = (
           await tool.execute("literal", {
             dashboard: "[dashboard 1]",
@@ -80,8 +85,8 @@ describe("offline alias-shaped dashboard literals through the actual runner", ()
         chatPageContext: Model.make("ChatPageContext", { app: "other" }),
         dashboardEditorState: {} as never,
       });
-      expect(askMock.mock.calls.at(-1)?.[0]).toContain(question);
-      expect(askMock.mock.calls.at(-1)?.[0]).not.toContain(
+      expect(askMock.mock.calls.at(-1)?.[0].message).toContain(question);
+      expect(askMock.mock.calls.at(-1)?.[0].message).not.toContain(
         "[earlier dashboard]",
       );
       expect(outcome).toBe("card_shown");

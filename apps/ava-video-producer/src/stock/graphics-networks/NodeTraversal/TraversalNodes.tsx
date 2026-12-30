@@ -1,44 +1,49 @@
 import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCopyFromDescriptor/getStockDisplayCopyFromDescriptor";
 import { Caption } from "../../graphics-common/Caption";
-import { CircleNode } from "../../graphics-common/CircleNode/CircleNode";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
-import { getClampedUnitFromValue } from "./getClampedUnitFromValue";
 import { CAPTION_CUE } from "./NodeTraversal.constants";
+import { TraversalNode } from "./TraversalNode";
 import type { TraversalNodesData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
 
 type Props = TraversalNodesData;
 
-/** Renders the traversal nodes layer for NodeTraversal. */
-export function TraversalNodes(options: Readonly<Props>): ReactNode {
+/** Every authored node, accented only once the walk has docked on it. */
+export function TraversalNodes({
+  nodes,
+  labels,
+  frame,
+  color,
+  accent,
+  visitedIndices,
+  motion,
+}: Readonly<Props>): ReactNode {
   return (
     <>
-      {options.nodes.map((node, i) => {
-        const routeIndex = options.route.indexOf(i);
+      {nodes.map((node, nodeIndex) => {
+        const visited = visitedIndices.has(nodeIndex);
         return (
-          <CircleNode
-            key={node.label}
+          <TraversalNode
+            // A node's identity is its index: routes and edges name it so.
+            // react-doctor-disable-next-line no-array-index-as-key
+            key={nodeIndex}
             {...node}
-            frame={options.frame}
-            index={i}
-            accent={routeIndex < 0 ? options.color.inactive : options.accent}
-            active={
-              routeIndex < 0
-                ? 0
-                : getClampedUnitFromValue(options.progress - routeIndex + 1)
-            }
-            size="lg"
+            frame={frame}
+            index={nodeIndex}
+            placement={labels[nodeIndex]}
+            accent={visited ? accent : color.inactive}
+            active={visited ? 1 : 0}
+            visited={visited}
           />
         );
       })}
-      <g
-        opacity={options.motion.ramp(
-          options.frame,
-          CAPTION_CUE,
-          options.motion.sheet,
-        )}
-      >
-        <Caption>
+      <g opacity={motion.ramp(frame, CAPTION_CUE, motion.sheet)}>
+        <Caption
+          fit={{
+            slotId: "displayCopy.aSelectedPathThroughAConnectedSystem",
+            fieldPath: ["displayCopy", "aSelectedPathThroughAConnectedSystem"],
+          }}
+        >
           {getStockDisplayCopyFromDescriptor({
             descriptor:
               LEGACY_DISPLAY_COPY["node-traversal"]

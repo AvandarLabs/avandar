@@ -1,3 +1,4 @@
+export { GeocodeRequestError } from "$/ServerApiClient/GeocodeRequestError.ts";
 export { createServerApiClient } from "$/ServerApiClient/createServerApiClient.ts";
 export type {
   ServerApiClient,

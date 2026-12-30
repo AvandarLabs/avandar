@@ -6,15 +6,32 @@ import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { renderHook } from "@/test-utils";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
-const { saveEditMock, canEditMock } = vi.hoisted(() => {
-  return { saveEditMock: vi.fn(), canEditMock: vi.fn() };
+const {
+  saveEditMock,
+  canEditMock,
+  canEditWorkspaceDashboardMock,
+  readChatMapMock,
+} = vi.hoisted(() => {
+  return {
+    saveEditMock: vi.fn(),
+    canEditMock: vi.fn(),
+    canEditWorkspaceDashboardMock: vi.fn(),
+    readChatMapMock: vi.fn(),
+  };
 });
 
-vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
   return {
-    saveDashboardEdit: saveEditMock,
-    canEditDashboard: canEditMock,
+    AgentDashboards: {
+      saveDashboardEdit: saveEditMock,
+      canEditDashboard: canEditMock,
+      canEditWorkspaceDashboard: canEditWorkspaceDashboardMock,
+    },
   };
+});
+
+vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
+  return { readChatMap: readChatMapMock };
 });
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {

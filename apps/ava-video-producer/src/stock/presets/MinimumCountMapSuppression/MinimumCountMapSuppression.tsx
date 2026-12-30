@@ -1,39 +1,53 @@
-import { Text } from "../../graphics-common/Text";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LocalCountSheet } from "./LocalCountSheet";
-import { PublicCountMap } from "./PublicCountMap";
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LocalSheet } from "./LocalSheet/LocalSheet";
+import { makePublicCellsFromInput } from "./makePublicCellsFromInput";
+import { PublicMap } from "./PublicMap/PublicMap";
+import { SignKey } from "./SignKey";
+import { SUPPRESSION_CUES } from "./suppressionCues.constants";
+import { SuppressionHeadings } from "./SuppressionHeadings";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./MinimumCountMapSuppression.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
 /**
- * Thresholded aggregate release with zero, missing and suppression distinct.
+ * A small count is held back at its source. The public side gets cleaned
+ * cells only, so it cannot show or hint at a count that was held back.
  */
 export function MinimumCountMapSuppression({
   input,
   frame,
   accent,
+  id,
 }: Readonly<Props>): ReactNode {
+  const { reveal } = GraphicThemeHooks.useGraphicMotion();
+  const { copy, labels } = input;
+  const opening = getCueProgress({
+    frame,
+    cue: 0,
+    frames: reveal.duration,
+    last: SUPPRESSION_CUES.local,
+    easing: reveal.easing,
+  });
   return (
-    <g>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 40, 34, 880, 16, 2],
-          [input.copy.before, 40, 78, 400, 14, 3],
-          [input.copy.after, 550, 78, 370, 14, 3],
-          [input.labels.local, 40, 130, 390, 12, 3],
-          [input.labels.public, 550, 130, 370, 12, 3],
-          [input.labels.suppressed, 40, 520, 280, 14, 3],
-          [input.labels.zero, 350, 520, 260, 14, 3],
-          [input.labels.missing, 660, 520, 260, 14, 3],
-        ]}
+    <g opacity={opening}>
+      <SuppressionHeadings copy={copy} labels={labels} />
+      <CueFadeIn
+        frame={frame}
+        cue={SUPPRESSION_CUES.local}
+        last={SUPPRESSION_CUES.localStands}
+        step="reveal"
+      >
+        <LocalSheet input={input} frame={frame} />
+        <SignKey labels={labels} />
+      </CueFadeIn>
+      <PublicMap
+        {...{ labels, frame, accent, id }}
+        cells={makePublicCellsFromInput(input)}
       />
-      <Text x={480} y={300} anchor="middle">
-        ≥{input.minimum}
-      </Text>
-      <LocalCountSheet input={input} frame={frame} />
-      <PublicCountMap input={input} frame={frame} accent={accent} />
     </g>
   );
 }

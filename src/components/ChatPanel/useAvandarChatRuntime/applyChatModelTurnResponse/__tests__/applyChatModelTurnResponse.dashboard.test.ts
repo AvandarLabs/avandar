@@ -224,7 +224,13 @@ describe("applyChatModelTurnResponse dashboard edits", () => {
       isGenerationStale: () => {
         return false;
       },
-      copyRef: { current: {} },
+      copyRef: {
+        current: {
+          formatDashboardBlockAdded: () => {
+            return "Added the block.";
+          },
+        },
+      },
       parseSqlRef: { current: vi.fn() },
       dashboardEditorStateRef: {
         current: {

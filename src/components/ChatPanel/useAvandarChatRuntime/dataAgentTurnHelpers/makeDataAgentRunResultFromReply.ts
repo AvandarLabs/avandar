@@ -1,4 +1,6 @@
 import { matchLiteral } from "@avandar/utils";
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { match, P } from "ts-pattern";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
@@ -40,8 +42,74 @@ function _toRunResult(
   };
 }
 
+type AgentReply = Awaited<
+  ReturnType<DataAgentConversation["dataAgent"]["ask"]>
+>;
+
+/** Why a saved map did not reach a dashboard, in the user's language. */
+function _mapFailureTextOf(
+  options: Readonly<{
+    reply: AgentReply;
+    turn: Readonly<DataAgentTurnOptions>;
+  }>,
+): string | undefined {
+  const { reply, turn } = options;
+  if (reply.failure === "map_network_error" || reply.state?.mapNetworkError) {
+    return i18n._(
+      msg`Could not verify access to this map right now. Check your connection and try again.`,
+    );
+  }
+  if (reply.failure === "map_no_current") {
+    return i18n._(
+      msg`Open a dashboard or name which dashboard you want to add this map to.`,
+    );
+  }
+  if (reply.failure === "map_target_unavailable") {
+    return i18n._(
+      msg`Could not find an editable dashboard to add this map to. Open a dashboard or name one you can edit.`,
+    );
+  }
+  if (reply.failure === "map_unavailable" || reply.state?.mapUnavailable) {
+    return turn.isOffline
+      ? i18n._(
+          msg`Saved maps cannot be added while offline. Reconnect to discover or add saved maps.`,
+        )
+      : i18n._(msg`That map is no longer available in this workspace.`);
+  }
+  return undefined;
+}
+
+/**
+ * What a saved map's turn tells the user. Undefined for a map that landed
+ * somewhere other than where it was asked to go: every kind of block shares
+ * the copy that says so.
+ */
+function _mapReplyTextOf(
+  options: Readonly<{
+    reply: AgentReply;
+    turn: Readonly<DataAgentTurnOptions>;
+  }>,
+): string | undefined {
+  const { reply } = options;
+  const mapPlacement = reply.state?.dashboardBlock?.mapPlacement;
+  if (!mapPlacement) {
+    return _mapFailureTextOf(options);
+  }
+  if (mapPlacement === "card_shown") {
+    return i18n._(
+      msg`Ready to add the map to your dashboard. Confirm the card below to save it.`,
+    );
+  }
+  const outcome = reply.state?.dashboardAction?.outcome;
+  return outcome?.kind === "added_to_editor" && outcome.fallback
+    ? undefined
+    : i18n._(
+        msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
+      );
+}
+
 function _dashboardActionCopyOptions(
-  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>,
+  reply: AgentReply,
 ): Parameters<typeof dashboardEditCopy>[0] | undefined {
   const action = reply.state?.dashboardAction;
   if (!action) {
@@ -74,6 +142,8 @@ function _dashboardActionCopyOptions(
           "not_found",
           "unavailable",
           "invalid",
+          "map_unavailable",
+          "network_error",
         ),
       },
       () => {
@@ -84,10 +154,14 @@ function _dashboardActionCopyOptions(
 }
 
 function _replyTextOf(options: {
-  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>;
+  reply: AgentReply;
   turn: Readonly<DataAgentTurnOptions>;
 }): AgentReplyText {
   const { reply, turn } = options;
+  const mapReplyText = _mapReplyTextOf(options);
+  if (mapReplyText !== undefined) {
+    return { text: mapReplyText };
+  }
   if (reply.failure === "chart_not_built") {
     return { text: turn.copy.chartNotBuilt };
   }
@@ -120,7 +194,7 @@ function _replyTextOf(options: {
 }
 
 type DataAgentRunResultOptions = {
-  reply: Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>;
+  reply: AgentReply;
   turn: Readonly<DataAgentTurnOptions>;
   inputs: AgentTurnInputs | undefined;
   results: readonly AgentQueryResultData[];

@@ -6,6 +6,12 @@ import test from "node:test";
 import { prop } from "@avandar/utils";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import {
+  createGraphicTextPatch,
+  drawStock,
+  getSourceWithThemePatch,
+} from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { queueReliefContract as contract } from "../../QueueRelief.contract";
 import {
   DEFAULT_INPUT,
@@ -104,4 +110,23 @@ test("actual bay outlines unfold and all dense item bounds fit setup travel and 
         SvgAttributes.getNumberFromMarkup({ attributes: rect, name: "y" }),
     );
   });
+});
+
+test("Classic queue-relief preserves two authored item lines under tall line spacing", () => {
+  const input = structuredClone(DEFAULT_INPUT);
+  input.items[0].label = "W".repeat(14);
+  const patch = createGraphicTextPatch({ data: { lineHeight: 3 } });
+  const request = { preset: "queue-relief", input, schemaVersion: 1 } as const;
+  const theme = { themeId: "classic", documents: [], patches: [patch] };
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  const markup = drawStock(
+    request,
+    getSourceWithThemePatch("classic", patch),
+    150,
+  );
+  assert.match(
+    markup,
+    /<text aria-label="W{14}"[^>]*>.*?<tspan[^>]*dy="42[^"]*"/u,
+  );
 });

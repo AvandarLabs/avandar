@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.portable-work-transfer.description
   message:
-    A person packs copies of their work into a portable folio and brings it to
-    another workbench. Artifact identities survive the transfer, and the original work
-    remains visible at the source.
+    A person copies their work into a portable folio, closes it, and carries it to
+    another workbench, where the copies come out. Artifact identities survive the
+    transfer, and the original work never leaves the source.
 category:
   id: motionAtlas.portable-work-transfer.category
   message: Agency and shared infrastructure
@@ -19,16 +19,22 @@ prompt:
 creativeDirection:
   id: motionAtlas.portable-work-transfer.creativeDirection
   message:
-    Frames 12..42 reveal the owner with a bounded collection at the source tool.
-    Frames 43..92 lift one labeled copy of each artifact into a single portable folio
-    while originals stay anchored in place. Frames 93..130 let the owner carry the folio
-    to the destination. For accepted, open it and place each same-ID copy on the
-    destination surface. For awaiting-open, retain the closed folio without a success
-    mark. Frames 131..167 hold both tool labels, the owner and the actual transfer
-    state. Do not animate format conversion or infer compatibility. Use deterministic
-    frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette.
-    Reveal during frames 0..11 and fade to the common opaque ground during frames
-    168..179.
+    Two tools stand side by side with a gap between them. Frames 12..31 reveal the
+    originals in Tool A and an open folio waiting in the gap with its owner. Frames
+    32..75 copy the work, one artifact after another in equal turns. The hand takes
+    hold of an original, which lights up, and draws a same-ID copy that shows only through
+    the folio's opening. Frames 76..84 slide a blank cover over the copies. While it is
+    shut, and only then, it carries each name and, when IDs are shown, each ID, so no
+    name is on the folio twice. Frames 85..108 carry the closed folio into Tool B with
+    its load fixed inside. For accepted, frames 114..123 open it and frames 124..144 place
+    each copy on Tool B's surface with the hand on the copy it moves; the received
+    caption stands over them from frame 145. For awaiting-open, the folio stays closed
+    with its pending caption from frame 114 and no success mark. The originals never
+    move. No copy is drawn outside the folio before it is unloaded in Tool B. The final
+    picture holds from frame 147. Do not animate format conversion or infer
+    compatibility. Use deterministic frame-driven React/SVG at 960x600, 180 frames and
+    30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common
+    opaque ground during frames 168..179.
 intent:
   id: motionAtlas.portable-work-transfer.intent
   message: Show that changing a tool should not erase the person's work.
@@ -85,22 +91,32 @@ notFor:
       enforces structural bounds and explicit cross-field rules.
 motionBeats:
   - startFrame: 12
-    endFrame: 42
+    endFrame: 31
     description:
       id: motionAtlas.portable-work-transfer.motionBeats.0
-      message: Reveal the owner and retained source originals.
-  - startFrame: 43
-    endFrame: 92
+      message: Reveal the owner, the open folio and the originals in Tool A.
+  - startFrame: 32
+    endFrame: 75
     description:
       id: motionAtlas.portable-work-transfer.motionBeats.1
-      message: Lift one copy per artifact into the folio.
-  - startFrame: 93
-    endFrame: 130
+      message: Copy each artifact into the open folio, one after another.
+  - startFrame: 76
+    endFrame: 84
     description:
       id: motionAtlas.portable-work-transfer.motionBeats.2
-      message: Carry the loaded folio and open it only when accepted.
-  - startFrame: 131
-    endFrame: 167
+      message: Close the cover over the copies, then show their names on it.
+  - startFrame: 85
+    endFrame: 113
     description:
       id: motionAtlas.portable-work-transfer.motionBeats.3
-      message: Hold originals and the actual transfer state.
+      message: Carry the closed folio into Tool B.
+  - startFrame: 114
+    endFrame: 144
+    description:
+      id: motionAtlas.portable-work-transfer.motionBeats.4
+      message: Open it and unload each copy in Tool B, only when accepted.
+  - startFrame: 145
+    endFrame: 167
+    description:
+      id: motionAtlas.portable-work-transfer.motionBeats.5
+      message: Hold the originals and the actual transfer state.

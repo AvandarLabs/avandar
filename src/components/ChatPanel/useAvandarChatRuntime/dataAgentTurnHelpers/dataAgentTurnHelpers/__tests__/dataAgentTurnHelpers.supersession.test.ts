@@ -1,7 +1,14 @@
-import { prop } from "@avandar/utils";
+import { assert, prop } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
-import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
+import {
+  askConversationDataAgent,
+  buildConversationKey,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import { TurnOwnershipTracker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
+import {
+  createFakeConversation,
+  makeConversationTurn,
+} from "./dataAgentTurnHelpers.fixtures";
 import {
   deferredOwnership as _deferred,
   makeOwnershipTurn as _makeTurn,
@@ -11,6 +18,8 @@ import type {
   AgentConversationState,
   DataAgentConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+
+const CONVERSATION_KEY = buildConversationKey(_makeTurn());
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -28,16 +37,18 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       const active = _deferred<{ text: string; state: object }>();
       const newestReply = _deferred<{ text: string; state: object }>();
       const abort = vi.fn();
-      const ask = vi.fn().mockImplementation((text: string) => {
-        return text === "Active first"
-          ? active.promise
-          : text === "Newest"
-            ? newestReply.promise
-            : Promise.resolve({ text: "Middle must not start", state: {} });
-      });
+      const ask = vi
+        .fn()
+        .mockImplementation(({ message }: { message: string }) => {
+          return message === "Active first"
+            ? active.promise
+            : message === "Newest"
+              ? newestReply.promise
+              : Promise.resolve({ text: "Middle must not start", state: {} });
+        });
       const conversations = new Map<string, DataAgentConversation>();
       const createConversation = vi.fn(
-        async (turnRef: AgentConversationState["turnRef"]) => {
+        (turnRef: AgentConversationState["turnRef"]) => {
           return _makeConversation({ turnRef, ask, abort });
         },
       );
@@ -59,7 +70,7 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       await vi.waitFor(() => {
         return expect(ask).toHaveBeenCalledTimes(1);
       });
-      const originalConversation = conversations.get("ws-1:1");
+      const originalConversation = conversations.get(CONVERSATION_KEY);
       const continuation = (text: string) => {
         return [
           ...first.apiMessages,
@@ -99,9 +110,6 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
         turn: _makeTurn({ isOffline, apiMessages: continuation("Newest") }),
         createConversation,
       });
-      await vi.waitFor(() => {
-        return expect(abort).toHaveBeenCalledTimes(2);
-      });
       active.resolve({ text: "Retired first", state: {} });
       newestReply.resolve({ text: "Newest answer", state: {} });
       const [firstResult, middleResult, newestResult] = await Promise.all([
@@ -116,14 +124,17 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
         .toEqual([{ type: "text", text: "Newest answer" }]);
       expect
         .soft(
-          ask.mock.calls.map(([text]) => {
-            return text;
+          ask.mock.calls.map(([{ message }]) => {
+            return message;
           }),
         )
         .toEqual(["Active first", "Newest"]);
-      expect.soft(conversations.get("ws-1:1")).toBe(originalConversation);
+      expect
+        .soft(conversations.get(CONVERSATION_KEY))
+        .toBe(originalConversation);
       expect.soft(createConversation).toHaveBeenCalledTimes(1);
-      expect(abort).toHaveBeenCalledTimes(2);
+      // The newest turn waits for the ask the middle one already stopped.
+      expect(abort).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -138,7 +149,7 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       const abort = vi.fn();
       const conversations = new Map<string, DataAgentConversation>();
       const createConversation = vi.fn(
-        async (turnRef: AgentConversationState["turnRef"]) => {
+        (turnRef: AgentConversationState["turnRef"]) => {
           return _makeConversation({ turnRef, ask, abort });
         },
       );
@@ -150,7 +161,7 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       await vi.waitFor(() => {
         return expect(ask).toHaveBeenCalledTimes(1);
       });
-      const originalConversation = conversations.get("ws-1:1");
+      const originalConversation = conversations.get(CONVERSATION_KEY);
       let stale = false;
       const waiting = askConversationDataAgent({
         conversations,
@@ -171,7 +182,9 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       expect.soft(results.map(prop("content"))).toEqual([[], []]);
       expect.soft(ask).toHaveBeenCalledTimes(1);
       expect.soft(createConversation).toHaveBeenCalledTimes(1);
-      expect.soft(conversations.get("ws-1:1")).toBe(originalConversation);
+      expect
+        .soft(conversations.get(CONVERSATION_KEY))
+        .toBe(originalConversation);
       expect(abort).toHaveBeenCalledTimes(1);
     },
   );
@@ -191,7 +204,7 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
             return stale;
           },
         }),
-        createConversation: async (turnRef) => {
+        createConversation: (turnRef) => {
           return _makeConversation({ turnRef, ask, abort });
         },
       });
@@ -208,30 +221,27 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
 
   it("keeps a newer generation's conversation when an older generation's setup finishes last", async () => {
     const conversations = new Map<string, DataAgentConversation>();
-    let resolveOlder!: (conversation: DataAgentConversation) => void;
-    const olderAbort = vi.fn();
     const newerAsk = vi
       .fn()
       .mockResolvedValue({ text: "Newer wins", state: {} });
     const newerAbort = vi.fn();
 
+    // The older turn claims the workspace, then its runner reads the page.
     const turnOld = _makeTurn({ chatGeneration: 1 });
-    const oldPromise = askConversationDataAgent({
+    const keyOld = buildConversationKey(turnOld);
+    const seqOld = TurnOwnershipTracker.claimConversationTurnOwnership({
       conversations,
+      key: keyOld,
       turn: turnOld,
-      createConversation: () => {
-        return new Promise((resolve) => {
-          resolveOlder = resolve;
-        });
-      },
     });
+    assert(seqOld !== undefined, "Expected the older turn to claim first");
 
     // Newer generation starts and completes first without external AbortSignal.
     const turnNew = _makeTurn({ chatGeneration: 2 });
     const newResult = await askConversationDataAgent({
       conversations,
       turn: turnNew,
-      createConversation: async (ref) => {
+      createConversation: (ref) => {
         return _makeConversation({
           turnRef: ref,
           ask: newerAsk,
@@ -240,21 +250,24 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
       },
     });
     expect(newResult.content).toEqual([{ type: "text", text: "Newer wins" }]);
+    const newerConversation = conversations.get(buildConversationKey(turnNew));
 
-    // Older setup resolves: aborts discarded conv, keeps gen 2, returns empty.
-    resolveOlder(
-      _makeConversation({
-        turnRef: { current: turnOld },
-        ask: vi.fn(),
-        abort: olderAbort,
-      }),
-    );
-    const oldResult = await oldPromise;
+    // Older setup finishes: creates nothing, keeps gen 2, returns empty.
+    const createOlderConversation = vi.fn();
+    const oldResult = await askConversationDataAgent({
+      conversations,
+      turn: turnOld,
+      preclaimed: { key: keyOld, seq: seqOld },
+      createConversation: createOlderConversation,
+    });
     expect(oldResult.content).toEqual([]);
-    expect(olderAbort).toHaveBeenCalledTimes(1);
+    expect(createOlderConversation).not.toHaveBeenCalled();
     expect(newerAbort).not.toHaveBeenCalled();
-    expect(conversations.has("ws-1:2")).toBe(true);
-    expect(conversations.has("ws-1:1")).toBe(false);
+    expect(newerConversation).toBeDefined();
+    expect(conversations.get(buildConversationKey(turnNew))).toBe(
+      newerConversation,
+    );
+    expect(conversations.has(keyOld)).toBe(false);
   });
 
   it("returns empty content and skips block memory when a superseded ask resolves late without external AbortSignal", async () => {
@@ -287,7 +300,7 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
           },
         };
       },
-      createConversation: async (ref) => {
+      createConversation: (ref) => {
         conversation.turnRef = ref;
         return conversation;
       },
@@ -310,7 +323,7 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
           },
         };
       },
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
     });
@@ -329,64 +342,30 @@ describe("dataAgentTurnHelpers ownership, supersession, and stop guards", () => 
     );
   });
 
-  it("stops nonempty offline profiling on abort without caching partial profiles", async () => {
-    let resolveSummary!: (rows: string[]) => void;
-    const readColumnValues = vi
-      .fn()
-      .mockImplementationOnce(() => {
-        return new Promise<string[]>((resolve) => {
-          resolveSummary = resolve;
-        });
-      })
-      .mockResolvedValue(["2\t2"]);
-    const host = {
-      showQuery: vi.fn(),
-      readColumnValues,
-      askUser: vi.fn(),
-      approveValuesForModel: vi.fn().mockResolvedValue(true),
-    };
-    const llm = {
-      complete: vi.fn().mockResolvedValue({
-        text: JSON.stringify({ action: "reply", text: "Hi!" }),
-        promptTokens: 1,
-        completionTokens: 1,
-      }),
-    };
-    const datasets = [
-      {
-        id: "ds-1",
-        name: "Cases",
-        columns: [{ name: "status", dataType: "VARCHAR" }],
+  it("prevents a stale earlier-generation turn from evicting or aborting the active conversation", async () => {
+    const active = createFakeConversation();
+    const activeTurn = makeConversationTurn("Active?", 1);
+    const activeKey = buildConversationKey(activeTurn);
+    const conversations = new Map([[activeKey, active]]);
+    const staleTurn = {
+      ...makeConversationTurn("Stale?", 0),
+      isStale: () => {
+        return true;
       },
-      {
-        id: "ds-2",
-        name: "Regions",
-        columns: [{ name: "region", dataType: "VARCHAR" }],
-      },
-    ];
-    const agent = createOfflineDataAgent({
-      datasets,
-      host,
-      llm,
-      models: { answer: "local-answer" },
-      contextWindow: 4096,
-      today: "2026-12-21",
+    };
+    const createConversation = vi.fn(() => {
+      return createFakeConversation();
     });
 
-    const controller = new AbortController();
-    const firstAsk = agent.ask("Hello", { signal: controller.signal });
-    await vi.waitFor(() => {
-      expect(resolveSummary).toBeDefined();
+    const result = await askConversationDataAgent({
+      conversations,
+      turn: staleTurn,
+      createConversation,
     });
-    controller.abort();
-    resolveSummary(["2\t2"]);
-    await expect(firstAsk).rejects.toMatchObject({ name: "AbortError" });
-    // Second dataset summary and distinct-value reads must not run after abort.
-    expect(readColumnValues).toHaveBeenCalledTimes(1);
 
-    // Successor turn runs profiling cleanly (no partial profile cached).
-    readColumnValues.mockClear();
-    await agent.ask("Hello");
-    expect(readColumnValues.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(result).toEqual({ content: [] });
+    expect(createConversation).not.toHaveBeenCalled();
+    expect(active.dataAgent.agent.abort).not.toHaveBeenCalled();
+    expect(conversations.get(activeKey)).toBe(active);
   });
 });

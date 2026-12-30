@@ -1,45 +1,24 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { StockRect } from "../../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ClosingDoor } from "./ClosingDoor";
+import { DoorwayWall } from "./DoorwayWall";
+import { UnfoldingScreen } from "./UnfoldingScreen";
 import type { ReactNode } from "react";
 
-type Props = { frame: number; partition: "door" | "screen" };
-/** Both separators close only after the supporter clears the doorway. */
+type Props = {
+  partition: "door" | "screen";
+  /** From 0 with the doorway open to 1 with it closed. */
+  closure: number;
+};
+
+/** The wall between the rooms, with what closes the doorway in it. */
 export function ConversationPartition({
-  frame,
   partition,
+  closure,
 }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const closure = motion.ramp(
-    frame,
-    86,
-    motion.scale(22),
-    motion.entrance.easing,
-  );
   return (
     <g data-partition={partition} data-closed={closure === 1}>
-      <SketchedShape
-        shape={{ kind: "path", d: "M623 150 V310 M623 450 V510" }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={tokens.color.inactive}
-        strokeWidth={scales.stroke(6)}
-      />
+      <DoorwayWall />
       {partition === "screen" ? (
-        <StockRect
-          data-separator-shape="screen"
-          x={617}
-          y={310}
-          width={12}
-          height={140 * closure}
-          fill={tokens.color.accentAlt}
-          fillOpacity={scales.wash(atomic.opacity["45"])}
-          stroke={tokens.color.accentAlt}
-        />
+        <UnfoldingScreen closure={closure} />
       ) : (
         <ClosingDoor closure={closure} />
       )}

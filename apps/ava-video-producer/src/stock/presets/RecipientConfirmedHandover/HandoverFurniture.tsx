@@ -1,36 +1,46 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
 type Props = { accent: string };
 
-/** The delivery table and the recipient's basket mat. */
+/** The recipient stands between the mat and the basket. */
+const MAT = { x: 351, width: 92 } as const;
+
+/** A low mat between the delivery shelf and the open-sided basket. */
 export function HandoverFurniture({ accent }: Readonly<Props>): ReactNode {
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <>
-      <StockRect
-        x={353}
-        y={165}
-        width={140}
-        height={300}
+      <SteadyRect
+        data-counting-mat={MAT.x + MAT.width}
+        x={MAT.x}
+        y={142}
+        width={MAT.width}
+        height={321}
         rx={scales.corner(tokens.corner.cell)}
         fill={tokens.color.elevated}
-        stroke={tokens.color.line}
-        strokeDasharray={atomic.dash.spaced.join(" ")}
       />
-      <SketchedShape
+      <SteadyRect
+        x={520}
+        y={142}
+        width={150}
+        height={321}
+        rx={scales.corner(tokens.corner.cell)}
+        fill={tokens.color.surface}
+      />
+      <SteadyShape
+        data-handover-rim
         shape={{
           kind: "path",
-          d: "M520 165 V475 H678 V165 M520 455 H678 M540 450 V475 M560 450 V475 M580 450 V475 M600 450 V475 M620 450 V475 M640 450 V475 M660 450 V475",
+          d: "M668 150 V461 H522 M668 443 H522 M548 444 V461 M578 444 V461 M608 444 V461 M638 444 V461",
         }}
         profile={tokens.sketch.shape}
         fill="none"
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={Math.min(6, scales.stroke(tokens.stroke.default))}
       />
     </>
   );

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import {
   createFakeConversation,
+  DEFAULT_CONVERSATION_KEY,
   makeConversationTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/__tests__/dataAgentTurnHelpers.fixtures";
 import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
@@ -79,7 +80,7 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
       today: "2026-12-21",
     });
     const result = await askConversationDataAgent({
-      conversations: new Map([["workspace-1:0", conversation]]),
+      conversations: new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
       turn: makeConversationTurn("Count and rename"),
       createConversation: vi.fn(),
     });
@@ -142,7 +143,7 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
     const conversation = createFakeConversation();
     conversation.dataAgent = agent;
     const result = await askConversationDataAgent({
-      conversations: new Map([["workspace-1:0", conversation]]),
+      conversations: new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
       turn: makeConversationTurn("Count and add"),
       createConversation: vi.fn(),
     });
@@ -180,7 +181,7 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
       today: "2026-12-21",
     });
     const result = await askConversationDataAgent({
-      conversations: new Map([["workspace-1:0", conversation]]),
+      conversations: new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
       turn: makeConversationTurn("Rename and count"),
       createConversation: vi.fn(),
     });

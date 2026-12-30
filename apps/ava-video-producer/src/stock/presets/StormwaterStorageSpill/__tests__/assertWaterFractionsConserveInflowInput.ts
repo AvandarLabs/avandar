@@ -38,8 +38,17 @@ export function assertWaterFractionsConserveInflowInput(
     input,
     detained,
   });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: spill, name: "x" }),
-    input.overflowSide === "left" ? 55 : 855,
+  const left = SvgAttributes.getNumberFromMarkup({
+    attributes: spill,
+    name: "x",
+  });
+  const width = SvgAttributes.getNumberFromMarkup({
+    attributes: spill,
+    name: "width",
+  });
+  // It fills from the side of the basin outward.
+  const start = input.overflowSide === "left" ? left + width : left;
+  assert.ok(
+    Math.abs(start - (input.overflowSide === "left" ? 132 : 828)) < 1e-9,
   );
 }

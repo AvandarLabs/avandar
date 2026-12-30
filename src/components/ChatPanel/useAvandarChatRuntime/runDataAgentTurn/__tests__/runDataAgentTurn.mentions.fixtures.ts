@@ -28,10 +28,12 @@ vi.mock("@/lib/plugins/pluginIndexHelpers", () => {
   };
 });
 
-vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
   return {
-    canEditDashboard: vi.fn().mockResolvedValue(true),
-    loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
+    AgentDashboards: {
+      canEditDashboard: vi.fn().mockResolvedValue(true),
+      loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
+    },
   };
 });
 

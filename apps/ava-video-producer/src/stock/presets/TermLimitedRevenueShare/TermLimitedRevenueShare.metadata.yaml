@@ -24,15 +24,16 @@ intent:
 creativeDirection:
   id: motionAtlas.term-limited-revenue-share.creativeDirection
   message:
-    "Frames 0-11 reveal two equal-sized period trays and one common monetary ruler
-    on the 960x600 canvas. Frames 12-65 partition the first receipt strip into operating
-    outflow, temporary distribution, and retained cash. Frames 66-95 turn the authored
-    term marker between the trays and close only the temporary-distribution outlet.
-    Frames 96-140 lay the second identical receipt strip into the second tray: operating
-    outflow stays the same and the formerly distributed portion remains in retained
-    cash. Frames 141-167 hold both periods and their exact reconciliation side by side.
-    Exit to shared opaque ground at frames 168-179. Use frame-driven React/SVG at 30fps
-    and no stochastic timing."
+    Frames 0-11 show two empty bars of equal width, each with its own zero and maximum
+    on one common scale. Frames 12-52 fill the first bar in one sweep from its zero, so
+    outflow, distribution and retained cash never leave a hole between them, and then
+    write their amounts. Frames 53-84 set a valve on the distributed part of that bar,
+    turn its handle across, and name the end of the term beside it. Frames 85-122 fill
+    the second bar from its own zero. Outflow stays the same, the distribution is
+    written as zero without any mark, and the formerly distributed part belongs to
+    retained cash. Frames 123-167 hold both periods in either layout. Exit to shared
+    opaque ground at frames 168-179. Use frame-driven React/SVG on 960x600 at 30fps and
+    no stochastic timing.
 distinction:
   id: motionAtlas.term-limited-revenue-share.distinction
   message: Unlike pooled-donor-allocation, the explanation compares two separate
@@ -111,27 +112,27 @@ motionBeats:
     endFrame: 11
     description:
       id: motionAtlas.term-limited-revenue-share.beats.0
-      message: Reveal the authored scene.
+      message: Show two empty bars on one scale.
   - startFrame: 12
-    endFrame: 65
+    endFrame: 52
     description:
       id: motionAtlas.term-limited-revenue-share.beats.1
-      message: Partition the first receipt flow exactly.
-  - startFrame: 66
-    endFrame: 95
+      message: Fill the first bar in one sweep and write its three amounts.
+  - startFrame: 53
+    endFrame: 84
     description:
       id: motionAtlas.term-limited-revenue-share.beats.2
-      message: Turn the term marker and close only the temporary distribution outlet.
-  - startFrame: 96
-    endFrame: 140
+      message: Turn the valve on the distributed part and name the end of the term.
+  - startFrame: 85
+    endFrame: 122
     description:
       id: motionAtlas.term-limited-revenue-share.beats.3
-      message: Partition equal second-period receipts without a distribution.
-  - startFrame: 141
+      message: Fill the second bar from its own zero, without a distribution.
+  - startFrame: 123
     endFrame: 167
     description:
       id: motionAtlas.term-limited-revenue-share.beats.4
-      message: Hold equal-period reconciliation on one numerical scale.
+      message: Hold both periods on one numerical scale.
   - startFrame: 168
     endFrame: 179
     description:

@@ -1,22 +1,17 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { LicenseFixtures } from "../../../../tests/LicenseFixtures";
+import { spawnShowcaseServer } from "../spawnShowcaseServer";
 
 async function _startShowcaseWithOccupiedPort(): Promise<
   Readonly<{
     directory: string;
     occupied: ReturnType<typeof createServer>;
-    child: ReturnType<typeof spawn> &
-      Readonly<{
-        stdout: NonNullable<ReturnType<typeof spawn>["stdout"]>;
-        stderr: NonNullable<ReturnType<typeof spawn>["stderr"]>;
-      }>;
+    child: ReturnType<typeof spawnShowcaseServer>;
   }>
 > {
   const directory = await mkdtemp(path.join(tmpdir(), "showcase-license-"));
@@ -27,24 +22,7 @@ async function _startShowcaseWithOccupiedPort(): Promise<
   await once(occupied, "listening");
   const address = occupied.address();
   assert.ok(address && typeof address !== "string");
-  const child = spawn(
-    process.execPath,
-    [
-      "--import",
-      "tsx",
-      "--import",
-      "./scripts/yaml/registerYaml.ts",
-      "scripts/showcase/server/server.ts",
-    ],
-    {
-      cwd: fileURLToPath(new URL("../../../../", import.meta.url)),
-      env: {
-        ...LicenseFixtures.licenseTestEnvironment(keyFile),
-        PORT: String(address.port),
-      },
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
+  const child = spawnShowcaseServer({ port: address.port, keyFile });
   return { directory, occupied, child };
 }
 /** A local showcase process fixture that encounters an occupied port. */

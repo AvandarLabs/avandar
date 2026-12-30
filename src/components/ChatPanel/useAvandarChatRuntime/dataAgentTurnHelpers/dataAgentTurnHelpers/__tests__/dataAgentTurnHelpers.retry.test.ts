@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { TRY_AGAIN_LINE } from "$/agent/pageContext/buildAgentTurnText";
+import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
-import { createAgentAskRecord } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
+import { createAgentAskRecord } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKindHelpers/getAgentTurnKindHelpers";
 import { askConversationDataAgent } from "../dataAgentTurnHelpers";
 import {
   askWithPageBlock,
   createFakeConversation,
+  DEFAULT_CONVERSATION_KEY,
   keepText,
   makeConversationTurn,
   makeTurnWithRoles,
@@ -38,7 +40,7 @@ vi.mock(
 );
 
 describe("askConversationDataAgent on Try again", () => {
-  const KEY = "workspace-1:0";
+  const KEY = DEFAULT_CONVERSATION_KEY;
 
   it("asks the same conversation the line after a kept hosted reply", async () => {
     const conversation = createFakeConversation();
@@ -80,7 +82,7 @@ describe("askConversationDataAgent on Try again", () => {
       return { text: "Discarded." };
     });
     const conversations = new Map([[KEY, conversation]]);
-    await askWithPageBlock(conversations, {
+    const discarded = await askWithPageBlock(conversations, {
       ...makeConversationTurn("How many?"),
       isStale: () => {
         return isStale;
@@ -89,6 +91,7 @@ describe("askConversationDataAgent on Try again", () => {
 
     await askWithPageBlock(conversations, makeConversationTurn("How many?"));
 
+    expect(discarded).toEqual({ content: [] });
     expect(conversation.asked).toEqual(["How many?", "How many?"]);
   });
 
@@ -151,7 +154,7 @@ describe("askConversationDataAgent on Try again", () => {
         buildTurnInputs: () => {
           return { blocks: {}, nameOf: noName, maskAssistantText: keepText };
         },
-        createConversation: async () => {
+        createConversation: () => {
           return newConversation;
         },
       });
@@ -180,7 +183,7 @@ describe("askConversationDataAgent on Try again", () => {
     await askConversationDataAgent({
       conversations,
       turn: makeConversationTurn("How many?", 1),
-      createConversation: async () => {
+      createConversation: () => {
         return newChat;
       },
     });
@@ -256,7 +259,7 @@ describe("askConversationDataAgent on Try again", () => {
       const conversations = new Map<string, DataAgentConversation>([
         [KEY, conversation],
       ]);
-      const createConversation = vi.fn(async () => {
+      const createConversation = vi.fn(() => {
         return createFakeConversation();
       });
       const askTurn = (turn: DataAgentTurnOptions) => {
@@ -310,6 +313,63 @@ describe("askConversationDataAgent on Try again", () => {
       expect(createConversation).not.toHaveBeenCalled();
       expect(conversations.get(KEY)).toBe(conversation);
       expect(conversation.asked.at(-1)).toBe(`${TRY_AGAIN_LINE}\n\nSecond?`);
+    });
+  });
+
+  it("discards chart failure fallback and results from a superseded ask", async () => {
+    const firstDone = Promise.withResolvers<{
+      text: string;
+      failure?: string;
+    }>();
+    const conversation = createFakeConversation(async (text) => {
+      if (text === "First?") {
+        conversation.results.push(
+          AgentQueryResult.create({ sql: "SELECT 1", title: "old" }),
+        );
+        return firstDone.promise;
+      }
+      return { text: "Second." };
+    });
+    vi.mocked(conversation.dataAgent.agent.abort).mockImplementation(() => {
+      firstDone.resolve({ text: "", failure: "chart_not_built" });
+    });
+    const conversations = new Map([[KEY, conversation]]);
+    const first = askWithPageBlock(
+      conversations,
+      makeConversationTurn("First?"),
+    );
+    const second = askWithPageBlock(
+      conversations,
+      makeConversationTurn(["First?", "", "Second?"]),
+    );
+
+    expect(await first).toEqual({ content: [] });
+    expect(await second).toEqual({
+      content: [{ type: "text", text: "Second." }],
+    });
+    expect(conversation.resultsByTurn.flat()).toEqual([]);
+  });
+
+  it("turns a superseded network failure into AbortError before answering its replacement", async () => {
+    const errorDone = Promise.withResolvers<{ text: string }>();
+    const errorConversation = createFakeConversation(async (text) => {
+      return text === "Err?" ? errorDone.promise : { text: "Ok." };
+    });
+    vi.mocked(errorConversation.dataAgent.agent.abort).mockImplementation(
+      () => {
+        errorDone.reject(new TypeError("Failed to fetch"));
+      },
+    );
+    const errorMap = new Map([[KEY, errorConversation]]);
+    const failing = askWithPageBlock(errorMap, makeConversationTurn("Err?"));
+    const replacement = askWithPageBlock(
+      errorMap,
+      makeConversationTurn(["Err?", "", "Ok?"]),
+    );
+
+    await expect(failing).rejects.toMatchObject({ name: "AbortError" });
+    expect(await replacement).toEqual({
+      content: [{ type: "text", text: "Ok." }],
     });
   });
 });

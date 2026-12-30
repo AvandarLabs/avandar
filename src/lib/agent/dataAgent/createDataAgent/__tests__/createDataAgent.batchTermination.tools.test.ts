@@ -78,7 +78,9 @@ describe("createDataAgent Pi batch tool termination", () => {
       ]),
       today: "2026-12-21",
     });
-    const deferredReply = await deferredAgent.ask("Filter pending and rename");
+    const deferredReply = await deferredAgent.ask({
+      message: "Filter pending and rename",
+    });
     expect(askUser).toHaveBeenCalledTimes(1);
     expect(renameDashboard).not.toHaveBeenCalled();
     expect(deferredReply.state.isWaitingForUser).toBe(true);
@@ -111,7 +113,7 @@ describe("createDataAgent Pi batch tool termination", () => {
       ]),
       today: "2026-12-21",
     });
-    await renameBeforeLookup.ask("Rename then lookup");
+    await renameBeforeLookup.ask({ message: "Rename then lookup" });
     expect(renameDashboard).toHaveBeenCalledTimes(1);
     expect(readColumnValues).not.toHaveBeenCalled();
 
@@ -143,7 +145,7 @@ describe("createDataAgent Pi batch tool termination", () => {
       ]),
       today: "2026-12-21",
     });
-    await renameBeforePlan.ask("Rename then plan");
+    await renameBeforePlan.ask({ message: "Rename then plan" });
     expect(readColumnValues).not.toHaveBeenCalled();
     expect(showQuery).not.toHaveBeenCalled();
 
@@ -176,7 +178,7 @@ describe("createDataAgent Pi batch tool termination", () => {
       ]),
       today: "2026-12-21",
     });
-    await duplicateToolsAgent.ask("Add heading and rename");
+    await duplicateToolsAgent.ask({ message: "Add heading and rename" });
     expect(addDashboardBlock).toHaveBeenCalledTimes(1);
     expect(renameDashboard).not.toHaveBeenCalled();
   });
@@ -214,7 +216,7 @@ describe("createDataAgent Pi batch tool termination", () => {
       streamFn: scriptedStream(badChartTurns),
       today: "2026-12-21",
     });
-    const reply = await agent.ask("Add a broken chart");
+    const reply = await agent.ask({ message: "Add a broken chart" });
     expect(checkQuery).toHaveBeenCalledTimes(MAX_QUERY_RUNS_PER_ANSWER);
     expect(reply.failure).toBe("chart_not_built");
   });

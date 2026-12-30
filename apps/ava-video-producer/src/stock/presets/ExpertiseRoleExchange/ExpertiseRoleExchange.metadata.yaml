@@ -19,15 +19,17 @@ prompt:
 creativeDirection:
   id: motionAtlas.expertise-role-exchange.creativeDirection
   message:
-    Frames 12..34 reveal two people beside one shared worktable with unchanged role
-    labels. Frames 35..82 show the first topic expert aligning a guide on the table
-    while the other observes. The topic strip then turns to the second topic. Frames
-    83..130 pass the demonstration tool to the other person, who demonstrates their
-    supplied topic while the first takes the observing position. Frames 131..167 hold
-    both topic-expert attributions and both unchanged job roles. Use deterministic
-    frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette.
-    Reveal during frames 0..11 and fade to the common opaque ground during frames
-    168..179.
+    Frames 12..34 bring in two people in their seats at one table, with name and
+    job centered over each. Frames 35..72 name the first topic, say under each
+    person who demonstrates and who learns, and show the whole gesture with the
+    first tool. Frames 73..106 put the tool away and pass the empty board, with
+    both hands on its one grip at frame 93 and only the receiving hand at frame
+    103. From frame 107 the second topic, the exchanged roles and the second tool
+    are there together, and the second gesture is done by frame 137. Frames
+    138..167 hold two equal rows of topic and expert below. Names, jobs and seats
+    never change. Use deterministic frame-driven React/SVG at 960x600, 180 frames
+    and 30 fps, with the shared palette. Fade to the common opaque ground during
+    frames 168..179.
 intent:
   id: motionAtlas.expertise-role-exchange.intent
   message: Separate authority in one topic from a permanent ranking of people.
@@ -82,19 +84,24 @@ motionBeats:
     endFrame: 34
     description:
       id: motionAtlas.expertise-role-exchange.motionBeats.0
-      message: Reveal equal-scale people and their unchanged job roles.
+      message: Bring in both people at one table, each with a name and a job.
   - startFrame: 35
-    endFrame: 82
+    endFrame: 72
     description:
       id: motionAtlas.expertise-role-exchange.motionBeats.1
-      message: The first authored expert handles the guide while the other observes.
-  - startFrame: 83
-    endFrame: 130
+      message: The first expert shows the first topic with a tool while the other learns.
+  - startFrame: 73
+    endFrame: 106
     description:
       id: motionAtlas.expertise-role-exchange.motionBeats.2
-      message: Pass the demonstration tool to the second authored expert.
-  - startFrame: 131
-    endFrame: 167
+      message: Put the tool away and pass the empty board from hand to hand.
+  - startFrame: 107
+    endFrame: 137
     description:
       id: motionAtlas.expertise-role-exchange.motionBeats.3
-      message: Hold both topic attributions and unchanged identities.
+      message: Exchange the roles, and the second expert shows the second topic.
+  - startFrame: 138
+    endFrame: 167
+    description:
+      id: motionAtlas.expertise-role-exchange.motionBeats.4
+      message: Hold two equal rows of topic and expert.

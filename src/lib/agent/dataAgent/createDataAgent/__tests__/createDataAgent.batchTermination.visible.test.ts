@@ -4,6 +4,7 @@ import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryRe
 import {
   askWithPageBlock,
   createFakeConversation,
+  DEFAULT_CONVERSATION_KEY,
   makeConversationTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/__tests__/dataAgentTurnHelpers.fixtures";
 import {
@@ -118,7 +119,7 @@ describe("visible mixed query and dashboard outcomes", () => {
     });
     conversation.dataAgent = agent;
     const result = await askWithPageBlock(
-      new Map([["workspace-1:0", conversation]]),
+      new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
       makeConversationTurn("Count and update dashboard"),
     );
     assert(result.content, "Expected visible conversation content");

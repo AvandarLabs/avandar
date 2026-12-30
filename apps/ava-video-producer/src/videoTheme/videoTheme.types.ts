@@ -15,8 +15,29 @@ import type { MantineTheme } from "@mantine/core";
  */
 export type TokenReference = `$${string}`;
 
+/**
+ * Why a theme cannot draw a text role, set by the theme resolver's font check
+ * on each text role. The editor picks its capability guidance and one-click
+ * fixes from it, never from the message wording.
+ *
+ * - `unmeasured-graphic-font`: a graphic role uses a font without measured
+ *   glyph widths, so motion graphics cannot place its text.
+ * - `unsupported-curated-style`: the role asks a curated font for something
+ *   its generated instances do not have, such as a weight, a style, tabular
+ *   figures, or a size, line height or letter spacing outside the measured
+ *   range. The editor offers its weight guidance for every one of these.
+ */
+export type VideoThemeIssueReason =
+  | "unmeasured-graphic-font"
+  | "unsupported-curated-style";
+
 /** Where a theme problem is, by token path, and what it is. */
-export type VideoThemeIssue = Readonly<{ path: string; message: string }>;
+export type VideoThemeIssue = Readonly<{
+  path: string;
+  message: string;
+  /** Set on capability issues, the two kinds a role's font can fail on. */
+  reason?: VideoThemeIssueReason;
+}>;
 
 /**
  * Cubic Bezier control points `[x1, y1, x2, y2]`, or a symmetric power curve.
@@ -73,6 +94,7 @@ export type ResolvedTypeStyle = Readonly<{
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
+  fontStyle?: "normal" | "italic";
   lineHeight?: number;
   /** In em. */
   letterSpacing?: number;
@@ -264,6 +286,10 @@ export type ResolvedVideoTheme = Readonly<{
   label: string;
   /** Stable under authoring key order; changes when any resolved value does. */
   hash: string;
+  /**
+   * Synchronous signature of scoped role font instances, digests, and features.
+   */
+  typographySignature: string;
   isDarkGround: boolean;
   atomic: ResolvedVideoAtomic;
   semantic: ResolvedVideoSemantic;

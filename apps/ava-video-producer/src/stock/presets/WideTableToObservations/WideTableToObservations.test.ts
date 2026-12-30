@@ -65,34 +65,38 @@ test("measurement pairs retain provenance while missing omission conserves sourc
   assert.match(empty, /4/);
 });
 
-test("measure strips carry subject copies from wide cells to long rows", () => {
-  const start = _marker({
-      markup: render({ frame: 51 }),
-      key: "transfer-measurement",
-      value: "0:0",
-    }),
-    middle = _marker({
-      markup: render({ frame: 78 }),
-      key: "transfer-measurement",
-      value: "0:0",
-    }),
-    end = _marker({
-      markup: render({ frame: 150 }),
-      key: "transfer-measurement",
-      value: "0:0",
+test("a cell stays in the wide table while its row appears whole in its place", () => {
+  const getBox = ({
+    frame,
+    mark,
+  }: Readonly<{ frame: number; mark: string }>): number[] => {
+    const tag = _marker({ markup: render({ frame }), key: mark, value: "0:0" });
+    return ["x", "y", "width", "height"].map((name) => {
+      return SvgAttributes.getNumberFromMarkup({ attributes: tag, name });
     });
-  assert.notEqual(
-    SvgAttributes.getNumberFromMarkup({ attributes: start, name: "x" }),
-    SvgAttributes.getNumberFromMarkup({ attributes: end, name: "x" }),
-  );
-  assert.notEqual(
-    SvgAttributes.getNumberFromMarkup({ attributes: middle, name: "y" }),
-    SvgAttributes.getNumberFromMarkup({ attributes: start, name: "y" }),
-  );
-  assert.notEqual(
-    SvgAttributes.getNumberFromMarkup({ attributes: middle, name: "x" }),
-    SvgAttributes.getNumberFromMarkup({ attributes: end, name: "x" }),
-  );
+  };
+  const getRow = (frame: number): string[] => {
+    return [
+      ...render({ frame }).matchAll(/<rect[^>]*data-observation=[^>]*>/g),
+    ].map(([tag]) => {
+      return ["x", "y", "width", "height"]
+        .map((name) => {
+          return SvgAttributes.getNumberFromMarkup({ attributes: tag, name });
+        })
+        .join(" ");
+    });
+  };
+  const cell = getBox({ frame: 150, mark: "source-cell" });
+  [12, 51, 57, 78, 110].forEach((frame) => {
+    assert.deepEqual(getBox({ frame, mark: "source-cell" }), cell, `${frame}`);
+  });
+  assert.deepEqual(getRow(51), []);
+  assert.deepEqual(getRow(56), []);
+  const rows = getRow(150);
+  assert.equal(rows.length, 4);
+  [57, 78, 90, 110].forEach((frame, index) => {
+    assert.deepEqual(getRow(frame), rows.slice(0, index + 1), `${frame}`);
+  });
 });
 
 const EXCLUDED_TEXT_FIELDS: string[] = ["id", "measureId", "missingPolicy"];
@@ -103,19 +107,11 @@ const getVisibleTexts = ({
 }: Readonly<{ input: Input; frame: number }>): string[] => {
   return [
     input.copy.context,
-    frame < 111 ? input.copy.source : input.copy.result,
-    ...input.measures.flatMap((measure) => {
-      return input.subjects
-        .filter((subject) => {
-          return (
-            frame < 100 ||
-            input.missingPolicy === "retain-missing-row" ||
-            subject.values.find(propEq("measureId", measure.id))!.value !== null
-          );
-        })
-        .flatMap((subject) => {
-          return [subject.label, measure.label, measure.unit];
-        });
+    input.copy.source,
+    ...(frame < 32 ? [] : [input.copy.result]),
+    ...input.subjects.map(prop("label")),
+    ...input.measures.flatMap(({ label, unit }) => {
+      return [label, unit];
     }),
   ];
 };
@@ -198,36 +194,31 @@ test("reversed measurement arrays and duplicate subject labels retain zero, nega
   assert.match(markup, /aria-label="v"/);
 });
 
-test("measure strips occupy disjoint row envelopes before moving horizontally", () => {
+test("rows stand one under the other, measure by measure and subject by subject", () => {
   const markup = render({ frame: 110, input: fixtures[2].input });
-  const strips = [
-    ...markup.matchAll(/<rect[^>]*data-transfer-measurement=[^>]*>/g),
-  ].map((match) => {
-    return match[0];
-  });
   assert.deepEqual(
-    strips.map((strip) => {
-      return strip.match(/data-transfer-measurement="([^"]*)"/)![1];
+    [...markup.matchAll(/data-row="([^"]*)"/g)].map(([, key]) => {
+      return key;
     }),
     ["0:0", "1:0", "0:1", "1:1"],
   );
-  const sorted = [...strips].sort((a, b) => {
-    return (
-      SvgAttributes.getNumberFromMarkup({ attributes: a, name: "y" }) -
-      SvgAttributes.getNumberFromMarkup({ attributes: b, name: "y" })
-    );
-  });
-  sorted.slice(1).forEach((strip, index) => {
+  const rows = [...markup.matchAll(/<rect[^>]*data-observation=[^>]*>/g)].map(
+    ([tag]) => {
+      return tag;
+    },
+  );
+  assert.equal(rows.length, 4);
+  rows.slice(1).forEach((row, index) => {
     return assert.ok(
       SvgAttributes.getNumberFromMarkup({
-        attributes: sorted[index],
+        attributes: rows[index],
         name: "y",
       }) +
         SvgAttributes.getNumberFromMarkup({
-          attributes: sorted[index],
+          attributes: rows[index],
           name: "height",
         }) <=
-        SvgAttributes.getNumberFromMarkup({ attributes: strip, name: "y" }),
+        SvgAttributes.getNumberFromMarkup({ attributes: row, name: "y" }),
     );
   });
 });

@@ -1,33 +1,56 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useFittingType } from "../../primitives/RoomyLabel/useFittingType";
+import { getTotalRooms, type Total } from "./getTotalRooms";
+import { GRID, TABLES } from "./groupingPlaces";
+import { OverallTotal } from "./OverallTotal";
 import type { Input } from "./BoundaryRegroupingEffect.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; records: number; population: number };
-/** Overall numerator and denominator remain visible for both partitions. */
+
+/** What all squares add up to, the same number under either grouping. */
 export function GroupingTotals({
-  input,
+  input: { copy },
   records,
   population,
 }: Readonly<Props>): ReactNode {
+  const totals: Total[] = [
+    { field: "records", count: records },
+    { field: "population", count: population },
+  ];
+  const name = {
+    text: copy.total,
+    width: 330,
+    maxLines: 4,
+    y: 512,
+    bottom: 594,
+  };
+  const nameType = useFittingType({ step: "xs", rooms: [name] });
+  const [first, second] = totals.map((total) => {
+    return getTotalRooms({ total, copy });
+  });
+  const types = {
+    count: useFittingType({ step: "xl", rooms: [first.count, second.count] }),
+    word: useFittingType({ step: "3xs", rooms: [first.word, second.word] }),
+  };
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.copy.total, 60, 520, 270, 14, 4],
-          [String(records), 360, 510, 260, 18, 1],
-          [input.copy.records, 360, 536, 260, 12, 4],
-          [String(population), 650, 510, 250, 18, 1],
-          [input.copy.population, 650, 536, 250, 12, 4],
-        ]}
+      <RoomyLabel
+        {...name}
+        x={GRID.x}
+        type={nameType}
+        fit={{ slotId: "copy.total", fieldPath: ["copy", "total"] }}
       />
-      {input.measure === "normalized" ? (
-        <LabelSlots
-          labels={[
-            [input.copy.per, 520, 90, 280, 12, 3],
-            [String(input.rateBase), 830, 90, 70, 16, 1],
-          ]}
-        />
-      ) : undefined}
+      {totals.map(({ field }, index) => {
+        return (
+          <OverallTotal
+            key={field}
+            {...{ field, types }}
+            rooms={index === 0 ? first : second}
+            x={TABLES.x[index]}
+          />
+        );
+      })}
     </g>
   );
 }

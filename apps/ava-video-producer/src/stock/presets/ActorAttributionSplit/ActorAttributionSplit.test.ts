@@ -98,47 +98,29 @@ test("historical shared attribution survives separation and later accounts", () 
     /data-action-guide=/,
   );
 });
-test("stamps travel from the acting collaborator into an initially empty ledger", () => {
+test("marks travel from a stamp into an initially empty record", () => {
   assert.match(_render({ frame: 0 }), /data-event="event-1"[^>]*opacity="0"/);
-  const start = SvgAttributes.fromMarker({
-    markup: _render({ frame: 12 }),
-    marker: "stamp-event",
+  assert.doesNotMatch(_render({ frame: 19 }), /data-record-mark=/);
+  const [start, held] = [20, 60].map((frame) => {
+    const markup = _render({ frame });
+    return SvgAttributes.fromMarker({ markup, marker: "record-mark" });
   });
-  const held = SvgAttributes.fromMarker({
-    markup: _render({ frame: 60 }),
-    marker: "stamp-event",
+  assert.notEqual(start, held);
+  const row = SvgAttributes.getNumberFromMarkup({
+    attributes: held,
+    name: "cy",
   });
-  assert.notEqual(
-    start.match(/transform="([^"]+)"/)?.[1],
-    held.match(/transform="([^"]+)"/)?.[1],
-  );
-  assert.match(held, /translate\(590 170\)/);
-  assert.match(
-    _render({ frame: 78 }),
-    /data-shared-stamp="true" transform="translate\(300 /,
-  );
+  assert.equal(row, 188);
+  assert.match(_render({ frame: 70 }), /data-shared-stamp="true" opacity="0\./);
 });
 
-test("the acting hand stamps even when optional action guides are hidden", () => {
+test("marks travel even when optional action guides are hidden", () => {
   const input = { ...DEFAULT_INPUT, showActionGuides: false };
-  [18, 43, 102, 124].forEach((frame) => {
-    const markup = _render({ frame: frame, input: input });
-    const hand = SvgAttributes.fromMarker({ markup, marker: "stamping-hand" });
-    const eventId = hand.match(/data-stamping-hand="([^"]+)"/)?.[1];
-    const stamp = markup.match(
-      new RegExp(
-        `data-stamp-event="${eventId}" transform="translate\\(([^ ]+) ([^)]+)\\)"`,
-      ),
-    );
-    assert.ok(stamp);
-    assert.equal(
-      SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cx" }),
-      Number(stamp[1]),
-    );
-    assert.equal(
-      SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cy" }),
-      Number(stamp[2]),
-    );
+  [25, 50, 102, 124].forEach((frame, index) => {
+    const markup = _render({ frame, input });
+    const { id } = input.events[index];
+    assert.ok(markup.includes(`data-record-mark="${id}"`));
+    assert.match(markup, new RegExp(`data-event="${id}"[^>]*opacity="0"`));
     assert.doesNotMatch(markup, /data-action-guide=/);
   });
 });

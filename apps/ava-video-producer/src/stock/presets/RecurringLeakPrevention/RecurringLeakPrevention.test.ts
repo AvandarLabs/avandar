@@ -90,8 +90,8 @@ function _getVisibleTexts({
     input.fixtureLabel,
     input.workerLabel,
     input.labels.example,
-    ...(frame >= 75 ? [input.repair.label] : []),
-    ...(frame >= 119
+    ...(frame >= 82 && frame < 108 ? [input.repair.label] : []),
+    ...(frame >= 146
       ? [
           input.retest === "stopped"
             ? input.labels.stopped
@@ -100,14 +100,8 @@ function _getVisibleTexts({
               : input.labels.untested,
         ]
       : []),
-    ...(input.showPhaseCaptions && frame >= 49
-      ? [
-          frame < 63
-            ? input.labels.containment
-            : frame < 107 || input.retest === "not-tested"
-              ? input.labels.repair
-              : input.labels.test,
-        ]
+    ...(input.showPhaseCaptions && frame >= 46 && frame < 62
+      ? [input.labels.containment]
       : []),
   ];
 }
@@ -200,7 +194,7 @@ test("supplied multilingual prose and literal punctuation remain unchanged", () 
 
 test("an unperformed retest retains repair copy and never paints a performed test phase", () => {
   [true, false].forEach((showPhaseCaptions) => {
-    return [120, 150, 167].forEach((frame) => {
+    return [120, 139, 150, 167].forEach((frame) => {
       const markup = render({
         frame: frame,
         input: {
@@ -209,20 +203,14 @@ test("an unperformed retest retains repair copy and never paints a performed tes
           showPhaseCaptions,
         },
       });
-      assert.ok(
-        markup.includes(`aria-label="${DEFAULT_INPUT.labels.untested}"`),
-      );
+      const { labels, repair } = DEFAULT_INPUT;
+      const isKnown = frame >= 146;
+      assert.equal(markup.includes(`aria-label="${labels.untested}"`), isKnown);
+      assert.equal(markup.includes(`aria-label="${repair.label}"`), !isKnown);
       assert.doesNotMatch(markup, /data-outlet-flow=/);
-      assert.ok(!markup.includes(`aria-label="${DEFAULT_INPUT.labels.test}"`));
-      const phase = markup.match(
-        /<g data-phase-caption="true"[^>]*>([\s\S]*?)<\/g>/,
-      )?.[1];
-      assert.equal(Boolean(phase), showPhaseCaptions);
-      if (phase) {
-        assert.ok(
-          phase.includes(`aria-label="${DEFAULT_INPUT.labels.repair}"`),
-        );
-      }
+      assert.ok(!markup.includes(`aria-label="${labels.test}"`));
+      assert.ok(!markup.includes(`aria-label="${labels.repair}"`));
+      assert.doesNotMatch(markup, /data-phase-caption=/);
     });
   });
 });

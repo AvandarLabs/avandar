@@ -273,7 +273,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.school-lunch-tray-composition.controls.showComponentNames.help",
       message:
-        "Label the serving sources and the component outlines. boolean; a legend with component names remains visible when direct labels are hidden",
+        "Name the component in every slot. boolean; without names, slots show the number of the component, and the plan keeps the numbers and the names",
     },
   },
   {
@@ -286,7 +286,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.school-lunch-tray-composition.controls.emphasizeMissingComponents.help",
       message:
-        "Use a short neutral outline emphasis on unfilled planned compartments. boolean; no moral, medical, or learner-performance scoring",
+        "Outline slots that stay empty in the accent once all food is served, and explain that outline beside the tally. boolean; no moral, medical, or learner-performance scoring",
     },
   },
   {

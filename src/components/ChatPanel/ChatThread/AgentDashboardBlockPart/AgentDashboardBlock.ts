@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseDashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import { parseChatTitle } from "$/agent/dashboardBlocks/dashboardEditFieldHelpers";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
@@ -30,7 +30,7 @@ const PlacementSchema: z.ZodType<Placement> = z.union([
 
 const V1Schema = z.object({
   version: z.literal(1),
-  cardId: z.string().min(1),
+  cardId: z.string().trim().min(1).max(128),
   block: z.unknown(),
   candidates: z.array(CandidateSchema).min(1),
 });
@@ -53,7 +53,7 @@ const V2InsertProposalSchema = z
 
 const V2Schema = z.object({
   version: z.literal(2),
-  cardId: z.string().min(1),
+  cardId: z.string().trim().min(1).max(128),
   proposal: z.union([V2RenameProposalSchema, V2InsertProposalSchema]),
   candidates: z.array(CandidateSchema).min(1),
 });
@@ -88,7 +88,9 @@ function _parseV1(value: unknown): AgentDashboardBlockData | undefined {
   if (!parsed.success) {
     return undefined;
   }
-  const block = parseDashboardBlockFields(parsed.data.block);
+  const block = DashboardBlockFields.parseDashboardBlockFields(
+    parsed.data.block,
+  );
   if (block.kind !== "valid") {
     return undefined;
   }
@@ -136,7 +138,9 @@ function _parseV2(value: unknown): AgentDashboardBlockData | undefined {
         }
       : undefined;
   }
-  const blockResult = parseDashboardBlockFields(proposal.block);
+  const blockResult = DashboardBlockFields.parseDashboardBlockFields(
+    proposal.block,
+  );
   if (
     blockResult.kind !== "valid" ||
     blockResult.block.position !== undefined

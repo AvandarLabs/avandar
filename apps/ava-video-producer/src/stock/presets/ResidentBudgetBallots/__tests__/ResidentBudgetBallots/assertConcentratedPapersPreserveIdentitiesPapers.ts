@@ -14,7 +14,7 @@ export function assertConcentratedPapersPreserveIdentitiesPapers({
   assert.equal(papers.length, 8);
   papers.forEach((paper, index) => {
     assert.ok(paper.x >= 48 && paper.x + paper.width <= 912);
-    assert.ok(paper.y >= 294 && paper.y + paper.height < 553);
+    assert.ok(paper.y >= 203 && paper.y + paper.height <= 458);
     papers.slice(index + 1).forEach((other) => {
       return assert.ok(
         paper.x + paper.width <= other.x ||

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
+import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
 import { createRenameDashboardTool } from "@/lib/agent/dataAgent/createDataAgentTools/renameDashboardTool/renameDashboardTool";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
@@ -67,7 +67,7 @@ describe("createRenameDashboardTool", () => {
   it("enforces at most one dashboard edit per answer across add and rename", async () => {
     const context = _makeContext();
     const renameTool = createRenameDashboardTool(context);
-    const addTool = createAddDashboardBlockTool(context);
+    const addTool = createAddDashboardBlockTool({ context });
 
     await renameTool.execute("call-1", {
       dashboard: "current",

@@ -58,6 +58,12 @@ const EXCLUDED_TEXT_FIELDS: string[] = [
   "text",
 ];
 
+/** When the parts of a sentence in the default order leave it. */
+const CUES = {
+  ...{ subject: 53, qualifier: 63, value: 70, unit: 76 },
+  ...{ metric: 83, period: 92 },
+};
+
 /** Returns visible texts. */
 const getVisibleTexts = ({
   input,
@@ -74,6 +80,9 @@ const getVisibleTexts = ({
     ...input.fragments
       .filter(({ role }) => {
         return role !== "connector";
+      })
+      .filter(({ role }) => {
+        return frame >= 101 || CUES[role as keyof typeof CUES] <= frame;
       })
       .map((f) => {
         return f.text.slice(f.contentStart, f.contentEnd).trim();

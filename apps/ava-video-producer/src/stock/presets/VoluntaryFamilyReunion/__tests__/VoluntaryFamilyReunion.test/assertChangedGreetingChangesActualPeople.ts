@@ -17,15 +17,15 @@ export function assertChangedGreetingChangesActualPeople({
     people(24).map((person) => {
       return person[2];
     }),
-    people(59).map((person) => {
+    people(70).map((person) => {
       return person[2];
     }),
   );
   assert.notDeepEqual(
-    people(59).map((person) => {
+    people(70).map((person) => {
       return person[2];
     }),
-    people(80).map((person) => {
+    people(86).map((person) => {
       return person[2];
     }),
   );

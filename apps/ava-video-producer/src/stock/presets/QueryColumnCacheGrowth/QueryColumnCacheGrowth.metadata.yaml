@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.query-column-cache-growth.description
   message:
-    A cached table answers a narrower column request, then grows to include newly
-    requested columns. Every original row remains in the same order and only one live
-    cache entry remains.
+    A cached table answers a narrower column request, then a second request reads only
+    the columns it is missing and the table grows to hold them. Every original row
+    remains in the same order and only one live cache entry remains.
 category:
   id: motionAtlas.query-column-cache-growth.category
   message: Column set containment
@@ -20,12 +20,17 @@ creativeDirection:
   id: motionAtlas.query-column-cache-growth.creativeDirection
   message:
     960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-60 align the first request with the cached columns
-    and pass it. Frames 61-105 show the next request exposing the missing column set.
-    Frames 106-139 widen the single cached table to the union of old and required
-    columns, preserving each row strip. Hold the resolved meaning during frames 140-165.
-    Frames 166-179 return to the same opaque ground for a six-second loop; reset is
-    editorial.
+    0-28 show both requests and the cached table. Frames 29-41 lead the first request
+    to the cached columns it asks for, and its check follows at frame 42. Frames 61-79
+    lead the second request to an empty dashed column for each column the cache is
+    missing, standing where the table will add it, in source order. Frames 97-128 widen
+    the one table behind those columns with no value in them. At frame 129 everything
+    changes at once. The values arrive at full strength, the dashed columns leave, the
+    second request gets its check, and the after label and the union notation replace
+    the earlier ones. An outline around the added columns fades by frame 146. The rows
+    and the columns that were already cached never move. Hold the resolved meaning from
+    frame 146 to 167. Frames 168-179 return to the same opaque ground for a six-second
+    loop; reset is editorial.
 intent:
   id: motionAtlas.query-column-cache-growth.intent
   message: Explain exact column coverage and monotone cache growth without changing row grain.
@@ -82,23 +87,28 @@ notFor:
       Exact local cell whitespace uses distinct visible space, tab and newline marks.
       Repeated rows remain separate occurrences.
 motionBeats:
-  - startFrame: 13
+  - startFrame: 29
     endFrame: 60
     description:
       id: motionAtlas.query-column-cache-growth.motionBeats.0
-      message: Match the covered request against the cache.
+      message: Lead the first request to its cached columns and check it.
   - startFrame: 61
-    endFrame: 105
+    endFrame: 96
     description:
       id: motionAtlas.query-column-cache-growth.motionBeats.1
-      message: Expose missing columns for the second request.
-  - startFrame: 106
-    endFrame: 139
+      message: Mark where each missing column of the second request will go.
+  - startFrame: 97
+    endFrame: 128
     description:
       id: motionAtlas.query-column-cache-growth.motionBeats.2
-      message: Widen one cache while preserving every row occurrence.
-  - startFrame: 140
-    endFrame: 165
+      message: Widen the one table while the missing columns still wait.
+  - startFrame: 129
+    endFrame: 145
     description:
       id: motionAtlas.query-column-cache-growth.motionBeats.3
+      message: Add every missing value, the second check and the union at once.
+  - startFrame: 146
+    endFrame: 167
+    description:
+      id: motionAtlas.query-column-cache-growth.motionBeats.4
       message: Hold the complete union of columns.

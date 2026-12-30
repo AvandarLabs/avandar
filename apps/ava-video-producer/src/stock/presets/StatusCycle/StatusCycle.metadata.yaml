@@ -30,7 +30,10 @@ prompt:
     with approved facts before making product claims.
 creativeDirection:
   id: motionAtlas.status-cycle.creativeDirection
-  message: A task moves through waiting, active, and complete states.
+  message:
+    Switch the label, icon, and marker on each authored cue. Set terminalOutcome
+    to success for a check and full progress. Leave it unset for a neutral
+    ending that holds the last reading.
 goodFor:
   - id: motionAtlas.status-cycle.goodFor.0
     message:

@@ -1,7 +1,7 @@
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { ByteIntervalRails } from "../ByteIntervalRails";
 import { ByteChunkBody } from "./ByteChunkBody";
+import { ByteOffsetLabel } from "./ByteOffsetLabel";
 import { useByteChunkPresentation } from "./useByteChunkPresentation";
 import type { TransferChunk } from "../getByteTransferFromFrame";
 import type { Input } from "../ResumableByteTransfer.schema.ts";
@@ -27,8 +27,8 @@ export function ByteChunk(props: Readonly<Props>): ReactNode {
       <ByteChunkBody {...presentation} />
       {props.input.showOffsets ? (
         <g data-offset-label={props.chunk.start}>
-          <LiteralDataText
-            value={String(props.chunk.start)}
+          <ByteOffsetLabel
+            start={props.chunk.start}
             x={presentation.x + 4}
             y={169}
           />

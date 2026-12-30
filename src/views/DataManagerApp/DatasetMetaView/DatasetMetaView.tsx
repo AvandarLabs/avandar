@@ -31,17 +31,21 @@ function useEditableDescription({
   return {
     description,
     onChange: setDescription,
-    onSave: (newDescription) => {
-      updateDataset({
-        id: dataset.id,
-        data: {
-          description:
-            newDescription.trim() === "" ? undefined : newDescription,
+    onSave: (newDescription, previousDescription) => {
+      updateDataset(
+        {
+          id: dataset.id,
+          data: {
+            description:
+              newDescription.trim() === "" ? undefined : newDescription,
+          },
         },
-      });
-    },
-    onCancel: () => {
-      setDescription(dataset.description ?? "");
+        {
+          onError: () => {
+            setDescription(previousDescription);
+          },
+        },
+      );
     },
   };
 }
@@ -64,9 +68,6 @@ export function DatasetMetaView({ dataset }: Readonly<Props>): ReactNode {
     dataset,
     updateDataset: data.updateDataset,
   });
-  const onSaveName = (newName: string): void => {
-    data.updateDataset({ id: dataset.id, data: { name: newName.trim() } });
-  };
 
   return (
     <AppView>
@@ -77,7 +78,7 @@ export function DatasetMetaView({ dataset }: Readonly<Props>): ReactNode {
         isLoadingDatasetMeta={data.isLoadingDatasetMeta}
         numColumns={data.numColumns}
         isUpdatePending={data.isUpdatePending}
-        onSaveName={onSaveName}
+        updateDataset={data.updateDataset}
       />
 
       <ActiveColumnContext.Provider value={setActiveColumnName}>

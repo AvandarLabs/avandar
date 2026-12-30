@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { BatchFrameShared } from "./BatchFrameShared/BatchFrameShared";
 import { type Props } from "./BatchFrameShared/BatchFrameShared.types";
 import { EnvelopeSeal } from "./EnvelopeSeal";
 import type { ReactNode } from "react";
@@ -26,7 +27,7 @@ export function BatchFrame({
         x={x}
         y={y}
         width={width}
-        height={130}
+        height={BatchFrameShared.HEIGHT}
         rx={scales.corner(tokens.corner.card)}
         fill={accent}
         fillOpacity={scales.wash(ENVELOPE_WASH)}
@@ -35,7 +36,7 @@ export function BatchFrame({
       <SketchedShape
         shape={{
           kind: "path",
-          d: `M${x} ${y + 20} V${y + 130} H${x + width} V${y + 20}`,
+          d: `M${x} ${y + 20} V${y + BatchFrameShared.HEIGHT} H${x + width} V${y + 20}`,
         }}
         profile={tokens.sketch.shape}
         fill="none"

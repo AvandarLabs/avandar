@@ -207,8 +207,8 @@ test("every orientation preserves exact fractional endpoints and bounded fill th
   _assertFractionalStorageAcrossOrientations(fractional);
 });
 test("the operator contacts the dispatch control before the delivery path advances", () => {
-  const earlier = _render({ frame: 68, input: DEFAULT_INPUT }),
-    pressed = _render({ frame: 76, input: DEFAULT_INPUT });
+  const earlier = _render({ frame: 74, input: DEFAULT_INPUT }),
+    pressed = _render({ frame: 82, input: DEFAULT_INPUT });
   const hand = SvgAttributes.fromMarker({
       markup: pressed,
       marker: "dispatch-hand",
@@ -239,7 +239,7 @@ test("the operator contacts the dispatch control before the delivery path advanc
   assert.equal(
     SvgAttributes.getNumberFromMarkup({
       attributes: SvgAttributes.fromMarker({
-        markup: _render({ frame: 108 }),
+        markup: _render({ frame: 112 }),
         marker: "delivery-path",
       }),
       name: "stroke-dashoffset",
@@ -253,6 +253,7 @@ test("hidden loss paths leave the full conserved equation and supplied loss numb
     input: { ...changedInput, showLossChannels: false },
   });
   assert.doesNotMatch(markup, /data-loss-channel/);
+  assert.doesNotMatch(markup, /data-route-track="\w*Loss"/);
   ["0.5", "0.75", "2.75"].forEach((value) => {
     return assert.ok(markup.includes(`aria-label="${value}"`));
   });

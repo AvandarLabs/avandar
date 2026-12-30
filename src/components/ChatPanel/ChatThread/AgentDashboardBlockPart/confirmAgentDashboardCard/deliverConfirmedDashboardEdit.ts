@@ -11,11 +11,17 @@ import type {
   DashboardEditorStateManager,
 } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 
-/** Editor handle passed into dashboard card confirmation. */
-export type ConfirmCardEditorHandle = {
+/** What the dashboard editor holds at one moment of a card confirmation. */
+export type ConfirmCardEditorSnapshot = {
   activeDashboardId: string | undefined;
   editorData: DashboardEditorAppState["editorData"];
   isDirty?: boolean;
+};
+
+/** Editor handle passed into dashboard card confirmation. */
+export type ConfirmCardEditorHandle = ConfirmCardEditorSnapshot & {
+  /** Reads the editor as it is now, for checks made after a wait. */
+  getLiveEditorState?: () => ConfirmCardEditorSnapshot;
   dispatch: Pick<
     ReturnType<typeof DashboardEditorStateManager.useDispatch>,
     "queuePendingBlock"

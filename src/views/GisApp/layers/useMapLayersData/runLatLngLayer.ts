@@ -1,15 +1,20 @@
+import { propEq } from "@avandar/utils";
+import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
+import { CategoryValueProperty } from "@/clients/maps/MapLayerSpatialQuery/CategoryValueProperty";
 import { compileLatLngLayerSourceSql } from "@/clients/maps/MapLayerSpatialQuery/compileLatLngLayerSourceSql/compileLatLngLayerSourceSql";
 import { compileSpatialFilterEnvelopeSql } from "@/clients/maps/MapLayerSpatialQuery/compileSpatialFilteredQuery/compileSpatialFilteredQuery";
 import { runPointLayerQuery } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/runPointLayerQuery";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { runStructuredQueryWithMetadata } from "@/clients/queries/runStructuredQueryWithMetadata/runStructuredQueryWithMetadata";
 import { getPaintValueColumnName } from "@/views/GisApp/layers/useAvaMapRender/getPaintValueColumnName";
-import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   MapOverlay,
   SpatialFilterCompileOptions,
 } from "@/clients/maps/MapLayerSpatialQuery/compileMapLayerSpatialQuery/compileMapLayerSpatialQuery.types";
+import type { PointAggregateCategoryColumn } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/compilePointAggregateSql";
 import type { PointLayerSource } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/runPointLayerQuery";
 import type { MapLayerDataResult } from "@/views/GisApp/layers/MapLayerDataResult.types";
 
@@ -35,19 +40,46 @@ function _getLatLngLayerSource(
   });
 }
 
-/** The filtered SQL and column names a lat/lng layer aggregates over. */
+function _getCategoryColumn(
+  layer: MapLayer.T,
+): PointAggregateCategoryColumn | undefined {
+  const propertyName = CategoryValueProperty.getNameFromLayer(layer);
+  const colorColumnId = MapLayer.getClassifiedColorColumnId(layer);
+  if (!propertyName || !colorColumnId) {
+    return undefined;
+  }
+  const column = layer.source.queryColumns.find(propEq("id", colorColumnId));
+  if (!column) {
+    return undefined;
+  }
+  return {
+    columnName: QueryColumn.getDerivedColumnName(column),
+    propertyName,
+    isText: AvaDataType.isText(column.baseColumn.dataType),
+    isBigInt: column.baseColumn.dataType === "bigint",
+  };
+}
+
+/**
+ * The filtered SQL and column names a lat/lng layer aggregates over, plus the
+ * name of the category text that SQL computed for each row, if any.
+ */
 function _getLatLngPointSource(
   options: RunLatLngLayerOptions,
-): PointLayerSource | undefined {
+):
+  | (PointLayerSource & { rowCategoryValueName: string | undefined })
+  | undefined {
   const layerSource = _getLatLngLayerSource(options);
   if (!layerSource) {
     return undefined;
   }
   return {
+    rowCategoryValueName: layerSource.categoryValueName,
     sourceSql: layerSource.sql,
     latitudeColumnName: layerSource.latitudeColumnName,
     longitudeColumnName: layerSource.longitudeColumnName,
     valueColumnName: getPaintValueColumnName(options.layer),
+    categoryColumn: _getCategoryColumn(options.layer),
   };
 }
 
@@ -80,6 +112,9 @@ export async function runLatLngLayer(
       didAutoLimit: false,
       audit,
       aggregation,
+      categoryValueName: aggregation
+        ? pointSource.categoryColumn?.propertyName
+        : pointSource.rowCategoryValueName,
     };
   }
   const { result, didAutoLimit } = await runStructuredQueryWithMetadata({

@@ -346,4 +346,29 @@ describe("MapLegend disputed row", () => {
 
     expect(screen.getByText(DISPUTED_LABEL)).toBeInTheDocument();
   });
+
+  it("renders duplicate custom labels without collapsing rows", () => {
+    const base = MapLayer.makeEmpty("Facilities");
+    const layer: MapLayer.T = {
+      ...base,
+      legend: {
+        ...base.legend,
+        entries: [
+          { type: "value", color: "#0072b2", label: "Priority", count: 4 },
+          { type: "value", color: "#0072b2", label: "Priority", count: 4 },
+        ],
+      },
+    };
+
+    render(
+      <MapLegend
+        layers={[layer]}
+        hasDrawnDisputedFeature={false}
+        isCollapsed={false}
+        onToggleCollapsed={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText("Priority")).toHaveLength(2);
+  });
 });

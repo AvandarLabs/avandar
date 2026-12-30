@@ -1,16 +1,16 @@
 import { Check } from "../../../graphics-common/Check";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ICON_Y } from "./PipelineStage.constants";
 import type { ReactNode } from "react";
 
-const ICON_Y = 284;
 type Props = Readonly<{
   x: number;
   accent: string;
-  active: number;
+  isComplete: boolean;
 }>;
-/** The stage's ring icon, a check that fades in and a dot that fades out. */
-export function StageIcon({ x, accent, active }: Props): ReactNode {
+/** The stage's disc, with a dot until the stage commits and a check after. */
+export function StageIcon({ x, accent, isComplete }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "DataPipeline",
     props: {},
@@ -28,12 +28,13 @@ export function StageIcon({ x, accent, active }: Props): ReactNode {
         strokeOpacity={style.iconStrokeAlpha}
         strokeWidth={shapes.stroke(style.iconStrokeWidth)}
       />
-      <g opacity={active}>
-        <Check x={x} y={ICON_Y} color={accent} size={style.checkSize} />
-      </g>
-      <g opacity={1 - active}>
+      {isComplete ? (
+        <g data-stage-check="true">
+          <Check x={x} y={ICON_Y} color={accent} size={style.checkSize} />
+        </g>
+      ) : (
         <circle cx={x} cy={ICON_Y} r={style.dotRadius} fill={accent} />
-      </g>
+      )}
     </>
   );
 }

@@ -148,6 +148,8 @@ describe.each([false, true])(
         mode: firstOffline ? "offline" : "hosted",
       });
       const harness = makeOuterEntryHarness();
+      // A hosted recap leaves out offline questions that needed consent.
+      outerEntry.detectBias.mockReturnValue({ hits: [] });
       _installRecapGadgets();
       harness.setModel(() => {
         return textMessage("Kept answer");

@@ -1,37 +1,39 @@
-import { StockRect } from "../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BufferCompass } from "./BufferCompass/BufferCompass";
 import { BufferHeadings } from "./BufferHeadings";
-import { BufferLocations } from "./BufferLocations";
+import { BufferPlot } from "./BufferPlot/BufferPlot";
+import { BufferResult } from "./BufferResult/BufferResult";
+import { BufferRows } from "./BufferRows/BufferRows";
+import { getBufferPlaces } from "./getBufferPlaces";
+import { useBufferInks } from "./useBufferInks";
+import { useBufferType } from "./useBufferType";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./DistanceBufferEnvelope.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
 /**
- * Straight-line inclusion separates the complete source set from its results.
+ * An arm as long as the radius draws a circle, the circle judges all points
+ * at once, and a copy of each point inside is counted. Every supplied
+ * location stays where it was.
  */
 export function DistanceBufferEnvelope({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { color, stroke } = GraphicThemeHooks.useGraphicTokens();
-  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const inks = useBufferInks(accent);
+  const types = useBufferType(input);
+  const places = getBufferPlaces(input);
   return (
     <g>
-      <StockRect
-        x={40}
-        y={182}
-        width={376}
-        height={376}
-        fill="none"
-        stroke={color.line}
-        strokeWidth={shapes.stroke(stroke.hairline)}
+      <BufferPlot {...{ input, places, frame, inks }} />
+      <BufferHeadings {...{ input, frame, inks, types }} />
+      <BufferRows
+        places={places}
+        showDistances={input.showDistances}
+        type={types.names}
       />
-      <BufferCompass input={input} frame={frame} accent={accent} />
-      <BufferLocations input={input} frame={frame} accent={accent} />
-      <BufferHeadings input={input} accent={accent} />
+      <BufferResult {...{ input, places, frame, inks }} type={types.names} />
     </g>
   );
 }

@@ -1,38 +1,15 @@
 import type { AgentContextBlocks } from "$/agent/mentions/buildAgentContextBlocks";
 import type { DataAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
+import type { DataAgentAskOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 
 type AskAndRememberBlocksOptions = {
   conversation: DataAgentConversation;
   blocks: AgentContextBlocks;
   text: string;
-  signal?: AbortSignal;
-  latestQuestion?: string;
+  askOptions?: DataAgentAskOptions;
+  signal: AbortSignal;
+  onQuestionSent?: () => void;
 };
-
-async function _askAgent(options: {
-  conversation: DataAgentConversation;
-  text: string;
-  signal?: AbortSignal;
-  latestQuestion?: string;
-}): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
-  const { conversation, text, signal, latestQuestion } = options;
-  const askOptions =
-    signal || latestQuestion !== undefined
-      ? {
-          ...(signal ? { signal } : {}),
-          ...(latestQuestion !== undefined ? { latestQuestion } : {}),
-        }
-      : undefined;
-  const ask = conversation.dataAgent.ask(text, askOptions);
-  conversation.activeAsk = ask;
-  try {
-    return await ask;
-  } finally {
-    if (conversation.activeAsk === ask) {
-      conversation.activeAsk = undefined;
-    }
-  }
-}
 
 function _rememberBlocks(
   options: Readonly<{
@@ -51,31 +28,31 @@ function _countTranscriptMessages(conversation: DataAgentConversation): number {
 
 /**
  * Asks the agent and remembers the blocks it was sent once the transcript
- * records the user turn.
+ * holds the user turn. A stopped ask leaves the transcript, so its blocks
+ * are not remembered and the next turn sends them in full.
  */
 export async function askAndRememberBlocks(
   options: Readonly<AskAndRememberBlocksOptions>,
-): Promise<Awaited<ReturnType<typeof _askAgent>>> {
-  const { conversation, blocks, text, signal, latestQuestion } = options;
+): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
+  const { conversation, blocks, text, askOptions, signal, onQuestionSent } =
+    options;
   const transcriptLength = _countTranscriptMessages(conversation);
+  let isAnswered = false;
   try {
-    const reply = await _askAgent({
-      conversation,
-      text,
+    const reply = await conversation.dataAgent.ask({
+      message: text,
+      askOptions,
       signal,
-      latestQuestion,
+      onQuestionSent,
     });
-    if (!signal?.aborted) {
-      _rememberBlocks({ conversation, blocks });
-    }
+    isAnswered = !signal.aborted;
     return reply;
-  } catch (error) {
+  } finally {
     if (
-      !signal?.aborted &&
+      isAnswered ||
       _countTranscriptMessages(conversation) > transcriptLength
     ) {
       _rememberBlocks({ conversation, blocks });
     }
-    throw error;
   }
 }

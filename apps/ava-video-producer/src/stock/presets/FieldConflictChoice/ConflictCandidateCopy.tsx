@@ -1,56 +1,65 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
+import { ConflictCandidateLabel } from "./ConflictCandidateLabel";
+import { ConflictDecisionLabel } from "./ConflictDecisionLabel";
+import { ConflictLiteral } from "./ConflictLiteral";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./FieldConflictChoice.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  sourceLabel: string;
+  source: Input["sources"][number] & { index: number };
+  fieldIndex: number;
+  candidateIndex: number;
+  container: TextFitContainer;
   value: string;
   labels: Input["labels"];
-  x: number;
-  top: number;
-  isChosen: boolean;
-  isResolved: boolean;
-  progress: number;
+  /** What the decision makes of this value. */
+  role: "result" | "alternatives";
+  /** How visible that is. Undefined when this value is given no role. */
+  decided: number | undefined;
 };
-/** Result or alternative headings stay attached to the actual source value. */
+
+/** The source and its value, and from the decision on what became of it. */
 export function ConflictCandidateCopy({
-  sourceLabel,
+  source,
+  fieldIndex,
+  candidateIndex,
+  container,
   value,
   labels,
-  x,
-  top,
-  isChosen,
-  isResolved,
-  progress,
+  role,
+  decided,
 }: Readonly<Props>): ReactNode {
+  const { left, top } = container;
+  const path = ["fields", fieldIndex, "candidates", candidateIndex];
+  const valuePath = [...path, "value"];
+  const sourcePath = ["sources", source.index, "label"];
+  const slotId = path.join(".");
+  const x = left + 12;
   return (
     <g>
-      {isResolved && progress > 0 ? (
-        <g opacity={progress}>
-          <FitText
-            text={isChosen ? labels.result : labels.alternatives}
-            x={x + 12}
-            y={top + 14}
-            width={392}
-            fontSize={12}
-            maxLines={1}
-            breakLongWords
-            normalizeWhitespace
-          />
-        </g>
-      ) : undefined}
-      <FitText
-        text={sourceLabel}
-        x={x + 12}
-        y={top + 31}
-        width={392}
-        fontSize={12}
-        maxLines={1}
-        breakLongWords
-        normalizeWhitespace
+      <ConflictDecisionLabel
+        text={labels[role]}
+        x={x}
+        y={top + 14}
+        opacity={decided}
+        fit={{
+          container,
+          slotId: `${slotId}.heading`,
+          fieldPath: ["labels", role],
+        }}
       />
-      <LiteralDataText value={value} x={x + 12} y={top + 54} />
+      <ConflictCandidateLabel
+        text={source.label}
+        x={x}
+        y={top + 31}
+        fit={{ container, slotId: `${slotId}.source`, fieldPath: sourcePath }}
+      />
+      <ConflictLiteral
+        value={value}
+        x={x}
+        y={top + 54}
+        fit={{ container, slotId: `${slotId}.value`, fieldPath: valuePath }}
+      />
     </g>
   );
 }

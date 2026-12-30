@@ -32,14 +32,24 @@ export const DESKTOP_IPC_BRIDGE_SCRIPT = `
         detail: { channel: channel, message: message }
       }));
     },
-    once: function (channel, callback) {
-      function handle(ev) {
-        if (ev.detail && ev.detail.channel === channel) {
+    once: function (channel, callback, requestId) {
+      var isListening = true;
+      function unsubscribe() {
+        if (isListening) {
+          isListening = false;
           document.removeEventListener(IN_EVENT, handle);
+        }
+      }
+      function handle(ev) {
+        if (ev.detail && ev.detail.channel === channel &&
+            (requestId === undefined ||
+              (ev.detail.message && ev.detail.message.id === requestId))) {
+          unsubscribe();
           callback(ev.detail.message);
         }
       }
       document.addEventListener(IN_EVENT, handle);
+      return unsubscribe;
     }
   };
 })();

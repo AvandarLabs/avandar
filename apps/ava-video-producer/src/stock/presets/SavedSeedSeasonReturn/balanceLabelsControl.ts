@@ -62,6 +62,6 @@ export const BALANCE_LABELS_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.saved-seed-season-return.controls.balanceLabels.help",
     message:
-      "Supplies all material-accounting labels on the mat, jar, loss tray, and furrow. The reserved label applies before sowing and the remaining label after sowing, so the reserved subtotal is never added to final destinations. five required labels, each 1..28 characters; currentUse must describe the non-reserved portion without implying a sale or consumption event that is not shown",
+      "Names the mat, jar, loss tray, and bed. The mat is named once the harvest is split. The jar carries the reserved label before sowing and the remaining label after it. The reserved label then names the bar that splits the kept seed into its three parts, so the reserved subtotal is never added to them. five required labels, each 1..28 characters; currentUse must describe the non-reserved portion without implying a sale or consumption event that is not shown",
   },
 };

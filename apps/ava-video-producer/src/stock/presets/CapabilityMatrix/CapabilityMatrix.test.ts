@@ -3,6 +3,11 @@ import test from "node:test";
 import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockGraphic } from "../../StockGraphic/StockGraphic";
 import { CapabilityMatrix } from "./CapabilityMatrix";
 import { capabilityMatrixContract } from "./CapabilityMatrix.contract";
 import {
@@ -11,6 +16,48 @@ import {
   invalidInputs,
 } from "./CapabilityMatrix.fixtures";
 import { inputSchema } from "./CapabilityMatrix.schema";
+
+test("matrix caption overflow fails preflight and direct drawing", () => {
+  const minimum = fixtures.find(propEq("id", "minimum"))!.input;
+  const request = {
+    preset: "capability-matrix",
+    input: { ...minimum, caption: "W".repeat(48) },
+  } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: {
+              text: { graphic: { data: { lineHeight: 24 } } },
+            },
+          },
+        },
+      },
+    ],
+  });
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.ok(
+    report.issues.some(({ slotId, reason }) => {
+      return slotId === "caption" && reason === "height-overflow";
+    }),
+    JSON.stringify(report.issues),
+  );
+  assert.throws(() => {
+    return renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source: VideoThemeSnapshots.toSource({
+          snapshot: theme,
+          overrideIds: [],
+        }),
+        element: "none",
+        children: createElement(StockGraphic, { ...request, frame: 150 }),
+      }),
+    );
+  }, /caption.*height-overflow/u);
+});
 
 /** Inputs for render. */
 type RenderInput = {

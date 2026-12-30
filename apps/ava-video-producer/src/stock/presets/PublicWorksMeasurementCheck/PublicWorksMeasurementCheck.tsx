@@ -1,29 +1,32 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { MeasuredStructure } from "./MeasuredStructure/MeasuredStructure";
-import { MeasurementCaptions } from "./MeasurementCaptions";
+import { MeasurementCaptions } from "./MeasurementCaptions/MeasurementCaptions";
+import { MeasurementComparison } from "./MeasurementComparison/MeasurementComparison";
+import { MeasurementRuler } from "./MeasurementRuler/MeasurementRuler";
 import { TapeObservers } from "./TapeObservers/TapeObservers";
+import { useMeasurement } from "./useMeasurement";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./PublicWorksMeasurementCheck.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/** Community observers compare one authored measurement on a shared ruler. */
+
+/**
+ * Two observers pull a tape along what was built. When it reaches the end, the
+ * measured length appears there, and the gap to the promised one between them.
+ */
 export function PublicWorksMeasurementCheck({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const endX =
-    200 +
-    input.observation.length *
-      65 *
-      motion.ramp(frame, 36, motion.scale(72), motion.travel.easing);
+  const measurement = useMeasurement({ frame, input });
   return (
     <g>
-      <MeasuredStructure input={input} accent={accent} />
-      <TapeObservers input={input} endX={endX} accent={accent} />
-      <MeasurementCaptions input={input} frame={frame} />
+      <MeasuredStructure {...{ input, measurement, accent }} />
+      <MeasurementRuler input={input} />
+      <MeasurementCaptions input={input} accent={accent} />
+      <MeasurementComparison {...{ frame, input, measurement, accent }} />
+      <TapeObservers {...{ input, accent }} endX={measurement.tapeX} />
     </g>
   );
 }

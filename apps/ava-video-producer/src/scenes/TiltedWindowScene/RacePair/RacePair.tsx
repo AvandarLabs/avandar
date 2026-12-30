@@ -24,6 +24,7 @@ export function RacePair({ pair, ...scene }: Readonly<Props>): ReactNode {
             column={column}
             side={side}
             labelsAt={content.at + 2}
+            labelsCue={content.labelsCue}
             stage={content.stage}
           />
         );

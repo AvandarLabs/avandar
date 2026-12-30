@@ -1,5 +1,10 @@
-import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  CONTRAST_LABEL_TEXT,
+  CONTRAST_VALUE_TEXT,
+} from "../ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
+import { getContrastRowPose } from "./getContrastRowPose";
+import type { ContrastRowLayout } from "../ContrastRowLayout/getContrastRowLayout/getContrastRowLayout";
 import type { Input } from "../PairedContrast.schema.ts";
 
 /** Values needed to derive this visual's layout and appearance. */
@@ -7,7 +12,7 @@ type Options = {
   row: Input["criteria"][number];
   index: number;
   frame: number;
-  accent: string;
+  layout: ContrastRowLayout;
   isFocused: boolean;
   showBrackets: boolean;
 };
@@ -15,29 +20,31 @@ type Options = {
 const ROW_STAGGER_FRAMES = 12;
 function _getLabelsFromCriterion({
   row,
-  y,
+  layout,
   color,
 }: {
   row: Readonly<Input["criteria"][number]>;
-  y: number;
+  layout: Readonly<ContrastRowLayout>;
   color: Readonly<{ text: string; textMuted: string }>;
 }) {
   return [
     {
+      field: "label" as const,
       text: row.label,
       x: 480,
-      y: y - 3,
-      width: 144,
-      fontSize: 14 as const,
+      y: layout.labelBaseline,
+      width: CONTRAST_LABEL_TEXT.width,
+      fontSize: CONTRAST_LABEL_TEXT.fontSize,
       color: color.textMuted,
     },
-    ...[row.leftText, row.rightText].map((text, side) => {
+    ...(["leftText", "rightText"] as const).map((field, side) => {
       return {
-        text,
+        field,
+        text: row[field],
         x: 224 + side * 512,
-        y: y - 9,
-        width: 288,
-        fontSize: 18 as const,
+        y: layout.valueBaseline,
+        width: CONTRAST_VALUE_TEXT.width,
+        fontSize: CONTRAST_VALUE_TEXT.fontSize,
         color: color.text,
       };
     }),
@@ -48,66 +55,48 @@ function _getLabelsFromCriterion({
 type Presentation = {
   row: Options["row"];
   frame: Options["frame"];
-  accent: Options["accent"];
+  layout: Options["layout"];
   isFocused: Options["isFocused"];
   showBrackets: Options["showBrackets"];
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  y: number;
   stagger: number;
   entrance: number;
-  labels: Array<
-    | {
-        text: string;
-        x: number;
-        y: number;
-        width: number;
-        fontSize: 18;
-        color: string;
-      }
-    | {
-        text: string;
-        x: number;
-        y: number;
-        width: number;
-        fontSize: 14;
-        color: string;
-      }
-  >;
+  rise: number;
+  labels: ReturnType<typeof _getLabelsFromCriterion>;
 };
 
 /**
  * Returns row position, entrance progress, stagger, and label slots for
- * `ContrastRow`.
+ * `ContrastRow`. The stagger is clamped to its authored length so the
+ * last row still settles inside the pair reveal window at slow tempos.
  */
 export function useContrastRowPresentation({
   row,
   index,
   frame,
-  accent,
+  layout,
   isFocused,
   showBrackets,
 }: Readonly<Options>): Presentation {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const y = 274 + index * 100;
-  const stagger = index * motion.scaleStagger(ROW_STAGGER_FRAMES);
-  const entrance = Motion.ramp({
-    frame,
-    at: 36 + stagger,
-    dur: motion.hero,
-    easing: motion.entrance.easing,
-  });
-  const labels = _getLabelsFromCriterion({ row, y, color: tokens.color });
+  const staggerStep = Math.min(
+    motion.scaleStagger(ROW_STAGGER_FRAMES),
+    ROW_STAGGER_FRAMES,
+  );
+  const stagger = index * staggerStep;
+  const { entrance, rise } = getContrastRowPose(frame, stagger, motion);
+  const labels = _getLabelsFromCriterion({ row, layout, color: tokens.color });
   return {
     row,
     frame,
-    accent,
+    layout,
     isFocused,
     showBrackets,
     tokens,
-    y,
     stagger,
     entrance,
+    rise,
     labels,
   };
 }

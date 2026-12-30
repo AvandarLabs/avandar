@@ -32,27 +32,27 @@ the runtime registry. The following table is the original 20-preset subset.
 | Preset ID | Name | Motion vocabulary | Useful for |
 | --- | --- | --- | --- |
 | `network-graph` | Connected entities | Node stagger, edge draw-on, connection emphasis | Introducing relationships among entities |
-| `node-traversal` | Follow the connection | Sequential node activation, traveling signal | Following a path or chain of evidence |
+| `node-traversal` | Follow the connection | One marker docks at each node of an authored walk, an accented trail with arrowheads grows behind it, and a route summary grows with it | Following a path or chain of evidence |
 | `radial-network` | Hub & spokes | Radial arrangement, signal travel | A shared service or workspace with connected sources |
 | `plexus-field` | Plexus field | Deterministic drifting particles, proximity edges | Ambient connected-system imagery or a chapter opening |
 | `orbital-system` | Orbital system | Elliptical paths, phased satellites | An ecosystem around a central idea |
 | `source-merge` | Many sources, one view | Converging paths, packets, destination emphasis | Data integration or a source-to-view introduction |
-| `data-pipeline` | Processing pipeline | Staged activation, connector travel | Explaining process order |
+| `data-pipeline` | Processing pipeline | One stage works at a time, its check and the meter change together, then a single marker hands over to the next stage | Explaining process order |
 | `schema-mapping` | Field mapping | Row reveal, explicit field connections | Showing a source-to-destination mapping |
 | `packet-stream` | Packet stream | Staggered traveling packets along lanes | Conceptual movement between systems |
-| `event-bus` | Event bus | Shared channel, producer/subscriber signals | Explaining an event architecture |
+| `event-bus` | Event bus | Events end against one shared bus and the subscribers' marks answer in place at another moment; chevrons show which way each connection points | Explaining an event architecture |
 | `code-focus` | Code spotlight | Syntax colors, active-line highlight | Directing attention to an illustrative code line |
 | `terminal-type` | Terminal typing | Character reveal, blinking caret, response reveal | An illustrative command and response |
 | `scan-lines` | Document scan | Scanning band, structured rows | Intake, parsing, or document inspection |
-| `bar-race` | Ranking in motion | Shared-baseline bars, value interpolation, row travel | Comparing fictional values and ranks across two periods |
+| `bar-race` | Ranking in motion | Bars on one 0 to 100 scale, names and values in fixed places through every crossing, a shape and a hatch per bar | Comparing fictional values and ranks across two periods |
 | `line-trace` | Trend trace | Stroke draw-on, leading point | Introducing a fictional trend |
 | `metric-counter` | Metric landing | Number interpolation, supporting mini bars | Giving one sourced value emphasis |
-| `dot-matrix` | Cohort matrix | Staggered dots, group distinction | Showing a count or proportion with a denominator |
+| `dot-matrix` | Cohort matrix | The whole cohort stands from the start; selected dots fill one at a time while the number counts them | Showing a count or proportion with a denominator |
 | `stagger-cards` | Staggered collection | Short sibling-delayed entrances | A small collection of concepts or records |
 | `word-reveal` | Masked statement | Words rising behind masks | A short opening or chapter statement |
-| `status-cycle` | State progression | Timed state emphasis, progress, completion | Waiting, working, and completed states |
+| `status-cycle` | State progression | Label, icon and marker switch on each authored cue. Optional `terminalOutcome: "success"` ends on a check and full progress; `"neutral"` or no value holds the last reading | Waiting, active, and complete states   |
 
-The [typed catalog](../src/stock/catalog.ts) is the source of names, IDs, search
+The [typed catalog](../src/stock/stockEntry.ts) is the source of names, IDs, search
 tags, usage notes, and suggested prompts. Refer to the stable ID when choosing a
 graphic. Never imply the charts contain measured Avandar outcomes.
 
@@ -152,7 +152,8 @@ are checked by the runtime schema. Structural JSON Schema does not replace them.
 
 `parseStockInput(preset, rawInput?)` reports failures with the preset and
 dot-separated input path. `stockRequestSchema` validates the strict envelope and
-reports content failures under `input`. Unknown fields/presets, invalid version
+reports each content failure at its own `input.<path>`, the same paths a
+storyboard reports. Unknown fields/presets, invalid version
 or palette values and bad content are errors. Supplied authored copy is retained
 exactly; the renderer does not infer or complete missing facts.
 
@@ -316,7 +317,7 @@ privacy guarantees or factual outcomes. Their precise limits remain preset-local
 Exact-match data can use amber underlined whitespace marks: space `·`, tab `⇥`,
 line break `↵`, carriage return `␍` and fallback `␣`. Literal marker glyphs remain
 ordinary text. Raw input, accessible text, data attributes and equality stay
-unchanged. `LiteralDataText` remains fixed 12px single-line text. The cache-cell
+unchanged. `LiteralDataText` remains single-line text at the data role size (12px in classic). Its generic profile measures visible markers and explicit source-font underlines through the shared literal slot policy. The cache-cell
 wrapper alone may split <=16-character raw cells after eight whole graphemes
 into two lines, preserving exact concatenated raw values and cell identities.
 
@@ -382,7 +383,7 @@ certify new source or palette choices.
 ## Extend without splitting the library
 
 1. Add a complete strict content contract and metadata under `src/stock/presets/`, then explicitly register it in `src/stock/registry/stockContracts.ts`.
-2. Implement and register its typed renderer through `createStockRenderer`; `catalog.ts` derives display membership from those contracts.
+2. Implement and register its typed renderer through `makeStockRendererFromComponent`; `stockEntry.ts` derives display membership from those contracts.
 3. Reuse `src/motion.ts` helpers; put any new shared timing helper there.
 4. Keep graphic content deterministic and generic, with scoped SVG definition
    IDs so multiple previews can share a page.
@@ -510,3 +511,26 @@ R68 is satisfied: the strict three-file local diff and the complete 169-preset c
 R69 keeps exact raw reports, callback/clock traces, session/capture material and full original-report envelopes ignored and in Downloads mirrors. Durable records retain compact per-preset/candidate outcomes, all findings/dispositions/narrative limits and source/configuration/media/report hashes with local evidence pointers. A fresh clone cannot inspect local pixels/session files directly. No original local evidence was deleted.
 
 See [current scoped verification](motion-atlas/implementation-sampling-correction-controller-verification.json) and its linked compact continuity/delivery records.
+
+### Text fit in the coordinate and map presets
+
+`coordinate-frame-registration`, `coordinate-quality-triage`, `map-cluster-unfold`,
+`choropleth-class-breaks`, `kernel-density-spread` and `proportional-symbol-area` check
+their text where they paint it, like every stock preset (see
+[stock text fit](font-system/paint-measured-conversion.md)). Their schemas do not measure
+text. What is particular to them:
+
+- Raw numbers that Classic never bounded, such as axis ends, keys and counts, stay
+  unbounded under Classic.
+- Triage coordinate strings are set through `useLabelInRoom`, which normalizes whitespace. Map member IDs keep the
+  `LiteralDataText` marker and underline policy.
+- Animated counts list the states they can take in `envelopeTexts`. The kernel radius
+  keeps only the few strings with the widest measured extremes. It covers finite positive
+  ranges in `[1e-6, 1e21)` and reports `unsupported-numeric-domain` outside them.
+- Under a curated theme, text inside or next to a rough box or shape reports `unsupported-geometry`.
+- A pill, badge, chip, hub or card outline takes room from its label's box only if it
+  paints something: a stroke whose opacity or colour alpha is 0 takes none.
+- Under a curated theme, the moving row tokens in `coordinate-quality-triage` report
+  `unsupported-geometry` whenever the travel curve can leave 0 to 1, and the message names
+  the curve.
+- Neighbouring text and shapes are not checked.

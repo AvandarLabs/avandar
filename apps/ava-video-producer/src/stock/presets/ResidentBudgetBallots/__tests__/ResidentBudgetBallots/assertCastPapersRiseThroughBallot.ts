@@ -13,11 +13,11 @@ import { ResidentBallotTestHelpers } from "./ResidentBallotTestHelpers";
  */
 export function assertCastPapersRiseThroughBallot({
   ballot,
-  index,
+  rank,
   input,
 }: Readonly<{
   ballot: Readonly<Input["ballots"][number]>;
-  index: number;
+  rank: number;
   input: Readonly<Input>;
 }>): void {
   if (ballot.projectId === null) {
@@ -25,7 +25,7 @@ export function assertCastPapersRiseThroughBallot({
   }
   const waiting = ResidentBallotTestHelpers.render({ frame: 84, input });
   const emerging = ResidentBallotTestHelpers.render({
-    frame: 92 + index * 2,
+    frame: 92 + rank * 3,
     input,
   });
   const before = ResidentBallotTestHelpers.marker({

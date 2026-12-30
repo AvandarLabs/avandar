@@ -8,7 +8,12 @@ import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStat
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { AgentDashboardCardIdentity } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import type { AgentDashboardBlockData } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
+import type {
+  ConfirmCardEditorHandle,
+  ConfirmCardEditorSnapshot,
+} from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard/deliverConfirmedDashboardEdit";
 import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
+import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { ReactNode } from "react";
 
 function useIdentityValidity(identity: AgentDashboardCardIdentity): {
@@ -38,9 +43,36 @@ function useIdentityValidity(identity: AgentDashboardCardIdentity): {
   };
 }
 
+function _makeEditorSnapshotFromState(
+  state: Readonly<DashboardEditorAppState>,
+): ConfirmCardEditorSnapshot {
+  return {
+    activeDashboardId: state.activeDashboardId,
+    editorData: state.editorData,
+    isDirty: state.hasUnsavedChanges,
+  };
+}
+
+/** The open dashboard editor, as confirming a card reads and changes it. */
+function useCardEditorHandle(): ConfirmCardEditorHandle {
+  const editorState = DashboardEditorStateManager.useState();
+  const dispatch = DashboardEditorStateManager.useDispatch();
+  const bridge = useDashboardEditBridge();
+  const editorStateRef = useRef(editorState);
+  editorStateRef.current = editorState;
+  return {
+    ..._makeEditorSnapshotFromState(editorState),
+    getLiveEditorState: () => {
+      return _makeEditorSnapshotFromState(editorStateRef.current);
+    },
+    dispatch,
+    bridge,
+  };
+}
+
 /**
- * Confirms the card on the dashboard picked now. The editor's state is read
- * at render time, so the check sees the editor as the user clicks.
+ * Confirms the selected dashboard card and exposes the busy flag while that
+ * confirmation is in flight.
  */
 function useConfirmCard(
   options: Readonly<{
@@ -50,15 +82,16 @@ function useConfirmCard(
   }>,
 ): { isBusy: boolean; confirm: () => Promise<void> } {
   const { card, identity, dashboard } = options;
-  const editorState = DashboardEditorStateManager.useState();
-  const dispatch = DashboardEditorStateManager.useDispatch();
-  const bridge = useDashboardEditBridge();
+  const editor = useCardEditorHandle();
   const [isBusy, setIsBusy] = useState(false);
+  const isSubmittingRef = useRef(false);
   const { mountedRef, isCurrent } = useIdentityValidity(identity);
+
   const confirm = async (): Promise<void> => {
-    if (dashboard === undefined || isBusy) {
+    if (dashboard === undefined || isSubmittingRef.current) {
       return;
     }
+    isSubmittingRef.current = true;
     setIsBusy(true);
     try {
       await confirmAgentDashboardCard({
@@ -66,15 +99,10 @@ function useConfirmCard(
         dashboard,
         identity,
         isCurrent,
-        editor: {
-          activeDashboardId: editorState.activeDashboardId,
-          editorData: editorState.editorData,
-          isDirty: editorState.hasUnsavedChanges,
-          dispatch,
-          bridge,
-        },
+        editor,
       });
     } finally {
+      isSubmittingRef.current = false;
       if (mountedRef.current) {
         setIsBusy(false);
       }

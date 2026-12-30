@@ -8,16 +8,18 @@ function _getOptionValuesFromArguments({
   string,
   string | undefined
 > {
-  return Array.from({ length: Math.ceil(rest.length / 2) }, (_, index) => {
+  const values: Record<string, string | undefined> = {};
+  Array.from({ length: Math.ceil(rest.length / 2) }, (_, index) => {
     return index * 2;
-  }).reduce<Record<string, string | undefined>>((values, index) => {
+  }).forEach((index) => {
     const flag = rest[index];
     const value = rest[index + 1];
     if (!allowed.has(flag) || !value || Object.hasOwn(values, flag)) {
       throw new Error(`Invalid or repeated option: ${flag}\n${HELP}`);
     }
-    return { ...values, [flag]: value };
-  }, {});
+    values[flag] = value;
+  });
+  return values;
 }
 /** Parses the small CLI without shell evaluation or implicit flags. */
 export function parseArgs(argv: readonly string[]): Options {
@@ -30,7 +32,9 @@ export function parseArgs(argv: readonly string[]): Options {
       ? ["--voice", "--rate"]
       : command === "align"
         ? ["--audio", "--srt"]
-        : command === "preview" || command === "render"
+        : command === "validate" ||
+            command === "preview" ||
+            command === "render"
           ? ["--theme"]
           : [],
   );

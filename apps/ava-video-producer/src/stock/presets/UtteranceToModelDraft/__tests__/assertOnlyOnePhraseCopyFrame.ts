@@ -1,11 +1,20 @@
 import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
+import { getDraftItems } from "../getDraftItems";
 import { _attributes, _render } from "./UtteranceToModelDraftTestHelpers";
 import type { fixtures } from "../UtteranceToModelDraft.fixtures";
 
+/** The model item a tag is marked with. */
+function _getMarkedItem({
+  tag,
+  marker,
+}: Readonly<{ tag: string; marker: string }>): string | undefined {
+  return tag.match(new RegExp(`data-${marker}="([^"]*)"`))?.[1];
+}
+
 /**
- * Asserts only one phrase copy travels and role captions wait until all
- * copies finish.
+ * Asserts that at most one phrase copy travels, that the card of its item is
+ * not there yet, and that the cards come in the order of the items.
  */
 export function assertOnlyOnePhraseCopyFrame({
   frame,
@@ -16,9 +25,9 @@ export function assertOnlyOnePhraseCopyFrame({
 }>): void {
   const markup = _render({ frame: frame, input: input });
   const copies = _attributes({ markup, marker: "phrase-copy" });
-  const sockets = _attributes({ markup, marker: "model-item" });
-  assert.equal(copies.length, 3 + input.draft.attributes.length);
-  assert.equal(sockets.length, copies.length);
+  const cards = _attributes({ markup, marker: "model-item" }).map((tag) => {
+    return _getMarkedItem({ tag, marker: "model-item" });
+  });
   const active = copies.filter((copy) => {
     return (
       SvgAttributes.getNumberFromMarkup({ attributes: copy, name: "opacity" }) >
@@ -26,27 +35,16 @@ export function assertOnlyOnePhraseCopyFrame({
     );
   });
   assert.ok(active.length <= 1, `frame ${frame}: overlapping phrase copies`);
-  if (active.length) {
-    sockets.forEach((socket) => {
-      return assert.equal(
-        SvgAttributes.getNumberFromMarkup({
-          attributes: socket,
-          name: "opacity",
-        }),
-        0,
-      );
-    });
-  }
-  if (frame === 105) {
+  const ids = getDraftItems(input).map(({ id }) => {
+    return id;
+  });
+  assert.deepEqual(cards, ids.slice(0, cards.length), `frame ${frame}`);
+  active.forEach((tag) => {
+    const id = _getMarkedItem({ tag, marker: "phrase-copy" });
+    assert.equal(id, ids[cards.length], `frame ${frame}`);
+  });
+  if (frame === 130) {
     assert.equal(active.length, 0);
-    sockets.forEach((socket) => {
-      return assert.equal(
-        SvgAttributes.getNumberFromMarkup({
-          attributes: socket,
-          name: "opacity",
-        }),
-        1,
-      );
-    });
+    assert.equal(cards.length, ids.length);
   }
 }

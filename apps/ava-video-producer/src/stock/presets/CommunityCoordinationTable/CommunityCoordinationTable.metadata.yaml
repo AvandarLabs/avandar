@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.community-coordination-table.description
   message:
-    Community representatives and response teams rearrange physical service markers
-    on a shared schematic tabletop map. An overlapping assignment moves to a requested
-    location so the final plan reflects an explicit community priority.
+    A community representative points out a request, and one team's marker moves from
+    a shared place to that request on a schematic tabletop map. The map, the list of
+    teams and the header change together, and requests without a team stay visible.
 category:
   id: motionAtlas.community-coordination-table.category
   message: Participatory spatial planning
@@ -23,13 +23,17 @@ intent:
 creativeDirection:
   id: motionAtlas.community-coordination-table.creativeDirection
   message:
-    Within six seconds, reveal a tabletop map with authored community requests and
-    team markers at their starting assignments. Where two team markers overlap, the
-    community representative points to the requested destination; the reassigned team
-    lifts its own marker and places it at that destination. Turn the relevant request
-    tags face-up to show the configured final assignments, then hold the full plan with
-    all remaining requests still visible. Use the shared opaque entrance and exit
-    envelope, and avoid turning the whole map green.
+    Within six seconds, let one request lead to one moved team. Start with a tabletop
+    map, the authored community requests and every team marker at its first place, with
+    both people at the near edge. The community representative taps one request card,
+    and its key and place light up once. A handler with a long planning rod lifts one
+    marker from a shared place and carries it around the other markers and places to a
+    spot kept free for it. The rod holds the marker by its outer corner, so it crosses
+    no place unless places stand too close together. The row of that team names no place
+    until the marker lands. On the frame it lands the marker, the row and the header change together.
+    Say that a request is still open only with its caption, never with a color, and
+    hold the agreed plan without turning the whole map green. Use the shared opaque
+    entrance and exit envelope.
 distinction:
   id: motionAtlas.community-coordination-table.distinction
   message:
@@ -95,29 +99,40 @@ notFor:
       cannot infer needs or determine an appropriate humanitarian response.
 motionBeats:
   - startFrame: 12
-    endFrame: 43
+    endFrame: 27
     description:
       id: motionAtlas.community-coordination-table.motionBeats.0
       message:
-        Reveal the map and initial assignments; representative indicates the requested
-        destination.
-  - startFrame: 44
-    endFrame: 100
+        Show the map with every team marker in its place, each request with its key,
+        and both people at the near edge of the table.
+  - startFrame: 28
+    endFrame: 48
     description:
       id: motionAtlas.community-coordination-table.motionBeats.1
-      message: The moving team lifts, carries and places its own marker.
-  - startFrame: 101
-    endFrame: 120
+      message:
+        The representative taps one request card. Its key and its place on the map light
+        up once, and the handler takes hold of a marker at the shared place.
+  - startFrame: 49
+    endFrame: 104
     description:
       id: motionAtlas.community-coordination-table.motionBeats.2
-      message: Turn request tags face-up with the agreed assignments.
-  - startFrame: 121
-    endFrame: 167
+      message:
+        The handler carries the marker around the other markers and places while its
+        row in the list keeps the team and its service but names no place.
+  - startFrame: 105
+    endFrame: 115
     description:
       id: motionAtlas.community-coordination-table.motionBeats.3
-      message: Hold the full plan and every remaining request.
+      message:
+        The marker lands. On that frame its row, the header and the captions of open
+        requests change as well, and the handler steps aside.
+  - startFrame: 116
+    endFrame: 167
+    description:
+      id: motionAtlas.community-coordination-table.motionBeats.4
+      message: Hold the agreed plan with every request that remains open.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.community-coordination-table.motionBeats.4
+      id: motionAtlas.community-coordination-table.motionBeats.5
       message: Return to the opaque ground through the shared envelope.

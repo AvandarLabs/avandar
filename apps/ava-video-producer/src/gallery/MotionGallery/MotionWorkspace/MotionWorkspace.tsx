@@ -1,3 +1,5 @@
+import { useCatalogFitReport } from "../../../videoThemeEditor/catalogFitReport/useCatalogFitReport";
+import { useGalleryVideoTheme } from "../../GalleryVideoTheme/useGalleryVideoTheme";
 import { GalleryIntroduction } from "../GalleryIntroduction";
 import { GalleryNavigation } from "../GalleryNavigation/GalleryNavigation";
 import { MotionCollection } from "../MotionCollection/MotionCollection";
@@ -16,6 +18,13 @@ export function MotionWorkspace({
   savedIds,
 }: Readonly<Props>): ReactNode {
   const { category, selectCategory, saved } = state;
+  const { library, themeId, validDraft, hasIssues } = useGalleryVideoTheme();
+  const catalogReport = useCatalogFitReport({
+    library,
+    themeId,
+    draft: validDraft,
+    hasCapabilityIssues: hasIssues,
+  });
   return (
     <div className={css.motionWorkspaceWorkspace}>
       <GalleryNavigation
@@ -29,7 +38,7 @@ export function MotionWorkspace({
         tabIndex={-1}
       >
         <GalleryIntroduction />
-        <MotionCollection {...{ state, savedIds }} />
+        <MotionCollection {...{ state, savedIds, catalogReport }} />
         <MotionLibraryFooter />
       </main>
     </div>

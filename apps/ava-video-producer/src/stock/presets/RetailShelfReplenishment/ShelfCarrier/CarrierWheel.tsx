@@ -1,20 +1,21 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { FEET } from "../shopLayout/shopLayout.constants";
 import type { ReactNode } from "react";
 
-type Props = { cx: number; isBike: boolean };
+type Props = { cx: number; r: number; stroke: string };
 
-/** A wheel: large on a cargo bike, small on a trolley. */
-export function CarrierWheel({ cx, isBike }: Readonly<Props>): ReactNode {
+/** A wheel that stands on the floor. */
+export function CarrierWheel({ cx, r, stroke }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <SketchedShape
-      shape={{ kind: "circle", cx, cy: 424, r: isBike ? 20 : 10 }}
+    <SteadyShape
+      shape={{ kind: "circle", cx, cy: FEET + 2 - r, r }}
       profile={tokens.sketch.shape}
       fill="none"
-      stroke={tokens.color.inactive}
-      strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+      stroke={stroke}
+      strokeWidth={Math.min(3, scales.stroke(tokens.stroke.emphasis))}
     />
   );
 }

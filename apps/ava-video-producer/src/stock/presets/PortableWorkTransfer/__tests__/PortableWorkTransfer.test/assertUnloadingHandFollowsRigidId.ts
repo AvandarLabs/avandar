@@ -20,7 +20,7 @@ export function assertUnloadingHandFollowsRigidId({
   input: Readonly<Input>;
 }>): void {
   const markup = render({
-    frame: 124 + ((index + 0.5) * 6) / input.artifacts.length,
+    frame: 124 + ((index + 0.5) * 20) / input.artifacts.length,
     input,
   });
   const copy = markup.match(

@@ -1,43 +1,33 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
+import { useQuietInk } from "../../primitives/useQuietInk";
+import { MeetingPlace } from "./MeetingPlace";
+import { REUNION_PLACES } from "./reunionPlaces.constants";
 import type { Input } from "./VoluntaryFamilyReunion.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = GraphicProps & { input: Input };
+const TITLE_ROOM = { width: 820, maxLines: 2, y: 48, bottom: 100 };
 
-type Props = {
-  input: Readonly<ParentProps>["input"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  halfWidth: number;
-};
-
-/** Renders the meeting place and label in authored paint order. */
-export function MeetingPlaceAndLabel(options: Readonly<Props>): ReactNode {
+/** The meeting place and its name, behind the groups and their cards. */
+export function MeetingPlaceAndLabel({
+  input,
+}: Readonly<{ input: Input }>): ReactNode {
+  const { fontSize, drop } = useRoomyType({
+    step: "md",
+    rooms: [{ ...TITLE_ROOM, text: input.meetingLabel }],
+  });
   return (
     <>
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M70 405 H890 M${480 - options.halfWidth} 340 V405 M${480 + options.halfWidth} 340 V405 M${470 - options.halfWidth} 340 L480 310 L${490 + options.halfWidth} 340`,
-        }}
-        profile={options.tokens.sketch.shape}
-        fill="none"
-        stroke={options.tokens.color.line}
-        strokeWidth={options.scales.stroke(options.tokens.stroke.default)}
-      />
-      <FitText
-        text={options.input.meetingLabel}
-        x={480}
-        y={62}
-        width={820}
-        fontSize={16}
-        maxLines={2}
+      <MeetingPlace input={input} />
+      <LabelInRoom
+        {...TITLE_ROOM}
+        fit={{ slotId: "meetingLabel", fieldPath: ["meetingLabel"] }}
+        text={input.meetingLabel}
+        x={REUNION_PLACES.canopy.middle}
+        y={TITLE_ROOM.y + drop}
+        fontSize={fontSize}
         anchor="middle"
-        breakLongWords
-        normalizeWhitespace
+        color={useQuietInk()}
       />
     </>
   );

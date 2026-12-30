@@ -1,13 +1,13 @@
-import { Motion } from "../../../motion";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { CellNormalizationShared } from "./CellNormalizationShared/CellNormalizationShared";
-import { type Props as CellNormalizationSharedProps } from "./CellNormalizationShared/CellNormalizationShared.types";
-import { RAIL_CUE, RAIL_FRAMES } from "./cleanupTiming";
+import { CLEANUP_ROW_GRID, RAIL_CUE, TITLE_CUE } from "./getCleanupEditSpan";
+import type { Props as CellNormalizationProps } from "./CellNormalizationShared.types";
 import type { ReactNode } from "react";
 
-type Props = Pick<CellNormalizationSharedProps, "frame" | "input" | "accent">;
-/** The rail beside or across the rows that keeps the original values. */
+type Props = Pick<CellNormalizationProps, "frame" | "input" | "accent">;
+
+/** Divides the active and original columns in side-rail mode. */
 export function OriginalValueRail({
   frame,
   input,
@@ -16,25 +16,26 @@ export function OriginalValueRail({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const rail = Motion.ramp({
-    frame,
-    at: RAIL_CUE,
-    dur: motion.scale(RAIL_FRAMES),
-    easing: motion.reveal.easing,
-  });
+  if (input.comparison !== "side-rail" || frame < RAIL_CUE) {
+    return null;
+  }
+  const { top, pitch, height } = CLEANUP_ROW_GRID;
   return (
-    <g data-original-rail={input.comparison} opacity={rail}>
-      <SketchedShape
+    <g data-original-rail="side-rail">
+      <SteadyShape
         shape={{
           kind: "path",
-          d: input.comparison === "side-rail" ? "M496 132V584" : "M64 132H896",
+          d: `M496 ${top}V${top + pitch * (input.rows.length - 1) + height}`,
         }}
         profile={tokens.sketch.shape}
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.hairline)}
-        pathLength={CellNormalizationShared.RAIL_LENGTH}
-        strokeDasharray={CellNormalizationShared.RAIL_LENGTH}
-        strokeDashoffset={CellNormalizationShared.RAIL_LENGTH * (1 - rail)}
+        strokeWidth={Math.min(3, scales.stroke(tokens.stroke.hairline))}
+        opacity={getSteadyProgress({
+          frame,
+          from: RAIL_CUE - 1,
+          to: TITLE_CUE - 1,
+          easing: motion.reveal.easing,
+        })}
       />
     </g>
   );

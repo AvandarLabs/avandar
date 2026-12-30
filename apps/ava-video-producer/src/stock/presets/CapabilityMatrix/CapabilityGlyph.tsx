@@ -1,4 +1,4 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./CapabilityMatrix.schema";
 import type { ReactNode } from "react";
@@ -17,20 +17,28 @@ const GLYPHS: Record<State, { path: string; color: ColorRole }> = {
     color: "accentAlt",
   },
 };
+/** The heaviest line that keeps the four marks apart from each other. */
+const HEAVIEST_LINE = 3;
 /** Inputs for CapabilityGlyph. */
 type Props = { state: State; x: number; y: number };
-/** Four authored categorical meanings use four independent path silhouettes. */
+/**
+ * One of four silhouettes for the four states. Hand-drawn themes keep it on its
+ * path, clear of its note, its cell and the line films cut the key at.
+ */
 export function CapabilityGlyph({ state, x, y }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g data-state-glyph={state} transform={`translate(${x} ${y})`}>
-      <SketchedShape
+      <SteadyShape
         shape={{ kind: "path", d: GLYPHS[state].path }}
         profile={tokens.sketch.shape}
         fill="none"
         stroke={tokens.color[GLYPHS[state].color]}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={Math.min(
+          HEAVIEST_LINE,
+          scales.stroke(tokens.stroke.default),
+        )}
         strokeLinecap="round"
         strokeLinejoin="round"
       />

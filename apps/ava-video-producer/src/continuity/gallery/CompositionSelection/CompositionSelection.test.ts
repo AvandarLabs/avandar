@@ -127,9 +127,49 @@ test("each category counts only its own section's entries", () => {
   );
 });
 
+test("field grouping is discoverable and opens through the canonical focus study", () => {
+  const studies = {
+    ...INITIAL_STATE,
+    family: "vocabulary" as const,
+    openId: undefined,
+  };
+  const entries = CompositionSelection.filterCompositionEntries(studies);
+  assert.equal(entries.length, 24);
+  assert.ok(!entries.some(propEq("id", "field-grouping")));
+  assert.deepEqual(
+    CompositionSelection.filterCompositionEntries({
+      ...studies,
+      query: "field group",
+    }).map(prop("id")),
+    ["focus-handoff"],
+  );
+  assert.equal(
+    CompositionSelection.gallerySelectionReducer(studies, {
+      type: "open",
+      id: "field-grouping",
+    }).openId,
+    "focus-handoff",
+  );
+});
+
+test("the previous field grouping storyboard path resolves to the same authored study", async () => {
+  const canonical = new URL(
+    "../../../../storyboards/explainers/study-focus-handoff.json",
+    import.meta.url,
+  );
+  const previous = new URL(
+    "../../../../storyboards/explainers/study-field-grouping.json",
+    import.meta.url,
+  );
+  assert.equal(await fs.realpath(previous), await fs.realpath(canonical));
+});
+
 test("vocabulary links resolve to full films and controls name actual beat schema fields", () => {
   const fields = new Set([
     "beats[].duration",
+    "beats[].titleClearBefore",
+    "beats[].transition.focus.on",
+    "evidenceRail",
     ...continuityBeatSchema.shape.transition.keyof().options.map((key) => {
       return `beats[].transition.${key}`;
     }),
@@ -143,6 +183,13 @@ test("vocabulary links resolve to full films and controls name actual beat schem
       return variant.keyof().options.map((key) => {
         return `beats[].content.${key}`;
       });
+    }),
+    ...continuityBeatSchema.shape.content.options.flatMap((variant) => {
+      return "segment" in variant.shape
+        ? variant.shape.segment.keyof().options.map((key) => {
+            return `beats[].content.segment.${key}`;
+          })
+        : [];
     }),
     ...continuityBeatSchema.shape.content.options.flatMap((variant) => {
       return "diagrams" in variant.shape

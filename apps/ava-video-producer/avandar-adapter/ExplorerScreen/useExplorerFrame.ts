@@ -37,14 +37,17 @@ export function useExplorerFrame({
   frame,
   mode,
   height,
+  nativeInput,
 }: Readonly<{
   frame: number;
   mode: ExplorerMode;
   height: number;
+  nativeInput?: boolean;
 }>): ExplorerFrame {
   const stage = ExplorerTimeline.getStageFromFrame({
     frame,
     mode,
+    nativeInput,
   });
   const rootRef = useExplorerVideoTargets({ frame, mode, time: stage.time });
   const filters = useExplorerFilters({ stage });
@@ -64,7 +67,6 @@ export function useExplorerFrame({
       onResizeKeyDown: _noop,
     };
   }, [stage.drawerProgress, drawerHeight]);
-  const query = getExplorerQuery({ filters });
   return {
     stage,
     rootRef,
@@ -73,6 +75,6 @@ export function useExplorerFrame({
     rows,
     drawerHeight,
     context,
-    query,
+    query: getExplorerQuery({ filters }),
   };
 }

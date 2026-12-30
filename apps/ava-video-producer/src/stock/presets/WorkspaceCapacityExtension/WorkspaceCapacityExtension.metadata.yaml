@@ -19,14 +19,15 @@ useWhen:
 creativeDirection:
   id: motionAtlas.workspace-capacity-extension.creativeDirection
   message:
-    Frames 0-11 reveal the current workspace as a shallow tray with its exact slot
-    allowance on the 960x600 canvas. Frames 12-50 bring requested resource tabs
-    alongside the filled tray while the existing tabs stay fixed. Frames 51-80 show the
-    supplied choice. For expand, frames 81-125 extend the same tray along a hinged side,
-    reveal the additional slots, and seat all requested tabs. For keep, retain the
-    original boundary and pending tabs. Frames 126-167 hold the selected allowance,
-    existing identities, and any pending requests. Fade to the common opaque ground at
-    frames 168-179. Use deterministic frame-driven React/SVG at 30fps.
+    Frames 0-39 show the workspace as a tray with its tabs, its limit over its right
+    edge and, under the tray, the tabs that wait for a place, dashed and with their own
+    title on a 960x600 canvas. The supplied choice appears at frame 40. For expand, the
+    right edge moves out along the base until frame 65, the new limit appears at frame
+    66 and the new places stand empty until frame 85. From frame 86 to 125 the waiting
+    tabs move up one after another into the next free place, and each gets a solid
+    outline as it lands. Their title leaves with the last one. For keep, nothing moves
+    and the tabs go on waiting. Frames 126-167 hold the result. Fade to the common
+    opaque ground at frames 168-179. Use deterministic frame-driven React/SVG at 30fps.
 intent:
   id: motionAtlas.workspace-capacity-extension.intent
   message:
@@ -109,30 +110,30 @@ notFor:
       bounds, identities and references.
 motionBeats:
   - startFrame: 0
-    endFrame: 11
+    endFrame: 39
     description:
       id: motionAtlas.workspace-capacity-extension.motionBeats.0
-      message: Reveal exact current allowance and retained resources.
-  - startFrame: 12
-    endFrame: 50
+      message: Show the full tray, its limit and the waiting tabs.
+  - startFrame: 40
+    endFrame: 65
     description:
       id: motionAtlas.workspace-capacity-extension.motionBeats.1
-      message: Bring requests beside the tray.
-  - startFrame: 51
-    endFrame: 80
+      message: Show the choice and move the edge out when it is expand.
+  - startFrame: 66
+    endFrame: 85
     description:
       id: motionAtlas.workspace-capacity-extension.motionBeats.2
-      message: Show the authored capacity choice.
-  - startFrame: 81
+      message: Name the new limit while its places stand empty.
+  - startFrame: 86
     endFrame: 125
     description:
       id: motionAtlas.workspace-capacity-extension.motionBeats.3
-      message: Expand the same tray and seat requests only when authorized.
+      message: Move the waiting tabs in one after another when there is room.
   - startFrame: 126
     endFrame: 167
     description:
       id: motionAtlas.workspace-capacity-extension.motionBeats.4
-      message: Hold allowance and pending or seated requests.
+      message: Hold the limit with seated or waiting tabs.
   - startFrame: 168
     endFrame: 179
     description:

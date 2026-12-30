@@ -21,7 +21,7 @@ export function assertParticipantHandsCarryFlagsInput(
         >;
       }),
 ): void {
-  [36, 42, 48, 54, 60, 66, 76, 86, 108]
+  [36, 42, 48, 54, 60, 66, 84, 94, 116]
     .flatMap((frame) => {
       return [frame - 0.001, frame, frame + 0.001];
     })
@@ -42,8 +42,8 @@ export function assertParticipantHandsCarryFlagsInput(
           assert.equal(Number(flag[1]) - Number(x), 25);
           assert.equal(Number(flag[2]), Number(y));
         }
-        assert.ok(Number(x) - 12 >= 413 && Number(x) + 52 <= 907);
-        assert.ok(Number(y) - 25 >= 155 && Number(y) + 39 <= 471);
+        assert.ok(Number(x) - 12 >= 393 && Number(x) + 52 <= 907);
+        assert.ok(Number(y) - 25 >= 105 && Number(y) + 39 <= 397);
       });
       _flags(markup).forEach(([, x, y], index, flags) => {
         return flags.slice(index + 1).forEach(([, otherX, otherY]) => {

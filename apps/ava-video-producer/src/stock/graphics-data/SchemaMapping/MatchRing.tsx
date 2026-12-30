@@ -7,13 +7,14 @@ import type { ReactNode } from "react";
 type Props = {
   y: number;
   color: string;
-  opacity: number;
   showCheck: boolean;
 };
 /**
- * The ring on the centre line where a mapping connects, with an optional check.
+ * The ring on the centre line where a completed mapping connects, with an
+ * optional check. Callers render it only once the row is complete, so a
+ * hidden check still leaves the completed ring standing.
  */
-export function MatchRing({ y, color, opacity, showCheck }: Props): ReactNode {
+export function MatchRing({ y, color, showCheck }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SchemaMapping",
     props: {},
@@ -22,7 +23,7 @@ export function MatchRing({ y, color, opacity, showCheck }: Props): ReactNode {
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   const x = GRAPHIC_WIDTH / 2;
   return (
-    <g opacity={opacity}>
+    <>
       <SketchedShape
         shape={{ kind: "circle", cx: x, cy: y, r: style.ringRadius }}
         profile={tokens.sketch.shape}
@@ -34,6 +35,6 @@ export function MatchRing({ y, color, opacity, showCheck }: Props): ReactNode {
       {showCheck ? (
         <Check x={x} y={y} color={color} size={style.checkSize} />
       ) : null}
-    </g>
+    </>
   );
 }

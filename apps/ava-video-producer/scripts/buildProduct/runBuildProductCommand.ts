@@ -15,7 +15,6 @@ import {
   build,
   type BuildContext,
   type BuildOptions,
-  context,
   type OnLoadResult,
   type OnResolveResult,
   type Plugin,
@@ -26,13 +25,14 @@ import { ProducerCli } from "../runProducerCommand/ProducerCli/ProducerCli.mjs";
 import { ADAPTER_ROOT, PRODUCER_ROOT } from "./buildProduct.constants";
 import { compileProductCss } from "./compileProductCss";
 import { compileProductSource } from "./compileProductSource";
-import { compileSqlParser } from "./compileSqlParser";
+import { compileSqlParser } from "./compileSqlParser/compileSqlParser";
 import { finishProductBuild } from "./finishProductBuild";
 import { getProductSourceFileFromImport } from "./getProductSourceFileFromImport";
 import { loadProductAsset } from "./loadProductAsset";
 import { registerNodeBuiltinShims } from "./registerNodeBuiltinShims/registerNodeBuiltinShims";
 import { registerRawTextLoader } from "./registerRawTextLoader";
 import { registerViteAssetLoaders } from "./registerViteAssetLoaders/registerViteAssetLoaders";
+import { startWatchedEsbuild } from "./startWatchedEsbuild/startWatchedEsbuild";
 import type { Aliases, ImportedFiles } from "./buildProduct.types";
 /** The absolute paths of the adapter's `-aliases.json` maps. */
 async function _listAliasFiles(): Promise<string[]> {
@@ -211,10 +211,7 @@ export async function runBuildProductCommand({
     onBuilt,
   });
   if (watch) {
-    const builder = await context(options);
-    await builder.rebuild();
-    await builder.watch();
-    return builder;
+    return startWatchedEsbuild(options);
   }
   await build(options);
   return undefined;

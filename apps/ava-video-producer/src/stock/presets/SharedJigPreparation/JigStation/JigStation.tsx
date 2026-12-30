@@ -5,16 +5,38 @@ import { JigPattern } from "../JigPattern/JigPattern";
 import { JigWorkpiece } from "./JigWorkpiece";
 import { useJigStationPresentation } from "./useJigStationPresentation";
 import type { Input } from "../SharedJigPreparation.schema.ts";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 type Props = {
   collaborator: Input["collaborators"][number];
   x: number;
+  index: number;
   hasApplication: boolean;
   isAligned: boolean;
   input: Input;
   accent: string;
 };
+function _getJigStationLabels(
+  props: Readonly<Pick<Props, "collaborator" | "index" | "x">>,
+): ComponentProps<typeof LabelSlots> {
+  return {
+    fits: [
+      {
+        slotId: `collaborators.${props.index}.label`,
+        fieldPath: ["collaborators", props.index, "label"],
+      },
+      {
+        slotId: `collaborators.${props.index}.workpieceLabel`,
+        fieldPath: ["collaborators", props.index, "workpieceLabel"],
+      },
+    ],
+    labels: [
+      [props.collaborator.label, props.x - 88, 200, 176, 18, 3],
+      [props.collaborator.workpieceLabel, props.x - 100, 480, 200, 14, 3],
+    ],
+  };
+}
+
 /** A retained existing workpiece receives one matching application. */
 export function JigStation(props: Readonly<Props>): ReactNode {
   const presentation = useJigStationPresentation(props);
@@ -26,12 +48,7 @@ export function JigStation(props: Readonly<Props>): ReactNode {
         y={275}
         color={presentation.tokens.color.accentAlt}
       />
-      <LabelSlots
-        labels={[
-          [props.collaborator.label, props.x - 88, 200, 176, 18, 3],
-          [props.collaborator.workpieceLabel, props.x - 100, 480, 200, 14, 3],
-        ]}
-      />
+      <LabelSlots {..._getJigStationLabels(props)} />
       <JigWorkpiece {...presentation} />
       {props.hasApplication ? (
         <g data-application={props.collaborator.id}>

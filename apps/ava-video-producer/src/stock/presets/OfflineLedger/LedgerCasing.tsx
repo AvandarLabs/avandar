@@ -1,29 +1,26 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useLedgerCasingContainer } from "./useLedgerCasingContainer";
 import type { Input } from "./OfflineLedger.schema";
 import type { ReactNode } from "react";
 
 type Props = { shape: Input["deviceShape"]; accent: string };
-/** A tablet or laptop casing's corner before the corner style scales it. */
-const DEVICE_CORNER = 22;
 /** Three casing silhouettes retain the same notebook and storage geometry. */
 export function LedgerCasing({ shape, accent }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const container = useLedgerCasingContainer(shape);
   return (
     <g data-casing={shape}>
       <StockRect
-        x={156}
-        y={104}
-        width={648}
-        height={390}
-        rx={scales.corner(
-          shape === "notebook" ? tokens.corner.chip : DEVICE_CORNER,
-        )}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={container.stroke * 2}
       />
       {shape === "laptop" ? (
         <SketchedShape

@@ -16,7 +16,7 @@ export function assertBothArrangementsKeepActualFrame({
   const markup = _render({ frame, input });
   const blocks = [
     ...markup.matchAll(
-      /data-copy-block="[^"]*" data-bottom="([^"]*)"[^>]*>([\s\S]*?)<\/g>/g,
+      /data-copy-block="[^"]*" data-bottom="([^"]*)"[^>]*>((?:<g opacity[^>]*>[\s\S]*?<\/g>|<text[\s\S]*?<\/text>)*)<\/g>/g,
     ),
   ];
   assert.equal(blocks.length, input.sources.length + 1);

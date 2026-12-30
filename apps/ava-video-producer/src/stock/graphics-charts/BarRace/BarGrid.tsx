@@ -1,36 +1,28 @@
 import { Text } from "../../graphics-common/Text";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import type { BarGridData } from "./BarRace.types";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { PLOT, SCALE_BASELINE, SCALE_VALUES } from "./BarRace.constants";
 import type { ReactNode } from "react";
 
-type Props = BarGridData;
-
-/** Renders the bar grid layer for BarRace. */
-export function BarGrid(options: Readonly<Props>): ReactNode {
-  return (
-    <>
-      {[0, 25, 50, 75, 100].map((value) => {
-        return (
-          <g key={value}>
-            <SketchedShape
-              shape={{
-                kind: "line",
-                x1: 205 + value * 6,
-                y1: 157,
-                x2: 205 + value * 6,
-                y2: 474,
-              }}
-              profile={options.sketch.shape}
-              stroke={options.color.line}
-              strokeOpacity={options.alpha.guide}
-              strokeWidth={options.hairline}
-            />
-            <Text role="footnote" x={205 + value * 6} y={507} anchor="middle">
-              {value}
-            </Text>
-          </g>
-        );
-      })}
-    </>
-  );
+/** The one scale behind every bar, with its lines and their values. */
+export function BarGrid(): ReactNode {
+  const { color, alpha, sketch, stroke } = GraphicThemeHooks.useGraphicTokens();
+  const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  return SCALE_VALUES.map((value) => {
+    const x = PLOT.left + value * PLOT.unitLength;
+    return (
+      <g key={value}>
+        <SteadyShape
+          shape={{ kind: "line", x1: x, y1: PLOT.top, x2: x, y2: PLOT.bottom }}
+          profile={sketch.shape}
+          stroke={color.line}
+          strokeOpacity={alpha.guide}
+          strokeWidth={shapes.stroke(stroke.hairline)}
+        />
+        <Text role="footnote" x={x} y={SCALE_BASELINE} anchor="middle">
+          {value}
+        </Text>
+      </g>
+    );
+  });
 }

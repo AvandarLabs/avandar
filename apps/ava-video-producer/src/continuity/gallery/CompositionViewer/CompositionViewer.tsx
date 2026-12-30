@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { useRef } from "react";
 import { useRememberedPanelTab } from "../../../gallery/AtlasLayout/AtlasPanelTabs/useRememberedPanelTab";
+import { useGalleryVideoTheme } from "../../../gallery/GalleryVideoTheme/useGalleryVideoTheme";
 import { isSceneEntry } from "../../isSceneEntry";
 import { CompositionGuidance } from "./CompositionGuidance";
 import { CompositionSettings } from "./CompositionSettings/CompositionSettings";
@@ -35,6 +36,7 @@ export function CompositionViewer({
   });
   const [tab, setTab] = useRememberedPanelTab(selected.id);
   useCompositionPlayer({ id: selected.id, player, onOptions });
+  const { hasIssues } = useGalleryVideoTheme();
   const isTokenPanel = tab === "tokens" && !isScene;
   return (
     <section
@@ -48,6 +50,7 @@ export function CompositionViewer({
         selected={selected}
         player={player}
         isTokenPanel={isTokenPanel}
+        isDraftStale={!isScene && hasIssues}
         onLoad={appearance.loaded}
       />
       <div className={css.compositionViewerDetails}>

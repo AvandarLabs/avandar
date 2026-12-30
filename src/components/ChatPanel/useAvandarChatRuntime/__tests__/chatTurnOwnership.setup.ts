@@ -13,6 +13,7 @@ const outerEntry = vi.hoisted(() => {
     runCase: vi.fn(),
     loadGadgets: vi.fn(),
     consent: vi.fn(),
+    detectBias: vi.fn(),
     readPage: vi.fn(),
     loadDatasets: vi.fn(),
     buildAgent: vi.fn(),
@@ -58,14 +59,16 @@ vi.mock("@/stores/LocalChatModelStore/LocalChatModelStore", () => {
   };
 });
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn() } };
-});
-vi.mock("@/components/privacy/privacy-helpers/detectBias/detectBias", () => {
   return {
-    detectBias: () => {
-      return { hits: [{}] };
+    PendingAcks: {
+      prepareAckForText: vi.fn().mockResolvedValue(() => {
+        return undefined;
+      }),
     },
   };
+});
+vi.mock("@/components/privacy/privacy-helpers/detectBias/detectBias", () => {
+  return { detectBias: outerEntry.detectBias };
 });
 vi.mock(
   "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary",
@@ -83,10 +86,12 @@ vi.mock(
     };
   },
 );
-vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
   return {
-    canEditDashboard: outerEntry.canEdit,
-    loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
+    AgentDashboards: {
+      canEditDashboard: outerEntry.canEdit,
+      loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
+    },
   };
 });
 vi.mock(
@@ -186,6 +191,7 @@ beforeEach(() => {
   outerEntry.conversations.length = 0;
   outerEntry.loadGadgets.mockReset().mockResolvedValue(new Map());
   outerEntry.consent.mockReset().mockResolvedValue({ approved: true });
+  outerEntry.detectBias.mockReset().mockReturnValue({ hits: [{}] });
   outerEntry.readPage
     .mockReset()
     .mockResolvedValue({ pageContext: { app: "data-explorer" } });

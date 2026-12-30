@@ -17,6 +17,7 @@ export function SharedJigStation(props: Readonly<Props>): ReactNode {
     <JigStation
       key={props.collaborator.id}
       collaborator={props.collaborator}
+      index={props.index}
       x={props.scene.centers[props.index]}
       hasApplication={props.scene.applications[props.index]}
       isAligned={

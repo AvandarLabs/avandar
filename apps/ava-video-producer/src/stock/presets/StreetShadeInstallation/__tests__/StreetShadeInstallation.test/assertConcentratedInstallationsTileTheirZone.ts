@@ -13,7 +13,7 @@ export function assertConcentratedInstallationsTileTheirZone({
   markup,
   input,
 }: Readonly<AssertConcentratedInstallationsTileTheirZoneOptions>): void {
-  _assertGroundWidthFromZoneMarkup({ markup, index });
+  const groundY = _assertGroundWidthFromZoneMarkup({ markup, index });
   const additions = input.installations
     .map((item, itemIndex) => {
       return { item, itemIndex };
@@ -39,7 +39,7 @@ export function assertConcentratedInstallationsTileTheirZone({
       right,
       width,
       footprint,
-      index,
+      groundY,
     });
     right = left + width;
   });

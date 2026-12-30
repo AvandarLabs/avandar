@@ -149,4 +149,18 @@ describe("getClusterTableColumns", () => {
 
     expect(columns).toEqual({ source: "id", keys: ["id"] });
   });
+
+  it("returns only the id column when the layer explicitly selects zero popup columns", () => {
+    const layer = _makeLayer({
+      columnNames: ["name", "status"],
+      popup: { columnIds: [], action: undefined },
+    });
+
+    const columns = getClusterTableColumns({
+      layer,
+      leaves: [_makeFeature({ name: "Clinic", status: "Active" })],
+    });
+
+    expect(columns).toEqual({ source: "id", keys: ["id"] });
+  });
 });

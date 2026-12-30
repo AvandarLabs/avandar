@@ -1,5 +1,7 @@
 import { SketchedShape } from "../../../../stock/primitives/SketchedShape";
+import { SteadyShape } from "../../../../stock/primitives/SteadyShape/SteadyShape";
 import type { useVideoTokens } from "../../../../videoTheme/videoThemeHelpers";
+import type { RingedEdge } from "../../ringed/ringedGraph.types";
 import type { ReactNode } from "react";
 
 /** Normalized edge path length. */
@@ -10,6 +12,7 @@ type Props = {
   edgeWidth: number;
   reveal: number;
   path: string;
+  ringedEdge: RingedEdge | undefined;
 };
 /** Renders graph edge base. */
 export function GraphEdgeBase({
@@ -18,9 +21,12 @@ export function GraphEdgeBase({
   edgeWidth,
   reveal,
   path,
+  ringedEdge,
 }: Readonly<Props>): ReactNode {
+  // Ringed packets ride this line, so a hand-drawn one may not stray far.
+  const Shape = ringedEdge ? SteadyShape : SketchedShape;
   return (
-    <SketchedShape
+    <Shape
       shape={{ kind: "path", d: path }}
       profile={tokens.sketch.shape}
       fill="none"

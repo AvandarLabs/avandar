@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { getSvgAttributeMatchesFromMarkup } from "../../../../../tests/helpers/getSvgAttributeMatchesFromMarkup/getSvgAttributeMatchesFromMarkup";
 import { registerStockDefaultTextAssertions } from "../../../../../tests/helpers/registerStockDefaultTextAssertions";
 import { registerStockPresetAssertions } from "../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
 import { SvgPaintAssertions } from "../../../../../tests/helpers/SvgPaintAssertions/SvgPaintAssertions";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { getScopedVideoThemeSource } from "../../../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { VideoThemeSnapshots } from "../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { StockGraphic } from "../../../StockGraphic/StockGraphic";
+import { getRenderedTextFitReport } from "../../../textFit/getRenderedTextFitReport/getRenderedTextFitReport";
 import { geometryDetailBudgetContract as contract } from "../GeometryDetailBudget.contract";
 import {
   DEFAULT_INPUT,
@@ -20,6 +28,11 @@ import {
   _getVisibleTexts,
   EXCLUSIONS,
 } from "./GeometryDetailBudgetTestHelpers";
+import type {
+  VideoThemePatch,
+  VideoThemeSource,
+} from "../../../../videoTheme/videoTheme.types";
+import type { StockRequest } from "../../../contracts/StockContract.types";
 
 function _assertActiveSegmentAdvances(): void {
   assert.notEqual(
@@ -192,7 +205,7 @@ test("finite-segment distance protects backtracking vertices and equal-distance 
 });
 
 test("recursive chords and deviation guides use actual evaluated segment endpoints during the split phase", () => {
-  const setup = _render({ frame: 40 });
+  const setup = _render({ frame: 39.75 });
   assert.equal(
     getSvgAttributeMatchesFromMarkup({
       markup: setup,
@@ -247,7 +260,7 @@ test("full precision tolerance remains complete beside dense recursive event dat
 
 test("complete authored captions remain clear of other captions and opaque foreground rectangles", () => {
   fixtures.forEach(({ input }) => {
-    [40, 72, 80, 106, 121, 139, 150].forEach((frame) => {
+    [40, 61, 83, 105, 121, 129, 150].forEach((frame) => {
       const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
         _render({ frame: frame, input: input }),
       );
@@ -274,15 +287,110 @@ test("resolved recursive trace remains present across the final split and highli
     })
     .join(" ");
   const trace = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 111 }),
+    markup: _render({ frame: 129 }),
     attribute: "data-recursive-trace",
   }).tags[0];
   assert.ok(trace);
   assert.equal(trace.match(/ d="([^"]+)"/)![1], expected);
   assert.ok(
     getSvgAttributeMatchesFromMarkup({
-      markup: _render({ frame: 110 }),
+      markup: _render({ frame: 128 }),
       attribute: "data-recursive-trace",
     }).tags[0],
   );
 });
+
+test("Classic geometry detail preflight admits unbounded native counts", () => {
+  const request = { preset: "geometry-detail-budget" } as const;
+  const outerSource = _withThemePatch({
+    themeId: "classic",
+    patch: {
+      other: {
+        video: {
+          semantic: { text: { graphic: { question: { size: "1650px" } } } },
+        },
+      },
+    },
+  });
+  assert.match(
+    _drawStock({ request, source: outerSource, frame: 150 }),
+    /data-kept-count="5"[^>]*font-size="1650"/u,
+  );
+  const report = getRenderedTextFitReport({ request, outerSource });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  assert.equal(report.layouts["vertices.kept"]?.slot.role.fontId, "arial");
+});
+
+test("geometry detail measures every overshooting integer count", () => {
+  const request = { preset: "geometry-detail-budget" } as const;
+  const outerSource = _withThemePatch({
+    themeId: "figtree-studio",
+    patch: {
+      other: {
+        video: {
+          semantic: {
+            motion: {
+              easingProfile: "authored",
+              reveal: { easing: [0.3, -1, 0.6, 2] },
+            },
+          },
+        },
+      },
+    },
+  });
+  const report = getRenderedTextFitReport({ request, outerSource });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
+  assert.deepEqual(report.layouts["vertices.kept"]?.slot.envelopeTexts, [
+    "-5",
+    "-4",
+    "-3",
+    "-2",
+    "-1",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+  ]);
+});
+
+function _withThemePatch({
+  themeId,
+  patch,
+}: Readonly<{
+  themeId: "classic" | "figtree-studio";
+  patch: VideoThemePatch;
+}>) {
+  const snapshot = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+  });
+  return getScopedVideoThemeSource({
+    outer: VideoThemeSnapshots.toSource({ snapshot, overrideIds: [] }),
+    inner: { patches: [patch] },
+  });
+}
+
+function _drawStock({
+  request,
+  source,
+  frame,
+}: Readonly<{
+  request: StockRequest;
+  source: VideoThemeSource;
+  frame: number;
+}>): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(StockGraphic, { ...request, frame }),
+    }),
+  );
+}

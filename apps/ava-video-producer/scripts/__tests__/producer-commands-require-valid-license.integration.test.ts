@@ -9,6 +9,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { LICENSE_FIXTURE, LicenseFixtures } from "../../tests/LicenseFixtures";
+import { SPAWN_TIME_LIMITS } from "../../tests/spawnTimeLimits.constants";
 import { getRemotionLicenseFromAppRoot } from "../lib/getRemotionLicenseFromAppRoot";
 import { requireLicense } from "../requireLicense";
 import { ProducerLicenseEntryPoints } from "./ProducerLicenseEntryPoints";
@@ -44,7 +45,7 @@ test("the direct video command prints help before reading license keys", async (
           path.join(directory, ".env.local"),
         ),
         encoding: "utf8",
-        timeout: 10000,
+        timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
       },
     );
     assert.equal(result.status, 0, result.stderr);
@@ -64,7 +65,7 @@ test("raw Remotion commands refuse to start without license keys", async () => {
         path.join(directory, ".env.local"),
       ),
       encoding: "utf8",
-      timeout: 10000,
+      timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
     });
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, /Remotion license keys are required/);
@@ -145,7 +146,7 @@ test("direct exports with missing keys create no output directory", async () => 
           path.join(directory, ".env.local"),
         ),
         encoding: "utf8",
-        timeout: 10000,
+        timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
       },
     );
     assert.equal(result.status, 1, result.stderr);
@@ -287,7 +288,7 @@ test("every package command that starts work rejects missing license keys", asyn
               path.join(directory, ".env.local"),
             ),
             encoding: "utf8",
-            timeout: 10000,
+            timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
           },
         );
         assert.equal(result.status, 1, result.stderr);
@@ -310,7 +311,7 @@ test("direct script entry points reject missing keys before doing work", async (
             path.join(directory, ".env.local"),
           ),
           encoding: "utf8",
-          timeout: 10000,
+          timeout: SPAWN_TIME_LIMITS.spawnedScriptMs,
         });
         assert.equal(result.status, 1, result.stderr);
         assert.match(result.stderr, /Remotion license keys are required/);

@@ -1,0 +1,40 @@
+import { TextContrast } from "../../../videoTheme/TextContrast/TextContrast";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getColorOver } from "../getColorOver/getColorOver";
+import { useCopyFill } from "./useCopyFill";
+
+/** The cards of a graphic, by the theme color they are filled with. */
+export type LabelCard = "surface" | "elevated" | "copy";
+
+/** The contrast from which WCAG 2 calls text readable. */
+const READABLE = 4.5;
+
+/**
+ * The color of words on a card: the theme's own for exact data, or where that
+ * one is lost on the card, the color of the theme that stands out most from
+ * it. A theme may have light cards on a dark ground.
+ */
+export function useCardInk(card: LabelCard | undefined): string | undefined {
+  const { black, white } = GraphicThemeHooks.useGraphicTheme().mantine;
+  const { color, text } = GraphicThemeHooks.useGraphicTokens();
+  const copyFill = useCopyFill();
+  if (!card) {
+    return undefined;
+  }
+  const behind = getColorOver({
+    color: card === "copy" ? copyFill : color[card],
+    behind: color.ground,
+  });
+  const getContrast = (foreground: string): number => {
+    return TextContrast.getContrastRatioFromColors({
+      foreground: getColorOver({ color: foreground, behind }),
+      background: behind,
+    });
+  };
+  const usual = text.graphic.data.color;
+  return getContrast(usual) >= READABLE
+    ? undefined
+    : [usual, color.ground, black, white].reduce((best, candidate) => {
+        return getContrast(candidate) > getContrast(best) ? candidate : best;
+      });
+}

@@ -49,12 +49,16 @@ function _render({
   input,
 }: Readonly<{ frame: number; input: Input }>): string {
   return renderToStaticMarkup(
-    createElement(PortableWorkTransfer, {
-      frame,
-      input,
-      accent: "#6ee7c4",
-      id: "test",
-    }),
+    createElement(
+      "svg",
+      {},
+      createElement(PortableWorkTransfer, {
+        frame,
+        input,
+        accent: "#6ee7c4",
+        id: "test",
+      }),
+    ),
   );
 }
 
@@ -73,13 +77,15 @@ function _getVisibleTexts({
     ...input.artifacts.map(prop("label")),
     input.labels.originals,
     input.labels.example,
-    frame < 93
+    frame < 85
       ? input.labels.copies
-      : frame >= 130
-        ? input.transferState === "accepted"
-          ? input.labels.received
-          : input.labels.pending
-        : input.labels.portable,
+      : input.transferState === "accepted"
+        ? frame < 145
+          ? input.labels.portable
+          : input.labels.received
+        : frame < 114
+          ? input.labels.portable
+          : input.labels.pending,
   ];
 }
 

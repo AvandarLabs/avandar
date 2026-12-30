@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.battery-dispatch-balance.description
   message:
-    A battery cutaway connects a charging window to a later dispatch window while
-    retaining explicit conversion losses. A human dispatch instruction determines when
-    the stored energy is released.
+    A battery charges in one time window and supplies a load in a later one. An
+    operator presses a button in between, and no energy leaves the battery before that.
+    Losses on the way in and out stay in the account.
 category:
   id: motionAtlas.battery-dispatch-balance.category
   message: Energy vessel and two-window dispatch
@@ -23,11 +23,12 @@ prompt:
 creativeDirection:
   id: motionAtlas.battery-dispatch-balance.creativeDirection
   message:
-    Reveal the battery between authored charging and delivery windows. Charging
-    input enters the boundary, a distinct loss channel peels away, and the remaining
-    energy fills storage. At the dispatch cue, delivered energy reaches the later load
-    while discharge losses enter their own channel. Hold input, delivery, losses and
-    final storage together with a conserved-energy equation before fading.
+    Fill the battery only as high as the energy in it, on every frame. Input runs in
+    along its route while the charging loss leaves through its own channel. Once the
+    charge is complete the operator reaches for the button, and only their press
+    starts the delivery and the discharging loss. Finished routes turn quiet and stay.
+    The equation then writes all six amounts together, with the stored energy marked
+    as initial and final, and holds still until the loop fades.
 intent:
   id: motionAtlas.battery-dispatch-balance.intent
   message:
@@ -87,24 +88,38 @@ notFor:
     message: Source and load labels are configurable, but electricity origin and
       environmental benefit require separate evidence. Defaults are fictional.
 motionBeats:
-  - startFrame: 12
+  - startFrame: 0
     endFrame: 35
     description:
       id: motionAtlas.battery-dispatch-balance.motionBeats.0
-      message: Reveal the authored setup.
+      message:
+        Show the battery with the energy it starts with. The charging window is
+        active and nothing moves yet.
   - startFrame: 36
-    endFrame: 107
+    endFrame: 64
     description:
       id: motionAtlas.battery-dispatch-balance.motionBeats.1
       message:
-        Reveal the battery between authored charging and delivery windows. Charging
-        input enters the boundary, a distinct loss channel peels away, and the remaining
-        energy fills storage. At the dispatch cue, delivered energy reaches the later
-        load while discharge losses enter their own channel. Hold input, delivery,
-        losses and final storage together with a conserved-energy equation before
-        fading.
-  - startFrame: 108
-    endFrame: 167
+        Charge the battery. Input runs in, the charging loss leaves through its own
+        channel, and the fill rises by the rest.
+  - startFrame: 65
+    endFrame: 82
     description:
       id: motionAtlas.battery-dispatch-balance.motionBeats.2
-      message: Hold the resolved authored state and complete accounting.
+      message:
+        Rest at the peak. The operator reaches for the button and presses it on the
+        last frame.
+  - startFrame: 83
+    endFrame: 112
+    description:
+      id: motionAtlas.battery-dispatch-balance.motionBeats.3
+      message:
+        Dispatch in the later window. The fill falls while energy runs to the load
+        and the discharging loss leaves through its own channel.
+  - startFrame: 113
+    endFrame: 179
+    description:
+      id: motionAtlas.battery-dispatch-balance.motionBeats.4
+      message:
+        Write the whole account and hold it, with the initial and final energy named
+        apart, until the loop fades.

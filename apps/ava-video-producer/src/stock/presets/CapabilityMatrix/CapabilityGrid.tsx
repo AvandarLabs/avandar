@@ -14,7 +14,6 @@ const PANEL_CORNER = 8;
 export function CapabilityGrid({ frame, input }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
   const height = input.capabilities.length * 66;
   const panel = {
     x: 54,
@@ -33,9 +32,9 @@ export function CapabilityGrid({ frame, input }: Readonly<Props>): ReactNode {
   };
   return (
     <g>
-      <CapabilityCaption {...{ frame, input, motion, caption }} />
+      <CapabilityCaption {...{ frame, input, caption }} />
       <CapabilityGridOptionsLayer
-        {...{ frame, motion, panel, tokens, input, height }}
+        {...{ frame, panel, tokens, input, height }}
       />
     </g>
   );

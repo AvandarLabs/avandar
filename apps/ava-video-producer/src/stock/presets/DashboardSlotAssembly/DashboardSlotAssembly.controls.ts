@@ -199,7 +199,8 @@ export const CONTROLS: StockControl[] = [
     maxLength: 36,
     help: {
       id: "motionAtlas.dashboard-slot-assembly.controls.scopeLabel.help",
-      message: "Editable shared context strip above all panels.",
+      message:
+        "Shared context that appears in the reserved strip as the featured widget expands.",
     },
   },
   {

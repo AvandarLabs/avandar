@@ -8,9 +8,17 @@ import { ProducerCli } from "../runProducerCommand/ProducerCli/ProducerCli.mjs";
 import { previewMotionRequests } from "./previewMotionRequests";
 import { renderMotionRequests } from "./renderMotionRequests";
 
-async function _main(): Promise<void> {
+/**
+ * Runs one `motion` CLI command after the license guard: `list` shows the
+ * presets, and `preview` and `render` work on the requests
+ * `MotionRequests.fromArgs` resolves and checks on every frame. The `motion`
+ * script runs it on the process arguments.
+ */
+export async function runMotionCommand(
+  argv: readonly string[] = process.argv.slice(2),
+): Promise<void> {
   requireLicense();
-  const args = MotionRequests.parseArgs(process.argv.slice(2));
+  const args = MotionRequests.parseArgs(argv);
   const { command, entries } = args;
   if (command === "list") {
     process.exitCode = await InventoryView.show({
@@ -38,7 +46,7 @@ if (
   (process.argv[1] &&
     import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href)
 ) {
-  _main().catch((error: unknown) => {
+  runMotionCommand().catch((error: unknown) => {
     ProducerCli.failure("motion", error);
     process.exitCode = 1;
   });

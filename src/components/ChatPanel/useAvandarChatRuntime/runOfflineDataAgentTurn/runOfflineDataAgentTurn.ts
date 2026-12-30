@@ -1,15 +1,11 @@
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
-import {
-  buildAgentTurnInputs,
-  readAgentPageContextWithLocalDashboard,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
+import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import { createAgentConversation } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
 import {
   askConversationDataAgent,
-  loadDataAgentDatasets,
+  getScopedConversations,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
-import { makeConversationKeyFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeConversationKeyFromTurn";
-import { TurnOwnershipTracker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
+import { prepareDataAgentTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/prepareDataAgentTurn";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 import { OFFLINE_CHAT_CONTEXT_WINDOW_SIZE } from "@/stores/OfflineChatEngineStore/createLocalModelRuntime/offlineChatContextWindow";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
@@ -20,18 +16,24 @@ import type {
   DataAgentConversation,
   DataAgentTurnOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { TurnOwnershipClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
+import type { PreparedDataAgentTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/prepareDataAgentTurn";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
-/** One offline conversation per chat, so follow-ups see earlier turns. */
+/** Default offline conversation map for callers without an adapter scope. */
 const offlineConversationsByChat = new Map<string, DataAgentConversation>();
+const offlineConversationsByScope = new WeakMap<
+  object,
+  Map<string, DataAgentConversation>
+>();
 
 function _createOfflineConversation({
   turnRef,
   datasets,
+  workspaceSlug,
 }: {
   turnRef: AgentConversationState["turnRef"];
   datasets: readonly DataAgentDataset[];
+  workspaceSlug?: string;
 }): DataAgentConversation {
   return createAgentConversation({
     turnRef,
@@ -51,22 +53,23 @@ function _createOfflineConversation({
         models: LocalChatModel.OFFLINE_BUNDLE,
         contextWindow: OFFLINE_CHAT_CONTEXT_WINDOW_SIZE,
         today: new Date().toISOString().slice(0, 10),
+        workspaceSlug,
       });
     },
   });
 }
 
-function _askPreparedTurn(options: {
-  turn: DataAgentTurnOptions;
-  datasets: readonly DataAgentDataset[];
-  pageRead:
-    | Awaited<ReturnType<typeof readAgentPageContextWithLocalDashboard>>
-    | undefined;
-  preclaimed: TurnOwnershipClaim;
-}): Promise<ChatModelRunResult> {
-  const { turn, datasets, pageRead, preclaimed } = options;
+function _askPreparedTurn(
+  options: Readonly<{
+    conversations: Map<string, DataAgentConversation>;
+    turn: Readonly<DataAgentTurnOptions>;
+    prepared: PreparedDataAgentTurn;
+  }>,
+): Promise<ChatModelRunResult> {
+  const { conversations, turn, prepared } = options;
+  const { datasets, pageContext, localDashboard, preclaimed } = prepared;
   return askConversationDataAgent({
-    conversations: offlineConversationsByChat,
+    conversations,
     turn,
     preclaimed,
     onConversationReady: (conversation) => {
@@ -77,43 +80,24 @@ function _askPreparedTurn(options: {
     buildTurnInputs: (conversation, context) => {
       return buildAgentTurnInputs({
         conversation,
-        datasets,
-        pageContext: pageRead?.pageContext,
-        localDashboard: pageRead?.localDashboard,
+        // Another first turn may have created the conversation from its own
+        // dataset list, and table aliases are positions in that list.
+        datasets: conversation.datasets,
+        pageContext,
+        localDashboard,
         isNewConversation: context?.isNew,
         turn,
         privacy: "device",
       });
     },
     createConversation: (turnRef) => {
-      return Promise.resolve(_createOfflineConversation({ turnRef, datasets }));
+      return _createOfflineConversation({
+        turnRef,
+        datasets,
+        workspaceSlug: turn.workspaceSlug,
+      });
     },
   });
-}
-
-async function _readOfflineTurnContext(options: {
-  turn: Readonly<DataAgentTurnOptions>;
-  page?: Readonly<AgentPageInputs>;
-}): Promise<{
-  datasets: readonly DataAgentDataset[];
-  pageRead:
-    | Awaited<ReturnType<typeof readAgentPageContextWithLocalDashboard>>
-    | undefined;
-}> {
-  const { turn, page } = options;
-  const existing = offlineConversationsByChat.get(
-    makeConversationKeyFromTurn(turn),
-  );
-  const datasets =
-    existing?.datasets ?? (await loadDataAgentDatasets(turn.workspaceId));
-  const pageRead = page
-    ? await readAgentPageContextWithLocalDashboard({
-        page,
-        datasets,
-        workspaceId: turn.workspaceId,
-      })
-    : undefined;
-  return { datasets, pageRead };
 }
 
 /**
@@ -128,37 +112,23 @@ export async function runOfflineDataAgentTurn(
   options: Readonly<DataAgentTurnOptions>,
   page?: Readonly<AgentPageInputs>,
 ): Promise<ChatModelRunResult> {
-  const key = makeConversationKeyFromTurn(options);
-  const seq = TurnOwnershipTracker.claimConversationTurnOwnership({
-    conversations: offlineConversationsByChat,
-    key,
-    turn: options,
+  const conversations = getScopedConversations({
+    byScope: offlineConversationsByScope,
+    fallback: offlineConversationsByChat,
+    scope: options.conversationScope,
   });
-  if (seq === undefined) {
-    if (options.abortSignal?.aborted) {
-      throw new DOMException("Aborted", "AbortError");
-    }
-    return { content: [] };
-  }
-  const preclaimed = { key, seq };
-  const { datasets, pageRead } = await _readOfflineTurnContext({
+  const prepared = await prepareDataAgentTurn({
+    conversations,
     turn: options,
     page,
   });
-  const turn = {
-    ...options,
-    isOffline: true,
-    pageContext: pageRead?.pageContext,
-  };
-  if (
-    !options.abortSignal?.aborted &&
-    !TurnOwnershipTracker.stillOwnsConversationTurn({
-      conversations: offlineConversationsByChat,
-      ...preclaimed,
-      turn,
-    })
-  ) {
+  if (!prepared) {
     return { content: [] };
   }
-  return _askPreparedTurn({ turn, datasets, pageRead, preclaimed });
+  const { pageContext } = prepared;
+  return _askPreparedTurn({
+    conversations,
+    turn: { ...options, isOffline: true, pageContext },
+    prepared,
+  });
 }

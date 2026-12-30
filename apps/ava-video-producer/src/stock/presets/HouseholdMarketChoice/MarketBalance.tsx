@@ -1,43 +1,62 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { BalanceAmount } from "./BalanceAmount";
+import { DEFAULT_INPUT } from "./HouseholdMarketChoice.fixtures";
+import { MarketCheckoutUnitLabel } from "./MarketCheckoutUnitLabel/MarketCheckoutUnitLabel";
+import { MARKET_LABEL_SIZE } from "./marketLabels.constants";
 import type { Input } from "./HouseholdMarketChoice.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; balance: number; accent: string };
-/** The household keeps the exact unspent demo credits beside its label. */
+type Props = { input: Input; paid: boolean; settledTotal: number };
+
+function _getBalanceLabel({
+  label,
+  paid,
+}: Readonly<{ label: string; paid: boolean }>): string {
+  if (label !== DEFAULT_INPUT.labels.remaining) {
+    return label;
+  }
+  return paid ? "Credits kept for later" : "Available credits";
+}
+
+/** Keeps the available and retained credits next to the household. */
 export function MarketBalance({
   input,
-  balance,
-  accent,
+  paid,
+  settledTotal,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
   if (!input.showRemainingBalance) {
     return null;
   }
+  const retained = input.availableCredits - settledTotal;
+  const balance = paid ? retained : input.availableCredits;
   return (
     <g data-balance={balance}>
-      <FitText
-        text={input.labels.remaining}
+      <LabelInRoom
+        text={_getBalanceLabel({ label: input.labels.remaining, paid })}
+        fit={{ slotId: "labels.remaining", fieldPath: ["labels", "remaining"] }}
         x={40}
-        y={521}
-        width={190}
-        fontSize={12}
+        y={449}
+        width={222}
+        bottom={469}
+        fontSize={MARKET_LABEL_SIZE}
         maxLines={3}
-        normalizeWhitespace
-        breakLongWords
       />
-      <text
-        data-retained-credits={balance}
-        x={265}
-        y={521}
-        textAnchor="end"
-        fill={accent}
-        fontFamily={tokens.text.graphic.secondary.fontFamily}
-        fontWeight={tokens.text.graphic.secondary.fontWeight}
-        fontSize={tokens.text.graphic.secondary.fontSize}
-      >
-        {balance}
-      </text>
+      <BalanceAmount
+        {...{
+          paid,
+          balance,
+          retained,
+          availableCredits: input.availableCredits,
+        }}
+      />
+      <MarketCheckoutUnitLabel
+        input={input}
+        lane="household"
+        x={108}
+        y={501}
+        width={150}
+        bottom={521}
+      />
     </g>
   );
 }

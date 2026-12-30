@@ -2,7 +2,7 @@ import { prop } from "@avandar/utils";
 import {
   classifyOfflineMessage,
   type OfflineMessageRoute,
-} from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
+} from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import {
   profileOfflineDatasets,
   type OfflineDatasetProfile,
@@ -10,14 +10,23 @@ import {
 import type { TurnDashboardContext } from "$/agent/pageContext/getDashboardContextFromTurnBlocks/getDashboardContextFromTurnBlocks";
 import type { CreateOfflineDataAgentOptions } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 
-/** What the offline agent remembers between questions. */
-export type OfflineSession = {
-  route: { current: OfflineMessageRoute };
+/** What the offline agent remembers about the last turn its model read. */
+export type OfflineTurnState = {
+  route: OfflineMessageRoute;
   hasDashboardContext: boolean;
   isDashboardEditTurn: boolean;
+  isMapRequest: boolean;
+  /** False until the model has read a turn in this session. */
+  hasProcessedTurn: boolean;
+  /** What the turn's blocks said about the page and the tray. */
   dashboardContext: TurnDashboardContext;
+  previousMessage: string | undefined;
+};
+
+/** What the offline agent remembers between questions. */
+export type OfflineSession = {
+  turn: OfflineTurnState;
   profiles?: Promise<OfflineDatasetProfile[]>;
-  previousMessage?: string;
 };
 
 /** Throws an AbortError when `signal` is already aborted. */
@@ -34,30 +43,36 @@ type OfflineRouteLookupOptions = {
   options: Readonly<CreateOfflineDataAgentOptions>;
   session: OfflineSession;
   question: string;
+  /** The question with its mention labels neutralized. */
+  intentText: string;
   isDashboardEditTurn: boolean;
+  isMapRequest: boolean;
   signal?: AbortSignal;
 };
 
 /**
- * Resolves a question's route for `_prepareQuestion` without changing what its
- * session last handed to the model.
+ * Finds where a question goes for `prepareOfflineQuestion` without changing
+ * what its session last handed to the model. A map request is answered in
+ * words, since saved maps cannot be read offline.
  */
 export async function getOfflineRouteFromQuestion(
   params: Readonly<OfflineRouteLookupOptions>,
 ): Promise<OfflineMessageRoute> {
-  const { options, session, question, isDashboardEditTurn, signal } = params;
-  if (isDashboardEditTurn) {
-    throwIfOfflineAborted(signal);
+  const { options, session, question, intentText, signal } = params;
+  throwIfOfflineAborted(signal);
+  if (params.isMapRequest) {
+    return "chat";
+  }
+  if (params.isDashboardEditTurn || !options.models.router) {
     return "data";
   }
-  const nextRoute = options.models.router
-    ? await classifyOfflineMessage(options.llm, {
-        modelId: options.models.router,
-        message: question,
-        previousMessage: session.previousMessage,
-        datasetNames: options.datasets.map(prop("name")),
-      })
-    : "data";
+  const nextRoute = await classifyOfflineMessage(options.llm, {
+    modelId: options.models.router,
+    message: question,
+    intentText,
+    previousMessage: session.turn.previousMessage,
+    datasetNames: options.datasets.map(prop("name")),
+  });
   throwIfOfflineAborted(signal);
   return nextRoute;
 }

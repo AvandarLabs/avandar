@@ -102,26 +102,30 @@ notFor:
       one-off costs or estimate missing expenses. Defaults are fictional.
 motionBeats:
   - startFrame: 0
-    endFrame: 23
+    endFrame: 29
     description:
       id: motionAtlas.school-cost-satchel.motionBeats.0
-      message: Reveal the learner, open school doorway and closed satchel.
-  - startFrame: 24
-    endFrame: 37
+      message:
+        Keep the school door and learner subdued while the satchel opens. Place the
+        authored term and unit in one tight header above the empty cloth.
+  - startFrame: 30
+    endFrame: 102
     description:
       id: motionAtlas.school-cost-satchel.motionBeats.1
-      message: The learner opens the satchel flap.
-  - startFrame: 38
-    endFrame: 107
+      message:
+        Unfold two to five authored objects in the chosen stable order. Set each
+        name and amount under its landed object, with optional exact shares.
+  - startFrame: 103
+    endFrame: 111
     description:
       id: motionAtlas.school-cost-satchel.motionBeats.2
       message:
-        Unfold two to five authored objects in the chosen stable order, with amounts
-        and optional exact shares.
-  - startFrame: 108
-    endFrame: 179
+        Trace the sum brace beneath the landed columns, then resolve the grouped
+        total label, value and unit.
+  - startFrame: 112
+    endFrame: 165
     description:
       id: motionAtlas.school-cost-satchel.motionBeats.3
       message:
-        Gather the authored amounts into their period total, hold, then use the shared
-        exit envelope.
+        Hold every authored object with its name, amount and a readable listed
+        total, then use the shared exit envelope.

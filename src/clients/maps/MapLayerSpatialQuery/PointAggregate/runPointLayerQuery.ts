@@ -8,6 +8,7 @@ import {
 } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/PointAggregate.constants";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
+import type { PointAggregateCategoryColumn } from "@/clients/maps/MapLayerSpatialQuery/PointAggregate/compilePointAggregateSql";
 import type {
   PointAggregation,
   PointCoordinateAudit,
@@ -32,6 +33,9 @@ type RunPointLayerQueryOptions = {
   /** Numeric column driving data-dependent paint, if the symbology has one. */
   valueColumnName: string | undefined;
 
+  /** Categorical color column aggregated via `mode()` per cell, if any. */
+  categoryColumn?: PointAggregateCategoryColumn;
+
   /** The map's integer zoom, which sets the grid resolution. */
   zoomBand: number;
 };
@@ -39,7 +43,11 @@ type RunPointLayerQueryOptions = {
 /** The filtered SQL and columns one point layer is aggregated over. */
 export type PointLayerSource = Pick<
   RunPointLayerQueryOptions,
-  "sourceSql" | "latitudeColumnName" | "longitudeColumnName" | "valueColumnName"
+  | "sourceSql"
+  | "latitudeColumnName"
+  | "longitudeColumnName"
+  | "valueColumnName"
+  | "categoryColumn"
 >;
 
 /** How one point layer's rows were loaded, and what they stand for. */
@@ -78,6 +86,7 @@ function _compileAggregate({
     latitudeColumnName: options.latitudeColumnName,
     longitudeColumnName: options.longitudeColumnName,
     valueColumnName: options.valueColumnName,
+    categoryColumn: options.categoryColumn,
     cellsAcross,
   });
 }

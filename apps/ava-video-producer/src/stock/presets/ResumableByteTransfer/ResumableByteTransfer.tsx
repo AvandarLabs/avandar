@@ -8,6 +8,11 @@ import { RetryCheckpoint } from "./RetryCheckpoint";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ResumableByteTransfer.schema";
 import type { ReactNode } from "react";
+
+const FILE_LABEL_FITS = [
+  { slotId: "file.label", fieldPath: ["file", "label"] },
+];
+
 /** Frame-driven authored study props. */
 export type Props = GraphicProps & { input: Input };
 /**
@@ -21,14 +26,16 @@ export function ResumableByteTransfer({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const transfer = getByteTransferFromFrame({ motion, input, frame });
-  const checkpoint =
-    84 + (input.acknowledgedBytes / input.file.sizeBytes) * 792;
+  const checkpointRatio = input.acknowledgedBytes / input.file.sizeBytes;
   return (
     <g data-resume-offset={input.acknowledgedBytes}>
-      <LabelSlots labels={[[input.file.label, 84, 55, 792, 20, 2]]} />
+      <LabelSlots
+        labels={[[input.file.label, 84, 55, 792, 20, 2]]}
+        fits={FILE_LABEL_FITS}
+      />
       <RetryCheckpoint
         label={input.labels.retry}
-        checkpoint={checkpoint}
+        checkpoint={84 + checkpointRatio * 792}
         frame={frame}
       />
       <SketchedShape

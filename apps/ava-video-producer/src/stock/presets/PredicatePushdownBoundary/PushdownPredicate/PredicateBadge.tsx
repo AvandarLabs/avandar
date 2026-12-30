@@ -1,48 +1,50 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCopyFill";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { getConditionText } from "../getConditionText";
+import { PushdownLabel } from "../PushdownLabel";
+import { PUSHDOWN_BADGE } from "../pushdownPlaces.constants";
+import { type PushdownLayout } from "../usePushdownLayout";
+import { usePushdownStyle } from "../usePushdownStyle";
 import type { Input } from "../PredicatePushdownBoundary.schema";
 import type { ReactNode } from "react";
 
-type Props = Readonly<{
-  x: number;
+type Props = {
   input: Input;
   accent: string;
-}>;
-/** The predicate's outlined badge: its metric, comparison, and unit. */
-export function PredicateBadge({ x, input, accent }: Props): ReactNode {
-  const style = GraphicThemeHooks.useGraphicProps({
-    name: "PredicatePushdownBoundary",
-    props: {},
-  });
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const { color } = GraphicThemeHooks.useGraphicTokens();
+  left: number;
+  badge: PushdownLayout["badge"];
+};
+
+/** The condition as one badge: comparison, threshold and unit. */
+export function PredicateBadge({
+  input,
+  accent,
+  left,
+  badge: { height, ...band },
+}: Readonly<Props>): ReactNode {
+  const { rx, strokeWidth } = usePushdownStyle().badge;
+  const { top, width, inset } = PUSHDOWN_BADGE;
+  const box = { left, top, width, height, radius: rx, stroke: strokeWidth / 2 };
   return (
-    <>
-      <StockRect
-        x={x - 8}
-        y={92}
-        width={364}
-        height={82}
-        rx={scales.corner(style.predicateRadius)}
-        fill={color.elevated}
+    <g data-predicate="true" data-unit={input.metric.unit} data-x={left}>
+      <SteadyRect
+        {...{ x: left, y: top, width, height, rx, strokeWidth }}
+        fill={useCopyFill()}
         stroke={accent}
-        strokeWidth={scales.stroke(style.predicateStrokeWidth)}
       />
-      <LabelSlots
-        labels={[
-          [input.metric.label, x, 109, 346, 12, 2],
-          [
-            `${input.predicate.operator} ${input.predicate.threshold}`,
-            x,
-            139,
-            160,
-            12,
-            3,
-          ],
-          [input.metric.unit, x + 174, 139, 172, 12, 3],
-        ]}
+      <PushdownLabel
+        {...band}
+        text={getConditionText(input)}
+        x={left + inset}
+        width={width - 2 * inset}
+        step="md"
+        card="copy"
+        fit={{
+          slotId: "predicate.comparison",
+          fieldPath: ["metric", "unit"],
+          container: box,
+        }}
       />
-    </>
+    </g>
   );
 }

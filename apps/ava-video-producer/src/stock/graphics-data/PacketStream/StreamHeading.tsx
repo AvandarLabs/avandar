@@ -10,21 +10,40 @@ import type { ReactNode } from "react";
 type Props = Drawing;
 
 /** Renders the stream heading layer for PacketStream. */
-export function StreamHeading(props: Readonly<Props>): ReactNode {
+export function StreamHeading({
+  id,
+  input,
+}: Readonly<Pick<Props, "id" | "input">>): ReactNode {
   return (
     <>
       <defs>
-        <clipPath id={`${props.id}-stream`}>
+        <clipPath id={`${id}-stream`}>
           <StockRect x={230} y={155} width={554} height={305} />
         </clipPath>
       </defs>
-      <Eyebrow>
+      <Eyebrow
+        fit={{
+          slotId: "displayCopy.packetStream",
+          fieldPath: ["displayCopy", "packetStream"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["packet-stream"].packetStream,
         })}
       </Eyebrow>
-      <Text role="title" x={64} y={112} size={HEADING_SIZE}>
-        {props.input.heading}
+      <Text
+        role="title"
+        x={64}
+        y={112}
+        size={HEADING_SIZE}
+        fit={{
+          slotId: "heading",
+          fieldPath: ["heading"],
+          width: 832,
+          classicReference: { fontId: "arial", fontSize: 29, width: 832 },
+        }}
+      >
+        {input.heading}
       </Text>
     </>
   );

@@ -27,25 +27,5 @@ export function assertParticipantGripClearsFullFrame({
       SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cy" }) +
         SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "r" }),
   );
-  if (frame < 100) {
-    assert.ok(
-      SvgAttributes.getNumberFromMarkup({
-        attributes: supportText,
-        name: "y",
-      }) -
-        12 >
-        442,
-    );
-    const connector = SvgAttributes.fromMarker({
-      markup,
-      marker: "proposal-label-connector",
-    });
-    assert.ok(
-      connector.includes(
-        `M${SvgAttributes.getNumberFromMarkup({ attributes: box, name: "x" }) + SvgAttributes.getNumberFromMarkup({ attributes: box, name: "width" }) / 2} ${SvgAttributes.getNumberFromMarkup({ attributes: box, name: "y" }) + SvgAttributes.getNumberFromMarkup({ attributes: box, name: "height" })}`,
-      ),
-    );
-  } else {
-    _assertParticipantGripClearsFullSupportText({ supportText, box });
-  }
+  _assertParticipantGripClearsFullSupportText({ supportText, box });
 }

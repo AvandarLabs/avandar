@@ -1,34 +1,29 @@
-import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { JOINT } from "../leakLayout.constants";
+import { DROP_RADIUS } from "./getDrops";
 import type { ReactNode } from "react";
 
 type Props = {
-  frame: number;
+  drops: ReadonlyArray<{ left: number; y: number }>;
+  opacity: number;
 };
+
 /** Drops falling from the leaking joint. */
-export function SideLeak({ frame }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  return (
-    <g data-side-leak="true">
-      {[0, 1, 2].map((index) => {
+export function SideLeak({ drops, opacity }: Readonly<Props>): ReactNode {
+  const { accentAlt } = GraphicThemeHooks.useGraphicTokens().color;
+  return drops.length > 0 && opacity > 0 ? (
+    <g data-side-leak="true" opacity={opacity}>
+      {drops.map(({ left, y }) => {
         return (
           <circle
-            key={index}
-            cx={480}
-            cy={
-              300 +
-              Motion.loopPhase({
-                frame,
-                period: 30,
-                offset: index * 10,
-              }) *
-                110
-            }
-            r={4}
-            fill={tokens.color.accentAlt}
+            key={left}
+            cx={JOINT.x}
+            cy={y}
+            r={DROP_RADIUS}
+            fill={accentAlt}
           />
         );
       })}
     </g>
-  );
+  ) : undefined;
 }

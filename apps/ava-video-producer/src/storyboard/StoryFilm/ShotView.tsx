@@ -23,7 +23,9 @@ type Props = {
 };
 /** All registered scene inputs are checked by the same storyboard schema. */
 export type ProductSceneRenderer = (
-  props: Pick<ProductSegment, "feature" | "mode"> & { fromFrame?: number } & {
+  props: Pick<ProductSegment, "feature" | "mode" | "nativeInput"> & {
+    fromFrame?: number;
+  } & {
     frame: number;
     width: number;
     height: number;

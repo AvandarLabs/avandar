@@ -24,16 +24,22 @@ export function OrbitalSystem({
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
-      <Eyebrow>
+      <Eyebrow
+        fit={{
+          slotId: "displayCopy.orbitalSystem",
+          fieldPath: ["displayCopy", "orbitalSystem"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["orbital-system"].orbitalSystem,
         })}
       </Eyebrow>
-      {getKeyedBodiesFromOrbits(input.bodies).map(({ key, orbit }) => {
+      {getKeyedBodiesFromOrbits(input.bodies).map(({ key, orbit }, index) => {
         return (
           <OrbitingBody
             key={key}
             orbit={orbit}
+            index={index}
             frame={frame}
             color={getContentColorFromValue({
               value: orbit.color,

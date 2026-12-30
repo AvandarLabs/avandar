@@ -2,8 +2,8 @@ import { AvaModelSchema } from "@models/zod/index.ts";
 import { POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
 import { emitChatTurnAnalytics } from "@sbfn/chat/PostChatMessages/analytics/emitChatTurnAnalytics/emitChatTurnAnalytics.ts";
 import { verifyChatConsentAcks } from "@sbfn/chat/PostChatMessages/consent/verifyChatConsentAcks.ts";
+import { loadChatTurnInputs } from "@sbfn/chat/PostChatMessages/loadChatTurnInputs/loadChatTurnInputs.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
-import { fetchWorkspaceSchema } from "@sbfn/chat/PostChatMessages/schema/fetchWorkspaceSchema.ts";
 import { z } from "zod";
 import {
   DashboardInventorySchema,
@@ -72,6 +72,31 @@ async function _runTurnWithAnalytics(
   return turn.result;
 }
 
+/**
+ * Rejects a dashboard inventory whose text spans do not fit the question they
+ * were built from.
+ */
+function _throwIfInventoryIsInvalid(
+  options: Readonly<{
+    inventory: z.infer<typeof DashboardInventorySchema> | undefined;
+    messages: Parameters<typeof getLastUserPromptFromMessages>[0];
+  }>,
+): void {
+  const { inventory, messages } = options;
+  if (
+    inventory &&
+    !isDashboardInventoryValidForQuestion({
+      inventory,
+      question: getLastUserPromptFromMessages(messages),
+    })
+  ) {
+    throw AvaHTTPError.fromString({
+      status: 400,
+      message: "Invalid dashboardInventory offsets for current prompt.",
+    });
+  }
+}
+
 /** Post chat messages available to post chat messages callers. */
 export const PostChatMessages = POST({
   path: "/:workspaceId/messages",
@@ -137,27 +162,24 @@ export const PostChatMessages = POST({
         priorDashboardAction: z.string().max(80).optional(),
       })
       .optional(),
+    supportsDashboardMaps: z.boolean().optional(),
   })
   .action(
     async ({ pathParams, body, supabaseClient, supabaseAdminClient, user }) => {
       const { workspaceId } = pathParams;
-      const { messages, context, consentAcks, retryContext } = body;
+      const {
+        messages,
+        context,
+        consentAcks,
+        retryContext,
+        supportsDashboardMaps,
+      } = body;
       const model = ChatModelOption.Catalog.defaultId;
 
-      if (context.dashboardInventory) {
-        const lastUserPrompt = getLastUserPromptFromMessages(messages);
-        if (
-          !isDashboardInventoryValidForQuestion({
-            inventory: context.dashboardInventory,
-            question: lastUserPrompt,
-          })
-        ) {
-          throw AvaHTTPError.fromString({
-            status: 400,
-            message: "Invalid dashboardInventory offsets for current prompt.",
-          });
-        }
-      }
+      _throwIfInventoryIsInvalid({
+        inventory: context.dashboardInventory,
+        messages,
+      });
 
       await verifyChatConsentAcks({
         consentAcks,
@@ -166,9 +188,11 @@ export const PostChatMessages = POST({
         userId: user.id,
       });
 
-      const schema = await fetchWorkspaceSchema({
+      const { schema, dashboardMaps } = await loadChatTurnInputs({
         supabaseClient,
         workspaceId,
+        app: context.app,
+        supportsDashboardMaps,
       });
 
       return _runTurnWithAnalytics({
@@ -180,6 +204,7 @@ export const PostChatMessages = POST({
         model,
         retryContext,
         schema,
+        dashboardMaps,
         apiKey: openRouterApiKey,
         referer: openRouterReferer,
       });

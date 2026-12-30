@@ -25,12 +25,14 @@ prompt:
 creativeDirection:
   id: motionAtlas.benefit-shortfall-correction.creativeDirection
   message:
-    Open an assistance statement next to the participant's receiving tray. Outline
-    tokens show the stated amount; actual received tokens settle into matching
-    positions, leaving empty outlines. The participant points to the gap and the worker
-    adds only the authored correction tokens from a separate correction envelope. Hold
-    the original payment, correction and still-empty positions with distinct patterns so
-    the accounting remains inspectable.
+    Show the stated amount first, as a row of neutral wells for each payment, with the
+    correction in a closed envelope under the wells it will fill. Units received first
+    drop into their wells together. Once they are in, dashed marks and a brace show
+    which wells miss a unit, and the amounts appear in the key. Each correction unit
+    then rises straight from the envelope into its own well, the first one on the
+    worker's hand. It clears its mark and changes both amounts on the frame it lands.
+    Hold the received units, the correction and the wells still marked as missing, each
+    with the mark the key gives it.
 intent:
   id: motionAtlas.benefit-shortfall-correction.intent
   message: Show how a participant identifies and verifies a payment shortfall.
@@ -94,16 +96,23 @@ motionBeats:
     endFrame: 35
     description:
       id: motionAtlas.benefit-shortfall-correction.beat.0
-      message: Statement outlines and original received units remain distinct.
+      message: The stated amount stands as empty wells. Nothing else is counted yet.
   - startFrame: 36
-    endFrame: 107
+    endFrame: 65
     description:
       id: motionAtlas.benefit-shortfall-correction.beat.1
       message:
-        Original units settle by 60, participant points at the gap; worker transfers
-        only supplied corrections by 108.
-  - startFrame: 108
-    endFrame: 179
+        Units received first land by 60. On that frame the wells without a unit are
+        marked and the other amounts appear.
+  - startFrame: 66
+    endFrame: 111
     description:
       id: motionAtlas.benefit-shortfall-correction.beat.2
-      message: Hold originals, corrections and every remaining empty position.
+      message:
+        Correction units rise out of the envelope and land by 105. Each one clears the
+        mark of its well and changes the amounts on the frame it lands.
+  - startFrame: 112
+    endFrame: 179
+    description:
+      id: motionAtlas.benefit-shortfall-correction.beat.3
+      message: Hold received units, corrections and every well that still misses one.

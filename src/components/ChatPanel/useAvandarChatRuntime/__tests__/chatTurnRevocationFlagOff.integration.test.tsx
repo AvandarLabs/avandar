@@ -22,6 +22,8 @@ describe.each(["offline", "disconnected"] as const)(
           enabled: kind === "matched consent",
           mode: kind === "matched consent" ? "hosted" : mode,
         });
+        // Hosted history leaves out questions that needed consent.
+        outerEntry.detectBias.mockReturnValue({ hits: [] });
         const harness = makeOuterEntryHarness();
         outerEntry.readPage.mockResolvedValue({
           pageContext: {
@@ -57,6 +59,8 @@ describe.each(["offline", "disconnected"] as const)(
         });
         await harness.run("Kept question");
         const kept = structuredClone(harness.agents[0]!.agent.state.messages);
+        const keptAsk = outerEntry.conversations[0]!.lastAsk;
+        expect(keptAsk?.isKept).toBe(true);
         const effect = deferredOwnership<boolean>();
         if (kind === "matched consent") {
           outerEntry.consent.mockImplementation(
@@ -86,7 +90,7 @@ describe.each(["offline", "disconnected"] as const)(
             expect(outerEntry.canEdit).toHaveBeenCalledTimes(1);
           }
         });
-        const controller = outerEntry.conversations[0]!.activeTurnController!;
+        const controller = outerEntry.conversations[0]!.activeAskController!;
         setOuterAgentMode({ enabled: false, mode });
         const setup = deferredOwnership<unknown>();
         outerEntry.loadGadgets.mockReturnValueOnce(setup.promise);
@@ -103,7 +107,7 @@ describe.each(["offline", "disconnected"] as const)(
         expect.soft((await canceled).content).toEqual([]);
         expect.soft(harness.submit).not.toHaveBeenCalled();
         expect.soft(harness.read()).toBe(harness.initial);
-        expect.soft(outerEntry.conversations[0]!.lastAsk?.isKept).toBe(false);
+        expect.soft(outerEntry.conversations[0]!.lastAsk).toEqual(keptAsk);
         expect.soft(outerEntry.conversations[0]!.dashboardCards).toEqual([]);
         expect
           .soft(harness.replies.at(-1)?.state.valuesSentToModel)

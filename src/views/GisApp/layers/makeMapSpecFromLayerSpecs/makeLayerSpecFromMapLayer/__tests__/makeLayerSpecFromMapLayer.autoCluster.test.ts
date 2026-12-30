@@ -182,4 +182,32 @@ describe("makeLayerSpecFromMapLayer auto-clustering", () => {
     expect(layer.symbology.type).toBe("circle");
     expect(layer.symbology.radius).toBe(6);
   });
+
+  it("paints auto-clustered bubbles neutral steel when a circle layer uses categorical color", () => {
+    const layer = {
+      ...MapLayer.makeEmpty("Facilities"),
+      symbology: {
+        type: "circle" as const,
+        radius: 6,
+        color: {
+          type: "categorical" as const,
+          value: { type: "queryColumn" as const, column: valueColumnId },
+          categories: [{ value: "Clinic", label: "", color: "#0072b2" }],
+          other: { color: "#969696", label: "" },
+          noData: { color: "#ced4da", label: "" },
+        },
+        stroke: { width: 1, color: "#ffffff" },
+      },
+    };
+    const spec = makeLayerSpecFromMapLayer({
+      layer,
+      featureCollection: _makePointFeatureCollection(
+        CLUSTER_AUTO_THRESHOLD + 1,
+      ),
+      stats: { valueDomain: undefined },
+    });
+
+    expect(spec.layers[0]?.paint["circle-color"]).toBe("#486581");
+    expect(Array.isArray(spec.layers[2]?.paint["circle-color"])).toBe(true);
+  });
 });

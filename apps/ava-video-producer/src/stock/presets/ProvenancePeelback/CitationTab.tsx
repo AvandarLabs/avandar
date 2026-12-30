@@ -1,39 +1,62 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { AccentedBox } from "./AccentedBox";
+import { getLocalCopyBoundsWithinCanvas } from "./getLocalCopyBoundsWithinCanvas";
+import { getPeelbackScheduleFromMotion } from "./getPeelbackScheduleFromMotion";
+import { OneLineLabel } from "./OneLineLabel";
+import { usePeelbackOpacity } from "./usePeelbackOpacity";
 import type { ReactNode } from "react";
 
-type Props = { label: string; frame: number; accent: string };
-/** A literal citation tab meets the summary's right edge. */
+type Props = {
+  label: string;
+  frame: number;
+  accent: string;
+  origin: { x: number; y: number };
+};
+
+const LABEL_SIZE = 12;
+const TAB = { x: 16, y: 220, width: 384, height: 30 };
+
+/**
+ * The citation mark on the claim's lower edge. It is there before the sheets
+ * open, and takes the accent together with the source it stands for.
+ */
 export function CitationTab({
   label,
   frame,
   accent,
+  origin,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  return (
-    <g opacity={motion.ramp(frame, 82, motion.scale(22))}>
-      <StockRect
+  const { getOpacity, isDrawn } = usePeelbackOpacity(frame);
+  const { mark, others } = getPeelbackScheduleFromMotion(motion);
+  const inside = {
+    x: TAB.x + 0.5,
+    y: TAB.y + 0.5,
+    width: TAB.width - 1,
+    height: TAB.height - 1,
+  };
+  return isDrawn(mark) ? (
+    <g data-citation-mark="" opacity={getOpacity(mark)}>
+      <AccentedBox
         data-citation-tab="summary-edge"
-        x={16}
-        y={220}
-        width={384}
-        height={30}
-        fill={tokens.color.surface}
-        stroke={accent}
+        box={TAB}
+        accent={accent}
+        accentOpacity={getOpacity(others)}
       />
-      <FitText
+      <OneLineLabel
         text={label}
         x={32}
         y={242}
         width={352}
-        fontSize={12}
-        maxLines={1}
-        breakLongWords
-        normalizeWhitespace
-        color={accent}
+        fontSize={LABEL_SIZE}
+        fit={{
+          slotId: "citationLabel",
+          fieldPath: ["citationLabel"],
+          bounds: getLocalCopyBoundsWithinCanvas(inside, origin),
+        }}
+        color={tokens.color.textMuted}
       />
     </g>
-  );
+  ) : undefined;
 }

@@ -3,7 +3,10 @@ import { PAIR_BOXES } from "../../windowTilt";
 import { type StatLineProps } from "./RaceStatsShared.types";
 import type { RaceColumn } from "../../../scenes.types";
 /** The left edge of a column's label and counter. */
-function _getStatLeft({ side, width }: StatLineProps): number {
+function _getStatLeft({
+  side,
+  width,
+}: Pick<StatLineProps, "side" | "width">): number {
   return PAIR_BOXES[side].x * width + width * 0.027;
 }
 /**

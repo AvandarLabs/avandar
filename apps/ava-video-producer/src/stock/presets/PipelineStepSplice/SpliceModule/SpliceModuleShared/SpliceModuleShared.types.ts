@@ -1,8 +1,9 @@
-import type { getSpliceGeometryFromInputAndFrame } from "../../getSpliceGeometryFromInputAndFrame";
+import type { SpliceStep } from "../../getSpliceGeometryFromInputAndFrame";
 /** Inputs shared by the SpliceModule visuals. */
 export type Props = {
-  step: ReturnType<typeof getSpliceGeometryFromInputAndFrame>[number];
+  step: SpliceStep;
   index: number;
-  frame: number;
+  /** How visible the card is, from 0 to 1. */
+  opacity: number;
   accent: string;
 };

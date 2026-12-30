@@ -17,9 +17,15 @@ export function makeVisibleTransferAccountingWaitsExpectedFromInput({
   label: string;
   value: number;
 }> {
+  // Copies land from f106 on, the last of several on f118.
+  const numArrived = Array.from({ length: numSelected }, (_, index) => {
+    return 106 + Math.round((12 * index) / Math.max(1, numSelected - 1));
+  }).filter((landing) => {
+    return frame >= landing;
+  }).length;
   return [
     { kind: "source", label: input.labels.source, value: input.rows.length },
-    ...(frame >= 95
+    ...(frame >= 87
       ? [
           {
             kind: "excluded",
@@ -28,12 +34,12 @@ export function makeVisibleTransferAccountingWaitsExpectedFromInput({
           },
         ]
       : []),
-    ...(frame >= 139
+    ...(frame >= 106
       ? [
           {
             kind: "transferred",
             label: input.labels.transferred,
-            value: numSelected,
+            value: numArrived,
           },
         ]
       : []),

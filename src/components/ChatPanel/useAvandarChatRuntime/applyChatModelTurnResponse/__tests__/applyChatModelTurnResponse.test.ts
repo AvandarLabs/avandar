@@ -6,6 +6,7 @@ import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { dashboardEditCopy } from "@/components/ChatPanel/copy/dashboardEditCopy";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import {
   activateDashboardRenameLocale,
   readColdDashboardRenameReply,
@@ -13,6 +14,25 @@ import {
 } from "../../__tests__/dashboardRenameHistory.fixtures";
 import { applyChatModelTurnResponse } from "../applyChatModelTurnResponse";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+
+const { canEditWorkspaceDashboardMock, readChatMapMock } = vi.hoisted(() => {
+  return {
+    canEditWorkspaceDashboardMock: vi.fn(),
+    readChatMapMock: vi.fn(),
+  };
+});
+
+vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
+  return {
+    AgentDashboards: {
+      canEditWorkspaceDashboard: canEditWorkspaceDashboardMock,
+    },
+  };
+});
+
+vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
+  return { readChatMap: readChatMapMock };
+});
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
   return { AnalyticsClient: { logEvent: vi.fn() } };
@@ -25,25 +45,82 @@ vi.mock(
   },
 );
 
-const { applyChatTurnResponseMock } = vi.hoisted(() => {
-  return { applyChatTurnResponseMock: vi.fn() };
-});
-
-vi.mock(
-  "@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse",
-  () => {
-    return { applyChatTurnResponse: applyChatTurnResponseMock };
-  },
-);
-
 beforeEach(() => {
-  applyChatTurnResponseMock.mockReset().mockReturnValue({ content: [] });
+  canEditWorkspaceDashboardMock.mockReset().mockResolvedValue(true);
+  readChatMapMock.mockReset();
+  vi.mocked(AnalyticsClient.logEvent).mockReset();
 });
 afterEach(async () => {
   return activateDashboardRenameLocale("en");
 });
 
 describe("applyChatModelTurnResponse", () => {
+  it.each([
+    {
+      outcome: "confirms the block it queued when a dashboard is open",
+      dashboardId: "dashboard-1",
+      expectedText: "Localized confirmation Remember to Save your changes.",
+      expectedQueueCount: 1,
+      expectedDashboardIds: ["dashboard-1"],
+    },
+    {
+      outcome: "asks to open a dashboard when none is open",
+      dashboardId: undefined,
+      expectedText: "Open a dashboard",
+      expectedQueueCount: 0,
+      expectedDashboardIds: [],
+    },
+  ])(
+    "$outcome",
+    async ({
+      dashboardId,
+      expectedText,
+      expectedQueueCount,
+      expectedDashboardIds,
+    }) => {
+      const queuePendingBlock = vi.fn();
+
+      const result = await applyChatModelTurnResponse(
+        createPartialDoubleForTest<
+          Parameters<typeof applyChatModelTurnResponse>[0]
+        >({
+          response: Model.make("ChatResponse", {
+            assistantText: "",
+            dashboardBlock: { kind: "HeadingBlock", text: "Totals" },
+          }),
+          apiMessages: [],
+          currentPageContext: Model.make("ChatPageContext", {
+            app: "dashboards",
+            dashboardId,
+          }),
+          workspaceId: "workspace-1",
+          isGenerationStale: () => {
+            return false;
+          },
+          copyRef: {
+            current: createPartialDoubleForTest<ChatRuntimeCopy>({
+              formatDashboardBlockAdded: () => {
+                return "Localized confirmation";
+              },
+              dashboardOnlyBlock: "Open a dashboard",
+            }),
+          },
+          dashboardEditorStateRef: { current: {} },
+          dashboardEditorDispatch: { queuePendingBlock },
+          chatPanelDispatch: { setPendingClarification: vi.fn() },
+        }),
+      );
+
+      expect(result.content).toEqual([{ type: "text", text: expectedText }]);
+      expect(queuePendingBlock).toHaveBeenCalledTimes(expectedQueueCount);
+      expect(
+        queuePendingBlock.mock.calls.map(([pending]) => {
+          return pending.dashboardId;
+        }),
+      ).toEqual(expectedDashboardIds);
+    },
+  );
+
   it("labels the explorer's prompt with the question label", async () => {
     const setNlPrompt = vi.fn();
 
@@ -78,7 +155,7 @@ describe("applyChatModelTurnResponse", () => {
           applyChatQueryViz: vi.fn(),
         },
         dashboardEditorDispatch: {},
-        chatPanelDispatch: {},
+        chatPanelDispatch: { setPendingClarification: vi.fn() },
       }),
     );
 
@@ -121,7 +198,7 @@ describe("applyChatModelTurnResponse", () => {
           applySqlMapping: vi.fn(),
         },
         dashboardEditorDispatch: {},
-        chatPanelDispatch: {},
+        chatPanelDispatch: { setPendingClarification: vi.fn() },
       }),
     );
 
@@ -132,10 +209,6 @@ describe("applyChatModelTurnResponse", () => {
 describe("applyChatModelTurnResponse question cards", () => {
   beforeEach(async () => {
     await AvaDexie.DB.ClarificationAuditEntry.clear();
-    const actual = await vi.importActual<
-      typeof import("@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse")
-    >("@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse");
-    applyChatTurnResponseMock.mockImplementation(actual.applyChatTurnResponse);
   });
 
   it.each([

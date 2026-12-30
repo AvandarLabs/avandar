@@ -20,6 +20,7 @@ export function ServiceHeadingAndGuide(options: Readonly<Props>): ReactNode {
   return (
     <>
       <FitText
+        fit={{ slotId: "serviceLabel", fieldPath: ["serviceLabel"] }}
         text={options.input.serviceLabel}
         x={100}
         y={108}

@@ -1,34 +1,42 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { FundingLook } from "../fundingLook/useFundingLook";
+import type { Point } from "../fundingRouteHelpers";
 import type { ReactNode } from "react";
 
 type Props = {
-  tray: Readonly<{ x: number; y: number }>;
   donorIndex: number;
+  /** The hand under the high end of the tray. */
+  hand: Point;
+  shoulder: Point;
+  look: FundingLook;
 };
 
-/** The contributor's arm and the hand tipping the tray. */
-export function DonorArm({ tray, donorIndex }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+/** The donor's arm, up to the hand that tips the tray. */
+export function DonorArm({
+  donorIndex,
+  hand,
+  shoulder,
+  look,
+}: Readonly<Props>): ReactNode {
+  const { shape: profile } = GraphicThemeHooks.useGraphicTokens().sketch;
   return (
     <>
-      <SketchedShape
+      <SteadyShape
         shape={{
           kind: "path",
-          d: `M${tray.x - 24} 164 L${tray.x - 30} 175 L${tray.x - 20} ${tray.y + 22}`,
+          d: `M${shoulder.x} ${shoulder.y} L${hand.x} ${hand.y}`,
         }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={tokens.color.inactive}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        profile={profile}
+        stroke={look.person}
+        strokeWidth={look.lines.tray}
       />
       <circle
         data-donor-hand={donorIndex}
-        cx={tray.x - 20}
-        cy={tray.y + 22}
+        cx={hand.x}
+        cy={hand.y}
         r={3}
-        fill={tokens.color.inactive}
+        fill={look.person}
       />
     </>
   );

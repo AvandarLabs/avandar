@@ -1,15 +1,12 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { ComparisonTags } from "./ComparisonTags/ComparisonTags";
-import {
-  ordinalMessage,
-  pageMessage,
-} from "./DocumentRegionDriftCheck.controls";
-import { ReviewLatch } from "./ReviewLatch/ReviewLatch";
+import { ComparisonRows } from "./ComparisonRows/ComparisonRows";
+import { DetectorNumber } from "./DetectorNumber";
+import { VerdictBlock } from "./VerdictBlock";
 import type { Input } from "./DocumentRegionDriftCheck.schema";
 import type { ReactNode } from "react";
 
 type Props = { input: Input; frame: number; accent: string };
-/** Exact strings determine matching independently of the detector's ordinal. */
+
+/** Exact strings decide the verdict, whatever number the detector gave. */
 export function ContentComparison({
   input,
   frame,
@@ -17,29 +14,16 @@ export function ContentComparison({
 }: Readonly<Props>): ReactNode {
   const headerMatch = input.saved.header === input.current.header,
     fingerprintMatch = input.saved.fingerprint === input.current.fingerprint;
-  const matched = headerMatch && fingerprintMatch;
-  const ordinalCaption = `${ordinalMessage.message}: ${input.current.detectorOrdinal}`;
+  const isMatched = headerMatch && fingerprintMatch;
   return (
     <g
       data-header-match={headerMatch}
       data-fingerprint-match={fingerprintMatch}
-      data-outcome={matched ? "matched" : "review"}
+      data-outcome={isMatched ? "matched" : "review"}
     >
-      <ComparisonTags input={input} frame={frame} accent={accent} />
-      <ReviewLatch
-        input={input}
-        frame={frame}
-        accent={accent}
-        matched={matched}
-      />
-      <LabelSlots
-        labels={[
-          [`${pageMessage.message}: ${input.saved.page}`, 52, 360, 280, 12, 1],
-        ]}
-      />
-      {input.showDetectorOrdinal ? (
-        <LabelSlots labels={[[ordinalCaption, 508, 480, 400, 12, 2]]} />
-      ) : undefined}
+      <ComparisonRows {...{ input, frame, accent }} />
+      <VerdictBlock {...{ input, frame, accent, isMatched }} />
+      <DetectorNumber {...{ input, frame }} />
     </g>
   );
 }

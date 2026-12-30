@@ -1,0 +1,13 @@
+/*
+ * The fill lies on the ground's colour, which the component sets without its
+ * alpha, so the band is opaque even where a theme's colours are not.
+ */
+.wipeBand {
+  background-image: linear-gradient(
+    var(--video-color-elevated),
+    var(--video-color-elevated)
+  );
+  bottom: 0;
+  position: absolute;
+  top: 0;
+}

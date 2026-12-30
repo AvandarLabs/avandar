@@ -10,13 +10,8 @@ import type {
 import type { HTTPMethod } from "@sbfn/_shared/MiniServer/api.types";
 import type { Simplify } from "type-fest";
 
-// Platform-aware server API client. On web this delegates to the registered
-// Supabase client's `functions.invoke`; on desktop it bridges
-// through Bun-main IPC. Module-scope singleton so all APIClient call sites
-// share one instance. Path-param and query-string substitution that used to
-// live in this file (the `_buildRelativeAPIURL` helper) now happens inside
-// the ServerApiClient browser adapter. See
-// `packages/shared/clients/src/ServerApiClient/createBrowserServerApiClient`.
+// Every route except address search shares this client. The browser adapter
+// substitutes path parameters and builds the query string before invocation.
 const serverApi = createServerApiClient();
 
 type HTTPRequestOptions<
@@ -27,6 +22,7 @@ type HTTPRequestOptions<
     method: Method;
     route: Route;
     body?: APIBody<Route, Method>;
+    signal?: AbortSignal;
   } & (APIPathParams<Route, Method> extends Record<string, string | number>
     ? { pathParams: APIPathParams<Route, Method> }
     : { pathParams?: undefined }) &
@@ -45,11 +41,16 @@ async function sendHTTPRequest<
   options: HTTPRequestOptions<Route, Method>,
 ): Promise<APIReturnType<Route, Method>> {
   const { method, body, route } = options;
+  // The desktop marker is set after this module loads, so address search picks
+  // its adapter per request. Do not extend this to the other routes: the
+  // desktop IPC handler encodes their already encoded bodies a second time.
+  const client =
+    route === "geocode/search" ? createServerApiClient() : serverApi;
   // Delegate to the platform-aware ServerApiClient. The browser adapter does
   // the same `supabase.functions.invoke(...)` underneath; the desktop adapter
   // bridges through IPC. Path/query param substitution and the
   // error-shape unwrapping that previously lived here move into the adapter.
-  return await serverApi.invokeFunction<APIReturnType<Route, Method>>({
+  return await client.invokeFunction<APIReturnType<Route, Method>>({
     route: route as string,
     method: method as "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
     pathParams: (options as { pathParams?: Record<string, string | number> })
@@ -57,6 +58,7 @@ async function sendHTTPRequest<
     queryParams: (options as { queryParams?: Record<string, unknown> })
       .queryParams,
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: options.signal,
   });
 }
 

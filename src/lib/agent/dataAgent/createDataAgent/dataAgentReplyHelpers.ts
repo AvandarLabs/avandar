@@ -1,15 +1,30 @@
-import { propEq } from "@avandar/utils";
+import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import { ADD_DASHBOARD_BLOCK_TOOL } from "$/agent/dataAgent/dashboardAgentTools";
 import type { DataAgentReplyFailure } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { Agent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 
+type MapToolClassification =
+  | "map_unavailable"
+  | "map_network_error"
+  | "map_no_current"
+  | "map_target_unavailable"
+  | "stale"
+  | "aborted_map_call";
+
+function _findLastAssistantIndex(messages: Agent["state"]["messages"]): number {
+  return messages.reduce((lastIndex, message, index) => {
+    return message.role === "assistant" ? index : lastIndex;
+  }, -1);
+}
+
 function _findLastAssistant(
   messages: Agent["state"]["messages"],
 ): AssistantMessage | undefined {
-  return [...messages].reverse().find(propEq("role", "assistant")) as
-    | AssistantMessage
-    | undefined;
+  const index = _findLastAssistantIndex(messages);
+  const message = index >= 0 ? messages[index] : undefined;
+  return message?.role === "assistant" ? message : undefined;
 }
 
 /** Whether the answer ended on a chart whose query cap ran out. */
@@ -29,37 +44,162 @@ function _toolNamesOfLastAssistant(
   });
 }
 
-/**
- * Why the answer has no text of its own, if it does not: its dashboard
- * chart could not be built because the query cap ran out. Read with
- * `getDataAgentReplyText` for every answer, so the code that shows the
- * reply can write the failure's words in the user's language.
- */
-export function getDataAgentReplyFailure(
-  _messages: Agent["state"]["messages"],
+function _mapOutcomeToClassification(options: {
+  outcome: unknown;
+  isError: boolean;
+}): MapToolClassification | undefined {
+  switch (options.outcome) {
+    case "stale":
+      return "stale";
+    case "network_error":
+      return "map_network_error";
+    case "map_unavailable":
+    case "invalid":
+      return "map_unavailable";
+    case "no_current":
+      return "map_no_current";
+    case "not_found":
+    case "unavailable":
+      return "map_target_unavailable";
+    default:
+      return options.isError ? "map_unavailable" : undefined;
+  }
+}
+
+function _collectMapToolCallIds(assistant: AssistantMessage): Set<string> {
+  return new Set(
+    assistant.content.flatMap((block) => {
+      if (
+        block.type !== "toolCall" ||
+        block.name !== ADD_DASHBOARD_BLOCK_TOOL.name
+      ) {
+        return [];
+      }
+      const rawBlock = block.arguments.block;
+      return DashboardBlockFields.isMapDashboardBlockInput(rawBlock)
+        ? [block.id]
+        : [];
+    }),
+  );
+}
+
+function _classifyMapState(
   state: DataAgentRunState,
+): MapToolClassification | undefined {
+  if (state.isStaleRun) {
+    return "stale";
+  }
+  if (state.mapNetworkError) {
+    return "map_network_error";
+  }
+  return state.mapUnavailable ? "map_unavailable" : undefined;
+}
+
+function _getOutcomeFromToolResultDetails(details: unknown): unknown {
+  return details !== null &&
+    typeof details === "object" &&
+    !Array.isArray(details) &&
+    "outcome" in details
+    ? details.outcome
+    : undefined;
+}
+
+function _classifyMatchingMapResults(
+  matchingResults: Agent["state"]["messages"],
+): MapToolClassification | undefined {
+  if (matchingResults.length === 0) {
+    return "aborted_map_call";
+  }
+  return matchingResults
+    .flatMap((result) => {
+      const details = result.role === "toolResult" ? result.details : undefined;
+      const classified = _mapOutcomeToClassification({
+        outcome: _getOutcomeFromToolResultDetails(details),
+        isError: result.role === "toolResult" && result.isError === true,
+      });
+      return classified ? [classified] : [];
+    })
+    .at(-1);
+}
+
+function _classifyLastMapToolCall({
+  messages,
+  state,
+}: Readonly<{
+  messages: Agent["state"]["messages"];
+  state: DataAgentRunState;
+}>): MapToolClassification | undefined {
+  const fromState = _classifyMapState(state);
+  if (fromState || state.dashboardBlock) {
+    return fromState;
+  }
+  const lastAssistant = _findLastAssistant(messages);
+  if (lastAssistant === undefined) {
+    return undefined;
+  }
+  const lastAssistantIndex = _findLastAssistantIndex(messages);
+  const mapCallIds = _collectMapToolCallIds(lastAssistant);
+  if (mapCallIds.size === 0) {
+    return undefined;
+  }
+  return _classifyMatchingMapResults(
+    messages.slice(lastAssistantIndex + 1).filter((message) => {
+      return (
+        message.role === "toolResult" && mapCallIds.has(message.toolCallId)
+      );
+    }),
+  );
+}
+
+/**
+ * Why the answer has no text of its own, if it does not: a Map placement
+ * failed, hit a connection error, or ended without an editable target, or a
+ * dashboard chart's query cap ran out. Called by `createDataAgent`.
+ */
+export function getDataAgentReplyFailureFromMessages(
+  options: Readonly<{
+    messages: Agent["state"]["messages"];
+    state: DataAgentRunState;
+  }>,
 ): DataAgentReplyFailure | undefined {
+  const { messages, state } = options;
+  const mapClassification = _classifyLastMapToolCall({ messages, state });
+  if (
+    mapClassification === "map_unavailable" ||
+    mapClassification === "map_network_error" ||
+    mapClassification === "map_no_current" ||
+    mapClassification === "map_target_unavailable"
+  ) {
+    return mapClassification;
+  }
   return _endedOnFailedChart(state) ? "chart_not_built" : undefined;
 }
 
 /**
- * The reply to show: empty on deferred cards or failed charts, tool summary on
- * dashboard blocks or query rows, else assistant text.
+ * The reply to show after one Pi agent ask. Empty when a question card is
+ * waiting for the user. Suppresses pre-tool narration when a query, chart, or
+ * Map tool call ended the turn or failed. Called by `createDataAgent`.
  */
-export function getDataAgentReplyText(
-  messages: Agent["state"]["messages"],
-  state: DataAgentRunState,
+export function getDataAgentReplyTextFromMessages(
+  options: Readonly<{
+    messages: Agent["state"]["messages"];
+    state: DataAgentRunState;
+  }>,
 ): string {
+  const { messages, state } = options;
   const lastToolNames = _toolNamesOfLastAssistant(messages);
   const endedOnToolCall = lastToolNames.length > 0;
   if (
     (endedOnToolCall && state.isWaitingForUser) ||
-    _endedOnFailedChart(state)
+    _endedOnFailedChart(state) ||
+    _classifyLastMapToolCall({ messages, state }) !== undefined
   ) {
     return "";
   }
   if (endedOnToolCall && state.dashboardBlock) {
-    return state.dashboardBlock.summary;
+    return state.dashboardBlock.mapPlacement
+      ? ""
+      : state.dashboardBlock.summary;
   }
   if (endedOnToolCall && state.lastQuery?.outcome.kind === "rows") {
     return state.lastQuery.summary;

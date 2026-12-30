@@ -14,6 +14,7 @@ export function LegendScale({ accent }: Readonly<Props>): ReactNode {
         return (
           <rect
             key={index}
+            data-scale-step={index}
             x={40 + index * 24}
             y={100}
             width={24}

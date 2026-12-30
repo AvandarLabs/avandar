@@ -1,58 +1,55 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getReadingLearnerFromInput } from "../getReadingLearnerFromInput";
-import { getReadingSeatPathFromFrame } from "../getReadingSeatPathFromFrame";
-import { ReadingPerson } from "../ReadingPerson";
-import { ReadingRosterEntry } from "../ReadingRosterEntry";
+import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
+import { READER_SIZE } from "../getCarrierPose";
+import { getCarrierSide } from "../readingPlaces.constants";
 import { SceneText } from "../SceneText";
-import { ReadingSeat } from "./ReadingSeat";
+import { ReadingHand } from "./ReadingHand";
 import type { Input } from "../SharedReadingCircles.schema";
+import type { ReaderState } from "../useReadingState";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  learner: Input["learners"][number];
-  index: number;
-  frame: number;
   accent: string;
+  bookId: string;
+  reader: ReaderState;
+  shelf: Input["startingShelf"];
 };
-/**
- * A stable roster member carries the group's copy or pivots into its circle.
- */
+
+/** Beside a reader, on the side away from the arm that holds a book. */
+const NUMBER = { x: 21, y: 6 };
+
+/** One reader with their number. The first of a group fetches its book. */
 export function ReadingLearner({
-  input,
-  learner,
-  index,
-  frame,
   accent,
+  bookId,
+  reader: {
+    id,
+    index,
+    pose: { hand, posture, x, y },
+  },
+  shelf,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { x, y, isCarrying, hasHand, handX, handY, bookId, seatAngle } =
-    getReadingLearnerFromInput({ input, learner, frame, motion });
+  const side = getCarrierSide(shelf);
   return (
-    <g>
-      <g
-        data-reader-id={learner.id}
-        data-reader-book={bookId}
-        transform={`translate(${x} ${y})`}
-      >
-        <ReadingSeat learnerId={learner.id} frame={frame} angle={seatAngle} />
-        <ReadingPerson
-          learnerId={learner.id}
-          accent={accent}
-          isCarrying={isCarrying}
-          hasHand={hasHand}
-          handX={handX}
-          handY={handY}
-        />
-        <SceneText
-          text={String(index + 1)}
-          color={tokens.color.accentAlt}
-          slot={[21, 0, 20, 12, 1]}
+    <g
+      data-reader-id={id}
+      data-reader-book={bookId}
+      transform={`translate(${x} ${y})`}
+    >
+      <g data-reader-figure={id}>
+        <PersonGlyph
+          {...{ posture, x: 0, y: 0, size: READER_SIZE, color: accent }}
+          omittedArms={hand ? (side > 0 ? "left" : "right") : undefined}
         />
       </g>
-      <ReadingRosterEntry learner={learner} index={index} />
+      {hand ? <ReadingHand {...{ accent, hand, learnerId: id }} /> : undefined}
+      <SceneText
+        text={String(index + 1)}
+        fieldPath={["learners", index]}
+        slotId={`learners.${index}.readerNumber`}
+        canvasOffset={{ x, y }}
+        anchor={side > 0 ? "start" : "end"}
+        slot={[side * NUMBER.x, NUMBER.y, 20, 12, 1]}
+      />
     </g>
   );
 }

@@ -6,6 +6,7 @@ import type { _render } from "./StormwaterStorageSpillTestHelpers";
 
 /** Inputs accepted by assert physical water destination its caption. */
 export type AssertPhysicalWaterDestinationItsCaptionOptions = {
+  frame: number;
   caption: RegExpMatchArray[number];
   color: RegExpMatchArray[number];
   physical: RegExpMatchArray[number];
@@ -22,6 +23,7 @@ export type AssertPhysicalWaterDestinationItsCaptionOptions = {
 
 /** Inputs accepted by assert physical water destination its pool owned. */
 export type AssertPhysicalWaterDestinationItsPoolOwnedOptions = {
+  frame: number;
   pool: string | string | RegExpMatchArray[number];
   color: RegExpMatchArray[number];
   destination: string;
@@ -41,6 +43,7 @@ export type AssertPhysicalWaterDestinationItsPoolPoolOptions = {
   color: RegExpMatchArray[number];
   destination: string;
   physical: RegExpMatchArray[number];
+  overflowSide: "left" | "right";
 };
 
 /** Inputs consumed by the corresponding rendered assertions. */
@@ -51,6 +54,7 @@ export type AssertPhysicalWaterDestinationItsPoolOptions = {
   color: RegExpMatchArray[number];
   destination: string;
   physical: RegExpMatchArray[number];
+  overflowSide: "left" | "right";
 };
 
 /** Inputs consumed by the corresponding rendered assertions. */

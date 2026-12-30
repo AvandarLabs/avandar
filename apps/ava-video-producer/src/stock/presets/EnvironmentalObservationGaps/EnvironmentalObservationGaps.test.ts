@@ -200,25 +200,31 @@ function _assertConcentratedChecksStayDistinctAndDataPointCheck({
   });
 }
 
-function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
+function _getVisibleTexts({
+  input,
+  frame,
+}: Readonly<{ input: Input; frame: number }>): string[] {
+  const numVisits = [82, 100, 118].filter((contact) => {
+    return frame >= contact;
+  }).length;
+  const isUncovered = frame >= 36;
   return [
-    ...input.cells.map(prop("label")),
+    ...(isUncovered ? input.cells.map(prop("label")) : []),
     input.metric.label,
     input.metric.unit,
     input.metric.periodLabel,
     ...Object.values(input.decision),
     input.copy.map,
     input.copy.disclaimer,
-    ...(input.fieldChecks.length
-      ? [
-          input.copy.fieldCheck,
-          input.copy.pointSupport,
-          ...input.fieldChecks.map(prop("label")),
-        ]
+    ...(input.fieldChecks.length && frame >= 70
+      ? [input.copy.fieldCheck, input.copy.pointSupport]
       : []),
-    ...(input.showCoverageTotals
-      ? [input.copy.observed, input.copy.missing, input.copy.areaUnit]
+    ...(numVisits >= input.fieldChecks.length
+      ? input.fieldChecks.map(prop("label"))
       : []),
+    ...(isUncovered ? [input.copy.missing] : []),
+    ...(isUncovered && input.showCoverageTotals ? [input.copy.observed] : []),
+    ...(frame >= 56 && input.showCoverageTotals ? [input.copy.areaUnit] : []),
   ];
 }
 const assertions = {
@@ -302,8 +308,8 @@ test("offset rectangles retain all cells and point references including empty ID
 test("concentrated checks stay distinct and the team clears all previously placed supports", () => {
   const { layouts } = _makeCheckLayouts();
   layouts.forEach((input) => {
-    Array.from({ length: 105 }, (_, index) => {
-      return 54 + index / 2;
+    Array.from({ length: 99 }, (_, index) => {
+      return 70.5 + index / 2;
     }).forEach((frame) => {
       const markup = _render({ frame: frame, input: input }),
         team = SvgAttributes.fromMarker({ markup, marker: "team-position" });

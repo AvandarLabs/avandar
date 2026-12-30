@@ -122,6 +122,10 @@ msgid "Dashboard name"
 msgstr "Nom du tableau de bord"
 
 #: src/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput.ts
+#: src/views/GisApp/GisAppExportSurfaces.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Other"
 msgstr "Autre"
@@ -282,6 +286,11 @@ msgstr "Valeurs à ajouter"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "0 rows"
 msgstr "0 ligne"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "{0} label"
+msgstr "Libellé {0}"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Ready to rename the dashboard to \"{title}\". Confirm below to save."
@@ -662,6 +671,11 @@ msgstr "Masquer les jeux de données qui ne peuvent pas être chargés"
 msgid "Join key"
 msgstr "Clé de jointure"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a bar chart."
+msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de "
+"graphique à barres."
+
 #: src/views/DataManagerApp/DataManagerToolbarActions/ListToggleButton.tsx
 msgid "Show list"
 msgstr "Afficher la liste"
@@ -722,6 +736,11 @@ msgstr "L’application de cette entrée à un jeu de données ajoute cette "
 msgid "Could not load the dataset's SQL query."
 msgstr "Impossible de charger la requête SQL de l'ensemble de données."
 
+#. placeholder {0}: state.candidates.length
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "{0, plural, one {# address found} other {# addresses found}}"
+msgstr "{0, plural, one {# adresse trouvée} other {# adresses trouvées}}"
+
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Avandar"
@@ -739,6 +758,11 @@ msgstr "{codeListCount, plural, one {# liste de codes} other {# listes de "
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Needs review"
 msgstr "À examiner"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Search took too long. Add the city or country, or try again."
+msgstr "La recherche a pris trop de temps. Ajoutez la ville ou le pays, ou "
+"réessayez."
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedStatusValueFields.tsx
 msgid "Disputed values"
@@ -981,6 +1005,12 @@ msgstr "Impossible de déterminer une table de base à partir de la clause FROM.
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 msgid "People"
 msgstr "Personnes"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
+"saved maps."
+msgstr "Les cartes enregistrées ne peuvent pas être ajoutées hors connexion. "
+"Reconnectez-vous pour découvrir ou ajouter des cartes enregistrées."
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
@@ -1471,7 +1501,7 @@ msgid "Only workspace admins can publish to the web."
 msgstr "Seuls les administrateurs de l’espace de travail peuvent publier sur le "
 "Web."
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 msgid "Other color"
 msgstr "Autre couleur"
 
@@ -1663,6 +1693,7 @@ msgstr "Les types de colonnes détectés pour 1 colonne dans \"{displayName}\" "
 msgid "The sheet has a header row"
 msgstr "La feuille a une ligne d'en-tête"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/config/AppLinks/AppLinks.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
@@ -1685,6 +1716,10 @@ msgstr "Valeurs identiques · {percent}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "First tick value"
 msgstr "Valeur de la première graduation"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Too many searches. Wait a moment and try again."
+msgstr "Trop de recherches. Patientez un instant et réessayez."
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogAboutGroup.tsx
 msgid "Covers"
@@ -1740,6 +1775,10 @@ msgstr "Groupe de rôle mis à jour"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Small"
 msgstr "Petit"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
+msgid "Could not load category values."
+msgstr "Impossible de charger les valeurs de catégorie."
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "No data yet"
@@ -2234,6 +2273,7 @@ msgstr "Métadonnées"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapStatusContent.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmContentItemRow.tsx
@@ -2588,6 +2628,14 @@ msgstr "Chargement des plans..."
 msgid "Use an existing target value"
 msgstr "Utiliser une valeur cible existante"
 
+#. placeholder {0}: listBlock.items.length
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
+"{Added a list with # items to your dashboard.}}"
+msgstr "{0, plural, one {Une liste contenant # élément a été ajoutée à votre "
+"tableau de bord.} other {Une liste contenant # éléments a été ajoutée à "
+"votre tableau de bord.}}"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -2658,6 +2706,10 @@ msgstr "Nom d’utilisateur"
 msgid "Column name in SQL"
 msgstr "Nom de la colonne en SQL"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
+msgid "Show on map, match {ordinal}"
+msgstr "Afficher sur la carte, résultat {ordinal}"
+
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 msgid "This chart's saved settings are not valid, so it cannot be displayed."
 msgstr "Les paramètres enregistrés de ce graphique ne sont pas valides et il ne "
@@ -2724,6 +2776,11 @@ msgstr "Le plugin est peut-être obsolète. Demandez à un administrateur de "
 msgid "Start of time range: {startLabel}"
 msgstr "Début de la plage temporelle : {startLabel}"
 
+#. placeholder {0}: preselectedDataset.name
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
+msgid "New map with {0}"
+msgstr "Nouvelle carte avec {0}"
+
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
 msgstr "Aucun jeu de données ne porte ce nom"
@@ -2764,6 +2821,10 @@ msgstr "{mappedText} sur {valueText}"
 msgid "You are offline, so nothing can be sent. Kept the rule-based results."
 msgstr "Vous êtes hors ligne : rien ne peut être envoyé. Les résultats basés "
 "sur les règles ont été conservés."
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "No values found in this column."
+msgstr "Aucune valeur trouvée dans cette colonne."
 
 #: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
 #: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
@@ -3185,6 +3246,10 @@ msgstr "Ignoré"
 msgid "Give the place a name."
 msgstr "Donnez un nom au lieu."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Enter an address with 3 to 200 characters."
+msgstr "Saisissez une adresse de 3 à 200 caractères."
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutValuesNote.tsx
 msgid "Reading the values of {datasetName} on this device"
 msgstr "Lecture des valeurs de {datasetName} sur cet appareil"
@@ -3296,6 +3361,11 @@ msgid "You need edit access to the combined dataset to update it."
 msgstr "Vous devez disposer d’un accès en modification au jeu de données "
 "combiné pour le mettre à jour."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "Open a dashboard or name which dashboard you want to add this map to."
+msgstr "Ouvrez un tableau de bord ou indiquez le tableau de bord auquel vous "
+"souhaitez ajouter cette carte."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Permissions saved"
 msgstr "Permissions enregistrées"
@@ -3315,6 +3385,10 @@ msgstr "Sous-titre"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryStepLabels.ts
 msgid "Map values"
 msgstr "Mapper les valeurs"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchButton.tsx
+msgid "Search"
+msgstr "Rechercher"
 
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
@@ -3438,6 +3512,11 @@ msgstr "Sélectionnez un(e) {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" est maintenant dans votre espace de travail."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as an area chart."
+msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de "
+"graphique en aires."
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/usePdfRegionAssist.ts
 msgid "There is no text in this region to send. Kept the rule-based results."
 msgstr "Cette zone ne contient aucun texte à envoyer. Les résultats basés sur "
@@ -3526,6 +3605,13 @@ msgstr "Barre d’outils de l’explorateur de données : {toolbarCommands}"
 msgid "Health information detected"
 msgstr "Informations de santé détectées"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
+"values are grouped as Other."
+msgstr "Affichage des {visibleCount} premières valeurs sur "
+"{totalDistinctCount}. Les valeurs restantes sont regroupées sous « "
+"Autre »."
+
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
 msgstr "Jeu de données supprimé avec succès"
@@ -3588,6 +3674,11 @@ msgstr "Rayon"
 #: src/components/caseFields/useBucketPeriodFormatter/useBucketPeriodFormatter.ts
 msgid "Week of {day}"
 msgstr "Semaine du {day}"
+
+#. placeholder {0}: calloutBlock.title
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a callout: \"{0}\"."
+msgstr "Un encadré a été ajouté : « {0} »."
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormColumnsLayout.tsx
 msgid "Sort & limit"
@@ -4280,6 +4371,10 @@ msgstr "{0} clés de limites en double"
 msgid "Fix the custom URL before publishing."
 msgstr "Corrigez l’URL personnalisée avant de publier."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Sign in again to search for an address."
+msgstr "Reconnectez-vous pour rechercher une adresse."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
@@ -4418,7 +4513,7 @@ msgstr "Dossier"
 msgid "Roles & Permissions"
 msgstr "Rôles et autorisations"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "For public places only. The search goes to an outside service, so never "
 "type a person's home address."
 msgstr "Pour les lieux publics uniquement. La recherche utilise un service "
@@ -4433,7 +4528,7 @@ msgstr "Désinstaller {pluginName} ?"
 msgid "100% stacked"
 msgstr "Empilé à 100 %"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "The name could not be saved. Please try again or reach out to support."
 msgstr "Le nom n’a pas pu être enregistré. Veuillez réessayer ou contacter "
 "l’assistance."
@@ -4447,6 +4542,10 @@ msgstr "Même nom, valeurs différentes. Conservées dans des listes de codes "
 #: src/components/forms/CreateWorkspaceForm/SlugFormatMessage.tsx
 msgid "Use {WORKSPACE_SLUG_MAX_LENGTH} characters or fewer."
 msgstr "Utilisez {WORKSPACE_SLUG_MAX_LENGTH} caractères ou moins."
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Check the address and try searching again."
+msgstr "Vérifiez l’adresse et relancez la recherche."
 
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupActionFields.tsx
 msgid "Write a field name in braces to fill it from the clicked feature, for "
@@ -5079,6 +5178,10 @@ msgstr "Sensibilité"
 msgid "E"
 msgstr "E"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Too many searches. You can try again now."
+msgstr "Trop de recherches. Vous pouvez réessayer maintenant."
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 msgid "Column 5"
 msgstr "Colonne 5"
@@ -5565,6 +5668,10 @@ msgstr "Aucune colonne dans {0} n’a été reconnue comme une coordonnée d’a
 msgid "Assignee unavailable"
 msgstr "La personne assignée n’est pas disponible"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit.ts
+msgid "Remember to Save your changes."
+msgstr "N'oubliez pas d'enregistrer vos modifications."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
 msgstr "Réattribuez d’abord les ressources privées"
@@ -5972,7 +6079,7 @@ msgstr "Supprimé"
 msgid "Untitled crosswalk"
 msgstr "Table de correspondance sans titre"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/buildTurnResponseHandlers.ts
 msgid "Could not create those case types"
 msgstr "Impossible de créer ces types de dossiers"
 
@@ -5983,6 +6090,13 @@ msgstr "Identité"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Installed"
 msgstr "Installé"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "Could not verify access to this map right now. Check your connection and "
+"try again."
+msgstr "Impossible de vérifier l’accès à cette carte pour le moment. Vérifiez "
+"votre connexion et réessayez."
 
 #: src/views/DataExplorerApp/QueryDataSourceSelect.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerSourcePicker/LayerSourcePickerDropdown.tsx
@@ -6014,6 +6128,10 @@ msgstr ""
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Bring a spreadsheet into Avandar."
 msgstr "Importez une feuille de calcul dans Avandar."
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate country location"
+msgstr "Emplacement approximatif du pays"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel.tsx
@@ -6139,6 +6257,10 @@ msgstr "Examiner le filtre"
 msgid "Split (+/-)"
 msgstr "Séparation (+/-)"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate district location"
+msgstr "Emplacement approximatif du quartier"
+
 #: src/views/OntologyDesignerApp/makeDefaultStatusDrafts/makeDefaultStatusDrafts.ts
 msgid "Active"
 msgstr "Actif"
@@ -6146,6 +6268,11 @@ msgstr "Actif"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "No other matches found."
 msgstr "Aucune autre correspondance trouvée."
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "No addresses found. Check the spelling or add the city or country."
+msgstr "Aucune adresse trouvée. Vérifiez l’orthographe ou ajoutez la ville ou "
+"le pays."
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkNoAccess.tsx
 msgid "Combining datasets needs edit access to Data Sources. Ask a workspace "
@@ -6416,6 +6543,12 @@ msgstr "WKT"
 msgid "{0} unmatched source keys"
 msgstr "{0} clés source sans correspondance"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+msgid "Some layouts hold only datasets you can't open, so the reference can't "
+"change."
+msgstr "Certaines mises en page contiennent uniquement des jeux de données que "
+"vous ne pouvez pas ouvrir, la référence ne peut donc pas être modifiée."
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/usePdfDashboardCapture.ts
 msgid "Couldn't capture dashboard"
 msgstr "Impossible de capturer le tableau de bord"
@@ -6522,6 +6655,10 @@ msgstr "Colonne de taille"
 msgid "Values"
 msgstr "Valeurs"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate region location"
+msgstr "Emplacement approximatif de la région"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label color"
 msgstr "Couleur du libellé de l’axe Y"
@@ -6582,12 +6719,6 @@ msgid "Saved to Dictionaries, so any dataset can use it."
 msgstr "Enregistré dans les Dictionnaires, afin que n’importe quel jeu de "
 "données puisse l’utiliser."
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
-msgid "{resultCount, plural, =0 {No addresses found} one {# address found} "
-"other {# addresses found}}"
-msgstr "{resultCount, plural, =0 {Aucune adresse trouvée} one {# adresse "
-"trouvée} other {# adresses trouvées}}"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Accept"
 msgstr "Accepter"
@@ -6635,6 +6766,12 @@ msgstr "Les types de colonnes détectés pour {changedCount} colonnes dans "
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "Google is rate limiting this request"
 msgstr "Google limite le débit de cette requête"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
+msgid "Refresh this crosswalk to check which layouts you can edit."
+msgstr "Actualisez cette table de correspondance pour vérifier quelles "
+"structures vous pouvez modifier."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/ChangePlanModalContents.tsx
 msgid "Plan Features:"
@@ -7184,7 +7321,7 @@ msgstr "correspond à l’une des valeurs suivantes"
 msgid "Update combined dataset"
 msgstr "Mettre à jour le jeu de données combiné"
 
-#: src/views/GisApp/MapListView/CreateMapButton.tsx
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map"
 msgstr "Nouvelle carte"
 
@@ -7214,7 +7351,7 @@ msgstr "Plus de discussions"
 msgid "Expected geometry"
 msgstr "Géométrie attendue"
 
-#: src/views/GisApp/MapListView/CreateMapButton.tsx
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "Untitled map"
 msgstr "Carte sans titre"
 
@@ -7937,6 +8074,13 @@ msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 msgstr "Ce fichier dépasse la taille de {limitLabel}, qui correspond à la "
 "taille maximale qu’Avandar peut télécharger depuis un lien."
 
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
+msgid "Some layouts hold only datasets you can't open and may fill this column, "
+"so it can't be removed."
+msgstr "Certaines mises en page contiennent uniquement des jeux de données que "
+"vous ne pouvez pas ouvrir et peuvent remplir cette colonne ; elle ne "
+"peut donc pas être supprimée."
+
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/LimitFields/LimitFields.tsx
 msgid "Maximum rows to return"
 msgstr "Nombre maximum de lignes à retourner"
@@ -8339,6 +8483,11 @@ msgstr "Toute personne disposant du lien peut consulter ce {resource}. Les "
 msgid "The title field keeps one value."
 msgstr "Le champ du titre garde une seule valeur."
 
+#. placeholder {0}: headingBlock.text
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a heading: \"{0}\"."
+msgstr "Un titre a été ajouté : « {0} »."
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
 "Ask them to reconnect it, then try again."
@@ -8422,6 +8571,11 @@ msgstr "Envoyer"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "Hypothèses SQL générées"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a line chart."
+msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de "
+"graphique linéaire."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "You chose not to send column details to the AI provider, so suggestions "
@@ -8555,6 +8709,12 @@ msgstr "{0} supprimé avec succès"
 msgid "Open dashboard"
 msgstr "Ouvrir le tableau de bord"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResults.tsx
+msgid "Some matches have the same address at different locations. Compare their "
+"map pins before choosing."
+msgstr "Certains résultats ont la même adresse mais des emplacements "
+"différents. Comparez leurs repères sur la carte avant de choisir."
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
 msgid "H1"
 msgstr "H1"
@@ -8658,6 +8818,11 @@ msgstr "Modifier l’URL personnalisée ?"
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
 msgid "Color"
 msgstr "Couleur"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "That map is no longer available in this workspace."
+msgstr "Cette carte n’est plus disponible dans cet espace de travail."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
@@ -8825,6 +8990,7 @@ msgstr "Créer un espace de travail"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
@@ -8864,6 +9030,10 @@ msgstr "Les couches uniquement agrégées nécessitent une liaison qui produit u
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 msgid "Area of interest applied"
 msgstr "Zone d’intérêt appliquée"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Loading categories..."
+msgstr "Chargement des catégories..."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
@@ -9006,6 +9176,11 @@ msgstr "Colonne temporelle"
 msgid "Added the block to your dashboard. Remember to Save your changes."
 msgstr ""
 
+#. placeholder {0}: entry.count
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
+msgid "{displayLabel}: {0} values"
+msgstr "{displayLabel} : {0} valeurs"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
 msgid "Card"
@@ -9122,6 +9297,13 @@ msgstr "Supprimer l’espace de travail"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I applied the query in the Data Explorer."
 msgstr "J’ai appliqué la requête dans l’Explorateur de données."
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+msgid "The reference layout holds only datasets you can't open, so it isn't "
+"listed and can't change."
+msgstr "La mise en page de référence contient uniquement des jeux de données "
+"que vous ne pouvez pas ouvrir. Elle n’est donc pas répertoriée et ne "
+"peut pas être modifiée."
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid " Not published yet."
@@ -9884,6 +10066,10 @@ msgstr "Laisser vide"
 msgid "Create a new account"
 msgstr "Créer un nouveau compte"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Select a column to classify categories."
+msgstr "Sélectionnez une colonne pour classer les catégories."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
 msgstr "{pluginName} lit ces enregistrements lorsqu’une personne utilise l’un "
@@ -9958,10 +10144,16 @@ msgstr "Aucun jeu de données enregistré trouvé."
 msgid "Case Manager"
 msgstr "Gestionnaire de dossiers"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+msgid "Couldn't load map details. Check your connection and try again."
+msgstr "Impossible de charger les détails de la carte. Vérifiez votre connexion "
+"et réessayez."
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "Built in"
 msgstr "Intégré"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Location: {latitude}, {longitude}"
 msgstr "Emplacement : {latitude}, {longitude}"
@@ -10520,6 +10712,7 @@ msgstr "Seules certaines personnes peuvent ouvrir ce dossier. Les membres de "
 "l’équipe associés à ce dossier qui n’y ont pas accès verront « "
 "Indisponible »."
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect.tsx
 msgid "Categories"
 msgstr "Catégories"
@@ -10642,6 +10835,15 @@ msgstr "Chargement de la vignette du tableau de bord"
 msgid "Email"
 msgstr "E-mail"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" is colored by a column that is never published, "
+"such as an exact location or a place's ID. Before publishing, open the "
+"map and choose another color column for: {layerNames}."
+msgstr "La carte « {mapName} » est colorée selon une colonne qui n’est jamais "
+"publiée, telle qu’un emplacement exact ou l’identifiant d’un lieu. "
+"Avant de publier, ouvrez la carte et choisissez une autre colonne de "
+"couleur pour : {layerNames}."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis tick color"
 msgstr "Couleur des graduations de l’axe Y"
@@ -10729,6 +10931,11 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 msgstr "{numUnavailableMaps, plural, one {une carte masquée pour vous} other {# "
 "cartes masquées pour vous}}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a table."
+msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de "
+"tableau."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveNameFields.tsx
 msgid "Dictionary name"
 msgstr "Nom du dictionnaire"
@@ -10795,6 +11002,10 @@ msgstr "Réinitialiser"
 msgid "Area"
 msgstr "Zone"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Search is taking longer than usual…"
+msgstr "La recherche prend plus de temps que d’habitude…"
+
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneRow/NuxChecklistMilestoneRow.tsx
 msgid "Mark not done"
 msgstr "Marquer comme non terminé"
@@ -10807,6 +11018,10 @@ msgstr "Aucune de vos questions ni aucune de vos données ne quitte cet "
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 msgid "These records failed to load"
 msgstr "Le chargement de ces enregistrements a échoué"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate postcode location"
+msgstr "Emplacement approximatif du code postal"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "No fields have been configured yet"
@@ -10881,6 +11096,10 @@ msgstr "Commencez par explorer votre espace de travail ou en téléchargeant "
 msgid "Geometry support unavailable"
 msgstr "Prise en charge de la géométrie indisponible"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a divider to your dashboard."
+msgstr "Un séparateur a été ajouté à votre tableau de bord."
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stacked"
 msgstr "Empilé"
@@ -10914,6 +11133,10 @@ msgstr "Colonne de ce jeu de données"
 #: src/views/DataManagerApp/DataImportView/DataImportTabs/DataImportTabs.tsx
 msgid "Upload"
 msgstr "Télécharger"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Precision unknown"
+msgstr "Précision inconnue"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyStepLabels.ts
 msgid "Unmatched values"
@@ -11023,6 +11246,10 @@ msgstr "Les lignes non mappées sont toujours comptabilisées dans les totaux de
 msgid "Get an average of the values"
 msgstr "Obtenir une moyenne des valeurs"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a table to your dashboard."
+msgstr "Un tableau a été ajouté à votre tableau de bord."
+
 #. placeholder {0}: code - 32600
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "{code} - UTM north zone {0}"
@@ -11063,7 +11290,7 @@ msgstr "Élément de liste"
 msgid "Roughness ({0})"
 msgstr "Rugosité ({0})"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "Search an address"
 msgstr "Rechercher une adresse"
 
@@ -11138,10 +11365,6 @@ msgstr "Aucune donnée de votre jeu de données ne change. Les modifications "
 #: src/views/GisApp/export/ExportSheet/ExportSheetMandatoryFurniture.tsx
 msgid "Source attribution (Always included)"
 msgstr "Attribution de la source (Toujours incluse)"
-
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
-msgid "Address search is not available right now."
-msgstr "La recherche d’adresses n’est pas disponible pour le moment."
 
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "Status name"
@@ -11240,6 +11463,11 @@ msgstr "Supprimer {crosswalkName} ? Ses correspondances seront supprimées. "
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort direction"
 msgstr "Sens du tri"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "{0} color"
+msgstr "Couleur {0}"
 
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Display name"
@@ -11685,6 +11913,10 @@ msgstr "La requête de la couche a échoué. Cela signifie généralement que le
 msgid "Your name"
 msgstr "Votre nom"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
+msgid "The reference layout isn't set up yet"
+msgstr "La mise en page de référence n’est pas encore configurée"
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Disputed status column"
 msgstr "Colonne d’état « Contestée »"
@@ -11897,7 +12129,7 @@ msgid "Save your changes first: the PDF reflects the saved dashboard."
 msgstr "Enregistrez d'abord vos modifications : le PDF reflète le tableau de "
 "bord enregistré."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column"
 msgstr "Supprimer la colonne"
 
@@ -12040,6 +12272,11 @@ msgstr "Ce jeu de données est volumineux, nous avons donc appliqué une limite 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Pick the code list this entry uses."
 msgstr "Sélectionnez la liste de codes utilisée par cette entrée."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
+msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de nuage "
+"de points."
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Yellow"
@@ -12409,6 +12646,13 @@ msgstr "Le site qui héberge le fichier n’a pas répondu. Cela peut être "
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ValuesSeenCell.tsx
 msgid "Shares one code list with {sharedList}."
 msgstr "Partage une liste de codes avec {sharedList}."
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "Could not find an editable dashboard to add this map to. Open a "
+"dashboard or name one you can edit."
+msgstr "Impossible de trouver un tableau de bord modifiable auquel ajouter "
+"cette carte. Ouvrez un tableau de bord ou indiquez-en un que vous "
+"pouvez modifier."
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Form is an approximation"
@@ -12803,6 +13047,7 @@ msgstr "Supprimer ce lieu ?"
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "Searching…"
 msgstr "Recherche…"
 
@@ -12848,6 +13093,10 @@ msgid "I will propose case types from your dataset names and columns. Pick from 
 msgstr "Je proposerai des types de dossiers à partir des noms et des colonnes "
 "de vos jeux de données. Choisissez une option ou indiquez-moi ce que "
 "vous souhaitez créer."
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate city location"
+msgstr "Emplacement approximatif de la ville"
 
 #: src/views/DashboardApp/DashboardEditorView/ViewDashboardButton.tsx
 msgid "Unsaved changes will not appear in preview. Save first."
@@ -12987,7 +13236,7 @@ msgstr "Décimal"
 msgid "Error"
 msgstr "Erreur"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "dictionary name"
 msgstr "nom du dictionnaire"
 
@@ -12998,6 +13247,10 @@ msgstr "Espaces supprimés"
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow.tsx
 msgid "Show feature {position} on the map"
 msgstr "Afficher l’entité {position} sur la carte"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Place match"
+msgstr "Lieu correspondant"
 
 #: src/components/ChatPanel/ClarificationCard/FreeTextBody.tsx
 msgid "Send answer"
@@ -13077,6 +13330,10 @@ msgstr "Il n’y a encore aucun jeu de données. Ajoutez-en un, puis créez un "
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceTagsTab.tsx
 msgid "User group saved"
 msgstr "Groupe d'utilisateurs enregistré"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "{label}, match {ordinal}"
+msgstr "{label}, résultat {ordinal}"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "Only match"
@@ -13189,6 +13446,16 @@ msgstr "Chargement de l’auteur"
 msgid "Disable {pluginName}?"
 msgstr "Désactiver {pluginName} ?"
 
+#: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
+msgid "A dataset you added has the same columns as a layout that holds only "
+"datasets you can't open, so nothing was saved. Remove it and save again, "
+"or ask someone who can open those datasets to add it."
+msgstr "Un jeu de données que vous avez ajouté possède les mêmes colonnes "
+"qu’une mise en page contenant uniquement des jeux de données que vous "
+"ne pouvez pas ouvrir ; rien n’a donc été enregistré. Supprimez-le, puis "
+"enregistrez à nouveau, ou demandez à une personne pouvant ouvrir ces "
+"jeux de données de l’ajouter."
+
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyStateDescription.tsx
 msgid "Ask a question about your data. Type @ to point me at a dashboard, "
 "dataset, or map."
@@ -13222,6 +13489,10 @@ msgstr "Il ne reste rien à mettre en correspondance dans ce jeu de données."
 #: src/views/ProfileView/TutorialSection/TutorialSection.tsx
 msgid "Tutorial"
 msgstr "Tutoriel"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
+msgid "Outside the current map view"
+msgstr "Hors de la zone actuellement affichée sur la carte"
 
 #: src/components/AppErrorBoundary/ManualRecoveryScreen.tsx
 msgid "Reset app"
@@ -13460,6 +13731,10 @@ msgid "Its charts see only the rows of the chart they draw"
 msgstr "Ses graphiques n’affichent que les lignes du graphique qu’ils "
 "représentent"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a paragraph to your dashboard."
+msgstr "Un paragraphe a été ajouté à votre tableau de bord."
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/SelectedColumnPane.tsx
 msgid "Selected column"
 msgstr "Colonne sélectionnée"
@@ -13639,6 +13914,12 @@ msgstr "Adresse e-mail mise à jour"
 msgid "Sign in with a different account"
 msgstr "Se connecter avec un autre compte"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "Ready to add the map to your dashboard. Confirm the card below to save "
+"it."
+msgstr "La carte est prête à être ajoutée à votre tableau de bord. Confirmez la "
+"carte ci-dessous pour l’enregistrer."
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Freehand"
 msgstr "Dessin libre"
@@ -13683,6 +13964,11 @@ msgstr "Impossible de supprimer le lieu."
 msgid "Switch Workspace"
 msgstr "Changer d'espace de travail"
 
+#. placeholder {0}: cardBlock.title
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a card: \"{0}\"."
+msgstr "Une carte a été ajoutée : « {0} »."
+
 #: src/views/DashboardApp/DashboardEditorView/ShareOnlyAccessAlert.tsx
 msgid "You can view this dashboard because it was shared with you."
 msgstr "Vous pouvez voir ce tableau de bord car il a été partagé avec vous."
@@ -13700,6 +13986,10 @@ msgstr "{totalCount, plural, one {# entité} other {# entités}} dans {layerName
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Admin"
 msgstr "Administrateur"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a code block to your dashboard."
+msgstr "Un bloc de code a été ajouté à votre tableau de bord."
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -13915,6 +14205,12 @@ msgstr "Le nom d’utilisateur ou le mot de passe n’a pas été accepté. Vér
 msgid "Current Plan"
 msgstr "Plan actuel"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "We couldn’t reach address search. Try again or choose a point on the "
+"map."
+msgstr "Impossible d’accéder à la recherche d’adresses. Réessayez ou choisissez "
+"un point sur la carte."
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 #~ msgid "Confirmed while the open editor had that unsaved title. Save the "
 #~ "dashboard to keep unsaved changes."
@@ -13989,6 +14285,15 @@ msgstr "Isochrone à partir d’un point"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "Avandar peut importer des fichiers CSV, Excel et PDF."
+
+#: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
+msgid "Some layouts hold only datasets you can't open, and this change would "
+"affect them, so nothing was saved. Reload the crosswalk to go back to "
+"what was last saved."
+msgstr "Certaines mises en page contiennent uniquement des jeux de données que "
+"vous ne pouvez pas ouvrir, et cette modification les affecterait ; rien "
+"n’a donc été enregistré. Rechargez la table de correspondance pour "
+"revenir à la dernière version enregistrée."
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 #~ msgid "Confirmed while it was already unsaved in the open editor. Save the "
@@ -14255,6 +14560,10 @@ msgstr "Ce jeu de données ne contient encore aucune colonne."
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "Expression de colonne sans nom dans SELECT ; ignorée."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Building match"
+msgstr "Bâtiment correspondant"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Added to the dashboard."
 msgstr "Ajouté au tableau de bord."
@@ -14413,6 +14722,10 @@ msgstr "Le mode hors ligne est activé. La conversation s’exécute sur cet "
 #: src/components/CanvasDrawer/CanvasDrawerResizeHandle/CanvasDrawerResizeHandle.tsx
 msgid "Resize drawer"
 msgstr "Redimensionner le panneau"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate street location"
+msgstr "Emplacement approximatif de la rue"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTable.tsx
 msgid "Entry"
@@ -14759,6 +15072,14 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 msgstr "Le dictionnaire n’a pas été enregistré. Vérifiez les champs mis en "
 "évidence, puis réessayez."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
+"it."
+msgstr "La carte a été ajoutée à votre tableau de bord (non enregistré). "
+"Enregistrez le tableau de bord pour la conserver."
+
 #: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
 msgid "Regenerate with the error"
 msgstr "Régénérer avec l'erreur"
@@ -14774,6 +15095,10 @@ msgstr "Jeux de données ouverts"
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "Add a table of the top 10 rows of {datasetName}"
 msgstr "Ajoutez un tableau des 10 premières lignes de {datasetName}"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
+msgid "Other label"
+msgstr "Autre libellé"
 
 #: src/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers.tsx
 msgid "This dataset is fully available offline"
@@ -14828,6 +15153,16 @@ msgstr "Supprimer {0}"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is between"
 msgstr "est compris entre"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
+msgid "{hiddenLayoutCount, plural, one {# layout holds only datasets you can't "
+"open. It stays as it is when you save.} other {# layouts hold only "
+"datasets you can't open. They stay as they are when you save.}}"
+msgstr "{hiddenLayoutCount, plural, one {# mise en page contient uniquement des "
+"jeux de données que vous ne pouvez pas ouvrir. Elle reste inchangée "
+"lors de l’enregistrement.} other {# mises en page contiennent "
+"uniquement des jeux de données que vous ne pouvez pas ouvrir. Elles "
+"restent inchangées lors de l’enregistrement.}}"
 
 #: shared/copy/appLabel.ts
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
@@ -15220,6 +15555,11 @@ msgstr "Nouvelle liste de codes pour cette entrée"
 msgid "Add the datasets to combine."
 msgstr "Ajoutez les jeux de données à combiner."
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+msgid "This map is no longer available."
+msgstr "Cette carte n’est plus disponible."
+
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "Popup"
 msgstr "Fenêtre contextuelle"
@@ -15298,6 +15638,7 @@ msgstr "Mot-clé : {keyword}"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedValuesTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SourceColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 msgid "Column"
 msgstr "Colonne"
 
@@ -15338,6 +15679,10 @@ msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "{dictionaryName} n’a pas été réappliqué à {datasetName}. Veuillez "
 "réessayer."
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a quote to your dashboard."
+msgstr "Une citation a été ajoutée à votre tableau de bord."
+
 #: src/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptBanner.tsx
 msgid "From your prompt:"
 msgstr "De votre invite :"
@@ -15346,7 +15691,7 @@ msgstr "De votre invite :"
 msgid "Keep this tab open until it finishes."
 msgstr "Gardez cet onglet ouvert jusqu’à la fin."
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "Supprimer la colonne {columnName}"
 
@@ -15475,6 +15820,10 @@ msgstr "Choisissez un préréglage d'espace de travail ou personnalisez par "
 "application. Les groupes d'utilisateurs contrôlent les intersections "
 "d'accès aux ensembles de données et aux tableaux de bord."
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
+msgid "Show on map"
+msgstr "Afficher sur la carte"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeChip.tsx
 msgid "Reference only"
 msgstr "Référence uniquement"
@@ -15488,6 +15837,19 @@ msgstr "Aucune colonne n’est cochée, le dictionnaire serait donc vide. Revene
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryBindingTypeSelect/GeometryBindingTypeSelect.tsx
 msgid "Bin into a grid"
 msgstr "Regrouper dans une grille"
+
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
+"but the popup leaves that column out, so publishing would reveal its "
+"values. Before publishing, open the map and use different columns for "
+"size and color, or include the column in the popup if its values can be "
+"public. Layers to change: {layerNames}."
+msgstr "La carte « {mapName} » utilise la même colonne pour la taille et la "
+"couleur des symboles, mais la fenêtre contextuelle exclut cette colonne "
+"; sa publication révélerait donc ses valeurs. Avant de publier, ouvrez "
+"la carte et utilisez des colonnes différentes pour la taille et la "
+"couleur, ou incluez la colonne dans la fenêtre contextuelle si ses "
+"valeurs peuvent être publiques. Couches à modifier : {layerNames}."
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Handling"
@@ -15529,6 +15891,7 @@ msgstr "Espacement des barres"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Text"
 msgstr "Texte"
@@ -15570,6 +15933,10 @@ msgstr "Enregistrer l'ensemble de données"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar position"
 msgstr "Position de la barre latérale"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "You don't have permission to search for an address."
+msgstr "Vous n’avez pas l’autorisation de rechercher une adresse."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Only workspace admins can add datasets, so you can't create a linked "
@@ -15801,6 +16168,11 @@ msgstr "Sélectionnez une colonne de valeurs pour générer ce graphique."
 msgid "Entry name"
 msgstr "Nom de l’entrée"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a pie chart."
+msgstr "« {prompt} » a été ajouté à votre tableau de bord sous forme de "
+"graphique circulaire."
+
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Neutral failure"
 msgstr "Échec neutre"
@@ -16025,6 +16397,7 @@ msgstr "max"
 msgid "Color mode"
 msgstr "Mode de couleur"
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Suppressed"
 msgstr "Supprimé"
@@ -16253,11 +16626,6 @@ msgstr "Le tableau de bord n'est pas encore chargé."
 msgid "Editorial serif"
 msgstr "Sérif éditorial"
 
-#. placeholder {0}: index + 1
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
-msgid "Category {0}"
-msgstr "Catégorie {0}"
-
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListPaneHeader.tsx
 msgid "Suggest target values"
 msgstr "Suggérer des valeurs cibles"
@@ -16295,6 +16663,11 @@ msgstr "District, nom ou code"
 msgid "Layouts"
 msgstr "Mises en page"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Connect to search for an address, or choose a point on the map."
+msgstr "Connectez-vous à Internet pour rechercher une adresse ou choisissez un "
+"point sur la carte."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryFlow.ts
 msgid "This dataset is no longer available. Pick the datasets to learn from."
 msgstr "Ce jeu de données n’est plus disponible. Sélectionnez les jeux de "
@@ -16324,7 +16697,7 @@ msgstr "Sélectionnez un élément dans la liste pour examiner ses colonnes, "
 msgid "Choose the date column for this field"
 msgstr "Choisissez la colonne de date pour ce champ"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "Untitled dictionary"
 msgstr "Dictionnaire sans titre"
 
@@ -16470,6 +16843,7 @@ msgstr "Tuile de tableau de bord indisponible"
 msgid "That block is already on your dashboard."
 msgstr ""
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/FlatLegendEntry.tsx
@@ -16740,6 +17114,15 @@ msgstr "Y compris les jeux de données qui ne peuvent pas être chargés"
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Select a numeric column"
 msgstr "Sélectionnez une colonne numérique"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
+msgid "The reference layout holds only datasets you can't open, and its columns "
+"haven't been set up. Ask someone who can open them to continue this "
+"crosswalk."
+msgstr "La mise en page de référence contient uniquement des jeux de données "
+"que vous ne pouvez pas ouvrir et ses colonnes n’ont pas été "
+"configurées. Demandez à une personne pouvant les ouvrir de poursuivre "
+"cette table de correspondance."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Upgrading plan to {newPlanName} ({newPlanSubType})"

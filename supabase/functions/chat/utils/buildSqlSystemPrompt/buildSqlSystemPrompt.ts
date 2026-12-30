@@ -51,6 +51,7 @@ type BuildSqlSystemPromptOptions = {
   conceptAttributes?: readonly ConceptAttribute[];
   conceptStatuses?: readonly ConceptStatus[];
   includeSpatialDocumentation?: boolean;
+  includeColumnTypes?: boolean;
 };
 
 /**
@@ -75,6 +76,7 @@ export function buildSqlSystemPrompt(
     conceptAttributes = [],
     conceptStatuses = [],
     includeSpatialDocumentation = true,
+    includeColumnTypes = false,
   } = options;
   const aliases = SqlTableAlias.fromSchema({ datasets, concepts });
   const schemaBlock = SqlTableAlias.formatSchemaBlock({
@@ -82,6 +84,7 @@ export function buildSqlSystemPrompt(
     columns,
     conceptAttributes,
     conceptStatuses,
+    includeColumnTypes,
   });
   const listFieldNote = SqlTableAlias.formatListFieldNote(conceptAttributes);
   const bucketedFieldNote =

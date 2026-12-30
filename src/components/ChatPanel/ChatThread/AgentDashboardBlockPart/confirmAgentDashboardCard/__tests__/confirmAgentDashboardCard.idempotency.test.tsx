@@ -14,7 +14,7 @@ import {
   type BridgeHarnessHandles,
 } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard/__tests__/realBridgeTestHarness";
 import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard/confirmAgentDashboardCard";
-import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
+import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock";
 import { applyHostedDashboardEdit } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit";
 import { createTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/__tests__/dataAgentTurnHelpers.fixtures";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
@@ -27,6 +27,7 @@ import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEdito
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111" as Workspace.Id;
@@ -84,6 +85,13 @@ function _buildHostedCall(options: {
     },
     approveSql: async () => {
       return true;
+    },
+    copyRef: {
+      current: createPartialDoubleForTest<ChatRuntimeCopy>({
+        formatDashboardBlockAdded: () => {
+          return "Added the block.";
+        },
+      }),
     },
     dashboardEditorStateRef: options.handles.stateRef,
     dashboardEditorDispatch: options.handles.dispatch,

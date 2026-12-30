@@ -34,9 +34,22 @@ export const TYPE_BASELINE = 5;
 export const SOURCE_ROW_CUE = 18;
 /** Frame when target schema field rows begin arriving. */
 export const TARGET_ROW_CUE = 22;
-/** Frame when schema mapping connectors begin drawing. */
-export const LINK_CUE = 26;
-/** Frame stagger between schema mapping connectors. */
-export const LINK_STEP = 13;
+/** Width reserved at the right of a target row for its type label. */
+export const TYPE_SLOT_WIDTH = 70;
+/** Gap kept between the target name slot and the type slot. */
+const NAME_TYPE_GAP = 8;
+/** Width available to a target name before the type slot begins. */
+export const TARGET_NAME_SLOT_WIDTH =
+  ROW_WIDTH - FIELD_INSET - TYPE_INSET - TYPE_SLOT_WIDTH - NAME_TYPE_GAP;
+/** Frame when the first source row highlights for tracing. */
+export const HIGHLIGHT_CUE = 40;
+/** Frame stagger between successive row highlights. */
+export const HIGHLIGHT_STEP = 19;
+/** Frame stagger for a three-row mapping, so its last trace seats by f77. */
+export const THREE_ROW_HIGHLIGHT_STEP = 11;
+/** Frames between a row highlight and its trace starting. */
+export const TRACE_OFFSET = 4;
+/** Content frames a trace takes, before tempo scaling. */
+export const TRACE_DURATION = 11;
 /** Vertical baseline of the schema mapping caption. */
 export const CAPTION_Y = 553;

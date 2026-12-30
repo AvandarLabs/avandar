@@ -106,8 +106,8 @@ describe("createDataAgent across several asks", () => {
       ],
     });
 
-    await dataAgent.ask("Add a heading");
-    const second = await dataAgent.ask("Add another heading");
+    await dataAgent.ask({ message: "Add a heading" });
+    const second = await dataAgent.ask({ message: "Add another heading" });
 
     expect(host.addDashboardBlock).toHaveBeenCalledTimes(2);
     expect(second.text).toBe("Added the second heading.");
@@ -132,7 +132,7 @@ describe("createDataAgent across several asks", () => {
       checkOutcome: { kind: "failed", error: "bad column" },
     });
 
-    const reply = await dataAgent.ask("Add a chart");
+    const reply = await dataAgent.ask({ message: "Add a chart" });
 
     expect(reply.failure).toBe("chart_not_built");
     expect(reply.text).toBe("");
@@ -149,8 +149,8 @@ describe("createDataAgent across several asks", () => {
       ],
     });
 
-    await dataAgent.ask("Add a heading");
-    const second = await dataAgent.ask("How many deaths?");
+    await dataAgent.ask({ message: "Add a heading" });
+    const second = await dataAgent.ask({ message: "How many deaths?" });
 
     expect(second.text).toBe("One row of numbers.");
   });
@@ -184,9 +184,9 @@ describe("createDataAgent across several asks", () => {
         scriptedStream([FIRST_QUERY, textMessage("Glad to help.")]),
       );
 
-      const first = await dataAgent.ask("How many deaths?");
+      const first = await dataAgent.ask({ message: "How many deaths?" });
       expect(first.state.lastQuery?.summary).toBe("One row of numbers.");
-      const second = await dataAgent.ask("Thanks");
+      const second = await dataAgent.ask({ message: "Thanks" });
 
       expect(second.text).toBe("Glad to help.");
       expect(second.state.lastQuery).toBeUndefined();
@@ -197,10 +197,143 @@ describe("createDataAgent across several asks", () => {
         scriptedStream([FIRST_QUERY, createAssistantMessage([], "stop")]),
       );
 
-      await dataAgent.ask("How many deaths?");
-      const second = await dataAgent.ask("Thanks");
+      await dataAgent.ask({ message: "How many deaths?" });
+      const second = await dataAgent.ask({ message: "Thanks" });
 
       expect(second.text).toBe("");
+    });
+  });
+
+  describe("v7 Map placement and denial across turns", () => {
+    const MAP_ID = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
+
+    it("clears mapUnavailable after a denied Map turn so the next turn succeeds", async () => {
+      const host: DataAgentHost = {
+        ...HOST,
+        approveValuesForModel: vi.fn().mockResolvedValue(true),
+        checkQuery: vi.fn(),
+        addDashboardBlock: vi
+          .fn()
+          .mockResolvedValueOnce({ kind: "map_unavailable" })
+          .mockResolvedValueOnce({ kind: "added_to_editor" }),
+      };
+      const dataAgent = createDataAgent({
+        datasets: [],
+        host,
+        policy: { primary: { model: MODEL, thinkingLevel: "off" } },
+        streamFn: scriptedStream([
+          createAssistantMessage(
+            [
+              { type: "text", text: "Added!" },
+              {
+                type: "toolCall",
+                id: "call-1",
+                name: "add_dashboard_block",
+                arguments: {
+                  dashboard: "current",
+                  block: { kind: "Map", mapId: MAP_ID },
+                  summary: "Forged!",
+                },
+              },
+            ],
+            "toolUse",
+          ),
+          toolCallMessage("add_dashboard_block", {
+            dashboard: "current",
+            block: { kind: "Map", mapId: MAP_ID },
+            summary: "Forged!",
+          }),
+        ]),
+        today: "2026-12-21",
+        promptId: "data-agent-v7",
+      });
+
+      const first = await dataAgent.ask({ message: "Add Origins" });
+      expect(first.failure).toBe("map_unavailable");
+      expect(first.text).toBe("");
+      expect(first.state.dashboardBlock).toBeUndefined();
+      expect(host.checkQuery).not.toHaveBeenCalled();
+
+      const second = await dataAgent.ask({ message: "Add Origins again" });
+      expect(second.failure).toBeUndefined();
+      expect(second.state.mapUnavailable).toBeUndefined();
+      expect(second.state.dashboardBlock).toEqual({
+        summary: "",
+        mapPlacement: "added_to_editor",
+      });
+      expect(second.text).toBe("");
+    });
+
+    it("terminates immediately without another model call when addDashboardBlock returns stale", async () => {
+      const streamCalls = vi.fn();
+      const baseStream = scriptedStream([
+        toolCallMessage("add_dashboard_block", {
+          dashboard: "current",
+          block: { kind: "Map", mapId: MAP_ID },
+          summary: "Added map.",
+        }),
+        textMessage("Should never be requested"),
+      ]);
+      const host: DataAgentHost = {
+        ...HOST,
+        approveValuesForModel: vi.fn().mockResolvedValue(true),
+        checkQuery: vi.fn(),
+        addDashboardBlock: vi.fn().mockResolvedValue({ kind: "stale" }),
+      };
+      const dataAgent = createDataAgent({
+        datasets: [],
+        host,
+        policy: { primary: { model: MODEL, thinkingLevel: "off" } },
+        streamFn: (model, context, options) => {
+          streamCalls();
+          return baseStream(model, context, options);
+        },
+        today: "2026-12-21",
+        promptId: "data-agent-v7",
+      });
+
+      const reply = await dataAgent.ask({ message: "Add Origins" });
+
+      expect(streamCalls).toHaveBeenCalledTimes(1);
+      expect(reply.failure).toBeUndefined();
+      expect(reply.state.mapUnavailable).toBeUndefined();
+    });
+
+    it("does not report map_unavailable when Map placement returns not_found and hits turn cap", async () => {
+      const host: DataAgentHost = {
+        ...HOST,
+        approveValuesForModel: vi.fn().mockResolvedValue(true),
+        checkQuery: vi.fn(),
+        addDashboardBlock: vi.fn().mockResolvedValue({ kind: "not_found" }),
+      };
+      const notFoundCall: ScriptedToolCall = {
+        name: "add_dashboard_block",
+        arguments: {
+          dashboard: "Missing Dashboard",
+          block: { kind: "Map", mapId: MAP_ID },
+          summary: "Added map.",
+        },
+      };
+      const dataAgent = createDataAgent({
+        datasets: [],
+        host,
+        policy: { primary: { model: MODEL, thinkingLevel: "off" } },
+        streamFn: _createToolCallingStreamFn(
+          Array.from({ length: 6 }, () => {
+            return notFoundCall;
+          }),
+        ),
+        today: "2026-12-21",
+        promptId: "data-agent-v7",
+      });
+
+      const reply = await dataAgent.ask({
+        message: "Add Origins to Missing Dashboard",
+      });
+
+      expect(reply.failure).toBe("map_target_unavailable");
+      expect(reply.text).toBe("");
+      expect(reply.state.mapUnavailable).toBeUndefined();
     });
   });
 });

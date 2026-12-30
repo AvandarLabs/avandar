@@ -1,45 +1,84 @@
-import { Motion } from "../../../motion";
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getLeadingGroups } from "./pickerBoardHelpers";
+import { PICKER_CUES } from "./pickerCues.constants";
 import { PickerFrequencyBay } from "./PickerFrequencyBay/PickerFrequencyBay";
+import { PickerOrderLabels } from "./PickerOrderLabels";
+import {
+  getPickerLanesBottom,
+  getPickerTripsFromInput,
+} from "./pickerTripHelpers";
 import type { PickerValueGroup } from "./getPickerGroupsFromInput";
 import type { Input } from "./GroupedValuePicker.schema";
+import type { PickerBoard } from "./pickerBoardHelpers";
+import type { PickerContact, PickerTrip } from "./pickerTripHelpers";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
-  groups: readonly PickerValueGroup[];
+  board: PickerBoard;
   frame: number;
   accent: string;
 };
-/** Frames the bays take to fade in. */
-const BAY_FRAMES = 14;
-/** Disjoint frequency bays retain full group labels and counted value marks. */
+
+/** Where and when each copy of one group lands. */
+function _getContacts({
+  input,
+  trips,
+  group,
+}: Readonly<{
+  input: Input;
+  trips: readonly PickerTrip[];
+  group: PickerValueGroup;
+}>): PickerContact[] {
+  return trips
+    .filter(({ index }) => {
+      return input.observations[index].value === group.value;
+    })
+    .map(({ y, land }) => {
+      return { y, frame: land.to };
+    });
+}
+
+/**
+ * The groups of a count and the order they stand in. The bays wait empty. Each
+ * one counts a copy on the frame it lands.
+ */
 export function PickerModeGroups({
   input,
-  groups,
+  board,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const { groups } = board;
+  const trips = getPickerTripsFromInput({ input, groups, motion });
+  const leading = getLeadingGroups(groups);
   return (
-    <g
-      opacity={Motion.ramp({
-        frame,
-        at: 56,
-        dur: motion.scale(BAY_FRAMES),
-        easing: motion.reveal.easing,
-      })}
+    <CueFadeIn
+      frame={frame}
+      cue={PICKER_CUES.board}
+      last={PICKER_CUES.openingEnd}
+      step="reveal"
     >
-      {groups.map((group) => {
+      {groups.map((group, rank) => {
         return (
           <PickerFrequencyBay
             key={String(group.value)}
-            {...{ input, frame, accent, tokens, scales, motion, group }}
+            {...{ input, frame, accent, board, group }}
+            contacts={_getContacts({ input, trips, group })}
+            isWinner={rank === 0}
+            isTied={leading.length > 1 && leading.includes(group)}
           />
         );
       })}
-    </g>
+      {/* One group alone has no order. */}
+      {groups.length > 1 ? (
+        <PickerOrderLabels
+          {...{ frame, leading }}
+          bottom={Math.max(board.bottom, getPickerLanesBottom(trips.length))}
+        />
+      ) : null}
+    </CueFadeIn>
   );
 }

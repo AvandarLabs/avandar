@@ -1,21 +1,32 @@
 import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { type getMarketPayment } from "./marketScheduleHelpers";
+import { VendorReach } from "./VendorReach";
 import type { ReactNode } from "react";
 
-type Props = { accent: string };
+type Props = {
+  accent: string;
+  frame: number;
+  payment: ReturnType<typeof getMarketPayment>;
+};
 
 /** The shelf, the retailer behind it, and the shopper's basket. */
-export function MarketScenery({ accent }: Readonly<Props>): ReactNode {
+export function MarketScenery({
+  accent,
+  frame,
+  payment,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const isVendorReaching = frame >= payment.departure;
   return (
     <>
-      <SketchedShape
+      <SteadyShape
         shape={{ kind: "path", d: "M40 288 H922 M40 288 V304 M922 288 V304" }}
         profile={tokens.sketch.shape}
         stroke={tokens.color.line}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+        strokeWidth={Math.min(6, scales.stroke(tokens.stroke.emphasis))}
         fill="none"
       />
       <PersonGlyph
@@ -24,15 +35,17 @@ export function MarketScenery({ accent }: Readonly<Props>): ReactNode {
         size={52}
         role="worker"
         color={tokens.color.accentAlt}
+        omittedArms={isVendorReaching ? "left" : undefined}
       />
-      <SketchedShape
+      {isVendorReaching ? <VendorReach {...{ frame, payment }} /> : null}
+      <SteadyShape
         shape={{
           kind: "path",
-          d: "M285 399 L300 465 H553 L568 399 M302 399 Q426 320 550 399",
+          d: "M304 390 L319 461 H572 L587 390",
         }}
         profile={tokens.sketch.shape}
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={Math.min(6, scales.stroke(tokens.stroke.default))}
         fill="none"
       />
     </>

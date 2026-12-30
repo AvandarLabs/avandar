@@ -118,6 +118,7 @@ test("nested renderer, local geography, assets and shared motion edits invalidat
 });
 
 [
+  "src/textMetrics/compatibility/ClassicTextMetrics/ClassicTextMetrics.ts",
   "scripts/showcase/renderFilm.ts",
   "scripts/showcase/getDeliveryThemeFromFilm/getDeliveryThemeFromFilm.ts",
   "scripts/showcase/ShowcaseFilms/ShowcaseFilms.ts",

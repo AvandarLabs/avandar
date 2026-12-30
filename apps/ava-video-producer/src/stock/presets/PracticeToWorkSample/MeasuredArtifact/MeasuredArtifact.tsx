@@ -44,6 +44,10 @@ export function MeasuredArtifact({
       <MeasurementMark
         input={input}
         progress={progress}
+        offset={{ x, y }}
+        panelRadius={scales.corner(
+          material === "fabric" ? FABRIC_CORNER : SHEET_CORNER,
+        )}
         isPractice={isPractice}
         accent={accent}
       />

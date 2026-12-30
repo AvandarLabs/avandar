@@ -1,32 +1,30 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CargoShape } from "../cargoLook/CargoShape";
+import { useCargoFaces } from "../cargoLook/useCargoFaces";
 import type { ReactNode } from "react";
 
+const HULL = "M-131 -15 H103 L80 20 H-106 Z M-123 -15 V-46 H-98 V-15";
+const WAVES =
+  "M-136 30 Q-106 20 -76 30 Q-46 40 -16 30 Q14 20 44 30 Q74 40 104 30";
+
 type Props = { accent: string };
-/** Water transport silhouette. */
+
+/** A boat with its cabin behind a deck for the whole load, and its water. */
 export function Boat({ accent }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { accentAlt } = GraphicThemeHooks.useGraphicTokens().color;
+  const { surface } = useCargoFaces();
   return (
     <>
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: "M-100 -15 H100 L75 20 H-75 Z M-90 -15 V-46 H-55 V-15",
-        }}
-        profile={tokens.sketch.shape}
-        fill={tokens.color.surface}
-        stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+      <CargoShape
+        part="carrier"
+        shape={{ kind: "path", d: HULL }}
+        fill={surface}
+        color={accent}
       />
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: "M-115 30 Q-85 20 -55 30 T5 30 T65 30 T120 30",
-        }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={tokens.color.accentAlt}
+      <CargoShape
+        part="water"
+        shape={{ kind: "path", d: WAVES }}
+        color={accentAlt}
       />
     </>
   );

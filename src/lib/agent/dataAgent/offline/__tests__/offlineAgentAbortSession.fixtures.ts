@@ -100,7 +100,7 @@ async function _startDeferredAsk(options: {
   model.state.answerCount = 0;
   const controller = new AbortController();
   const pending = agent
-    .ask(_dashboardMessage(surface), { signal: controller.signal })
+    .ask({ message: _dashboardMessage(surface), signal: controller.signal })
     .then(
       (reply): OfflineAskSettlement => {
         return { reply, error: undefined };
@@ -139,9 +139,9 @@ function _sessionControls(options: {
     successor: async (): Promise<DataAgentReply> => {
       model.state.stage = "successor";
       model.state.answerCount = 0;
-      return agent.ask(
-        `<current_page>Unchanged since the last message.</current_page>\n\n<attached>Unchanged since the last message.</attached>\n\n${SESSION_QUESTIONS.successor}`,
-      );
+      return agent.ask({
+        message: `<current_page>Unchanged since the last message.</current_page>\n\n<attached>Unchanged since the last message.</attached>\n\n${SESSION_QUESTIONS.successor}`,
+      });
     },
   };
 }
@@ -153,7 +153,7 @@ export async function prepareHandedOffSession(
   const model = makeHandedOffModel(options);
   const host = createHost();
   const agent = _createSessionAgent({ host, model });
-  await agent.ask(SESSION_QUESTIONS.kept);
+  await agent.ask({ message: SESSION_QUESTIONS.kept });
   const keptTranscript = structuredClone(agent.agent.state.messages);
   const firstAnswer = model.requests.find(propEq("modelId", "answer-model"))!;
   const deferred = await _startDeferredAsk({

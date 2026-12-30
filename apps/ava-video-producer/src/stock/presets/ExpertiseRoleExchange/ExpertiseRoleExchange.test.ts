@@ -52,16 +52,17 @@ test("expert changes move the demonstrating hand while identity labels stay atta
         markup,
         marker: "demonstration-tool",
       });
+      const heldAt = ["data-hold-x", "data-hold-y"].map((name) => {
+        return SvgAttributes.getNumberFromMarkup({ attributes: tool, name });
+      });
       assert.ok(
         hand.includes(`data-person-id="${input.topics[topicIndex].expertId}"`),
       );
-      assert.equal(
-        SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cx" }),
-        SvgAttributes.getNumberFromMarkup({ attributes: tool, name: "x" }),
-      );
-      assert.equal(
-        SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cy" }),
-        SvgAttributes.getNumberFromMarkup({ attributes: tool, name: "y" }),
+      assert.deepEqual(
+        ["cx", "cy"].map((name) => {
+          return SvgAttributes.getNumberFromMarkup({ attributes: hand, name });
+        }),
+        heldAt,
       );
       input.people.forEach((person) => {
         const personGroup = markup
@@ -92,9 +93,9 @@ function _getVisibleTexts({
       return [person.label, ...(input.showJobRoles ? [person.roleLabel] : [])];
     }),
     input.labels.example,
-    ...(frame >= 35
+    ...((frame >= 35 && frame < 104) || frame >= 107
       ? [
-          input.topics[frame < 83 ? 0 : 1].label,
+          input.topics[frame < 107 ? 0 : 1].label,
           input.labels.demonstrates,
           input.labels.learns,
         ]
@@ -140,13 +141,10 @@ const options = {
 } satisfies PresetAssertions<Input>;
 registerStockPresetAssertions(options);
 registerStockTextLayoutAssertions(options);
-test("both hands meet the moving tool during its handoff", () => {
+test("both hands meet at the grip of the board during its handoff", () => {
   [DEFAULT_INPUT, fixtures[3].input].forEach((input) => {
     const markup = render({ frame: 93, input: input });
-    const tool = SvgAttributes.fromMarker({
-      markup,
-      marker: "demonstration-tool",
-    });
+    const grip = SvgAttributes.fromMarker({ markup, marker: "grip" });
     const hands = [
       ...markup.matchAll(/<circle data-transfer-hand="true"[^>]*>/g),
     ];
@@ -154,11 +152,11 @@ test("both hands meet the moving tool during its handoff", () => {
     hands.forEach(([attributes]) => {
       assert.equal(
         SvgAttributes.getNumberFromMarkup({ attributes, name: "cx" }),
-        SvgAttributes.getNumberFromMarkup({ attributes: tool, name: "x" }),
+        SvgAttributes.getNumberFromMarkup({ attributes: grip, name: "cx" }),
       );
       assert.equal(
         SvgAttributes.getNumberFromMarkup({ attributes, name: "cy" }),
-        SvgAttributes.getNumberFromMarkup({ attributes: tool, name: "y" }),
+        SvgAttributes.getNumberFromMarkup({ attributes: grip, name: "cy" }),
       );
     });
   });
@@ -194,7 +192,7 @@ test("supplied multilingual prose and literal punctuation remain unchanged", () 
   const supplied = { ...DEFAULT_INPUT, closingLabel: "R&D <x>\t界\n👩‍🔬" };
   assert.deepEqual(inputSchema.parse(supplied), supplied);
   assert.ok(
-    render({ frame: 90, input: supplied }).includes(
+    render({ frame: 150, input: supplied }).includes(
       'aria-label="R&amp;D &lt;x&gt;\t界\n👩‍🔬"',
     ),
   );

@@ -1,52 +1,34 @@
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ReunionGroupCaption } from "./ReunionGroupCaption";
 import { ReunionInvitation } from "./ReunionInvitation/ReunionInvitation";
 import { ReunionMember } from "./ReunionMember/ReunionMember";
-import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "./VoluntaryFamilyReunion.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = GraphicProps & { input: Input };
-
 type Props = {
-  input: Readonly<ParentProps>["input"];
-  frame: Readonly<ParentProps>["frame"];
-  accent: Readonly<ParentProps>["accent"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  group: Readonly<ParentProps>["input"]["groups"][number];
+  input: Input;
+  frame: number;
+  accent: string;
   groupIndex: number;
 };
 
-/** Renders the invitation and group members in authored paint order. */
-export function InvitationAndGroupMembers(options: Readonly<Props>): ReactNode {
+/** One group: its name, its invitation, and everybody in front of that. */
+export function InvitationAndGroupMembers({
+  accent,
+  ...group
+}: Readonly<Props>): ReactNode {
+  const { highlight } = GraphicThemeHooks.useGraphicTokens().color;
+  const { input, groupIndex } = group;
+  const color = groupIndex === 0 ? accent : highlight;
   return (
-    <>
-      <ReunionInvitation
-        input={options.input}
-        groupIndex={options.groupIndex}
-        frame={options.frame}
-        accent={
-          options.groupIndex === 0
-            ? options.accent
-            : options.tokens.color.highlight
-        }
-      />
-      {options.group.members.map((member, index) => {
+    <g>
+      <ReunionGroupCaption {...{ input, groupIndex }} />
+      <ReunionInvitation {...group} accent={color} />
+      {input.groups[groupIndex].members.map(({ id }, index) => {
         return (
-          <ReunionMember
-            key={member.id}
-            member={member}
-            index={index}
-            groupIndex={options.groupIndex}
-            input={options.input}
-            frame={options.frame}
-            accent={
-              options.groupIndex === 0
-                ? options.accent
-                : options.tokens.color.highlight
-            }
-          />
+          <ReunionMember key={id} {...{ ...group, index }} accent={color} />
         );
       })}
-    </>
+    </g>
   );
 }

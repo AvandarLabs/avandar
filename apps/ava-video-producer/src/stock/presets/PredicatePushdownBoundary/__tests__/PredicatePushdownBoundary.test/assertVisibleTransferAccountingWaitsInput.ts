@@ -24,7 +24,7 @@ export function assertVisibleTransferAccountingWaitsInput(
   const numSelected = input.rows.filter((row) => {
     return row.value >= input.predicate.threshold;
   }).length;
-  [36, 90, 95, 118, 138, 139, 150].forEach((frame) => {
+  [36, 86, 87, 105, 106, 117, 118, 150].forEach((frame) => {
     return _assertVisibleTransferAccountingWaitsFrame({
       frame,
       input,

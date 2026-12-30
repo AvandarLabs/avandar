@@ -33,7 +33,8 @@ function _getRestingPose(
 }
 /**
  * Which headline is on screen and its opacity. Each headline dissolves out
- * over the press duration, ending where the next one starts.
+ * over the press duration, ending where the next one starts, or on its own
+ * `until` when that comes first.
  */
 function _getActiveHeadline({
   frame,
@@ -43,6 +44,7 @@ function _getActiveHeadline({
   frame: number;
   headlines: ReadonlyArray<{
     atFrame: number;
+    until?: number;
   }>;
   stage?: WindowStage;
 }>): {
@@ -52,17 +54,15 @@ function _getActiveHeadline({
   const index = headlines.reduce((latest, headline, position) => {
     return position > 0 && headline.atFrame <= frame ? position : latest;
   }, 0);
-  const nextHeadline = headlines[index + 1];
+  const end = Math.min(
+    headlines[index]?.until ?? Infinity,
+    headlines[index + 1]?.atFrame ?? Infinity,
+  );
   const { motion } = stage;
   const fade = motion.press.duration;
-  const opacity = nextHeadline
-    ? 1 -
-      motion.ramp(
-        frame,
-        nextHeadline.atFrame - fade,
-        fade,
-        motion.dissolve.easing,
-      )
+  // Nothing replaces the last headline, and a stopped tempo never fades one.
+  const opacity = Number.isFinite(end - fade)
+    ? 1 - motion.ramp(frame, end - fade, fade, motion.dissolve.easing)
     : 1;
   return { index, opacity };
 }

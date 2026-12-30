@@ -1,6 +1,14 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable",
+      "ES2023.Intl",
+      "ES2024.Collection",
+      "ES2024.Promise"
+    ],
     "types": ["node"]
   },
   "include": ["scripts", "tests", "capture-flows", "src/yaml.d.ts"]

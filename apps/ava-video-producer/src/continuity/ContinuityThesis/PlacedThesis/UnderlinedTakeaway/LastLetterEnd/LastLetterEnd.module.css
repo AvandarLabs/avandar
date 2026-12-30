@@ -1,0 +1,4 @@
+/* Spacing behind the last letter would carry the line on past it. */
+.lastLetterEnd {
+  letter-spacing: normal;
+}

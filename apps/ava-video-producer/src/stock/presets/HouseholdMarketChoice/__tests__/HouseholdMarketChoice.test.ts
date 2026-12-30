@@ -52,12 +52,24 @@ test("changed market hold frame has two basket items and zero remaining balance"
   assert.match(markup, /data-balance="0"/);
 });
 
-function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
+function _getVisibleTexts({
+  input,
+  frame,
+}: Readonly<{ input: Input; frame: number }>): string[] {
   return [
     input.scenarioCaption,
     ...input.products.map(prop("label")),
     ...Object.entries(input.labels).flatMap(([key, label]) => {
-      return key === "remaining" && !input.showRemainingBalance ? [] : [label];
+      if (
+        (key === "remaining" && !input.showRemainingBalance) ||
+        (key === "tender" && frame < 87)
+      ) {
+        return [];
+      }
+      if (key === "remaining" && label === DEFAULT_INPUT.labels.remaining) {
+        return [frame >= 132 ? "Credits kept for later" : "Available credits"];
+      }
+      return [label];
     }),
   ];
 }
@@ -99,7 +111,7 @@ test("only chosen physical products leave the shelf and their journey clears par
           assert.equal(x, 120 + index * 176);
           assert.equal(y, 260);
         }
-        if (y + 24 > 326 && y - 24 < 385) {
+        if (y + 24 > 351 && y - 24 < 402) {
           assert.ok(
             x - 23 >= 275 && x + 23 <= 700,
             `product overlaps role copy at ${x},${y}, frame ${frame}`,
@@ -187,10 +199,10 @@ test("shopper reaches only for chosen products, carries them by hand and release
   fixtures.forEach(({ input }) => {
     const selected = input.products.filter(prop("chosen"));
     selected.forEach((product, ordinal) => {
-      const start = 34 + ordinal * 24;
+      const start = 33 + ordinal * 18;
       const before = _render({ frame: start - 2, input });
       const during = _render({ frame: start + 9, input });
-      const released = _render({ frame: start + 19, input });
+      const released = _render({ frame: start + 17, input });
       const hand = during.match(/<circle\b[^>]*\bdata-market-hand[^>]*>/);
       const arm = during.match(/<path\b[^>]*\bdata-market-arm[^>]*>/);
       const item = [
@@ -223,17 +235,38 @@ test("shopper reaches only for chosen products, carries them by hand and release
 
 registerMarketActionAssertions(_render);
 
-test("the shopper holds the authored tender in the free hand while choosing products", () => {
-  fixtures.forEach(({ input }) => {
-    const markup = _render({ frame: 43, input });
-    const arm = markup.match(
-      /<path\b(?=[^>]*\bdata-market-arm)[^>]*\sd="M([^ ]+) ([^ ]+)/,
+test("basket prices and the single tender change ownership at painted contacts", () => {
+  const input = inputSchema.parse(DEFAULT_INPUT);
+  const opening = _render({ frame: 28, input });
+  assert.match(opening, /data-total="0"/);
+  assert.match(opening, /data-balance="8"/);
+  assert.doesNotMatch(opening, /data-tender=/);
+  [
+    [47, 0, 2],
+    [65, 2, 5],
+  ].forEach(([dock, before, after]) => {
+    assert.match(
+      _render({ frame: dock - 0.25, input }),
+      new RegExp(`data-total="${before}"`),
     );
-    const tender = markup.match(
-      /<g data-tender="[^"]*"[^>]*transform="translate\(([^ ]+) ([^)]+)\)"/,
+    assert.match(
+      _render({ frame: dock, input }),
+      new RegExp(`data-total="${after}"`),
     );
-    assert.ok(arm && tender);
-    assert.equal(Number(tender[1]), Number(arm[1]) + 45);
-    assert.equal(Number(tender[2]), Number(arm[2]) + 10);
+  });
+  assert.doesNotMatch(_render({ frame: 86.75, input }), /data-tender=/);
+  [
+    [87, "shopper", 8],
+    [131.75, "transfer", 8],
+    [132, "retailer", 3],
+    [132.25, "retailer", 3],
+  ].forEach(([frame, owner, balance]) => {
+    const markup = _render({ frame: Number(frame), input });
+    assert.equal((markup.match(/data-tender=/g) ?? []).length, 1);
+    assert.match(
+      markup,
+      new RegExp(`data-tender="voucher"[^>]*data-owner="${owner}"`),
+    );
+    assert.match(markup, new RegExp(`data-balance="${balance}"`));
   });
 });

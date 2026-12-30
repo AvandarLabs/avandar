@@ -11,19 +11,20 @@ export function assertConcentratedInstallationsTileTheirLeft({
   right,
   width,
   footprint,
-  index,
+  groundY,
 }: Readonly<AssertConcentratedInstallationsTileTheirLeftOptions>): void {
   assert.ok(left >= right - 1e-9);
   assert.ok(left + width <= 885 + 1e-9);
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: footprint, name: "y" }),
-    165 + index * 65,
-  );
+  const y = SvgAttributes.getNumberFromMarkup({
+    attributes: footprint,
+    name: "y",
+  });
+  assert.equal(y, groundY);
   assert.equal(
     SvgAttributes.getNumberFromMarkup({
       attributes: footprint,
       name: "height",
     }),
-    36,
+    30,
   );
 }

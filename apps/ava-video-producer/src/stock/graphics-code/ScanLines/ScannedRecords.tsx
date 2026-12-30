@@ -2,6 +2,7 @@ import { getStockDisplayCopyFromDescriptor } from "../../copy/getStockDisplayCop
 import { Panel } from "../../graphics-common/Panel";
 import { Pill } from "../../graphics-common/Pill";
 import { LEGACY_DISPLAY_COPY } from "../../presets/legacy/legacyDisplayCopy";
+import { RECORDS_PANEL } from "./ScanLines.constants";
 import { ScanRow } from "./ScanRow";
 import type { ScannedRecordsData } from "./ScanLines.types";
 import type { ReactNode } from "react";
@@ -13,6 +14,10 @@ export function ScannedRecords(options: Readonly<Props>): ReactNode {
   return (
     <>
       <Pill
+        fit={{
+          slotId: "displayCopy.sampleRecords",
+          fieldPath: ["displayCopy", "sampleRecords"],
+        }}
         x={744}
         y={44}
         width={152}
@@ -21,13 +26,7 @@ export function ScannedRecords(options: Readonly<Props>): ReactNode {
         })}
         color={options.accent}
       />
-      <Panel
-        x={153}
-        y={142}
-        width={691}
-        height={344}
-        radius={options.corner.card}
-      />
+      <Panel {...RECORDS_PANEL} radius={options.corner.card} />
       {options.fields.map((row, i) => {
         return (
           <ScanRow

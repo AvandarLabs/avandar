@@ -1,34 +1,36 @@
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { FolioBody } from "./FolioBody";
 import { FolioCopies } from "./FolioCopies";
-import { FolioCover } from "./FolioCover";
-import type { getTransferSceneFromFrame } from "./getTransferSceneFromFrame";
+import { FolioCover, type FolioOutline } from "./FolioCover";
+import { TRANSFER_LAYOUT } from "./PortableWorkTransfer.constants";
+import type { TransferScene } from "./getTransferSceneFromFrame";
 import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode } from "react";
 
 type Props = {
+  id: string;
   input: Input;
-  scene: ReturnType<typeof getTransferSceneFromFrame>;
-  frame: number;
+  scene: TransferScene;
   accent: string;
 };
+
 /**
- * A single folio keeps its load rigid during travel and opens only if accepted.
+ * The one folio that carries the copies. It travels closed with its load
+ * fixed inside, and opens in Tool B only if the work is accepted.
  */
 export function TransferFolio({
+  id,
   input,
   scene,
-  frame,
   accent,
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const body = {
-    x: scene.folioX,
-    y: 198,
-    width: 264,
-    height: input.artifacts.length * 86 + 10,
+  const { folio, row } = TRANSFER_LAYOUT;
+  const { folioX } = scene;
+  const outline = {
+    y: folio.top,
+    height: input.artifacts.length * row.pitch + 10,
     rx: scales.corner(tokens.corner.cell),
     fill: tokens.color.elevated,
     stroke: tokens.color.highlight,
@@ -36,20 +38,19 @@ export function TransferFolio({
   };
   return (
     <g>
-      <StockRect data-folio="one" {...body} />
-      <SketchedShape
-        shape={{ kind: "path", d: `M${scene.folioX + 100} 198 v-14 h50 v14` }}
-        profile={tokens.sketch.shape}
-        fill="none"
-        stroke={tokens.color.highlight}
-        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+      <FolioBody folioX={folioX} outline={outline} />
+      <FolioCopies
+        id={id}
+        input={input}
+        scene={scene}
+        bodyHeight={outline.height}
+        accent={accent}
       />
-      <FolioCopies input={input} scene={scene} frame={frame} accent={accent} />
       <FolioCover
         input={input}
-        folioX={scene.folioX}
-        opening={scene.opening}
-        frame={frame}
+        folioX={folioX}
+        coverage={scene.coverage}
+        outline={outline}
       />
     </g>
   );

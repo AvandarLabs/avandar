@@ -1,4 +1,5 @@
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText.ts";
+import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage.ts";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken.ts";
 
 const EXCERPT_LIMIT = 2000;
@@ -33,18 +34,6 @@ function _textParts(content: unknown): string {
     .join("\n");
 }
 
-function _latest({
-  messages,
-  role,
-}: {
-  messages: readonly ExcerptMessage[];
-  role: string;
-}): ExcerptMessage | undefined {
-  return messages.findLast((message) => {
-    return message.role === role;
-  });
-}
-
 /**
  * The user and assistant text a title model may see.
  *
@@ -58,13 +47,20 @@ export function buildChatSessionTitleExcerpt(options: {
   mask: (text: string) => string;
   offlineAnswerText: string;
 }): string {
-  const user = _latest({ messages: options.messages, role: "user" });
-  const assistant = _latest({
+  const kept = HostedUserMessage.filterMessages({
     messages: options.messages,
-    role: "assistant",
+    getText: (message) => {
+      return _textParts(message.content);
+    },
   });
+  const user = kept.findLast((entry) => {
+    return entry.message.role === "user";
+  });
+  const assistant = kept.findLast((entry) => {
+    return entry.message.role === "assistant";
+  })?.message;
   const userText = options.mask(
-    ChatMentionToken.toModelText(_textParts(user?.content), (ref) => {
+    ChatMentionToken.toModelText(user?.text ?? "", (ref) => {
       return ref.gadgetType;
     }),
   );

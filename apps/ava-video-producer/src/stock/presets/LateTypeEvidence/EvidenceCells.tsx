@@ -1,8 +1,10 @@
-import { StockRect } from "../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { EvidenceOutputCell } from "./EvidenceOutputCell";
-import { EvidenceSourceCell } from "./EvidenceSourceCell/EvidenceSourceCell";
+import { EvidenceCopies } from "./EvidenceCopies";
+import { EvidenceOriginal } from "./EvidenceOriginal";
+import { EvidenceSlots } from "./EvidenceSlots";
+import { useValueType } from "./useValueType";
+import { WaitingPanel } from "./WaitingPanel";
 import type { Input } from "./LateTypeEvidence.schema";
+import type { EvidenceCopy } from "./useEvidenceCopies";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -10,48 +12,35 @@ type Props = {
   frame: number;
   accent: string;
   background: string;
+  copies: readonly EvidenceCopy[];
 };
 
-/** Two separate column slots retain all authored rows through type review. */
+/** Both columns: the values as they were typed, and a copy of each. */
 export function EvidenceCells({
   input,
   frame,
   accent,
   background,
+  copies,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const { values, policy } = input;
+  const type = useValueType(values);
   return (
     <g>
-      {input.values.map((value, index) => {
+      <EvidenceSlots numRows={values.length} background={background} />
+      {policy === "hold-for-review" ? (
+        <WaitingPanel numRows={values.length} {...{ frame, accent }} />
+      ) : undefined}
+      {values.map((value, index) => {
         return (
-          <g key={`${index}:${value}`}>
-            <StockRect
-              x={64}
-              y={225 + index * 50}
-              width={330}
-              height={42}
-              fill="none"
-              stroke={tokens.color.line}
-            />
-            <StockRect
-              x={540}
-              y={225 + index * 50}
-              width={330}
-              height={42}
-              fill="none"
-              stroke={tokens.color.line}
-            />
-            <EvidenceSourceCell input={input} index={index} frame={frame} />
-            <EvidenceOutputCell
-              input={input}
-              index={index}
-              frame={frame}
-              accent={accent}
-              background={background}
-            />
-          </g>
+          <EvidenceOriginal
+            key={`${index}:${value}`}
+            {...{ input, index, frame, type }}
+            copy={copies[index]}
+          />
         );
       })}
+      <EvidenceCopies {...{ input, frame, accent, background, type, copies }} />
     </g>
   );
 }

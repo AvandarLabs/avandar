@@ -4,6 +4,11 @@ import test from "node:test";
 import { prop } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { StockGraphic } from "../../../stock/StockGraphic/StockGraphic";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { ContactWindowOverlap } from "./ContactWindowOverlap";
 import {
   DEFAULT_INPUT,
@@ -110,6 +115,9 @@ test("partial, containing and exact intersections have correct geometry while en
     [469, 469, 469],
   );
   assert.equal((markup.match(/data-state="none"/g) ?? []).length, 2);
+  assert.match(markup, /<text data-overlap-count="0"[^>]*>3\/6<\/text>/u);
+  assert.match(markup, /<text data-overlap-count="1"[^>]*>2\/6<\/text>/u);
+  assert.match(markup, /<text data-overlap-count="2"[^>]*>1\/6<\/text>/u);
   assert.equal((markup.match(/data-state="unknown"/g) ?? []).length, 1);
   assert.doesNotMatch(
     _render({ frame: 150, input: fixtures[1].input }),
@@ -127,4 +135,75 @@ test("partial, containing and exact intersections have correct geometry while en
     _render({ frame: 150, input: { ...input, showOverlapFractions: false } }),
     /data-overlap-count=/,
   );
+});
+
+const UNBOUNDED_NATIVE_CASES = [
+  {
+    role: "body",
+    size: "355",
+    expected: [
+      [
+        "ledger.2.count",
+        /<text data-overlap-count="2" x="642" y="490"[^>]*font-family="Arial, sans-serif"[^>]*font-size="355">1\/4<\/text>/u,
+      ],
+    ],
+  },
+  {
+    role: "label",
+    size: "2000",
+    expected: [
+      ["records.count", /<text x="32" y="140"[^>]*font-size="2000">4<\/text>/u],
+    ],
+  },
+  {
+    role: "data",
+    size: "2000",
+    expected: [
+      ["axis.start", /<text x="280" y="170"[^>]*font-size="2000">0<\/text>/u],
+      [
+        "axis.end",
+        /<text x="910" y="170"[^>]*font-size="2000" text-anchor="end">10<\/text>/u,
+      ],
+    ],
+  },
+] as const;
+
+UNBOUNDED_NATIVE_CASES.forEach(({ role, size, expected }) => {
+  test(`Classic Contact admits and paints unbounded native ${role} text`, () => {
+    const request = { preset: "contact-window-overlap" } as const;
+    const theme = VideoThemeSnapshots.fromLibrary({
+      library: BUILT_IN_VIDEO_THEMES,
+      themeId: "classic",
+      patches: [
+        {
+          other: {
+            video: { semantic: { text: { graphic: { [role]: { size } } } } },
+          },
+        },
+      ],
+    });
+    const source = VideoThemeSnapshots.toSource({
+      snapshot: theme,
+      overrideIds: [request.preset],
+    });
+    const markup = renderToStaticMarkup(
+      createElement(VideoThemeProvider, {
+        source,
+        element: "none",
+        children: createElement(StockGraphic, { ...request, frame: 150 }),
+      }),
+    );
+    expected.forEach(([, paint]) => {
+      assert.match(markup, paint);
+    });
+    const report = getStockRequestTextFitReport({ request, theme });
+    assert.equal(report.ok, true, JSON.stringify(report.issues));
+    expected.forEach(([slotId]) => {
+      assert.equal(
+        report.layouts[`stock:contact-window-overlap::${slotId}`]?.slot.role
+          .fontId,
+        "arial",
+      );
+    });
+  });
 });

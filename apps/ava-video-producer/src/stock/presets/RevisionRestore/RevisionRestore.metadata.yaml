@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.revision-restore.description
   message:
-    A chosen earlier version returns as an aligned impression over the current
-    document. Current content changes while every saved version remains visible on the
-    history rail.
+    A chosen earlier version's outline leaves its saved card and closes around the
+    current document. The whole document then changes to that version in one step,
+    while every saved version stays in the history.
 category:
   id: motionAtlas.revision-restore.category
   message: History and recovery
@@ -19,18 +19,20 @@ prompt:
 creativeDirection:
   id: motionAtlas.revision-restore.creativeDirection
   message:
-    Reveal the current artifact and two to four labeled saved impressions. Select
-    the authored earlier revision, lift its impression from the optional local drawer,
-    and align it over the current document without moving historical snapshots. Between
-    frames 78..126 replace changed lines in place and clear their change notches. Hold
-    the restored document and complete history through frame 167, then fade to ground.
+    Show the current document above two to four saved versions, in a drawer or in a
+    recess in the margin. From frame 44 the chosen version's outline leaves its card,
+    runs up beside the history heading and closes around the document by frame 90. It
+    carries no copy and crosses none. On frame 91 every line and the status label
+    switch together and a mark lights up beside each changed line, so the document
+    never mixes two versions. The saved cards never move. Hold the restored
+    document, its outline, the marks and the complete history through frame 167,
+    then fade to ground.
 intent:
   id: motionAtlas.revision-restore.intent
   message: Show that a saved earlier state can become current without erasing the history.
 distinction:
   id: motionAtlas.revision-restore.distinction
-  message:
-    One restoration preset combines a local checkpoint impression with a selectable
+  message: One restoration preset combines a local checkpoint with a selectable
     history. Unlike status-cycle, content is reverted; unlike a destructive rewind,
     later saved versions stay on the rail.
 tags:
@@ -108,22 +110,26 @@ notFor:
       recovery process, version history, or guaranteed data durability.
 motionBeats:
   - startFrame: 12
-    endFrame: 60
+    endFrame: 43
     description:
       id: motionAtlas.revision-restore.motionBeats.0
       message: Reveal current contents and the complete saved history.
-  - startFrame: 60
-    endFrame: 78
+  - startFrame: 44
+    endFrame: 90
     description:
       id: motionAtlas.revision-restore.motionBeats.1
-      message: Lift the selected stored impression toward the artifact.
-  - startFrame: 78
-    endFrame: 126
+      message:
+        Carry the chosen version's outline from its card to the document, clear of all
+        copy.
+  - startFrame: 91
+    endFrame: 91
     description:
       id: motionAtlas.revision-restore.motionBeats.2
-      message: Replace changed lines in place and clear their notches.
-  - startFrame: 126
+      message:
+        Replace every line and the status in one step, and mark the lines that
+        changed.
+  - startFrame: 92
     endFrame: 167
     description:
       id: motionAtlas.revision-restore.motionBeats.3
-      message: Hold restored contents with every snapshot retained.
+      message: Hold restored contents and marks with every snapshot retained.

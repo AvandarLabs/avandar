@@ -1,9 +1,9 @@
 import { vi } from "vitest";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { loadWorkspaceDashboardCandidates } from "@/clients/dashboards/agentDashboards/agentDashboards";
+import { AgentDashboards } from "@/clients/dashboards/AgentDashboards/AgentDashboards";
 import { prepareTurnMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
-import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
+import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import { runDataAgentTurn } from "../runDataAgentTurn";
 import { makeAliasEditor } from "./runDataAgentTurn.aliasHistory.editor.fixtures";
@@ -125,7 +125,7 @@ function _installAliasContext(options: {
     app: "dashboard",
     dashboard: { id: DASHBOARD_ID, name: options.name, tiles: [] },
   });
-  vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValue(
+  vi.mocked(AgentDashboards.loadWorkspaceDashboardCandidates).mockResolvedValue(
     options.candidates ?? [{ id: DASHBOARD_ID, name: options.name }],
   );
 }
@@ -138,9 +138,12 @@ async function _executeAliasTool(options: {
   state: ReturnType<typeof createDataAgentRunState>;
 }> {
   const state = createDataAgentRunState();
-  const tool = createAddDashboardBlockTool(
-    createPartialDoubleForTest<QueryToolContext>({ host: options.host, state }),
-  );
+  const tool = createAddDashboardBlockTool({
+    context: createPartialDoubleForTest<QueryToolContext>({
+      host: options.host,
+      state,
+    }),
+  });
   const result = await tool.execute("adversarial-alias", {
     dashboard: options.script.requested,
     block: { kind: "HeadingBlock", text: "Notes" },
@@ -155,8 +158,8 @@ function _installAliasModel(script: AliasScriptState): void {
   createDataAgentMock.mockImplementation(() => {
     return { agent: { abort: vi.fn(), state: { messages: [] } }, ask: askMock };
   });
-  askMock.mockImplementation(async (prompt: string) => {
-    script.prompts.push(prompt);
+  askMock.mockImplementation(async ({ message }: { message: string }) => {
+    script.prompts.push(message);
     const host = createDataAgentMock.mock.calls.at(-1)![0]
       .host as DataAgentHost;
     return script.modelScript

@@ -4,8 +4,8 @@ name:
 description:
   id: motionAtlas.wide-table-to-observations.description
   message:
-    A wide table unfolds each measure column into its own observation row while
-    repeating the correct subject and preserving the measurement name and unit.
+    Each cell of a wide table becomes one row with its subject, measure, value and
+    unit, while the table stays in view. A missing value is kept or counted, never lost.
 category:
   id: motionAtlas.wide-table-to-observations.category
   message: Wide-to-long reshaping
@@ -22,11 +22,14 @@ creativeDirection:
   id: motionAtlas.wide-table-to-observations.creativeDirection
   message:
     960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-50 reveal a two-measure wide table. Frames 51-110
-    peel the measure columns into vertical strips, carrying a subject-key copy with each
-    cell. Frames 111-139 stack the strips as a long observation ledger with explicit
-    measure and unit columns. Hold the resolved relationship at frames 140-165, then
-    fade to the same opaque ground at 166-179. Reset is editorial.
+    0-31 show the wide table with its subjects, measures, units and small place numbers.
+    Frames 32-56 bring in the empty result under it, with its four heads, and mark the
+    first cell. Frames 57-110 give each cell its turn, one measure after the other. The
+    cell and its row light up together, and the row appears whole in its place. A missing
+    cell keeps a dashed row, or is crossed out in the table and gets none. The count of
+    missing cells appears at frame 111. Hold the table and its rows from frame 130, then
+    fade to the same opaque ground with the loop. Nothing travels or is stretched. Reset
+    is editorial.
 intent:
   id: motionAtlas.wide-table-to-observations.intent
   message: Explain a change in measurement grain while preserving values.
@@ -88,27 +91,28 @@ notFor:
       structural bounds, exact references and numeric/geometric rules.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 31
     description:
       id: motionAtlas.wide-table-to-observations.motionBeats.0
-      message: Reveal the context.
-  - startFrame: 13
-    endFrame: 50
+      message:
+        Read the wide table with its subjects, its measures and their units, and a
+        small place number in each cell. A missing value stands in a dashed box.
+  - startFrame: 32
+    endFrame: 56
     description:
       id: motionAtlas.wide-table-to-observations.motionBeats.1
-      message: Establish a two-measure wide table.
-  - startFrame: 51
+      message: Bring in the empty result with its four heads, and mark the first cell.
+  - startFrame: 57
     endFrame: 110
     description:
       id: motionAtlas.wide-table-to-observations.motionBeats.2
       message:
-        Peel measure strips into disjoint vertical lanes, then carry subject copies
-        horizontally into one long ledger.
+        Turn the cells into rows one after the other, measure by measure. Each cell
+        and its row answer together, and a cell that is left out gets no row.
   - startFrame: 111
     endFrame: 165
     description:
       id: motionAtlas.wide-table-to-observations.motionBeats.3
       message:
-        Hold explicit subject, measure, value and unit columns, optional source-cell
-        keys and the omission ledger including zero-output cases. The outer renderer
-        fades at 166..179.
+        Count the missing cells that are kept and left out beside the rows, and hold
+        the table and its rows together. The outer renderer fades with the loop.

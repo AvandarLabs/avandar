@@ -74,11 +74,13 @@ describe("dataAgentTurnHelpers adapter setup ownership", () => {
     async (phase) => {
       const datasets = _deferred<[]>();
       const page = _deferred<{ pageContext: AgentPageContext }>();
-      const ask = vi.fn().mockImplementation(async (text: string) => {
-        return {
-          text: text.includes("Newest") ? "Newest answer" : "Older answer",
-        };
-      });
+      const ask = vi
+        .fn()
+        .mockImplementation(async ({ message }: { message: string }) => {
+          return {
+            text: message.includes("Newest") ? "Newest answer" : "Older answer",
+          };
+        });
       const abort = vi.fn();
       createAgentOverride.mockReturnValue(
         createPartialDoubleForTest<DataAgentConversation["dataAgent"]>({

@@ -19,6 +19,7 @@ export function GraphNodeLabel({
         ...StageTheme.getStageTextStyle({
           role: cardTitle,
           fields: ["fontWeight", "lineHeight"],
+          sizePx: label.fontSize,
         }),
         overflowWrap: "anywhere",
       }}

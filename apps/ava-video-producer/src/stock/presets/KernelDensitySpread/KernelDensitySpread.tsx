@@ -1,57 +1,55 @@
-import { useId } from "react";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getKernelSamplesFromInput } from "./getKernelSamplesFromInput";
-import { KernelDensitySpreadLabels } from "./KernelDensitySpreadLabels/KernelDensitySpreadLabels";
-import { KernelField } from "./KernelField/KernelField";
-import { KernelLegendMaximum } from "./KernelLegendMaximum/KernelLegendMaximum";
-import { KernelLegendMinimum } from "./KernelLegendMinimum/KernelLegendMinimum";
+import { CellReading } from "./CellReading";
+import { getMarkedCellFromInput } from "./getMarkedCellFromInput";
+import { KERNEL_CUES } from "./kernelCues.constants";
+import { KernelField } from "./KernelField";
+import { KernelLabels } from "./KernelLabels";
+import { KernelRadius } from "./KernelRadius";
+import { KernelRims } from "./KernelRims";
+import { KernelScale } from "./KernelScale";
+import { MarkedCellOutline } from "./MarkedCellOutline";
+import { SourceMarks } from "./SourceMarks";
+import { useKernelState } from "./useKernelState";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./KernelDensitySpread.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/** Fixed observations and legend expose smoothing as a modeled quantity. */
+
+/**
+ * The same points under two smoothing radii. The points add up to one field,
+ * then the radius changes and the field with it. The points and the scale of
+ * the colors stay as they are, and one marked cell gives its value for both.
+ */
 export function KernelDensitySpread({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const { text } = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const data = text.graphic.data;
-  const body = text.graphic.body;
-  const legendId = useId();
-  const { radius } = getKernelSamplesFromInput({ input, frame, motion });
-  const qualifier =
-    "Zero modeled intensity does not establish zero population.";
+  const { points, gridSize, legendMaximum, showKernels, labels } = input;
+  const { radius, shares, cells } = useKernelState({ input, frame });
+  const marked = getMarkedCellFromInput(input);
   return (
-    <g data-legend-maximum={input.legendMaximum}>
-      <KernelField {...{ input, frame, accent }} />
-      <KernelDensitySpreadLabels {...{ input, radius, qualifier }} />
-      <defs>
-        <linearGradient id={legendId}>
-          <stop offset="0%" stopColor={accent} stopOpacity={0} />
-          <stop offset="100%" stopColor={accent} stopOpacity={1} />
-        </linearGradient>
-      </defs>
-      <rect
-        x={610}
-        y={290}
-        width={280}
-        height={12}
-        fill={`url(#${legendId})`}
-      />
-      <KernelLegendMinimum text={text} data={data} />
-      <KernelLegendMaximum {...{ text, data, input }} />
-      <text
-        x={610}
-        y={438}
-        fill={body.color}
-        fontSize={body.fontSize}
-        fontWeight={body.fontWeight}
-      >
-        {input.points.length}
-      </text>
+    <g data-legend-maximum={legendMaximum}>
+      <g data-kernel-plot="field">
+        <KernelField {...{ cells, gridSize, legendMaximum, accent }} />
+        {marked ? (
+          <MarkedCellOutline {...{ index: marked.index, gridSize, frame }} />
+        ) : undefined}
+        {showKernels || frame < KERNEL_CUES.spread ? (
+          <KernelRims {...{ points, radius, shares, frame, accent }} />
+        ) : undefined}
+      </g>
+      <SourceMarks points={points} />
+      <KernelLabels {...{ labels, points }} />
+      <KernelRadius {...{ input, radius, frame }} />
+      <KernelScale {...{ legendMaximum, accent }} />
+      {marked ? (
+        <CellReading
+          {...{ legendMaximum, frame, accent }}
+          cell={marked}
+          intensity={cells[marked.index].intensity}
+        />
+      ) : undefined}
     </g>
   );
 }

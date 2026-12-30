@@ -7,6 +7,7 @@ import { AvaMapConfigV5Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigS
 import { AvaMapConfigV6Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV6Schema.ts";
 import { AvaMapConfigV7Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV7Schema.ts";
 import { AvaMapConfigV8Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV8Schema.ts";
+import { AvaMapConfigV9Schema } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/AvaMapConfigV9Schema.ts";
 import { migrateAvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfigSchema/migrateAvaMapConfig.ts";
 import { hasBufferCycle } from "$/models/AvaMap/AvaMapConfig/hasBufferCycle.ts";
 import { hasSpatialFilterCycle } from "$/models/AvaMap/AvaMapConfig/hasSpatialFilterCycle/hasSpatialFilterCycle.ts";
@@ -42,7 +43,7 @@ function _assertSpatialFilterInvariants(layers: readonly MapLayer.T[]): void {
 function _parseCurrentConfig(json: unknown): AvaMapConfigRead {
   // The cast bridges `PopupConfig.action`, a required `| undefined` field on
   // `MapLayer.T` that `PopupSchema` still infers as an optional key.
-  const parsed = AvaMapConfigV8Schema.parse(json) as AvaMapConfigRead;
+  const parsed = AvaMapConfigV9Schema.parse(json) as AvaMapConfigRead;
   return {
     ...parsed,
     aoi: parsed.aoi,
@@ -83,13 +84,16 @@ function _parseAnyVersion(json: unknown): AvaMapConfigRead {
   if (version === 7) {
     return migrateAvaMapConfig.fromV7(AvaMapConfigV7Schema.parse(json));
   }
+  if (version === 8) {
+    return migrateAvaMapConfig.fromV8(AvaMapConfigV8Schema.parse(json));
+  }
   return _parseCurrentConfig(json);
 }
 
 /** Reads and writes the persisted JSON representation of a map config. */
 export const AvaMapConfigSchema = {
   /** The Zod schema used to validate current persisted map configuration. */
-  schema: AvaMapConfigV8Schema,
+  schema: AvaMapConfigV9Schema,
 
   /**
    * Validates and migrates a raw JSON value to the current config shape. The
@@ -106,6 +110,6 @@ export const AvaMapConfigSchema = {
 
   /** Serializes a current map config into plain JSON for persistence. */
   toJson: (config: AvaMapConfigRead): Json => {
-    return JSON.parse(JSON.stringify(AvaMapConfigV8Schema.parse(config)));
+    return JSON.parse(JSON.stringify(AvaMapConfigV9Schema.parse(config)));
   },
 };

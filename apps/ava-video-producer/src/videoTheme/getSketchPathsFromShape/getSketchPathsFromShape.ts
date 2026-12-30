@@ -49,6 +49,8 @@ export type SketchPath = Readonly<{
   fill?: string;
 }>;
 const CACHE_LIMIT = 4000;
+/** Seeds the wobble when a theme's seed is 0. No theme seed goes this high. */
+const ZERO_SEED = 10_000;
 const CACHE = new Map<string, readonly SketchPath[]>();
 type Generator = ReturnType<typeof rough.generator>;
 type Options = Parameters<Generator["rectangle"]>[4];
@@ -131,6 +133,9 @@ export function getSketchPathsFromShape({
   if (cached) {
     return cached;
   }
+  // RoughJS keeps only a seed's 32-bit whole part, and reads 0 as no seed: it
+  // would then draw a different shape in every process of one render.
+  const wholeSeed = Math.imul(profile.seed, 1);
   const generator = rough.generator();
   const paths = generator.toPaths(
     _drawable({
@@ -139,7 +144,7 @@ export function getSketchPathsFromShape({
       options: {
         roughness: profile.roughness,
         bowing: profile.bowing,
-        seed: profile.seed,
+        seed: wholeSeed === 0 ? ZERO_SEED : wholeSeed,
         maxRandomnessOffset: profile.randomness,
         stroke: paint.stroke,
         strokeWidth: paint.strokeWidth,

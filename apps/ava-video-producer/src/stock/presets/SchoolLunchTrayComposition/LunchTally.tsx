@@ -1,55 +1,64 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { type FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { getNumCompleteTrays } from "./getNumCompleteTrays";
+import { LUNCH_PLACES } from "./lunchPlaces.constants";
+import { MissingKey } from "./MissingKey";
 import type { Input } from "./SchoolLunchTrayComposition.schema";
+import type { LunchType } from "./useLunchType";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; complete: number };
-type Slot = [
-  text: string,
-  x: number,
-  y: number,
-  width: number,
-  fontSize: FitTextSize,
-  maxLines: number,
-  color?: string,
-];
+type Props = { accent: string; input: Input; type: LunchType };
+
+const FIRST = { y: 535, bottom: 541 };
+const SECOND = { y: 555, bottom: 563 };
+const COUNT = { x: LUNCH_PLACES.left, y: 547, width: 84, bottom: 560 };
+const WORDS = { x: 124, width: 480, maxLines: 1 };
+
 /**
- * Authored labels occupy fixed slots with complete text at every accepted
- * bound.
+ * How many trays have everything, beside the words for its two numbers, and
+ * what the outline of a missing component means.
  */
 export function LunchTally({
+  accent,
   input,
-  frame,
-  complete,
+  type: { tally, word },
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slots: Slot[] = [
-    [`${complete} / ${input.trays.length}`, 48, 550, 110, 24, 1],
-    [input.labels.matchesPlan, 180, 532, 230, 14, 3],
-    [input.labels.plannedTrays, 440, 532, 220, 14, 3],
-    ...(input.emphasizeMissingComponents
-      ? ([
-          [input.labels.missing, 690, 532, 220, 14, 3, tokens.color.highlight],
-        ] satisfies Slot[])
-      : []),
-  ];
+  const { emphasizeMissingComponents, labels, trays } = input;
+  const numComplete = getNumCompleteTrays(input);
+  const first = { ...FIRST, y: FIRST.y + word.drop, fontSize: word.fontSize };
+  const second = {
+    ...SECOND,
+    y: SECOND.y + word.drop,
+    fontSize: word.fontSize,
+  };
   return (
-    <g
-      opacity={frame >= 108 ? 1 : 0}
-      data-complete-trays={complete}
-      data-planned-trays={input.trays.length}
-    >
-      {slots.map(([text, x, y, width, fontSize, maxLines, color]) => {
-        return (
-          <FitText
-            key={`${x}:${y}`}
-            {...{ text, x, y, width, fontSize, maxLines, color }}
-            breakLongWords
-            normalizeWhitespace
-          />
-        );
-      })}
+    <g data-complete-trays={numComplete} data-planned-trays={trays.length}>
+      <LabelInRoom
+        {...COUNT}
+        y={COUNT.y + tally.drop}
+        text={`${numComplete} / ${trays.length}`}
+        fontSize={tally.fontSize}
+        maxLines={1}
+        fit={{ slotId: "tally.complete", fieldPath: ["trays"] }}
+      />
+      <LabelInRoom
+        {...{ ...WORDS, ...first }}
+        text={labels.matchesPlan}
+        fit={{
+          slotId: "labels.matchesPlan",
+          fieldPath: ["labels", "matchesPlan"],
+        }}
+      />
+      <LabelInRoom
+        {...{ ...WORDS, ...second }}
+        text={labels.plannedTrays}
+        fit={{
+          slotId: "labels.plannedTrays",
+          fieldPath: ["labels", "plannedTrays"],
+        }}
+      />
+      {emphasizeMissingComponents ? (
+        <MissingKey {...{ accent, word }} text={labels.missing} />
+      ) : undefined}
     </g>
   );
 }

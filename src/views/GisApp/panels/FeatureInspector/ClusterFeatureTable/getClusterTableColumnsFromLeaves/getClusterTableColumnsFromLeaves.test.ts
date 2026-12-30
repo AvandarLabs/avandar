@@ -32,6 +32,32 @@ describe("getClusterTableColumnsFromLeaves", () => {
     expect(columns).toEqual({ source: "id", keys: ["id"] });
   });
 
+  it("leaves out the properties only paint reads, but not a field named like one", () => {
+    const columns = getClusterTableColumnsFromLeaves([
+      _makeFeature({
+        name: "Clinic A",
+        __avandar_category_value_label: "Ordinary",
+        __avandar_class_index: 0,
+        __avandar_denominator: 9100,
+        __avandar_disputed_status: "disputed",
+        point_count_abbreviated: "4.2k",
+      }),
+    ]);
+
+    expect(columns).toEqual({
+      source: "properties",
+      keys: ["name", "__avandar_category_value_label"],
+    });
+  });
+
+  it("falls back to the feature id when every property is one only paint reads", () => {
+    const columns = getClusterTableColumnsFromLeaves([
+      _makeFeature({ __avandar_class_index: 0 }),
+    ]);
+
+    expect(columns).toEqual({ source: "id", keys: ["id"] });
+  });
+
   it("falls back to the feature id for an empty leaves array", () => {
     const columns = getClusterTableColumnsFromLeaves([]);
 

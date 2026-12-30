@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.parcel-setback-inset.description
   message:
-    Schematic parcels shrink inward by a supplied clearance distance to reveal
-    their buildable envelopes. A chosen public-service structure seats inside one
-    envelope with its surrounding space still visible.
+    Plots are drawn in their true proportions beside a table with one row for
+    each. The same supplied distance is taken from all four sides of every plot.
+    What is left gets its size, or the supplied words if nothing is left, and
+    the building is drawn in its place.
 category:
   id: motionAtlas.parcel-setback-inset.category
   message: geometric site feasibility
@@ -16,25 +17,25 @@ useWhen:
 prompt:
   id: motionAtlas.parcel-setback-inset.prompt
   message:
-    Start with parcel edges and dimension ticks. Slide an inner edge inward equally
-    on every side, leaving the setback as a hatched perimeter band. Lower the authored
-    structure footprint into the remaining envelope and hold the original parcel,
-    clearance band and occupied footprint together.
+    Start with the plots at one scale and only their own sizes in the table.
+    Move an inner line away from all four sides alike, with a hatch and a
+    measure line in between. Answer in each plot's own row with what is left.
+    Draw the building in its place as an outline, then make it solid, and hold.
 creativeDirection:
   id: motionAtlas.parcel-setback-inset.creativeDirection
   message:
-    Start with parcel edges and dimension ticks. Slide an inner edge inward equally
-    on every side, leaving the setback as a hatched perimeter band. Lower the authored
-    structure footprint into the remaining envelope and hold the original parcel,
-    clearance band and occupied footprint together.
+    Start with the plots at one scale and only their own sizes in the table.
+    Move an inner line away from all four sides alike, with a hatch and a
+    measure line in between. Answer in each plot's own row with what is left.
+    Draw the building in its place as an outline, then make it solid, and hold.
 intent:
   id: motionAtlas.parcel-setback-inset.intent
   message: Show why the whole structure and its clearance must fit inside a site.
 distinction:
   id: motionAtlas.parcel-setback-inset.distinction
   message:
-    The hero motion erodes parcel edges by a measured inset and fits an entire
-    footprint. It neither relocates a service along a route nor exchanges rejected
+    Inner lines leave the edges of every plot by one measured distance, and an entire
+    footprint has to fit what is left. It neither relocates a service along a route nor exchanges rejected
     options; unlike layer intersection, the second geometry is derived from clearance
     rather than an independent map layer.
 tags:
@@ -86,17 +87,33 @@ aliases:
     message: setback
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 11
     description:
       id: motionAtlas.parcel-setback-inset.beat.0
-      message: Show original parcels and optional dimension ticks.
-  - startFrame: 36
-    endFrame: 107
+      message: Show the headings, the distance and the rows of the table.
+  - startFrame: 12
+    endFrame: 38
     description:
       id: motionAtlas.parcel-setback-inset.beat.1
-      message: Inset edges during frames 36–84, then lower the footprint during 84–108.
-  - startFrame: 108
-    endFrame: 179
+      message: Draw every plot at one scale, with its number and only its own size.
+  - startFrame: 39
+    endFrame: 75
     description:
       id: motionAtlas.parcel-setback-inset.beat.2
-      message: Hold the parcel, hatched clearance, inset and structure together.
+      message: Move the inner lines in by the same distance on all sides, with
+        hatch and measure lines in between.
+  - startFrame: 76
+    endFrame: 102
+    description:
+      id: motionAtlas.parcel-setback-inset.beat.3
+      message: Say what is left in each plot's own row, one row after the other.
+  - startFrame: 103
+    endFrame: 122
+    description:
+      id: motionAtlas.parcel-setback-inset.beat.4
+      message: Draw the building in its place as an outline, then make it solid.
+  - startFrame: 123
+    endFrame: 179
+    description:
+      id: motionAtlas.parcel-setback-inset.beat.5
+      message: Hold plots, hatch, sizes and the building together.

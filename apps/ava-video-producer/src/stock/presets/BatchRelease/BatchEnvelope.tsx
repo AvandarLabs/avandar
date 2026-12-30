@@ -1,6 +1,7 @@
 import { Motion } from "../../../motion";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { BatchFrame } from "./BatchFrame/BatchFrame";
+import { BatchFrameShared } from "./BatchFrame/BatchFrameShared/BatchFrameShared";
 import { BatchMembers } from "./BatchMembers";
 import { BatchReleaseCaption } from "./BatchReleaseCaption";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
@@ -49,7 +50,6 @@ function _getBatchLayout({
     }),
   };
 }
-
 /**
  * The open cradle closes only when all its members have reached their slots.
  */
@@ -70,12 +70,13 @@ export function BatchEnvelope({
         isComplete={frame >= completeAt}
         x={x}
         y={y}
-        width={360}
+        width={BatchFrameShared.WIDTH}
         frame={frame}
         completeAt={completeAt}
         accent={accent}
       />
       <BatchMembers
+        batchIndex={index}
         batch={batch}
         input={input}
         frame={frame}
@@ -87,6 +88,7 @@ export function BatchEnvelope({
         completeAt={completeAt}
         x={x}
         y={y}
+        batchIndex={index}
         text={input.releaseLabel}
       />
     </g>

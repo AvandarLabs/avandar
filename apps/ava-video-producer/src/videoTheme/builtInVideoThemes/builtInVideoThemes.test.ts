@@ -163,7 +163,6 @@ const AUTHORED_ACCENTS = {
   "occlusion-wipe": "orange",
   "graphic-match": "cyan",
   "causal-signal": "cyan",
-  "field-grouping": "cyan",
   "focus-handoff": "cyan",
   "teaching-underline": "mint",
   "model-to-workspace": "orange",

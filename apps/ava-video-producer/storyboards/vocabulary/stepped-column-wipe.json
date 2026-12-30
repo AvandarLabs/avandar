@@ -2,7 +2,7 @@
   "version": 1,
   "id": "stepped-column-wipe",
   "title": "Stepped column wipe",
-  "description": "Three shots handed over by stepped column wipes: rising columns over a frozen frame, falling columns in reverse order, and a slow wipe over a shot that keeps playing while it drifts and blurs away.",
+  "description": "Four shots handed over by three stepped column wipes: rising columns over a frozen frame, falling columns in reverse order, and a slow wipe over a chart that keeps moving while it drifts and blurs away. Each new shot is complete the moment its columns have closed.",
   "sourceNotes": [
     "Scene study extracted from the shot vocabulary film; an editorial example, not a claim about Avandar features.",
     "Window contents are curated fictional Avandar screenshots from public/avandar/screens."
@@ -25,7 +25,9 @@
       "props": {
         "lines": ["Bring every source", "into one workspace"],
         "fontSize": 84,
-        "revealAtFrame": 4
+        "revealMode": "cut",
+        "revealAtFrame": 0,
+        "lineStaggerFrames": 0
       }
     },
     {
@@ -39,7 +41,7 @@
         "muted-foreground": "$atomic.swatch.slate500",
         "muted": "$atomic.swatch.slate300",
         "border": "$atomic.swatch.slate400",
-        "brand-strong": "var(--brand)"
+        "brand-strong": "$colors.primary.6"
       },
       "transition": {
         "kind": "stepped-column-wipe",
@@ -53,7 +55,9 @@
         "lines": ["Model cases, visits", "and facilities once"],
         "emphasis": ["once"],
         "fontSize": 84,
-        "revealAtFrame": 10
+        "revealMode": "cut",
+        "revealAtFrame": 10,
+        "lineStaggerFrames": 0
       }
     },
     {
@@ -73,7 +77,8 @@
           {
             "atFrame": 14,
             "lines": ["Explore it", "anywhere"],
-            "subtitle": "Explorer"
+            "subtitle": "Explorer",
+            "settled": true
           }
         ],
         "windows": [
@@ -93,7 +98,7 @@
             "zoom": 1
           },
           {
-            "at": 90,
+            "at": 114,
             "x": 0.85,
             "y": 0.5,
             "zoom": 1
@@ -127,7 +132,9 @@
       "props": {
         "lines": ["Share what you find"],
         "fontSize": 84,
-        "revealAtFrame": 22
+        "revealMode": "cut",
+        "revealAtFrame": 24,
+        "lineStaggerFrames": 0
       },
       "theme": {
         "ground": "$atomic.swatch.slate50",

@@ -115,6 +115,10 @@ msgid "Dashboard name"
 msgstr "儀表板名稱"
 
 #: src/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput.ts
+#: src/views/GisApp/GisAppExportSurfaces.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Other"
 msgstr "其他"
@@ -261,6 +265,11 @@ msgstr "要新增的值"
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 msgid "0 rows"
 msgstr "0 筆資料"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "{0} label"
+msgstr "{0} 標籤"
 
 #: src/components/ChatPanel/copy/dashboardEditCopy.ts
 msgid "Ready to rename the dashboard to \"{title}\". Confirm below to save."
@@ -619,6 +628,10 @@ msgstr "隱藏無法載入的資料集"
 msgid "Join key"
 msgstr "連接鍵"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a bar chart."
+msgstr "已將「{prompt}」以長條圖新增至您的儀表板。"
+
 #: src/views/DataManagerApp/DataManagerToolbarActions/ListToggleButton.tsx
 msgid "Show list"
 msgstr "顯示清單"
@@ -678,6 +691,11 @@ msgstr "將此項目套用至資料集後，會將此描述新增至該欄。"
 msgid "Could not load the dataset's SQL query."
 msgstr "無法載入資料集的 SQL 查詢。"
 
+#. placeholder {0}: state.candidates.length
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "{0, plural, one {# address found} other {# addresses found}}"
+msgstr "{0, plural, other {找到 # 個地址}}"
+
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BuiltInBasemapItems.tsx
 msgid "Avandar"
@@ -694,6 +712,10 @@ msgstr "{codeListCount, plural, one {# 個代碼清單} other {# 個代碼清單
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Needs review"
 msgstr "需要審查"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Search took too long. Add the city or country, or try again."
+msgstr "搜尋逾時。請加入城市或國家/地區，或重試。"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedStatusValueFields.tsx
 msgid "Disputed values"
@@ -928,6 +950,11 @@ msgstr "無法從 FROM 子句判定基礎資料表。"
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 msgid "People"
 msgstr "人員"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "Saved maps cannot be added while offline. Reconnect to discover or add "
+"saved maps."
+msgstr "離線時無法新增已儲存的地圖。請重新連線以探索或新增已儲存的地圖。"
 
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.tsx
@@ -1391,7 +1418,7 @@ msgstr "修正查詢中…"
 msgid "Only workspace admins can publish to the web."
 msgstr "只有工作區管理員可以發布到網路。"
 
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
 msgid "Other color"
 msgstr "其他顏色"
 
@@ -1569,6 +1596,7 @@ msgstr "在 \"{displayName}\" 中檢測到 1 列的類型與匯入預覽不同�
 msgid "The sheet has a header row"
 msgstr "該工作表有一個標題列"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 #: src/config/AppLinks/AppLinks.tsx
 #: src/views/DashboardApp/AvaPage/pblocks/MapPBlock/useMapPBlockConfig.tsx
@@ -1591,6 +1619,10 @@ msgstr "相同值 · {percent}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfAxisCalibration/PdfAxisTickInputs.tsx
 msgid "First tick value"
 msgstr "第一個刻度值"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Too many searches. Wait a moment and try again."
+msgstr "搜尋次數過多。請稍候再試。"
 
 #: src/views/DataManagerApp/DataImportView/DataCatalogView/DataCatalogListingDetail/DataCatalogAboutGroup.tsx
 msgid "Covers"
@@ -1643,6 +1675,10 @@ msgstr "角色組已更新"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Small"
 msgstr "小"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
+msgid "Could not load category values."
+msgstr "無法載入類別值。"
 
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "No data yet"
@@ -2105,6 +2141,7 @@ msgstr "元數據"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalQueryError/CategoricalQueryError.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapErrorStatus.tsx
 #: src/views/GisApp/panels/MapStatusCard/MapStatusContent.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/ConfirmContentItemRow.tsx
@@ -2440,6 +2477,12 @@ msgstr "載入計劃中..."
 msgid "Use an existing target value"
 msgstr "使用現有的目標值"
 
+#. placeholder {0}: listBlock.items.length
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "{0, plural, one {Added a list with # item to your dashboard.} other "
+"{Added a list with # items to your dashboard.}}"
+msgstr "{0, plural, one {已將含 # 個項目的清單新增至您的儀表板。} other {已將含 # 個項目的清單新增至您的儀表板。}}"
+
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -2509,6 +2552,10 @@ msgstr "使用者名稱"
 msgid "Column name in SQL"
 msgstr "SQL 中的列名"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
+msgid "Show on map, match {ordinal}"
+msgstr "在地圖上顯示第 {ordinal} 個結果"
+
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
 msgid "This chart's saved settings are not valid, so it cannot be displayed."
 msgstr "此圖表儲存的設定無效，因此無法顯示。"
@@ -2572,6 +2619,11 @@ msgstr "外掛可能已過時。請要求管理員檢查「設定」→「外掛
 msgid "Start of time range: {startLabel}"
 msgstr "時間範圍開始：{startLabel}"
 
+#. placeholder {0}: preselectedDataset.name
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
+msgid "New map with {0}"
+msgstr "使用 {0} 建立新地圖"
+
 #: src/views/DataManagerApp/DataDictionaryView/ApplyToDatasetButton/ApplyToDatasetSelect.tsx
 msgid "No dataset has that name"
 msgstr "沒有該名稱的資料集"
@@ -2611,6 +2663,10 @@ msgstr "{mappedText}／{valueText}"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionAssistSection.tsx
 msgid "You are offline, so nothing can be sent. Kept the rule-based results."
 msgstr "您目前離線，因此無法傳送任何內容。已保留規則式結果。"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "No values found in this column."
+msgstr "此欄中找不到任何值。"
 
 #: src/views/DashboardApp/DashboardListView/DashboardListEmptyState.tsx
 #: src/views/DashboardApp/DashboardListView/DashboardListView.tsx
@@ -3009,6 +3065,10 @@ msgstr "已略過"
 msgid "Give the place a name."
 msgstr "為此地點命名。"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Enter an address with 3 to 200 characters."
+msgstr "請輸入 3 至 200 個字元的地址。"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutValuesNote.tsx
 msgid "Reading the values of {datasetName} on this device"
 msgstr "正在此裝置上讀取 {datasetName} 的值"
@@ -3113,6 +3173,10 @@ msgstr "已變更資料"
 msgid "You need edit access to the combined dataset to update it."
 msgstr "您需要具備合併資料集的編輯存取權限才能更新。"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "Open a dashboard or name which dashboard you want to add this map to."
+msgstr "請開啟儀表板，或指出要將此地圖新增至哪個儀表板。"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUserPermissionsDrawer/WorkspaceMemberPermissionsEditor.tsx
 msgid "Permissions saved"
 msgstr "權限已保存"
@@ -3130,6 +3194,10 @@ msgstr "副標題"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryStepLabels.ts
 msgid "Map values"
 msgstr "對應值"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchButton.tsx
+msgid "Search"
+msgstr "搜尋"
 
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
@@ -3247,6 +3315,10 @@ msgstr "選取一個 {conceptName}"
 msgid "\"{0}\" is now in your workspace."
 msgstr "\"{0}\" 現在在您的工作區中。"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as an area chart."
+msgstr "已將「{prompt}」以區域圖新增至您的儀表板。"
+
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionPicker/usePdfRegionAssist.ts
 msgid "There is no text in this region to send. Kept the rule-based results."
 msgstr "此區域沒有可傳送的文字。已保留規則式結果。"
@@ -3331,6 +3403,11 @@ msgstr "資料瀏覽器工具列：{toolbarCommands}"
 msgid "Health information detected"
 msgstr "檢測到健康資訊"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "Showing top {visibleCount} of {totalDistinctCount} values. Remaining "
+"values are grouped as Other."
+msgstr "顯示 {totalDistinctCount} 個值中的前 {visibleCount} 個。其餘值會分組為「其他」。"
+
 #: src/views/DataManagerApp/ResyncDatasetsBlock/ResyncDatasetCard.tsx
 msgid "Dataset deleted successfully"
 msgstr "資料集已成功刪除"
@@ -3393,6 +3470,11 @@ msgstr "半徑"
 #: src/components/caseFields/useBucketPeriodFormatter/useBucketPeriodFormatter.ts
 msgid "Week of {day}"
 msgstr "{day}當週"
+
+#. placeholder {0}: calloutBlock.title
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a callout: \"{0}\"."
+msgstr "已新增標註框：「{0}」。"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/ManualQueryFormView/ManualQueryFormColumnsLayout.tsx
 msgid "Sort & limit"
@@ -4045,6 +4127,10 @@ msgstr "{0} 個重複的邊界鍵"
 msgid "Fix the custom URL before publishing."
 msgstr "請先修正自訂 URL，再發布。"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Sign in again to search for an address."
+msgstr "請重新登入以搜尋地址。"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyFacts.ts
 msgid "{attachedCount, plural, one {# attached as reference} other {# attached "
 "as reference}}"
@@ -4178,7 +4264,7 @@ msgstr "案件"
 msgid "Roles & Permissions"
 msgstr "角色與權限"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "For public places only. The search goes to an outside service, so never "
 "type a person's home address."
 msgstr "僅限公共場所。搜尋會連線至外部服務，因此請勿輸入任何人的住家地址。"
@@ -4192,7 +4278,7 @@ msgstr "要解除安裝 {pluginName} 嗎？"
 msgid "100% stacked"
 msgstr "100% 堆疊"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "The name could not be saved. Please try again or reach out to support."
 msgstr "無法儲存名稱。請再試一次，或聯絡支援團隊。"
 
@@ -4204,6 +4290,10 @@ msgstr "名稱相同，但值不同。已在一個項目下保留為個別的代
 #: src/components/forms/CreateWorkspaceForm/SlugFormatMessage.tsx
 msgid "Use {WORKSPACE_SLUG_MAX_LENGTH} characters or fewer."
 msgstr "請使用不超過 {WORKSPACE_SLUG_MAX_LENGTH} 個字元。"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Check the address and try searching again."
+msgstr "請確認地址後重新搜尋。"
 
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupActionFields.tsx
 msgid "Write a field name in braces to fill it from the clicked feature, for "
@@ -4800,6 +4890,10 @@ msgstr "敏感度"
 msgid "E"
 msgstr "東"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Too many searches. You can try again now."
+msgstr "搜尋次數過多。現在可以重試。"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createColumnsConfig.tsx
 msgid "Column 5"
 msgstr "第 5 欄"
@@ -5259,6 +5353,10 @@ msgstr "{0} 中沒有任何欄位的名稱被辨識為座標。請在上方選�
 msgid "Assignee unavailable"
 msgstr "受指派人無法使用"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit.ts
+msgid "Remember to Save your changes."
+msgstr "請記得儲存變更。"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Reassign private resources first"
 msgstr "請先重新指派私人資源"
@@ -5637,7 +5735,7 @@ msgstr "已移除"
 msgid "Untitled crosswalk"
 msgstr "未命名的對照表"
 
-#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/buildTurnResponseHandlers.ts
 msgid "Could not create those case types"
 msgstr "無法建立這些個案類型"
 
@@ -5648,6 +5746,12 @@ msgstr "識別"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginStatusBadge.tsx
 msgid "Installed"
 msgstr "已安裝"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "Could not verify access to this map right now. Check your connection and "
+"try again."
+msgstr "目前無法驗證您是否有權存取此地圖。請檢查連線後再試一次。"
 
 #: src/views/DataExplorerApp/QueryDataSourceSelect.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerSourcePicker/LayerSourcePickerDropdown.tsx
@@ -5678,6 +5782,10 @@ msgstr ""
 #: src/components/Nux/tutorials/firstDashboard/firstDashboard.ts
 msgid "Bring a spreadsheet into Avandar."
 msgstr "將試算表匯入 Avandar。"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate country location"
+msgstr "國家/地區層級的近似位置"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetadataTabPanel.tsx
@@ -5799,6 +5907,10 @@ msgstr "檢閱篩選條件"
 msgid "Split (+/-)"
 msgstr "分割（+/-）"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate district location"
+msgstr "區級近似位置"
+
 #: src/views/OntologyDesignerApp/makeDefaultStatusDrafts/makeDefaultStatusDrafts.ts
 msgid "Active"
 msgstr "使用中"
@@ -5806,6 +5918,10 @@ msgstr "使用中"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "No other matches found."
 msgstr "找不到其他相符項目。"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "No addresses found. Check the spelling or add the city or country."
+msgstr "找不到地址。請檢查拼字或加入城市或國家/地區。"
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkNoAccess.tsx
 msgid "Combining datasets needs edit access to Data Sources. Ask a workspace "
@@ -6058,6 +6174,11 @@ msgstr "WKT"
 msgid "{0} unmatched source keys"
 msgstr "{0} 個來源鍵不相符"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+msgid "Some layouts hold only datasets you can't open, so the reference can't "
+"change."
+msgstr "部分版面配置僅包含您無法開啟的資料集，因此參照無法變更。"
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/usePdfDashboardCapture.ts
 msgid "Couldn't capture dashboard"
 msgstr "無法捕捉儀表板"
@@ -6160,6 +6281,10 @@ msgstr "大小列"
 msgid "Values"
 msgstr "值"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate region location"
+msgstr "地區層級的近似位置"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label color"
 msgstr "Y 軸標籤顏色"
@@ -6218,11 +6343,6 @@ msgstr "完整"
 msgid "Saved to Dictionaries, so any dataset can use it."
 msgstr "已儲存至「字典」，任何資料集都可以使用。"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
-msgid "{resultCount, plural, =0 {No addresses found} one {# address found} "
-"other {# addresses found}}"
-msgstr "{resultCount, plural, =0 {找不到地址} one {找到 # 個地址} other {找到 # 個地址}}"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Accept"
 msgstr "接受"
@@ -6266,6 +6386,11 @@ msgstr "在 \"{displayName}\" 中檢測到 {changedCount} 列的類型與匯入�
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "Google is rate limiting this request"
 msgstr "Google 正在限制此要求的頻率"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
+msgid "Refresh this crosswalk to check which layouts you can edit."
+msgstr "重新整理此對照表，查看你可以編輯哪些配置。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/ChangePlanModalContents.tsx
 msgid "Plan Features:"
@@ -6787,7 +6912,7 @@ msgstr "為以下任一項"
 msgid "Update combined dataset"
 msgstr "更新合併的資料集"
 
-#: src/views/GisApp/MapListView/CreateMapButton.tsx
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "New map"
 msgstr "新地圖"
 
@@ -6816,7 +6941,7 @@ msgstr "更多聊天"
 msgid "Expected geometry"
 msgstr "預期的幾何圖形"
 
-#: src/views/GisApp/MapListView/CreateMapButton.tsx
+#: src/views/GisApp/MapListView/CreateMapButton/CreateMapButton.tsx
 msgid "Untitled map"
 msgstr "未命名地圖"
 
@@ -7511,6 +7636,11 @@ msgid "That file is larger than {limitLabel}, which is the most Avandar can "
 "download from a link."
 msgstr "該檔案大於 {limitLabel}，這是 Avandar 從連結下載的大小上限。"
 
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
+msgid "Some layouts hold only datasets you can't open and may fill this column, "
+"so it can't be removed."
+msgstr "部分版面配置僅包含您無法開啟的資料集，且可能會填入此欄，因此無法移除。"
+
 #: src/views/DataExplorerApp/QueryForm/ManualQueryForm/LimitFields/LimitFields.tsx
 msgid "Maximum rows to return"
 msgstr "最大返回行數"
@@ -7885,6 +8015,11 @@ msgstr "任何取得連結的人都能查看此{resource}。下方的人員和�
 msgid "The title field keeps one value."
 msgstr "標題欄位只保留一個值。"
 
+#. placeholder {0}: headingBlock.text
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a heading: \"{0}\"."
+msgstr "已新增標題：「{0}」。"
+
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/getGoogleSheetImportErrorCopy.ts
 msgid "The person who added this sheet needs to reconnect their Google account. "
 "Ask them to reconnect it, then try again."
@@ -7963,6 +8098,10 @@ msgstr "發送"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ConsentLogPanel.tsx
 msgid "Generated SQL assumptions"
 msgstr "生成的 SQL 假設"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a line chart."
+msgstr "已將「{prompt}」以折線圖新增至您的儀表板。"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeSuggestionsNote.tsx
 msgid "You chose not to send column details to the AI provider, so suggestions "
@@ -8091,6 +8230,11 @@ msgstr "{0} 刪除成功"
 msgid "Open dashboard"
 msgstr "打開儀表板"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResults.tsx
+msgid "Some matches have the same address at different locations. Compare their "
+"map pins before choosing."
+msgstr "部分結果的地址相同，但位置不同。請先比較它們在地圖上的標記，再進行選擇。"
+
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createHeadingBlockConfig.tsx
 msgid "H1"
 msgstr "H1"
@@ -8187,6 +8331,11 @@ msgstr "要變更自訂 URL 嗎？"
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceUserGroupEditorModal.tsx
 msgid "Color"
 msgstr "顏色"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "That map is no longer available in this workspace."
+msgstr "該地圖已不再提供於此工作區。"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/commentReactionKinds.ts
 msgid "Celebrate"
@@ -8346,6 +8495,7 @@ msgstr "創建工作區"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeedLoadError.tsx
@@ -8384,6 +8534,10 @@ msgstr "僅彙總圖層需要產生區域的繫結。"
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 msgid "Area of interest applied"
 msgstr "已套用感興趣區域"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Loading categories..."
+msgstr "正在載入類別…"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Yes / no"
@@ -8518,6 +8672,11 @@ msgstr "時間欄"
 msgid "Added the block to your dashboard. Remember to Save your changes."
 msgstr ""
 
+#. placeholder {0}: entry.count
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
+msgid "{displayLabel}: {0} values"
+msgstr "{displayLabel}：{0} 個值"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardTextPreview.tsx
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCardConfig.tsx
 msgid "Card"
@@ -8627,6 +8786,11 @@ msgstr "刪除工作區"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I applied the query in the Data Explorer."
 msgstr "我已在數據探索器中套用該查詢。"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/ReferenceLayoutSelect.tsx
+msgid "The reference layout holds only datasets you can't open, so it isn't "
+"listed and can't change."
+msgstr "參照版面配置僅包含您無法開啟的資料集，因此未列出且無法變更。"
 
 #: src/components/permissions/ShareResourceModal/buildShareSummary/buildShareSummary.ts
 msgid " Not published yet."
@@ -9353,6 +9517,10 @@ msgstr "留白"
 msgid "Create a new account"
 msgstr "創建新帳戶"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalControls.tsx
+msgid "Select a column to classify categories."
+msgstr "選取欄以分類類別。"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/DataSlotBindingForm/DataSlotBindingForm.tsx
 msgid "{pluginName} reads these records when someone runs one of its tools."
 msgstr "有人執行其工具時，{pluginName} 會讀取這些記錄。"
@@ -9423,10 +9591,15 @@ msgstr "未找到已保存的資料集。"
 msgid "Case Manager"
 msgstr "案件管理員"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+msgid "Couldn't load map details. Check your connection and try again."
+msgstr "無法載入地圖詳細資料。請檢查連線後再試一次。"
+
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "Built in"
 msgstr "內建"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "Location: {latitude}, {longitude}"
 msgstr "位置：{latitude}, {longitude}"
@@ -9959,6 +10132,7 @@ msgid "Only some people can open this case. Teammates on this case without "
 "access will see \"Unavailable\"."
 msgstr "只有部分人員可以開啟此案件。無權限的此案件協作者會看到「無法使用」。"
 
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationColorModeSelect.tsx
 msgid "Categories"
 msgstr "類別"
@@ -10076,6 +10250,13 @@ msgstr "正在載入儀表板圖塊"
 msgid "Email"
 msgstr "電子郵件"
 
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" is colored by a column that is never published, "
+"such as an exact location or a place's ID. Before publishing, open the "
+"map and choose another color column for: {layerNames}."
+msgstr "地圖「{mapName}」使用永不發佈的欄位著色，例如精確位置或地點 "
+"ID。發佈前，請開啟地圖並為以下圖層選擇其他著色欄位：{layerNames}。"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis tick color"
 msgstr "Y 軸刻度顏色"
@@ -10159,6 +10340,10 @@ msgid "{numUnavailableMaps, plural, one {a map hidden from you} other {# maps "
 "hidden from you}}"
 msgstr "{numUnavailableMaps, plural, one {您無法查看的 1 張地圖} other {您無法查看的 # 張地圖}}"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a table."
+msgstr "已將「{prompt}」以表格新增至您的儀表板。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/SaveStep/SaveNameFields.tsx
 msgid "Dictionary name"
 msgstr "字典名稱"
@@ -10225,6 +10410,10 @@ msgstr "重置"
 msgid "Area"
 msgstr "區域"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Search is taking longer than usual…"
+msgstr "搜尋時間比平常長…"
+
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneRow/NuxChecklistMilestoneRow.tsx
 msgid "Mark not done"
 msgstr "標記為未完成"
@@ -10236,6 +10425,10 @@ msgstr "您提出的任何問題，以及您的任何資料，都不會離開這
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
 msgid "These records failed to load"
 msgstr "這些記錄載入失敗"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate postcode location"
+msgstr "郵遞區號層級的近似位置"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptTitleFieldSelect.tsx
 msgid "No fields have been configured yet"
@@ -10304,6 +10497,10 @@ msgstr "通過探索您的工作區或上傳您的第一個數據集開始。"
 msgid "Geometry support unavailable"
 msgstr "幾何功能不可用"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a divider to your dashboard."
+msgstr "已將分隔線新增至您的儀表板。"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Stacked"
 msgstr "堆疊"
@@ -10337,6 +10534,10 @@ msgstr "此資料集中的欄"
 #: src/views/DataManagerApp/DataImportView/DataImportTabs/DataImportTabs.tsx
 msgid "Upload"
 msgstr "上傳"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Precision unknown"
+msgstr "精確度未知"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyStepLabels.ts
 msgid "Unmatched values"
@@ -10444,6 +10645,10 @@ msgstr "未對應的資料列仍會計入此圖層的總數。它們只會從地
 msgid "Get an average of the values"
 msgstr "獲取值的平均值"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a table to your dashboard."
+msgstr "已將表格新增至您的儀表板。"
+
 #. placeholder {0}: code - 32600
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "{code} - UTM north zone {0}"
@@ -10480,7 +10685,7 @@ msgstr "清單項目"
 msgid "Roughness ({0})"
 msgstr "粗糙度 ({0})"
 
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchInput.tsx
 msgid "Search an address"
 msgstr "搜尋地址"
 
@@ -10554,10 +10759,6 @@ msgstr "您的資料不會有任何變更。對字典的編輯會立即顯示在
 #: src/views/GisApp/export/ExportSheet/ExportSheetMandatoryFurniture.tsx
 msgid "Source attribution (Always included)"
 msgstr "來源標註（一定包含）"
-
-#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchField.tsx
-msgid "Address search is not available right now."
-msgstr "地址搜尋目前無法使用。"
 
 #: src/components/caseStatuses/StatusSetEditor/StatusSetEditorFields.tsx
 msgid "Status name"
@@ -10650,6 +10851,11 @@ msgstr "要刪除 {crosswalkName} 嗎？其對應關係會一併刪除。{combin
 #: src/views/GisApp/export/ExportSheet/ExportSheetFeatureListSortFields.tsx
 msgid "Sort direction"
 msgstr "排序方向"
+
+#. placeholder {0}: category.value
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/CategoricalClassList.tsx
+msgid "{0} color"
+msgstr "{0} 顏色"
 
 #: src/views/ProfileView/DisplayNameSection.tsx
 msgid "Display name"
@@ -11065,6 +11271,10 @@ msgstr "圖層的查詢失敗。這通常表示資料集已變更，或已無法
 msgid "Your name"
 msgstr "您的名字"
 
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
+msgid "The reference layout isn't set up yet"
+msgstr "尚未設定參照版面配置"
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/DisputedStatusControls/DisputedColumnSelect.tsx
 msgid "Disputed status column"
 msgstr "有爭議狀態欄"
@@ -11266,7 +11476,7 @@ msgstr "此工具需要幾何功能，但該功能無法載入。"
 msgid "Save your changes first: the PDF reflects the saved dashboard."
 msgstr "請先保存您的更改：PDF反映已保存的儀表板。"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column"
 msgstr "移除欄"
 
@@ -11402,6 +11612,10 @@ msgstr "此資料集很大，因此我們應用了 100 行的限制。您可以�
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Pick the code list this entry uses."
 msgstr "選取此項目使用的程式碼清單。"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a scatter plot."
+msgstr "已將「{prompt}」以散佈圖新增至您的儀表板。"
 
 #: src/components/caseStatuses/useStatusColorLabels.ts
 msgid "Yellow"
@@ -11746,6 +11960,11 @@ msgstr "託管檔案的網站沒有回應。這可能是暫時性的問題。"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ValuesSeenCell.tsx
 msgid "Shares one code list with {sharedList}."
 msgstr "與 {sharedList} 共用一份代碼清單。"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "Could not find an editable dashboard to add this map to. Open a "
+"dashboard or name one you can edit."
+msgstr "找不到可新增此地圖的可編輯儀表板。請開啟儀表板，或指出您可以編輯的儀表板。"
 
 #: src/views/DataExplorerApp/DataExplorerDrawer/DataExplorerDrawerRail/DrawerApproximationBadge.tsx
 msgid "Form is an approximation"
@@ -12113,6 +12332,7 @@ msgstr "要刪除此地點嗎？"
 
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerSearchStatus.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuSearchStatus.tsx
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
 msgid "Searching…"
 msgstr "搜尋中…"
 
@@ -12153,6 +12373,10 @@ msgstr "未儲存的變更"
 msgid "I will propose case types from your dataset names and columns. Pick from "
 "the options or tell me what to create."
 msgstr "我會根據您的資料集名稱和欄位建議案件類型。請從選項中選取，或告訴我您想建立的類型。"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate city location"
+msgstr "城市層級的近似位置"
 
 #: src/views/DashboardApp/DashboardEditorView/ViewDashboardButton.tsx
 msgid "Unsaved changes will not appear in preview. Save first."
@@ -12288,7 +12512,7 @@ msgstr "小數"
 msgid "Error"
 msgstr "錯誤"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "dictionary name"
 msgstr "字典名稱"
 
@@ -12299,6 +12523,10 @@ msgstr "已移除前後空格"
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow.tsx
 msgid "Show feature {position} on the map"
 msgstr "在地圖上顯示圖徵 {position}"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Place match"
+msgstr "地點相符"
 
 #: src/components/ChatPanel/ClarificationCard/FreeTextBody.tsx
 msgid "Send answer"
@@ -12376,6 +12604,10 @@ msgstr "目前沒有資料集。請先新增一個，再從中學習字典。"
 #: src/views/WorkspaceSettingsPage/WorkspaceTagsTab/WorkspaceTagsTab.tsx
 msgid "User group saved"
 msgstr "使用者群組已儲存"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "{label}, match {ordinal}"
+msgstr "{label}，第 {ordinal} 個結果"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
 msgid "Only match"
@@ -12484,6 +12716,12 @@ msgstr "正在載入作者"
 msgid "Disable {pluginName}?"
 msgstr "停用 {pluginName}？"
 
+#: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
+msgid "A dataset you added has the same columns as a layout that holds only "
+"datasets you can't open, so nothing was saved. Remove it and save again, "
+"or ask someone who can open those datasets to add it."
+msgstr "您新增的資料集與僅包含您無法開啟之資料集的版面配置具有相同欄，未儲存任何內容。請移除該資料集後重新儲存，或請能開啟這些資料集的人員新增資料集。"
+
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyStateDescription.tsx
 msgid "Ask a question about your data. Type @ to point me at a dashboard, "
 "dataset, or map."
@@ -12516,6 +12754,10 @@ msgstr "此資料集已沒有待配對的項目。"
 #: src/views/ProfileView/TutorialSection/TutorialSection.tsx
 msgid "Tutorial"
 msgstr "教學"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
+msgid "Outside the current map view"
+msgstr "超出目前地圖顯示範圍"
 
 #: src/components/AppErrorBoundary/ManualRecoveryScreen.tsx
 msgid "Reset app"
@@ -12737,6 +12979,10 @@ msgstr "無法刪除字典。請再試一次或聯絡支援團隊。"
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "其圖表只能查看所繪製圖表中的資料列"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a paragraph to your dashboard."
+msgstr "已將段落新增至您的儀表板。"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/SelectedColumnPane.tsx
 msgid "Selected column"
 msgstr "已選取的欄位"
@@ -12910,6 +13156,11 @@ msgstr "電子郵件地址已更新"
 msgid "Sign in with a different account"
 msgstr "使用其他帳戶登入"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+msgid "Ready to add the map to your dashboard. Confirm the card below to save "
+"it."
+msgstr "已準備好將地圖新增至您的儀表板。請確認下方的卡片以儲存。"
+
 #: src/views/DashboardApp/DashboardEditorView/ExportPdfModal/PdfAnnotationToolPicker.tsx
 msgid "Freehand"
 msgstr "手繪"
@@ -12953,6 +13204,11 @@ msgstr "無法刪除地點。"
 msgid "Switch Workspace"
 msgstr "切換工作區"
 
+#. placeholder {0}: cardBlock.title
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a card: \"{0}\"."
+msgstr "已新增卡片：「{0}」。"
+
 #: src/views/DashboardApp/DashboardEditorView/ShareOnlyAccessAlert.tsx
 msgid "You can view this dashboard because it was shared with you."
 msgstr "您可以查看此儀表板，因為它已與您共享。"
@@ -12970,6 +13226,10 @@ msgstr "{totalCount, plural, one {# 個圖徵} other {# 個圖徵}}，位於 {la
 #: src/views/WorkspaceSettingsPage/WorkspaceAppRoleMatrixForm/WorkspaceAppRoleMatrixForm.tsx
 msgid "Admin"
 msgstr "管理員"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a code block to your dashboard."
+msgstr "已將程式碼區塊新增至您的儀表板。"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -13178,6 +13438,11 @@ msgstr "無法接受使用者名稱或密碼。請檢查登入憑證後再試一
 msgid "Current Plan"
 msgstr "當前計劃"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "We couldn’t reach address search. Try again or choose a point on the "
+"map."
+msgstr "無法連線至地址搜尋服務。請重試或在地圖上選擇一個點。"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 #~ msgid "Confirmed while the open editor had that unsaved title. Save the "
 #~ "dashboard to keep unsaved changes."
@@ -13248,6 +13513,12 @@ msgstr "從點建立等時圈"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileDropzone/FileDropzone.tsx
 msgid "Avandar can import CSV, Excel, and PDF files."
 msgstr "Avandar 可以匯入 CSV、Excel 和 PDF 檔案。"
+
+#: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
+msgid "Some layouts hold only datasets you can't open, and this change would "
+"affect them, so nothing was saved. Reload the crosswalk to go back to "
+"what was last saved."
+msgstr "部分版面配置僅包含您無法開啟的資料集，而此變更會影響這些版面配置，因此未儲存任何內容。請重新載入交叉對照表，以恢復到上次儲存的狀態。"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 #~ msgid "Confirmed while it was already unsaved in the open editor. Save the "
@@ -13503,6 +13774,10 @@ msgstr "此資料集尚未有欄位。"
 msgid "Unnamed column expression in SELECT; skipped."
 msgstr "SELECT 中的未命名欄位運算式；已略過。"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Building match"
+msgstr "建築物相符"
+
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusMessage.tsx
 msgid "Added to the dashboard."
 msgstr "已新增至儀表板。"
@@ -13649,6 +13924,10 @@ msgstr "離線模式已開啟。聊天會在這台電腦上執行，任何內容
 #: src/components/CanvasDrawer/CanvasDrawerResizeHandle/CanvasDrawerResizeHandle.tsx
 msgid "Resize drawer"
 msgstr "調整抽屜大小"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultButton/AddressSearchResultButton.tsx
+msgid "Approximate street location"
+msgstr "街道層級的近似位置"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntriesTab/DictionaryEntriesTable.tsx
 msgid "Entry"
@@ -13978,6 +14257,13 @@ msgid "The dictionary was not saved. Check the highlighted fields and try "
 "again."
 msgstr "字典未儲存。請檢查醒目標示的欄位，然後重試。"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedDashboardEdit.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeDataAgentRunResultFromReply.ts
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added the map to your dashboard (unsaved). Save the dashboard to keep "
+"it."
+msgstr "已將地圖新增至您的儀表板（尚未儲存）。請儲存儀表板以保留地圖。"
+
 #: src/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner.tsx
 msgid "Regenerate with the error"
 msgstr "使用錯誤重新生成"
@@ -13993,6 +14279,10 @@ msgstr "開放資料集"
 #: src/components/ChatPanel/ChatEmptyState/useChatSuggestions.ts
 msgid "Add a table of the top 10 rows of {datasetName}"
 msgstr "添加 {datasetName} 的前 10 行表格"
+
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalClassList/OtherCategoryRow.tsx
+msgid "Other label"
+msgstr "其他標籤"
 
 #: src/views/DataManagerApp/DatasetNavbar/datasetNavbarLinkHelpers.tsx
 msgid "This dataset is fully available offline"
@@ -14046,6 +14336,13 @@ msgstr "移除 {0}"
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is between"
 msgstr "介於"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/HiddenLayoutsNote.tsx
+msgid "{hiddenLayoutCount, plural, one {# layout holds only datasets you can't "
+"open. It stays as it is when you save.} other {# layouts hold only "
+"datasets you can't open. They stay as they are when you save.}}"
+msgstr "{hiddenLayoutCount, plural, one {# 個版面配置僅包含您無法開啟的資料集。儲存時將維持原狀。} other "
+"{# 個版面配置僅包含您無法開啟的資料集。儲存時將維持原狀。}}"
 
 #: shared/copy/appLabel.ts
 #: src/components/ChatPanel/ChatEmptyState/ChatEmptyState.tsx
@@ -14416,6 +14713,11 @@ msgstr "此項目的新代碼清單"
 msgid "Add the datasets to combine."
 msgstr "新增要合併的資料集。"
 
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardFailedMessage.tsx
+#: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardMapPreview.tsx
+msgid "This map is no longer available."
+msgstr "此地圖已不再提供。"
+
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "Popup"
 msgstr "快顯視窗"
@@ -14490,6 +14792,7 @@ msgstr "關鍵字：{keyword}"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/UnmatchedValuesStep/UnmatchedValuesTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SourceColumnSelect.tsx
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 msgid "Column"
 msgstr "欄位"
 
@@ -14527,6 +14830,10 @@ msgstr "頂端"
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
 msgstr "{dictionaryName} 未重新套用至 {datasetName}。請再試一次。"
 
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added a quote to your dashboard."
+msgstr "已將引文新增至您的儀表板。"
+
 #: src/views/DataExplorerApp/GeneratedPromptBanner/GeneratedPromptBanner.tsx
 msgid "From your prompt:"
 msgstr "來自您的提示："
@@ -14535,7 +14842,7 @@ msgstr "來自您的提示："
 msgid "Keep this tab open until it finishes."
 msgstr "請保持這個分頁開啟，直到完成。"
 
-#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings.tsx
+#: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
 msgstr "移除欄 {columnName}"
 
@@ -14654,6 +14961,10 @@ msgid "Choose a workspace preset or customize per app. User groups control "
 "dataset and dashboard access intersections."
 msgstr "選擇工作區預設或按應用程式自訂。用戶群組控制數據集和儀表板的訪問交集。"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchResults/AddressSearchResultRow/AddressSearchResultRow.tsx
+msgid "Show on map"
+msgstr "在地圖上顯示"
+
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/ModeChip.tsx
 msgid "Reference only"
 msgstr "僅供參考"
@@ -14666,6 +14977,15 @@ msgstr "未勾選任何欄，因此字典會是空的。請返回並勾選字典
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryBindingTypeSelect/GeometryBindingTypeSelect.tsx
 msgid "Bin into a grid"
 msgstr "分箱至網格"
+
+#: src/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/usePublishDashboardMutation/usePublishDashboardMutation.ts
+msgid "The map \"{mapName}\" uses the same column for symbol size and color, "
+"but the popup leaves that column out, so publishing would reveal its "
+"values. Before publishing, open the map and use different columns for "
+"size and color, or include the column in the popup if its values can be "
+"public. Layers to change: {layerNames}."
+msgstr "地圖「{mapName}」使用同一欄位設定符號大小和顏色，但快顯視窗未顯示該欄位，因此發佈後會揭露其值。發佈前，請開啟地圖並使用不同欄位設定大"
+"小和顏色；如果該欄位的值可以公開，也可以將其加入快顯視窗。需變更的圖層：{layerNames}。"
 
 #: src/views/GisApp/panels/LayerInspector/SensitivitySection/SensitivityModeSelect.tsx
 msgid "Handling"
@@ -14705,6 +15025,7 @@ msgstr "長條圖間距"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createParagraphBlockConfig.tsx
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/datasetSummaryLabels.ts
+#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Text"
 msgstr "文本"
@@ -14743,6 +15064,10 @@ msgstr "儲存資料集"
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar position"
 msgstr "側邊欄位置"
+
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "You don't have permission to search for an address."
+msgstr "您沒有搜尋地址的權限。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Only workspace admins can add datasets, so you can't create a linked "
@@ -14959,6 +15284,10 @@ msgstr "選擇值欄以繪製此圖表。"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/EntryNameHeading.tsx
 msgid "Entry name"
 msgstr "項目名稱"
+
+#: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
+msgid "Added \"{prompt}\" to your dashboard as a pie chart."
+msgstr "已將「{prompt}」以圓餅圖新增至您的儀表板。"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Neutral failure"
@@ -15178,6 +15507,7 @@ msgstr "最大"
 msgid "Color mode"
 msgstr "色彩模式"
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Suppressed"
 msgstr "已抑制"
@@ -15389,11 +15719,6 @@ msgstr "儀表板尚未加載。"
 msgid "Editorial serif"
 msgstr "編輯 serif"
 
-#. placeholder {0}: index + 1
-#: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls.tsx
-msgid "Category {0}"
-msgstr "類別 {0}"
-
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/LabelValuesStep/CodeListPaneHeader.tsx
 msgid "Suggest target values"
 msgstr "建議目標值"
@@ -15431,6 +15756,10 @@ msgstr "區、名稱或代碼"
 msgid "Layouts"
 msgstr "版面"
 
+#: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchStatus.tsx
+msgid "Connect to search for an address, or choose a point on the map."
+msgstr "請連線至網路以搜尋地址，或在地圖上選擇一個點。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useNewDictionaryFlow.ts
 msgid "This dataset is no longer available. Pick the datasets to learn from."
 msgstr "此資料集已無法使用。請選取要用來學習的資料集。"
@@ -15457,7 +15786,7 @@ msgstr "從清單中選取一個資料集，以檢視其欄位、預覽資料列
 msgid "Choose the date column for this field"
 msgstr "請為此欄位選擇日期欄"
 
-#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField.tsx
+#: src/views/DataManagerApp/DataDictionaryView/DataDictionaryHeader/DataDictionaryNameField/DataDictionaryNameField.tsx
 msgid "Untitled dictionary"
 msgstr "未命名字典"
 
@@ -15598,6 +15927,7 @@ msgstr "無法使用的儀表板圖格"
 msgid "That block is already on your dashboard."
 msgstr ""
 
+#: src/views/GisApp/GisAppExportSurfaces.tsx
 #: src/views/GisApp/panels/FeatureInspector/FeatureFields.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NoDataControls.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/FlatLegendEntry.tsx
@@ -15855,6 +16185,12 @@ msgstr "包含無法載入的資料集"
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationMeasureSelect.tsx
 msgid "Select a numeric column"
 msgstr "選取數值欄"
+
+#: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/UnseededHiddenReference.tsx
+msgid "The reference layout holds only datasets you can't open, and its columns "
+"haven't been set up. Ask someone who can open them to continue this "
+"crosswalk."
+msgstr "參照版面配置僅包含您無法開啟的資料集，且其欄尚未設定。請能開啟這些資料集的人員繼續此交叉對照。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/PlanCard/openChangePlanModal/useChangePlanModal.tsx
 msgid "Upgrading plan to {newPlanName} ({newPlanSubType})"

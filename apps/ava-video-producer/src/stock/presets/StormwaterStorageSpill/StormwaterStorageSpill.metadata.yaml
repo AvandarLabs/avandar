@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.stormwater-storage-spill.description
   message:
-    A local cutaway routes a bounded stormwater volume through infiltration,
-    controlled discharge and finite detention. Any remaining water visibly spills
-    instead of disappearing.
+    The water of one storm fills a basin while part of it infiltrates and part
+    leaves through a controlled outlet. What the full basin cannot hold runs over
+    its crest to an outfall, and all four amounts add up to the storm.
 category:
   id: motionAtlas.stormwater-storage-spill.category
   message: Terrain cutaway with overflow crest
@@ -16,19 +16,23 @@ useWhen:
 prompt:
   id: motionAtlas.stormwater-storage-spill.prompt
   message:
-    Reveal a schematic street and basin with a marked storage lip. At the operator
-    cue, the supplied inflow divides into infiltration, controlled outflow and detention
-    compartments. Once detention reaches its capacity, the remaining water crosses a
-    distinct overflow crest. Hold all destinations with an explicit conserved-volume
-    equation before fading.
+    Show a basin in section with one capacity rule at the height of its crest, two
+    outlets in its floor, and an operator at the wheel on the bank. No amount shows
+    yet. The operator sets the wheel, and the storm water falls from its label to the
+    floor. The basin fills while both outlets deliver their water, and each amount
+    joins its name once that water has arrived. Only when the surface meets the crest
+    does the excess run along the lower bank and gather at the outfall. End on the
+    equation, with its amounts in the order and with the keys of the captions.
 creativeDirection:
   id: motionAtlas.stormwater-storage-spill.creativeDirection
   message:
-    Reveal a schematic street and basin with a marked storage lip. At the operator
-    cue, the supplied inflow divides into infiltration, controlled outflow and detention
-    compartments. Once detention reaches its capacity, the remaining water crosses a
-    distinct overflow crest. Hold all destinations with an explicit conserved-volume
-    equation before fading.
+    Show a basin in section with one capacity rule at the height of its crest, two
+    outlets in its floor, and an operator at the wheel on the bank. No amount shows
+    yet. The operator sets the wheel, and the storm water falls from its label to the
+    floor. The basin fills while both outlets deliver their water, and each amount
+    joins its name once that water has arrived. Only when the surface meets the crest
+    does the excess run along the lower bank and gather at the outfall. End on the
+    equation, with its amounts in the order and with the keys of the captions.
 intent:
   id: motionAtlas.stormwater-storage-spill.intent
   message: Make the limit of an adaptation measure visible alongside the water it manages.
@@ -85,25 +89,39 @@ notFor:
       The scene does not claim flood prevention or predict a real flood extent.
       Defaults and local geography are fictional.
 motionBeats:
-  - startFrame: 0
-    endFrame: 35
+  - startFrame: 12
+    endFrame: 31
     description:
       id: motionAtlas.stormwater-storage-spill.motionBeats.0
-      message: Reveal the supplied quantities and their physical boundary.
-  - startFrame: 36
-    endFrame: 108
+      message:
+        Show the operator on the bank, the basin in section, its capacity and
+        both outlets. No amount of the storm shows yet.
+  - startFrame: 32
+    endFrame: 50
     description:
       id: motionAtlas.stormwater-storage-spill.motionBeats.1
       message:
-        Reveal a schematic street and basin with a marked storage lip. At the operator
-        cue, the supplied inflow divides into infiltration, controlled outflow and
-        detention compartments. Once detention reaches its capacity, the remaining water
-        crosses a distinct overflow crest. Hold all destinations with an explicit
-        conserved-volume equation before fading.
-  - startFrame: 108
-    endFrame: 167
+        The operator sets the wheel, and the storm water falls from its label to
+        the floor of the basin.
+  - startFrame: 51
+    endFrame: 84
     description:
       id: motionAtlas.stormwater-storage-spill.motionBeats.2
       message:
-        Hold conserved quantities and visible destinations. The outer envelope returns
-        to ground.
+        The water rises to its level while both outlets run and fill their
+        places. The amounts of three destinations join their names.
+  - startFrame: 85
+    endFrame: 113
+    description:
+      id: motionAtlas.stormwater-storage-spill.motionBeats.3
+      message:
+        Water beyond the capacity crosses the crest, falls to the outfall and
+        gathers there. Its amount follows. Without an excess the crest stays dry
+        and the amount is 0.
+  - startFrame: 114
+    endFrame: 167
+    description:
+      id: motionAtlas.stormwater-storage-spill.motionBeats.4
+      message:
+        Hold all destinations and, if it is shown, the equation in the order of
+        the captions. The outer envelope returns to ground.

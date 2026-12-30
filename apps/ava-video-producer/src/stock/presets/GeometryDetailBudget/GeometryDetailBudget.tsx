@@ -1,34 +1,44 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { ActiveTest } from "./ActiveTest";
+import { DetailHeadings } from "./DetailHeadings";
 import { DetailLedger } from "./DetailLedger/DetailLedger";
-import { DetailRecursion } from "./DetailRecursion";
 import { DetailTrace } from "./DetailTrace";
+import { getDetailStateFromInput } from "./getDetailStateFromInput";
+import { RemovedDeviationGuides } from "./RemovedDeviationGuides";
+import { SourceVertices } from "./SourceVertices";
 import { TraceLegend } from "./TraceLegend";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./GeometryDetailBudget.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
 /**
- * Recursive detail reduction preserves source vertices and finite deviations.
+ * A line loses the points it can do without. One chord at a time is tested,
+ * and its verdict reaches the line, the list and both counts on one frame.
+ * No point ever moves.
  */
 export function GeometryDetailBudget({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
+  const state = getDetailStateFromInput({ input, frame });
+  const { activeTest, removed, vertexStates } = state;
   return (
     <g>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 40, 34, 880, 16, 2],
-          [input.copy.before, 40, 78, 400, 14, 3],
-          [input.copy.after, 480, 78, 440, 14, 3],
-        ]}
-      />
-      <DetailTrace input={input} frame={frame} accent={accent} />
-      <DetailRecursion input={input} frame={frame} accent={accent} />
+      <DetailHeadings copy={input.copy} />
       <TraceLegend labels={input.labels} accent={accent} />
-      <DetailLedger input={input} frame={frame} />
+      <g data-detail-plot="line">
+        <DetailTrace {...{ input, frame, accent, state }} />
+        {input.showDeviationGuides ? (
+          <RemovedDeviationGuides removed={removed} vertices={input.vertices} />
+        ) : undefined}
+        {activeTest ? (
+          <ActiveTest {...{ input, frame }} test={activeTest} />
+        ) : undefined}
+        <SourceVertices {...{ input, frame, accent, vertexStates }} />
+      </g>
+      <DetailLedger {...{ input, frame, accent, state }} />
     </g>
   );
 }

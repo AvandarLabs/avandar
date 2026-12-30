@@ -1,6 +1,7 @@
 import { propEq, propNotEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 import {
   prepareHandedOffSession,
   SESSION_QUESTIONS,
@@ -57,7 +58,7 @@ vi.mock(
   },
 );
 
-describe("offline session state after an ask handed off to the answer model", () => {
+describe("offline session state after a stopped ask", () => {
   it.each([
     { keptRoute: "data", surface: "page", aborts: true },
     { keptRoute: "data", surface: "tray", aborts: true },
@@ -134,4 +135,68 @@ describe("offline session state after an ask handed off to the answer model", ()
       ).toHaveLength(1);
     },
   );
+
+  it("stops nonempty offline profiling on abort without caching partial profiles", async () => {
+    let resolveSummary!: (rows: string[]) => void;
+    const readColumnValues = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        return new Promise<string[]>((resolve) => {
+          resolveSummary = resolve;
+        });
+      })
+      .mockResolvedValue(["2\t2"]);
+    const host = {
+      showQuery: vi.fn(),
+      readColumnValues,
+      askUser: vi.fn(),
+      approveValuesForModel: vi.fn().mockResolvedValue(true),
+    };
+    const llm = {
+      complete: vi.fn().mockResolvedValue({
+        text: JSON.stringify({ action: "reply", text: "Hi!" }),
+        promptTokens: 1,
+        completionTokens: 1,
+      }),
+    };
+    const datasets = [
+      {
+        id: "ds-1",
+        name: "Cases",
+        columns: [{ name: "status", dataType: "VARCHAR" }],
+      },
+      {
+        id: "ds-2",
+        name: "Regions",
+        columns: [{ name: "region", dataType: "VARCHAR" }],
+      },
+    ];
+    const agent = createOfflineDataAgent({
+      datasets,
+      host,
+      llm,
+      models: { answer: "local-answer" },
+      contextWindow: 4096,
+      today: "2026-12-21",
+    });
+
+    const controller = new AbortController();
+    const firstAsk = agent.ask({
+      message: "Hello",
+      signal: controller.signal,
+    });
+    await vi.waitFor(() => {
+      expect(resolveSummary).toBeDefined();
+    });
+    controller.abort();
+    resolveSummary(["2\t2"]);
+    await expect(firstAsk).rejects.toMatchObject({ name: "AbortError" });
+    // Second dataset summary and distinct-value reads must not run after abort.
+    expect(readColumnValues).toHaveBeenCalledTimes(1);
+
+    // Successor turn runs profiling cleanly (no partial profile cached).
+    readColumnValues.mockClear();
+    await agent.ask({ message: "Hello" });
+    expect(readColumnValues.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
 });

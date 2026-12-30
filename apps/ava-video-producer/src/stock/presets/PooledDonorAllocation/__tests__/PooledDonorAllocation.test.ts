@@ -88,7 +88,7 @@ test("overspending, wrong earmarks, missing references and duplicate allocation 
 });
 
 test("envelope totals count the actual arrived tokens during allocation", () => {
-  [92, 96, 100, 104, 108].forEach((frame) => {
+  [67, 70, 77, 78, 80, 90, 92, 96, 100, 101, 104, 108].forEach((frame) => {
     const markup = _render({ frame: frame, input: DEFAULT_INPUT });
     DEFAULT_INPUT.requests.forEach((request) => {
       const expected = [
@@ -145,7 +145,7 @@ test("contributors tip their supported credits", () => {
       const before = _render({ frame: 18, input: input }).match(
         new RegExp(`<path data-donor-tray="${index}"[^>]*>`),
       );
-      const tipped = _render({ frame: 30, input: input }).match(
+      const tipped = _render({ frame: 35, input: input }).match(
         new RegExp(`<path data-donor-tray="${index}"[^>]*>`),
       );
       assert.ok(

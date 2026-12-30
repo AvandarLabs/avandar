@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.cluster-epicurve-link.description
   message:
-    A supplied investigation group on a schematic map is linked to its recorded
-    onset bins in an epidemic curve. The same selected case IDs remain highlighted in
-    both views, including an explicit unknown-time compartment.
+    Each case of a supplied investigation group is found on a schematic map and in
+    an epidemic curve at the same moment. Cases without a recorded onset day have a
+    box of their own. The cases of a chosen day are then ringed on the map, whether
+    they belong to the group or not.
 category:
   id: motionAtlas.cluster-epicurve-link.category
   message: linked geographic and temporal views
@@ -17,17 +18,19 @@ useWhen:
 prompt:
   id: motionAtlas.cluster-epicurve-link.prompt
   message:
-    Begin with all case pins and a complete histogram. An authored group receives a
-    map bracket; thin identity guides lift its highlighted tokens into the corresponding
-    histogram segments. A chosen time bin then outlines its matching map pins. Hold both
-    views with selected and total case counts.
+    Begin with all numbered case pins and a complete histogram in quiet color. An
+    authored group receives a map bracket. Its cases are found one by one, or in pairs.
+    The pin and its histogram block take the accent together, and a thin guide joins
+    them for a moment. A chosen day is then outlined in the histogram and its cases are
+    ringed on the map. Hold both views with the group count and the count of all cases.
 creativeDirection:
   id: motionAtlas.cluster-epicurve-link.creativeDirection
   message:
-    Begin with all case pins and a complete histogram. An authored group receives a
-    map bracket; thin identity guides lift its highlighted tokens into the corresponding
-    histogram segments. A chosen time bin then outlines its matching map pins. Hold both
-    views with selected and total case counts.
+    Begin with all numbered case pins and a complete histogram in quiet color. An
+    authored group receives a map bracket. Its cases are found one by one, or in pairs.
+    The pin and its histogram block take the accent together, and a thin guide joins
+    them for a moment. A chosen day is then outlined in the histogram and its cases are
+    ringed on the map. Hold both views with the group count and the count of all cases.
 intent:
   id: motionAtlas.cluster-epicurve-link.intent
   message: Connect place and recorded time for the same cases without inventing
@@ -88,19 +91,30 @@ aliases:
     message: epi curve
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 39
     description:
       id: motionAtlas.cluster-epicurve-link.beat.0
-      message: Show all case pins and the complete histogram, then bracket the authored group.
-  - startFrame: 36
-    endFrame: 107
+      message:
+        Show all case pins and the complete histogram in quiet color. The bracket
+        around the authored group comes in at frame 24.
+  - startFrame: 40
+    endFrame: 99
     description:
       id: motionAtlas.cluster-epicurve-link.beat.1
       message:
-        Lift selected identity copies to their bins during frames 36–84; focus returns
-        to matching map pins during 90–108.
-  - startFrame: 108
-    endFrame: 179
+        Find each investigated case in both views at once. Up to four take one step
+        each, five to eight go in pairs. A guide joins pin and block until the next step.
+  - startFrame: 100
+    endFrame: 119
     description:
       id: motionAtlas.cluster-epicurve-link.beat.2
-      message: Hold both selections and all recorded and unknown onset cases.
+      message:
+        Outline the column of the chosen day, ring its cases on the map and name the
+        day beside the same ring.
+  - startFrame: 120
+    endFrame: 179
+    description:
+      id: motionAtlas.cluster-epicurve-link.beat.3
+      message:
+        Tell the group count and the count of all supplied cases, each with its words,
+        and hold.

@@ -1,4 +1,5 @@
 import { CustodyFactMark } from "./CustodyFactMark";
+import { FACT_OFFSETS } from "./getCustodyLayoutFromInput";
 import type { Input } from "./ColdChainCustody.schema";
 import type { ReactNode } from "react";
 
@@ -7,12 +8,14 @@ type Props = {
   accent: string;
   showMonitoring: boolean;
 };
-/** A checkpoint keeps monitoring, acknowledgement and seal separate. */
+
+/** What one stop recorded: monitoring, acknowledgement and seal, each apart. */
 export function CustodyFacts({
   checkpoint,
   accent,
   showMonitoring,
 }: Readonly<Props>): ReactNode {
+  const { monitoring, acknowledgement, seal } = FACT_OFFSETS;
   return (
     <g>
       {showMonitoring ? (
@@ -20,7 +23,7 @@ export function CustodyFacts({
           <CustodyFactMark
             kind="monitoring"
             value={checkpoint.state}
-            x={-20}
+            x={monitoring}
             y={0}
             accent={accent}
           />
@@ -30,7 +33,7 @@ export function CustodyFacts({
         <CustodyFactMark
           kind="acknowledgement"
           value={checkpoint.acknowledged}
-          x={0}
+          x={acknowledgement}
           y={0}
           accent={accent}
         />
@@ -39,7 +42,7 @@ export function CustodyFacts({
         <CustodyFactMark
           kind="seal"
           value={checkpoint.seal}
-          x={21}
+          x={seal}
           y={0}
           accent={accent}
         />

@@ -3,10 +3,8 @@ import { identity } from "@avandar/utils";
 import { expect, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { APIClient } from "@/clients/APIClient";
-import {
-  createApplyResponseIfCurrent,
-  runHostedChatPostTurn,
-} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors/chatModelTurnExecutors";
+import { createApplyResponseIfCurrent } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors/chatModelTurnExecutors";
+import { runHostedChatPostTurn } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors/runHostedChatPostTurn";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CreateChatModelAdapterOptions } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
@@ -28,7 +26,14 @@ export function makeAdapterOptions(options: {
   const route = options.route ?? { dashboardId: DASHBOARD_ID, epoch: 1 };
   return createPartialDoubleForTest<CreateChatModelAdapterOptions>({
     lastTurnRef: { current: undefined },
-    copyRef: { current: {} },
+    workspaceIdRef: { current: "ws-1" },
+    copyRef: {
+      current: {
+        formatDashboardBlockAdded: () => {
+          return "Added the block to your dashboard.";
+        },
+      },
+    },
     parseSqlRef: { current: vi.fn() },
     dashboardEditorStateRef: { current: {} },
     dataExplorerDispatch: {

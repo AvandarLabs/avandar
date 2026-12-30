@@ -89,17 +89,23 @@ describe("PlaceForm", () => {
     );
   });
 
-  it("credits OpenStreetMap only for an address that came from search", () => {
+  it("credits both providers for an address that came from search", () => {
     _renderForm({ ...NEW_DRAFT, isAddressFromSearch: true });
     expect(
       screen.getByRole("link", { name: "© OpenStreetMap contributors" }),
     ).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+    expect(
+      screen.getByRole("link", { name: "Powered by Geoapify" }),
+    ).toHaveAttribute("href", "https://www.geoapify.com/");
   });
 
-  it("does not credit OpenStreetMap for a typed address", () => {
+  it("does not show search credits for a typed address", () => {
     _renderForm();
     expect(
       screen.queryByRole("link", { name: "© OpenStreetMap contributors" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Powered by Geoapify" }),
     ).not.toBeInTheDocument();
   });
 

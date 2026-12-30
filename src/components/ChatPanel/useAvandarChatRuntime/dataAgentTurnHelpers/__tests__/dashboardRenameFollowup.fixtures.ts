@@ -1,6 +1,6 @@
 import { expect, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { loadWorkspaceDashboardCandidates } from "@/clients/dashboards/agentDashboards/agentDashboards";
+import { AgentDashboards } from "@/clients/dashboards/AgentDashboards/AgentDashboards";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard/confirmAgentDashboardCard";
@@ -83,10 +83,9 @@ function _prepareFollowup(mode: RenameMode): FollowupSetup {
   };
   const original = { id: "confirmed-dashboard", name: "Original title" };
   const candidate = { ...original, name: RENAMED_DASHBOARD_TITLE };
-  vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValue([
-    candidate,
-    { id: "same-name-other", name: RENAMED_DASHBOARD_TITLE },
-  ]);
+  vi.mocked(AgentDashboards.loadWorkspaceDashboardCandidates).mockResolvedValue(
+    [candidate, { id: "same-name-other", name: RENAMED_DASHBOARD_TITLE }],
+  );
   const card = AgentDashboardBlock.createEdit({
     proposal: { kind: "rename", title: RENAMED_DASHBOARD_TITLE },
     candidates: [original],

@@ -154,6 +154,6 @@ type AvaMapConfigBody = {
  */
 export type AvaMapConfigRead = Model.Versioned<
   "AvaMapConfig",
-  8,
+  9,
   AvaMapConfigBody
 >;

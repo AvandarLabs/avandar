@@ -4,7 +4,7 @@ export const COPY_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.private-case-conversation.controls.copy.help",
     message:
-      "Set the acknowledgement and closing context. Each string <= 38 characters.",
+      "Set the worker's answer to the request, the line under the closed room, and the example note. Each string <= 38 characters.",
   },
   path: "copy",
   kind: "object",

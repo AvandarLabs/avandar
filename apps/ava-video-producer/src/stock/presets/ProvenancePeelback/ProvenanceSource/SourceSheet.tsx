@@ -1,27 +1,31 @@
-import { StockRect } from "../../../primitives/StockRect";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { AccentedBox } from "../AccentedBox";
 import type { ReactNode } from "react";
 
-type Props = { height: number; angle: number; stroke: string };
+type Props = {
+  width: number;
+  height: number;
+  angle: number;
+  radius: number;
+  accent: string;
+  accentOpacity: number;
+};
 
 /** The sheet itself, turned open by `angle` about its centre. */
 export function SourceSheet({
   height,
+  width,
   angle,
-  stroke,
+  radius,
+  accent,
+  accentOpacity,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <StockRect
-      x={0}
-      y={0}
-      width={400}
-      height={height}
-      rx={scales.corner(3)}
-      fill={tokens.color.surface}
-      stroke={stroke}
-      transform={`rotate(${angle} 200 ${height / 2})`}
-    />
+    <g transform={`rotate(${angle} ${width / 2} ${height / 2})`}>
+      <AccentedBox
+        box={{ x: 0, y: 0, width, height, rx: radius }}
+        accent={accent}
+        accentOpacity={accentOpacity}
+      />
+    </g>
   );
 }

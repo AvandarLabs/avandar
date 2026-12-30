@@ -1,18 +1,14 @@
-import { Arrive } from "../../../graphics-common/Arrive/Arrive";
+import { Arrival } from "../../../graphics-common/Arrive/Arrival";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ICON_OFFSET_X, STAGE_CUE } from "./PipelineStage.constants";
+import { usePipelineEntrance } from "../usePipelineEntrance";
+import { ICON_OFFSET_X } from "./PipelineStage.constants";
 import { StagePanel } from "./StagePanel";
 import type { Props } from "./PipelineStage.types";
 import type { ReactNode } from "react";
 
-/** Renders PipelineStage within the authored stock graphics. */
-export function PipelineStage({
-  stage,
-  index,
-  frame,
-  accent,
-  active,
-}: Readonly<Props>): ReactNode {
+/** One numbered stage card of `DataPipeline`, from its entrance on. */
+export function PipelineStage(props: Readonly<Props>): ReactNode {
+  const { stage, index, frame, state } = props;
   const style = GraphicThemeHooks.useGraphicProps({
     name: "DataPipeline",
     props: {},
@@ -22,21 +18,16 @@ export function PipelineStage({
     props: {},
   });
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const iconX = stage.x + ICON_OFFSET_X;
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { start, progress } = usePipelineEntrance({ frame, index });
   return (
-    <Arrive frame={frame} index={index} at={STAGE_CUE}>
-      <StagePanel
-        {...{
-          stage,
-          index,
-          accent,
-          active,
-          style,
-          panel,
-          shapes,
-          iconX,
-        }}
-      />
-    </Arrive>
+    <g data-pipeline-stage={index} data-stage-phase={state.phase}>
+      <Arrival {...{ motion, frame, start, progress }}>
+        <StagePanel
+          {...{ ...props, style, panel, shapes }}
+          iconX={stage.x + ICON_OFFSET_X}
+        />
+      </Arrival>
+    </g>
   );
 }

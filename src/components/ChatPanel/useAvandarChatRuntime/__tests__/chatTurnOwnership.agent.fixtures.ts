@@ -19,9 +19,12 @@ type OuterAgentState = {
   replies: Array<Awaited<ReturnType<DataAgent["ask"]>>>;
   agents: DataAgent[];
   nextMessage: ModelScript;
+  heldUntil?: Promise<unknown>;
 };
 type OuterAgentRecorder = OuterAgentState & {
   setModel: (script: ModelScript) => void;
+  /** Keeps every later ask unsettled until `gate` resolves. */
+  holdAsksUntil: (gate: Promise<unknown>) => void;
   createAgent: (
     options: CreateDataAgentOptions,
     factory: AgentFactory,
@@ -48,6 +51,7 @@ function _recordOuterAsk(options: {
   const ask = agent.ask;
   agent.ask = vi.fn(async (...args: Parameters<DataAgent["ask"]>) => {
     const reply = await ask(...args);
+    await state.heldUntil;
     state.replies.push(reply);
     return reply;
   });
@@ -92,6 +96,9 @@ export function makeOuterAgentRecorder(): OuterAgentRecorder {
     ...state,
     setModel: (script: ModelScript): void => {
       state.nextMessage = script;
+    },
+    holdAsksUntil: (gate): void => {
+      state.heldUntil = gate;
     },
     createAgent: (agentOptions, factory): DataAgent => {
       return _createOuterAgent({ agentOptions, factory, state });

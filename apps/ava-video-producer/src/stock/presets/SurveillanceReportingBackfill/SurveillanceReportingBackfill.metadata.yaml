@@ -5,8 +5,8 @@ description:
   id: motionAtlas.surveillance-reporting-backfill.description
   message:
     A fictional surveillance histogram is updated between two reporting snapshots.
-    Newly received records land in their earlier event-date bins instead of being added
-    to the current day's event count.
+    Each newly received report goes to the day it happened on instead of the day it
+    came in, and only that day's column and number grow.
 category:
   id: motionAtlas.surveillance-reporting-backfill.category
   message: temporal record reassignment
@@ -18,17 +18,21 @@ useWhen:
 prompt:
   id: motionAtlas.surveillance-reporting-backfill.prompt
   message:
-    Begin with the histogram known at the first reporting snapshot. Advance the
-    reporting-date tab while later receipts open above the chart; their tokens drop into
-    the supplied earlier event bins. Hold the original bar outlines beneath the revised
-    heights and retain both snapshot totals.
+    Begin with the histogram and the total known at the earlier snapshot, while the late
+    reports wait in a tray under the revised one. Move the accent to the revised
+    snapshot. Then move the late reports one after another to the day each one happened
+    on; a column and its number grow only on the frame a report lands. Give the revised
+    total once all of them are in, and hold both totals and the outlines of the earlier
+    columns.
 creativeDirection:
   id: motionAtlas.surveillance-reporting-backfill.creativeDirection
   message:
-    Begin with the histogram known at the first reporting snapshot. Advance the
-    reporting-date tab while later receipts open above the chart; their tokens drop into
-    the supplied earlier event bins. Hold the original bar outlines beneath the revised
-    heights and retain both snapshot totals.
+    Begin with the histogram and the total known at the earlier snapshot, while the late
+    reports wait in a tray under the revised one. Move the accent to the revised
+    snapshot. Then move the late reports one after another to the day each one happened
+    on; a column and its number grow only on the frame a report lands. Give the revised
+    total once all of them are in, and hold both totals and the outlines of the earlier
+    columns.
 intent:
   id: motionAtlas.surveillance-reporting-backfill.intent
   message:
@@ -89,21 +93,23 @@ aliases:
     message: backfill
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 39
     description:
       id: motionAtlas.surveillance-reporting-backfill.beat.0
       message:
-        Show the first-snapshot histogram, both cutoff labels and the incoming receipt
-        keys.
-  - startFrame: 36
-    endFrame: 107
+        Show the earlier snapshot with its total and its reports in their day columns.
+        Late reports wait in the tray, and there is no revised total yet.
+  - startFrame: 40
+    endFrame: 108
     description:
       id: motionAtlas.surveillance-reporting-backfill.beat.1
       message:
-        Advance the reporting tab and drop each later receipt into its authored
-        event-date bin; all receipts land by frame 106.
-  - startFrame: 108
+        Move the accent to the revised snapshot. From frame 62 on, move each late report
+        to its own day; only that column and its number grow, on the frame it lands.
+  - startFrame: 109
     endFrame: 179
     description:
       id: motionAtlas.surveillance-reporting-backfill.beat.2
-      message: Hold revised bars, optional prior outlines, and both snapshot totals.
+      message:
+        Give the revised total. Hold both totals, the number of each day, and the
+        optional outlines of the earlier columns.

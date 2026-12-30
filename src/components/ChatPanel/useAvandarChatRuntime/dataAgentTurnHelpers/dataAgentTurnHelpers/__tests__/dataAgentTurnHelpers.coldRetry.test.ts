@@ -38,7 +38,10 @@ describe("cold first-ask recap commitment through the real Pi request", () => {
         Extract<BoundaryConsent.CrossBoundaryResult, { approved: true }>
       >({ approved: true }),
     );
-    await expect(first).rejects.toMatchObject({ name: "AbortError" });
+    await expect(first).resolves.toEqual({
+      content: [],
+      status: { type: "incomplete", reason: "cancelled" },
+    });
     expect(harness.readConversation().initialRecapPrefix).toBe(prefix);
     await harness.run([COLD_THREAD[2], "Canceled placeholder", "Successor U3"]);
     const payload = harness.payloads.at(-1)!;
@@ -65,7 +68,10 @@ describe("cold first-ask recap commitment through the real Pi request", () => {
         Extract<BoundaryConsent.CrossBoundaryResult, { approved: true }>
       >({ approved: true }),
     );
-    await expect(first).rejects.toMatchObject({ name: "AbortError" });
+    await expect(first).resolves.toEqual({
+      content: [],
+      status: { type: "incomplete", reason: "cancelled" },
+    });
     expect(harness.readConversation().initialRecapPrefix).toBe(prefix);
     expect(harness.readConversation().hasCommittedInitialRecap).toBeFalsy();
     const retry = await harness.run(COLD_THREAD);

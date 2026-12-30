@@ -1,21 +1,26 @@
-import { useCallback, useEffect } from "react";
+import { useEffect } from "react";
 import { CaseDesignKickoff } from "@/components/ChatPanel/CaseDesignKickoff/CaseDesignKickoff";
-import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import {
+  detachActiveChatSession,
+  EMPTY_ACTIVE_SESSION_SNAPSHOT,
+  getChatSessionOwner,
+  isSameChatSessionOwner,
+  loadChatSessionState,
+  serializeOwnedSessionMessages,
+  writeSessionContextTray,
+  type ChatSessionOwner,
+} from "@/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers";
+import { PendingHostedConsent } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
 import { shouldPersistThreadOnRunEnd } from "@/components/ChatPanel/useAvandarChatRuntime/shouldPersistThreadOnRunEnd/shouldPersistThreadOnRunEnd";
-import { makeNewChatThreadMessagesFromPageContext } from "@/components/ChatPanel/useChatViewTranscript/makeThreadMessagesFromSnapshot";
-import { makeLikeFromThreadMessage } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import type {
-  ChatSessionIndex,
-  ChatSessionKind,
-} from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
+import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
-import type { StoredChatThread } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type {
+  ActiveSessionSnapshot,
   ChatRuntimeRefs,
   ContextTrayRefs,
 } from "@/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeRefs";
@@ -23,33 +28,6 @@ import type { ThreadMessageLike, useLocalRuntime } from "@assistant-ui/react";
 
 type LocalRuntime = ReturnType<typeof useLocalRuntime>;
 type ChatPanelDispatch = ReturnType<typeof ChatPanelStateManager.useDispatch>;
-
-type SessionStatePersistenceOptions = {
-  workspaceId: string;
-  userId: string;
-  sessionId: string;
-  messages: readonly ThreadMessageLike[];
-  pendingClarification: StoredChatThread["pendingClarification"];
-  pendingCaseTypeDraft: StoredChatThread["pendingCaseTypeDraft"];
-  contextTray: ContextTrayRefs;
-};
-
-type LoadedSessionState = StoredChatThread & {
-  sessionKind: ChatSessionKind;
-  shouldStartKickoff: boolean;
-  contextTray: ContextTrayRefs;
-};
-
-type LoadSessionStateOptions = {
-  index: ChatSessionIndex;
-  sessionId: string;
-  workspaceId: string;
-  userId: string;
-  pageContext: Parameters<
-    typeof makeNewChatThreadMessagesFromPageContext
-  >[0]["pageContext"];
-  pathname: string;
-};
 
 type SessionLifecycleOptions = {
   runtime: LocalRuntime;
@@ -61,125 +39,169 @@ type SessionLifecycleOptions = {
   chatPanelDispatch: ChatPanelDispatch;
 };
 
-function _persistSessionState(
-  options: Readonly<SessionStatePersistenceOptions>,
-): void {
-  const identity = {
-    workspaceId: options.workspaceId,
-    userId: options.userId,
-    sessionId: options.sessionId,
-  };
-  ChatThreadStore.writeRecord({
-    ...identity,
-    messages: options.messages,
-    pendingClarification: options.pendingClarification,
-    pendingCaseTypeDraft: options.pendingCaseTypeDraft,
-  });
-  if (options.contextTray.length === 0) {
-    ChatContextTrayStore.clear(identity);
-    return;
+type SyncSessionPanelOptions = {
+  refs: ChatRuntimeRefs;
+  chatPanelDispatch: ChatPanelDispatch;
+  runtime: LocalRuntime;
+  snapshot: ActiveSessionSnapshot;
+  messages: readonly ThreadMessageLike[];
+  sessionKind?: ChatSessionKind;
+  shouldResetThread?: boolean;
+  shouldStartKickoff?: boolean;
+};
+
+function _syncSessionPanel(options: Readonly<SyncSessionPanelOptions>): void {
+  const { refs, chatPanelDispatch, runtime, snapshot } = options;
+  refs.activeSessionIdRef.current = snapshot.sessionId;
+  refs.activeSessionSnapshotRef.current = snapshot;
+  refs.contextTrayRef.current = snapshot.contextTray;
+  refs.pendingClarificationRef.current = snapshot.pendingClarification;
+  refs.pendingCaseTypeDraftRef.current = snapshot.pendingCaseTypeDraft;
+  if (options.sessionKind !== undefined) {
+    refs.sessionKindRef.current = options.sessionKind;
   }
-  ChatContextTrayStore.write({ ...identity, refs: options.contextTray });
+  refs.skipNextTrayPersistRef.current = true;
+  chatPanelDispatch.setContextTray(snapshot.contextTray);
+  chatPanelDispatch.setPendingClarification(snapshot.pendingClarification);
+  chatPanelDispatch.setPendingCaseTypeDraft(snapshot.pendingCaseTypeDraft);
+  if (options.shouldResetThread ?? true) {
+    runtime.thread.reset(options.messages);
+  }
+  if (options.shouldStartKickoff) {
+    const generation = refs.chatGenerationRef.current;
+    // Wait until the mount has survived effect replay before starting a run.
+    queueMicrotask(() => {
+      if (refs.chatGenerationRef.current !== generation) {
+        return;
+      }
+      runtime.thread.append({
+        role: "user",
+        content: [{ type: "text", text: CaseDesignKickoff.CONTENT }],
+        metadata: CaseDesignKickoff.metadata,
+      });
+    });
+  }
 }
 
-function _appendCaseDesignKickoff(runtime: LocalRuntime): void {
-  runtime.thread.append({
-    role: "user",
-    content: [{ type: "text", text: CaseDesignKickoff.CONTENT }],
-    metadata: CaseDesignKickoff.metadata,
-  });
-}
-
-function _loadSessionState(
-  options: Readonly<LoadSessionStateOptions>,
-): LoadedSessionState {
-  const identity = {
-    workspaceId: options.workspaceId,
-    userId: options.userId,
-    sessionId: options.sessionId,
-  };
-  const record = ChatThreadStore.readRecord(identity);
-  const sessionKind = options.index.sessions[options.sessionId]?.kind ?? "data";
-  const isEmpty = record.messages.length === 0;
-  return {
-    ...record,
-    messages: isEmpty
-      ? makeNewChatThreadMessagesFromPageContext({
-          pageContext: options.pageContext,
-          pathname: options.pathname,
-        })
-      : record.messages,
-    sessionKind,
-    shouldStartKickoff: isEmpty && sessionKind === "case-design",
-    contextTray: ChatContextTrayStore.read(identity),
-  };
-}
-
-type ApplyLoadedSessionOptions = {
-  selectedId: string;
-  loaded: LoadedSessionState;
+type LoadAndApplySessionOptions = {
+  owner: ChatSessionOwner;
+  sessions: ChatSessionActions;
   refs: ChatRuntimeRefs;
   chatPanelDispatch: ChatPanelDispatch;
   runtime: LocalRuntime;
 };
 
-function _applyLoadedSession(options: ApplyLoadedSessionOptions): void {
-  const { selectedId, loaded, refs, chatPanelDispatch, runtime } = options;
-  refs.activeSessionIdRef.current = selectedId;
-  refs.activeSessionSnapshotRef.current = {
-    sessionId: selectedId,
-    contextTray: loaded.contextTray,
-    pendingClarification: loaded.pendingClarification,
-    pendingCaseTypeDraft: loaded.pendingCaseTypeDraft,
-  };
-  refs.contextTrayRef.current = loaded.contextTray;
-  refs.pendingClarificationRef.current = loaded.pendingClarification;
-  refs.pendingCaseTypeDraftRef.current = loaded.pendingCaseTypeDraft;
-  refs.sessionKindRef.current = loaded.sessionKind;
-  refs.skipNextTrayPersistRef.current = true;
-  chatPanelDispatch.setContextTray(loaded.contextTray);
-  chatPanelDispatch.setPendingClarification(loaded.pendingClarification);
-  chatPanelDispatch.setPendingCaseTypeDraft(loaded.pendingCaseTypeDraft);
-  runtime.thread.reset(loaded.messages);
-  if (loaded.shouldStartKickoff) {
-    _appendCaseDesignKickoff(runtime);
-  }
+function _loadAndApplySession(
+  options: Readonly<LoadAndApplySessionOptions>,
+): void {
+  const { owner, sessions, refs, chatPanelDispatch, runtime } = options;
+  const loaded = loadChatSessionState({
+    ...owner,
+    index: sessions.index,
+    pageContext: refs.pageContextRef.current,
+    pathname: refs.pathnameRef.current,
+  });
+  _syncSessionPanel({
+    refs,
+    chatPanelDispatch,
+    runtime,
+    snapshot: {
+      ...owner,
+      contextTray: loaded.contextTray,
+      pendingClarification: loaded.pendingClarification,
+      pendingCaseTypeDraft: loaded.pendingCaseTypeDraft,
+    },
+    messages: loaded.messages,
+    sessionKind: loaded.sessionKind,
+    shouldStartKickoff: loaded.shouldStartKickoff,
+  });
 }
 
-function _persistCompletedRunThread({
-  refs,
-  runtime,
-}: {
-  refs: ChatRuntimeRefs;
-  runtime: LocalRuntime;
-}): void {
-  const currentUser = refs.userRef.current;
-  const workspaceId = refs.workspaceIdRef.current;
-  const sessionId = refs.activeSessionIdRef.current;
-  if (!currentUser || !workspaceId || !sessionId) {
+function _persistCompletedRunThread(
+  options: Readonly<{
+    refs: ChatRuntimeRefs;
+    runtime: LocalRuntime;
+    runStartOwner: ChatSessionOwner | undefined;
+  }>,
+): void {
+  const { refs, runtime, runStartOwner } = options;
+  const owner = getChatSessionOwner(refs.activeSessionSnapshotRef.current);
+  const matchesCurrentRefs =
+    owner !== undefined &&
+    owner.workspaceId === refs.workspaceIdRef.current &&
+    owner.userId === refs.userRef.current?.id &&
+    owner.sessionId === refs.activeSessionIdRef.current;
+  if (
+    !owner ||
+    !matchesCurrentRefs ||
+    !isSameChatSessionOwner({ left: owner, right: runStartOwner })
+  ) {
     return;
   }
-  const messages = runtime.thread
-    .getState()
-    .messages.map(makeLikeFromThreadMessage);
+  const messages = serializeOwnedSessionMessages({ refs, runtime, owner });
   const didWrite = ChatThreadStore.writeRecord({
-    workspaceId,
-    userId: currentUser.id,
-    sessionId,
+    ...owner,
     messages,
     pendingClarification: refs.pendingClarificationRef.current,
     pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
+  });
+  PendingHostedConsent.prune({
+    pending: refs.pendingHostedConsentRef.current,
+    messages: runtime.thread.getState().messages,
+    scope: { ...owner, generation: refs.chatGenerationRef.current },
   });
   if (didWrite) {
     requestStoredSessionTitle({
       messages,
       mask: refs.titleMaskRef.current,
-      sessionId,
-      workspaceId,
+      sessionId: owner.sessionId,
+      workspaceId: owner.workspaceId,
       sessions: refs.sessionsRef.current,
       ...refs.titleRequestCopyRef.current,
     });
   }
+}
+
+function _switchSelectedSession(
+  options: Readonly<Omit<SessionLifecycleOptions, "contextTray">>,
+): void {
+  const { runtime, refs, workspaceId, user, sessions, chatPanelDispatch } =
+    options;
+  const previousOwner = getChatSessionOwner(
+    refs.activeSessionSnapshotRef.current,
+  );
+  const selectedId = sessions?.index.selectedId;
+  const nextOwner =
+    selectedId && user && workspaceId && sessions
+      ? { workspaceId, userId: user.id, sessionId: selectedId }
+      : undefined;
+  if (isSameChatSessionOwner({ left: previousOwner, right: nextOwner })) {
+    return;
+  }
+  if (!nextOwner) {
+    if (previousOwner) {
+      detachActiveChatSession({ refs, runtime });
+    }
+    _syncSessionPanel({
+      refs,
+      chatPanelDispatch,
+      runtime,
+      snapshot: EMPTY_ACTIVE_SESSION_SNAPSHOT,
+      messages: [],
+      shouldResetThread: previousOwner !== undefined,
+    });
+    return;
+  }
+  if (previousOwner) {
+    detachActiveChatSession({ refs, runtime });
+  }
+  _loadAndApplySession({
+    owner: nextOwner,
+    sessions: sessions!,
+    refs,
+    chatPanelDispatch,
+    runtime,
+  });
 }
 
 function usePersistContextTrayEffect(options: {
@@ -189,139 +211,63 @@ function usePersistContextTrayEffect(options: {
   workspaceId: Workspace.Id;
 }): void {
   const { refs, contextTray, user, workspaceId } = options;
-  const { activeSessionIdRef, skipNextTrayPersistRef } = refs;
   useEffect(
     function persistContextTray() {
-      const sessionId = activeSessionIdRef.current;
-      if (!sessionId || !user || !workspaceId) {
+      const owner = getChatSessionOwner(refs.activeSessionSnapshotRef.current);
+      if (
+        !owner ||
+        !user ||
+        !workspaceId ||
+        owner.workspaceId !== workspaceId ||
+        owner.userId !== user.id ||
+        owner.sessionId !== refs.activeSessionIdRef.current
+      ) {
         return;
       }
-      if (skipNextTrayPersistRef.current) {
-        skipNextTrayPersistRef.current = false;
+      if (refs.skipNextTrayPersistRef.current) {
+        refs.skipNextTrayPersistRef.current = false;
         return;
       }
-      const identity = { workspaceId, userId: user.id, sessionId };
-      if (contextTray.length === 0) {
-        ChatContextTrayStore.clear(identity);
-        return;
-      }
-      ChatContextTrayStore.write({ ...identity, refs: contextTray });
+      writeSessionContextTray({ ...owner, contextTray });
     },
-    [
-      activeSessionIdRef,
-      contextTray,
-      skipNextTrayPersistRef,
-      user,
-      workspaceId,
-    ],
+    [contextTray, refs, user, workspaceId],
   );
 }
 
-function usePersistOnRunEndEffect({
-  runtime,
-  refs,
-}: {
+function usePersistOnRunEndEffect(options: {
   runtime: LocalRuntime;
   refs: ChatRuntimeRefs;
 }): void {
-  const refsRef = refs;
+  const { runtime, refs } = options;
   useEffect(
     function persistCommittedThreadWhenRunEnds() {
       let wasRunning = runtime.thread.getState().isRunning;
-      let runStartGeneration = refsRef.chatGenerationRef.current;
+      let runStartGeneration = refs.chatGenerationRef.current;
+      let runStartOwner = getChatSessionOwner(
+        refs.activeSessionSnapshotRef.current,
+      );
       return runtime.thread.subscribe(() => {
         const isRunning = runtime.thread.getState().isRunning;
         if (!wasRunning && isRunning) {
-          runStartGeneration = refsRef.chatGenerationRef.current;
+          runStartGeneration = refs.chatGenerationRef.current;
+          runStartOwner = getChatSessionOwner(
+            refs.activeSessionSnapshotRef.current,
+          );
         }
         if (
           shouldPersistThreadOnRunEnd({
             wasRunning,
             isRunning,
             runStartGeneration,
-            currentGeneration: refsRef.chatGenerationRef.current,
+            currentGeneration: refs.chatGenerationRef.current,
           })
         ) {
-          _persistCompletedRunThread({ refs: refsRef, runtime });
+          _persistCompletedRunThread({ refs, runtime, runStartOwner });
         }
         wasRunning = isRunning;
       });
     },
-    [refsRef, runtime],
-  );
-}
-
-type LoadSelectedSessionOptions = Readonly<
-  Omit<SessionLifecycleOptions, "contextTray"> & {
-    persistActiveSession: (sessionId: string) => void;
-  }
->;
-
-function _switchSelectedSession(options: LoadSelectedSessionOptions): void {
-  const {
-    runtime,
-    refs,
-    workspaceId,
-    user,
-    sessions,
-    chatPanelDispatch,
-    persistActiveSession,
-  } = options;
-  const selectedId = sessions?.index.selectedId;
-  if (!selectedId || !user || !workspaceId) {
-    return;
-  }
-  const previousId = refs.activeSessionIdRef.current;
-  if (previousId === selectedId) {
-    return;
-  }
-  if (previousId) {
-    persistActiveSession(previousId);
-  }
-  const loaded = _loadSessionState({
-    index: sessions.index,
-    sessionId: selectedId,
-    workspaceId,
-    userId: user.id,
-    pageContext: refs.pageContextRef.current,
-    pathname: refs.pathnameRef.current,
-  });
-  _applyLoadedSession({ selectedId, loaded, refs, chatPanelDispatch, runtime });
-}
-
-function useLoadSelectedSessionEffect(
-  options: LoadSelectedSessionOptions,
-): void {
-  const {
-    runtime,
-    refs,
-    workspaceId,
-    user,
-    sessions,
-    chatPanelDispatch,
-    persistActiveSession,
-  } = options;
-  useEffect(
-    function loadSelectedSession() {
-      _switchSelectedSession({
-        runtime,
-        refs,
-        workspaceId,
-        user,
-        sessions,
-        chatPanelDispatch,
-        persistActiveSession,
-      });
-    },
-    [
-      chatPanelDispatch,
-      persistActiveSession,
-      refs,
-      runtime,
-      sessions,
-      user,
-      workspaceId,
-    ],
+    [refs, runtime],
   );
 }
 
@@ -334,39 +280,27 @@ export function useChatSessionLifecycle(
 ): void {
   const { runtime, refs, workspaceId, user, sessions, chatPanelDispatch } =
     options;
-  const persistActiveSession = useCallback(
-    (sessionId: string) => {
-      if (!user || !workspaceId) {
-        return;
-      }
-      const snapshot = refs.activeSessionSnapshotRef.current;
-      _persistSessionState({
+  useEffect(
+    function loadSelectedSession() {
+      _switchSelectedSession({
+        runtime,
+        refs,
         workspaceId,
-        userId: user.id,
-        sessionId,
-        messages: runtime.thread
-          .getState()
-          .messages.map(makeLikeFromThreadMessage),
-        pendingClarification: snapshot.pendingClarification,
-        pendingCaseTypeDraft: snapshot.pendingCaseTypeDraft,
-        contextTray: snapshot.contextTray,
+        user,
+        sessions,
+        chatPanelDispatch,
       });
-      refs.chatGenerationRef.current += 1;
-      refs.lastTurnRef.current = undefined;
-      runtime.thread.cancelRun();
     },
-    [refs, runtime, user, workspaceId],
+    [chatPanelDispatch, refs, runtime, sessions, user, workspaceId],
   );
-
-  useLoadSelectedSessionEffect({
-    runtime,
-    refs,
-    workspaceId,
-    user,
-    sessions,
-    chatPanelDispatch,
-    persistActiveSession,
-  });
+  useEffect(
+    function detachSessionOnUnmount() {
+      return () => {
+        detachActiveChatSession({ refs, runtime });
+      };
+    },
+    [refs, runtime],
+  );
   usePersistContextTrayEffect({
     refs,
     contextTray: options.contextTray,

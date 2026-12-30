@@ -1,47 +1,46 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { PersonGlyph } from "../../primitives/PersonGlyph/PersonGlyph";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { RemedyActions } from "./RemedyActions/RemedyActions";
-import { RemedyObject } from "./RemedyObject";
-import { RemedyResponse } from "./RemedyResponse";
+import { AnswerMark } from "./AnswerMark";
+import { ComplaintMarker } from "./ComplaintMarker";
+import { RemedyObject } from "./RemedyObject/RemedyObject";
+import { RemedyPart } from "./RemedyPart";
+import { RemedyPeople } from "./RemedyPeople/RemedyPeople";
+import { RemedyWords } from "./RemedyWords";
+import { ToolBag } from "./ToolBag";
+import { useRemedyScene } from "./useRemedyScene";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./GrievanceRemedyRetest.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/** Repair, participant operation and acceptance remain independent facts. */
+
+/**
+ * A resident tries an object that does not work, a worker replaces a part, and
+ * the resident tries the same spot again before they answer. Whether it works
+ * and whether the resident accepts are two separate facts.
+ */
 export function GrievanceRemedyRetest({
   frame,
   input,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const scene = useRemedyScene({ frame, input });
+  const { object, part, complaint, hands, objectState, response } = scene;
+  const { kind } = input.object;
+  const isSolved = response === "accepted";
   return (
-    <g
-      data-complaint-state={
-        frame >= 120 && input.participantResponse === "accepted"
-          ? "closed"
-          : "open"
-      }
-    >
-      <LabelSlots
-        labels={[
-          [input.labels.example, 48, 38, 864, 18, 1],
-          [input.people.participant, 48, 130, 300, 14, 3],
-          [input.people.worker, 612, 130, 300, 14, 3],
-          [input.object.label, 350, 165, 260, 16, 3],
-        ]}
-      />
-      <PersonGlyph x={200} y={310} color={accent} />
-      <PersonGlyph
-        x={760}
-        y={310}
-        color={tokens.color.accentAlt}
-        role="worker"
-      />
-      <RemedyObject frame={frame} input={input} accent={accent} />
-      <RemedyActions frame={frame} input={input} accent={accent} />
-      <RemedyResponse frame={frame} input={input} accent={accent} />
+    <g data-complaint-state={isSolved ? "closed" : "open"}>
+      <g data-object-state={objectState}>
+        <RemedyObject {...{ kind, object, accent }} />
+        {part ? (
+          <RemedyPart {...{ kind, part }} light={object.light} />
+        ) : undefined}
+      </g>
+      <ToolBag />
+      <RemedyPeople {...{ hands, accent }} />
+      {complaint ? (
+        <ComplaintMarker place={complaint} {...{ isSolved, accent }} />
+      ) : undefined}
+      <AnswerMark {...{ response, accent }} />
+      <RemedyWords {...{ frame, input, response }} />
     </g>
   );
 }

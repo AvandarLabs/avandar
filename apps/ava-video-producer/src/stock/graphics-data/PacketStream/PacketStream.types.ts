@@ -20,5 +20,6 @@ export type Drawing = Props & {
 /** Rendering data shared within PacketStream. */
 export type LaneTrackData = Drawing & {
   lane: PacketStreamInput["lanes"][number] & { y: number };
+  laneIndex: number;
   laneColor: ReturnType<typeof getContentColorFromValue>;
 };

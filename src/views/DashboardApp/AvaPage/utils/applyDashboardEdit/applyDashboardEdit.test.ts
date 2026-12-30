@@ -175,6 +175,21 @@ describe("applyDashboardEdit", () => {
     expect(result).toEqual({ data: page, changed: false, fallback: false });
   });
 
+  it("skips insertion when the new item ID exists inside a nested block", () => {
+    const page = _makePage({ content: [_makeSection("sec-1")] });
+
+    const result = applyDashboardEdit({
+      data: page,
+      edit: {
+        kind: "insert",
+        item: _makeHeading({ id: "nested-1", text: "Duplicate" }),
+        placement: { edge: "bottom", fallback: false },
+      },
+    });
+
+    expect(result).toEqual({ data: page, changed: false, fallback: false });
+  });
+
   it("renames root.props.title while preserving unrelated root settings and nested content", () => {
     const section = _makeSection("sec-1");
     const original = Object.freeze(

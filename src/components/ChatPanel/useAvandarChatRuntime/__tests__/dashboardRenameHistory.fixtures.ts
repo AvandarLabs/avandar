@@ -84,7 +84,7 @@ function _context(): {
     return askConversationDataAgent({
       conversations: new Map(),
       turn,
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
       buildTurnInputs: (current, context) => {
@@ -174,5 +174,8 @@ export async function readColdDashboardRenameReply(
   const ask = vi.fn().mockResolvedValue({ text: "Recapped." });
   context.conversation.dataAgent.ask = ask;
   await context.ask();
-  return { prompt: ask.mock.calls[0]?.[0] as string, mask: context.mask };
+  return {
+    prompt: ask.mock.calls[0]?.[0].message as string,
+    mask: context.mask,
+  };
 }

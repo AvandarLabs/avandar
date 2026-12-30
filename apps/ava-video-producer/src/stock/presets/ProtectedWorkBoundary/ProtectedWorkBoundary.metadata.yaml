@@ -19,15 +19,19 @@ intent:
 creativeDirection:
   id: motionAtlas.protected-work-boundary.creativeDirection
   message:
-    Frames 12..38 reveal one fixed strip of equal time blocks containing existing
-    commitments and protected rest, learning or community time. Frames 39..76 bring a
-    new request toward its named protected block. The worker lifts the request away
-    before it covers that block. Frames 77..130 place it in the deferred tray or the
-    supplied empty work slot. Frames 131..167 hold the unchanged protected blocks,
-    retained commitments and visible request disposition. Never stretch the strip or
-    accelerate existing work to create room. Use deterministic frame-driven React/SVG at
-    960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11
-    and fade to the common opaque ground during frames 168..179.
+    Frames 12..37 reveal one fixed strip of equal time blocks. Existing commitments
+    stand as cards in the upper part of their blocks. Rest, learning and community time
+    is patterned, and a line above it says that it is protected. Frames 38..73 bring a
+    new request along a rail of its own until it stands over the block it asks for,
+    outside the strip, and the outline of that block answers once. From frame 74 the
+    request turns away. A deferred one goes back to a dashed place at the worker's side,
+    clear of the strip. A rescheduled one goes on along the rail and comes down only when
+    all of it is over the agreed empty block. The hand never leaves the rail. From frame
+    119 the author's words name the result beside the card. Nothing is red, because
+    turning away is ordinary. Never stretch the strip or accelerate existing work to
+    create room. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30
+    fps, with the shared palette. Reveal during frames 0..11 and fade to the common
+    opaque ground during frames 168..179.
 distinction:
   id: motionAtlas.protected-work-boundary.distinction
   message: Unlike schedule-buffer, no interruption consumes reserve time. Unlike
@@ -94,27 +98,27 @@ motionBeats:
     endFrame: 11
     description:
       id: motionAtlas.protected-work-boundary.beats.0
-      message: Reveal the authored scene.
+      message: Show the worker and what the schedule stands for.
   - startFrame: 12
-    endFrame: 38
+    endFrame: 37
     description:
       id: motionAtlas.protected-work-boundary.beats.1
-      message: Reveal the fixed strip and its existing commitments.
-  - startFrame: 39
-    endFrame: 76
+      message: Reveal the fixed strip, its commitments and its protected time.
+  - startFrame: 38
+    endFrame: 73
     description:
       id: motionAtlas.protected-work-boundary.beats.2
-      message: The worker lifts the incoming request clear of protected time.
-  - startFrame: 77
-    endFrame: 130
+      message: Bring the request along its rail to the block it asks for, which answers.
+  - startFrame: 74
+    endFrame: 118
     description:
       id: motionAtlas.protected-work-boundary.beats.3
-      message: Move the request to the deferred tray or supplied empty work block.
-  - startFrame: 131
+      message: Take the request back to the worker's side, or on to the agreed empty block.
+  - startFrame: 119
     endFrame: 167
     description:
       id: motionAtlas.protected-work-boundary.beats.4
-      message: Hold unchanged commitments and the visible outstanding request.
+      message: Name the result beside the card and hold the unchanged strip.
   - startFrame: 168
     endFrame: 179
     description:

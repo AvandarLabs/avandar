@@ -147,7 +147,10 @@ describe("DictionarySuggestions.approveRequest", () => {
   });
 
   it("always asks on the first send and returns the consent's ack token", async () => {
-    decideMock.mockResolvedValue({ approved: true, payload: { text: TEXT } });
+    decideMock.mockResolvedValue({
+      approved: true,
+      payload: { text: TEXT, ackToken: "ack-1" },
+    });
     consumeAckMock.mockResolvedValue("ack-1");
     const approval = await DictionarySuggestions.approveRequest({
       request: SAMPLE_LABELS_REQUEST,
@@ -165,11 +168,19 @@ describe("DictionarySuggestions.approveRequest", () => {
       userId: "user-id",
       explicitConsentRequired: true,
     });
-    expect(consumeAckMock).toHaveBeenCalledWith(TEXT);
+    expect(consumeAckMock).toHaveBeenCalledWith({
+      workspaceId: WORKSPACE_ID,
+      userId: "user-id",
+      text: TEXT,
+      ackToken: "ack-1",
+    });
   });
 
   it("only asks again when something looks personal once the user agreed", async () => {
-    decideMock.mockResolvedValue({ approved: true, payload: { text: TEXT } });
+    decideMock.mockResolvedValue({
+      approved: true,
+      payload: { text: TEXT, ackToken: "ack-2" },
+    });
     consumeAckMock.mockResolvedValue("ack-2");
     await DictionarySuggestions.approveRequest({
       request: SAMPLE_LABELS_REQUEST,
@@ -186,7 +197,7 @@ describe("DictionarySuggestions.approveRequest", () => {
     const rewritten = `${TEXT} `;
     decideMock.mockResolvedValue({
       approved: true,
-      payload: { text: rewritten },
+      payload: { text: rewritten, ackToken: "ack-for-rewrite" },
     });
     consumeAckMock.mockResolvedValue("ack-for-rewrite");
     const approval = await DictionarySuggestions.approveRequest({
@@ -196,7 +207,12 @@ describe("DictionarySuggestions.approveRequest", () => {
       isConsentConfirmed: false,
     });
     expect(approval).toEqual({ type: "edited" });
-    expect(consumeAckMock).toHaveBeenCalledWith(rewritten);
+    expect(consumeAckMock).toHaveBeenCalledWith({
+      workspaceId: WORKSPACE_ID,
+      userId: "user-id",
+      text: rewritten,
+      ackToken: "ack-for-rewrite",
+    });
   });
 
   it("says declined when the user declines", async () => {
@@ -212,7 +228,10 @@ describe("DictionarySuggestions.approveRequest", () => {
   });
 
   it("tells an approval that left no ack token from a decline", async () => {
-    decideMock.mockResolvedValue({ approved: true, payload: { text: TEXT } });
+    decideMock.mockResolvedValue({
+      approved: true,
+      payload: { text: TEXT, ackToken: "ack-3" },
+    });
     consumeAckMock.mockResolvedValue(undefined);
     const approval = await DictionarySuggestions.approveRequest({
       request: SAMPLE_LABELS_REQUEST,

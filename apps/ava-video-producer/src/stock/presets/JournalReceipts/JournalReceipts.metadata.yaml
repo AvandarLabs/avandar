@@ -3,9 +3,10 @@ name:
   message: Receipts Close the Journal
 description:
   id: motionAtlas.journal-receipts.description
-  message: A retained journal folds open when a connection returns. Matching
-    acknowledgments settle onto its entries while any unacknowledged entries keep their
-    pending tabs.
+  message:
+    A retained journal folds open when a connection returns. Receipts leave
+    a pocket one by one, and each docks in its own entry and closes that tab, while
+    any unacknowledged entries keep their pending tabs.
 category:
   id: motionAtlas.journal-receipts.category
   message: Acknowledgment and retention
@@ -41,12 +42,14 @@ prompt:
 creativeDirection:
   id: motionAtlas.journal-receipts.creativeDirection
   message:
-    Reveal a compact accordion journal with one folded tab per pending entry. As
-    the connection caption changes, unfold the journal just enough to expose each
-    identifier. Authored receipt halves emerge from a separate acknowledgment pocket and
-    register precisely against matching journal tabs; the paired tabs flatten into the
-    page, leaving unpaired tabs raised. Hold on the visibly retained journal with only
-    the supplied receipts closed, then fade to the shared opaque ground.
+    Reveal a compact accordion journal with one folded tab per pending entry. Once
+    the connection caption changes, unfold every entry and name it before anything
+    leaves the pocket. Authored receipts then come out of the pocket's mouth one by
+    one, as compact tickets that travel clear of every other entry and of each other.
+    Each docks in the notch of the one entry it names and opens there, and only then
+    does that entry's tab close. The pocket marks that all are out. Hold on the visibly
+    retained journal with only the supplied receipts closed, then fade to the shared
+    opaque ground.
 goodFor:
   - id: motionAtlas.journal-receipts.goodFor.0
     message: Explain why a locally saved action can still await confirmation
@@ -95,24 +98,34 @@ distinction:
     each obligation.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 36
     description:
       id: motionAtlas.journal-receipts.motionBeats.0
-      message: The authored setup is established.
-  - startFrame: 36
-    endFrame: 135
+      message:
+        A compact accordion journal stands folded beside its receipt pocket, with one
+        raised tab per pending entry, while its caption says the connection is missing.
+  - startFrame: 37
+    endFrame: 59
     description:
       id: motionAtlas.journal-receipts.motionBeats.1
       message:
-        Reveal a compact accordion journal with one folded tab per pending entry. As
-        the connection caption changes, unfold the journal just enough to expose each
-        identifier. Authored receipt halves emerge from a separate acknowledgment pocket
-        and register precisely against matching journal tabs; the paired tabs flatten
-        into the page, leaving unpaired tabs raised. Hold on the visibly retained
-        journal with only the supplied receipts closed, then fade to the shared opaque
-        ground.
-  - startFrame: 136
-    endFrame: 167
+        The caption changes to connected and every entry unfolds. All labels are readable
+        by frame 52, and the open journal rests until anything leaves the pocket.
+  - startFrame: 60
+    endFrame: 125
     description:
       id: motionAtlas.journal-receipts.motionBeats.2
-      message: The completed authored state remains held.
+      message:
+        Authored receipts come out of the pocket's mouth one by one, the first on frame
+        60, as compact tickets that travel clear of every other entry and of each other.
+        Each docks in the notch of the one entry it names 20 frames later, the first on
+        frame 80, and opens there. Only then does that entry's tab close. The pocket marks
+        that all are out.
+  - startFrame: 126
+    endFrame: 167
+    description:
+      id: motionAtlas.journal-receipts.motionBeats.3
+      message:
+        Every tab with a receipt has closed, and the pocket stays marked from frame 128
+        at the latest. Hold on the visibly retained journal with only the supplied
+        receipts closed.

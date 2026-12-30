@@ -187,6 +187,7 @@ export function createVersion8FeatureListJson(
   const columnId = uuid<QueryColumn.Id>();
   return {
     ...AvaMapConfig.makeEmpty(),
+    version: 8,
     layers: [layer],
     exportLayout: {
       ...AvaMapConfig.defaultExportLayout,

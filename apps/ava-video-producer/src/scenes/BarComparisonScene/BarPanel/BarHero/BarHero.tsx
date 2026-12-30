@@ -36,6 +36,7 @@ export function BarHero({
         ...StageTheme.getStageTextStyle({
           role: theme.semantic.text.stage.heroFigure,
           fields: ["fontWeight", "lineHeight", "letterSpacing"],
+          sizePx: hero.fontSize,
         }),
         ...motion.enter(frame, beats.heroAt, {
           dur: motion.panel,

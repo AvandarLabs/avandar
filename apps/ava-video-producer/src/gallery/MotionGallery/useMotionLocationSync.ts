@@ -10,7 +10,7 @@ export function useMotionLocationSync({
   setSelected,
   setPlaying,
 }: Readonly<{
-  setSelected: Dispatch<SetStateAction<Preset | undefined>>;
+  setSelected: (preset: Preset | undefined) => void;
   setPlaying: Dispatch<SetStateAction<boolean>>;
 }>): void {
   useEffect(

@@ -1,43 +1,41 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getTransferCaptions } from "./getTransferCaptions";
+import { TransferText } from "./TransferText";
+import { useTransferTextRole } from "./useTransferTextRole";
+import type { TransferScene } from "./getTransferSceneFromFrame";
 import type { Input } from "./PortableWorkTransfer.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; folioX: number };
-/**
- * State captions identify their actual source, moving folio and destination.
- */
-export function TransferCaptions({
-  input,
-  frame,
-  folioX,
-}: Readonly<Props>): ReactNode {
-  const outcome =
-    frame >= 130
-      ? input.transferState === "accepted"
-        ? input.labels.received
-        : input.labels.pending
-      : input.labels.portable;
+type Props = { input: Input; frame: number; scene: TransferScene };
+
+/** Names the tools, the owner, the originals and the copies of one frame. */
+export function TransferCaptions(props: Readonly<Props>): ReactNode {
+  const role = useTransferTextRole();
+  const { stroke } = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const captions = getTransferCaptions({
+    ...props,
+    role,
+    outlines: {
+      card: scales.stroke(stroke.default) / 2,
+      handle: scales.stroke(stroke.emphasis) / 2,
+    },
+  });
   return (
-    <LabelSlots
-      labels={[
-        [input.tools.source, 48, 40, 280, 20, 3],
-        [input.tools.destination, 640, 40, 280, 20, 3],
-        [input.labels.originals, 48, 124, 270, 16, 4],
-        [
-          frame < 93 ? input.labels.copies : outcome,
-          frame < 93
-            ? folioX
-            : frame >= 130 && input.transferState === "accepted"
-              ? 350
-              : 640,
-          124,
-          264,
-          16,
-          4,
-        ],
-        [input.labels.example, 48, 580, 864, 14, 1],
-        [input.ownerLabel, 335, 58, 280, 16, 3],
-      ]}
-    />
+    <g>
+      {captions.map(({ field, text, box, bottom }, index) => {
+        return (
+          // The captions are a fixed list, and only their wording changes.
+          // react-doctor-disable-next-line no-array-index-as-key
+          <TransferText
+            key={index}
+            text={text}
+            box={box}
+            bottom={bottom}
+            fit={{ slotId: field.join("."), fieldPath: field }}
+          />
+        );
+      })}
+    </g>
   );
 }

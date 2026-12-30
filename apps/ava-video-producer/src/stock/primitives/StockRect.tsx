@@ -1,6 +1,7 @@
 import { getSketchPathsFromShape } from "../../videoTheme/getSketchPathsFromShape/getSketchPathsFromShape";
 import { GraphicThemeHooks } from "../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode, SVGProps as Props } from "react";
+
 /**
  * A box drawn with the theme's box sketch profile (`sketch.box`): the plain
  * SVG rect while the profile is smooth, seeded roughjs outlines otherwise.

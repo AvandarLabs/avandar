@@ -1,17 +1,11 @@
+import { arr, bool, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import {
-  arr,
-  bool,
-  int,
-  obj,
-  oneOf,
-  opt,
-  str,
-  union,
-} from "@earendil-works/pi-schema";
-import {
-  DASHBOARD_BLOCK_KINDS,
-  DASHBOARD_VIZ_TYPES,
-} from "$/agent/dashboardBlocks/DashboardBlockFields.ts";
+  ADD_DASHBOARD_BLOCK_TOOL,
+  ADD_DASHBOARD_BLOCK_TOOL_V7,
+  ADD_DASHBOARD_BLOCK_TOOL_V8,
+  ADD_DASHBOARD_BLOCK_TOOL_V9,
+  RENAME_DASHBOARD_TOOL,
+} from "$/agent/dataAgent/dashboardAgentTools.ts";
 
 /*
  * The data agent's tools as the model sees them: name, description, and
@@ -103,166 +97,6 @@ export const ASK_USER_TOOL = {
   parameters: ASK_USER_PARAMETERS,
 };
 
-const DASHBOARD_BLOCK_PARAMETERS = obj({
-  kind: oneOf(DASHBOARD_BLOCK_KINDS, {
-    description:
-      "DataViz for a chart or table from SQL. Every other kind holds text you write.",
-  }),
-  prompt: opt(str({ description: "DataViz: a short chart title." })),
-  sql: opt(
-    str({
-      description:
-        "DataViz: one DuckDB SELECT or WITH statement over the aliases.",
-    }),
-  ),
-  vizType: opt(
-    oneOf(DASHBOARD_VIZ_TYPES, { description: "DataViz: how to show it." }),
-  ),
-  text: opt(str({ description: "HeadingBlock or ParagraphBlock text." })),
-  level: opt(int({ description: "HeadingBlock: 1 to 4." })),
-  align: opt(oneOf(["left", "center", "right"])),
-  quote: opt(str({ description: "QuoteBlock: the quotation." })),
-  cite: opt(str({ description: "QuoteBlock: who said it." })),
-  title: opt(str({ description: "CalloutBlock or Card title." })),
-  body: opt(str({ description: "CalloutBlock body." })),
-  tone: opt(oneOf(["info", "warning", "neutral"])),
-  items: opt(arr(str(), { description: "ListBlock items." })),
-  listType: opt(oneOf(["ordered", "unordered"])),
-  code: opt(str({ description: "CodeBlock source." })),
-  language: opt(str({ description: "CodeBlock language." })),
-  data: opt(str({ description: "TableBlock: CSV text." })),
-  delimiter: opt(oneOf(["comma", "tab", "pipe"])),
-  hasHeader: opt(bool({ description: "TableBlock: first row is a header." })),
-});
-
-const ADD_DASHBOARD_BLOCK_PARAMETERS = obj({
-  dashboard: str({
-    description:
-      'The dashboard\'s name exactly as you saw it, or "current" for the dashboard on the current page.',
-  }),
-  block: DASHBOARD_BLOCK_PARAMETERS,
-  summary: str({
-    description: "One sentence for the user: what you added, and where.",
-  }),
-});
-
-/** Adds one block to a dashboard, through the open editor or a card. */
-export const ADD_DASHBOARD_BLOCK_TOOL = {
-  /** Name exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
-  name: "add_dashboard_block",
-  /** Label exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
-  label: "Add to dashboard",
-  /** Description exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
-  description:
-    "Adds one block to a dashboard: a chart or table from SQL, or text you write. The dashboard open in the editor gets it unsaved; any other dashboard gets it after the user confirms a card. Only when the user asks to add something to a dashboard. Returns only what happened, never rows.",
-  /** Parameters exposed by `ADD_DASHBOARD_BLOCK_TOOL`. */
-  parameters: ADD_DASHBOARD_BLOCK_PARAMETERS,
-};
-
-const DASHBOARD_BLOCK_POSITION_PARAMETERS = opt(
-  union(
-    [
-      oneOf(["top", "bottom"]),
-      obj({
-        before: str({
-          description:
-            "Block token from the current page inventory, such as b1.",
-        }),
-      }),
-      obj({
-        after: str({
-          description:
-            "Block token from the current page inventory, such as b1.",
-        }),
-      }),
-    ],
-    {
-      description:
-        'Optional top-level placement: "top", "bottom", {"before":"bN"}, or {"after":"bN"}.',
-    },
-  ),
-);
-
-const DASHBOARD_BLOCK_V7_PARAMETERS = obj({
-  kind: oneOf(DASHBOARD_BLOCK_KINDS, {
-    description:
-      "DataViz for a chart or table from SQL. Every other kind holds text you write.",
-  }),
-  prompt: opt(str({ description: "DataViz: a short chart title." })),
-  sql: opt(
-    str({
-      description:
-        "DataViz: one DuckDB SELECT or WITH statement over the aliases.",
-    }),
-  ),
-  vizType: opt(
-    oneOf(DASHBOARD_VIZ_TYPES, { description: "DataViz: how to show it." }),
-  ),
-  text: opt(str({ description: "HeadingBlock or ParagraphBlock text." })),
-  level: opt(int({ description: "HeadingBlock: 1 to 4." })),
-  align: opt(oneOf(["left", "center", "right"])),
-  quote: opt(str({ description: "QuoteBlock: the quotation." })),
-  cite: opt(str({ description: "QuoteBlock: who said it." })),
-  title: opt(str({ description: "CalloutBlock or Card title." })),
-  body: opt(str({ description: "CalloutBlock body." })),
-  tone: opt(oneOf(["info", "warning", "neutral"])),
-  items: opt(arr(str(), { description: "ListBlock items." })),
-  listType: opt(oneOf(["ordered", "unordered"])),
-  code: opt(str({ description: "CodeBlock source." })),
-  language: opt(str({ description: "CodeBlock language." })),
-  data: opt(str({ description: "TableBlock: CSV text." })),
-  delimiter: opt(oneOf(["comma", "tab", "pipe"])),
-  hasHeader: opt(bool({ description: "TableBlock: first row is a header." })),
-  position: DASHBOARD_BLOCK_POSITION_PARAMETERS,
-});
-
-const ADD_DASHBOARD_BLOCK_V7_PARAMETERS = obj({
-  dashboard: str({
-    description:
-      'The dashboard\'s name exactly as you saw it, or "current" for the dashboard on the current page.',
-  }),
-  block: DASHBOARD_BLOCK_V7_PARAMETERS,
-  summary: str({
-    description: "One sentence for the user: what you added, and where.",
-  }),
-});
-
-/** Adds one block to a dashboard with optional top-level placement (v7+). */
-export const ADD_DASHBOARD_BLOCK_V7_TOOL = {
-  /** Name exposed by `ADD_DASHBOARD_BLOCK_V7_TOOL`. */
-  name: "add_dashboard_block",
-  /** Label exposed by `ADD_DASHBOARD_BLOCK_V7_TOOL`. */
-  label: "Add to dashboard",
-  /** Description exposed by `ADD_DASHBOARD_BLOCK_V7_TOOL`. */
-  description:
-    "Adds one block to a dashboard at an optional top-level position: a chart or table from SQL, or text you write. The dashboard open in the editor gets it unsaved; any other dashboard gets it after the user confirms a card. Only when the user asks to add something to a dashboard. Returns only what happened, never rows.",
-  /** Parameters exposed by `ADD_DASHBOARD_BLOCK_V7_TOOL`. */
-  parameters: ADD_DASHBOARD_BLOCK_V7_PARAMETERS,
-};
-
-const RENAME_DASHBOARD_PARAMETERS = obj({
-  dashboard: str({
-    description:
-      'The dashboard\'s name exactly as you saw it, or "current" for the dashboard on the current page.',
-  }),
-  title: str({
-    description: "The new dashboard title (1 to 200 characters, single line).",
-  }),
-});
-
-/** Renames a dashboard's title, through the open editor or a card. */
-export const RENAME_DASHBOARD_TOOL = {
-  /** Name exposed by `RENAME_DASHBOARD_TOOL`. */
-  name: "rename_dashboard",
-  /** Label exposed by `RENAME_DASHBOARD_TOOL`. */
-  label: "Rename dashboard",
-  /** Description exposed by `RENAME_DASHBOARD_TOOL`. */
-  description:
-    "Renames a dashboard's title. The dashboard open in the editor is renamed unsaved; any other dashboard is renamed after the user confirms a card. Only when the user asks to name, title, or rename the dashboard itself (not a section heading).",
-  /** Parameters exposed by `RENAME_DASHBOARD_TOOL`. */
-  parameters: RENAME_DASHBOARD_PARAMETERS,
-};
-
 /**
  * The built-in tools prompts v1 to v5 serve, in the order the model sees
  * them. Plugin tools, when a version offers them, follow the built-in ones.
@@ -280,14 +114,27 @@ const DATA_AGENT_V6_TOOLS = [
 
 const DATA_AGENT_V7_TOOLS = [
   ...DATA_AGENT_TOOLS,
-  ADD_DASHBOARD_BLOCK_V7_TOOL,
+  ADD_DASHBOARD_BLOCK_TOOL_V7,
+] as const;
+
+const DATA_AGENT_V8_TOOLS = [
+  ...DATA_AGENT_TOOLS,
+  ADD_DASHBOARD_BLOCK_TOOL_V8,
+  RENAME_DASHBOARD_TOOL,
+] as const;
+
+const DATA_AGENT_V9_TOOLS = [
+  ...DATA_AGENT_TOOLS,
+  ADD_DASHBOARD_BLOCK_TOOL_V9,
   RENAME_DASHBOARD_TOOL,
 ] as const;
 
 /** One built-in tool definition the proxy may serve. */
 export type DataAgentToolSpec =
   | (typeof DATA_AGENT_V6_TOOLS)[number]
-  | (typeof DATA_AGENT_V7_TOOLS)[number];
+  | (typeof DATA_AGENT_V7_TOOLS)[number]
+  | (typeof DATA_AGENT_V8_TOOLS)[number]
+  | (typeof DATA_AGENT_V9_TOOLS)[number];
 
 /**
  * Every prompt version the agent proxy serves. A tab opened before a deploy
@@ -302,6 +149,8 @@ export const DATA_AGENT_PROMPT_IDS = [
   "data-agent-v5",
   "data-agent-v6",
   "data-agent-v7",
+  "data-agent-v8",
+  "data-agent-v9",
 ] as const;
 
 /** One served prompt version. */
@@ -312,8 +161,8 @@ export type DataAgentPromptId = (typeof DATA_AGENT_PROMPT_IDS)[number];
  * request's tool list from it, then adds plugin tools for a version in
  * `PLUGIN_TOOL_PROMPT_IDS`, and the browser adds only these built-in tools,
  * so a tab on an older version never meets a tool its prompt does not
- * describe. v6 adds `add_dashboard_block`; v7 adds placement and
- * `rename_dashboard`.
+ * describe. v6 adds `add_dashboard_block`. v7 widens it with saved maps. v8
+ * is v6 plus placement and `rename_dashboard`. v9 has what v7 and v8 add.
  */
 export const DATA_AGENT_TOOLS_BY_PROMPT_ID: Readonly<
   Record<DataAgentPromptId, readonly DataAgentToolSpec[]>
@@ -325,17 +174,33 @@ export const DATA_AGENT_TOOLS_BY_PROMPT_ID: Readonly<
   "data-agent-v5": DATA_AGENT_TOOLS,
   "data-agent-v6": DATA_AGENT_V6_TOOLS,
   "data-agent-v7": DATA_AGENT_V7_TOOLS,
+  "data-agent-v8": DATA_AGENT_V8_TOOLS,
+  "data-agent-v9": DATA_AGENT_V9_TOOLS,
 };
 
 /**
  * The version of the data agent's prompt this build uses. The browser names
- * it in the proxy URL. v2 adds the current page block. v3 adds the attached
- * and mentioned blocks. v4 adds a TOOLS bullet about plugin tools. v5 adds
- * the code lists of columns a dictionary is attached to. v6 adds the
- * dashboard tool and its rules. v7 adds dashboard renaming and top-level
- * block placement.
+ * it in the proxy URL. v7 adds saved-map discovery and Map dashboard blocks.
+ * v8 adds dashboard renaming and top-level block placement, without maps. v9
+ * has both.
  */
-export const DATA_AGENT_PROMPT_ID: DataAgentPromptId = "data-agent-v7";
+export const DATA_AGENT_PROMPT_ID: DataAgentPromptId = "data-agent-v9";
+
+/**
+ * The version for a runtime that cannot read saved maps: the desktop app, and
+ * the tool list of the offline agent. It offers every dashboard edit that
+ * `DATA_AGENT_PROMPT_ID` does except `Map` blocks.
+ */
+export const MAPLESS_DATA_AGENT_PROMPT_ID: DataAgentPromptId = "data-agent-v8";
+
+/**
+ * The prompt versions that offer `Map` dashboard blocks. The proxy loads the
+ * workspace's saved maps only for these, and only these list them.
+ */
+export const DASHBOARD_MAP_PROMPT_IDS: readonly DataAgentPromptId[] = [
+  "data-agent-v7",
+  "data-agent-v9",
+];
 
 /**
  * The prompt versions whose TOOLS section describes plugin tools. The proxy
@@ -347,6 +212,8 @@ export const PLUGIN_TOOL_PROMPT_IDS: readonly DataAgentPromptId[] = [
   "data-agent-v5",
   "data-agent-v6",
   "data-agent-v7",
+  "data-agent-v8",
+  "data-agent-v9",
 ];
 
 /** Whether the proxy serves a prompt version. */

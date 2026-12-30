@@ -1,49 +1,48 @@
-import { DraftRelation } from "../DraftRelation/DraftRelation";
-import { DraftSlip } from "../DraftSlip/DraftSlip";
-import { DraftAttributeSlips } from "./DraftAttributeSlips";
-import { DraftEntitySlip } from "./DraftEntitySlip";
-import { getDraftModelLayout } from "./getDraftModelLayout";
-import type { Input } from "../UtteranceToModelDraft.schema.ts";
+import { getDraftItems } from "../getDraftItems";
+import { PhraseCopies } from "../PhraseCopies/PhraseCopies";
+import { useDraftType } from "../useDraftType";
+import { AttributeLine } from "./AttributeLine";
+import { DraftCard } from "./DraftCard";
+import { EmptyPlaces } from "./EmptyPlaces";
+import { RelationArrow } from "./RelationArrow";
+import { SourceGuides } from "./SourceGuides";
+import type { Edges } from "../draftLayoutHelpers";
+import type { PlacedPhrasePart } from "../getPhrasePositionsFromSentenceParts";
+import type { Input } from "../UtteranceToModelDraft.schema";
 import type { ReactNode } from "react";
 
-type Props = { frame: number; input: Input; accent: string };
-/**
- * Two entity sockets and one authored direction, with an optional attribute.
- */
-export function DraftModel(props: Readonly<Props>): ReactNode {
-  const presentation = getDraftModelLayout(props);
+type Props = {
+  frame: number;
+  input: Input;
+  accent: string;
+  parts: readonly PlacedPhrasePart[];
+  /** The part of the stage that the draft's title keeps for itself. */
+  title: Edges;
+};
 
+/**
+ * Two things, what holds between them and maybe what is said about one of
+ * them. Lines are under the cards, and phrases on their way over both.
+ */
+export function DraftModel({
+  parts,
+  title,
+  ...scene
+}: Readonly<Props>): ReactNode {
+  const items = getDraftItems(scene.input);
+  const type = useDraftType(scene.input);
   return (
     <g>
-      <DraftRelation
-        frame={props.frame}
-        input={props.input}
-        accent={props.accent}
-      />
-      {props.input.draft.entities.map((entity, index) => {
-        return (
-          <DraftEntitySlip
-            key={entity.id}
-            {...presentation}
-            entity={entity}
-            index={index}
-          />
-        );
+      <EmptyPlaces {...scene} />
+      {scene.input.showSourceGuides ? (
+        <SourceGuides {...{ ...scene, parts, title }} />
+      ) : undefined}
+      <RelationArrow {...scene} />
+      <AttributeLine {...scene} />
+      {items.map((item) => {
+        return <DraftCard key={item.id} {...{ ...scene, item, type }} />;
       })}
-      {props.input.draft.relationships.map((relation) => {
-        return (
-          <DraftSlip
-            key={relation.id}
-            item={relation}
-            index={2}
-            {...presentation.scene}
-            x={props.input.modelLayout === "horizontal" ? 365 : 470}
-            y={props.input.modelLayout === "horizontal" ? 315 : 300}
-            role={props.input.copy.relationship}
-          />
-        );
-      })}
-      <DraftAttributeSlips {...presentation} />
+      <PhraseCopies {...{ ...scene, parts, type, title }} />
     </g>
   );
 }

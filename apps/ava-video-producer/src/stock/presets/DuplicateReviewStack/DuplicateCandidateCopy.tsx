@@ -1,44 +1,60 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./DuplicateReviewStack.schema";
-import type { getDuplicateCardLayoutFromGroupAndFrame } from "./getDuplicateCardLayoutFromGroupAndFrame";
+import { CandidateLiteral } from "./CandidateLiteral";
+import { VALUE_ROW, type DuplicateCard } from "./duplicateCardHelpers";
+import type { DuplicateReview } from "./useDuplicateReview";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  record: Input["groups"][number]["records"][number];
-  layout: ReturnType<typeof getDuplicateCardLayoutFromGroupAndFrame>;
-  accent: string;
+  card: DuplicateCard;
+  review: DuplicateReview;
 };
-/** Candidate text keeps its fixed slots while the owning card moves. */
+
+const NAME_SIZE = 14;
+/** The name's column fits the last width of a card, so no word ever jumps. */
+const NAME_WIDTH = { "comparison-pair": 288, "offset-stack": 392 };
+
+/** A record's name, its compared value and its ID in their fixed rows. */
 export function DuplicateCandidateCopy({
-  input,
-  record,
-  layout,
-  accent,
+  card,
+  review: { input, accent, radius },
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { x, y, width, isRetained } = layout;
+  const { color, sketch } = GraphicThemeHooks.useGraphicTokens();
+  const { x, y, width, height, record, isRetained } = card;
+  const path = ["groups", card.groupIndex, "records", card.index];
+  const slotId = path.join(".");
+  const container = { left: x, top: y, width, height, radius, stroke: 0.5 };
+  const unsupportedGeometry = sketch.box.roughness ? "rough-box" : undefined;
+  const nameFit = { slotId: `${slotId}.label`, fieldPath: [...path, "label"] };
   return (
     <g>
-      <FitText
+      <LabelInRoom
+        fit={{ ...nameFit, container, unsupportedGeometry }}
         text={record.label}
         x={x + 4}
         y={y + 18}
-        width={width - 8}
-        fontSize={14}
+        width={NAME_WIDTH[input.finalView]}
+        fontSize={NAME_SIZE}
         maxLines={3}
-        breakLongWords
-        normalizeWhitespace
+        bottom={y + VALUE_ROW.top}
       />
-      <LiteralDataText value={record.comparisonValue} x={x + 3} y={y + 76} />
+      <CandidateLiteral
+        slotId={`${slotId}.comparisonValue`}
+        fieldPath={[...path, "comparisonValue"]}
+        container={container}
+        value={record.comparisonValue}
+        x={x + 3}
+        y={y + 76}
+      />
       {input.showRecordIds ? (
-        <LiteralDataText
+        <CandidateLiteral
+          slotId={`${slotId}.id`}
+          fieldPath={[...path, "id"]}
+          container={container}
           value={record.id}
           x={x + 12}
           y={y + 100}
-          color={isRetained ? accent : tokens.color.textMuted}
+          color={isRetained ? accent : color.textMuted}
         />
       ) : undefined}
     </g>

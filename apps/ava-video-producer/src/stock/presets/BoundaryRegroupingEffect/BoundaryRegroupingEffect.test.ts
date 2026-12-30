@@ -15,6 +15,7 @@ import {
   changedInput,
 } from "./BoundaryRegroupingEffect.fixtures";
 import { inputSchema, type Input } from "./BoundaryRegroupingEffect.schema";
+import { getGroupingFromCells } from "./getGroupingFromCells";
 
 function _assertDiagonalOnlyGroupingIsRejected(): void {
   assert.equal(
@@ -59,19 +60,33 @@ test("default partitions retain six records and forty residents", () => {
   );
 });
 
+/** Each zone's rate and its base, as the one run they are painted in. */
+function _getRateLabels({
+  input,
+  grouping,
+}: Readonly<{ input: Input; grouping: number }>): string[] {
+  return input.measure === "count"
+    ? []
+    : getGroupingFromCells({ input, index: grouping }).map(({ value }) => {
+        return `${value} ${input.copy.per} ${input.rateBase}`;
+      });
+}
+
 function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
   return [
     ...input.cells.map(prop("label")),
-    input.groupings[frame < 72 ? 0 : 1].label,
-    ...input.groupings[frame < 72 ? 0 : 1].zones.map(prop("label")),
+    ...input.groupings.slice(0, frame < 67 ? 1 : 2).flatMap((grouping) => {
+      return [grouping.label, ...grouping.zones.map(prop("label"))];
+    }),
     input.copy.context,
     input.copy.total,
     input.copy.records,
     input.copy.population,
-    ...(input.measure === "normalized" ? [input.copy.per] : []),
+    ..._getRateLabels({ input, grouping: 0 }),
+    ...(frame < 89 ? [] : _getRateLabels({ input, grouping: 1 })),
   ];
 }
 const EXCLUDED_TEXT_FIELDS: string[] = [
@@ -119,18 +134,11 @@ test("fixed atomic cells survive a change from west/east rates 15/15 to north/so
     [...hold.matchAll(/data-value="([^"]+)"/g)].map((match) => {
       return Number(match[1]);
     }),
-    [20, 10],
+    [15, 15, 20, 10],
   );
   assert.deepEqual(
     start.match(/<rect\b[^>]*\bdata-atomic-cell[^>]+>/g),
     hold.match(/<rect\b[^>]*\bdata-atomic-cell[^>]+>/g),
-  );
-  assert.match(
-    SvgAttributes.fromMarker({
-      markup: _render({ frame: 60 }),
-      marker: "seam-partition",
-    }),
-    /translate\(0 -/,
   );
   assert.equal((hold.match(/data-atomic-cell=/g) ?? []).length, 4);
 });
@@ -154,7 +162,7 @@ test("unequal populations aggregate before dividing and hidden values retain zer
     ].map((match) => {
       return Number(match[1]);
     }),
-    [28, 0],
+    [28, 0, 28, 0],
   );
   assert.match(
     _render({ frame: 150, input: input }),
@@ -168,7 +176,7 @@ test("unequal populations aggregate before dividing and hidden values retain zer
     ].map((match) => {
       return Number(match[1]);
     }),
-    [7, 0],
+    [7, 0, 7, 0],
   );
 });
 test("holes remain empty and diagonal-only zones reject as noncontiguous", () => {
@@ -251,8 +259,8 @@ test("the full rate-unit heading stays clear of the unchanged total figures", ()
   };
   const markup = _render({ frame: 150, input: input });
   const text = markup.match(
-    /<text aria-label="界界界界界界界界界界界 界界界界界界界界界界界 界界界界界界界界界界界 界界界界"[^>]*>[\s\S]*?<\/text>/,
-  )![0];
+    /<text aria-label="[\d.]+ 界界界界界界界界界界界 界界界界界界界界界界界 界界界界界界界界界界界 界界界界 \d+"[^>]*>[\s\S]*?<\/text>/g,
+  )![2];
   const bottom =
     SvgAttributes.getNumberFromMarkup({ attributes: text, name: "y" }) +
     [...text.matchAll(/ dy="([^"]+)"/g)].reduce((sum, item) => {

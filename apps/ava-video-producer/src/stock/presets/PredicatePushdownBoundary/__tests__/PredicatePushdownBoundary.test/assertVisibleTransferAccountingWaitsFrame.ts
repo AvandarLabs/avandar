@@ -19,7 +19,7 @@ export function assertVisibleTransferAccountingWaitsFrame({
   input: Readonly<Input>;
   numSelected: number;
 }>): void {
-  if (frame < 139) {
+  if (frame < 106) {
     assert.ok(
       !render({ frame: frame, input: input }).includes(
         `aria-label="${input.labels.transferred}"`,
@@ -37,15 +37,14 @@ export function assertVisibleTransferAccountingWaitsFrame({
     expected.map(prop("kind")),
     `frame ${frame}`,
   );
+  assert.equal(input.metric.rowUnit, "records");
   groups.forEach((group, index) => {
-    assert.ok(group.content.includes(`aria-label="${expected[index].label}"`));
-    assert.ok(
-      group.content.includes(
-        `aria-label="${expected[index].value} ${input.metric.rowUnit}"`,
-      ),
-    );
+    const { label, value } = expected[index];
+    const unit = value === 1 ? "record" : "records";
+    assert.ok(group.content.includes(`aria-label="${label}"`));
+    assert.ok(group.content.includes(`aria-label="${value} ${unit}"`));
   });
-  if (frame < 139) {
+  if (frame < 106) {
     assert.ok(
       !render({ frame: frame, input: input }).includes(
         `aria-label="${input.labels.transferred}"`,

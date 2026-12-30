@@ -148,7 +148,6 @@ function _assertPrivateMark({
   input: Input;
   index: number;
 }): void {
-  const ballot = input.ballots[index];
   const markup = ResidentBallotTestHelpers.render({
     frame: 20 + index * 2,
     input,
@@ -156,19 +155,24 @@ function _assertPrivateMark({
   const mark = ResidentBallotTestHelpers.marker({
     markup,
     marker: "ballot-mark",
-    id: ballot.id,
+    id: String(index),
   });
   const screen = ResidentBallotTestHelpers.marker({
     markup,
     marker: "privacy-screen",
-    id: ballot.id,
+    id: String(index),
   });
   _assertRenderedGeometryMark({ mark, screen, markup });
 }
 
+/** The box body, then the lid and its slot, whether open or closed. */
 function _boxShapes(markup: string): string[] {
-  const box = markup.split('data-ballot-box="shared"')[1].split("</g>")[0];
-  return box.match(/<(?:rect|path|polygon)[^>]*>/g) || [];
+  return ['data-ballot-box="shared"', 'data-ballot-lid="shared"'].flatMap(
+    (marker) => {
+      const part = markup.split(marker)[1].split("</g>")[0];
+      return part.match(/<(?:rect|path|polygon)[^>]*>/g) || [];
+    },
+  );
 }
 
 function _assertStationaryPapers({

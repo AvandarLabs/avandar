@@ -1,12 +1,12 @@
-import { propEq } from "@avandar/utils";
-import { Motion } from "../../../motion";
+import { getCueProgress } from "../../primitives/CueFadeIn/getCueProgress/getCueProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { getPickedValueFromInput } from "./getPickedValueFromInput";
-import { controls } from "./GroupedValuePicker.controls";
 import { GroupedValuePickerLabels } from "./GroupedValuePickerLabels/GroupedValuePickerLabels";
 import { PickerCalculation } from "./PickerCalculation/PickerCalculation";
 import { PickerDerivedResult } from "./PickerDerivedResult/PickerDerivedResult";
+import { PickerModeResult } from "./PickerDerivedResult/PickerModeResult";
 import { PickerObservation } from "./PickerObservation";
+import { usePickerRecordType } from "./usePickerRecordType";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./GroupedValuePicker.schema";
 import type { ReactNode } from "react";
@@ -23,32 +23,11 @@ export type Props = GraphicProps & {
   input: Input;
 };
 
-/** The type of `_getSelectLabel` used by GroupedValuePicker. */
-export type GroupedValuePickerGetSelectLabelCallable = typeof _getSelectLabel;
-
 /** Result of the authored GroupedValuePicker calculation. */
 export type GroupedValuePickerGetPickerResultCopyValue = PickerResultCopy;
 
-/** Frames the derived result takes to slide into place. */
-const ATTACH_FRAMES = 33;
-
-function _getSelectLabel({
-  path,
-  value,
-}: {
-  path: string;
-  value: string;
-}): string {
-  const control = controls.find(propEq("path", path));
-  if (control?.kind !== "select" || !("options" in control)) {
-    throw new Error("Picker select control is missing.");
-  }
-  const option = control.options.find(propEq("value", value));
-  if (!option) {
-    throw new Error("Picker select option is missing.");
-  }
-  return option.label.message;
-}
+/** When a calculated result slides into place, and by when it is there. */
+const ATTACH = { cue: 106, frames: 33, last: 147 };
 
 /** Samples the authored picker result copy. */
 function _getPickerResultCopy({
@@ -61,10 +40,11 @@ function _getPickerResultCopy({
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
 }>): PickerResultCopy {
   const value = getPickedValueFromInput(input),
-    attachment = Motion.ramp({
+    attachment = getCueProgress({
       frame,
-      at: 106,
-      dur: motion.scale(ATTACH_FRAMES),
+      cue: ATTACH.cue,
+      frames: motion.scale(ATTACH.frames),
+      last: ATTACH.last,
       easing: motion.travel.easing,
     });
   const rounded =
@@ -95,6 +75,7 @@ export function GroupedValuePicker({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
+  const type = usePickerRecordType(input);
   const { value, attachment, result, unit } = _getPickerResultCopy({
     frame,
     input,
@@ -102,23 +83,24 @@ export function GroupedValuePicker({
   });
   return (
     <g>
-      <GroupedValuePickerLabels
-        input={input}
-        _getSelectLabel={_getSelectLabel}
-      />
+      <GroupedValuePickerLabels input={input} frame={frame} />
       {input.observations.map((observation, index) => {
         return (
           <PickerObservation
             key={observation.id}
-            {...{ input, index, frame, accent }}
+            {...{ input, index, frame, accent, type }}
           />
         );
       })}
-      <PickerDerivedResult
-        {...{ input, accent, tokens, scales, value, attachment }}
-        result={result}
-        unit={unit}
-      />
+      {input.rule === "most-frequent" ? (
+        <PickerModeResult {...{ input, frame, accent, value, result, unit }} />
+      ) : (
+        <PickerDerivedResult
+          {...{ input, accent, tokens, scales, value, attachment }}
+          result={result}
+          unit={unit}
+        />
+      )}
       {input.showCalculation ? (
         <PickerCalculation {...{ input, frame, accent }} />
       ) : null}

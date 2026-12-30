@@ -1,6 +1,7 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useMergeLines } from "./useMergeLines";
 import type { ReactNode } from "react";
 
 type Props = Readonly<{
@@ -15,6 +16,7 @@ export function DestinationSlots({ x, accent }: Props): ReactNode {
   });
   const { sketch } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
+  const lines = useMergeLines();
   return [0, 1, 2].map((slot) => {
     return (
       <g key={slot}>
@@ -32,7 +34,7 @@ export function DestinationSlots({ x, accent }: Props): ReactNode {
           profile={sketch.shape}
           stroke={accent}
           strokeOpacity={style.slotStrokeAlpha}
-          strokeWidth={shapes.stroke(style.slotStrokeWidth)}
+          strokeWidth={lines.slot}
         />
       </g>
     );

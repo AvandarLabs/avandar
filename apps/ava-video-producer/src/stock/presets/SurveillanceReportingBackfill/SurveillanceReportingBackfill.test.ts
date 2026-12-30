@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prop } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
@@ -56,15 +56,26 @@ test("default reporting cutoffs retain totals of two and five", () => {
     ),
   );
 });
+/** The heading of the tray is there while a report still lies in the tray. */
+function _isTrayInUse({
+  input,
+  frame,
+}: Readonly<{ input: Input; frame: number }>): boolean {
+  const numLate = input.records.filter(propEq("firstSnapshot", 1)).length;
+  const lastPickUp = 62 + (numLate > 3 ? 4 : 13) * (numLate - 1);
+  return numLate > 0 && frame <= lastPickUp;
+}
 function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
+  const { newReports, ...copy } = input.copy;
   return [
     ...input.records.map(prop("label")),
     ...input.eventBins.map(prop("label")),
     ...input.snapshots.map(prop("label")),
-    ...Object.values(input.copy),
+    ...Object.values(copy),
+    ...(_isTrayInUse({ input, frame }) ? [newReports] : []),
   ];
 }
 const EXCLUDED_TEXT_FIELDS: string[] = [

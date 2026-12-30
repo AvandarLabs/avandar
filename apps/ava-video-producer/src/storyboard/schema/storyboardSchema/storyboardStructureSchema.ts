@@ -6,7 +6,7 @@ import {
   positiveFrames,
   text,
 } from "../primitives";
-import { shotSchema } from "../shotSchema";
+import { shotSchema } from "../shotSchema/shotSchema";
 import { themeSchema } from "../themeSchema";
 
 const cueSchema = z.strictObject({

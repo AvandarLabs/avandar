@@ -35,7 +35,7 @@ type OuterEntryHarness = OuterRefs &
   Pick<ReturnType<typeof makeOuterEditor>, "initial" | "submit" | "read"> &
   Pick<
     ReturnType<typeof makeOuterAgentRecorder>,
-    "payloads" | "replies" | "agents" | "setModel"
+    "payloads" | "replies" | "agents" | "setModel" | "holdAsksUntil"
   > & {
     dispatch: OuterAdapterOptions["dispatch"];
     /** The adapter itself, for a suite that mounts a real chat thread. */
@@ -160,6 +160,7 @@ export function makeOuterEntryHarness(): OuterEntryHarness {
     replies: recorder.replies,
     agents: recorder.agents,
     setModel: recorder.setModel,
+    holdAsksUntil: recorder.holdAsksUntil,
     runMessages: (messages): Promise<ChatModelRunResult> => {
       return _runOuterMessages({ adapter, messages });
     },

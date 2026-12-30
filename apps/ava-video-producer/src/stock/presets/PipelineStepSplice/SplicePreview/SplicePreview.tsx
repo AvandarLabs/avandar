@@ -1,49 +1,61 @@
-import { Motion } from "../../../../motion";
+import { getSteadyProgress } from "../../../primitives/getSteadyProgress/getSteadyProgress";
+import { useTextFitCollector } from "../../../textFit/useTextFitCollector";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { PreviewValue } from "../PreviewValue";
-import { UnfoldingPreviewPanel } from "./UnfoldingPreviewPanel";
+import { useSpliceOpacity } from "../useSpliceOpacity";
+import { PreviewDivider } from "./PreviewDivider";
+import { PreviewPanel } from "./PreviewPanel";
+import type { SpliceSchedule } from "../getSpliceScheduleFromMotion";
 import type { Input } from "../PipelineStepSplice.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   preview: Input["preview"];
+  schedule: SpliceSchedule;
   frame: number;
   accent: string;
 };
 
-/** Frames the preview takes to unfold. */
-const UNFOLD_FRAMES = 34;
-
-/** The supplied example is displayed literally. No operation executes here. */
+/**
+ * The supplied example is displayed literally. No operation executes here. The
+ * panel opens first, then each value comes in on its own cue.
+ */
 export function SplicePreview({
   preview,
+  schedule,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const unfolding = Motion.ramp({
-    frame,
-    at: 98,
-    dur: motion.scale(UNFOLD_FRAMES),
-    easing: motion.entrance.easing,
-  });
+  const { easing } = GraphicThemeHooks.useGraphicMotion().entrance;
+  const isMeasuring = useTextFitCollector() !== undefined;
+  const getOpacity = useSpliceOpacity(frame);
+  const { panel, before, after } = schedule;
   return (
-    <g data-preview="authored" opacity={unfolding}>
-      <UnfoldingPreviewPanel
-        preview={preview}
-        accent={accent}
-        tokens={tokens}
-        scales={scales}
-        unfolding={unfolding}
+    <g data-preview="authored" opacity={getOpacity(panel)}>
+      <PreviewPanel
+        unfolding={getSteadyProgress({ frame, ...panel, easing })}
       />
-      <PreviewValue
-        label={preview.outputLabel}
-        value={preview.outputValue}
-        isOutput
-        accent={accent}
-      />
+      {frame >= before.from || isMeasuring ? (
+        <g opacity={getOpacity(before)}>
+          <PreviewValue
+            label={preview.inputLabel}
+            value={preview.inputValue}
+            isOutput={false}
+            accent={accent}
+          />
+          <PreviewDivider />
+        </g>
+      ) : undefined}
+      {frame >= after.from || isMeasuring ? (
+        <g opacity={getOpacity(after)}>
+          <PreviewValue
+            label={preview.outputLabel}
+            value={preview.outputValue}
+            isOutput
+            accent={accent}
+          />
+        </g>
+      ) : undefined}
     </g>
   );
 }

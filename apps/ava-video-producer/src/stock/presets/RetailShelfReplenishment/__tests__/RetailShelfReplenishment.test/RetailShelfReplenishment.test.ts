@@ -13,6 +13,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import { StockGraphic } from "../../../../../stock/StockGraphic/StockGraphic";
+import { getRenderedTextFitReport } from "../../../../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { getScopedVideoThemeSource } from "../../../../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { VideoThemeSnapshots } from "../../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { RetailShelfReplenishment } from "../../RetailShelfReplenishment";
 import { retailShelfReplenishmentContract } from "../../RetailShelfReplenishment.contract";
 import {
@@ -24,6 +31,7 @@ import {
   MINIMUM_INPUT,
 } from "../../RetailShelfReplenishment.fixtures";
 import { inputSchema } from "../../RetailShelfReplenishment.schema";
+import { readShelfFrame } from "../readShelfFrame";
 import { assertEveryPhysicalUnitStaysInput as _assertEveryPhysicalUnitStaysInput } from "./assertEveryPhysicalUnitStaysInput";
 
 test("closing shelf and basket conserve each authored product", () => {
@@ -82,7 +90,7 @@ test("every physical unit stays unique and handled units contact the active acto
 test("retailer points and orders before a loaded carrier arrives, then shopper selects", () => {
   const pointing = _render({ frame: 24 });
   const ordering = _render({ frame: 34 });
-  const loading = _render({ frame: 61 });
+  const loading = _render({ frame: 59 });
   const choosing = _render({ frame: 100 });
   assert.notEqual(
     pointing.match(/<path data-retailer-arm[^>]*>/)?.[0],
@@ -162,18 +170,19 @@ test("retailer points to the actual first incoming shelf gap", () => {
     const index = input.goods.findIndex((good) => {
       return good.incomingUnits > 0;
     });
-    const hand = _render({ frame: 24, input: input }).match(
-      /<circle data-retailer-hand[^>]*>/,
+    const numPlacesBefore = input.goods.slice(0, index).reduce((sum, good) => {
+      return sum + good.openingUnits + good.incomingUnits;
+    }, 0);
+    const { retailer, slots } = readShelfFrame(
+      _render({ frame: 24, input: input }),
     );
-    assert.ok(hand);
-    assert.equal(
-      SvgAttributes.getNumberFromMarkup({ attributes: hand[0], name: "cx" }),
-      192 + input.goods[index].openingUnits * 56,
-    );
-    assert.equal(
-      SvgAttributes.getNumberFromMarkup({ attributes: hand[0], name: "cy" }),
-      200 + index * 105,
-    );
+    // Places are drawn row by row, so the first empty one follows the units
+    // that stand on the shelf already.
+    const gap = slots[numPlacesBefore + input.goods[index].openingUnits];
+    assert.deepEqual(retailer.hand, {
+      x: gap.x + gap.width / 2 + 12,
+      y: gap.y + gap.height / 2,
+    });
   });
 });
 
@@ -210,4 +219,149 @@ test("I1 retailer grips the emitted slip throughout its moving placement", () =>
         );
       });
     });
+});
+
+function _getFigtreeShelfSource(graphic: {
+  data?: { lineHeight: number };
+  secondary?: { size: string };
+}) {
+  const snapshot = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "figtree-studio",
+  });
+  return getScopedVideoThemeSource({
+    outer: VideoThemeSnapshots.toSource({ snapshot, overrideIds: [] }),
+    inner: {
+      patches: [{ other: { video: { semantic: { text: { graphic } } } } }],
+    },
+  });
+}
+
+function _renderThemedShelf({
+  outerSource,
+  input,
+  frame,
+}: Readonly<{
+  outerSource: ReturnType<typeof _getFigtreeShelfSource>;
+  input: Parameters<typeof _render>[0]["input"];
+  frame: number;
+}>): string {
+  return renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source: outerSource,
+      element: "none",
+      children: createElement(StockGraphic, {
+        preset: "retail-shelf-replenishment",
+        input,
+        frame,
+      }),
+    }),
+  );
+}
+
+test("a wrapped bottom shelf label beyond the canvas fails preflight and drawing", () => {
+  const input = {
+    ...DEFAULT_INPUT,
+    goods: [
+      ...DEFAULT_INPUT.goods.slice(0, 2),
+      {
+        id: "greens",
+        label: "W".repeat(24),
+        symbol: "vegetables" as const,
+        openingUnits: 1,
+        incomingUnits: 1,
+        selectedUnits: 1,
+      },
+    ],
+  };
+  const request = { preset: "retail-shelf-replenishment", input } as const;
+  const outerSource = _getFigtreeShelfSource({ data: { lineHeight: 10 } });
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource,
+    frames: [150],
+  });
+  assert.ok(
+    report.issues.some(({ slotId, reason }) => {
+      return slotId === "goods.2.label" && reason === "height-overflow";
+    }),
+  );
+  assert.throws(() => {
+    return _renderThemedShelf({ outerSource, input, frame: 150 });
+  }, /goods\.2\.label.*height-overflow/u);
+});
+
+test("curated shelf quantities admit only counts actually reached by ownership", () => {
+  const input = {
+    ...DEFAULT_INPUT,
+    goods: [
+      {
+        ...DEFAULT_INPUT.goods[0],
+        openingUnits: 4,
+        incomingUnits: 1,
+        selectedUnits: 1,
+      },
+    ],
+    showQuantityLabels: true,
+  };
+  const request = { preset: "retail-shelf-replenishment", input } as const;
+  const outerSource = _getFigtreeShelfSource({ secondary: { size: "450" } });
+  const transitions = [
+    [0, 4],
+    [55, 4],
+    [56, 5],
+    [91, 5],
+    [92, 4],
+    [150, 4],
+  ];
+  const report = getRenderedTextFitReport({
+    request,
+    outerSource,
+    frames: transitions.map(([frame]) => {
+      return frame;
+    }),
+  });
+  assert.deepEqual(report.issues, []);
+  transitions.forEach(([frame, count]) => {
+    const markup = _renderThemedShelf({ outerSource, input, frame });
+    const label = markup.match(/<text\b[^>]*data-quantity="[^"]*"[^>]*>/u)?.[0];
+    assert.ok(label);
+    assert.ok(label.includes(`aria-label="${count}"`));
+    assert.equal((markup.match(/data-owner="shelf"/gu) ?? []).length, count);
+  });
+});
+
+test("Classic Retail admits and paints unbounded native shelf quantities", () => {
+  const request = {
+    preset: "retail-shelf-replenishment",
+    input: DEFAULT_INPUT,
+  } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: { text: { graphic: { secondary: { size: "2000" } } } },
+          },
+        },
+      },
+    ],
+  });
+  const outerSource = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [request.preset],
+  });
+  const markup = _renderThemedShelf({
+    outerSource,
+    input: DEFAULT_INPUT,
+    frame: 150,
+  });
+  assert.match(
+    markup,
+    /<text data-quantity="grain" x="524" y="158" text-anchor="end" font-size="2000"[^>]*>2<\/text>/u,
+  );
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
 });

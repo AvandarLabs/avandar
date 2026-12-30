@@ -1,37 +1,41 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
-import type { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "./FeedbackRefinement.schema";
-import type { getFeedbackStateFromInputAndFrame } from "./getFeedbackStateFromInputAndFrame";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { CAPTION_ROOM } from "./feedbackCaption.constants";
 import type { ReactNode } from "react";
 
-type ParentProps = GraphicProps & {
-  input: Input;
-};
-
 type Props = {
-  frame: Readonly<ParentProps>["frame"];
-  input: Readonly<ParentProps>["input"];
-  accent: Readonly<ParentProps>["accent"];
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
-  state: ReturnType<typeof getFeedbackStateFromInputAndFrame>;
+  text: string;
+  opacity: number;
+  /** The left edge of the card it belongs to. */
+  cardX: number;
+  accent: string;
 };
 
-/** Renders the final artifact caption in authored paint order. */
-export function FinalArtifactCaption(options: Readonly<Props>): ReactNode {
+/** How the caption is set. */
+const TYPE = { fontSize: 20, maxLines: 3 } as const;
+
+/** The closing outcome under the card, once the exchange is over. */
+export function FinalArtifactCaption({
+  text,
+  opacity,
+  cardX,
+  accent,
+}: Readonly<Props>): ReactNode {
+  if (opacity === 0) {
+    return undefined;
+  }
+  const { width, y, bottom } = CAPTION_ROOM;
   return (
-    <g opacity={options.motion.reveal(options.frame, options.state.doneAt)}>
-      <FitText
-        text={options.input.finalLabel}
-        x={480}
-        y={460}
-        width={780}
-        fontSize={20}
-        maxLines={2}
+    <g data-final-caption={text} opacity={opacity}>
+      <LabelInRoom
+        fit={{ slotId: "finalLabel", fieldPath: ["finalLabel"] }}
+        text={text}
+        x={cardX + width / 2}
+        y={y}
+        bottom={bottom}
+        width={width}
+        {...TYPE}
         anchor="middle"
-        breakLongWords
-        normalizeWhitespace
-        color={options.accent}
+        color={accent}
       />
     </g>
   );

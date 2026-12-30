@@ -1,48 +1,52 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "../VoluntaryFamilyReunion.schema";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { useCappedStroke } from "../../../primitives/useCappedStroke";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { REUNION_PLACES } from "../reunionPlaces.constants";
+import type { ReunionPose } from "../useReunionPose";
 import type { ReactNode } from "react";
 
-type ParentProps = {
-  member: Input["groups"][number]["members"][number];
-  index: number;
-  groupIndex: number;
-  input: Input;
-  frame: number;
-  accent: string;
-};
+type Props = { pose: ReunionPose; accent: string };
 
-type Props = {
-  accent: Readonly<ParentProps>["accent"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  x: number;
-  y: number;
-  stride: number;
-};
+const y = REUNION_PLACES.person;
 
-/** Renders the reunion member body in authored paint order. */
-export function ReunionMemberBody(options: Readonly<Props>): ReactNode {
+/** The head, the body and the legs, and where the head looks. */
+export function ReunionMemberBody({
+  pose: { x, stride, side, greeting },
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { sketch } = GraphicThemeHooks.useGraphicTokens();
+  const emphasis = useCappedStroke("emphasis");
+  const usual = useCappedStroke("default");
+  const reach = 12 + stride;
+  const outline = { profile: sketch.shape, stroke: accent };
   return (
     <>
-      <SketchedShape
-        shape={{ kind: "circle", cx: options.x, cy: options.y - 52, r: 8 }}
-        profile={options.tokens.sketch.shape}
-        fill="none"
-        stroke={options.accent}
-        strokeWidth={options.scales.stroke(options.tokens.stroke.emphasis)}
-      />
-      <SketchedShape
+      <g data-head>
+        <SteadyShape
+          {...outline}
+          shape={{ kind: "circle", cx: x, cy: y - 52, r: 8 }}
+          strokeWidth={emphasis}
+        />
+      </g>
+      <SteadyShape
+        {...outline}
         shape={{
           kind: "path",
-          d: `M${options.x} ${options.y - 42} V${options.y - 18} M${options.x} ${options.y - 18} L${options.x - 12 - options.stride} ${options.y + 7} M${options.x} ${options.y - 18} L${options.x + 12 + options.stride} ${options.y + 7}`,
+          d: `M${x} ${y - 42} V${y - 18} M${x} ${y - 18} L${x - reach} ${y + 7} M${x} ${y - 18} L${x + reach} ${y + 7}`,
         }}
-        profile={options.tokens.sketch.shape}
-        stroke={options.accent}
-        strokeWidth={options.scales.stroke(options.tokens.stroke.emphasis)}
+        strokeWidth={emphasis}
         strokeLinecap="round"
-        fill="none"
       />
+      <g data-facing>
+        <SteadyShape
+          {...outline}
+          shape={{
+            kind: "path",
+            d: `M${x} ${y - 52} L${x + side * 9 * greeting} ${y - 52}`,
+          }}
+          strokeWidth={usual}
+        />
+      </g>
     </>
   );
 }

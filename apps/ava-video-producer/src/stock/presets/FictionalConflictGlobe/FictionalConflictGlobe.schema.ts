@@ -45,23 +45,34 @@ export const inputSchema = z
         path: ["longitudeSweep"],
       });
     }
-    if (
-      !input.incidents.some((incident) => {
-        return projectGlobePoint({
-          ...incident,
-          centerLongitude: input.longitudeSweep.end,
-          centerLatitude: 0,
-          radius: 1,
-        }).visible;
-      })
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "At least one incident must face the endpoint view.",
-        path: ["incidents"],
-      });
-    }
-  }) satisfies z.ZodType;
+  })
+  .superRefine(
+    (input, context) => {
+      if (
+        !input.incidents.some((incident) => {
+          return projectGlobePoint({
+            ...incident,
+            centerLongitude: input.longitudeSweep.end,
+            centerLatitude: 0,
+            radius: 1,
+          }).visible;
+        })
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: "At least one incident must face the endpoint view.",
+          path: ["incidents"],
+        });
+      }
+    },
+    {
+      // Projection needs valid coordinates, so this runs only once the input
+      // has no other issue.
+      when: (payload) => {
+        return payload.issues.length === 0;
+      },
+    },
+  ) satisfies z.ZodType;
 /** Input is inferred from the runtime schema. */
 export type Input = z.output<typeof inputSchema>;
 /** Runtime constraints beyond structural JSON Schema. */

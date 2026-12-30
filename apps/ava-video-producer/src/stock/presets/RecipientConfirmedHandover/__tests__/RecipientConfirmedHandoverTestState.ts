@@ -39,13 +39,24 @@ function _render({
   );
 }
 
-function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
+function _getVisibleTexts({
+  input,
+  frame,
+}: Readonly<{ input: Input; frame: number }>): string[] {
   return [
     input.scenarioCaption,
     ...Object.values(input.participantLabels),
-    ...Object.values(input.receiptLabels),
+    input.receiptLabels.heading,
+    input.receiptLabels.selected,
+    frame >= 93 ? input.receiptLabels.retained : input.receiptLabels.offered,
+    ...(frame >= 112 ? [input.receiptLabels.acknowledgement] : []),
+    ...(frame >= 128
+      ? [input.receiptLabels.teamCopy, input.receiptLabels.recipientCopy]
+      : []),
     ...input.contents.map(prop("label")),
-    ...(input.acknowledgementMark === "initials" ? [input.initialsText] : []),
+    ...(frame >= 112 && input.acknowledgementMark === "initials"
+      ? [input.initialsText]
+      : []),
   ];
 }
 

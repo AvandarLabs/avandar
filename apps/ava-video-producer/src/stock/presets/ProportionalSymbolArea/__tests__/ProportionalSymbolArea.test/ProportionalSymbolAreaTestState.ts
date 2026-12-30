@@ -55,11 +55,13 @@ const getVisibleTexts = ({
     ...Object.values(input.copy),
     ...input.sites.flatMap((site, index) => {
       return [
-        `${index + 1} · ${site.label}`,
-        `${site.value} ${input.unitLabel}`,
+        `#${index + 1}`,
+        `#${index + 1} · ${site.label}`,
+        String(site.value),
       ];
     }),
-    `1 ${input.unitLabel} = ${input.areaPerUnit} px²`,
+    `1 = ${input.areaPerUnit} px²`,
+    input.unitLabel,
   ];
 };
 /** Shared authored fixtures and renderers for this preset's assertions. */

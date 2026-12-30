@@ -1,4 +1,5 @@
-import { StockRect } from "../../primitives/StockRect";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { SteadyRect } from "../../primitives/SteadyShape/SteadyRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ContributionWeaveDefinitions } from "./ContributionWeaveDefinitions/ContributionWeaveDefinitions";
 import { ContributionWeaveWarpLayer } from "./ContributionWeaveWarpLayer/ContributionWeaveWarpLayer";
@@ -15,12 +16,6 @@ const LOOM = { x: 320, y: 180, width: 550, height: 300 } satisfies Pick<
   "x" | "y" | "width" | "height"
 >;
 
-/** The loom frame's corner before the corner style scales it. */
-const LOOM_CORNER = 6;
-
-/** The loom frame's line weight before the line weight scales it. */
-const LOOM_STROKE = 5;
-
 /** Distinct bands interlock by alternating visible crossing ownership. */
 export function ContributionWeave({
   frame,
@@ -36,13 +31,18 @@ export function ContributionWeave({
   const shuttleProps = { input, frame, id };
   return (
     <g>
-      <StockRect
+      <SteadyRect
         {...LOOM}
-        rx={scales.corner(LOOM_CORNER)}
+        rx={scales.corner(tokens.corner.card)}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
-        strokeWidth={scales.stroke(LOOM_STROKE)}
-        opacity={motion.reveal(frame, 12)}
+        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+        opacity={getSteadyProgress({
+          frame,
+          from: 11,
+          to: 11 + Math.max(1, Math.min(25, motion.word)),
+          easing: motion.reveal.easing,
+        })}
       />
       <ContributionWeaveDefinitions {...{ input, id, colors }} />
       <ContributionWeaveWarpLayer input={input} warpProps={warpProps} />
@@ -56,7 +56,9 @@ export function ContributionWeave({
           />
         );
       })}
-      {input.showLabels ? <WeaveCaptions copy={input.copy} /> : undefined}
+      {input.showLabels && frame >= 12 ? (
+        <WeaveCaptions copy={input.copy} frame={frame} />
+      ) : undefined}
     </g>
   );
 }

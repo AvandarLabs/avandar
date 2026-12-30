@@ -9,6 +9,7 @@ import type {
 export type WindowContentOptions = {
   frame: number;
   source: WindowSource;
+  width: number;
   height: number;
   stage: WindowStage;
 };

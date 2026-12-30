@@ -1,55 +1,49 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { type FitTextSize } from "../../primitives/FitText/wrapTextToLines";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
 import type { Input } from "./SharedExperimentPredictions.schema";
+import type { ExperimentType } from "./useExperimentType";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number };
-type Slot = [
-  text: string,
-  x: number,
-  y: number,
-  width: number,
-  fontSize: FitTextSize,
-  maxLines: number,
-  color?: string,
-];
-/**
- * Authored labels occupy fixed slots with complete text at every accepted
- * bound.
- */
-export function ExperimentLabels({ input, frame }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const slots: Slot[] = [
-    [input.labels.experiment, 40, 35, 880, 20, 1],
-    [input.labels.prediction, 40, 86, 880, 16, 2],
-    [input.caption, 40, 589, 880, 12, 1, tokens.color.inactive],
-    ...(frame >= 108
-      ? ([
-          [input.labels.observation, 40, 506, 340, 14, 3],
-          [
-            `${input.observationDistance} ${input.track.unit}`,
-            40,
-            553,
-            340,
-            12,
-            2,
-          ],
-        ] as Slot[])
-      : []),
-  ];
+type Props = { input: Input; type: ExperimentType };
+
+const LEFT = 40;
+const TITLE = { x: LEFT, y: 35, width: 880, bottom: 48, maxLines: 1 };
+const HEADING = { x: LEFT, y: 72, width: 880, bottom: 98, maxLines: 2 };
+const CAPTION = { x: LEFT, y: 588, width: 880, bottom: 598, maxLines: 1 };
+
+/** The title, the heading over the learners, and the note at the bottom. */
+export function ExperimentLabels({
+  input: { caption, labels },
+  type: { title, heading, value },
+}: Readonly<Props>): ReactNode {
   return (
-    <g>
-      {slots.map(([text, x, y, width, fontSize, maxLines, color]) => {
-        return (
-          <FitText
-            key={`${x}:${y}`}
-            {...{ text, x, y, width, fontSize, maxLines, color }}
-            breakLongWords
-            normalizeWhitespace
-          />
-        );
-      })}
-    </g>
+    <>
+      <LabelInRoom
+        {...TITLE}
+        y={TITLE.y + title.drop}
+        text={labels.experiment}
+        fontSize={title.fontSize}
+        fit={{
+          slotId: "labels.experiment",
+          fieldPath: ["labels", "experiment"],
+        }}
+      />
+      <LabelInRoom
+        {...HEADING}
+        y={HEADING.y + heading.drop}
+        text={labels.prediction}
+        fontSize={heading.fontSize}
+        fit={{
+          slotId: "labels.prediction",
+          fieldPath: ["labels", "prediction"],
+        }}
+      />
+      <LabelInRoom
+        {...CAPTION}
+        y={CAPTION.y + value.drop}
+        text={caption}
+        fontSize={value.fontSize}
+        fit={{ slotId: "caption", fieldPath: ["caption"] }}
+      />
+    </>
   );
 }

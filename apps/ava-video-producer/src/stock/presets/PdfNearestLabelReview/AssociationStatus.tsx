@@ -1,60 +1,64 @@
-import { Motion } from "../../../motion";
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { LiteralDataText } from "../../primitives/LiteralDataText/LiteralDataText";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CueFadeIn } from "../../primitives/CueFadeIn/CueFadeIn";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
 import { getAssociationFromInput } from "./getAssociationFromInput";
-import {
-  ambiguityMessage,
-  ratioMessage,
-  unresolvedMessage,
-} from "./PdfNearestLabelReview.controls";
-import { ReviewTiming } from "./ReviewTiming";
+import { ambiguityMessage } from "./PdfNearestLabelReview.controls";
+import { RATIO_CUE, VERDICT_CUE } from "./reviewCues.constants";
+import { PAGE } from "./reviewLayout.constants";
+import { ReviewNumber } from "./ReviewNumber";
+import { useNumberSize } from "./useNumberSize";
 import type { Input } from "./PdfNearestLabelReview.schema";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  frame: number;
+const COLUMN = { x: PAGE.x, width: PAGE.width, maxLines: 1 };
+/** Under the page: what is compared, the number and what it means. */
+const CAPTION = { ...COLUMN, text: "Distance ratio", y: 496, bottom: 501 };
+const RATIO_BASELINE = 532;
+const VERDICT = {
+  ...COLUMN,
+  text: ambiguityMessage.message,
+  y: 570,
+  bottom: 588,
 };
-/**
- * Uncertainty remains explicit independently of optional numeric annotations.
- */
+
+/** How near the runner-up is, and whether that is too close to call. */
 export function AssociationStatus({
   input,
   frame,
-}: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const association = getAssociationFromInput(input);
+}: Readonly<{ input: Input; frame: number }>): ReactNode {
+  const { ratio, isAmbiguous } = getAssociationFromInput(input);
+  const text = `≈ ${ratio.toPrecision(3)}`;
+  const fontSize = useNumberSize({ texts: [text], width: COLUMN.width });
+  const caption = useRoomyType({ step: "xs", rooms: [CAPTION] });
+  const verdict = useRoomyType({ step: "xl", rooms: [VERDICT] });
   return (
-    <g
-      opacity={Motion.ramp({
-        frame,
-        at: ReviewTiming.STATUS_CUE,
-        dur: motion.whip,
-        easing: motion.reveal.easing,
-      })}
-    >
-      {" "}
+    <>
       {input.showDistanceValues ? (
-        <g data-ratio-value="true">
-          <LabelSlots labels={[[ratioMessage.message, 60, 510, 400, 14, 2]]} />
-          <LiteralDataText
-            value={`≈ ${association.ratio.toPrecision(3)}`}
-            x={60}
-            y={552}
+        <CueFadeIn frame={frame} {...RATIO_CUE} data-ratio-value="true">
+          <RoomyLabel
+            {...CAPTION}
+            type={caption}
+            fit={{
+              slotId: "status.ratioLabel",
+              fieldPath: ["showDistanceValues"],
+            }}
           />
-        </g>
+          <ReviewNumber
+            {...{ text, fontSize }}
+            x={COLUMN.x}
+            y={RATIO_BASELINE}
+            width={COLUMN.width}
+            fit={{ slotId: "status.ratio", fieldPath: ["labels"] }}
+          />
+        </CueFadeIn>
       ) : undefined}
-      {association.isAmbiguous ? (
-        <LabelSlots
-          labels={[[ambiguityMessage.message, 60, 585, 420, 14, 1]]}
+      {isAmbiguous && frame >= VERDICT_CUE ? (
+        <RoomyLabel
+          {...VERDICT}
+          type={verdict}
+          fit={{ slotId: "status.ambiguity", fieldPath: ["labels"] }}
         />
       ) : undefined}
-      {input.reviewedLabelId === null ? (
-        <LabelSlots
-          labels={[[unresolvedMessage.message, 540, 580, 360, 14, 1]]}
-        />
-      ) : undefined}
-    </g>
+    </>
   );
 }

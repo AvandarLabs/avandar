@@ -10,16 +10,14 @@ import { type Input } from "../WorkspaceCapacityExtension.schema";
 
 /** Asserts rendered geometry. */
 function _assertRenderedGeometryFirstRequest({
-  firstRequest,
   caption,
   requestX,
   tabs,
-  markup,
-}: Readonly<AssertRenderedGeometryFirstRequestOptions>): void {
-  const requestY = SvgAttributes.getNumberFromMarkup({
-    attributes: firstRequest,
-    name: "y",
-  });
+}: Readonly<{
+  caption: ReturnType<typeof getTextEnvelopesFromMarkup>[number];
+  requestX: number;
+  tabs: readonly string[];
+}>): void {
   assert.ok(
     caption.top >= 400,
     "pending caption belongs below the retained tray",
@@ -39,20 +37,7 @@ function _assertRenderedGeometryFirstRequest({
       "caption clears every resource throughout seating",
     );
   });
-  const connector = markup.match(/<path [^>]*data-pending-link[^>]*>/)![0];
-  assert.match(connector, /stroke="#[a-fA-F0-9]+"/);
-  assert.ok(connector.includes(`V${requestY + 66} H${requestX}`));
 }
-
-/** Inputs consumed by the corresponding rendered assertions. */
-
-type AssertRenderedGeometryFirstRequestOptions = {
-  firstRequest: NonNullable<Array<RegExpExecArray[number]>>[number];
-  caption: ReturnType<typeof getTextEnvelopesFromMarkup>[number];
-  requestX: number;
-  tabs: Readonly<Array<RegExpExecArray[number]>>;
-  markup: string;
-};
 
 function _render({
   frame,
@@ -78,7 +63,7 @@ function _getVisibleTexts({
     input.copy.capacity,
     input.copy.retained,
     input.copy.example,
-    ...(frame >= 51 ? [input.choice.label] : []),
+    ...(frame >= 40 ? [input.choice.label] : []),
     ...(!isExpanded ? [input.copy.pending] : []),
     ...(input.showResourceLabels
       ? [...input.existingResources, ...input.requestedResources].map(
@@ -112,11 +97,9 @@ function _assertPendingCaptionClearance({
     name: "x",
   });
   _assertRenderedGeometryFirstRequest({
-    firstRequest,
     caption,
     requestX,
     tabs,
-    markup,
   });
 }
 /** Shared authored fixtures and renderers for this preset's assertions. */

@@ -81,11 +81,7 @@ function _renderAt({
   Composition: ComponentType;
   frame: number;
 }>) {
-  (
-    globalThis as {
-      __testFrame?: number;
-    }
-  ).__testFrame = frame;
+  Object.assign(globalThis, { __testFrame: frame });
   const source = makeStarterVideoThemeSourceFromItemId(id);
   return renderToStaticMarkup(
     <VideoThemeProvider
@@ -125,11 +121,7 @@ function _renderHelperAt({
   helperId: string;
   frame: number;
 }>) {
-  (
-    globalThis as {
-      __testFrame?: number;
-    }
-  ).__testFrame = frame;
+  Object.assign(globalThis, { __testFrame: frame });
   return renderToStaticMarkup(
     <VideoThemeProvider
       source={{

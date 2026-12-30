@@ -10,6 +10,7 @@ import type {
   ChatRuntimeCopy,
   RetryContextSource,
 } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type { PendingHostedConsentEntry } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import type { TitleRequestCopy } from "@/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
@@ -27,6 +28,8 @@ export type ContextTrayRefs = Parameters<
  * tray and pending fields.
  */
 export type ActiveSessionSnapshot = {
+  workspaceId: string | undefined;
+  userId: string | undefined;
   sessionId: string | undefined;
   contextTray: ContextTrayRefs;
   pendingClarification: StoredChatThread["pendingClarification"];
@@ -84,6 +87,9 @@ export type ChatRuntimeRefs = {
   workspaceIdRef: MutableRefObject<Workspace.Id>;
   workspaceRef: MutableRefObject<Workspace.T>;
   chatGenerationRef: MutableRefObject<number>;
+  pendingHostedConsentRef: MutableRefObject<
+    Map<string, PendingHostedConsentEntry>
+  >;
   copyRef: MutableRefObject<ChatRuntimeCopy>;
   lastTurnRef: MutableRefObject<
     { messagesKey: string; response: RetryContextSource } | undefined
@@ -109,6 +115,8 @@ function _createInitialRefs(
     activeSessionIdRef: { current: undefined },
     activeSessionSnapshotRef: {
       current: {
+        workspaceId: undefined,
+        userId: undefined,
         sessionId: undefined,
         contextTray: deps.contextTray,
         pendingClarification: deps.pendingClarification,
@@ -120,6 +128,7 @@ function _createInitialRefs(
     workspaceIdRef: { current: deps.workspace.id },
     workspaceRef: { current: deps.workspace },
     chatGenerationRef: { current: 0 },
+    pendingHostedConsentRef: { current: new Map() },
     copyRef: { current: deps.copy },
     lastTurnRef: { current: undefined },
   };
@@ -138,13 +147,22 @@ function _syncRefs({
   refs.parseSqlRef.current = deps.parseSql;
   refs.userRef.current = deps.user;
   refs.sessionsRef.current = deps.sessions;
-  const activeSessionId = refs.activeSessionIdRef.current;
-  if (activeSessionId === deps.sessions?.index.selectedId) {
+  const activeSnapshot = refs.activeSessionSnapshotRef.current;
+  const selectedId = deps.sessions?.index.selectedId;
+  const isSameActiveSession =
+    activeSnapshot.sessionId === undefined
+      ? selectedId === undefined
+      : activeSnapshot.sessionId === selectedId &&
+        activeSnapshot.workspaceId === deps.workspace.id &&
+        activeSnapshot.userId === deps.user?.id;
+  if (isSameActiveSession) {
     refs.contextTrayRef.current = deps.contextTray;
     refs.pendingClarificationRef.current = deps.pendingClarification;
     refs.pendingCaseTypeDraftRef.current = deps.pendingCaseTypeDraft;
     refs.activeSessionSnapshotRef.current = {
-      sessionId: activeSessionId,
+      workspaceId: activeSnapshot.workspaceId,
+      userId: activeSnapshot.userId,
+      sessionId: activeSnapshot.sessionId,
       contextTray: deps.contextTray,
       pendingClarification: deps.pendingClarification,
       pendingCaseTypeDraft: deps.pendingCaseTypeDraft,

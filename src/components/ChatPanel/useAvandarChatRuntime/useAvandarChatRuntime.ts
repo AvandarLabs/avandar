@@ -1,6 +1,6 @@
 import { useLocalRuntime } from "@assistant-ui/react";
 import { useRouterState } from "@tanstack/react-router";
-import { useCallback, useContext, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
@@ -86,13 +86,11 @@ function useChatRuntimeDependencies(): ChatRuntimeDependencies {
  * `DataExplorerStateManager`, which causes the Explorer to re-run the query
  * automatically through the existing `useDataQuery` pipeline.
  *
- * Returns the local runtime plus `startNewChat`, which adds and selects an
- * empty data session.
+ * Returns the local runtime. Mount inside `ChatSessionRuntimeProvider`, keyed
+ * by `buildChatSessionRuntimeKey`, so each workspace, user, and session owns
+ * an isolated local runtime instance.
  */
-export function useAvandarChatRuntime(): {
-  runtime: ReturnType<typeof useLocalRuntime>;
-  startNewChat: () => void;
-} {
+export function useAvandarChatRuntime(): ReturnType<typeof useLocalRuntime> {
   const dataExplorerDispatch = DataExplorerStateManager.useDispatch();
   const dashboardEditorDispatch = DashboardEditorStateManager.useDispatch();
   const dashboardEditBridge = useDashboardEditBridge();
@@ -128,9 +126,5 @@ export function useAvandarChatRuntime(): {
     chatPanelDispatch,
   });
 
-  const startNewChat = useCallback(() => {
-    deps.sessions?.startDataSession();
-  }, [deps.sessions]);
-
-  return { runtime, startNewChat };
+  return runtime;
 }

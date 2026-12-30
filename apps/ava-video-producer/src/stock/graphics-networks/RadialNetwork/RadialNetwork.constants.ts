@@ -12,3 +12,6 @@ export const ORBIT = {
   /** Radius y exposed by `ORBIT`. */
   radiusY: 181,
 };
+
+/** The entrance cue for RadialNetwork nodes. */
+export const RADIAL_ARRIVAL_CUE = 12;

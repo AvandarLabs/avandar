@@ -240,7 +240,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.contribution-weave.controls.weaveStart.help",
       message:
-        "Choose the first crossing pattern; subsequent crossings alternate consistently without changing contributor roles.",
+        "Choose which band sits on top at the first crossing. Every intersection alternates from that choice.",
     },
   },
   {

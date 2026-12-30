@@ -19,7 +19,7 @@ export function ProcessingSpinner(props: Readonly<Props>): ReactNode {
         profile={props.sketch.shape}
         fill="none"
         stroke={props.accent}
-        strokeOpacity={props.processing * props.atomic.opacity["18"]}
+        strokeOpacity={props.atomic.opacity["18"]}
         strokeWidth={props.shapes.stroke(props.stroke.default)}
       />
       <SketchedShape
@@ -36,7 +36,6 @@ export function ProcessingSpinner(props: Readonly<Props>): ReactNode {
             period: SPINNER_PERIOD,
           })
         }
-        opacity={props.processing}
       />
     </>
   );

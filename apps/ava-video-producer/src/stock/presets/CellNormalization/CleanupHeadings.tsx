@@ -15,6 +15,7 @@ export function CleanupHeadings({
     <g>
       <FitText
         text={input.title}
+        fit={{ slotId: "title", fieldPath: ["title"] }}
         x={64}
         y={54}
         width={830}

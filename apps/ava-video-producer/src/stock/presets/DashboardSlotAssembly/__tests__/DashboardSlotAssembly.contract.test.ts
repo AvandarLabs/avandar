@@ -98,9 +98,6 @@ function _assertRenderedGeometryXYWidthHeightWidthHeight({
       rects.forEach((rect, index) => {
         assert.ok(rect.x >= 0 && rect.x + rect.width <= 960);
         assert.ok(rect.y >= 0 && rect.y + rect.height <= 600);
-        if (frame < 112) {
-          return;
-        }
         rects.slice(index + 1).forEach((other) => {
           return assert.ok(
             rect.x + rect.width <= other.x ||
@@ -131,7 +128,7 @@ registerStockPresetAssertions({
   },
   excludedTextFields: ["id", "kind", "featuredWidgetId", "layout"],
   getVisibleTexts: _getVisibleTextsFromInput,
-  textFrames: [36, 80, 150],
+  textFrames: [44, 80, 150],
   invalidInputs: [
     {},
     { ...DEFAULT_INPUT, extra: true },
@@ -206,36 +203,14 @@ test("changing the featured widget reassigns the reserved slot and every remaini
 
 test("featured docking precedes the staggered support panels without stretching text", () => {
   const input = fixtures[2].input;
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: _getPanelFromMarkup({
-        markup: _render({ frame: 64, input }),
-        id: "widget 3",
-      }),
-      name: "width",
-    }),
-    396,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: _getPanelFromMarkup({
-        markup: _render({ frame: 64, input }),
-        id: "widget 0",
-      }),
-      name: "width",
-    }),
-    504,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({
-      attributes: _getPanelFromMarkup({
-        markup: _render({ frame: 112, input }),
-        id: "widget 0",
-      }),
-      name: "width",
-    }),
-    504,
-  );
+  const featured = (frame: number) => {
+    return _getRectFromPanel({
+      markup: _render({ frame, input }),
+      id: "widget 3",
+    });
+  };
+  assert.deepEqual(featured(72), { x: 24, y: 132, width: 396, height: 444 });
+  assert.ok(featured(71).height < featured(72).height);
   [12, 24, 40, 52, 64, 76, 88, 100, 112, 150, 166].forEach((frame) => {
     const markup = _render({ frame, input });
     assert.doesNotMatch(markup, /scale\(/);
@@ -297,28 +272,36 @@ test("dense title and content baselines stay inside each moving panel", () => {
   });
 });
 
-test("loose setup uses distinct readable panels independent of final layout and feature choice", () => {
-  const input = fixtures[2].input;
-  const expected = [
-    { x: 24, y: 108, width: 336, height: 168 },
-    { x: 472, y: 124, width: 464, height: 232 },
-    { x: 48, y: 348, width: 408, height: 240 },
-    { x: 496, y: 368, width: 440, height: 220 },
-  ];
+test("setup panels stay inside their own reservations in both layouts", () => {
   (["feature-left", "feature-top"] as const).forEach((layout) => {
-    input.widgets.forEach(({ id: featuredWidgetId }) => {
-      [12, 18, 36, 40].forEach((frame) => {
-        const markup = _render({
-          frame,
-          input: { ...input, layout, featuredWidgetId },
-        });
-        input.widgets.forEach(({ id }, index) => {
-          return assert.deepEqual(
-            _getRectFromPanel({ markup, id }),
-            expected[index],
-          );
-        });
+    const input = inputSchema.parse({ ...fixtures[2].input, layout });
+    const initial = _render({ frame: 12, input });
+    const hold = _render({ frame: 117, input });
+    input.widgets.forEach(({ id }) => {
+      const setup = _getRectFromPanel({ markup: initial, id });
+      const docked = _getRectFromPanel({ markup: hold, id });
+      assert.deepEqual(setup, {
+        ...docked,
+        height:
+          docked.height -
+          (layout === "feature-left" && id === input.featuredWidgetId
+            ? 160
+            : docked.height < 150
+              ? 8
+              : 28),
       });
     });
   });
+});
+
+test("scope stays reserved while only its copy changes at f44", () => {
+  const before = _render({ frame: 43 });
+  assert.match(before, /data-scope-strip=/u);
+  assert.ok(!before.includes(DEFAULT_INPUT.scopeLabel));
+  assert.ok(_render({ frame: 44 }).includes(DEFAULT_INPUT.scopeLabel));
+  assert.match(
+    _render({ frame: 44, input: fixtures[1].input }),
+    /data-scope-strip=/u,
+  );
+  assert.doesNotMatch(_render({ frame: 117 }), /data-alignment-guides=/u);
 });

@@ -92,7 +92,7 @@ describe("hosted dashboard history through the persisted-thread adapter path", (
               abort.abort();
             },
           }),
-        ).rejects.toMatchObject({ name: "AbortError" });
+        ).resolves.toEqual({ content: [] });
       } else {
         result = await harness.run(line);
       }

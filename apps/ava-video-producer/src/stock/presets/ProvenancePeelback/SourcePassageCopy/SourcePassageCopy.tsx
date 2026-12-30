@@ -1,26 +1,68 @@
-import { FitText } from "../../../primitives/FitText/FitText";
+import { PaintedFitText } from "../../../primitives/FitText/PaintedFitText/PaintedFitText";
+import { LabelInRoom } from "../../../primitives/LabelInRoom/LabelInRoom";
+import { CitationUnderline } from "../CitationUnderline";
+import { OneLineLabel } from "../OneLineLabel";
+import { PassageMark } from "../PassageMark";
+import { usePeelbackOpacity } from "../usePeelbackOpacity";
+import { useExcerptLayout } from "./useExcerptLayout";
 import { useSourcePassageCopyPresentation } from "./useSourcePassageCopyPresentation";
-import type { Input } from "../ProvenancePeelback.schema.ts";
+import type { PeelbackSchedule } from "../getPeelbackScheduleFromMotion";
+import type { Input } from "../ProvenancePeelback.schema";
+import type { SourceCopySheet } from "../ProvenanceSource/getSourceCopyBounds";
 import type { ReactNode } from "react";
 
 type Props = {
   source: Input["sources"][number];
   selected: boolean;
   showLocators: boolean;
-  height: number;
   accent: string;
+  index: number;
+  frame: number;
+  sheet: SourceCopySheet;
+  schedule: PeelbackSchedule;
 };
-/** Source text stays upright even when its background sheet fans out. */
-export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
-  const presentation = useSourcePassageCopyPresentation(props);
 
+/**
+ * The words of one source, upright even on a tilted sheet. The selected one
+ * shows its heading, locator and excerpt in turn, the others all at once.
+ */
+export function SourcePassageCopy(props: Readonly<Props>): ReactNode {
+  const { source, selected, frame, accent, sheet } = props;
+  const { title, locator, excerpt } = useSourcePassageCopyPresentation(props);
+  const fitted = useExcerptLayout({ excerpt, isCited: selected });
+  const { getOpacity, isDrawn } = usePeelbackOpacity(frame);
+  const { schedule } = props;
+  const words = [
+    { name: "title", copy: <LabelInRoom {...title} /> },
+    {
+      name: "locator",
+      copy: locator ? <OneLineLabel {...locator} /> : undefined,
+    },
+    { name: "excerpt", copy: <PaintedFitText fitted={fitted} /> },
+  ] as const;
   return (
-    <g data-copy-block={props.source.id} data-bottom={props.height - 8}>
-      {presentation.slots.map((slot) => {
-        return (
-          <FitText key={slot.y} {...slot} breakLongWords normalizeWhitespace />
-        );
-      })}
-    </g>
+    <>
+      <g data-copy-block={source.id} data-bottom={sheet.height - 8}>
+        {words.map(({ name, copy }) => {
+          const span = selected ? schedule[name] : schedule.others;
+          return isDrawn(span) ? (
+            <g key={name} opacity={getOpacity(span)}>
+              {copy}
+            </g>
+          ) : undefined;
+        })}
+      </g>
+      {selected ? (
+        <PassageMark source={source} frame={frame} accent={accent} />
+      ) : undefined}
+      {selected && fitted ? (
+        <CitationUnderline
+          source={source}
+          fitted={fitted}
+          frame={frame}
+          accent={accent}
+        />
+      ) : undefined}
+    </>
   );
 }

@@ -41,6 +41,9 @@ export function JoiningChairAndColleagueCaption(
       ) : undefined}
       <g data-colleague-name="true">
         <LabelSlots
+          fits={[
+            { slotId: "people.colleague", fieldPath: ["people", "colleague"] },
+          ]}
           labels={[[options.input.people.colleague, 700, 200, 200, 20, 4]]}
         />
       </g>

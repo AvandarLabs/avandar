@@ -32,8 +32,8 @@ import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntim
 import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 
 function _askedTexts(): string[] {
-  return askMock.mock.calls.map(([text]) => {
-    return text as string;
+  return askMock.mock.calls.map(([options]) => {
+    return (options as { message: string }).message;
   });
 }
 
@@ -319,10 +319,10 @@ describe("runDataAgentTurn attached and mentioned gadgets", () => {
     );
     let outcome: unknown;
     const queuePendingEdit = vi.fn();
-    askMock.mockImplementationOnce(async (prompt: string) => {
+    askMock.mockImplementationOnce(async ({ message }: { message: string }) => {
       const host = createDataAgentMock.mock.calls.at(-1)?.[0]
         .host as DataAgentHost;
-      const fromHistory = prompt.includes("Assistant: Added to [dashboard 1].")
+      const fromHistory = message.includes("Assistant: Added to [dashboard 1].")
         ? "[dashboard 1]"
         : "[earlier dashboard]";
       outcome = await host.addDashboardBlock?.({

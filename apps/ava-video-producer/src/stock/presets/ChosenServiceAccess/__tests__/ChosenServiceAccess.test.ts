@@ -17,9 +17,12 @@ import {
   MINIMUM_INPUT,
 } from "../ChosenServiceAccess.fixtures";
 import { inputSchema, type Input } from "../ChosenServiceAccess.schema";
-import { ServiceSvgGeometry } from "../ServiceSvgGeometry";
 import { registerServiceApproachAssertions } from "./registerServiceApproachAssertions/registerServiceApproachAssertions";
 import { registerServiceBarrierAssertions } from "./registerServiceBarrierAssertions";
+import {
+  getFloorY,
+  getServiceFloorFromMarkup,
+} from "./servicePaint/getServiceFloor";
 
 function _assertWalkingFeetFollowRoute({
   markup,
@@ -31,9 +34,9 @@ function _assertWalkingFeetFollowRoute({
   participantMobility: string;
 }>): void {
   if (participantMobility === "walking") {
-    const body =
-      markup.match(/data-participant-body[^>]*d="([^"]*)"/) ??
-      markup.match(/<path d="([^"]*)" data-participant-body/);
+    const body = markup
+      .match(/<path\b[^>]*\bdata-participant-body[^>]*>/)?.[0]
+      .match(/\sd="([^"]*)"/);
     assert.ok(body);
     const feet = [...body[1].matchAll(/L([^ ]+) ([^ M]+)/g)];
     assert.equal(feet.length, 2);
@@ -179,14 +182,18 @@ test("participant points toward the selected doorway and clears the whole barrie
   );
   assert.ok(still && travel);
   assert.notEqual(still[0], travel[0]);
-  const staff = _render({ frame: 80 }).match(
+  // The hand is on the unfolded ramp's handle until the way is free.
+  const [hand, handle] = [
     /<circle\b[^>]*\bdata-staff-hand[^>]*>/,
-  );
-  assert.ok(staff);
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: staff[0], name: "cx" }),
-    160 + (0.5 * 640) / 2 + 42,
-  );
+    /<circle\b[^>]*\bdata-barrier-handle="shelter"[^>]*>/,
+  ].map((mark) => {
+    const tag = _render({ frame: 77 }).match(mark);
+    assert.ok(tag);
+    return ["cx", "cy"].map((name) => {
+      return SvgAttributes.getNumberFromMarkup({ attributes: tag[0], name });
+    });
+  });
+  assert.deepEqual(hand, handle);
 });
 function _getVisibleTexts({
   input,
@@ -261,7 +268,13 @@ test("I2 obstruction-only access has a level threshold and wheel clearance", () 
   ["walking", "wheelchair"].forEach((participantMobility) => {
     const input = inputSchema.parse({ ...CHANGED_INPUT, participantMobility });
     const markup = _render({ frame: 108, input });
-    assert.doesNotMatch(markup, /d="M598 356 V326 H682"/);
+    const thresholds = [
+      ...markup.matchAll(/<path\b[^>]*\bdata-threshold="[^"]*"[^>]*>/g),
+    ];
+    assert.equal(thresholds.length, input.services.length);
+    thresholds.forEach(([threshold]) => {
+      assert.match(threshold, /\bd="M\S+ 356 H\S+"/);
+    });
     const actor = _render({ frame: 150, input }).match(
       /<g data-participant-position[^>]*>/,
     );
@@ -286,20 +299,10 @@ test("I2 actual wheel rims and walking feet clear the emitted route in both barr
       Array.from({ length: 23 }, (_, index) => {
         return 98 + index;
       }).forEach((frame) => {
-        const markup = _render({ frame, input }),
-          route = markup.match(/<path\b[^>]*\bdata-access-route[^>]*>/);
-        assert.ok(route);
-        const segments = ServiceSvgGeometry.getPathSegmentsFromTag(route[0]);
+        const markup = _render({ frame, input });
+        const segments = getServiceFloorFromMarkup({ markup, input });
         const floor = (x: number) => {
-          const segment = segments.find(({ start, end }) => {
-            return x >= start.x && x <= end.x;
-          });
-          assert.ok(segment);
-          return (
-            segment.start.y +
-            ((x - segment.start.x) / (segment.end.x - segment.start.x)) *
-              (segment.end.y - segment.start.y)
-          );
+          return getFloorY({ x, segments });
         };
         const wheels = [
           ...markup.matchAll(/<circle\b[^>]*\bdata-participant-wheel[^>]*>/g),

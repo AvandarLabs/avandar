@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.bounded-location-displacement.description
   message:
-    A precise schematic point is replaced in a display copy by an authored offset
-    inside a stated radius. The source stays local and the displayed marker is labeled
-    approximate, never silently treated as the original location.
+    True places stay on a local map. Each is moved by a supplied offset within a
+    stated bound, and only the moved place appears on a second map of the same
+    size and scale, labeled approximate. The display side holds nothing that
+    tells the true place.
 category:
   id: motionAtlas.bounded-location-displacement.category
   message: Bounded coordinate disclosure
@@ -16,25 +17,23 @@ useWhen:
 prompt:
   id: motionAtlas.bounded-location-displacement.prompt
   message:
-    React/SVG 960x600, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal a local analysis inset with all supplied source locations and a
-    completely empty display-copy map. Frames 13-70 compute each authored offset inside
-    the local inset and show its distance against the bound. Frames 71-139 emit only the
-    displaced coordinates onto the display-copy map, labeling every point approximate.
-    Never place a source coordinate on the display map, even transiently. Hold all
-    displaced points and separated local inset at 140-165, then fade both to the same
-    opaque ground at 166-179.
+    Open on two equal maps, one local with the numbered true places, one on
+    display and still empty. Move one location after the other on the local map.
+    A short line leads to the new place, which gets a ring, and the row compares
+    the distance with the bound. Only then does each moved place appear on the
+    display map, right where it stays, while its rows light up on both sides.
+    Never show a true place, a line or a distance on the display side. End on
+    both maps with every displayed place called approximate.
 creativeDirection:
   id: motionAtlas.bounded-location-displacement.creativeDirection
   message:
-    React/SVG 960x600, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal a local analysis inset with all supplied source locations and a
-    completely empty display-copy map. Frames 13-70 compute each authored offset inside
-    the local inset and show its distance against the bound. Frames 71-139 emit only the
-    displaced coordinates onto the display-copy map, labeling every point approximate.
-    Never place a source coordinate on the display map, even transiently. Hold all
-    displaced points and separated local inset at 140-165, then fade both to the same
-    opaque ground at 166-179.
+    Open on two equal maps, one local with the numbered true places, one on
+    display and still empty. Move one location after the other on the local map.
+    A short line leads to the new place, which gets a ring, and the row compares
+    the distance with the bound. Only then does each moved place appear on the
+    display map, right where it stays, while its rows light up on both sides.
+    Never show a true place, a line or a distance on the display side. End on
+    both maps with every displayed place called approximate.
 intent:
   id: motionAtlas.bounded-location-displacement.intent
   message: Distinguish deliberately displaced display coordinates from source positions.
@@ -90,27 +89,34 @@ notFor:
       preserves supplied text without classifying its language or factual claims.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 11
     description:
       id: motionAtlas.bounded-location-displacement.beat.0
-      message: Reveal local sources and an empty public map.
-  - startFrame: 13
-    endFrame: 70
+      message: Reveal what the study is about.
+  - startFrame: 12
+    endFrame: 35
     description:
       id: motionAtlas.bounded-location-displacement.beat.1
-      message: Compute authored bounded offsets locally.
-  - startFrame: 71
-    endFrame: 139
+      message: Show the numbered true places on the local map and an empty display map.
+  - startFrame: 36
+    endFrame: 78
     description:
       id: motionAtlas.bounded-location-displacement.beat.2
-      message: Disclose only approximate displaced coordinates.
-  - startFrame: 140
-    endFrame: 165
+      message:
+        Move one location after the other and compare each distance with the
+        bound.
+  - startFrame: 79
+    endFrame: 109
     description:
       id: motionAtlas.bounded-location-displacement.beat.3
-      message: Hold the resolved study.
-  - startFrame: 166
-    endFrame: 179
+      message: Let each moved place appear on the display map as its rows light up.
+  - startFrame: 110
+    endFrame: 167
     description:
       id: motionAtlas.bounded-location-displacement.beat.4
+      message: Hold the local places beside the approximate ones on display.
+  - startFrame: 168
+    endFrame: 179
+    description:
+      id: motionAtlas.bounded-location-displacement.beat.5
       message: The enclosing StockGraphic fades to opaque ground.

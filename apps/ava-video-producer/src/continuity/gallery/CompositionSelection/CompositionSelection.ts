@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { ALL_ATLAS_CATEGORIES } from "../../../gallery/AtlasLayout/AtlasCategoryNav/AtlasCategoryNav";
-import { CONTINUITY_CATALOG } from "../../isSceneEntry";
+import { CONTINUITY_CATALOG, resolveContinuityId } from "../../isSceneEntry";
 import { makeCompositionSearchTextFromEntry } from "../../search/makeCompositionSearchTextFromEntry/makeCompositionSearchTextFromEntry";
 import type {
   ContinuityCatalogEntry,
@@ -37,7 +37,9 @@ function _gallerySelectionReducer(
 ): GallerySelection {
   return match(action)
     .with({ type: "open" }, (matchedAction) => {
-      const entry = CONTINUITY_CATALOG.find(propEq("id", matchedAction.id));
+      const entry = CONTINUITY_CATALOG.find(
+        propEq("id", resolveContinuityId(matchedAction.id)),
+      );
       if (
         !entry ||
         entry.family !== state.family ||

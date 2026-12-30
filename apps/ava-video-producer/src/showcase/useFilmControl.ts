@@ -19,6 +19,12 @@ const UNHANDLED_HANDLE_PLAYBACK_KINDS = [
 ] as const;
 
 const PLAYBACK_SPEEDS: readonly number[] = [0.5, 1, 1.5, 2];
+/** Theme snapshot accepted by the live player, awaiting fit and font checks. */
+export type AppliedThemeRequest = {
+  snapshot: VideoThemeSnapshot;
+  hash: string;
+  requestKey?: string;
+};
 /** The live player's state and setters that parent messages read and change. */
 export type FilmControlOptions = Readonly<{
   id: string;
@@ -31,7 +37,7 @@ export type FilmControlOptions = Readonly<{
   previewFrames: number;
   usedTokens: readonly string[];
   onAppearance: (appearance: ContinuityAppearance) => void;
-  onTheme: (snapshot: VideoThemeSnapshot) => void;
+  onTheme: (applied: Readonly<AppliedThemeRequest>) => void;
   onSpeed: (speed: number) => void;
   onLoop: (loop: boolean) => void;
 }>;
@@ -124,8 +130,9 @@ function _applyTheme({
     value,
     requestKey,
   });
-  if (snapshot) {
-    options.onTheme(snapshot);
+  if (snapshot && message.type === "film-theme") {
+    options.onTheme({ snapshot, hash: message.hash, requestKey });
+    return;
   }
   postToParentGallery(message);
 }

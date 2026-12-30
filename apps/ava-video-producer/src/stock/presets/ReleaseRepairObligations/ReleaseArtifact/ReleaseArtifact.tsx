@@ -1,54 +1,51 @@
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getVisibleReleaseIssueRowsFromInput } from "../getVisibleReleaseIssueRowsFromInput";
+import { CueFadeIn } from "../../../primitives/CueFadeIn/CueFadeIn";
+import { SETUP_CUE } from "../releaseScheduleHelpers";
 import { AttachedReleaseIssue } from "./AttachedReleaseIssue";
+import { PageText } from "./PageText";
 import { ReleaseArtifactSurface } from "./ReleaseArtifactSurface";
 import type { Input } from "../ReleaseRepairObligations.schema";
+import type { ReleaseScene } from "../useReleaseScene";
 import type { ReactNode } from "react";
 
-type Props = {
-  input: Input;
-  frame: number;
-  accent: string;
-  artifactX: number;
-};
+type Props = Pick<ReleaseScene, "artifactX" | "pageWords" | "markScale"> &
+  Pick<Input, "artifact" | "issueMarks"> & {
+    frame: number;
+    accent: string;
+  };
 
 /**
- * Stable issue identities and full limitations travel with the same artifact.
+ * The page, which stands there from the start, with everything known about it.
+ * That stays on it on its way.
  */
 export function ReleaseArtifact({
-  input,
+  artifact,
+  issueMarks,
+  artifactX,
+  pageWords,
+  markScale,
   frame,
   accent,
-  artifactX,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const visibleIssues = getVisibleReleaseIssueRowsFromInput(input);
   return (
-    <g opacity={motion.reveal(frame, 12)}>
+    <>
       <ReleaseArtifactSurface
-        input={input}
+        kind={artifact.kind}
+        x={artifactX}
         accent={accent}
-        artifactX={artifactX}
-        tokens={tokens}
-        scales={scales}
       />
-      {visibleIssues.map(({ issue, y, ordinal }) => {
-        return (
-          <AttachedReleaseIssue
-            key={issue.id}
-            input={input}
-            accent={accent}
-            artifactX={artifactX}
-            tokens={tokens}
-            scales={scales}
-            issue={issue}
-            y={y}
-            ordinal={ordinal}
-          />
-        );
-      })}
-    </g>
+      <CueFadeIn frame={frame} {...SETUP_CUE}>
+        {pageWords.map((words) => {
+          const { row, fit } = words;
+          return row ? (
+            <AttachedReleaseIssue
+              key={fit.slotId}
+              {...{ row, words, artifactX, markScale, issueMarks, accent }}
+            />
+          ) : (
+            <PageText key={fit.slotId} {...{ words, artifactX }} />
+          );
+        })}
+      </CueFadeIn>
+    </>
   );
 }

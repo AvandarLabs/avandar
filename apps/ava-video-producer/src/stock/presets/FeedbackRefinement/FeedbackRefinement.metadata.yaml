@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.feedback-refinement.description
   message:
-    A short draft travels to a reviewer and returns with an attached note. The
-    author changes the draft in response and sends the revised version back for the
-    supplied closing outcome.
+    A short draft travels to a reviewer and comes back with an attached note. The
+    author changes the draft once it is back and, after a single round, sends the
+    revised version on for the supplied closing outcome.
 category:
   id: motionAtlas.feedback-refinement.category
   message: Iterative work
@@ -23,14 +23,16 @@ creativeDirection:
   id: motionAtlas.feedback-refinement.creativeDirection
   message:
     Frames 12..32 establish an author station, a reviewer station, and one readable
-    draft between them. During 32..62, the draft crosses to the reviewer and an authored
-    feedback tab attaches to its edge. During 62..94, it returns with that tab visibly
-    tethered to the draft, and the draft text wipes into the supplied revised wording.
-    During 94..132, the revised draft crosses back along the same route; the feedback
-    tab detaches into a small review trail and the closing outcome settles beside the
-    draft. For two supplied rounds, divide frames 32..144 evenly between their paired
-    return trips. Hold the final draft through 168, then exit. The object changes
-    between trips rather than merely retrying the same operation.
+    draft at the author. With one round, the draft leaves on 32 and reaches the
+    reviewer on 62, where its note is readable. It returns unchanged with the note
+    hanging from it. On 94 it is back and its whole copy becomes the supplied
+    revision in one frame, marked in the accent for a moment. The note goes to its
+    own slot in the review trail, or fades out without one, while the revised draft
+    crosses to the reviewer. It docks on 132 and the closing outcome appears under
+    it, readable by 144. With two rounds, the draft reaches the reviewer on 52 and
+    108 and changes at the author on 88 and 144, where it stays with the closing
+    outcome under it, readable by 156. Hold the final draft until the loop fades. The
+    object changes between trips rather than merely retrying the same operation.
 intent:
   id: motionAtlas.feedback-refinement.intent
   message: Connect a concrete piece of feedback to an authored revision.
@@ -132,10 +134,12 @@ motionBeats:
     description:
       id: motionAtlas.feedback-refinement.motionBeats.1
       message:
-        Carry feedback back with each draft and wipe into the supplied revision. Two
-        rounds divide this span equally.
+        Carry the draft out and back with its note, and change the whole copy on the
+        frame it is back. A single round then sends the revision on to the reviewer.
   - startFrame: 144
     endFrame: 168
     description:
       id: motionAtlas.feedback-refinement.motionBeats.2
-      message: Hold the final authored revision, outcome and optional note trail.
+      message:
+        Hold the final authored revision with the closing outcome under it and the
+        optional note trail.

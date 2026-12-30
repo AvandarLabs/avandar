@@ -1,4 +1,4 @@
-import { DrawPath } from "../../../graphics-common/DrawPath";
+import { DrawPath } from "../../../graphics-common/DrawPath/DrawPath";
 import { FitText } from "../../../primitives/FitText/FitText";
 import { useTradeoffCopyPresentation } from "./useTradeoffCopyPresentation";
 import type { Input } from "../TradeoffPivot.schema.ts";
@@ -12,10 +12,12 @@ export function TradeoffCopy(props: Readonly<Props>): ReactNode {
   return (
     <g>
       {presentation.labels.map(({ opacity, ...label }, index) => {
+        const field = index === 0 ? "approach" : "priorityStatement";
         return (
           <g key={index} opacity={opacity} aria-label={label.text}>
             <FitText
               {...label}
+              fit={{ slotId: field, fieldPath: [field] }}
               x={480}
               width={840}
               maxLines={2}

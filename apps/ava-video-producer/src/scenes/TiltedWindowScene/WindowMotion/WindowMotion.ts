@@ -1,4 +1,4 @@
-import { WindowCameraMotion } from "./WindowCameraMotion";
+import { WindowCameraMotion } from "./WindowCameraMotion/WindowCameraMotion";
 import { WindowCarouselMotion } from "./WindowCarouselMotion";
 import { WindowEntranceMotion } from "./WindowEntranceMotion";
 import { WindowReadingMotion } from "./WindowReadingMotion";
@@ -61,7 +61,8 @@ export const WindowMotion = {
   /**
    * The pair layout's entrance: one joined card flips in on Y from nearly
    * edge-on (`components.WindowTilt.flipStartRotateY`) while travelling in
-   * from the left, then splits (0 to 1) into two windows.
+   * from the left, then splits (0 to 1) into two windows. With frames of its
+   * own for the turn or the split, it only splits once the turn has ended.
    */
   getFlipSplit: WindowCameraMotion.getFlipSplit,
   /**
@@ -72,7 +73,8 @@ export const WindowMotion = {
   getWindowCamera: WindowCameraMotion.getWindowCamera,
   /**
    * Which headline is on screen and its opacity. Each headline dissolves out
-   * over the press duration, ending where the next one starts.
+   * over the press duration, ending where the next one starts, or on its own
+   * `until` when that comes first.
    */
   getActiveHeadline: WindowReadingMotion.getActiveHeadline,
   /**

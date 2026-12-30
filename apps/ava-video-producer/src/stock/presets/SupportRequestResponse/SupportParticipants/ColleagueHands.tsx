@@ -1,3 +1,4 @@
+import { getArmPathFromShoulder } from "../../../primitives/PersonGlyph/getArmPathFromShoulder/getArmPathFromShoulder";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../SupportRequestResponse.schema";
@@ -21,13 +22,16 @@ type Props = {
 
 /** Renders the colleague hands in authored paint order. */
 export function ColleagueHands(options: Readonly<Props>): ReactNode {
+  const armPath = getArmPathFromShoulder({
+    shoulder: { x: options.colleagueX, y: 330 },
+    hand: { x: options.handX, y: options.handY },
+    size: 76,
+    side: options.handX < options.colleagueX ? "left" : "right",
+  });
   return (
     <>
       <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M${options.colleagueX} 330 L${options.handX} ${options.handY}`,
-        }}
+        shape={{ kind: "path", d: armPath }}
         profile={options.tokens.sketch.shape}
         fill="none"
         stroke={options.tokens.color.accentAlt}

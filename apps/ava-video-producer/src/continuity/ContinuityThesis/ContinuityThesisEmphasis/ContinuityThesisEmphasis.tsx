@@ -1,4 +1,5 @@
 import { Underline } from "@remotion/rough-notation";
+import { StageTheme } from "../../../scenes/StageTheme/StageTheme";
 import { useVideoMotion } from "../../../videoTheme/useVideoMotion";
 import {
   useVideoProps,
@@ -21,14 +22,22 @@ export function ContinuityThesisEmphasis({
   accent,
 }: Readonly<Props>): ReactNode {
   const { annotations } = useContinuityAppearance();
-  const { sketch } = useVideoTokens();
+  const tokens = useVideoTokens();
+  const { sketch } = tokens;
   const underline = useVideoProps({
     name: "Underline",
     props: {},
   });
   const motion = useVideoMotion();
+  const emphasisStyle = StageTheme.getStageTextStyle({
+    role: tokens.text.stage.thesisEmphasis,
+    fields: [],
+  });
   return (
-    <div className={css.continuityThesisEmphasisRoot}>
+    <div
+      className={css.continuityThesisEmphasisRoot}
+      style={Object.keys(emphasisStyle).length ? emphasisStyle : undefined}
+    >
       <Underline
         disabled={!annotations}
         progress={motion.ramp(

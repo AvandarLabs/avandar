@@ -38,7 +38,7 @@ export function BarRowValue({
         left: rect.x + labelWidth + barWidth,
         width: rect.width - labelWidth - barWidth,
         textAlign: "right",
-        fontVariantNumeric: "tabular-nums",
+        fontVariantNumeric: textStyle.fontVariantNumeric ?? "tabular-nums",
         color: scene.foreground,
         ...TextReveal.getLineRevealStyle({
           frame,

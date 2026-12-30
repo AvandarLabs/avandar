@@ -1,7 +1,9 @@
-import { CorridorDecision } from "./CorridorDecision/CorridorDecision";
-import { HabitatCaptions } from "./HabitatCaptions";
-import { HabitatLandBalance } from "./HabitatLandBalance";
-import { HabitatPlan } from "./HabitatPlan";
+import { HabitatBalance } from "./HabitatBalance/HabitatBalance";
+import { HabitatDecision } from "./HabitatDecision";
+import { HabitatHeader } from "./HabitatHeader";
+import { HabitatPlan } from "./HabitatPlan/HabitatPlan";
+import { useHabitatState } from "./useHabitatState";
+import { useHabitatType } from "./useHabitatType";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./HabitatCorridorReconnection.schema";
 import type { ReactNode } from "react";
@@ -10,8 +12,9 @@ import type { ReactNode } from "react";
 type Props = GraphicProps & { input: Input };
 
 /**
- * A supplied footprint reconnects two patches without adding land or claiming
- * species use.
+ * A strip of land and a deck over a road connect two patches of habitat. The
+ * strip takes its land from the rest of one fixed region, and nothing is said
+ * about animals that would use it.
  */
 export function HabitatCorridorReconnection({
   frame,
@@ -19,17 +22,23 @@ export function HabitatCorridorReconnection({
   background,
   input,
 }: Readonly<Props>): ReactNode {
+  const state = useHabitatState(frame);
+  const type = useHabitatType(input);
   return (
     <g>
-      <HabitatCaptions input={input} />
-      <CorridorDecision frame={frame} input={input} />
-      <HabitatPlan
-        frame={frame}
-        accent={accent}
-        background={background}
-        input={input}
+      <HabitatHeader {...{ frame, input }} />
+      <HabitatDecision
+        decision={input.decision}
+        reach={state.reach}
+        type={type.label}
       />
-      <HabitatLandBalance frame={frame} accent={accent} input={input} />
+      <HabitatPlan {...{ frame, accent, background, input, state, type }} />
+      {input.showLandBalance ? (
+        <HabitatBalance
+          {...{ frame, accent, input, type }}
+          moved={state.moved}
+        />
+      ) : undefined}
     </g>
   );
 }

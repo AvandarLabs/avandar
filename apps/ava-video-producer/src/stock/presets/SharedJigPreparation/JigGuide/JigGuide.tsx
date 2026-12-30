@@ -1,5 +1,4 @@
 import { FitText } from "../../../primitives/FitText/FitText";
-import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { JigPattern } from "../JigPattern/JigPattern";
 import { GuideCarryArm } from "./GuideCarryArm";
@@ -15,6 +14,7 @@ export function JigGuide({ input, scene }: Readonly<Props>): ReactNode {
     <g>
       <FitText
         text={input.guide.label}
+        fit={{ slotId: "guide.label", fieldPath: ["guide", "label"] }}
         x={Math.min(690, scene.guideX)}
         y={132}
         width={220}

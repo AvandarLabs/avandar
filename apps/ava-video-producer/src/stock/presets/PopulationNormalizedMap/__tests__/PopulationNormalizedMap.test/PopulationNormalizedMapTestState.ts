@@ -42,14 +42,16 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
+  const { copy, rateBase } = input;
   return [
     ...input.zones.map(prop("label")),
     input.periodLabel,
-    input.copy.context,
-    input.copy.records,
-    input.copy.population,
-    input.copy.per,
-    frame < 72 ? input.copy.countLegend : input.copy.normalizedLegend,
+    copy.context,
+    copy.records,
+    ...(frame < 38 ? [] : [copy.population]),
+    ...(frame < 90
+      ? [copy.countLegend]
+      : [copy.normalizedLegend, `${copy.per} ${rateBase} ${copy.population}`]),
   ];
 }
 

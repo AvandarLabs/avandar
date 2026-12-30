@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.atomic-outbox-commit.description
   message:
-    A local edit and its matching outbound journal entry sit under one transaction
-    latch. Both become durable together, or neither does, so an accepted edit cannot
-    lose the obligation to synchronize it.
+    A local edit and its matching outbound journal entry are written as two drafts
+    under one clamp. Both become lasting on one frame, or neither does, so an accepted
+    edit cannot lose the obligation to synchronize it.
 category:
   id: motionAtlas.atomic-outbox-commit.category
   message: Atomic transaction boundary
@@ -20,11 +20,15 @@ creativeDirection:
   id: motionAtlas.atomic-outbox-commit.creativeDirection
   message:
     960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-55 write a local change and matching journal ticket
-    on two halves of one sheet. Frames 56-110 close one shared commit latch. Frames
-    111-139 stamp both halves when committed, or withdraw both provisional halves when
-    aborted. Hold the resolved meaning during frames 140-165. Frames 166-179 return to
-    the same opaque ground for a six-second loop; reset is editorial.
+    0-12 reveal the scene. Until frame 28 the lasting state stands alone in one frame,
+    a record with the old value and an empty journal. Frames 29-82 write both halves
+    as dashed drafts below, in whole letters. Frames 73-95 close one clamp on the frame.
+    Frames 96-110 hold the finished drafts while nothing lasting changes. On frame 111
+    a commit changes the record, adds one waiting ticket, empties both drafts and shows
+    one shared stamp with its words. An abort empties the drafts, keeps the old record
+    and the empty journal, and shows an open mark without the commit color. The empty
+    drafts are gone by frame 139. Hold the resolved meaning until frame 165. Frames
+    166-179 return to the same opaque ground for a six-second loop; reset is editorial.
 intent:
   id: motionAtlas.atomic-outbox-commit.intent
   message: Bind a durable local change to its durable synchronization obligation.
@@ -71,23 +75,33 @@ notFor:
       wording and selected states are authoring responsibilities. Runtime validation
       enforces structural bounds and explicit cross-field rules.
 motionBeats:
-  - startFrame: 13
-    endFrame: 55
+  - startFrame: 12
+    endFrame: 28
     description:
       id: motionAtlas.atomic-outbox-commit.motionBeats.0
-      message: Write the local proposal and matching journal proposal.
-  - startFrame: 56
-    endFrame: 110
+      message: Show the lasting record and the empty journal in one frame.
+  - startFrame: 29
+    endFrame: 82
     description:
       id: motionAtlas.atomic-outbox-commit.motionBeats.1
-      message: Close one latch around both provisional halves.
+      message: Write the local draft and the matching journal draft.
+  - startFrame: 83
+    endFrame: 95
+    description:
+      id: motionAtlas.atomic-outbox-commit.motionBeats.2
+      message: Close one clamp over both finished drafts.
+  - startFrame: 96
+    endFrame: 110
+    description:
+      id: motionAtlas.atomic-outbox-commit.motionBeats.3
+      message: Hold the finished drafts while nothing lasting changes.
   - startFrame: 111
     endFrame: 139
     description:
-      id: motionAtlas.atomic-outbox-commit.motionBeats.2
-      message: Stamp both durable halves or withdraw both proposals.
+      id: motionAtlas.atomic-outbox-commit.motionBeats.4
+      message: Make both halves lasting on one frame, or neither, and clear the drafts.
   - startFrame: 140
     endFrame: 165
     description:
-      id: motionAtlas.atomic-outbox-commit.motionBeats.3
+      id: motionAtlas.atomic-outbox-commit.motionBeats.5
       message: Hold the resolved relationship.

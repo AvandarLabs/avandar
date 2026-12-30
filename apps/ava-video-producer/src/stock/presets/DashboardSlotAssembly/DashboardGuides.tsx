@@ -1,6 +1,7 @@
-import { Motion } from "../../../motion";
-import { SketchedShape } from "../../primitives/SketchedShape";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { SteadyShape } from "../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GUIDES_END } from "./getWidgetRectFromInput";
 import type { Input } from "./DashboardSlotAssembly.schema";
 import type { ReactNode } from "react";
 
@@ -9,8 +10,6 @@ type Props = {
   frame: number;
   accent: string;
 };
-/** Frames the alignment guide takes to extend across the board. */
-const EXTEND_FRAMES = 16;
 /** Alignment extends from the featured slot, then withdraws after docking. */
 export function DashboardGuides({
   layout,
@@ -21,10 +20,10 @@ export function DashboardGuides({
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const progress = Motion.ramp({
+  const progress = getSteadyProgress({
     frame,
-    at: 48,
-    dur: motion.scale(EXTEND_FRAMES),
+    from: 44,
+    to: 44 + Math.max(1, Math.min(28, motion.scale(22))),
     easing: motion.reveal.easing,
   });
   const guide =
@@ -32,21 +31,20 @@ export function DashboardGuides({
       ? { x1: 426, x2: 426, y1: 132, y2: 132 + 444 * progress }
       : { x1: 24, x2: 24 + 912 * progress, y1: 336, y2: 336 };
   const opacity =
-    motion.reveal(frame, 48) *
-    (1 -
-      Motion.ramp({
-        frame,
-        at: 112,
-        dur: motion.hero,
-        easing: motion.exit.easing,
-      }));
+    1 -
+    getSteadyProgress({
+      frame,
+      from: 111,
+      to: GUIDES_END,
+      easing: motion.exit.easing,
+    });
   return (
     <g data-alignment-guides="temporary" opacity={opacity}>
-      <SketchedShape
+      <SteadyShape
         shape={{ kind: "line", ...guide }}
         profile={tokens.sketch.shape}
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.hairline)}
+        strokeWidth={Math.min(2, scales.stroke(tokens.stroke.hairline))}
         strokeDasharray={atomic.dash.boundary.join(" ")}
       />
     </g>

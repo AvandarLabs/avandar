@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.qualify-apparent-conflict.description
   message:
-    Two apparently conflicting statements first face each other, then separate into
-    explicit contexts that explain how both can apply. The qualifier is supplied by the
-    author and stays visible in the final arrangement.
+    A question stands over two empty panels. Each then shows a claim together with the
+    context it holds in, and the panels are joined by an authored qualifier that says
+    how both can apply.
 category:
   id: motionAtlas.qualify-apparent-conflict.category
   message: Tradeoffs and qualifications
@@ -23,11 +23,12 @@ prompt:
 creativeDirection:
   id: motionAtlas.qualify-apparent-conflict.creativeDirection
   message:
-    Two short claims enter on opposing horizontal tracks and stop at a central
-    question mark. A context divider unfolds vertically, moving each claim to its own
-    labeled region. The question mark resolves into a small joining brace with the
-    authored qualifier below it. Both context-claim pairs hold together before the
-    shared fade, without rewriting either claim.
+    The opening question and its mark stand over two quiet, empty panels. Each claim
+    arrives in its panel together with its own context, so neither is ever read
+    without it. The panels move apart as whole pairs and the question mark leaves the
+    gap, where a divider opens if one is asked for. A brace then joins both panels
+    over the authored connector and qualifier, and the question leaves. Everything
+    else stays in its place through the hold, and neither claim is rewritten.
 intent:
   id: motionAtlas.qualify-apparent-conflict.intent
   message: Explain how two statements can coexist when their contexts differ.
@@ -122,22 +123,36 @@ notFor:
       performance.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 25
     description:
       id: motionAtlas.qualify-apparent-conflict.motionBeats.0
-      message: Establish the authored starting arrangement.
-  - startFrame: 36
-    endFrame: 107
+      message: The question and its mark stand over two empty panels.
+  - startFrame: 26
+    endFrame: 44
     description:
       id: motionAtlas.qualify-apparent-conflict.motionBeats.1
-      message:
-        Two short claims enter on opposing horizontal tracks and stop at a central
-        question mark. A context divider unfolds vertically, moving each claim to its
-        own labeled region. The question mark resolves into a small joining brace with
-        the authored qualifier below it. Both context-claim pairs hold together before
-        the shared fade, without rewriting either claim.
-  - startFrame: 108
-    endFrame: 167
+      message: Each claim arrives in its panel together with its own context.
+  - startFrame: 45
+    endFrame: 77
     description:
       id: motionAtlas.qualify-apparent-conflict.motionBeats.2
-      message: Hold the resolved authored relationships before the shared exit.
+      message: Both panels move apart and settle.
+  - startFrame: 78
+    endFrame: 104
+    description:
+      id: motionAtlas.qualify-apparent-conflict.motionBeats.3
+      message:
+        Both pairs hold. The question mark leaves, and only then does an enabled
+        divider open.
+  - startFrame: 105
+    endFrame: 128
+    description:
+      id: motionAtlas.qualify-apparent-conflict.motionBeats.4
+      message:
+        A brace joins the panels, its connector and qualifier are read, and the
+        question leaves.
+  - startFrame: 129
+    endFrame: 167
+    description:
+      id: motionAtlas.qualify-apparent-conflict.motionBeats.5
+      message: Hold both claims, their contexts and the qualifier before the shared exit.

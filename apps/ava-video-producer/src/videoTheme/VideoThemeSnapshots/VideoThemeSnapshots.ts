@@ -32,10 +32,7 @@ export const CLASSIC_VIDEO_THEME_SNAPSHOT: VideoThemeSnapshot = {
   /** Theme value for patches. */
   patches: [],
 };
-/**
- * A snapshot of one theme from a library, for example the themes read from
- * `themes/` on the showcase server, with optional draft patches.
- */
+
 function _fromLibrary({
   library,
   themeId,
@@ -53,7 +50,7 @@ function _fromLibrary({
   });
   return { themeId, documents, patches };
 }
-/** A snapshot with more draft patches applied after its own. */
+
 function _addPatches({
   snapshot,
   patches,
@@ -61,20 +58,21 @@ function _addPatches({
   snapshot: VideoThemeSnapshot;
   patches: readonly VideoThemePatch[];
 }>): VideoThemeSnapshot {
-  return patches.length === 0
-    ? snapshot
-    : { ...snapshot, patches: [...snapshot.patches, ...patches] };
+  if (patches.length === 0) {
+    return snapshot;
+  }
+  return {
+    themeId: snapshot.themeId,
+    documents: snapshot.documents,
+    patches: [...snapshot.patches, ...patches],
+  };
 }
+
 const SOURCES = new WeakMap<
   VideoThemeSnapshot,
   Map<string, VideoThemeSource>
 >();
-/**
- * The theme source for one item rendered from a snapshot: the snapshot's
- * theme with that item's overrides and the snapshot's drafts. Returns the
- * same object for the same snapshot and ids. An undefined snapshot is
- * `classic`, so films saved before themes existed still render.
- */
+
 function _toSource({
   snapshot,
   overrideIds,
@@ -98,7 +96,7 @@ function _toSource({
   byIds.set(key, source);
   return source;
 }
-/** The resolved theme of one item rendered from a snapshot. */
+
 function _toResolvedTheme({
   snapshot,
   overrideIds,
@@ -128,9 +126,13 @@ export const VideoThemeSnapshots = {
   addPatches: _addPatches,
   /**
    * The theme source for one item rendered from a snapshot: the snapshot's
-   * theme with that item's overrides and the snapshot's drafts.
+   * theme with that item's overrides and the snapshot's drafts. An undefined
+   * snapshot resolves `classic`.
    */
   toSource: _toSource,
-  /** The resolved theme of one item rendered from a snapshot. */
+  /**
+   * The resolved theme of one item rendered from a snapshot. An undefined
+   * snapshot resolves `classic`.
+   */
   toResolvedTheme: _toResolvedTheme,
 };

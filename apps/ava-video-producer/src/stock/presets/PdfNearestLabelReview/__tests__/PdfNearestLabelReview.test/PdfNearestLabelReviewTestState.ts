@@ -11,62 +11,6 @@ import {
 } from "../../PdfNearestLabelReview.fixtures";
 import { inputSchema, type Input } from "../../PdfNearestLabelReview.schema";
 import type { PresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
-/** Rendered setup state consumed by the corresponding assertions. */
-export type MakeCornerExtractionRowsKeepMarkupFromMarkupResult = {
-  row: string;
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-};
-
-/** Inputs consumed by the corresponding rendered assertions. */
-
-/** Inputs accepted by assert corner extraction rows keep markup. */
-export type AssertCornerExtractionRowsKeepMarkupOptions = {
-  markup: string;
-  left: number;
-  showDistanceValues: boolean;
-  input: Readonly<Input>;
-  top: number;
-  right: number;
-  bottom: number;
-};
-
-/** Inputs consumed by the corresponding rendered assertions. */
-
-/** Inputs accepted by choice geometry. */
-export type ChoiceGeometryOptions = {
-  showDistanceValues: boolean;
-  markup: string;
-  left: number;
-  input: Readonly<Input>;
-  top: number;
-  right: number;
-  bottom: number;
-};
-
-/** Inputs consumed by the corresponding rendered assertions. */
-
-/** Inputs accepted by distance ratio. */
-export type DistanceRatioOptions = {
-  showDistanceValues: boolean;
-  markup: string;
-  left: number;
-  input: Readonly<Input>;
-};
-
-/** Inputs consumed by the corresponding rendered assertions. */
-
-/** Inputs accepted by assert corner extraction rows keep frame. */
-export type AssertCornerExtractionRowsKeepFrameOptions = {
-  frame: number;
-  input: Readonly<Input>;
-  x: number;
-  y: number;
-  showDistanceValues: boolean;
-};
-
 /**
  * The shape a marker names: the marked element itself, or the sketch-aware
  * shape inside a marked group.
@@ -97,9 +41,13 @@ function _render({
   );
 }
 
-function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
+/** The copy a frame shows: the result is named once there is one. */
+function _getVisibleTexts({
+  input: { copy, ...input },
+  frame,
+}: Readonly<{ input: Input; frame: number }>): string[] {
   return [
-    ...Object.values(input.copy),
+    ...[copy.context, copy.source, ...(frame >= 104 ? [copy.result] : [])],
     input.figure.text,
     ...input.labels.map(prop("text")),
   ];

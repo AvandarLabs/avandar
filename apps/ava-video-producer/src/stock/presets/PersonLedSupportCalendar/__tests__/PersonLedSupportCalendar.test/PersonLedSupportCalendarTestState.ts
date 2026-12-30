@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PersonLedSupportCalendar } from "../../PersonLedSupportCalendar";
 import { DEFAULT_INPUT } from "../../PersonLedSupportCalendar.fixtures";
 import { type Input } from "../../PersonLedSupportCalendar.schema";
+import { PlannerVisibilityAssertions } from "../../PlannerVisibilityAssertions";
 
 /**
  * Rendered markup with each marked sketch-aware shape read as one element.
@@ -50,7 +51,7 @@ function _getVisibleTexts({
     ...input.commitments.map(prop("label")),
     input.copy.goal,
     input.copy.example,
-    ...(frame >= 132 ? [input.copy.agreement] : []),
+    ...(frame >= 120 ? [input.copy.agreement] : []),
   ];
 }
 
@@ -78,6 +79,35 @@ function _booking({ markup, id }: { markup: string; id: string }): string {
   assert.ok(match);
   return match[0];
 }
+/** The place of a cell, by its column and row, as the board draws it. */
+function _cell({ markup, id }: { markup: string; id: string }): string {
+  const match = markup.match(
+    new RegExp(`<rect data-planner-cell="${id}"[^>]+>`),
+  );
+  assert.ok(match);
+  return match[0];
+}
+
+/** Whether a booking stands wholly inside a cell. */
+function _isInCell({
+  markup,
+  id,
+  cell,
+}: Readonly<{ markup: string; id: string; cell: string }>): boolean {
+  const inner = PlannerVisibilityAssertions.getBookingBoxFromMarkup(
+    _booking({ markup, id }),
+  );
+  const outer = PlannerVisibilityAssertions.getBookingBoxFromMarkup(
+    _cell({ markup, id: cell }),
+  );
+  return (
+    inner.x >= outer.x &&
+    inner.y >= outer.y &&
+    inner.x + inner.width <= outer.x + outer.width &&
+    inner.y + inner.height <= outer.y + outer.height
+  );
+}
+
 /** Shared authored fixtures and renderers for this preset's assertions. */
 export const PersonLedSupportCalendarTestState = {
   /** Render used by the person led support calendar test assertions. */
@@ -91,4 +121,6 @@ export const PersonLedSupportCalendarTestState = {
   EXCLUDED_TEXT_FIELDS,
   /** Booking used by the person led support calendar test assertions. */
   booking: _booking,
+  /** Whether a booking stands wholly inside the cell it is meant for. */
+  isInCell: _isInCell,
 };

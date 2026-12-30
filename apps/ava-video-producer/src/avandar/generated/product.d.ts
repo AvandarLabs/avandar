@@ -14,5 +14,6 @@ export const AvandarStage: ComponentType<{
   width?: number;
   height?: number;
   mode?: string;
+  nativeInput?: boolean;
 }>;
 export const FEATURE_BEATS: Record<ProductFeature, ProductBeat[]>;

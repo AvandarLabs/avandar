@@ -1,5 +1,6 @@
 import { useCurrentFrame } from "remotion";
 import { MotionSettings } from "../../motion-components/MotionSettings/MotionSettings";
+import { StageTheme } from "../../scenes/StageTheme/StageTheme";
 import { useVideoShapeScales } from "../../videoTheme/useVideoShapeScales";
 import {
   useVideoProps,
@@ -8,12 +9,13 @@ import {
 import { ContinuityTimeline } from "../ContinuityTimeline/ContinuityTimeline";
 import type { ResolvedVideoComponents } from "../../videoTheme/videoTheme.types";
 import type { ContinuityPlan } from "../continuitySchema/continuitySchema";
+import type { CSSProperties } from "react";
 /** Theme samples and timeline values consumed by continuity scene regions. */
 type ContinuitySceneState = {
   parentFrame: number;
   color: ReturnType<typeof useVideoTokens>["color"];
   settings: ReturnType<typeof MotionSettings.useMotionSettingsTheme>;
-  evidenceChip: { borderRadius: number };
+  evidenceChip: CSSProperties;
   bar: ResolvedVideoComponents["ProgressBar"];
   morph: ResolvedVideoComponents["Morph"];
   aperture: ResolvedVideoComponents["Aperture"];
@@ -28,7 +30,13 @@ export function useContinuityScene({
   const { color } = tokens;
   const scales = useVideoShapeScales();
   const settings = MotionSettings.useMotionSettingsTheme();
-  const evidenceChip = { borderRadius: scales.corner(tokens.corner.chip) };
+  const evidenceChip: CSSProperties = {
+    borderRadius: scales.corner(tokens.corner.chip),
+    ...StageTheme.getStageTextStyle({
+      role: tokens.text.stage.evidence,
+      fields: [],
+    }),
+  };
   const bar = useVideoProps({
     name: "ProgressBar",
     props: {},

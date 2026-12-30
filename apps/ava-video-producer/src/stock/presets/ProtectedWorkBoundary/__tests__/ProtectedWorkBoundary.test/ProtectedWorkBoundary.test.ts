@@ -93,7 +93,7 @@ test("worker lifts a request clear of protected time and moves it to the actual 
   });
   assert.equal(
     SvgAttributes.getNumberFromMarkup({ attributes: settled, name: "y" }),
-    400,
+    226,
   );
 });
 
@@ -102,15 +102,18 @@ test("the reschedule caption is physically linked to the chosen work slot", () =
   assert.match(markup, /data-disposition-link="empty"/);
   assert.match(markup, /data-disposition-caption="reschedule"/);
   const body = SvgAttributes.fromMarker({ markup, marker: "request-body" });
-  const link = SvgAttributes.fromMarker({ markup, marker: "disposition-link" });
-  const center =
-    SvgAttributes.getNumberFromMarkup({ attributes: body, name: "x" }) +
-    SvgAttributes.getNumberFromMarkup({ attributes: body, name: "width" }) / 2;
-  const bottom =
-    SvgAttributes.getNumberFromMarkup({ attributes: body, name: "y" }) +
-    SvgAttributes.getNumberFromMarkup({ attributes: body, name: "height" });
-  assert.ok(link.includes(`d="M${center} ${bottom} V518 H50 V522"`));
-  assert.ok(bottom <= 510);
+  const [x, y, width] = ["x", "y", "width"].map((name) => {
+    return SvgAttributes.getNumberFromMarkup({ attributes: body, name });
+  });
+  const link = markup.match(
+    /data-disposition-link="empty"><path d="M(\S+) (\S+) L(\S+) (\S+)"/,
+  );
+  assert.ok(link);
+  const [startX, startY, endX, endY] = link.slice(1).map(Number);
+  assert.equal(startX, endX);
+  assert.ok(startX > x && startX < x + width);
+  assert.equal(startY, y);
+  assert.ok(endY < 216, "the words stand over the plan");
 });
 
 test("all eight blocks keep equal size across both patterns and every disposition frame", () => {
@@ -127,17 +130,23 @@ test("dense slot names clear their protected-kind caption band", () => {
       return { ...slot, label };
     }),
   };
-  const text = _render({ frame: 150, input: input }).match(
-    /<text aria-label="[^"]+" x="58" y="[^"]+"[^>]*>(.*?)<\/text>/s,
-  );
-  assert.ok(text);
-  const lines = (text[1].match(/<tspan /g) ?? []).length;
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({ attributes: text[0], name: "y" }) +
-      (lines - 1) * 15.6 +
-      3 <
-      310 - 12,
-  );
+  const texts = [
+    ..._render({ frame: 150, input: input }).matchAll(
+      /<text aria-label="([^"]+)" x="58" y="[^"]+"[^>]*>(.*?)<\/text>/gs,
+    ),
+  ];
+  const [name, kind] = [label, input.labels.work].map((words) => {
+    const text = texts.find(([, spoken]) => {
+      return spoken === words;
+    });
+    assert.ok(text);
+    return {
+      y: SvgAttributes.getNumberFromMarkup({ attributes: text[0], name: "y" }),
+      numLines: (text[2].match(/<tspan /g) ?? []).length,
+    };
+  });
+  assert.ok(name.y + (name.numLines - 1) * 15.6 + 3 < kind.y - 9);
+  assert.ok(kind.y + (kind.numLines - 1) * 15.6 + 3 < 216 + 300);
 });
 
 test("request travel clears the protected-time caption above the strip", () => {

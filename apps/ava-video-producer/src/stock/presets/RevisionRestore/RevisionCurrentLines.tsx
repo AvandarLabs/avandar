@@ -1,56 +1,47 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { INK, LINE_PITCH } from "./revisionLayoutHelpers";
+import { RevisionText } from "./RevisionText";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { Input } from "./RevisionRestore.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   input: Input;
-  content: Array<string | undefined>;
-  previous: string[];
-  selected: string[];
-  frame: number;
+  /** Which saved version's lines the document shows. */
+  shownIndex: number;
+  container: TextFitContainer;
 };
-/** Positional line slots replace current text and clear change notches. */
+
+const FONT_SIZE = 16;
+const FIRST_BASELINE = 176;
+
+/** One version's lines, each in the slot of its own position. */
 export function RevisionCurrentLines({
   input,
-  content,
-  previous,
-  selected,
-  frame,
+  shownIndex,
+  container,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const numLines = Math.max(previous.length, selected.length);
   return (
     <g>
-      {Array.from({ length: numLines }, (_, index) => {
+      {input.revisions[shownIndex].content.map((text, index) => {
+        const y = FIRST_BASELINE + index * LINE_PITCH;
         return (
-          <g key={index}>
-            {content[index] !== undefined ? (
-              <FitText
-                text={content[index]}
-                x={294}
-                y={176 + index * 53}
-                width={370}
-                fontSize={16}
-                maxLines={3}
-                normalizeWhitespace
-                breakLongWords
-              />
-            ) : undefined}
-            {input.showChangedLines &&
-            frame < 126 &&
-            previous[index] !== selected[index] ? (
-              <SketchedShape
-                shape={{ kind: "path", d: `M278 ${168 + index * 53} h8` }}
-                profile={tokens.sketch.shape}
-                data-change-notch={index}
-                stroke={tokens.color.highlight}
-                strokeWidth={scales.stroke(tokens.stroke.heavy)}
-              />
-            ) : undefined}
-          </g>
+          <RevisionText
+            key={index}
+            box={{
+              text,
+              x: 294,
+              y,
+              width: 370,
+              fontSizes: [FONT_SIZE, 14, 12],
+              maxLines: 2,
+              bottom: y + LINE_PITCH - FONT_SIZE * INK.above,
+              fit: {
+                slotId: `current.content.${index}`,
+                fieldPath: ["revisions", shownIndex, "content", index],
+                container,
+              },
+            }}
+          />
         );
       })}
     </g>

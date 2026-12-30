@@ -1,19 +1,21 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ClinicCross } from "../ClinicCross";
+import { useClinicLine } from "../useClinicLine";
 import { VehicleWheel } from "./VehicleWheel";
+import type { ClinicPose } from "../getClinicSceneFromFrame";
 import type { ReactNode } from "react";
 
-type Props = { x: number; y: number; awning: number; accent: string };
-/** One persistent vehicle folds and unfolds its awning around the drive. */
+type Props = { pose: ClinicPose; accent: string };
+
+/** The moving clinic: one van whose awning is out while it is open. */
 export function ClinicVehicle({
-  x,
-  y,
-  awning,
+  pose: { x, y, awning },
   accent,
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const bodyLine = useClinicLine("body");
   return (
     <g
       data-clinic="vehicle"
@@ -21,20 +23,15 @@ export function ClinicVehicle({
       data-y={y}
       transform={`translate(${x} ${y})`}
     >
-      <SketchedShape
+      <SteadyShape
         shape={{ kind: "path", d: "M-42 -21 H23 L42 -3 V18 H-42 Z" }}
         profile={tokens.sketch.shape}
         fill={tokens.color.elevated}
         stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.default)}
+        strokeWidth={bodyLine}
       />
       <path d="M25 -15 L35 -3 H25 Z" fill={tokens.color.accentAlt} />
-      <SketchedShape
-        shape={{ kind: "path", d: "M-16 -11 V9 M-26 -1 H-6" }}
-        profile={tokens.sketch.shape}
-        stroke={accent}
-        strokeWidth={scales.stroke(tokens.stroke.heavy)}
-      />
+      <ClinicCross x={-16} y={-1} reach={10} line="cross" accent={accent} />
       <VehicleWheel cx={-26} />
       <VehicleWheel cx={28} />
       <path

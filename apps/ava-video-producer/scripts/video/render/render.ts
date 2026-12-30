@@ -57,7 +57,8 @@ async function _renderPicture({
 }
 /**
  * Delegate picture creation to the original JPEG, encode and mandatory gate
- * path.
+ * path. `runPictureCommand` passes a plan whose text fit `validate` has
+ * already checked on every frame under the same theme snapshot.
  */
 export async function render({
   plan,
@@ -72,11 +73,7 @@ export async function render({
     theme,
   });
   await _requirePreview({ plan, workspace, fingerprint });
-  const directory = await freshStage({
-    plan,
-    name: "render",
-    workspace,
-  });
+  const directory = await freshStage({ plan, name: "render", workspace });
   await _renderPicture({ plan, theme, directory, workspace });
   const picture = path.join(directory, `${plan.id}.mp4`);
   const final = path.join(directory, "final.mp4");
@@ -93,10 +90,7 @@ export async function render({
       "Plan, media or renderer changed during render; outputs remain for inspection",
   });
   await writeRenderManifest({ plan, directory, fingerprint, hasAudio });
-  await exportPlan({
-    plan,
-    workspace,
-  });
+  await exportPlan({ plan, workspace });
   await fs.rm(path.join(directory, `${plan.id}-frames`), {
     recursive: true,
     force: true,

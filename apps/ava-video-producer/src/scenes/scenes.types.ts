@@ -1,6 +1,7 @@
 import {
   type ScrollStep,
   type CarouselWindow,
+  type FlipSplitEntrance,
   type WindowReveal,
   type PullBack,
   type WindowCameraKey,
@@ -68,6 +69,13 @@ export type GraphSceneProps = SceneBase & {
   edges: GraphEdge[];
   traversal?: TraversalBeat[];
   revealAtFrame?: number;
+  /**
+   * How packets look and what goes with them. `dot`, the default, is a small
+   * plain dot. `ringed` is a larger one with a rim and a tail, on a graph that
+   * makes room for it: labels stand beside their lines, parallel lines keep
+   * apart, and each arrival lights up on the card that gets the packet.
+   */
+  packetStyle?: "dot" | "ringed";
 };
 /** A labeled step in a flowchart. */
 export type FlowStep = { id: string; label: string; detail?: string };
@@ -91,6 +99,11 @@ export type MetricSceneProps = SceneBase & {
   detail?: string;
   countAtFrame?: number;
   countDurationInFrames?: number;
+  /**
+   * The card, label, number and detail stand complete on the first frame,
+   * without the rise and fade, and only the number moves once it counts.
+   */
+  settled?: boolean;
 };
 /** Text, emphasis, and staged reveal settings used by TypographyScene. */
 export type TypographySceneProps = SceneBase & {
@@ -103,7 +116,10 @@ export type TypographySceneProps = SceneBase & {
   wordStaggerFrames?: number;
   /** How the lines arrive. Default `word-mask`. */
   revealMode?: TextRevealMode;
-  /** Frames between lines for the line-by-line modes. Default 3. */
+  /**
+   * Frames between lines for the line-by-line modes. Default 3. At 0 all
+   * lines arrive together.
+   */
   lineStaggerFrames?: number;
   /**
    * A public-relative image drawn above the lines, `size` px tall. It
@@ -218,6 +234,18 @@ export type WindowSource = {
   objectPosition?: { x: number; y: number };
   /** Jumps through a tall still, as fractions of its height. */
   scrollSteps?: ScrollStep[];
+  /**
+   * The picture's width over its height, which `region` and `highlight` are
+   * placed by. Default 1.6, the 1440 by 900 of the captured screens.
+   */
+  aspectRatio?: number;
+  /** The part of the picture to show, in fractions of it. Default all. */
+  region?: NormalizedRect;
+  /**
+   * An outline around a part of the picture, in fractions of the whole
+   * picture. It fades in at `atFrame` and stays.
+   */
+  highlight?: NormalizedRect & { atFrame: number };
 };
 /** A headline beside the window; later ones replace earlier ones. */
 export type WindowHeadline = {
@@ -225,6 +253,13 @@ export type WindowHeadline = {
   lines: string[];
   /** A small dimmed monospace note under the headline. */
   subtitle?: string;
+  /** Complete on `atFrame`, without the rise and fade. */
+  settled?: boolean;
+  /**
+   * The frame it is gone from, after fading over `DUR.press`. By default it
+   * stays until the next headline arrives.
+   */
+  until?: number;
 };
 /** One side of the `pair` layout: label, window, live counter and stat. */
 export type RaceColumn = {
@@ -244,11 +279,21 @@ export type RaceColumn = {
 /** Window sources, headlines, and motion used by TiltedWindowScene. */
 export type TiltedWindowSceneProps = SceneBase & {
   headlines?: WindowHeadline[];
+  /**
+   * One line that names the shot, complete from its first frame. It stands
+   * above the footnote, or at the top of a pair that shows its counters.
+   */
+  chapter?: string;
   /** `single` shows one window (or a carousel); `pair` shows two. */
   layout?: "single" | "pair";
   /** Single layout. Each window after the first swaps in at `atFrame`. */
   windows?: Array<WindowSource & CarouselWindow>;
   pair?: [RaceColumn, RaceColumn];
+  /**
+   * Pair only: whether the counters and stats are drawn and fitted. Labels
+   * and the badge stay either way. Default true.
+   */
+  showPairMetrics?: boolean;
   /** Small badge above the right column of the pair layout. */
   badge?: string;
   enter?:
@@ -263,11 +308,24 @@ export type TiltedWindowSceneProps = SceneBase & {
     | {
         /** Pair only: each window slides in from its own outer edge. */
         kind: "from-sides";
+        /**
+         * Default 1. Below 0 the windows are already on their way in when the
+         * shot opens, so that a cut does not open on an empty field.
+         */
         atFrame?: number;
         /** Frames the windows take to land. Default `DUR.panel`. */
         durationInFrames?: number;
+        /** The frame the labels appear. Default two after `atFrame`. */
+        labelsAtFrame?: number;
+        /**
+         * Keeps the windows from meeting: they only move forward and never
+         * pass their places, also on a theme curve that backs off or swings
+         * past. By default the theme's curve is drawn as it is.
+         */
+        bounded?: boolean;
       }
-    | { kind: "flip-split" | "none"; atFrame?: number }
+    | FlipSplitEntrance
+    | { kind: "none"; atFrame?: number }
     | PullBack;
   /**
    * Windows whip off the left edge from `atFrame` over `durationInFrames`
@@ -282,7 +340,12 @@ export type TiltedWindowSceneProps = SceneBase & {
   /** A camera on the primary window only; the headline never moves. */
   camera?: WindowCameraKey[];
   /** A small second window in the same plane, such as a desktop app. */
-  secondary?: WindowSource & { box: NormalizedRect; atFrame: number };
+  secondary?: WindowSource & {
+    box: NormalizedRect;
+    atFrame: number;
+    /** The same as for `from-sides`: it only moves toward its place. */
+    bounded?: boolean;
+  };
   chrome?: "titlebar" | "none";
   /**
    * Small muted note at the bottom left, for example **Fictional

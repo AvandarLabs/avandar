@@ -7,6 +7,6 @@ export type SampledContinuityToken = {
   source: NonNullable<ContinuityPlan["beats"][number]["token"]>["anchor"];
   destination: NonNullable<ContinuityPlan["beats"][number]["token"]>["anchor"];
   at: number;
-  progress: number;
+  labelOpacity: number;
   style: CSSProperties;
 };

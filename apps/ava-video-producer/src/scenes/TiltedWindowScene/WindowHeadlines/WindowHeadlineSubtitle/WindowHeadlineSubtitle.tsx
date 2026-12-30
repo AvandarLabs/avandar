@@ -32,12 +32,15 @@ export function WindowHeadlineSubtitle({
         ...StageTheme.getStageTextStyle({
           role: theme.semantic.text.stage.windowSubtitle,
           fields: ["fontFamily", "color"],
+          sizePx: Math.round(height * 0.024),
         }),
         fontSize: Math.round(height * 0.024),
         ...TextReveal.getLineRevealStyle({
           frame,
-          at: headline.atFrame + fitted.lines.length * lineStagger,
-          mode: "line-fade",
+          at: headline.settled
+            ? headline.atFrame
+            : headline.atFrame + fitted.lines.length * lineStagger,
+          mode: headline.settled ? "cut" : "line-fade",
           options: {},
           motion,
         }),

@@ -1,22 +1,28 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { ReactNode } from "react";
 
-type Props = { y: number; index: number };
+/** The widest stroke that keeps the two apart. */
+const MAX_STROKE_WIDTH = 8;
+
+type Props = { y: number };
 
 /** Unlabelled strokes standing in for one line of the brief. */
-export function BriefLinePlaceholder({ y, index }: Readonly<Props>): ReactNode {
+export function BriefLinePlaceholder({ y }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <SketchedShape
+    <SteadyShape
       shape={{
         kind: "path",
-        d: `M36 ${y + 24 + index * 48} h448 M36 ${y + 38 + index * 48} h336`,
+        d: `M36 ${y} h448 M36 ${y + 14} h336`,
       }}
       profile={tokens.sketch.shape}
       stroke={tokens.color.inactive}
-      strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+      strokeWidth={Math.min(
+        scales.stroke(tokens.stroke.emphasis),
+        MAX_STROKE_WIDTH,
+      )}
     />
   );
 }

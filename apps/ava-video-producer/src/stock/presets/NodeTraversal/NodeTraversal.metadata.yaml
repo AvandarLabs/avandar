@@ -3,7 +3,10 @@ name:
   message: Follow the connection
 description:
   id: motionAtlas.node-traversal.description
-  message: A signal traces a route through a small network.
+  message:
+    A neutral directed network settles first, then one marker docks at each node of
+    an authored walk while only the traveled part accents, each hop keeps an
+    arrowhead pointing the way it went, and the route summary grows with it.
 category:
   id: motionAtlas.node-traversal.category
   message: Networks
@@ -28,7 +31,13 @@ prompt:
     facts before making product claims.
 creativeDirection:
   id: motionAtlas.node-traversal.creativeDirection
-  message: A signal traces a route through a small network.
+  message:
+    Only the start node accents while the neutral directed graph settles. One marker
+    then travels each authored edge in order, docks and dwells at every route node,
+    and leaves an accented trail behind it that ends in a solid arrowhead. A label
+    sits below its node and moves beside or above it only where an edge would run
+    through it. The summary starts from the first node and appends one label at each
+    dock, inside a card reserved for the full walk.
 goodFor:
   - id: motionAtlas.node-traversal.goodFor.0
     message: Follow one record or decision through a set of explicit connections.
@@ -52,7 +61,30 @@ notFor:
     message:
       Only the fixed authored layout and declared collection bounds are supported. No
       measured relationships are inferred.
-motionBeats: []
+motionBeats:
+  - startFrame: 12
+    endFrame: 43
+    description:
+      id: motionAtlas.node-traversal.motionBeats.0
+      message:
+        The neutral directed graph settles with only the start node accented and a
+        route summary holding its label alone.
+  - startFrame: 44
+    endFrame: 134
+    description:
+      id: motionAtlas.node-traversal.motionBeats.1
+      message:
+        One marker travels each edge in order, docks and dwells at every route node,
+        and only the traveled prefix accents as the summary appends each dock.
+  - startFrame: 140
+    endFrame: 167
+    description:
+      id: motionAtlas.node-traversal.motionBeats.2
+      message:
+        The complete walk holds with its full trail, one accent arrowhead per
+        traveled edge and the summary while untraveled nodes and edges stay neutral.
 distinction:
   id: motionAtlas.node-traversal.distinction
-  message: A signal traces a route through a small network.
+  message:
+    Unlike decision-fork, nothing here is chosen or closed. Every authored link
+    stays available while one walk docks through it in order.

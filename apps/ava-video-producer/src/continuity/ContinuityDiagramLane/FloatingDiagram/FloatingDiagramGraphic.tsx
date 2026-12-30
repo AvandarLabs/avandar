@@ -11,6 +11,18 @@ type Props = {
   frame: number;
   clipId: string;
 };
+/** The stock frame a diagram shows: on its own clock, or as it arrives. */
+function _getStockFrame({
+  diagram: { at, clock, overlay },
+  frame,
+}: Readonly<Pick<Props, "diagram" | "frame">>): number {
+  return ContinuityTimeline.sampleStockFrame(
+    clock
+      ? { frame: frame - at, clock }
+      : { frame: (frame - overlay.at) * 3 + 36 },
+  );
+}
+
 /** Clip the requested stock artwork to its optional authored detail. */
 export function FloatingDiagramGraphic({
   diagram,
@@ -18,7 +30,6 @@ export function FloatingDiagramGraphic({
   clipId,
 }: Readonly<Props>): ReactNode {
   const detail = diagram.detail;
-  const cue = diagram.overlay;
   return (
     <svg
       width="100%"
@@ -39,9 +50,7 @@ export function FloatingDiagramGraphic({
       <g clipPath={detail ? `url(#${clipId})` : undefined}>
         <StockGraphic
           {...diagram.request}
-          frame={ContinuityTimeline.sampleStockFrame({
-            frame: (frame - cue.at) * 3 + 36,
-          })}
+          frame={_getStockFrame({ diagram, frame })}
           width={960}
           height={600}
           transparent

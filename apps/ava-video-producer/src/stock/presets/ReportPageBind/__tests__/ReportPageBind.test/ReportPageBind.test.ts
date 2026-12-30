@@ -31,33 +31,44 @@ test("every section retains its order and page identity in both final arrangemen
 });
 
 test("the title strip joins the first page's actual paper boundary", () => {
-  ["stack", "spread"].forEach((finalView) => {
-    const input = {
-      ...DEFAULT_INPUT,
-      finalView: finalView as Input["finalView"],
-    };
-    [78, 120, 150].forEach((frame) => {
-      const markup = _render({ frame: frame, input: input });
-      const page = SvgAttributes.fromMarker({ markup, marker: "page" }).match(
-        /translate\(([^ ]*) ([^)]*)\)/,
-      )!;
-      const header = SvgAttributes.fromMarker({
-        markup: markup,
-        marker: "header-paper",
-      });
-      assert.equal(
-        SvgAttributes.getNumberFromMarkup({ attributes: header, name: "x" }) +
-          16,
-        Number(page[1]),
-      );
-      assert.equal(
-        SvgAttributes.getNumberFromMarkup({ attributes: header, name: "y" }) +
-          SvgAttributes.getNumberFromMarkup({
+  fixtures.forEach(({ input }) => {
+    ["stack", "spread"].forEach((finalView) => {
+      const chosen = { ...input, finalView: finalView as Input["finalView"] };
+      // The first page is docked while the last one is still on its way.
+      [66, 73, 91, 120, 150].forEach((frame) => {
+        const markup = _render({ frame, input: chosen });
+        const page = SvgAttributes.fromMarker({ markup, marker: "page" }).match(
+          /translate\(([^ ]*) ([^)]*)\)/,
+        )!;
+        const header = SvgAttributes.fromMarker({
+          markup,
+          marker: "header-paper",
+        });
+        const getEdge = (name: string): number => {
+          return SvgAttributes.getNumberFromMarkup({
             attributes: header,
-            name: "height",
-          }),
-        Number(page[2]) - 8,
-      );
+            name,
+          });
+        };
+        assert.equal(getEdge("x") + 16, Number(page[1]));
+        assert.equal(getEdge("y") + getEdge("height"), Number(page[2]) - 8);
+      });
     });
   });
+});
+
+test("the described beats are the steps the report takes", () => {
+  assert.deepEqual(
+    contract.metadata.motionBeats.map(({ startFrame, endFrame }) => {
+      return [startFrame, endFrame];
+    }),
+    [
+      [12, 21],
+      [22, 42],
+      [43, 80],
+      [81, 90],
+      [91, 132],
+      [132, 167],
+    ],
+  );
 });

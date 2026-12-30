@@ -1,5 +1,9 @@
-import { Motion } from "../../../../motion";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import {
+  GATE_FROM,
+  GATE_TO,
+  getCueFadeProgress,
+} from "../DecisionFork.constants";
 import { DecisionConditionArrive } from "./DecisionConditionArrive";
 import type { Props as BranchProps } from "../DecisionBranch";
 import type { ReactNode } from "react";
@@ -9,10 +13,9 @@ type Props = Pick<
   "branch" | "x" | "frame" | "index" | "accent" | "isSelected"
 >;
 
-const SELECTION_CUE = 46;
-
 /**
- * Branch conditions remain readable while the selected condition gains focus.
+ * Branch conditions remain readable while the selected condition gains
+ * focus as its gate opens.
  */
 export function DecisionCondition({
   branch,
@@ -30,10 +33,11 @@ export function DecisionCondition({
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   const selected = isSelected
-    ? Motion.ramp({
+    ? getCueFadeProgress({
         frame,
-        at: SELECTION_CUE,
-        dur: motion.sheet,
+        from: GATE_FROM,
+        duration: motion.sheet,
+        finishBy: GATE_TO,
         easing: motion.reveal.easing,
       })
     : 0;

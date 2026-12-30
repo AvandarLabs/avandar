@@ -19,12 +19,14 @@ intent:
 creativeDirection:
   id: motionAtlas.carbon-storage-accounting.creativeDirection
   message:
-    Reveal an air boundary, capture unit and underground vessel. At the operator
-    cue, divide the supplied captured-carbon ribbon into retained and released portions
-    while a separate operating-emissions ribbon enters the accounting bracket. Hold the
-    explicit retained-minus-operating-emissions calculation, including a negative result
-    when supplied, then fade to the shared opaque ground without emptying the store on
-    screen.
+    Show the air, the capture unit and a storage vessel inside the plant's boundary, with
+    the captured batch waiting at a closed valve. The operator's hand opens it. The batch
+    splits into a pipe back to the air and a pipe into the vessel, each as wide as its
+    share, and each amount appears where its pipe ends. Then every operation names its
+    emissions in the account beside the plant, and the stored amount less their sum closes
+    in a bracket on the signed result. Hold the split and the calculation, including a
+    negative result when supplied, then fade to the shared opaque ground without emptying
+    the store on screen.
 distinction:
   id: motionAtlas.carbon-storage-accounting.distinction
   message:
@@ -86,27 +88,36 @@ notFor:
       reporting period and is not a capture-rate simulation.
 motionBeats:
   - startFrame: 12
-    endFrame: 43
+    endFrame: 34
     description:
       id: motionAtlas.carbon-storage-accounting.motionBeats.0
-      message: Reveal the air boundary, capture unit and storage vessel.
-  - startFrame: 44
-    endFrame: 59
+      message: The captured batch waits at the closed valve of the plant.
+  - startFrame: 35
+    endFrame: 60
     description:
       id: motionAtlas.carbon-storage-accounting.motionBeats.1
-      message: Operator signals the storage transfer.
-  - startFrame: 60
-    endFrame: 108
+      message: The operator reaches the wheel and the valve opens.
+  - startFrame: 61
+    endFrame: 91
     description:
       id: motionAtlas.carbon-storage-accounting.motionBeats.2
-      message: Separate retained and released CO2 streams and the operating CO2e lane.
-  - startFrame: 109
-    endFrame: 167
+      message:
+        The batch splits into a released and a stored part, and each amount
+        appears where its pipe ends.
+  - startFrame: 92
+    endFrame: 115
     description:
       id: motionAtlas.carbon-storage-accounting.motionBeats.3
-      message: Hold retained mass, boundary and optional signed net subtraction.
+      message:
+        The operations name their emissions, then the operands and the signed
+        net result appear.
+  - startFrame: 116
+    endFrame: 167
+    description:
+      id: motionAtlas.carbon-storage-accounting.motionBeats.4
+      message: Hold the split and the calculation side by side.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.carbon-storage-accounting.motionBeats.4
+      id: motionAtlas.carbon-storage-accounting.motionBeats.5
       message: Return to the opaque ground through the shared envelope.

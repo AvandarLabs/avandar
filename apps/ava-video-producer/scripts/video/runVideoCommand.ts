@@ -5,10 +5,11 @@ import { match } from "ts-pattern";
 import { type Storyboard } from "../../src/storyboard/schema/schema";
 import { buildProduct } from "../buildProduct/buildProduct";
 import { getVideoWorkspaceFromPlanPath } from "../lib/getVideoWorkspaceFromPlanPath";
-import { readPlan } from "../lib/planHelpers/planHelpers";
+import { readPlan, readPlanStructure } from "../lib/planHelpers/planHelpers";
 import { productRequirements } from "../lib/productRequirements/productRequirements";
 import { requireLicense } from "../requireLicense";
 import { ProducerCli } from "../runProducerCommand/ProducerCli/ProducerCli.mjs";
+import { loadVideoThemeSnapshot } from "../videoTheme/loadVideoThemeSnapshot/loadVideoThemeSnapshot";
 import { alignRecording } from "./alignRecording";
 import { exportPlan } from "./exportPlan";
 import { makeValidationSummaryFromStoryboard } from "./makeValidationSummaryFromStoryboard";
@@ -59,25 +60,26 @@ async function _runValidatedCommand({
   Readonly<{
     command: "validate" | "plan" | "preview" | "render";
   }>): Promise<void> {
-  await validate({
-    plan,
-    workspace,
-  });
   await match(command)
-    .with("validate", () => {
-      console.log(makeValidationSummaryFromStoryboard(plan));
-    })
     .with("plan", async () => {
-      console.log(
-        "Plan artifacts:",
-        await exportPlan({
-          plan,
-          workspace,
-        }),
-      );
+      await validate({ plan, workspace });
+      console.log("Plan artifacts:", await exportPlan({ plan, workspace }));
     })
-    .with("preview", "render", () => {
-      return runPictureCommand({ options, plan, workspace });
+    .with("validate", "preview", "render", async (themedCommand) => {
+      // One snapshot serves the entry text fit check in `validate()` and the
+      // picture.
+      const theme = await loadVideoThemeSnapshot({
+        request: { id: options.theme ?? "classic" },
+      });
+      await validate({ plan, workspace, theme });
+      await match(themedCommand)
+        .with("validate", () => {
+          console.log(makeValidationSummaryFromStoryboard(plan));
+        })
+        .with("preview", "render", () => {
+          return runPictureCommand({ options, plan, theme, workspace });
+        })
+        .exhaustive();
     })
     .exhaustive();
 }
@@ -98,7 +100,11 @@ export async function runVideoCommand(
   });
   // Authorize the plan workspace before opening the supplied plan file.
   // react-doctor-disable-next-line server-sequential-independent-await
-  const plan = await readPlan(options.filename);
+  const plan = ["validate", "plan", "preview", "render"].includes(
+    options.command,
+  )
+    ? await readPlanStructure(options.filename)
+    : await readPlan(options.filename);
   if (
     ["preview", "render"].includes(options.command) &&
     productRequirements(plan).needsProduct

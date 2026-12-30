@@ -5,6 +5,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { registerStockPresetAssertions } from "../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
+import { getStockRequestTextFitReport } from "../../../showcase/textFit/getStockRequestTextFitReport";
+import { StockGraphic } from "../../../stock/StockGraphic/StockGraphic";
+import { getRenderedTextFitReport } from "../../../stock/textFit/getRenderedTextFitReport/getRenderedTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeProvider } from "../../../videoTheme/VideoThemeProvider/VideoThemeProvider";
+import { getScopedVideoThemeSource } from "../../../videoTheme/VideoThemeScope/getScopedVideoThemeSource/getScopedVideoThemeSource";
+import { VideoThemeSnapshots } from "../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { ConvoyRouteDetour } from "./ConvoyRouteDetour";
 import { convoyRouteDetourContract } from "./ConvoyRouteDetour.contract";
 import {
@@ -124,7 +131,7 @@ test("the actual vehicle follows authored edges and never occupies the closed in
       return index * 1;
     }).forEach((frame) => {
       const point = _getVehiclePoint(_render({ frame: frame, input: input }));
-      const route = frame >= 78 ? detour : blocked;
+      const route = frame >= 86 ? detour : blocked;
       assert.ok(
         route.slice(1).some((to, index) => {
           return _distanceToSegment({ point, from: route[index], to }) < 1e-9;
@@ -145,8 +152,8 @@ test("the actual vehicle follows authored edges and never occupies the closed in
         1e-9,
     );
     assert.deepEqual(
-      _getVehiclePoint(_render({ frame: 50, input: input })),
-      _getVehiclePoint(_render({ frame: 59, input: input })),
+      _getVehiclePoint(_render({ frame: 54, input: input })),
+      _getVehiclePoint(_render({ frame: 67, input: input })),
     );
   });
 });
@@ -192,7 +199,7 @@ test("crossings and positive-length overlap are rejected while shared endpoints 
 });
 
 test("vehicle silhouette pivots along the authored detour instead of remaining horizontal", () => {
-  const markup = _render({ frame: 82, input: DEFAULT_INPUT });
+  const markup = _render({ frame: 92, input: DEFAULT_INPUT });
   const vehicle = markup.slice(markup.indexOf('data-vehicle="truck"'));
   const body = vehicle.match(/<path d="M([^ ]+) ([^ ]+) L([^ ]+) ([^ ]+)/);
   assert.ok(body);
@@ -229,4 +236,111 @@ test("route shape bounds reject malformed points and out-of-range coordinates", 
   ].forEach((input) => {
     return assert.equal(inputSchema.safeParse(input).success, false);
   });
+});
+
+function _getClassicConvoySource(lineHeight: number) {
+  const snapshot = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+  });
+  return getScopedVideoThemeSource({
+    outer: VideoThemeSnapshots.toSource({ snapshot, overrideIds: [] }),
+    inner: {
+      patches: [
+        {
+          other: {
+            video: {
+              semantic: {
+                text: {
+                  graphic: {
+                    data: { lineHeight },
+                  },
+                },
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+}
+
+test("Classic convoy routes accept the last canvas baseline and reject the next pixel", () => {
+  const routes = DEFAULT_INPUT.routes.map((route, index) => {
+    return index === 0 ? { ...route, label: "W".repeat(24) } : route;
+  });
+  const request = {
+    preset: "convoy-route-detour",
+    input: { ...DEFAULT_INPUT, routes, showRouteLabels: true },
+  } as const;
+  [
+    { baseline: 600, fits: true },
+    { baseline: 601, fits: false },
+  ].forEach(({ baseline, fits }) => {
+    const lineHeight = (baseline - 505) / 14;
+    const outerSource = _getClassicConvoySource(lineHeight);
+    const report = getRenderedTextFitReport({
+      request,
+      outerSource,
+      frames: [150],
+    });
+    const render = () => {
+      return renderToStaticMarkup(
+        createElement(VideoThemeProvider, {
+          source: outerSource,
+          element: "none",
+          children: createElement(StockGraphic, { ...request, frame: 150 }),
+        }),
+      );
+    };
+    assert.equal(report.ok, fits);
+    if (fits) {
+      assert.match(render(), /<tspan x="350" dy="95">W/u);
+    } else {
+      assert.ok(
+        report.issues.some(({ slotId, reason }) => {
+          return slotId === "routes.0.label" && reason === "height-overflow";
+        }),
+      );
+      assert.throws(render, /routes\.0\.label.*height-overflow/u);
+    }
+  });
+});
+
+test("Classic Convoy admits any ordinal size and paints what has room", () => {
+  const request = { preset: "convoy-route-detour" } as const;
+  const theme = VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId: "classic",
+    patches: [
+      {
+        other: {
+          video: {
+            semantic: { text: { graphic: { value: { size: "2000" } } } },
+          },
+        },
+      },
+    ],
+  });
+  const source = VideoThemeSnapshots.toSource({
+    snapshot: theme,
+    overrideIds: [request.preset],
+  });
+  const markup = renderToStaticMarkup(
+    createElement(VideoThemeProvider, {
+      source,
+      element: "none",
+      children: createElement(StockGraphic, { ...request, frame: 150 }),
+    }),
+  );
+  assert.match(
+    markup,
+    /<text x="640" y="95"[^>]*font-size="20\.5\d*">3<\/text>/u,
+  );
+  assert.match(
+    markup,
+    /<text x="800" y="364"[^>]*font-size="20\.5\d*" text-anchor="middle">3<\/text>/u,
+  );
+  const report = getStockRequestTextFitReport({ request, theme });
+  assert.equal(report.ok, true, JSON.stringify(report.issues));
 });

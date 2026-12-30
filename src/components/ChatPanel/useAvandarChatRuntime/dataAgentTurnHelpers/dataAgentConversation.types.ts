@@ -69,13 +69,22 @@ export type DataAgentTurnOptions = {
   dashboardAliases?: HostedDashboardAliasRegistry;
   /** Initial hosted ask stays guarded until a first ask commits. */
   isInitialConversationAsk?: boolean;
-  /** Per-turn cancellation signal combining external Stop and supersession. */
+  /**
+   * Aborts when this turn's ask is stopped or a newer turn takes over. Set
+   * when the ask starts, so a turn still in setup has none.
+   */
   turnCancelSignal?: AbortSignal;
   apiMessages: readonly ChatClientMessage.T[];
   workspaceId: Workspace.Id;
   currentUser: User.T | undefined;
   /** Identifies the conversation; a new chat gets a new agent. */
   chatGeneration: number;
+  /**
+   * Per-adapter identity isolating in-memory conversations across remounted or
+   * side-by-side runtimes. Omitted by direct helper callers, which share the
+   * runner's default map keyed by workspace, user, session, and generation.
+   */
+  conversationScope?: object;
   /** Receives the completed hosted turn's page-value mask for its title. */
   titleMaskRef?: MutableRefObject<((text: string) => string) | undefined>;
   parseSqlRef: MutableRefObject<
@@ -134,8 +143,6 @@ export type DataAgentTurnOptions = {
   };
   /** Turn-local identifier for dashboard edit delivery and snapshot binding. */
   turnId?: string;
-  /** Abort signal from assistant-ui for cancelling pending mount waits. */
-  abortSignal?: AbortSignal;
   /** Device-local top-level dashboard anchor map for this turn. */
   dashboardSnapshot?: DashboardSnapshot;
   /** The chat session the turn belongs to, for its dashboard cards. */
@@ -150,6 +157,13 @@ export type DataAgentTurnOptions = {
    * reply will be thrown away. Then nothing about the reply is recorded.
    */
   isStale?: () => boolean;
+  /** Runs when the agent's model is about to receive the question. */
+  onQuestionSent?: () => void;
+  /**
+   * Aborts when the chat runtime stops this run: a newer message was sent or
+   * the run was cancelled. Stops the agent, its query, and a consent prompt.
+   */
+  abortSignal?: AbortSignal;
 };
 
 /**
@@ -160,8 +174,9 @@ export type DataAgentTurnOptions = {
  */
 export type AgentConversationState = {
   /**
-   * The last turn stopped by a follow-up. While the old ask settles, the host
-   * must ignore late query approvals and skip logging the stopped result.
+   * The last turn stopped by a follow-up or its own `abortSignal`. The host
+   * ignores late query approvals while the ask settles, and the conversation
+   * discards its reply, dashboard updates, and SQL analytics.
    */
   stoppedTurn?: DataAgentTurnOptions;
   turnRef: { current: DataAgentTurnOptions };
@@ -191,8 +206,8 @@ export type AgentConversationState = {
 };
 
 /**
- * The user messages of the thread one ask was given, and how the ask ended.
- * `askConversationDataAgent` writes it once an ask settles, through
+ * The user messages whose ask reached the agent, and how that ask ended.
+ * `askConversationDataAgent` writes it once a submitted ask settles, through
  * `createAgentAskRecord`, and `getAgentTurnKind` reads it to classify the
  * next turn. Assistant messages are left out: a run a newer message stopped
  * can fill in its reply after the newer turn was sent without it.
@@ -202,17 +217,22 @@ export type AgentAskRecord = {
   threadKey: string;
   /** How many user messages that thread held. */
   messageCount: number;
-  /** The ask resolved and its turn was not stale. */
+  /** The ask completed while its turn was still current and running. */
   isKept: boolean;
 };
 
 /** One conversation's agent, the turn it is answering, and its results. */
 export type DataAgentConversation = AgentConversationState & {
   dataAgent: DataAgent;
-  /** The first ask's prompt remains in the transcript after settlement. */
+  /** True once the agent took a first ask, which carries the recap. */
   hasCommittedInitialRecap?: boolean;
-  /** Original kept history held only until the first prompt commits. */
+  /**
+   * The thread before a hosted conversation's first ask, held only until the
+   * agent takes one, so a canceled first question stays out of the recap.
+   */
   initialRecapPrefix?: readonly ChatClientMessage.T[];
+  /** The thread `initialRecapPrefix` was last used for. */
+  initialAttempt?: AgentAskRecord;
   /** Per-conversation opaque aliases (`Dashboard #1`, ...) for hosted turns. */
   dashboardAliases?: HostedDashboardAliasRegistry;
   /**
@@ -234,12 +254,25 @@ export type DataAgentConversation = AgentConversationState & {
   lastAttachedBlock?: string;
   /** The agent's run in progress, if any. A conversation runs one at once. */
   activeAsk?: Promise<unknown>;
-  /** Cancels the currently active turn on Stop or supersession. */
-  activeTurnController?: AbortController;
   /**
-   * The last ask that settled, to tell a Try again from a follow-up. Unset
-   * until one does. In memory only, so a reload or a session switch forgets
-   * it.
+   * Cancels the active ask, including preparation before Pi starts. Aborted
+   * when the turn is stopped or a newer turn takes over.
+   */
+  activeAskController?: AbortController;
+  /**
+   * The last ask whose message reached the agent, used to classify retries
+   * and include any unsent messages in a follow-up. In memory only, so a
+   * reload or session switch forgets it.
    */
   lastAsk?: AgentAskRecord;
+};
+
+/** Options for `recordConversationAsk`. */
+export type RecordConversationAskOptions<Reply> = {
+  conversation: DataAgentConversation;
+  turn: Readonly<DataAgentTurnOptions>;
+  /** Runs the ask. `signal` aborts when the turn is stopped or overtaken. */
+  ask: (signal: AbortSignal) => Promise<Reply>;
+  onKept: () => void;
+  onDiscarded?: () => void;
 };

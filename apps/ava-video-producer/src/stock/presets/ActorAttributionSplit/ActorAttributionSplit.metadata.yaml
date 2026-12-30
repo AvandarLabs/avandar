@@ -19,15 +19,16 @@ intent:
 creativeDirection:
   id: motionAtlas.actor-attribution-split.creativeDirection
   message:
-    Frames 0-11 reveal two collaborators, one shared stamp, and an empty event
-    ledger. Frames 12-60 let each collaborator stamp one authored historical event with
-    that same account mark. Frames 61-95 move the shared stamp aside and place the
-    supplied distinct account stamps beside the collaborators. Frames 96-140 stamp the
-    later events with their assigned accounts. Frames 141-167 hold the older
-    shared-account entries above the individually attributed later entries, retaining
-    the limitation caption. Fade to the common opaque ground at frames 168-179. Use
-    deterministic React/SVG on 960x600 at 30fps; no credential entry or real
-    authentication occurs.
+    Frames 0-19 show two collaborators beside the one stamp they share, and a record
+    with the head of its shared entries. Frames 20-62 write the two earlier entries. For
+    each one a small mark leaves the shared stamp, travels down the gutter beside the
+    record, and lands in its row, where the entry and the account appear at once. Frames
+    63-93 fade the shared stamp where it stands and seat an own stamp beside each
+    collaborator. Frames 94-137 write the later entries, each with the account of the
+    person who acts. From frame 138 a line and the limitation words close the block of
+    shared entries, which never change. Fade to the common opaque ground at frames
+    168-179. Use deterministic React/SVG on 960x600 at 30fps; no credential entry or
+    real authentication occurs.
 distinction:
   id: motionAtlas.actor-attribution-split.distinction
   message:
@@ -102,30 +103,30 @@ notFor:
       documented lexical constraints are runtime-validated.
 motionBeats:
   - startFrame: 0
-    endFrame: 11
+    endFrame: 19
     description:
       id: motionAtlas.actor-attribution-split.beats.0
-      message: Reveal the authored scene.
-  - startFrame: 12
-    endFrame: 60
+      message: Show both collaborators, their one shared stamp, and the empty record.
+  - startFrame: 20
+    endFrame: 62
     description:
       id: motionAtlas.actor-attribution-split.beats.1
-      message: Stamp both historical events with the shared account.
-  - startFrame: 61
-    endFrame: 95
+      message: Write both earlier entries with the shared account.
+  - startFrame: 63
+    endFrame: 93
     description:
       id: motionAtlas.actor-attribution-split.beats.2
-      message: Set the shared stamp aside and introduce the distinct account stamps.
-  - startFrame: 96
-    endFrame: 140
+      message: Fade the shared stamp in place and seat an own stamp beside each collaborator.
+  - startFrame: 94
+    endFrame: 137
     description:
       id: motionAtlas.actor-attribution-split.beats.3
-      message: Stamp later actions with their assigned accounts.
-  - startFrame: 141
+      message: Write the later entries, each with the account of the person who acts.
+  - startFrame: 138
     endFrame: 167
     description:
       id: motionAtlas.actor-attribution-split.beats.4
-      message: Hold the complete ledger and its historical attribution limit.
+      message: Close the block of shared entries and hold the complete record.
   - startFrame: 168
     endFrame: 179
     description:

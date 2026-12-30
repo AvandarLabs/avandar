@@ -14,7 +14,7 @@ export function assertWaterFractionsConserveInflowSpill({
   assert.ok(
     Math.abs(
       SvgAttributes.getNumberFromMarkup({ attributes: spill, name: "width" }) -
-        (50 * overflow) / incoming,
+        (100 * overflow) / incoming,
     ) < 1e-9,
   );
   assert.equal(

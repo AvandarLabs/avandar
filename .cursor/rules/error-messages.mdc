@@ -1,0 +1,7 @@
+---
+description: Error messages a user can see
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+@docs/rules/error-messages.md

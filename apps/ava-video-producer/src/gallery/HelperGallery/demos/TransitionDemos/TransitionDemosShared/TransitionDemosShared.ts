@@ -1,4 +1,4 @@
-import type { SceneTransitionKind } from "../../../../../motion-components/getSceneTransitionStyle";
+import type { SceneTransitionKind } from "../../../../../motion-components/sceneTransitionStyleHelpers";
 
 const SCENE_KINDS: SceneTransitionKind[] = [
   "dissolve",

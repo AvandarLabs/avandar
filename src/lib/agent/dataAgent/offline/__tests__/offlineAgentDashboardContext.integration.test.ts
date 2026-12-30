@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { propEq } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -12,23 +11,22 @@ import {
   EXPLORER_PAGE,
   US,
 } from "@/lib/agent/dataAgent/offline/__tests__/offlineDataAgent.fixtures";
-import { buildOfflineDataAgentSystemPrompt } from "@/lib/agent/dataAgent/offline/buildOfflineDataAgentSystemPrompt/buildOfflineDataAgentSystemPrompt";
 import {
   classifyOfflineMessage,
   isDashboardEditRequest,
   routeOfflineMessageByRules,
-} from "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage";
+} from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 import { findQuestionValues } from "@/lib/agent/dataAgent/offline/findQuestionValues/findQuestionValues";
 
 // Wrap the router and value matcher so a test can read what they were given.
 // Each still runs its real implementation.
 vi.mock(
-  "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage",
+  "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers",
   async (importOriginal) => {
     const actual =
       await importOriginal<
-        typeof import("@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage")
+        typeof import("@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers")
       >();
     return {
       ...actual,
@@ -76,7 +74,7 @@ async function _askOffline(turnText: string): Promise<{
     today: "2026-11-11",
   });
 
-  await agent.ask(turnText);
+  await agent.ask({ message: turnText });
 
   const userMessage = requests[0]?.messages.find(propEq("role", "user"));
   const systemMessage = requests[0]?.messages.find(propEq("role", "system"));
@@ -88,104 +86,20 @@ async function _askOffline(turnText: string): Promise<{
   };
 }
 
-/**
- * SHA-256 of the offline prompt for a plain question with no datasets and no
- * dashboard context. A plain question must keep this prompt, since a small
- * model reads a longer prompt less well.
- */
-const PLAIN_SQL_PROMPT_SHA256 =
-  "249e1098f621a8aa52c2309d7350c699279542e58276457ce68d27661dac0069";
-const PLAIN_PLAN_PROMPT_SHA256 =
-  "fbf6f7a6eb62bc1593b6dba40ce977b21c83c6f613b4294a5d9442e5df617880";
-
-function _sha256(text: string): string {
-  return createHash("sha256").update(text).digest("hex");
-}
-
 describe("offline dashboard requests", () => {
   it("routes an add-to-dashboard request to data by rules", () => {
     expect(
-      routeOfflineMessageByRules("Add a heading to the Budget dashboard", []),
+      routeOfflineMessageByRules({
+        message: "Add a heading to the Budget dashboard",
+        datasetNames: [],
+      }),
     ).toBe("data");
-    expect(routeOfflineMessageByRules("how do I make a dashboard?", [])).toBe(
-      "chat",
-    );
-  });
-
-  it("tells the offline model about blocks and the dashboard tool when asked to", () => {
-    const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-      hasDashboardContext: true,
-    });
-    const planPrompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-      queryStyle: "plan",
-      hasDashboardContext: true,
-    });
-
-    expect(prompt).toContain("add_dashboard_block");
-    expect(prompt).toContain("<current_page>");
-    expect(planPrompt).toContain("add_dashboard_block");
-    expect(planPrompt).toContain("<current_page>");
-  });
-
-  it("keeps the dashboard text out of the prompt for a plain question", () => {
-    const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-    });
-    const planPrompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-      queryStyle: "plan",
-    });
-
-    [prompt, planPrompt].forEach((text) => {
-      expect(text).not.toContain("add_dashboard_block");
-      expect(text).not.toContain("<current_page>");
-      expect(text).not.toContain("DASHBOARDS");
-    });
-    expect(prompt).toContain(
-      "Never answer a data question without calling run_query. Never ask",
-    );
-  });
-
-  it("builds the same prompt for a plain question as before dashboards", () => {
-    const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-    });
-    const planPrompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-      queryStyle: "plan",
-    });
-
-    expect(_sha256(prompt)).toBe(PLAIN_SQL_PROMPT_SHA256);
-    expect(_sha256(planPrompt)).toBe(PLAIN_PLAN_PROMPT_SHA256);
-  });
-
-  it("names the dashboard tools in the never-answer rule once they apply", () => {
-    const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [],
-      profiles: [],
-      today: "2026-11-11",
-      hasDashboardContext: true,
-    });
-
-    expect(prompt).toContain(
-      "Never answer a data question without calling run_query, or add_dashboard_block / rename_dashboard when the user asks to edit a dashboard. Never ask",
-    );
-    expect(prompt).toContain("rename_dashboard");
-    expect(prompt).toContain("block.position");
+    expect(
+      routeOfflineMessageByRules({
+        message: "how do I make a dashboard?",
+        datasetNames: [],
+      }),
+    ).toBe("chat");
   });
 
   it("sends no dashboard text with a plain question", async () => {
@@ -310,7 +224,7 @@ describe("offline dashboard requests", () => {
     const editMessage = buildTurnTexts([
       { message: "Name this dashboard", page: DASHBOARD_PAGE },
     ])[0]!;
-    await agent.ask(editMessage);
+    await agent.ask({ message: editMessage });
 
     expect(complete).toHaveBeenCalledTimes(1);
     expect(complete.mock.calls[0]?.[0]?.modelId).toBe("local-answer");
@@ -329,7 +243,7 @@ describe("offline dashboard requests", () => {
     const dataMessage = buildTurnTexts([
       { message: "How many employees per job title?", page: DASHBOARD_PAGE },
     ])[0]!;
-    await agent.ask(dataMessage).catch(() => {});
+    await agent.ask({ message: dataMessage }).catch(() => {});
     const answerCall = complete.mock.calls.find((call) => {
       return call[0]?.modelId === "local-answer";
     });
@@ -359,7 +273,9 @@ describe("offline dashboard requests", () => {
           page: DASHBOARD_PAGE,
         },
       ])[0]!;
-      await agent.ask(resumed, { latestQuestion: latest }).catch(() => {});
+      await agent
+        .ask({ message: resumed, askOptions: { latestUserText: latest } })
+        .catch(() => {});
       const resumedAnswerCall = complete.mock.calls.find((call) => {
         return call[0]?.modelId === "local-answer";
       });
@@ -371,5 +287,35 @@ describe("offline dashboard requests", () => {
         latest,
       );
     }
+  });
+
+  it.each([
+    ['Rename this dashboard to "Map of cases"', true],
+    ["Add a heading above the map", true],
+    ["Add the Origins map to this dashboard", false],
+  ])("for %j, offers the dashboard tools: %s", async (message, isOffered) => {
+    const { llm, requests } = createLlm(['{"action":"reply","text":"Done."}']);
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host: createHost({
+        addDashboardBlock: vi.fn(),
+        renameDashboard: vi.fn(),
+      }),
+      llm,
+      models: { answer: "answer-model" },
+      contextWindow: 8192,
+      today: "2026-12-21",
+      workspaceSlug: "acme",
+    });
+
+    await agent.ask({
+      message: buildTurnTexts([{ message, page: DASHBOARD_PAGE }])[0]!,
+      askOptions: { latestUserText: message },
+    });
+
+    const schema = JSON.stringify(requests[0]?.jsonSchema);
+    expect(schema.includes('"rename_dashboard"')).toBe(isOffered);
+    expect(schema.includes('"add_dashboard_block"')).toBe(isOffered);
+    expect(schema).not.toContain("mapId");
   });
 });

@@ -1,35 +1,42 @@
 import { ExperimentLabels } from "./ExperimentLabels";
 import { ExperimentTrack } from "./ExperimentTrack/ExperimentTrack";
-import { PredictionParticipant } from "./PredictionParticipant";
+import { PredictionLane } from "./PredictionLane/PredictionLane";
+import { PredictionRow } from "./PredictionRow/PredictionRow";
+import { useExperimentState } from "./useExperimentState";
+import { useExperimentType } from "./useExperimentType";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./SharedExperimentPredictions.schema";
 import type { ReactNode } from "react";
+
 /** Inputs for SharedExperimentPredictions. */
 type Props = GraphicProps & { input: Input };
 
 /**
- * Participants place separate predictions before one authored tabletop roll.
+ * Learners set their predictions on one ruler. Then a ball rolls along it, and
+ * where it stops is the answer.
  */
 export function SharedExperimentPredictions({
   frame,
   accent,
   input,
 }: Readonly<Props>): ReactNode {
+  const state = useExperimentState({ frame, input });
+  const type = useExperimentType(input);
   return (
     <g>
-      <ExperimentTrack input={input} frame={frame} accent={accent} />
-      {input.learners.map((learner, index) => {
+      <ExperimentTrack {...{ input, state, type }} />
+      {input.learners.map(({ id }, index) => {
         return (
-          <PredictionParticipant
-            key={learner.id}
-            input={input}
-            index={index}
-            frame={frame}
-            accent={accent}
-          />
+          <g key={id} data-prediction-participant={id}>
+            <PredictionRow
+              {...{ accent, index, input, type }}
+              hasStopped={state.hasStopped}
+            />
+            <PredictionLane {...{ accent, index, input, state }} />
+          </g>
         );
       })}
-      <ExperimentLabels input={input} frame={frame} />
+      <ExperimentLabels {...{ input, type }} />
     </g>
   );
 }

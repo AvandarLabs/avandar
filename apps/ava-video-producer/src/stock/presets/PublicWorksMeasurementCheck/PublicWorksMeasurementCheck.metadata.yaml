@@ -16,19 +16,21 @@ useWhen:
 prompt:
   id: motionAtlas.public-works-measurement-check.prompt
   message:
-    Show a published specification beside a simple built wall or handrail. Two
-    community observers extend a measuring tape along the actual structure, keeping its
-    endpoints attached. A lighter promised-length outline remains behind the measured
-    object; the tape's end stops at the supplied observed value. Hold the signed
-    difference, the measurement source label and the two lengths on one scale.
+    Show a simple built wall or handrail in front of the lighter outline of its promised
+    length, over a numbered ruler. Two community observers hold a measuring tape at zero.
+    One of them pulls it along the actual structure, and their name goes with them. Only
+    when the tape reaches the end does the supplied observed value appear there, with a
+    bracket between the two ends that carries the signed difference and its unit. Hold
+    both lengths and the measurement source label on one scale.
 creativeDirection:
   id: motionAtlas.public-works-measurement-check.creativeDirection
   message:
-    Show a published specification beside a simple built wall or handrail. Two
-    community observers extend a measuring tape along the actual structure, keeping its
-    endpoints attached. A lighter promised-length outline remains behind the measured
-    object; the tape's end stops at the supplied observed value. Hold the signed
-    difference, the measurement source label and the two lengths on one scale.
+    Show a simple built wall or handrail in front of the lighter outline of its promised
+    length, over a numbered ruler. Two community observers hold a measuring tape at zero.
+    One of them pulls it along the actual structure, and their name goes with them. Only
+    when the tape reaches the end does the supplied observed value appear there, with a
+    bracket between the two ends that carries the signed difference and its unit. Hold
+    both lengths and the measurement source label on one scale.
 intent:
   id: motionAtlas.public-works-measurement-check.intent
   message: Make a public-work claim inspectable through one concrete measurement.
@@ -92,25 +94,25 @@ motionBeats:
     endFrame: 35
     description:
       id: motionAtlas.public-works-measurement-check.beat.0
-      message: Establish the authored people, objects and supplied starting state.
+      message:
+        Show the structure, the promised length at its end and the numbered ruler. Both
+        observers hold the tape at zero, and nothing is measured yet.
   - startFrame: 36
     endFrame: 107
     description:
       id: motionAtlas.public-works-measurement-check.beat.1
       message:
-        Show a published specification beside a simple built wall or handrail. Two
-        community observers extend a measuring tape along the actual structure, keeping
-        its endpoints attached. A lighter promised-length outline remains behind the
-        measured object; the tape's end stops at the supplied observed value. Hold the
-        signed difference, the measurement source label and the two lengths on one
-        scale.
+        One observer pulls the tape along the structure, and their name goes with them.
+        The other one stays at zero.
   - startFrame: 108
-    endFrame: 167
+    endFrame: 122
     description:
       id: motionAtlas.public-works-measurement-check.beat.2
-      message: Hold the supplied result, identities and limits.
-  - startFrame: 168
+      message:
+        The tape is at the end. The observed length appears there, with the signed
+        difference between the two ends if it is shown.
+  - startFrame: 123
     endFrame: 179
     description:
       id: motionAtlas.public-works-measurement-check.beat.3
-      message: The shared opaque envelope fades the illustration for its loop seam.
+      message: Hold both ends, both lengths and the difference.

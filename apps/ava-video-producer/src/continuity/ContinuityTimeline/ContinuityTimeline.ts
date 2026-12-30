@@ -10,6 +10,15 @@ export type TimedBeat = {
     motion?: MotionOptions;
   };
 };
+/** A stock frame a diagram holds, and the beat frame that releases it. */
+export type StockClock = {
+  holdFrame: number;
+  releaseAt: number;
+};
+/** The clock of a diagram without its own: it plays as its beat starts. */
+const SHARED_STOCK_CLOCK: StockClock = { holdFrame: 12, releaseAt: 0 };
+/** Stock frames a diagram plays on each beat frame. */
+const STOCK_RATE = 0.85;
 /**
  * Resolve beat positions while retaining a readable interval between overlaps.
  */
@@ -40,15 +49,29 @@ function _getContinuityTimeline(beats: readonly TimedBeat[]): Array<{
 }
 /**
  * Sample one stock reveal, then hold its resolved pose before the loop reset.
+ * With a clock, the reveal first holds the clock's frame until its release.
  */
 function _sampleStockFrame({
   frame,
   settleFrame = 150,
+  clock = SHARED_STOCK_CLOCK,
 }: Readonly<{
   frame: number;
   settleFrame?: number;
+  clock?: Readonly<StockClock>;
 }>): number {
-  return Math.min(settleFrame, 12 + Math.max(0, frame) * 0.85);
+  const { holdFrame, releaseAt } = clock;
+  return Math.min(
+    settleFrame,
+    holdFrame + Math.max(0, frame - releaseAt) * STOCK_RATE,
+  );
+}
+/** The beat frame on which a released diagram reaches its settled pose. */
+function _getStockSettleFrame({
+  settleFrame,
+  clock: { holdFrame, releaseAt },
+}: Readonly<{ settleFrame: number; clock: Readonly<StockClock> }>): number {
+  return releaseAt + Math.ceil((settleFrame - holdFrame) / STOCK_RATE);
 }
 /** Keep a product segment mounted and hold its final authored fixture state. */
 function _getProductFrame({
@@ -77,8 +100,11 @@ export const ContinuityTimeline = {
   getContinuityTimeline: _getContinuityTimeline,
   /**
    * Sample one stock reveal, then hold its resolved pose before the loop reset.
+   * With a clock, the reveal first holds the clock's frame until its release.
    */
   sampleStockFrame: _sampleStockFrame,
+  /** The beat frame on which a released diagram reaches its settled pose. */
+  getStockSettleFrame: _getStockSettleFrame,
   /**
    * Keep a product segment mounted and hold its final authored fixture state.
    */

@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.shared-experiment-predictions.description
   message:
-    Learners place separate predictions along a shared tabletop track before an
-    experiment reveals one authored observation. Their different expectations remain
-    visible beside the result.
+    Learners set separate predictions along one ruler before a ball rolls along it.
+    Where the ball stops is the authored observation, and every prediction remains
+    beside it.
 category:
   id: motionAtlas.shared-experiment-predictions.category
   message: Collaborative tabletop inquiry
@@ -24,11 +24,13 @@ prompt:
 creativeDirection:
   id: motionAtlas.shared-experiment-predictions.creativeDirection
   message:
-    Reveal a tabletop ramp and a labeled distance track with the supplied learners
-    around it. Each learner places a distinct labeled prediction flag before a single
-    ball is released. The ball travels to the supplied observation position and stops;
-    retain every prediction without scoring or ranking learners. Hold the observed
-    marker and predicted positions together, then fade out before resetting.
+    Show a ramp, a ruler with a number at each end, and the ball at rest. Each
+    learner has a row with their number, name and value, and carries a flag with the
+    same number. On the frame a flag lands, its line reaches the ruler. All
+    predictions stand still before the ball is let go. The ball gathers speed on the
+    ramp and slows down on the ruler. On the frame it stops, a diamond, the observed
+    value and any differences appear together. Equal predictions share one place on
+    the ruler and keep a lane each. Nobody is ranked.
 intent:
   id: motionAtlas.shared-experiment-predictions.intent
   message: Separate what participants expect from what is recorded in a shared demonstration.
@@ -94,35 +96,35 @@ notFor:
       participation and comparison, not learning efficacy.
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 29
     description:
       id: motionAtlas.SharedExperimentPredictions.beat.0
-      message: Reveal the track, zero origin, learner roster and unreleased ball.
-  - startFrame: 36
-    endFrame: 65
+      message:
+        Show the ramp, the ruler with both ends named, the learners' rows and
+        the parked ball.
+  - startFrame: 30
+    endFrame: 71
     description:
       id: motionAtlas.SharedExperimentPredictions.beat.1
-      message:
-        Each participant carries a keyed flag to a distinct label lane at their
-        authored prediction distance.
-  - startFrame: 66
-    endFrame: 75
+      message: The learners carry their flags to their predictions. They land at
+        frames 48, 54, 60 and 66, each with its line to the ruler.
+  - startFrame: 72
+    endFrame: 83
     description:
       id: motionAtlas.SharedExperimentPredictions.beat.2
-      message:
-        Hold all predictions before ball release. Coincident values keep separate
-        identities.
-  - startFrame: 76
-    endFrame: 107
+      message: All predictions stand on one ruler, and the ball has not moved.
+  - startFrame: 84
+    endFrame: 115
     description:
       id: motionAtlas.SharedExperimentPredictions.beat.3
       message:
-        Release one ball down the ramp, then move it to the supplied observation
-        position.
-  - startFrame: 108
+        The ball rolls down the ramp until frame 94 and along the ruler to the
+        authored stop. A ball that stops at zero takes all of this time for
+        the ramp.
+  - startFrame: 116
     endFrame: 179
     description:
       id: motionAtlas.SharedExperimentPredictions.beat.4
       message:
-        Keep every prediction beside the observed stop and optional absolute-distance
-        brackets through the shared fade.
+        The ball has stopped. The diamond, the observed value and the optional
+        differences show at once and stay through the shared fade.

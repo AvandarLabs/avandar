@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { AnchoredOverlay } from "../../../motion-components/AnchoredOverlay";
+import { StageTheme } from "../../../scenes/StageTheme/StageTheme";
 import { useVideoShapeScales } from "../../../videoTheme/useVideoShapeScales";
 import { VideoCssValues } from "../../../videoTheme/VideoCssValues/VideoCssValues";
 import {
@@ -19,6 +20,24 @@ type Props = {
   frame: number;
   diagram: Content["diagrams"][number];
 };
+function _getFloatingLabelStyle({
+  tokens,
+  scales,
+}: Readonly<{
+  tokens: ReturnType<typeof useVideoTokens>;
+  scales: ReturnType<typeof useVideoShapeScales>;
+}>): Record<string, unknown> {
+  const isSketched = tokens.sketch.box.roughness > 0;
+  return {
+    ...StageTheme.getStageTextStyle({
+      role: tokens.text.stage.floatingLabel,
+      fields: [],
+    }),
+    borderColor: isSketched ? "transparent" : undefined,
+    borderRadius: isSketched ? 0 : scales.corner(tokens.corner.label),
+  };
+}
+
 /**
  * Extracted explanatory artwork travels from the UI without cloning the UI
  * itself.
@@ -32,15 +51,14 @@ export function FloatingDiagram({
   const appearance = useContinuityAppearance();
   const tokens = useVideoTokens();
   const scales = useVideoShapeScales();
-  const floating = useVideoProps({
-    name: "FloatingDiagram",
-    props: {},
-  });
-  const isSketched = tokens.sketch.box.roughness > 0;
+  const floating = useVideoProps({ name: "FloatingDiagram", props: {} });
   const cue = diagram.overlay;
   if (frame < cue.at || frame >= cue.until) {
     return null;
   }
+  const filter = VideoCssValues.makeDropShadowFilterFromElevation(
+    floating.elevation,
+  );
   return (
     <AnchoredOverlay
       frame={frame}
@@ -48,18 +66,11 @@ export function FloatingDiagram({
       cue={cue}
       motionBlur={appearance.motionBlur}
       className={css.floatingDiagram}
-      style={{
-        filter: VideoCssValues.makeDropShadowFilterFromElevation(
-          floating.elevation,
-        ),
-      }}
+      style={{ filter }}
     >
       <div
         className={css.floatingDiagramLabel}
-        style={{
-          borderColor: isSketched ? "transparent" : undefined,
-          borderRadius: isSketched ? 0 : scales.corner(tokens.corner.label),
-        }}
+        style={_getFloatingLabelStyle({ tokens, scales })}
       >
         <ContinuityBoxOutline />
         {diagram.label}

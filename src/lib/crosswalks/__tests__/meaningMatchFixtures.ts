@@ -151,6 +151,7 @@ export function makeMeaningDraft(): CrosswalkDraft.T {
     codesOutputAs: "labels",
     addsSourceColumn: true,
     outputDatasetId: undefined,
+    hiddenLayoutCount: 0,
     columns: _makeMeaningColumns(),
     layouts: _makeMeaningLayouts(),
     mappings: {

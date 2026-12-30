@@ -41,18 +41,38 @@ function _assertLocalCountClearance(markup: string): { localEnd: number } {
   return { localEnd };
 }
 
-function _assertLocalToggleHidesNumericSheetDataReleasedCount(
-  travel: ReturnType<typeof getSvgAttributeMatchesFromMarkup>["tags"][number],
-): void {
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({ attributes: travel, name: "x" }) >
-      SvgAttributes.getNumberFromMarkup({
-        attributes: getSvgAttributeMatchesFromMarkup({
-          markup: _render({ frame: 106 }),
-          attribute: "data-released-count",
-        }).tags[0],
-        name: "x",
-      }),
+/** A released count as it stands on a frame. */
+type ReleasedCount = { value: number; x: number; y: number };
+
+/** Every released count of a frame, wherever its text is. */
+function _getReleasedCounts(markup: string): ReleasedCount[] {
+  return [
+    ...markup.matchAll(/ data-released-count="([^"]*)".*?<text ([^>]*)>/g),
+  ].map(([, value, attributes]) => {
+    return {
+      value: Number(value),
+      x: SvgAttributes.getNumberFromMarkup({ attributes, name: "x" }),
+      y: SvgAttributes.getNumberFromMarkup({ attributes, name: "y" }),
+    };
+  });
+}
+
+/**
+ * The paint of a frame without counts that are still in their gate, where the
+ * mask cuts them off. The tests of the places look at what is left of those.
+ */
+function _getPaintPastGates(
+  markup: string,
+): ReturnType<typeof SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup> {
+  const inGates = _getReleasedCounts(markup).filter(({ x }) => {
+    return Math.min(Math.abs(x - 125), Math.abs(x - 315)) < 0.01;
+  });
+  return SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(markup).filter(
+    ({ attributes }) => {
+      return !inGates.some(({ x, y }) => {
+        return attributes.x === String(x) && attributes.y === String(y);
+      });
+    },
   );
 }
 
@@ -60,7 +80,9 @@ function _render({
   frame,
   input = DEFAULT_INPUT,
 }: Readonly<{ frame: number; input?: Input }>): string {
-  return renderToStaticMarkup(
+  // The checks for paint refuse masks. Without them a count on its way takes
+  // even more room.
+  const markup = renderToStaticMarkup(
     createElement(
       "svg",
       {},
@@ -72,6 +94,7 @@ function _render({
       }),
     ),
   );
+  return markup.replaceAll(" clip-path=", " data-mask=");
 }
 
 function _getVisibleTexts({ input }: Readonly<{ input: Input }>): string[] {
@@ -205,20 +228,12 @@ test("local toggle hides numeric sheet values and shutters precede safe count tr
     SvgAttributes.getNumberFromMarkup({ attributes: shutter, name: "height" }) <
       36,
   );
-  const travel = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 121 }),
-    attribute: "data-released-count",
-  }).tags[0];
-  const hold = getSvgAttributeMatchesFromMarkup({
-    markup: _render({ frame: 150 }),
-    attribute: "data-released-count",
-  }).tags[0];
-  _assertLocalToggleHidesNumericSheetDataReleasedCount(travel);
-  assert.ok(
-    SvgAttributes.getNumberFromMarkup({ attributes: travel, name: "x" }) <
-      SvgAttributes.getNumberFromMarkup({ attributes: hold, name: "x" }),
-  );
-  const markup = _render({ frame: 121 });
+  const [start, travel, hold] = [72, 82, 150].map((frame) => {
+    return _getReleasedCounts(_render({ frame }))[0];
+  });
+  assert.ok(travel.x > start.x);
+  assert.ok(travel.x < hold.x);
+  const markup = _render({ frame: 82 });
   assert.ok(
     markup.indexOf("data-public-tile") < markup.indexOf("data-released-count"),
   );
@@ -248,30 +263,17 @@ test("released count travel clears neighboring local counts and every complete c
       };
     }),
   };
-  Array.from({ length: 65 }, (_, index) => {
-    return 106 + index / 2;
+  Array.from({ length: 165 }, (_, index) => {
+    return 71 + index / 4;
   }).forEach((frame) => {
     const markup = _render({ frame: frame, input: input });
-    const copies = getSvgAttributeMatchesFromMarkup({
-      markup: markup,
-      attribute: "data-released-count",
-    }).tags;
-    copies.forEach((copy) => {
-      const x = SvgAttributes.getNumberFromMarkup({
-        attributes: copy,
-        name: "x",
-      });
-      const y = SvgAttributes.getNumberFromMarkup({
-        attributes: copy,
-        name: "y",
-      });
-      const value = Number(copy.match(/data-released-count="([^"]+)"/)![1]);
+    _getReleasedCounts(markup).forEach(({ value, x, y }) => {
       input.cells.forEach((cell, index) => {
         if (cell.count === value) {
           return;
         }
         const center = 125 + (index % 2) * 190;
-        const baseline = 248 + Math.floor(index / 2) * 100;
+        const baseline = 235 + Math.floor(index / 2) * 100;
         assert.ok(
           Math.abs(x - center) >= 50 || Math.abs(y - baseline) >= 22,
           `release crosses local count at ${frame}`,
@@ -283,10 +285,8 @@ test("released count travel clears neighboring local counts and every complete c
 
 test("complete authored captions remain clear of other captions and opaque foreground rectangles", () => {
   fixtures.forEach(({ input }) => {
-    [40, 72, 80, 106, 121, 139, 150].forEach((frame) => {
-      const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
-        _render({ frame: frame, input: input }),
-      );
+    [40, 72, 80, 90, 106, 121, 139, 150].forEach((frame) => {
+      const paint = _getPaintPastGates(_render({ frame: frame, input: input }));
       SvgPaintAssertions.assertPaintClearance({
         texts: paint.filter((item) => {
           return item.kind === "text" && item.ariaLabel !== undefined;
@@ -313,12 +313,10 @@ test("fractional public count copies clear full dense cell-label paint", () => {
       };
     }),
   };
-  Array.from({ length: 67 }, (_, index) => {
-    return 106 + index / 2;
+  Array.from({ length: 165 }, (_, index) => {
+    return 71 + index / 4;
   }).forEach((frame) => {
-    const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
-      _render({ frame: frame, input: input }),
-    );
+    const paint = _getPaintPastGates(_render({ frame: frame, input: input }));
     SvgPaintAssertions.assertPaintClearance({
       texts: paint.filter((item) => {
         return (

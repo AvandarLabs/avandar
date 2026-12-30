@@ -10,6 +10,6 @@ export const SHOW_UNSELECTED_LABELS_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.stratified-spatial-sample.controls.showUnselectedLabels.help",
     message:
-      "Show names as well as markers for unselected sites. Boolean; unselected markers and denominators cannot be hidden.",
+      "Show the names of all sites from the start. Off, only selected sites get their names, when they are ringed; every site keeps its marker and number.",
   },
 };

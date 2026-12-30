@@ -3,10 +3,7 @@ name:
   message: Borrowed Permission Returns
 description:
   id: motionAtlas.expiring-lease.description
-  message:
-    A single permission token temporarily occupies one participant's socket while
-    its authored lifetime runs down. When the lease ends, the token returns to neutral
-    custody before another participant can hold it.
+  message: A single token travels from a neutral pool to the holder, counts down there, and returns to the pool when its lease expires.
 category:
   id: motionAtlas.expiring-lease.category
   message: Temporary ownership
@@ -22,13 +19,7 @@ prompt:
     another holder.
 creativeDirection:
   id: motionAtlas.expiring-lease.creativeDirection
-  message:
-    Reveal a neutral permission dock and a short arc of participant sockets. Seat
-    the one token in the chosen holder's socket while all other sockets remain empty. A
-    finite segmented collar around that socket drains in evenly spaced editorial beats;
-    when it empties, the socket opens and the token retracts to the neutral dock. Hold
-    the unassigned token and the prior holder's empty socket, making expiration
-    different from a direct handoff, then fade to the opaque ground.
+  message: Show the token in the pool before it travels to the chosen socket. Contact activates the ring and collar. On expiry the active paint clears and the token returns to the pool. Reveal the unassigned caption only after the token docks.
 intent:
   id: motionAtlas.expiring-lease.intent
   message:
@@ -86,22 +77,27 @@ notFor:
       fairness guarantee, race-condition solution, or automatic permission policy.
 motionBeats:
   - startFrame: 12
-    endFrame: 36
+    endFrame: 21
     description:
       id: motionAtlas.expiring-lease.motionBeats.0
-      message: Reveal the one held token and neutral dock.
-  - startFrame: 36
-    endFrame: 108
+      message: Hold the one token at rest in the pool.
+  - startFrame: 22
+    endFrame: 36
     description:
       id: motionAtlas.expiring-lease.motionBeats.1
-      message: Drain one collar segment per evenly spaced authored beat.
-  - startFrame: 108
-    endFrame: 136
+      message: Lend the token to the chosen holder. Contact activates the ring and collar.
+  - startFrame: 37
+    endFrame: 107
     description:
       id: motionAtlas.expiring-lease.motionBeats.2
-      message: Release the expired socket and retract the token to neutral custody.
-  - startFrame: 136
-    endFrame: 166
+      message: Drain the collar at evenly spaced steps.
+  - startFrame: 108
+    endFrame: 135
     description:
       id: motionAtlas.expiring-lease.motionBeats.3
-      message: Hold the unassigned token and empty previous socket.
+      message: End the lease and return the token to the neutral pool.
+  - startFrame: 136
+    endFrame: 165
+    description:
+      id: motionAtlas.expiring-lease.motionBeats.4
+      message: Dock the token and reveal the unassigned caption.

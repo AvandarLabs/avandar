@@ -35,11 +35,11 @@ export function expectSuccessorRouterHistory(options: {
 }
 
 vi.mock(
-  "@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage",
+  "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers",
   async (importOriginal) => {
     const actual =
       await importOriginal<
-        typeof import("@/lib/agent/dataAgent/offline/classifyOfflineMessage/classifyOfflineMessage")
+        typeof import("@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers")
       >();
     return {
       ...actual,

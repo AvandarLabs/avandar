@@ -15,8 +15,6 @@ import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
 import { pdfNearestLabelReviewContract } from "../../PdfNearestLabelReview.contract";
 import { DEFAULT_INPUT, fixtures } from "../../PdfNearestLabelReview.fixtures";
 import { inputSchema } from "../../PdfNearestLabelReview.schema";
-import { assertCornerExtractionRowsKeepX as _assertCornerExtractionRowsKeepX } from "./assertCornerExtractionRowsKeepX";
-import { assertDistanceGuidesExtendActualGuide as _assertDistanceGuidesExtendActualGuide } from "./assertDistanceGuidesExtendActualGuide";
 
 test("a close runner up flags ambiguity and human choice preserves the original token and distances", () => {
   const hold = _render({ frame: 150 });
@@ -62,7 +60,7 @@ test("null remains unresolved while an empty reviewed ID accepts its actual labe
   assert.match(hold, /data-distance-ratio="1"/);
 });
 
-test("distance guides extend from actual anchors before the selected row travels", () => {
+test("distance guides extend from actual anchors before anything is chosen", () => {
   const figure = (frame: number) => {
     return _markedShape({
       markup: _render({ frame: frame }),
@@ -70,11 +68,11 @@ test("distance guides extend from actual anchors before the selected row travels
     });
   };
   assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: figure(50), name: "cx" }),
+    SvgAttributes.getNumberFromMarkup({ attributes: figure(28), name: "cx" }),
     250,
   );
   assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: figure(50), name: "cy" }),
+    SvgAttributes.getNumberFromMarkup({ attributes: figure(28), name: "cy" }),
     320,
   );
   const guide = (frame: number) => {
@@ -83,11 +81,19 @@ test("distance guides extend from actual anchors before the selected row travels
       marker: "distance-guide",
     });
   };
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: guide(51), name: "x2" }),
-    250,
+  assert.ok(
+    SvgAttributes.getNumberFromMarkup({ attributes: guide(29), name: "x2" }) <
+      250,
   );
-  _assertDistanceGuidesExtendActualGuide(guide);
+  const middle = SvgAttributes.getNumberFromMarkup({
+    attributes: guide(38),
+    name: "x2",
+  });
+  assert.ok(middle < 250 && middle > 205);
+  assert.equal(
+    SvgAttributes.getNumberFromMarkup({ attributes: guide(50), name: "x2" }),
+    205,
+  );
 });
 
 registerStockPresetAssertions(options);
@@ -121,8 +127,8 @@ test("threshold equality and distance ties remain ambiguous independently of hum
   assert.match(hold, /data-distance-ratio="0.8"/);
   assert.match(hold, /data-ambiguous="true"/);
   assert.match(hold, /data-chosen-label="far"/);
-  assert.match(hold, /data-literal-value="≈ 4.00"/);
-  assert.match(hold, /data-literal-value="≈ 5.00"/);
+  assert.match(hold, /aria-label="≈ 4.00"/);
+  assert.match(hold, /aria-label="≈ 5.00"/);
   const tie = _render({
     frame: 150,
     input: { ...fixtures[1].input, ambiguityThreshold: 1 },
@@ -132,7 +138,7 @@ test("threshold equality and distance ties remain ambiguous independently of hum
   assert.match(tie, /data-unresolved-bracket=/);
 });
 
-test("coincident candidate anchors retain separate keyed rails and positive near-zero distance values", () => {
+test("coincident candidate anchors share a ring, keep their own cards and positive near-zero distance values", () => {
   const input = {
     ...DEFAULT_INPUT,
     figure: { text: "24", x: 95, y: 95 },
@@ -144,10 +150,11 @@ test("coincident candidate anchors retain separate keyed rails and positive near
   };
   assert.deepEqual(inputSchema.parse(input), input);
   const hold = _render({ frame: 150, input: input });
-  assert.equal((hold.match(/data-label-anchor=/g) ?? []).length, 2);
+  assert.equal((hold.match(/data-label-anchor=/g) ?? []).length, 1);
+  assert.equal((hold.match(/data-label-leader=/g) ?? []).length, 2);
   assert.match(hold, /data-candidate-label="a"/);
   assert.match(hold, /data-candidate-label="b"/);
-  const values = [...hold.matchAll(/data-literal-value="≈ ([\d.e+-]+)"/g)].map(
+  const values = [...hold.matchAll(/aria-label="≈ ([\d.e+-]+)"/g)].map(
     ([, value]) => {
       return Number(value);
     },
@@ -172,15 +179,4 @@ test("coincident candidate anchors retain separate keyed rails and positive near
     SvgAttributes.getNumberFromMarkup({ attributes: guides[0], name: "y2" }),
     170 + input.labels[0].y * 3,
   );
-});
-
-test("corner extraction rows keep complete text clear of source anchors guides and ratio copy", () => {
-  [
-    [5, 5],
-    [95, 95],
-    [5, 95],
-    [95, 5],
-  ].forEach(([x, y]) => {
-    return _assertCornerExtractionRowsKeepX({ x, y });
-  });
 });

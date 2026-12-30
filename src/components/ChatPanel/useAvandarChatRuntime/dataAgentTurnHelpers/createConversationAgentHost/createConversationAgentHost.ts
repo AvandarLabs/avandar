@@ -2,7 +2,7 @@ import { recordClarificationShown } from "@/components/ChatPanel/recordClarifica
 import {
   addAgentDashboardBlock,
   renameAgentDashboard,
-} from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
+} from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock";
 import { createDashboardTokenAllocator } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshotHelpers/dashboardSnapshotHelpers";
 import { makeUnmaskedTextFromAliasedText } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/agentTurnDashboardHelpers/agentTurnDashboardHelpers";
 import {
@@ -15,6 +15,7 @@ import {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/showQueryInChat";
 import { TurnOwnershipTracker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import { buildClarificationTurnNumber } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
+import { approveValuesForHostedModel } from "@/lib/agent/dataAgent/browser/approveValuesForHostedModel/approveValuesForHostedModel";
 import { createBrowserDataAgentHost } from "@/lib/agent/dataAgent/browser/createBrowserDataAgentHost";
 import { createPlaceholderRestoringHost } from "@/lib/agent/dataAgent/pagePrivacy/createPlaceholderRestoringHost/createPlaceholderRestoringHost";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
@@ -45,16 +46,19 @@ function _isOnDataExplorer(turn: DataAgentTurnOptions): boolean {
  * Bias-checks and records a question card the agent shows, then sets it in
  * the current turn's chat panel with its audit id. The turn number counts
  * the turn's card answers. A card whose turn went stale, or stopped being
- * the conversation's current turn, while its row was written is not set.
+ * the conversation's current turn, or was stopped while its row was
+ * written is not set.
  * The row stays.
  */
 async function _showQuestionCard(
   options: Readonly<{
     state: AgentConversationState;
     card: Omit<ChatClarifyRequest, "turnNumber">;
+    signal?: AbortSignal;
   }>,
 ): Promise<void> {
-  const { state, card } = options;
+  const { state, card, signal } = options;
+  signal?.throwIfAborted();
   const turn = state.turnRef.current;
   if (!_isTurnActive({ state, turn })) {
     return;
@@ -67,7 +71,7 @@ async function _showQuestionCard(
     workspaceId: turn.workspaceId,
     clarification,
   });
-  if (!_isTurnActive({ state, turn })) {
+  if (signal?.aborted || !_isTurnActive({ state, turn })) {
     return;
   }
   turn.chatPanelDispatch.setPendingClarification({
@@ -88,7 +92,11 @@ function _showQuery(
   }>,
 ): ReturnType<DataAgentHost["showQuery"]> {
   const { state, request } = options;
+  request.signal?.throwIfAborted();
   const turn = state.turnRef.current;
+  if (turn.abortSignal?.aborted) {
+    throw new DOMException("The run was stopped.", "AbortError");
+  }
   // A follow-up stops the old ask before it can replace the current turn.
   if (!_isTurnActive({ state, turn })) {
     return Promise.resolve({
@@ -130,6 +138,7 @@ function _isTurnActive(options: {
 async function _checkQueryIfActive(options: {
   state: AgentConversationState;
   sql: string;
+  signal?: AbortSignal;
 }) {
   const turn = options.state.turnRef.current;
   if (!_isTurnActive({ state: options.state, turn })) {
@@ -138,6 +147,7 @@ async function _checkQueryIfActive(options: {
   return checkQueryOnDevice({
     workspaceId: turn.workspaceId,
     sql: options.sql,
+    signal: options.signal,
   });
 }
 
@@ -151,11 +161,11 @@ function _guardHostForTurn(options: {
     isTurnActive: () => {
       return _isTurnActive({ state, turn: state.turnRef.current });
     },
-    readColumnValues: async (sql) => {
+    readColumnValues: async (sql, signal) => {
       if (!_isTurnActive({ state, turn: state.turnRef.current })) {
         return [];
       }
-      return host.readColumnValues(sql);
+      return host.readColumnValues(sql, signal);
     },
     askUser: async (request) => {
       if (!_isTurnActive({ state, turn: state.turnRef.current })) {
@@ -168,7 +178,12 @@ function _guardHostForTurn(options: {
       if (!_isTurnActive({ state, turn })) {
         return false;
       }
-      const isApproved = await host.approveValuesForModel(request);
+      // Read from this turn, so a user who signs in mid-chat is asked.
+      const isApproved = await approveValuesForHostedModel({
+        request,
+        workspaceId: turn.workspaceId,
+        userId: turn.currentUser?.id,
+      });
       return _isTurnActive({ state, turn }) && isApproved;
     },
   };
@@ -182,8 +197,8 @@ function _createBrowserHost(state: AgentConversationState): DataAgentHost {
     showQuery: (request) => {
       return _showQuery({ state, request });
     },
-    checkQuery: (sql) => {
-      return _checkQueryIfActive({ state, sql });
+    checkQuery: (sql, signal) => {
+      return _checkQueryIfActive({ state, sql, signal });
     },
     addDashboardBlock: (request) => {
       const turn = state.turnRef.current;
@@ -207,8 +222,8 @@ function _createBrowserHost(state: AgentConversationState): DataAgentHost {
         },
       });
     },
-    showQuestionCard: (card) => {
-      return _showQuestionCard({ state, card });
+    showQuestionCard: (card, signal) => {
+      return _showQuestionCard({ state, card, signal });
     },
   });
 }

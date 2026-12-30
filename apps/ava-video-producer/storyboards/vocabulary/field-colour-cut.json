@@ -2,7 +2,7 @@
   "version": 1,
   "id": "field-colour-cut",
   "title": "Field-colour cut",
-  "description": "Hard cuts that change the whole field colour, from a dark field to the accent and then to a light field, using a per-shot theme instead of a transition.",
+  "description": "Hard cuts that change the whole field colour, from a dark field to the accent and then to a light field, using a per-shot theme instead of a transition. The words of each field are there on its first frame.",
   "sourceNotes": [
     "Scene study extracted from the shot vocabulary film; an editorial example, not a claim about Avandar features.",
     "The count is fictional demonstration data."
@@ -25,7 +25,9 @@
       "props": {
         "lines": ["Cases, visits, facilities"],
         "fontSize": 84,
-        "revealAtFrame": 4
+        "revealMode": "cut",
+        "revealAtFrame": 0,
+        "lineStaggerFrames": 0
       }
     },
     {
@@ -49,7 +51,9 @@
         "lines": ["One model"],
         "emphasis": ["model"],
         "fontSize": 120,
-        "revealAtFrame": 2
+        "revealMode": "cut",
+        "revealAtFrame": 0,
+        "lineStaggerFrames": 0
       }
     },
     {
@@ -67,12 +71,13 @@
         "muted": "$atomic.swatch.slate300",
         "border": "$atomic.swatch.slate300",
         "card": "$white",
-        "brand-strong": "var(--brand)"
+        "brand-strong": "$colors.primary.6"
       },
       "props": {
         "label": "Districts reporting this week",
         "value": 42,
-        "countAtFrame": 4,
+        "settled": true,
+        "countAtFrame": 10,
         "countDurationInFrames": 30,
         "detail": "Fictional demonstration data"
       }

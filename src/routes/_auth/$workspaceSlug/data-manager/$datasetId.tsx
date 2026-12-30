@@ -32,5 +32,6 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const dataset = Route.useLoaderData();
-  return <DatasetMetaView dataset={dataset} />;
+  // Scope edit drafts and pending save callbacks to the loaded dataset.
+  return <DatasetMetaView key={dataset.id} dataset={dataset} />;
 }

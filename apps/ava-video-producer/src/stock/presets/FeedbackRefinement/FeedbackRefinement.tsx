@@ -1,9 +1,11 @@
-import { Motion } from "../../../motion";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ArtifactHeadingAndGuide } from "./ArtifactHeadingAndGuide";
-import { CurrentReviewRound } from "./CurrentReviewRound";
+import { FeedbackDraftCard } from "./FeedbackDraftCard";
 import { FinalArtifactCaption } from "./FinalArtifactCaption";
-import { getFeedbackStateFromInputAndFrame } from "./getFeedbackStateFromInputAndFrame";
+import { getClosingCaptionOpacity } from "./getClosingCaptionOpacity";
+import { getFeedbackCardFromSchedule } from "./getFeedbackCardFromSchedule";
+import { getFeedbackSchedule } from "./getFeedbackSchedule";
 import { ReviewNotes } from "./ReviewNotes";
 import { ReviewRoleBrackets } from "./ReviewRoleBrackets";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
@@ -14,51 +16,58 @@ type Props = GraphicProps & {
   input: Input;
 };
 
-/** Frames the whole study takes to fade in. */
-const INTRO_FRAMES = 20;
+/** The study fades in from its first cue and stands before the card leaves. */
+const INTRO = { cue: 12, frames: 16, mostFrames: 20 };
+
+function useIntroOpacity(frame: number): number {
+  const { scale, reveal } = GraphicThemeHooks.useGraphicMotion();
+  return getSteadyProgress({
+    frame,
+    from: INTRO.cue,
+    to: INTRO.cue + Math.min(scale(INTRO.frames), INTRO.mostFrames),
+    easing: reveal.easing,
+  });
+}
 
 /**
- * Authored feedback travels with a changing draft through sequential reviews.
+ * One draft goes out to a reviewer, comes back with a note and changes once
+ * it is back, for one round or two.
  */
 export function FeedbackRefinement({
   frame,
   input,
   accent,
-  id,
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const motion = GraphicThemeHooks.useGraphicMotion();
-  const state = getFeedbackStateFromInputAndFrame({ frame, input, motion });
+  const { rounds, roleLabels, showRoundLabels, showReviewTrail } = input;
+  const schedule = getFeedbackSchedule({ rounds, motion });
+  const card = getFeedbackCardFromSchedule({ frame, rounds, schedule, motion });
   return (
-    <g
-      opacity={Motion.ramp({
-        frame,
-        at: 12,
-        dur: motion.scale(INTRO_FRAMES),
-        easing: motion.reveal.easing,
-      })}
-    >
+    <g opacity={useIntroOpacity(frame)}>
       <ArtifactHeadingAndGuide input={input} atomic={atomic} tokens={tokens} />
       <ReviewRoleBrackets
-        labels={[input.roleLabels.author, input.roleLabels.reviewer]}
+        labels={[roleLabels.author, roleLabels.reviewer]}
         tokens={tokens}
       />
-      <CurrentReviewRound
-        input={input}
+      <FeedbackDraftCard
+        card={card}
         accent={accent}
-        id={id}
-        tokens={tokens}
-        state={state}
+        roundLabel={showRoundLabels ? rounds[card.roundIndex].label : undefined}
       />
       <FinalArtifactCaption
-        frame={frame}
-        input={input}
+        text={input.finalLabel}
+        opacity={getClosingCaptionOpacity({
+          frame,
+          hasTrail: showReviewTrail,
+          schedule,
+          motion,
+        })}
+        cardX={card.x}
         accent={accent}
-        motion={motion}
-        state={state}
       />
-      <ReviewNotes input={input} frame={frame} />
+      <ReviewNotes {...{ frame, input, schedule, motion }} cardX={card.x} />
     </g>
   );
 }

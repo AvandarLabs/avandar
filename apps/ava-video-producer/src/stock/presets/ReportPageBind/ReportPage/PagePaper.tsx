@@ -1,34 +1,48 @@
-import { Motion } from "../../../../motion";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { ReportPaper } from "../ReportPaper";
+import { getPageRoomBottom } from "../reportScene/getPageRoomBottom";
+import { CLEARANCE, PAPER_INSET } from "../reportScene/reportScene.constants";
+import type { ReportPagePose } from "../reportScene/getReportSceneFromLayout";
 import type { ReactNode } from "react";
 
 type Props = {
-  sectionId: string;
-  margins: number;
+  id: string;
+  pose: ReportPagePose;
+  height: number;
+  accent: string;
 };
-/** The paper growing its margins around the section. */
-export function PagePaper({ sectionId, margins }: Readonly<Props>): ReactNode {
+/** One page's sheet and the accent line that marks it as bound. */
+export function PagePaper({
+  id,
+  pose,
+  height,
+  accent,
+}: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <StockRect
-      data-page-paper={sectionId}
-      x={-16}
-      y={-8}
-      width={Motion.mix({
-        t: margins,
-        from: 740,
-        to: 800,
-      })}
-      height={Motion.mix({
-        t: margins,
-        from: 86,
-        to: 136,
-      })}
-      rx={scales.corner(tokens.corner.chip)}
-      fill={tokens.color.surface}
-      stroke={tokens.color.line}
-    />
+    <>
+      <ReportPaper
+        marker={{ "data-page-paper": id }}
+        box={{
+          x: -PAPER_INSET.x,
+          y: -PAPER_INSET.y,
+          width: pose.paperWidth,
+          height,
+        }}
+        radius={scales.corner(tokens.corner.chip)}
+      />
+      <SteadyShape
+        shape={{
+          kind: "path",
+          d: `M0 ${CLEARANCE}V${getPageRoomBottom(height) - PAPER_INSET.y / 2}`,
+        }}
+        profile={tokens.sketch.shape}
+        stroke={accent}
+        strokeWidth={scales.stroke(tokens.stroke.emphasis)}
+        opacity={pose.binding}
+      />
+    </>
   );
 }

@@ -58,7 +58,8 @@ export type TurnMessages = {
   questionLabel: string;
 };
 
-function _userModelContent(
+/** Normalizes internal view-change and discovery lines for model input. */
+export function getUserModelContentFromThreadMessage(
   options: Readonly<{
     metadata: Readonly<{ custom?: Record<string, unknown> }> | undefined;
     content: string;
@@ -74,7 +75,8 @@ function _userModelContent(
   return isViewChange ? ChatViewEvent.toModelContent(content) : content;
 }
 
-function _toHostedAssistantContent(
+/** Returns the hosted-safe representation of an assistant message's text. */
+export function getHostedAssistantContentFromThreadMessage(
   options: Readonly<{
     metadata: Readonly<{ custom?: Record<string, unknown> }> | undefined;
     text: string;
@@ -101,12 +103,19 @@ function _isEmptyCanceledAssistant(message: ThreadMessages[number]): boolean {
 
 /**
  * Removes status-proven empty canceled predecessor exchanges from the raw
- * branch supplied to `prepareTurnMessages`. Latest questions and partial
- * replies remain available for retry, with stored and displayed history intact.
+ * branch a turn starts with, so no model reads them again. Latest questions
+ * and partial replies remain available for retry, with stored and displayed
+ * history intact. A question no model received yet also stays, because the
+ * turn that overtook it is the first one that can answer it.
  */
 export function excludeCanceledExchanges(
-  messages: ThreadMessages,
+  options: Readonly<{
+    messages: ThreadMessages;
+    /** IDs of the user messages no model has received. */
+    unsentQuestionIds: ReadonlySet<string>;
+  }>,
 ): ThreadMessages {
+  const { messages, unsentQuestionIds } = options;
   const latestUser = messages.findLastIndex(propEq("role", "user"));
   let precedingUser = -1;
   const excluded = new Set<number>();
@@ -115,7 +124,10 @@ export function excludeCanceledExchanges(
       precedingUser = index;
       return;
     }
-    if (_isEmptyCanceledAssistant(message)) {
+    const question = messages[precedingUser];
+    const isUnsent =
+      question !== undefined && unsentQuestionIds.has(question.id);
+    if (!isUnsent && _isEmptyCanceledAssistant(message)) {
       excluded.add(index);
       if (precedingUser >= 0 && precedingUser !== latestUser) {
         excluded.add(precedingUser);
@@ -138,7 +150,7 @@ function _toApiMessages(
       }
       const content =
         options.isForHostedModel && threadMessage.role === "assistant"
-          ? _toHostedAssistantContent({
+          ? getHostedAssistantContentFromThreadMessage({
               metadata: threadMessage.metadata,
               text,
             })
@@ -154,7 +166,7 @@ function _toApiMessages(
         }),
         user: Model.make("ChatClientMessage", {
           role: "user" as const,
-          content: _userModelContent({
+          content: getUserModelContentFromThreadMessage({
             metadata: threadMessage.metadata,
             content,
           }),
@@ -217,7 +229,7 @@ export async function prepareTurnMessages(
     isAgentTurn: boolean;
   }>,
 ): Promise<TurnMessages> {
-  const messages = excludeCanceledExchanges(options.messages);
+  const { messages } = options;
   const apiMessages = _toApiMessages({
     messages,
     isForHostedModel: true,

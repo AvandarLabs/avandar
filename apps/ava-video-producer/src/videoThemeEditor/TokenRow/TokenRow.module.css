@@ -5,6 +5,15 @@
   padding-block: var(--atlas-space-12);
 }
 
+.tokenRowHasIssue {
+  background: var(--mantine-color-red-light, var(--atlas-color-danger-bg));
+  border: var(--atlas-border-1) solid
+    var(--mantine-color-red-outline, var(--atlas-color-danger-border));
+  border-radius: var(--atlas-radius-6);
+  margin-block: var(--atlas-space-4);
+  padding: var(--atlas-space-12);
+}
+
 /* Only non-text parts dim when inherited: chips, swatches, specimens, and previews. */
 .tokenRowInherited [data-inherit-dim] {
   opacity: var(--atlas-opacity-60);

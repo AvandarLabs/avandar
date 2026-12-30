@@ -108,9 +108,13 @@ test("ruled cut lines travel across the continuous slab before pieces separate",
       return match[0];
     });
   };
-  const before = cuts(38),
-    after = cuts(86);
-  assert.equal(before.length, DEFAULT_INPUT.workItems.length - 1);
+  // A cut is drawn from the frame the one before it is complete.
+  const starts = [38, 55];
+  const before = starts.map((frame, index) => {
+      return cuts(frame)[index];
+    }),
+    after = cuts(79);
+  assert.equal(after.length, DEFAULT_INPUT.workItems.length - 1);
   before.forEach((line, index) => {
     assert.equal(
       SvgAttributes.getNumberFromMarkup({ attributes: line, name: "x1" }),

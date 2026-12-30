@@ -46,8 +46,8 @@
   title: Frame-to-interface morph
   category: transitions
   description:
-    A conceptual query frame changes bounds and opens onto the actual product. Use measured
-    destination geometry.
+    An editorial excerpt of a filter opens onto the same filter in the product's read-only SQL
+    panel. Measure the excerpt and the panel separately.
   frames: 600
   path: explainers/study-frame-to-interface
   family: vocabulary
@@ -62,35 +62,71 @@
     - native scale
     - concept to product
   creativeDirection:
-    Begin with the illustrative SQL request, moving between its selected fields and
-    operation before returning to the wide diagram. Over 30 frames, expand the Query label into the
-    measured editor outline and reveal the scripted Explorer sequence after its lead-in. Let the
-    actual editor and result components remain at native scale through the longer inspection beat
-    for a precise, deliberate handoff.
+    Show a labeled excerpt of the saved query with its dataset and filter lines, then move
+    in and hold an outline around both. Retire the title before the 30-frame overlap, and open the
+    port over those lines on the whole query in the read-only SQL panel, so no line is repeated or
+    cut. Land the outline on the panel, clear it, and only then let the edit, the typing and the
+    re-run play as their own action. Keep the evidence badges in a rail that no native control uses.
   avoid:
-    The interface destination has not been measured, or the frame would obscure the control being
-    explained.
+    The excerpt says something the first native frame does not show, the interface destination has
+    not been measured, or the frame would obscure the control being explained.
   controls:
     - path: beats[].token.anchor
       label: Matched frame
-      description: Use measured product bounds for the destination outline.
+      description:
+        Author the outgoing bounds in the excerpt's own 960 by 600 units, and measure the native
+        panel on the stage for the incoming bounds.
+    - path: beats[].transition.opensOn
+      label: Morph opening
+      description:
+        Stage bounds the morph uncovers first. Cover the excerpt lines the native panel repeats, and
+        keep every edge between native lines so none is cut.
+    - path: beats[].content.segment.nativeInput
+      label: Native input
+      description:
+        Insert the dataset into the SQL editor in one step, and drop the pointer's hand once its
+        click removes a control.
+    - path: beats[].token.followsCamera
+      label: Frame follows camera
+      description:
+        Keep the outgoing bounds on the excerpt through the camera route, a theme's zoom limit or
+        layout, and camera motion off.
+    - path: beats[].token.appearBefore
+      label: Outline entrance
+      description: Frames before the overlap at which the outline starts to appear on the excerpt.
+    - path: beats[].token.labelFadeOutBy
+      label: Label exit
+      description: Beat frame from which the object's name is gone. Zero never draws it.
+    - path: beats[].token.outlineClearBy
+      label: Outline exit
+      description:
+        Clear the outline after it lands and before the next product action. A slower overlap moves
+        both later together.
+    - path: beats[].titleClearBefore
+      label: Title exit
+      description: Frames between the title's exit and the overlap that paints over it.
+    - path: evidenceRail
+      label: Evidence rail
+      description: Reserve measured stage bounds for the badges, away from native controls.
     - path: beats[].transition.kind
       label: Handoff treatment
       description: Choose morph for a shared frame and aperture for a bounded reveal.
     - path: beats[].content.segment
       label: Product interval
-      description: Choose a forward fixture interval within its adapter horizon.
+      description:
+        Choose a forward fixture interval within its adapter horizon. Start at 0 to include the
+        switch from the manual filter to SQL, and match the excerpt to that opening.
     - path: beats[].content.camera
       label: Camera route
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
+        Settle on the excerpt before its outline appears and hold there through the overlap.
         Coordinates use the 960 by 600 diagram stage.
 - id: aperture-detail
   title: Aperture into detail
   category: transitions
   description:
-    Reveal the next explanation through a bounded opening. Useful when moving from
-    structure to detail.
+    Open a circle on one object, pause while the detail inside is recognizable and its
+    surroundings are still visible, then uncover the whole explanation.
   frames: 456
   path: explainers/study-aperture-detail
   family: vocabulary
@@ -105,11 +141,13 @@
     - source columns
     - context preservation
   creativeDirection:
-    Establish the fictional Case network and inspect its central entity and
-    relationships before opening onto the source-to-attribute mapping. A 24-frame aperture from the
-    authored central origin connects the two eight-second diagram beats, followed by camera holds on
-    the source columns and corresponding attributes. Keep the reveal contained and the pace
-    explanatory so the mapping reads as a closer look at the model.
+    Establish the whole fictional Case network, push in gently, and settle on its central entity
+    before a brief accent ring marks it. The ring becomes the rim of a circle that opens on the
+    Case hub and pauses around the first mapped attributes while the named network nodes stay
+    visible outside it. As it opens the rest of the way, the camera pulls back until the whole
+    mapping is in the frame. Only the diagrams move. The outgoing title clears first, and the
+    incoming one appears whole in a still lane above them. Then trace the three source columns to
+    their attributes in order, check each on arrival, and hold the finished mapping still.
   avoid: The opening clips important labels, or several details need equal attention at once.
   controls:
     - path: beats[].transition.kind
@@ -117,22 +155,46 @@
       description: Use aperture to expose the incoming scene through a bounded opening.
     - path: beats[].transition.frames
       label: Reveal duration
-      description: Balance the opening with time to read the detail afterward.
+      description:
+        Balance the opening with time to read the detail afterward. The pause and the diagram's
+        release keep their place in a longer or shorter opening.
+    - path: beats[].transition.focus.on
+      label: Opening subject
+      description:
+        Name the point of the outgoing diagram that leads into the next scene. The opening stays on
+        it wherever a theme or the camera puts it. Coordinates use the 960 by 600 diagram stage.
+    - path: beats[].transition.focus
+      label: Pause around the detail
+      description:
+        Set the radius the circle holds, in the outgoing diagram's units, the part of the opening it
+        holds it for, and the accent ring that marks the subject. The radius is 300 units at most,
+        half the diagram's height, so some of the outgoing diagram stays visible outside it.
+    - path: beats[].content.clock
+      label: Held diagram
+      description:
+        Choose the still the opening uncovers and the beat frame that lets the diagram play on. It
+        never plays before the opening has finished. What the camera does by that frame fits the
+        opening, however fast a theme moves either.
+    - path: beats[].transition.titleFrom
+      label: Title swap
+      description:
+        Choose the part of the opening after which the incoming title appears, once the outgoing one
+        has cleared.
     - path: beats[].duration
       label: Detail hold
       description: Keep the revealed beat long enough to explain the relationship.
-    - label: Opening origin
-      path: beats[].transition.origin
-      description: Place the opening on the source idea that leads into the next scene.
     - path: beats[].content.camera
       label: Camera route
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
-        Coordinates use the 960 by 600 diagram stage.
+        Settle the subject before the circle opens on it, and start the next beat with its own detail
+        at the same place. Pull back while the circle opens, so that the last label is in the frame
+        when the overlap ends. Coordinates use the 960 by 600 diagram stage.
 - id: spatial-continuation
   title: Spatial continuation
   category: transitions
-  description: Continue across a shared horizontal space. Direction carries the relationship between the scenes.
+  description:
+    Move the view on to the right, from one finished diagram to the next, while the titles above
+    them stand still.
   frames: 456
   path: explainers/study-spatial-continuation
   family: vocabulary
@@ -142,16 +204,18 @@
     - horizontal travel
     - spatial continuity
     - directional transition
+    - still title
     - query subset
     - incremental cache
     - column requests
     - diagram sequence
   creativeDirection:
-    Show which fictional rows cross the source boundary, then continue horizontally
-    into the cache diagram that adds columns requested by a query. The 24-frame spatial transition
-    joins two eight-second beats, with quick camera moves separated by stable detail holds and a
-    return to the wide view. Preserve a clear sense of forward progression while giving the retained
-    rows and requested columns time to read.
+    Let two fictional rows pass a rule at the source and rest beside the query that asked for them.
+    Once they are read, both diagrams travel left together, edge to edge, so the view moves on to the
+    right. Blur only the fastest part of that move. Only the diagrams move. The outgoing title clears
+    first and the incoming one appears whole in a still lane above them. The cache that arrives waits
+    with its first request answered, then reads one missing column and adds it at the right without
+    moving the columns it holds.
   avoid: A travel direction would imply order or causality that the content does not support.
   controls:
     - path: beats[].transition.kind
@@ -160,23 +224,43 @@
     - path: beats[].transition.frames
       label: Travel duration
       description: Give the movement enough time to preserve orientation.
+    - path: beats[].transition.scope
+      label: What travels
+      description: Use body to move only the diagrams under still titles. Leave it out to move the whole frame.
+    - path: beats[].transition.blurWindow
+      label: Blurred part
+      description:
+        Set the part of the move that is blurred, taken around its fastest stretch, so both ends of
+        the move are sharp. Leave it out to blur the whole move.
+    - path: beats[].token.outlineClearBy
+      label: Question leaves
+      description:
+        Clear the box of the shared question before the move. Clear its words by the same frame with
+        labelFadeOutBy, or an empty box stays behind.
+    - path: beats[].content.clock
+      label: Held diagram
+      description:
+        Choose the still a diagram waits on and the beat frame that lets it play on. The next diagram
+        should wait until the move has finished.
     - path: beats[].duration
       label: Reading time
       description: Leave a stable hold before the next spatial move.
     - path: beats[].content.camera
       label: Camera route
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
-        Coordinates use the 960 by 600 diagram stage.
+        Push in just far enough to keep every row and the border in the frame, then hold through the
+        move. Coordinates use the 960 by 600 diagram stage.
 - id: occlusion-wipe
   title: Occlusion wipe
   category: transitions
-  description: Cover a scene boundary with a moving opaque edge, retaining an opaque background throughout.
+  description:
+    Cover one finished diagram with an opaque band and uncover the next, while the titles swap
+    whole in a still lane above it.
   frames: 456
   path: explainers/study-occlusion-wipe
   family: vocabulary
   sourceFilm: product-to-qetl
-  goodFor: Hide a scene boundary behind one opaque moving edge.
+  goodFor: Hide a scene boundary behind one opaque moving band.
   tags:
     - opaque wipe
     - occluded boundary
@@ -186,56 +270,72 @@
     - decision fork
     - scene change
   creativeDirection:
-    Introduce the Cases, Visits, and Facilities sources converging on query inputs,
-    then carry an opaque edge across the stage to reveal the execution-placement decision. Keep the
-    wipe to 24 frames between two eight-second diagram beats, allowing the camera to inspect the
-    source and destination details on either side. The effect should feel like a clean change of
-    explanatory subject while the local, source, and cloud alternatives remain explicitly
-    illustrative.
+    Show the Cases, Visits, and Facilities sources converging on query inputs inside one gentle
+    push that keeps every card whole, then hold the finished diagram still. Carry an opaque band
+    from left to right across both diagrams, with the seam hidden under it, so the band replaces
+    one picture with the other. The outgoing title clears before the band enters, and the incoming
+    one appears once the band has passed it. The decision fork waits behind the band and starts only
+    after it has left. It then follows the chosen branch to its outcome while the local, source, and
+    cloud alternatives remain explicitly illustrative.
   avoid: The viewer needs to compare both states simultaneously, or the cover hides the key evidence.
   controls:
     - path: beats[].transition.kind
       label: Boundary treatment
       description: Choose wipe for a moving opaque edge.
+    - path: beats[].transition.band
+      label: Band width
+      description: Widen the band for a heavier cover. The seam always runs under its middle.
     - path: beats[].transition.frames
-      label: Edge travel
-      description: Adjust the overlap without consuming the reading hold.
+      label: Band travel
+      description:
+        Adjust the crossing without consuming the reading hold. The incoming diagram and its camera
+        wait for the band to leave, however long it takes.
+    - path: beats[].content.clock
+      label: Held diagram
+      description:
+        Choose the still the band uncovers and the beat frame that lets the diagram play on. The
+        diagram and its camera wait for the band to leave.
+    - path: beats[].transition.titleFrom
+      label: Title swap
+      description:
+        Choose the part of the crossing after which the incoming title appears, once the band has
+        passed it.
     - path: beats[].duration
       label: Resolved hold
       description: Hold the incoming state once the wipe has cleared.
     - path: beats[].content.camera
       label: Camera route
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
+        Keep every input whole during the push, and keep both diagrams still while the band crosses.
         Coordinates use the 960 by 600 diagram stage.
 - id: graphic-match
   title: Aligned-layout dissolve
   category: transitions
   description:
-    Keep the editorial heading and stage layout aligned while a short opacity overlap
-    changes the explanatory diagrams.
+    Hold one title and one stage rectangle still while a short dissolve replaces a network of
+    names with a table of matching fields.
   frames: 456
   path: explainers/study-graphic-match
   family: vocabulary
   sourceFilm: ontology-motion
-  goodFor:
-    Keep attention within a shared editorial heading and stage layout while changing
-    explanatory content.
+  goodFor: Show one subject in two representations under a single title, without a jump of layout.
   tags:
     - aligned layout
     - cross dissolve
     - opacity overlap
     - stable heading
+    - one set of words
     - entity network
     - schema correspondence
     - gentle transition
   creativeDirection:
-    Introduce the fictional Case network, then dissolve into the source-column
-    mappings while retaining the editorial heading region and stage layout. Use the 24-frame opacity
-    overlap as a brief bridge between eight-second beats, with detail camera holds before returning
-    each diagram to its wide context. Aim for a gentle change of representation whose continuity
-    comes from the stable layout rather than matched object geometry.
-  avoid: Objects require a one-to-one geometric handoff, or the overlap makes diagram labels hard to read.
+    Build the fictional Case network, push in gently while its relationships are named, and return
+    to the wide view before the change. The title and the diagrams' rectangle stay exactly where
+    they are. The shapes of the finished table grow through a 24-frame overlap. The network's words
+    leave first and the table's words appear after them, so two sets are never read at once. Then
+    hold the whole table still. The continuity comes from the shared title and layout, not from
+    matched shapes.
+  avoid: The two diagrams need different titles, or objects need a one-to-one geometric handoff.
   controls:
     - path: beats[].transition.kind
       label: Layout overlap
@@ -244,15 +344,26 @@
         matching individual object geometry.
     - path: beats[].transition.frames
       label: Overlap duration
-      description: Keep the dissolve short enough to avoid layered text.
+      description: Keep the dissolve short. The change of words keeps its place in a longer one.
+    - path: beats[].transition.title
+      label: Held title
+      description: Use held to keep one title still across both beats. They need the same title and subtitle.
+    - path: beats[].transition.ink
+      label: Change of words
+      description:
+        Set the part of the overlap by which the old words are gone and the part from which the new
+        ones appear. The new ones cannot start before the old ones are gone.
+    - path: beats[].content.clock
+      label: Held diagram
+      description: Choose the finished still that the dissolve uncovers.
     - path: beats[].content.settleFrame
       label: Resolved stock state
       description: Choose a resolved source frame instead of its reset phase.
     - path: beats[].content.camera
       label: Camera route
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
-        Coordinates use the 960 by 600 diagram stage.
+        Return to the wide view before the overlap and start the next beat on that same view, so both
+        diagrams use one rectangle. Coordinates use the 960 by 600 diagram stage.
 - id: stepped-column-wipe
   title: Stepped column wipe
   category: transitions
@@ -276,12 +387,15 @@
     - outgoing drift
     - act break
   creativeDirection:
-    Open on a dark statement, then let eight columns rise left to right half a frame
-    apart onto a light field. Drop six columns from the top, right to left, onto a tilted
-    Explorer window whose camera starts a slow push. Close with twelve columns staggered a
-    frame and a half apart while that push keeps playing underneath, the outgoing shot
-    drifting left and blurring as the columns cover it. Each handover is short and crisp,
-    and the last one is the slow, layered exception.
+    Hold a dark statement still, then let eight columns rise left to right half a frame
+    apart onto a light field, whose words stand complete on the frame the last column
+    closes (f80). Drop six columns from the top, right to left, onto a tilted Explorer
+    window with its headline complete at f164, and keep it still to be read. Its camera
+    starts a slow push at f264. Close with twelve columns staggered a frame and a half
+    apart from f270 while that push keeps playing underneath, the outgoing shot drifting
+    left and blurring as the columns cover it. The last statement is complete at f294.
+    The columns are the only thing that moves when a wipe starts, and the last wipe is the
+    slow, layered exception.
   avoid:
     Two shots share a layout that a dissolve or cut would carry better, or the columns
     would slice through text the viewer is still reading.
@@ -313,6 +427,17 @@
     - path: transitionInFrames
       label: Wipe length
       description: The whole handover, including every column's stagger and rise.
+    - path: props.revealAtFrame
+      label: Words arrive
+      description:
+        The frame a statement stands complete. Set it to the wipe length, so no column
+        ever slices through a word.
+    - path: props.lineStaggerFrames
+      label: Line stagger
+      description: At 0 every line of a statement arrives on the same frame.
+    - path: props.headlines[].settled
+      label: Complete headline
+      description: The window's headline and note stand complete on their frame.
 - id: field-colour-cut
   title: Field-colour cut
   category: transitions
@@ -335,10 +460,11 @@
     - light field
     - rhythm
   creativeDirection:
-    Cut from a dark field naming the entities, to a single large word on the accent
-    field, to a light field where a fictional district count runs up. Every cut is
-    instant and each shot starts its own reveal on its first frames, so the colour change
-    carries the beat and nothing crossfades.
+    Cut from a dark field naming the entities, to two large words on the accent field
+    (f60), to a light field with a fictional district count (f120). The words of each
+    field are complete on its first frame, so colour and meaning change together and
+    nothing crossfades. The count waits ten frames, then only the number runs, from f130
+    to f160, and holds.
   avoid:
     The cuts would come faster than the viewer can read each field, or adjacent shots
     need a spatial relationship a cut would break.
@@ -359,6 +485,14 @@
       description:
         cut marks the hard cut as deliberate, so the frame gate accepts the jump in
         field brightness on that frame. It needs transitionInFrames set to 0.
+    - path: props.settled
+      label: Complete metric
+      description:
+        The card, name, number and note stand complete on the first frame. Without it
+        they enter one after another, the note after the count.
+    - path: props.countAtFrame
+      label: Count start
+      description: The frame the number starts to run. Leave time to read the card first.
 - id: fly-through
   title: Fly-through into colour
   category: transitions
@@ -454,8 +588,8 @@
   title: Action, signal, consequence
   category: compositing
   description:
-    An explanation emerges from a measured control after its action, then returns attention
-    to the source.
+    A choice in a control sends a signal to a calculation beside the interface, which answers with
+    its inputs and then with the total. An illustration of the consequence, and labeled as one.
   frames: 870
   path: explainers/study-causal-signal
   family: vocabulary
@@ -469,37 +603,63 @@
     - attribute mapping
     - sum aggregation
     - source spotlight
+    - growing line
+    - calculated result
+    - still diagram
   creativeDirection:
     Open with the relationship between identity, observations, and fields, then use a
-    30-frame wipe into the scripted attribute-mapping interface. Let the keyed case-and-visit detail
-    appear first, then time the source signal after the rule action and bring out the sum
-    explanation with a longer reading hold. Keep the measured control as the visual origin and
-    return attention there as the overlays retract, treating the arithmetic as an illustrative
-    explanation of the choice.
+    30-frame wipe into the scripted attribute-mapping interface. Let the keyed rows stand under the
+    form as context and take them away before the choice. Once Sum stands in the control, mark it and
+    bring in an empty calculation with an open port and an empty tile. A dashed line then leaves the
+    control, runs round the form, and reaches the port. The inputs answer on that frame, with the
+    missing one kept apart, and the total follows a moment later. Hold the finished picture for fifty
+    frames and clear it all before the next click. Every picture stands in its place and only fades, so
+    the line is the one thing that moves.
   avoid: The connector would claim a data flow or product behavior that has not been established.
   controls:
-    - path: beats[].content.source
+    - path: beats[].content.diagrams[].source
       label: Source bounds
-      description: Anchor the signal to the measured product region being explained.
+      description: Anchor the signal to the measured product region being explained. The line leaves its left or right edge.
     - path: beats[].content.signalAt
       label: Signal timing
-      description: Start after the action and leave at least 45 frames for the consequence.
+      description: Start after the action and leave at least 45 frames for the consequence. No line of a diagram may leave before it.
+    - path: beats[].content.diagrams[].connector
+      label: Signal line
+      description: Set the port's rectangle across the left or right edge of the card, the frame on which the line leaves the source, and the frame on which its tip arrives. The line passes the form on the port's side. Without it a line fades in along its whole way.
+    - path: beats[].content.diagrams[].payloadAt
+      label: Answer
+      description: Set the frame on which the picture appears on its empty card, at the signal's arrival or later.
+    - path: beats[].content.diagrams[].result
+      label: Calculated total
+      description: Author the words before the amount, a tile beside the card, and the frame on which it is filled. The amount and its unit are calculated from the picture's own inputs and cannot be typed.
+    - path: beats[].content.diagrams[].labelSide
+      label: Label beside the picture
+      description: Choose left for a card too low to hold the label above its picture, such as one under an open menu.
     - path: beats[].content.diagrams
       label: Explanatory sequence
       description: Author diagram cues in increasing beat-local time, beginning at zero.
     - path: beats[].content.diagrams[].overlay
-      label: Floating explanation
-      description: Set departure, return, and a settled rectangle clear of the relevant product controls.
-- id: field-grouping
-  title: Bracket a field group
+      label: Card and hold
+      description: Set the card's rectangle, clear of the controls, the menu and the pointer's path, and the frames on which it comes and goes. The finished picture stands for at least 12 frames before it fades.
+- id: focus-handoff
+  title: Focus without a connector
   category: compositing
-  description: Use a stable rough-notation bracket to group actual configuration controls. Draw once, then hold.
+  description:
+    Mark one control or bracket a field group while a quiet picture beside the interface explains it.
+    Useful when a line would imply a false data flow.
   frames: 870
-  path: explainers/study-field-grouping
+  path: explainers/study-focus-handoff
   family: vocabulary
   sourceFilm: ontology-composite
-  goodFor: Group several related configuration controls while preserving their original layout.
+  goodFor: Direct attention to an individual control or a group of related configuration controls while a separate diagram explains them.
   tags:
+    - focus spotlight
+    - attention handoff
+    - unconnected explanation
+    - measured region
+    - still diagram
+    - mapping controls
+    - contextual teaching
     - field group
     - bracket annotation
     - related controls
@@ -508,72 +668,42 @@
     - keyed join
     - sum rule
   creativeDirection:
-    Establish why a field needs a source and a rule, then wipe into the scripted
-    mapping form and draw a stable bracket around the measured control group. Show the keyed
-    case-and-visit detail briefly before holding the sum explanation below the controls, keeping the
-    form at native scale throughout the 24-second composite beat. Use the bracket and brief circle
-    annotation as restrained teaching marks that group the controls without drawing a causal
-    connector.
-  avoid: The controls are unrelated, or a bracket would cover their labels or input values.
-  controls:
-    - path: beats[].content.source
-      label: Group bounds
-      description: Measure a rectangle around the exact controls in the group.
-    - path: beats[].content.effect
-      label: Annotation style
-      description: Use bracket to group controls without asserting a data connection.
-    - path: beats[].content.annotations
-      label: Measured annotations
-      description: Choose a seeded mark, measured native rectangle, and draw/hold/retract interval.
-    - path: beats[].content.diagrams[].overlay
-      label: Floating explanation
-      description: Set departure, return, and a settled rectangle clear of the relevant product controls.
-- id: focus-handoff
-  title: Focus without a connector
-  category: compositing
-  description:
-    Mark the active product region while a separate diagram explains it. Useful when a line
-    would imply a false data flow.
-  frames: 870
-  path: explainers/study-focus-handoff
-  family: vocabulary
-  sourceFilm: ontology-composite
-  goodFor: Direct attention to one product region while a separate diagram explains it.
-  tags:
-    - focus spotlight
-    - attention handoff
-    - unconnected explanation
-    - measured region
-    - floating diagram
-    - mapping controls
-    - contextual teaching
-  creativeDirection:
     Move from the short configuration thesis into the full scripted mapping
-    interface, marking the measured source region while its explanation floats below. The keyed
-    relationship detail appears briefly before the longer sum-rule hold, with timed bracket and
-    circle annotations supporting the focus treatment throughout the composite beat. Keep attention
-    moving between control and explanation without a connecting line so the sequence feels guided
-    while leaving the surrounding interface readable.
+    interface and leave it alone until its rows have moved. Circle the chosen mode while the finished
+    keyed rows stand below the form, then clear the stage for the click, the menu and the choice of
+    Sum. Mark the rule ten frames before its picture arrives, hold the finished sum for fifty frames,
+    and take both away before the next click. Each picture stands in one place on its own card and
+    only fades, so attention moves between control and explanation without a connecting line. For a
+    group, widen the marked region to hold its related controls.
   avoid: A connector is required to explain a verified causal path, or the selected area is ambiguous.
   controls:
-    - path: beats[].content.source
-      label: Focus bounds
-      description: Choose the smallest measured region that makes the point readable.
     - path: beats[].content.effect
       label: Focus treatment
-      description: Use focus when a line would imply an unsupported flow.
+      description: Use focus to dim everything around the marked region, or bracket to outline it by hand with nothing dimmed. Neither draws a connector.
+    - path: beats[].content.diagrams[].source
+      label: Marked region
+      description: Choose the smallest measured region that contains the relevant control or group, or null for a picture that marks nothing. In this form, x=502, y=226, width=822, height=105 holds the mode selector and the aggregation rule in the spotlight. For the outline use y=233 and height=107, so its line runs between the controls.
+    - path: beats[].content.diagrams[].focusAt
+      label: Mark before the picture
+      description: Set the beat frame from which the region is marked, for a viewer who should find the control before reading about it. It comes before the picture's own start.
+    - path: beats[].content.diagrams[].pose
+      label: Still picture
+      description: Keep it on still beside controls the viewer must see used. The picture then stands on its card from its first frame and only fades. Without it the picture travels out of the region and back.
+    - path: beats[].content.diagrams[].clock
+      label: Picture's own time
+      description: Choose which moment of the picture is shown, counted from its start. Hold 150 with release 0 shows the finished picture throughout.
+    - path: beats[].content.diagrams[].overlay
+      label: Card and hold
+      description: Set the card's rectangle, clear of the controls, the menu and the pointer's path, and the frames on which it comes and goes. The entry and exit frames are the lengths of its two fades, with at least 12 frames between them.
     - path: beats[].content.annotations
       label: Measured annotations
-      description: Choose a seeded mark, measured native rectangle, and draw/hold/retract interval.
-    - path: beats[].content.diagrams[].overlay
-      label: Floating explanation
-      description: Set departure, return, and a settled rectangle clear of the relevant product controls.
+      description: Choose a seeded mark, measured native rectangle, and draw/hold/retract interval. The bracket treatment already outlines the marked region, so it needs no bracket of its own.
 - id: teaching-underline
   title: A restrained teaching underline
   category: compositing
   description:
-    Underline one takeaway with a fixed seed and frame-driven progress. Keep the rest of
-    the typography still.
+    A short statement stands still to be read. Then one hand-drawn line runs under its
+    takeaway, and nothing else moves.
   frames: 402
   path: explainers/study-teaching-underline
   family: vocabulary
@@ -588,19 +718,33 @@
     - reading pause
     - workload fit
   creativeDirection:
-    Present two short thesis cards about fitting infrastructure to the work,
-    emphasizing one takeaway phrase on each with a deterministic drawn underline. Give each card
-    seven seconds and connect them with an 18-frame dissolve while the supporting typography remains
-    still. Keep the gesture quiet and editorial so the viewer reads the argument before dwelling on
-    its emphasized conclusion.
+    Present two short statements about fitting infrastructure to the work, each with one
+    takeaway in the largest type. Show every word from the first frame and give the viewer about
+    three seconds to read. Then draw a single line under the takeaway from left to right in 21
+    frames, as thick as the letters' strokes and clear of the letters that hang low, and hold it.
+    Give each statement seven seconds. In the 18-frame dissolve between them, let the old words
+    and their line leave together, keep the stage empty for five frames, and only then bring in
+    the new words, so that two statements are never read at once.
   avoid: Several phrases compete for emphasis, or the underline would be mistaken for an interactive link.
   controls:
     - path: beats[].content.emphasis
       label: Takeaway phrase
-      description: Choose the single phrase to receive the underline.
+      description: Choose the single phrase to receive the underline. A phrase of several rows gets a line under each, one after the other.
     - path: beats[].content.lines
       label: Supporting statement
       description: Keep the supporting lines readable and factually bounded.
+    - path: beats[].content.leads
+      label: Largest text
+      description: Set it to emphasis to give the takeaway the largest type. Without it the supporting lines are larger.
+    - path: beats[].content.settled
+      label: Whole from the start
+      description: Show the title and every word from the first frame of the statement. Without it the lines enter one after another.
+    - path: beats[].content.underline
+      label: Drawing length
+      description: Set drawFrames to the number of frames the line takes at normal tempo. It always starts on frame 95 of the statement, and has to be finished well before the statement leaves.
+    - path: beats[].transition.ink
+      label: Change of words
+      description: Set the parts of the overlap by which the old words are gone and after which the new ones appear.
     - path: beats[].duration
       label: Reading hold
       description: Allow time to read the statement after the emphasis resolves.
@@ -650,7 +794,7 @@
   title: Record to relationships
   category: compositions
   description: Begin with an actual record, then expand into the relationships that explain its fields.
-  frames: 756
+  frames: 450
   path: explainers/study-record-to-relationships
   family: vocabulary
   sourceFilm: product-to-ontology
@@ -664,26 +808,43 @@
     - source mapping
     - conceptual provenance
   creativeDirection:
-    Begin with an 18-second scripted Case inspection so the record and
-    related-observation fixture values are readable before the explanation changes. A 24-frame
-    dissolve introduces a conceptual route from Record through Field, Mapping, and Source to Value,
-    with brief camera travel between held details. Finish on the wide graph for an analytical,
-    traceable explanation of the field structure.
-  avoid: The graph introduces relationships that are not supported by the record or declared fixtures.
+    Open on the scripted case list, click one case, and hold its details long enough to
+    read one derived value and the case ID under it. Before the picture changes, name the case on a
+    tag that then stands still to the end. A 24-frame dissolve takes the interface and its words away
+    before the words of the diagram come. The route then walks from the case through the field and its
+    rule to each related observation, and ends on the sum the interface showed. Hold the finished
+    route with its summary, the value and the tag.
+  avoid:
+    The graph introduces relationships that are not supported by the record or declared fixtures, or
+    the route leaves out an observation the value counts.
   controls:
     - path: beats[].content.segment
       label: Record interval
       description: Begin with the relevant visible record state.
+    - path: beats[].token.anchor
+      label: Record tag
+      description:
+        Name the record on both beats in the same place, clear of the interface's text and of the
+        diagram.
+    - path: beats[].token.appearBefore
+      label: Record tag arrival
+      description: Bring the tag in shortly before the first beat ends, so it is read before the picture changes.
     - path: beats[].transition.frames
       label: Explanation reveal
       description: Use a short transition into the relationship explanation after the record has been read.
+    - path: beats[].transition.ink
+      label: Word handoff
+      description: End the interface's words before the diagram's words start, so the two are never read together.
     - path: beats[].content.request
       label: Relationship explanation
       description: Provide complete stock inputs that agree with the displayed record.
+    - path: beats[].content.presentation
+      label: Route summary
+      description: Defer it to show the whole route once its last step is done. Leave it out for a summary that grows.
     - path: beats[].content.camera
-      label: Camera route
+      label: Camera push
       description:
-        Hold on a detail, travel quickly to the next, then restore the wide context.
+        Push in gently at most, and keep every node and its words inside the picture.
         Coordinates use the 960 by 600 diagram stage.
 - id: controls-and-meaning
   title: Controls and their meaning
@@ -729,7 +890,8 @@
   kind: scene
   description:
     A headline column beside a product still in a 3D tilted window that scrolls, changes
-    through a carousel, pushes in, and rests in a tall box with a secondary window.
+    through a carousel, pushes in, and rests in a tall box, where one list row is outlined
+    and a secondary window shows its record.
   frames: 390
   path: vocabulary/tilted-window
   family: vocabulary
@@ -747,10 +909,12 @@
     - secondary window
   creativeDirection:
     Whip an Import preview in from the right and jump it down the page in two quick
-    scroll steps. Slide a Maps still in over it as the headline changes, cut to a second
-    map, then push the window-only camera in while the headline stays put. Cut to a light
-    field where a Cases list rests in the tall box and a record detail whips in beside it
-    in the same plane. Keep the fictional-data footnote visible under every still.
+    scroll steps until its save button stands clear of the edge. Take the headline away
+    just before a Maps still slides in over it, then bring the next headline in with the
+    map. Cut to a second map and push the window-only camera in while the headline stays
+    put. Cut to a light field where a Cases list and its headline already stand in full.
+    Outline one row of the list, then whip in a close view of that row's record in the
+    same plane. Keep the fictional-data footnote visible under every still.
   avoid:
     The window would hold live product UI, which belongs in an unscaled avandar shot, or
     the headline needs more than three short lines.
@@ -760,6 +924,14 @@
       description:
         One to three short lines per entry. A later entry replaces the earlier one at
         its atFrame.
+    - path: props.headlines[].until
+      label: Headline end
+      description:
+        Take a headline away on this frame, so the column is empty while the window
+        changes.
+    - path: props.headlines[].settled
+      label: Settled headline
+      description: Paint the headline in full on its frame, for a shot that opens on a cut.
     - path: props.windows[].swap
       label: Carousel change
       description: Slide brings the next still in on top from the right; cut swaps at once.
@@ -771,12 +943,27 @@
       description:
         Jump a still that is taller than its window to each offset, a fraction of its
         height.
+    - path: props.windows[].highlight
+      label: Outlined part
+      description:
+        Outline one part of a still from its atFrame, in fractions of the picture, so
+        the outline follows the picture when the window moves.
     - path: props.camera
       label: Window camera
       description: Zoom keys anchored inside the window. The headline never moves.
     - path: props.secondary
       label: Secondary window
       description: A smaller still in the same plane, placed in canvas fractions, that whips in at its frame.
+    - path: props.secondary.region
+      label: Shown part
+      description:
+        The part of the still to show, in fractions of the picture, so small interface
+        text can fill the window.
+    - path: props.secondary.bounded
+      label: Bounded arrival
+      description:
+        Set true to move the second window only forward and never past its place, also
+        under a theme curve that backs off or swings past.
     - path: props.windowBox
       label: Window box
       description: Default leaves room above and below; tall reaches near the frame edges.
@@ -925,12 +1112,13 @@
       label: Footnote
       description: Keep Fictional demonstration data visible unless the figures are sourced.
 - id: window-entrances
-  title: Window entrances
+  title: Product window entrances
   category: entrances-and-reveals
   kind: scene
   description:
-    Four ways a tilted window arrives - a whip revealed through rising columns, a
-    full-bleed pull-back into the tall box, a pair from both sides, and a flip-split pair.
+    Four ways a tilted window arrives, each named from its first frame - a whip revealed
+    through rising columns, a full-bleed pull-back into the tall box, a pair from both
+    sides, and a joined pair that flips in and then splits.
   frames: 460
   path: vocabulary/window-entrances
   family: vocabulary
@@ -946,15 +1134,22 @@
     - from the sides
     - flip-split
   creativeDirection:
-    Whip an Explorer still in from the right while four columns rise from its bottom
-    edge to reveal it. Cut to a dashboard filling the frame with no tilt, hold, then ease
-    it back into the tall box as the headline appears. On a light field, slide two windows
-    in from opposite edges with horizontal blur. Finish with two dashboard stills flipping
-    in from edge-on and splitting apart.
+    Name each entrance in the same quiet place from the first frame of its shot. Whip an
+    Explorer still in from the right while four columns rise from its bottom edge to reveal
+    it. Cut to a dashboard filling the frame with no tilt, hold, then ease it back into the
+    tall box with its whole chart in view. On a light field, slide two windows in from
+    opposite edges and label them as they land. Finish with two dashboard stills that turn
+    in slowly from edge-on as one card, meet along a single seam, and only then part and take
+    their labels.
   avoid:
     A full-bleed pull-back starts on a bright still over a dark field with a fast ease,
     which dims the frame in one step, or a pair entrance is used on a single window.
   controls:
+    - path: props.chapter
+      label: Shot name
+      description:
+        One line of up to 20 characters in a fixed place at the bottom left, complete on the
+        shot's first frame.
     - path: props.enter.kind
       label: Entrance
       description: Whip and pull-back enter a single window; from-sides and flip-split enter a pair.
@@ -965,13 +1160,36 @@
       label: Stepped reveal
       description: Clip a whipping window to columns rising from its bottom edge for the first frames.
     - path: props.enter.ease
-      label: Pull-back ease
-      description: inOut starts gently, which keeps a bright still from dimming the frame at once.
+      label: Pull-back and flip ease
+      description:
+        inOut starts gently, which keeps a bright still from dimming the frame at once, or a
+        turning pair from lighting it up again right after a cut.
+    - path: props.enter.atFrame
+      label: Entrance start
+      description:
+        When the window sets out. From both sides also takes a frame below 0, which opens the
+        shot with both windows already on their way in.
+    - path: props.enter.split
+      label: Split
+      description: When the joined card parts and for how long. It never parts before its turn ends.
+    - path: props.enter.labelsAtFrame
+      label: Pair labels
+      description: The frame both window labels appear.
+    - path: props.enter.bounded
+      label: Bounded sides
+      description:
+        Set true so two windows from both sides never pass their places or meet, also
+        under a theme curve that backs off or swings past.
+    - path: props.showPairMetrics
+      label: Pair numbers
+      description:
+        Set false to leave out both counters and stat lines when no source backs the
+        figures. The labels stay.
     - path: props.windowBox
       label: Landing box
       description: Tall is the box a full-bleed pull-back lands in.
 - id: typography-reveals
-  title: Typography line reveals
+  title: Typography reveals
   category: entrances-and-reveals
   kind: scene
   description:
@@ -1065,8 +1283,8 @@
   category: entrances-and-reveals
   kind: scene
   description:
-    An editorial diagram with item lists inside corner-tick frames and parallel arrowless
-    edges carrying packets both ways.
+    Two parts of a system send packets to each other on parallel lines, one at a time.
+    Then one result goes on to a third card, and every arrival is marked on its card.
   frames: 210
   path: vocabulary/graph-packets
   family: vocabulary
@@ -1077,22 +1295,32 @@
   tags:
     - graph diagram
     - travelling packets
+    - arrival marks
     - parallel edges
     - arrowless edges
     - node items
     - corner ticks
   creativeDirection:
     Wipe the heading in, then stage three cards - fictional sources, the workspace with
-    its entities, and a dashboard card. Draw three parallel plain lines between the first
-    two, send packets across them, one travelling back, then send a final packet along the
-    arrowed edge to the dashboard. Label the whole diagram as illustrative.
+    its entities, and a dashboard card - and let every word stand before the first packet
+    leaves. Send one packet to the workspace, one back to the sources and one more to the
+    workspace, each on its own plain line and each after the one before has arrived. Then
+    send a final packet along the arrowed edge to the dashboard and hold its arrival. Label
+    the whole diagram as illustrative.
   avoid:
     The packets would read as measured telemetry, or the cards need automatic layout
     rather than authored positions.
   controls:
     - path: props.edges[].packets
       label: Packets
-      description: Each window sends a dot along the edge, forward or in reverse.
+      description:
+        Each window sends a packet along the edge, forward or in reverse. It arrives on
+        the last frame of its window.
+    - path: props.packetStyle
+      label: Packet style
+      description:
+        ringed draws larger packets with a rim and a short tail, marks each arrival on its
+        card and sets labels beside their lines. dot draws small plain dots.
     - path: props.edges[].offset
       label: Parallel offset
       description: Shift edges between the same cards sideways so they run in parallel.

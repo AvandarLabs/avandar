@@ -30,6 +30,7 @@ export function GisAppFeatureDrawer(props: Readonly<Props>): ReactNode {
         feature={app.selectedFeature}
         cluster={app.selectedCluster}
         layer={app.selectedLayer}
+        categoryValueNames={app.categoryValueNames}
         canvasRef={canvasRef}
         mapRef={app.mapInstance.mapRef}
         onRowClick={app.onRowClick}

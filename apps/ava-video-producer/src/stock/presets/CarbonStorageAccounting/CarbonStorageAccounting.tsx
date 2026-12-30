@@ -1,18 +1,17 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { CarbonAccounting } from "./CarbonAccounting";
-import { CarbonBoundaryLabel } from "./CarbonBoundaryLabel/CarbonBoundaryLabel";
-import { CarbonDecisionActionLabel } from "./CarbonDecisionActionLabel/CarbonDecisionActionLabel";
-import { CarbonDecisionActorLabel } from "./CarbonDecisionActorLabel/CarbonDecisionActorLabel";
-import { CarbonPhysical } from "./CarbonPhysical";
+import { CarbonAccounting } from "./CarbonAccounting/CarbonAccounting";
+import { CarbonHeader } from "./CarbonHeader";
+import { CarbonPhysical } from "./CarbonPhysical/CarbonPhysical";
 import { DEFAULT_INPUT } from "./CarbonStorageAccounting.fixtures";
-import { CarbonStorageAccountingDisclaimerLabel } from "./CarbonStorageAccountingDisclaimerLabel/CarbonStorageAccountingDisclaimerLabel";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./CarbonStorageAccounting.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
+
 /**
- * Physical retained mass and signed CO2e accounting share an explicit boundary.
+ * A captured batch splits at a valve into what returns to the air and what is
+ * stored. The account beside it takes the operations off what is stored, in
+ * its own unit.
  */
 export function CarbonStorageAccounting({
   input = DEFAULT_INPUT,
@@ -21,34 +20,9 @@ export function CarbonStorageAccounting({
 }: Readonly<Props>): ReactNode {
   return (
     <g>
-      <g data-boundary>
-        <CarbonBoundaryLabel input={input} />
-        <FitText
-          text={input.boundary.periodLabel}
-          x={50}
-          y={78}
-          width={860}
-          fontSize={14}
-          maxLines={2}
-          breakLongWords
-          normalizeWhitespace
-        />
-        <FitText
-          text={input.boundary.includedActivities}
-          x={50}
-          y={110}
-          width={860}
-          fontSize={14}
-          maxLines={2}
-          breakLongWords
-          normalizeWhitespace
-        />
-      </g>
-      <CarbonDecisionActorLabel input={input} />
-      <CarbonDecisionActionLabel input={input} />
+      <CarbonHeader input={input} />
       <CarbonPhysical {...{ input, frame, accent }} />
-      <CarbonAccounting {...{ input, frame, accent }} />
-      <CarbonStorageAccountingDisclaimerLabel input={input} />
+      <CarbonAccounting {...{ input, frame }} />
     </g>
   );
 }

@@ -1,10 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { ContinuityThemePlans } from "../../continuity/ContinuityThemePlans/ContinuityThemePlans";
+import { hasProductShotsInStoryboard } from "../../storyboard/hasProductShotsInStoryboard/hasProductShotsInStoryboard";
+import { FontReadinessGate } from "../../textMetrics/loading/FontReadinessGate";
 import { VideoThemeProvider } from "../../videoTheme/VideoThemeProvider/VideoThemeProvider";
 import { VideoThemeSnapshots } from "../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { assertTextFitReport } from "../textFit/assertTextFitReport";
+import { getFilmTextFitReport } from "../textFit/getFilmTextFitReport";
 import { FilmPicture } from "./FilmPicture";
 import type { Film } from "../showcase.types";
-import type { ReactNode } from "react";
 
 type Props = {
   film: Film;
@@ -33,14 +36,23 @@ export function FilmComposition({
         }
       : film;
   }, [film]);
+  useMemo(() => {
+    assertTextFitReport(getFilmTextFitReport({ film }));
+  }, [film]);
   return (
-    <VideoThemeProvider
-      source={VideoThemeSnapshots.toSource({
-        snapshot: film.theme,
-        overrideIds: [film.id],
-      })}
+    <FontReadinessGate
+      needsProductFonts={Boolean(
+        film.plan && hasProductShotsInStoryboard(film.plan),
+      )}
     >
-      <FilmPicture film={themedFilm} withAudio={withAudio} />
-    </VideoThemeProvider>
+      <VideoThemeProvider
+        source={VideoThemeSnapshots.toSource({
+          snapshot: film.theme,
+          overrideIds: [film.id],
+        })}
+      >
+        <FilmPicture film={themedFilm} withAudio={withAudio} />
+      </VideoThemeProvider>
+    </FontReadinessGate>
   );
 }

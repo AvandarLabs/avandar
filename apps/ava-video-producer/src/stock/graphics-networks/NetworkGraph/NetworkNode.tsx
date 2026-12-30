@@ -15,6 +15,10 @@ export function NetworkNode(options: Readonly<Props>): ReactNode {
       frame={options.frame}
       index={options.i}
       accent={options.accent}
+      fit={{
+        slotIdPrefix: `nodes.${options.i}`,
+        fieldPrefix: ["nodes", options.i],
+      }}
       size={options.i === 0 ? "xl" : "sm"}
       active={
         options.i === 0

@@ -51,7 +51,9 @@ shapes:
 - declaration files, by `**/*.d.ts`;
 - tool entry points, listed by exact path or a narrow glob: Oxlint and
   Stylelint plugin entries, Playwright global setup and teardown, React Email
-  templates and Avandar plugin entries.
+  templates and Avandar plugin entries;
+- a bundler alias target that stands in for a package whose default export
+  its importers read, listed by exact path: the video producer's Knex shim.
 
 Each entry point is listed on its own, so other files near one, such as
 email helpers in a subfolder, are still reported. The override is the

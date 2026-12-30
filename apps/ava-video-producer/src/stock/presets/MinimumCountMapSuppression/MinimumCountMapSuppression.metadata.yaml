@@ -17,22 +17,24 @@ prompt:
   id: motionAtlas.minimum-count-map-suppression.prompt
   message:
     React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-50 show only the aggregate-count sheet inside a local analysis boundary, with no
-    individual points. Frames 51-105 apply a threshold shutter cell by cell. Frames
-    106-139 copy only permitted count labels to a public map and use distinct symbols
-    for suppressed, zero and missing states. Hold at frames 140-165; fade to the same
-    opaque ground at frames 166-179 for an editorial loop.
+    This is schematic local geography with no real basemap. Frames 0-11 reveal the
+    headings. From frame 12 a local panel shows aggregate counts only, each cell with
+    its own gate, next to the release rule and a key of three signs. Frames 44-70 shut
+    or open every gate. At frame 71 the public cells appear with standing signs for
+    suppressed, zero and missing. Permitted counts leave their gates, travel under
+    their own row and land from frame 90, four frames apart. Hold at frames 114-165;
+    fade to the same opaque ground at frames 166-179 for an editorial loop.
 creativeDirection:
   id: motionAtlas.minimum-count-map-suppression.creativeDirection
   message:
     React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-50 show only the aggregate-count sheet inside a local analysis boundary, with no
-    individual points. Frames 51-105 apply a threshold shutter cell by cell. Frames
-    106-139 copy only permitted count labels to a public map and use distinct symbols
-    for suppressed, zero and missing states. Hold at frames 140-165; fade to the same
-    opaque ground at frames 166-179 for an editorial loop.
+    This is schematic local geography with no real basemap. Frames 0-11 reveal the
+    headings. From frame 12 a local panel shows aggregate counts only, each cell with
+    its own gate, next to the release rule and a key of three signs. Frames 44-70 shut
+    or open every gate. At frame 71 the public cells appear with standing signs for
+    suppressed, zero and missing. Permitted counts leave their gates, travel under
+    their own row and land from frame 90, four frames apart. Hold at frames 114-165;
+    fade to the same opaque ground at frames 166-179 for an editorial loop.
 intent:
   id: motionAtlas.minimum-count-map-suppression.intent
   message: Keep release thresholds distinct from zero and missing observations.
@@ -89,28 +91,30 @@ notFor:
       structural and numeric rules without natural-language classification.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 11
     description:
       id: motionAtlas.minimum-count-map-suppression.beat.0
-      message: Reveal the schematic study.
-  - startFrame: 13
-    endFrame: 50
+      message: Reveal the headings of the schematic study.
+  - startFrame: 12
+    endFrame: 43
     description:
       id: motionAtlas.minimum-count-map-suppression.beat.1
-      message: Show aggregate cells within the local analysis boundary.
-  - startFrame: 51
-    endFrame: 105
+      message:
+        Show local aggregate cells with undecided gates, the release rule and the
+        key of the public signs.
+  - startFrame: 44
+    endFrame: 70
     description:
       id: motionAtlas.minimum-count-map-suppression.beat.2
-      message: Apply threshold shutters to positive small-count cells.
-  - startFrame: 106
-    endFrame: 139
+      message: Shut the gate of every positive count below the rule and open the others.
+  - startFrame: 71
+    endFrame: 113
     description:
       id: motionAtlas.minimum-count-map-suppression.beat.3
       message:
-        Copy only released counts and zero to the public map, preserving suppression
-        and missing symbols.
-  - startFrame: 140
+        Show public cells with standing signs, while released counts travel under
+        their row and land in their own cell.
+  - startFrame: 114
     endFrame: 165
     description:
       id: motionAtlas.minimum-count-map-suppression.beat.4

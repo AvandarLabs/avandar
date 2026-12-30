@@ -1,51 +1,65 @@
 import { PersonGlyph } from "../../../primitives/PersonGlyph/PersonGlyph";
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getDonorTrayFromInputAndFrame } from "../getDonorTrayFromInputAndFrame";
+import { TRAY } from "../fundingStage.constants";
 import { DonorArm } from "./DonorArm";
-import type { Input } from "../PooledDonorAllocation.schema";
+import type { FundingLook } from "../fundingLook/useFundingLook";
+import type { DonorColumn } from "../fundingPlan/getDonorColumnsFromInput";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; donorIndex: number };
-/** The contributor's hand tips a small supported stack into the shared tray. */
+const TRAY_Y = TRAY.creditY + TRAY.drop;
+/** The donor, under the high end of the tray. */
+const PERSON = { size: 26, aside: 3, y: 188, shoulder: 186 };
+/** The edge at the hand that keeps the credits on the tray. */
+const RIM = 6;
+
+type Props = {
+  column: DonorColumn;
+  donorIndex: number;
+  /** From level at 0 to tipped at 1. */
+  tip: number;
+  look: FundingLook;
+};
+
+/** A donor, who lifts one end of the tray until the credits slide off it. */
 export function DonorTray({
-  input,
-  frame,
+  column: { handX, side, length },
   donorIndex,
+  tip,
+  look,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const tray = getDonorTrayFromInputAndFrame({
-    input,
-    frame,
-    donorIndex,
-    motion,
-  });
-  const length = (input.contributions[donorIndex].credits - 1) * 32;
-  const rightX = tray.x - 20 + (length + 40) * tray.cosine;
-  const rightY = tray.y + (length + 40) * tray.sine + 22;
+  const { shape: profile } = GraphicThemeHooks.useGraphicTokens().sketch;
+  const angle = tip * TRAY.tipped;
+  const end = {
+    x: handX + side * length * Math.cos(angle),
+    y: TRAY_Y + length * Math.sin(angle),
+  };
+  const personX = handX + side * PERSON.aside;
   return (
     <g>
       <PersonGlyph
-        x={tray.x - 24}
-        y={164}
-        size={26}
-        color={tokens.color.textMuted}
+        x={personX}
+        y={PERSON.y}
+        size={PERSON.size}
+        color={look.person}
       />
       <g data-donor-tray={donorIndex}>
-        <SketchedShape
+        <SteadyShape
           shape={{
             kind: "path",
-            d: `M${tray.x - 20} ${tray.y + 16} L${tray.x - 20} ${tray.y + 22} L${rightX} ${rightY} L${rightX} ${rightY - 6}`,
+            d: `M${handX} ${TRAY_Y - RIM} L${handX} ${TRAY_Y} L${end.x} ${end.y}`,
           }}
-          profile={tokens.sketch.shape}
-          fill="none"
-          stroke={tokens.color.inactive}
-          strokeWidth={scales.stroke(tokens.stroke.default)}
+          profile={profile}
+          stroke={look.frame}
+          strokeWidth={look.lines.tray}
         />
       </g>
-      <DonorArm tray={tray} donorIndex={donorIndex} />
+      <DonorArm
+        donorIndex={donorIndex}
+        hand={{ x: handX, y: TRAY_Y }}
+        shoulder={{ x: personX - side * 6, y: PERSON.shoulder + 3 }}
+        look={look}
+      />
     </g>
   );
 }

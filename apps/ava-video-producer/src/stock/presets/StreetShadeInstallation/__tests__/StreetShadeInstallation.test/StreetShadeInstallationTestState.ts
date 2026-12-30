@@ -17,7 +17,8 @@ export type AssertConcentratedInstallationsTileTheirLeftOptions = {
   right: number;
   width: number;
   footprint: RegExpMatchArray[number];
-  index: number;
+  /** The top of the bar the footprint lies on. */
+  groundY: number;
 };
 
 /** Inputs consumed by the corresponding rendered assertions. */
@@ -52,32 +53,27 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>) {
-  const total = input.zones.reduce((sum, zone) => {
-    return sum + zone.areaM2;
-  }, 0);
-  const shaded =
-    input.zones.reduce((sum, zone) => {
-      return sum + zone.existingShadeM2;
-    }, 0) +
-    input.installations.reduce((sum, item) => {
-      return sum + item.addedShadeM2;
-    }, 0);
+  const { copy, decision, zones, installations } = input;
+  const isAfter = (cue: number) => {
+    return frame >= cue;
+  };
   return [
-    input.copy.map,
+    copy.map,
     input.referenceCondition,
-    input.decision.actorLabel,
-    input.decision.actionLabel,
-    input.copy.existing,
-    input.copy.added,
-    input.copy[input.decision.stage],
-    ...input.zones.map(prop("label")),
-    ...input.installations.map(prop("label")),
-    ...(input.showAreaBalance
+    decision.actorLabel,
+    decision.actionLabel,
+    copy.existing,
+    ...zones.map(prop("label")),
+    ...(isAfter(30)
+      ? [copy.added, copy[decision.stage], ...installations.map(prop("label"))]
+      : []),
+    ...(isAfter(95) ? [copy.shaded, copy.unshaded] : []),
+    ...(isAfter(105) && input.showAreaBalance
       ? [
-          `${input.copy.shaded}: ${shaded} + ${input.copy.unshaded}: ${total - shaded} = ${total} ${input.copy.unit}`,
+          `Total across ${zones.length} ${zones.length === 1 ? "site" : "sites"}`,
         ]
       : []),
-    input.copy.disclaimer,
+    copy.disclaimer,
   ];
 }
 

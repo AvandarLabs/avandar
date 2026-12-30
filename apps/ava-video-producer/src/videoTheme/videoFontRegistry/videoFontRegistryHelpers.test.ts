@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { prop } from "@avandar/utils";
-import { VideoFonts } from "./VideoFonts";
+import { VIDEO_FONT_IDS, VIDEO_FONT_REGISTRY, VideoFonts } from "./VideoFonts";
 
 const PUBLIC_DIRECTORY = fileURLToPath(
   new URL("../../../public", import.meta.url),
@@ -30,6 +30,17 @@ test("every font file in public/fonts is registered", async () => {
     files.sort(),
     VideoFonts.listBundledVideoFonts().map(prop("file")).sort(),
   );
+});
+
+test("every registered font states whether its spacing is proportional or monospace", () => {
+  VIDEO_FONT_IDS.forEach((fontId) => {
+    assert.ok(
+      ["proportional", "monospace"].includes(
+        VIDEO_FONT_REGISTRY[fontId].spacing,
+      ),
+      `${fontId} has no valid spacing`,
+    );
+  });
 });
 
 test("a registered stack maps back to its font id", () => {

@@ -3,8 +3,8 @@ import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
 import { type AssertCountTokensTravelActualTagOptions } from "./SpatialGridBinningTestState";
 
 /**
- * Asserts count tokens travel from actual fixed observations to distinct
- * visible cell-ledger slots.
+ * Asserts count tokens travel from actual fixed observations to the seat of
+ * their box.
  */
 export function assertCountTokensTravelActualTag({
   tag,
@@ -27,8 +27,8 @@ export function assertCountTokensTravelActualTag({
   assert.notEqual(
     SvgAttributes.getNumberFromMarkup({
       attributes: travel[index],
-      name: "cx",
+      name: "cy",
     }),
-    SvgAttributes.getNumberFromMarkup({ attributes: hold[index], name: "cx" }),
+    SvgAttributes.getNumberFromMarkup({ attributes: hold[0], name: "cy" }),
   );
 }

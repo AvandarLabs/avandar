@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.stratified-spatial-sample.description
   message:
-    A schematic sampling frame separates into named geographic strata. Authored
-    sampling sites lift from each stratum while unsampled eligible sites remain visible
-    underneath.
+    A map is divided into named parts, each with its own texture and number of
+    sites. Part by part, the selected sites are ringed on the map and in a list
+    and measured against the sites of that part only.
 category:
   id: motionAtlas.stratified-spatial-sample.category
   message: spatial sample selection
@@ -16,17 +16,19 @@ useWhen:
 prompt:
   id: motionAtlas.stratified-spatial-sample.prompt
   message:
-    Open on a complete field of eligible site markers. Thin boundaries divide the
-    frame into supplied strata, then selected markers rise onto short sampling stems
-    without leaving their coordinates. Hold each stratum's selected count over its
-    eligible-site denominator.
+    Divide the map into its parts first, each with a texture, a name and its
+    number of sites, while all numbered sites look alike. Then give every part
+    one turn. Ring its selected sites on the map, ring their rows, and turn its
+    number of sites into a fraction of just these. End on the selected, the
+    eligible and the other sites together.
 creativeDirection:
   id: motionAtlas.stratified-spatial-sample.creativeDirection
   message:
-    Open on a complete field of eligible site markers. Thin boundaries divide the
-    frame into supplied strata, then selected markers rise onto short sampling stems
-    without leaving their coordinates. Hold each stratum's selected count over its
-    eligible-site denominator.
+    Divide the map into its parts first, each with a texture, a name and its
+    number of sites, while all numbered sites look alike. Then give every part
+    one turn. Ring its selected sites on the map, ring their rows, and turn its
+    number of sites into a fraction of just these. End on the selected, the
+    eligible and the other sites together.
 intent:
   id: motionAtlas.stratified-spatial-sample.intent
   message: Make the supplied selection and its geographic sampling frame visible together.
@@ -85,17 +87,22 @@ aliases:
     message: sampling frame
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 39
     description:
       id: motionAtlas.stratified-spatial-sample.beat.0
-      message: Show all eligible sites and draw the supplied strata during frames 18–36.
-  - startFrame: 36
-    endFrame: 107
+      message: Divide the map into named parts, each with its texture and its
+        number of sites, while all sites look alike.
+  - startFrame: 40
+    endFrame: 103
     description:
       id: motionAtlas.stratified-spatial-sample.beat.1
-      message: Raise selected markers onto stems while their coordinate anchors remain fixed.
-  - startFrame: 108
+      message:
+        Give each part one turn. Ring its selected sites on the map and in
+        the list, then show their share of its own sites.
+  - startFrame: 104
     endFrame: 179
     description:
       id: motionAtlas.stratified-spatial-sample.beat.2
-      message: Hold every stratum denominator, including any stratum with zero selected sites.
+      message:
+        Hold the selected, the eligible and the other sites together through
+        the shared fade.

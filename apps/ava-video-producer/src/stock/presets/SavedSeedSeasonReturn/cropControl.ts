@@ -100,6 +100,6 @@ export const CROP_CONTROL: StockControl = {
   help: {
     id: "motionAtlas.saved-seed-season-return.controls.crop.help",
     message:
-      "Names one crop and supplies all material quantities. Current use equals harvest minus reserved seed. Remaining seed equals reserved seed minus recorded storage loss minus sown seed. No future harvest is calculated. label 1..24 characters; symbol grain or bean; unitLabel 1..12 characters; finite quantities 0..10000 with at most two decimal places in one common mass unit; harvestQuantity > 0; 0 <= reservedQuantity <= harvestQuantity; 0 <= storageLossQuantity <= reservedQuantity; 0 <= sownQuantity <= reservedQuantity - storageLossQuantity; reject inconsistent values rather than clamp; derived balances use exact decimal arithmetic",
+      "Names one crop and supplies all material quantities. The unit is written after every quantity, also while its seed is carried. Current use equals harvest minus reserved seed. Remaining seed equals reserved seed minus recorded storage loss minus sown seed. No future harvest is calculated. label 1..24 characters; symbol grain or bean; unitLabel 1..12 characters; finite quantities 0..10000 with at most two decimal places in one common mass unit; harvestQuantity > 0; 0 <= reservedQuantity <= harvestQuantity; 0 <= storageLossQuantity <= reservedQuantity; 0 <= sownQuantity <= reservedQuantity - storageLossQuantity; reject inconsistent values rather than clamp; derived balances use exact decimal arithmetic",
   },
 };

@@ -1,141 +1,130 @@
-import { createAbortError } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createAbortError";
-import { createAgentAskRecord } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKind/getAgentTurnKind";
+import { abortCurrentTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/abortCurrentTurn";
+import { createAgentAskRecord } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/getAgentTurnKindHelpers/getAgentTurnKindHelpers";
 import { isTurnKept } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/isTurnKept";
 import { TurnOwnershipTracker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import type {
   DataAgentConversation,
   DataAgentTurnOptions,
+  RecordConversationAskOptions,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
-function _bindTurnAbortController(options: {
+function _isAbortError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    error.name === "AbortError"
+  );
+}
+
+function _toStoppedAskError(turn: Readonly<DataAgentTurnOptions>): unknown {
+  if (turn.abortSignal?.aborted && turn.abortSignal.reason !== undefined) {
+    return turn.abortSignal.reason;
+  }
+  return new DOMException("The run was stopped.", "AbortError");
+}
+
+/**
+ * Gives the turn's ask its own cancellation. It aborts when the turn is
+ * stopped, and when a newer turn claims the workspace. `release` runs once
+ * the ask settles, and lets a newer turn that was waiting for it go on.
+ */
+function _bindAskCancellation(options: {
   conversation: DataAgentConversation;
   turn: DataAgentTurnOptions;
-}): { controller: AbortController; cleanup: () => void } {
+}): { signal: AbortSignal; release: () => void } {
   const { conversation, turn } = options;
   const controller = new AbortController();
-  let settle!: () => void;
-  const settled = new Promise<void>((resolve) => {
-    settle = resolve;
-  });
-  conversation.activeTurnController = controller;
+  const { promise: settled, resolve: settle } = Promise.withResolvers<void>();
+  conversation.activeAskController = controller;
   turn.turnCancelSignal = controller.signal;
   const onAbort = (): void => {
-    controller.abort();
-    if (conversation.turnRef.current === turn) {
-      conversation.lastShownQuery = undefined;
-      conversation.stoppedTurn = turn;
-      conversation.dataAgent.agent.abort();
-    }
+    abortCurrentTurn({ conversation, reason: turn.abortSignal?.reason });
   };
+  turn.abortSignal?.addEventListener("abort", onAbort, { once: true });
   const unbindClaim = TurnOwnershipTracker.bindTurnClaimRevocation({
     turn,
     settled,
     revoke: () => {
-      conversation.lastShownQuery = undefined;
-      conversation.stoppedTurn = turn;
-      controller.abort();
-      conversation.dataAgent.agent.abort();
+      abortCurrentTurn({ conversation });
     },
   });
-  turn.abortSignal?.addEventListener("abort", onAbort, { once: true });
   return {
-    controller,
-    cleanup: () => {
+    signal: controller.signal,
+    release: () => {
       unbindClaim();
       settle();
       turn.abortSignal?.removeEventListener("abort", onAbort);
-      if (conversation.activeTurnController === controller) {
-        conversation.activeTurnController = undefined;
+      if (conversation.activeAskController === controller) {
+        conversation.activeAskController = undefined;
       }
     },
   };
 }
 
-function _recordAskResult(options: {
-  conversation: DataAgentConversation;
-  turn: Readonly<DataAgentTurnOptions>;
-  isKept: boolean;
-}): void {
-  const { conversation, turn, isKept } = options;
-  if (conversation.turnRef.current === turn) {
+function _countTranscriptMessages(conversation: DataAgentConversation): number {
+  return conversation.dataAgent.agent.state.messages.length;
+}
+
+/**
+ * Records an ask the agent took. An ask that was stopped before then leaves
+ * the last record, and the recap still owed, as they were.
+ */
+function _recordLastAsk(
+  options: Readonly<{
+    conversation: DataAgentConversation;
+    turn: Readonly<DataAgentTurnOptions>;
+    isKept: boolean;
+    previousLength: number;
+  }>,
+): void {
+  const { conversation, turn, isKept, previousLength } = options;
+  const reachedAgent = _countTranscriptMessages(conversation) > previousLength;
+  if ((isKept || reachedAgent) && conversation.turnRef.current === turn) {
     conversation.lastAsk = createAgentAskRecord({
       apiMessages: turn.apiMessages,
       isKept,
     });
-  }
-}
-
-type CommitRetainedRecapOptions = {
-  conversation: DataAgentConversation;
-  turn: Readonly<DataAgentTurnOptions>;
-  completed: boolean;
-  initialLength: number;
-  signal: AbortSignal;
-};
-
-function _commitRetainedRecap(options: CommitRetainedRecapOptions): void {
-  const { conversation, turn, completed, initialLength, signal } = options;
-  const promptRemains =
-    completed ||
-    conversation.dataAgent.agent.state.messages.length > initialLength;
-  if (
-    !signal.aborted &&
-    promptRemains &&
-    conversation.turnRef.current === turn
-  ) {
     conversation.hasCommittedInitialRecap = true;
     conversation.initialRecapPrefix = undefined;
   }
 }
 
-type RecordConversationAskOptions<Reply> = {
-  conversation: DataAgentConversation;
-  turn: Readonly<DataAgentTurnOptions>;
-  ask: (signal: AbortSignal) => Promise<Reply>;
-};
-
-function _createAskRecorder(
-  options: Pick<RecordConversationAskOptions<unknown>, "conversation" | "turn">,
-): (isKept: boolean) => void {
-  const record = (isKept: boolean): void => {
-    _recordAskResult({ ...options, isKept });
-  };
-  if (options.turn.abortSignal?.aborted) {
-    record(false);
-    throw createAbortError();
-  }
-  return record;
-}
-
-/** Runs `ask` and records whether the reply was kept on the conversation. */
+/**
+ * Returns a conversation's reply and whether it belongs to a kept turn.
+ * Used by `askConversationDataAgent` to await a settled ask and discard
+ * results and failures from stopped, stale, or overtaken turns.
+ */
 export async function recordConversationAsk<Reply>(
   options: Readonly<RecordConversationAskOptions<Reply>>,
-): Promise<Reply> {
+): Promise<{ reply: Reply; isKept: boolean }> {
   const { conversation, turn } = options;
-  const record = _createAskRecorder(options);
-  const bound = _bindTurnAbortController({ conversation, turn });
-  const initialLength = conversation.dataAgent.agent.state.messages.length;
-  let completed = false;
+  const previousLength = _countTranscriptMessages(conversation);
+  const cancellation = _bindAskCancellation({ conversation, turn });
+  // Publish the ask before awaiting it so successors wait through recording.
+  const ask = options.ask(cancellation.signal).then(
+    (reply) => {
+      const kept = isTurnKept({ conversation, turn });
+      _recordLastAsk({ conversation, turn, isKept: kept, previousLength });
+      (kept ? options.onKept : options.onDiscarded)?.();
+      return { reply, isKept: kept };
+    },
+    (error: unknown) => {
+      _recordLastAsk({ conversation, turn, isKept: false, previousLength });
+      options.onDiscarded?.();
+      if (!isTurnKept({ conversation, turn }) && !_isAbortError(error)) {
+        throw _toStoppedAskError(turn);
+      }
+      throw error;
+    },
+  );
+  conversation.activeAsk = ask;
   try {
-    const reply = await options.ask(bound.controller.signal);
-    completed = true;
-    if (turn.abortSignal?.aborted) {
-      record(false);
-      throw createAbortError();
-    }
-    record(isTurnKept({ conversation, turn }));
-    return reply;
-  } catch (error) {
-    record(false);
-    throw error;
+    return await ask;
   } finally {
-    _commitRetainedRecap({
-      conversation,
-      turn,
-      completed,
-      initialLength,
-      signal: bound.controller.signal,
-    });
-    bound.cleanup();
+    cancellation.release();
+    if (conversation.activeAsk === ask) {
+      conversation.activeAsk = undefined;
+    }
   }
 }

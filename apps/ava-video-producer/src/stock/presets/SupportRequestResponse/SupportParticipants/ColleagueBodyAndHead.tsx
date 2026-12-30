@@ -15,6 +15,7 @@ type Props = {
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   colleagueX: number;
+  handX: number;
 };
 
 /** Renders the colleague body and head in authored paint order. */
@@ -26,6 +27,7 @@ export function ColleagueBodyAndHead(options: Readonly<Props>): ReactNode {
         y={330}
         size={76}
         color={options.tokens.color.accentAlt}
+        omittedArms={options.handX < options.colleagueX ? "left" : "right"}
       />
       <circle
         cx={

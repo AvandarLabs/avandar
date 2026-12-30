@@ -58,7 +58,7 @@ vi.mock(
 );
 
 vi.mock(
-  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock",
+  "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock",
   () => {
     return { addAgentDashboardBlock: addAgentDashboardBlockMock };
   },
@@ -196,6 +196,25 @@ describe("createConversationAgentHost question cards", () => {
     );
   });
 
+  it("sets no card when the run stops while its audit row is written", async () => {
+    const audit = Promise.withResolvers<string>();
+    recordClarificationShownMock.mockReturnValueOnce(audit.promise);
+    const turn = makeAgentTurn("dashboard");
+    const controller = new AbortController();
+    const card = createConversationAgentHost(makeAgentState(turn)).askUser({
+      ...CHOICE,
+      signal: controller.signal,
+    });
+
+    controller.abort();
+    audit.resolve("audit-1");
+    await card;
+
+    expect(
+      turn.chatPanelDispatch.setPendingClarification,
+    ).not.toHaveBeenCalled();
+  });
+
   it("sets no card when the turn went stale while its row was written", async () => {
     let isStale = false;
     const turn = makeAgentTurn("dashboard", {
@@ -234,7 +253,7 @@ describe("createConversationAgentHost question cards", () => {
     ).not.toHaveBeenCalled();
   });
 
-  it("bias-checks the question the user reads, with real values restored", async () => {
+  it("records the restored clarification question the user reads", async () => {
     await createConversationAgentHost(
       makeAgentStateWithKings(makeAgentTurn("dashboard")),
     ).askUser({

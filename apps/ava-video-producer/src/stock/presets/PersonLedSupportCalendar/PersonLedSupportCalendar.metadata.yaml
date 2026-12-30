@@ -16,21 +16,23 @@ useWhen:
 prompt:
   id: motionAtlas.person-led-support-calendar.prompt
   message:
-    Open on a tabletop weekly planner between two people, with existing commitments
-    already occupying time cells. The worker places a proposed support appointment
-    across an occupied cell; the participant lifts it into the explicitly agreed free
-    cell. The worker follows the participant's placement with an agreement mark. Hold
-    the unchanged commitments, moved appointment and participant's goal together before
-    the shared exit envelope.
+    Open on a weekly planner between two people, with existing commitments already
+    occupying time cells and the support appointment waiting beside it as a dashed
+    chip. The worker brings the chip to the side of an occupied cell and the
+    participant takes its tab. The participant lifts it along the free lane above the
+    grid and down into the agreed cell, where it stays dashed until the worker answers.
+    Then it turns solid and the agreement appears in one frame. Hold the unchanged
+    commitments, the moved appointment and the participant's goal together.
 creativeDirection:
   id: motionAtlas.person-led-support-calendar.creativeDirection
   message:
-    Open on a tabletop weekly planner between two people, with existing commitments
-    already occupying time cells. The worker places a proposed support appointment
-    across an occupied cell; the participant lifts it into the explicitly agreed free
-    cell. The worker follows the participant's placement with an agreement mark. Hold
-    the unchanged commitments, moved appointment and participant's goal together before
-    the shared exit envelope.
+    Open on a weekly planner between two people, with existing commitments already
+    occupying time cells and the support appointment waiting beside it as a dashed
+    chip. The worker brings the chip to the side of an occupied cell and the
+    participant takes its tab. The participant lifts it along the free lane above the
+    grid and down into the agreed cell, where it stays dashed until the worker answers.
+    Then it turns solid and the agreement appears in one frame. Hold the unchanged
+    commitments, the moved appointment and the participant's goal together.
 intent:
   id: motionAtlas.person-led-support-calendar.intent
   message: Show that support is scheduled around the person's stated commitments.
@@ -88,24 +90,30 @@ aliases:
     message: support plan
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 23
     description:
       id: motionAtlas.person-led-support-calendar.beat.0
       message:
-        The worker carries the proposal to the initially conflicting cell during frames
-        12 through 36.
-  - startFrame: 36
-    endFrame: 107
+        Hold the existing commitments, the participant's goal and the proposed visit as
+        a dashed chip beside the grid.
+  - startFrame: 24
+    endFrame: 51
     description:
       id: motionAtlas.person-led-support-calendar.beat.1
       message:
-        The participant reaches the proposal, carries it to the agreed free cell during
-        frames 52 through 100, then releases it.
-  - startFrame: 108
-    endFrame: 179
+        The worker brings the chip to rest beside the occupied commitment by frame 36.
+        The participant has its tab in hand from frame 40.
+  - startFrame: 52
+    endFrame: 119
     description:
       id: motionAtlas.person-led-support-calendar.beat.2
       message:
-        The worker reaches the agreement annotation by frame 120 and writes its mark
-        through 132. Hold every unchanged commitment, the sole moved appointment and the
-        goal.
+        The participant moves the chip up, along the lane above the grid and down into
+        the agreed cell by frame 100. It is still a dashed proposal.
+  - startFrame: 120
+    endFrame: 179
+    description:
+      id: motionAtlas.person-led-support-calendar.beat.3
+      message:
+        The worker's hand reaches the chip at frame 120. It turns solid as the agreement
+        appears, and both hold beside every unchanged commitment.

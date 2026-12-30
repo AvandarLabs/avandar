@@ -1,8 +1,15 @@
-import { execFileSync } from "node:child_process";
+import { propEq } from "@avandar/utils";
+import { DashboardParsers } from "$/models/Dashboard/Dashboard";
 import { expect, test } from "./fixtures/e2e.fixture";
+import { makeAddBlockStream } from "./helpers/agentDashboardStreams";
 import { signInWithEmailPassword } from "./helpers/auth";
+import { buildScreenshotPath } from "./helpers/buildScreenshotPath";
+import { deleteDatasetFixture } from "./helpers/deleteDatasetFixture";
+import { deleteMapsByIds } from "./helpers/deleteMapsByIds";
 import { openAgentChat } from "./helpers/openAgentChat";
+import { seedAvaMap } from "./helpers/seedAvaMap";
 import { deleteDashboardsByIds, seedDashboard } from "./helpers/seedDashboard";
+import { seedDatasetForMap } from "./helpers/seedDatasetForMap";
 import {
   createSupabaseAdminClient,
   getWorkspaceIdBySlug,
@@ -17,100 +24,13 @@ import { LONG_WAIT, MEDIUM_WAIT } from "./helpers/timeouts";
  * Confirm, and the saved dashboard shows the block.
  */
 
-const CHART_SQL = `SELECT 'California' AS "state", 42 AS "cases"`;
-
-/** `.temp/<branch>/<file>`, with the branch kebab-cased. */
-function _buildScreenshotPath(fileName: string): string {
-  const branch = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
-    encoding: "utf8",
-  }).trim();
-  const directory = branch
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `.temp/${directory}/${fileName}`;
-}
-
-/** Pi `streamProxy` events for one add_dashboard_block call. */
-function _addBlockStream(dashboardName: string): string {
-  const usage = {
-    input: 10,
-    output: 5,
-    cacheRead: 0,
-    cacheWrite: 0,
-    totalTokens: 15,
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-  };
-  const toolCall = {
-    type: "toolCall",
-    id: "call-1",
-    name: "add_dashboard_block",
-    arguments: {
-      dashboard: dashboardName,
-      block: {
-        kind: "DataViz",
-        prompt: "Cases by state",
-        sql: CHART_SQL,
-        vizType: "bar",
-      },
-      summary: `A cases chart is ready to add to ${dashboardName}.`,
-    },
-  };
-  const events = [
-    { type: "start" },
-    {
-      type: "toolcall_start",
-      contentIndex: 0,
-      id: "call-1",
-      toolName: "add_dashboard_block",
-    },
-    { type: "toolcall_end", contentIndex: 0, toolCall },
-    { type: "done", reason: "toolUse", usage },
-  ];
-  return events
-    .map((event) => {
-      return `data: ${JSON.stringify(event)}\n\n`;
-    })
-    .join("");
-}
-
-/** Pi `streamProxy` events for one rename_dashboard call. */
-function _renameDashboardStream(options: {
-  callId: string;
-  dashboardName: string;
-  title: string;
-}): string {
-  const usage = {
-    input: 10,
-    output: 5,
-    cacheRead: 0,
-    cacheWrite: 0,
-    totalTokens: 15,
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-  };
-  const toolCall = {
-    type: "toolCall",
-    id: options.callId,
-    name: "rename_dashboard",
-    arguments: { dashboard: options.dashboardName, title: options.title },
-  };
-  const events = [
-    { type: "start" },
-    {
-      type: "toolcall_start",
-      contentIndex: 0,
-      id: options.callId,
-      toolName: "rename_dashboard",
-    },
-    { type: "toolcall_end", contentIndex: 0, toolCall },
-    { type: "done", reason: "toolUse", usage },
-  ];
-  return events
-    .map((event) => {
-      return `data: ${JSON.stringify(event)}\n\n`;
-    })
-    .join("");
-}
+type ParsedMapBlockProps = {
+  mapId?: string;
+  heightPx?: number;
+  showLegend?: boolean;
+  isInteractive?: boolean;
+  view?: { type?: string };
+};
 
 test.describe("agent dashboard blocks", () => {
   test("adds a chart to a named dashboard after the user confirms", async ({
@@ -129,11 +49,11 @@ test.describe("agent dashboard blocks", () => {
       window.localStorage.setItem("avandar:data-agent", "on");
     });
     await page.route(
-      "**/functions/v1/chat/*/agent/data-agent-v7/api/stream",
+      "**/functions/v1/chat/*/agent/data-agent-v9/api/stream",
       async (route) => {
         await route.fulfill({
           contentType: "text/event-stream",
-          body: _addBlockStream(dashboardName),
+          body: makeAddBlockStream({ dashboardName }),
         });
       },
     );
@@ -165,7 +85,7 @@ test.describe("agent dashboard blocks", () => {
         timeout: MEDIUM_WAIT,
       });
       await page.screenshot({
-        path: _buildScreenshotPath("agent-dashboard-card.png"),
+        path: buildScreenshotPath("agent-dashboard-card.png"),
       });
       await card.getByRole("button", { name: "Confirm" }).click();
 
@@ -185,14 +105,14 @@ test.describe("agent dashboard blocks", () => {
         timeout: LONG_WAIT,
       });
       await page.screenshot({
-        path: _buildScreenshotPath("agent-dashboard-saved.png"),
+        path: buildScreenshotPath("agent-dashboard-saved.png"),
       });
     } finally {
       await deleteDashboardsByIds({ admin, dashboardIds });
     }
   });
 
-  test("persists the new dashboard name and title only after the user confirms a rename", async ({
+  test("adds a saved Map block to a named dashboard only after the user confirms", async ({
     page,
     e2eWorkerDb,
   }) => {
@@ -202,34 +122,17 @@ test.describe("agent dashboard blocks", () => {
       supabaseAdminClient: admin,
       slug: workspaceSlug,
     });
-    const dashboardName = `Agent rename ${crypto.randomUUID().slice(0, 6)}`;
-    const cancelledTitle = "Should Not Persist";
-    const confirmedTitle = "Confirmed Renamed Dashboard";
+    const dashboardName = `Map target ${crypto.randomUUID().slice(0, 6)}`;
+    const mapName = `Origins ${crypto.randomUUID().slice(0, 6)}`;
+    const datasetName = `Requests ${crypto.randomUUID().slice(0, 6)}`;
     const dashboardIds: string[] = [];
-    let streamTurn = 0;
+    const mapIds: string[] = [];
+    let seededDatasetId: string | undefined;
+    const capturedStreamUrls: string[] = [];
 
     await page.addInitScript(() => {
       window.localStorage.setItem("avandar:data-agent", "on");
     });
-    await page.route(
-      "**/functions/v1/chat/*/agent/data-agent-v7/api/stream",
-      async (route) => {
-        streamTurn += 1;
-        const body =
-          streamTurn === 1
-            ? _renameDashboardStream({
-                callId: "call-rename-1",
-                dashboardName,
-                title: cancelledTitle,
-              })
-            : _renameDashboardStream({
-                callId: "call-rename-2",
-                dashboardName,
-                title: confirmedTitle,
-              });
-        await route.fulfill({ contentType: "text/event-stream", body });
-      },
-    );
 
     try {
       const dashboardId = await seedDashboard({
@@ -239,6 +142,36 @@ test.describe("agent dashboard blocks", () => {
         name: dashboardName,
       });
       dashboardIds.push(dashboardId);
+      const sourceDataset = await seedDatasetForMap({
+        admin,
+        workspaceId,
+        ownerEmail: primaryUser.email,
+        name: datasetName,
+      });
+      seededDatasetId = sourceDataset.id;
+      const mapId = await seedAvaMap({
+        admin,
+        workspaceId,
+        ownerEmail: primaryUser.email,
+        name: mapName,
+        sourceDataset,
+      });
+      mapIds.push(mapId);
+
+      // Version-neutral glob so a prompt mismatch cannot reach a live provider.
+      await page.route(
+        "**/functions/v1/chat/*/agent/*/api/stream",
+        async (route) => {
+          capturedStreamUrls.push(route.request().url());
+          await route.fulfill({
+            contentType: "text/event-stream",
+            body: makeAddBlockStream({
+              dashboardName,
+              block: { kind: "Map", mapId },
+            }),
+          });
+        },
+      );
 
       await signInWithEmailPassword(page, {
         email: primaryUser.email,
@@ -248,80 +181,93 @@ test.describe("agent dashboard blocks", () => {
       await page.goto(`/${workspaceSlug}/data-explorer`);
       await openAgentChat(page);
       const composer = page.getByLabel("Message", { exact: true });
-
-      // 1. Cancel rename card: DB name and root.props.title stay unchanged
-      await composer.fill(`Rename ${dashboardName} to ${cancelledTitle}`);
+      await composer.fill(`Add ${mapName} to ${dashboardName}`);
       await composer.press("Enter");
-      const firstCard = page
-        .getByRole("group", { name: "Rename dashboard" })
-        .first();
-      await expect(firstCard.getByText(cancelledTitle)).toBeVisible({
+
+      const card = page.getByRole("group", { name: "Add to dashboard" });
+      await expect(card.getByText(mapName, { exact: true })).toBeVisible({
         timeout: MEDIUM_WAIT,
       });
-      await firstCard.getByRole("button", { name: "Cancel" }).click();
-      await expect(
-        firstCard.getByText("The dashboard was not renamed."),
-      ).toBeVisible({
-        timeout: MEDIUM_WAIT,
-      });
-      const { data: afterCancel } = await admin
+      expect(capturedStreamUrls[0]).toContain(
+        "/agent/data-agent-v9/api/stream",
+      );
+
+      const { data: beforeConfirm } = await admin
         .from("dashboards")
-        .select("name, config")
+        .select("config")
         .eq("id", dashboardId)
         .single();
-      expect(afterCancel?.name).toBe(dashboardName);
-      expect(
-        (
-          afterCancel?.config as {
-            root?: { props?: { title?: string } };
-          } | null
-        )?.root?.props?.title,
-      ).toBe(dashboardName);
+      const beforeBlocks =
+        (beforeConfirm?.config as { content?: Array<{ type?: string }> })
+          ?.content ?? [];
+      expect(beforeBlocks).toHaveLength(0);
 
-      // 2. Confirm rename card: persists both name and root.props.title
-      await composer.fill(`Rename ${dashboardName} to ${confirmedTitle}`);
-      await composer.press("Enter");
-      const secondCard = page
-        .getByRole("group", { name: "Rename dashboard" })
-        .nth(1);
-      await expect(secondCard.getByText(confirmedTitle)).toBeVisible({
-        timeout: MEDIUM_WAIT,
-      });
-      await page.screenshot({
-        path: _buildScreenshotPath("acceptance/04-agent-rename-card.png"),
-      });
-      await secondCard.getByRole("button", { name: "Confirm" }).click();
-
-      const openLink = secondCard.getByRole("link", {
-        name: `Open ${confirmedTitle}`,
+      await card.getByRole("button", { name: "Confirm" }).click();
+      const openLink = card.getByRole("link", {
+        name: `Open ${dashboardName}`,
       });
       await expect(openLink).toBeVisible({ timeout: MEDIUM_WAIT });
-      const { data: afterConfirm } = await admin
+
+      const { data: afterConfirm, error: readError } = await admin
         .from("dashboards")
-        .select("name, config")
+        .select("*")
         .eq("id", dashboardId)
         .single();
-      expect(afterConfirm?.name).toBe(confirmedTitle);
-      expect(
+      expect(readError).toBeNull();
+
+      // Raw Postgres JSON stores snake_case keys via `DashboardParsers`.
+      const rawMaps = (
         (
           afterConfirm?.config as {
-            root?: { props?: { title?: string } };
-          } | null
-        )?.root?.props?.title,
-      ).toBe(confirmedTitle);
+            content?: Array<{
+              type?: string;
+              props?: { id?: string; map_id?: string };
+            }>;
+          }
+        )?.content ?? []
+      ).filter(propEq("type", "Map"));
+      expect(rawMaps).toHaveLength(1);
+      expect(rawMaps[0]?.props?.map_id).toBe(mapId);
+      expect(rawMaps[0]?.props?.id).toMatch(/^Map-card-/);
+
+      // Verify the real DB->model parser round-trips to usable camelCase props.
+      const parsedDashboard = DashboardParsers.fromDBReadToModelRead(
+        DashboardParsers.DBReadSchema.parse(afterConfirm),
+      );
+      const parsedMaps = (
+        (
+          parsedDashboard.config as {
+            content?: Array<{ type?: string; props?: ParsedMapBlockProps }>;
+          }
+        )?.content ?? []
+      ).filter(propEq("type", "Map"));
+      expect(parsedMaps).toHaveLength(1);
+      expect(parsedMaps[0]?.props).toMatchObject({
+        mapId,
+        heightPx: 480,
+        showLegend: true,
+        isInteractive: true,
+        view: { type: "saved" },
+      });
 
       await openLink.click();
       await expect(page).toHaveURL(/\/dashboards\/edit\//, {
         timeout: LONG_WAIT,
       });
-      await expect(page).toHaveTitle(new RegExp(confirmedTitle), {
-        timeout: LONG_WAIT,
-      });
-      await page.screenshot({
-        path: _buildScreenshotPath("acceptance/05-agent-rename-confirmed.png"),
-      });
+      const editorFrame = page.locator("iframe").first().contentFrame();
+      await expect(
+        editorFrame.getByText("Dashboard filters don't apply to this map yet."),
+      ).toHaveCount(1, { timeout: LONG_WAIT });
     } finally {
       await deleteDashboardsByIds({ admin, dashboardIds });
+      await deleteMapsByIds({ admin, mapIds });
+      if (seededDatasetId) {
+        await deleteDatasetFixture({
+          admin,
+          datasetId: seededDatasetId,
+          workspaceId,
+        });
+      }
     }
   });
 });

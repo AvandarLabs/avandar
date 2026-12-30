@@ -1,6 +1,7 @@
 import type { Input } from "./MinimumCountMapSuppression.schema";
 
-type PublicCell = {
+/** One cell as it may be published. A held-back count is not part of it. */
+export type PublicCell = {
   id: string;
   label: string;
   index: number;

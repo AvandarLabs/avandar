@@ -1,28 +1,62 @@
+import { promiseMapSequential } from "@avandar/utils";
+import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
+import { getStoryboardTextFitReport } from "../../src/showcase/textFit/getStoryboardTextFitReport";
+import { makeStoryboardSchemaFromOptions } from "../../src/storyboard/schema/storyboardSchema/storyboardSchema";
+import {
+  VideoThemeSnapshots,
+  type VideoThemeSnapshot,
+} from "../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
 import { MediaHelpers } from "../lib/MediaHelpers/MediaHelpers";
 import {
   getAssetReferencesFromPlan,
   getPublicAssetPathFromAsset,
 } from "../lib/planHelpers/planHelpers";
+import type { FilmTextFitReport } from "../../src/showcase/textFit/filmTextFit.types";
 import type { Storyboard } from "../../src/storyboard/schema/schema";
-/** Checks that a plan's assets exist and its media timing fits its cues. */
+
+/**
+ * Preflights themed text fit, enforces non-text storyboard semantics in the
+ * same scoped theme, and checks that assets exist and media timing fits cues.
+ * Defaults to `classic` when `theme` is omitted.
+ */
 export async function validate({
   plan,
   workspace,
+  theme,
+  showCaptions,
 }: Readonly<{
   plan: Storyboard;
   workspace: string;
-}>): Promise<void> {
-  for (const asset of getAssetReferencesFromPlan(plan)) {
-    // Reject the first unsafe asset before resolving later paths or probing any
-    // media.
-    // react-doctor-disable-next-line async-await-in-loop
-    await getPublicAssetPathFromAsset({
-      root: workspace,
-      asset,
-    });
-  }
+  theme?: VideoThemeSnapshot;
+  showCaptions?: boolean;
+}>): Promise<FilmTextFitReport> {
+  const report = assertTextFitReport(
+    getStoryboardTextFitReport({
+      frameCoverage: "all",
+      plan,
+      theme,
+      showCaptions,
+    }),
+  );
+  makeStoryboardSchemaFromOptions({
+    themeSource: VideoThemeSnapshots.toSource({
+      snapshot: theme,
+      overrideIds: [plan.id],
+    }),
+  }).parse(plan);
+  // Reject the first unsafe asset before probing any media.
+  await promiseMapSequential(
+    getAssetReferencesFromPlan(plan),
+    async (asset) => {
+      await getPublicAssetPathFromAsset({
+        root: workspace,
+        asset,
+      });
+    },
+  );
   await MediaHelpers.validateMedia({
     plan,
     root: workspace,
   });
+  return report;
 }

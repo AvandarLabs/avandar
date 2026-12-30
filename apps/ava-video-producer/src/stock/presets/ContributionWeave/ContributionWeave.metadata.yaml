@@ -3,10 +3,7 @@ name:
   message: Distinct Work, Shared Fabric
 description:
   id: motionAtlas.contribution-weave.description
-  message:
-    Named contributions become a woven surface while keeping their own visible
-    thread patterns. Their interdependence is shown by alternating over-and-under
-    crossings rather than convergence into a hub.
+  message: Alternating edges and small breaks in the lower bands make each crossing readable, even when the fills match.
 category:
   id: motionAtlas.contribution-weave.category
   message: Interlocking contributions
@@ -18,13 +15,7 @@ prompt:
   message: Show that a shared result depends on distinct contributions that remain identifiable.
 creativeDirection:
   id: motionAtlas.contribution-weave.creativeDirection
-  message:
-    Reveal a small loom frame with two or three vertical bands and the same bounded
-    set of horizontal shuttles. Tension the vertical contributions first; sweep each
-    horizontal shuttle once through an alternating over-under mask so the crossing
-    pattern visibly locks together. Keep a short labeled end of every contributor's band
-    outside the frame. Hold the finished fabric with all identities still traceable,
-    then fade the complete textile within the six-second envelope.
+  message: Tension the vertical bands, then sweep one horizontal band at a time. Two edges follow the upper band across each crossing while the lower band breaks at its edges. Reveal the authored result after the final pass.
 intent:
   id: motionAtlas.contribution-weave.intent
   message: Show that a shared result depends on distinct contributions that remain identifiable.
@@ -93,17 +84,22 @@ notFor:
       quantify labor, ownership, compensation or social impact.
 motionBeats:
   - startFrame: 12
-    endFrame: 36
+    endFrame: 39
     description:
       id: motionAtlas.contribution-weave.motionBeats.0
-      message: Reveal the loom and tension vertical bands.
-  - startFrame: 36
-    endFrame: 108
+      message: Establish the loom, contributor ends, and example disclosure.
+  - startFrame: 40
+    endFrame: 111
     description:
       id: motionAtlas.contribution-weave.motionBeats.1
-      message: Each horizontal shuttle crosses once in array order.
-  - startFrame: 108
-    endFrame: 166
+      message: Thread the horizontal bands at frames 40, 64, and 88 when a third is supplied.
+  - startFrame: 112
+    endFrame: 124
     description:
       id: motionAtlas.contribution-weave.motionBeats.2
-      message: Hold alternating crossings with traceable contributor ends.
+      message: Reveal the authored result below the completed fabric.
+  - startFrame: 125
+    endFrame: 165
+    description:
+      id: motionAtlas.contribution-weave.motionBeats.3
+      message: Hold the completed weave and its contributor labels.

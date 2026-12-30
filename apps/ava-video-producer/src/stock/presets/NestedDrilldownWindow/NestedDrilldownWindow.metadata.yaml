@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.nested-drilldown-window.description
   message:
-    Nested selection windows isolate a group and then a subgroup while retaining
-    the parent context. The remaining record tiles expand into readable detail without
-    changing membership.
+    A window opens around one group of records and then around one of its subgroups.
+    The records that stay are the same cards all the way, and at the end each of them
+    tells the value it was chosen by.
 category:
   id: motionAtlas.nested-drilldown-window.category
   message: Nested focus
@@ -16,13 +16,17 @@ useWhen:
 creativeDirection:
   id: motionAtlas.nested-drilldown-window.creativeDirection
   message:
-    Frames 12-40 show record slips organized by the first supplied dimension. A
-    window outlines the first selected group, and other groups recede into a parent
-    strip. For a two-element selectionPath, frames 74-118 open second-dimension
-    compartments and isolate the supplied subgroup. For a one-element path, omit that
-    second selection and move the first group directly into the detail region. Retain
-    exactly the supplied selections in the breadcrumb, hold through frame 166, then use
-    the shared opaque exit.
+    Frames 12-39 show every record as a card in the compartment of its first
+    group, and the path names only its root. From frame 39 a window marks the chosen
+    group. The other groups leave in their own place, and only then do the cards that
+    stay move into the boxes of their subgroups, first sideways and then up or down.
+    On frame 66 the group enters the path. For a two-element selectionPath a second
+    window marks the chosen subgroup from frame 79, the rest leaves from frame 91, and
+    on frame 124 the subgroup enters the path while each card tells it under its name.
+    A one-element path is finished on frame 66 and shows nothing of the second
+    dimension. No card ever crosses a card, a head or a window. With context on, the
+    heads of all groups stay in a quiet row above the window. Hold through frame 166,
+    then use the shared opaque exit.
 intent:
   id: motionAtlas.nested-drilldown-window.intent
   message: Show how a specific answer is reached by narrowing an explicit set of records.
@@ -93,26 +97,31 @@ notFor:
     message: At most two selection levels fit the six-second cycle.
   - id: motionAtlas.nested-drilldown-window.notFor.4
     message:
-      Record text is re-laid out at a fixed font size rather than enlarged with a
-      camera scale.
+      Record names keep their size and their line breaks from the first frame to
+      the last. They are never enlarged with a camera scale.
 motionBeats:
   - startFrame: 12
-    endFrame: 40
+    endFrame: 39
     description:
       id: motionAtlas.nested-drilldown-window.motionBeats.0
-      message: Establish first-dimension groups.
-  - startFrame: 40
-    endFrame: 74
+      message: Show every record in its group, with only the root in the path.
+  - startFrame: 39
+    endFrame: 66
     description:
       id: motionAtlas.nested-drilldown-window.motionBeats.1
-      message: Outline the selected parent and retain its context.
-  - startFrame: 74
-    endFrame: 118
+      message: Mark the chosen group, let the others leave, then sort its cards by subgroup.
+  - startFrame: 66
+    endFrame: 79
     description:
       id: motionAtlas.nested-drilldown-window.motionBeats.2
-      message: For two-level paths, open subgroups and select details.
-  - startFrame: 118
-    endFrame: 166
+      message: Hold the group in the path and exactly its records in the window.
+  - startFrame: 79
+    endFrame: 124
     description:
       id: motionAtlas.nested-drilldown-window.motionBeats.3
-      message: Hold exactly the supplied breadcrumb and selected records.
+      message: For two-level paths, mark the chosen subgroup, let the rest leave, then line up its cards.
+  - startFrame: 124
+    endFrame: 166
+    description:
+      id: motionAtlas.nested-drilldown-window.motionBeats.4
+      message: Hold the whole path and the records that are left, each with its value.

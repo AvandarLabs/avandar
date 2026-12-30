@@ -1,6 +1,7 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { EVOLUTION_TABLE } from "./EvolutionTableGeometry.constants";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -28,15 +29,20 @@ export function EvolutionRowBackdrop({
         data-record-body={id}
         x={x}
         y={y}
-        width={520 + 260 * expansion}
-        height={60}
+        width={
+          EVOLUTION_TABLE.originalWidth + EVOLUTION_TABLE.addedWidth * expansion
+        }
+        height={EVOLUTION_TABLE.rowHeight}
         rx={scales.corner(tokens.corner.chip)}
         fill={tokens.color.surface}
         stroke={isLater ? accent : tokens.color.line}
       />
       {isLater ? (
         <SketchedShape
-          shape={{ kind: "path", d: `M${x - 8} ${y + 8} V${y + 52}` }}
+          shape={{
+            kind: "path",
+            d: `M${x + EVOLUTION_TABLE.laterNotchOffset} ${y + 8} V${y + 52}`,
+          }}
           profile={tokens.sketch.shape}
           data-later-notch=""
           stroke={accent}

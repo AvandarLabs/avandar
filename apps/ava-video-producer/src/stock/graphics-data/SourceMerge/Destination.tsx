@@ -1,11 +1,15 @@
-import { Arrive } from "../../graphics-common/Arrive/Arrive";
-import { GRAPHIC_WIDTH } from "../../graphics-common/graphicCanvas.constants";
 import { Panel } from "../../graphics-common/Panel";
-import { Text } from "../../graphics-common/Text";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { StockRect } from "../../primitives/StockRect";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { DestinationLabels } from "./DestinationLabels";
 import { DestinationSlots } from "./DestinationSlots";
-import { DESTINATION } from "./SourceMerge.constants";
+import {
+  DESTINATION,
+  DESTINATION_READABLE,
+  OUTPUT_CONTACT,
+} from "./SourceMerge.constants";
+import { useMergeLayout } from "./useMergeLayout";
 import type { SourceMergeInput } from "../../presets/SourceMerge/SourceMerge.schema";
 import type { ReactNode } from "react";
 
@@ -14,18 +18,35 @@ type Props = Readonly<{
   frame: number;
   accent: string;
 }>;
-/** The destination panel the merged output lands in. */
+
+/** What the destination shows at least on its contact frame. */
+const FAINTEST = 0.2;
+
+/**
+ * The destination panel the merged output lands in. The whole card stays
+ * invisible until the output contacts it, then fades in inside a fixed
+ * window so it is readable on the same frame under every theme. It stays
+ * mounted while hidden, so text fit is measured on every frame and a
+ * refusal never waits for the contact.
+ */
 export function Destination({ input, frame, accent }: Props): ReactNode {
   const style = GraphicThemeHooks.useGraphicProps({
     name: "SourceMerge",
     props: {},
   });
-  const { layout } = GraphicThemeHooks.useGraphicTokens();
   const shapes = GraphicThemeHooks.useGraphicShapeScales();
-  const x = GRAPHIC_WIDTH - layout.graphic.margin - DESTINATION.width;
-  const center = x + DESTINATION.width / 2;
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { destinationX: x } = useMergeLayout();
+  const shown = getSteadyProgress({
+    frame,
+    from: OUTPUT_CONTACT,
+    to: DESTINATION_READABLE,
+    easing: motion.entrance.easing,
+  });
+  const opacity =
+    frame < OUTPUT_CONTACT ? 0 : FAINTEST + (1 - FAINTEST) * shown;
   return (
-    <Arrive frame={frame} at={34}>
+    <g data-merge-destination="true" opacity={opacity}>
       <Panel
         x={x}
         y={DESTINATION.y}
@@ -42,14 +63,9 @@ export function Destination({ input, frame, accent }: Props): ReactNode {
           fill={accent}
           fillOpacity={style.barAlpha}
         />
-        <Text role="title" x={center} y={305} anchor="middle">
-          {input.destination.label}
-        </Text>
-        <Text role="secondary" x={center} y={336} anchor="middle">
-          {input.destination.detail}
-        </Text>
+        <DestinationLabels destination={input.destination} x={x} />
         <DestinationSlots x={x} accent={accent} />
       </Panel>
-    </Arrive>
+    </g>
   );
 }

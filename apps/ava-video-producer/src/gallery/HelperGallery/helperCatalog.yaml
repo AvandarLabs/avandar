@@ -150,10 +150,14 @@ modules:
     excluded: []
   - path: src/motion-components/makeSceneTransitionSpecFromProps.ts
     excluded: []
-  - path: src/motion-components/getSceneTransitionStyle.ts
+  - path: src/motion-components/sceneTransitionStyleHelpers.ts
     excluded:
       - name: SCENE_TRANSITION_KINDS
         reason: Transition kinds shared with validation schemas, not a motion helper.
+      - name: getApertureOpenRadius
+        reason: Converts a pause radius for the aperture curve, not a motion helper.
+      - name: getWipeBandBounds
+        reason: Geometry of the wipe's opaque band, used by the transition itself.
   - path: src/motion-components/getHorizontalBlurFilter/getHorizontalBlurFilter.ts
     excluded:
       - name: MIN_VISIBLE_BLUR
@@ -369,7 +373,7 @@ helpers:
       - src/motion-components/getOverlayTimings.ts
       - src/motion-components/getObjectFlight/getObjectFlight.ts
       - src/motion-components/makeSceneTransitionSpecFromProps.ts
-      - src/motion-components/getSceneTransitionStyle.ts
+      - src/motion-components/sceneTransitionStyleHelpers.ts
       - src/continuity/ContinuityToken/getContinuityTokenSample.ts
     demo: { id: motion-presets, frames: 120 }
 
@@ -914,8 +918,9 @@ helpers:
     exports:
       - WindowMotion.getActiveHeadline
     signature: "WindowMotion.getActiveHeadline({ frame, headlines, stage, }:
-      Readonly<{ frame: number; headlines: ReadonlyArray<{ atFrame: number; }>;
-      stage?: WindowStage; }>): { index: number; opacity: number; }"
+      Readonly<{ frame: number; headlines: ReadonlyArray<{ atFrame: number;
+      until?: number; }>; stage?: WindowStage; }>): { index: number; opacity:
+      number; }"
     defaults: []
     usage: |
       const { index, opacity } = WindowMotion.getActiveHeadline({
@@ -1164,7 +1169,7 @@ helpers:
     usedBy:
       - src/motion-components/DiagramCamera/DiagramCamera.tsx
       - src/motion-components/DiagramCamera/useValidatedCameraTrack.ts
-      - src/scenes/TiltedWindowScene/WindowMotion/WindowCameraMotion.ts
+      - src/scenes/TiltedWindowScene/WindowMotion/WindowCameraMotion/WindowCameraMotion.ts
       - src/continuity/continuitySchema/continuitySchema.ts
     demo: { id: camera-track, frames: 150 }
 
@@ -1371,14 +1376,17 @@ helpers:
     source: src/scenes/TiltedWindowScene/WindowMotion/WindowMotion.ts
     exports:
       - WindowMotion.getFlipSplit
-    signature: "WindowMotion.getFlipSplit({ frame, at, canvasWidth, stage, }:
-      Readonly<GetFlipSplitOptions>): { rotateY: number; opacity: number;
-      translateX: number; split: number; }"
+    signature: "WindowMotion.getFlipSplit({ frame, at, canvasWidth,
+      durationInFrames, split, ease, stage, }: Readonly<GetFlipSplitOptions>): {
+      rotateY: number; opacity: number; translateX: number; split: number; }"
     defaults:
       - name: flip
         value: "DUR.whip from 80°"
+      - name: ease
+        value: "word; inOut opens on the whole card and gathers speed"
       - name: split
-        value: "DUR.press, starting DUR.panel + DUR.press - 1 after at"
+        value: "DUR.press, starting DUR.panel + DUR.press - 1 after at, or when
+          a flip with its own durationInFrames ends"
     usage: |
       const { rotateY, translateX, split } = WindowMotion.getFlipSplit({
           frame,
@@ -1566,7 +1574,7 @@ helpers:
     demo: { id: scene-transition, frames: 75 }
     relatedSources:
       - src/motion-components/makeSceneTransitionSpecFromProps.ts
-      - src/motion-components/getSceneTransitionStyle.ts
+      - src/motion-components/sceneTransitionStyleHelpers.ts
 
   # -------------------------------------------------------- continuity --
   - id: shared-element
@@ -1639,7 +1647,7 @@ helpers:
     goodFor: "One node leaving a diagram to become the subject of the next shot."
     avoid: "Live product components; it is for vector artwork."
     usedBy:
-      - src/continuity/camera/ContinuityGraphicObjects.tsx
+      - src/continuity/camera/ContinuityGraphicObjects/ContinuityGraphicObjects.tsx
     demo: { id: object-departure, frames: 90 }
     relatedSources:
       - src/motion-components/getObjectFlight/getObjectFlight.ts

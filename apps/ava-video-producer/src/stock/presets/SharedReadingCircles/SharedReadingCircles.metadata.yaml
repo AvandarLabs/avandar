@@ -18,19 +18,19 @@ useWhen:
 prompt:
   id: motionAtlas.shared-reading-circles.prompt
   message:
-    Reveal the supplied books on a shelf and the learners at separate seats. Carry
-    each book to its assigned shared table as seats pivot into the authored reading
-    circles, preserving every learner identity. Open the books and turn one page within
-    each circle. Hold reader counts against the class roster with the book inventory
-    unchanged, then fade.
+    Open with the supplied books on a shelf in a lane of its own, every book with its
+    number, and the readers on chairs around their tables. Let one reader of each group
+    fetch its book. Open a book only once it lies on its table, and only then name how
+    many of the class read it and who they are. Turn one page at each table and name its
+    passage. Hold the same few books and all readers, then fade.
 creativeDirection:
   id: motionAtlas.shared-reading-circles.creativeDirection
   message:
-    Reveal the supplied books on a shelf and the learners at separate seats. Carry
-    each book to its assigned shared table as seats pivot into the authored reading
-    circles, preserving every learner identity. Open the books and turn one page within
-    each circle. Hold reader counts against the class roster with the book inventory
-    unchanged, then fade.
+    Open with the supplied books on a shelf in a lane of its own, every book with its
+    number, and the readers on chairs around their tables. Let one reader of each group
+    fetch its book. Open a book only once it lies on its table, and only then name how
+    many of the class read it and who they are. Turn one page at each table and name its
+    passage. Hold the same few books and all readers, then fade.
 intent:
   id: motionAtlas.shared-reading-circles.intent
   message:
@@ -98,39 +98,45 @@ motionBeats:
     endFrame: 23
     description:
       id: motionAtlas.shared-reading-circles.motionBeats.0
-      message:
-        Reveal the conserved books on the chosen shelf and the full roster at separate
-        seats.
+      message: Show the books on the chosen shelf, each with its number, all
+        readers with theirs, and the totals of books and learners.
   - startFrame: 24
     endFrame: 43
     description:
       id: motionAtlas.shared-reading-circles.motionBeats.1
       message:
-        Front-shelf readers approach vertically from separate group seats. Side-shelf
-        readers reach their copies in top-to-bottom order.
+        One reader of each group walks up to the front shelf and takes hold
+        of its book. At a side shelf the first reader sets out with the
+        first book.
   - startFrame: 44
-    endFrame: 103
+    endFrame: 93
     description:
       id: motionAtlas.shared-reading-circles.motionBeats.2
       message:
-        Carry front-shelf books together. Side-shelf carriers lift and carry copies
-        through a shared upper lane in staggered turns, keeping reader keys distinct.
-  - startFrame: 104
+        Carry the books from the front shelf together and seat their readers
+        at 94. Side-shelf readers follow one another every 18 frames, the
+        last one until 105, and each sits down in a chair that is in place.
+        All other chairs move up to the tables and the empty shelf fades.
+  - startFrame: 94
     endFrame: 115
     description:
       id: motionAtlas.shared-reading-circles.motionBeats.3
-      message:
-        Both shelf arrangements finish chair pivots by 108. Side-shelf books continue
-        opening to 118, when their group counts appear.
+      message: >-
+        Open each book once it lies on its table and its reader is seated:
+        from the front shelf until 108, from the side shelf from 104 until
+        118. The group count and the numbers of its readers come with the
+        open book.
   - startFrame: 116
     endFrame: 141
     description:
       id: motionAtlas.shared-reading-circles.motionBeats.4
-      message:
-        "Each copy turns one page: front-shelf books from 116 to 132 and side-shelf
-        books from 126 to 142. Inventory stays fixed."
+      message: >-
+        Turn one page at each table and name its passage as the turn starts:
+        from 116 to 132 for the front shelf, from 126 to 142 for the side
+        shelf.
   - startFrame: 142
     endFrame: 179
     description:
       id: motionAtlas.shared-reading-circles.motionBeats.5
-      message: Hold group membership and optional array-derived counts through the shared fade.
+      message: Hold every reader at their one book, with the optional counts,
+        through the shared fade.

@@ -1,36 +1,39 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { getAllocationHandlingFromTokens } from "../getAllocationHandlingFromTokens";
+import type { FundingLook } from "../fundingLook/useFundingLook";
+import type { CoordinatorPose } from "../fundingScene/getCoordinatorFromPlan";
 import type { ReactNode } from "react";
 
-type Props = {
-  pose: ReturnType<typeof getAllocationHandlingFromTokens>;
-};
+/** The elbow, from the body and from the hand. */
+const ELBOW = { x: -12, y: -4 };
 
-/** The coordinator's arm and the hand holding the scoop. */
-export function CoordinatorArm({ pose }: Readonly<Props>): ReactNode {
-  const graphicTokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
+type Props = { pose: CoordinatorPose; look: FundingLook };
+
+/** The coordinator's arm, and the hand that holds the bracket. */
+export function CoordinatorArm({
+  pose: { body, hand },
+  look,
+}: Readonly<Props>): ReactNode {
+  const { shape: profile } = GraphicThemeHooks.useGraphicTokens().sketch;
   return (
     <>
       <g data-coordinator-arm>
-        <SketchedShape
+        <SteadyShape
           shape={{
             kind: "path",
-            d: `M${pose.bodyX} ${pose.bodyY} L${pose.bodyX - 12} ${pose.handY - 4} L${pose.handX} ${pose.handY}`,
+            d: `M${body.x} ${body.y} L${body.x + ELBOW.x} ${hand.y + ELBOW.y} L${hand.x} ${hand.y}`,
           }}
-          profile={graphicTokens.sketch.shape}
-          stroke={graphicTokens.color.accentAlt}
-          strokeWidth={scales.stroke(2.5)}
-          fill="none"
+          profile={profile}
+          stroke={look.coordinator}
+          strokeWidth={look.lines.bracket}
         />
       </g>
       <circle
         data-coordinator-hand
-        cx={pose.handX}
-        cy={pose.handY}
-        r={3.5}
-        fill={graphicTokens.color.accentAlt}
+        cx={hand.x}
+        cy={hand.y}
+        r={3}
+        fill={look.coordinator}
       />
     </>
   );

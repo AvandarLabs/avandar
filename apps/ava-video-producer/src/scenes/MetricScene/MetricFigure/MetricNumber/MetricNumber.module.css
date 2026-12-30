@@ -1,0 +1,14 @@
+.metricNumberSlot {
+  display: inline-grid;
+}
+
+/* The widest value of the count, unseen, gives the slot its width. */
+.metricNumberSlot::before {
+  content: attr(data-widest);
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.metricNumberSlot > * {
+  grid-area: 1 / 1;
+}

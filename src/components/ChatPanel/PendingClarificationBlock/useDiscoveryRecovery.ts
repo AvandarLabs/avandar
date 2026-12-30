@@ -17,7 +17,7 @@ export function useDiscoveryRecovery(
   const { t } = useLingui();
 
   return useCallback(async () => {
-    if (!request) {
+    if (!request || runtime.getState().isRunning) {
       return;
     }
     dispatch.setPendingClarification(undefined);

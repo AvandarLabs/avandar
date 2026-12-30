@@ -81,4 +81,28 @@ describe("StyleSection classification", () => {
     );
     expect(onOpenClassification).toHaveBeenCalledOnce();
   });
+
+  it("opens classification from line style", () => {
+    const onOpenClassification = vi.fn();
+    const layer = MapLayer.makeEmpty("Roads");
+    render(
+      <StyleSection
+        layer={{
+          ...layer,
+          symbology: {
+            type: "line",
+            color: { type: "single", color: "#228be6" },
+            stroke: { width: 2, color: "#ffffff" },
+          },
+        }}
+        onLayerChange={vi.fn()}
+        onOpenClassification={onOpenClassification}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit classification" }),
+    );
+    expect(onOpenClassification).toHaveBeenCalledOnce();
+  });
 });

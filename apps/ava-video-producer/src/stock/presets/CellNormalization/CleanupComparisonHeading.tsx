@@ -1,12 +1,7 @@
-import { Motion } from "../../../motion";
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { CleanupLaneHeading } from "./CleanupLaneHeading";
-import {
-  EXPLANATION_CUE,
-  EXPLANATION_FRAMES,
-  RAIL_CUE,
-  RAIL_FRAMES,
-} from "./cleanupTiming";
+import { EXPLANATION_CUE, RAIL_CUE, TITLE_CUE } from "./getCleanupEditSpan";
 import type { Input } from "./CellNormalization.schema";
 import type { ReactNode } from "react";
 
@@ -24,7 +19,15 @@ export function CleanupComparisonHeading({
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const inline = input.comparison === "inline-ghost";
-  if (inline && !input.showEditLabels) {
+  if (
+    inline
+      ? !input.showEditLabels ||
+        frame < EXPLANATION_CUE ||
+        !input.rows.some((row) => {
+          return row.before !== row.after;
+        })
+      : frame < RAIL_CUE
+  ) {
     return undefined;
   }
   return (
@@ -36,16 +39,11 @@ export function CleanupComparisonHeading({
       y={122}
       opacity={
         inline
-          ? Motion.ramp({
+          ? 1
+          : getSteadyProgress({
               frame,
-              at: EXPLANATION_CUE,
-              dur: motion.scale(EXPLANATION_FRAMES),
-              easing: motion.reveal.easing,
-            })
-          : Motion.ramp({
-              frame,
-              at: RAIL_CUE,
-              dur: motion.scale(RAIL_FRAMES),
+              from: RAIL_CUE - 1,
+              to: TITLE_CUE - 1,
               easing: motion.reveal.easing,
             })
       }

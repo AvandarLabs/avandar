@@ -1,50 +1,50 @@
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { BaselineCount } from "./BaselineCount";
-import { CohortLane } from "./CohortLane/CohortLane";
+import { BaselineGate } from "./BaselineGate";
 import { CohortLegend } from "./CohortLegend";
-import { SceneLabel } from "./SceneLabel";
-import { VisitHeader } from "./VisitHeader";
+import { CohortRows } from "./CohortRows";
+import { CohortTitles } from "./CohortTitles";
+import { getCohortSchedule } from "./getCohortSchedule";
+import { getIntroOpacity } from "./getIntroOpacity";
+import { VisitColumn } from "./VisitColumn";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./DoseCohortReturnPaths.schema";
 import type { ReactNode } from "react";
 
 type Props = GraphicProps & { input: Input };
-/** Visit arches pass over a fixed set of identity lanes. */
+
+/**
+ * The same people go through visit after visit, each in their own row. A
+ * missed visit stays missed when its person is back at the next one, and
+ * every fraction counts the whole cohort.
+ */
 export function DoseCohortReturnPaths({
   frame,
   accent,
+  id,
   input,
 }: Readonly<Props>): ReactNode {
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { visits, participants } = input;
+  const numPeople = participants.length;
+  const numVisits = visits.length;
+  const schedule = getCohortSchedule({ numVisits, numPeople, motion });
   return (
-    <g>
-      <SceneLabel text={input.sceneLabel} x={32} y={30} width={700} />
-      <SceneLabel text={input.copy.baseline} x={32} y={60} width={360} />
-      <BaselineCount count={input.participants.length} />
-      {input.visits.map((visit, index) => {
+    <>
+      <g opacity={getIntroOpacity({ frame, motion })}>
+        <CohortTitles input={input} />
+        <BaselineGate numPeople={numPeople} />
+        <CohortLegend input={input} />
+      </g>
+      {visits.map((visit, index) => {
         return (
-          <VisitHeader
+          <VisitColumn
             key={visit.id}
-            input={input}
-            visit={visit}
-            index={index}
-            frame={frame}
-            accent={accent}
+            {...{ input, index, frame, accent }}
+            cues={schedule[index]}
           />
         );
       })}
-      {input.participants.map((participant, index) => {
-        return (
-          <CohortLane
-            key={participant.id}
-            input={input}
-            participant={participant}
-            index={index}
-            frame={frame}
-            accent={accent}
-          />
-        );
-      })}
-      <CohortLegend input={input} />
-    </g>
+      <CohortRows {...{ input, frame, accent, schedule }} graphicId={id} />
+    </>
   );
 }

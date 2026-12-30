@@ -1,3 +1,4 @@
+import { emptyAbandonedResult } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/emptyAbandonedResult";
 import { TurnOwnershipTracker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import { resolveChatRuntimeMode } from "@/components/ChatPanel/useAvandarChatRuntime/resolveChatRuntimeMode/resolveChatRuntimeMode";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
@@ -9,6 +10,7 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { CreateChatModelAdapterOptions } from "./createChatModelAdapter";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
+import type { ChatTurnIdentity } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationKeyHelpers";
 import type { TurnOwnershipClaim } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import type { DashboardEditRoute } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
@@ -26,25 +28,35 @@ export type TurnContextSnapshot = {
   turnId: string;
   editorRoute?: DashboardEditRoute;
   abortSignal?: AbortSignal;
+  /** Whether the user left the chat this turn was asked in. */
   isGenerationStale: () => boolean;
+  /**
+   * Whether the turn must do nothing more: the user stopped it or left its
+   * chat, or a newer turn overtook it.
+   */
+  isTurnAbandoned: () => boolean;
+  /** Returns the result, or an empty one once the turn is abandoned. */
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
   workspaceId: Workspace.Id;
+  workspaceSlug: string;
   currentUser: User.T | undefined;
   currentPageContext: ChatPageContext.T;
   currentPathname: string;
   currentDashboardEditorState: DashboardEditorAppState;
   sessionKind: ChatSessionKind;
+  /** The selected chat session, for the dashboard cards a turn reports. */
+  sessionId: string | undefined;
   isAgentTurn: boolean;
   attachedRefs: readonly Gadget.Ref[];
 };
 
 type CaptureOwnershipGuardOptions = {
   adapterOptions: Readonly<CreateChatModelAdapterOptions>;
-  generation: number;
+  /** Whose chat this turn belongs to, so its claim names its conversation. */
+  identity: ChatTurnIdentity & { workspaceId: Workspace.Id };
   abortSignal?: AbortSignal;
   isAgentTurn: boolean;
   sessionKind: ChatSessionKind;
-  workspaceId: Workspace.Id;
 };
 
 type AdapterEntryOrder = {
@@ -59,6 +71,7 @@ type OwnershipGuard = Pick<
   | "adapterEntrySeq"
   | "acquireOfflineOwnershipClaim"
   | "isGenerationStale"
+  | "isTurnAbandoned"
   | "finishIfCurrent"
 >;
 
@@ -84,10 +97,7 @@ function _captureAdapterEntry(
   if (options.sessionKind !== "data") {
     return {};
   }
-  const identity = {
-    workspaceId: options.workspaceId,
-    chatGeneration: options.generation,
-  };
+  const { identity } = options;
   return {
     adapterEntrySeq: TurnOwnershipTracker.recordAdapterEntry(identity),
     ownershipBaselineSeq: TurnOwnershipTracker.peekLatestTurnClaim(identity),
@@ -115,7 +125,7 @@ function _isClaimLost(
   options: Readonly<{
     isClaimedTurn: boolean;
     ownershipClaim: TurnContextSnapshot["ownershipClaim"];
-    workspaceId: CaptureOwnershipGuardOptions["workspaceId"];
+    workspaceId: Workspace.Id;
   }>,
 ): boolean {
   const { isClaimedTurn, ownershipClaim, workspaceId } = options;
@@ -132,26 +142,24 @@ function _isClaimLost(
 function _captureOwnershipGuard(
   options: CaptureOwnershipGuardOptions,
 ): OwnershipGuard {
-  const { adapterOptions, generation, abortSignal, workspaceId } = options;
+  const { adapterOptions, identity, abortSignal } = options;
+  const { workspaceId } = identity;
   const isGenerationStale = (): boolean => {
-    return (
-      adapterOptions.chatGenerationRef.current !== generation ||
-      Boolean(abortSignal?.aborted)
-    );
+    return adapterOptions.chatGenerationRef.current !== identity.chatGeneration;
   };
   const entry = _captureAdapterEntry(options);
   const isClaimedTurn = _isAgentReachable(options);
   const claimOptions = {
-    workspaceId,
-    chatGeneration: generation,
+    ...identity,
     abortSignal,
     isStale: isGenerationStale,
   };
   let ownershipClaim = isClaimedTurn
     ? TurnOwnershipTracker.claimTurnAtAdapterEntry(claimOptions)
     : undefined;
-  const isTurnStale = (): boolean => {
+  const isTurnAbandoned = (): boolean => {
     return (
+      Boolean(abortSignal?.aborted) ||
       isGenerationStale() ||
       _isClaimLost({ isClaimedTurn, ownershipClaim, workspaceId })
     );
@@ -164,9 +172,10 @@ function _captureOwnershipGuard(
       ownershipClaim ??= _claimOfflineFallback({ entry, claimOptions });
       return ownershipClaim;
     },
-    isGenerationStale: isTurnStale,
+    isGenerationStale,
+    isTurnAbandoned,
     finishIfCurrent: (result) => {
-      return isTurnStale() ? { content: [] } : result;
+      return isTurnAbandoned() ? emptyAbandonedResult(result) : result;
     },
   };
 }
@@ -174,8 +183,7 @@ function _captureOwnershipGuard(
 type CapturedPageContext = Pick<
   TurnContextSnapshot,
   | "editorRoute"
-  | "workspaceId"
-  | "currentUser"
+  | "workspaceSlug"
   | "currentPageContext"
   | "currentPathname"
   | "currentDashboardEditorState"
@@ -187,8 +195,7 @@ function _capturePageContext(
 ): CapturedPageContext {
   return {
     editorRoute: adapterOptions.dashboardEditBridge?.getRoute(),
-    workspaceId: adapterOptions.workspaceIdRef.current,
-    currentUser: adapterOptions.userRef.current,
+    workspaceSlug: adapterOptions.workspaceRef.current.slug,
     currentPageContext: adapterOptions.pageContextRef.current,
     currentPathname: adapterOptions.pathnameRef.current,
     currentDashboardEditorState: adapterOptions.dashboardEditorStateRef.current,
@@ -213,21 +220,30 @@ export function captureChatTurnSnapshot(
   const sessionKind = adapterOptions.sessionKindRef.current;
   const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
   const workspaceId = adapterOptions.workspaceIdRef.current;
+  const currentUser = adapterOptions.userRef.current;
+  const sessionId = adapterOptions.activeSessionIdRef.current;
   const guards = _captureOwnershipGuard({
     adapterOptions,
-    generation,
+    identity: {
+      workspaceId,
+      currentUser,
+      sessionId,
+      chatGeneration: generation,
+    },
     abortSignal,
     isAgentTurn,
     sessionKind,
-    workspaceId,
   });
   return {
     ...guards,
     generation,
     turnId: crypto.randomUUID(),
     ..._capturePageContext(adapterOptions),
+    workspaceId,
+    currentUser,
     abortSignal,
     sessionKind,
+    sessionId,
     isAgentTurn,
     attachedRefs: isAgentTurn ? adapterOptions.contextTrayRef.current : [],
   };

@@ -3,16 +3,21 @@ import test from "node:test";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
 import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { getWordsFromMarkup } from "../../../GroupedValuePicker/__tests__/listWordClashes";
+import {
+  getDistance,
+  getPaintedInkFromMarkup,
+} from "../../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import {
   DEFAULT_INPUT,
   CHANGED_INPUT,
   fixtures,
 } from "../../ComponentMaterialReturn.fixtures";
 import { ComponentMaterialReturnTestState } from "./ComponentMaterialReturnTestState";
+import { getGrips, getPartSize } from "./partExpectations";
 
 const {
   render: _render,
-  getReturnedLidBounds: _getReturnedLidBounds,
   getOperatorPartSample: _getOperatorPartSample,
   assertPartsAcrossFrames: _assertPartsAcrossFrames,
   assertWholePartsFollowTheirDeclaredDataOutputShell:
@@ -80,28 +85,38 @@ test("whole parts follow their declared destination with exact identities and ma
 
 test("the operator grips each selected part while all other components remain clear", () => {
   Array.from(fixtures).forEach(({ input }) => {
+    const grips = getGrips(input);
+    const { width } = getPartSize(input);
+    const getSample = (
+      frame: number,
+    ): ReturnType<typeof _getOperatorPartSample> => {
+      return _getOperatorPartSample({ frame, input });
+    };
+    const settled = getSample(150).parts;
     Array.from(
-      { length: Math.max(0, Math.floor((108 - 36) / 0.25) + 1) },
+      { length: Math.max(0, Math.floor((109 - 31) / 0.25) + 1) },
       (_, sampleIndex) => {
-        return 36 + sampleIndex * 0.25;
+        return 31 + sampleIndex * 0.25;
       },
     ).forEach((frame) => {
-      const { index, phase, handX, handY, parts, selected } =
-        _getOperatorPartSample({ frame, input });
-      if (phase >= 1) {
-        assert.equal(
-          handX,
-          SvgAttributes.getNumberFromMarkup({
-            attributes: selected,
-            name: "x",
-          }) + 12,
-        );
+      const { index, handX, handY, parts, selected } = getSample(frame);
+      assert.equal(
+        index,
+        grips.filter((grip) => {
+          return grip <= frame;
+        }).length - 1,
+      );
+      if (selected !== settled[index]) {
+        const x = SvgAttributes.getNumberFromMarkup({
+          attributes: selected,
+          name: "x",
+        });
+        assert.equal(handX, x + width / 2);
         _assertTheOperatorGripsEachSelectedY({ handY, selected });
       }
       _assertTheOperatorGripsEachSelectedXY({
         parts,
         index,
-        phase,
         handX,
         handY,
         frame,
@@ -122,27 +137,23 @@ test("hidden equation retains separate visible destination masses", () => {
 });
 
 test("the returned heading clears the next full wrapped caption", () => {
+  const returned = `界 ${"界".repeat(18)} ${"界".repeat(9)}`;
   const input = {
     ...fixtures[2].input,
-    copy: {
-      ...fixtures[2].input.copy,
-      returned: `界 ${"界".repeat(18)} ${"界".repeat(9)}`,
-    },
+    copy: { ...fixtures[2].input.copy, returned },
   };
-  const markup = _render({ frame: 150, input: input });
-  const heading = markup.match(
-    /<text[^>]* x="50" y="70"[^>]*>(.*?)<\/text>/,
-  )![1];
-  const bottom =
-    70 +
-    [...heading.matchAll(/dy="([^"]+)"/g)].reduce((sum, match) => {
-      return sum + Number(match[1]);
-    }, 0) +
-    3.6;
-  const reuse = markup.match(
-    /<text[^>]* x="45" y="(1\d+)"[^>]*><tspan[^>]*>W/,
-  )![1];
-  assert.ok(bottom < Number(reuse) - 12);
+  const words = getWordsFromMarkup(_render({ frame: 150, input }));
+  const heading = words.find(({ label }) => {
+    return label === returned;
+  });
+  assert.ok(heading);
+  const below = words.filter(({ left, right, top }) => {
+    return top > heading.top && left < heading.right && right > heading.left;
+  });
+  assert.ok(below.length > 0);
+  below.forEach(({ label, top }) => {
+    assert.ok(heading.bottom < top, label);
+  });
 });
 
 test("visible route keys own the corresponding parts through their full paths", () => {
@@ -177,29 +188,27 @@ test("visible route keys own the corresponding parts through their full paths", 
 });
 
 test("the opened lid clears the full operator shape throughout handling", () => {
-  Array.from(
-    { length: Math.max(0, Math.floor((108 - 36) / 0.25) + 1) },
-    (_, sampleIndex) => {
-      return 36 + sampleIndex * 0.25;
-    },
-  ).forEach((frame) => {
-    const markup = _render({ frame: frame, input: fixtures[2].input });
-    const { lid } = _getReturnedLidBounds(markup);
-    const hand = SvgAttributes.fromMarker({ markup, marker: "hand" });
-    const x = SvgAttributes.getNumberFromMarkup({
-      attributes: hand,
-      name: "cx",
-    });
-    const y = SvgAttributes.getNumberFromMarkup({
-      attributes: hand,
-      name: "cy",
-    });
-    assert.ok(
-      x + 10 < lid.left - 1.5 ||
-        x - 10 > lid.right + 1.5 ||
-        y + 3 < lid.top - 1.5 ||
-        y - 48 > lid.bottom + 1.5,
-      `operator crosses lid at ${frame}`,
+  const { input } = fixtures[2];
+  Array.from({ length: 4 * 109 }, (_, sampleIndex) => {
+    return sampleIndex * 0.25;
+  }).forEach((frame) => {
+    const ink = getPaintedInkFromMarkup(_render({ frame, input }));
+    const [lid, operator] = ["data-returned-lid", "data-operator"].map(
+      (name) => {
+        return ink.filter(({ data }) => {
+          return data[name] !== undefined;
+        });
+      },
     );
+    assert.ok(operator.length > 0);
+    assert.equal(lid.length > 0, frame < 23, `lid at ${frame}`);
+    lid.forEach((board) => {
+      operator.forEach((piece) => {
+        assert.ok(
+          getDistance(board, piece) > 1.5,
+          `operator crosses lid at ${frame}`,
+        );
+      });
+    });
   });
 });

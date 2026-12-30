@@ -201,7 +201,7 @@ describe("local dashboard alias restoration", () => {
     const result = await askConversationDataAgent({
       conversations: new Map(),
       turn,
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
       buildTurnInputs: (current, context) => {

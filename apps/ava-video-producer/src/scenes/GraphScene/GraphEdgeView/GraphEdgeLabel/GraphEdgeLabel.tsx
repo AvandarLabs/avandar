@@ -1,3 +1,5 @@
+import { TextLayout } from "../../../layout/TextLayout";
+import { GraphEdgeText } from "./GraphEdgeText";
 import type { useVideoShapeScales } from "../../../../videoTheme/useVideoShapeScales";
 import type {
   useVideoTheme,
@@ -5,6 +7,7 @@ import type {
 } from "../../../../videoTheme/videoThemeHelpers";
 import type { Point } from "../../../layout/SceneGeometry";
 import type { GraphEdge } from "../../../scenes.types";
+import type { RingedEdge, RingedLabel } from "../../ringed/ringedGraph.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -16,38 +19,67 @@ type Props = {
   start: Point;
   end: Point;
   labelWidth: number;
+  ringedEdge?: RingedEdge;
 };
-/** Renders graph edge label. */
+
+/** The pill of a label: beside its line under ringed packets, or on it. */
+function _getPillPlace({
+  start,
+  end,
+  labelWidth,
+  ringedEdge,
+  run,
+}: Pick<Props, "start" | "end" | "labelWidth" | "ringedEdge"> & {
+  run: ReturnType<typeof TextLayout.measureTextRun>;
+}): Pick<RingedLabel, "center" | "width" | "height"> {
+  return (
+    ringedEdge?.label ?? {
+      center: { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 },
+      width: labelWidth,
+      height: run ? Math.max(34, Math.ceil(run.bounds.height + 12)) : 34,
+    }
+  );
+}
+
+/** Renders a graph edge pill, cap-centered for curated faces. */
 export function GraphEdgeLabel({
   tokens,
   scales,
   scene,
   edge,
   fontSizes,
-  start,
-  end,
-  labelWidth,
+  ...line
 }: Readonly<Props>): ReactNode {
+  const place = line.ringedEdge?.label;
+  const fontSizePx = place?.fontSize ?? Number.parseFloat(fontSizes.xl);
+  const role = tokens.text.stage.sceneBody;
+  const run = edge.label
+    ? TextLayout.measureTextRun({
+        text: edge.label,
+        fontSize: fontSizePx,
+        role,
+      })
+    : undefined;
+  const { center, width, height } = _getPillPlace({ ...line, run });
   return (
-    <g
-      transform={`translate(${(start.x + end.x) / 2}, ${(start.y + end.y) / 2})`}
-    >
+    <g transform={`translate(${center.x}, ${center.y})`}>
       <rect
-        x={-labelWidth / 2}
-        y={-17}
-        width={labelWidth}
-        height={34}
+        x={-width / 2}
+        y={-height / 2}
+        width={width}
+        height={height}
         rx={scales.corner(tokens.corner.cell)}
         fill={scene.ground}
       />
-      <text
-        fill={scene.mutedForeground}
-        fontSize={fontSizes.xl}
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {edge.label}
-      </text>
+      <GraphEdgeText
+        label={edge.label}
+        run={run}
+        role={role}
+        fontSizePx={fontSizePx}
+        fontSizeToken={place ? `${fontSizePx}px` : fontSizes.xl}
+        isSpaced={place !== undefined}
+        color={scene.mutedForeground}
+      />
     </g>
   );
 }

@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.spatial-grid-binning.description
   message:
-    A fixed square grid overlays point records. Each point contributes once to its
-    containing cell, leaving empty cells at zero and avoiding any implication that the
-    grid measures continuous population density.
+    Each point moves from its place in a plot into the one grid box it falls in. The
+    count, the shade and the assigned sum of a box go up when a point lands. Boxes wait
+    until then, and one that stays empty is a real 0 only at the end.
 category:
   id: motionAtlas.spatial-grid-binning.category
   message: Spatial aggregation
@@ -17,20 +17,22 @@ prompt:
   id: motionAtlas.spatial-grid-binning.prompt
   message:
     React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-50 draw the grid over stationary points. Frames 51-110 slide one count token from
-    each point into its cell ledger. Frames 111-139 shade cells by derived count while
-    retaining faint original positions. Hold at frames 140-165; fade to the same opaque
-    ground at frames 166-179 for an editorial loop.
+    This is schematic local geography with no real basemap. The same square grid stands
+    over the points and as empty boxes beside them. From frame 48 each numbered point
+    leaves its true place, its own box in the plot answers, and from frame 77 one point
+    lands every four frames. Count, shade and assigned sum change on the landing frame,
+    and a box that nothing reached reads 0 only once the last point has landed. The
+    result then holds until the loop fades to the same opaque ground.
 creativeDirection:
   id: motionAtlas.spatial-grid-binning.creativeDirection
   message:
     React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-50 draw the grid over stationary points. Frames 51-110 slide one count token from
-    each point into its cell ledger. Frames 111-139 shade cells by derived count while
-    retaining faint original positions. Hold at frames 140-165; fade to the same opaque
-    ground at frames 166-179 for an editorial loop.
+    This is schematic local geography with no real basemap. The same square grid stands
+    over the points and as empty boxes beside them. From frame 48 each numbered point
+    leaves its true place, its own box in the plot answers, and from frame 77 one point
+    lands every four frames. Count, shade and assigned sum change on the landing frame,
+    and a box that nothing reached reads 0 only once the last point has landed. The
+    result then holds until the loop fades to the same opaque ground.
 intent:
   id: motionAtlas.spatial-grid-binning.intent
   message: Assign each supplied observation to exactly one spatial count cell.
@@ -85,30 +87,34 @@ notFor:
       structural and numeric rules without natural-language classification.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 11
     description:
       id: motionAtlas.spatial-grid-binning.beat.0
-      message: Reveal the schematic study.
-  - startFrame: 13
-    endFrame: 50
+      message: Reveal the headings, the key of the zero and the total.
+  - startFrame: 12
+    endFrame: 47
     description:
       id: motionAtlas.spatial-grid-binning.beat.1
-      message: Draw the square grid over stationary source points.
-  - startFrame: 51
-    endFrame: 110
+      message:
+        Bring in the plot with its axes and numbered points, and the empty boxes
+        with a waiting sign.
+  - startFrame: 48
+    endFrame: 76
     description:
       id: motionAtlas.spatial-grid-binning.beat.2
-      message: Transfer exactly one count token per point into its cell ledger.
-  - startFrame: 111
-    endFrame: 139
+      message: Send each point toward its box while its own box in the plot answers.
+  - startFrame: 77
+    endFrame: 121
     description:
       id: motionAtlas.spatial-grid-binning.beat.3
-      message: Shade cells by exact derived counts and retain source identities.
-  - startFrame: 140
+      message:
+        Land one point every four frames and raise its count, its shade and the sum
+        together. After the last one, empty boxes read 0.
+  - startFrame: 122
     endFrame: 165
     description:
       id: motionAtlas.spatial-grid-binning.beat.4
-      message: Hold the reconciled count display.
+      message: Hold every count beside the assigned and the supplied sum.
   - startFrame: 166
     endFrame: 179
     description:

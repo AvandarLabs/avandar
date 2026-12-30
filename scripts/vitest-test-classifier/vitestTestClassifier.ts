@@ -26,6 +26,7 @@ const SKIPPED_DIR_NAMES = new Set([
   ".agents",
   ".claude",
   ".videos",
+  "agent-skills",
   "apps",
   "packages",
   "coverage",

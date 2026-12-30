@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.retail-shelf-replenishment.description
   message:
-    A retailer notices empty shelf spaces, receives a small replenishment, and
-    makes the goods available for a shopper to choose. Physical inventory changes
-    connect retail supply to usable assistance.
+    A retailer sees the empty places on a shelf, orders a small replenishment, and
+    puts each arriving unit in its own place. A shopper then takes some of them
+    home. Every unit is at one place at a time, so the shelf, the carrier and the
+    basket can be counted at any moment.
 category:
   id: motionAtlas.retail-shelf-replenishment.category
   message: Retail availability
@@ -19,13 +20,15 @@ intent:
 creativeDirection:
   id: motionAtlas.retail-shelf-replenishment.creativeDirection
   message:
-    Over six seconds, reveal the supplied opening stock as individual objects on a
-    cutaway shelf. The retailer points to the empty spaces and places an order slip on
-    the counter; a small delivery trolley arrives with exactly the incoming objects,
-    which the retailer places into those spaces. A shopper then selects the authored
-    purchase quantity while the remaining stock stays visible. Hold the final shelf and
-    basket, with opening plus incoming minus selected quantities conserved, then fade to
-    the opaque ground.
+    In six seconds, one floor line carries everything. A shelf that is open at both
+    ends stands in the middle, with a dashed place for every unit its goods have or
+    get. The retailer stands on its right, beside the carrier. The shopper stands
+    on its left, with a basket. A rim marks the first empty place, the retailer
+    points at it and pushes an order slip along the counter. The carrier rolls in
+    with exactly the incoming units. The retailer lifts them off one by one, and
+    each count goes up when a unit lands. When all of them stand on the shelf, the
+    shopper comes to it and puts the selected units into the basket. Hold the final
+    shelf and basket, then fade to the opaque ground.
 distinction:
   id: motionAtlas.retail-shelf-replenishment.distinction
   message:
@@ -91,27 +94,37 @@ notFor:
       assistance, without copying agency assets or asserting any measured result.
 motionBeats:
   - startFrame: 12
-    endFrame: 37
+    endFrame: 31
     description:
       id: motionAtlas.retail-shelf-replenishment.motionBeats.0
-      message: Reveal opening stock. Retailer points to gaps and places the request.
-  - startFrame: 38
-    endFrame: 89
+      message: Reveal the shelf with its empty places. The retailer points at the first one and places the order slip.
+  - startFrame: 32
+    endFrame: 52
     description:
       id: motionAtlas.retail-shelf-replenishment.motionBeats.1
-      message: Arrive with exact incoming units and hand-load every shelf space.
-  - startFrame: 94
-    endFrame: 122
+      message: The carrier rolls in with exactly the incoming units and stops at its dock.
+  - startFrame: 53
+    endFrame: 84
     description:
       id: motionAtlas.retail-shelf-replenishment.motionBeats.2
-      message: Shopper selects each authored purchase and releases it into the basket.
-  - startFrame: 123
-    endFrame: 167
+      message: The retailer puts one unit after another in its own place. Each count goes up on contact.
+  - startFrame: 85
+    endFrame: 90
     description:
       id: motionAtlas.retail-shelf-replenishment.motionBeats.3
-      message: Hold the exact conserved shelf and basket.
+      message: The shopper comes to the shelf with an empty basket.
+  - startFrame: 91
+    endFrame: 115
+    description:
+      id: motionAtlas.retail-shelf-replenishment.motionBeats.4
+      message: The shopper takes each selected unit off the shelf and puts it into the basket.
+  - startFrame: 116
+    endFrame: 167
+    description:
+      id: motionAtlas.retail-shelf-replenishment.motionBeats.5
+      message: Hold the exact shelf and basket.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.retail-shelf-replenishment.motionBeats.4
+      id: motionAtlas.retail-shelf-replenishment.motionBeats.6
       message: Return to the opaque ground through the shared envelope.

@@ -1,26 +1,19 @@
-import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
-import { getLastUserPromptFromMessages } from "$/utils/chat/getLastUserPromptFromMessages";
-import { APIClient } from "@/clients/APIClient";
 import { OfflineAnswerMessage } from "@/components/ChatPanel/OfflineAnswerMessage/OfflineAnswerMessage";
 import { applyChatModelTurnResponse } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse";
-import {
-  buildRetryContext,
-  chatMessagesKey,
-} from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import { emptyAbandonedResult } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/emptyAbandonedResult";
 import { runLocalChatTurn } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/runLocalChatTurn";
-import { maskLegacyDashboardRenameText } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardEditMaskHelpers";
-import { makeDashboardSnapshotFromAvaPageData } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/dashboardSnapshotHelpers/dashboardSnapshotHelpers";
 import { isAgentAccessDenied } from "@/components/ChatPanel/useAvandarChatRuntime/isAgentAccessDenied";
 import { isNetworkChatFailure } from "@/components/ChatPanel/useAvandarChatRuntime/isNetworkChatFailure";
 import { offerOfflineChatFallback } from "@/components/ChatPanel/useAvandarChatRuntime/offerOfflineChatFallback";
 import { resolveChatRuntimeMode } from "@/components/ChatPanel/useAvandarChatRuntime/resolveChatRuntimeMode/resolveChatRuntimeMode";
 import { LocalChatModelStore } from "@/stores/LocalChatModelStore/LocalChatModelStore";
+import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   ApplyResponseIfCurrent,
-  HostedChatPostTurnOptions,
+  DispatchTurnArgs,
 } from "./chatModelTurnExecutors.types";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type {
@@ -36,6 +29,7 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 
 type FailureRecoveryOptions = Readonly<{
   error: unknown;
+  signal: AbortSignal | undefined;
   isGenerationStale: () => boolean;
   copy: ChatRuntimeCopy;
   runOfflineTurn: () => Promise<ChatModelRunResult>;
@@ -69,7 +63,7 @@ type CreateApplyResponseIfCurrentOptions = {
 type RecordFallbackRetryIfNeededOptions = {
   recorded: boolean;
   onTurnApplied?: (retrySource: RetryContextSource) => void;
-  isGenerationStale: () => boolean;
+  isAbandoned: () => boolean;
   response: ChatResponse.T;
   applied: ChatModelRunResult;
 };
@@ -77,12 +71,11 @@ type RecordFallbackRetryIfNeededOptions = {
 function _recordFallbackRetryIfNeeded(
   options: RecordFallbackRetryIfNeededOptions,
 ): void {
-  const { recorded, onTurnApplied, isGenerationStale, response, applied } =
-    options;
+  const { recorded, onTurnApplied, isAbandoned, response, applied } = options;
   if (
     !recorded &&
     onTurnApplied &&
-    !isGenerationStale() &&
+    !isAbandoned() &&
     !response.dashboardRename &&
     !response.dashboardBlock &&
     !response.dashboardEditRejected &&
@@ -92,13 +85,58 @@ function _recordFallbackRetryIfNeeded(
   }
 }
 
-/** Builds the response applicator guarded by generation staleness. */
+/** Assembles `DataAgentTurnOptions` for `createChatModelAdapter` dispatch. */
+export function makeDataAgentTurnOptionsFromDispatch(
+  args: DispatchTurnArgs,
+): DataAgentTurnOptions {
+  const { options, snapshot, turnMessages } = args;
+  return {
+    ownershipClaim: snapshot.ownershipClaim,
+    apiMessages: turnMessages.apiMessages,
+    gadgetContext: turnMessages.gadgetContext,
+    workspaceId: snapshot.workspaceId,
+    currentUser: snapshot.currentUser,
+    chatGeneration: snapshot.generation,
+    conversationScope: args.conversationScope,
+    onQuestionSent: args.onQuestionSent,
+    isStale: snapshot.isTurnAbandoned,
+    abortSignal: snapshot.abortSignal,
+    copy: { chartNotBuilt: options.copyRef.current.chartNotBuilt },
+    titleMaskRef: options.titleMaskRef,
+    parseSqlRef: options.parseSqlRef,
+    dataExplorerDispatch: options.dataExplorerDispatch,
+    chatPanelDispatch: options.chatPanelDispatch,
+    getPluginAiTools: args.getPluginAiTools,
+    workspaceSlug: snapshot.workspaceSlug,
+    analyticsApp: args.analyticsApp,
+    dashboardEditor: {
+      activeDashboardId: snapshot.currentDashboardEditorState.activeDashboardId,
+      dispatch: options.dashboardEditorDispatch,
+      getState: () => {
+        return options.dashboardEditorStateRef.current;
+      },
+      bridge: options.dashboardEditBridge,
+      route: snapshot.editorRoute,
+    },
+    turnId: snapshot.turnId,
+    sessionId: snapshot.sessionId,
+  };
+}
+
+/** Builds the response applicator, which skips abandoned turns. */
 export function createApplyResponseIfCurrent(
   options: Readonly<CreateApplyResponseIfCurrentOptions>,
 ): ApplyResponseIfCurrent {
-  const { adapterOptions, turnMessages, isGenerationStale } = options;
+  const { adapterOptions, turnMessages, abortSignal } = options;
+  const isAbandoned = (): boolean => {
+    return (
+      Boolean(abortSignal?.aborted) ||
+      options.isGenerationStale() ||
+      adapterOptions.workspaceIdRef.current !== options.workspaceId
+    );
+  };
   return async ({ response, dashboardSnapshot, onTurnApplied }) => {
-    if (isGenerationStale()) {
+    if (isAbandoned()) {
       return { content: [] };
     }
     let recorded = false;
@@ -115,16 +153,18 @@ export function createApplyResponseIfCurrent(
       apiMessages: turnMessages.localMessages,
       questionLabel: turnMessages.questionLabel,
       dashboardSnapshot,
+      signal: abortSignal,
+      isGenerationStale: isAbandoned,
       onTurnApplied: trackApplied,
     });
     _recordFallbackRetryIfNeeded({
       recorded,
       onTurnApplied,
-      isGenerationStale,
+      isAbandoned,
       response,
       applied,
     });
-    return options.finishIfCurrent(applied);
+    return isAbandoned() ? { content: [] } : options.finishIfCurrent(applied);
   };
 }
 
@@ -132,8 +172,8 @@ export function createApplyResponseIfCurrent(
 export async function recoverFromChatFailure(
   options: FailureRecoveryOptions,
 ): Promise<ChatModelRunResult> {
-  const { error, isGenerationStale, copy, runOfflineTurn } = options;
-  if (isGenerationStale()) {
+  const { error, signal, isGenerationStale, copy, runOfflineTurn } = options;
+  if (signal?.aborted || isGenerationStale()) {
     return { content: [] };
   }
   const fallbackMode = resolveChatRuntimeMode({
@@ -147,8 +187,9 @@ export async function recoverFromChatFailure(
       title: copy.fallbackTitle,
       message: copy.fallbackMessage,
       action: copy.fallbackAction,
+      signal,
     });
-    if (isGenerationStale()) {
+    if (signal?.aborted || isGenerationStale()) {
       return { content: [] };
     }
     if (accepted) {
@@ -169,13 +210,52 @@ type RunHostedAgentTurnOptions = {
   runOfflineTurn: () => Promise<ChatModelRunResult>;
 };
 
+async function _recoverHostedAgentFailure(
+  options: Readonly<{
+    turn: Readonly<RunHostedAgentTurnOptions>;
+    error: unknown;
+    isAbandoned: () => boolean;
+  }>,
+): Promise<ChatModelRunResult> {
+  const { turn, error, isAbandoned } = options;
+  try {
+    return await recoverFromChatFailure({
+      error,
+      signal: turn.dataAgentTurn.abortSignal,
+      isGenerationStale: turn.isGenerationStale,
+      copy: turn.copy,
+      runOfflineTurn: turn.runOfflineTurn,
+    });
+  } catch (recoveredError) {
+    if (isAbandoned()) {
+      return { content: [] };
+    }
+    if (_isAbortError(recoveredError)) {
+      throw recoveredError;
+    }
+    const text = isAgentAccessDenied(recoveredError)
+      ? turn.copy.agentAccessDenied
+      : turn.copy.agentUnavailable;
+    return { content: [{ type: "text", text }] };
+  }
+}
+
 /** Runs a data-agent turn with lazy loading and friendly failure recovery. */
 export async function runHostedAgentTurn(
   options: Readonly<RunHostedAgentTurnOptions>,
 ): Promise<ChatModelRunResult> {
+  const isAbandoned = (): boolean => {
+    return (
+      Boolean(options.dataAgentTurn.abortSignal?.aborted) ||
+      options.isGenerationStale()
+    );
+  };
   try {
     const { runDataAgentTurn } =
       await import("@/components/ChatPanel/useAvandarChatRuntime/runDataAgentTurn/runDataAgentTurn");
+    if (isAbandoned()) {
+      return { content: [] };
+    }
     return options.finishIfCurrent(
       await runDataAgentTurn(options.dataAgentTurn, {
         pathname: options.pathname,
@@ -184,25 +264,9 @@ export async function runHostedAgentTurn(
       }),
     );
   } catch (error) {
-    try {
-      return await recoverFromChatFailure({
-        error,
-        isGenerationStale: options.isGenerationStale,
-        copy: options.copy,
-        runOfflineTurn: options.runOfflineTurn,
-      });
-    } catch (recoveredError) {
-      if (options.isGenerationStale()) {
-        return { content: [] };
-      }
-      if (_isAbortError(recoveredError)) {
-        throw recoveredError;
-      }
-      const text = isAgentAccessDenied(recoveredError)
-        ? options.copy.agentAccessDenied
-        : options.copy.agentUnavailable;
-      return { content: [{ type: "text", text }] };
-    }
+    return isAbandoned()
+      ? { content: [] }
+      : _recoverHostedAgentFailure({ turn: options, error, isAbandoned });
   }
 }
 
@@ -257,103 +321,11 @@ export async function runOfflineModelTurn(
     finishIfCurrent: options.finishIfCurrent,
     applyResponseIfCurrent: options.applyResponseIfCurrent,
   });
-  return result.content?.length ? OfflineAnswerMessage.mark(result) : result;
-}
-
-function _buildHostedChatPostContext(options: HostedChatPostTurnOptions) {
-  const currentMessagesKey = chatMessagesKey(options.hostedChatMessages);
-  const cachedTurn = options.adapterOptions.lastTurnRef.current;
-  const retryContext =
-    cachedTurn && cachedTurn.messagesKey === currentMessagesKey
-      ? buildRetryContext(cachedTurn.response)
-      : undefined;
-  const basePageContext =
-    options.sessionKind === "case-design"
-      ? ChatPageContext.createCaseManagerViewContext()
-      : options.pageContext;
-  const dashboardId =
-    basePageContext.app === "dashboards"
-      ? basePageContext.dashboardId
-      : undefined;
-  const editorState = options.dashboardEditorState;
-  const canSnapshot =
-    Boolean(dashboardId) &&
-    editorState?.activeDashboardId === dashboardId &&
-    Boolean(editorState?.editorData);
-  const dashboardSnapshot =
-    canSnapshot && dashboardId && editorState?.editorData
-      ? makeDashboardSnapshotFromAvaPageData({
-          dashboardId,
-          turnId: options.turnId ?? crypto.randomUUID(),
-          data: editorState.editorData,
-          question: getLastUserPromptFromMessages(options.hostedChatMessages),
-          allocateToken: options.allocateDashboardToken,
-        })
-      : undefined;
-  const hostedPageContext =
-    dashboardSnapshot && dashboardId
-      ? ChatPageContext.createDashboardsViewContext({
-          dashboardId,
-          dashboardInventory: dashboardSnapshot.inventory,
-        })
-      : basePageContext;
-  return {
-    currentMessagesKey,
-    retryContext,
-    hostedPageContext,
-    dashboardSnapshot,
-  };
-}
-
-function _buildHostedChatPostBody(params: {
-  options: HostedChatPostTurnOptions;
-  context: ReturnType<typeof _buildHostedChatPostContext>;
-}) {
-  const { options, context } = params;
-  return {
-    messages: [...options.hostedChatMessages],
-    context: context.hostedPageContext,
-    ...(options.consentAcks.length > 0
-      ? { consentAcks: [...options.consentAcks] }
-      : {}),
-    ...(context.retryContext ? { retryContext: context.retryContext } : {}),
-  };
-}
-
-/** Posts a turn to the hosted `chat/:workspaceId/messages` endpoint. */
-export async function runHostedChatPostTurn(
-  options: HostedChatPostTurnOptions,
-): Promise<ChatModelRunResult> {
-  const { adapterOptions } = options;
-  const context = _buildHostedChatPostContext(options);
-  try {
-    if (adapterOptions.titleMaskRef) {
-      adapterOptions.titleMaskRef.current = maskLegacyDashboardRenameText;
-    }
-    const response = await APIClient.post({
-      route: "chat/:workspaceId/messages",
-      pathParams: { workspaceId: options.workspaceId },
-      body: _buildHostedChatPostBody({ options, context }),
-    });
-    if (options.isGenerationStale()) {
-      return { content: [] };
-    }
-    return options.applyResponseIfCurrent({
-      response,
-      dashboardSnapshot: context.dashboardSnapshot,
-      onTurnApplied: (retrySource) => {
-        adapterOptions.lastTurnRef.current = {
-          messagesKey: context.currentMessagesKey,
-          response: retrySource,
-        };
-      },
-    });
-  } catch (error) {
-    return recoverFromChatFailure({
-      error,
-      isGenerationStale: options.isGenerationStale,
-      copy: adapterOptions.copyRef.current,
-      runOfflineTurn: options.runOfflineTurn,
-    });
+  const isAbandoned =
+    Boolean(options.dataAgentTurn.abortSignal?.aborted) ||
+    options.isGenerationStale();
+  if (isAbandoned) {
+    return emptyAbandonedResult(result);
   }
+  return result.content?.length ? OfflineAnswerMessage.mark(result) : result;
 }

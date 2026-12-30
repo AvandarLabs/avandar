@@ -1,4 +1,5 @@
 import { isDefined } from "@avandar/utils";
+import { DASHBOARD_MAP_RULES } from "$/agent/dashboardMaps/dashboardMapRules.constants.ts";
 import type { ChatRetryContext } from "$/types/chat.types.ts";
 
 /**
@@ -271,6 +272,16 @@ export const unifiedSystemPrefix = `${avandarPersonaPrefix}${sqlAndClarifyRules}
 ${dashboardBlockRules}
 
 [View changed] client messages tell you the active app, route, open dataset, and dashboard. Call only tools offered on this turn.`;
+
+/**
+ * Additional static rules appended for hosted clients that opt into saved-map
+ * discovery and `addDashboardBlock({ kind: "Map", mapId })` placement.
+ */
+export const dashboardMapCapableAddendum = `Additional \`addDashboardBlock\` kind for capable clients:
+- \`Map\` — saved workspace map (requires \`mapId\`: exact UUID from \`<dashboard_maps>\`).
+  Example: \`addDashboardBlock({ "kind": "Map", "mapId": "<uuid from dashboard_maps>" })\`
+
+${DASHBOARD_MAP_RULES}`;
 
 /**
  * Builds the trailing turn-suffix fragment sent when the user clicked

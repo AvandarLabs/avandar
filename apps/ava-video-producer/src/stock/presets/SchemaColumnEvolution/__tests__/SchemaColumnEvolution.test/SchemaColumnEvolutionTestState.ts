@@ -41,7 +41,7 @@ function _getVisibleTexts({
       return [row.label, row.recordedValue, row.id];
     }),
     ...(frame >= 49 ? [input.fields.missingLabel] : []),
-    ...(frame >= 12 ? [input.fields.addedLabel] : []),
+    ...(frame >= 49 ? [input.fields.addedLabel] : []),
     ...(input.showVersionLabels
       ? [
           input.phaseLabels.before,

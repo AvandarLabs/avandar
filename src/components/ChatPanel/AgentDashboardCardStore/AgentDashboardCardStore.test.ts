@@ -99,6 +99,19 @@ describe("AgentDashboardCardStore", () => {
     expect(_statusOf("card-1")).toBeUndefined();
   });
 
+  it("keeps a failed map_unavailable card status without reporting it", () => {
+    AgentDashboardCardStore.setStatus(IDENTITY, "card-map", {
+      status: "failed",
+      reason: "map_unavailable",
+    });
+
+    expect(_statusOf("card-map")).toEqual({
+      status: "failed",
+      reason: "map_unavailable",
+    });
+    expect(AgentDashboardCardStore.listUnreported(IDENTITY)).toEqual([]);
+  });
+
   it("tells subscribers when a status changes", () => {
     const listener = vi.fn();
     const unsubscribe = AgentDashboardCardStore.subscribe(listener);

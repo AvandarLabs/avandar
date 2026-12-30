@@ -32,7 +32,7 @@ function _getVisibleTexts({
 }: Readonly<{ input: Input; frame: number }>): string[] {
   return [
     input.copy.context,
-    frame >= 140 ? input.copy.after : input.copy.before,
+    frame >= 157 ? input.copy.after : input.copy.before,
     ...input.resources.map(prop("label")),
     ...input.operations.map(prop("label")),
   ];

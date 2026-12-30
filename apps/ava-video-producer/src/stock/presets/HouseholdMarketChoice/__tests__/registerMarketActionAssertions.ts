@@ -9,12 +9,15 @@ function _assertArmClearance(path: string): void {
     return [Number(match[1]), Number(match[2])];
   });
   const [bodyX, bodyY] = points[0];
-  if (bodyY + 18 >= 324 && bodyY - 15 <= 388) {
-    assert.ok(bodyX - 9 >= 275 && bodyX + 9 <= 700);
+  if (bodyY + 18 >= 351 && bodyY - 15 <= 402) {
+    assert.ok(
+      bodyX - 9 >= 275 && bodyX + 9 <= 700,
+      `body intersects role text at ${bodyX},${bodyY}`,
+    );
   }
   points.slice(1).forEach((point, index) => {
     const origin = points[index];
-    const crossings = [324, 388].flatMap((y) => {
+    const crossings = [351, 402].flatMap((y) => {
       const progress = (y - origin[1]) / (point[1] - origin[1]);
       return progress > 0 && progress < 1
         ? [[origin[0] + progress * (point[0] - origin[0]), y]]
@@ -22,7 +25,7 @@ function _assertArmClearance(path: string): void {
     });
     [origin, point, ...crossings].forEach(([x, y]) => {
       assert.ok(x >= 30 && x <= 930 && y >= 230 && y <= 500);
-      if (y >= 324 && y <= 388) {
+      if (y >= 351 && y <= 402) {
         assert.ok(
           x >= 275 && x <= 700,
           `arm intersects role text at ${x},${y}`,

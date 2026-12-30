@@ -1,39 +1,36 @@
-import { Text } from "../../graphics-common/Text";
-import { FILL_AT, HEADING_SIZE } from "./DotMatrix.constants";
+import { isDotFilled } from "./cohortGeometryHelpers";
+import { CohortRing } from "./CohortRing";
+import { DOT_RADIUS } from "./DotMatrix.constants";
 import type { Drawing } from "./DotMatrix.types";
 import type { ReactNode } from "react";
 
-type Props = Drawing;
+type Props = Pick<Drawing, "cohort" | "frame" | "color" | "atomic" | "accent">;
 
-/** Renders the cohort dots layer for DotMatrix. */
-export function CohortDots(props: Readonly<Props>): ReactNode {
+/**
+ * The cohort, one dot for each example. A selected dot is filled from one frame
+ * to the next, never by half, and a hollow ring opens around it and clears.
+ */
+export function CohortDots({
+  cohort,
+  frame,
+  color,
+  atomic,
+  accent,
+}: Readonly<Props>): ReactNode {
   return (
     <>
-      <Text role="title" x={64} y={118} size={HEADING_SIZE}>
-        {props.input.heading}
-      </Text>
-      {props.cohort.dots.map((dot, index) => {
-        const t = dot.selected
-          ? props.motion.ramp(props.frame, FILL_AT + index, props.motion.chip)
-          : 0;
+      {cohort.dots.map((dot, index) => {
+        const isFilled = isDotFilled({ dot, frame });
         return (
-          <g key={index}>
+          <g key={index} data-cohort-dot={isFilled ? "filled" : "neutral"}>
             <circle
               cx={dot.x}
               cy={dot.y}
-              r={8}
-              fill={props.color.inactive}
-              fillOpacity={props.atomic.opacity["30"]}
+              r={DOT_RADIUS}
+              fill={isFilled ? accent : color.inactive}
+              fillOpacity={isFilled ? undefined : atomic.opacity["30"]}
             />
-            {dot.selected ? (
-              <circle
-                cx={dot.x}
-                cy={dot.y}
-                r={8}
-                fill={props.accent}
-                opacity={t}
-              />
-            ) : null}
+            <CohortRing {...{ dot, frame, accent }} />
           </g>
         );
       })}

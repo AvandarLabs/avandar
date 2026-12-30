@@ -8,7 +8,7 @@ import {
 } from "@remotion/renderer";
 import { makeWorkspaceWebpackConfigFromConfig } from "../lib/makeWorkspaceWebpackConfigFromConfig";
 import { MediaHelpers } from "../lib/MediaHelpers/MediaHelpers";
-import { ensureDirectory } from "../lib/planHelpers/planHelpers";
+import { stageSelectedPublicAssets } from "../lib/stageSelectedPublicAssets";
 import { requireLicense } from "../requireLicense";
 import {
   type StockFingerprint,
@@ -25,9 +25,12 @@ type PreviewSession = {
 };
 /** Bundles the stock renderer once into a fresh temporary folder. */
 async function _bundleStockRenderer(temporary: string): Promise<string> {
-  const publicDir = await ensureDirectory({
-    root: ROOT,
-    relative: "out/motion/bundle/empty-public",
+  const publicDir = path.join(temporary, "public");
+  await stageSelectedPublicAssets({
+    targetDirectory: publicDir,
+    fontRoot: ROOT,
+    mediaRoot: ROOT,
+    mediaAssets: [],
   });
   return bundle({
     webpackOverride: makeWorkspaceWebpackConfigFromConfig,
@@ -165,7 +168,8 @@ async function _previewRequest({
 /**
  * Previews every request: sample stills, a contact sheet, and a manifest for
  * each, under `out/motion/preview/`. Use it to inspect presets before they
- * are rendered.
+ * are rendered. Expects requests from `MotionRequests.fromArgs`, which has
+ * checked the text fit of every frame of each.
  */
 export async function previewMotionRequests(
   requests: readonly MotionRequest[],

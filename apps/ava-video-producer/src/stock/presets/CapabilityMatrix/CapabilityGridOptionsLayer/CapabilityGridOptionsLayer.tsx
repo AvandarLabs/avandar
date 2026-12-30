@@ -1,6 +1,8 @@
-import { Motion } from "../../../../motion";
-import { StockRect } from "../../../primitives/StockRect";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
 import { CapabilityColumn } from "../CapabilityColumn";
+import { SETUP_END, TABLE_CUE } from "../getRowCue";
+import { useCapabilityFade } from "../useCapabilityFade";
+import { useGridStrokeWidth } from "../useGridStrokeWidth";
 import { CapabilityRowRules } from "./CapabilityRowRules/CapabilityRowRules";
 import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import type { Input } from "../CapabilityMatrix.schema";
@@ -18,7 +20,6 @@ type CapabilityPanelGeometry = {
 
 type Props = {
   frame: number;
-  motion: ReturnType<typeof GraphicThemeHooks.useGraphicMotion>;
   panel: CapabilityPanelGeometry;
   tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
   input: Input;
@@ -28,25 +29,25 @@ type Props = {
 /** Renders the options layer with authored geometry. */
 export function CapabilityGridOptionsLayer({
   frame,
-  motion,
   panel,
   tokens,
   input,
   height,
 }: Readonly<Props>): ReactNode {
+  const gridStrokeWidth = useGridStrokeWidth();
+  const opacity = useCapabilityFade({
+    frame,
+    cue: TABLE_CUE,
+    end: SETUP_END,
+    length: "hero",
+  });
   return (
-    <g
-      opacity={Motion.ramp({
-        frame,
-        at: 18,
-        dur: motion.hero,
-        easing: motion.reveal.easing,
-      })}
-    >
-      <StockRect
+    <g opacity={opacity}>
+      <SteadyRect
         {...panel}
         fill={tokens.color.surface}
         stroke={tokens.color.line}
+        strokeWidth={gridStrokeWidth}
       />
       {input.options.map((option, index) => {
         return (
@@ -54,6 +55,9 @@ export function CapabilityGridOptionsLayer({
             key={option.id}
             {...{ option, index, height }}
             columnWidth={606 / input.options.length}
+            isFocused={
+              input.focus.kind === "column" && input.focus.id === option.id
+            }
           />
         );
       })}

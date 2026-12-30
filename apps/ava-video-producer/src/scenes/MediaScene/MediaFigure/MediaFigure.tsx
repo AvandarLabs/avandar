@@ -27,7 +27,6 @@ type Props = {
   crop: NonNullable<SceneInput["crop"]>;
   callouts: NonNullable<SceneInput["callouts"]>;
   mediaStyle: CSSProperties;
-  captionLineHeight: number;
 };
 /** Renders media figure. */
 export function MediaFigure({

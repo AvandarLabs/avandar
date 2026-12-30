@@ -1,7 +1,8 @@
-import { geoGraticule10 } from "d3-geo";
 import { GlobeProjection } from "../../../geography/GlobeProjection/GlobeProjection";
 import { SketchedShape } from "../../../primitives/SketchedShape";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { GLOBE } from "../getGlobePlaces";
 import { Graticule } from "./Graticule";
 import type { ReactNode } from "react";
 
@@ -13,21 +14,28 @@ export function GlobeSurface({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const view = { centerLongitude: longitude, centerLatitude: 0, radius: 195 };
+  const { x, y, radius } = GLOBE;
+  const view = { centerLongitude: longitude, centerLatitude: 0, radius };
+  // The geography stays quieter than the marks on it.
+  const line = {
+    stroke: tokens.color.inactive,
+    strokeWidth: Math.min(scales.stroke(tokens.stroke.hairline), 1.5),
+  };
   return (
     <g
       data-globe="world"
       data-longitude={longitude}
-      transform="translate(390 285)"
+      transform={`translate(${x} ${y})`}
     >
-      <SketchedShape
-        shape={{ kind: "circle", cx: 0, cy: 0, r: 195 }}
+      <SteadyShape
+        {...line}
+        shape={{ kind: "circle", cx: 0, cy: 0, r: radius }}
         profile={tokens.sketch.shape}
         fill={tokens.color.surface}
-        stroke={tokens.color.inactive}
       />
       {showGraticule ? <Graticule view={view} /> : undefined}
       <SketchedShape
+        {...line}
         shape={{
           kind: "path",
           d: GlobeProjection.getLandPathFromView(view) ?? "",
@@ -35,8 +43,6 @@ export function GlobeSurface({
         profile={tokens.sketch.shape}
         data-geography="natural-earth-land"
         fill={tokens.color.elevated}
-        stroke={tokens.color.accentAlt}
-        strokeWidth={scales.stroke(0.7)}
       />
     </g>
   );

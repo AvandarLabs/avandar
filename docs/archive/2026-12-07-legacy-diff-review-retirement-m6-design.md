@@ -56,7 +56,7 @@ refinements recorded in the "Chosen" column.
 | D2 | Existing `.difit/dif.config.json` | No runtime read, import, notice, or deletion. Migration is documented as `dif config set` commands. | An opt-in `dif config import-legacy` subcommand; an automatic import at launch |
 | D3 | `.difit` ignore entries | Keep both `.gitignore` and `.dockerignore` entries, relabelled as a guard for leftover files | Remove both; remove only the `.dockerignore` entry |
 | D4 | Cleanup boundaries | Rename the synthetic `diff-review` paths in the CI skip tests to `review-prep`. Add formatter exclusions for `apps/difit-wrapper/tests/fixtures/review-protocol/**` to both `.oxfmtignore` and `scripts/format-changed-files/ignore-patterns.txt`. Update active docs and the roadmap status. Preserve historical records, the launcher, the voice override migration note, and every guard. | Leave the CI test strings as they are; a full repository scrub including history and guards |
-| D5 | Global Super Wrapper finishing step that runs `/diff-review` | Record it as a deferred follow-up outside this repository. This branch produces its own walkthrough with an independent `review-prep` run. | Block the merge on the follow-up; ignore it |
+| D5 | Personal agent configuration outside this repository that runs `/diff-review` | Record it as a deferred follow-up outside this repository. This branch produces its own walkthrough with an independent `review-prep` run. | Block the merge on the follow-up; ignore it |
 
 ## Goals
 
@@ -91,8 +91,7 @@ refinements recorded in the "Chosen" column.
   `DIFF_REVIEW_REVIEWER` variable that `run.sh` exports.
 - No edit to historical records: the M1 to M4 specs and plans under
   `docs/superpowers/`, and the walkthroughs under `docs/code-walkthroughs/`.
-- No change to the global Super Wrapper skill or any other personal
-  configuration outside this repository (D5).
+- No change to personal agent configuration outside this repository (D5).
 - No change to config semantics beyond location and write safety: the same
   two keys, the same defaults, the same `list`, `get`, and `set` behavior.
 - No CI workflow change. No push, merge, pull request, release, or Supabase
@@ -325,7 +324,7 @@ not change.
 | `apps/difit-wrapper/docs/integrations.md` | The LLM pane's base commands come from the per-repository config file |
 | `apps/difit-wrapper/docs/architecture.md` | Module map shows `config/` and its three files, and no `viewer_state/legacy.rs` |
 | `apps/difit-wrapper/docs/testing.md` | The `config` tests cover location, environment rules, repository scope, and modes |
-| `docs/review-protocol-roadmap-status.md` | The M6 row records M6b's spec, plan, walkthrough, integrated revision, and evidence, leaving M6a's state as its coordinator records it. The notes replace "remain operational until M6" with the retirement and the migration guidance below, keep the voice override note, and add the Super Wrapper follow-up as a deferred item. |
+| `docs/review-protocol-roadmap-status.md` | The M6 row records M6b's spec, plan, walkthrough, integrated revision, and evidence, leaving M6a's state as its coordinator records it. The notes replace "remain operational until M6" with the retirement and the migration guidance below, keep the voice override note, and add the personal configuration follow-up (D5) as a deferred item. |
 
 `apps/difit-wrapper/README.md`, the root `AGENTS.md`, and the public skills
 README need no change.
@@ -392,8 +391,8 @@ and in the roadmap status notes (everything). It says:
    files once to `${XDG_CONFIG_HOME:-$HOME/.config}/ava-review/`.
 
 5. **Personal agent configuration.** Anything outside the repository that
-   invokes `/diff-review`, such as the global Super Wrapper finishing step,
-   must switch to `review-prep`. That update is a deferred follow-up (D5).
+   invokes `/diff-review` must switch to `review-prep`. That update is a
+   deferred follow-up (D5).
 
 ## Errors
 
@@ -541,7 +540,7 @@ Expected results:
   legacy notice.
 
 Finishing, in order: resolve loose ends; run `/avandar-code-review` across the
-branch and fix every finding; run the Super Wrapper final branch review from
+branch and fix every finding; run an independent final branch review from
 base `cf5447e1f820e4994422474a5c03fc10b0336a74`; produce the walkthrough with
 an independent `review-prep` walkthrough run (D5) and save its markdown as
 `docs/code-walkthroughs/<YYYY-MM-DD>_m6b-legacy-diff-review-retirement.md`,
@@ -592,9 +591,8 @@ dashes in code, comments, docs, or commit messages.
   `__pycache__/` under the old skill folder keeps that untracked directory on
   disk. It holds no `SKILL.md`, so no agent loads it and the symlink script
   never links it.
-- **Deferred follow-up outside this repository (D5).** The global Super
-  Wrapper finishing step runs `/diff-review` in Initial mode to produce code
-  walkthroughs. Once this branch lands, that step finds no skill and skips
-  itself, so finishing runs stop producing walkthroughs until the step points
-  at `review-prep`. This branch produces its own walkthrough with
-  `review-prep` instead. The roadmap status records the follow-up.
+- **Deferred follow-up outside this repository (D5).** Personal agent
+  configuration that runs `/diff-review` in Initial mode to produce code
+  walkthroughs finds no skill once this branch lands, so it stops producing
+  them until it points at `review-prep`. This branch produces its own
+  walkthrough with `review-prep` instead. The roadmap status records the follow-up.

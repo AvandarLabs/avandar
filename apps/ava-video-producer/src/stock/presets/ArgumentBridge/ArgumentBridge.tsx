@@ -1,7 +1,10 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ArgumentDeck } from "./ArgumentDeck/ArgumentDeck";
-import { ArgumentPremise } from "./ArgumentPremise";
+import { ArgumentConclusion } from "./ArgumentConclusion";
+import { ArgumentConnective } from "./ArgumentConnective";
+import { PremiseCard } from "./PremiseCard";
 import { PremiseHeading } from "./PremiseHeading";
+import { PremiseRail } from "./PremiseRail";
+import { RequiredBrackets } from "./RequiredBrackets";
+import { useArgumentLayout } from "./useArgumentLayout";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ArgumentBridge.schema";
 import type { ReactNode } from "react";
@@ -11,32 +14,49 @@ export type Props = GraphicProps & {
   input: Input;
 };
 
-/** Authored premises form a rhetorical support beneath a conclusion. */
+/**
+ * Authored reasons join into one rail, which carries the connective and then
+ * the conclusion. A suggestion is dashed and has no posts.
+ */
 export function ArgumentBridge({
   frame,
   accent,
   input,
   id,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { premises, relationship, showIndividualSupports, conclusion } = input;
+  const layout = useArgumentLayout(input);
+  const isSuggested = relationship === "suggests";
+  const line = { frame, id, accent, isSuggested };
   return (
-    <g>
-      <PremiseHeading frame={frame} input={input} motion={motion} />
-      {input.premises.map((premise, index) => {
+    <g data-relationship={relationship}>
+      {premises.map((premise, index) => {
         return (
-          <ArgumentPremise
+          <PremiseCard
             key={premise.id}
             frame={frame}
+            id={id}
             accent={accent}
             premise={premise}
             index={index}
-            count={input.premises.length}
-            showSupport={input.showIndividualSupports}
-            relationship={input.relationship}
+            numPremises={premises.length}
+            layout={layout}
+            hasPost={showIndividualSupports && !isSuggested}
           />
         );
       })}
-      <ArgumentDeck {...{ frame, accent, input, id }} />
+      <PremiseHeading frame={frame} label={layout.heading} />
+      <PremiseRail {...line} y={layout.railY} width={layout.railWidth} />
+      {relationship === "requires" ? (
+        <RequiredBrackets
+          frame={frame}
+          accent={accent}
+          railY={layout.railY}
+          width={layout.lineWidth}
+        />
+      ) : null}
+      <ArgumentConnective {...line} layout={layout} />
+      <ArgumentConclusion {...line} text={conclusion} layout={layout} />
     </g>
   );
 }

@@ -32,6 +32,7 @@ export function PriorityBracket(options: Readonly<Props>): ReactNode {
         strokeDasharray={options.atomic.dash.open.join(" ")}
       />
       <FitText
+        fit={{ slotId: "priorityLabel", fieldPath: ["priorityLabel"] }}
         text={options.input.priorityLabel}
         x={590}
         y={100}

@@ -2268,7 +2268,7 @@
       "id": "schema-plan-local-execution",
       "title": "Send the structure, run the question locally",
       "description": "A table keeps its row records inside a device while its column names and an authored question travel to a remote planner. A query plan returns and selects a result inside the original device.",
-      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 lift a copy of the header strip and the authored question card from the device and send both across a clearly labeled boundary to the remote planner, while every row record stays inside the device. Frames 56-100 unfold the returned operation strip inside the device. Frames 101-139 apply its explicit predicate and sum to the local rows; the result stays beside the table. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
+      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-11 reveal the scene and frames 12-27 show the rows on the device with the question card above them. In frames 28-47 the question and the column names go over the border to the planner, where they stay. The plan and its description appear there from frame 68, go back together in frames 82-104 and stand on the device from frame 105. A card is over the border only in those two windows and only level with the free lane above the rows. Frames 111-129 mark the rows that were asked for in one pass, whether their values are shown or hidden. The sum and the closing words come whole on frame 130, and nothing changes from frame 146 on, so that a film may stop at frame 150. No row and no value of a row ever leaves the device. The loop fades from frame 168.",
       "goodFor": [
         "Explain AI query generation without uploading raw row records",
         "Show the difference between remote planning and local execution"
@@ -2441,8 +2441,8 @@
     {
       "id": "query-column-cache-growth",
       "title": "Widen the cache without losing rows",
-      "description": "A cached table answers a narrower column request, then grows to include newly requested columns. Every original row remains in the same order and only one live cache entry remains.",
-      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-60 align the first request with the cached columns and pass it. Frames 61-105 show the next request exposing the missing column set. Frames 106-139 widen the single cached table to the union of old and required columns, preserving each row strip. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
+      "description": "A cached table answers a narrower column request, then a second request reads only the columns it is missing and the table grows to hold them. Every original row remains in the same order and only one live cache entry remains.",
+      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-28 show both requests and the cached table. Frames 29-41 lead the first request to the cached columns it asks for, and its check follows at frame 42. Frames 61-79 lead the second request to an empty dashed column for each column the cache is missing, standing where the table will add it, in source order. Frames 97-128 widen the one table behind those columns with no value in them. At frame 129 everything changes at once. The values arrive at full strength, the dashed columns leave, the second request gets its check, and the after label and the union notation replace the earlier ones. An outline around the added columns fades by frame 146. The rows and the columns that were already cached never move. Hold the resolved meaning from frame 146 to 167. Frames 168-179 return to the same opaque ground for a six-second loop; reset is editorial.",
       "goodFor": [
         "Explain why a subset cache hit can become a wider-query miss",
         "Show column projection that preserves duplicate source rows"
@@ -2602,8 +2602,8 @@
     {
       "id": "ordered-lock-acquisition",
       "title": "Take shared resources in one order",
-      "description": "Two operations request the same resource pair in opposite authored orders. Both reorder their requests to one common sequence so the second waits without holding the later resource.",
-      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-52 show each operation reaching for its first requested key and a potential crossed dependency. Before any lock is granted, frames 53-90 sort both request strips identically. Frames 91-139 let the first operation hold and release both keys, then admit the second. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
+      "description": "Two operations ask for the same two resources in opposite orders. One of them changes its requests to the common order, so that the second operation waits for both keys without holding one.",
+      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-11 reveal the scene. Frames 12-52 show both strips as they are written, with a guide from each to the key it asks for first. The guides are gone before any tile moves. In frames 53-89 the later tile of the strip that is out of order leaves its row for the lane between the strips, both tiles change columns, and it joins the row again, so that no tile covers another. Frames 90-121 let the first operation take both keys one after the other and return both. Frames 122-156 do the same for the second. A key belongs to nobody only while it lies on its tray. The words about the result come on frame 157, once both keys lie there, and stay until the loop fades from frame 168.",
       "goodFor": [
         "Explain global resource ordering to avoid circular waits",
         "Illustrate two competing database operations"
@@ -2739,7 +2739,7 @@
       "id": "invalid-table-quarantine",
       "title": "Keep partial data out of the next read",
       "description": "A stored table is marked invalid before a mutation starts. If the operation fails, a read cannot use the partial contents; a complete replacement restores readability.",
-      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-45 close a visible read shutter before altering one row. Frames 46-95 show the authored mutation outcome with an invalid band still covering the table. Frames 96-139 either insert a full replacement sheet and reopen the shutter, or retain the closed shutter. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
+      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. The table is readable through frame 14. On frame 15 both labels and the read route turn to blocked together, every row shows the same bar instead of its value, and an opaque shutter comes down by frame 28. From frame 29 the authored attempt changes its row behind the shutter and marks its outcome in its own amber place. Frames 78-111 stage a full replacement behind the closed shutter. Frame 112 replaces every row at once and shows the reload label. The shutter rises during frames 122-145 without closing again while the attempt's mark steps back. On frame 145 the shutter is clear, and the values, both labels, the route and the reload's check return together. Without a reload the shutter stays closed, reads stay blocked and the attempt's mark keeps its full strength. Hold the resolved meaning until the loop returns to the same opaque ground; reset is editorial.",
       "goodFor": [
         "Explain why failed partial writes must block reads",
         "Show invalidation before mutation and complete reload recovery"
@@ -2850,8 +2850,8 @@
     {
       "id": "entity-spine-assembly",
       "title": "Keep one record per entity",
-      "description": "A fixed list of unique entity keys forms a central record spine. Repeated source observations feed values into those records while unmatched fields remain missing and source rows never multiply the entity count.",
-      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-48 align a unique key spine down the center. Frames 49-105 stack repeated observations beside their key and collapse their numeric values by sum. Frames 106-139 attach the derived value to each spine row, leaving a labeled missing field where no observations match. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
+      "description": "Every place has one row from the start, however many records it has. A copy of each recorded value goes into the row of its place and adds up to one sum there. A place without any record keeps its row and says so.",
+      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the records on the left and one row for each place on the right. Frames 33-75 bring a copy of each value from its record into the row of its place, while every record keeps its figures and lights once. Frames 76-112 close up the copies of a row and put one sum in their stead. With four or more records in a row the values count one after the other into a running sum instead, ten frames each. Frames 113-134 take the sums along their rows into one column. The row without a record says so on frame 135. Hold the resolved meaning during frames 140-167. Frames 168-179 return to the same opaque ground for a six-second loop; reset is editorial.",
       "goodFor": [
         "Explain case records assembled from repeated observations",
         "Prevent one-to-many source rows from multiplying entity counts"
@@ -3013,8 +3013,8 @@
     {
       "id": "grouped-value-picker",
       "title": "Say how repeated observations become one value",
-      "description": "Several observations for one entity line up in their recorded order. An explicit aggregation rule selects or calculates the one value shown on the entity record, with the original observations retained.",
-      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 place observations on an ordered rail. Frames 56-105 reveal the selected rule: first highlights the first tile; most-frequent stacks equal values; numeric rules fold values onto one calculation line. Frames 106-139 attach the derived result without erasing the rail. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
+      "description": "Several observations for one entity line up in their recorded order. An explicit aggregation rule selects or calculates the one value shown on the entity record, with the original observations retained. A count shows the groups it sorts them into and which one wins.",
+      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 12-33 bring in the records with their IDs, the field, the rule and, for a count, empty groups and an empty result field. From frame 34 a record that a count leaves out says so in its own tile. At frame 56 a copy of each contributing value leaves its record. A count sorts them into groups from most to least frequent, each copy marked on the frame it lands, the last one at frame 83; the winning group is framed at frame 96 with how often its value was recorded, and a line leads to the field, which shows the value and its unit from frame 111. First highlights the first tile and numeric rules fold their values into one formula, with the result attached from frame 106. Everything is settled by frame 139 and holds until the loop fades; reset is editorial.",
       "goodFor": [
         "Explain first, mode and aggregate field selection",
         "Compare missing-value policies in case records"
@@ -3150,8 +3150,8 @@
     {
       "id": "state-preserving-source-refresh",
       "title": "Refresh facts while keeping human work",
-      "description": "A fresh source changes a record label while its stable identity, assigned worker and human status remain pinned. Unchanged records produce no write, and a missing source key is flagged without deleting the record.",
-      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 pin identity and human fields to the record edge. Frames 51-104 compare the old and fresh source strips. Frames 105-139 replace only changed derived labels, mark absent keys as missing and leave every human field untouched. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
+      "description": "A fresh source stands beside the cases it is about to update. Its new names and the notes on missing rows arrive together, while identity, assigned worker and human status stay as they were. Unchanged cases produce no write, and a case missing from the source is flagged, not deleted.",
+      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-35 show the cases, the words from the source on the left and those of people on the right. Frames 36-67 bring the rows of the fresh source into a rail of their own, each level with its case; a case without a row keeps an empty place. Frames 68-105 mark between rail and case what will happen: an arrow for a new name, an equals sign for none, a struck circle for a missing row. Everything still reads as before until frame 138. On frame 139 the new names, the notes, the heading and the count change together, and the count names what it is made of. The people's side is the same on every frame. The result holds until the loop fades; reset is editorial.",
       "goodFor": [
         "Explain refreshing derived case fields without overwriting assignment",
         "Show why missing source records should remain visible"
@@ -3314,8 +3314,8 @@
     {
       "id": "effective-permission-grants",
       "title": "Combine the grants that actually apply",
-      "description": "Candidate grants line up on a role ladder. Ineligible grants fold away and the highest remaining role determines access; a restricted resource removes the default app grant without removing explicit shares.",
-      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-52 place each candidate on the none/view/edit/admin ladder. Frames 53-100 close gates for disabled conditions and for the app default when restriction applies. Frames 101-139 raise a result marker to the maximum eligible rank or leave it at none, then compare that marker visibly against a separate required-role notch to resolve allowed or denied. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
+      "description": "Candidate grants rise to their roles on a ladder. Each one that does not count says why. The highest role that is left leads a ring up the ladder, and one line compares the ring with the role the action needs.",
+      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene with the role lines, the pointed mark pinned at the required role and the ring of the effective role waiting apart below them. Frames 12-34 bring the grants in on the lowest line. Frames 35-57 raise each grant to its own role. Frames 58-69 tell by shape and word whether it counts, with every reason that applies. Frames 70-129 mark the best grants that count, all that tie, lead a line from them to the column of the ring and raise the ring to their role. It stays on the lowest line if no grant counts. Frames 130-138 draw one line from the ring to the required mark. Frame 139 states allowed or denied beside it, and all of it holds. Hidden grants leave during frames 70-80 and nothing else moves. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
       "goodFor": [
         "Explain maximum role across qualifying shares",
         "Show why restriction removes defaults but leaves explicit grants"
@@ -3463,8 +3463,8 @@
     {
       "id": "atomic-outbox-commit",
       "title": "Save the change and its delivery obligation together",
-      "description": "A local edit and its matching outbound journal entry sit under one transaction latch. Both become durable together, or neither does, so an accepted edit cannot lose the obligation to synchronize it.",
-      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 write a local change and matching journal ticket on two halves of one sheet. Frames 56-110 close one shared commit latch. Frames 111-139 stamp both halves when committed, or withdraw both provisional halves when aborted. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
+      "description": "A local edit and its matching outbound journal entry are written as two drafts under one clamp. Both become lasting on one frame, or neither does, so an accepted edit cannot lose the obligation to synchronize it.",
+      "creativeDirection": "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Until frame 28 the lasting state stands alone in one frame, a record with the old value and an empty journal. Frames 29-82 write both halves as dashed drafts below, in whole letters. Frames 73-95 close one clamp on the frame. Frames 96-110 hold the finished drafts while nothing lasting changes. On frame 111 a commit changes the record, adds one waiting ticket, empties both drafts and shows one shared stamp with its words. An abort empties the drafts, keeps the old record and the empty journal, and shows an open mark without the commit color. The empty drafts are gone by frame 139. Hold the resolved meaning until frame 165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.",
       "goodFor": [
         "Explain transactional outbox crash safety",
         "Show that local persistence and sync obligations commit together"
@@ -3692,8 +3692,8 @@
     {
       "id": "pdf-grid-reconstruction",
       "title": "Recover cells from page geometry",
-      "description": "Positioned text on a schematic document acquires row and column boundaries, then becomes a table while the original page remains visible. A selected structural signal stays named.",
-      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 draw the selected evidence: tagged-cell outlines, ruling lines or whitespace corridors. Frames 56-105 register the supplied text items inside their cells. Frames 106-139 unfold an equal-sized grid beside the page with every cell still linked to its source position. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.",
+      "description": "A schematic page shows by its lines, its tags or its gaps where its cells are. That evidence is traced, and then the same words stand beside the page as a table, row by row. The kind of evidence stays named.",
+      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. From frame 12 the page has its words and only the evidence of the chosen kind: ruling lines, tag corners without lines, or free lanes with the note that the layout is inferred. Frames 31-49 trace the columns and 50-68 the rows. The evidence holds until 105 while the side of the table is empty. The head of the table is there at 106 and each row at 107 plus 9 for every row before it, together with the same row of the page. The table rests from 139 beside the evidence, which steps back, until the theme's loop fade. Reset is editorial.",
       "goodFor": [
         "Explain table extraction from PDF ruling lines",
         "Distinguish tagged, ruled and inferred page structure"
@@ -3806,8 +3806,8 @@
     {
       "id": "pdf-nearest-label-review",
       "title": "Review a number near two labels",
-      "description": "A figure on a schematic page measures its distance to two possible labels. A close runner-up leaves the pairing flagged until an authored human choice identifies the intended label.",
-      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 reveal one numeric token and two nearby label boxes. Frames 51-95 extend distance guides from the token to both boxes. Frames 96-139 show either the reviewer choosing one label or an unresolved bracket retaining both candidates; the extracted row carries the same source position. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.",
+      "description": "A figure on a schematic page stands almost as near to one name as to the other. Both distances are measured alike and the call is named too close, so a person chooses, or the figure stays without a name.",
+      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. From frame 12 the page has its figure and the places of two names, keyed 1 and 2 like their cards, and both look alike. Frames 29-50 draw both distances at once and their numbers stand by 60. From 61 the distance ratio is read beside them without a verdict. Frame 95 names an ambiguous association when the ratio reaches the threshold. Only then does the accent mark the name a person chose, from 96, with a line to the result, which is whole by 113. Without a choice a bracket holds both names and the result keeps the figure and its coordinates. Hold until the fade to the same opaque ground at 166-179. Reset is editorial.",
       "goodFor": [
         "Explain uncertain number-to-label matching on a PDF map",
         "Show human review of ambiguous proximity pairs"
@@ -3946,8 +3946,8 @@
     {
       "id": "prose-measurement-ledger",
       "title": "Carry the unit and qualifier with the number",
-      "description": "An authored sentence separates into subject, metric, value, unit and period strips that assemble into an observation row. Uncertainty qualifiers remain attached to the value.",
-      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 underline the supplied sentence fragments with distinct patterns. Frames 56-110 move copies of those exact fragments into labeled observation slots. Frames 111-139 hold the original sentence above the structured row and keep the qualifier visible. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.",
+      "description": "An authored sentence stays whole while its parts drop into the named fields of one row. The qualifier, the value and the unit are held by one frame, so a number never loses what it counts or how sure it is.",
+      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. From frame 12 the whole sentence stands over a named row of empty fields. Frames 30-52 mark the parts in reading order. From 53 to 100 a card for each part shows under its word with the name of its field and drops into its own column: in the default the subject at 53, the qualifier, value and unit one after the other from 63 into one frame, the metric at 83 and the period at 92. The row rests from 101. Frame 114 adds the method and the review state as two notes. Hold until the fade to the same opaque ground at 166-179. Reset is editorial.",
       "goodFor": [
         "Explain extracting structured observations from prose",
         "Preserve units, reporting periods and approximation qualifiers"
@@ -4130,8 +4130,8 @@
     {
       "id": "repeating-blocks-to-table",
       "title": "Read the same fields across repeated sections",
-      "description": "Repeated labeled paragraphs unfold into rows of one table. Shared run-in labels become columns, and an absent section stays missing instead of shifting neighboring text into its place.",
-      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 reveal repeated heading blocks with their field labels. Frames 56-105 line up equal labels vertically and rotate the block organization into a compact row-based table. Frames 106-139 hold each block beside its row with an explicit missing cell. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.",
+      "description": "Repeated labeled sections stay in view as text while their values fill a table beside them, one section at a time. Shared run-in labels become columns, and what a section does not say stays visibly unsaid in its own cell.",
+      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-31 show the sections as text on the left, with a dashed box around whatever a section does not say. Frames 32-55 bring in the table on the right with its heads and row names, each row beside its section and every cell empty. Frames 56-99 fill it one section at a time. Each value moves to its cell with the name of its section. Words too wide for that light up at both ends instead. Frames 100-128 check the shared columns, then the rows, once. Hold sections and table side by side from frame 129, then fade to the same opaque ground with the loop. Reset is editorial.",
       "goodFor": [
         "Explain turning repeated labeled sections into a table",
         "Preserve absent fields during document extraction"
@@ -4302,8 +4302,8 @@
     {
       "id": "wide-table-to-observations",
       "title": "Turn each measurement into a row",
-      "description": "A wide table unfolds each measure column into its own observation row while repeating the correct subject and preserving the measurement name and unit.",
-      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 reveal a two-measure wide table. Frames 51-110 peel the measure columns into vertical strips, carrying a subject-key copy with each cell. Frames 111-139 stack the strips as a long observation ledger with explicit measure and unit columns. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.",
+      "description": "Each cell of a wide table becomes one row with its subject, measure, value and unit, while the table stays in view. A missing value is kept or counted, never lost.",
+      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-31 show the wide table with its subjects, measures, units and small place numbers. Frames 32-56 bring in the empty result under it, with its four heads, and mark the first cell. Frames 57-110 give each cell its turn, one measure after the other. The cell and its row light up together, and the row appears whole in its place. A missing cell keeps a dashed row, or is crossed out in the table and gets none. The count of missing cells appears at frame 111. Hold the table and its rows from frame 130, then fade to the same opaque ground with the loop. Nothing travels or is stretched. Reset is editorial.",
       "goodFor": [
         "Explain unpivoting wide measurements to a long table",
         "Show how reshaping changes grain without creating measurements"
@@ -4480,7 +4480,7 @@
       "id": "document-region-drift-check",
       "title": "Check that the saved region still points to the same content",
       "description": "A saved page region reopens at the same geometry, while its header and content fingerprint are compared with the new document. A mismatch holds the replacement for review rather than silently repointing by table number.",
-      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 align saved and current page outlines at the same region coordinates. Frames 51-100 compare the header and fingerprint tags independently. Frames 101-139 either register a match or close a review latch when either tag differs. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.",
+      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. The stage is empty until frame 12. By frame 50 the current page has come in beside the saved one, both with the saved region at the same place in the same neutral line, and two rows under them wait without an answer. Frames 51-77 light both header cells together with a sign for equal or different between them. Frames 78-101 do the same for the fingerprint. At frame 102 one verdict stands in a block between the pages, words and accent at once. Hold until frame 165, then fade to the same opaque ground at 166-179. A region too small to be found has a line from its edge to its name under each page. The row names Header and Fingerprint are fixed words. Reset is editorial.",
       "goodFor": [
         "Explain why PDF table ordinal numbers are unstable identifiers",
         "Show a saved region fingerprint detecting source drift"
@@ -4606,7 +4606,7 @@
       "id": "publication-snapshot-slice",
       "title": "Freeze the selected data for a published view",
       "description": "An author chooses a bounded row and column slice, which is copied into a revision-labeled snapshot. Later source edits change the workspace table while the published snapshot stays at its explicit revision.",
-      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 outline selected cells in the live table. Frames 56-95 copy them into a separate snapshot frame with a revision label. Frames 96-139 alter only the authored live cell, preserving the frozen publication and its revision. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.",
+      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-43 show the live table beside an empty card and outline the chosen cells. Frames 44-87 bring the chosen rows over one after the other, each on a line that stays clear of every other cell, into its own final place. Frames 88-112 close the card with its title, revision and audience. Frames 113-133 mark the source cell, change it on 123 and mark the copy that keeps the old value. Hold until the loop fade at 166-179. Reset is editorial.",
       "goodFor": [
         "Explain immutable published snapshots of selected data",
         "Show live-source edits diverging from a shared revision"
@@ -4787,8 +4787,8 @@
     {
       "id": "filter-subscription-scope",
       "title": "One filter changes only the subscribed views",
-      "description": "A category selection becomes a shared filter strip that reaches some views and stops at an unsubscribed view. Each subscribed view recalculates from the same retained records while the independent view keeps its full denominator.",
-      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 reveal three compact tables with subscription connectors. Frames 51-90 place one category filter into its source socket. Frames 91-139 mask only nonmatching records in subscribed views, recompute their sums and retain all records in the unsubscribed view. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.",
+      "description": "One fixed category filter is connected by a line to the views that subscribe to it, and to no other. Rows, sum and count of every subscribed view change in one frame, while the independent view keeps all records and its full totals.",
+      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene with the filter in its fixed place. Frames 13-45 reveal peer views with equal rows, and a line with one end on every subscribed view. An independent view has an open end. Frames 46-69 send one short pulse along the line to all subscribed views together. On frame 86 their rows, sum and count change at once. Rows that are out stay readable with a separate mark, or leave and the others close up by frame 91. Hold until frame 165, then fade to the same opaque ground at 166-179. Reset is editorial.",
       "goodFor": [
         "Explain global dashboard filter subscriptions",
         "Contrast filtered views with an unchanged all-records reference"
@@ -4966,7 +4966,7 @@
       "id": "predicate-pushdown-boundary",
       "title": "Apply the row condition before transfer",
       "description": "A source table applies one explicit row predicate before selected record copies cross a transfer boundary. Excluded rows stay at the source and the destination displays exactly the transferred subset.",
-      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 show a query predicate arriving at the source. Frames 51-95 close source gates for nonmatching rows. Frames 96-139 move only matching row copies across the boundary while the full source remains intact. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.",
+      "creativeDirection": "960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-37 reveal the source rows, one border and the condition at the query. Frames 38-65 move the condition over the border until it docks over the values. Frames 66-87 judge every row where it stands, with a check or a stop. Frames 88-118 send compact copies of the fitting rows over the border in source order, and the count goes up with each landing between frame 106 and 118. Without a fitting row the empty tray is dashed on frame 106. Originals never move or fade. Hold until frame 165, then fade to the same opaque ground at 166-179. Reset is editorial.",
       "goodFor": [
         "Explain source-side row filtering before transfer",
         "Show precisely which records a pushed predicate selects"
@@ -5135,8 +5135,8 @@
     {
       "id": "choropleth-class-breaks",
       "title": "The breaks change the map",
-      "description": "The same zone values move between two authored classification schemes. Legend thresholds slide while the zones recolor, showing that the visual impression can change without any value changing.",
-      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 align four zone tiles with one common value ruler and initial break markers. Frames 51-110 slide markers to the second scheme and recolor each zone only as its fixed value crosses a threshold. Frames 111-139 hold both labeled legends and unchanged zone numbers. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
+      "description": "Zones keep their values while the border between two classes moves from one authored scheme to another. A zone changes its color exactly when the border passes its value, so the map changes although no value does.",
+      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-11 open on the headings. Frames 12-46 show the zones with their values, the first scheme as the current one, and its border with its number on the scale. In frames 47-101 the border moves, half way on frame 84. Mark, number, the two colors of the scale and the class of every zone come from the same border on each frame, and a zone that changes is outlined for a moment. From frame 102 the second scheme is the current one. Hold to frame 165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
       "goodFor": [
         "Explain how legend breaks change a map without changing data",
         "Compare authored cartographic classifications"
@@ -5301,8 +5301,8 @@
     {
       "id": "proportional-symbol-area",
       "title": "Make symbol area match the value",
-      "description": "Equal unit tiles assemble into circles whose area, rather than radius, represents the supplied values. A size legend remains attached so the geometric encoding can be checked.",
-      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 reveal source values as equal-area tile counts. Frames 51-110 reshape each tile bundle into a circle of matching total area. Frames 111-139 overlay a reference-radius ruler and keep the area/value legend visible. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
+      "description": "Equal unit tiles fill a circle at each site part by part, so that its area, rather than its radius, shows the supplied value. A key turns one unit from a tile into a disc of the same area. Two sites then compare by area and radius.",
+      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-11 reveal the map. Frames 12-46 bring in each site with its number, name, value and equal unit tiles, and the key for one unit. Tiles that would leave the map stand in the list at the same scale. Frames 47-77 outline each circle and fill it one equal part per unit while that tile goes. Frames 78-105 join the parts into one disc with its value, or with the value beside a disc that is too small. Frames 106-132 give the ratio of two areas, draw both radiuses at one enlargement and give their ratio. Without the comparison the key stays alone. Hold until the loop fades to the same opaque ground.",
       "goodFor": [
         "Explain why symbol radius uses a square root",
         "Prevent radius scaling from exaggerating map quantities"
@@ -5428,8 +5428,8 @@
     {
       "id": "map-cluster-unfold",
       "title": "A cluster is the same points grouped",
-      "description": "Several fixed point records gather into authored map clusters at one zoom state. The clusters unfold into their original members when the view changes, preserving every identity and the total count.",
-      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-52 draw all points on a schematic map. Frames 53-98 contract members into their supplied cluster centers with derived count labels. Frames 99-139 expand the same identities back to their original points while a total ledger stays fixed. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
+      "description": "Numbered points on a map move into their authored groups, which show how many they hold, and return to their own places. The list beside the map and the total stay the same throughout.",
+      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 12-44 bring in the numbered points, the list beside the map and the total, which never changes. Frames 45-77 move the points toward the supplied middles of their groups while small rings keep their true places. At frame 78 the heading changes and every group shows its count, on the map and under its name, with the numbers of its points. Frames 78-103 hold. At frame 104 the counts go, the heading reads Unfolding, and the same points return on the same courses. From frame 137 the picture is the one of frame 44 again. Points that share a place keep one mark and one count. Hold to frame 165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
       "goodFor": [
         "Explain count-preserving map clustering",
         "Show a grouped marker opening into its original records"
@@ -5616,8 +5616,8 @@
     {
       "id": "spatial-grid-binning",
       "title": "Count each point in one grid cell",
-      "description": "A fixed square grid overlays point records. Each point contributes once to its containing cell, leaving empty cells at zero and avoiding any implication that the grid measures continuous population density.",
-      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 draw the grid over stationary points. Frames 51-110 slide one count token from each point into its cell ledger. Frames 111-139 shade cells by derived count while retaining faint original positions. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
+      "description": "Each point moves from its place in a plot into the one grid box it falls in. The count, the shade and the assigned sum of a box go up when a point lands. Boxes wait until then, and one that stays empty is a real 0 only at the end.",
+      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. The same square grid stands over the points and as empty boxes beside them. From frame 48 each numbered point leaves its true place, its own box in the plot answers, and from frame 77 one point lands every four frames. Count, shade and assigned sum change on the landing frame, and a box that nothing reached reads 0 only once the last point has landed. The result then holds until the loop fades to the same opaque ground.",
       "goodFor": [
         "Explain exact point counts per spatial grid cell",
         "Distinguish observed counts from smoothed intensity"
@@ -5769,7 +5769,7 @@
       "id": "minimum-count-map-suppression",
       "title": "Keep small-cell counts undisclosed",
       "description": "A derived cell-count map applies a minimum-release threshold. Cells below it receive a distinct suppressed pattern and no public numeric label, while zeros, missing cells and released counts retain separate meanings.",
-      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 show only the aggregate-count sheet inside a local analysis boundary, with no individual points. Frames 51-105 apply a threshold shutter cell by cell. Frames 106-139 copy only permitted count labels to a public map and use distinct symbols for suppressed, zero and missing states. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
+      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-11 reveal the headings. From frame 12 a local panel shows aggregate counts only, each cell with its own gate, next to the release rule and a key of three signs. Frames 44-70 shut or open every gate. At frame 71 the public cells appear with standing signs for suppressed, zero and missing. Permitted counts leave their gates, travel under their own row and land from frame 90, four frames apart. Hold at frames 114-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
       "goodFor": [
         "Explain minimum-count release rules for sensitive maps",
         "Distinguish suppressed, zero and missing cells"
@@ -5918,8 +5918,8 @@
     {
       "id": "coordinate-quality-triage",
       "title": "Account for the rows that cannot be mapped",
-      "description": "Coordinate rows pass explicit numeric and range checks before they become points. Invalid or missing coordinates remain in visible reason trays instead of disappearing from the denominator.",
-      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 line up coordinate rows beside latitude and longitude rulers. Frames 51-105 evaluate each row; valid pairs plot on a schematic graticule while failed rows move into labeled missing/type/range trays. Frames 106-139 hold plotted and rejected counts that reconcile to input. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
+      "description": "Every coordinate row ends in one place, either on the map or in the tray that names why it is not there. A count beside each place goes up as a row arrives, so the counts always add up to the supplied rows.",
+      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. By frame 45 every row stands with its key, its ID and its values under the named latitude and longitude columns, each with its allowed range, beside an empty map and three empty trays. The trays stand in the order in which the rows first need them. From frame 46, one row after another, the value that decides lights up, or both good values do, and then the row's key leaves. The keys land on frames 78, 86, 94 and so on, eight frames apart, on the map point or in the missing, not numeric or out of range tray, and the count there goes up on the same frame. From frame 120 a line joins each map point to its row, and the counts add up to the rows. Hold through frame 165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
       "goodFor": [
         "Explain coordinate row-loss diagnostics",
         "Show rejected mapping rows without losing the denominator"
@@ -6060,8 +6060,8 @@
     {
       "id": "coordinate-frame-registration",
       "title": "Transform coordinates before combining layers",
-      "description": "Two schematic layers describe the same landmarks using different coordinate frames. A supplied affine transformation moves one layer into the other frame so matching landmarks register without changing their identities.",
-      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-52 show two labeled coordinate grids with corresponding landmarks offset. Frames 53-110 transform every source point using the same affine coefficients while axes remain labeled. Frames 111-139 align matched IDs and show their target coordinates. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
+      "description": "Landmarks keep their places while the numbers that name those places change. A second grid is laid over the first one and slides to where a supplied affine transformation puts it. Then each landmark is looked up in the second grid, and both pairs of coordinates stand together in a list.",
+      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-46 show two labeled grids with 0 and 100 at their ends, numbered landmarks in the first one and nothing in the second. Frames 47-73 lay the second grid over the first one, where it slides to the place the affine coefficients give it, with its own numbers along the edge. No landmark ever moves. Frames 74-109 look up one landmark after another. Its diamond appears in the second grid, and its new coordinates appear in the list under the same number. Hold at frames 110-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
       "goodFor": [
         "Explain why spatial layers need a common coordinate frame",
         "Illustrate coordinate changes without moving physical landmarks"
@@ -6214,8 +6214,8 @@
     {
       "id": "geometry-detail-budget",
       "title": "Remove detail without moving the kept vertices",
-      "description": "A schematic polyline shows all source vertices, then simplifies under a supplied perpendicular-distance tolerance. Removed vertices stay as ghosts with their deviation visible, while endpoints remain fixed.",
-      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 reveal a jagged source line and its vertices. Frames 51-110 run recursive farthest-deviation splits, retaining a vertex only when its deviation exceeds the tolerance. Frames 111-139 draw the simplified line over the ghost original and count retained/removed vertices. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
+      "description": "A schematic line loses the points it can do without under a supplied distance tolerance. One stretch at a time is tested, and each verdict changes the point, the list and both counts on one frame. The points never move, and removed ones stay visible.",
+      "creativeDirection": "Begin with a line whose numbered points never move, and the tolerance. Test one stretch at a time. A chord joins its ends, a short line measures the farthest point, and the list compares that distance with the tolerance. On the frame of each verdict the point, the line, the list and both counts change together. End on the simplified line over the pale original, with every point marked as kept or removed.",
       "goodFor": [
         "Explain distance-tolerance polyline simplification",
         "Show original geometry beside a reduced vertex trace"
@@ -6336,8 +6336,8 @@
     {
       "id": "travel-time-network-frontier",
       "title": "Travel time follows the network",
-      "description": "A time budget expands through a small weighted road network from one origin. A farther-looking destination can be reached before a nearer-looking one because only supplied edge travel times determine access.",
-      "creativeDirection": "React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-45 reveal schematic roads and their minute costs. Frames 46-110 propagate a frontier along minimum cumulative travel time, filling reachable nodes and holding beyond-budget nodes outside. Frames 111-139 hold each destination cost beside the stated budget. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.",
+      "description": "A time budget spreads through a small network of roads from one start. One clock drives the roads, the stops and the list. A stop that looks far away can be reached before a near one, because only the supplied road times count.",
+      "creativeDirection": "Open on a plain network with the cost of each road beside it, the start marked, and the time budget. One clock then runs evenly from none to the budget. The roads take on color as far as it has come, from both ends where both are reached, and a stop fills on the map and in the list when the clock is at its time. End with a tick across every road that is not complete. A stop that was not reached stays hollow, and its time stands against the budget.",
       "goodFor": [
         "Explain travel-time reachability as network cost",
         "Contrast nearby-looking places with reachable destinations"
@@ -6522,8 +6522,8 @@
     {
       "id": "bounded-location-displacement",
       "title": "Show displacement as an approximation",
-      "description": "A precise schematic point is replaced in a display copy by an authored offset inside a stated radius. The source stays local and the displayed marker is labeled approximate, never silently treated as the original location.",
-      "creativeDirection": "React/SVG 960x600, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal a local analysis inset with all supplied source locations and a completely empty display-copy map. Frames 13-70 compute each authored offset inside the local inset and show its distance against the bound. Frames 71-139 emit only the displaced coordinates onto the display-copy map, labeling every point approximate. Never place a source coordinate on the display map, even transiently. Hold all displaced points and separated local inset at 140-165, then fade both to the same opaque ground at 166-179.",
+      "description": "True places stay on a local map. Each is moved by a supplied offset within a stated bound, and only the moved place appears on a second map of the same size and scale, labeled approximate. The display side holds nothing that tells the true place.",
+      "creativeDirection": "Open on two equal maps, one local with the numbered true places, one on display and still empty. Move one location after the other on the local map. A short line leads to the new place, which gets a ring, and the row compares the distance with the bound. Only then does each moved place appear on the display map, right where it stays, while its rows light up on both sides. Never show a true place, a line or a distance on the display side. End on both maps with every displayed place called approximate.",
       "goodFor": [
         "Explain a deliberately approximate location display",
         "Distinguish displacement from measurement uncertainty"
@@ -6662,8 +6662,8 @@
     {
       "id": "kernel-density-spread",
       "title": "A smooth surface depends on its radius",
-      "description": "Each supplied point contributes a bounded kernel to a schematic grid. The kernels add into one intensity field, then a second radius changes the smoothing without creating or deleting any point observations.",
-      "creativeDirection": "960x600 React/SVG with shared palette, deterministic 180 frames at 30fps. Reveal at frames 0-12. Frames 13-55 raise a small cone over each point. Frames 56-105 add cone heights into a sampled grid intensity. Frames 106-139 widen or narrow every cone to the second radius and recompute the grid while point markers stay fixed. Hold the resolved state at 140-165; fade to the same opaque ground at 166-179. Reset is editorial.",
+      "description": "Each supplied point adds a bounded part to a schematic grid. The parts add up to one field, then a second radius changes the smoothing. The points, their number and the scale of the colors stay as they are, and one marked cell gives its value under both radii.",
+      "creativeDirection": "Open on fixed points in an empty grid, each with a quiet circle that shows how far it reaches, beside the first radius and one scale of colors. The points add their parts to the grid one after the other. Mark one cell and give its value on the scale. Then change the radius, so that the circles, the cells and the marked value move together. End on both radii, both values of the cell and the same number of points.",
       "goodFor": [
         "Explain how a heatmap radius changes smoothing",
         "Distinguish modeled intensity from observed cell counts"
@@ -6808,8 +6808,8 @@
     {
       "id": "distance-buffer-envelope",
       "title": "A buffer is a distance rule",
-      "description": "A schematic point emits an equal-distance envelope. Nearby supplied locations are classified by the explicit straight-line radius, while a distance ruler shows that the envelope is not a travel-time boundary.",
-      "creativeDirection": "960x600 React/SVG with shared palette, deterministic 180 frames at 30fps. Reveal at frames 0-12. Frames 13-50 anchor the center and radius ruler. Frames 51-105 sweep a compass arm to draw the distance circle. Frames 106-139 compare each location distance with the radius and collect only qualifying IDs in a separate ledger. Hold the resolved state at 140-165; fade to the same opaque ground at 166-179. Reset is editorial.",
+      "description": "An arm as long as the radius draws a circle around a schematic origin. Only then are the supplied locations judged, all at once and by straight-line distance alone, and those inside are copied into a counted result. The envelope is not a travel-time boundary.",
+      "creativeDirection": "960x600 React/SVG with shared palette, deterministic 180 frames at 30fps. Reveal at frames 0-12 with every point drawn the same and an empty result that waits. Frames 13-38 lay out the radius from the origin. Frames 39-89 turn an arm of exactly that length once around the origin, and its end draws the circle. On frame 90 the closed circle judges all points at once, a filled disc for inside and an empty square for beyond. Frames 110-142 send a copy of each point inside to the result, one after the other and past every other mark, and the count appears with the last landing. If no point is inside, the count reads zero on frame 143. Hold the resolved state until frame 165; fade to the same opaque ground at 166-179. Reset is editorial.",
       "goodFor": [
         "Explain straight-line distance buffers",
         "Distinguish distance inclusion from actual service access"
@@ -6964,8 +6964,8 @@
     {
       "id": "late-type-evidence",
       "title": "Keep the late value that changes the column",
-      "description": "A column initially appears numeric. A later text value widens the proposed type to text while every original cell stays intact, showing why a short initial sample must not silently discard contrary evidence.",
-      "creativeDirection": "960x600 React/SVG with shared palette, deterministic 180 frames at 30fps. Reveal at frames 0-12. Frames 13-55 reveal the initial numeric-looking rows under a provisional numeric type label. Frames 56-100 append the authored text row and open a type-review bracket. Frames 101-139 widen the column type to text or hold the import for review according to policy, preserving all input values. Hold the resolved state at 140-165; fade to the same opaque ground at 166-179. Reset is editorial.",
+      "description": "A column initially appears numeric. A later text value overturns that guess, and the decision, to widen the type to text or to hold the import for review, stands in a place of its own before a copy of every value moves over unchanged. This shows why a short initial sample must not silently discard contrary evidence.",
+      "creativeDirection": "960x600 React/SVG with shared palette, deterministic 180 frames at 30fps. Reveal at frames 0-12. Frames 13-48 fill the first rows with numeric-looking values under a provisional numeric type label, over one row that is still empty. On frame 49 the authored text value arrives in that row with a highlighted frame and is readable by frame 57. From frame 58 to 80 a review bracket grows from it over the whole column. From frame 82 the decision appears in a place of its own, before any value leaves. Frames 101-124 send one copy of each value across, row by row and at the height of its row, to a text column or, when the policy holds the import, into an open panel where dashed copies wait. Originals stay in place, or if hidden leave only once their copy is readable. Hold the resolved state at 128-165; fade to the same opaque ground at 166-179. Reset is editorial.",
       "goodFor": [
         "Explain import inference challenged by a late text value",
         "Show why all source rows must survive schema review"

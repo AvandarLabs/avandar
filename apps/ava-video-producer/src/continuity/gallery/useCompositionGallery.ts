@@ -1,7 +1,7 @@
 import { propEq } from "@avandar/utils";
 import { useCallback, useReducer } from "react";
 import { ALL_ATLAS_CATEGORIES } from "../../gallery/AtlasLayout/AtlasCategoryNav/AtlasCategoryNav";
-import { CONTINUITY_CATALOG } from "../isSceneEntry";
+import { CONTINUITY_CATALOG, resolveContinuityId } from "../isSceneEntry";
 import { CompositionSelection } from "./CompositionSelection/CompositionSelection";
 import type { ContinuityCatalogEntry, ContinuityFamily } from "../isSceneEntry";
 import type { GallerySelection } from "./CompositionSelection/CompositionSelection";
@@ -32,10 +32,9 @@ function _toSection(family: ContinuityFamily): "films" | "compositions" {
  */
 function _createInitialSelection(family: ContinuityFamily): GallerySelection {
   const parameters = new URLSearchParams(location.search);
+  const filmId = resolveContinuityId(parameters.get("film") ?? "");
   const entry = CONTINUITY_CATALOG.find((candidate) => {
-    return (
-      candidate.id === parameters.get("film") && candidate.family === family
-    );
+    return candidate.id === filmId && candidate.family === family;
   });
   const category = parameters.get("category");
   const isKnownCategory =
@@ -115,8 +114,9 @@ export function useCompositionGallery(
     entries,
     ...navigation,
     openEntry: (id: string) => {
-      dispatch({ type: "open", id });
-      _replaceUrl({ ...selection, openId: id });
+      const openId = resolveContinuityId(id);
+      dispatch({ type: "open", id: openId });
+      _replaceUrl({ ...selection, openId });
     },
     close: () => {
       dispatch({ type: "close" });

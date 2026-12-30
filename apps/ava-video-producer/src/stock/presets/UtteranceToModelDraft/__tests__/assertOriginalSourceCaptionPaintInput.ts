@@ -9,9 +9,9 @@ export function assertOriginalSourceCaptionPaintInput(
   input: (typeof fixtures)[number]["input"],
 ): void {
   Array.from(
-    { length: Math.max(0, Math.floor((105 - 49) / 1) + 1) },
+    { length: Math.max(0, Math.floor((130 - 39) / 1) + 1) },
     (_, sampleIndex) => {
-      return 49 + sampleIndex * 1;
+      return 39 + sampleIndex * 1;
     },
   ).forEach((frame) => {
     return _assertOriginalSourceCaptionPaintFrame({ frame, input });

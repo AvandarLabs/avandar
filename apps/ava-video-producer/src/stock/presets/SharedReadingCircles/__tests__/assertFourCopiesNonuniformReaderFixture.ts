@@ -3,6 +3,7 @@ import { assertEachReaderKeepsItsAuthoredBook as _assertEachReaderKeepsItsAuthor
 import {
   _bookPositions,
   _render,
+  ROSTER_BOTTOM,
 } from "./SharedReadingCirclesTestHelpers/SharedReadingCirclesTestHelpers";
 import type {
   changedInput,
@@ -32,7 +33,7 @@ export function assertFourCopiesNonuniformReaderFixture({
     assert.equal(_bookPositions(markup).length, input.books.length);
     _bookPositions(markup).forEach(([, bookY]) => {
       return assert.ok(
-        bookY - 20 > 188.6,
+        bookY - 20 > ROSTER_BOTTOM,
         `${input.startingShelf} frame ${frame}: book enters maximum-label roster rail`,
       );
     });
@@ -42,7 +43,7 @@ export function assertFourCopiesNonuniformReaderFixture({
       assert.ok(
         x - halfWidth >= 0 &&
           x + halfWidth <= 960 &&
-          y - 22 > 180 &&
+          y - 22 > ROSTER_BOTTOM &&
           y + 24 < 440,
       );
       positions.slice(index + 1).forEach(([otherX, otherY]) => {

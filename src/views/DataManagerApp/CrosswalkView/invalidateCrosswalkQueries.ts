@@ -6,14 +6,17 @@ import { CrosswalkMappingClient } from "@/clients/crosswalks/CrosswalkMappingCli
 import type { QueryClient } from "@tanstack/react-query";
 
 /**
- * Marks every crosswalk query stale: the crosswalks list and each
- * crosswalk's five tables. Called after a crosswalk is saved or deleted.
+ * Marks every crosswalk query stale: the crosswalks list, each crosswalk's
+ * five tables, and its hidden-layout count. Called after a crosswalk is saved
+ * or deleted.
  */
 export async function invalidateCrosswalkQueries(
   queryClient: QueryClient,
 ): Promise<void> {
   await Promise.all(
     [
+      // The hidden-layout count is a CrosswalkClient query, so its key starts
+      // with the client's name.
       CrosswalkClient,
       CrosswalkColumnClient,
       CrosswalkLayoutClient,

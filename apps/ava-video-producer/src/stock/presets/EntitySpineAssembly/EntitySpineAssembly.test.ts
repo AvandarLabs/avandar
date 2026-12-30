@@ -78,16 +78,13 @@ function _getVisibleTexts({
     input.copy.context,
     frame >= 140 ? input.copy.after : input.copy.before,
     input.field.label,
+    input.field.unit,
     ...input.entities.map(prop("label")),
-    ...(frame >= 139
-      ? [
-          input.field.unit,
-          ...(input.entities.some((entity) => {
-            return !input.observations.some(propEq("entityId", entity.id));
-          })
-            ? [input.field.missingLabel]
-            : []),
-        ]
+    ...(frame >= 135 &&
+    input.entities.some((entity) => {
+      return !input.observations.some(propEq("entityId", entity.id));
+    })
+      ? [input.field.missingLabel]
       : []),
   ];
 }
@@ -216,91 +213,60 @@ function _getContribution({
   };
 }
 
-test("numeric values move into a foreground entity stack and converge into its sum", () => {
-  const start = _getContribution({
-    markup: _render({ frame: 49, input: DEFAULT_INPUT }),
-    id: "o2",
+/** The upper left corner of one copy of the default input. */
+function _getCorner(shot: Readonly<{ id: string; frame: number }>): number[] {
+  const markup = _render({ frame: shot.frame, input: DEFAULT_INPUT });
+  const { x, y } = _getContribution({ markup, id: shot.id });
+  return [Math.round(x), y];
+}
+
+test("numeric values go from their record into their row and close up to its sum", () => {
+  assert.deepEqual(_getCorner({ id: "o2", frame: 33 }), [286, 182]);
+  assert.deepEqual(_getCorner({ id: "o2", frame: 75 }), [431, 168]);
+  const [firstY, secondY] = ["o1", "o2"].map((id) => {
+    return _getCorner({ id, frame: 95 })[1];
   });
-  const stackedMarkup = _render({ frame: 82, input: DEFAULT_INPUT });
-  const stacked = _getContribution({ markup: stackedMarkup, id: "o2" });
-  const collapsing = _getContribution({
-    markup: _render({ frame: 93, input: DEFAULT_INPUT }),
-    id: "o2",
-  });
-  assert.equal(start.x, 57);
-  assert.equal(start.y, 200);
-  assert.equal(stacked.x, 232);
-  assert.equal(stacked.y, 154);
-  assert.ok(collapsing.y < stacked.y);
-  assert.match(stacked.body, />3<\/tspan>/);
+  assert.equal(secondY - firstY, 22.5);
+  assert.equal((firstY + secondY) / 2 + 9, 173);
+  const held = _render({ frame: 75, input: DEFAULT_INPUT });
+  const { body } = _getContribution({ markup: held, id: "o2" });
+  assert.match(body, />3<\/tspan>/);
   assert.ok(
-    stackedMarkup.lastIndexOf("data-spine-body=") <
-      stackedMarkup.indexOf("data-spine-contribution="),
+    held.lastIndexOf("data-spine-body=") <
+      held.indexOf("data-spine-contribution="),
   );
   const collapsed = _render({ frame: 105, input: DEFAULT_INPUT });
   assert.match(collapsed, /<g data-spine-sum="a"[^>]*>[\s\S]*?aria-label="5"/);
 });
 
-test("all seven concentrated numeric contributions remain separate and readable before collapse", () => {
-  const input = FIXTURES[2].input,
-    markup = _render({ frame: 82, input: input });
-  const contributions = input.observations.map(({ id }) => {
-    return _getContribution({ markup, id });
-  });
-  assert.deepEqual(
-    contributions.map(({ x, y }) => {
-      return [x, y];
-    }),
-    [
-      [232, 134],
-      [232, 154],
-      [232, 174],
-      [232, 194],
-      [232, 214],
-      [232, 234],
-      [232, 254],
-    ],
-  );
-  contributions.forEach(({ body, height }, index) => {
+test("all seven concentrated numeric values count one after the other, each whole", () => {
+  const { input } = FIXTURES[2];
+  input.observations.forEach(({ id }, index) => {
+    const markup = _render({ frame: 38 + 10 * index, input });
+    const { x, y, height, body } = _getContribution({ markup, id });
+    assert.deepEqual([Math.round(x), y, height], [417, 130, 18]);
     assert.match(body, />100<\/tspan>/);
-    assert.equal(height, 18);
-    if (index > 0) {
-      assert.ok(contributions[index - 1].y + height < contributions[index].y);
-    }
+    assert.equal((markup.match(/data-spine-contribution=/g) || []).length, 1);
+    assert.equal((markup.match(/data-entity-row=/g) || []).length, 4);
+    assert.equal((markup.match(/data-observation-row=/g) || []).length, 7);
+    const [, sum] = markup.split('data-spine-sum="aaaaaaaaaa"');
+    assert.ok(sum.includes(`aria-label="${100 * (index + 1)}"`));
   });
-  assert.equal((markup.match(/data-entity-row=/g) || []).length, 4);
-  assert.equal((markup.match(/data-observation-row=/g) || []).length, 7);
-  assert.ok(
-    markup.lastIndexOf("data-spine-body=") <
-      markup.indexOf("data-spine-contribution="),
-  );
-  assert.match(
-    _render({ frame: 105, input: input }),
-    /<g data-spine-sum="aaaaaaaaaa"[^>]*>[\s\S]*?aria-label="700"/,
-  );
 });
 
-test("foreground contributions remain disjoint until the intentional numeric collapse", () => {
-  const input = FIXTURES[2].input;
-  Array.from({ length: 149 }, (_, index) => {
-    return 49 + index / 4;
+test("foreground copies remain disjoint until one sum takes their place", () => {
+  Array.from({ length: 252 }, (_, index) => {
+    return 33 + index / 4;
   }).forEach((frame) => {
-    const markup = _render({ frame: frame, input: input });
-    const cards = input.observations.map(({ id }) => {
+    const markup = _render({ frame, input: DEFAULT_INPUT });
+    const copies = DEFAULT_INPUT.observations.map(({ id }) => {
       return _getContribution({ markup, id });
     });
-    cards.forEach((first, index) => {
-      return cards.slice(index + 1).forEach((second) => {
-        return assert.ok(
-          first.y + first.height <= second.y ||
-            second.y + second.height <= first.y,
-        );
-      });
+    copies.slice(1).forEach(({ y }, index) => {
+      assert.ok(copies[index].y + copies[index].height < y, `f${frame}`);
     });
   });
-  const collapsed = _render({ frame: 103, input: input });
-  assert.ok(
-    collapsed.lastIndexOf("data-contribution-body=") <
-      collapsed.indexOf("data-spine-sum="),
-  );
+  const collapsed = _render({ frame: 96, input: DEFAULT_INPUT });
+  assert.doesNotMatch(collapsed, /data-contribution-body=/);
+  assert.match(collapsed, /data-spine-sum=/);
 });

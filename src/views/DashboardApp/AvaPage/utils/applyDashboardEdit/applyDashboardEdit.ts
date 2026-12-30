@@ -1,3 +1,4 @@
+import { hasBlockIdInDocument } from "@/views/DashboardApp/AvaPage/pblocks/buildPendingDashboardBlock/inspectDocumentForMapCardHelpers";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 
 /** Resolved top-level placement for a dashboard block insertion. */
@@ -81,8 +82,9 @@ function _applyInsert(options: {
   placement: Placement;
 }): ApplyDashboardEditResult {
   const { data, item, placement } = options;
-  const alreadyPresent = data.content.some((existing) => {
-    return existing.props.id === item.props.id;
+  const alreadyPresent = hasBlockIdInDocument({
+    document: data,
+    blockId: item.props.id,
   });
   if (alreadyPresent) {
     return { data, changed: false, fallback: false };

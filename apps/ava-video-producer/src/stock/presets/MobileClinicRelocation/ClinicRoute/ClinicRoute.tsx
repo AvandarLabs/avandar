@@ -1,42 +1,45 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import type { Input } from "../MobileClinicRelocation.schema";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useClinicLine } from "../useClinicLine";
+import type { ClinicLayout } from "../getClinicLayoutFromInput";
 import type { ReactNode } from "react";
 
-const ROUTE_DASH = "5 10";
-type Props = {
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-  sites: Input["sites"];
-};
-/** Draws the authored route beneath clinic sites and the vehicle. */
+type Props = { sites: ClinicLayout["sites"] };
+
+/**
+ * The road's width. It is a surface and no line, so it stays as wide as the
+ * pins whatever line weight a theme names.
+ */
+const ROAD_WIDTH = 18;
+
+/** The road between both sites, under their pins and the clinic. */
 export function ClinicRoute({
-  tokens,
-  scales,
-  sites,
+  sites: [start, end],
 }: Readonly<Props>): ReactNode {
+  const { atomic } = GraphicThemeHooks.useGraphicTheme();
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const laneLine = useClinicLine("lane");
+  const road = {
+    shape: {
+      kind: "path",
+      d: `M${start.x} ${start.y} L${end.x} ${end.y}`,
+    },
+    profile: tokens.sketch.shape,
+  } as const;
   return (
-    <>
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M${sites[0].x} ${sites[0].y} L${sites[1].x} ${sites[1].y}`,
-        }}
-        profile={tokens.sketch.shape}
+    <g data-road="route">
+      <SteadyShape
+        {...road}
         stroke={tokens.color.line}
-        strokeWidth={scales.stroke(18)}
+        strokeWidth={ROAD_WIDTH}
         strokeLinecap="round"
       />
-      <SketchedShape
-        shape={{
-          kind: "path",
-          d: `M${sites[0].x} ${sites[0].y} L${sites[1].x} ${sites[1].y}`,
-        }}
-        profile={tokens.sketch.shape}
+      <SteadyShape
+        {...road}
         stroke={tokens.color.inactive}
-        strokeDasharray={ROUTE_DASH}
-        fill="none"
+        strokeWidth={laneLine}
+        strokeDasharray={atomic.dash.connector.join(" ")}
       />
-    </>
+    </g>
   );
 }

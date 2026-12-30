@@ -1,0 +1,86 @@
+import { Motion } from "../../../motion";
+import { VIDEO_FONT_REGISTRY } from "../../../videoTheme/videoFontRegistry/VideoFonts";
+import { getEffectiveStockTextStyle } from "../../graphics-common/getEffectiveStockTextStyle";
+import { Text } from "../../graphics-common/Text";
+import { measureSlotForPaint } from "../../textFit/measureSlotForPaint/measureSlotForPaint";
+import { getSingleLineSlotFromHint } from "../../textFit/textFitSlotHelpers";
+import { useTextFitCollector } from "../../textFit/useTextFitCollector";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { usePipelineEntrance } from "./usePipelineEntrance";
+import type { TextFitHint } from "../../textFit/textFit.types";
+import type { ComponentProps, ReactNode } from "react";
+
+type Props = Omit<
+  ComponentProps<typeof Text>,
+  "children" | "fit" | "slotContext"
+> & {
+  children: string;
+  fit: TextFitHint;
+  frame: number;
+  index: number;
+};
+type Arrival = Pick<Props, "frame" | "index">;
+
+function useEntranceOffset(arrival: Readonly<Arrival>): number {
+  const motion = GraphicThemeHooks.useGraphicMotion();
+  const { progress } = usePipelineEntrance(arrival);
+  return motion.entranceStyle === "rise" && progress > 0
+    ? Motion.mix({ t: progress, from: motion.entrance.distance, to: 0 })
+    : 0;
+}
+
+function usePosedFit({
+  frame,
+  index,
+  fit,
+  children,
+  ...paint
+}: Readonly<Props>): TextFitHint | undefined {
+  const offset = useEntranceOffset({ frame, index });
+  const { text } = GraphicThemeHooks.useGraphicTokens();
+  const theme = GraphicThemeHooks.useGraphicTheme();
+  const collector = useTextFitCollector();
+  const { role = "body", x, y, anchor = "start", size, fittedSize } = paint;
+  const roleStyle = text.graphic[role];
+  const isCurated = VIDEO_FONT_REGISTRY[roleStyle.fontId].source === "curated";
+  if (offset === 0 || !isCurated) {
+    return fit;
+  }
+  const slot = getSingleLineSlotFromHint({
+    ...getEffectiveStockTextStyle({
+      role: roleStyle,
+      codeRole: text.graphic.code,
+      fontSizes: theme.mantine.fontSizes,
+      size,
+      fittedSize,
+    }),
+    item: "data-pipeline",
+    tokenPath: `text.graphic.${role}`,
+    ...{ text: children, x, y, anchor, hint: fit },
+  });
+  const bounds = slot.availableBounds;
+  const posed = {
+    ...slot,
+    y: y + offset,
+    availableBounds: bounds && { ...bounds, y: bounds.y + offset },
+  };
+  return measureSlotForPaint({ collector, slot: posed })
+    ? { ...fit, skip: true }
+    : undefined;
+}
+
+/** Checks DataPipeline text in the translated entrance pose. */
+export function StageText({
+  frame,
+  index,
+  fit,
+  children,
+  ...paint
+}: Readonly<Props>): ReactNode {
+  const checkedFit = usePosedFit({ ...paint, frame, index, fit, children });
+  return checkedFit ? (
+    <Text {...paint} fit={checkedFit}>
+      {children}
+    </Text>
+  ) : null;
+}

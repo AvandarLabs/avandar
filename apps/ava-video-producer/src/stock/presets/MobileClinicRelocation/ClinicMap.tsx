@@ -1,47 +1,49 @@
-import { Motion } from "../../../motion";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { ClinicGlobeContext } from "./ClinicGlobeContext/ClinicGlobeContext";
 import { ClinicRoute } from "./ClinicRoute/ClinicRoute";
-import { ClinicSiteLabels } from "./ClinicSiteLabels/ClinicSiteLabels";
+import { ClinicSite } from "./ClinicSite";
+import { useClinicTextSize } from "./ClinicText/useClinicTextSize";
 import { ClinicVehicle } from "./ClinicVehicle/ClinicVehicle";
+import { getSiteNameRoom, SITE_NAME_SIZE } from "./getSiteNameRoom";
+import type { ClinicLayout } from "./getClinicLayoutFromInput";
+import type { ClinicPose } from "./getClinicSceneFromFrame";
 import type { Input } from "./MobileClinicRelocation.schema";
 import type { ReactNode } from "react";
 
 type Props = {
-  input: Input;
-  frame: number;
+  sites: Input["sites"];
+  places: ClinicLayout["sites"];
+  clinic: ClinicPose;
   accent: string;
 };
-/** A schematic route preserves authored local coordinates in both contexts. */
+
+/** The schematic road between both sites and the clinic on it. */
 export function ClinicMap({
-  input,
-  frame,
+  sites,
+  places,
+  clinic,
   accent,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
-  const sites = input.sites.map((site) => {
-    return { ...site, x: 70 + site.x * 430, y: 125 + site.y * 200 };
+  const nameSize = useClinicTextSize({
+    usualSize: SITE_NAME_SIZE,
+    getRooms: (fontSize) => {
+      return sites.map(({ label }, index) => {
+        const place = places[index].name;
+        return getSiteNameRoom({ label, index, place, fontSize });
+      });
+    },
   });
-  const progress = motion.ramp(
-    frame,
-    50,
-    motion.scale(46),
-    motion.travel.easing,
-  );
-  const x = Motion.mix({ t: progress, from: sites[0].x, to: sites[1].x });
-  const y = Motion.mix({ t: progress, from: sites[0].y, to: sites[1].y });
-  const awning =
-    1 -
-    motion.ramp(frame, 41, motion.panel, motion.exit.easing) +
-    motion.ramp(frame, 96, motion.scale(17), motion.entrance.easing);
   return (
     <g>
-      <ClinicGlobeContext {...{ input, frame, tokens, motion }} />
-      <ClinicRoute {...{ tokens, scales, sites }} />
-      <ClinicSiteLabels {...{ accent, tokens, sites }} />
-      <ClinicVehicle {...{ x, y, awning, accent }} />
+      <ClinicRoute sites={places} />
+      {sites.map((site, index) => {
+        return (
+          <ClinicSite
+            key={site.id}
+            {...{ site, index, nameSize, accent }}
+            place={places[index]}
+          />
+        );
+      })}
+      <ClinicVehicle pose={clinic} accent={accent} />
     </g>
   );
 }

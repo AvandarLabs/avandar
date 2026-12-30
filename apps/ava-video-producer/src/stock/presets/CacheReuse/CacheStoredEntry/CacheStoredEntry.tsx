@@ -1,6 +1,7 @@
-import { LiteralDataText } from "../../../primitives/LiteralDataText/LiteralDataText";
 import { SketchedShape } from "../../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CacheLiteral } from "../CacheLiteral";
+import { getCacheShelfBox, PANEL_CORNER } from "../cacheReuseShape";
 import { type Props } from "./CacheStoredEntryShared.types";
 import { StoredEntryLabel } from "./StoredEntryLabel";
 import type { ReactNode } from "react";
@@ -14,6 +15,7 @@ export function CacheStoredEntry({
 }: Readonly<Props>): ReactNode {
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const shelf = getCacheShelfBox(scales.corner(PANEL_CORNER));
   return (
     <g
       data-stored-entry={input.request.key}
@@ -26,9 +28,12 @@ export function CacheStoredEntry({
         stroke={accent}
         strokeWidth={scales.stroke(tokens.stroke.emphasis)}
       />
-      <StoredEntryLabel input={input} accent={accent} />
+      <StoredEntryLabel input={input} accent={accent} shelf={shelf} />
       {input.showStoredValue ? (
-        <LiteralDataText
+        <CacheLiteral
+          slotId={"stored.value"}
+          fieldPath={["result", "value"]}
+          container={shelf}
           value={input.result.value}
           x={430}
           y={325}

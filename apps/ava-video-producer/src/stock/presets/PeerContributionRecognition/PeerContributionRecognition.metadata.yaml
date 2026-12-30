@@ -19,16 +19,17 @@ prompt:
 creativeDirection:
   id: motionAtlas.peer-contribution-recognition.creativeDirection
   message:
-    Frames 12..44 establish the contributor beside one or two authored work
-    objects. Frames 45..88 let the colleague point to the focused object and trace its
-    existing authorship tab back toward the contributor. Frames 89..128 turn the
-    colleague toward the person and deliver the acknowledgment as a speech bubble or
-    note. Frames 129..167 hold the contribution, authorship and acknowledgment together.
-    If the authorship tab is hidden, keep the contributor's supplied name as a fixed
-    byline beside the focused object instead. The colleague does not take the object or
-    the credit. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30
-    fps, with the shared palette. Reveal during frames 0..11 and fade to the common
-    opaque ground during frames 168..179.
+    Frames 12..27 establish both named people, each whole, and one or two authored
+    work objects between them. Frames 28..68 let the colleague reach the edge of the
+    focused object and rest there while its title and edge take the accent. Frames
+    69..103 bring the hand back, turn the colleague toward the contributor and open
+    the acknowledgment as a speech bubble or note. From frame 104 a thread links the
+    focused object to its contributor, whose name takes the accent and holds through
+    frame 167. If the authorship tab is hidden, keep the contributor's supplied name
+    as a fixed byline under the focused object instead. The colleague does not take
+    the object or the credit. Use deterministic frame-driven React/SVG at 960x600, 180
+    frames and 30 fps, with the shared palette. Fade to the common opaque ground during
+    frames 168..179.
 intent:
   id: motionAtlas.peer-contribution-recognition.intent
   message: Tie appreciation to a person and a concrete contribution.
@@ -80,22 +81,24 @@ notFor:
       enforces structural bounds and explicit cross-field rules.
 motionBeats:
   - startFrame: 12
-    endFrame: 44
+    endFrame: 27
     description:
       id: motionAtlas.peer-contribution-recognition.motionBeats.0
-      message: Establish the contributor and their authored objects.
-  - startFrame: 45
-    endFrame: 88
+      message: Establish both named people and the authored objects.
+  - startFrame: 28
+    endFrame: 68
     description:
       id: motionAtlas.peer-contribution-recognition.motionBeats.1
-      message: Point to the focused object and trace authorship to its maker.
-  - startFrame: 89
-    endFrame: 128
+      message: The colleague reaches the edge of the focused object and rests there.
+  - startFrame: 69
+    endFrame: 103
     description:
       id: motionAtlas.peer-contribution-recognition.motionBeats.2
-      message: Turn toward the contributor and deliver the supplied acknowledgment.
-  - startFrame: 129
+      message:
+        The hand returns, the colleague turns to the contributor and the supplied
+        acknowledgment opens.
+  - startFrame: 104
     endFrame: 167
     description:
       id: motionAtlas.peer-contribution-recognition.motionBeats.3
-      message: Hold the focused work, named authorship and acknowledgment.
+      message: The credit reaches the contributor's name and everything holds.

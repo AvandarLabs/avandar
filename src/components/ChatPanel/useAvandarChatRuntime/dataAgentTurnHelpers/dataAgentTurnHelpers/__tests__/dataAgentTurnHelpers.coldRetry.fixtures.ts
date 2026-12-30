@@ -108,7 +108,7 @@ function _runColdQuestion(
     buildTurnInputs: (conversation, context) => {
       return _coldTurnInputs({ state, conversation, turn, context });
     },
-    createConversation: async (turnRef) => {
+    createConversation: (turnRef) => {
       return _createColdConversation({ state, turnRef });
     },
   });

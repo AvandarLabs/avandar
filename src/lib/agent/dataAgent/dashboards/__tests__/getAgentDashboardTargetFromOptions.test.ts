@@ -1,14 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import {
-  canEditDashboard,
-  loadWorkspaceDashboardCandidates,
-  saveDashboardEdit,
-} from "@/clients/dashboards/agentDashboards/agentDashboards";
+import { AgentDashboards } from "@/clients/dashboards/AgentDashboards/AgentDashboards";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { confirmAgentDashboardCard } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/confirmAgentDashboardCard/confirmAgentDashboardCard";
-import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
+import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import { getAgentDashboardTargetFromOptions } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
@@ -18,11 +14,13 @@ import type {
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 import type { GetAgentDashboardTargetFromOptions } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 
-vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
   return {
-    canEditDashboard: vi.fn().mockResolvedValue(true),
-    loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
-    saveDashboardEdit: vi.fn().mockResolvedValue({ kind: "saved" }),
+    AgentDashboards: {
+      canEditDashboard: vi.fn().mockResolvedValue(true),
+      loadWorkspaceDashboardCandidates: vi.fn().mockResolvedValue([]),
+      saveDashboardEdit: vi.fn().mockResolvedValue({ kind: "saved" }),
+    },
   };
 });
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
@@ -32,9 +30,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 beforeEach(() => {
-  vi.mocked(canEditDashboard).mockResolvedValue(true);
-  vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValue([]);
-  vi.mocked(saveDashboardEdit).mockResolvedValue({ kind: "saved" });
+  vi.mocked(AgentDashboards.canEditDashboard).mockResolvedValue(true);
+  vi.mocked(AgentDashboards.loadWorkspaceDashboardCandidates).mockResolvedValue(
+    [],
+  );
+  vi.mocked(AgentDashboards.saveDashboardEdit).mockResolvedValue({
+    kind: "saved",
+  });
 });
 afterEach(() => {
   return vi.restoreAllMocks();
@@ -306,9 +308,9 @@ describe("getAgentDashboardTargetFromOptions", () => {
     });
     expect(inputs.dashboardCardLines?.join("\n")).toContain("[dashboard 1]");
     expect(inputs.dashboardCardLines?.join("\n")).not.toContain("Cases_Alice");
-    vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValueOnce([
-      candidate,
-    ]);
+    vi.mocked(
+      AgentDashboards.loadWorkspaceDashboardCandidates,
+    ).mockResolvedValueOnce([candidate]);
     const cards: DataAgentConversation["dashboardCards"] = [];
     expect(
       await addAgentDashboardBlock({

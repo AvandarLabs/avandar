@@ -1,23 +1,24 @@
-import { SketchedShape } from "../../../primitives/SketchedShape";
-import type { useAliquotTubePresentation } from "./useAliquotTubePresentation";
+import { SteadyShape } from "../../../primitives/SteadyShape/SteadyShape";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useAliquotStrokes } from "../useAliquotStrokes";
+import { getTubeShape } from "./getTubeShape";
 import type { ReactNode } from "react";
 
-type Props = Pick<
-  ReturnType<typeof useAliquotTubePresentation>,
-  "x" | "tokens" | "scales"
->;
-/** Render the aliquot tube outline. */
-export function AliquotTubeOutline(props: Readonly<Props>): ReactNode {
+type Props = { id: string; x: number };
+
+/** The empty tube, which stays when all of its volume has left. */
+export function AliquotTubeOutline({ id, x }: Readonly<Props>): ReactNode {
+  const tokens = GraphicThemeHooks.useGraphicTokens();
+  const strokes = useAliquotStrokes();
   return (
-    <SketchedShape
-      shape={{
-        kind: "path",
-        d: `M${props.x - 25} 148 V262 Q${props.x - 25} 278 ${props.x} 278 Q${props.x + 25} 278 ${props.x + 25} 262 V148 Z`,
-      }}
-      profile={props.tokens.sketch.shape}
-      fill={props.tokens.color.surface}
-      stroke={props.tokens.color.inactive}
-      strokeWidth={props.scales.stroke(props.tokens.stroke.default)}
-    />
+    <g data-tube-outline={id}>
+      <SteadyShape
+        shape={getTubeShape(x)}
+        profile={tokens.sketch.shape}
+        fill={tokens.color.surface}
+        stroke={tokens.color.inactive}
+        strokeWidth={strokes.outline}
+      />
+    </g>
   );
 }

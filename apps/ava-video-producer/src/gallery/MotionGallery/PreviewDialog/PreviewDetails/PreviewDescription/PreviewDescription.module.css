@@ -1,0 +1,3 @@
+.previewDescriptionDialogDescription {
+  composes: dialog-description from global;
+}

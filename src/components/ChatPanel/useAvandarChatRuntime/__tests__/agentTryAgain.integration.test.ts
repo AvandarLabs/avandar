@@ -51,7 +51,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
 });
 
 vi.mock("@/components/privacy/privacy-helpers/PendingAcks", () => {
-  return { PendingAcks: { consumeAckForText: vi.fn() } };
+  return {
+    PendingAcks: {
+      prepareAckForText: vi.fn().mockResolvedValue(() => {
+        return undefined;
+      }),
+    },
+  };
 });
 
 vi.mock("@/stores/OfflineChatEngineStore/OfflineChatEngineStore", () => {
@@ -171,7 +177,7 @@ async function _run(options: {
 
 /** The text the agent was asked on its `index`th ask. */
 function _askedText(index: number): string {
-  return askMock.mock.calls[index]![0] as string;
+  return (askMock.mock.calls[index]![0] as { message: string }).message;
 }
 
 describe("agent Try again", () => {
@@ -242,27 +248,28 @@ describe("agent Try again", () => {
 
   it("keeps a follow-up on the same agent after a newer message stopped a run", async () => {
     const adapter = _createAdapter();
-    let finishFirstRun: (() => void) | undefined;
-    createDataAgentMock.mockImplementation(() => {
-      return {
-        agent: {
-          abort: vi.fn(() => {
-            finishFirstRun?.();
-          }),
-          state: { messages: [] },
-        },
-        ask: askMock,
-      };
-    });
-    askMock.mockImplementation(async (text: string) => {
-      if (text.endsWith("First?")) {
-        await new Promise<void>((resolve) => {
-          finishFirstRun = resolve;
-        });
-        return { text: "Stopped." };
-      }
-      return { text: "Answered." };
-    });
+    askMock.mockImplementation(
+      async (options: { message: string; signal: AbortSignal }) => {
+        const { message, signal } = options;
+        if (message.endsWith("First?")) {
+          await new Promise<void>((resolve) => {
+            if (signal.aborted) {
+              resolve();
+            } else {
+              signal.addEventListener(
+                "abort",
+                () => {
+                  resolve();
+                },
+                { once: true },
+              );
+            }
+          });
+          return { text: "Stopped." };
+        }
+        return { text: "Answered." };
+      },
+    );
 
     const firstRun = _run({ adapter, messages: [_user("First?")] });
     await vi.waitFor(() => {

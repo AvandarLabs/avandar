@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { parseChatTitle } from "$/agent/dashboardBlocks/dashboardEditFieldHelpers";
 import { dashboardEditCopy } from "@/components/ChatPanel/copy/dashboardEditCopy";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
@@ -14,7 +16,10 @@ import { deliverHostedEdit } from "./deliverHostedEdit";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { Workspace } from "$/models/Workspace/Workspace";
-import type { RetryContextSource } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
+import type {
+  ChatRuntimeCopy,
+  RetryContextSource,
+} from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
 import type {
   DashboardEditBridge,
@@ -46,6 +51,7 @@ export type ApplyHostedDashboardEditOptions = {
   abortSignal?: AbortSignal;
   dashboardSnapshot?: DashboardSnapshot;
   isGenerationStale: () => boolean;
+  copyRef: MutableRefObject<ChatRuntimeCopy>;
   approveSql: (sql: string) => Promise<boolean>;
   dashboardEditorStateRef: MutableRefObject<DashboardEditorAppState>;
   dashboardEditorDispatch: ReturnType<
@@ -175,6 +181,29 @@ function _buildInsertRetrySource(options: {
   };
 }
 
+/**
+ * What the chat says about an inserted block. A block that landed where it
+ * was asked to go is named, and the user is told that it is not saved yet.
+ */
+function _getInsertText(options: {
+  editOptions: ApplyHostedDashboardEditOptions;
+  block: NonNullable<ChatResponse.T["dashboardBlock"]>;
+  outcome: Exclude<DashboardEditDeliveryOutcome, "stale"> | "failed";
+}): string {
+  const { editOptions, block, outcome } = options;
+  if (outcome !== "applied") {
+    return dashboardEditCopy({ kind: "insert", outcome });
+  }
+  if (block.kind === "Map") {
+    return i18n._(
+      msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
+    );
+  }
+  const addedText =
+    editOptions.copyRef.current.formatDashboardBlockAdded(block);
+  return `${addedText} ${i18n._(msg`Remember to Save your changes.`)}`;
+}
+
 type DeliverBlockInsertOptions = {
   editOptions: ApplyHostedDashboardEditOptions;
   dashboardId: string;
@@ -207,7 +236,7 @@ async function _deliverBlockInsert(
   }
   return {
     handled: true,
-    overrideText: dashboardEditCopy({ kind: "insert", outcome }),
+    overrideText: _getInsertText({ editOptions, block, outcome }),
     retrySource: _buildInsertRetrySource({
       blockKind: block.kind,
       placement: edit.placement,
@@ -292,7 +321,10 @@ async function _applyBlockInsert(
   if (!dashboardId) {
     return options.currentPageContext.app === "data-explorer"
       ? { handled: false }
-      : _unavailableResult({ kind: "insert", blockKind: block.kind });
+      : {
+          ..._unavailableResult({ kind: "insert", blockKind: block.kind }),
+          overrideText: options.copyRef.current.dashboardOnlyBlock,
+        };
   }
   const turnId = options.turnId ?? crypto.randomUUID();
   const resolved = await _getBlockPlacement({

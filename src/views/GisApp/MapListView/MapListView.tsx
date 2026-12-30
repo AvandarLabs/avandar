@@ -1,16 +1,24 @@
 import { useLingui } from "@lingui/react/macro";
 import { AppSlate } from "@/components/layouts/AppSlate/AppSlate";
 import { useHasPermission } from "@/hooks/permissions/useHasPermission/useHasPermission";
-import { CreateMapButton } from "@/views/GisApp/MapListView/CreateMapButton";
+import { CreateMapButton } from "@/views/GisApp/MapListView/CreateMapButton/CreateMapButton";
 import { EmptyMapList } from "@/views/GisApp/MapListView/EmptyMapList";
 import { MapGrid } from "@/views/GisApp/MapListView/MapGrid";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { ReactNode } from "react";
 
-type Props = { avaMaps: readonly AvaMap.T[]; workspaceSlug: string };
+type Props = {
+  avaMaps: readonly AvaMap.T[];
+  workspaceSlug: string;
+  datasetId?: string;
+};
 
 /** Lists workspace-visible maps and creates new maps for the workspace. */
-export function MapListView({ avaMaps, workspaceSlug }: Props): ReactNode {
+export function MapListView({
+  avaMaps,
+  workspaceSlug,
+  datasetId,
+}: Props): ReactNode {
   const { t } = useLingui();
   const canManageMaps = useHasPermission("gis__can_manage_maps");
 
@@ -18,7 +26,12 @@ export function MapListView({ avaMaps, workspaceSlug }: Props): ReactNode {
     <AppSlate
       title={t`Maps`}
       toolbarButtonSection={
-        canManageMaps ? <CreateMapButton workspaceSlug={workspaceSlug} /> : null
+        canManageMaps ? (
+          <CreateMapButton
+            workspaceSlug={workspaceSlug}
+            datasetId={datasetId}
+          />
+        ) : null
       }
       containerProps={{ p: "md" }}
     >

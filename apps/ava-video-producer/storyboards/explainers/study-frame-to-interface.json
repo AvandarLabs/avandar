@@ -2,7 +2,7 @@
   "version": 1,
   "id": "frame-to-interface",
   "title": "Frame-to-interface morph",
-  "description": "A conceptual query frame changes bounds and opens onto the actual product. Use measured destination geometry.",
+  "description": "An editorial excerpt of a filter opens onto the same filter in the product's read-only SQL panel. Measure the excerpt and the panel separately.",
   "sourceNotes": [
     "Extracted from qetl-to-product; uses the same continuity renderer and typed content contracts.",
     "Reusable geometry, timing and editorial relationships. Product state remains scripted demonstration data."
@@ -28,8 +28,8 @@
         "beats": [
           {
             "id": "example-0",
-            "title": "Make the request explicit.",
-            "subtitle": "A query names the data and the operation.",
+            "title": "Start with one filter.",
+            "subtitle": "This excerpt names the dataset and the rows to keep.",
             "content": {
               "kind": "stock",
               "request": {
@@ -39,26 +39,38 @@
                   "lines": [
                     [
                       {
-                        "text": "SELECT district_name, COUNT(*)",
+                        "text": "-- Excerpt from the read-only query",
                         "color": "$color.text"
                       }
                     ],
                     [
                       {
-                        "text": "FROM harborfield_cases",
+                        "text": "FROM ",
                         "color": "$color.accentAlt"
+                      },
+                      {
+                        "text": "\"Video - Harborfield cases\"",
+                        "color": "$color.text"
                       }
                     ],
                     [
                       {
-                        "text": "GROUP BY district_name;",
+                        "text": "WHERE ",
+                        "color": "$color.accentAlt"
+                      },
+                      {
+                        "text": "district_name = ",
+                        "color": "$color.text"
+                      },
+                      {
+                        "text": "'Eastbank';",
                         "color": "$color.accent"
                       }
                     ]
                   ],
-                  "highlight": [0, 1, 2],
-                  "title": "An illustrative question as SQL",
-                  "footer": "Question \u2192 fields \u2192 operation",
+                  "highlight": [1, 2],
+                  "title": "Excerpt of a longer query",
+                  "footer": "Dataset and filter only",
                   "showHighlight": true
                 }
               },
@@ -72,46 +84,18 @@
                   "ease": "glide"
                 },
                 {
-                  "at": 57,
+                  "at": 110,
                   "x": 480,
                   "y": 300,
                   "zoom": 1,
                   "ease": "glide"
                 },
                 {
-                  "at": 81,
+                  "at": 146,
                   "x": 430,
-                  "y": 260,
+                  "y": 195.5,
                   "zoom": 1.65,
                   "ease": "push"
-                },
-                {
-                  "at": 136,
-                  "x": 430,
-                  "y": 260,
-                  "zoom": 1.65,
-                  "ease": "glide"
-                },
-                {
-                  "at": 150,
-                  "x": 480,
-                  "y": 365,
-                  "zoom": 1.8,
-                  "ease": "whip"
-                },
-                {
-                  "at": 198,
-                  "x": 480,
-                  "y": 365,
-                  "zoom": 1.8,
-                  "ease": "glide"
-                },
-                {
-                  "at": 226,
-                  "x": 480,
-                  "y": 300,
-                  "zoom": 1,
-                  "ease": "glide"
                 }
               ]
             },
@@ -121,47 +105,66 @@
               "frames": 0
             },
             "token": {
-              "label": "Query",
+              "label": "Eastbank filter",
               "anchor": {
-                "x": 1150,
-                "y": 690,
-                "width": 320,
-                "height": 64
+                "x": 84,
+                "y": 212,
+                "width": 792,
+                "height": 86
               },
-              "appearance": "label"
-            }
+              "followsCamera": true,
+              "appearance": "outline",
+              "appearBefore": 60,
+              "labelFadeOutBy": 0
+            },
+            "titleClearBefore": 6
           },
           {
             "id": "example-1",
-            "title": "Inspect the query in Avandar.",
-            "subtitle": "Actual SQL editor and result components.",
+            "title": "Find the same filter in Avandar.",
+            "subtitle": "The read-only SQL panel, before the query is edited.",
             "content": {
               "kind": "product",
               "segment": {
                 "feature": "explorer",
                 "mode": "query",
-                "fromFrame": 0,
+                "fromFrame": 36,
                 "toFrame": 329,
-                "leadIn": 30
+                "leadIn": 30,
+                "nativeInput": true
               }
             },
             "duration": 390,
             "transition": {
               "kind": "morph",
-              "frames": 30
+              "frames": 30,
+              "opensOn": {
+                "x": 250.033,
+                "y": 507.227,
+                "width": 1258.884,
+                "height": 136.697
+              }
             },
             "token": {
-              "label": "Query",
+              "label": "Eastbank filter",
               "anchor": {
                 "x": 247,
                 "y": 524.59,
                 "width": 1332,
-                "height": 214
+                "height": 240
               },
-              "appearance": "outline"
+              "appearance": "outline",
+              "labelFadeOutBy": 0,
+              "outlineClearBy": 47
             }
           }
-        ]
+        ],
+        "evidenceRail": {
+          "x": 380,
+          "y": 11,
+          "width": 1160,
+          "height": 35
+        }
       }
     }
   ],
@@ -171,7 +174,7 @@
       "shotId": "explanation",
       "startFrame": 15,
       "endFrame": 205,
-      "text": "Keep a meaningful object or relationship in view.",
+      "text": "Follow one filter: cases in the Eastbank district.",
       "beatId": "example-0"
     },
     {
@@ -179,7 +182,7 @@
       "shotId": "explanation",
       "startFrame": 45,
       "endFrame": 355,
-      "text": "Let the next scene continue the explanation.",
+      "text": "In the product, the query can be edited and re-run.",
       "beatId": "example-1"
     }
   ],

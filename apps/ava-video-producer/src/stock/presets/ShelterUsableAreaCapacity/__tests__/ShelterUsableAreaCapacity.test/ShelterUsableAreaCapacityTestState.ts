@@ -41,16 +41,28 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
-  return frame >= 120
-    ? Object.values(input.copy)
-    : [
-        input.copy.context,
-        input.copy.gross,
-        input.copy.sleeping,
-        input.copy.circulation,
-        input.copy.storage,
-        input.copy.closed,
-      ];
+  const { copy } = input;
+  const cues: Array<[number, string[]]> = [
+    [
+      0,
+      [
+        copy.context,
+        copy.gross,
+        copy.sleeping,
+        copy.circulation,
+        copy.storage,
+        copy.closed,
+      ],
+    ],
+    [69, [copy.usable, copy.areaUnit]],
+    [70, [copy.benchmark]],
+    [91, [copy.capacity]],
+    [104, [copy.demand]],
+    [124, [copy.shortfall, copy.spare]],
+  ];
+  return cues.flatMap(([cue, texts]) => {
+    return frame >= cue ? texts : [];
+  });
 }
 
 const EXCLUDED_TEXT_FIELDS: string[] = [

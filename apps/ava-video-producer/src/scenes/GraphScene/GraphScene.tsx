@@ -20,6 +20,7 @@ export function GraphScene({
   edges,
   traversal = [],
   revealAtFrame = 10,
+  packetStyle = "dot",
 }: Readonly<Props>): ReactNode {
   const content = useGraphSceneState({
     input: {
@@ -33,6 +34,7 @@ export function GraphScene({
       edges,
       traversal,
       revealAtFrame,
+      packetStyle,
     },
   });
   return (

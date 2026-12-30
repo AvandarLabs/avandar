@@ -92,9 +92,10 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
       streamFn,
       today: "2026-12-21",
     });
-    await dataAgent.ask("Kept question");
+    await dataAgent.ask({ message: "Kept question" });
     const keptTranscript = structuredClone(dataAgent.agent.state.messages);
-    const canceled = dataAgent.ask("Canceled lookup question", {
+    const canceled = dataAgent.ask({
+      message: "Canceled lookup question",
       signal: controller.signal,
     });
     await vi.waitFor(() => {
@@ -111,7 +112,9 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
     expect.soft(canceledReply.state.questions).toEqual([]);
 
     isSuccessor = true;
-    const successor = await dataAgent.ask("Continue from the kept answer");
+    const successor = await dataAgent.ask({
+      message: "Continue from the kept answer",
+    });
     expect(successor.text).toBe("Successor answer");
     expect
       .soft(successor.state.userTexts)
@@ -156,7 +159,7 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
       today: "2026-12-21",
     });
 
-    const reply = await agent.ask("Rename to Applications");
+    const reply = await agent.ask({ message: "Rename to Applications" });
     expect(renameDashboard).toHaveBeenCalledTimes(1);
     expect(showQuery).not.toHaveBeenCalled();
     expect(reply.usage.calls).toBe(1);
@@ -198,7 +201,7 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
       today: "2026-12-21",
     });
 
-    const reply = await agent.ask("Count rows");
+    const reply = await agent.ask({ message: "Count rows" });
     expect(showQuery).toHaveBeenCalledTimes(1);
     expect(renameDashboard).not.toHaveBeenCalled();
     expect(reply.text).toBe("Total rows");
@@ -231,7 +234,7 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
       ]),
       today: "2026-12-21",
     });
-    const deferredReply = await agent.ask("Help");
+    const deferredReply = await agent.ask({ message: "Help" });
     expect(askUser).toHaveBeenCalledTimes(1);
     expect(renameDashboard).not.toHaveBeenCalled();
     expect(deferredReply.state.isWaitingForUser).toBe(true);
@@ -280,7 +283,7 @@ describe("createDataAgent Pi batch termination and outcome priority", () => {
       ]),
       today: "2026-12-21",
     });
-    const renamedReply = await agent2.ask("Chart then rename");
+    const renamedReply = await agent2.ask({ message: "Chart then rename" });
     expect(renamedReply.failure).toBeUndefined();
     expect(renamedReply.state.dashboardAction?.kind).toBe("rename");
   });

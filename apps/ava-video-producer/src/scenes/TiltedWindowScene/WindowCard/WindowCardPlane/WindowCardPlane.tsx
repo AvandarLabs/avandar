@@ -76,6 +76,7 @@ export function WindowCardPlane({
       <WindowContent
         frame={frame}
         source={source}
+        width={rect.width}
         height={rect.height - titlebar}
         stage={stage}
       />

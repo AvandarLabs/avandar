@@ -8,16 +8,29 @@ export function assertPhysicalWaterDestinationItsPool({
   color,
   destination,
   physical,
+  overflowSide,
 }: Readonly<AssertPhysicalWaterDestinationItsPoolOptions>): void {
   assert.equal(pool.match(/fill="([^"]+)"/)![1], color);
-  const expectedKeyX =
-    destination === "detained"
-      ? SvgAttributes.getNumberFromMarkup({ attributes: pool, name: "x" }) +
-        SvgAttributes.getNumberFromMarkup({ attributes: pool, name: "width" }) -
-        20
-      : SvgAttributes.getNumberFromMarkup({ attributes: pool, name: "x" }) - 18;
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: physical, name: "cx" }),
-    expectedKeyX,
+  const left = SvgAttributes.getNumberFromMarkup({
+    attributes: pool,
+    name: "x",
+  });
+  const right =
+    left +
+    SvgAttributes.getNumberFromMarkup({ attributes: pool, name: "width" });
+  // Before the end at which the water arrives, or in the middle of the basin.
+  const expectedKeyX = {
+    detained: (left + right) / 2,
+    infiltration: right + 18,
+    discharge: left - 18,
+    overflow: overflowSide === "left" ? right + 28 : left - 28,
+  }[destination]!;
+  const keyX = SvgAttributes.getNumberFromMarkup({
+    attributes: physical,
+    name: "cx",
+  });
+  assert.ok(
+    Math.abs(keyX - expectedKeyX) < 1e-9,
+    `${destination} key at ${keyX}, not ${expectedKeyX}`,
   );
 }

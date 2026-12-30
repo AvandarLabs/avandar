@@ -94,7 +94,6 @@ function _assertOnlySubscribedViewsChangeTheirDataCount(): void {
     });
   });
 }
-
 const render = ({
   frame,
   input = DEFAULT_INPUT,
@@ -151,31 +150,28 @@ test("only subscribed views change their row counts and sums", () => {
   );
   _assertOnlySubscribedViewsChangeTheirDataCount();
 });
-test("excluded masks travel across only subscribed nonmatching rows", () => {
-  const a = _marks({ markup: render({ frame: 91 }), name: "excluded-mask" }),
-    b = _marks({ markup: render({ frame: 115 }), name: "excluded-mask" }),
-    c = _marks({ markup: render({ frame: 139 }), name: "excluded-mask" });
-  assert.equal(a.length, 2);
-  a.forEach((mark, i) => {
-    assert.equal(_number({ markup: mark, name: "width" }), 0);
-    assert.ok(_number({ markup: b[i], name: "width" }) > 0);
-    assert.equal(_number({ markup: c[i], name: "width" }), 246);
+test("only nonmatching rows of subscribed views are marked, from f86", () => {
+  const getExcluded = ({
+    input = DEFAULT_INPUT,
+    frame,
+  }: Readonly<{ frame: number; input?: Input }>): string[] => {
+    return ["excluded-row", "excluded-mark"].flatMap((name) => {
+      return _marks({ markup: render({ frame, input }), name }).map((mark) => {
+        return _attribute({ markup: mark, name: `data-${name}` });
+      });
+    });
+  };
+  assert.deepEqual(getExcluded({ frame: 85 }), []);
+  [86, 91, 150].forEach((frame) => {
+    assert.deepEqual(getExcluded({ frame }), ["b", "b", "b", "b"]);
   });
-  assert.equal(
-    _marks({
-      markup: render({ frame: 150, input: fixtures[3].input }),
-      name: "excluded-row",
-    }).length,
-    4,
-  );
-  assert.ok(
-    _marks({
-      markup: render({ frame: 150, input: fixtures[3].input }),
-      name: "excluded-row",
-    }).every((mark) => {
-      return _number({ markup: mark, name: "opacity" }) === 0;
-    }),
-  );
+  const input = fixtures[3].input;
+  const markup = render({ frame: 150, input });
+  assert.deepEqual(getExcluded({ frame: 150, input }), []);
+  const kept = _marks({ markup, name: "source-record" }).map((mark) => {
+    return _attribute({ markup: mark, name: "data-source-record" });
+  });
+  assert.deepEqual(kept, ["b", "b", "a", "b", "c"]);
 });
 test("fixtures retain exact input while schemas reject invalid documents", () => {
   fixtures.forEach(({ input }) => {
@@ -198,7 +194,7 @@ const getVisibleTexts = ({
     input.selectedCategory,
     ...input.views.flatMap((view) => {
       const rows =
-        view.subscribed && frame >= 139
+        view.subscribed && frame >= 86
           ? input.records.filter(propEq("category", input.selectedCategory))
           : input.records;
       return [
@@ -296,13 +292,11 @@ test("empty, Unicode and maximum-length identities preserve exact keys", () => {
     3,
   );
 });
-test("hidden excluded records leave no visible mask at the resolved hold", () => {
-  assert.ok(
-    _marks({
-      markup: render({ frame: 150, input: fixtures[3].input }),
-      name: "excluded-mask",
-    }).every((mark) => {
-      return _number({ markup: mark, name: "opacity" }) === 0;
-    }),
-  );
+test("hidden excluded records leave no mark from f86 on", () => {
+  const input = fixtures[3].input;
+  [86, 88, 150].forEach((frame) => {
+    const markup = render({ frame, input });
+    assert.deepEqual(_marks({ markup, name: "excluded-mark" }), []);
+    assert.deepEqual(_marks({ markup, name: "excluded-row" }), []);
+  });
 });

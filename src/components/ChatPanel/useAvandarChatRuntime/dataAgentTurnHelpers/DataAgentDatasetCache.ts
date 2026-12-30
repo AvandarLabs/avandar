@@ -2,8 +2,12 @@ import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPro
 
 const CACHE_KEY_PREFIX = "avandar.dataAgent.datasets.";
 
-function _buildCacheKey(workspaceId: string): string {
-  return `${CACHE_KEY_PREFIX}${workspaceId}`;
+function _buildCacheKey(
+  options: Readonly<{ workspaceId: string; userId?: string }>,
+): string {
+  return options.userId
+    ? `${CACHE_KEY_PREFIX}${options.workspaceId}.${options.userId}`
+    : `${CACHE_KEY_PREFIX}${options.workspaceId}`;
 }
 
 function _isDataset(value: unknown): value is DataAgentDataset {
@@ -15,9 +19,14 @@ function _isDataset(value: unknown): value is DataAgentDataset {
   );
 }
 
-function _read(workspaceId: string): DataAgentDataset[] | undefined {
+function _read(
+  workspaceId: string,
+  userId?: string,
+): DataAgentDataset[] | undefined {
   try {
-    const raw = window.sessionStorage.getItem(_buildCacheKey(workspaceId));
+    const raw = window.sessionStorage.getItem(
+      _buildCacheKey({ workspaceId, userId }),
+    );
     const parsed: unknown = raw ? JSON.parse(raw) : undefined;
     return Array.isArray(parsed) && parsed.every(_isDataset)
       ? parsed
@@ -30,10 +39,11 @@ function _read(workspaceId: string): DataAgentDataset[] | undefined {
 function _write(
   workspaceId: string,
   datasets: readonly DataAgentDataset[],
+  userId?: string,
 ): void {
   try {
     window.sessionStorage.setItem(
-      _buildCacheKey(workspaceId),
+      _buildCacheKey({ workspaceId, userId }),
       JSON.stringify(datasets),
     );
   } catch {

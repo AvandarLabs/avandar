@@ -3,10 +3,7 @@ name:
   message: Assemble a dashboard
 description:
   id: motionAtlas.dashboard-slot-assembly.description
-  message:
-    Loose information panels reshape and dock into a deliberately composed
-    dashboard. The motion explains how a chosen layout gives several views a shared
-    reading order.
+  message: Widgets expand within reserved dashboard slots, establishing a featured view and its supporting context.
 category:
   id: motionAtlas.dashboard-slot-assembly.category
   message: Spatial composition
@@ -18,13 +15,7 @@ prompt:
   message: Show that arranging information changes how easily its parts can be read together.
 creativeDirection:
   id: motionAtlas.dashboard-slot-assembly.creativeDirection
-  message:
-    Frames 12-40 establish the supplied widgets as differently sized panels and an
-    empty dashboard outline. During frames 40-112, a featured panel docks first, grid
-    guides extend from its edges, and the remaining panels resize into the available
-    slots while their text keeps a fixed font size. A shared scope strip settles across
-    the board, guides withdraw, and the completed composition holds through frame 166
-    before the opaque exit.
+  message: Establish compact widgets inside their reserved places and leave room for shared scope. Fill the scope strip at frame 44 as the featured panel expands. Its outline lands at frame 72, then supports expand in order. Text stays at a fixed size.
 intent:
   id: motionAtlas.dashboard-slot-assembly.intent
   message: Show that arranging information changes how easily its parts can be read together.
@@ -89,27 +80,22 @@ notFor:
       been independently verified.
 motionBeats:
   - startFrame: 12
-    endFrame: 40
+    endFrame: 43
     description:
       id: motionAtlas.dashboard-slot-assembly.motionBeats.0
-      message: Reveal differently sized panels and empty board.
-  - startFrame: 40
-    endFrame: 64
+      message: Establish the fixed board, scope strip and compact widgets.
+  - startFrame: 44
+    endFrame: 72
     description:
       id: motionAtlas.dashboard-slot-assembly.motionBeats.1
-      message: Dock the featured panel while supporting panels resize and stage clear of it.
-  - startFrame: 64
-    endFrame: 112
+      message: Fill shared scope and expand the featured panel into its outline.
+  - startFrame: 73
+    endFrame: 116
     description:
       id: motionAtlas.dashboard-slot-assembly.motionBeats.2
-      message: Dock supporting panels in staggered order with fixed-size text.
-  - startFrame: 112
-    endFrame: 130
+      message: Expand supporting panels in order and withdraw the guides.
+  - startFrame: 117
+    endFrame: 165
     description:
       id: motionAtlas.dashboard-slot-assembly.motionBeats.3
-      message: Settle shared context and withdraw alignment guides.
-  - startFrame: 130
-    endFrame: 166
-    description:
-      id: motionAtlas.dashboard-slot-assembly.motionBeats.4
       message: Hold the completed dashboard.

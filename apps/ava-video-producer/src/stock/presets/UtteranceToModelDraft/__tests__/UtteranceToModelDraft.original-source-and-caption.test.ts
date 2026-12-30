@@ -9,7 +9,7 @@ test("original source and caption paint over copies with full opaque clearance",
   });
 });
 
-test("only one phrase copy travels and role captions wait until all copies finish", () => {
+test("only one phrase copy travels and its card comes when the phrase is down", () => {
   fixtures.forEach(({ input }) => {
     return _assertOnlyOnePhraseCopyInput(input);
   });

@@ -19,8 +19,9 @@ import {
   _attributes,
   ASSERTIONS,
   _getLabelLineBoxes,
+  _assertClearance,
   _assertSiteLabelClearance,
-  _assertBookingClearsLabels,
+  _getNumberTag,
 } from "./MobileClinicRelocationTestHelpers";
 
 type GetClinicStagesResult = {
@@ -142,7 +143,7 @@ test("the vehicle body moves with its awning folded and preserves both map conte
     [30, 150].forEach((frame) => {
       return assert.ok(
         _render({ frame: frame, input: input }).includes(
-          'transform="translate(518 418) scale(',
+          'transform="translate(750 418.8) scale(',
         ),
       );
     });
@@ -265,26 +266,25 @@ bookingLabelInputs.forEach((input, rotation) => {
       return _getLabelLineBoxes({ markup: markup, label: label });
     });
     assert.equal((markup.match(/data-booking=/g) ?? []).length, 6);
-    const paths = input.people.flatMap((person, index) => {
-      if (person.slotId === null) {
+    const numbers = input.people.flatMap(({ slotId }) => {
+      if (slotId === null) {
         return [];
       }
-      const path = _attributes({
-        markup,
-        attribute: "data-booking",
-        value: person.slotId,
+      const [own, slot] = (["data-booking", "data-slot-tag"] as const).map(
+        (attribute) => {
+          return _getNumberTag({ markup, attribute, value: slotId });
+        },
+      );
+      const slotIndex = input.slots.findIndex(propEq("id", slotId));
+      assert.equal(own.text, String(slotIndex + 1));
+      assert.equal(slot.text, own.text);
+      boxes.forEach((box) => {
+        [own, slot].forEach((tag) => {
+          _assertClearance({ box, other: tag.box, label: "Booking tag" });
+        });
       });
-      const samples = _assertBookingClearsLabels({ path, boxes });
-      _assertBookingClearsLabels({ path, boxes, clearance: 3.5 });
-      const slotIndex = input.slots.findIndex(propEq("id", person.slotId));
-      assert.deepEqual(samples[0], { x: 74 + index * 114, y: 418 });
-      assert.deepEqual(samples.at(-1), { x: 642, y: 160 + slotIndex * 44 });
-      return [path.match(/ d="([^"]+)"/)?.[1]];
+      return [own.text];
     });
-    assert.equal(
-      new Set(paths).size,
-      6,
-      "Each assignment retains its own physical connection.",
-    );
+    assert.equal(new Set(numbers).size, 6, "Two people carry one number.");
   });
 });

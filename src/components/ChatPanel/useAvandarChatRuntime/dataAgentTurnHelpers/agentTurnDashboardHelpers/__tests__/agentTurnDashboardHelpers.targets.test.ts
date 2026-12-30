@@ -2,8 +2,8 @@ import "./agentTurnDashboardHelpers.setup";
 import { describe, expect, it, vi } from "vitest";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { loadWorkspaceDashboardCandidates } from "@/clients/dashboards/agentDashboards/agentDashboards";
-import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock";
+import { AgentDashboards } from "@/clients/dashboards/AgentDashboards/AgentDashboards";
+import { addAgentDashboardBlock } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/addAgentDashboardBlock/addAgentDashboardBlock";
 import { buildAgentTurnInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs/buildAgentTurnInputs";
 import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import {
@@ -61,7 +61,7 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
       await askConversationDataAgent({
         conversations: new Map(),
         turn,
-        createConversation: async () => {
+        createConversation: () => {
           return conversation;
         },
         buildTurnInputs: (current, context) => {
@@ -75,7 +75,8 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
           });
         },
       });
-      const prompt = vi.mocked(conversation.dataAgent.ask).mock.calls[0]?.[0];
+      const prompt = vi.mocked(conversation.dataAgent.ask).mock.calls[0]?.[0]
+        .message;
       expect(prompt).toContain(
         'User: Inspect @"[dashboard 1]" and @"[dashboard 2]"',
       );
@@ -228,7 +229,7 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
     };
     const conversation = _makeConversation(turn);
     let targetOutcome: unknown;
-    const ask = vi.fn(async (_prompt: string) => {
+    const ask = vi.fn(async (_options: { message: string }) => {
       targetOutcome = await addAgentDashboardBlock({
         turn,
         cards: conversation.dashboardCards,
@@ -246,7 +247,7 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
     await askConversationDataAgent({
       conversations: new Map(),
       turn,
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
       buildTurnInputs: (current, context) => {
@@ -260,7 +261,7 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
         });
       },
     });
-    const prompt = ask.mock.calls[0]?.[0];
+    const prompt = ask.mock.calls[0]?.[0].message;
     expect(prompt).toContain('User: Inspect @"[dashboard 1]"');
     expect(prompt).not.toContain("Cases_Alice");
     expect(targetOutcome).toEqual({ kind: "not_found" });
@@ -308,7 +309,9 @@ describe("buildAgentTurnInputs per-turn dashboard inventory and hosted privacy",
         return { editorData: { root: { props: {} }, content: [] } };
       },
     });
-    vi.mocked(loadWorkspaceDashboardCandidates).mockResolvedValueOnce([
+    vi.mocked(
+      AgentDashboards.loadWorkspaceDashboardCandidates,
+    ).mockResolvedValueOnce([
       { id: "alias-A", name: "Cases_Alice" },
       { id: "literal-B", name: "[dashboard 1]" },
     ]);

@@ -19,9 +19,10 @@ describe("createPlaceholderRestoringHost (dashboard and display)", () => {
       createVault(),
     );
 
-    const outcome = await host.checkQuery!(MODEL_SQL);
+    const { signal } = new AbortController();
+    const outcome = await host.checkQuery!(MODEL_SQL, signal);
 
-    expect(checkQuery).toHaveBeenCalledWith(RESTORED_SQL);
+    expect(checkQuery).toHaveBeenCalledWith(RESTORED_SQL, signal);
     expect(outcome).toEqual({
       kind: "failed",
       error: "Conversion Error: <value 1> is not a number",

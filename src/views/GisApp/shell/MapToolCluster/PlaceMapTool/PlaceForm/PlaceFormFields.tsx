@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { Textarea, TextInput } from "@mantine/core";
+import { Group, Textarea, TextInput } from "@mantine/core";
+import { GeoapifyAttribution } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/GeoapifyAttribution";
 import { OpenStreetMapAttribution } from "@/views/GisApp/shell/MapToolCluster/PlaceMapTool/OpenStreetMapAttribution";
 import type { PlaceDraftValues } from "@/views/GisApp/places/PlaceTool.types";
 import type { FormType } from "@avandar/ui/hooks";
@@ -29,7 +30,12 @@ export function PlaceFormFields({
         label={t`Address`}
         {...form.getInputProps("address")}
       />
-      {isAddressFromSearch ? <OpenStreetMapAttribution /> : null}
+      {isAddressFromSearch ? (
+        <Group gap="xs">
+          <GeoapifyAttribution />
+          <OpenStreetMapAttribution />
+        </Group>
+      ) : null}
       <TextInput
         size="xs"
         type="datetime-local"

@@ -1,5 +1,6 @@
 import { AbsoluteFill } from "remotion";
 import { TITLE_LEN } from "../composition-timing";
+import { StageTheme } from "../scenes/StageTheme/StageTheme";
 import { useVideoMotion } from "../videoTheme/useVideoMotion";
 import { useVideoTokens } from "../videoTheme/videoThemeHelpers";
 import { TitleCardKicker } from "./TitleCardKicker";
@@ -48,7 +49,10 @@ export function TitleCardContent({ name, kicker, frame }: Props): ReactNode {
     <AbsoluteFill
       style={{
         background: tokens.color.scene.ground,
-        fontFamily: tokens.text.stage.title.fontFamily,
+        ...StageTheme.getStageTextStyle({
+          role: tokens.text.stage.title,
+          fields: ["fontFamily"],
+        }),
         alignItems: "center",
         justifyContent: "center",
         opacity: out,

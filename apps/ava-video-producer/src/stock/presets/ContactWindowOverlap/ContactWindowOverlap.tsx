@@ -35,6 +35,7 @@ export function ContactWindowOverlap({
       <OverlapLedger input={input} frame={frame} />
       <SceneLabel
         text={input.copy.qualifier}
+        fieldPath={["copy", "qualifier"]}
         x={32}
         y={585}
         width={890}

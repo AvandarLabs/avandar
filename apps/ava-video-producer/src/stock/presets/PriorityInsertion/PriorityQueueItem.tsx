@@ -10,18 +10,14 @@ type Props = {
   accent: string;
   opacity: number;
   isIncoming?: boolean;
+  fieldPath: ReadonlyArray<string | number>;
 };
 /** An authored queue item retains its identity as its whole slot moves. */
-export function PriorityQueueItem({
-  item,
-  x,
-  y,
-  accent,
-  opacity,
-  isIncoming = false,
-}: Readonly<Props>): ReactNode {
+export function PriorityQueueItem(props: Readonly<Props>): ReactNode {
+  const { item, x, y, accent, opacity, isIncoming = false, fieldPath } = props;
   const tokens = GraphicThemeHooks.useGraphicTokens();
   const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const radius = scales.corner(6);
   return (
     <g opacity={opacity}>
       <StockRect
@@ -30,11 +26,23 @@ export function PriorityQueueItem({
         y={y}
         width={360}
         height={48}
-        rx={scales.corner(6)}
+        rx={radius}
         fill={tokens.color.surface}
         stroke={isIncoming ? accent : tokens.color.line}
       />
       <FitText
+        fit={{
+          slotId: fieldPath.join("."),
+          fieldPath,
+          container: {
+            left: x,
+            top: y,
+            width: 360,
+            height: 48,
+            radius,
+            stroke: 0.5,
+          },
+        }}
         text={item.label}
         x={x + 16}
         y={y + 19}

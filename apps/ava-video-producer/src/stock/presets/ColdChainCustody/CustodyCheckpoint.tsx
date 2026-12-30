@@ -1,46 +1,48 @@
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { CustodyExceptionOutlines } from "./CustodyExceptionOutlines";
 import { CustodyFacts } from "./CustodyFacts";
 import type { Input } from "./ColdChainCustody.schema";
 import type { ReactNode } from "react";
 
 type Props = {
   checkpoint: Input["crates"][number]["checkpoints"][number];
-  stopIndex: number;
-  crateIndex: number;
+  /** The middle of the group. */
+  x: number;
   y: number;
-  frame: number;
+  /** How far the facts have come in. */
+  opacity: number;
+  /** How strong the outlines around open facts are, if there are any now. */
+  emphasis: number | undefined;
   accent: string;
   showMonitoring: boolean;
 };
-/** Independent tabs attach only when the container reaches each stop. */
+
+/** The facts recorded for one container at one stop it has reached. */
 export function CustodyCheckpoint({
   checkpoint,
-  stopIndex,
-  crateIndex,
+  x,
   y,
-  frame,
+  opacity,
+  emphasis,
   accent,
   showMonitoring,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
   return (
     <g
       data-stop={checkpoint.stopId}
       data-state={checkpoint.state}
       data-acknowledged={checkpoint.acknowledged}
       data-seal={checkpoint.seal}
-      opacity={motion.ramp(
-        frame,
-        [22, 60, 101][stopIndex] + crateIndex * motion.scaleStagger(2),
-        motion.chip,
-      )}
-      transform={`translate(${280 + stopIndex * 230} ${y + 25})`}
+      opacity={opacity}
+      transform={`translate(${x} ${y})`}
     >
-      <CustodyFacts
-        checkpoint={checkpoint}
-        accent={accent}
-        showMonitoring={showMonitoring}
-      />
+      {emphasis === undefined ? undefined : (
+        // Under the facts, so nothing can cover them.
+        <CustodyExceptionOutlines
+          {...{ checkpoint, showMonitoring }}
+          opacity={emphasis}
+        />
+      )}
+      <CustodyFacts {...{ checkpoint, accent, showMonitoring }} />
     </g>
   );
 }

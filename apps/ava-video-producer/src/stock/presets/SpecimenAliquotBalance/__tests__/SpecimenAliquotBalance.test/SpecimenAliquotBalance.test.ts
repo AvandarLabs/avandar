@@ -124,7 +124,7 @@ test("the exact equality appears only after all authored aliquots are complete",
   const before = _render({ frame: 60, input: fixtures[2].input });
   assert.ok(!before.includes('aria-label="12 ='));
   const after = _render({ frame: 150, input: fixtures[2].input });
-  assert.ok(after.includes('aria-label="12 = 1 + 2 + 3 + 5 + 1"'));
+  assert.ok(after.includes('aria-label="12 = 1 + 1 + 2 + 3 + 5"'));
 });
 
 test("dense complete tube labels and ledger text occupy separate boxes", () => {

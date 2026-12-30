@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { SvgAttributes } from "../../../../../tests/helpers/SvgAttributes";
-import type { makeDestinationKeysClearCompleteSegmentsFromX as _makeDestinationKeysClearCompleteSegmentsFromX } from "./makeDestinationKeysClearCompleteSegmentsFromX";
+import type { Box } from "../../PrivateCaseConversation/__tests__/getPaintedInkFromMarkup";
 import type { _render } from "./StormwaterStorageSpillTestHelpers";
 
 /** Asserts destination keys clear the complete visible overflow crest. */
@@ -9,7 +9,7 @@ export function assertDestinationKeysClearCompleteMarkup({
   segments,
 }: Readonly<{
   markup: ReturnType<typeof _render>;
-  segments: ReturnType<typeof _makeDestinationKeysClearCompleteSegmentsFromX>;
+  segments: readonly Box[];
 }>): void {
   const keys = [
     ...markup.matchAll(
@@ -18,6 +18,7 @@ export function assertDestinationKeysClearCompleteMarkup({
   ].map(([attributes]) => {
     return attributes;
   });
+  assert.equal(keys.length, 4);
   keys.forEach((key) => {
     return segments.forEach((segment) => {
       const cx = SvgAttributes.getNumberFromMarkup({

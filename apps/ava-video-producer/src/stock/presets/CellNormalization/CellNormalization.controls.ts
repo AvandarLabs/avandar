@@ -145,6 +145,11 @@ export const CONTROLS: StockControl[] = [
       message: "showWhitespace",
     },
     kind: "boolean",
+    help: {
+      id: "motionAtlas.cell-normalization.controls.showWhitespace.help",
+      message:
+        "Show whitespace marks with a key for the marks used by the supplied values.",
+    },
   },
   {
     path: "comparison",

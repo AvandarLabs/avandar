@@ -178,7 +178,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.battery-dispatch-balance.controls.decision.help",
       message:
-        "Expose who implements the supplied schedule. Strings 1..32 characters; no autonomous grid optimization is claimed.",
+        "Expose who implements the supplied schedule. The operator presses the button after charging ends, and dispatch starts right after the press. Strings 1..32 characters; no autonomous grid optimization is claimed.",
     },
   },
   {
@@ -191,7 +191,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.battery-dispatch-balance.controls.showLossChannels.help",
       message:
-        "Show separate heat-like ribbons for charge and discharge loss. Boolean; loss numbers remain in the equation even when decorative ribbons are hidden.",
+        "Show a channel for each loss that is above zero, from the pipe for charging and from the battery for discharging. Boolean; both loss amounts stay in the equation when the channels are hidden.",
     },
   },
   {
@@ -315,7 +315,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.battery-dispatch-balance.controls.copy.help",
       message:
-        "Configure remaining energy captions, unit and qualification. Captions <= 26 characters; unit <= 8 and denotes kilowatt-hours; disclaimer <= 48.",
+        "Configure remaining energy captions, unit and qualification. Captions <= 26 characters; unit <= 8 and denotes kilowatt-hours; disclaimer <= 48. The stored caption is written twice in the equation, under the fixed words Initial and Final.",
     },
   },
 ];

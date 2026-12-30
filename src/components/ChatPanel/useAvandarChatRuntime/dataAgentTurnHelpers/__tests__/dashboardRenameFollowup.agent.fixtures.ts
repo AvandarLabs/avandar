@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/addDashboardBlockTool";
+import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
 import { createDataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
 import { buildAgentTurnInputs } from "../buildAgentTurnInputs/buildAgentTurnInputs";
 import { createAgentConversation } from "../createConversationAgentHost/createConversationAgentHost";
@@ -31,9 +31,9 @@ async function _askFollowupTool(options: {
     text.match(/<dashboard_card>[^\n]*<\/dashboard_card>/)?.[0] ?? "";
   const reference = line.match(/\[dashboard \d+\]/)?.[0] ?? "[dashboard 1]";
   const state = createDataAgentRunState();
-  const tool = createAddDashboardBlockTool(
-    createPartialDoubleForTest<QueryToolContext>({ host, state }),
-  );
+  const tool = createAddDashboardBlockTool({
+    context: createPartialDoubleForTest<QueryToolContext>({ host, state }),
+  });
   observations.outcome = (
     await tool.execute("followup", {
       dashboard: reference,
@@ -60,11 +60,11 @@ export function createRenameFollowupConversation(options: {
     createDataAgent: (host) => {
       return createPartialDoubleForTest<DataAgent>({
         agent: { abort: vi.fn(), state: { messages: [] } },
-        ask: (text: string) => {
+        ask: ({ message }: { message: string }) => {
           return _askFollowupTool({
             host,
             observations: options.observations,
-            text,
+            text: message,
           });
         },
       });
@@ -81,7 +81,7 @@ export function askRenameFollowup(options: {
   return askConversationDataAgent({
     conversations: new Map(),
     turn,
-    createConversation: async () => {
+    createConversation: () => {
       return conversation;
     },
     buildTurnInputs: (current, context) => {

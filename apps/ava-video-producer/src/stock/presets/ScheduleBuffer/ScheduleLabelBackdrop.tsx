@@ -1,5 +1,6 @@
 import { SketchedShape } from "../../primitives/SketchedShape";
 import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import type { TextFitContainer } from "../../textFit/textFit.types";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -8,6 +9,7 @@ type Props = {
   x: number;
   slotWidth: number;
   color: string;
+  container: TextFitContainer;
 };
 /** A leader connects each external label slot to its own segment. */
 export function ScheduleLabelBackdrop({
@@ -16,10 +18,10 @@ export function ScheduleLabelBackdrop({
   x,
   slotWidth,
   color,
+  container,
 }: Readonly<Props>): ReactNode {
   const { atomic } = GraphicThemeHooks.useGraphicTheme();
   const tokens = GraphicThemeHooks.useGraphicTokens();
-  const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
     <g>
       <SketchedShape
@@ -34,11 +36,11 @@ export function ScheduleLabelBackdrop({
       />
       <rect
         data-label-slot={index}
-        x={x + 4}
-        y={418}
-        width={slotWidth - 8}
-        height={155}
-        rx={scales.corner(tokens.corner.cell)}
+        x={container.left}
+        y={container.top}
+        width={container.width}
+        height={container.height}
+        rx={container.radius}
         fill={tokens.color.surface}
       />
     </g>

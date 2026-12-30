@@ -20,10 +20,10 @@ creativeDirection:
   id: motionAtlas.vaccination-session-balance.creativeDirection
   message:
     Open a carrier containing the supplied discrete dose tokens. Move each token
-    exactly once to the authored used, remaining or recorded-loss destination; only used
-    tokens settle beside recipient silhouettes. Hold every destination simultaneously
-    with a derived conservation equation and a separate people total, then fade to the
-    unchanged ground.
+    exactly once, up and overhead, to the authored used, remaining or recorded-loss
+    destination; only used tokens settle in a recipient's pocket. Hold every destination
+    simultaneously with a derived conservation equation and a separate people total, then
+    fade to the unchanged ground.
 distinction:
   id: motionAtlas.vaccination-session-balance.distinction
   message:
@@ -91,25 +91,28 @@ notFor:
       whether a product should be discarded or reused.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 43
     description:
       id: motionAtlas.vaccination-session-balance.motionBeats.0
-      message: Establish the supplied identities and setting.
-  - startFrame: 36
-    endFrame: 115
+      message:
+        Reveal the supplied dose tokens on the carrier shelf in one neutral color and
+        part the carrier lid.
+  - startFrame: 44
+    endFrame: 108
     description:
       id: motionAtlas.vaccination-session-balance.motionBeats.1
       message:
-        Open a carrier containing the supplied discrete dose tokens. Move each token
-        exactly once to the authored used, remaining or recorded-loss destination; only
-        used tokens settle beside recipient silhouettes. Hold every destination
-        simultaneously with a derived conservation equation and a separate people total,
-        then fade to the unchanged ground.
-  - startFrame: 116
+        Lift each token through the open carrier, carry it across a clear overhead lane
+        and lower it into its authored used, remaining or recorded-loss destination.
+        Recipients are named before the first token descends, and the loss color appears
+        only as a lost token enters its tray.
+  - startFrame: 109
     endFrame: 167
     description:
       id: motionAtlas.vaccination-session-balance.motionBeats.2
-      message: Hold the authored final records and derived quantities.
+      message:
+        Reveal the derived conservation equation and the separate people total, then
+        hold every destination for reconciliation.
   - startFrame: 168
     endFrame: 179
     description:

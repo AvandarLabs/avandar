@@ -23,7 +23,7 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
-  const isInstalled = input.installation.choice === "install" && frame >= 90;
+  const isInstalled = input.installation.choice === "install" && frame >= 67;
   return [
     input.copy.workspace,
     input.copy.records,
@@ -35,20 +35,16 @@ function _getVisibleTexts({
         input.categories.find(propEq("id", row.categoryId))!.label,
       ];
     }),
-    ...input.categories.map(prop("label")),
-    ...(frame >= 12
-      ? [
-          input.utility.label,
-          input.utility.operationLabel,
-          input.installation.decisionLabel,
-        ]
-      : []),
+    ...(frame >= 12 ? [input.utility.label, input.utility.operationLabel] : []),
+    ...(frame >= 39 ? [input.installation.decisionLabel] : []),
     isInstalled
       ? input.copy.installed
-      : input.installation.choice === "defer" && frame >= 56
+      : input.installation.choice === "defer" && frame >= 67
         ? input.copy.deferred
         : input.copy.emptySocket,
-    ...(isInstalled && frame >= 91 ? [input.copy.result] : []),
+    ...(isInstalled && frame >= 68
+      ? [input.copy.result, ...input.categories.map(prop("label"))]
+      : []),
   ];
 }
 

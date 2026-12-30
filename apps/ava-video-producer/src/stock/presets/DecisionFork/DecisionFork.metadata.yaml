@@ -52,11 +52,11 @@ prompt:
 creativeDirection:
   id: motionAtlas.decision-fork.creativeDirection
   message:
-    The decision prompt enters at the root and two to four equal branches draw
-    outward with condition labels. A single marker pauses at the junction while the
-    selected condition receives emphasis. The unused branch gates close gently, the
-    marker travels down the chosen branch, and its outcome opens into a final hold while
-    alternate outcomes remain subdued and labeled.
+    The scenario, trunk, condition cards and equal outcome outlines settle first while
+    the marker rests at the junction and every branch reads as an equal. The unused
+    gates then close with a bar and an X on one line as the chosen condition accents.
+    One marker follows the chosen rail beside its condition, pauses there, and lands at
+    the port above its outcome, which accents, or first appears, for the hold.
 goodFor:
   - id: motionAtlas.decision-fork.goodFor.0
     message: Explain an if-then choice
@@ -109,27 +109,40 @@ notFor:
       determines ethical correctness nor infers absence of harm.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 31
     description:
       id: motionAtlas.decision-fork.motionBeats.0
       message:
-        The decision prompt enters at the root and two to four equal branches draw
-        outward with condition labels.
-  - startFrame: 36
-    endFrame: 119
+        The scenario, trunk, condition cards and equal outcome outlines settle on
+        measured rails beside each condition.
+  - startFrame: 32
+    endFrame: 63
     description:
       id: motionAtlas.decision-fork.motionBeats.1
       message:
-        A single marker pauses at the junction while the selected condition receives
-        emphasis. The unused branch gates close gently, the marker travels down the
-        chosen branch.
-  - startFrame: 120
-    endFrame: 167
+        The marker rests at the junction while every condition and outcome stands as
+        an equal, ready to be compared.
+  - startFrame: 64
+    endFrame: 72
     description:
       id: motionAtlas.decision-fork.motionBeats.2
       message:
-        Its outcome opens into a final hold while alternate outcomes remain subdued and
-        labeled.
+        The chosen condition accents and every unused gate closes with a bar and an X
+        on one line above the outcomes.
+  - startFrame: 73
+    endFrame: 112
+    description:
+      id: motionAtlas.decision-fork.motionBeats.3
+      message:
+        One marker follows the chosen rail, pauses beside its condition, then lands
+        at the port above its outcome card.
+  - startFrame: 113
+    endFrame: 167
+    description:
+      id: motionAtlas.decision-fork.motionBeats.4
+      message:
+        The chosen outcome accents, or first appears when alternatives are hidden,
+        and the selection label settles near its column for the hold.
 distinction:
   id: motionAtlas.decision-fork.distinction
   message:

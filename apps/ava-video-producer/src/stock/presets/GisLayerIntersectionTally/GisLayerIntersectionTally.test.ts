@@ -177,7 +177,7 @@ function _getVisibleTexts({
     ],
     ...input.layers.map(prop("label")),
     ...input.households.map(prop("label")),
-    ...(frame >= 108
+    ...(frame >= 100
       ? [input.copy.selected, input.copy.total, input.copy[input.measure]]
       : []),
   ];

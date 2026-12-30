@@ -1,38 +1,46 @@
-import { DrawPath } from "../../graphics-common/DrawPath";
 import { TraversalRouteSummary } from "../../presets/NodeTraversal/TraversalRouteSummary/TraversalRouteSummary";
+import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { getEdgeKey } from "./getEdgeKey";
 import { getKeyedEdgesFromNodes } from "./getKeyedEdgesFromNodes";
-import { EDGE_CUE } from "./NodeTraversal.constants";
+import { TraversalEdge } from "./TraversalEdge";
 import type { TraversalEdgesData } from "./NodeTraversal.types";
 import type { ReactNode } from "react";
 
 type Props = TraversalEdgesData;
 
-/** Renders the traversal edges layer for NodeTraversal. */
+/** The neutral directed graph and the summary its walk grows into. */
 export function TraversalEdges(options: Readonly<Props>): ReactNode {
+  const edge = GraphicThemeHooks.useGraphicProps({ name: "Edge", props: {} });
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
+  const { summary } = options;
   return (
     <>
-      {options.input.showRouteLabel ? (
-        <TraversalRouteSummary
-          label={options.route
-            .map((index) => {
-              return options.nodes[index].label;
-            })
-            .join(" → ")}
-          accent={options.accent}
-        />
+      {summary ? (
+        <g data-route-summary={summary.label} opacity={summary.opacity}>
+          <TraversalRouteSummary
+            label={summary.label}
+            reserveLabel={summary.reserveLabel}
+            accent={options.accent}
+          />
+        </g>
       ) : null}
       {getKeyedEdgesFromNodes({
         edges: options.edges,
         nodes: options.nodes,
-      }).map(({ key, from, to, stepOffset }) => {
-        return (
-          <DrawPath
-            key={key}
-            d={`M${from.x} ${from.y} L${to.x} ${to.y}`}
-            frame={options.frame}
-            at={EDGE_CUE + stepOffset * options.motion.stagger.edge}
+      }).map((keyed) => {
+        const edgeKey = getEdgeKey(keyed);
+        const layout = options.layout.edges.get(edgeKey);
+        return layout ? (
+          <TraversalEdge
+            key={keyed.key}
+            options={options}
+            layout={layout}
+            isDocked={options.dockedEdges.has(edgeKey)}
+            edge={edge}
+            scales={scales}
+            keyed={keyed}
           />
-        );
+        ) : null;
       })}
     </>
   );

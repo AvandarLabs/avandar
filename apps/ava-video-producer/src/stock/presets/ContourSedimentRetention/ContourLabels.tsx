@@ -1,42 +1,38 @@
-import { SceneLabel } from "./SceneLabel";
+import { HILL_COPY } from "./ContourLabel/contourCopy.constants";
+import { ContourLabel } from "./ContourLabel/ContourLabel";
+import { HillNames } from "./HillNames";
 import type { Input } from "./ContourSedimentRetention.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input };
+type Props = {
+  input: Input;
+  /** Whether the treatment stands in the slope. */
+  isInstalled: boolean;
+};
+
 /**
- * Slope context and intervention captions remain outside the transport path.
+ * Names around the hill, all outside the sediment's way. The treatment's
+ * caption says it is installed, so it waits until it is.
  */
-export function ContourLabels({ input }: Readonly<Props>): ReactNode {
+export function ContourLabels({
+  input: { boundary, decision, intervention, copy },
+  isInstalled,
+}: Readonly<Props>): ReactNode {
   return (
     <g>
-      <SceneLabel text={input.boundary.slopeLabel} x={45} y={32} width={415} />
-      <SceneLabel
-        text={input.boundary.periodLabel}
-        x={500}
-        y={32}
-        width={415}
+      <HillNames boundary={boundary} decision={decision} />
+      <ContourLabel
+        slotId="copy.boundary"
+        text={copy.boundary}
+        place={HILL_COPY.exit}
       />
-      <SceneLabel text={input.decision.actorLabel} x={45} y={78} width={415} />
-      <SceneLabel
-        text={input.decision.actionLabel}
-        x={500}
-        y={78}
-        width={415}
-      />
-      <SceneLabel
-        text={input.intervention.label}
-        x={365}
-        y={430}
-        width={540}
-        lines={2}
-      />
-      <SceneLabel
-        text={input.copy.boundary}
-        x={710}
-        y={240}
-        width={200}
-        lines={3}
-      />
+      {isInstalled ? (
+        <ContourLabel
+          slotId="intervention.label"
+          text={intervention.label}
+          place={HILL_COPY.intervention}
+        />
+      ) : undefined}
     </g>
   );
 }

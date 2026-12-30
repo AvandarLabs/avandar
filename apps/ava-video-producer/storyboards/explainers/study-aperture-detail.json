@@ -2,7 +2,7 @@
   "version": 1,
   "id": "aperture-detail",
   "title": "Aperture into detail",
-  "description": "Reveal the next explanation through a bounded opening. Useful when moving from structure to detail.",
+  "description": "Open a circle on one object, pause while the detail inside is recognizable and its surroundings are still visible, then uncover the whole explanation.",
   "sourceNotes": [
     "Extracted from ontology-motion; uses the same continuity renderer and typed content contracts.",
     "Reusable geometry, timing and editorial relationships. Product state remains scripted demonstration data."
@@ -30,6 +30,7 @@
             "id": "example-0",
             "title": "Give the structure a name.",
             "subtitle": "A fictional health example makes the grammar concrete.",
+            "titleClearBefore": 0,
             "content": {
               "kind": "stock",
               "request": {
@@ -106,41 +107,16 @@
                   "ease": "glide"
                 },
                 {
-                  "at": 81,
-                  "x": 480,
-                  "y": 300,
-                  "zoom": 2.1,
-                  "ease": "push"
-                },
-                {
-                  "at": 136,
-                  "x": 480,
-                  "y": 300,
-                  "zoom": 2.1,
-                  "ease": "glide"
-                },
-                {
                   "at": 150,
-                  "x": 650,
-                  "y": 370,
-                  "zoom": 2.1,
-                  "ease": "whip"
-                },
-                {
-                  "at": 198,
-                  "x": 650,
-                  "y": 370,
-                  "zoom": 2.1,
-                  "ease": "glide"
-                },
-                {
-                  "at": 226,
                   "x": 480,
-                  "y": 300,
-                  "zoom": 1,
+                  "y": 289,
+                  "zoom": 1.15,
                   "ease": "glide"
                 }
-              ]
+              ],
+              "cameraOptions": {
+                "shutterAngle": 0
+              }
             },
             "duration": 240,
             "transition": {
@@ -181,65 +157,55 @@
                 }
               },
               "settleFrame": 150,
+              "clock": {
+                "holdFrame": 39,
+                "releaseAt": 24
+              },
               "camera": [
                 {
                   "at": 0,
+                  "x": 685.7,
+                  "y": 310,
+                  "zoom": 1.75,
+                  "ease": "glide"
+                },
+                {
+                  "at": 12,
+                  "x": 685.7,
+                  "y": 310,
+                  "zoom": 1.75,
+                  "ease": "glide"
+                },
+                {
+                  "at": 24,
                   "x": 480,
                   "y": 300,
-                  "zoom": 1,
-                  "ease": "glide"
-                },
-                {
-                  "at": 57,
-                  "x": 480,
-                  "y": 300,
-                  "zoom": 1,
-                  "ease": "glide"
-                },
-                {
-                  "at": 81,
-                  "x": 290,
-                  "y": 315,
-                  "zoom": 1.7,
-                  "ease": "push"
-                },
-                {
-                  "at": 136,
-                  "x": 290,
-                  "y": 315,
-                  "zoom": 1.7,
-                  "ease": "glide"
-                },
-                {
-                  "at": 150,
-                  "x": 660,
-                  "y": 315,
-                  "zoom": 1.7,
-                  "ease": "whip"
-                },
-                {
-                  "at": 198,
-                  "x": 660,
-                  "y": 315,
-                  "zoom": 1.7,
-                  "ease": "glide"
-                },
-                {
-                  "at": 226,
-                  "x": 480,
-                  "y": 300,
-                  "zoom": 1,
+                  "zoom": 1.15,
                   "ease": "glide"
                 }
-              ]
+              ],
+              "cameraOptions": {
+                "shutterAngle": 0
+              }
             },
             "duration": 240,
             "transition": {
               "kind": "aperture",
               "frames": 24,
-              "origin": {
-                "x": 800,
-                "y": 480
+              "scope": "body",
+              "titleFrom": 0.33,
+              "focus": {
+                "on": {
+                  "x": 480,
+                  "y": 288
+                },
+                "radius": 185.5,
+                "from": 0.2,
+                "until": 0.5,
+                "ring": {
+                  "radius": 40,
+                  "before": 18
+                }
               }
             }
           }

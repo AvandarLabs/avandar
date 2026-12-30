@@ -1,0 +1,10 @@
+.fitSaveWarningBanner {
+  background: var(--atlas-color-warning-banner-bg);
+  border: var(--atlas-border-1) solid var(--atlas-color-warning-banner-border);
+  border-radius: var(--atlas-radius-6);
+  color: var(--atlas-color-warning-banner-ink);
+  font-size: var(--atlas-font-size-13);
+  line-height: 1.5;
+  margin: 0;
+  padding: var(--atlas-space-10) var(--atlas-space-12);
+}

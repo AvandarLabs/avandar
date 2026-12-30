@@ -1,6 +1,6 @@
 import { clsx } from "clsx";
-import { getSceneTransitionStyle } from "../../../../../motion-components/getSceneTransitionStyle";
 import { MotionSettings } from "../../../../../motion-components/MotionSettings/MotionSettings";
+import { getSceneTransitionStyle } from "../../../../../motion-components/sceneTransitionStyleHelpers";
 import { TransitionDemosShared } from "../TransitionDemosShared/TransitionDemosShared";
 import { SceneTransitionShot } from "./SceneTransitionShot/SceneTransitionShot";
 import css from "./SceneTransitionStage.module.css";

@@ -19,6 +19,7 @@ type EscalationOptions = Readonly<{
   skipSqlExtraction?: boolean;
   app?: ChatPageContext.ChatApp;
   dashboardId?: string;
+  allowedMapIds?: ReadonlySet<string>;
 }>;
 
 async function _runSingleAttempt({
@@ -44,6 +45,7 @@ async function _runSingleAttempt({
     skipSqlExtraction: options.skipSqlExtraction,
     app: options.app,
     dashboardId: options.dashboardId,
+    allowedMapIds: options.allowedMapIds,
   });
   return { parsed, usage: attempt.usage };
 }

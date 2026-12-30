@@ -1,66 +1,35 @@
-import { LabelSlots } from "../../../primitives/LabelSlots/LabelSlots";
-import { StockRect } from "../../../primitives/StockRect";
-import type { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useCopyFill } from "../../../primitives/RoomyLabel/useCopyFill";
+import { SteadyRect } from "../../../primitives/SteadyShape/SteadyRect";
+import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
+import { useMarkStroke } from "../IssueMark/useMarkStroke";
+import { PAGE } from "../releaseLayout.constants";
 import type { Input } from "../ReleaseRepairObligations.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = {
-  input: Input;
-  frame: number;
-  accent: string;
-  artifactX: number;
-};
+type Props = Pick<Input["artifact"], "kind"> & { x: number; accent: string };
 
-type Props = {
-  input: Readonly<ParentProps>["input"];
-  accent: Readonly<ParentProps>["accent"];
-  artifactX: Readonly<ParentProps>["artifactX"];
-  tokens: ReturnType<typeof GraphicThemeHooks.useGraphicTokens>;
-  scales: ReturnType<typeof GraphicThemeHooks.useGraphicShapeScales>;
-};
-
-/** The guide artifact's corner, before the theme's corner style. */
-const GUIDE_CORNER = 3;
-
-/** Renders the release artifact surface in authored paint order. */
-export function ReleaseArtifactSurface(options: Readonly<Props>): ReactNode {
+/**
+ * The paper of a guide, or the rounder panel of a prototype. Nothing it is
+ * carried over shows through it.
+ */
+export function ReleaseArtifactSurface({
+  kind,
+  x,
+  accent,
+}: Readonly<Props>): ReactNode {
+  const { corner } = GraphicThemeHooks.useGraphicTokens();
+  const scales = GraphicThemeHooks.useGraphicShapeScales();
   return (
-    <>
-      <StockRect
-        data-release-artifact={options.input.artifact.kind}
-        x={options.artifactX}
-        y={100}
-        width={300}
-        height={298}
-        rx={options.scales.corner(
-          options.input.artifact.kind === "guide"
-            ? GUIDE_CORNER
-            : options.tokens.corner.panel,
-        )}
-        stroke={options.accent}
-        strokeWidth={options.scales.stroke(options.tokens.stroke.default)}
-        fill={options.tokens.color.surface}
-      />
-      <LabelSlots
-        labels={[
-          [
-            options.input.artifact.label,
-            options.artifactX + 20,
-            116,
-            260,
-            12,
-            3,
-          ],
-          [
-            options.input.labels.limitations,
-            options.artifactX + 20,
-            164,
-            260,
-            12,
-            3,
-          ],
-        ]}
-      />
-    </>
+    <SteadyRect
+      data-release-artifact={kind}
+      x={x}
+      y={PAGE.y}
+      width={PAGE.width}
+      height={PAGE.height}
+      rx={scales.corner(kind === "guide" ? 3 : corner.panel)}
+      stroke={accent}
+      strokeWidth={useMarkStroke()}
+      fill={useCopyFill()}
+    />
   );
 }

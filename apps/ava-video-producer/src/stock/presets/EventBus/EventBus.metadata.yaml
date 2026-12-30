@@ -3,7 +3,9 @@ name:
   message: Event bus
 description:
   id: motionAtlas.event-bus.description
-  message: Producers send signals through a shared bus to subscribers.
+  message:
+    Producers put events on one shared bus that subscribers connect to, with marks that
+    show which way each connection points.
 category:
   id: motionAtlas.event-bus.category
   message: Data flow
@@ -28,7 +30,10 @@ prompt:
     claims.
 creativeDirection:
   id: motionAtlas.event-bus.creativeDirection
-  message: Producers send signals through a shared bus to subscribers.
+  message:
+    The bus stays the focus. One event at a time ends against it, and the subscribers'
+    marks answer in place at another moment, so nothing suggests who receives what. One
+    chevron points in and two point out, which reads without color or motion.
 goodFor:
   - id: motionAtlas.event-bus.goodFor.0
     message: Explain a conceptual producer-and-subscriber event pattern.
@@ -52,7 +57,39 @@ notFor:
     message:
       Only the fixed authored layout and declared collection bounds are supported. No
       measured relationships are inferred.
-motionBeats: []
+motionBeats:
+  - startFrame: 12
+    endFrame: 39
+    description:
+      id: motionAtlas.event-bus.motionBeats.0
+      message: The bus and both rows of cards arrive and are connected.
+  - startFrame: 40
+    endFrame: 63
+    description:
+      id: motionAtlas.event-bus.motionBeats.1
+      message: The first producer sends one event, which ends against the bus.
+  - startFrame: 64
+    endFrame: 76
+    description:
+      id: motionAtlas.event-bus.motionBeats.2
+      message: The bus holds alone.
+  - startFrame: 77
+    endFrame: 96
+    description:
+      id: motionAtlas.event-bus.motionBeats.3
+      message: The outward marks of all subscribers stand out in place, then rest.
+  - startFrame: 97
+    endFrame: 136
+    description:
+      id: motionAtlas.event-bus.motionBeats.4
+      message: The other producers each send one event to the bus, one after the other.
+  - startFrame: 137
+    endFrame: 167
+    description:
+      id: motionAtlas.event-bus.motionBeats.5
+      message: The connected bus holds still.
 distinction:
   id: motionAtlas.event-bus.distinction
-  message: Producers send signals through a shared bus to subscribers.
+  message:
+    Shows who connects to a shared bus and in which direction, without claiming who
+    receives an event.

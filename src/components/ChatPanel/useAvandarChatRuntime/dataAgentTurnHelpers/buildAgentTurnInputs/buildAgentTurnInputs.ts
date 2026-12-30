@@ -107,24 +107,6 @@ export async function readAgentPageContextWithLocalDashboard(
   }
 }
 
-/**
- * What is on screen for this turn, read for the agent's blocks. When
- * reading the page fails, the route still names the page, so results keep
- * going where the user is looking.
- */
-export async function readAgentPageContext(
-  page: Readonly<AgentPageInputs>,
-  datasets: readonly DataAgentDataset[],
-  workspaceId: Workspace.Id,
-): Promise<AgentPageContext> {
-  const { pageContext } = await readAgentPageContextWithLocalDashboard({
-    page,
-    datasets,
-    workspaceId,
-  });
-  return pageContext;
-}
-
 type TurnInputsOptions = {
   conversation: DataAgentConversation;
   datasets: readonly DataAgentDataset[];

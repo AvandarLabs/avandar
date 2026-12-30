@@ -54,7 +54,6 @@ vi.mock(
     const original = await importOriginal<object>();
     return {
       ...original,
-      readAgentPageContext: readAgentPageContextMock,
       readAgentPageContextWithLocalDashboard: async (options: {
         page: unknown;
         datasets: unknown;

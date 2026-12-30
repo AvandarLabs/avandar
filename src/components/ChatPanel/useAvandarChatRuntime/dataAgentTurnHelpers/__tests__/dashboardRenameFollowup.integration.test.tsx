@@ -1,16 +1,18 @@
 import { propEq } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { saveDashboardEdit } from "@/clients/dashboards/agentDashboards/agentDashboards";
+import { AgentDashboards } from "@/clients/dashboards/AgentDashboards/AgentDashboards";
 import {
   RENAMED_DASHBOARD_TITLE,
   runRenameFollowupScenario,
 } from "./dashboardRenameFollowup.fixtures";
 
-vi.mock("@/clients/dashboards/agentDashboards/agentDashboards", () => {
+vi.mock("@/clients/dashboards/AgentDashboards/AgentDashboards", () => {
   return {
-    canEditDashboard: vi.fn().mockResolvedValue(true),
-    loadWorkspaceDashboardCandidates: vi.fn(),
-    saveDashboardEdit: vi.fn().mockResolvedValue({ kind: "saved" }),
+    AgentDashboards: {
+      canEditDashboard: vi.fn().mockResolvedValue(true),
+      loadWorkspaceDashboardCandidates: vi.fn(),
+      saveDashboardEdit: vi.fn().mockResolvedValue({ kind: "saved" }),
+    },
   };
 });
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
@@ -53,7 +55,7 @@ describe("confirmed rename identity on the actual conversation host", () => {
           data: expect.objectContaining({ candidates: [candidate] }),
         }),
       ]);
-      expect(saveDashboardEdit).toHaveBeenCalledTimes(1);
+      expect(AgentDashboards.saveDashboardEdit).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -78,6 +80,6 @@ describe("confirmed rename identity on the actual conversation host", () => {
     expect(line).toContain("Cancelled");
     expect(activeAliasCount).toBe(0);
     expect(outcome).toBe("not_found");
-    expect(saveDashboardEdit).not.toHaveBeenCalled();
+    expect(AgentDashboards.saveDashboardEdit).not.toHaveBeenCalled();
   });
 });

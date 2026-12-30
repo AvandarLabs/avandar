@@ -29,6 +29,8 @@ type GetReadinessRibbonTrackStateResult = {
   ribbon: ReturnType<typeof getReadinessRibbonGeometry>["ribbon"];
   pin: ReturnType<typeof getReadinessRibbonGeometry>["pin"];
   labels: {
+    index: number;
+    isReadyState: boolean;
     participant: Readonly<Props>["participant"];
     input: Readonly<Props>["input"];
     state:
@@ -61,10 +63,8 @@ function _getReadinessRibbonTrackState({
   const withdrawal = participant.ready
     ? motion.ramp(frame, 24 + duration, motion.whip)
     : 0;
-  const state =
-    participant.ready && frame >= 24 + duration
-      ? input.copy.ready
-      : input.copy.waiting;
+  const isReadyState = participant.ready && frame >= 24 + duration;
+  const state = isReadyState ? input.copy.ready : input.copy.waiting;
   const { track, ribbon, pin } = getReadinessRibbonGeometry({
     horizontal,
     x,
@@ -72,7 +72,16 @@ function _getReadinessRibbonTrackState({
     progress,
     withdrawal,
   });
-  const labels = { participant, input, state, horizontal, x, y };
+  const labels = {
+    index,
+    isReadyState,
+    participant,
+    input,
+    state,
+    horizontal,
+    x,
+    y,
+  };
   return { track, ribbon, pin, labels };
 }
 

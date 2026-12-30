@@ -156,32 +156,30 @@ test("concentrated groups remain intact when the large group changes table posit
 
 test("seats physically pivot toward their group book and clear the caption rail", () => {
   const paths = (markup: string) => {
-    return [...markup.matchAll(/data-reading-seat="([^"]+)" d="([^"]+)"/g)];
+    return [
+      ...markup.matchAll(
+        /data-reading-seat="([^"]+)" transform="translate\(([-.\d]+) ([-.\d]+)\)" d="([^"]+)"/g,
+      ),
+    ];
   };
   const setup = paths(_render({ frame: 0, input: denseInput }));
   const hold = paths(_render({ frame: 150, input: denseInput }));
   assert.equal(hold.length, 8);
   hold.forEach((seat, index) => {
-    return assert.notEqual(seat[2], setup[index][2]);
+    return assert.notEqual(seat[4], setup[index][4]);
   });
   [44, 64.5, 94, 108, 150].forEach((frame) => {
     const markup = _render({ frame, input: denseInput });
     paths(markup).forEach((seat) => {
-      const reader = markup.match(
-        new RegExp(
-          `data-reader-id="${seat[1]}"[^>]*transform="translate\\(([-.\\d]+) ([-.\\d]+)\\)"`,
-        ),
-      );
-      assert.ok(reader);
-      const points = seat[2]
+      const [, , seatX, seatY] = seat.map(Number);
+      const points = seat[4]
         .match(/-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/g)!
         .map(Number);
       points.forEach((coordinate, index) => {
         return assert.ok(
           index % 2 === 0
-            ? Number(reader[1]) + coordinate >= 0 &&
-                Number(reader[1]) + coordinate <= 960
-            : Number(reader[2]) + coordinate < 435,
+            ? seatX + coordinate >= 0 && seatX + coordinate <= 960
+            : seatY + coordinate < 420,
         );
       });
     });

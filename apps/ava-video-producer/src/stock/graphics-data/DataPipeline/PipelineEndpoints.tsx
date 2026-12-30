@@ -7,26 +7,42 @@ import type { ReactNode } from "react";
 
 type Props = Drawing;
 
-/** Renders the pipeline endpoints layer for DataPipeline. */
-export function PipelineEndpoints(props: Readonly<Props>): ReactNode {
+/** The words at both ends of the rail of `DataPipeline`. */
+export function PipelineEndpoints({
+  layout,
+  frameOpacity,
+  accent,
+}: Readonly<Pick<Props, "layout" | "frameOpacity" | "accent">>): ReactNode {
   return (
-    <>
-      <Text role="meta" x={props.margin} y={FOOTER_Y}>
+    <g opacity={frameOpacity}>
+      <Text
+        role="meta"
+        x={layout.words.left}
+        y={FOOTER_Y}
+        fit={{
+          slotId: "displayCopy.input",
+          fieldPath: ["displayCopy", "input"],
+        }}
+      >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["data-pipeline"].input,
         })}
       </Text>
       <Text
         role="meta"
-        x={props.margin + props.trackWidth}
+        x={layout.words.right}
         y={FOOTER_Y}
-        fill={props.accent}
+        fill={accent}
         anchor="end"
+        fit={{
+          slotId: "displayCopy.output",
+          fieldPath: ["displayCopy", "output"],
+        }}
       >
         {getStockDisplayCopyFromDescriptor({
           descriptor: LEGACY_DISPLAY_COPY["data-pipeline"].output,
         })}
       </Text>
-    </>
+    </g>
   );
 }

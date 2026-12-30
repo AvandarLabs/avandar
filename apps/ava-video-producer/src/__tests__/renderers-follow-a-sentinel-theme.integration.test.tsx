@@ -20,7 +20,7 @@ import { SentinelVideoTheme } from "../../tests/helpers/SentinelVideoTheme/Senti
 import { Card } from "../stock/graphics-common/Card";
 import { Check } from "../stock/graphics-common/Check";
 import { CircleNode } from "../stock/graphics-common/CircleNode/CircleNode";
-import { DrawPath } from "../stock/graphics-common/DrawPath";
+import { DrawPath } from "../stock/graphics-common/DrawPath/DrawPath";
 import { Glyph } from "../stock/graphics-common/Glyph";
 import { Guide } from "../stock/graphics-common/Guide";
 import { Packet } from "../stock/graphics-common/Packet/Packet";

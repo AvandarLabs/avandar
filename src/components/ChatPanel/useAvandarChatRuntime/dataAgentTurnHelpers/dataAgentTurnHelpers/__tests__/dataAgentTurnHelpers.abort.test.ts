@@ -1,10 +1,19 @@
+import { assert } from "@avandar/utils";
 import { describe, expect, it, vi } from "vitest";
 import { createConversationAgentHost } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createConversationAgentHost/createConversationAgentHost";
-import { askConversationDataAgent } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import {
+  askConversationDataAgent,
+  buildConversationKey,
+} from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import { TurnOwnershipTracker } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/TurnOwnershipTracker";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 import { createSqlPlaceholderVault } from "@/lib/agent/dataAgent/pagePrivacy/SqlPlaceholderVault";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
-import { makeOwnershipTurn as _makeTurn } from "./dataAgentTurnHelpers.ownership.fixtures";
+import {
+  makeOwnershipConversation,
+  makeOwnershipDataAgent,
+  makeOwnershipTurn as _makeTurn,
+} from "./dataAgentTurnHelpers.ownership.fixtures";
 import type {
   AgentConversationState,
   DataAgentConversation,
@@ -23,10 +32,7 @@ function _makeAbortableConversation(options: {
     resultsByTurn: [],
     dashboardCards: [],
     datasets: [],
-    dataAgent: {
-      agent: { abort: options.abort, state: { messages: [] } } as never,
-      ask: options.ask,
-    },
+    dataAgent: makeOwnershipDataAgent(options),
   };
 }
 
@@ -52,7 +58,7 @@ function _askAbortableTurn(options: {
         onReplied,
       };
     },
-    createConversation: async (turnRef) => {
+    createConversation: (turnRef) => {
       conversation.turnRef = turnRef;
       return conversation;
     },
@@ -139,7 +145,10 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
     expect(abort).toHaveBeenCalledTimes(1);
 
     finishFirst();
-    await expect(firstPromise).rejects.toMatchObject({ name: "AbortError" });
+    await expect(firstPromise).resolves.toEqual({
+      content: [],
+      status: { type: "incomplete", reason: "cancelled" },
+    });
     expect(onReplied).not.toHaveBeenCalled();
     expect(logSpy).not.toHaveBeenCalled();
     expect(conversation.lastAsk?.isKept).toBe(false);
@@ -161,7 +170,10 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
     conversation.lastShownQuery = { sql: "SELECT 1", app: "dashboards" };
     controller1.abort();
     finishFirst();
-    await expect(firstPromise).rejects.toMatchObject({ name: "AbortError" });
+    await expect(firstPromise).resolves.toEqual({
+      content: [],
+      status: { type: "incomplete", reason: "cancelled" },
+    });
 
     abort.mockClear();
     const controller2 = new AbortController();
@@ -169,7 +181,7 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
     const second = await askConversationDataAgent({
       conversations,
       turn: turn2,
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
     });
@@ -181,68 +193,45 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
     logSpy.mockRestore();
   });
 
-  it("aborts during async createConversation without clobbering or dropping other chats", async () => {
+  it("aborts during turn setup without creating a conversation or dropping other chats", async () => {
     const conversations = new Map<string, DataAgentConversation>();
     const otherAbort = vi.fn();
-    conversations.set("ws-1:99", {
-      sqlVault: {} as never,
-      turnRef: { current: _makeTurn({ chatGeneration: 99 }) },
-      results: [],
-      resultsByTurn: [],
-      dashboardCards: [],
-      datasets: [],
-      dataAgent: {
-        agent: { abort: otherAbort, state: { messages: [] } } as never,
-        ask: vi.fn(),
-      },
+    const otherTurn = _makeTurn({ chatGeneration: 99 });
+    const otherConversation = makeOwnershipConversation({
+      turnRef: { current: otherTurn },
+      ask: vi.fn(),
+      abort: otherAbort,
     });
-    const otherConversation = conversations.get("ws-1:99");
-    let resolveConversation!: (conversation: DataAgentConversation) => void;
-    let markCreationStarted!: () => void;
-    const creationStarted = new Promise<void>((resolve) => {
-      markCreationStarted = resolve;
-    });
-    const createdAbort = vi.fn();
-    const createdAsk = vi.fn();
+    conversations.set(buildConversationKey(otherTurn), otherConversation);
     const controller = new AbortController();
     const turn = _makeTurn({
       chatGeneration: 2,
       abortSignal: controller.signal,
     });
-
-    const pending = askConversationDataAgent({
+    const key = buildConversationKey(turn);
+    const seq = TurnOwnershipTracker.claimConversationTurnOwnership({
       conversations,
+      key,
       turn,
-      createConversation: () => {
-        return new Promise((resolve) => {
-          resolveConversation = resolve;
-          markCreationStarted();
-        });
-      },
     });
+    assert(seq !== undefined, "Expected the turn to claim before its setup");
+    const createConversation = vi.fn();
 
-    await creationStarted;
     controller.abort();
-    resolveConversation({
-      sqlVault: {} as never,
-      turnRef: { current: turn },
-      results: [],
-      resultsByTurn: [],
-      dashboardCards: [],
-      datasets: [],
-      dataAgent: {
-        agent: { abort: createdAbort, state: { messages: [] } } as never,
-        ask: createdAsk,
-      },
-    });
-
-    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
-    expect(createdAbort).toHaveBeenCalledTimes(1);
-    expect(createdAsk).not.toHaveBeenCalled();
+    await expect(
+      askConversationDataAgent({
+        conversations,
+        turn,
+        preclaimed: { key, seq },
+        createConversation,
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(createConversation).not.toHaveBeenCalled();
     expect(otherAbort).not.toHaveBeenCalled();
-    expect(conversations.has("ws-1:99")).toBe(true);
-    expect(conversations.get("ws-1:99")).toBe(otherConversation);
-    expect(conversations.has("ws-1:2")).toBe(false);
+    expect(conversations.get(buildConversationKey(otherTurn))).toBe(
+      otherConversation,
+    );
+    expect(conversations.has(key)).toBe(false);
   });
 
   it("cancels per-turn signal on supersession and skips onReplied for the stopped turn", async () => {
@@ -250,8 +239,8 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
     let firstSignal: AbortSignal | undefined;
     const ask = vi
       .fn()
-      .mockImplementationOnce((_text, options?: { signal?: AbortSignal }) => {
-        firstSignal = options?.signal;
+      .mockImplementationOnce(({ signal }: { signal?: AbortSignal }) => {
+        firstSignal = signal;
         return new Promise((resolve) => {
           resolveFirst = resolve;
         });
@@ -287,7 +276,7 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
           onReplied: onReplied1,
         };
       },
-      createConversation: async (turnRef) => {
+      createConversation: (turnRef) => {
         conversation.turnRef = turnRef;
         return conversation;
       },
@@ -300,7 +289,7 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
     const secondPromise = askConversationDataAgent({
       conversations,
       turn: turn2,
-      createConversation: async () => {
+      createConversation: () => {
         return conversation;
       },
     });
@@ -354,7 +343,8 @@ describe("askConversationDataAgent abortSignal lifecycle", () => {
       today: "2026-12-21",
     });
     const controller = new AbortController();
-    const pending = agent.ask("Only Texas please", {
+    const pending = agent.ask({
+      message: "Only Texas please",
       signal: controller.signal,
     });
     await routing;

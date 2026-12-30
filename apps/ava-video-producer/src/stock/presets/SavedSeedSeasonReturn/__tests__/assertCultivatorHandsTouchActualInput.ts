@@ -8,7 +8,7 @@ import type { defaultInput, fixtures } from "../SavedSeedSeasonReturn.fixtures";
 export function assertCultivatorHandsTouchActualInput(
   input: typeof defaultInput | NonNullable<typeof fixtures>[number]["input"],
 ): void {
-  [18, 24, 36, 48, 80, 87, 95, 125, 132, 140].forEach((frame) => {
+  [24, 30, 36, 48, 80, 87, 95, 125, 132, 140].forEach((frame) => {
     return _assertCultivatorHandsTouchActualFrame({ frame, input });
   });
 }

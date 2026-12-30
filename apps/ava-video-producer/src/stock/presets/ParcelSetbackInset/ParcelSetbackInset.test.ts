@@ -38,25 +38,25 @@ function _render({
     ),
   );
 }
+/** The words of a frame. The building and an empty plot say theirs later. */
 function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
+  const { parcels, setback, structure, copy } = input;
+  const hasEmptyAnswer = parcels.some(({ width, height }, index) => {
+    const isEmpty = Math.min(width, height) <= 2 * setback;
+    return isEmpty && frame >= 76 + index * 9;
+  });
   return [
-    ...input.parcels.map(prop("label")),
-    input.structure.label,
-    input.copy.context,
-    input.copy.parcel,
-    input.copy.envelope,
-    input.copy.clearance,
-    input.copy.unit,
-    ...(input.parcels.some((parcel) => {
-      return (
-        parcel.width <= 2 * input.setback || parcel.height <= 2 * input.setback
-      );
-    })
-      ? [input.copy.empty]
-      : []),
+    ...parcels.map(prop("label")),
+    ...(frame >= 103 ? [structure.label] : []),
+    copy.context,
+    copy.parcel,
+    copy.envelope,
+    copy.clearance,
+    copy.unit,
+    ...(hasEmptyAnswer ? [copy.empty] : []),
   ];
 }
 const EXCLUDED_TEXT_FIELDS: string[] = [
@@ -88,49 +88,34 @@ registerStockTextLayoutAssertions({
   excludedTextFields: EXCLUDED_TEXT_FIELDS,
   getVisibleTexts: _getVisibleTexts,
 });
-test("every envelope side moves inward equally while the complete footprint lowers", () => {
-  const early = SvgAttributes.fromMarker({
-    markup: _render({ frame: 0 }),
-    marker: "envelope",
+/** The numbers that a marked box is drawn with, by attribute. */
+function _getBox({
+  marker,
+  frame,
+  input,
+}: Readonly<{ marker: string; frame: number; input?: Input }>) {
+  const attributes = SvgAttributes.fromMarker({
+    markup: _render({ frame, input }),
+    marker,
   });
-  const late = SvgAttributes.fromMarker({
-    markup: _render({ frame: 150 }),
-    marker: "envelope",
+  const [x, y, width, height] = ["x", "y", "width", "height"].map((name) => {
+    return SvgAttributes.getNumberFromMarkup({ attributes, name });
   });
-  assert.ok(
-    Math.abs(
-      SvgAttributes.getNumberFromMarkup({ attributes: late, name: "x" }) -
-        SvgAttributes.getNumberFromMarkup({ attributes: early, name: "x" }) -
-        19.2,
-    ) < 1e-12,
-  );
-  assert.ok(
-    Math.abs(
-      SvgAttributes.getNumberFromMarkup({ attributes: late, name: "y" }) -
-        SvgAttributes.getNumberFromMarkup({ attributes: early, name: "y" }) -
-        11.2,
-    ) < 1e-12,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: late, name: "width" }),
-    27 * 4.8,
-  );
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: late, name: "height" }),
-    52 * 2.8,
-  );
-  const lifted = SvgAttributes.fromMarker({
-    markup: _render({ frame: 84 }),
-    marker: "structure-footprint",
-  });
-  const seated = SvgAttributes.fromMarker({
-    markup: _render({ frame: 108 }),
-    marker: "structure-footprint",
-  });
-  assert.equal(
-    SvgAttributes.getNumberFromMarkup({ attributes: seated, name: "y" }) -
-      SvgAttributes.getNumberFromMarkup({ attributes: lifted, name: "y" }),
-    32,
+  return { x, y, width, height };
+}
+
+test("every envelope side moves inward equally at one scale while the footprint stays in its place", () => {
+  const plot = _getBox({ marker: "original-parcel", frame: 39 });
+  const late = _getBox({ marker: "envelope", frame: 150 });
+  assert.deepEqual(plot, { x: 83, y: 201, width: 119, height: 204 });
+  assert.ok(Math.abs(late.x - plot.x - 4 * 3.4) < 1e-9);
+  assert.ok(Math.abs(late.y - plot.y - 4 * 3.4) < 1e-9);
+  assert.ok(Math.abs(late.width - 27 * 3.4) < 1e-9);
+  assert.ok(Math.abs(late.height - 52 * 3.4) < 1e-9);
+  const marker = "structure-footprint";
+  assert.deepEqual(
+    _getBox({ marker, frame: 113 }),
+    _getBox({ marker, frame: 150 }),
   );
 });
 test("zero setback and exact fits are accepted while full-footprint overflow is rejected", () => {
@@ -174,7 +159,7 @@ test("zero setback and exact fits are accepted while full-footprint overflow is 
 test("dimension toggles cover original, inset and footprint rectangles without hiding clearance", () => {
   assert.equal(
     (_render({ frame: 150 }).match(/data-dimension-ticks=/g) ?? []).length,
-    5,
+    2,
   );
   const hidden = _render({
     frame: 150,
@@ -182,41 +167,17 @@ test("dimension toggles cover original, inset and footprint rectangles without h
   });
   assert.doesNotMatch(hidden, /data-dimension-ticks=/);
   assert.equal((hidden.match(/data-original-parcel=/g) ?? []).length, 2);
-  [0, 36, 72, 84, 96, 108, 150].forEach((frame) => {
-    const footprint = SvgAttributes.fromMarker({
-      markup: _render({ frame: frame }),
+  [112, 121, 150].forEach((frame) => {
+    const { x, y, width, height } = _getBox({
       marker: "structure-footprint",
+      frame,
     });
-    const x = SvgAttributes.getNumberFromMarkup({
-      attributes: footprint,
-      name: "x",
-    });
-    const y = SvgAttributes.getNumberFromMarkup({
-      attributes: footprint,
-      name: "y",
-    });
-    assert.ok(
-      x >= 69 &&
-        x +
-          SvgAttributes.getNumberFromMarkup({
-            attributes: footprint,
-            name: "width",
-          }) <=
-          551,
-    );
-    assert.ok(
-      y >= 127 &&
-        y +
-          SvgAttributes.getNumberFromMarkup({
-            attributes: footprint,
-            name: "height",
-          }) <=
-          441,
-    );
+    assert.ok(x >= 66 && x + width <= 406);
+    assert.ok(y >= 150 && y + height <= 490);
   });
 });
 
-import { getConservativeWidthFromText } from "../../text/getConservativeWidthFromText";
+import { SvgTextEnvelopes } from "../../../../tests/helpers/SvgPaintAssertions/SvgTextEnvelopes";
 
 type TextBox = {
   text: string;
@@ -226,36 +187,18 @@ type TextBox = {
   bottom: number;
 };
 function _getTextBoxes(markup: string): TextBox[] {
-  return [...markup.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)].map(
-    ([, attributes, content]) => {
-      const fontSize = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "font-size",
-      });
-      const left = SvgAttributes.getNumberFromMarkup({ attributes, name: "x" });
-      const baseline = SvgAttributes.getNumberFromMarkup({
-        attributes,
-        name: "y",
-      });
-      const spans = [...content.matchAll(/<tspan\b([^>]*)>([^<]*)<\/tspan>/g)];
-      assert.ok(spans.length > 0, "Expected explicit emitted FitText lines");
-      const width = Math.max(
-        ...spans.map(([, , text]) => {
-          return getConservativeWidthFromText({ text, fontSize });
-        }),
+  return SvgTextEnvelopes.getTextElementEnvelopesFromFragment(markup).map(
+    (envelope) => {
+      assert.ok(
+        envelope.lines.length > 0,
+        "Expected explicit emitted FitText lines",
       );
-      const lineOffset = spans.reduce((sum, [, span]) => {
-        return (
-          sum +
-          SvgAttributes.getNumberFromMarkup({ attributes: span, name: "dy" })
-        );
-      }, 0);
       return {
-        text: content,
-        left,
-        right: left + width,
-        top: baseline - fontSize,
-        bottom: baseline + lineOffset + fontSize * 0.3,
+        text: envelope.text,
+        left: envelope.left,
+        right: envelope.right,
+        top: envelope.top,
+        bottom: envelope.bottom,
       };
     },
   );
@@ -306,7 +249,7 @@ const emptyEnvelopeInput: ReturnType<typeof inputSchema.parse> =
   { id: "empty envelope", input: emptyEnvelopeInput },
 ].forEach(({ id, input }) => {
   return test(`parcel ${id} labels have separate emitted text bounds`, () => {
-    [0, 36, 72, 108, 150, 179].forEach((frame) => {
+    [0, 36, 72, 76, 108, 150, 179].forEach((frame) => {
       return _assertTextSeparation(_render({ frame: frame, input: input }));
     });
   });

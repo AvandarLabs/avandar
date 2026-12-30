@@ -7,6 +7,7 @@ import { type AssertPhysicalWaterDestinationItsPoolOwnedOptions } from "./Stormw
  * unique key.
  */
 export function assertPhysicalWaterDestinationItsPoolOwned({
+  frame,
   pool,
   color,
   destination,
@@ -19,6 +20,7 @@ export function assertPhysicalWaterDestinationItsPoolOwned({
     color,
     destination,
     physical,
+    overflowSide: supplied.overflowSide,
   });
   const owned = markup.match(
     new RegExp(`<g data-destination="${destination}">(.*?)</g>(.*?)</g>`),
@@ -36,7 +38,16 @@ export function assertPhysicalWaterDestinationItsPoolOwned({
   };
   const name = destination as keyof typeof amounts;
   assert.ok(owned.includes(`aria-label="${supplied.copy[name]}"`));
-  assert.ok(
+  const cue = {
+    infiltration: 80,
+    discharge: 80,
+    detained: 84,
+    overflow: 106,
+  }[name];
+  // An amount belongs to its caption, and only once its water has arrived.
+  assert.equal(
     owned.includes(`aria-label="${amounts[name]} ${supplied.copy.unit}"`),
+    frame >= cue,
+    `${destination} f${frame}`,
   );
 }

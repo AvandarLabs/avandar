@@ -64,7 +64,7 @@ function _assertArrivedPlottedCopiesYieldToDataRowKey(
 ): void {
   [true, false].forEach((showValues) => {
     const enabled = { ...input, showValues };
-    [105, 111, 150].forEach((frame) => {
+    [105, 119, 150].forEach((frame) => {
       const markup = _render({ frame: frame, input: enabled });
       const keys = getSvgAttributeMatchesFromMarkup({
         markup,
@@ -77,7 +77,7 @@ function _assertArrivedPlottedCopiesYieldToDataRowKey(
           136 + index * 69,
         );
       });
-      if (frame >= 111) {
+      if (frame >= 119) {
         getSvgAttributeMatchesFromMarkup({
           markup,
           attribute: "data-moving-row-key",

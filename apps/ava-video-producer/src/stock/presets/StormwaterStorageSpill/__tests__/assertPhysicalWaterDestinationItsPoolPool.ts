@@ -12,12 +12,14 @@ export function assertPhysicalWaterDestinationItsPoolPool({
   color,
   destination,
   physical,
+  overflowSide,
 }: Readonly<AssertPhysicalWaterDestinationItsPoolPoolOptions>): void {
   _assertPhysicalWaterDestinationItsPool({
     pool,
     color,
     destination,
     physical,
+    overflowSide,
   });
   assert.equal(
     SvgAttributes.getNumberFromMarkup({ attributes: physical, name: "cy" }),

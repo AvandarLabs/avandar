@@ -16,6 +16,7 @@ export function AvandarFeature({
   width,
   height,
   mode,
+  nativeInput,
 }: Readonly<Props>): ReactNode {
   switch (feature) {
     case "import":
@@ -27,6 +28,7 @@ export function AvandarFeature({
           width={width}
           height={height}
           mode={mode}
+          nativeInput={nativeInput}
         />
       );
     case "dashboards":

@@ -1,5 +1,6 @@
 import { prop } from "@avandar/utils";
-import { makeConversationKeyFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/makeConversationKeyFromTurn";
+import { buildConversationKey } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationKeyHelpers";
+import type { ChatTurnIdentity } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/conversationKeyHelpers";
 import type {
   DataAgentConversation,
   DataAgentTurnOptions,
@@ -35,8 +36,8 @@ export type TurnOwnershipClaim = { key: string; seq: number };
 
 let _lastClaimSequence = 0;
 const _latestByWorkspace = new Map<string, TurnOwnershipClaim>();
-const _latestClaimsByKey = new Map<string, TurnOwnershipClaim>();
-const _adapterEntriesByKey = new Map<string, number>();
+const _latestClaimsByEntry = new Map<string, TurnOwnershipClaim>();
+const _adapterEntryCounts = new Map<string, number>();
 const _activeRevocations = new Map<
   string,
   {
@@ -47,17 +48,26 @@ const _activeRevocations = new Map<
   }
 >();
 
-type ChatTurnIdentity = { workspaceId: string; chatGeneration: number };
+/**
+ * Names the chat a turn entered, whatever session it was saved to. A new
+ * chat gets its session only once its first turn runs, and a later turn must
+ * still be seen as entering after that one.
+ */
+function _buildEntryKey(
+  options: Readonly<Pick<ChatTurnIdentity, "workspaceId" | "chatGeneration">>,
+): string {
+  return JSON.stringify([options.workspaceId, options.chatGeneration]);
+}
 
 function _recordAdapterEntry(options: Readonly<ChatTurnIdentity>): number {
-  const key = makeConversationKeyFromTurn(options);
-  const seq = (_adapterEntriesByKey.get(key) ?? 0) + 1;
-  _adapterEntriesByKey.set(key, seq);
+  const key = _buildEntryKey(options);
+  const seq = (_adapterEntryCounts.get(key) ?? 0) + 1;
+  _adapterEntryCounts.set(key, seq);
   return seq;
 }
 
 function _peekLatestTurnClaim(options: Readonly<ChatTurnIdentity>): number {
-  return _latestClaimsByKey.get(makeConversationKeyFromTurn(options))?.seq ?? 0;
+  return _latestClaimsByEntry.get(_buildEntryKey(options))?.seq ?? 0;
 }
 
 function _claimOfflineFallbackIfUnchanged(
@@ -74,7 +84,7 @@ function _claimOfflineFallbackIfUnchanged(
     options.abortSignal?.aborted ||
     options.isStale?.() ||
     _peekLatestTurnClaim(options) !== options.expectedSeq ||
-    _adapterEntriesByKey.get(makeConversationKeyFromTurn(options)) !==
+    _adapterEntryCounts.get(_buildEntryKey(options)) !==
       options.expectedEntrySeq
   ) {
     return undefined;
@@ -94,11 +104,11 @@ function _claimTurnAtAdapterEntry(
     return undefined;
   }
   const claim = {
-    key: makeConversationKeyFromTurn(options),
+    key: buildConversationKey(options),
     seq: ++_lastClaimSequence,
   };
   _latestByWorkspace.set(options.workspaceId, claim);
-  _latestClaimsByKey.set(claim.key, claim);
+  _latestClaimsByEntry.set(_buildEntryKey(options), claim);
   _activeRevocations.forEach((active) => {
     if (
       active.workspaceId === options.workspaceId &&
@@ -143,19 +153,21 @@ function _bindTurnClaimRevocation(
   };
 }
 
-async function _waitForSupersededTurnClaims(
+function _waitForSupersededTurnClaims(
   turn: Readonly<DataAgentTurnOptions>,
-): Promise<void> {
+): Promise<unknown> | undefined {
   const claim = turn.ownershipClaim;
   if (!claim) {
-    return;
+    return undefined;
   }
   const pending = [..._activeRevocations.values()].filter((entry) => {
     return (
       entry.workspaceId === turn.workspaceId && entry.claim.seq < claim.seq
     );
   });
-  await Promise.all(pending.map(prop("settled")));
+  return pending.length === 0
+    ? undefined
+    : Promise.all(pending.map(prop("settled")));
 }
 
 function _claimConversationTurnOwnership(options: {
@@ -257,6 +269,8 @@ export const TurnOwnershipTracker = {
 
   /**
    * Awaits the revoked ask even when its successor uses the other agent map.
+   * Returns undefined when no older ask is still running, so the turn can
+   * start its own ask at once.
    */
   waitForSupersededTurnClaims: _waitForSupersededTurnClaims,
 

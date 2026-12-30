@@ -2,14 +2,16 @@ import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHoo
 import { getServiceSceneFromFrame } from "./getServiceSceneFromFrame";
 import { ServiceCaptions } from "./ServiceCaptions";
 import { ServiceEnclosure } from "./ServiceEnclosure/ServiceEnclosure";
-import { ServiceModule } from "./ServiceModule";
+import { ServiceModules } from "./ServiceModules";
 import { ServiceWorker } from "./ServiceWorker";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./ServiceablePanelSwap.schema";
 import type { ReactNode } from "react";
+
 /** Inputs for ServiceablePanelSwap. */
 type Props = GraphicProps & { input: Input };
-/** A worker services one opening without moving any unaffected module. */
+
+/** A worker takes one part out of a case and puts another in its slot. */
 export function ServiceablePanelSwap({
   frame,
   input,
@@ -17,32 +19,15 @@ export function ServiceablePanelSwap({
 }: Readonly<Props>): ReactNode {
   const motion = GraphicThemeHooks.useGraphicMotion();
   const scene = getServiceSceneFromFrame({ motion, frame, input });
+  const { modules, replacement } = input;
   return (
     <g>
       <ServiceCaptions input={input} frame={frame} />
-      <ServiceEnclosure input={input} scene={scene} />
-      {input.modules.map((module, index) => {
-        return (
-          <ServiceModule
-            key={module.id}
-            module={module}
-            x={
-              index === scene.targetIndex ? scene.original.x : 180 + index * 170
-            }
-            y={index === scene.targetIndex ? scene.original.y : 235}
-            isRemoved={index === scene.targetIndex && frame >= 94}
-            accent={accent}
-          />
-        );
-      })}
-      <ServiceModule
-        module={input.replacement}
-        x={scene.replacement.x}
-        y={scene.replacement.y}
-        isReplacement
-        accent={accent}
-      />
-      <ServiceWorker hand={scene.hand} />
+      <g data-service-scene="true">
+        <ServiceEnclosure input={input} scene={scene} accent={accent} />
+        <ServiceModules {...{ modules, replacement, frame, scene, accent }} />
+        <ServiceWorker pose={scene.worker} />
+      </g>
     </g>
   );
 }

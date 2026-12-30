@@ -1,0 +1,5 @@
+.fitReportPanel {
+  display: grid;
+  gap: var(--atlas-space-8);
+  margin-top: var(--atlas-space-10);
+}

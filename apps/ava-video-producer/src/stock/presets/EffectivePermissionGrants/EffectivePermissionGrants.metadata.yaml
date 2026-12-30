@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.effective-permission-grants.description
   message:
-    Candidate grants line up on a role ladder. Ineligible grants fold away and the
-    highest remaining role determines access; a restricted resource removes the default
-    app grant without removing explicit shares.
+    Candidate grants rise to their roles on a ladder. Each one that does not count
+    says why. The highest role that is left leads a ring up the ladder, and one line
+    compares the ring with the role the action needs.
 category:
   id: motionAtlas.effective-permission-grants.category
   message: Permission composition
@@ -20,13 +20,16 @@ creativeDirection:
   id: motionAtlas.effective-permission-grants.creativeDirection
   message:
     960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-52 place each candidate on the none/view/edit/admin
-    ladder. Frames 53-100 close gates for disabled conditions and for the app default
-    when restriction applies. Frames 101-139 raise a result marker to the maximum
-    eligible rank or leave it at none, then compare that marker visibly against a
-    separate required-role notch to resolve allowed or denied. Hold the resolved meaning
-    during frames 140-165. Frames 166-179 return to the same opaque ground for a
-    six-second loop; reset is editorial.
+    0-12 reveal the scene with the role lines, the pointed mark pinned at the required
+    role and the ring of the effective role waiting apart below them. Frames 12-34 bring
+    the grants in on the lowest line. Frames 35-57 raise each grant to its own role.
+    Frames 58-69 tell by shape and word whether it counts, with every reason that applies.
+    Frames 70-129 mark the best grants that count, all that tie, lead a line from them
+    to the column of the ring and raise the ring to their role. It stays on the lowest
+    line if no grant counts. Frames 130-138 draw one line from the ring to the required
+    mark. Frame 139 states allowed or denied beside it, and all of it holds. Hidden grants
+    leave during frames 70-80 and nothing else moves. Frames 166-179 return to the same
+    opaque ground for a six-second loop; reset is editorial.
 intent:
   id: motionAtlas.effective-permission-grants.intent
   message: Resolve eligible grants and compare the result with an action requirement.
@@ -79,23 +82,33 @@ notFor:
       wording and selected states are authoring responsibilities. Runtime validation
       enforces structural bounds and explicit cross-field rules.
 motionBeats:
-  - startFrame: 13
-    endFrame: 52
+  - startFrame: 12
+    endFrame: 34
     description:
       id: motionAtlas.effective-permission-grants.motionBeats.0
-      message: Place each candidate on its authored role rank.
-  - startFrame: 53
-    endFrame: 100
+      message: Bring the grants in while the ring of the effective role waits apart.
+  - startFrame: 35
+    endFrame: 57
     description:
       id: motionAtlas.effective-permission-grants.motionBeats.1
-      message: Close ineligible and restricted app-default gates.
-  - startFrame: 101
-    endFrame: 139
+      message: Raise each grant to its authored role.
+  - startFrame: 58
+    endFrame: 69
     description:
       id: motionAtlas.effective-permission-grants.motionBeats.2
-      message: Raise the maximum surviving role and compare its requirement.
-  - startFrame: 140
-    endFrame: 165
+      message: Show which grants count, and every reason of those that do not.
+  - startFrame: 70
+    endFrame: 129
     description:
       id: motionAtlas.effective-permission-grants.motionBeats.3
-      message: Hold the resolved relationship.
+      message: Mark the best grants that count and raise the ring to their role.
+  - startFrame: 130
+    endFrame: 138
+    description:
+      id: motionAtlas.effective-permission-grants.motionBeats.4
+      message: Compare the ring with the required mark.
+  - startFrame: 139
+    endFrame: 165
+    description:
+      id: motionAtlas.effective-permission-grants.motionBeats.5
+      message: State the verdict and hold the resolved relationship.

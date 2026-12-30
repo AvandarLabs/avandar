@@ -4,9 +4,9 @@ name:
 description:
   id: motionAtlas.ordered-lock-acquisition.description
   message:
-    Two operations request the same resource pair in opposite authored orders. Both
-    reorder their requests to one common sequence so the second waits without holding
-    the later resource.
+    Two operations ask for the same two resources in opposite orders. One of them
+    changes its requests to the common order, so that the second operation waits
+    for both keys without holding one.
 category:
   id: motionAtlas.ordered-lock-acquisition.category
   message: Resource ordering
@@ -20,12 +20,15 @@ creativeDirection:
   id: motionAtlas.ordered-lock-acquisition.creativeDirection
   message:
     960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-52 show each operation reaching for its first
-    requested key and a potential crossed dependency. Before any lock is granted, frames
-    53-90 sort both request strips identically. Frames 91-139 let the first operation
-    hold and release both keys, then admit the second. Hold the resolved meaning during
-    frames 140-165. Frames 166-179 return to the same opaque ground for a six-second
-    loop; reset is editorial.
+    0-11 reveal the scene. Frames 12-52 show both strips as they are written, with
+    a guide from each to the key it asks for first. The guides are gone before any
+    tile moves. In frames 53-89 the later tile of the strip that is out of order
+    leaves its row for the lane between the strips, both tiles change columns, and
+    it joins the row again, so that no tile covers another. Frames 90-121 let the
+    first operation take both keys one after the other and return both. Frames
+    122-156 do the same for the second. A key belongs to nobody only while it lies
+    on its tray. The words about the result come on frame 157, once both keys lie
+    there, and stay until the loop fades from frame 168.
 intent:
   id: motionAtlas.ordered-lock-acquisition.intent
   message: Show how one resource order removes a circular-wait pattern.
@@ -79,23 +82,28 @@ notFor:
       Literal IDs and row values preserve exact whitespace using visible whitespace
       marks at a fixed readable size.
 motionBeats:
-  - startFrame: 13
+  - startFrame: 12
     endFrame: 52
     description:
       id: motionAtlas.ordered-lock-acquisition.motionBeats.0
-      message: Reach for opposite authored resource orders without granting locks.
+      message: Show both orders and the key each operation asks for first.
   - startFrame: 53
-    endFrame: 90
+    endFrame: 89
     description:
       id: motionAtlas.ordered-lock-acquisition.motionBeats.1
-      message: Sort both strips into the resource array order before acquisition.
-  - startFrame: 91
-    endFrame: 139
+      message: Bring the strip that is out of order into the common order.
+  - startFrame: 90
+    endFrame: 121
     description:
       id: motionAtlas.ordered-lock-acquisition.motionBeats.2
-      message: Give the first operation both locks, release them, then admit the second.
-  - startFrame: 140
-    endFrame: 165
+      message: Let the first operation take both keys in order and return them.
+  - startFrame: 122
+    endFrame: 156
     description:
       id: motionAtlas.ordered-lock-acquisition.motionBeats.3
-      message: Hold the resolved meaning.
+      message: Let the second operation take both keys in order and return them.
+  - startFrame: 157
+    endFrame: 167
+    description:
+      id: motionAtlas.ordered-lock-acquisition.motionBeats.4
+      message: Show both keys on their trays with the words about the result.

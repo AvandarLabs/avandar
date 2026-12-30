@@ -4,9 +4,10 @@ name:
 description:
   id: motionAtlas.state-preserving-source-refresh.description
   message:
-    A fresh source changes a record label while its stable identity, assigned
-    worker and human status remain pinned. Unchanged records produce no write, and a
-    missing source key is flagged without deleting the record.
+    A fresh source stands beside the cases it is about to update. Its new names
+    and the notes on missing rows arrive together, while identity, assigned worker and
+    human status stay as they were. Unchanged cases produce no write, and a case missing
+    from the source is flagged, not deleted.
 category:
   id: motionAtlas.state-preserving-source-refresh.category
   message: Incremental reconciliation
@@ -19,12 +20,15 @@ prompt:
 creativeDirection:
   id: motionAtlas.state-preserving-source-refresh.creativeDirection
   message:
-    960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-50 pin identity and human fields to the record
-    edge. Frames 51-104 compare the old and fresh source strips. Frames 105-139 replace
-    only changed derived labels, mark absent keys as missing and leave every human field
-    untouched. Hold the resolved meaning during frames 140-165. Frames 166-179 return to
-    the same opaque ground for a six-second loop; reset is editorial.
+    "960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames
+    0-35 show the cases, the words from the source on the left and those of people on
+    the right. Frames 36-67 bring the rows of the fresh source into a rail of their own,
+    each level with its case; a case without a row keeps an empty place. Frames 68-105
+    mark between rail and case what will happen: an arrow for a new name, an equals sign
+    for none, a struck circle for a missing row. Everything still reads as before until
+    frame 138. On frame 139 the new names, the notes, the heading and the count change
+    together, and the count names what it is made of. The people's side is the same on
+    every frame. The result holds until the loop fades; reset is editorial."
 intent:
   id: motionAtlas.state-preserving-source-refresh.intent
   message: Keep source-derived facts separate from human-owned case state.
@@ -86,23 +90,23 @@ notFor:
       Literal IDs and row values preserve exact whitespace using visible whitespace
       marks at a fixed readable size.
 motionBeats:
-  - startFrame: 13
-    endFrame: 50
+  - startFrame: 12
+    endFrame: 35
     description:
       id: motionAtlas.state-preserving-source-refresh.motionBeats.0
-      message: Pin identity and human fields to each record.
-  - startFrame: 51
-    endFrame: 104
+      message: "Show the cases with the source's words left and people's words right."
+  - startFrame: 36
+    endFrame: 67
     description:
       id: motionAtlas.state-preserving-source-refresh.motionBeats.1
-      message: Compare old and fresh source strips by exact key.
-  - startFrame: 105
-    endFrame: 139
+      message: "Bring the rows of the fresh source into a rail, each level with its case."
+  - startFrame: 68
+    endFrame: 138
     description:
       id: motionAtlas.state-preserving-source-refresh.motionBeats.2
-      message: Replace changed derived labels and flag absent keys.
-  - startFrame: 140
+      message: "Mark beside each name what the source will change, while nothing has changed yet."
+  - startFrame: 139
     endFrame: 165
     description:
       id: motionAtlas.state-preserving-source-refresh.motionBeats.3
-      message: Hold the resolved meaning.
+      message: "Apply new names, notes, heading and count on one frame, and hold."

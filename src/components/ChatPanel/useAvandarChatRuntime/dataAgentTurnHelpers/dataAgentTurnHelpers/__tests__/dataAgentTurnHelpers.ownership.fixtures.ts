@@ -39,6 +39,36 @@ export function makeOwnershipTurn(
   };
 }
 
+/**
+ * Wraps `ask` in a fake agent that behaves like the real one while it runs:
+ * the message joins the transcript before the model answers, and the run
+ * aborts when the ask's own signal does.
+ */
+export function makeOwnershipDataAgent(options: {
+  ask: ReturnType<typeof vi.fn>;
+  abort?: ReturnType<typeof vi.fn>;
+}): DataAgentConversation["dataAgent"] {
+  const { ask } = options;
+  const abort = options.abort ?? vi.fn();
+  const messages: string[] = [];
+  return {
+    agent: { abort, state: { messages } } as never,
+    ask: async (askOptions) => {
+      const onAbort = (): void => {
+        abort();
+      };
+      messages.push(askOptions.message);
+      askOptions.onQuestionSent?.();
+      askOptions.signal?.addEventListener("abort", onAbort, { once: true });
+      try {
+        return await ask(askOptions);
+      } finally {
+        askOptions.signal?.removeEventListener("abort", onAbort);
+      }
+    },
+  };
+}
+
 /** Builds a recording conversation for the ownership regression suite. */
 export function makeOwnershipConversation(options: {
   turnRef: AgentConversationState["turnRef"];
@@ -52,12 +82,6 @@ export function makeOwnershipConversation(options: {
     resultsByTurn: [],
     dashboardCards: [],
     datasets: [],
-    dataAgent: {
-      agent: {
-        abort: options.abort ?? vi.fn(),
-        state: { messages: [] },
-      } as never,
-      ask: options.ask,
-    },
+    dataAgent: makeOwnershipDataAgent(options),
   };
 }

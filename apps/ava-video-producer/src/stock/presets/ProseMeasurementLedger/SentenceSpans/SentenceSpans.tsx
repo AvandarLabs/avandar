@@ -1,50 +1,52 @@
 import { prop } from "@avandar/utils";
-import { GraphicThemeHooks } from "../../../theme/GraphicThemeHooks/GraphicThemeHooks";
-import { getSentenceGlyphsFromInput } from "../getSentenceGlyphsFromInput";
-import { SourceGlyph } from "./SourceGlyph";
+import { SetupFadeIn } from "../SetupFadeIn";
+import { ClassicSentenceSpans } from "./ClassicSentenceSpans";
+import { GenericSentenceSpans } from "./GenericSentenceSpans";
+import { SourceMarks } from "./SourceMarks";
+import type { StockTextLayout } from "../../../contracts/stockTextLayout/stockTextLayout.types";
+import type { SentenceGlyph } from "../getSentenceGlyphsFromInput";
 import type { Input } from "../ProseMeasurementLedger.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
+type Props = {
+  input: Input;
+  frame: number;
+  accent: string;
+  measured: StockTextLayout;
+  glyphs: readonly SentenceGlyph[];
+};
 
-/** Original sentence stays intact while exact authored spans gain guides. */
+/** The sentence, which stays whole, and the marks under its parts. */
 export function SentenceSpans({
   input,
   frame,
   accent,
+  measured,
+  glyphs,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const { atomic } = GraphicThemeHooks.useGraphicTheme();
-  const motion = GraphicThemeHooks.useGraphicMotion();
-  let offset = 0;
-  const spans: Array<
-    Input["fragments"][number] & { start: number; end: number }
-  > = input.fragments.map((fragment) => {
-    const start = offset + fragment.contentStart,
-      end = offset + fragment.contentEnd;
-    offset += fragment.text.length;
-    return { ...fragment, start, end };
-  });
+  const sentence = input.fragments.map(prop("text")).join("");
   return (
-    <g
-      aria-label={input.fragments.map(prop("text")).join("")}
-      data-source-glyph-run
-    >
-      {getSentenceGlyphsFromInput(input).map((glyph) => {
-        return (
-          <SourceGlyph
-            key={glyph.start}
-            input={input}
-            frame={frame}
-            accent={accent}
-            tokens={tokens}
-            atomic={atomic}
-            motion={motion}
-            spans={spans}
-            glyph={glyph}
-          />
-        );
-      })}
-    </g>
+    <>
+      <SetupFadeIn
+        frame={frame}
+
+        aria-label={sentence}
+        data-source-glyph-run="true"
+      >
+        {
+          /* oxlint-disable-next-line video-theme/no-preset-profile-branches --
+             Classic draws one element per character at conservative positions.
+             Curated draws measured runs. */
+          measured.profile === "generic" ? (
+            <GenericSentenceSpans {...{ sentence, measured }} />
+          ) : (
+            <ClassicSentenceSpans glyphs={glyphs} />
+          )
+        }
+      </SetupFadeIn>
+      {input.showSourceSpans ? (
+        <SourceMarks {...{ input, frame, accent, glyphs }} />
+      ) : undefined}
+    </>
   );
 }

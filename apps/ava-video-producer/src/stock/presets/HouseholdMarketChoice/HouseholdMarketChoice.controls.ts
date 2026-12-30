@@ -211,6 +211,11 @@ export const controls: StockControl[] = [
       id: "motionAtlas.household-market-choice.controls.showRemainingBalance.label",
       message: "showRemainingBalance",
     },
+    help: {
+      id: "motionAtlas.household-market-choice.controls.showRemainingBalance.help",
+      message:
+        "Show the available credit balance and update it when the retailer receives payment.",
+    },
     kind: "boolean",
   },
   {

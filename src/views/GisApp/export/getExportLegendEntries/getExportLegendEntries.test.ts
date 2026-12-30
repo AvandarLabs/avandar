@@ -3,7 +3,13 @@ import { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import { getExportLegendEntries } from "@/views/GisApp/export/getExportLegendEntries/getExportLegendEntries";
 import type { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 
-const HEATMAP_LABELS = { heatmapLowLabel: "Low", heatmapHighLabel: "High" };
+const EXPORT_LABELS = {
+  heatmapLowLabel: "Low",
+  heatmapHighLabel: "High",
+  otherLabel: "Other",
+  noDataLabel: "Not reported",
+  suppressedLabel: "Suppressed",
+};
 
 /**
  * A fill layer whose legend has no classified entries.
@@ -24,7 +30,7 @@ describe("getExportLegendEntries", () => {
     } satisfies MapLayer.T;
 
     expect(
-      getExportLegendEntries({ layers: [layer], labels: HEATMAP_LABELS }),
+      getExportLegendEntries({ layers: [layer], labels: EXPORT_LABELS }),
     ).toEqual([]);
   });
 
@@ -41,7 +47,7 @@ describe("getExportLegendEntries", () => {
     } satisfies MapLayer.T;
 
     expect(
-      getExportLegendEntries({ layers: [layer], labels: HEATMAP_LABELS }),
+      getExportLegendEntries({ layers: [layer], labels: EXPORT_LABELS }),
     ).toEqual([
       { label: "High", swatch: { type: "fill", color: "#111111" } },
       { label: "Low", swatch: { type: "fill", color: "#222222" } },
@@ -62,7 +68,7 @@ describe("getExportLegendEntries", () => {
     } satisfies MapLayer.T;
 
     expect(
-      getExportLegendEntries({ layers: [layer], labels: HEATMAP_LABELS }),
+      getExportLegendEntries({ layers: [layer], labels: EXPORT_LABELS }),
     ).toEqual([{ label: "High", swatch: { type: "fill", color: "#111111" } }]);
   });
 
@@ -79,7 +85,7 @@ describe("getExportLegendEntries", () => {
     } satisfies MapLayer.T;
 
     expect(
-      getExportLegendEntries({ layers: [layer], labels: HEATMAP_LABELS }),
+      getExportLegendEntries({ layers: [layer], labels: EXPORT_LABELS }),
     ).toEqual([
       { label: "Health zones", swatch: { type: "fill", color: "#336699" } },
     ]);
@@ -108,7 +114,7 @@ describe("getExportLegendEntries", () => {
     } satisfies MapLayer.T;
 
     expect(
-      getExportLegendEntries({ layers: [layer], labels: HEATMAP_LABELS }),
+      getExportLegendEntries({ layers: [layer], labels: EXPORT_LABELS }),
     ).toEqual([
       {
         label: "10 cases",
@@ -137,12 +143,37 @@ describe("getExportLegendEntries", () => {
     } satisfies MapLayer.T;
 
     expect(
-      getExportLegendEntries({ layers: [layer], labels: HEATMAP_LABELS }),
+      getExportLegendEntries({ layers: [layer], labels: EXPORT_LABELS }),
     ).toEqual([
       { label: "Low", swatch: { type: "fill", color: "#000033" } },
       { label: "", swatch: { type: "fill", color: "#0000ff" } },
       { label: "", swatch: { type: "fill", color: "#ff0000" } },
       { label: "High", swatch: { type: "fill", color: "#ffff00" } },
+    ]);
+  });
+
+  it("uses localized fallbacks for blank Other, noData, and suppressed labels", () => {
+    const layer = {
+      ..._flatLayer(),
+      legend: {
+        ..._flatLayer().legend,
+        showNoData: true,
+        entries: [
+          { type: "value", color: "#0072b2", label: "Clinic", count: 6 },
+          { type: "value", color: "#969696", label: "", count: 2 },
+          { type: "noData", color: "#ced4da", label: "", count: 1 },
+          { type: "suppressed", color: "#868e96", label: "", count: 1 },
+        ],
+      },
+    } satisfies MapLayer.T;
+
+    expect(
+      getExportLegendEntries({ layers: [layer], labels: EXPORT_LABELS }),
+    ).toEqual([
+      { label: "Clinic", swatch: { type: "fill", color: "#0072b2" } },
+      { label: "Other", swatch: { type: "fill", color: "#969696" } },
+      { label: "Not reported", swatch: { type: "fill", color: "#ced4da" } },
+      { label: "Suppressed", swatch: { type: "fill", color: "#868e96" } },
     ]);
   });
 });

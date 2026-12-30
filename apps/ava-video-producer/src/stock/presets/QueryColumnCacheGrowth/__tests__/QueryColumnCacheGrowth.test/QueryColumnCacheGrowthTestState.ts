@@ -42,13 +42,20 @@ function _getVisibleTexts({
   input,
   frame,
 }: Readonly<{ input: Input; frame: number }>): string[] {
+  const isMissing = (id: string): boolean => {
+    return input.requests[1].columnIds.includes(id);
+  };
   return [
     input.copy.context,
-    frame >= 140 ? input.copy.after : input.copy.before,
+    frame >= 129 ? input.copy.after : input.copy.before,
     ...input.requests.map(prop("label")),
     ...input.columns
       .filter(({ id }) => {
-        return input.cachedColumnIds.includes(id) || frame >= 106;
+        return (
+          input.cachedColumnIds.includes(id) ||
+          frame >= 129 ||
+          (frame >= 79 && isMissing(id))
+        );
       })
       .map(prop("label")),
   ];

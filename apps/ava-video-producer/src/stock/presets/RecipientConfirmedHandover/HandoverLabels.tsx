@@ -1,40 +1,52 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import { type FitTextSize } from "../../primitives/FitText/wrapTextToLines";
+import { LabelInRoom } from "../../primitives/LabelInRoom/LabelInRoom";
+import { HANDOVER_LABEL_SIZE } from "./handoverLabels.constants";
+import type { FitTextSize } from "../../primitives/FitText/wrapTextToLines";
 import type { Input } from "./RecipientConfirmedHandover.schema";
 import type { ReactNode } from "react";
 
-type Props = { input: Input };
-/**
- * Participant and quantity labels stay outside the physical counting corridor.
- */
-export function HandoverLabels({ input }: Readonly<Props>): ReactNode {
-  const labels: Array<[string, number, number, number, FitTextSize, number]> = [
-    [input.scenarioCaption, 40, 30, 880, 16, 2],
-    [input.participantLabels.deliveryTeam, 40, 76, 290, 14, 3],
-    [input.participantLabels.recipient, 430, 76, 260, 14, 3],
-    [input.receiptLabels.offered, 40, 130, 290, 12, 3],
-    [input.receiptLabels.selected, 500, 130, 190, 12, 3],
-    [input.receiptLabels.retained, 40, 508, 300, 12, 3],
-    [input.receiptLabels.teamCopy, 40, 563, 300, 12, 3],
-    [input.receiptLabels.recipientCopy, 510, 575, 410, 12, 2],
+type Props = { input: Input; comparing: boolean };
+type LabelSlot = [
+  x: number,
+  y: number,
+  width: number,
+  bottom: number,
+  fontSize: FitTextSize,
+  maxLines: number,
+];
+const LABEL_SLOTS = {
+  caption: [40, 34, 880, 56, 16, 2],
+  delivery: [40, 66, 287, 92, 14, 3],
+  recipient: [440, 66, 240, 92, 14, 3],
+  shelf: [40, 123, 286, 145, HANDOVER_LABEL_SIZE, 3],
+  basket: [484, 109, 190, 133, HANDOVER_LABEL_SIZE, 5],
+} satisfies Record<string, LabelSlot>;
+
+/** Labels each location, switching the shelf from offered to retained goods. */
+export function HandoverLabels({
+  input,
+  comparing,
+}: Readonly<Props>): ReactNode {
+  const { receiptLabels, participantLabels } = input;
+  const shelf = comparing ? "retained" : "offered";
+  const fields: Array<[keyof typeof LABEL_SLOTS, string, string]> = [
+    ["caption", "scenarioCaption", input.scenarioCaption],
+    [
+      "delivery",
+      "participantLabels.deliveryTeam",
+      participantLabels.deliveryTeam,
+    ],
+    ["recipient", "participantLabels.recipient", participantLabels.recipient],
+    ["shelf", `receiptLabels.${shelf}`, receiptLabels[shelf]],
+    ["basket", "receiptLabels.selected", receiptLabels.selected],
   ];
-  return (
-    <g>
-      {labels.map(([text, x, y, width, fontSize, maxLines]) => {
-        return (
-          <FitText
-            key={`${x}:${y}`}
-            text={text}
-            x={x}
-            y={y}
-            width={width}
-            fontSize={fontSize}
-            maxLines={maxLines}
-            normalizeWhitespace
-            breakLongWords
-          />
-        );
-      })}
-    </g>
-  );
+  return fields.map(([slot, slotId, text]) => {
+    const [x, y, width, bottom, fontSize, maxLines] = LABEL_SLOTS[slot];
+    return (
+      <LabelInRoom
+        key={slot}
+        fit={{ slotId, fieldPath: slotId.split(".") }}
+        {...{ text, x, y, width, bottom, fontSize, maxLines }}
+      />
+    );
+  });
 }

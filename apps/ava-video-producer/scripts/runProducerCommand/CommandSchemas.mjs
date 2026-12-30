@@ -71,6 +71,38 @@ const renderFlags = {
  * entrypoints.
  */
 export const CommandSchemas = {
+  "fonts:oracle": {
+    flags: {
+      "--test-name-pattern": flag(
+        "Node test-name regular expression (empty runs all cases)",
+      ),
+    },
+  },
+  "fonts:test": { flags: {} },
+  "fonts:generate": {
+    flags: {
+      "--source-dir": flag(
+        "Pinned local input directory",
+        "scripts/fonts/.inputs",
+      ),
+      "--python": flag(
+        "Pinned Python environment executable",
+        "scripts/fonts/.venv/bin/python",
+      ),
+    },
+  },
+  "fonts:verify": {
+    flags: {
+      "--source-dir": flag(
+        "Pinned local input directory",
+        "scripts/fonts/.inputs",
+      ),
+      "--python": flag(
+        "Pinned Python environment executable",
+        "scripts/fonts/.venv/bin/python",
+      ),
+    },
+  },
   studio: { forward: true },
   "studio:licensed": { forward: true },
   test: { forward: true },

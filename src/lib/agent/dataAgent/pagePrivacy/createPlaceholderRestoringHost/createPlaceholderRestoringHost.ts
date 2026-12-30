@@ -1,4 +1,4 @@
-import { mapDashboardBlockText } from "$/agent/dashboardBlocks/DashboardBlockFields";
+import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import { parseChatTitle } from "$/agent/dashboardBlocks/dashboardEditFieldHelpers";
 import {
   EARLIER_VALUE_TEXT,
@@ -93,13 +93,13 @@ function _restoringCheckQuery({
   checkQuery: NonNullable<DataAgentHost["checkQuery"]>;
   vault: SqlPlaceholderVault;
 }): NonNullable<DataAgentHost["checkQuery"]> {
-  return async (sql) => {
+  return async (sql, signal) => {
     const problem = _getSqlPlaceholderError({ sql, vault });
     if (problem !== undefined) {
       return { kind: "failed", error: problem };
     }
     return _maskOutcome({
-      outcome: await checkQuery(vault.restore(sql)),
+      outcome: await checkQuery(vault.restore(sql), signal),
       vault,
     });
   };
@@ -124,7 +124,8 @@ function _restoringAddDashboardBlock({
       text: request.dashboard,
       vault,
     });
-    const restoredBlock = mapDashboardBlockText(request.block, {
+    const restoredBlock = DashboardBlockFields.mapDashboardBlockText({
+      block: request.block,
       mapSql: (sql) => {
         if (_getSqlPlaceholderError({ sql, vault }) !== undefined) {
           hasInvalidPlaceholder = true;
@@ -189,6 +190,7 @@ function _restoringRenameDashboard({
       return { kind: "invalid" };
     }
     return renameDashboard({
+      ...request,
       dashboard: vault.unmaskText(request.dashboard),
       title: restoredTitle,
     });
@@ -253,13 +255,13 @@ function _restoringReadColumnValues(options: {
   vault: SqlPlaceholderVault;
 }): DataAgentHost["readColumnValues"] {
   const { host, vault } = options;
-  return async (sql) => {
+  return async (sql, signal) => {
     const problem = _getSqlPlaceholderError({ sql, vault });
     if (problem !== undefined) {
       return { error: problem };
     }
     const restoredSql = vault.restore(sql);
-    const values = await host.readColumnValues(restoredSql);
+    const values = await host.readColumnValues(restoredSql, signal);
     if (!Array.isArray(values)) {
       return { error: vault.maskResultText(values.error) };
     }

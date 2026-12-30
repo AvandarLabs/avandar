@@ -1,40 +1,28 @@
 import { propEq } from "@avandar/utils";
 import { Motion } from "../../../motion";
+import { getPacedProgress } from "../../primitives/CueFadeIn/getPacedProgress";
+import { KEY_CUES } from "./lockCues.constants";
+import { LOCK_GRID } from "./lockLayout.constants";
 import type { VideoMotion } from "../../../videoTheme/makeVideoMotionFromTokens/makeVideoMotionFromTokens";
 import type { Input } from "./OrderedLockAcquisition.schema";
-/** Frames a key takes to travel between its tray and an operation. */
-const KEY_TRAVEL_FRAMES = 4;
+
+/** A key's place and the operation that has it, or none while it lies. */
+type LockState = { x: number; y: number; owner: string };
+
+/** The height of a key on its tray. */
+const TRAY_Y = 100;
+/** From the upper edge of a strip to a key beside it. */
+const BESIDE_STRIP = 55;
+/** From the left edge of a column to its key, right of every tile. */
+const BESIDE_TILE = 220;
+
 /**
- * Vertical position of a key rising from its tray toward its first operation,
- * then toward its second operation.
- */
-function _getKeyY({
-  firstTravel,
-  secondTravel,
-  firstY,
-  secondY,
-}: {
-  firstTravel: number;
-  secondTravel: number;
-  firstY: number;
-  secondY: number;
-}): number {
-  return (
-    Motion.mix({
-      t: firstTravel,
-      from: 100,
-      to: firstY,
-    }) +
-    secondTravel * (secondY - 100)
-  );
-}
-/**
- * Exclusive key positions and ownership derived from one authored turn order.
- * Inputs describe one key's authored acquisition sequence.
+ * Where one key is and who has it. It is on its tray, on its way, or held by
+ * one operation, and the second operation's turn comes after both are back.
  */
 export function getLockStateFromFrame({
   frame,
-  input,
+  input: { operations, firstOperationId },
   resourceIndex,
   motion,
 }: Readonly<{
@@ -43,39 +31,31 @@ export function getLockStateFromFrame({
   resourceIndex: number;
   motion: VideoMotion;
 }>): LockState {
-  const firstIndex = input.operations.findIndex(
-    propEq("id", input.firstOperationId),
-  );
-  const firstY = 235 + firstIndex * 200,
-    secondY = 235 + (1 - firstIndex) * 200;
-  const firstAcquire = 92 + resourceIndex * 6,
-    firstRelease = 112 + resourceIndex * 4;
-  const secondAcquire = 124 + resourceIndex * 6,
-    secondRelease = 145 + resourceIndex * 5;
-  const keyTravel = motion.scale(KEY_TRAVEL_FRAMES);
-  const move = (at: number) => {
-    return Motion.ramp({
-      frame,
-      at,
-      dur: keyTravel,
-      easing: motion.travel.easing,
-    });
-  };
-  const firstTravel = move(firstAcquire) * (1 - move(firstRelease));
-  const secondTravel = move(secondAcquire) * (1 - move(secondRelease));
-  // An operation owns a key until the key is back in its tray.
-  const owner =
-    frame >= firstAcquire && frame < firstRelease + keyTravel
-      ? input.firstOperationId
-      : frame >= secondAcquire && frame < secondRelease + keyTravel
-        ? input.operations[1 - firstIndex].id
-        : "";
+  const firstIndex = operations.findIndex(propEq("id", firstOperationId));
+  const cues = KEY_CUES[resourceIndex];
+  const turns = [
+    { operationIndex: firstIndex, ...cues.first },
+    { operationIndex: 1 - firstIndex, ...cues.second },
+  ].map(({ operationIndex, take, give }) => {
+    return {
+      operationIndex,
+      reach:
+        getPacedProgress({ frame, motion, move: take }) -
+        getPacedProgress({ frame, motion, move: give }),
+    };
+  });
+  const turn = turns.find(({ reach }) => {
+    return reach > 0;
+  });
+  const x = LOCK_GRID.left + resourceIndex * LOCK_GRID.column + BESIDE_TILE;
+  if (!turn) {
+    return { x, y: TRAY_Y, owner: "" };
+  }
+  const { operationIndex, reach } = turn;
+  const heldY = LOCK_GRID.top + operationIndex * LOCK_GRID.row + BESIDE_STRIP;
   return {
-    x: 560 + resourceIndex * 260,
-    y: _getKeyY({ firstTravel, secondTravel, firstY, secondY }),
-    owner,
+    x,
+    y: Motion.mix({ t: reach, from: TRAY_Y, to: heldY }),
+    owner: operations[operationIndex].id,
   };
 }
-
-/** A key's position and the operation that currently owns it. */
-type LockState = { x: number; y: number; owner: string };

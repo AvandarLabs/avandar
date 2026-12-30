@@ -3,10 +3,10 @@ name:
   message: Remove detail without moving the kept vertices
 description:
   id: motionAtlas.geometry-detail-budget.description
-  message:
-    A schematic polyline shows all source vertices, then simplifies under a
-    supplied perpendicular-distance tolerance. Removed vertices stay as ghosts with
-    their deviation visible, while endpoints remain fixed.
+  message: A schematic line loses the points it can do without under a supplied
+    distance tolerance. One stretch at a time is tested, and each verdict
+    changes the point, the list and both counts on one frame. The points never
+    move, and removed ones stay visible.
 category:
   id: motionAtlas.geometry-detail-budget.category
   message: Polyline simplification
@@ -16,23 +16,21 @@ useWhen:
 prompt:
   id: motionAtlas.geometry-detail-budget.prompt
   message:
-    React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-50 reveal a jagged source line and its vertices. Frames 51-110 run recursive
-    farthest-deviation splits, retaining a vertex only when its deviation exceeds the
-    tolerance. Frames 111-139 draw the simplified line over the ghost original and count
-    retained/removed vertices. Hold at frames 140-165; fade to the same opaque ground at
-    frames 166-179 for an editorial loop.
+    Begin with a line whose numbered points never move, and the tolerance. Test
+    one stretch at a time. A chord joins its ends, a short line measures the
+    farthest point, and the list compares that distance with the tolerance. On
+    the frame of each verdict the point, the line, the list and both counts
+    change together. End on the simplified line over the pale original, with
+    every point marked as kept or removed.
 creativeDirection:
   id: motionAtlas.geometry-detail-budget.creativeDirection
   message:
-    React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps.
-    This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames
-    13-50 reveal a jagged source line and its vertices. Frames 51-110 run recursive
-    farthest-deviation splits, retaining a vertex only when its deviation exceeds the
-    tolerance. Frames 111-139 draw the simplified line over the ghost original and count
-    retained/removed vertices. Hold at frames 140-165; fade to the same opaque ground at
-    frames 166-179 for an editorial loop.
+    Begin with a line whose numbered points never move, and the tolerance. Test
+    one stretch at a time. A chord joins its ends, a short line measures the
+    farthest point, and the list compares that distance with the tolerance. On
+    the frame of each verdict the point, the line, the list and both counts
+    change together. End on the simplified line over the pale original, with
+    every point marked as kept or removed.
 intent:
   id: motionAtlas.geometry-detail-budget.intent
   message: Make geometric simplification and its tolerance inspectable.
@@ -89,36 +87,30 @@ notFor:
       structural and numeric rules without natural-language classification.
 motionBeats:
   - startFrame: 0
-    endFrame: 12
+    endFrame: 11
     description:
       id: motionAtlas.geometry-detail-budget.beat.0
       message: Reveal the schematic study.
-  - startFrame: 13
-    endFrame: 50
+  - startFrame: 12
+    endFrame: 39
     description:
       id: motionAtlas.geometry-detail-budget.beat.1
-      message: Reveal the complete source polyline and fixed vertices.
-  - startFrame: 51
-    endFrame: 110
+      message: Show the complete original line, its numbered points and the tolerance.
+  - startFrame: 40
+    endFrame: 129
     description:
       id: motionAtlas.geometry-detail-budget.beat.2
       message:
-        Inspect recursive finite-segment deviations and draw qualifying splits in
-        depth-first order.
-  - startFrame: 111
-    endFrame: 139
+        Test one stretch at a time and compare its farthest point with the
+        tolerance.
+  - startFrame: 130
+    endFrame: 167
     description:
       id: motionAtlas.geometry-detail-budget.beat.3
-      message:
-        Draw the simplified trace over the ghost original with retained and removed
-        counts.
-  - startFrame: 140
-    endFrame: 165
-    description:
-      id: motionAtlas.geometry-detail-budget.beat.4
-      message: Hold source geometry and optional deviation guides.
-  - startFrame: 166
+      message: Hold the simplified line over the pale original with the kept and
+        removed points.
+  - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.geometry-detail-budget.beat.5
-      message: The enclosing StockGraphic returns to opaque ground.
+      id: motionAtlas.geometry-detail-budget.beat.4
+      message: The enclosing StockGraphic fades to opaque ground.

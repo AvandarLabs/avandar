@@ -4,8 +4,9 @@ name:
 description:
   id: motionAtlas.aid-cargo-mode-handoff.description
   message:
-    The same labeled aid parcels move between physical transport modes. Keeping
-    each parcel visible through the handoffs explains how a load can continue when the
+    The same numbered aid parcels move from one carrier to the next. At each stop
+    a dock hoist or a cart takes the whole load across, and only then the next carrier
+    drives on. Every parcel stays in sight, so the load clearly continues when the
     carrier changes.
 category:
   id: motionAtlas.aid-cargo-mode-handoff.category
@@ -19,13 +20,15 @@ intent:
 creativeDirection:
   id: motionAtlas.aid-cargo-mode-handoff.creativeDirection
   message:
-    "Within six seconds, reveal a boat or truck carrying the supplied parcels at
-    the first transfer point. Animate one restrained unload-and-load motion per
-    boundary: a dock hoist or handcart moves those exact parcels onto the next carrier,
-    then the carrier advances into the next part of the cutaway landscape. End with the
-    final carrier and its intact load at the named receiving point. Keep a persistent
-    parcel identity mark through every handoff, hold the result, and use the shared
-    entrance and opaque exit envelope."
+    "Within six seconds, open on two or three carriers parked in a row, with every
+    supplied parcel on the first one and a mark on the road where the last one is to
+    stop. Make one restrained transfer per boundary. A dock hoist lifts each parcel on
+    a line of its own, or one cart takes the whole load on a level deck and rolls it
+    across. A carrier leaves only once the whole load is seated on it. End with the
+    last carrier at its mark, in front of the person at the named receiving point, and
+    let the mark light up on the frame it stands. Keep the number of every parcel
+    readable through each handoff, hold the result, and use the shared entrance and
+    opaque exit envelope."
 distinction:
   id: motionAtlas.aid-cargo-mode-handoff.distinction
   message:
@@ -90,29 +93,41 @@ notFor:
       are required.
 motionBeats:
   - startFrame: 12
-    endFrame: 35
+    endFrame: 32
     description:
       id: motionAtlas.aid-cargo-mode-handoff.motionBeats.0
-      message: Reveal the ordered carriers and the exact parcel load.
-  - startFrame: 36
-    endFrame: 111
+      message: Show the carriers parked in a row, with every parcel on the first one.
+  - startFrame: 33
+    endFrame: 62
     description:
       id: motionAtlas.aid-cargo-mode-handoff.motionBeats.1
-      message:
-        Unload each parcel, advance the fully loaded receiver, then repeat at the next
-        boundary when present.
-  - startFrame: 112
-    endFrame: 132
+      message: Lift the whole load, take it across and set it down on the second carrier.
+  - startFrame: 63
+    endFrame: 84
     description:
       id: motionAtlas.aid-cargo-mode-handoff.motionBeats.2
-      message: Advance the final carrier into the receiving area.
-  - startFrame: 133
-    endFrame: 167
+      message:
+        Drive the loaded second carrier to its stop. With two carriers, this is the
+        receiving point and the picture holds from here.
+  - startFrame: 85
+    endFrame: 117
     description:
       id: motionAtlas.aid-cargo-mode-handoff.motionBeats.3
-      message: Hold the intact received load and all parcel identities.
+      message:
+        Lower the load onto the cart, roll it across and lift it onto the third carrier
+        when present.
+  - startFrame: 118
+    endFrame: 140
+    description:
+      id: motionAtlas.aid-cargo-mode-handoff.motionBeats.4
+      message: Drive the last carrier to its mark in front of the person who receives the load.
+  - startFrame: 141
+    endFrame: 167
+    description:
+      id: motionAtlas.aid-cargo-mode-handoff.motionBeats.5
+      message: Hold the whole load at the receiving point, with the mark lit.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.aid-cargo-mode-handoff.motionBeats.4
+      id: motionAtlas.aid-cargo-mode-handoff.motionBeats.6
       message: Return to the opaque ground through the shared envelope.

@@ -31,6 +31,7 @@ with public_tables as (
   where
     table_name not in (
       'activity_events',
+      'background_jobs',
       'comment_gadget_refs',
       'comment_mentions',
       'comment_revisions',
@@ -49,18 +50,23 @@ with public_tables as (
       'data_dictionaries__entries',
       'data_dictionaries__entry_codings',
       'dataset_columns__dictionary_bindings',
+      'datasets__geocoded_addresses',
+      'datasets__geocoding_bindings',
       'datasets__postgres_table',
       'map_jitter_salts',
       'plugin_content_imports',
       'plugin_data_slot_bindings',
       -- Service role only: no `authenticated` grant at all.
+      'background_jobs__claims',
+      'background_jobs__payloads',
       'pipeline_execution_scopes',
       'pipeline_executions',
       'pipeline_scope_checkpoints',
       'subscriptions',
       'usage_analytics_events',
       'user_group_memberships',
-      'user_nux_progress'
+      'user_nux_progress',
+      'workspaces__geocoding_usage'
     )
 ), expected_table_privileges as (
   select
@@ -102,6 +108,7 @@ with public_tables as (
   where
     table_name in (
       'activity_events',
+      'background_jobs',
       'comment_gadget_refs',
       'comment_mentions',
       'connections',
@@ -119,8 +126,11 @@ with public_tables as (
       'data_dictionaries__entries',
       'data_dictionaries__entry_codings',
       'dataset_columns__dictionary_bindings',
+      'datasets__geocoded_addresses',
+      'datasets__geocoding_bindings',
       'subscriptions',
-      'usage_analytics_events'
+      'usage_analytics_events',
+      'workspaces__geocoding_usage'
     )
   union all
   select

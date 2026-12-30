@@ -1,11 +1,9 @@
 import { PersonLedSupportCalendarTestState } from "./PersonLedSupportCalendarTestState";
 
-const { render: _render, booking: _booking } =
-  PersonLedSupportCalendarTestState;
+const { render: _render } = PersonLedSupportCalendarTestState;
 
-import assert from "node:assert/strict";
 import { propEq } from "@avandar/utils";
-import { SvgAttributes } from "../../../../../../tests/helpers/SvgAttributes";
+import { assertHandOnTab } from "./assertHandOnTab";
 import type {
   DEFAULT_INPUT,
   fixtures,
@@ -28,20 +26,6 @@ export function assertWorkerContactPlacesProposalInput(
   }).forEach((frame) => {
     const markup = _render({ frame: frame, input: input }),
       support = input.commitments.find(propEq("kind", "support"))!;
-    const booking = _booking({ markup, id: support.id }),
-      hand = SvgAttributes.fromMarker({ markup, marker: "participant-hand" });
-    assert.equal(
-      SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cx" }),
-      SvgAttributes.getNumberFromMarkup({ attributes: booking, name: "x" }) +
-        SvgAttributes.getNumberFromMarkup({
-          attributes: booking,
-          name: "width",
-        }) /
-          2,
-    );
-    assert.equal(
-      SvgAttributes.getNumberFromMarkup({ attributes: hand, name: "cy" }),
-      SvgAttributes.getNumberFromMarkup({ attributes: booking, name: "y" }),
-    );
+    assertHandOnTab({ markup, bookingId: support.id, person: "participant" });
   });
 }

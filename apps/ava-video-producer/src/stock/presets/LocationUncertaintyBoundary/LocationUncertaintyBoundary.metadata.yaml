@@ -16,19 +16,19 @@ useWhen:
 prompt:
   id: motionAtlas.location-uncertainty-boundary.prompt
   message:
-    Begin with district outlines and nominal location pins. Expand the focused pin
-    into a translucent circle, letting its edge visibly cross the boundary. Lift the two
-    possible district labels beside that footprint and move its accounting marker into
-    an unresolved bracket. Hold definite and unresolved counts over all supplied
-    records.
+    Begin with district outlines, nominal location pins and empty result cells. Grow
+    every circle around its fixed pin, with the radius of the focused one beside its
+    number, and light up the part of the district border that lies inside it. Once the
+    circles are whole, mark the possible districts and answer every record together.
+    Then hold the definite, unresolved and total counts over all supplied records.
 creativeDirection:
   id: motionAtlas.location-uncertainty-boundary.creativeDirection
   message:
-    Begin with district outlines and nominal location pins. Expand the focused pin
-    into a translucent circle, letting its edge visibly cross the boundary. Lift the two
-    possible district labels beside that footprint and move its accounting marker into
-    an unresolved bracket. Hold definite and unresolved counts over all supplied
-    records.
+    Begin with district outlines, nominal location pins and empty result cells. Grow
+    every circle around its fixed pin, with the radius of the focused one beside its
+    number, and light up the part of the district border that lies inside it. Once the
+    circles are whole, mark the possible districts and answer every record together.
+    Then hold the definite, unresolved and total counts over all supplied records.
 intent:
   id: motionAtlas.location-uncertainty-boundary.intent
   message: Show how uncertain position limits an otherwise simple geographic classification.
@@ -89,21 +89,22 @@ aliases:
     message: location accuracy
 motionBeats:
   - startFrame: 0
-    endFrame: 35
+    endFrame: 38
     description:
       id: motionAtlas.location-uncertainty-boundary.beat.0
-      message: Show nominal pins, district boundaries and keyed record/district callouts.
-  - startFrame: 36
-    endFrame: 107
+      message: Show districts, nominal pins and keyed record rows whose result cells are empty.
+  - startFrame: 39
+    endFrame: 73
     description:
       id: motionAtlas.location-uncertainty-boundary.beat.1
       message:
-        Expand full uncertainty disks by frame 84, lift possible district labels, and
-        shift unresolved accounting brackets.
-  - startFrame: 108
+        Grow the uncertainty circles around fixed pins to their full radius by frame 73.
+        The border inside the focused circle lights up where the circle reaches it.
+  - startFrame: 74
     endFrame: 179
     description:
       id: motionAtlas.location-uncertainty-boundary.beat.2
       message:
-        Hold strict full-disk assignments over every supplied location, including
-        hidden nonfocused footprints.
+        Mark the possible districts and answer every record at frame 74, then add the
+        definite, unresolved and total counts at frame 102 and hold, including records
+        whose circles are hidden.

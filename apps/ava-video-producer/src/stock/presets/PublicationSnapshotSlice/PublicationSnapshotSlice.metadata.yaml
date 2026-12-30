@@ -23,11 +23,12 @@ creativeDirection:
   id: motionAtlas.publication-snapshot-slice.creativeDirection
   message:
     960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames
-    0-12 reveal the scene. Frames 13-55 outline selected cells in the live table. Frames
-    56-95 copy them into a separate snapshot frame with a revision label. Frames 96-139
-    alter only the authored live cell, preserving the frozen publication and its
-    revision. Hold the resolved relationship at frames 140-165, then fade to the same
-    opaque ground at 166-179. Reset is editorial.
+    0-43 show the live table beside an empty card and outline the chosen cells. Frames
+    44-87 bring the chosen rows over one after the other, each on a line that stays clear
+    of every other cell, into its own final place. Frames 88-112 close the card with its
+    title, revision and audience. Frames 113-133 mark the source cell, change it on 123
+    and mark the copy that keeps the old value. Hold until the loop fade at 166-179.
+    Reset is editorial.
 intent:
   id: motionAtlas.publication-snapshot-slice.intent
   message: Separate live data from a bounded frozen publication.
@@ -94,22 +95,28 @@ motionBeats:
     endFrame: 12
     description:
       id: motionAtlas.publication-snapshot-slice.motionBeats.0
-      message: Reveal the source table.
+      message: Reveal the source table and the empty card.
   - startFrame: 13
-    endFrame: 55
+    endFrame: 43
     description:
       id: motionAtlas.publication-snapshot-slice.motionBeats.1
-      message: Outline the selected source cells.
-  - startFrame: 56
-    endFrame: 95
+      message: Outline the chosen source cells.
+  - startFrame: 44
+    endFrame: 87
     description:
       id: motionAtlas.publication-snapshot-slice.motionBeats.2
-      message: Copy selected values and headings into a separate revision-labeled snapshot.
-  - startFrame: 96
-    endFrame: 165
+      message:
+        Bring each chosen row into its own place in the copy, in the order of the
+        choice.
+  - startFrame: 88
+    endFrame: 112
     description:
       id: motionAtlas.publication-snapshot-slice.motionBeats.3
+      message: Close the card with title, revision and audience.
+  - startFrame: 113
+    endFrame: 165
+    description:
+      id: motionAtlas.publication-snapshot-slice.motionBeats.4
       message:
-        Fade the old live value and write the authored edit only in its live cell. Keep
-        published values, audience and revision frozen. The outer renderer fades at
-        166..179.
+        Mark the source cell, write the authored edit there on 123 and mark the copy
+        that keeps its value. The outer renderer fades at 166..179.

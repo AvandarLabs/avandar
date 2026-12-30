@@ -15,14 +15,14 @@ it("keeps the initial shadow guard and kept recap when the first cold ask aborts
     value: "[dashboard 1]",
   });
   const abort = new AbortController();
-  askMock.mockImplementationOnce(async (prompt: string) => {
-    harness.prompts.push(prompt);
+  askMock.mockImplementationOnce(async ({ message }: { message: string }) => {
+    harness.prompts.push(message);
     abort.abort();
     return { text: "Canceled first ask" };
   });
-  await expect(
-    harness.run(line, { signal: abort.signal }),
-  ).rejects.toMatchObject({ name: "AbortError" });
+  await expect(harness.run(line, { signal: abort.signal })).resolves.toEqual({
+    content: [],
+  });
   await harness.run(line);
   const retry = harness.prompts[1]!;
   expect.soft(harness.outcomes).toEqual(["card_shown"]);

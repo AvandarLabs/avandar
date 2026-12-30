@@ -99,6 +99,10 @@ export type ChatGeneratedDashboardBlock = (
       kind: "Card";
       title: string;
     }
+  | {
+      kind: "Map";
+      mapId: string;
+    }
 ) & {
   position?: ChatDashboardPosition;
 };

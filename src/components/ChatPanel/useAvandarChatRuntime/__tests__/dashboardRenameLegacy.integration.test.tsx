@@ -6,7 +6,7 @@ import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { APIClient } from "@/clients/APIClient";
 import { dashboardEditCopy } from "@/components/ChatPanel/copy/dashboardEditCopy";
-import { runHostedChatPostTurn } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors/chatModelTurnExecutors";
+import { runHostedChatPostTurn } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors/runHostedChatPostTurn";
 import { prepareTurnMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import { cleanup, render, screen } from "@/test-utils";
 import {

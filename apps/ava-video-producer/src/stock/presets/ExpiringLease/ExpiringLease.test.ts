@@ -127,9 +127,12 @@ function _getVisibleTextsFromInput({
     input.copy.dock,
     input.copy.example,
     ...input.participants.map(prop("label")),
-    ...(frame < 108
-      ? [input.copy.held]
-      : [input.copy.expired, input.copy.unassigned]),
+    ...(frame >= 108
+      ? [input.copy.expired]
+      : frame >= 36
+        ? [input.copy.held]
+        : []),
+    ...(frame >= 136 ? [input.copy.unassigned] : []),
     ...(input.showLifetime ? [input.lifetime.unit] : []),
   ];
 }
@@ -184,7 +187,7 @@ test("exactly one holder loses its single token at expiry without a successor", 
     fixtures[2].input,
     fixtures[3].input,
   ].forEach((input) => {
-    [0, 36, 107].forEach((frame) => {
+    [36, 107].forEach((frame) => {
       assert.equal(
         _getMarkedElementsFromMarkup({
           markup: _render({ frame: frame, input: input }),
@@ -222,7 +225,7 @@ test("finite collar segments drain at evenly spaced beats and stay empty after r
       markup: _render({ frame: frame, input: input }),
       field: "lifetime-segment",
     });
-    assert.equal(segments.length, 8);
+    assert.equal(segments.length, frame < 108 ? 8 : 0);
     assert.equal(
       segments.filter((element) => {
         return element.includes('data-active="true"');
@@ -296,7 +299,10 @@ test("the full lifetime value and unit clear every supported holder route and co
       };
       const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
         renderToStaticMarkup(
-          createElement(LeaseCaptions, { input, frame: 150 }),
+          createElement(LeaseCaptions, {
+            input,
+            state: { hasExpired: true, occupied: false, docked: true },
+          }),
         ),
       );
       const lines = paint.filter(propEq("ariaLabel", input.lifetime.unit));
@@ -313,5 +319,59 @@ test("the full lifetime value and unit clear every supported holder route and co
         "No route is erased to clear lifetime text",
       );
     });
+  });
+});
+
+test("grant departs the pool before contact and expiry precedes pool availability", () => {
+  const input = inputSchema.parse(fixtures[3].input);
+  const render = (frame: number) => {
+    return _render({ frame, input });
+  };
+  const token = (frame: number) => {
+    return _markedShape({
+      markup: render(frame),
+      marker: "permission-token",
+    });
+  };
+  assert.equal(token(12), token(21));
+  assert.equal(
+    SvgAttributes.getNumberFromMarkup({ attributes: token(21), name: "cy" }),
+    430,
+  );
+  assert.notEqual(token(22), token(21));
+  assert.doesNotMatch(render(35), /data-socket-owner=|data-lifetime-segment=/u);
+  assert.match(render(36), /data-socket-owner=/u);
+  assert.doesNotMatch(
+    render(108),
+    /data-socket-owner=|data-lifetime-segment=/u,
+  );
+  assert.notEqual(token(109), token(108));
+  for (let frame = 108; frame < 136; frame += 1) {
+    assert.ok(!render(frame).includes(input.copy.unassigned));
+  }
+  assert.equal(token(136), token(21));
+  assert.ok(render(136).includes(input.copy.unassigned));
+  assert.equal(render(136), render(165));
+});
+
+test("every authored lifetime loses one segment at each integer cue", () => {
+  [1, 2, 4, 8].forEach((value) => {
+    const input = inputSchema.parse({
+      ...fixtures[3].input,
+      lifetime: { ...fixtures[3].input.lifetime, value },
+    });
+    const active = (frame: number) => {
+      return (_render({ frame, input }).match(/data-active="true"/gu) ?? [])
+        .length;
+    };
+    for (let step = 1; step <= value; step += 1) {
+      const cue = Math.ceil(36 + (72 * step) / value);
+      assert.equal(
+        active(cue - 0.25),
+        value - step + 1,
+        `before f${cue}, lifetime ${value}`,
+      );
+      assert.equal(active(cue), value - step, `at f${cue}, lifetime ${value}`);
+    }
   });
 });

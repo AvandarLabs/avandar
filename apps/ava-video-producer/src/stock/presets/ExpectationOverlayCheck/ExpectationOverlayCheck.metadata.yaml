@@ -19,17 +19,17 @@ intent:
 creativeDirection:
   id: motionAtlas.expectation-overlay-check.creativeDirection
   message:
-    Frames 12..42 reveal up to three test stations with short input captions.
-    Frames 43..108 register the expected translucent strip over each observed strip,
-    matching their fixed left edges. For lower, translate it vertically into place. For
-    hinge, rotate it around its fixed upper edge and settle it flat before judging
-    equality. Equal strings register into a double outline. Unequal strings separate
-    vertically and retain both complete values with a mismatch bracket. A null
-    observation retains an empty lower slot and never receives a verdict. Frames
-    109..167 hold all tests, expected results, observations and derived states together.
-    Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the
-    shared palette. Reveal during frames 0..11 and fade to the common opaque ground
-    during frames 168..179.
+    Frames 12..42 reveal up to three cases, each with its name, an optional input, and
+    the expected and the observed value in two slots that never move. Frames 43..88 lay
+    the empty outline of what was expected around the frame that stands for what was
+    observed, in a column without any words. For lower, the outline comes straight down.
+    For hinge, it turns over one fixed edge. Frames 89..108 leave the outline on an
+    equal value and lift it off a different one. Where nothing was observed the slot is
+    dashed, and the outline stops short of it. From frame 109 the author's words name
+    the result beside the pair, with a mark if marks are wanted. Letters and spaces
+    count, and a missing value never receives a verdict. Use deterministic frame-driven
+    React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during
+    frames 0..11 and fade to the common opaque ground during frames 168..179.
 distinction:
   id: motionAtlas.expectation-overlay-check.distinction
   message:
@@ -103,19 +103,24 @@ motionBeats:
     endFrame: 42
     description:
       id: motionAtlas.expectation-overlay-check.beats.1
-      message: Reveal all authored test stations.
+      message: Reveal every case with both values in their places.
   - startFrame: 43
-    endFrame: 108
+    endFrame: 88
     description:
       id: motionAtlas.expectation-overlay-check.beats.2
-      message: Register expected sheets, then separate mismatches.
+      message: Lay the empty outline of the expected value on the observed frame.
+  - startFrame: 89
+    endFrame: 108
+    description:
+      id: motionAtlas.expectation-overlay-check.beats.3
+      message: Leave it on an equal value and lift it off a different one.
   - startFrame: 109
     endFrame: 167
     description:
-      id: motionAtlas.expectation-overlay-check.beats.3
-      message: Hold exact observations and unobserved slots without inferred verdicts.
+      id: motionAtlas.expectation-overlay-check.beats.4
+      message: Name each result beside its pair and hold.
   - startFrame: 168
     endFrame: 179
     description:
-      id: motionAtlas.expectation-overlay-check.beats.4
+      id: motionAtlas.expectation-overlay-check.beats.5
       message: Return to the common opaque ground.

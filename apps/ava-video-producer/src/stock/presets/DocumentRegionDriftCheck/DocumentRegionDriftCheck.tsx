@@ -1,34 +1,33 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { ContentComparison } from "./ContentComparison";
+import { DriftHeadings } from "./DriftHeadings";
+import { SIDES } from "./driftLayout.constants";
+import { PageNumber } from "./PageNumber/PageNumber";
+import { RegionNames } from "./RegionNames/RegionNames";
 import { RegionPage } from "./RegionPage";
+import { SetupFadeIn } from "./SetupFadeIn";
 import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
 import type { Input } from "./DocumentRegionDriftCheck.schema";
 import type { ReactNode } from "react";
 /** Exact saved locator and authored current comparison content. */
 export type Props = GraphicProps & { input: Input };
-/** Reopens a fixed page region and latches mismatching content for review. */
+
+/** Reopens a region at its saved place and asks if its content is the same. */
 export function DocumentRegionDriftCheck({
   input,
   frame,
   accent,
 }: Readonly<Props>): ReactNode {
-  const motion = GraphicThemeHooks.useGraphicMotion();
   return (
-    <g opacity={motion.reveal(frame, 0)}>
-      <LabelSlots
-        labels={[
-          [input.copy.context, 52, 40, 856, 18, 2],
-          [input.copy.source, 52, 90, 400, 12, 3],
-          [input.copy.result, 508, 90, 400, 12, 3],
-          [input.labels.saved, 52, 140, 400, 14, 3],
-          [input.labels.current, 508, 140, 400, 14, 3],
-          [input.labels.geometry, 52, 560, 856, 14, 2],
-        ]}
-      />
-      <RegionPage input={input} frame={frame} accent={accent} side="saved" />
-      <RegionPage input={input} frame={frame} accent={accent} side="current" />
-      <ContentComparison input={input} frame={frame} accent={accent} />
+    <g>
+      <DriftHeadings {...{ input, frame }} />
+      <SetupFadeIn frame={frame}>
+        {SIDES.map((side) => {
+          return <RegionPage key={side} {...{ input, frame, side }} />;
+        })}
+      </SetupFadeIn>
+      <PageNumber {...{ input, frame }} />
+      <RegionNames {...{ input, frame }} />
+      <ContentComparison {...{ input, frame, accent }} />
     </g>
   );
 }

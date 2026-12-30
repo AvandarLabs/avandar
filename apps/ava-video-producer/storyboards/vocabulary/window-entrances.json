@@ -1,11 +1,11 @@
 {
   "version": 1,
   "id": "window-entrances",
-  "title": "Window entrances",
-  "description": "Four ways a tilted window arrives: a whip from the right revealed through rising columns, a full-bleed still pulling back into the tall box, a pair sliding in from both sides, and a pair flipping in and splitting.",
+  "title": "Product window entrances",
+  "description": "Four ways a tilted window arrives, each named from its first frame: a whip from the right revealed through rising columns, a full-bleed still pulling back into the tall box, a pair sliding in from both sides, and a joined pair that flips in and then splits.",
   "sourceNotes": [
     "Scene study extracted from the shot vocabulary film; an editorial example, not a claim about Avandar features or performance.",
-    "Window contents are curated fictional Avandar screenshots from public/avandar/screens. The timings are fictional demonstration data."
+    "Window contents are curated fictional Avandar screenshots from public/avandar/screens. The pair counters are fictional demonstration data and stay hidden, because nothing in the screenshots shows them."
   ],
   "purpose": "standalone",
   "fps": 30,
@@ -23,9 +23,10 @@
       "durationInFrames": 90,
       "transitionInFrames": 0,
       "props": {
+        "chapter": "Stepped whip",
         "headlines": [
           {
-            "atFrame": 2,
+            "atFrame": 5,
             "lines": ["Ask the", "question"],
             "subtitle": "Explorer"
           }
@@ -38,7 +39,7 @@
         ],
         "enter": {
           "kind": "whip",
-          "atFrame": 1,
+          "atFrame": 4,
           "durationInFrames": 18,
           "reveal": {
             "columns": 4,
@@ -57,6 +58,7 @@
         "kind": "cut"
       },
       "props": {
+        "chapter": "Pull-back",
         "headlines": [
           {
             "atFrame": 66,
@@ -67,14 +69,18 @@
         "windows": [
           {
             "kind": "image",
-            "src": "avandar/screens/dashboards-dashboard-preview.png"
+            "src": "avandar/screens/dashboards-dashboard-preview.png",
+            "objectPosition": {
+              "x": 1,
+              "y": 0
+            }
           }
         ],
         "windowBox": "tall",
         "enter": {
           "kind": "pull-back",
           "atFrame": 36,
-          "durationInFrames": 24,
+          "durationInFrames": 28,
           "ease": "inOut"
         },
         "footnote": "Fictional demonstration data"
@@ -98,11 +104,15 @@
         "card": "$atomic.swatch.slate800"
       },
       "props": {
+        "chapter": "From both sides",
         "layout": "pair",
+        "showPairMetrics": false,
         "enter": {
           "kind": "from-sides",
-          "atFrame": 4,
-          "durationInFrames": 12
+          "atFrame": -2,
+          "durationInFrames": 22,
+          "labelsAtFrame": 20,
+          "bounded": true
         },
         "pair": [
           {
@@ -146,10 +156,19 @@
         "kind": "cut"
       },
       "props": {
+        "chapter": "Flip and split",
         "layout": "pair",
+        "showPairMetrics": false,
         "enter": {
           "kind": "flip-split",
-          "atFrame": 8
+          "atFrame": 0,
+          "durationInFrames": 28,
+          "ease": "inOut",
+          "split": {
+            "atFrame": 28,
+            "durationInFrames": 14
+          },
+          "labelsAtFrame": 43
         },
         "pair": [
           {
@@ -167,7 +186,7 @@
             "stat": "Fictional charts"
           },
           {
-            "label": "Published view",
+            "label": "Dashboard preview",
             "window": {
               "kind": "image",
               "src": "avandar/screens/dashboards-dashboard-preview.png"

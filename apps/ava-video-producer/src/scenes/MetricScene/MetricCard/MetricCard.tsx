@@ -10,6 +10,7 @@ import type {
   useVideoTokens,
 } from "../../../videoTheme/videoThemeHelpers";
 import type { Rect } from "../../layout/SceneGeometry";
+import type { MetricInks } from "../getMetricInksFromScene";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -19,6 +20,7 @@ type Props = {
   scales: ReturnType<typeof useVideoShapeScales>;
   lineHeights: ReturnType<typeof useVideoTheme>["mantine"]["lineHeights"];
   scene: ReturnType<typeof useVideoTokens>["color"]["scene"];
+  inks: MetricInks;
   bounds: Rect;
   label: string;
   value: number;
@@ -26,8 +28,10 @@ type Props = {
   unit: string | undefined;
   layout: ReturnType<typeof TextLayout.fitMetricContent>;
   display: string;
+  widestDisplay: string | undefined;
   countAtFrame: number;
   countDurationInFrames: number;
+  settled: boolean;
 };
 /** Renders metric card. */
 export function MetricCard({
@@ -37,7 +41,8 @@ export function MetricCard({
   unit,
   ...content
 }: Readonly<Props>): ReactNode {
-  const { frame, tokens, motion, scales, scene, bounds, layout } = content;
+  const { frame, tokens, motion, scales, scene, bounds, layout, settled } =
+    content;
   return (
     <section
       aria-label={`${label}: ${TextLayout.formatMetric({
@@ -54,7 +59,7 @@ export function MetricCard({
         borderRadius: scales.corner(tokens.corner.scene),
         background: scene.card,
         padding: `${layout.paddingY}px ${layout.paddingX}px`,
-        ...motion.enter(frame, 6, { dur: motion.sheet }),
+        ...(settled ? {} : motion.enter(frame, 6, { dur: motion.sheet })),
       }}
     >
       <MetricLabel {...content} />

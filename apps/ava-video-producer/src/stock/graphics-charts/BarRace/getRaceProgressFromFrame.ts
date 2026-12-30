@@ -1,34 +1,41 @@
+import { getSteadyProgress } from "../../primitives/getSteadyProgress/getSteadyProgress";
+import { STOCK_LOOP_FRAMES } from "../../registry/legacyStockEntry";
 import {
+  GROW_AT,
+  LAUNCH_SHARE,
   RACE_AT,
   RACE_FRAMES,
-  GROW_AT,
-  LABEL_RETURN_AT,
+  READING_HOLD,
 } from "./BarRace.constants";
-import type {
-  GetBarRaceBarsStateOptions,
-  GetBarRaceBarsStateResult,
-} from "./BarRace.types";
+import type { BarRaceMotion, RaceProgress } from "./BarRace.types";
 
-/** Supplies BarRace with frame-specific rendering geometry or progress. */
+/**
+ * The two ramps every bar is posed from: how far it has grown, and how far
+ * the race has come. Neither runs back or past its end, whatever curve the
+ * theme names. A slow theme gives up some of a ramp's length, so that both
+ * periods can still be read before what follows them.
+ */
 export function getRaceProgressFromFrame({
-  input,
   frame,
-  stroke,
-  shapes,
   motion,
-}: Readonly<GetBarRaceBarsStateOptions>): GetBarRaceBarsStateResult {
-  const bars = input.bars;
-  const t = motion.ramp(
+}: Readonly<{ frame: number; motion: BarRaceMotion }>): RaceProgress {
+  const grown = getSteadyProgress({
     frame,
-    RACE_AT,
-    motion.scale(RACE_FRAMES),
-    motion.travel.easing,
-  );
-  const enter = motion.ramp(frame, GROW_AT, motion.hero);
-  const labelOpacity =
-    1 -
-    motion.ramp(frame, RACE_AT, motion.chip) +
-    motion.ramp(frame, LABEL_RETURN_AT, motion.panel);
-  const hairline = shapes.stroke(stroke.hairline);
-  return { bars, t, enter, labelOpacity, hairline };
+    from: GROW_AT,
+    to: Math.min(GROW_AT + motion.word, RACE_AT - READING_HOLD),
+    easing: motion.reveal.easing,
+  });
+  const fadeOutAt = STOCK_LOOP_FRAMES - motion.loopFade.graphic;
+  return {
+    enter: frame < GROW_AT ? 0 : LAUNCH_SHARE + (1 - LAUNCH_SHARE) * grown,
+    t: getSteadyProgress({
+      frame,
+      from: RACE_AT,
+      to: Math.min(
+        RACE_AT + motion.scale(RACE_FRAMES),
+        fadeOutAt - READING_HOLD,
+      ),
+      easing: motion.travel.easing,
+    }),
+  };
 }

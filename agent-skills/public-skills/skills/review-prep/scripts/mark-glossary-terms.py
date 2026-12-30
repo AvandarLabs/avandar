@@ -14,7 +14,10 @@ rows, code spans, fenced blocks (mermaid included), link targets, HTML tags,
 the Sources section, and each glossary row's own term. Regular inflections of a
 term's last word (plural, possessive, -ed, -ing) match without being listed.
 Where two terms overlap, the longer one wins, so "SQL expression key" never
-also marks "expression key" inside it.
+also marks "expression key" inside it. After a use of several words, the marker
+opens with a no-break space, `<sup>&nbsp;Gn</sup>` with the character itself, so
+it stands off from the last word instead of looking like that word's alone, and
+still never wraps to the next line without it.
 
 Usage:
     mark-glossary-terms.py <walkthrough.md> [--check]
@@ -27,7 +30,8 @@ script would leave it. Exit 2 on a usage or parse error.
 import re
 import sys
 
-MARKER_RE = re.compile(r"<sup>G\d+</sup>")
+MARKER_GAP = "\u00a0"
+MARKER_RE = re.compile(rf"<sup>{MARKER_GAP}?G\d+</sup>")
 HEADING_RE = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
@@ -133,9 +137,10 @@ def _mark(text, terms, skip_number=None):
                 continue
             occupied.append((start, end))
             if first is None:
-                first = end
+                first = match
         if first is not None and term.number != skip_number:
-            inserts.append((first, f"<sup>G{term.number}</sup>", term))
+            gap = MARKER_GAP if len(first.group().split()) > 1 else ""
+            inserts.append((first.end(), f"<sup>{gap}G{term.number}</sup>", term))
     for position, marker, term in sorted(inserts, key=lambda item: item[0], reverse=True):
         text = text[:position] + marker + text[position:]
         term.uses += 1

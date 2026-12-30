@@ -244,9 +244,9 @@ test("dense optional attributes retain their owner in either model layout", () =
   });
 });
 
-test("opaque model sockets clear every source line during phrase lift", () => {
+test("opaque model cards clear every source line once they are all there", () => {
   [DEFAULT_INPUT, fixtures[2].input].forEach((input) => {
-    [55, 60, 65, 90].forEach((frame) => {
+    [131, 140, 150, 165].forEach((frame) => {
       const markup = _render({ frame: frame, input: input });
       const sourceBaselines = [
         ...markup.matchAll(

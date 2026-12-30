@@ -32,7 +32,7 @@ function _texts({
   return [
     input.artifactLabel,
     input.statusLabels.history,
-    frame < 126 ? input.statusLabels.current : input.statusLabels.restored,
+    frame < 91 ? input.statusLabels.current : input.statusLabels.restored,
     ...input.revisions.flatMap((revision) => {
       return [
         ...revision.content,
@@ -82,8 +82,8 @@ test("restored current contents equal the selected earlier snapshot while every 
   assert.match(after, /data-current-content="Field notes\|Open questions"/);
   assert.equal([...after.matchAll(/data-history-id=/g)].length, 3);
   assert.match(after, /data-history-id="v3"/);
-  assert.match(before, /data-change-notch=/);
-  assert.doesNotMatch(after, /data-change-notch=/);
+  assert.doesNotMatch(before, /data-change-notch=/);
+  assert.equal([...after.matchAll(/data-change-notch=/g)].length, 2);
   assert.equal(
     [...before.matchAll(/<rect[^>]*data-history-id=[^>]*>/g)]
       .map(([value]) => {
@@ -113,10 +113,10 @@ test("an empty earlier ID can replace three lines with one without deleting late
     assert.match(after, /data-current-content="Only line"/);
     assert.match(after, /data-history-id="空 間"/);
     assert.match(after, /data-storage-recess="true"/);
-    assert.doesNotMatch(after, /data-change-notch=/);
+    assert.equal([...after.matchAll(/data-change-notch=/g)].length, 3);
   });
 });
-test("removing an absent restored line keeps later current lines in their original slots during replacement", () => {
+test("removing absent restored lines keeps every current line in its own slot until all of them are replaced", () => {
   const input: Input = {
     ...DEFAULT_INPUT,
     revisions: [
@@ -125,25 +125,28 @@ test("removing an absent restored line keeps later current lines in their origin
     ],
     restoreRevisionId: "",
   };
-  assert.match(
-    _render({ frame: 114, input: input }),
-    /aria-label="Three" x="294" y="282"/,
-  );
-  assert.match(
-    _render({ frame: 126, input: input }),
-    /data-current-content="Only line"/,
-  );
+  const before = _render({ frame: 90, input: input });
+  assert.match(before, /data-current-content="One\|Two\|Three"/);
+  assert.match(before, /aria-label="One" x="294" y="176"/);
+  assert.match(before, /aria-label="Two" x="294" y="229"/);
+  assert.match(before, /aria-label="Three" x="294" y="282"/);
+  const after = _render({ frame: 91, input: input });
+  assert.match(after, /data-current-content="Only line"/);
+  assert.match(after, /aria-label="Only line" x="294" y="176"/);
+  assert.doesNotMatch(after, /x="294" y="(?:229|282)"/);
 });
 test("version and change toggles hide captions and notches without removing saved contents", () => {
-  const markup = _render({
-    frame: 36,
-    input: {
-      ...DEFAULT_INPUT,
-      showVersionLabels: false,
-      showChangedLines: false,
-    },
+  [36, 91, 150].forEach((frame) => {
+    const markup = _render({
+      frame,
+      input: {
+        ...DEFAULT_INPUT,
+        showVersionLabels: false,
+        showChangedLines: false,
+      },
+    });
+    assert.doesNotMatch(markup, /aria-label="Draft A"|data-change-notch=/);
+    assert.equal([...markup.matchAll(/data-history-id=/g)].length, 3);
+    assert.match(markup, /aria-label="Open questions"/);
   });
-  assert.doesNotMatch(markup, /aria-label="Draft A"|data-change-notch=/);
-  assert.equal([...markup.matchAll(/data-history-id=/g)].length, 3);
-  assert.match(markup, /aria-label="Open questions"/);
 });

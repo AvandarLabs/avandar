@@ -3,9 +3,7 @@ name:
   message: Clean values in place
 description:
   id: motionAtlas.cell-normalization.description
-  message:
-    A stable table exposes small inconsistencies, then replaces only the authored
-    changed characters. Original values remain available as a compact comparison rail.
+  message: Compare each authored original with a prepared value. Changed rows highlight the affected characters before swapping the intact value.
 category:
   id: motionAtlas.cell-normalization.category
   message: In-place transformation
@@ -14,12 +12,7 @@ useWhen:
   message: Make small, explicit data corrections understandable and reviewable.
 creativeDirection:
   id: motionAtlas.cell-normalization.creativeDirection
-  message: Frames 12-40 reveal the table with before values and optional visible
-    whitespace marks. During frames 40-112, changed cells receive narrow edit brackets;
-    extra-space marks contract and changed glyphs crossfade into their supplied
-    replacements without moving the rows. A thin original-value rail unfolds alongside
-    the cleaned column. Hold both states through frame 166, then fade to the opaque
-    ground.
+  message: Reveal original values and an optional key for painted whitespace. Establish retained originals, switch the active heading at frame 60, then cue and replace each changed row in order. Hold both values with their status notes.
 intent:
   id: motionAtlas.cell-normalization.intent
   message: Make small, explicit data corrections understandable and reviewable.
@@ -102,19 +95,22 @@ notFor:
       division by 100.
 motionBeats:
   - startFrame: 12
-    endFrame: 40
+    endFrame: 43
     description:
       id: motionAtlas.cell-normalization.motionBeats.0
-      message: Reveal original values and optional whitespace marks.
-  - startFrame: 40
-    endFrame: 112
+      message: Reveal original values and the optional whitespace key.
+  - startFrame: 44
+    endFrame: 60
     description:
       id: motionAtlas.cell-normalization.motionBeats.1
-      message:
-        Bracket changed cells and crossfade only authored replacements. Unfold the
-        original-value rail.
-  - startFrame: 112
-    endFrame: 166
+      message: Reveal retained originals and switch the active column heading.
+  - startFrame: 61
+    endFrame: 106
     description:
       id: motionAtlas.cell-normalization.motionBeats.2
-      message: Hold supplied results and retained original values in aligned rows.
+      message: Mark the affected characters or the whole value, then switch each changed row.
+  - startFrame: 107
+    endFrame: 165
+    description:
+      id: motionAtlas.cell-normalization.motionBeats.3
+      message: Hold the prepared values, retained originals, and status notes.

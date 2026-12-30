@@ -1,6 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertTextFitReport } from "../../src/showcase/textFit/assertTextFitReport";
+import { getStockRequestTextFitReport } from "../../src/showcase/textFit/getStockRequestTextFitReport";
 import {
   STOCK_CATALOG,
   stockEntry,
@@ -115,6 +117,13 @@ async function _makeMotionRequestsFromArgs(
     if (request.preset !== entry.id) {
       throw new Error("Input preset must equal the selected CLI preset");
     }
+    assertTextFitReport(
+      getStockRequestTextFitReport({
+        frameCoverage: "all",
+        request,
+        theme,
+      }),
+    );
     return {
       entry,
       request: _freezeSnapshot(request),

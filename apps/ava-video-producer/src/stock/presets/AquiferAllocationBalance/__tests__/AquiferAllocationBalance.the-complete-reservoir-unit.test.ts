@@ -30,7 +30,7 @@ test("the complete reservoir unit clears tank paint", async () => {
       markup,
     ).find(propEq("ariaLabel", input.copy.unit))!;
     assert.ok(
-      unit.left > 722 || unit.top > 398,
+      unit.left > 722 || unit.top > 398 || unit.bottom < 202,
       "The complete unit clears the tank border and fill",
     );
   });

@@ -1,27 +1,36 @@
-import { FitText } from "../../primitives/FitText/FitText";
-import type { GraphicProps } from "../../graphics-common/graphicCommon.types";
+import { RoomyLabel } from "../../primitives/RoomyLabel/RoomyLabel";
+import { useRoomyType } from "../../primitives/RoomyLabel/useRoomyType";
+import { REUNION_PLACES } from "./reunionPlaces.constants";
 import type { Input } from "./VoluntaryFamilyReunion.schema";
 import type { ReactNode } from "react";
 
-type ParentProps = GraphicProps & { input: Input };
+type Props = { input: Input; groupIndex: number };
 
-type Props = {
-  group: Readonly<ParentProps>["input"]["groups"][number];
-  groupIndex: number;
-};
+const { card, groups } = REUNION_PLACES;
 
-/** Renders the reunion group caption in authored paint order. */
-export function ReunionGroupCaption(options: Readonly<Props>): ReactNode {
+/** The name of a group over its card. */
+export function ReunionGroupCaption({
+  input,
+  groupIndex,
+}: Readonly<Props>): ReactNode {
+  const rooms = input.groups.map(({ label }) => {
+    return {
+      text: label,
+      width: card.width,
+      maxLines: 3,
+      y: 146,
+      bottom: 200,
+    };
+  });
   return (
-    <FitText
-      text={options.group.label}
-      x={options.groupIndex === 0 ? 60 : 580}
-      y={132}
-      width={320}
-      fontSize={14}
-      maxLines={3}
-      breakLongWords
-      normalizeWhitespace
+    <RoomyLabel
+      {...rooms[groupIndex]}
+      x={groups[groupIndex].cardLeft}
+      type={useRoomyType({ step: "xs", rooms })}
+      fit={{
+        slotId: `groups.${groupIndex}.label`,
+        fieldPath: ["groups", groupIndex, "label"],
+      }}
     />
   );
 }

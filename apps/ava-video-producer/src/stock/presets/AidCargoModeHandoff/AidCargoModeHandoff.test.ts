@@ -40,9 +40,8 @@ function _assertLoadedCarrierTravel(
 ): void {
   input.carriers.slice(1).forEach((carrier, offset) => {
     const index = offset + 1;
-    const isMiddle = index < input.carriers.length - 1;
-    const start = index === 1 ? 66 : 112;
-    const end = isMiddle ? 80 : index === 1 ? 96 : 132;
+    const start = index === 1 ? 63 : 118;
+    const end = index === 1 ? 84 : 140;
     const centers = Array.from({ length: end - start + 1 }, (_, step) => {
       return start + step;
     }).map((frame) => {
@@ -64,7 +63,7 @@ function _assertLoadedCarrierTravel(
           Math.abs(
             _getParcelCoordinate({ attributes, axis: "x" }) -
               center -
-              (parcelIndex - (input.parcels.length - 1) / 2) * 42,
+              (parcelIndex - (input.parcels.length - 1) / 2) * 46,
           ) < 0.000001,
         );
         assert.equal(_getParcelCoordinate({ attributes, axis: "y" }), 300);
@@ -131,7 +130,7 @@ test("one physical parcel survives every boundary in all carrier arrangements", 
       objects.forEach(([attributes]) => {
         const x = _getParcelCoordinate({ attributes, axis: "x" });
         const y = _getParcelCoordinate({ attributes, axis: "y" });
-        assert.ok(x >= 18 && x <= 942 && y >= 193 && y <= 300);
+        assert.ok(x >= 18 && x <= 942 && y >= 232 && y <= 344);
       });
     });
     const final = _render({ frame: 150, input: input });

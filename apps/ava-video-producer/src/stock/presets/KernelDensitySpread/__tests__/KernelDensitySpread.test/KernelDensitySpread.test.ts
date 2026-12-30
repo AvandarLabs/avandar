@@ -84,7 +84,7 @@ test("cell-center intensity is the sum of weighted linear cones without normaliz
   assert.equal(
     Number(
       _values({
-        markup: _render({ frame: 105, input: input }),
+        markup: _render({ frame: 84, input: input }),
         attribute: "data-cell-intensity",
       })[7],
     ),
@@ -104,7 +104,7 @@ test("cell-center intensity is the sum of weighted linear cones without normaliz
   assert.match(_render({ frame: 150, input: input }), /Zero modeled intensity/);
 });
 
-test("radii physically widen or narrow cones while retaining fixed points and legend", () => {
+test("radii physically widen or narrow circles while retaining fixed points and legend", () => {
   _assertRadiiPhysicallyWidenOrNarrowDataKernelBoundary();
   assert.equal(
     _tags({
@@ -122,29 +122,25 @@ test("radii physically widen or narrow cones while retaining fixed points and le
   );
 });
 
-test("cones rise before addition and grid intensity grows through the combination beat", () => {
-  const early = _tags({
-      markup: _render({ frame: 13 }),
-      attribute: "data-cone",
-    })[0],
-    raised = _tags({
-      markup: _render({ frame: 55 }),
-      attribute: "data-cone",
-    })[0];
-  assert.notEqual(early, raised);
-  const values = _values({
-    markup: _render({ frame: 80 }),
-    attribute: "data-cell-intensity",
-  }).map(Number);
-  const hold = _values({
-    markup: _render({ frame: 105 }),
-    attribute: "data-cell-intensity",
-  }).map(Number);
-  assert.ok(
-    values.some((value, index) => {
-      return value > 0 && value < hold[index];
-    }),
+test("circles stand before addition and grid intensity grows through the combination beat", () => {
+  const sum = (frame: number): number => {
+    return _values({
+      markup: _render({ frame }),
+      attribute: "data-cell-intensity",
+    }).reduce((total, value) => {
+      return total + Number(value);
+    }, 0);
+  };
+  assert.equal(
+    _tags({
+      markup: _render({ frame: 34 }),
+      attribute: "data-kernel-boundary",
+    }).length,
+    3,
   );
+  assert.equal(sum(34), 0);
+  assert.ok(sum(48) > 0 && sum(48) < sum(61));
+  assert.equal(sum(84), sum(61));
   assert.ok(
     _render({ frame: 150 }).indexOf("data-cell-intensity") <
       _render({ frame: 150 }).indexOf("data-point-position"),
@@ -152,7 +148,7 @@ test("cones rise before addition and grid intensity grows through the combinatio
 });
 
 test("kernel headings, fixed legend and zero-intensity qualifier have clear paint", () => {
-  [13, 55, 80, 122, 150].forEach((frame) => {
+  [13, 55, 84, 106, 150].forEach((frame) => {
     const paint = SvgPaintAssertions.getVisiblePaintEnvelopesFromMarkup(
       _render({ frame: frame, input: fixtures[2].input }),
     );
@@ -179,7 +175,7 @@ test("exact kernel-radius samples are zero and tiny unequal weights remain quant
   assert.equal(
     Number(
       _values({
-        markup: _render({ frame: 105, input: input }),
+        markup: _render({ frame: 84, input: input }),
         attribute: "data-cell-intensity",
       })[23],
     ),
@@ -188,7 +184,7 @@ test("exact kernel-radius samples are zero and tiny unequal weights remain quant
   assert.equal(
     Number(
       _values({
-        markup: _render({ frame: 105, input: input }),
+        markup: _render({ frame: 84, input: input }),
         attribute: "data-cell-intensity",
       })[22],
     ),
@@ -221,7 +217,7 @@ test("combination adds separately timed point contributions instead of fading a 
   });
   const intermediate = Number(
     _values({
-      markup: _render({ frame: 80, input: input }),
+      markup: _render({ frame: 55, input: input }),
       attribute: "data-cell-intensity",
     })[7],
   );
@@ -229,7 +225,7 @@ test("combination adds separately timed point contributions instead of fading a 
   assert.equal(
     Number(
       _values({
-        markup: _render({ frame: 105, input: input }),
+        markup: _render({ frame: 84, input: input }),
         attribute: "data-cell-intensity",
       })[7],
     ),

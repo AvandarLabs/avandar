@@ -77,6 +77,7 @@ describe("useAvandarChatRuntime after an in-app workspace switch", () => {
 
     const request = apiPostMock.mock.calls[0]?.[0];
     expect(request?.pathParams).toEqual({ workspaceId: WORKSPACE_B.id });
+    expect(request?.body?.supportsDashboardMaps).toBe(true);
     // Covers every channel a raw id reaches the model through: the "Previous
     // SQL" suffix (`context.lastSql`), `context.lastError`,
     // `context.openDatasetId`, and the hidden view-change lines in `messages`.

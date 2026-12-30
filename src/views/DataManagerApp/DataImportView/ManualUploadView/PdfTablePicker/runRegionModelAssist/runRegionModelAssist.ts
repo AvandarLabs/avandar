@@ -162,7 +162,12 @@ async function _askToSend({
     return undefined;
   }
   const text = consent.payload.text ?? regionText;
-  const ackToken = await PendingAcks.consumeAckForText(text);
+  const ackToken = await PendingAcks.consumeAckForText({
+    workspaceId: params.workspaceId,
+    userId: params.userId,
+    text,
+    ackToken: consent.payload.ackToken,
+  });
   return ackToken ? { text, ackToken } : undefined;
 }
 

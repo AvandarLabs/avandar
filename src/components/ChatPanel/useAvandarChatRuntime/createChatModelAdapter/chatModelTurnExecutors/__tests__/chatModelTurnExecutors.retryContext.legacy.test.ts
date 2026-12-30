@@ -160,6 +160,7 @@ describe("chatModelTurnExecutors hosted dashboard retryContext", () => {
     const nonBridgeAdapter =
       createPartialDoubleForTest<CreateChatModelAdapterOptions>({
         lastTurnRef: { current: undefined },
+        workspaceIdRef: { current: "ws-1" },
         copyRef: { current: {} },
         parseSqlRef: { current: vi.fn() },
         dashboardEditorStateRef: { current: {} },

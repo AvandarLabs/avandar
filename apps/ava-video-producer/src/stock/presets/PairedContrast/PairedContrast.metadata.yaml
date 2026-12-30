@@ -5,8 +5,8 @@ description:
   id: motionAtlas.paired-contrast.description
   message:
     Two alternatives align around the same question, then matched attributes
-    connect across a center divider. One authored difference receives a final underline
-    without declaring an automatic winner.
+    connect across a center divider. One authored difference receives a quiet
+    focus band without declaring an automatic winner.
 category:
   id: motionAtlas.paired-contrast.category
   message: Comparative reasoning

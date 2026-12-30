@@ -132,7 +132,7 @@ async function _cancelDataTurn(chat: OfflineChat): Promise<void> {
     return textMessage("Late answer");
   });
   await _ask({ thread, question: CANCELED_QUESTION });
-  // The runtime records this status only for a run that threw an AbortError.
+  // Later recaps leave the exchange out because of this status.
   expect(thread.getState().messages.at(-1)?.status).toEqual({
     type: "incomplete",
     reason: "cancelled",

@@ -4,10 +4,10 @@
 
 Walkthrough PDFs written by the review skills get a repository's own
 formatting at render time: a logo header, a watermark, a footer, margins, and
-an optional rights notice. Today `jpr mk`, a personal tool outside this
-repository, re-renders an AvandarLabs walkthrough with Avandar branding when
+an optional rights notice. Today a personal publishing tool outside this
+repository re-renders an AvandarLabs walkthrough with Avandar branding when
 it publishes a pull request. That step moves into the skills, so a walkthrough
-is branded the moment it is rendered and `jpr mk` only uploads it.
+is branded the moment it is rendered and that tool only uploads it.
 
 The review skills are public and MIT licensed. They must not ship or enforce
 Avandar formatting. So the skills gain a generic, optional feature, the
@@ -25,7 +25,7 @@ this spec was drafted.
 | A2 | Which repositories are branded | Every AvandarLabs repository, public or private, except `homebrew-tap` and `homebrew-diff-duet`. Each one commits its own profile. |
 | A3 | Where the artwork lives | Committed in this public repository, outside the MIT `public-skills` package, with a rights note. |
 | A4 | Which skills get the feature | Legacy `diff-review` and its successor `review-prep`, through one module with byte-identical copies. |
-| A6 | Removing the branding from `jpr mk` | A separate agent does it in `jpsyx-configs` after this work ships. See [Handoff](#handoff-jpr-mk). |
+| A6 | Removing the branding from the personal publishing tool | Done outside this repository after this work ships. |
 | B1 | How profiles reach the other repositories | A fan-out script commits and pushes to each default branch. |
 
 ## Non-goals
@@ -169,7 +169,7 @@ artwork. Examples use `example.com`.
   README.md            what this directory is, and the rights note
 ```
 
-The values match what `jpr mk` passes today:
+The values match what the personal publishing tool passes today:
 
 | Element | Value |
 | --- | --- |
@@ -178,7 +178,7 @@ The values match what `jpr mk` passes today:
 | Watermark | 318.75 pt wide at (72, 72), opaque |
 | Footer | `<font color="#94A4B8">Avandar Labs \| Copyright © ${year}</font>`, 440 pt wide at (77.25, 20) |
 | Margins | left 66, right 66, top 72, bottom 54 |
-| Callout | The rights notice `jpr mk` adds for public repositories, with `${year}` in place of the year |
+| Callout | The rights notice that tool adds for public repositories, with `${year}` in place of the year |
 
 The README states that the artwork is the property of Avandar Labs and is
 not covered by this repository's CPAL-1.0 license or the MIT license of the
@@ -196,8 +196,8 @@ standard-library Python script exposed as the `package.json` script
   `homebrew-diff-duet`.
 - **Variant:** a public repository gets the profile as is. A private or
   internal repository gets the same profile without `callout`. This keeps
-  the rule `jpr mk` applies today: branding everywhere, the rights notice
-  only on public repositories.
+  the rule the personal publishing tool applies today: branding everywhere,
+  the rights notice only on public repositories.
 - **Isolation:** each target is cloned fresh and shallow into a temporary
   directory. The script never touches a local working clone.
 - **Modes:** the default prints what would change and writes nothing.
@@ -236,7 +236,7 @@ Written red then green.
 | Both `test_render_pdf.py` suites | With a fake converter: no profile gives today's exact argument list, an applicable profile appends the arguments, a failed condition does not, an invalid profile exits 1 and leaves an existing PDF untouched. |
 | `agent-skills/tests/review-skills` | Drift between the two `pdf_profile.py` copies. The existing coupling and self-containment rules still pass for `review-prep`. |
 | `agent-skills/review-pdf-profile/tests` | Target selection and exclusions, the public and private variants, dry run, `--check`, an in-sync target producing no commit, and a rejected push, against local bare repositories and a fake `gh`. |
-| Manual end to end | Render one real walkthrough in this repository with each skill and compare its pages against the PDF `jpr mk` produces for the same Markdown. Render once with a non-matching Git email and confirm a plain PDF. |
+| Manual end to end | Render one real walkthrough in this repository with each skill and compare its pages against the PDF the personal publishing tool produces for the same Markdown. Render once with a non-matching Git email and confirm a plain PDF. |
 
 ## Rollout
 
@@ -244,33 +244,19 @@ Written red then green.
    the fan-out script on `develop`.
 2. Run `review-profile:sync` as a dry run, review the list, then run it with
    `--push`. This pushes to the default branch of 13 repositories. A push to
-   `avandar-website` may start a deploy that changes nothing visible.
-3. Hand off the `jpr mk` change.
+   a repository that deploys from its default branch may start a deploy that
+   changes nothing visible.
+3. Remove the branding step from the personal publishing tool (A6).
 
 Branding appears in a repository only once the skills installed on that
 machine are updated to a version that contains this feature. Until then a
 committed profile is inert.
 
-## Handoff: `jpr mk`
-
-Not part of this repository's implementation plan. When steps 1 and 2 are
-done, an Antigravity agent on `gemini-4-neon-xhigh` is dispatched through
-Orca in `jpsyx-configs` with this scope:
-
-- Remove the Avandar branding, the rights notice, the repository policy
-  lookup that exists only to choose them, and the artwork that only they use.
-- Upload the PDF the skill already rendered, looking in `.difit/pdfs/` first.
-  Render plain Markdown only when no PDF exists.
-- Refresh the globally installed `diff-review` and `review-prep` skills so
-  every repository on the machine renders with profile support.
-- Update that repository's docs and tests, merge to `main`, push, and run
-  `jpsyx update`.
-
 ## Risks
 
 | Risk | Handling |
 | --- | --- |
-| A window where walkthroughs publish unbranded | The `jpr mk` change is dispatched only after the skills and profiles have shipped. |
+| A window where walkthroughs publish unbranded | The personal publishing tool changes only after the skills and profiles have shipped. |
 | The artwork becomes public | Accepted in A3. The logo already appears in PDFs attached to public pull requests. The README carries the rights note. |
 | A Git email is easy to change | The condition chooses a default format. It is not access control and the docs say so. |
 | An artwork or notice change needs every repository updated | One rerun of `review-profile:sync --push`. |

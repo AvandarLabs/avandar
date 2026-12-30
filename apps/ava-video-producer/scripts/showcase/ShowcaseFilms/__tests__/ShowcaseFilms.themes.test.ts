@@ -4,7 +4,17 @@ import { prop } from "@avandar/utils";
 import { ContinuityThemePlans } from "../../../../src/continuity/ContinuityThemePlans/ContinuityThemePlans";
 import { DRAFT_THEME_ID } from "../../../../src/videoTheme/makeDraftThemeTargetFromLibrary/makeDraftThemeTargetFromLibrary";
 import { VideoThemeSnapshots } from "../../../../src/videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import { withThemesDirectoryCopy } from "../../__tests__/withThemesDirectoryCopy";
 import { ShowcaseFilms } from "../ShowcaseFilms";
+import type { VideoThemeDocument } from "../../../../src/videoTheme/videoTheme.types";
+
+/** A saved theme that only this file's copies of `themes/` hold. */
+const SAVED_ONLY_THEME: VideoThemeDocument = {
+  schemaVersion: 1,
+  id: "saved-only-in-directory",
+  label: "Saved Only In Directory",
+  extends: "classic",
+};
 
 test("explainer caption selection preserves the overlap-aware film duration", async () => {
   const film = await ShowcaseFilms.load({
@@ -193,3 +203,31 @@ async function _getCameraPresetFilmFixtures(): Promise<
   });
   return { original, adjusted };
 }
+
+test("a stock film resolves a saved theme from the themes directory it is given", async () => {
+  await withThemesDirectoryCopy({
+    document: SAVED_ONLY_THEME,
+    action: async (themesDirectory) => {
+      const film = await ShowcaseFilms.load({
+        id: "stock-decision-fork",
+        rawOptions: { theme: { id: SAVED_ONLY_THEME.id } },
+        themesDirectory,
+      });
+      assert.equal(film.theme?.themeId, SAVED_ONLY_THEME.id);
+    },
+  });
+});
+
+test("a helper preview resolves a saved theme from the themes directory it is given", async () => {
+  await withThemesDirectoryCopy({
+    document: SAVED_ONLY_THEME,
+    action: async (themesDirectory) => {
+      const film = await ShowcaseFilms.load({
+        id: "helper-ease-out",
+        rawOptions: { theme: { id: SAVED_ONLY_THEME.id } },
+        themesDirectory,
+      });
+      assert.equal(film.theme?.themeId, SAVED_ONLY_THEME.id);
+    },
+  });
+});

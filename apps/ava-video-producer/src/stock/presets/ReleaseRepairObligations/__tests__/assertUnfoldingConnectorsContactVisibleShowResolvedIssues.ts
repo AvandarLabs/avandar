@@ -14,7 +14,7 @@ export function assertUnfoldingConnectorsContactVisibleShowResolvedIssues({
   input: Readonly<Input>;
   issueMarks: string;
 }>): void {
-  return [50, 65, 80, 89].forEach((frame) => {
+  return [66, 72, 80, 94].forEach((frame) => {
     return _assertUnfoldingConnectorsContactVisibleFrame({
       frame,
       input,

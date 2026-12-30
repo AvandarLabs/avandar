@@ -1,0 +1,5 @@
+/* Covers the stage, because every row stands at its own place on it. */
+.placedThesisTakeaway {
+  inset: 0;
+  position: absolute;
+}

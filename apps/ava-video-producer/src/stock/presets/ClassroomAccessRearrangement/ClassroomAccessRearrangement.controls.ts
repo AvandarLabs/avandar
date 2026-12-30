@@ -150,7 +150,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.classroom-access-rearrangement.controls.adaptations.help",
       message:
-        "The explicitly selected environmental changes and their callout labels. 1..3 entries; unique IDs 1..20 characters; unique kinds; labels 1..28 characters; clear-approach is required for a crowded-row opening; table and board changes are shown only when selected",
+        "The explicitly selected environmental changes and their callout labels. 1..3 entries; unique IDs 1..20 characters; unique kinds; labels 1..28 characters; clear-approach is required for a crowded-row opening; table and board change only when selected; each label appears when its own change is complete",
     },
   },
   {
@@ -185,7 +185,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.classroom-access-rearrangement.controls.activity.help",
       message:
-        "The common activity and teaching-surface text, available to the entire represented group. Label 1..28 characters; board text 1..36 characters; no diagnostic or ability labels",
+        "The common activity and teaching-surface text, available to the entire represented group. The board keeps its words and only sets them larger when large print is selected. Label 1..28 characters; board text 1..36 characters; no diagnostic or ability labels",
     },
   },
   {
@@ -214,7 +214,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.classroom-access-rearrangement.controls.resolvedLayout.help",
       message:
-        "The final common arrangement around the selected teaching surface. One of the declared values; every learner remains inside the common activity area",
+        "Where the learners end up around the table: on every side of it, or in a horseshoe that stays open toward the board. One of the declared values; every learner remains inside the common activity area",
     },
   },
   {
@@ -227,7 +227,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.classroom-access-rearrangement.controls.showApproachTrace.help",
       message:
-        "Reveal a brief line through the newly cleared floor area to the common activity. boolean; schematic path only, with no measurements or accessibility certification",
+        "Draw the way through the opened entrance that the first learner on wheels takes, or without one the first of the roster. Off leaves out only the line; the room and the learners move in the same way. boolean; schematic path only, with no measurements or accessibility certification",
     },
   },
   {
@@ -262,7 +262,7 @@ export const CONTROLS: StockControl[] = [
     help: {
       id: "motionAtlas.classroom-access-rearrangement.controls.phaseLabels.help",
       message:
-        "The two spatial arrangement labels. Each label 1..28 characters",
+        "The two spatial arrangement labels. The second one replaces the first when all furniture is at rest. Each label 1..28 characters",
     },
   },
   {

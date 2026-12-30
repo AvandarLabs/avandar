@@ -107,3 +107,23 @@ test("the camera accepts a different canvas and rejects an escaping viewport", (
     { x: 960, y: 540, zoom: 1 },
   );
 });
+
+test("a canvas size keeps its schema, and each size its own bounds", () => {
+  const small = CameraTrack.makeSchemaFromViewport({ width: 400, height: 300 });
+  assert.equal(
+    CameraTrack.makeSchemaFromViewport({ width: 400, height: 300 }),
+    small,
+  );
+  const fullView = [
+    { at: 0, x: 480, y: 300, zoom: 1 },
+    { at: 30, x: 480, y: 300, zoom: 1 },
+  ];
+  assert.equal(
+    CameraTrack.makeSchemaFromViewport().safeParse(fullView).success,
+    true,
+  );
+  assert.equal(small.safeParse(fullView).success, false);
+  assert.throws(() => {
+    return CameraTrack.makeSchemaFromViewport({ width: 0, height: 300 });
+  });
+});

@@ -1,14 +1,14 @@
 import { makeSet, propEq } from "@avandar/utils";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
-import {
-  canEditDashboard,
-  loadWorkspaceDashboardCandidates,
-} from "@/clients/dashboards/agentDashboards/agentDashboards";
+import { AgentDashboards } from "@/clients/dashboards/AgentDashboards/AgentDashboards";
 import { getDashboardAliasesFromPresetAnswer } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dashboardHistoryReferenceHelpers";
 import { getLastQuestionFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getLastQuestionFromMessages/getLastQuestionFromMessages";
 import { getAgentDashboardTargetFromOptions } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
-import type { AgentDashboardCandidate } from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
+import type {
+  AgentDashboardCandidate,
+  AgentDashboardTarget,
+} from "@/lib/agent/dataAgent/dashboards/getAgentDashboardTargetFromOptions";
 
 const workspaceDashboardsByTurn = new WeakMap<
   DataAgentTurnOptions,
@@ -51,7 +51,9 @@ function _loadWorkspaceDashboardsOnce(
   if (existing) {
     return existing;
   }
-  const loading = loadWorkspaceDashboardCandidates(turn.workspaceId);
+  const loading = AgentDashboards.loadWorkspaceDashboardCandidates(
+    turn.workspaceId,
+  );
   workspaceDashboardsByTurn.set(turn, loading);
   loading.catch(() => {
     workspaceDashboardsByTurn.delete(turn);
@@ -75,43 +77,47 @@ function _getInitialShadowedAliases(
 
 /**
  * Resolves editable targets for `addAgentDashboardBlock` and
- * `renameAgentDashboard` from the current turn only.
+ * `renameAgentDashboard` from the current turn only. Rejects when the
+ * dashboards or the user's access to them cannot be read.
  */
 export async function getDashboardTargetFromTurn(
   options: Readonly<{
     turn: DataAgentTurnOptions;
     requested: string;
+    /** A saved map only goes to a dashboard in the map's own workspace. */
+    isMap?: boolean;
   }>,
-): Promise<
-  Awaited<ReturnType<typeof getAgentDashboardTargetFromOptions>> | undefined
-> {
-  const { turn, requested } = options;
+): Promise<AgentDashboardTarget> {
+  const { turn, requested, isMap } = options;
   const pageDashboard = turn.pageContext?.dashboard;
-  try {
-    return await getAgentDashboardTargetFromOptions({
-      requested,
-      openEditorDashboardId: turn.dashboardEditor
-        ? (turn.dashboardEditor.route?.dashboardId ??
-          turn.dashboardEditor.activeDashboardId)
-        : undefined,
-      pageDashboard: pageDashboard
-        ? { id: pageDashboard.id, name: pageDashboard.name }
-        : undefined,
-      contextDashboards: _contextDashboardsOf(turn),
-      loadWorkspaceDashboards: () => {
-        return _loadWorkspaceDashboardsOnce(turn);
-      },
-      canEdit: canEditDashboard,
-      ...(turn.dashboardAliases
-        ? {
-            shadowedAliases: _getInitialShadowedAliases(turn),
-            getDashboardIdFromAlias: (normalizedAlias: string) => {
-              return turn.dashboardAliases?.activeByAlias.get(normalizedAlias);
-            },
-          }
-        : {}),
-    });
-  } catch {
-    return undefined;
-  }
+  return getAgentDashboardTargetFromOptions({
+    requested,
+    openEditorDashboardId: turn.dashboardEditor
+      ? (turn.dashboardEditor.route?.dashboardId ??
+        turn.dashboardEditor.activeDashboardId)
+      : undefined,
+    pageDashboard: pageDashboard
+      ? { id: pageDashboard.id, name: pageDashboard.name }
+      : undefined,
+    contextDashboards: _contextDashboardsOf(turn),
+    loadWorkspaceDashboards: () => {
+      return _loadWorkspaceDashboardsOnce(turn);
+    },
+    canEdit: (dashboardId) => {
+      return isMap
+        ? AgentDashboards.canEditWorkspaceDashboard({
+            workspaceId: turn.workspaceId,
+            dashboardId,
+          })
+        : AgentDashboards.canEditDashboard(dashboardId);
+    },
+    ...(turn.dashboardAliases
+      ? {
+          shadowedAliases: _getInitialShadowedAliases(turn),
+          getDashboardIdFromAlias: (normalizedAlias: string) => {
+            return turn.dashboardAliases?.activeByAlias.get(normalizedAlias);
+          },
+        }
+      : {}),
+  });
 }

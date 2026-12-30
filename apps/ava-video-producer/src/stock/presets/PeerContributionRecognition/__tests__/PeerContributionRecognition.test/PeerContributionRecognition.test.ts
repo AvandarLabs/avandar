@@ -1,11 +1,15 @@
-import { PeerContributionRecognitionTestState } from "./PeerContributionRecognitionTestState";
-
-const { render, options } = PeerContributionRecognitionTestState;
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import { registerStockPresetAssertions } from "../../../../../../tests/helpers/registerStockPresetAssertions";
 import { registerStockTextLayoutAssertions } from "../../../../../../tests/helpers/registerStockTextLayoutAssertions/registerStockTextLayoutAssertions";
+import { getStockRequestTextFitReport } from "../../../../../showcase/textFit/getStockRequestTextFitReport";
+import { BUILT_IN_VIDEO_THEMES } from "../../../../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { VideoThemeSnapshots } from "../../../../../videoTheme/VideoThemeSnapshots/VideoThemeSnapshots";
+import {
+  createGraphicTextPatch,
+  drawStock,
+} from "../../../../textFit/__tests__/ownBoxStockTextFitTestHelpers";
 import { peerContributionRecognitionContract } from "../../PeerContributionRecognition.contract";
 import {
   DEFAULT_INPUT,
@@ -16,6 +20,61 @@ import { inputSchema } from "../../PeerContributionRecognition.schema";
 import { assertCompleteContributionCaptionsClearInput as _assertCompleteContributionCaptionsClearInput } from "./assertCompleteContributionCaptionsClearInput";
 import { assertFocusMovesPointingFingertipContribution as _assertFocusMovesPointingFingertipContribution } from "./assertFocusMovesPointingFingertipContribution";
 import { assertHiddenAuthorshipStaysVisiblyIndex as _assertHiddenAuthorshipStaysVisiblyIndex } from "./assertHiddenAuthorshipStaysVisiblyIndex";
+import { PeerContributionRecognitionTestState } from "./PeerContributionRecognitionTestState";
+
+const { render, options } = PeerContributionRecognitionTestState;
+
+function _themeWithTallLines(themeId: string) {
+  return VideoThemeSnapshots.fromLibrary({
+    library: BUILT_IN_VIDEO_THEMES,
+    themeId,
+    patches: [createGraphicTextPatch({ data: { lineHeight: 2 } })],
+  });
+}
+
+test("Peer Contribution Recognition keeps Classic wrapping and checks curated acknowledgment height", () => {
+  const request = {
+    preset: "peer-contribution-recognition" as const,
+    input: {
+      ...peerContributionRecognitionContract.defaultInput,
+      acknowledgment: {
+        form: "spoken" as const,
+        text: `${"W".repeat(17)} ${"W".repeat(16)} ${"W".repeat(17)}`,
+      },
+    },
+  };
+  const classic = _themeWithTallLines("classic");
+  assert.equal(
+    getStockRequestTextFitReport({ request, theme: classic }).ok,
+    true,
+  );
+  assert.match(
+    drawStock(
+      request,
+      VideoThemeSnapshots.toSource({ snapshot: classic, overrideIds: [] }),
+      140,
+    ),
+    /data-acknowledgment-box=/u,
+  );
+  ["figtree-studio", "inter-studio"].forEach((themeId) => {
+    const theme = _themeWithTallLines(themeId);
+    const report = getStockRequestTextFitReport({ request, theme });
+    const issue = report.issues.find((item) => {
+      return (
+        item.slotId === "acknowledgment.text" &&
+        item.reason === "height-overflow"
+      );
+    });
+    assert.deepEqual(issue?.fieldPath, ["input", "acknowledgment", "text"]);
+    const source = VideoThemeSnapshots.toSource({
+      snapshot: theme,
+      overrideIds: [],
+    });
+    assert.throws(() => {
+      return drawStock(request, source, 140);
+    }, /acknowledgment\.text: (?:word|height)-overflow/u);
+  });
+});
 
 test("complete rejection fixtures reject structural and reference violations", () => {
   return invalidInputs.forEach((input) => {

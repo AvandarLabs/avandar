@@ -1,68 +1,83 @@
-import { LabelSlots } from "../../primitives/LabelSlots/LabelSlots";
-import { SketchedShape } from "../../primitives/SketchedShape";
-import { GraphicThemeHooks } from "../../theme/GraphicThemeHooks/GraphicThemeHooks";
 import { LegendScale } from "./LegendScale";
+import { PopulationLegendValue } from "./PopulationLegendValue";
+import { RateUnit } from "./RateUnit";
+import type { MapMeasure } from "./getMeasureFromFrame";
 import type { Input } from "./PopulationNormalizedMap.schema";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-type Props = { input: Input; frame: number; accent: string };
-/** The legend's captions, with the measure and range of the current view. */
-function _buildLegendLabels({
-  input,
-  isNormalized,
-  maximum,
-}: Readonly<{
+type Props = {
   input: Input;
-  isNormalized: boolean;
-  maximum: number;
-}>): ComponentProps<typeof LabelSlots>["labels"] {
+  accent: string;
+  measure: MapMeasure | undefined;
+};
+
+/** The texts that a scale shows for either measure, each in one place. */
+function _getChangingLabels({ copy, colorDomains }: Input) {
   return [
-    [input.copy.context, 40, 36, 880, 18, 2],
-    [
-      isNormalized ? input.copy.normalizedLegend : input.copy.countLegend,
-      40,
-      82,
-      880,
-      14,
-      1,
-    ],
-    [`0 – ${maximum}`, 300, 112, 620, 12, 1],
-    [input.copy.records, 40, 500, 580, 12, 1],
-    [input.copy.population, 40, 539, 580, 12, 1],
-    [input.copy.per, 660, 510, 290, 12, 3],
-    [input.periodLabel, 40, 578, 600, 12, 1],
-    [String(input.rateBase), 660, 578, 250, 14, 1],
-  ];
+    {
+      states: [
+        { text: copy.countLegend, fieldPath: ["copy", "countLegend"] },
+        {
+          text: copy.normalizedLegend,
+          fieldPath: ["copy", "normalizedLegend"],
+        },
+      ],
+      slotId: "copy.legend",
+      x: 40,
+      y: 82,
+      width: 880,
+      step: "xs",
+      bottom: 94,
+    },
+    {
+      states: [
+        {
+          text: `0 – ${colorDomains.countMaximum}`,
+          fieldPath: ["colorDomains", "countMaximum"],
+        },
+        {
+          text: `0 – ${colorDomains.normalizedMaximum}`,
+          fieldPath: ["colorDomains", "normalizedMaximum"],
+        },
+      ],
+      slotId: "legend.maximum",
+      x: 300,
+      y: 110,
+      width: 620,
+      step: "3xs",
+      bottom: 114,
+    },
+  ] as const;
 }
 
-/** The changed measure has an explicit legend and unchanged period and base. */
+/** The scale of the measure on the map. Without a measure there is none. */
 export function PopulationLegend({
   input,
-  frame,
   accent,
+  measure,
 }: Readonly<Props>): ReactNode {
-  const tokens = GraphicThemeHooks.useGraphicTokens();
-  const isNormalized = frame >= 72;
-  const maximum = isNormalized
-    ? input.colorDomains.normalizedMaximum
-    : input.colorDomains.countMaximum;
+  if (!measure) {
+    return null;
+  }
+  const isNormalized = measure.id === "normalized";
+  const { countMaximum, normalizedMaximum } = input.colorDomains;
   return (
     <g
-      data-legend-measure={isNormalized ? "normalized" : "count"}
-      data-legend-maximum={maximum}
+      data-legend-measure={measure.id}
+      data-legend-maximum={isNormalized ? normalizedMaximum : countMaximum}
+      opacity={measure.opacity}
     >
       <LegendScale accent={accent} />
-      <SketchedShape
-        shape={{ kind: "line", x1: 40, y1: 515, x2: 620, y2: 515 }}
-        profile={tokens.sketch.shape}
-        stroke={tokens.color.inactive}
-      />
-      <LabelSlots
-        labels={_buildLegendLabels({ input, isNormalized, maximum })}
-      />
-      {isNormalized ? (
-        <LabelSlots labels={[[String(input.rateBase), 40, 140, 200, 12, 1]]} />
-      ) : undefined}
+      {_getChangingLabels(input).map((label) => {
+        return (
+          <PopulationLegendValue
+            key={label.slotId}
+            isNormalized={isNormalized}
+            {...label}
+          />
+        );
+      })}
+      {isNormalized ? <RateUnit input={input} /> : undefined}
     </g>
   );
 }

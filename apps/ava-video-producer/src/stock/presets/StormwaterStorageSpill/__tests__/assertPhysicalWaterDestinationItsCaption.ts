@@ -8,6 +8,7 @@ import { type AssertPhysicalWaterDestinationItsCaptionOptions } from "./Stormwat
  * unique key.
  */
 export function assertPhysicalWaterDestinationItsCaption({
+  frame,
   caption,
   color,
   physical,
@@ -28,6 +29,7 @@ export function assertPhysicalWaterDestinationItsCaption({
             new RegExp(`<rect[^>]*data-water-pool="${destination}"[^>]*>`),
           )![0];
   _assertPhysicalWaterDestinationItsPoolOwned({
+    frame,
     pool,
     color,
     destination,

@@ -12,7 +12,7 @@ The [usage reference](../stock-motion-library.md) describes implemented transpor
 
 All animations use pure frame-driven React/SVG, the existing 180-frame / 30 fps loop, scoped SVG IDs, a fixed 960 x 600 viewBox and configurable accent/background. Collection lengths determine counts. Arrays and IDs provide the authored nodes, edges, people, stages and objects; the animation does not invent missing evidence. Boolean and enum props control the documented presentation choices. All defaults are fictional. Local maps are schematic; the globe uses recognizable geography with fictional scenario markers.
 
-The JSON companion preserves the accepted authored prop contract and approved wording clarifications: each input has a TypeScript type, default, editor control, description and constraints. This readable reference lists controls and limits for scanning. A binding example demonstrates retrieval and explicit population, not an implemented document parser. Strict runtime schemas and renderers are implemented. Document ingestion, extraction, segmentation, embeddings, indexing/ranking and automatic binding remain unimplemented.
+Each entry's description, creative direction and distinction match the `metadata.yaml` beside its preset in `src/stock/presets/`. Where the two differ, the renderer decides. The JSON companion preserves the accepted authored prop contract and approved wording clarifications: each input has a TypeScript type, default, editor control, description and constraints. This readable reference lists controls and limits for scanning. A binding example demonstrates retrieval and explicit population, not an implemented document parser. Strict runtime schemas and renderers are implemented. Document ingestion, extraction, segmentation, embeddings, indexing/ranking and automatic binding remain unimplemented.
 
 ## Index
 
@@ -173,7 +173,7 @@ The JSON companion preserves the accepted authored prop contract and approved wo
 
 **ID:** `paired-contrast`. **Collection:** General/technology. **Visual family:** Comparative reasoning.
 
-Two alternatives align around the same question, then matched attributes connect across a center divider. One authored difference receives a final underline without declaring an automatic winner.
+Two alternatives align around the same question, then matched attributes connect across a center divider. One authored difference receives a quiet focus band without declaring an automatic winner.
 
 **Creative direction:** Within six seconds, two labeled halves slide apart to reveal a shared question in the center. Matching attribute pairs enter on the same horizontal baselines, their center brackets draw simultaneously, and the nominated contrast expands into a single readable comparison band. Both alternatives remain visible during the resolved hold before the shared exit envelope.
 
@@ -218,9 +218,9 @@ Two alternatives align around the same question, then matched attributes connect
 
 **ID:** `capability-matrix`. **Collection:** General/technology. **Visual family:** Comparative reasoning.
 
-A compact table reveals explicit capability states one line at a time, then holds an authored row or column focus. Supported, unavailable, conditional, and unknown states remain visually distinct.
+A compact table shows explicit capability states one row at a time under a key to all four marks, then holds an authored row or column focus.
 
-**Creative direction:** A table skeleton and option headings settle first. A narrow horizontal rule advances through the capability rows, resolving all cells in each row together so the audience compares like with like. The final focus opens a bracket around one selected column or row while every other cell remains legible, followed by the common opaque exit.
+**Creative direction:** The caption, the empty table and the key to its marks settle first. A small tick beside the table stops at each row as the whole row appears, so the audience compares like with like and nothing crosses a word. Once the tick is gone, a frame appears around the authored row or column and changes nothing inside it.
 
 **Good for**
 
@@ -268,9 +268,9 @@ A compact table reveals explicit capability states one line at a time, then hold
 
 **ID:** `reject-and-replace`. **Collection:** General/technology. **Visual family:** Choice and revision.
 
-An initially proposed option fails a stated criterion, moves aside, and hands the same position to a selected replacement. The rejected option stays visible with its authored reason.
+An option in the selection slot fails a stated criterion. Its reason is read before it is set aside whole, and a replacement takes the same slot. Both options stay visible with their authored reasons.
 
-**Creative direction:** A proposed label settles into a central selection slot beneath a criterion. A small strike crosses its selection marker, then the option slides into a left-side rejected position as its reason appears. The replacement enters the vacated slot from the right, receives a selection bracket, and holds with its rationale and the original choice still readable before the shared fade.
+**Creative direction:** The first option stands in the selection slot under the criterion. Its marker is struck, and its status and reason are read while it stays there. It then moves whole into the bay on the left and leaves the slot empty for a moment. The replacement comes in from the right looking neutral, and is shown as selected, with its status and reason, only once it is seated. If enabled, a straight line from the criterion to the slot follows. Both cards hold until the shared fade.
 
 **Good for**
 
@@ -309,7 +309,7 @@ An initially proposed option fails a stated criterion, moves aside, and hands th
 
 One explicit decision opens into a small number of labeled alternatives. An authored choice closes the unused gates and carries one marker to the selected outcome.
 
-**Creative direction:** The decision prompt enters at the root and two to four equal branches draw outward with condition labels. A single marker pauses at the junction while the selected condition receives emphasis. The unused branch gates close gently, the marker travels down the chosen branch, and its outcome opens into a final hold while alternate outcomes remain subdued and labeled.
+**Creative direction:** The scenario, trunk, condition cards and equal outcome outlines settle first while the marker rests at the junction and every branch reads as an equal. The unused gates then close with a bar and an X on one line as the chosen condition accents. One marker follows the chosen rail beside its condition, pauses there, and lands at the port above its outcome, which accents, or first appears, for the hold.
 
 **Good for**
 
@@ -399,9 +399,9 @@ A selected approach rotates into view with a benefit on one face and a concessio
 
 **ID:** `exception-detour`. **Collection:** General/technology. **Visual family:** Conditional reasoning.
 
-A standard path meets a clearly labeled rule gate, while one named exception opens a separate route. The two outcomes stay distinct so the exception never silently changes the general rule.
+A named case follows the usual route to a gate, meets a stated exception there, and takes a detour to its own outcome. The usual route stays in place, so the exception never silently changes the general rule.
 
-**Creative direction:** The standard rule and straight destination appear first. A single labeled case approaches the gate, pauses as its exception condition opens a side latch, and follows a curved detour to the exception outcome. The standard path remains intact and visible throughout. The final hold brackets the case, condition, and special outcome before the shared exit.
+**Creative direction:** The rule and its straight route come first, with one labeled case at the start. The case stops at the gate and stays still while the exception and its condition are read beside the switch, whose latch opens along the detour. The case then draws its own trace to the exception's card. Its name waits at the gate and stands at the card once the case is there. The usual route steps back past the switch but stays whole, and its words stay readable.
 
 **Good for**
 
@@ -440,7 +440,7 @@ A standard path meets a clearly labeled rule gate, while one named exception ope
 
 A few authored premises form a visible support beneath one conclusion. The connecting language states whether they support, require, or merely suggest the conclusion.
 
-**Creative direction:** Two or three premise strips arrive separately along the lower third. Their ends extend and join into a single bridge deck, with a central connector label appearing only once the premises are readable. The conclusion rises onto that deck and holds above all visible premises. Nothing is transported through the bridge; it is an explicit visual model of an argument's support.
+**Creative direction:** Two or three premise cards arrive as equals, with what they have in common in a strip of its own under them. Once they are read, one rail grows over all of them, with a short post per premise if asked for. Only the joined rail sends up the connective, and only then does the conclusion rise off it. A suggestion is dashed and has no posts, and a requirement has brackets around the rail's ends. Nothing is transported through the bridge; it is an explicit visual model of an argument's support.
 
 **Good for**
 
@@ -455,7 +455,7 @@ A few authored premises form a visible support beneath one conclusion. The conne
 - **`relationship`** (select): Semantic relationship controlling solid, bracketed, or dashed support treatment. Bounds: One of supports, requires, or suggests; chosen explicitly by the author Default: "supports".
 - **`connectorText`** (text): Visible connective language at the bridge joint. Bounds: 1..30 characters; must agree with relationship Default: "Together, these support".
 - **`premiseHeading`** (text): Qualification above the supporting premises. Bounds: 0..42 characters Default: "Given these fictional conditions".
-- **`showIndividualSupports`** (boolean): Retain a short support line from each premise to the common deck. Bounds: boolean Default: true.
+- **`showIndividualSupports`** (boolean): Give each premise its own short post from its card up to the shared rail. Bounds: boolean Default: true.
 
 **Retrieval terms:** because, therefore, reasoning, premises, conclusion, argument, supports, logical connector, rationale.
 
@@ -463,7 +463,7 @@ A few authored premises form a visible support beneath one conclusion. The conne
 
 **Example source sentence:** The fictional room has one clear wall and everyone faces it, which supports placing the example board there.
 
-**Distinct from neighboring presets:** Unlike source-merge, premises remain separate and readable as reasons rather than moving as data into a destination. The deck and relationship text distinguish logical support from transport or aggregation.
+**Distinct from neighboring presets:** Unlike source-merge, premises remain separate and readable as reasons rather than moving as data into a destination. The rail and relationship text distinguish logical support from transport or aggregation.
 
 **Limits**
 
@@ -521,9 +521,9 @@ A broad subject remains visible while a movable frame isolates the subset under 
 
 **ID:** `qualify-apparent-conflict`. **Collection:** General/technology. **Visual family:** Tradeoffs and qualifications.
 
-Two apparently conflicting statements first face each other, then separate into explicit contexts that explain how both can apply. The qualifier is supplied by the author and stays visible in the final arrangement.
+A question stands over two empty panels. Each then shows a claim together with the context it holds in, and the panels are joined by an authored qualifier that says how both can apply.
 
-**Creative direction:** Two short claims enter on opposing horizontal tracks and stop at a central question mark. A context divider unfolds vertically, moving each claim to its own labeled region. The question mark resolves into a small joining brace with the authored qualifier below it. Both context-claim pairs hold together before the shared fade, without rewriting either claim.
+**Creative direction:** The opening question and its mark stand over two quiet, empty panels. Each claim arrives in its panel together with its own context, so neither is ever read without it. The panels move apart as whole pairs and the question mark leaves the gap, where a divider opens if one is asked for. A brace then joins both panels over the authored connector and qualifier, and the question leaves. Everything else stays in its place through the hold, and neither claim is rewritten.
 
 **Good for**
 
@@ -568,9 +568,9 @@ Two apparently conflicting statements first face each other, then separate into 
 
 **ID:** `shared-foundation`. **Collection:** General/technology. **Visual family:** Editorial connectors.
 
-Two different approaches lift to reveal one explicitly shared foundation. Their distinguishing traits remain attached, so commonality does not erase their differences.
+Two different approaches lift, and one explicitly shared foundation closes under both. It is named only once it is whole, and a support then ties each approach to it. Their distinguishing traits remain attached, so commonality does not erase their differences.
 
-**Creative direction:** Two labeled structures stand apart with their distinct traits underneath. Their lower edges rise in parallel, exposing matching fragments of a shared foundation phrase. The fragments join into one continuous base spanning both structures, then short supports reconnect each approach to it. The final hold reads as two approaches resting on the same principle before the shared exit.
+**Creative direction:** Two labeled cards come in with their distinct traits and rise to make room. Under them, two blank bordered halves of a base close their gap at the same pace, or one whole base comes up from the lower edge. Only once the base is whole do its label and the shared principle fade in, in one piece. A support in each card's color then grows from the base up to that card. The final hold reads as two approaches resting on the same principle before the shared exit.
 
 **Good for**
 
@@ -609,7 +609,7 @@ Two different approaches lift to reveal one explicitly shared foundation. Their 
 
 A local notebook continues accepting entries while its connection indicator goes quiet. Every new entry leaves a retained impression in the device's storage drawer.
 
-**Creative direction:** Within the six-second envelope, reveal a notebook held inside a device outline. At the first entry, the small connection arc gently collapses and the supplied offline caption appears; the writing strokes continue at the same cadence. Each entry presses a matching impression into a shallow local drawer directly beneath the page. Hold on the completed page and its retained impressions with the connection still unavailable, then fade both to the opaque ground without depicting data loss.
+**Creative direction:** Within the six-second envelope, reveal a notebook held inside a device outline. Before the first entry, the small connection arc gently collapses and the supplied offline caption appears; the writing strokes then continue at the same cadence. Each entry presses a matching impression into a shallow local drawer directly beneath the page. Hold on the completed page and its retained impressions with the connection still unavailable, then fade both to the opaque ground without depicting data loss.
 
 **Good for**
 
@@ -654,9 +654,9 @@ A local notebook continues accepting entries while its connection indicator goes
 
 **ID:** `journal-receipts`. **Collection:** General/technology. **Visual family:** Acknowledgment and retention.
 
-A retained journal folds open when a connection returns. Matching acknowledgments settle onto its entries while any unacknowledged entries keep their pending tabs.
+A retained journal folds open when a connection returns. Receipts leave a pocket one by one, and each docks in its own entry and closes that tab, while any unacknowledged entries keep their pending tabs.
 
-**Creative direction:** Reveal a compact accordion journal with one folded tab per pending entry. As the connection caption changes, unfold the journal just enough to expose each identifier. Authored receipt halves emerge from a separate acknowledgment pocket and register precisely against matching journal tabs; the paired tabs flatten into the page, leaving unpaired tabs raised. Hold on the visibly retained journal with only the supplied receipts closed, then fade to the shared opaque ground.
+**Creative direction:** Reveal a compact accordion journal with one folded tab per pending entry. Once the connection caption changes, unfold every entry and name it before anything leaves the pocket. Authored receipts then come out of the pocket's mouth one by one, as compact tickets that travel clear of every other entry and of each other. Each docks in the notch of the one entry it names and opens there, and only then does that entry's tab close. The pocket marks that all are out. Hold on the visibly retained journal with only the supplied receipts closed, then fade to the shared opaque ground.
 
 **Good for**
 
@@ -687,7 +687,7 @@ A retained journal folds open when a connection returns. Matching acknowledgment
 - No retransmission, conflict resolution, deduplication guarantee, or exactly-once delivery claim is implied.
 - The final state may intentionally contain pending entries. The loop reset is editorial, not a depiction of receipts being revoked.
 
-**Implementation acceptance:** Only entries with matching receipt IDs flatten their pending tabs; a missing acknowledgement leaves its tab raised without deleting the entry.
+**Implementation acceptance:** Only entries with matching receipt IDs close their pending tabs; a missing acknowledgement leaves its tab raised without deleting the entry.
 
 ## 013. A Model Inside the Device
 
@@ -695,7 +695,7 @@ A retained journal folds open when a connection returns. Matching acknowledgment
 
 A small model cartridge seats inside a device and transforms supplied input into an authored response without crossing the device outline. The casing remains the explicit boundary of the illustrated computation.
 
-**Creative direction:** Open on a fixed device cutaway with an empty cartridge socket. Seat a compact labeled model cartridge in the socket, then let a narrow fold of input text enter the device's internal writing area. A single restrained ripple crosses the cartridge face and the supplied response unfurls beneath the input, entirely inside the casing. Hold the device, model, and result together with a supplied boundary caption; fade out through the six-second opaque envelope.
+**Creative direction:** Open on a fixed device cutaway with an empty cartridge socket. Seat a compact labeled model cartridge in it, then fade in the whole supplied instruction on its card. A single restrained pulse leaves the instruction's port, climbs the side gutter to the model, scans it along a rule under its name, and comes down the other gutter to the response's port. Only then does the response's border open there, and its label and lines fade in together, entirely inside the casing. Hold the device, model, route, and result together with a supplied boundary caption; fade out through the six-second opaque envelope.
 
 **Good for**
 
@@ -790,9 +790,9 @@ A local document stays intact behind a boundary while copies of explicitly selec
 
 **ID:** `sealed-handoff`. **Collection:** General/technology. **Visual family:** Concealment and reveal.
 
-An open brief folds into an opaque envelope, moves to its named recipient, and opens only at the authored reveal point. The address remains visible while the contents are covered.
+An open brief slides into its envelope and every flap folds shut over it. The closed envelope travels to the recipient's tray with only its address showing, and opens there only if the recipient may open it.
 
-**Creative direction:** Begin with a short open brief resting over an unfolded envelope. Fold the lower and side flaps over the brief, then lower the final flap so the contents are fully occluded rather than faded. Move the closed envelope along one shallow hand-carried arc to a recipient tray. If the configured reveal rule is recipient, peel the flap open only after the envelope settles; otherwise hold it sealed. Resolve on the authored final state before the seam-safe fade.
+**Creative direction:** Begin with a short open brief on an unfolded envelope and a landing mark on the recipient's tray. Slide the sheet in, then fold the lower, side and top flaps over it, so the contents are covered rather than faded and show only in the opening that is left. Print the address once the envelope is closed, and carry it along one shallow arc onto the tray. If the reveal rule is recipient, unfold the flaps only after the envelope has rested on the tray; otherwise hold it sealed. Resolve on the authored final state before the seam-safe fade.
 
 **Good for**
 
@@ -925,9 +925,9 @@ Independent work ribbons reach a shared readiness latch. Completed branches rele
 
 **ID:** `contribution-weave`. **Collection:** General/technology. **Visual family:** Interlocking contributions.
 
-Named contributions become a woven surface while keeping their own visible thread patterns. Their interdependence is shown by alternating over-and-under crossings rather than convergence into a hub.
+Alternating edges and small breaks in the lower bands make each crossing readable, even when the fills match.
 
-**Creative direction:** Reveal a small loom frame with two or three vertical bands and the same bounded set of horizontal shuttles. Tension the vertical contributions first; sweep each horizontal shuttle once through an alternating over-under mask so the crossing pattern visibly locks together. Keep a short labeled end of every contributor's band outside the frame. Hold the finished fabric with all identities still traceable, then fade the complete textile within the six-second envelope.
+**Creative direction:** Tension the vertical bands, then sweep one horizontal band at a time. Two edges follow the upper band across each crossing while the lower band breaks at its edges. Reveal the authored result after the final pass.
 
 **Good for**
 
@@ -942,7 +942,7 @@ Named contributions become a woven surface while keeping their own visible threa
 - **`warp`** (collection): Vertical contributions fixed to the loom. Each item owns exactly one band and one visible labeled end. Bounds: 2..3 items; unique IDs across warp and weft <= 16 characters; labels 1..24 characters; pattern is solid, stripe, or dot Default: 2 authored items.
 - **`weft`** (collection): Horizontal contributions woven in array order. Each item owns one shuttle pass and one final band. Bounds: 2..3 items; unique IDs across warp and weft <= 16 characters; labels 1..24 characters; pattern is solid, stripe, or dot Default: 2 authored items.
 - **`copy`** (object): The collective result label and example annotation. Bounds: Each string 1..34 characters Default: Structured example: result, example.
-- **`weaveStart`** (select): Choose the first crossing pattern; subsequent crossings alternate consistently without changing contributor roles. Bounds: One of over-first, under-first Default: "over-first".
+- **`weaveStart`** (select): Choose which band sits on top at the first crossing. Every intersection alternates from that choice. Bounds: One of over-first, under-first Default: "over-first".
 - **`showContributorEnds`** (boolean): Retain the outer band ends so a viewer can trace each contribution into the fabric. Bounds: boolean Default: true.
 - **`showLabels`** (boolean): Show all contribution names, result text, and the example annotation. Bounds: boolean Default: true.
 
@@ -969,9 +969,9 @@ Named contributions become a woven surface while keeping their own visible threa
 
 **ID:** `expiring-lease`. **Collection:** General/technology. **Visual family:** Temporary ownership.
 
-A single permission token temporarily occupies one participant's socket while its authored lifetime runs down. When the lease ends, the token returns to neutral custody before another participant can hold it.
+A single token travels from a neutral pool to the holder, counts down there, and returns to the pool when its lease expires.
 
-**Creative direction:** Reveal a neutral permission dock and a short arc of participant sockets. Seat the one token in the chosen holder's socket while all other sockets remain empty. A finite segmented collar around that socket drains in evenly spaced editorial beats; when it empties, the socket opens and the token retracts to the neutral dock. Hold the unassigned token and the prior holder's empty socket, making expiration different from a direct handoff, then fade to the opaque ground.
+**Creative direction:** Show the token in the pool before it travels to the chosen socket. Contact activates the ring and collar. On expiry the active paint clears and the token returns to the pool. Reveal the unassigned caption only after the token docks.
 
 **Good for**
 
@@ -982,10 +982,10 @@ A single permission token temporarily occupies one participant's socket while it
 **Editable props**
 
 - **`participants`** (collection): Participant sockets arranged around the neutral dock, each showing whether it holds the single token. Bounds: 2..4 participants; unique IDs <= 16 characters; labels 1..24 characters Default: 3 authored items.
-- **`holderId`** (select): The participant who holds the token before expiry. No successor is inferred. Bounds: Must equal one participant id Default: "editor-a".
+- **`holderId`** (select): The participant whose socket receives the token from the pool at contact. No successor is inferred. Bounds: Must equal one participant id Default: "editor-a".
 - **`permissionLabel`** (text): The particular permission represented by the single token. Bounds: 1..30 characters Default: "Example editing lease".
 - **`lifetime`** (object): The supplied illustrative lease length. The collar uses one segment per unit and the scene compresses the entire lifetime into its main beat. Bounds: value integer 1..8; unit 1..20 characters; explicitly author the unit, never infer seconds from playback Default: Structured example: value, unit.
-- **`copy`** (object): All neutral-dock, possession, expiry, and example captions. Bounds: Each string 1..32 characters Default: Structured example: dock, held, expired, unassigned, example.
+- **`copy`** (object): Supply the dock, possession, expiry and example captions. The unassigned caption appears at pool contact. Bounds: Each string 1..32 characters Default: Structured example: dock, held, expired, unassigned, example.
 - **`showLifetime`** (boolean): Show the collar and supplied lifetime. When hidden, the authored expiry still returns the token but makes no quantity visible. Bounds: boolean Default: true.
 - **`showLabels`** (boolean): Show participant, permission, lifetime, and state text. Bounds: boolean Default: true.
 
@@ -1009,9 +1009,9 @@ A single permission token temporarily occupies one participant's socket while it
 
 **ID:** `dashboard-slot-assembly`. **Collection:** General/technology. **Visual family:** Spatial composition.
 
-Loose information panels reshape and dock into a deliberately composed dashboard. The motion explains how a chosen layout gives several views a shared reading order.
+Widgets expand within reserved dashboard slots, establishing a featured view and its supporting context.
 
-**Creative direction:** Frames 12-40 establish supplied widgets as differently sized panels and an empty dashboard outline. During frames 40-64, the featured panel docks while supporting panels resize and stage clear of it. During frames 64-112, supporting panels dock in staggered order with fixed-size text; frame 88 witnesses this final-docking stage. Grid guides extend from the featured edges, a shared scope strip settles across the board, guides withdraw, and the completed composition holds through frame 166 before the opaque exit.
+**Creative direction:** Establish compact widgets inside their reserved places and leave room for shared scope. Fill the scope strip at frame 44 as the featured panel expands. Its outline lands at frame 72, then supports expand in order. Text stays at a fixed size.
 
 **Good for**
 
@@ -1027,7 +1027,7 @@ Loose information panels reshape and dock into a deliberately composed dashboard
 - **`widgets`** (collection): Panel content and number of visible panels. Value panels use one line, lists use separate rows, and notes use wrapped text. Bounds: 2..4 widgets; unique IDs <= 20 characters; titles <= 28 characters; 1..3 lines per widget, each <= 38 characters; value kind requires exactly one line Default: 3 authored items.
 - **`featuredWidgetId`** (select): Widget occupying the large slot. Bounds: Must reference exactly one widget ID Default: "stock".
 - **`layout`** (select): Final dashboard geometry and docking order. Bounds: One of the declared values; all widgets receive one non-overlapping slot Default: "feature-left".
-- **`scopeLabel`** (text): Editable shared context strip above all panels. Bounds: 0..36 characters; empty hides the strip Default: "Demo workspace".
+- **`scopeLabel`** (text): Shared context that appears in the reserved strip as the featured widget expands. Bounds: 0..36 characters; empty hides the strip Default: "Demo workspace".
 - **`showGuides`** (boolean): Display temporary alignment guides while panels dock. Bounds: boolean Default: true.
 
 **Retrieval terms:** dashboard, assemble, layout, widgets, overview, arrange panels, compose views, information hierarchy, analysis to dashboard, reusable view, dashboard blocks.
@@ -1054,9 +1054,9 @@ Loose information panels reshape and dock into a deliberately composed dashboard
 
 **ID:** `report-page-bind`. **Collection:** General/technology. **Visual family:** Document transformation.
 
-Analysis excerpts flow into a paginated document, then gather into a compact report at a named handoff destination. The source order stays visible through the transformation.
+Loose analysis excerpts gather under one report header, bind into a single document in their supplied order, and drop together into a named handoff tray that closes on them and stays occupied.
 
-**Creative direction:** Frames 12-38 present two or three source excerpts on a work surface. Between frames 38-104, paper margins extend around the excerpts, each excerpt takes its own page, and a title strip becomes the first page header. The pages slide into an offset bound stack beside a destination tray during frames 104-136. Hold the report and destination label through frame 166, then exit to the shared ground.
+**Creative direction:** Frame 12 opens with the report header above an empty dashed frame, and two or three source excerpts land loose and offset inside it from frame 22. During frames 43-73 the excerpts slide under the header in source order while header and paper widen to one report, a single stepped stack or an aligned spread, and page numbers follow by frame 80. An open, empty destination tray appears below at frame 81. From frame 91 the bound report drops into its opening as one object, with a gap still showing below it. It touches down at frame 132, when the tray's lip closes over its foot and lights once. Hold the occupied tray through frame 167, then exit to the shared ground.
 
 **Good for**
 
@@ -1100,9 +1100,9 @@ Analysis excerpts flow into a paginated document, then gather into a compact rep
 
 **ID:** `cell-normalization`. **Collection:** General/technology. **Visual family:** In-place transformation.
 
-A stable table exposes small inconsistencies, then replaces only the authored changed characters. Original values remain available as a compact comparison rail.
+Compare each authored original with a prepared value. Changed rows highlight the affected characters before swapping the intact value.
 
-**Creative direction:** Frames 12-40 reveal the table with before values and optional visible whitespace marks. During frames 40-112, changed cells receive narrow edit brackets; extra-space marks contract and changed glyphs crossfade into their supplied replacements without moving the rows. A thin original-value rail unfolds alongside the cleaned column. Hold both states through frame 166, then fade to the opaque ground.
+**Creative direction:** Reveal original values and an optional key for painted whitespace. Establish retained originals, switch the active heading at frame 60, then cue and replace each changed row in order. Hold both values with their status notes.
 
 **Good for**
 
@@ -1117,7 +1117,7 @@ A stable table exposes small inconsistencies, then replaces only the authored ch
 - **`title`** (text): Heading identifying the illustrated cleanup. Bounds: 1..46 characters Default: "Fictional location cleanup".
 - **`rows`** (collection): Explicit original and replacement values, plus the explanation displayed beside each row. Bounds: 2..5 rows; unique IDs <= 16 characters; before and after <= 24 characters; editLabel <= 28 characters; preserve supplied whitespace Default: 3 authored items.
 - **`columnLabels`** (object): All table and comparison-rail headings. Bounds: Each label 1..22 characters Default: Structured example: original, result, change.
-- **`showWhitespace`** (boolean): Render whitespace as small marks before normalization so trimming is visible. Bounds: boolean; marks are visual only and do not change string contents Default: true.
+- **`showWhitespace`** (boolean): Show whitespace marks with a key for the marks used by the supplied values. Bounds: boolean; marks are visual only and do not change string contents Default: true.
 - **`comparison`** (select): Placement of the retained original values. Bounds: One of the declared values Default: "side-rail".
 - **`showEditLabels`** (boolean): Show the authored explanation of each replacement. Bounds: boolean Default: true.
 
@@ -1146,9 +1146,9 @@ A stable table exposes small inconsistencies, then replaces only the authored ch
 
 **ID:** `chart-focus-edit`. **Collection:** General/technology. **Visual family:** Editorial attention.
 
-An already complete chart sheds visual clutter and brings a selected category into focus while every supplied value and the common scale remain unchanged.
+A complete chart becomes easier to read. Its names and values move to their bars, then the other bars soften and a pointer names the selected category. Every bar and the common scale stay as they are.
 
-**Creative direction:** Frames 12-40 show the complete bars, labels, and a light plotting grid. Between frames 40-112, minor grid lines recede, label tabs move to direct reading positions when requested, and nonfocused marks soften without changing length. A small context heading settles beside the selected mark. Hold the cleaner chart through frame 166 before the standard exit.
+**Creative direction:** The whole chart comes in with the standard entrance and is complete on frame 12. Frames 12-45 show it under the first heading, with names in an outer lane and values in a rail on the right. In frames 46-72, unless the treatment is focus, names move sideways to the zero line and values to the ends of their bars, while the minor grid lines step back. From frame 73 the second heading takes the place of the first. Unless the treatment is direct-labels, the other bars soften until frame 106 and a pointer with the category's name stands over the selected bar. Bars, zero line and maximum never move, and names and values never soften. Hold from frame 107 to the standard exit.
 
 **Good for**
 
@@ -1190,7 +1190,7 @@ An already complete chart sheds visual clutter and brings a selected category in
 
 A new operation is fitted into the middle of an existing processing sequence. The sequence physically makes room, reconnects, and presents an authored input/output example.
 
-**Creative direction:** Frames 12-38 establish the existing strip of operations with the new module parked above its future position. During frames 38-98, the strip separates at that position, later modules move aside, and the inserted module slides down into the open gap. End joints close across the new module. A small before/after preview opens below the insertion during frames 98-132 and holds with the recomposed strip until the exit envelope.
+**Creative direction:** The original chain comes in connected from frame 12. From frame 23 the new card stands above its joint with the edit named beside it, and only that joint takes the accent. The gap opens from frame 39 around the outline of the landing place, which stays until the card fills it, while every other joint stays attached to its moving cards. The new card comes down from frame 64 and lands on frame 86, the frame both new joints attach. The caption leaves by frame 94, then the authored before/after preview opens during frames 95-116 with both values on one edge, and holds until the exit envelope.
 
 **Good for**
 
@@ -1228,9 +1228,9 @@ A new operation is fitted into the middle of an existing processing sequence. Th
 
 **ID:** `provenance-peelback`. **Collection:** General/technology. **Visual family:** Layered evidence.
 
-A summary statement lifts like a transparent sheet to expose the source excerpts beneath it. One cited passage is aligned with the statement so its origin can be inspected without a network diagram.
+A claim stands in front of a stack of source sheets. The sheets come out from under it, and one line ties the claim to the cited passage in the selected source, so its origin can be inspected without a network diagram.
 
-**Creative direction:** Frames 12-40 hold a summary strip resting over a short stack of source sheets. During frames 40-104, the summary lifts in place and the source sheets fan out with their text kept upright. The selected source rises, its excerpt receives a narrow underline, and a citation tab aligns with the summary edge. Hold the statement and source passage side by side through frame 166, then return to the opaque ground.
+**Creative direction:** Frames 12-37 stack blank source sheets behind the claim, which carries a quiet citation mark. During frames 38-78 the selected sheet moves out to the right and the others go below, tilted when the arrangement is a fan. Only then do words show. The selected heading, locator and excerpt come in from frame 79, then a link runs from the claim to the sheet and the excerpt is underlined by frame 99. The other sources show their words from frame 100 while the selected sheet and the citation mark take the accent together. Hold from frame 112 through the exit envelope.
 
 **Good for**
 
@@ -1320,7 +1320,7 @@ Two small tables align on equal keys and zip their matched rows together. Unmatc
 
 **Reviewed implementation clarifications:**
 
-- Exact raw data in leftRows[].key, leftRows[].value, rightRows[].key and rightRows[].value uses fixed 12px LiteralDataText. Whole-grapheme whitespace is presented with amber underlined marks: space ·, tab ⇥, line break ↵, carriage return ␍ and fallback ␣. Authored literal marker glyphs remain unmarked text. Raw input, accessible text, data attributes, equality and bounds are unchanged. This is presentation, not normalization.
+- Exact raw data in leftRows[].key, leftRows[].value, rightRows[].key and rightRows[].value uses LiteralDataText at the theme's data size (12px in classic). Whole-grapheme whitespace is presented with amber underlined marks: space ·, tab ⇥, line break ↵, carriage return ␍ and fallback ␣. Authored literal marker glyphs remain unmarked text. Raw input, accessible text, data attributes, equality and bounds are unchanged. This is presentation, not normalization.
 
 
 ## 027. Reconcile conflicting values
@@ -1329,7 +1329,7 @@ Two small tables align on equal keys and zip their matched rows together. Unmatc
 
 Alternative values for the same record remain visible while explicit per-field choices build a reconciled result. Unresolved fields stay open instead of receiving an automatic answer.
 
-**Creative direction:** Frames 12-42 show one record with parallel source columns. Between frames 42-112, authored choice rails move toward the selected source for each resolved field, lifting that value into the result column. An unresolved field keeps both alternatives separated by a review bracket. Rejected alternatives remain in a quieter side ledger when enabled. Hold resolved and unresolved fields together through frame 166 before exiting.
+**Creative direction:** Frames 12-41 show two equal values for every field, with no accent on either. From frame 42 the resolved rows are decided 6 frames apart, each with an accent on the chosen card and its result text, and a neutral brace asks for a review of the open rows. On a rail the chosen card then slides to the left place in front of the other one during frames 63-103. A selection bracket leaves every card in its column. A hidden alternative leaves its place empty. Hold from frame 104 through the exit envelope.
 
 **Good for**
 
@@ -1365,16 +1365,16 @@ Alternative values for the same record remain visible while explicit per-field c
 
 **Reviewed implementation clarifications:**
 
-- Exact raw data in fields[].candidates[].value uses fixed 12px LiteralDataText. Whole-grapheme whitespace is presented with amber underlined marks: space ·, tab ⇥, line break ↵, carriage return ␍ and fallback ␣. Authored literal marker glyphs remain unmarked text. Raw input, accessible text, data attributes, equality and bounds are unchanged. This is presentation, not normalization.
+- Exact raw data in fields[].candidates[].value uses LiteralDataText at the theme's data size (12px in classic), up to 14px. Whole-grapheme whitespace is presented with amber underlined marks: space ·, tab ⇥, line break ↵, carriage return ␍ and fallback ␣. Authored literal marker glyphs remain unmarked text. Raw input, accessible text, data attributes, equality and bounds are unchanged. This is presentation, not normalization.
 
 
 ## 028. Drill into a selected group
 
 **ID:** `nested-drilldown-window`. **Collection:** General/technology. **Visual family:** Nested focus.
 
-Nested selection windows isolate a group and then a subgroup while retaining the parent context. The remaining record tiles expand into readable detail without changing membership.
+A window opens around one group of records and then around one of its subgroups. The records that stay are the same cards all the way, and at the end each of them tells the value it was chosen by.
 
-**Creative direction:** Frames 12-40 show record slips organized by the first supplied dimension. A window outlines the first selected group, and other groups recede into a parent strip. For a two-element selectionPath, frames 74-118 open second-dimension compartments and isolate the supplied subgroup. For a one-element path, omit that second selection and move the first group directly into the detail region. Retain exactly the supplied selections in the breadcrumb, hold through frame 166, then use the shared opaque exit.
+**Creative direction:** Frames 12-39 show every record as a card in the compartment of its first group, and the path names only its root. From frame 39 a window marks the chosen group. The other groups leave in their own place, and only then do the cards that stay move into the boxes of their subgroups, first sideways and then up or down. On frame 66 the group enters the path. For a two-element selectionPath a second window marks the chosen subgroup from frame 79, the rest leaves from frame 91, and on frame 124 the subgroup enters the path while each card tells it under its name. A one-element path is finished on frame 66 and shows nothing of the second dimension. No card ever crosses a card, a head or a window. With context on, the heads of all groups stay in a quiet row above the window. Hold through frame 166, then use the shared opaque exit.
 
 **Good for**
 
@@ -1405,13 +1405,13 @@ Nested selection windows isolate a group and then a subgroup while retaining the
 - Every slip denotes one supplied record; visible totals, if shown, must derive from records and exact-prefix matching.
 - No geographical shape or location precision is implied by area names.
 - At most two selection levels fit the six-second cycle.
-- Record text is re-laid out at a fixed font size rather than enlarged with a camera scale.
+- Record names keep their size and their line breaks from the first frame to the last. They are never enlarged with a camera scale.
 
 **Implementation acceptance:** The visible detail records satisfy every selected dimension in selectionPath; the breadcrumb preserves the parent context and excluded records are not counted as details. A one-element path produces one selection and one breadcrumb level, with no invented subgroup.
 
 **Reviewed implementation clarifications:**
 
-- Exact raw data in records[].groups[] and selectionPath[] uses fixed 12px LiteralDataText. Whole-grapheme whitespace is presented with amber underlined marks: space ·, tab ⇥, line break ↵, carriage return ␍ and fallback ␣. Authored literal marker glyphs remain unmarked text. Raw input, accessible text, data attributes, equality and bounds are unchanged. This is presentation, not normalization.
+- Exact raw data in records[].groups[] and selectionPath[] uses LiteralDataText at the theme's data size (12px in classic), up to 14px and smaller where the longest name needs it. Whole-grapheme whitespace is presented with amber underlined marks: space ·, tab ⇥, line break ↵, carriage return ␍ and fallback ␣. Authored literal marker glyphs remain unmarked text. Raw input, accessible text, data attributes, equality and bounds are unchanged. This is presentation, not normalization.
 
 
 ## 029. Review duplicate candidates
@@ -1420,7 +1420,7 @@ Nested selection windows isolate a group and then a subgroup while retaining the
 
 Records already designated as possible duplicates align on a comparison field, then fold behind an explicitly retained record. Candidate groups without a choice stay fanned open for review.
 
-**Creative direction:** Frames 12-42 show candidate slips separated within authored group brackets. During frames 42-100, each group aligns its comparison values along one shared ruler, making the repeated detail visible. Where a retained record is supplied, the other slips fold into an offset stack behind it while their ID tabs remain available; an unresolved group stays open. Hold the retained record and unresolved group through frame 166, then exit.
+**Creative direction:** Frames 12-42 show equal candidate slips within authored group brackets and line up their comparison values, in a column for an offset stack and on low stairs for a comparison pair. During frames 43-70 a line joins the values of each group, from its first slip to its last one. At frame 71 the authored outcome shows at once. The retained slip takes the accent and its role and comes to the front. The other slips fold into an offset stack behind it while their ID tabs remain available, or every slip of a comparison pair gets its role under it and comes down into one level row by frame 105. An unresolved group stays open. From frame 106 the alternatives have their name on the first edge in sight. Hold through frame 166, then exit.
 
 **Good for**
 
@@ -1457,7 +1457,7 @@ Records already designated as possible duplicates align on a comparison field, t
 
 **Reviewed implementation clarifications:**
 
-- Exact raw data in groups[].records[].comparisonValue and, when showRecordIds is true, groups[].records[].id uses fixed 12px LiteralDataText. Whole-grapheme whitespace is presented with amber underlined marks: space ·, tab ⇥, line break ↵, carriage return ␍ and fallback ␣. Authored literal marker glyphs remain unmarked text. Raw input, accessible text, data attributes, equality and bounds are unchanged. This is presentation, not normalization.
+- Exact raw data in groups[].records[].comparisonValue and, when showRecordIds is true, groups[].records[].id uses LiteralDataText at the theme's data size (12px in classic), up to 13px. Whole-grapheme whitespace is presented with amber underlined marks: space ·, tab ⇥, line break ↵, carriage return ␍ and fallback ␣. Authored literal marker glyphs remain unmarked text. Raw input, accessible text, data attributes, equality and bounds are unchanged. This is presentation, not normalization.
 
 
 ## 030. Relieve the bottleneck
@@ -1586,9 +1586,9 @@ A first lookup finds an empty cache and retrieves a result from its origin. A re
 
 **ID:** `revision-restore`. **Collection:** General/technology. **Visual family:** History and recovery.
 
-A chosen earlier version returns as an aligned impression over the current document. Current content changes while every saved version remains visible on the history rail.
+A chosen earlier version's outline leaves its saved card and closes around the current document. The whole document then changes to that version in one step, while every saved version stays in the history.
 
-**Creative direction:** Reveal the current artifact and two to four labeled saved impressions. Select the authored earlier revision, lift its impression from the optional local drawer, and align it over the current document without moving historical snapshots. Between frames 78..126 replace changed lines in place and clear their change notches. Hold the restored document and complete history through frame 167, then fade to ground.
+**Creative direction:** Show the current document above two to four saved versions, in a drawer or in a recess in the margin. From frame 44 the chosen version's outline leaves its card, runs up beside the history heading and closes around the document by frame 90. It carries no copy and crosses none. On frame 91 every line and the status label switch together and a mark lights up beside each changed line, so the document never mixes two versions. The saved cards never move. Hold the restored document, its outline, the marks and the complete history through frame 167, then fade to ground.
 
 **Good for**
 
@@ -1606,7 +1606,7 @@ A chosen earlier version returns as an aligned impression over the current docum
 - **`artifactLabel`** (text): Names the current artifact above the history rail. Bounds: 1..24 characters Default: "Sample notes".
 - **`statusLabels`** (object): Supplies the labels for the initial state, restored state, and retained history. Bounds: All three keys required; each label 1..28 characters Default: Structured example: current, restored, history.
 - **`showVersionLabels`** (boolean): Displays the supplied labels beneath saved snapshots. Bounds: boolean Default: true.
-- **`showChangedLines`** (boolean): Briefly marks current line positions whose text differs from the restored snapshot. Bounds: boolean; line comparisons are positional, not a semantic text diff Default: true.
+- **`showChangedLines`** (boolean): Marks the line positions that the restore changed, from the moment the lines change until the end. Bounds: boolean; line comparisons are positional, not a semantic text diff Default: true.
 - **`showStorageDrawer`** (boolean): Show the local drawer around the stored impression. When false, keep the stored impression in a labeled margin recess. Bounds: boolean Default: true.
 - **`surface`** (select): Use a paper page or writing slate while preserving the same stored-impression restoration action. Bounds: One of page, slate Default: "page".
 
@@ -1616,7 +1616,7 @@ A chosen earlier version returns as an aligned impression over the current docum
 
 **Example source sentence:** In fictional sample notes, restoring Draft A brings back its open questions while Drafts B and C remain in saved history.
 
-**Distinct from neighboring presets:** One restoration preset combines a local checkpoint impression with a selectable history. Unlike status-cycle, content is reverted; unlike a destructive rewind, later saved versions stay on the rail.
+**Distinct from neighboring presets:** One restoration preset combines a local checkpoint with a selectable history. Unlike status-cycle, content is reverted; unlike a destructive rewind, later saved versions stay on the rail.
 
 **Limits**
 
@@ -1627,7 +1627,7 @@ A chosen earlier version returns as an aligned impression over the current docum
 - Later values are deliberately replaced in the final state. The scene must not imply that unsaved edits are also recovered.
 - The checkpoint is an authored example, not evidence of an actual backup, tested recovery process, version history, or guaranteed data durability.
 
-**Implementation acceptance:** Current contents equal the selected earlier revision after restoration while all later historical snapshots still exist; changed-line marks clear after replacement.
+**Implementation acceptance:** Current contents equal the selected earlier revision after restoration while all later historical snapshots still exist; changed-line marks appear with the restored lines and stay until the end.
 
 ## 034. Let the buffer absorb a delay
 
@@ -1712,9 +1712,9 @@ Individual items wait together inside a forming batch boundary. Once every item 
 
 **ID:** `feedback-refinement`. **Collection:** General/technology. **Visual family:** Iterative work.
 
-A short draft travels to a reviewer and returns with an attached note. The author changes the draft in response and sends the revised version back for the supplied closing outcome.
+A short draft travels to a reviewer and comes back with an attached note. The author changes the draft once it is back and, after a single round, sends the revised version on for the supplied closing outcome.
 
-**Creative direction:** Frames 12..32 establish an author station, a reviewer station, and one readable draft between them. During 32..62, the draft crosses to the reviewer and an authored feedback tab attaches to its edge. During 62..94, it returns with that tab visibly tethered to the draft, and the draft text wipes into the supplied revised wording. During 94..132, the revised draft crosses back along the same route; the feedback tab detaches into a small review trail and the closing outcome settles beside the draft. For two supplied rounds, divide frames 32..144 evenly between their paired return trips. Hold the final draft through 168, then exit. The object changes between trips rather than merely retrying the same operation.
+**Creative direction:** Frames 12..32 establish an author station, a reviewer station, and one readable draft at the author. With one round, the draft leaves on 32 and reaches the reviewer on 62, where its note is readable. It returns unchanged with the note hanging from it. On 94 it is back and its whole copy becomes the supplied revision in one frame, marked in the accent for a moment. The note goes to its own slot in the review trail, or fades out without one, while the revised draft crosses to the reviewer. It docks on 132 and the closing outcome appears under it, readable by 144. With two rounds, the draft reaches the reviewer on 52 and 108 and changes at the author on 88 and 144, where it stays with the closing outcome under it, readable by 156. Hold the final draft until the loop fades. The object changes between trips rather than merely retrying the same operation.
 
 **Good for**
 
@@ -1759,9 +1759,9 @@ A short draft travels to a reviewer and returns with an attached note. The autho
 
 **ID:** `work-decomposition`. **Collection:** General/technology. **Visual family:** Work structure.
 
-A single block representing an undertaking is cut into a bounded set of labeled work packages. Its conserved-area pieces separate into a reserved enclosing bracket while the original thin contour remains a fixed reference to the whole.
+A single block representing an undertaking is cut into a bounded set of labeled work packages. The pieces separate inside a bracket that stays fixed, keeping their relationship to the whole visible.
 
-**Creative direction:** Reveal one continuous filled slab with the parent label during 12..38. A visually distinct enclosing bracket reserves gap space from setup while the original contour remains a fixed thin reference. During 38..86, ruled cut lines travel across the slab in the chosen partition layout, dividing its area according to supplied effort weights. During 86..124, the full-area pieces separate by a small equal gap into the reserved space and their individual labels settle. The parent label remains above the grouping without changing size. Hold the complete labeled partition through 168, then fade to ground. Piece areas are conserved; separated pieces are not required to fit inside the identical original filled outline.
+**Creative direction:** Reveal one continuous filled slab during 12..38, with the parent label over it, the total under it and a bracket around the room its pieces will need. During 38..79, straight cuts cross the slab one after another in the chosen partition layout, each starting where the one before it is complete, and a piece takes its tint on the frame its own cut is complete. During 80..96, every cut opens into the same small gutter while each piece keeps its exact area. Names and values then fade in by 110: inside the piece when the whole name fits there, otherwise in a list beside the slab under the same letter as the piece. Parent label, total and bracket never move. Hold the complete partition through 168, then fade to ground. No new material appears: the original whole is visibly accounted for by its pieces.
 
 **Good for**
 
@@ -1791,6 +1791,7 @@ A single block representing an undertaking is cut into a bounded set of labeled 
 - The default undertaking and effort values are fictional.
 - Piece area represents the supplied relative effort allocation, not task duration, staffing, cost, or measured productivity unless the caller explicitly supplies that meaning and unit.
 - All pieces together exhaust the depicted whole; overlapping work, unallocated effort, dependencies, and recursive subtasks are excluded.
+- The enclosing bracket is the fixed reference. It reserves space for equal-gap translations without resizing any material. A letter shared with the list beside the slab identifies even the smallest pieces.
 
 **Implementation acceptance:** Piece areas reflect supplied effort shares and sum to the original slab; changing partition orientation preserves all shares and parent membership.
 
@@ -1837,9 +1838,9 @@ A newly prioritized item enters an existing ordered queue. One slot opens ahead 
 
 **ID:** `uncertainty-unfold`. **Collection:** General/technology. **Visual family:** Quantitative explanation.
 
-A point estimate opens into a bounded interval on one fixed scale. An optional reference remains visible so the interval's relation to that reference can be read without turning uncertainty into certainty.
+A point estimate opens into a bounded interval on one fixed scale, with every value under its own tick. An optional reference remains visible so the interval's relation to that reference can be read without turning uncertainty into certainty.
 
-**Creative direction:** At the entrance, a supplied estimate marker stands on a fixed ruler. Two folded sleeves extend from the marker to the supplied lower and upper endpoints, exposing a patterned interval and its explicit meaning. An optional reference blade then lowers across the ruler, with its position preserved even when it crosses the interval. Hold the estimate, both endpoints, interval label and authored interpretation together before fading to the opaque ground. All movement fits six seconds and reveals supplied values rather than simulating evidence or a time trend.
+**Creative direction:** From the opening, a supplied estimate marker and its value stand on a fixed ruler and never move. A patterned band opens from the marker and reaches the supplied lower and upper endpoints by frame 86, with each value directly under its own tick. An optional reference blade then comes down across the ruler at its fixed value, under its own name, whether or not it crosses the interval. The authored interpretation follows from frame 112, once everything it speaks about stands still. Hold the estimate, both endpoints, interval label and interpretation together before fading to the opaque ground. All movement fits six seconds and reveals supplied values rather than simulating evidence or a time trend.
 
 **Good for**
 
@@ -1875,6 +1876,7 @@ A point estimate opens into a bounded interval on one fixed scale. An optional r
 - Crossing or not crossing a reference is not automatically a significance test, recommendation or certainty claim. No automatic success or failure color is applied.
 - A conservative adjustment or downside scenario is not a confidence interval, a validated error margin, or a representative population estimate. Match interval.kind and its visible label to the actual evidence.
 - No endpoints, probabilities, sample precision, or validation status are inferred from a business plan or the width of the displayed band.
+- Every value stands at its own place on the ruler. Where values are too close to read side by side, the estimate's value takes a second row under a vertical leader. An estimate equal to a bound shares one tick and one label with it, and a bound on an end of the ruler shares that end's number. Finite extreme spans use stable normalization without changing the axis.
 
 **Implementation acceptance:** The interval endpoints and point stay on one fixed scale, the point remains inside the interval, and an optional reference never moves to create a desired conclusion; invalid bounds fail.
 
@@ -1886,7 +1888,7 @@ A point estimate opens into a bounded interval on one fixed scale. An optional r
 
 One source control moves to a trial value while explicitly coupled output scales respond. Returning the source restores every dependent value and leaves the independent example unchanged.
 
-**Creative direction:** A source slider and two to four output rulers appear at their baseline positions. Visible mechanical couplings connect only outputs with nonzero multipliers. Over the middle two seconds the source slides to its trial setting and coupled pointers move simultaneously according to their supplied affine rules, with optional hollow baseline markers left behind. After a brief trial hold, the source slides back and every coupled pointer returns to its exact baseline. An uncoupled output stays still throughout. Hold the restored state with its authored caption, then fade to the same opaque ground within six seconds.
+**Creative direction:** A source slider and two to four output rulers fade in at their baseline values during 12..36, each rule under its own heading. Visible couplings connect only outputs with nonzero multipliers. From 37 the trial title stands, and the source and every coupled pointer move together to their exact trial values at 84, with optional hollow rings left at the baseline. Moving readouts have at most two decimals and carry an approximation sign exactly when they are not the raw value. During 85..102 the trial holds while rings and pointers stand out once. The trial title leaves at 103 as everything returns, and the restored title appears with the exact baseline at 144. An uncoupled output stays still throughout. Hold the restored state, then fade to the same opaque ground within six seconds.
 
 **Good for**
 
@@ -1930,9 +1932,9 @@ One source control moves to a trial value while explicitly coupled output scales
 
 **ID:** `cold-chain-custody`. **Collection:** Social sector. **Visual family:** Physical logistics and custody.
 
-The same vaccine carrier or specimen container passes through authored custody stops. Identity, seal state, monitoring records and acknowledgements stay visible and distinct throughout the handoffs.
+Vaccine carriers or specimen containers pass through three authored custody stops, each in its own row. A stop's monitoring record, acknowledgement and seal state appear when a container arrives there, and stay visible and distinct.
 
-**Creative direction:** Establish one to five labeled containers and their persistent identity ribbons. Between frames 36..115 carry each container through three custody stops; attach a seal marker, monitoring tab and acknowledgement stub at each stop, keeping missing records visibly open. The same identifier stays attached through every handoff. Hold the received containers beside a checkpoint ledger at frames 116..167 before the common exit. A small globe is optional context; the local route is always schematic.
+**Creative direction:** Give one to five labeled containers a row each under three stop headings, and keep every container's identity beside it. Carry the containers from stop to stop one shortly after another. Add a monitoring, an acknowledgement and a seal mark to a row only when its container touches a stop, under that stop, and draw open facts as clearly as closed ones. After the last arrival, tie the legend to the last stop and show how many containers arrived apart from what was recorded about them. Then outline all open facts once, together, and hold. A small globe is optional context; the local route is always schematic.
 
 **Good for**
 
@@ -1981,7 +1983,7 @@ The same vaccine carrier or specimen container passes through authored custody s
 
 An opened supply carrier empties into three visible destinations: documented use, remaining stock, and recorded loss. Every represented dose unit is accounted for at the end.
 
-**Creative direction:** Open a carrier containing the supplied discrete dose tokens. Move each token exactly once to the authored used, remaining or recorded-loss destination; only used tokens settle beside recipient silhouettes. Hold every destination simultaneously with a derived conservation equation and a separate people total, then fade to the unchanged ground.
+**Creative direction:** Open a carrier containing the supplied discrete dose tokens. Move each token exactly once, up and overhead, to the authored used, remaining or recorded-loss destination; only used tokens settle in a recipient's pocket. Hold every destination simultaneously with a derived conservation equation and a separate people total, then fade to the unchanged ground.
 
 **Good for**
 
@@ -2021,7 +2023,7 @@ An opened supply carrier empties into three visible destinations: documented use
 
 Keep the same people visible as a fictional multi-dose cohort returns for successive recorded visits. Missed and unobserved visits leave visible gaps instead of removing people from the denominator.
 
-**Creative direction:** Introduce the supplied cohort at the first visit arch. Slide later visit arches across the same identity lanes: a person enters an arch only when that visit is recorded, while missed, not-yet-due and unknown marks remain distinct. Hold the attendance fabric with separate visit numerators over one fixed cohort denominator before the opaque exit.
+**Creative direction:** Introduce the whole cohort in one baseline gate during 12..29, with its size and the name of every visit over its column but no outcome. Then open one visit after another: people set out row by row and a person enters an arch only when that visit is recorded, while missed, not-yet-due and unknown marks are stamped as distinct shapes. Each mark stands beside the figure inside its own row. A fraction of the fixed cohort appears only after the last outcome of its visit. A person who returns goes straight past the visit they missed, whose mark stays, and brackets briefly join the two. Everything stands by 114, or a little later with four visits, and holds before the opaque exit.
 
 **Good for**
 
@@ -2139,9 +2141,9 @@ Place-time strips reveal which recorded visits overlap a supplied investigation 
 
 **ID:** `specimen-aliquot-balance`. **Collection:** Social sector. **Visual family:** Material division and lineage.
 
-A parent specimen divides into labeled aliquot tubes while the parent identity stays visible. The remaining parent volume and the aliquot volumes reconcile exactly.
+A parent specimen fills its labeled aliquot tubes one at a time while the parent identity stays visible. What each tube gains, the parent loses, and the remaining parent volume and the aliquot volumes reconcile exactly.
 
-**Creative direction:** Reveal the parent sample tube with its supplied volume. Move only the authored aliquot volumes into their child tubes while identity tethers retain the parent relationship; the parent level falls by the transferred amount. Hold the remaining parent volume plus all child volumes beside a derived equality and a separate specimen-family count, then fade.
+**Creative direction:** Reveal the parent sample tube with its supplied volume beside its empty children and a compact ledger. Fill one child at a time and outline that pair, so the parent level falls by exactly what the child gains. Let each pair settle before the next child starts. Then write the balance under the tubes in their own order, with the starting volume in the left margin, and hold it beside the ledger until the fade.
 
 **Good for**
 
@@ -2180,9 +2182,9 @@ A parent specimen divides into labeled aliquot tubes while the parent identity s
 
 **ID:** `referral-return-acknowledgement`. **Collection:** Social sector. **Visual family:** People and return communication.
 
-People move from a referring clinic to a receiving service, while an acknowledgement travels back independently. Attendance and a closed communication loop remain visibly distinct.
+People go from a referring clinic to a receiving service and stay there. Only a message comes back, on a track of its own, so attendance and a closed communication loop remain visibly distinct.
 
-**Creative direction:** Frames 12..40 reveal the referring clinic with three people and three matching referral slips. Frames 41..113 let only attended people cross to the receiving service, then send a returned acknowledgement slip back for only the supplied completed loop. Frames 114..167 hold one returned loop, one attended-but-unacknowledged case, and one waiting case in their physical locations; fade to ground by frame 179.
+**Creative direction:** Frames 12..39 reveal both services, one row for each referral, and an empty return pocket at the referring clinic in every row. Frames 40..78 take only attended people across, one arrival after another. After a pause, frames 80..111 send only the supplied acknowledgements back along their own tracks into their pockets. Every state mark and quantity changes on the frame of its arrival. Frames 112..167 hold the result; fade to ground by frame 179.
 
 **Good for**
 
@@ -2260,9 +2262,9 @@ An outreach worker walks a schematic neighborhood, visiting some homes more than
 
 **ID:** `mobile-clinic-relocation`. **Collection:** Social sector. **Visual family:** Mobile service and finite allocation.
 
-A mobile clinic relocates between two schematic community sites, carrying a finite set of appointment slots. People receive only the explicitly assigned bookings, with open slots and unbooked people still visible.
+A mobile clinic closes, drives between two schematic community sites and opens at the second one. A roster beside the map then says who has which appointment slot by matching numbers, with open slots and unbooked people still visible.
 
-**Creative direction:** Frames 12..40 show a mobile clinic parked at the first site, nearby people, and its finite appointment-slot strip. Frames 41..113 fold the clinic awning, drive the same vehicle along a schematic road, and reopen it at the second site; assigned people connect to distinct slot tabs while unmatched people remain in place. Frames 114..167 hold both the person-booking ledger and slot-capacity ledger together; fade to ground by frame 179.
+**Creative direction:** Frames 12..41 show an open mobile clinic parked at the first of two named sites, beside a quiet roster of appointment slots and people. As long as a slot is open, nobody stands in line with one yet. The awning folds by frame 50, the closed clinic drives the schematic road until frame 84, and only then the awning opens at the second site. By frame 102 each booked person has stepped into the row of their slot and both carry the same number, while open slots stay outlined and unbooked people stand in a group of their own. Frames 103..132 bring out the booked pairs in turn without dimming anyone. Frame 133 adds the people total and the slot total with their parts, held until the loop fades to ground by frame 179.
 
 **Good for**
 
@@ -2303,7 +2305,7 @@ A mobile clinic relocates between two schematic community sites, carrying a fini
 
 A slowly turning globe reveals fictional conflict X markers on recognizable world land outlines. Separate callouts stay distinct so a global overview does not collapse different situations into one story.
 
-**Creative direction:** Over six seconds, reveal an orthographic globe with simplified but recognizable continental outlines. Rotate through the supplied longitude interval, revealing each X only while its surface location faces the viewer; leader lines connect it to a fixed outside label slot. Ease the rotation to a stop, hold the visible markers and their scenario labels, then fade all scene elements to the opaque ground using the shared entrance and exit envelope. Keep the fictional-scenario caption visible with the globe, and never animate explosions, spreading red territory, or a conflict disappearing.
+**Creative direction:** Over six seconds, hold an orthographic globe with simplified but recognizable continental outlines beside a list of every supplied situation. Turn it once through the supplied longitude interval. Each X appears only while its surface location faces the viewer, with the number of its row in a chip next to it. Rows stay in place, and the row of a hidden situation is quiet and says so. Ease the turn to a stop, mark one newly visible X together with its row, hold, then fade all scene elements to the opaque ground. Keep the fictional-scenario caption and the number of all supplied situations visible with the globe, and never animate explosions, spreading red territory, or a conflict disappearing.
 
 **Good for**
 
@@ -2343,7 +2345,7 @@ A slowly turning globe reveals fictional conflict X markers on recognizable worl
 
 A delivery vehicle encounters a marked obstruction and takes an authored alternative road through a schematic local map. The destination remains the same while the route visibly changes.
 
-**Creative direction:** Reveal a depot, destination, and two roads within six seconds. The vehicle rolls toward the blocked segment, brakes before the barrier, then pivots at the preceding junction as the alternative route gains emphasis. The vehicle follows that authored detour to the destination, where the receiving team opens the gate; hold both the still-blocked road and the arrived vehicle before the shared opaque exit fade. Do not erase the obstruction or imply that a route was automatically verified.
+**Creative direction:** Within six seconds, reveal a depot, a junction, a reception point, the closed road and a quiet alternate. The vehicle drives towards the closure, stops safely before it and waits. It then goes to the junction, and only there does the alternate road light up. The vehicle follows that road, the receiving team opens the gate over the last tenth of the way, and the vehicle parks level under it. Hold the still-closed road and the parked vehicle before the shared opaque exit fade. Do not erase the closure or imply that a route was automatically verified.
 
 **Good for**
 
@@ -2381,9 +2383,9 @@ A delivery vehicle encounters a marked obstruction and takes an authored alterna
 
 **ID:** `aid-cargo-mode-handoff`. **Collection:** Social sector. **Visual family:** Physical supply chain.
 
-The same labeled aid parcels move between physical transport modes. Keeping each parcel visible through the handoffs explains how a load can continue when the carrier changes.
+The same numbered aid parcels move from one carrier to the next. At each stop a dock hoist or a cart takes the whole load across, and only then the next carrier drives on. Every parcel stays in sight, so the load clearly continues when the carrier changes.
 
-**Creative direction:** Within six seconds, reveal a boat or truck carrying the supplied parcels at the first transfer point. Animate one restrained unload-and-load motion per boundary: a dock hoist or handcart moves those exact parcels onto the next carrier, then the carrier advances into the next part of the cutaway landscape. End with the final carrier and its intact load at the named receiving point. Keep a persistent parcel identity mark through every handoff, hold the result, and use the shared entrance and opaque exit envelope.
+**Creative direction:** Within six seconds, open on two or three carriers parked in a row, with every supplied parcel on the first one and a mark on the road where the last one is to stop. Make one restrained transfer per boundary. A dock hoist lifts each parcel on a line of its own, or one cart takes the whole load on a level deck and rolls it across. A carrier leaves only once the whole load is seated on it. End with the last carrier at its mark, in front of the person at the named receiving point, and let the mark light up on the frame it stands. Keep the number of every parcel readable through each handoff, hold the result, and use the shared entrance and opaque exit envelope.
 
 **Good for**
 
@@ -2421,9 +2423,9 @@ The same labeled aid parcels move between physical transport modes. Keeping each
 
 **ID:** `recipient-confirmed-handover`. **Collection:** Social sector. **Visual family:** Participatory handover.
 
-A household representative selects and physically counts the goods they want from an offered delivery. Only the chosen quantities move into their basket, while unselected goods remain with the delivery team.
+A household representative selects and physically counts the goods they want from an offered delivery. Only the chosen quantities move into their basket, while unselected goods remain with the delivery team. The recipient confirms the counted receipt and both copies show the same quantities.
 
-**Creative direction:** Within six seconds, reveal offered goods on a delivery table and the household representative indicating their configured selections. They pull exactly the selected units across a counting mat into their basket, one visible object per unit; untouched quantities stay on the delivery side. The chosen-quantity rows on a receipt fill from those actual movements, then the recipient acknowledges that specific list and keeps one copy. Hold the counted basket, retained goods, and receipt together before the shared opaque exit fade. The physical choice and counting occupy most of the shot; acknowledgement is only the final beat.
+**Creative direction:** Establish the offered shelf and an empty basket. Keep the recipient beside the mat while their hand moves one unit at a time. Advance the receipt when each unit lands. Compare the shelf remainder with the counted receipt before the recipient marks it and both copies appear.
 
 **Good for**
 
@@ -2438,7 +2440,7 @@ A household representative selects and physically counts the goods they want fro
 - **`receiptLabels`** (object): Supplies every receipt label and the labels for offered, chosen, and retained goods. Bounds: Each string <= 28 characters; acknowledgement describes the listed received quantities only, never satisfaction or program success Default: Structured example: heading, acknowledgement, recipientCopy, teamCopy, offered, selected, retained.
 - **`acknowledgementMark`** (enum): Chooses a fictional recipient-controlled acknowledgement symbol. Bounds: One listed value; initials uses the configured initials text Default: "tick".
 - **`initialsText`** (text): Supplies the invented initials when that mark is selected. Bounds: 1..3 uppercase letters; fictional only; ignored for tick Default: "AB".
-- **`showQuantityList`** (boolean): Shows the offered and selected quantity list while physical selection and counting remain visible. Bounds: boolean; receipt still lists actual selected quantities; displayed values derive only from contents Default: true.
+- **`showQuantityList`** (boolean): Show the offered count on each shelf row and subtract each unit when it reaches the basket. Bounds: boolean; receipt still lists actual selected quantities; displayed values derive only from contents Default: true.
 - **`scenarioCaption`** (text): Labels the people, goods, and receipt as an authored example. Bounds: Nonempty; <= 48 characters; retain explicit fictional meaning Default: "Fictional handover example".
 
 **Retrieval terms:** last mile, recipient choice, physical quantities, handover, counted receipt, household participation, aid delivery, selected goods.
@@ -2462,9 +2464,9 @@ A household representative selects and physically counts the goods they want fro
 
 **ID:** `pooled-donor-allocation`. **Collection:** Social sector. **Visual family:** Participatory resource allocation.
 
-Contributor-marked demo credits gather in a transparent shared tray before being allocated to named funding requests. Earmarked credits keep their destination restriction, flexible credits can support different requests, and every unit remains attributable.
+Demo credits with the marks of their donors gather in a transparent shared pool, and a coordinator then takes them to named funding requests, one request at a time. Earmarked credits only go to the request on their tag, flexible credits can support any of them, and every credit can be followed back to its donor.
 
-**Creative direction:** Over six seconds, contributors tip small stacks of individually marked demo-credit tokens into a transparent shared tray. Earmarked tokens retain their destination ribbon; flexible tokens retain a distinct flexible marker. A community coordinator slides the configured tokens into labeled funding-request envelopes, preserving donor marks and respecting every earmark, while any unallocated tokens stay in the tray. Set each funded envelope upright with contributor marks visible above its edge, and hold the allocation totals alongside the remaining pool without transforming money into goods before the shared opaque exit fade. No token changes value, duplicates, or loses attribution.
+**Creative direction:** Over six seconds, donors tip small trays of individually marked demo credits into a transparent shared pool. Each credit drops in through its own part of the opening, never over the tray of another donor, and counts from the moment it is inside. Earmarked credits keep a tag with the number of their request, and flexible credits keep a diamond. Once the pool is complete, a community coordinator holds the credits of one request at a time in an open bracket that fits them, and takes them below the pool to the envelope with the same tag. The envelope takes on their color and closes when they have arrived, with every donor mark visible above its edge. What nobody has asked for stays in the pool. The totals stand still before the shared opaque exit fade. No credit changes value, is counted twice, or loses its donor, and money never turns into goods.
 
 **Good for**
 
@@ -2503,9 +2505,9 @@ Contributor-marked demo credits gather in a transparent shared tray before being
 
 **ID:** `household-market-choice`. **Collection:** Social sector. **Visual family:** Everyday purchasing decisions.
 
-A household shopper chooses goods from a small market shelf and pays with fictional cash assistance or a voucher. The scene connects assistance to an authored choice instead of prescribing the same package for everyone.
+A household shopper chooses goods from a small market shelf and pays with fictional cash assistance or a voucher. The scene connects assistance to an authored choice. The basket total rises with each pick and the household balance changes when the retailer receives the payment.
 
-**Creative direction:** Reveal a shelf of configurable products and a shopper holding the chosen tender within six seconds. The shopper considers the shelf, reaches only for products marked chosen, and places those items into their own basket while the other options stay available. At the counter, move the cash or voucher to the retailer and show the exact selected-price sum, with any remaining demo credits retained by the shopper. Hold the chosen basket, then use the shared opaque exit fade.
+**Creative direction:** Establish prices, an empty basket and the available credits. Have the shopper carry each chosen item into the basket and add its price on contact. Compare the completed total with the tender before it moves to the retailer below the basket. Show the unspent credits beside the household at the payment contact.
 
 **Good for**
 
@@ -2519,7 +2521,7 @@ A household shopper chooses goods from a small market shelf and pays with fictio
 - **`availableCredits`** (number): Sets the shopper balance in explicitly fictional demo units. Bounds: Integer 1..30; at least the sum of chosen product prices; no real currency symbol Default: 8.
 - **`tender`** (enum): Selects a paper cash or voucher object while preserving the same authored basket. Bounds: One listed value; cash and voucher are illustrations, not claims of equivalent real restrictions Default: "voucher".
 - **`labels`** (object): Supplies all role, unit, checkout, and tender labels. Bounds: Each string <= 24 characters; unit must explicitly identify fictional credits; tender label must match selected tender Default: Structured example: shopper, retailer, unit, total, remaining, tender.
-- **`showRemainingBalance`** (boolean): Shows availableCredits minus the selected product price sum after payment. Bounds: boolean; hidden balance does not change arithmetic or basket selection Default: true.
+- **`showRemainingBalance`** (boolean): Show the available credit balance and update it when the retailer receives payment. Bounds: boolean; hidden balance does not change arithmetic or basket selection Default: true.
 - **`scenarioCaption`** (text): Keeps the product choices and prices visibly illustrative. Bounds: Nonempty; <= 48 characters; retain explicit fictional meaning Default: "Fictional choice and prices".
 
 **Retrieval terms:** cash assistance, voucher, household choice, market basket, retailer, purchasing agency, food selection, cash transfer.
@@ -2543,9 +2545,9 @@ A household shopper chooses goods from a small market shelf and pays with fictio
 
 **ID:** `retail-shelf-replenishment`. **Collection:** Social sector. **Visual family:** Retail availability.
 
-A retailer notices empty shelf spaces, receives a small replenishment, and makes the goods available for a shopper to choose. Physical inventory changes connect retail supply to usable assistance.
+A retailer sees the empty places on a shelf, orders a small replenishment, and puts each arriving unit in its own place. A shopper then takes some of them home. Every unit is at one place at a time, so the shelf, the carrier and the basket can be counted at any moment.
 
-**Creative direction:** Over six seconds, reveal the supplied opening stock as individual objects on a cutaway shelf. The retailer points to the empty spaces and places an order slip on the counter; a small delivery trolley arrives with exactly the incoming objects, which the retailer places into those spaces. A shopper then selects the authored purchase quantity while the remaining stock stays visible. Hold the final shelf and basket, with opening plus incoming minus selected quantities conserved, then fade to the opaque ground.
+**Creative direction:** In six seconds, one floor line carries everything. A shelf that is open at both ends stands in the middle, with a dashed place for every unit its goods have or get. The retailer stands on its right, beside the carrier. The shopper stands on its left, with a basket. A rim marks the first empty place, the retailer points at it and pushes an order slip along the counter. The carrier rolls in with exactly the incoming units. The retailer lifts them off one by one, and each count goes up when a unit lands. When all of them stand on the shelf, the shopper comes to it and puts the selected units into the basket. Hold the final shelf and basket, then fade to the opaque ground.
 
 **Good for**
 
@@ -2585,7 +2587,7 @@ A retailer notices empty shelf spaces, receives a small replenishment, and makes
 
 A participant chooses a named community service and an access barrier is visibly addressed at its entrance. The person then approaches and enters by the accessible path shown in the example.
 
-**Creative direction:** Within six seconds, reveal two or three modest service entrances and a participant considering their labels. The participant points to the configured choice. At that entrance, either unfold a ramp over the step or roll a physical obstruction clear, according to the supplied access change; the staff member holds the door while the participant moves under their own power through it. Keep the other service options visible, hold the selected doorway and cleared path, then apply the shared opaque exit fade.
+**Creative direction:** Within six seconds, tell a choice, a change and an entry apart. Reveal two or three modest service entrances, each shut off by a real gap or a real block. The participant points to the configured choice, and only that entrance answers with an outline. A staff member then works at its handle, and either unfolds a ramp over the gap or slides the block aside, according to the supplied access change. Only after that does the participant move, under their own power, up the way and through the door. Keep the other entrances as they were, hold the participant inside, then apply the shared opaque exit fade.
 
 **Good for**
 
@@ -2626,7 +2628,7 @@ A participant chooses a named community service and an access barrier is visibly
 
 Two fictional family groups independently accept an arranged meeting and travel toward a shared meeting place. The scene centers their decisions and reunion rather than surveillance or automatic identity matching.
 
-**Creative direction:** Over six seconds, reveal the two groups on opposite sides of a schematic local setting, each holding their own invitation. Each group actively marks its invitation accepted; only after both marks appear do the groups begin walking toward the chosen meeting place. They arrive, turn toward each other, and make the configured greeting gesture without merging their silhouettes. Hold the gathering and the two accepted invitations, then fade with the standard opaque envelope.
+**Creative direction:** Over six seconds, show the two groups on opposite sides of a schematic setting, each in front of its own invitation and outside an open canopy that hangs between them. The lead of each group touches the invitation. The check and the group's answer take the place of the proposal at that moment. Everybody stays where they are until both groups have agreed, then all walk under the canopy, turn toward each other, and make the configured greeting gesture without merging their silhouettes. Hold the gathering and the two accepted invitations, then fade with the standard opaque envelope.
 
 **Good for**
 
@@ -2664,9 +2666,9 @@ Two fictional family groups independently accept an arranged meeting and travel 
 
 **ID:** `community-coordination-table`. **Collection:** Social sector. **Visual family:** Participatory spatial planning.
 
-Community representatives and response teams rearrange physical service markers on a shared schematic tabletop map. An overlapping assignment moves to a requested location so the final plan reflects an explicit community priority.
+A community representative points out a request, and one team's marker moves from a shared place to that request on a schematic tabletop map. The map, the list of teams and the header change together, and requests without a team stay visible.
 
-**Creative direction:** Within six seconds, reveal a tabletop map with authored community requests and team markers at their starting assignments. Where two team markers overlap, the community representative points to the requested destination; the reassigned team lifts its own marker and places it at that destination. Turn the relevant request tags face-up to show the configured final assignments, then hold the full plan with all remaining requests still visible. Use the shared opaque entrance and exit envelope, and avoid turning the whole map green.
+**Creative direction:** Within six seconds, let one request lead to one moved team. Start with a tabletop map, the authored community requests and every team marker at its first place, with both people at the near edge. The community representative taps one request card, and its key and place light up once. A handler with a long planning rod lifts one marker from a shared place and carries it around the other markers and places to a spot kept free for it. The rod holds the marker by its outer corner, so it crosses no place unless places stand too close together. The row of that team names no place until the marker lands. On the frame it lands the marker, the row and the header change together. Say that a request is still open only with its caption, never with a color, and hold the agreed plan without turning the whole map green. Use the shared opaque entrance and exit envelope.
 
 **Good for**
 
@@ -2680,7 +2682,7 @@ Community representatives and response teams rearrange physical service markers 
 - **`teams`** (collection): Defines team markers and their authored starting and agreed assignments. Bounds: 2..4 entries; unique IDs <= 24 characters; labels <= 24 characters; service labels <= 22 characters; place references must exist; exactly one team changes place; its service must match the meaning of the destination request; at least two teams initially share its starting place Default: 2 authored items.
 - **`communityLabel`** (text): Names the people who point out the requested change before the team moves its own marker. Bounds: Nonempty; <= 30 characters Default: "Community representatives".
 - **`planLabels`** (object): Supplies phase and still-unassigned request labels without implying completed service delivery. Bounds: Each string <= 28 characters; wording must describe planning rather than achieved coverage Default: Structured example: initial, agreed, unassigned.
-- **`showUnassignedRequests`** (boolean): Shows the explicit open-request label for places with no team in the agreed plan; all request tags remain on the map. Bounds: boolean; disabling the extra label never erases unassigned requests Default: true.
+- **`showUnassignedRequests`** (boolean): Once the plan is agreed, write the authored caption under the card of each request that nobody took. Bounds: boolean; disabling the extra label never erases unassigned requests Default: true.
 - **`markerStyle`** (enum): Selects physical tokens used by participants to revise the plan. Bounds: One listed value Default: "wooden-pieces".
 - **`scenarioCaption`** (text): Makes the geography and assignment plan visibly illustrative. Bounds: Nonempty; <= 54 characters; retain fictional and schematic meaning Default: "Fictional plan. Schematic local map.".
 
@@ -2707,7 +2709,7 @@ Community representatives and response teams rearrange physical service markers 
 
 A cutaway follows atmospheric CO2 into storage while separately accounting for releases and operating emissions. The retained mass and the net accounting result remain visibly different quantities.
 
-**Creative direction:** Reveal an air boundary, capture unit and underground vessel. At the operator cue, divide the supplied captured-carbon ribbon into retained and released portions while a separate operating-emissions ribbon enters the accounting bracket. Hold the explicit retained-minus-operating-emissions calculation, including a negative result when supplied, then fade to the shared opaque ground without emptying the store on screen.
+**Creative direction:** Show the air, the capture unit and a storage vessel inside the plant's boundary, with the captured batch waiting at a closed valve. The operator's hand opens it. The batch splits into a pipe back to the air and a pipe into the vessel, each as wide as its share, and each amount appears where its pipe ends. Then every operation names its emissions in the account beside the plant, and the stored amount less their sum closes in a bracket on the signed result. Hold the split and the calculation, including a negative result when supplied, then fade to the shared opaque ground without emptying the store on screen.
 
 **Good for**
 
@@ -2785,9 +2787,9 @@ Fixed compute workloads move between server bays while their total resource dema
 
 **ID:** `stormwater-storage-spill`. **Collection:** Social sector. **Visual family:** Terrain cutaway with overflow crest.
 
-A local cutaway routes a bounded stormwater volume through infiltration, controlled discharge and finite detention. Any remaining water visibly spills instead of disappearing.
+The water of one storm fills a basin while part of it infiltrates and part leaves through a controlled outlet. What the full basin cannot hold runs over its crest to an outfall, and all four amounts add up to the storm.
 
-**Creative direction:** Reveal a schematic street and basin with a marked storage lip. At the operator cue, the supplied inflow divides into infiltration, controlled outflow and detention compartments. Once detention reaches its capacity, the remaining water crosses a distinct overflow crest. Hold all destinations with an explicit conserved-volume equation before fading.
+**Creative direction:** Show a basin in section with one capacity rule at the height of its crest, two outlets in its floor, and an operator at the wheel on the bank. No amount shows yet. The operator sets the wheel, and the storm water falls from its label to the floor. The basin fills while both outlets deliver their water, and each amount joins its name once that water has arrived. Only when the surface meets the crest does the excess run along the lower bank and gather at the outfall. End on the equation, with its amounts in the order and with the keys of the captions.
 
 **Good for**
 
@@ -2823,11 +2825,11 @@ A local cutaway routes a bounded stormwater volume through infiltration, control
 
 ## 063. Place shade where people wait
 
-**ID:** `street-shade-installation`. **Collection:** Social sector. **Visual family:** Schematic plan with unfolding shade footprints.
+**ID:** `street-shade-installation`. **Collection:** Social sector. **Visual family:** Site bars with growing shares of shade.
 
-Authored shade footprints unfold over a schematic street after a selected installation decision. The scene measures added shaded area at one stated sun condition without implying a temperature or health outcome.
+Every site is one bar for its whole area. Its existing shade is there first, then each proposed or installed addition takes its own share of the same bar. The scene measures added shaded area at one stated sun condition without implying a temperature or health outcome.
 
-**Creative direction:** Reveal the supplied street zones with their existing shade footprints. At the installation cue, extend awnings or open canopy footprints over the authored nonoverlapping additions. Hold total shaded area against the complete zone area at the supplied reference condition, retaining the unshaded ground, then fade without implying a measured temperature reduction.
+**Creative direction:** Reveal one bar per supplied site for its whole area, with its size and its existing shade. Light up the sites that get an installation, name it, and say whether it is proposed or installed. Then grow each addition inside its own share of the bar, dashed for a proposal and solid when it is installed. Show the shaded and unshaded amounts per site, followed by the optional total, and hold them at the supplied reference condition. Fade without implying a measured temperature reduction.
 
 **Good for**
 
@@ -2850,23 +2852,23 @@ Authored shade footprints unfold over a schematic street after a selected instal
 
 **Example source sentence:** A fictional design places an awning and a canopy footprint over two waiting spaces, adding 60 square metres of nonoverlapping shade to the existing 40.
 
-**Distinct from neighboring presets:** Canopies unfold into visible ground footprints and preserve uncovered area. This is a spatial intervention, not a chart of temperatures or a relabeled card collection.
+**Distinct from neighboring presets:** New shade grows inside the bar of its own site and leaves the uncovered area in view. This is a spatial intervention, not a chart of temperatures or a relabeled card collection.
 
 **Limits**
 
 - Total ground area stays constant. Final shade = existing shade + supplied nonoverlapping additions; unshaded area = total ground - final shade.
-- The plan is schematic. Footprint tiling communicates area totals rather than real street geometry or a solar calculation.
+- The bars are schematic. Their strips communicate area totals rather than real street geometry or a solar calculation.
 - Tree-canopy dimensions are authored for the named condition, not instantaneous tree growth. No temperature, exposure, health or measured efficacy claim is derived.
 
 **Implementation acceptance:** Added nonoverlapping shade plus existing shade never exceeds each zone area; the total shaded denominator remains the full supplied street area.
 
 ## 064. Keep sediment within the slope
 
-**ID:** `contour-sediment-retention`. **Collection:** Social sector. **Visual family:** Hillslope cutaway and settling particles.
+**ID:** `contour-sediment-retention`. **Collection:** Social sector. **Visual family:** Hillslope cutaway and a sediment load that splits.
 
-A hillside cross-section shows a supplied sediment load encountering an installed contour barrier. Retained soil settles visibly upstream while exported sediment crosses the catchment boundary.
+On a hillside cross-section, a land steward sets a contour barrier into the slope before any sediment moves. The supplied load then meets it. Part settles behind the barrier, the rest passes over it and out at the catchment exit, and each amount shows once its sediment is in place.
 
-**Creative direction:** Reveal a bare schematic slope and its outlet boundary. A land steward places the selected contour treatment, then the supplied sediment ribbon moves downslope and separates into retained material behind the strip and export beyond the boundary. Hold both destinations against their common incoming mass, then fade rather than reversing erosion.
+**Creative direction:** Show a schematic slope with its catchment exit and the whole supplied load waiting near the top. A land steward carries the selected contour treatment down and sets it into the slope, and only then does the load move. It parts at the treatment. The retained share stays against its uphill face and the rest passes over it, runs down the slope and leaves past the exit. An exit arrow appears as the export's front crosses the exit, and each amount as its sediment arrives. Once the treatment is seated the steward steps back on the hill's surface, behind the path of the sediment, and stays in view there to the end. Close on the balance of the masses and hold it, then fade rather than reversing erosion.
 
 **Good for**
 
@@ -2889,7 +2891,7 @@ A hillside cross-section shows a supplied sediment load encountering an installe
 
 **Example source sentence:** For one fictional runoff event, an installed contour strip retains 5 kilograms of an 8-kilogram mobilized sediment load, while 3 kilograms leaves the boundary.
 
-**Distinct from neighboring presets:** Particles settle into a persistent landform while the remainder crosses a boundary. It demonstrates selective deposition, not simple packet movement through stages.
+**Distinct from neighboring presets:** Sediment settles into a persistent landform while the remainder crosses a boundary. It demonstrates selective deposition, not simple packet movement through stages.
 
 **Limits**
 
@@ -2903,9 +2905,9 @@ A hillside cross-section shows a supplied sediment load encountering an installe
 
 **ID:** `component-material-return`. **Collection:** Social sector. **Visual family:** Exploded assembly and material destinations.
 
-A returned object opens into identifiable components that follow reuse, repair, recycling or residue routes. Reassembled output and separate material bins reconcile with returned mass plus any replacement inputs.
+An operator takes a returned device apart, one numbered part after another. Each part keeps its number and mass on its way to the new device, recycling or residue, and parts for repair stop at a repair stand first. The mass of every destination grows as parts land, and all masses add up once the new device is closed.
 
-**Creative direction:** Reveal the returned assembly within its stated material boundary. An operator separates its labeled parts into their supplied reuse, repair, recycling and residue destinations. Separately labeled replacement inputs join the recovered parts in the new assembly. Hold the new assembly, recycling and residue with an input-output mass equation, then fade.
+**Creative direction:** Show the closed returned device, outside parts on their own rail and every labeled zone on one bench, then lift the lid away. The operator carries one part at a time. Reused parts go straight to the output, parts for repair rest in a stand on the way, and the others go to recycling or residue. Outside parts come last. Each zone counts a part only once it has landed. When nothing moves anymore, close the new device around its parts, show the optional mass equation and hold, then fade.
 
 **Good for**
 
@@ -2942,9 +2944,9 @@ A returned object opens into identifiable components that follow reuse, repair, 
 
 **ID:** `battery-dispatch-balance`. **Collection:** Social sector. **Visual family:** Energy vessel and two-window dispatch.
 
-A battery cutaway connects a charging window to a later dispatch window while retaining explicit conversion losses. A human dispatch instruction determines when the stored energy is released.
+A battery charges in one time window and supplies a load in a later one. An operator presses a button in between, and no energy leaves the battery before that. Losses on the way in and out stay in the account.
 
-**Creative direction:** Reveal the battery between authored charging and delivery windows. Charging input enters the boundary, a distinct loss channel peels away, and the remaining energy fills storage. At the dispatch cue, delivered energy reaches the later load while discharge losses enter their own channel. Hold input, delivery, losses and final storage together with a conserved-energy equation before fading.
+**Creative direction:** Fill the battery only as high as the energy in it, on every frame. Input runs in along its route while the charging loss leaves through its own channel. Once the charge is complete the operator reaches for the button, and only their press starts the delivery and the discharging loss. Finished routes turn quiet and stay. The equation then writes all six amounts together, with the stored energy marked as initial and final, and holds still until the loop fades.
 
 **Good for**
 
@@ -2957,10 +2959,10 @@ A battery cutaway connects a charging window to a later dispatch window while re
 - **`battery`** (object): Define usable capacity and energy already inside the battery boundary. Bounds: Capacity > 0 and <= 10000 kWh; initial stored between 0 and capacity. Default: Structured example: capacityKwh, initialStoredKwh.
 - **`cycle`** (object): Supply the energy entering, delivered and lost during this cycle. Bounds: All values finite and 0..10000 kWh; chargeLoss <= chargeInput. Peak stored = initial + input - chargeLoss must fit capacity. Final stored = peak - delivered - dischargeLoss must be >= 0. Default: Structured example: chargeInputKwh, chargeLossKwh, deliveredKwh, dischargeLossKwh.
 - **`windows`** (object): Label the ordered time windows, source and destination. Bounds: Strings 1..32 characters; charging precedes dispatch. Labels do not establish renewable origin or emissions intensity. Default: Structured example: chargeLabel, dispatchLabel, sourceLabel, loadLabel.
-- **`decision`** (object): Expose who implements the supplied schedule. Bounds: Strings 1..32 characters; no autonomous grid optimization is claimed. Default: Structured example: actorLabel, actionLabel.
-- **`showLossChannels`** (boolean): Show separate heat-like ribbons for charge and discharge loss. Bounds: Boolean; loss numbers remain in the equation even when decorative ribbons are hidden. Default: true.
+- **`decision`** (object): Expose who implements the supplied schedule. The operator presses the button after charging ends, and dispatch starts right after the press. Bounds: Strings 1..32 characters; no autonomous grid optimization is claimed. Default: Structured example: actorLabel, actionLabel.
+- **`showLossChannels`** (boolean): Show a channel for each loss that is above zero, from the pipe for charging and from the battery for discharging. Bounds: Boolean; both loss amounts stay in the equation when the channels are hidden. Default: true.
 - **`orientation`** (select): Choose a left-to-right or top-to-bottom battery and load layout. Bounds: Enum only; energy accounting and window ordering stay identical. Default: "horizontal".
-- **`copy`** (object): Configure remaining energy captions, unit and qualification. Bounds: Captions <= 26 characters; unit <= 8 and denotes kilowatt-hours; disclaimer <= 48. Default: Structured example: capacity, stored, input, delivered, chargeLoss, dischargeLoss, unit, disclaimer.
+- **`copy`** (object): Configure remaining energy captions, unit and qualification. The stored caption is written twice in the equation, under the fixed words Initial and Final. Bounds: Captions <= 26 characters; unit <= 8 and denotes kilowatt-hours; disclaimer <= 48. Default: Structured example: capacity, stored, input, delivered, chargeLoss, dischargeLoss, unit, disclaimer.
 
 **Retrieval terms:** energy flexibility, battery storage, load shifting, dispatch, charge discharge, energy losses, kWh balance, demand response.
 
@@ -2980,11 +2982,11 @@ A battery cutaway connects a charging window to a later dispatch window while re
 
 ## 067. Keep gaps visible in the evidence
 
-**ID:** `environmental-observation-gaps`. **Collection:** Social sector. **Visual family:** Globe-to-tile reveal with masked observations.
+**ID:** `environmental-observation-gaps`. **Collection:** Social sector. **Visual family:** Schematic map with hatched gaps and point visits.
 
-A recognizable globe opens onto a schematic environmental observation tile. A cloud mask leaves missing cells blank, and a field-check marker adds point evidence without filling the surrounding unsampled area.
+A schematic map of environmental observations opens beside a recognizable globe. Its cloud lifts and uncovers the cell readings and the hatched cells without one. A sampler then adds readings of single places without filling the cells around them.
 
-**Creative direction:** Reveal the globe as geographic context, then unfold a detached schematic observation tile. A cloud layer lifts to reveal supplied cell readings while missing cells retain their hatch. A field team places the supplied point checks without replacing any whole-cell missing value. Hold the distinction between point sampling and area coverage, then fade.
+**Creative direction:** Reveal the measured variable, the period and a note that the values are fictional, with the globe as quiet context. A schematic map opens under its cloud, and the cloud lifts off the cells that have readings and off the hatched cells without one. Count the area with and without readings under the map. Then a sampler visits each supplied field check. On contact its numbered ring, value and name appear together, and the cell under it stays as it was. Hold the distinction between point sampling and area coverage, then fade.
 
 **Good for**
 
@@ -3008,7 +3010,7 @@ A recognizable globe opens onto a schematic environmental observation tile. A cl
 
 **Example source sentence:** A fictional environmental tile has readings for 4 of 6 hectares; a point field check inside a cloudy cell adds evidence but leaves the area-wide observation missing.
 
-**Distinct from neighboring presets:** Masks preserve spatial gaps while a second sampling support is layered over them. This is neither a scanning band nor a node network, and it avoids converting point evidence into invented area coverage.
+**Distinct from neighboring presets:** The hatch keeps spatial gaps visible while visits to single places are layered over them. This is neither a scanning band nor a node network, and it avoids converting point evidence into invented area coverage.
 
 **Limits**
 
@@ -3024,7 +3026,7 @@ A recognizable globe opens onto a schematic environmental observation tile. A cl
 
 A subsurface water store changes as recharge and approved withdrawals cross its boundary. A planner reduces an authored request to an approved allocation while the final storage and remaining request stay explicit.
 
-**Creative direction:** Reveal a schematic aquifer at its supplied initial storage and the requested withdrawal beside it. A planner sets the authored approved withdrawal; show recharge entering while pumping and natural outflow leave through distinct paths. Hold the derived remaining storage and any unmet portion of the request, then fade without refilling the aquifer.
+**Creative direction:** Show a schematic aquifer at its supplied initial storage and, in a separate pane, the requested withdrawal as a column. A planner sets the approved share of that column; the refused share stays hollow. Recharge enters first, then the approved withdrawal and the natural outflow leave through their own ports, and each amount appears when its flow arrives. Hold the level below its starting line with the derived final storage, then fade without refilling the aquifer.
 
 **Good for**
 
@@ -3063,7 +3065,7 @@ A subsurface water store changes as recharge and approved withdrawals cross its 
 
 A planned habitat strip and crossing physically reconnect two separated patches on a schematic land-use map. The same mapped area changes use, and an optional illustrative traversal shows designed connectivity without asserting ecological recovery.
 
-**Creative direction:** Reveal habitat patches separated by working land and a road. At the land-management cue, lay the authored corridor footprint across the gap and lift its crossing over the road. Transfer that footprint's area from other land to habitat within the fixed boundary. Optionally move an explicitly illustrative marker along the supplied connection, then hold the conserved land balance.
+**Creative direction:** Show two habitat patches apart, with other land and a road between them, over a land balance that is as wide as the region. A planner sets the control and the strip runs from its first patch to its second, as an outline for a proposal and filled once it is built. Its deck then rises over the road. The strip's area moves from the other land to the habitat inside the same region while an optional marker follows the route. Hold both sums of the land balance, then fade.
 
 **Good for**
 
@@ -3189,7 +3191,7 @@ A school satchel opens to reveal the different expenses a fictional household is
 
 A learner returns to a classroom with earlier work still visible while a teacher adds an explicitly chosen return activity. A break in schooling is shown as time away, not as erased knowledge.
 
-**Creative direction:** Reveal one learner at a classroom desk with the supplied prior-work samples, preserving their authored forms and marks without grading them. Move the learner and the same portfolio to a side table while the interruption-period label appears. Bring the learner back to the desk, where the teacher places exactly the supplied return activities. Link each review activity to its referenced prior work and show each new activity without inventing a prior artifact. Hold the original work and supplied activities together, then fade out.
+**Creative direction:** Reveal one learner at a classroom desk with numbered sheets of earlier work, in their authored forms and without grades. The learner carries the same sheets to a side table, where the period changes to the interruption, and back the same way to the desk, where the return session starts. The teacher then lays down exactly the supplied activities, one after the other. A line ties each review to the sheet it goes back to, and a new activity stands alone. Hold the earlier work and the activities together, then fade.
 
 **Good for**
 
@@ -3204,7 +3206,7 @@ A learner returns to a classroom with earlier work still visible while a teacher
 - **`priorWork`** (collection): Persistent artifacts carried through every scene beat. Their content is schematic and is never scored. Bounds: 1..3 items; unique IDs 1..20 characters; labels 1..24 characters Default: 2 authored items.
 - **`returnActivities`** (collection): The teacher-authored activities placed beside the retained work at return. Bounds: 1..3 activities; unique IDs 1..20 characters; labels 1..28 characters; review references an existing priorWork ID; new uses an empty priorWorkId; activity kind does not encode ability or grade Default: 2 authored items.
 - **`activityLabels`** (object): Labels for the distinct purposes of the visible materials. Bounds: Each label 1..24 characters Default: Structured example: retained, review, new.
-- **`showPortfolioTrail`** (boolean): Keep a subtle persistent outline of the same portfolio during the move away and back. Bounds: boolean; no duplicate learner or work-sample counts Default: true.
+- **`showPortfolioTrail`** (boolean): Keep a quiet line along the way of the portfolio to the side table and back. Bounds: boolean; no duplicate learner or work-sample counts Default: true.
 - **`caption`** (text): Persistent illustrative context. Bounds: 1..48 characters Default: "Fictional return session".
 
 **Retrieval terms:** interrupted schooling, return to school, reentry, prior learning, bridge lesson, learner portfolio, education continuity, time away.
@@ -3230,7 +3232,7 @@ A learner returns to a classroom with earlier work still visible while a teacher
 
 Learners demonstrate the same fictional lesson using folded paper, counters, and a shaded board. The objects change while the mathematical relationship stays constant.
 
-**Creative direction:** Reveal one learner and work surface per supplied representation facing a shared fraction prompt. Animate only the chosen materials: folded paper divides into equal parts, counters gather into equal units, and shaded-board cells select their authored fraction. Every representation selects the same numerator out of the same denominator. Briefly align corresponding selected parts without merging or ranking learners. Hold the supplied representations and common fraction, then use the shared fade.
+**Creative direction:** Show the lesson and its fraction, and up to three learners with an undivided strip of paper, loose counters and a blank board. First divide every material into the same number of equal parts, by folds, in a row and as a grid. Then fill the chosen parts of all materials in one rhythm, and show the fraction under each when its last part is full. Optionally move the desks with the finished pieces to one shared table. Once everything lies still, mark each chosen part from below and hold the comparison.
 
 **Good for**
 
@@ -3311,7 +3313,7 @@ A colleague covers a fictional class while its teacher works with a mentor nearb
 
 A fixed set of books moves from a classroom shelf to small reading circles. Learners gather around the same open pages, making the sharing arrangement visible without creating additional copies.
 
-**Creative direction:** Reveal the supplied books on a shelf and the learners at separate seats. Carry each book to its assigned shared table as seats pivot into the authored reading circles, preserving every learner identity. Open the books and turn one page within each circle. Hold reader counts against the class roster with the book inventory unchanged, then fade.
+**Creative direction:** Open with the supplied books on a shelf in a lane of its own, every book with its number, and the readers on chairs around their tables. Let one reader of each group fetch its book. Open a book only once it lies on its table, and only then name how many of the class read it and who they are. Turn one page at each table and name its passage. Hold the same few books and all readers, then fade.
 
 **Good for**
 
@@ -3326,7 +3328,7 @@ A fixed set of books moves from a classroom shelf to small reading circles. Lear
 - **`readingGroups`** (collection): The explicit reader allocation for each physical book. Bounds: Exactly one group per book ID; 1..4 learner IDs per group; every learner ID occurs exactly once across all groups; no unknown IDs Default: 2 authored items.
 - **`startingShelf`** (enum): The shelf position from which the existing copies move. Bounds: One of the declared values; no change to inventory or group membership Default: "front".
 - **`labels`** (object): Visible inventory and reader-denominator labels. Bounds: Each label 1..26 characters Default: Structured example: books, readers, class.
-- **`showGroupCounts`** (boolean): Show each group size over the full learner array length and the separate physical book inventory. Bounds: boolean; counts derive only from supplied arrays Default: true.
+- **`showGroupCounts`** (boolean): Show how many books and learners there are and, at each open book, how many of the class read it. The numbers of the readers stay either way. Bounds: boolean; counts derive only from supplied arrays Default: true.
 - **`caption`** (text): Context identifying the illustrative sharing arrangement. Bounds: 1..48 characters Default: "Fictional reading arrangement".
 
 **Retrieval terms:** learning materials, shared textbooks, reading circles, book access, classroom resources, group reading, materials inventory, shared pages.
@@ -3352,7 +3354,7 @@ A fixed set of books moves from a classroom shelf to small reading circles. Lear
 
 School lunch trays are assembled from an explicit list of planned components, with an unfilled component kept visible. The scene distinguishes a tray being served from a tray matching the stated plan.
 
-**Creative direction:** Reveal the supplied learners at a lunch table with their outlined planned trays. Serving utensils place only the authored components into the matching compartments; missing planned components retain their outlines. Bring trays to their places and hold the complete-plan numerator against every planned tray without marking a learner as deficient. Fade through the shared opaque ground.
+**Creative direction:** Show the plan as symbols and words, and give every learner a tray with one empty slot per planned component. Serve one component after another. Its row of the plan has a frame while spoons bring it to the trays that get it, and food, spoon and slot meet on one frame. A component that nobody gets marks only its row. When all are served, the trays move up to their learners, and slots that stay empty keep their outline in one accent. Then the tally appears as one block with its two words, beside a sample of that outline. Learners look alike, whatever is on their trays.
 
 **Good for**
 
@@ -3366,8 +3368,8 @@ School lunch trays are assembled from an explicit list of planned components, wi
 - **`plannedComponents`** (collection): The explicit component list required to count a tray as matching this authored plan. Bounds: 2..4 components; unique IDs 1..20 characters; labels 1..20 characters; symbols identify component type only, not a portion or nutrient amount Default: 3 authored items.
 - **`trays`** (collection): The listed components placed on each learner's one planned tray. Bounds: Exactly one tray per learner ID; component IDs are a unique subset of plannedComponents IDs; empty subsets allowed; no unknown IDs or extra trays Default: 4 authored items.
 - **`labels`** (object): Visible labels for the meal occasion, tray-count numerator and denominator, and unfilled compartments. Bounds: Each label 1..26 characters Default: Structured example: plan, matchesPlan, plannedTrays, missing.
-- **`showComponentNames`** (boolean): Label the serving sources and the component outlines. Bounds: boolean; a legend with component names remains visible when direct labels are hidden Default: true.
-- **`emphasizeMissingComponents`** (boolean): Use a short neutral outline emphasis on unfilled planned compartments. Bounds: boolean; no moral, medical, or learner-performance scoring Default: true.
+- **`showComponentNames`** (boolean): Name the component in every slot. Bounds: boolean; without names, slots show the number of the component, and the plan keeps the numbers and the names Default: true.
+- **`emphasizeMissingComponents`** (boolean): Outline slots that stay empty in the accent once all food is served, and explain that outline beside the tally. Bounds: boolean; no moral, medical, or learner-performance scoring Default: true.
 - **`caption`** (text): Context for the illustrative meal composition. Bounds: 1..56 characters Default: "Fictional meal plan, not nutrition guidance".
 
 **Retrieval terms:** school meals, school lunch, meal components, nutrition program, food at school, tray assembly, planned servings, missing component.
@@ -3393,7 +3395,7 @@ School lunch trays are assembled from an explicit list of planned components, wi
 
 A classroom rearranges its furniture and shared teaching surface so named learners can approach and participate in the same group. The room changes while the people remain themselves.
 
-**Creative direction:** Reveal a crowded row arrangement with the same learners waiting at its edge. Pull desks apart to make a clear schematic approach, rotate the shared table toward the group, and reveal the selected teaching-surface adaptations. Move every learner into the common activity space; retain the selected access cues during the hold. Do not transform bodies or separate one learner into a distant special zone. Fade out.
+**Creative direction:** Show a crowded row of desks across the way in, with the learners waiting outside. Part the desks to both walls, then turn the shared table toward the group and set the words of the board larger, each only if selected, and name each change when it is complete. Once the room is at rest, change its label, open the edge of the floor at the entrance and draw the approach. Only then let the learners go in, one after another, the first one on wheels ahead, along clear ways to their places around the table. Hold the full group. Do not transform bodies or separate one learner into a distant special zone. Fade out.
 
 **Good for**
 
@@ -3404,11 +3406,11 @@ A classroom rearranges its furniture and shared teaching surface so named learne
 **Editable props**
 
 - **`learners`** (collection): The same represented learners before and after rearrangement. A mobility icon is an authored visual choice, not an inferred diagnosis. Bounds: 2..6 entries; unique IDs 1..20 characters; labels 1..16 characters; icons persist unchanged across all beats Default: 4 authored items.
-- **`adaptations`** (collection): The explicitly selected environmental changes and their callout labels. Bounds: 1..3 entries; unique IDs 1..20 characters; unique kinds; labels 1..28 characters; clear-approach is required for a crowded-row opening; table and board changes are shown only when selected Default: 3 authored items.
-- **`activity`** (object): The common activity and teaching-surface text, available to the entire represented group. Bounds: Label 1..28 characters; board text 1..36 characters; no diagnostic or ability labels Default: Structured example: label, boardText.
-- **`resolvedLayout`** (enum): The final common arrangement around the selected teaching surface. Bounds: One of the declared values; every learner remains inside the common activity area Default: "shared-circle".
-- **`showApproachTrace`** (boolean): Reveal a brief line through the newly cleared floor area to the common activity. Bounds: boolean; schematic path only, with no measurements or accessibility certification Default: true.
-- **`phaseLabels`** (object): The two spatial arrangement labels. Bounds: Each label 1..28 characters Default: Structured example: before, after.
+- **`adaptations`** (collection): The explicitly selected environmental changes and their callout labels. Bounds: 1..3 entries; unique IDs 1..20 characters; unique kinds; labels 1..28 characters; clear-approach is required for a crowded-row opening; table and board change only when selected; each label appears when its own change is complete Default: 3 authored items.
+- **`activity`** (object): The common activity and teaching-surface text, available to the entire represented group. The board keeps its words and only sets them larger when large print is selected. Bounds: Label 1..28 characters; board text 1..36 characters; no diagnostic or ability labels Default: Structured example: label, boardText.
+- **`resolvedLayout`** (enum): Where the learners end up around the table: on every side of it, or in a horseshoe that stays open toward the board. Bounds: One of the declared values; every learner remains inside the common activity area Default: "shared-circle".
+- **`showApproachTrace`** (boolean): Draw the way through the opened entrance that the first learner on wheels takes, or without one the first of the roster. Off leaves out only the line; the room and the learners move in the same way. Bounds: boolean; schematic path only, with no measurements or accessibility certification Default: true.
+- **`phaseLabels`** (object): The two spatial arrangement labels. The second one replaces the first when all furniture is at rest. Bounds: Each label 1..28 characters Default: Structured example: before, after.
 - **`caption`** (text): Context preventing the room sketch from being read as a compliant building plan. Bounds: 1..56 characters Default: "Fictional room, schematic access changes".
 
 **Retrieval terms:** inclusive education, classroom access, accessible route, wheelchair access, shared participation, furniture arrangement, large print, learning environment.
@@ -3473,9 +3475,9 @@ A learner repeats an authored measuring-and-marking action first on a practice s
 
 **ID:** `shared-experiment-predictions`. **Collection:** Social sector. **Visual family:** Collaborative tabletop inquiry.
 
-Learners place separate predictions along a shared tabletop track before an experiment reveals one authored observation. Their different expectations remain visible beside the result.
+Learners set separate predictions along one ruler before a ball rolls along it. Where the ball stops is the authored observation, and every prediction remains beside it.
 
-**Creative direction:** Reveal a tabletop ramp and a labeled distance track with the supplied learners around it. Each learner places a distinct labeled prediction flag before a single ball is released. The ball travels to the supplied observation position and stops; retain every prediction without scoring or ranking learners. Hold the observed marker and predicted positions together, then fade out before resetting.
+**Creative direction:** Show a ramp, a ruler with a number at each end, and the ball at rest. Each learner has a row with their number, name and value, and carries a flag with the same number. On the frame a flag lands, its line reaches the ruler. All predictions stand still before the ball is let go. The ball gathers speed on the ramp and slows down on the ruler. On the frame it stops, a diamond, the observed value and any differences appear together. Equal predictions share one place on the ruler and keep a lane each. Nobody is ranked.
 
 **Good for**
 
@@ -3489,8 +3491,8 @@ Learners place separate predictions along a shared tabletop track before an expe
 - **`observationDistance`** (number): The authored observed stopping position of the demonstration ball. Bounds: Finite number 0..track.maximum; interpreted in track.unit; supplied by the author, not computed from physical parameters Default: 18.
 - **`track`** (object): The common distance axis from a visible zero origin. Bounds: Maximum integer 10..100; unit 1..14 characters; all prediction and observation values use this unit and must fit the axis Default: Structured example: maximum, unit.
 - **`labels`** (object): Visible experiment and marker roles. Bounds: Experiment label 1..32 characters; other labels 1..24 characters Default: Structured example: experiment, prediction, observation, origin.
-- **`showDistanceDifferences`** (boolean): Optionally bracket the absolute distance between each prediction and the observation, using the same axis unit. Bounds: boolean; differences are derived absolute distances, not scores, probabilities, or percentages Default: false.
-- **`showPredictionValues`** (boolean): Display the authored numeric value beside each participant's prediction flag. Bounds: boolean; participant labels and the distinction between prediction and observation remain visible Default: true.
+- **`showDistanceDifferences`** (boolean): Once the ball has stopped, optionally bracket the absolute distance between each prediction and the observation, using the same axis unit. A prediction that is exactly right gets a diamond. Bounds: boolean; differences are derived absolute distances, not scores, probabilities, or percentages Default: false.
+- **`showPredictionValues`** (boolean): Display the authored numeric value in each participant's row, beside the number of their flag. Bounds: boolean; participant labels and the distinction between prediction and observation remain visible Default: true.
 - **`caption`** (text): Context stating that the experiment result is supplied example content. Bounds: 1..56 characters Default: "Fictional demonstration, authored observation".
 
 **Retrieval terms:** participatory learning, student predictions, shared experiment, inquiry learning, classroom discussion, observation, hands-on science, hypothesis.
@@ -3514,9 +3516,9 @@ Learners place separate predictions along a shared tabletop track before an expe
 
 **ID:** `gis-layer-intersection-tally`. **Collection:** Social sector. **Visual family:** geographic set operations.
 
-Two schematic geographic layers settle onto the same coordinate plane. Their intersection or difference isolates the supplied population records that satisfy the chosen spatial rule.
+Two outlined map layers slide onto the same ground. The area that the rule picks, their overlap or the first without the second, is hatched, and the homes in it are ringed on the map and in a list and counted against all homes.
 
-**Creative direction:** Begin with offset translucent map sheets and stationary household markers. Register the sheets, hatch the resulting geometry, then lift only qualifying markers into a counting bracket while retaining their map positions. Hold the selected quantity over the full supplied denominator.
+**Creative direction:** Begin with two layer outlines set apart, a key for both, and numbered homes that all look alike and never move. Slide the outlines onto each other, hatch the area that the rule picks, then ring the homes in it on the map and in the list on the same frame, each with the amount it adds. End on the chosen total beside the total of all homes.
 
 **Good for**
 
@@ -3531,7 +3533,7 @@ Two schematic geographic layers settle onto the same coordinate plane. Their int
 - **`operation`** (select): Select locations in both layers or only in the first layer. Bounds: One listed value; layer array order defines first and second. Default: "intersection".
 - **`measure`** (select): Count unique household records or sum their supplied members. Bounds: One listed value; denominator uses all supplied households under the same measure. Default: "members".
 - **`copy`** (object): Visible geography qualifier, operation names, quantity labels and units. Bounds: All fields required; each <= 40 characters; context must identify fictional schematic geography. Default: Structured example: context, intersection, difference, selected, total, households, members.
-- **`showLayerOutlines`** (boolean): Retain original layer outlines during the result hold. Bounds: Boolean; result boundary and denominator remain visible. Default: true.
+- **`showLayerOutlines`** (boolean): Keep both layer outlines after the totals appear. Off, they leave then. Bounds: Boolean; the hatched area keeps its border and the totals stay. Default: true.
 
 **Retrieval terms:** GIS, layer overlay, intersection, spatial query, population exposure, polygon difference, households, denominator.
 
@@ -3553,9 +3555,9 @@ Two schematic geographic layers settle onto the same coordinate plane. Their int
 
 **ID:** `catchment-union-gaps`. **Collection:** Social sector. **Visual family:** service footprint accounting.
 
-Authored service catchments join into one footprint around a fixed set of households. Overlap loses its duplicate shading while households outside every catchment remain visible as gaps.
+Service areas join into one common area around homes that never move. A home inside two of them is counted once, and homes outside all of them are marked as gaps.
 
-**Creative direction:** Draw the separate catchment outlines around stationary homes. Where catchments overlap, peel away the second tint and fuse the outer boundary. Finish with covered homes enclosed and uncovered homes ringed, alongside one unique covered share.
+**Creative direction:** Draw the areas one after another, each in its own line, around numbered homes that all look alike. On one home that lies in more than one area, let every area answer around its single number. Then fill all areas with one even shade inside one outer edge, mark the homes inside, mark the homes outside in another shape, and end on inside, outside and total.
 
 **Good for**
 
@@ -3568,9 +3570,9 @@ Authored service catchments join into one footprint around a fixed set of househ
 - **`catchments`** (collection): Supplied coverage polygons, with no routing or travel-time calculation. Bounds: 1..4 catchments; unique IDs <= 12 characters; labels <= 28 characters; 3..8 vertices per simple polygon; coordinates 0..100. Default: 2 authored items.
 - **`households`** (collection): The complete illustrated household denominator. Bounds: 2..12 unique households; IDs <= 12 characters; labels <= 20 characters; coordinates 0..100; members integer 1..8; no point on a catchment boundary. Default: 4 authored items.
 - **`measure`** (select): Choose the unit for the covered and uncovered shares. Bounds: One listed value; count each household once even inside several polygons. Default: "households".
-- **`gapEmphasis`** (select): How uncovered household markers receive final emphasis. Bounds: One listed value; do not shade unsupplied populations as known gaps. Default: "outline".
+- **`gapEmphasis`** (select): How homes outside every area are marked: a square around the number, or the same square with hatched corners. Bounds: One listed value; do not shade unsupplied populations as known gaps. Default: "outline".
 - **`copy`** (object): Visible labels and unit names. Bounds: All fields required; each <= 40 characters; context must identify fictional schematic geography. Default: Structured example: context, covered, uncovered, overlap, total, households, members.
-- **`showOriginalOutlines`** (boolean): Keep individual catchment edges after the union forms. Bounds: Boolean; the union and uncovered records remain visible. Default: true.
+- **`showOriginalOutlines`** (boolean): Keep a thin, quiet line for each area inside the common one. Off, those lines leave when the common area appears; its outer edge stays. Bounds: Boolean; the union and uncovered records remain visible. Default: true.
 
 **Retrieval terms:** catchment, service coverage, coverage gap, GIS union, overlap, access planning, unique population, public services.
 
@@ -3592,9 +3594,9 @@ Authored service catchments join into one footprint around a fixed set of househ
 
 **ID:** `cluster-epicurve-link`. **Collection:** Social sector. **Visual family:** linked geographic and temporal views.
 
-A supplied investigation group on a schematic map is linked to its recorded onset bins in an epidemic curve. The same selected case IDs remain highlighted in both views, including an explicit unknown-time compartment.
+Each case of a supplied investigation group is found on a schematic map and in an epidemic curve at the same moment. Cases without a recorded onset day have a box of their own. The cases of a chosen day are then ringed on the map, whether they belong to the group or not.
 
-**Creative direction:** Begin with all case pins and a complete histogram. An authored group receives a map bracket; thin identity guides lift its highlighted tokens into the corresponding histogram segments. A chosen time bin then outlines its matching map pins. Hold both views with selected and total case counts.
+**Creative direction:** Begin with all numbered case pins and a complete histogram in quiet color. An authored group receives a map bracket. Its cases are found one by one, or in pairs. The pin and its histogram block take the accent together, and a thin guide joins them for a moment. A chosen day is then outlined in the histogram and its cases are ringed on the map. Hold both views with the group count and the count of all cases.
 
 **Good for**
 
@@ -3607,9 +3609,9 @@ A supplied investigation group on a schematic map is linked to its recorded onse
 - **`cases`** (collection): One fictional case per marker and histogram unit. Bounds: 3..12 cases; unique IDs <= 12 characters; labels <= 20 characters; coordinates 0..100; onsetBinId references a time bin or is null. Default: 5 authored items.
 - **`timeBins`** (collection): Ordered, equal-duration onset bins. Bounds: 3..6 bins in chronological order; unique IDs <= 12 characters; labels <= 16 characters; no independent bar counts. Default: 3 authored items.
 - **`investigationCaseIds`** (collection): The explicitly authored investigation group, not a detected statistical cluster. Bounds: 1..8 unique IDs, all present in cases. Default: 3 authored items.
-- **`focusedBinId`** (select): Time bin whose cases receive the return highlight on the map. Bounds: Existing time-bin ID or null to omit the return highlight. Default: "d2".
+- **`focusedBinId`** (select): Time bin that is outlined in the histogram and whose cases are ringed on the map. Bounds: Existing time-bin ID or null to omit the outline, the rings and their key. Default: "d2".
 - **`copy`** (object): All view titles, count labels and the unknown-time label. Bounds: All fields required; each <= 44 characters; context must identify fictional data and schematic geography. Default: Structured example: context, map, curve, unknown, selected, total, unit.
-- **`showIdentityGuides`** (boolean): Show temporary guides between the two representations of a case. Bounds: Boolean; guides connect a case to its histogram position only, never case to case. Default: true.
+- **`showIdentityGuides`** (boolean): Show temporary guides between the two representations of a case. A guide that would meet another one or cross a pin is left out. Bounds: Boolean; guides connect a case to its histogram position only, never case to case. Default: true.
 
 **Retrieval terms:** outbreak investigation, epidemic curve, epi curve, cluster, case map, onset date, linked brushing, surveillance.
 
@@ -3631,9 +3633,9 @@ A supplied investigation group on a schematic map is linked to its recorded onse
 
 **ID:** `stratified-spatial-sample`. **Collection:** Social sector. **Visual family:** spatial sample selection.
 
-A schematic sampling frame separates into named geographic strata. Authored sampling sites lift from each stratum while unsampled eligible sites remain visible underneath.
+A map is divided into named parts, each with its own texture and number of sites. Part by part, the selected sites are ringed on the map and in a list and measured against the sites of that part only.
 
-**Creative direction:** Open on a complete field of eligible site markers. Thin boundaries divide the frame into supplied strata, then selected markers rise onto short sampling stems without leaving their coordinates. Hold each stratum's selected count over its eligible-site denominator.
+**Creative direction:** Divide the map into its parts first, each with a texture, a name and its number of sites, while all numbered sites look alike. Then give every part one turn. Ring its selected sites on the map, ring their rows, and turn its number of sites into a fraction of just these. End on the selected, the eligible and the other sites together.
 
 **Good for**
 
@@ -3647,7 +3649,7 @@ A schematic sampling frame separates into named geographic strata. Authored samp
 - **`sites`** (collection): The complete illustrated eligible-site frame. Bounds: 4..12 unique sites; IDs <= 12 characters; labels <= 20 characters; stratumId must exist; coordinates strictly inside that stratum; every stratum has at least one site. Default: 5 authored items.
 - **`selectedSiteIds`** (collection): Explicit sites selected for this plan. Bounds: 1..8 unique existing site IDs; selection may leave a stratum unsampled, which must remain visible. Default: 2 authored items.
 - **`copy`** (object): Visible qualifier, selection labels and counting unit. Bounds: All fields required; each <= 40 characters; context must identify a fictional schematic plan. Default: Structured example: context, selected, eligible, unsampled, unit.
-- **`showUnselectedLabels`** (boolean): Show names as well as markers for unselected sites. Bounds: Boolean; unselected markers and denominators cannot be hidden. Default: false.
+- **`showUnselectedLabels`** (boolean): Show the names of all sites from the start. Off, only selected sites get their names, when they are ringed. Bounds: Boolean; every site keeps its marker and number. Default: false.
 
 **Retrieval terms:** spatial sampling, stratified sample, sampling frame, survey design, field sites, eligible sites, geographic strata, selection.
 
@@ -3669,9 +3671,9 @@ A schematic sampling frame separates into named geographic strata. Authored samp
 
 **ID:** `parcel-setback-inset`. **Collection:** Social sector. **Visual family:** geometric site feasibility.
 
-Schematic parcels shrink inward by a supplied clearance distance to reveal their buildable envelopes. A chosen public-service structure seats inside one envelope with its surrounding space still visible.
+Plots are drawn in their true proportions beside a table with one row for each. The same supplied distance is taken from all four sides of every plot. What is left gets its size, or the supplied words if nothing is left, and the building is drawn in its place.
 
-**Creative direction:** Start with parcel edges and dimension ticks. Slide an inner edge inward equally on every side, leaving the setback as a hatched perimeter band. Lower the authored structure footprint into the remaining envelope and hold the original parcel, clearance band and occupied footprint together.
+**Creative direction:** Start with the plots at one scale and only their own sizes in the table. Move an inner line away from all four sides alike, with a hatch and a measure line in between. Answer in each plot's own row with what is left. Draw the building in its place as an outline, then make it solid, and hold.
 
 **Good for**
 
@@ -3686,7 +3688,7 @@ Schematic parcels shrink inward by a supplied clearance distance to reveal their
 - **`structure`** (object): The structure's complete rectangular ground footprint. Bounds: Label <= 28 characters; width and height 2..50; no rotation or automatic resizing. Default: Structured example: label, width, height.
 - **`placement`** (object): An authored placement inside the chosen parcel's inset envelope. Bounds: Existing parcelId; coordinates 0..100; the whole footprint must fit the inset envelope; invalid input must not render a successful placement. Default: Structured example: parcelId, centerX, centerY.
 - **`copy`** (object): Visible geometric labels and coordinate unit. Bounds: All fields required; each <= 40 characters; context must identify fictional geometry rather than a planning standard. Default: Structured example: context, parcel, envelope, clearance, empty, unit.
-- **`showDimensions`** (boolean): Show parcel, inset and footprint dimension ticks. Bounds: Boolean; clearance band and original parcel outline remain visible. Default: true.
+- **`showDimensions`** (boolean): Show the sizes of plots, of what is left and of the building, and the lines that measure the distance. Bounds: Boolean; outlines, hatch, names, the distance and the words for an empty plot stay visible. Default: true.
 
 **Retrieval terms:** resource siting, parcel, setback, clearance, buildable envelope, public service, spatial planning, footprint.
 
@@ -3694,7 +3696,7 @@ Schematic parcels shrink inward by a supplied clearance distance to reveal their
 
 **Example source sentence:** Fictional planners leave four schematic units around each plot before placing the service kiosk in Plot B.
 
-**Distinct from neighboring presets:** The hero motion erodes parcel edges by a measured inset and fits an entire footprint. It neither relocates a service along a route nor exchanges rejected options; unlike layer intersection, the second geometry is derived from clearance rather than an independent map layer.
+**Distinct from neighboring presets:** Inner lines leave the edges of every plot by one measured distance, and an entire footprint has to fit what is left. It neither relocates a service along a route nor exchanges rejected options; unlike layer intersection, the second geometry is derived from clearance rather than an independent map layer.
 
 **Limits**
 
@@ -3708,9 +3710,9 @@ Schematic parcels shrink inward by a supplied clearance distance to reveal their
 
 **ID:** `population-normalized-map`. **Collection:** Social sector. **Visual family:** geographic denominator reveal.
 
-A fictional zone map changes from record counts to records per supplied population. Each zone exposes its numerator and denominator before its fill changes under the new labeled legend.
+A fictional zone map changes from record counts to records per supplied population. Each zone exposes its count over its people before the count colors give way to rate colors with a scale of their own.
 
-**Creative direction:** Begin with count-colored polygons. Lift each polygon like a shallow lid to reveal a numerator-over-denominator fraction, then settle it with the recalculated population-normalized shade. Replace the legend explicitly and hold both raw fractions so the change remains accountable.
+**Creative direction:** Begin with zones colored by count beside the count's own scale. Bring the people of each zone in under its count as one fraction. Take count color and count scale away together and hold the bare outlines. Then show the rate color, the rates, their scale and their base in a single frame.
 
 **Good for**
 
@@ -3725,7 +3727,7 @@ A fictional zone map changes from record counts to records per supplied populati
 - **`colorDomains`** (object): Explicit zero-based color legend ranges before and after normalization. Bounds: Both > 0 and <= 100000; countMaximum covers every record count; normalizedMaximum covers every derived value; no clipping. Default: Structured example: countMaximum, normalizedMaximum.
 - **`periodLabel`** (text): One common observation period retained across both maps. Bounds: 1..36 characters; no mismatched periods across zones. Default: "Fictional observation period".
 - **`copy`** (object): Visible measure names, geography qualifier and fraction labels. Bounds: All fields required; each <= 40 characters; normalized legend must make the changed measure explicit. Default: Structured example: context, countLegend, normalizedLegend, records, population, per.
-- **`keepFractionsVisible`** (boolean): Retain each raw numerator and denominator in the resolved view. Bounds: Boolean; when false retain denominator labels beside each zone rather than hiding them entirely. Default: true.
+- **`keepFractionsVisible`** (boolean): Keep each count over its people for the rest of the clip. Bounds: Boolean; when off, the counts and their lines leave at frame 118 and the people stay beside each zone. Default: true.
 
 **Retrieval terms:** choropleth, population denominator, counts versus rates, spatial inequity, normalization, public health surveillance, per capita, map legend.
 
@@ -3733,7 +3735,7 @@ A fictional zone map changes from record counts to records per supplied populati
 
 **Example source sentence:** Demo West has four records among forty residents; Demo East has three among ten, so their counts and population-normalized values tell different stories.
 
-**Distinct from neighboring presets:** The polygon physically exposes its denominator before changing the mapped measure. Unlike chart-focus-edit, the numeric measure changes; unlike bar-race, no items reorder and both numerator and denominator remain inspectable.
+**Distinct from neighboring presets:** Each zone shows its denominator before the mapped measure changes, and bare outlines separate the two pictures. Unlike chart-focus-edit, the numeric measure changes; unlike bar-race, no items reorder and both numerator and denominator remain inspectable.
 
 **Limits**
 
@@ -3749,7 +3751,7 @@ A fictional zone map changes from record counts to records per supplied populati
 
 The same small geographic cells regroup under two supplied zoning schemes. Zone totals and population-normalized values change while every underlying cell and the overall denominator stay fixed.
 
-**Creative direction:** Show the supplied fixed cells and the first grouping boundary. Lift only the outer grouping seams, redraw them in the second arrangement, and gather each zone's arithmetic along the new outline. Hold the unchanged underlying cell values and unchanged overall total beneath the new summaries.
+**Creative direction:** Show the supplied fixed cells, the first grouping boundary and its table. Fade the first boundary where it stands and let its table step back but stay. Draw the second boundary in place, then give its table the numbers. Hold both tables side by side over the unchanged cell values and the unchanged overall total.
 
 **Good for**
 
@@ -3772,7 +3774,7 @@ The same small geographic cells regroup under two supplied zoning schemes. Zone 
 
 **Example source sentence:** With the same six fictional records and forty residents, west/east zones each show 15 per 100, while north/south zones show 20 and 10 per 100.
 
-**Distinct from neighboring presets:** Only aggregation seams move; stable atomic cells produce different zone summaries. Unlike nested-drilldown-window, this replaces one complete partition with another rather than selecting a smaller subset.
+**Distinct from neighboring presets:** Only the zone borders change; stable atomic cells produce different zone summaries. Unlike nested-drilldown-window, this replaces one complete partition with another rather than selecting a smaller subset.
 
 **Limits**
 
@@ -3786,9 +3788,9 @@ The same small geographic cells regroup under two supplied zoning schemes. Zone 
 
 **ID:** `surveillance-reporting-backfill`. **Collection:** Social sector. **Visual family:** temporal record reassignment.
 
-A fictional surveillance histogram is updated between two reporting snapshots. Newly received records land in their earlier event-date bins instead of being added to the current day's event count.
+A fictional surveillance histogram is updated between two reporting snapshots. Each newly received report goes to the day it happened on instead of the day it came in, and only that day's column and number grow.
 
-**Creative direction:** Begin with the histogram known at the first reporting snapshot. Advance the reporting-date tab while later receipts open above the chart; their tokens drop into the supplied earlier event bins. Hold the original bar outlines beneath the revised heights and retain both snapshot totals.
+**Creative direction:** Begin with the histogram and the total known at the earlier snapshot, while the late reports wait in a tray under the revised one. Move the accent to the revised snapshot. Then move the late reports one after another to the day each one happened on; a column and its number grow only on the frame a report lands. Give the revised total once all of them are in, and hold both totals and the outlines of the earlier columns.
 
 **Good for**
 
@@ -3826,7 +3828,7 @@ A fictional surveillance histogram is updated between two reporting snapshots. N
 
 A schematic location pin unfolds into its supplied positional-uncertainty footprint. A footprint spanning two districts remains unresolved for district assignment rather than being forced into the district under its center.
 
-**Creative direction:** Begin with district outlines and nominal location pins. Expand the focused pin into a translucent circle, letting its edge visibly cross the boundary. Lift the two possible district labels beside that footprint and move its accounting marker into an unresolved bracket. Hold definite and unresolved counts over all supplied records.
+**Creative direction:** Begin with district outlines, nominal location pins and empty result cells. Grow every circle around its fixed pin, with the radius of the focused one beside its number, and light up the part of the district border that lies inside it. Once the circles are whole, mark the possible districts and answer every record together. Then hold the definite, unresolved and total counts over all supplied records.
 
 **Good for**
 
@@ -3862,9 +3864,9 @@ A schematic location pin unfolds into its supplied positional-uncertainty footpr
 
 **ID:** `shelter-usable-area-capacity`. **Collection:** Social sector. **Visual family:** usable-space accounting.
 
-A fictional shelter floor plan separates sleeping area from circulation, storage and closed space. Only the remaining area enters an explicitly authored area-per-place calculation, which is compared with registered people.
+A fictional shelter floor plan separates sleeping area from circulation, storage and closed space. Only the sleeping area goes on to a ruler, which is divided by an explicitly authored area per place. The whole places are compared with registered people.
 
-**Creative direction:** Begin with one gross floor outline. Raise the non-sleeping tiles into shallow labeled cutaways, revealing the smaller sleeping-area footprint beneath. Unroll only that usable area into a measured strip, divide it by the supplied illustration benchmark, and hold the resulting place equivalents beside registered people and any shortfall.
+**Creative direction:** Show one floor plan with every tile numbered by its use and the gross area over it. Keep all tiles in place while the other uses step back, and send the share of each sleeping tile down to one ruler, as long as the usable part of the gross area. Divide the ruler by the supplied area per place into whole places and a rest, then hold the places over the registered people, with the people beyond them and the spare places each in a box of its own.
 
 **Good for**
 
@@ -3879,7 +3881,7 @@ A fictional shelter floor plan separates sleeping area from circulation, storage
 - **`illustrativeAreaPerPlace`** (number): Authored divisor for the area-only place-equivalent calculation. Bounds: 0.5..20, at most 2 decimal places; explicitly fictional, not a recommended minimum; capacity is floor(usable area / divisor). Default: 2.
 - **`registeredPeople`** (number): Supplied demand count compared with calculated place equivalents. Bounds: Integer 0..40; a single input owns this count; show shortfall max(people - equivalents, 0) and spare equivalents separately. Default: 8.
 - **`copy`** (object): All use labels, assumption labels and quantity units. Bounds: All fields required; each <= 48 characters; context must distinguish an illustration from a safety or shelter standard. Default: Structured example: context, sleeping, circulation, storage, closed, gross, usable, benchmark, capacity, demand, shortfall, spare, areaUnit.
-- **`keepGrossOutline`** (boolean): Retain the original gross floor boundary around the cutaway. Bounds: Boolean; all excluded area quantities remain visible even if the outline is hidden. Default: true.
+- **`keepGrossOutline`** (boolean): Keep the line around the whole floor. Bounds: Boolean; if it is off, the line goes away before the sleeping area is measured, and the areas of all uses stay visible. Default: true.
 
 **Retrieval terms:** shelter capacity, displaced population, usable floor area, gross area, space allocation, capacity shortfall, humanitarian planning, area per person.
 
@@ -3887,7 +3889,7 @@ A fictional shelter floor plan separates sleeping area from circulation, storage
 
 **Example source sentence:** The fictional shelter has 24 square metres gross but 12 usable; its authored two-square-metre divisor gives six place equivalents against eight registered people.
 
-**Distinct from neighboring presets:** The hero action subtracts unusable floor geometry before dividing the remaining area by an explicit assumption. Unlike compute-capacity-consolidation, nothing is packed or migrated; unlike queue-relief, no service slots open or waiting people move.
+**Distinct from neighboring presets:** The hero action measures the usable part of a floor on a ruler of its own and then divides it by an explicit assumption, while the plan stays as it is. Unlike compute-capacity-consolidation, nothing is packed or migrated; unlike queue-relief, no service slots open or waiting people move.
 
 **Limits**
 
@@ -3903,7 +3905,7 @@ A fictional shelter floor plan separates sleeping area from circulation, storage
 
 A participant and caseworker arrange a support appointment around commitments the participant has already named. The participant moves the proposed appointment, while their existing commitments remain visible.
 
-**Creative direction:** Open on a tabletop weekly planner between two people, with existing commitments already occupying time cells. The worker places a proposed support appointment across an occupied cell; the participant lifts it into the explicitly agreed free cell. The worker follows the participant's placement with an agreement mark. Hold the unchanged commitments, moved appointment and participant's goal together before the shared exit envelope.
+**Creative direction:** Open on a weekly planner between two people, with existing commitments already occupying time cells and the support appointment waiting beside it as a dashed chip. The worker brings the chip to the side of an occupied cell and the participant takes its tab. The participant lifts it along the free lane above the grid and down into the agreed cell, where it stays dashed until the worker answers. Then it turns solid and the agreement appears in one frame. Hold the unchanged commitments, the moved appointment and the participant's goal together.
 
 **Good for**
 
@@ -3940,9 +3942,9 @@ A participant and caseworker arrange a support appointment around commitments th
 
 **ID:** `referral-consent-withdrawal`. **Collection:** Social sector. **Visual family:** Participant-directed contact preparation.
 
-A participant withdraws permission for one planned referral contact. The worker sets that outgoing contact aside while an earlier sharing record remains visibly intact.
+A participant takes back the permission for one planned referral contact. The link from that permission shows which contacts stop, and the worker sets exactly those aside. The other contacts and the earlier sharing record stay as they were.
 
-**Creative direction:** Show the participant beside a worker's desk with the supplied destination-specific permission slips and prepared contact cards. The participant turns the withdrawn slips to their withdrawn faces. For each affected contact, the worker stops before reaching the phone and sets the card in a held tray. Any still-permitted contacts remain ready. Hold the changed permission scopes and, when supplied, dated prior-sharing receipts. Earlier records never reverse or disappear; omit the history region when none are supplied.
+**Creative direction:** Show the participant beside the supplied permission slips and the worker beside the prepared contacts, with one link from each slip to every contact that needs it. The participant turns the withdrawn slips, and only their own links and contacts change color. The worker then slides each of those contacts level into the hold place in its own row, where it says that it must not be made and for whom or what the permission was. Contacts that are still permitted keep their place and their words. Prior-sharing receipts, when supplied, stay unchanged in their own band. Omit that band when there are none.
 
 **Good for**
 
@@ -3981,7 +3983,7 @@ A participant withdraws permission for one planned referral contact. The worker 
 
 A participant asks to continue part of a case meeting without a supporter present. The supporter steps into a waiting area, and the worker continues speaking directly with the participant.
 
-**Creative direction:** Begin with three people seated around one small consultation table. The participant displays the authored privacy request; the supporter acknowledges, stands and walks to a separate waiting seat. A door or screen closes between the two spaces while the participant and worker remain at the original table. Hold the participant's empty adjacent chair and the supporter's waiting position, without portraying abandonment or a completed assessment.
+**Creative direction:** Begin with three people seated around one small consultation table and the doorway open. The participant asks to speak privately in a speech bubble over their seat, and the worker agrees in one over theirs. The supporter stands, walks through the doorway and sits down in the waiting room. Only then a door swings shut, or a folding screen comes down, between the rooms. When the doorway is closed, the meeting room stands out and the closing line appears. Hold the empty chair at the table and the supporter's waiting position, without portraying abandonment or a completed assessment.
 
 **Good for**
 
@@ -3994,9 +3996,9 @@ A participant asks to continue part of a case meeting without a supporter presen
 - **`people`** (collection): Name the three distinct roles in the room. Bounds: Exactly 3 people, one per role; unique IDs <= 16 characters; labels <= 24 characters; no demographic inference from role. Default: 3 authored items.
 - **`requestLabel`** (text): Set the participant's privacy request. Bounds: 1..40 characters. Default: "I'd like to speak privately".
 - **`roomLabels`** (object): Label the two physical spaces. Bounds: Each label <= 26 characters; the floor plan is schematic, not a real facility. Default: Structured example: meeting, waiting.
-- **`partition`** (select): Choose the physical separator that closes after the supporter leaves. Bounds: One of door or screen; both preserve distinct meeting and waiting spaces. Default: "screen".
-- **`showWaitingSupporter`** (boolean): Keep the supporter visible in the separate waiting area. Bounds: Boolean; false hides the waiting inset, never implies the person has been dismissed permanently. Default: true.
-- **`copy`** (object): Set the acknowledgement and closing context. Bounds: Each string <= 38 characters. Default: Structured example: acknowledgement, hold, example.
+- **`partition`** (select): Choose what closes the doorway once the supporter sits in the waiting room. Bounds: One of door, which swings shut, or screen, which folds down. Default: "screen".
+- **`showWaitingSupporter`** (boolean): Keep the supporter visible in the waiting room. Bounds: Boolean; with false they still walk out in full view, then fade with the waiting room while the doorway closes. Never implies the person has been dismissed permanently. Default: true.
+- **`copy`** (object): Set the worker's answer to the request, the line under the closed room, and the example note. Bounds: Each string <= 38 characters. Default: Structured example: acknowledgement, hold, example.
 
 **Retrieval terms:** private interview, case assessment, supporter choice, confidential conversation, participant request, social worker, privacy, agency.
 
@@ -4020,7 +4022,7 @@ A participant asks to continue part of a case meeting without a supporter presen
 
 A participant compares an assistance statement with the units actually received. A supplied correction fills some or all of the visible shortfall while any remainder stays open.
 
-**Creative direction:** Open an assistance statement next to the participant's receiving tray. Outline tokens show the stated amount; actual received tokens settle into matching positions, leaving empty outlines. The participant points to the gap and the worker adds only the authored correction tokens from a separate correction envelope. Hold the original payment, correction and still-empty positions with distinct patterns so the accounting remains inspectable.
+**Creative direction:** Show the stated amount first, as a row of neutral wells for each payment, with the correction in a closed envelope under the wells it will fill. Units received first drop into their wells together. Once they are in, dashed marks and a brace show which wells miss a unit, and the amounts appear in the key. Each correction unit then rises straight from the envelope into its own well, the first one on the worker's hand. It clears its mark and changes both amounts on the frame it lands. Hold the received units, the correction and the wells still marked as missing, each with the mark the key gives it.
 
 **Good for**
 
@@ -4034,7 +4036,7 @@ A participant compares an assistance statement with the units actually received.
 - **`payments`** (collection): Set stated, originally received and separately corrected quantities. Bounds: 1..2 payments; unique IDs <= 16 characters; labels <= 24 characters; all quantities integers 0..8; statedUnits >= 1; receivedUnits + correctionUnits <= statedUnits; at most 12 stated units overall; at least one original shortfall. Default: 1 authored items.
 - **`unitLabel`** (text): Define what each token represents. Bounds: 1..24 characters; each token equals exactly one displayed unit; no real currency implied. Default: "Fictional credits".
 - **`labels`** (object): Name the quantities and their distinct visual patterns. Bounds: Each label <= 26 characters; arithmetic is derived from payment inputs. Default: Structured example: stated, received, correction, unresolved.
-- **`showTotals`** (boolean): Show derived totals alongside the physical tokens. Bounds: Boolean; totals must equal the supplied units; no independent count input. Default: true.
+- **`showTotals`** (boolean): Show the amounts in the key. Bounds: Boolean; each amount counts the units that have landed so far; no independent count input. Default: true.
 - **`exampleLabel`** (text): Identify the scene as an illustrative case. Bounds: 1..32 characters. Default: "Fictional payment example".
 
 **Retrieval terms:** social protection, payment shortfall, benefit discrepancy, participant verification, payment correction, top-up, cash assistance, reconciliation.
@@ -4059,7 +4061,7 @@ A participant compares an assistance statement with the units actually received.
 
 A participant reports a specific unusable object and tests it again after an authored repair. The repair action and the participant's acceptance remain separate events.
 
-**Creative direction:** Show a participant trying a locker latch that will not close, then placing a complaint marker beside it. A worker replaces the latch while the participant stays present. The participant, rather than the worker, operates the latch again; it closes only in the supplied functioning outcome. Hold the tested object and the participant's separately supplied accepted, not-accepted or pending response. Keep a non-functioning or unaccepted remedy visibly open.
+**Creative direction:** Show a participant and a worker on either side of one object. The participant presses its handle or switch, it does not work, and they put a complaint marker at their own side. The worker takes the old part out and puts a new one in. The participant, rather than the worker, presses the same handle or switch again; it works only in the supplied functioning outcome. Hold the tested object and the participant's separately supplied accepted, not-accepted or pending response. Keep a non-functioning or unaccepted remedy visibly open.
 
 **Good for**
 
@@ -4096,9 +4098,9 @@ A participant reports a specific unusable object and tests it again after an aut
 
 **ID:** `resident-budget-ballots`. **Collection:** Social sector. **Visual family:** Physical civic participation.
 
-Residents cast fictional project-choice ballots into a shared box. The same ballots unfold into an inspectable tally, while abstentions remain separate and no funding decision is inferred.
+Residents cast fictional project-choice ballots that all look alike into a shared box. The ballots come out in an order of their own, so nobody can tell whose is whose, and each project's total rises as a ballot lands. Abstentions stay separate and no funding decision is inferred.
 
-**Creative direction:** Begin with a small row of anonymous residents and a project display. Each resident marks one paper behind a short screen, then places it in the ballot box or keeps an abstention slip. The box opens and the same papers unfold into stacks under their chosen project symbols. Hold every cast ballot, the abstention slips and derived totals. Do not transform votes into money or automatically crown a winner.
+**Creative direction:** Begin with a small row of anonymous residents above empty lanes, one for each project and one for abstentions, with every total at zero. Each resident marks one paper behind a short screen. The papers look alike and drop out of sight into the ballot box, while abstentions go behind a screen of their own. The box opens only after the last paper is in. Papers come out in the order of the lanes, not of the residents, and each total rises as a paper lands. Hold every ballot and the totals. Do not transform votes into money or automatically crown a winner.
 
 **Good for**
 
@@ -4109,9 +4111,9 @@ Residents cast fictional project-choice ballots into a shared box. The same ball
 **Editable props**
 
 - **`projects`** (collection): Define the project choices printed on the ballots. Bounds: 2..3 projects; unique IDs <= 16 characters; labels <= 26 characters; symbol must be one of the listed values. Default: 2 authored items.
-- **`ballots`** (collection): Supply one authored choice or abstention for each anonymous resident shown. Bounds: 2..8 ballots; unique IDs <= 16 characters; non-null project IDs must exist; null means abstained, not invalid; resident count is derived from this array. Default: 4 authored items.
-- **`labels`** (object): Set the display, box, tally and abstention headings. Bounds: Each label <= 32 characters. Default: Structured example: choices, box, tally, abstained, unit, example.
-- **`showTotals`** (boolean): Display per-project and abstention counts derived from the ballots. Bounds: Boolean; totals sum to the number of supplied ballots. Default: true.
+- **`ballots`** (collection): Supply one authored choice or abstention for each anonymous resident shown. IDs appear once a ballot is counted, sorted by project and ID, so their order never shows who cast them. Bounds: 2..8 ballots; unique IDs <= 16 characters; non-null project IDs must exist; null means abstained, not invalid; resident count is derived from this array. Default: 4 authored items.
+- **`labels`** (object): Set the display, box, tally and abstention headings. The box label is printed on the box and leaves with it. Bounds: Each label <= 32 characters. Default: Structured example: choices, box, tally, abstained, unit, example.
+- **`showTotals`** (boolean): Display per-project and abstention counts derived from the ballots. Bounds: Boolean; totals start at zero, rise as ballots land and sum to the number of supplied ballots. Default: true.
 - **`tallyArrangement`** (select): Choose the arrangement of unfolded paper ballots. Bounds: Stacks or rows; both retain one visible unit per ballot. Default: "stacks".
 - **`closingNote`** (text): State the boundary between this count and later budget decisions. Bounds: 1..46 characters; must not imply an automatic funding allocation. Default: "Preferences are not a funding award".
 
@@ -4121,7 +4123,7 @@ Residents cast fictional project-choice ballots into a shared box. The same ball
 
 **Example source sentence:** In a fictional participatory-budget consultation, four residents produce two seating ballots, one reading ballot and one abstention.
 
-**Distinct from neighboring presets:** The same privately marked paper ballots move from individual choice through a ballot box into an auditable tally. Unlike pooled-donor-allocation, the units are votes and never become funds; unlike bar-race, there is no animated rank change or automatic winner.
+**Distinct from neighboring presets:** Privately marked paper ballots go through a ballot box into an auditable tally that no longer shows who cast them. Unlike pooled-donor-allocation, the units are votes and never become funds; unlike bar-race, there is no animated rank change or automatic winner.
 
 **Limits**
 
@@ -4137,7 +4139,7 @@ Residents cast fictional project-choice ballots into a shared box. The same ball
 
 A community representative checks one supplied physical dimension of a public-work example against its published specification. A ruler exposes the authored difference without treating a visual inspection as a safety certification.
 
-**Creative direction:** Show a published specification beside a simple built wall or handrail. Two community observers extend a measuring tape along the actual structure, keeping its endpoints attached. A lighter promised-length outline remains behind the measured object; the tape's end stops at the supplied observed value. Hold the signed difference, the measurement source label and the two lengths on one scale.
+**Creative direction:** Show a simple built wall or handrail in front of the lighter outline of its promised length, over a numbered ruler. Two community observers hold a measuring tape at zero. One of them pulls it along the actual structure, and their name goes with them. Only when the tape reaches the end does the supplied observed value appear there, with a bracket between the two ends that carries the signed difference and its unit. Hold both lengths and the measurement source label on one scale.
 
 **Good for**
 
@@ -4176,7 +4178,7 @@ A community representative checks one supplied physical dimension of a public-wo
 
 A learner practices a short routine in an unfamiliar school setting with a chosen companion. A supplied final step can be tried independently, while the scene remains explicitly a rehearsal.
 
-**Creative direction:** Open on a learner and companion beside a simple interior containing a locker and a classroom doorway. The learner consults a two-step practice strip, opens the named locker, then approaches the named room. The companion either stays alongside or deliberately stands back for the final step, according to the supplied choice. Hold the learner at the final practice stop with the rehearsal label visible, without changing it to enrolled or attended.
+**Creative direction:** Open on a learner and companion in a simple hallway with a locker and a classroom doorway, and one step of the exercise under each of the two. The learner walks to the named locker, takes the handle, and swings the door open to a shelf and a bag. Only then is the first step ticked. The learner goes on to the named room at the same pace whatever the companion does. The companion either comes alongside or deliberately stands back, and the supplied choice takes the accent when they do. Hold the learner in the doorway with the locker open and the rehearsal label visible, without changing it to enrolled or attended.
 
 **Good for**
 
@@ -4259,7 +4261,7 @@ Two or three livelihood participants resolve a supplied overlap in requests for 
 
 A participant and worker exchange short statements through an interpreter while continuing to face each other. Each translated statement remains visibly attributed to its original speaker.
 
-**Creative direction:** Place the participant and worker across a small table, with the interpreter seated to one side. The first speaker's original bubble appears above them; the interpreter's corresponding supplied wording forms a smaller adjacent echo while the original speaker attribution stays anchored. Repeat once in the opposite direction, with a pause between turns. Hold both paired statements and direct participant-worker sightlines so the interpreter supports the conversation without replacing the participant's voice.
+**Creative direction:** Seat the participant and the worker across a small table, facing each other, with the interpreter to one side. When someone speaks, a card with their name, their language and their words appears on the side of the originals while they raise a hand. The interpreter only then raises both hands, and a smaller card with the same speaker's name, the other language and the interpreted words appears on the side of the interpretations, joined to the original by a solid arrow. Originals and interpretations keep their sides when the worker answers. A speech bubble marks every original and two opposed arrows every interpretation. Hold all four cards still, with the dashed sightline between the participant and the worker.
 
 **Good for**
 
@@ -4272,9 +4274,9 @@ A participant and worker exchange short statements through an interpreter while 
 - **`people`** (object): Label the three conversational roles. Bounds: Each label <= 24 characters; interpreter is distinct from participant and worker. Default: Structured example: participant, worker, interpreter.
 - **`languages`** (object): Label the two authored language versions without generating a translation. Bounds: Each label <= 22 characters; defaults are explicitly fictional language labels. Default: Structured example: participant, worker.
 - **`turns`** (collection): Supply the original and interpreted wording for each conversational turn. Bounds: Exactly 2 turns, participant then worker; unique IDs <= 16 characters; each text <= 48 characters; fictional defaults repeat English under demo language labels; real translations must be supplied and verified by the author. Default: 2 authored items.
-- **`labels`** (object): Set the attribution key and example caption. Bounds: Each label <= 38 characters. Default: Structured example: original, interpreted, example.
-- **`showSightlines`** (boolean): Use subtle gaze guides to keep the participant and worker facing one another. Bounds: Boolean; guides depict conversational orientation, not surveillance or measured attention. Default: true.
-- **`bubbleLayout`** (select): Arrange each original and interpreted wording while preserving speaker attribution. Bounds: Paired or stacked; the interpreter never becomes the attributed author of the participant's statement. Default: "paired".
+- **`labels`** (object): Name the two kinds of cards and the example. A speech bubble and two arrows tell the cards apart even without names. Bounds: Each label <= 38 characters. Default: Structured example: original, interpreted, example.
+- **`showSightlines`** (boolean): Draw a dashed line between the participant and the worker, who talk to each other. Bounds: Boolean; it shows who faces whom, not measured attention. Default: true.
+- **`bubbleLayout`** (select): Paired puts every original on the left and its interpretation beside it. Stacked gives each turn a column with the original on top. Bounds: Paired or stacked; every card keeps the name of whoever said it first, never the interpreter's. Default: "paired".
 
 **Retrieval terms:** interpreted conversation, language access, case management, interpreter, participant voice, turn taking, social service assessment, supported communication.
 
@@ -4296,9 +4298,9 @@ A participant and worker exchange short statements through an interpreter while 
 
 **ID:** `saved-seed-season-return`. **Collection:** Social sector. **Visual family:** Seasonal livelihood continuity.
 
-A household or cooperative chooses how much of its supplied harvest to retain as seed. The same seed lot crosses a fallow interval and returns to the same plot for sowing, with current use, recorded storage loss, and remaining seed kept visible.
+A household or cooperative splits its supplied harvest into a part for use and a part kept as seed. The kept seed is stored, a recorded loss is taken out, and some of it is sown in the same bed a season later. Every amount moves with its seed, and a bar at the end accounts for all that was kept.
 
-**Creative direction:** Frames 0-11 reveal a schematic plot, harvested crop on a mat, and its named cultivator. Frames 12-48 show the cultivator sliding a chosen portion into a seed jar while the current-use portion stays on the mat. Frames 49-100 close the jar and turn a seasonal backdrop from harvested stubble to fallow ground. Only a nonzero recorded storage loss triggers a temporary opening so that loss can leave into its separate visible tray; close smoothly after the complete loss portion clears and before the planting reopening at frame 101. With zero loss, retain the closed storage state without that opening pulse. Frames 101-144 reopen the same jar as the cultivator draws a furrow in the same plot and sows the supplied amount. Frames 145-167 hold the sown furrow, remaining seed, current-use portion, and loss tray together. No sprouts or next harvest appear. Frames 168-179 fade to the common opaque ground for the six-second seam.
+**Creative direction:** Frames 0-23 show the whole harvest on a mat beside an empty jar, an empty bed and an empty tray. On frame 24 the harvest is split. The part for use steps back and stays on the mat, and the cultivator carries the kept part, with its amount, into the jar by frame 48. Frames 49-100 are the time between the seasons. The jar is closed. Only a recorded loss reopens it. The loss gets its own color and pattern when it is picked up on frame 74 and lies on the tray on frame 100, and the lid comes back once the loss is clear of the jar. Without a loss the jar stays closed. From frame 101 the cultivator opens the jar and draws a furrow in the bed. The seed for sowing is picked up on frame 124 and lies in the bed on frame 144. On frame 145 a bar appears that splits the kept seed into what is still stored, what was sown and what was lost. The picture then stands still. No sprouts or next harvest appear. Frames 168-179 fade to the common opaque ground for the six-second seam.
 
 **Good for**
 
@@ -4308,12 +4310,12 @@ A household or cooperative chooses how much of its supplied harvest to retain as
 
 **Editable props**
 
-- **`crop`** (object): Names one crop and supplies all material quantities. Current use equals harvest minus reserved seed. Remaining seed equals reserved seed minus recorded storage loss minus sown seed. No future harvest is calculated. Bounds: label 1..24 characters; symbol grain or bean; unitLabel 1..12 characters; finite quantities 0..10000 with at most two decimal places in one common mass unit; harvestQuantity > 0; 0 <= reservedQuantity <= harvestQuantity; 0 <= storageLossQuantity <= reservedQuantity; 0 <= sownQuantity <= reservedQuantity - storageLossQuantity; reject inconsistent values rather than clamp; derived balances use exact decimal arithmetic Default: Structured example: label, symbol, unitLabel, harvestQuantity, reservedQuantity, storageLossQuantity, sownQuantity.
-- **`cultivator`** (object): Names the decision maker, selects a household or cooperative silhouette, and supplies the visible statement of its seed-retention choice. Bounds: label 1..28 characters; mode household or cooperative; choiceLabel 1..40 characters; any quantities stated in choiceLabel must agree with crop; silhouette count is decorative and does not represent membership Default: Structured example: label, mode, choiceLabel.
+- **`crop`** (object): Names one crop and supplies all material quantities. The unit is written after every quantity, also while its seed is carried. Current use equals harvest minus reserved seed. Remaining seed equals reserved seed minus recorded storage loss minus sown seed. No future harvest is calculated. Bounds: label 1..24 characters; symbol grain or bean; unitLabel 1..12 characters; finite quantities 0..10000 with at most two decimal places in one common mass unit; harvestQuantity > 0; 0 <= reservedQuantity <= harvestQuantity; 0 <= storageLossQuantity <= reservedQuantity; 0 <= sownQuantity <= reservedQuantity - storageLossQuantity; reject inconsistent values rather than clamp; derived balances use exact decimal arithmetic Default: Structured example: label, symbol, unitLabel, harvestQuantity, reservedQuantity, storageLossQuantity, sownQuantity.
+- **`cultivator`** (object): Names the decision maker, selects a household or cooperative silhouette, and supplies the statement of its seed-retention choice, which appears when the harvest is split. Bounds: label 1..28 characters; mode household or cooperative; choiceLabel 1..40 characters; any quantities stated in choiceLabel must agree with crop; silhouette count is decorative and does not represent membership Default: Structured example: label, mode, choiceLabel.
 - **`seasons`** (object): Labels the three temporal settings while the same plot and seed jar remain identifiable. These labels indicate order, not measured elapsed duration. Bounds: three required labels, each 1..28 characters; no inferred dates, climate, or season length Default: Structured example: harvestLabel, storageLabel, plantingLabel.
-- **`balanceLabels`** (object): Supplies all material-accounting labels on the mat, jar, loss tray, and furrow. The reserved label applies before sowing and the remaining label after sowing, so the reserved subtotal is never added to final destinations. Bounds: five required labels, each 1..28 characters; currentUse must describe the non-reserved portion without implying a sale or consumption event that is not shown Default: Structured example: currentUse, reserved, storageLoss, sown, remaining.
+- **`balanceLabels`** (object): Names the mat, jar, loss tray, and bed. The mat is named once the harvest is split. The jar carries the reserved label before sowing and the remaining label after it. The reserved label then names the bar that splits the kept seed into its three parts, so the reserved subtotal is never added to them. Bounds: five required labels, each 1..28 characters; currentUse must describe the non-reserved portion without implying a sale or consumption event that is not shown Default: Structured example: currentUse, reserved, storageLoss, sown, remaining.
 - **`evidenceLabel`** (text): Keeps the example's factual status visible across the seasonal transition and resolved hold. Bounds: 1..56 characters; fictional defaults must retain an explicit fictional label; factual substitutions require supplied quantities and must not assert a predicted yield Default: "Fictional quantities; no yield forecast".
-- **`showQuantities`** (boolean): Shows supplied and derived material quantities with their common unit. When false, the authored choice, destination labels, and evidence label remain visible and material proportions stay unchanged. Bounds: boolean; the visual quantity model remains identical in either setting Default: true.
+- **`showQuantities`** (boolean): Shows supplied and derived material quantities with their common unit, in every place, on the way, and over the bar at the end. When false, no number or unit is shown and the authored choice, destination labels, and evidence label remain visible and material proportions stay unchanged. Any quantity written in the authored choice stays, so leave it out there too. Bounds: boolean; the visual quantity model remains identical in either setting Default: true.
 
 **Retrieval terms:** seed saving, seed retention, agricultural livelihoods, harvest, planting season, fallow interval, household choice, cooperative, sowing, seed storage.
 
@@ -4326,9 +4328,9 @@ A household or cooperative chooses how much of its supplied harvest to retain as
 **Limits**
 
 - One crop, one decision maker, one schematic plot, and one harvest-to-planting interval. No real geography, household demographics, or cooperative membership count is inferred.
-- All material quantities are supplied or exact balance differences. The final balance is harvest = current use + storage loss + sown seed + remaining seed. Reservation is an intermediate subtotal, not an extra destination.
-- The seed glyphs illustrate the material and are not individual seeds, yield units, or counts of plants. Material bands use one common mass scale across the mat, jar, tray, and furrow; labels provide precise quantities.
-- Zero reservation leaves the jar empty and suppresses sowing. Zero storage loss leaves a labeled empty loss tray. Zero sowing keeps usable seed in storage. These cases never receive invented motion suggesting use.
+- All material quantities are supplied or exact balance differences. The final balance is harvest = current use + storage loss + sown seed + remaining seed. The reservation is a subtotal of the last three, which the bar at the end splits. It is not an extra destination.
+- The seed is drawn as flat areas, which are not individual seeds, yield units, or counts of plants. The mat, jar, tray, and bed use one common mass scale, so a very small amount is hardly visible there and is named by its number. The bar at the end has a scale of its own, and its full width is the kept seed.
+- Zero reservation leaves the jar closed and empty and suppresses sowing. Zero storage loss leaves a labeled empty tray. Zero sowing keeps usable seed in storage. Nothing is carried or opened for an amount of zero.
 - This is neither seed-storage advice nor a germination, food-security, income, or efficacy claim. Storage practices, viability, weather, harvest costs, and the next yield are outside the scene. The supplied storage loss is recorded, never estimated from duration.
 - Sowing concludes the narrative. The editorial loop fades out before returning to the earlier harvest and does not imply that the sown seed immediately produced that harvest. All visible text comes from the supplied inputs or formatted quantities.
 
@@ -4337,7 +4339,6 @@ A household or cooperative chooses how much of its supplied harvest to retain as
 **Reviewed implementation clarifications:**
 
 - The author must make cultivator.choiceLabel and evidenceLabel internally consistent with supplied quantities and factual status. Prose remains exact and is not parsed for quantities, translated or replaced with canned English. The renderer derives material quantities and stage state from structured fields.
-- A temporary storage-phase opening occurs only for nonzero recorded loss: loss clears the opening before a smooth closure, completed before the planting reopening begins at frame 101. Zero loss keeps the storage jar closed without an extraction-opening pulse. The initial post-reservation closure and explicit planting reopening remain distinct.
 
 
 ## 101. Add a field without inventing the past
@@ -4387,9 +4388,9 @@ A small table gains one new field while every earlier record keeps its identity 
 
 **ID:** `plugin-capability-install`. **Collection:** General/technology. **Visual family:** Modular capability.
 
-An optional utility seats into a workspace only after an authored installation choice. Its category-count stencil then reads the retained records and reveals one derived tally, making added capability distinct from data replacement.
+An optional utility seats into a workspace only after an authored installation choice. Only then it reads the retained records one by one and counts each in its category, making added capability distinct from data replacement.
 
-**Creative direction:** Frames 0-11 reveal a work surface, a bounded record strip, and an empty tool socket on the 960x600 canvas. Frames 12-55 bring the named utility beside the socket and display the supplied decision. For install, frames 56-90 seat the utility and align its counting stencil with the unchanged category field. Frames 91-132 draw one tally mark per retained record into its category, resolving compact bars on a common integer scale. For defer, the utility stays beside the empty socket and no tally appears. Hold the retained records, decision, and resulting capability through frame 167, then use the shared opaque exit through frame 179. All movement is frame-driven React/SVG at 30fps.
+**Creative direction:** The retained records stand on the left with the field's name centered over its own column, and an empty, dashed tool place on the right, on the 960x600 canvas. The named utility fades in outside that place from frame 12. The supplied decision is told at frame 39, and an installed utility moves into its place until frame 67, where the words of the place change with it. The result opens at frame 68 beside its own title, with an empty track and 0 for every category. From frame 73 one record is read every seven frames. Its category cell is outlined, and in the same frame its category gains one segment and one count. Records and counts then rest from frame 125. For defer, the utility stays outside, the place says so at frame 67, and no result appears. The shared opaque exit runs over frames 168-179. All movement is frame-driven React/SVG at 30fps.
 
 **Good for**
 
@@ -4412,7 +4413,7 @@ An optional utility seats into a workspace only after an authored installation c
 
 **Example source sentence:** A fictional lending team chooses to install a category-count utility. The same four source records produce three Books counts and one Tools count. Deferring installation leaves the source records available and the tool slot empty.
 
-**Distinct from neighboring presets:** Unlike dashboard-slot-assembly, a new operation becomes available before it acts on retained data. Unlike pipeline-step-splice, no processing chain is rewired. The socketed stencil visibly derives a result from the existing records rather than introducing a renamed card collection.
+**Distinct from neighboring presets:** Unlike dashboard-slot-assembly, a new operation becomes available before it acts on retained data. Unlike pipeline-step-splice, no processing chain is rewired. The seated utility visibly derives a result from the existing records rather than introducing a renamed card collection.
 
 **Limits**
 
@@ -4430,9 +4431,9 @@ An optional utility seats into a workspace only after an authored installation c
 
 **ID:** `charge-reference-alignment`. **Collection:** Social sector. **Visual family:** Reference reconciliation.
 
-A fictional invoice line is laid over a separate price reference. Only matching procedure, provider, payer, period, and quantity windows permit the amounts to align on one scale; an unmatched context leaves the comparison unresolved.
+A fictional invoice line stands beside a separate price reference. Procedure, provider, payer, period, and quantity are compared one after another. Only when all of them are equal are the two amounts measured on one scale and subtracted; one difference leaves them side by side without a comparison.
 
-**Creative direction:** Frames 0-11 reveal a short invoice strip and a separate reference sheet on a 960x600 canvas. Frames 12-70 slide their context windows into vertical registration, retaining a visible notch at each mismatched key. When every key and quantity agrees, frames 71-125 extend the two total-amount rulers from the same zero and open a signed difference bracket. Otherwise the amounts stay separate without a difference bracket. Frames 126-167 hold the matched or unresolved context, source labels, and review caption. Exit to the shared opaque ground at frames 168-179. The six-second React/SVG sequence is deterministic at 30fps.
+**Creative direction:** Frames 0-37 show the invoice values and, across a gap, the values of the reference sheet on a 960x600 canvas. From frame 38 one row after another is compared, eight frames apart. An equal reference value moves up to the billed one; a different one stays out, with a notch in the gap and a mark beside the name of the field. The verdict appears at frame 77. Both amounts appear at frame 78. For the same case they grow as two bars from one zero until frame 114, and at frame 115 a bracket between their ends carries the signed difference. Otherwise each amount stays under its own source, without a scale, a bracket or a request for review. Everything rests from frame 115 to 167. Exit to the shared opaque ground at frames 168-179. The six-second React/SVG sequence is deterministic at 30fps.
 
 **Good for**
 
@@ -4475,7 +4476,7 @@ A fictional invoice line is laid over a separate price reference. Only matching 
 
 A bounded workspace retains its existing resources while additional requests wait outside its current allowance. An authored plan choice expands the available slots or leaves the requests pending, preserving both user agency and resource identity.
 
-**Creative direction:** Frames 0-11 reveal the current workspace as a shallow tray with its exact slot allowance on the 960x600 canvas. Frames 12-50 bring requested resource tabs alongside the filled tray while the existing tabs stay fixed. Frames 51-80 show the supplied choice. For expand, frames 81-125 extend the same tray along a hinged side, reveal the additional slots, and seat all requested tabs. For keep, retain the original boundary and pending tabs. Frames 126-167 hold the selected allowance, existing identities, and any pending requests. Fade to the common opaque ground at frames 168-179. Use deterministic frame-driven React/SVG at 30fps.
+**Creative direction:** Frames 0-39 show the workspace as a tray with its tabs, its limit over its right edge and, under the tray, the tabs that wait for a place, dashed and with their own title on a 960x600 canvas. The supplied choice appears at frame 40. For expand, the right edge moves out along the base until frame 65, the new limit appears at frame 66 and the new places stand empty until frame 85. From frame 86 to 125 the waiting tabs move up one after another into the next free place, and each gets a solid outline as it lands. Their title leaves with the last one. For keep, nothing moves and the tabs go on waiting. Frames 126-167 hold the result. Fade to the common opaque ground at frames 168-179. Use deterministic frame-driven React/SVG at 30fps.
 
 **Good for**
 
@@ -4516,9 +4517,9 @@ A bounded workspace retains its existing resources while additional requests wai
 
 **ID:** `equal-count-unequal-volume`. **Collection:** General/technology. **Visual family:** Measurement and proxies.
 
-Two equal-count collections begin with matching item marks. Each item unfolds into a strip proportional to its supplied byte size, revealing different total data volumes on one common ruler without changing the item count.
+Two collections hold the same number of items, each on a tab of the same size. On one scale every item then gets a bar as long as its bytes, and the bars of a collection are laid end to end. The equal counts turn out to stand for very different amounts of data.
 
-**Creative direction:** Frames 0-11 reveal two labeled shelves containing the same number of authored items. Frames 12-48 align their count marks one for one. Frames 49-110 unfold each item horizontally into an adjacent byte-length strip while retaining its small identity tab; both shelves share one fixed zero and scale. Frames 111-145 show the derived collection totals beneath the unchanged count marks. Hold through frame 167 with the supplied measurement basis and proxy note, then fade to the shared opaque ground through frame 179. Use the same palette, 960x600 React/SVG canvas, deterministic 180-frame timing, and 30fps.
+**Creative direction:** Frames 0-45 show two shelves with the same number of equal tabs, each count under the title of its own shelf, and one byte scale with one zero and one maximum over both. From frame 46 to 87 every item grows a bar from that zero, and its size can be read on its tab. From frame 88 to 120 the items are laid end to end, one after another, into one total bar per shelf. The cuts between the pieces add no length and an item without bytes leaves no ink. Frame 121 tells the exact totals at the ends of the two bars. Hold through frame 167, then fade to the shared opaque ground through frame 179. Use the same palette, 960x600 React/SVG canvas, deterministic 180-frame timing, and 30fps.
 
 **Good for**
 
@@ -4561,7 +4562,7 @@ Two equal-count collections begin with matching item marks. Each item unfolds in
 
 Two fictional collaborators first stamp events with one shared account label. After choosing distinct accounts, their later events receive distinct account stamps while the historical shared-account events retain their limited attribution.
 
-**Creative direction:** Frames 0-11 reveal two collaborators, one shared stamp, and an empty event ledger. Frames 12-60 let each collaborator stamp one authored historical event with that same account mark. Frames 61-95 move the shared stamp aside and place the supplied distinct account stamps beside the collaborators. Frames 96-140 stamp the later events with their assigned accounts. Frames 141-167 hold the older shared-account entries above the individually attributed later entries, retaining the limitation caption. Fade to the common opaque ground at frames 168-179. Use deterministic React/SVG on 960x600 at 30fps; no credential entry or real authentication occurs.
+**Creative direction:** Frames 0-19 show two collaborators beside the one stamp they share, and a record with the head of its shared entries. Frames 20-62 write the two earlier entries. For each one a small mark leaves the shared stamp, travels down the gutter beside the record, and lands in its row, where the entry and the account appear at once. Frames 63-93 fade the shared stamp where it stands and seat an own stamp beside each collaborator. Frames 94-137 write the later entries, each with the account of the person who acts. From frame 138 a line and the limitation words close the block of shared entries, which never change. Fade to the common opaque ground at frames 168-179. Use deterministic React/SVG on 960x600 at 30fps; no credential entry or real authentication occurs.
 
 **Good for**
 
@@ -4604,7 +4605,7 @@ Two fictional collaborators first stamp events with one shared account label. Af
 
 Two equal-length fictional receipt periods expose the same operating outflow and a temporary distribution. After the authored term boundary, that distribution no longer leaves and the retained period cash increases by the exact amount, without forecasting growth or solvency.
 
-**Creative direction:** Frames 0-11 reveal two equal-sized period trays and one common monetary ruler on the 960x600 canvas. Frames 12-65 partition the first receipt strip into operating outflow, temporary distribution, and retained cash. Frames 66-95 turn the authored term marker between the trays and close only the temporary-distribution outlet. Frames 96-140 lay the second identical receipt strip into the second tray: operating outflow stays the same and the formerly distributed portion remains in retained cash. Frames 141-167 hold both periods and their exact reconciliation side by side. Exit to shared opaque ground at frames 168-179. Use frame-driven React/SVG at 30fps and no stochastic timing.
+**Creative direction:** Frames 0-11 show two empty bars of equal width, each with its own zero and maximum on one common scale. Frames 12-52 fill the first bar in one sweep from its zero, so outflow, distribution and retained cash never leave a hole between them, and then write their amounts. Frames 53-84 set a valve on the distributed part of that bar, turn its handle across, and name the end of the term beside it. Frames 85-122 fill the second bar from its own zero. Outflow stays the same, the distribution is written as zero without any mark, and the formerly distributed part belongs to retained cash. Frames 123-167 hold both periods in either layout. Exit to shared opaque ground at frames 168-179. Use frame-driven React/SVG on 960x600 at 30fps and no stochastic timing.
 
 **Good for**
 
@@ -4647,7 +4648,7 @@ Two equal-length fictional receipt periods expose the same operating outflow and
 
 Named phrases lift from a short authored sentence into an explicit entity-and-relationship draft. The original wording remains visible beside the proposed structure, and an optional human acceptance marker distinguishes a reviewed draft from a pending one.
 
-**Creative direction:** Frames 0-11 reveal a short sentence on a 960x600 canvas. Frames 12-48 underline the supplied entity and relation tokens while all connector words remain in place. Frames 49-105 lift duplicate phrase slips from those exact spans into two entity sockets and one relationship hinge; an optional attribute slip docks to its declared entity. Frames 106-135 place the supplied review note and, only for accept, a human acceptance marker. Frames 136-167 hold the unchanged source sentence beside the complete proposed model. Fade to the common opaque palette ground at frames 168-179. All React/SVG motion is deterministic at 30fps and no language-model request is executed.
+**Creative direction:** Frames 12-38 show the whole sentence, the titles and an empty place for both entities and their relation on a 960x600 canvas, and underline every supplied phrase that becomes a card. Then one phrase at a time leaves the sentence as a copy, passes beside the title of the draft and comes down over its place, where its card takes over in one frame, at frames 56 and 76 for the entities and at frame 99 for the relation. The arrow waits for both entities and the relation word and is drawn in the supplied direction by frame 107. An optional attribute lands at frame 121 and is then tied to the entity it belongs to. Frame 131 adds the supplied reviewer, note and state and, only for accept, a human acceptance marker, and everything holds until the common fade at frames 168-179. The sentence never changes. All React/SVG motion is deterministic at 30fps and no language-model request is executed.
 
 **Good for**
 
@@ -4695,7 +4696,7 @@ Named phrases lift from a short authored sentence into an explicit entity-and-re
 
 An expected-result sheet aligns over an observed-result sheet for each authored test. Matching wording registers exactly, mismatches separate into a visible gap, and unobserved results remain untested.
 
-**Creative direction:** Frames 12..42 reveal up to three test stations with short input captions. Frames 43..108 register the expected translucent strip over each observed strip, matching their fixed left edges. For lower, translate it vertically into place. For hinge, rotate it around its fixed upper edge and settle it flat before judging equality. Equal strings register into a double outline. Unequal strings separate vertically and retain both complete values with a mismatch bracket. A null observation retains an empty lower slot and never receives a verdict. Frames 109..167 hold all tests, expected results, observations and derived states together. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
+**Creative direction:** Frames 12..42 reveal up to three cases, each with its name, an optional input, and the expected and the observed value in two slots that never move. Frames 43..88 lay the empty outline of what was expected around the frame that stands for what was observed, in a column without any words. For lower, the outline comes straight down. For hinge, it turns over one fixed edge. Frames 89..108 leave the outline on an equal value and lift it off a different one. Where nothing was observed the slot is dashed, and the outline stops short of it. From frame 109 the author's words name the result beside the pair, with a mark if marks are wanted. Letters and spaces count, and a missing value never receives a verdict. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
 
 **Good for**
 
@@ -4736,7 +4737,7 @@ An expected-result sheet aligns over an observed-result sheet for each authored 
 
 A worker declines to squeeze a new request into a protected time block. The request moves to a visible deferred tray, or to an explicitly available work block, while the schedule retains its original size.
 
-**Creative direction:** Frames 12..38 reveal one fixed strip of equal time blocks containing existing commitments and protected rest, learning or community time. Frames 39..76 bring a new request toward its named protected block. The worker lifts the request away before it covers that block. Frames 77..130 place it in the deferred tray or the supplied empty work slot. Frames 131..167 hold the unchanged protected blocks, retained commitments and visible request disposition. Never stretch the strip or accelerate existing work to create room. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
+**Creative direction:** Frames 12..37 reveal one fixed strip of equal time blocks. Existing commitments stand as cards in the upper part of their blocks. Rest, learning and community time is patterned, and a line above it says that it is protected. Frames 38..73 bring a new request along a rail of its own until it stands over the block it asks for, outside the strip, and the outline of that block answers once. From frame 74 the request turns away. A deferred one goes back to a dashed place at the worker's side, clear of the strip. A rescheduled one goes on along the rail and comes down only when all of it is over the agreed empty block. The hand never leaves the rail. From frame 119 the author's words name the result beside the card. Nothing is red, because turning away is ordinary. Never stretch the strip or accelerate existing work to create room. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
 
 **Good for**
 
@@ -4777,7 +4778,7 @@ A worker declines to squeeze a new request into a protected time block. The requ
 
 Two colleagues alternate teaching and learning around two concrete tasks. Their job-role labels stay fixed while the demonstration position changes according to subject-specific expertise.
 
-**Creative direction:** Frames 12..34 reveal two people beside one shared worktable with unchanged role labels. Frames 35..82 show the first topic expert aligning a guide on the table while the other observes. The topic strip then turns to the second topic. Frames 83..130 pass the demonstration tool to the other person, who demonstrates their supplied topic while the first takes the observing position. Frames 131..167 hold both topic-expert attributions and both unchanged job roles. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
+**Creative direction:** Frames 12..34 bring in two people in their seats at one table, with name and job centered over each. Frames 35..72 name the first topic, say under each person who demonstrates and who learns, and show the whole gesture with the first tool. Frames 73..106 put the tool away and pass the empty board, with both hands on its one grip at frame 93 and only the receiving hand at frame 103. From frame 107 the second topic, the exchanged roles and the second tool are there together, and the second gesture is done by frame 137. Frames 138..167 hold two equal rows of topic and expert below. Names, jobs and seats never change. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Fade to the common opaque ground during frames 168..179.
 
 **Good for**
 
@@ -4818,7 +4819,7 @@ Two colleagues alternate teaching and learning around two concrete tasks. Their 
 
 A colleague identifies a concrete contribution, turns toward its maker, and gives a supplied acknowledgment. The contribution keeps its authorship and receives no ranking or score.
 
-**Creative direction:** Frames 12..44 establish the contributor beside one or two authored work objects. Frames 45..88 let the colleague point to the focused object and trace its existing authorship tab back toward the contributor. Frames 89..128 turn the colleague toward the person and deliver the acknowledgment as a speech bubble or note. Frames 129..167 hold the contribution, authorship and acknowledgment together. If the authorship tab is hidden, keep the contributor's supplied name as a fixed byline beside the focused object instead. The colleague does not take the object or the credit. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
+**Creative direction:** Frames 12..27 establish both named people, each whole, and one or two authored work objects between them. Frames 28..68 let the colleague reach the edge of the focused object and rest there while its title and edge take the accent. Frames 69..103 bring the hand back, turn the colleague toward the contributor and open the acknowledgment as a speech bubble or note. From frame 104 a thread links the focused object to its contributor, whose name takes the accent and holds through frame 167. If the authorship tab is hidden, keep the contributor's supplied name as a fixed byline under the focused object instead. The colleague does not take the object or the credit. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Fade to the common opaque ground during frames 168..179.
 
 **Good for**
 
@@ -4900,7 +4901,7 @@ A team member makes a concrete request for support. A colleague gives an authore
 
 A worker first contains a recurring leak, then repairs its source and performs one supplied retest. Temporary containment and prevention remain visibly different actions.
 
-**Creative direction:** Frames 12..38 reveal a schematic pipe joint leaking beside its normal outlet. Frames 39..62 place a catch tray under the leak while flow continues through the joint. Frames 63..106 pause the flow and let the worker apply the authored joint repair. Frames 107..140 restore the normal outlet flow only when a retest exists, showing either no side leak or a continued side leak according to the supplied result. For not-tested, retain the paused flow and an untested tag. Frames 141..167 hold the catch tray, repaired joint and explicit observation. The normal outlet must still run for a stopped-leak result so closing the supply cannot masquerade as prevention. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
+**Creative direction:** Frames 12..27 reveal a schematic pipe with running water, drops at its joint and a worker. By frame 48 a catch tray stands under the joint and the drops end at its edge while the outlet keeps running. From frame 62 both streams die down, and from frame 78 the worker makes the authored joint repair on a dry pipe. From frame 108 the outlet runs again only when a retest exists, with or without drops according to the supplied result. For not-tested, retain the paused flow. The supplied observation appears at frame 146, after the joint has been watched, and one headline is shown at a time. The normal outlet must still run for a stopped-leak result so closing the supply cannot masquerade as prevention. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Fade to the common opaque ground during frames 168..179.
 
 **Good for**
 
@@ -4941,7 +4942,7 @@ A worker first contains a recurring leak, then repairs its source and performs o
 
 An artifact may move to a recipient only when no open blocking issue remains. Every open follow-up issue stays attached as a visible limitation and creates an owned, dated repair obligation.
 
-**Creative direction:** Frames 12..40 reveal an artifact with its authored issue tabs and an empty repair register. Frames 41..90 unfold each open follow-up tab into a matching register entry with its owner and due label, leaving the original limitation attached to the artifact. Resolved issues keep a resolved mark. Frames 91..130 move the artifact to the recipient only if every blocking issue is resolved. Otherwise keep it behind a held bracket. Frames 131..167 hold the actual artifact location and all unresolved obligations. A due label is a commitment, never a completed repair. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
+**Creative direction:** Frames 12..35 reveal the artifact with its numbered issue marks under the headings Resolved and Still open, the recipient's empty place and the heading of the repair register. Frames 36..65 trace each open follow-up from its mark to its own register row, where its owner and due label stand beside it. All lines hold through frame 81. Frames 82..94 say whether the artifact may go, right above the register. The usual ready words name an open follow-up, and authored ones stay as they are. Frames 95..106 fade the lines while the numbered marks stay on both sides. Frames 107..139 carry the artifact with its headings and marks to the recipient only if no blocking issue is open. Otherwise it stays behind a held bracket. In frames 141..146 the marks of the open follow-ups answer once in both places. Frames 147..167 hold the actual artifact location and all unresolved obligations. A due label is a commitment, never a completed repair. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
 
 **Good for**
 
@@ -5021,9 +5022,9 @@ One maker prepares a physical marking guide. The same guide then moves between c
 
 **ID:** `portable-work-transfer`. **Collection:** General/technology. **Visual family:** Agency and shared infrastructure.
 
-A person packs copies of their work into a portable folio and brings it to another workbench. Artifact identities survive the transfer, and the original work remains visible at the source.
+A person copies their work into a portable folio, closes it, and carries it to another workbench, where the copies come out. Artifact identities survive the transfer, and the original work never leaves the source.
 
-**Creative direction:** Frames 12..42 reveal the owner with a bounded collection at the source tool. Frames 43..92 lift one labeled copy of each artifact into a single portable folio while originals stay anchored in place. Frames 93..130 let the owner carry the folio to the destination. For accepted, open it and place each same-ID copy on the destination surface. For awaiting-open, retain the closed folio without a success mark. Frames 131..167 hold both tool labels, the owner and the actual transfer state. Do not animate format conversion or infer compatibility. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
+**Creative direction:** Two tools stand side by side with a gap between them. Frames 12..31 reveal the originals in Tool A and an open folio waiting in the gap with its owner. Frames 32..75 copy the work, one artifact after another in equal turns. The hand takes hold of an original, which lights up, and draws a same-ID copy that shows only through the folio's opening. Frames 76..84 slide a blank cover over the copies. While it is shut, and only then, it carries each name and, when IDs are shown, each ID, so no name is on the folio twice. Frames 85..108 carry the closed folio into Tool B with its load fixed inside. For accepted, frames 114..123 open it and frames 124..144 place each copy on Tool B's surface with the hand on the copy it moves; the received caption stands over them from frame 145. For awaiting-open, the folio stays closed with its pending caption from frame 114 and no success mark. The originals never move. No copy is drawn outside the folio before it is unloaded in Tool B. The final picture holds from frame 147. Do not animate format conversion or infer compatibility. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
 
 **Good for**
 
@@ -5062,9 +5063,9 @@ A person packs copies of their work into a portable folio and brings it to anoth
 
 **ID:** `serviceable-panel-swap`. **Collection:** General/technology. **Visual family:** Resilience and maintenance.
 
-A modular enclosure exposes one replaceable panel. A worker removes and replaces only that part while the surrounding modules retain their positions, labels and identities.
+A worker opens the latch below one part of a case, takes that part out through the opening and puts another in the empty slot. The other parts keep their positions, labels and identities.
 
-**Creative direction:** Frames 12..42 reveal a single enclosure with a bounded row of modules. Frames 43..78 open a service latch around the targeted module and expose its existing connector. Frames 79..116 withdraw that module into a retained-parts tray, seat the supplied replacement on the same connector and close the latch. Frames 117..167 hold the changed module, unchanged neighbors and removed original together. Never dissolve or rebuild the enclosure to suggest local maintainability. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
+**Creative direction:** Frames 12..31 show one case with all its parts, a place for the old part below it on the left and the new part waiting on the right. Frames 32..63 bring a hand to the latch below the targeted part and slide its two leaves apart while the part stays inside. Frames 64..90 take the part straight down and to its place. The slot is then empty except for a quiet socket, and frames 91..101 bring the worker to the new part. Frames 102..127 bring it below the slot and up the same axis until it is seated. Frames 128..139 slide the latch shut. From frame 146 the words about the change and the removed part stand beside what they name. Never dissolve or rebuild the enclosure to suggest local maintainability. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Reveal during frames 0..11 and fade to the common opaque ground during frames 168..179.
 
 **Good for**
 
@@ -5105,7 +5106,7 @@ A modular enclosure exposes one replaceable panel. A worker removes and replaces
 
 A table keeps its row records inside a device while its column names and an authored question travel to a remote planner. A query plan returns and selects a result inside the original device.
 
-**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 lift a copy of the header strip and the authored question card from the device and send both across a clearly labeled boundary to the remote planner, while every row record stays inside the device. Frames 56-100 unfold the returned operation strip inside the device. Frames 101-139 apply its explicit predicate and sum to the local rows; the result stays beside the table. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-11 reveal the scene and frames 12-27 show the rows on the device with the question card above them. In frames 28-47 the question and the column names go over the border to the planner, where they stay. The plan and its description appear there from frame 68, go back together in frames 82-104 and stand on the device from frame 105. A card is over the border only in those two windows and only level with the free lane above the rows. Frames 111-129 mark the rows that were asked for in one pass, whether their values are shown or hidden. The sum and the closing words come whole on frame 130, and nothing changes from frame 146 on, so that a film may stop at frame 150. No row and no value of a row ever leaves the device. The loop fades from frame 168.
 
 **Good for**
 
@@ -5144,9 +5145,9 @@ A table keeps its row records inside a device while its column names and an auth
 
 **ID:** `query-column-cache-growth`. **Collection:** General/technology. **Visual family:** Column set containment.
 
-A cached table answers a narrower column request, then grows to include newly requested columns. Every original row remains in the same order and only one live cache entry remains.
+A cached table answers a narrower column request, then a second request reads only the columns it is missing and the table grows to hold them. Every original row remains in the same order and only one live cache entry remains.
 
-**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-60 align the first request with the cached columns and pass it. Frames 61-105 show the next request exposing the missing column set. Frames 106-139 widen the single cached table to the union of old and required columns, preserving each row strip. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-28 show both requests and the cached table. Frames 29-41 lead the first request to the cached columns it asks for, and its check follows at frame 42. Frames 61-79 lead the second request to an empty dashed column for each column the cache is missing, standing where the table will add it, in source order. Frames 97-128 widen the one table behind those columns with no value in them. At frame 129 everything changes at once. The values arrive at full strength, the dashed columns leave, the second request gets its check, and the after label and the union notation replace the earlier ones. An outline around the added columns fades by frame 146. The rows and the columns that were already cached never move. Hold the resolved meaning from frame 146 to 167. Frames 168-179 return to the same opaque ground for a six-second loop; reset is editorial.
 
 **Good for**
 
@@ -5183,16 +5184,16 @@ A cached table answers a narrower column request, then grows to include newly re
 
 **Reviewed implementation clarifications:**
 
-- Each exact raw columns[].cells[] value may be presented as at most two fixed 12px LiteralDataText lines, splitting after eight whole grapheme clusters within its 168px column. The containing group retains the complete original value and row/column identity; concatenated raw line values equal the original exactly. Empty strings and literal whitespace keep the styled whitespace markers. No stored newline, truncation, normalization, equality change or narrowing of the accepted <=16-character domain is introduced.
+- Each exact raw columns[].cells[] value may be presented as at most two LiteralDataText lines at the theme's data size (12px in classic), splitting after eight whole grapheme clusters within its 168px column. The containing group retains the complete original value and row/column identity; concatenated raw line values equal the original exactly. Empty strings and literal whitespace keep the styled whitespace markers. No stored newline, truncation, normalization, equality change or narrowing of the accepted <=16-character domain is introduced.
 
 
 ## 121. Take shared resources in one order
 
 **ID:** `ordered-lock-acquisition`. **Collection:** General/technology. **Visual family:** Resource ordering.
 
-Two operations request the same resource pair in opposite authored orders. Both reorder their requests to one common sequence so the second waits without holding the later resource.
+Two operations ask for the same two resources in opposite orders. One of them changes its requests to the common order, so that the second operation waits for both keys without holding one.
 
-**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-52 show each operation reaching for its first requested key and a potential crossed dependency. Before any lock is granted, frames 53-90 sort both request strips identically. Frames 91-139 let the first operation hold and release both keys, then admit the second. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-11 reveal the scene. Frames 12-52 show both strips as they are written, with a guide from each to the key it asks for first. The guides are gone before any tile moves. In frames 53-89 the later tile of the strip that is out of order leaves its row for the lane between the strips, both tiles change columns, and it joins the row again, so that no tile covers another. Frames 90-121 let the first operation take both keys one after the other and return both. Frames 122-156 do the same for the second. A key belongs to nobody only while it lies on its tray. The words about the result come on frame 157, once both keys lie there, and stay until the loop fades from frame 168.
 
 **Good for**
 
@@ -5232,7 +5233,7 @@ Two operations request the same resource pair in opposite authored orders. Both 
 
 A stored table is marked invalid before a mutation starts. If the operation fails, a read cannot use the partial contents; a complete replacement restores readability.
 
-**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-45 close a visible read shutter before altering one row. Frames 46-95 show the authored mutation outcome with an invalid band still covering the table. Frames 96-139 either insert a full replacement sheet and reopen the shutter, or retain the closed shutter. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. The table is readable through frame 14. On frame 15 both labels and the read route turn to blocked together, every row shows the same bar instead of its value, and an opaque shutter comes down by frame 28. From frame 29 the authored attempt changes its row behind the shutter and marks its outcome in its own amber place. Frames 78-111 stage a full replacement behind the closed shutter. Frame 112 replaces every row at once and shows the reload label. The shutter rises during frames 122-145 without closing again while the attempt's mark steps back. On frame 145 the shutter is clear, and the values, both labels, the route and the reload's check return together. Without a reload the shutter stays closed, reads stay blocked and the attempt's mark keeps its full strength. Hold the resolved meaning until the loop returns to the same opaque ground; reset is editorial.
 
 **Good for**
 
@@ -5270,9 +5271,9 @@ A stored table is marked invalid before a mutation starts. If the operation fail
 
 **ID:** `entity-spine-assembly`. **Collection:** General/technology. **Visual family:** Entity grain preservation.
 
-A fixed list of unique entity keys forms a central record spine. Repeated source observations feed values into those records while unmatched fields remain missing and source rows never multiply the entity count.
+Every place has one row from the start, however many records it has. A copy of each recorded value goes into the row of its place and adds up to one sum there. A place without any record keeps its row and says so.
 
-**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-48 align a unique key spine down the center. Frames 49-105 stack repeated observations beside their key and collapse their numeric values by sum. Frames 106-139 attach the derived value to each spine row, leaving a labeled missing field where no observations match. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the records on the left and one row for each place on the right. Frames 33-75 bring a copy of each value from its record into the row of its place, while every record keeps its figures and lights once. Frames 76-112 close up the copies of a row and put one sum in their stead. With four or more records in a row the values count one after the other into a running sum instead, ten frames each. Frames 113-134 take the sums along their rows into one column. The row without a record says so on frame 135. Hold the resolved meaning during frames 140-167. Frames 168-179 return to the same opaque ground for a six-second loop; reset is editorial.
 
 **Good for**
 
@@ -5310,9 +5311,9 @@ A fixed list of unique entity keys forms a central record spine. Repeated source
 
 **ID:** `grouped-value-picker`. **Collection:** General/technology. **Visual family:** Explicit value aggregation.
 
-Several observations for one entity line up in their recorded order. An explicit aggregation rule selects or calculates the one value shown on the entity record, with the original observations retained.
+Several observations for one entity line up in their recorded order. An explicit aggregation rule selects or calculates the one value shown on the entity record, with the original observations retained. A count shows the groups it sorts them into and which one wins.
 
-**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 place observations on an ordered rail. Frames 56-105 reveal the selected rule: first highlights the first tile; most-frequent stacks equal values; numeric rules fold values onto one calculation line. Frames 106-139 attach the derived result without erasing the rail. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 12-33 bring in the records with their IDs, the field, the rule and, for a count, empty groups and an empty result field. From frame 34 a record that a count leaves out says so in its own tile. At frame 56 a copy of each contributing value leaves its record. A count sorts them into groups from most to least frequent, each copy marked on the frame it lands, the last one at frame 83; the winning group is framed at frame 96 with how often its value was recorded, and a line leads to the field, which shows the value and its unit from frame 111. First highlights the first tile and numeric rules fold their values into one formula, with the result attached from frame 106. Everything is settled by frame 139 and holds until the loop fades; reset is editorial.
 
 **Good for**
 
@@ -5350,9 +5351,9 @@ Several observations for one entity line up in their recorded order. An explicit
 
 **ID:** `state-preserving-source-refresh`. **Collection:** General/technology. **Visual family:** Incremental reconciliation.
 
-A fresh source changes a record label while its stable identity, assigned worker and human status remain pinned. Unchanged records produce no write, and a missing source key is flagged without deleting the record.
+A fresh source stands beside the cases it is about to update. Its new names and the notes on missing rows arrive together, while identity, assigned worker and human status stay as they were. Unchanged cases produce no write, and a case missing from the source is flagged, not deleted.
 
-**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 pin identity and human fields to the record edge. Frames 51-104 compare the old and fresh source strips. Frames 105-139 replace only changed derived labels, mark absent keys as missing and leave every human field untouched. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-35 show the cases, the words from the source on the left and those of people on the right. Frames 36-67 bring the rows of the fresh source into a rail of their own, each level with its case; a case without a row keeps an empty place. Frames 68-105 mark between rail and case what will happen: an arrow for a new name, an equals sign for none, a struck circle for a missing row. Everything still reads as before until frame 138. On frame 139 the new names, the notes, the heading and the count change together, and the count names what it is made of. The people's side is the same on every frame. The result holds until the loop fades; reset is editorial.
 
 **Good for**
 
@@ -5391,9 +5392,9 @@ A fresh source changes a record label while its stable identity, assigned worker
 
 **ID:** `effective-permission-grants`. **Collection:** General/technology. **Visual family:** Permission composition.
 
-Candidate grants line up on a role ladder. Ineligible grants fold away and the highest remaining role determines access; a restricted resource removes the default app grant without removing explicit shares.
+Candidate grants rise to their roles on a ladder. Each one that does not count says why. The highest role that is left leads a ring up the ladder, and one line compares the ring with the role the action needs.
 
-**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-52 place each candidate on the none/view/edit/admin ladder. Frames 53-100 close gates for disabled conditions and for the app default when restriction applies. Frames 101-139 raise a result marker to the maximum eligible rank or leave it at none, then compare that marker visibly against a separate required-role notch to resolve allowed or denied. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene with the role lines, the pointed mark pinned at the required role and the ring of the effective role waiting apart below them. Frames 12-34 bring the grants in on the lowest line. Frames 35-57 raise each grant to its own role. Frames 58-69 tell by shape and word whether it counts, with every reason that applies. Frames 70-129 mark the best grants that count, all that tie, lead a line from them to the column of the ring and raise the ring to their role. It stays on the lowest line if no grant counts. Frames 130-138 draw one line from the ring to the required mark. Frame 139 states allowed or denied beside it, and all of it holds. Hidden grants leave during frames 70-80 and nothing else moves. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
 
 **Good for**
 
@@ -5431,9 +5432,9 @@ Candidate grants line up on a role ladder. Ineligible grants fold away and the h
 
 **ID:** `atomic-outbox-commit`. **Collection:** General/technology. **Visual family:** Atomic transaction boundary.
 
-A local edit and its matching outbound journal entry sit under one transaction latch. Both become durable together, or neither does, so an accepted edit cannot lose the obligation to synchronize it.
+A local edit and its matching outbound journal entry are written as two drafts under one clamp. Both become lasting on one frame, or neither does, so an accepted edit cannot lose the obligation to synchronize it.
 
-**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 write a local change and matching journal ticket on two halves of one sheet. Frames 56-110 close one shared commit latch. Frames 111-139 stamp both halves when committed, or withdraw both provisional halves when aborted. Hold the resolved meaning during frames 140-165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal the scene. Until frame 28 the lasting state stands alone in one frame, a record with the old value and an empty journal. Frames 29-82 write both halves as dashed drafts below, in whole letters. Frames 73-95 close one clamp on the frame. Frames 96-110 hold the finished drafts while nothing lasting changes. On frame 111 a commit changes the record, adds one waiting ticket, empties both drafts and shows one shared stamp with its words. An abort empties the drafts, keeps the old record and the empty journal, and shows an open mark without the commit color. The empty drafts are gone by frame 139. Hold the resolved meaning until frame 165. Frames 166-179 return to the same opaque ground for a six-second loop; reset is editorial.
 
 **Good for**
 
@@ -5511,9 +5512,9 @@ A bounded file strip crosses in chunks. After an interruption, the sender resume
 
 **ID:** `pdf-grid-reconstruction`. **Collection:** General/technology. **Visual family:** Document geometry extraction.
 
-Positioned text on a schematic document acquires row and column boundaries, then becomes a table while the original page remains visible. A selected structural signal stays named.
+A schematic page shows by its lines, its tags or its gaps where its cells are. That evidence is traced, and then the same words stand beside the page as a table, row by row. The kind of evidence stays named.
 
-**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 draw the selected evidence: tagged-cell outlines, ruling lines or whitespace corridors. Frames 56-105 register the supplied text items inside their cells. Frames 106-139 unfold an equal-sized grid beside the page with every cell still linked to its source position. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. From frame 12 the page has its words and only the evidence of the chosen kind: ruling lines, tag corners without lines, or free lanes with the note that the layout is inferred. Frames 31-49 trace the columns and 50-68 the rows. The evidence holds until 105 while the side of the table is empty. The head of the table is there at 106 and each row at 107 plus 9 for every row before it, together with the same row of the page. The table rests from 139 beside the evidence, which steps back, until the theme's loop fade. Reset is editorial.
 
 **Good for**
 
@@ -5551,9 +5552,9 @@ Positioned text on a schematic document acquires row and column boundaries, then
 
 **ID:** `pdf-nearest-label-review`. **Collection:** General/technology. **Visual family:** Ambiguous spatial association.
 
-A figure on a schematic page measures its distance to two possible labels. A close runner-up leaves the pairing flagged until an authored human choice identifies the intended label.
+A figure on a schematic page stands almost as near to one name as to the other. Both distances are measured alike and the call is named too close, so a person chooses, or the figure stays without a name.
 
-**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 reveal one numeric token and two nearby label boxes. Frames 51-95 extend distance guides from the token to both boxes. Frames 96-139 show either the reviewer choosing one label or an unresolved bracket retaining both candidates; the extracted row carries the same source position. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. From frame 12 the page has its figure and the places of two names, keyed 1 and 2 like their cards, and both look alike. Frames 29-50 draw both distances at once and their numbers stand by 60. From 61 the distance ratio is read beside them without a verdict. Frame 95 names an ambiguous association when the ratio reaches the threshold. Only then does the accent mark the name a person chose, from 96, with a line to the result, which is whole by 113. Without a choice a bracket holds both names and the result keeps the figure and its coordinates. Hold until the fade to the same opaque ground at 166-179. Reset is editorial.
 
 **Good for**
 
@@ -5592,9 +5593,9 @@ A figure on a schematic page measures its distance to two possible labels. A clo
 
 **ID:** `prose-measurement-ledger`. **Collection:** General/technology. **Visual family:** Observation extraction.
 
-An authored sentence separates into subject, metric, value, unit and period strips that assemble into an observation row. Uncertainty qualifiers remain attached to the value.
+An authored sentence stays whole while its parts drop into the named fields of one row. The qualifier, the value and the unit are held by one frame, so a number never loses what it counts or how sure it is.
 
-**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 underline the supplied sentence fragments with distinct patterns. Frames 56-110 move copies of those exact fragments into labeled observation slots. Frames 111-139 hold the original sentence above the structured row and keep the qualifier visible. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. From frame 12 the whole sentence stands over a named row of empty fields. Frames 30-52 mark the parts in reading order. From 53 to 100 a card for each part shows under its word with the name of its field and drops into its own column: in the default the subject at 53, the qualifier, value and unit one after the other from 63 into one frame, the metric at 83 and the period at 92. The row rests from 101. Frame 114 adds the method and the review state as two notes. Hold until the fade to the same opaque ground at 166-179. Reset is editorial.
 
 **Good for**
 
@@ -5633,9 +5634,9 @@ An authored sentence separates into subject, metric, value, unit and period stri
 
 **ID:** `repeating-blocks-to-table`. **Collection:** General/technology. **Visual family:** Repeated structure extraction.
 
-Repeated labeled paragraphs unfold into rows of one table. Shared run-in labels become columns, and an absent section stays missing instead of shifting neighboring text into its place.
+Repeated labeled sections stay in view as text while their values fill a table beside them, one section at a time. Shared run-in labels become columns, and what a section does not say stays visibly unsaid in its own cell.
 
-**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 reveal repeated heading blocks with their field labels. Frames 56-105 line up equal labels vertically and rotate the block organization into a compact row-based table. Frames 106-139 hold each block beside its row with an explicit missing cell. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-31 show the sections as text on the left, with a dashed box around whatever a section does not say. Frames 32-55 bring in the table on the right with its heads and row names, each row beside its section and every cell empty. Frames 56-99 fill it one section at a time. Each value moves to its cell with the name of its section. Words too wide for that light up at both ends instead. Frames 100-128 check the shared columns, then the rows, once. Hold sections and table side by side from frame 129, then fade to the same opaque ground with the loop. Reset is editorial.
 
 **Good for**
 
@@ -5673,9 +5674,9 @@ Repeated labeled paragraphs unfold into rows of one table. Shared run-in labels 
 
 **ID:** `wide-table-to-observations`. **Collection:** General/technology. **Visual family:** Wide-to-long reshaping.
 
-A wide table unfolds each measure column into its own observation row while repeating the correct subject and preserving the measurement name and unit.
+Each cell of a wide table becomes one row with its subject, measure, value and unit, while the table stays in view. A missing value is kept or counted, never lost.
 
-**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 reveal a two-measure wide table. Frames 51-110 peel the measure columns into vertical strips, carrying a subject-key copy with each cell. Frames 111-139 stack the strips as a long observation ledger with explicit measure and unit columns. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-31 show the wide table with its subjects, measures, units and small place numbers. Frames 32-56 bring in the empty result under it, with its four heads, and mark the first cell. Frames 57-110 give each cell its turn, one measure after the other. The cell and its row light up together, and the row appears whole in its place. A missing cell keeps a dashed row, or is crossed out in the table and gets none. The count of missing cells appears at frame 111. Hold the table and its rows from frame 130, then fade to the same opaque ground with the loop. Nothing travels or is stretched. Reset is editorial.
 
 **Good for**
 
@@ -5686,8 +5687,8 @@ A wide table unfolds each measure column into its own observation row while repe
 
 - **`measures`** (collection): Columns being unpivoted. Bounds: Exactly 2 unique measure ids <=12; labels 1..18; units 1..12 characters. Default: 2 authored items.
 - **`subjects`** (collection): Source rows and exact measure values. Bounds: Exactly 2 unique subjects; label 1..18; exactly one value per measure id; finite -10000..10000 or null. subjects[].id has a maximum of 12 characters, with no added minimum or normalization. Exact references inherit that target bound; an empty ID and matching empty reference remain valid subject to the existing uniqueness/reference rules. Default: 2 authored items.
-- **`missingPolicy`** (select): Whether missing cells stay as rows or a visible omission count. Bounds: Missing never becomes zero; source measurement-cell count = output row count + omitted missing count. Default: "retain-missing-row".
-- **`showSourceGuides`** (boolean): Retain row/column guides to the original cells. Bounds: Boolean; subject/measure IDs remain semantically matched. Default: true.
+- **`missingPolicy`** (select): A missing cell keeps a row that says so, or it is marked as left out and gets none. Both are counted. Bounds: Missing never becomes zero; source measurement-cell count = output row count + omitted missing count. Default: "retain-missing-row".
+- **`showSourceGuides`** (boolean): Lights up each cell together with its row and numbers both in the corner. Bounds: Boolean; subject/measure IDs remain semantically matched. Default: true.
 - **`copy`** (object): Visible context and region headings. Bounds: Each required string 1..34 characters. Default: Structured example: context, source, result.
 
 **Retrieval terms:** unpivot, wide to long, tidy observations, data grain.
@@ -5716,7 +5717,7 @@ A wide table unfolds each measure column into its own observation row while repe
 
 A saved page region reopens at the same geometry, while its header and content fingerprint are compared with the new document. A mismatch holds the replacement for review rather than silently repointing by table number.
 
-**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 align saved and current page outlines at the same region coordinates. Frames 51-100 compare the header and fingerprint tags independently. Frames 101-139 either register a match or close a review latch when either tag differs. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. The stage is empty until frame 12. By frame 50 the current page has come in beside the saved one, both with the saved region at the same place in the same neutral line, and two rows under them wait without an answer. Frames 51-77 light both header cells together with a sign for equal or different between them. Frames 78-101 do the same for the fingerprint. At frame 102 one verdict stands in a block between the pages, words and accent at once. Hold until frame 165, then fade to the same opaque ground at 166-179. A region too small to be found has a line from its edge to its name under each page. The row names Header and Fingerprint are fixed words. Reset is editorial.
 
 **Good for**
 
@@ -5745,6 +5746,7 @@ A saved page region reopens at the same geometry, while its header and content f
 - A matching fingerprint is only the illustrative comparator result, not authenticity or tamper-proofing.
 - Changing page layout may invalidate geometry and requires a separate review.
 - No JSX, functions, URLs or external fetch in props. The animation is an authored explanation, not actual document extraction or product evidence.
+- Exact header and fingerprint values use amber underlined whitespace marks. Original values and equality remain unchanged; the values are outside the saved geometric region.
 
 **Implementation acceptance:** Default FP-A versus FP-B holds replacement. Change current fingerprint to FP-A and keep header equal to pass. Changing detectorOrdinal alone never changes the selected geometry or outcome.
 
@@ -5756,7 +5758,7 @@ A saved page region reopens at the same geometry, while its header and content f
 
 An author chooses a bounded row and column slice, which is copied into a revision-labeled snapshot. Later source edits change the workspace table while the published snapshot stays at its explicit revision.
 
-**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-55 outline selected cells in the live table. Frames 56-95 copy them into a separate snapshot frame with a revision label. Frames 96-139 alter only the authored live cell, preserving the frozen publication and its revision. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-43 show the live table beside an empty card and outline the chosen cells. Frames 44-87 bring the chosen rows over one after the other, each on a line that stays clear of every other cell, into its own final place. Frames 88-112 close the card with its title, revision and audience. Frames 113-133 mark the source cell, change it on 123 and mark the copy that keeps the old value. Hold until the loop fade at 166-179. Reset is editorial.
 
 **Good for**
 
@@ -5795,9 +5797,9 @@ An author chooses a bounded row and column slice, which is copied into a revisio
 
 **ID:** `filter-subscription-scope`. **Collection:** General/technology. **Visual family:** Scoped dashboard filtering.
 
-A category selection becomes a shared filter strip that reaches some views and stops at an unsubscribed view. Each subscribed view recalculates from the same retained records while the independent view keeps its full denominator.
+One fixed category filter is connected by a line to the views that subscribe to it, and to no other. Rows, sum and count of every subscribed view change in one frame, while the independent view keeps all records and its full totals.
 
-**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 reveal three compact tables with subscription connectors. Frames 51-90 place one category filter into its source socket. Frames 91-139 mask only nonmatching records in subscribed views, recompute their sums and retain all records in the unsubscribed view. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene with the filter in its fixed place. Frames 13-45 reveal peer views with equal rows, and a line with one end on every subscribed view. An independent view has an open end. Frames 46-69 send one short pulse along the line to all subscribed views together. On frame 86 their rows, sum and count change at once. Rows that are out stay readable with a separate mark, or leave and the others close up by frame 91. Hold until frame 165, then fade to the same opaque ground at 166-179. Reset is editorial.
 
 **Good for**
 
@@ -5839,7 +5841,7 @@ A category selection becomes a shared filter strip that reaches some views and s
 
 A source table applies one explicit row predicate before selected record copies cross a transfer boundary. Excluded rows stay at the source and the destination displays exactly the transferred subset.
 
-**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-12 reveal the scene. Frames 13-50 show a query predicate arriving at the source. Frames 51-95 close source gates for nonmatching rows. Frames 96-139 move only matching row copies across the boundary while the full source remains intact. Hold the resolved relationship at frames 140-165, then fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG, shared palette, frame-driven 180 frames at 30fps. Frames 0-37 reveal the source rows, one border and the condition at the query. Frames 38-65 move the condition over the border until it docks over the values. Frames 66-87 judge every row where it stands, with a check or a stop. Frames 88-118 send compact copies of the fitting rows over the border in source order, and the count goes up with each landing between frame 106 and 118. Without a fitting row the empty tray is dashed on frame 106. Originals never move or fade. Hold until frame 165, then fade to the same opaque ground at 166-179. Reset is editorial.
 
 **Good for**
 
@@ -5878,9 +5880,9 @@ A source table applies one explicit row predicate before selected record copies 
 
 **ID:** `choropleth-class-breaks`. **Collection:** General/technology. **Visual family:** Thematic classification.
 
-The same zone values move between two authored classification schemes. Legend thresholds slide while the zones recolor, showing that the visual impression can change without any value changing.
+Zones keep their values while the border between two classes moves from one authored scheme to another. A zone changes its color exactly when the border passes its value, so the map changes although no value does.
 
-**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 align four zone tiles with one common value ruler and initial break markers. Frames 51-110 slide markers to the second scheme and recolor each zone only as its fixed value crosses a threshold. Frames 111-139 hold both labeled legends and unchanged zone numbers. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
+**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-11 open on the headings. Frames 12-46 show the zones with their values, the first scheme as the current one, and its border with its number on the scale. In frames 47-101 the border moves, half way on frame 84. Mark, number, the two colors of the scale and the class of every zone come from the same border on each frame, and a zone that changes is outlined for a moment. From frame 102 the second scheme is the current one. Hold to frame 165; fade to the same opaque ground at frames 166-179 for an editorial loop.
 
 **Good for**
 
@@ -5893,7 +5895,7 @@ The same zone values move between two authored classification schemes. Legend th
 - **`schemes`** (collection): Two explicit classification scales. Bounds: Exactly 2 schemes; label 1..28; exactly 3 strictly increasing finite break values per scheme; same minimum and maximum; bounds cover all non-null zone values; [lower,upper) except inclusive final maximum. Default: 2 authored items.
 - **`unitLabel`** (text): Unit for both legends. Bounds: 1..20 characters; identical measure in both schemes. Default: "recorded items".
 - **`noDataLabel`** (text): Mandatory distinct missing category. Bounds: 1..26 characters; null never receives lowest numerical class. Default: "No data reported".
-- **`showValueRuler`** (boolean): Retain fixed value positions beneath moving class thresholds. Bounds: Boolean; numeric zone labels and legend ranges remain visible. Default: true.
+- **`showValueRuler`** (boolean): Show the value scale with every value as a point on it and a key. Bounds: Boolean; numeric zone labels and legend ranges remain visible. Default: true.
 - **`copy`** (object): Visible geography and phase qualifiers. Bounds: All required; each 1..40 characters; context must identify schematic illustration. Default: Structured example: context, before, after.
 
 **Retrieval terms:** choropleth, class breaks, legend, classification, missing data.
@@ -5919,9 +5921,9 @@ The same zone values move between two authored classification schemes. Legend th
 
 **ID:** `proportional-symbol-area`. **Collection:** General/technology. **Visual family:** Area-proportional symbols.
 
-Equal unit tiles assemble into circles whose area, rather than radius, represents the supplied values. A size legend remains attached so the geometric encoding can be checked.
+Equal unit tiles fill a circle at each site part by part, so that its area, rather than its radius, shows the supplied value. A key turns one unit from a tile into a disc of the same area. Two sites then compare by area and radius.
 
-**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 reveal source values as equal-area tile counts. Frames 51-110 reshape each tile bundle into a circle of matching total area. Frames 111-139 overlay a reference-radius ruler and keep the area/value legend visible. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
+**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-11 reveal the map. Frames 12-46 bring in each site with its number, name, value and equal unit tiles, and the key for one unit. Tiles that would leave the map stand in the list at the same scale. Frames 47-77 outline each circle and fill it one equal part per unit while that tile goes. Frames 78-105 join the parts into one disc with its value, or with the value beside a disc that is too small. Frames 106-132 give the ratio of two areas, draw both radiuses at one enlargement and give their ratio. Without the comparison the key stays alone. Hold until the loop fades to the same opaque ground.
 
 **Good for**
 
@@ -5960,9 +5962,9 @@ Equal unit tiles assemble into circles whose area, rather than radius, represent
 
 **ID:** `map-cluster-unfold`. **Collection:** General/technology. **Visual family:** Map clustering.
 
-Several fixed point records gather into authored map clusters at one zoom state. The clusters unfold into their original members when the view changes, preserving every identity and the total count.
+Numbered points on a map move into their authored groups, which show how many they hold, and return to their own places. The list beside the map and the total stay the same throughout.
 
-**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-52 draw all points on a schematic map. Frames 53-82 contract members into their supplied cluster centers with derived count labels. Keep exact grouped coordinates and counts visible through frame 99. Stationary coincident locations retain intelligible derived count badges throughout transition. Frames 99-139 expand the same identities back to their original points while a total ledger stays fixed. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
+**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 12-44 bring in the numbered points, the list beside the map and the total, which never changes. Frames 45-77 move the points toward the supplied middles of their groups while small rings keep their true places. At frame 78 the heading changes and every group shows its count, on the map and under its name, with the numbers of its points. Frames 78-103 hold. At frame 104 the counts go, the heading reads Unfolding, and the same points return on the same courses. From frame 137 the picture is the one of frame 44 again. Points that share a place keep one mark and one count. Hold to frame 165; fade to the same opaque ground at frames 166-179 for an editorial loop.
 
 **Good for**
 
@@ -6000,9 +6002,9 @@ Several fixed point records gather into authored map clusters at one zoom state.
 
 **ID:** `spatial-grid-binning`. **Collection:** General/technology. **Visual family:** Spatial aggregation.
 
-A fixed square grid overlays point records. Each point contributes once to its containing cell, leaving empty cells at zero and avoiding any implication that the grid measures continuous population density.
+Each point moves from its place in a plot into the one grid box it falls in. The count, the shade and the assigned sum of a box go up when a point lands. Boxes wait until then, and one that stays empty is a real 0 only at the end.
 
-**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 draw the grid over stationary points. Frames 51-110 slide one count token from each point into its cell ledger. Frames 111-139 shade cells by derived count while retaining faint original positions. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
+**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. The same square grid stands over the points and as empty boxes beside them. From frame 48 each numbered point leaves its true place, its own box in the plot answers, and from frame 77 one point lands every four frames. Count, shade and assigned sum change on the landing frame, and a box that nothing reached reads 0 only once the last point has landed. The result then holds until the loop fades to the same opaque ground.
 
 **Good for**
 
@@ -6042,7 +6044,7 @@ A fixed square grid overlays point records. Each point contributes once to its c
 
 A derived cell-count map applies a minimum-release threshold. Cells below it receive a distinct suppressed pattern and no public numeric label, while zeros, missing cells and released counts retain separate meanings.
 
-**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 show only the aggregate-count sheet inside a local analysis boundary, with no individual points. Frames 51-105 apply the threshold at an adjacent outgoing release gate cell by cell. When showLocalCounts is true, local analytical values remain readable, including below-threshold counts. Frames 106-139 copy only permitted count labels to a public map and use distinct symbols for suppressed, zero and missing states. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
+**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-11 reveal the headings. From frame 12 a local panel shows aggregate counts only, each cell with its own gate, next to the release rule and a key of three signs. Frames 44-70 shut or open every gate. At frame 71 the public cells appear with standing signs for suppressed, zero and missing. Permitted counts leave their gates, travel under their own row and land from frame 90, four frames apart. Hold at frames 114-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
 
 **Good for**
 
@@ -6080,9 +6082,9 @@ A derived cell-count map applies a minimum-release threshold. Cells below it rec
 
 **ID:** `coordinate-quality-triage`. **Collection:** General/technology. **Visual family:** Geospatial data validation.
 
-Coordinate rows pass explicit numeric and range checks before they become points. Invalid or missing coordinates remain in visible reason trays instead of disappearing from the denominator.
+Every coordinate row ends in one place, either on the map or in the tray that names why it is not there. A count beside each place goes up as a row arrives, so the counts always add up to the supplied rows.
 
-**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 line up coordinate rows beside latitude and longitude rulers. Frames 51-105 evaluate each row; valid pairs plot on a schematic graticule while failed rows move into labeled missing/type/range trays. Frames 106-139 hold plotted and rejected counts that reconcile to input. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
+**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. By frame 45 every row stands with its key, its ID and its values under the named latitude and longitude columns, each with its allowed range, beside an empty map and three empty trays. The trays stand in the order in which the rows first need them. From frame 46, one row after another, the value that decides lights up, or both good values do, and then the row's key leaves. The keys land on frames 78, 86, 94 and so on, eight frames apart, on the map point or in the missing, not numeric or out of range tray, and the count there goes up on the same frame. From frame 120 a line joins each map point to its row, and the counts add up to the rows. Hold through frame 165; fade to the same opaque ground at frames 166-179 for an editorial loop.
 
 **Good for**
 
@@ -6120,9 +6122,9 @@ Coordinate rows pass explicit numeric and range checks before they become points
 
 **ID:** `coordinate-frame-registration`. **Collection:** General/technology. **Visual family:** Coordinate reference transformation.
 
-Two schematic layers describe the same landmarks using different coordinate frames. A supplied affine transformation moves one layer into the other frame so matching landmarks register without changing their identities.
+Landmarks keep their places while the numbers that name those places change. A second grid is laid over the first one and slides to where a supplied affine transformation puts it. Then each landmark is looked up in the second grid, and both pairs of coordinates stand together in a list.
 
-**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-52 show two labeled coordinate grids with corresponding landmarks offset. Frames 53-110 transform every source point using the same affine coefficients while axes remain labeled. Frames 111-139 align matched IDs and show their target coordinates. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
+**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-46 show two labeled grids with 0 and 100 at their ends, numbered landmarks in the first one and nothing in the second. Frames 47-73 lay the second grid over the first one, where it slides to the place the affine coefficients give it, with its own numbers along the edge. No landmark ever moves. Frames 74-109 look up one landmark after another. Its diamond appears in the second grid, and its new coordinates appear in the list under the same number. Hold at frames 110-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
 
 **Good for**
 
@@ -6160,9 +6162,9 @@ Two schematic layers describe the same landmarks using different coordinate fram
 
 **ID:** `geometry-detail-budget`. **Collection:** General/technology. **Visual family:** Polyline simplification.
 
-A schematic polyline shows all source vertices, then simplifies under a supplied perpendicular-distance tolerance. Removed vertices stay as ghosts with their deviation visible, while endpoints remain fixed.
+A schematic line loses the points it can do without under a supplied distance tolerance. One stretch at a time is tested, and each verdict changes the point, the list and both counts on one frame. The points never move, and removed ones stay visible.
 
-**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-50 reveal a jagged source line and its vertices. Frames 51-110 run recursive farthest-deviation splits, retaining a vertex only when its deviation exceeds the tolerance. Frames 111-139 draw the simplified line over the ghost original and count retained/removed vertices. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
+**Creative direction:** Begin with a line whose numbered points never move, and the tolerance. Test one stretch at a time. A chord joins its ends, a short line measures the farthest point, and the list compares that distance with the tolerance. On the frame of each verdict the point, the line, the list and both counts change together. End on the simplified line over the pale original, with every point marked as kept or removed.
 
 **Good for**
 
@@ -6200,9 +6202,9 @@ A schematic polyline shows all source vertices, then simplifies under a supplied
 
 **ID:** `travel-time-network-frontier`. **Collection:** Social sector. **Visual family:** Travel-time accessibility.
 
-A time budget expands through a small weighted road network from one origin. A farther-looking destination can be reached before a nearer-looking one because only supplied edge travel times determine access.
+A time budget spreads through a small network of roads from one start. One clock drives the roads, the stops and the list. A stop that looks far away can be reached before a near one, because only the supplied road times count.
 
-**Creative direction:** React/SVG 960x600 canvas, shared palette, deterministic 180 frames at 30fps. This is schematic local geography with no real basemap. Frames 0-12 reveal. Frames 13-45 reveal schematic roads and their minute costs. Frames 46-110 propagate a frontier along minimum cumulative travel time, filling reachable nodes and holding beyond-budget nodes outside. Frames 111-139 hold each destination cost beside the stated budget. Hold at frames 140-165; fade to the same opaque ground at frames 166-179 for an editorial loop.
+**Creative direction:** Open on a plain network with the cost of each road beside it, the start marked, and the time budget. One clock then runs evenly from none to the budget. The roads take on color as far as it has come, from both ends where both are reached, and a stop fills on the map and in the list when the clock is at its time. End with a tick across every road that is not complete. A stop that was not reached stays hollow, and its time stands against the budget.
 
 **Good for**
 
@@ -6242,9 +6244,9 @@ A time budget expands through a small weighted road network from one origin. A f
 
 **ID:** `bounded-location-displacement`. **Collection:** Social sector. **Visual family:** Bounded coordinate disclosure.
 
-A precise schematic point is replaced in a display copy by an authored offset inside a stated radius. The source stays local and the displayed marker is labeled approximate, never silently treated as the original location.
+True places stay on a local map. Each is moved by a supplied offset within a stated bound, and only the moved place appears on a second map of the same size and scale, labeled approximate. The display side holds nothing that tells the true place.
 
-**Creative direction:** React/SVG 960x600, shared palette, deterministic 180 frames at 30fps. Frames 0-12 reveal a local analysis inset with all supplied source locations and a completely empty display-copy map. Frames 13-70 compute each authored offset inside the local inset and show its distance against the bound. Frames 71-139 emit only the displaced coordinates onto the display-copy map, labeling every point approximate. Never place a source coordinate on the display map, even transiently. Hold all displaced points and separated local inset at 140-165, then fade both to the same opaque ground at 166-179.
+**Creative direction:** Open on two equal maps, one local with the numbered true places, one on display and still empty. Move one location after the other on the local map. A short line leads to the new place, which gets a ring, and the row compares the distance with the bound. Only then does each moved place appear on the display map, right where it stays, while its rows light up on both sides. Never show a true place, a line or a distance on the display side. End on both maps with every displayed place called approximate.
 
 **Good for**
 
@@ -6282,9 +6284,9 @@ A precise schematic point is replaced in a display copy by an authored offset in
 
 **ID:** `kernel-density-spread`. **Collection:** General/technology. **Visual family:** Spatial smoothing.
 
-Each supplied point contributes a bounded kernel to a schematic grid. The kernels add into one intensity field, then a second radius changes the smoothing without creating or deleting any point observations.
+Each supplied point adds a bounded part to a schematic grid. The parts add up to one field, then a second radius changes the smoothing. The points, their number and the scale of the colors stay as they are, and one marked cell gives its value under both radii.
 
-**Creative direction:** 960x600 React/SVG with shared palette, deterministic 180 frames at 30fps. Reveal at frames 0-12. Frames 13-55 raise a small cone over each point. Frames 56-105 add cone heights into a sampled grid intensity. Frames 106-139 widen or narrow every cone to the second radius and recompute the grid while point markers stay fixed. Hold the resolved state at 140-165; fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** Open on fixed points in an empty grid, each with a quiet circle that shows how far it reaches, beside the first radius and one scale of colors. The points add their parts to the grid one after the other. Mark one cell and give its value on the scale. Then change the radius, so that the circles, the cells and the marked value move together. End on both radii, both values of the cell and the same number of points.
 
 **Good for**
 
@@ -6298,7 +6300,7 @@ Each supplied point contributes a bounded kernel to a schematic grid. The kernel
 - **`gridSize`** (number): Number of sample cells per grid axis. Bounds: Integer 6..12; intensity sampled at exact cell centers; no count conservation claim for summed cell intensities. Default: 10.
 - **`legendMaximum`** (number): Fixed intensity legend ceiling for both states. Bounds: Finite >=sum(points.weight) and <=25; no automatic rescaling. Default: 5.
 - **`labels`** (object): Explicit smoothing and non-count units. Bounds: Each 1..28 characters. Default: Structured example: radius, intensity, unit, points.
-- **`showKernels`** (boolean): Retain faint kernel boundaries after combination. Bounds: Boolean; original point markers stay visible. Default: true.
+- **`showKernels`** (boolean): Keep the circles around the points while the radius changes. Bounds: Boolean; original point markers stay visible. Default: true.
 
 **Retrieval terms:** heatmap, kernel, smoothing radius, intensity surface.
 
@@ -6323,9 +6325,9 @@ Each supplied point contributes a bounded kernel to a schematic grid. The kernel
 
 **ID:** `distance-buffer-envelope`. **Collection:** General/technology. **Visual family:** Geometric distance buffering.
 
-A schematic point emits an equal-distance envelope. Nearby supplied locations are classified by the explicit straight-line radius, while a distance ruler shows that the envelope is not a travel-time boundary.
+An arm as long as the radius draws a circle around a schematic origin. Only then are the supplied locations judged, all at once and by straight-line distance alone, and those inside are copied into a counted result. The envelope is not a travel-time boundary.
 
-**Creative direction:** 960x600 React/SVG with shared palette, deterministic 180 frames at 30fps. Reveal at frames 0-12. Frames 13-50 anchor the center and radius ruler. Frames 51-105 sweep a compass arm to draw the distance circle. Frames 106-139 compare each location distance with the radius and collect only qualifying IDs in a separate ledger. Hold the resolved state at 140-165; fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG with shared palette, deterministic 180 frames at 30fps. Reveal at frames 0-12 with every point drawn the same and an empty result that waits. Frames 13-38 lay out the radius from the origin. Frames 39-89 turn an arm of exactly that length once around the origin, and its end draws the circle. On frame 90 the closed circle judges all points at once, a filled disc for inside and an empty square for beyond. Frames 110-142 send a copy of each point inside to the result, one after the other and past every other mark, and the count appears with the last landing. If no point is inside, the count reads zero on frame 143. Hold the resolved state until frame 165; fade to the same opaque ground at 166-179. Reset is editorial.
 
 **Good for**
 
@@ -6364,9 +6366,9 @@ A schematic point emits an equal-distance envelope. Nearby supplied locations ar
 
 **ID:** `late-type-evidence`. **Collection:** General/technology. **Visual family:** Schema inference and evidence.
 
-A column initially appears numeric. A later text value widens the proposed type to text while every original cell stays intact, showing why a short initial sample must not silently discard contrary evidence.
+A column initially appears numeric. A later text value overturns that guess, and the decision, to widen the type to text or to hold the import for review, stands in a place of its own before a copy of every value moves over unchanged. This shows why a short initial sample must not silently discard contrary evidence.
 
-**Creative direction:** 960x600 React/SVG with shared palette, deterministic 180 frames at 30fps. Reveal at frames 0-12. Frames 13-55 reveal the initial numeric-looking rows under a provisional numeric type label. Frames 56-100 append the authored text row and open a type-review bracket. Frames 101-139 widen the column type to text or hold the import for review according to policy, preserving all input values. Hold the resolved state at 140-165; fade to the same opaque ground at 166-179. Reset is editorial.
+**Creative direction:** 960x600 React/SVG with shared palette, deterministic 180 frames at 30fps. Reveal at frames 0-12. Frames 13-48 fill the first rows with numeric-looking values under a provisional numeric type label, over one row that is still empty. On frame 49 the authored text value arrives in that row with a highlighted frame and is readable by frame 57. From frame 58 to 80 a review bracket grows from it over the whole column. From frame 82 the decision appears in a place of its own, before any value leaves. Frames 101-124 send one copy of each value across, row by row and at the height of its row, to a text column or, when the policy holds the import, into an open panel where dashed copies wait. Originals stay in place, or if hidden leave only once their copy is readable. Hold the resolved state at 128-165; fade to the same opaque ground at 166-179. Reset is editorial.
 
 **Good for**
 

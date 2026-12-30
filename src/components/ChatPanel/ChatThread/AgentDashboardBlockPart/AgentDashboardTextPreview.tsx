@@ -4,7 +4,10 @@ import { Stack, Text } from "@mantine/core";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { ReactNode } from "react";
 
-type TextBlock = Exclude<ChatGeneratedDashboardBlock, { kind: "DataViz" }>;
+type TextBlock = Exclude<
+  ChatGeneratedDashboardBlock,
+  { kind: "DataViz" | "Map" }
+>;
 
 /** What each kind of block is called to the user. */
 const BLOCK_KIND_LABELS = {

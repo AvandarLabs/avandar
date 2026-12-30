@@ -19,17 +19,17 @@ prompt:
 creativeDirection:
   id: motionAtlas.recurring-leak-prevention.creativeDirection
   message:
-    Frames 12..38 reveal a schematic pipe joint leaking beside its normal outlet.
-    Frames 39..62 place a catch tray under the leak while flow continues through the
-    joint. Frames 63..106 pause the flow and let the worker apply the authored joint
-    repair. Frames 107..140 restore the normal outlet flow only when a retest exists,
-    showing either no side leak or a continued side leak according to the supplied
-    result. For not-tested, retain the paused flow and an untested tag. Frames 141..167
-    hold the catch tray, repaired joint and explicit observation. The normal outlet must
-    still run for a stopped-leak result so closing the supply cannot masquerade as
-    prevention. Use deterministic frame-driven React/SVG at 960x600, 180 frames and 30
-    fps, with the shared palette. Reveal during frames 0..11 and fade to the common
-    opaque ground during frames 168..179.
+    Frames 12..27 reveal a schematic pipe with running water, drops at its joint and a
+    worker. By frame 48 a catch tray stands under the joint and the drops end at its
+    edge while the outlet keeps running. From frame 62 both streams die down, and from
+    frame 78 the worker makes the authored joint repair on a dry pipe. From frame 108
+    the outlet runs again only when a retest exists, with or without drops according to
+    the supplied result. For not-tested, retain the paused flow. The supplied
+    observation appears at frame 146, after the joint has been watched, and one headline
+    is shown at a time. The normal outlet must still run for a stopped-leak result so
+    closing the supply cannot masquerade as prevention. Use deterministic frame-driven
+    React/SVG at 960x600, 180 frames and 30 fps, with the shared palette. Fade to the
+    common opaque ground during frames 168..179.
 intent:
   id: motionAtlas.recurring-leak-prevention.intent
   message: Make source repair visibly different from repeatedly managing its consequences.
@@ -84,27 +84,27 @@ notFor:
       enforces structural bounds and explicit cross-field rules.
 motionBeats:
   - startFrame: 12
-    endFrame: 38
+    endFrame: 27
     description:
       id: motionAtlas.recurring-leak-prevention.motionBeats.0
-      message: Reveal a leaking joint beside its running normal outlet.
-  - startFrame: 39
-    endFrame: 62
+      message: Reveal the pipe with running water, drops at its joint and the worker.
+  - startFrame: 28
+    endFrame: 61
     description:
       id: motionAtlas.recurring-leak-prevention.motionBeats.1
-      message: Place a catch tray under the side leak without stopping flow.
-  - startFrame: 63
-    endFrame: 106
+      message: Seat a catch tray under the drops while the outlet keeps running.
+  - startFrame: 62
+    endFrame: 107
     description:
       id: motionAtlas.recurring-leak-prevention.motionBeats.2
-      message: Pause flow while the worker applies the authored joint repair.
-  - startFrame: 107
-    endFrame: 140
+      message: Let both streams die down, then make the authored repair on a dry joint.
+  - startFrame: 108
+    endFrame: 145
     description:
       id: motionAtlas.recurring-leak-prevention.motionBeats.3
-      message: Resume flow only for a supplied retest and retain its actual result.
-  - startFrame: 141
+      message: Bring the water back only for a supplied retest and watch the joint.
+  - startFrame: 146
     endFrame: 167
     description:
       id: motionAtlas.recurring-leak-prevention.motionBeats.4
-      message: Hold the tray, repaired joint and explicit observation.
+      message: Show the one supplied observation and hold what it describes.
