@@ -232,10 +232,10 @@ Each workspace has its own folder with one SQLite file and its data files. One m
 
 `sync_apply` does the following in one transaction, as the signed-in person:
 
-1. **Claim the id.** Insert `(person, operation id, request digest)` under a unique key. If the id was used before with the same request, return the stored answer. A second copy sent at the same moment waits for the first. The same id with a different request is an error.
-2. **Compare.** Lock each record that will change. Compare the fields being changed with the values the person saw. Keep any value that is about to be replaced, as described in [conflicts](#conflicts-both-versions-are-kept).
+1. **Claim the id.** Insert `(person, operation id, request digest)` under a unique key. If the id was used before with the same request, return the stored answer. A second copy sent at the same moment waits for the first. It then gets the same answer, either at once or after a temporary error that stores nothing, when it is sent again. The same id with a different request is an error.
+2. **Compare.** Lock each record that will change. The whole operation works from the data as it was when it started. If someone else changes one of those records in the meantime, or adds or changes a record that a delete would remove with its parent, the operation stops with a temporary error and stores nothing. Compare the fields being changed with the values the person saw. Keep any value that is about to be replaced, as described in [conflicts](#conflicts-both-versions-are-kept).
 3. **Apply.** Run the row changes, or call the named procedure with its typed input. Policies, triggers and checks run as for any other caller. A change that reaches no row is a refusal, never a success. So is an upsert whose unique key now belongs to another record.
-4. **Answer.** Store and return `accepted`, or `refused` with a safe reason. An accepted reply also carries the rows as they are now, read with the caller's rights, so web calls return what they return today. A refusal undoes every change in the operation. For a missing record it says "deleted" only with [proof of deletion](#proof-of-deletion-px5). Otherwise it says that the record is unavailable. Problems that will pass, such as a lock timeout, store nothing, and the core tries again.
+4. **Answer.** Store and return `accepted`, or `refused` with a safe reason. An accepted reply also carries the rows as they are now, read with the caller's rights, so web calls return what they return today. A refusal undoes every change in the operation. For a missing record it says "deleted" only with [proof of deletion](#proof-of-deletion-px5). Otherwise it says that the record is unavailable. Problems that will pass, such as a lock timeout or another save at the same moment, store nothing, and the core sends the same request again.
 
 The stored answers hold no content and are kept as long as the account exists, so a repeat is safe years later. `sync_apply` can call only procedures the person could already call.
 
@@ -309,7 +309,7 @@ Transaction numbers are 32 bits. A wrong match needs a row to be rewritten exact
 
 **How long they stay.** Until one of the two people reviews it, then 30 more days (O3). A required deletion of content always comes first. Deleting a comment also deletes its kept versions.
 
-**Kept versions are an ordinary synced table**, so they appear on the web and on every computer through the same pull. This is why web edits must go through `sync_apply` too. Without it, a web edit could replace an offline one and nobody would know. The web calls it directly, has no queue, and throws the same errors as today.
+**Kept versions are an ordinary synced table**, so they appear on the web and on every computer through the same pull. This is why web edits must go through `sync_apply` too. Without it, a web edit could replace an offline one and nobody would know. The web calls it directly, has no queue, and throws the same errors as today. If another save got in the way, it first repeats the same request a few times, for a second or two at most.
 
 Merging two edits to one value is a later question (AVA-987). Keeping both versions means it can be added without changing how data is stored.
 
