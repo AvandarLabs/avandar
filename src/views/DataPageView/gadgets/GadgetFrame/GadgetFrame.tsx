@@ -32,11 +32,50 @@ type Props = { block: DataPageDocument.GadgetBlock; data: GadgetDataSource; mode
 /** Draws a named block, its controls, and its current data state. */
 export function GadgetFrame(props: Readonly<Props>): ReactNode {
   const view = GadgetViews.get(props.block.kind);
-  if (view?.drawing.type === "plain") return <PlainFrame {...props} Body={view.drawing.Body} />;
+  if (view?.drawing.type === "plain") return <PlainFrame {...props} view={view} Body={view.drawing.Body} />;
   return <DataFrame {...props} view={view} />;
 }
-function PlainFrame({ block, Body }: Readonly<Props & { Body: React.ComponentType<{ block: DataPageDocument.GadgetBlock }> }>): ReactNode {
-  return <section className={css.gadgetFrame} aria-label={block.name}><div className={css.gadgetFrameTitle}>{!block.hideName && block.name}</div><div className={css.gadgetFrameBody}><Body block={block} /></div></section>;
+function PlainFrame({ block, mode, onChange, view, Body }: Readonly<Props & { view: AnyGadgetView; Body: React.ComponentType<{ block: DataPageDocument.GadgetBlock }> }>): ReactNode {
+  const { i18n } = useLingui();
+  const automatic = i18n._(view.label);
+  return <section className={css.gadgetFrame} aria-label={block.name || automatic}>
+    <GadgetTitleLine title={automatic} name={block.name} hidden={block.hideName} mode={mode} isNumber={false} onName={name => onChange?.({ name: name || undefined }, "name")} />
+    <div className={css.gadgetFrameBody}><ResettableGadgetBoundary kind={block.kind} mode={mode} retry={() => {}}><Body block={block} /></ResettableGadgetBoundary></div>
+  </section>;
+}
+
+function ResettableGadgetBoundary({ kind, mode, retry, children }: Readonly<{ kind: string; mode: Props["mode"]; retry: () => void; children: ReactNode }>): ReactNode {
+  const [attempt, setAttempt] = useState(0);
+  const tryAgain = () => { retry(); setAttempt(value => value + 1); };
+  const fallback = <GadgetStateMessage state={{ kind: "unavailable", reason: "failed" }} mode={mode} isMap={kind === "map"} retry={tryAgain} choose={() => {}} />;
+  return <PluginErrorBoundary key={attempt} pluginName={kind} fallback={fallback}>{children}</PluginErrorBoundary>;
+}
+
+type Change = { path: string[]; before: unknown; after: unknown };
+function changedLeaves(before: unknown, after: unknown, path: string[] = []): Change[] {
+  if (Object.is(before, after)) return [];
+  const beforeObject = before !== null && typeof before === "object";
+  const afterObject = after !== null && typeof after === "object";
+  if ((beforeObject || afterObject) && (before === undefined || beforeObject) && (after === undefined || afterObject)) {
+    if (beforeObject && afterObject && Array.isArray(before) !== Array.isArray(after)) return [{ path, before, after }];
+    const previous = (before ?? {}) as Record<string, unknown>;
+    const next = (after ?? {}) as Record<string, unknown>;
+    return Object.keys({ ...previous, ...next }).flatMap(key => changedLeaves(previous[key], next[key], [...path, key]));
+  }
+  return [{ path, before, after }];
+}
+function settingsBurst(before: Json, after: Json): string | undefined {
+  // Reconciliation can refresh registry metadata along with a presentation edit.
+  const changes = changedLeaves(before, after).filter(change => !(change.path[0] === "columns" && change.path[1] === "registry"));
+  if (changes.length !== 1) return undefined;
+  const change = changes[0]!;
+  const path = change.path;
+  const textValue = (value: unknown) => value === undefined || typeof value === "string";
+  if (!textValue(change.before) || !textValue(change.after)) return undefined;
+  if (path.length === 1 && path[0] === "unit") return "settings:unit";
+  const field = path.at(-1);
+  if (path[0] === "columns" && path[1] === "vizConfig" && field && ["label", "color", "labelColor", "tickColor", "stackId"].includes(field)) return `settings:${JSON.stringify(path)}`;
+  return undefined;
 }
 function DataFrame({ block, data, mode, scope, onChange, view }: Readonly<Props & { view: AnyGadgetView | undefined }>): ReactNode {
   const { t, i18n } = useLingui();
@@ -54,15 +93,10 @@ function DataFrame({ block, data, mode, scope, onChange, view }: Readonly<Props 
   const privateUnavailable = mode !== "edit" && state.kind === "unavailable" && state.reason !== "failed";
   const title = privateUnavailable ? t`Not available` : block.name || automatic;
   const saveSettings = (settings: Json) => {
-    const before = block.settings as Record<string, unknown>;
-    const after = settings as Record<string, unknown>;
-    const fields = Object.keys({ ...before, ...after }).filter(key => before[key] !== after[key]);
-    const burst = fields.length === 1 && fields[0] === "unit" ? "settings:unit" : undefined;
-    onChange?.({ settings }, burst);
+    onChange?.({ settings }, settingsBurst(block.settings, settings));
   };
   const added = (message: string) => { setAnnouncement(message); region.current?.focus(); };
   const showTitle = <Switch label={t`Show title`} checked={!block.hideName} onChange={(event) => onChange?.({ hideName: event.currentTarget.checked ? undefined : true })} />;
-  const fallback = <GadgetStateMessage state={{ kind: "unavailable", reason: "failed" }} mode={mode} isMap={block.kind === "map"} retry={retry} choose={() => setSettingsOpen(true)} />;
   if (state.kind === "locked" && mode !== "edit") return null;
   if (state.kind === "not_set_up" && mode !== "edit") return null;
   return <section ref={region} tabIndex={-1} aria-label={title} aria-busy={state.kind === "ready" && state.isRefreshing ? true : undefined} className={css.gadgetFrame}>
@@ -70,9 +104,9 @@ function DataFrame({ block, data, mode, scope, onChange, view }: Readonly<Props 
       {mode === "edit" && drawing && state.kind !== "not_set_up" && state.kind !== "locked" ? <GadgetToolbar kind={block.kind} opened={settingsOpen} setOpened={setSettingsOpen}><GadgetSettingsContext.Provider value={{ blockId: block.id, result: state.kind === "ready" && state.result.type === "rows" ? state.result.rows : undefined, showTitleControl: showTitle }}><Suspense fallback={null}>{drawing.renderSettings({ settings: block.settings, onChange: saveSettings })}</Suspense></GadgetSettingsContext.Provider></GadgetToolbar> : null}
     </GadgetTitleLine>}
     <GadgetFilterLine />
-    <div className={css.gadgetFrameBody}><PluginErrorBoundary pluginName={block.kind} fallback={fallback}>
+    <div className={css.gadgetFrameBody}><ResettableGadgetBoundary kind={block.kind} mode={mode} retry={retry}>
       {state.kind === "locked" ? <Trans>This part can't be changed here. It's kept as it is.</Trans> : state.kind === "not_set_up" ? block.kind === "chart" ? <GadgetSetupCard kind="chart" settings={block.settings as ChartGadgetSettings} onChange={saveSettings} onAdded={added} /> : block.kind === "number" ? <NumberSetupCard settings={block.settings as NumberGadgetSettings} onChange={saveSettings} onAdded={added} /> : <MapSetupCard settings={block.settings as MapGadgetSettings} onChange={saveSettings} onAdded={added} /> : state.kind === "ready" && drawing ? <div className={state.isRefreshing ? css.refreshing : css.drawing}>{drawing.renderWidget({ block, data, filters: scope.applied, mode })}</div> : <GadgetStateMessage state={state} mode={mode} isMap={block.kind === "map"} retry={retry} choose={() => setSettingsOpen(true)} />}
-    </PluginErrorBoundary></div>
+    </ResettableGadgetBoundary></div>
     <span className={css.live} aria-live="polite">{announcement}</span>
   </section>;
 }

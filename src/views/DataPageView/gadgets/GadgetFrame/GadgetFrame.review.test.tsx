@@ -1,0 +1,41 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@/test-utils";
+import { GadgetFrame } from "./GadgetFrame";
+import { EMPTY_FILTER_SCOPE } from "./GadgetFrame.constants";
+import type { GadgetDataSource } from "../GadgetDataSource.types";
+
+const mock = vi.hoisted(() => ({ throws: false, retry: vi.fn() }));
+vi.mock("@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult", () => ({ useGadgetResult: () => ({ load: { status: "ready", result: { type: "map" } }, isLoading: false, retry: mock.retry }) }));
+vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => ({ GadgetViews: { get: (kind: string) => kind === "sample" ? { label: { id: "Sample" }, drawing: { type: "plain", Body: Flaky } } : { label: { id: "Number" }, drawing: { type: "data", renderWidget: () => <Flaky />, renderSettings: () => null } } } }));
+function Flaky() { if (mock.throws) throw new Error("drawing failure"); return <button>Pressed 0 times</button>; }
+const load = vi.fn();
+const data = { load } as unknown as GadgetDataSource;
+const block = { id: "one", type: "gadget", kind: "number", name: "Saved title", settings: { query: { sql: "SELECT 1" } } } as const;
+beforeEach(() => { mock.throws = false; mock.retry.mockClear(); load.mockClear(); });
+it.each(["read", "print"] as const)("shows the saved title in %s and honors hideName", mode => {
+  const view = render(<GadgetFrame block={block} data={data} mode={mode} scope={EMPTY_FILTER_SCOPE} />);
+  expect(screen.getByText("Saved title")).toBeVisible();
+  view.rerender(<GadgetFrame block={{ ...block, hideName: true }} data={data} mode={mode} scope={EMPTY_FILTER_SCOPE} />);
+  expect(screen.queryByText("Saved title")).toBeNull();
+});
+it.each(["number", "sample"] as const)("recovers a throwing %s drawing only after explicit retry", kind => {
+  mock.throws = true;
+  const current = kind === "sample" ? { ...block, kind, settings: {} } : block;
+  const view = render(<GadgetFrame block={current} data={data} mode="edit" scope={EMPTY_FILTER_SCOPE} />);
+  expect(screen.getByText("This couldn't load.")).toBeVisible();
+  mock.throws = false;
+  view.rerender(<GadgetFrame block={{ ...current, name: "Renamed" }} data={data} mode="edit" scope={EMPTY_FILTER_SCOPE} />);
+  expect(screen.queryByRole("button", { name: "Pressed 0 times" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(screen.getByRole("button", { name: "Pressed 0 times" })).toBeVisible();
+  if (kind === "sample") expect(load).not.toHaveBeenCalled();
+  else expect(mock.retry).toHaveBeenCalledTimes(1);
+});
+it("edits a plain sample title without loading data or offering settings", () => {
+  const onChange = vi.fn();
+  render(<GadgetFrame block={{ ...block, kind: "sample", settings: {} }} data={data} mode="edit" scope={EMPTY_FILTER_SCOPE} onChange={onChange} />);
+  fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "New name" } });
+  expect(onChange).toHaveBeenCalledWith({ name: "New name" }, "name");
+  expect(screen.queryByRole("button", { name: /Edit/ })).toBeNull();
+  expect(load).not.toHaveBeenCalled();
+});

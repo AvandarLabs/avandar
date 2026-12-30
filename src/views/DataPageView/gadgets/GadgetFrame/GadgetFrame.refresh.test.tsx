@@ -8,7 +8,7 @@ import type { GadgetDataSource } from "../GadgetDataSource.types";
 import type { ReactNode } from "react";
 
 vi.mock("@tanstack/react-router", async (original) => ({ ...await original<typeof import("@tanstack/react-router")>(), getRouteApi: () => ({ useRouteContext: () => ({ user: { id: "actor" } }) }) }));
-vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => ({ GadgetViews: { get: (kind: string) => kind === "sample" ? { drawing: { type: "plain", Body: () => <button>Pressed 0 times</button> } } : { label: { id: "Number" }, drawing: { type: "data", renderWidget: () => <div data-testid="drawing" />, renderSettings: () => null } } } }));
+vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => ({ GadgetViews: { get: (kind: string) => kind === "sample" ? { label: { id: "Sample" }, drawing: { type: "plain", Body: () => <button>Pressed 0 times</button> } } : { label: { id: "Number" }, drawing: { type: "data", renderWidget: () => <div data-testid="drawing" />, renderSettings: () => null } } } }));
 vi.mock("@/views/DataPageView/gadgets/NumberGadget/NumberSetupCard", () => ({ NumberSetupCard: ({ onChange, onAdded }: { onChange: (value: { query: { sql: string } }) => void; onAdded: (value: string) => void }) => <button onClick={() => { onChange({ query: { sql: "SELECT 1" } }); onAdded("Number added"); }}>Choose number</button> }));
 function wrapper({ children }: { children: ReactNode }) { return <QueryClientProvider client={client}>{children}</QueryClientProvider>; }
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
