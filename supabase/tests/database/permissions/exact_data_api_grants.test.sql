@@ -512,7 +512,7 @@ select set_eq(
   'public sync RPCs and private helpers have exact non-grantable execution privileges');
 select is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
   cross join lateral aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) a
-  where n.nspname='private' and c.relname in ('sync_receipts','sync_last_writers','sync_deletion_evidence')
+  where n.nspname='private' and c.relname in ('sync_receipts','sync_last_writers','sync_deletion_evidence','sync_deletion_roles')
   and (a.grantee=0 or a.grantee::regrole::text in ('anon','authenticated','service_role'))),0::bigint,
   'protected sync metadata has no direct Data API grants');
 set local role authenticated;

@@ -44,8 +44,12 @@ from
  * person to ask about. The public `util__*` helpers apply the same rules to
  * the signed-in person. Clients cannot call the private ones, so nobody can
  * look up what someone else may do.
+ *
+ * @param p_past What the person was at an earlier time, as
+ *   `{is_owner, app_roles: {app: role}}`. Null asks about today. The other
+ *   functions here take it too.
  */
-create or replace function private.util__person_is_settings_admin (p_user_id uuid, p_workspace_id uuid) returns boolean language sql stable
+create or replace function private.util__person_is_settings_admin (p_user_id uuid, p_workspace_id uuid, p_past jsonb default null) returns boolean language sql stable
 set
   search_path = '' as $$
   select exists (
@@ -54,15 +58,16 @@ set
     inner join public.role_group_app_roles rgar on
       rgar.role_group_id = wm.role_group_id
     where
+      p_past is null and
       wm.workspace_id = p_workspace_id and
       wm.user_id = p_user_id and
       rgar.app = 'settings' and
       rgar.role = 'admin'
-  );
+  ) or coalesce(p_past #>> '{app_roles,settings}' = 'admin', false);
 $$;
 
 revoke
-execute on function private.util__person_is_settings_admin (uuid, uuid)
+execute on function private.util__person_is_settings_admin (uuid, uuid, jsonb)
 from
   public,
   anon,
@@ -94,15 +99,20 @@ execute on function public.util__is_settings_admin (uuid) to authenticated;
 create or replace function private.util__person_app_role (
   p_user_id uuid,
   p_workspace_id uuid,
-  p_app public.app_type
+  p_app public.app_type,
+  p_past jsonb default null
 ) returns public.role_level language sql stable
 set
   search_path = '' as $$
+  select (p_past -> 'app_roles' ->> p_app::text)::public.role_level
+  where p_past is not null
+  union all
   select rgar.role
   from public.workspace_memberships wm
   inner join public.role_group_app_roles rgar on
     rgar.role_group_id = wm.role_group_id
   where
+    p_past is null and
     wm.workspace_id = p_workspace_id and
     wm.user_id = p_user_id and
     rgar.app = p_app
@@ -110,7 +120,7 @@ set
 $$;
 
 revoke
-execute on function private.util__person_app_role (uuid, uuid, public.app_type)
+execute on function private.util__person_app_role (uuid, uuid, public.app_type, jsonb)
 from
   public,
   anon,
@@ -145,7 +155,8 @@ create or replace function private.util__person_meets_min_app_role (
   p_user_id uuid,
   p_workspace_id uuid,
   p_app public.app_type,
-  p_min_role public.role_level
+  p_min_role public.role_level,
+  p_past jsonb default null
 ) returns boolean language plpgsql stable
 set
   search_path = '' as $$
@@ -156,17 +167,20 @@ begin
     return false;
   end if;
 
-  if exists (
+  if (p_past ->> 'is_owner')::boolean or exists (
     select 1
     from public.workspaces w
     where
+      p_past is null and
       w.id = p_workspace_id and
       w.owner_id = p_user_id
   ) then
     return true;
   end if;
 
-  v_role := private.util__person_app_role (p_user_id, p_workspace_id, p_app);
+  v_role := private.util__person_app_role (
+    p_user_id, p_workspace_id, p_app, p_past
+  );
 
   if v_role is null then
     return false;
@@ -182,7 +196,8 @@ execute on function private.util__person_meets_min_app_role (
   uuid,
   uuid,
   public.app_type,
-  public.role_level
+  public.role_level,
+  jsonb
 )
 from
   public,
@@ -229,21 +244,25 @@ execute on function public.util__auth_user_meets_min_app_role (
  * Whether a person may manage workspace-level settings. The workspace owner
  * and any Settings (global) admin may.
  */
-create or replace function private.util__person_can_manage_workspace_settings (p_user_id uuid, p_workspace_id uuid) returns boolean language sql stable
+create or replace function private.util__person_can_manage_workspace_settings (p_user_id uuid, p_workspace_id uuid, p_past jsonb default null) returns boolean language sql stable
 set
   search_path = '' as $$
   select exists (
     select 1
     from public.workspaces w
     where
+      p_past is null and
       w.id = p_workspace_id and
       w.owner_id = p_user_id
   )
-  or private.util__person_is_settings_admin (p_user_id, p_workspace_id);
+  or coalesce((p_past ->> 'is_owner')::boolean, false)
+  or private.util__person_is_settings_admin (
+    p_user_id, p_workspace_id, p_past
+  );
 $$;
 
 revoke
-execute on function private.util__person_can_manage_workspace_settings (uuid, uuid)
+execute on function private.util__person_can_manage_workspace_settings (uuid, uuid, jsonb)
 from
   public,
   anon,

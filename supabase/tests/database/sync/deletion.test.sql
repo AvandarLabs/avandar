@@ -50,6 +50,11 @@ update public.workspace_memberships m
 set role_group_id = null
 from people p
 where p.id = m.user_id and p.name in ('single-share', 'grouped', 'no-role');
+-- Everybody got their role group before any deletion below. An ordinary update
+-- of a membership sets the time of this transaction, which is never earlier.
+set local session_replication_role = replica;
+update public.workspace_memberships set updated_at = created_at where user_id in (select id from people);
+set local session_replication_role = origin;
 insert into public.user_profiles (id, user_id, workspace_id, membership_id, full_name, display_name)
 select overlay(m.id::text placing 'd73' from 1 for 3)::uuid, m.user_id, m.workspace_id, m.id, 'Person', 'Person'
 from public.workspace_memberships m
@@ -499,6 +504,158 @@ select is(pg_temp.reason_for('admin', 'individuals', id), 'unavailable', 'its la
 from seeded where name = 'case';
 rollback to savepoint scenario;
 
+-- Access through a role, at the deletion and today. Both must hold.
+
+/** Captures and deletes one record without its ordinary triggers. */
+create function pg_temp.remove (p_table text, p_key uuid) returns void language plpgsql as $$
+begin
+  perform private.sync_deletion_evidence__capture(p_table, array[p_key]);
+  set local session_replication_role = replica;
+  execute format('delete from public.%I where %I = $1', p_table, private.sync_access__key_column(p_table)) using p_key;
+  set local session_replication_role = origin;
+end;
+$$;
+
+/** Asks the proof itself, also for a table that no client may write. */
+create function pg_temp.has_proof (p_name text, p_table text, p_key uuid) returns boolean language sql as $$
+  select private.sync_deletion_evidence__allows((select id from people where name = p_name), p_table, p_key);
+$$;
+
+/** Moves a person to a role group, or out of every one. */
+create function pg_temp.move_to (p_name text, p_role_group text) returns void language sql as $$
+  update public.workspace_memberships
+  set role_group_id = (select id from public.role_groups
+    where workspace_id = 'd7100001-0000-4000-8000-000000000001' and name = p_role_group)
+  where user_id = (select id from people where name = p_name);
+$$;
+
+/** Sets what a role group may do in Data Sources, or removes its access. */
+create function pg_temp.set_data_role (p_role_group text, p_role public.role_level) returns void language sql as $$
+  delete from public.role_group_app_roles a using public.role_groups g
+  where g.id = a.role_group_id and a.app = 'data_sources' and g.name = p_role_group
+    and g.workspace_id = 'd7100001-0000-4000-8000-000000000001';
+  insert into public.role_group_app_roles (role_group_id, app, role)
+  select id, 'data_sources', p_role from public.role_groups
+  where name = p_role_group and workspace_id = 'd7100001-0000-4000-8000-000000000001' and p_role is not null;
+$$;
+
+savepoint scenario;
+set local session_replication_role = replica;
+update public.dashboards set visibility = 'workspace', snapshot_revision = gen_random_uuid()
+where id = 'd7700001-0000-4000-8000-000000000001';
+set local session_replication_role = origin;
+create temporary table by_role as
+select 'datasets' as table_id, 'd7500001-0000-4000-8000-000000000001'::uuid as id
+union all select 'maps', 'd7600001-0000-4000-8000-000000000001'
+union all select 'dashboards', 'd7700001-0000-4000-8000-000000000001'
+union all select 'crosswalks', id from seeded where name = 'crosswalk'
+union all select 'data_dictionaries', id from seeded where name = 'dictionary'
+union all select 'connections', id from seeded where name = 'connection'
+union all select 'workspace_invites', id from public.workspace_invites where email = 'invited@test.dev';
+select pg_temp.remove(table_id, id) from by_role;
+select is(pg_temp.has_proof('admin', table_id, id), true, format('a role held at the deletion proves %s', table_id)) from by_role;
+select is(pg_temp.has_proof('no-role', table_id, id), false, format('%s stay unavailable without a role', table_id)) from by_role;
+select pg_temp.move_to('no-role', 'Global Viewer');
+select is(pg_temp.has_proof('no-role', table_id, id), false, format('a viewer role gained later does not prove %s', table_id)) from by_role;
+select pg_temp.move_to('no-role', 'Global Editor');
+select is(pg_temp.has_proof('no-role', table_id, id), false, format('an editor role gained later does not prove %s', table_id)) from by_role;
+select pg_temp.move_to('no-role', 'Global Admin');
+select is(pg_temp.has_proof('no-role', table_id, id), false, format('an admin role gained later does not prove %s', table_id)) from by_role;
+rollback to savepoint scenario;
+
+-- The rights of a role group change, and nobody moves.
+savepoint scenario;
+select pg_temp.set_data_role('Global Viewer', null);
+select pg_temp.remove('crosswalks', id) from seeded where name = 'crosswalk';
+select pg_temp.remove('datasets', 'd7500001-0000-4000-8000-000000000001');
+select pg_temp.set_data_role('Global Viewer', 'viewer');
+select is(pg_temp.reason_for('viewer', 'crosswalks', id), 'unavailable', 'rights given to a role group later prove no crosswalk')
+from seeded where name = 'crosswalk';
+select is(pg_temp.reason_for('viewer', 'datasets', 'd7500001-0000-4000-8000-000000000001'), 'unavailable',
+  'rights given to a role group later prove no dataset');
+rollback to savepoint scenario;
+
+savepoint scenario;
+create temporary table open_column as
+select id from public.dataset_columns where dataset_id = 'd7500001-0000-4000-8000-000000000001' limit 1;
+select pg_temp.delete_as('owner', 'datasets', 'd7500001-0000-4000-8000-000000000001');
+select pg_temp.set_data_role('Global Editor', 'viewer');
+select is(pg_temp.reason_for('editor', 'datasets', 'd7500001-0000-4000-8000-000000000001'), 'unavailable',
+  'an editor whose role is lowered later gets no proof of a dataset they could not list');
+select is(pg_temp.reason_for('editor', 'dataset_columns', id), 'deleted', 'the same editor keeps proof of a column they could read')
+from open_column;
+rollback to savepoint scenario;
+
+savepoint scenario;
+select pg_temp.remove('crosswalks', id) from seeded where name = 'crosswalk';
+update public.role_groups set name = 'Readers' where name = 'Global Viewer' and workspace_id = 'd7100001-0000-4000-8000-000000000001';
+select pg_temp.set_data_role('Readers', 'viewer');
+select is(pg_temp.reason_for('viewer', 'crosswalks', id), 'deleted', 'a role group renamed and saved again keeps the proof')
+from seeded where name = 'crosswalk';
+select pg_temp.move_to('viewer', 'Global Editor');
+select is(pg_temp.reason_for('viewer', 'crosswalks', id), 'unavailable', 'a person who moved to another role group cannot show past access')
+from seeded where name = 'crosswalk';
+rollback to savepoint scenario;
+
+-- The workspace changes hands.
+savepoint scenario;
+set local session_replication_role = replica;
+update public.workspace_memberships set role_group_id = null where user_id = 'd7000001-0000-4000-8000-000000000001';
+set local session_replication_role = origin;
+select pg_temp.remove('crosswalks', id) from seeded where name = 'crosswalk';
+select is(pg_temp.reason_for('owner', 'crosswalks', id), 'deleted', 'owning the workspace at the deletion proves the record')
+from seeded where name = 'crosswalk';
+set local session_replication_role = replica;
+update public.workspaces set owner_id = 'd7000007-0000-4000-8000-000000000007' where id = 'd7100001-0000-4000-8000-000000000001';
+set local session_replication_role = origin;
+select is(pg_temp.reason_for('no-role', 'crosswalks', id), 'unavailable', 'owning the workspace only since the deletion proves nothing')
+from seeded where name = 'crosswalk';
+select is(pg_temp.reason_for('owner', 'crosswalks', id), 'unavailable', 'a former owner without a role has no access today')
+from seeded where name = 'crosswalk';
+rollback to savepoint scenario;
+
+-- Access that never came from a role does not depend on one.
+savepoint scenario;
+insert into public.resource_shares (workspace_id, resource_type, resource_id, principal_type, role)
+values ('d7100001-0000-4000-8000-000000000001', 'map', 'd7600002-0000-4000-8000-000000000002', 'workspace', 'viewer');
+select pg_temp.remove('datasets', 'd7500002-0000-4000-8000-000000000002');
+select pg_temp.remove('datasets', 'd7500003-0000-4000-8000-000000000003');
+select pg_temp.remove('maps', 'd7600002-0000-4000-8000-000000000002');
+select pg_temp.remove('comment_reactions', id) from seeded where name = 'reaction';
+select pg_temp.move_to(name, 'Global Viewer') from people where name in ('single-share', 'grouped', 'no-role', 'editor');
+select is(pg_temp.reason_for('single-share', 'datasets', 'd7500002-0000-4000-8000-000000000002'), 'deleted',
+  'a direct share proves the record after a move to another role group');
+select is(pg_temp.reason_for('grouped', 'datasets', 'd7500002-0000-4000-8000-000000000002'), 'deleted', 'so does a group share');
+select is(pg_temp.reason_for('no-role', 'maps', 'd7600002-0000-4000-8000-000000000002'), 'deleted', 'so does a workspace share');
+select is(pg_temp.reason_for('editor', 'datasets', 'd7500003-0000-4000-8000-000000000003'), 'deleted', 'so does owning the record');
+select is(pg_temp.reason_for('no-role', 'comment_reactions', id), 'deleted', 'so does membership alone')
+from seeded where name = 'reaction';
+rollback to savepoint scenario;
+
+savepoint scenario;
+update public.resource_shares set requires_app_access = true where principal_type = 'user_group';
+select pg_temp.remove('datasets', 'd7500002-0000-4000-8000-000000000002');
+select pg_temp.move_to('grouped', 'Global Viewer');
+select is(pg_temp.reason_for('grouped', 'datasets', 'd7500002-0000-4000-8000-000000000002'), 'unavailable',
+  'a group share that needs an app role proves nothing with a role gained later');
+rollback to savepoint scenario;
+
+-- Role facts belong to the deletion, not to each record it removed.
+savepoint scenario;
+select pg_temp.delete_as('owner', 'datasets', 'd7500001-0000-4000-8000-000000000001');
+select ok((select count(*) from private.sync_deletion_evidence) > 1, 'a deleted dataset takes other records with it');
+select is((select count(*) from private.sync_deletion_roles), 1::bigint, 'the roles are stored once for all of them');
+select is((select workspace_owner_id from private.sync_deletion_roles), 'd7000001-0000-4000-8000-000000000001'::uuid,
+  'the workspace owner is stored by id');
+select is(
+  (select app_roles from private.sync_deletion_roles),
+  (select jsonb_object_agg(g.id, g.roles) from (
+    select rg.id, jsonb_object_agg(a.app, a.role) as roles
+    from public.role_groups rg join public.role_group_app_roles a on a.role_group_id = rg.id
+    where rg.workspace_id = 'd7100001-0000-4000-8000-000000000001' group by rg.id) g),
+  'each role group is stored by id with its app roles, and no person');
+rollback to savepoint scenario;
+
 /** One stored request, so a repeat can send the same bytes again. */
 create temporary table sent (name text primary key, request jsonb not null);
 create function pg_temp.remember (p_name text, p_changes jsonb) returns void language sql as $$
@@ -677,11 +834,17 @@ select is_empty(
       'is_public', 'is_draft', 'shares', 'principal_type', 'principal_id', 'role', 'requires_app_access'])$q$,
   'proof names only ids, flags and roles');
 update private.sync_deletion_evidence set deleted_at = deleted_at - interval '10 years';
-update public.workspace_memberships set created_at = created_at - interval '11 years';
+update private.sync_deletion_roles set deleted_at = deleted_at - interval '10 years';
+set local session_replication_role = replica;
+update public.workspace_memberships set created_at = created_at - interval '11 years', updated_at = updated_at - interval '11 years';
+set local session_replication_role = origin;
 select is(pg_temp.reason_for('viewer', 'datasets', 'd7500001-0000-4000-8000-000000000001'), 'deleted', 'proof does not expire');
+update private.sync_deletion_roles set workspace_owner_id = 'd7000004-0000-4000-8000-000000000004';
 delete from auth.users where id = 'd7000004-0000-4000-8000-000000000004';
 select is((select count(*) from private.sync_deletion_evidence where table_id = 'comment_reactions'), 0::bigint,
   'erasing a person removes proof of their own records');
+select is((select count(*) from private.sync_deletion_roles where workspace_owner_id is null), 1::bigint,
+  'erasing a past workspace owner removes their id and keeps the roles');
 rollback to savepoint scenario;
 
 savepoint scenario;
@@ -692,6 +855,7 @@ set local session_replication_role = origin;
 delete from public.data_dictionaries where workspace_id = 'd7100001-0000-4000-8000-000000000001';
 delete from public.workspaces where id = 'd7100001-0000-4000-8000-000000000001';
 select is((select count(*) from private.sync_deletion_evidence), 0::bigint, 'removing a workspace removes its proof');
+select is((select count(*) from private.sync_deletion_roles), 0::bigint, 'and the roles stored with it');
 rollback to savepoint scenario;
 
 -- Clients cannot reach the proof, the rules or the hooks.
@@ -712,11 +876,13 @@ select throws_ok($q$select private.sync_missing_reason('datasets', gen_random_uu
 select throws_ok($q$do $f$ declare v text; begin v := private.sync_missing_reason('datasets', gen_random_uuid()); end $f$ $q$, '42501', null,
   'an assignment outside the apply function is refused too');
 select throws_ok($q$select * from private.sync_deletion_evidence$q$, '42501', null, 'a signed-in person cannot read the proof');
+select throws_ok($q$select * from private.sync_deletion_roles$q$, '42501', null, 'a signed-in person cannot read stored roles');
 reset role;
 set local role anon;
 select throws_ok($q$select private.sync_before_delete('datasets', gen_random_uuid())$q$, '42501', null, 'an anonymous caller cannot call the deletion hook');
 select throws_ok($q$select private.sync_missing_reason('datasets', gen_random_uuid())$q$, '42501', null, 'an anonymous caller cannot ask why a record is missing');
 select throws_ok($q$select * from private.sync_deletion_evidence$q$, '42501', null, 'an anonymous caller cannot read the proof');
+select throws_ok($q$select * from private.sync_deletion_roles$q$, '42501', null, 'an anonymous caller cannot read stored roles');
 reset role;
 
 select finish();

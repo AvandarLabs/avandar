@@ -179,6 +179,8 @@ from
  * take these facts as an argument, so they give the same answer for a live
  * resource and for the stored facts of one that was deleted.
  *
+ * Facts about an earlier time also carry `past`, the `p_past` of the role rules.
+ *
  * @returns JSONB object `{workspace_id, owner_id, is_restricted, is_public,
  *   is_draft, shares}`, or null when the resource does not exist.
  */
@@ -302,7 +304,8 @@ set
         private.util__person_app_role (
           p_user_id,
           (p_facts ->> 'workspace_id')::uuid,
-          public.util__resource_type_to_app_type (p_resource_type)
+          public.util__resource_type_to_app_type (p_resource_type),
+          p_facts -> 'past'
         ) is not null
       )
     );
@@ -379,7 +382,9 @@ begin
   --
   -- Repeats the predicate of util__has_non_owner_share over shares already in
   -- scope, because RLS calls this function per row.
-  if private.util__person_is_settings_admin (p_user_id, v_workspace_id) and (
+  if private.util__person_is_settings_admin (
+    p_user_id, v_workspace_id, p_facts -> 'past'
+  ) and (
     (p_facts ->> 'is_public')::boolean or
     not v_is_restricted or
     exists (
@@ -412,7 +417,8 @@ begin
         private.util__person_app_role (
           p_user_id,
           v_workspace_id,
-          public.util__resource_type_to_app_type (p_resource_type)
+          public.util__resource_type_to_app_type (p_resource_type),
+          p_facts -> 'past'
         )
       )
     );
@@ -458,7 +464,7 @@ declare
 begin
   if (p_facts ->> 'owner_id')::uuid = p_user_id or
     private.util__person_can_manage_workspace_settings (
-      p_user_id, v_workspace_id
+      p_user_id, v_workspace_id, p_facts -> 'past'
     ) or
     private.util__person_share_rank (p_user_id, p_resource_type, p_facts) > 0
   then
@@ -476,7 +482,8 @@ begin
       private.util__person_app_role (
         p_user_id,
         v_workspace_id,
-        public.util__resource_type_to_app_type (p_resource_type)
+        public.util__resource_type_to_app_type (p_resource_type),
+        p_facts -> 'past'
       )
     ), 0
   ) < public.util__role_level_rank ('editor');
@@ -541,7 +548,7 @@ begin
   if (p_facts ->> 'is_draft')::boolean and
     v_role = 'viewer' and
     not private.util__person_can_manage_workspace_settings (
-      p_user_id, v_workspace_id
+      p_user_id, v_workspace_id, p_facts -> 'past'
     )
   then
     return false;

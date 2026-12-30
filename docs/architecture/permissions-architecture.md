@@ -410,6 +410,13 @@ change a SELECT policy, or add a table that signed-in people can read, update
 `private.sync_access__rule` too. `supabase/tests/database/sync/deletion.test.sql`
 compares both for every table and role.
 
+Someone is told only when they could read the record at the deletion and could
+read it today. Both answers come from the same functions. For access through a
+role, `private.sync_deletion_roles` keeps the workspace owner and the app roles
+of each role group, once per deletion, and `p_past` carries what the person was
+then. Their own role group counts only if they got it before the deletion.
+`public.sync_apply` asks again when the same request is repeated.
+
 ### 5.1 `rpc_resources__make_private`
 
 Clears every non-owner share and sets `is_restricted`, atomically, producing

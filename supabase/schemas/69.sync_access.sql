@@ -245,6 +245,7 @@ from
  * @param p_has_datasets Whether any dataset decides who reads the record.
  * @param p_is_open Whether the person may open the resource itself, or one of
  *   the datasets the record follows.
+ * @param p_past See `private.util__person_is_settings_admin`.
  */
 create or replace function private.sync_access__allows (
   p_user_id uuid,
@@ -252,7 +253,8 @@ create or replace function private.sync_access__allows (
   p_workspace_id uuid,
   p_owner_id uuid,
   p_has_datasets boolean,
-  p_is_open boolean
+  p_is_open boolean,
+  p_past jsonb default null
 ) returns boolean language plpgsql stable
 set
   search_path = '' as $$
@@ -271,7 +273,7 @@ begin
     );
   elsif v_rule in ('data_viewer', 'code_list', 'membership', 'layout') then
     v_is_member := private.util__person_meets_min_app_role (
-      p_user_id, p_workspace_id, 'data_sources', 'viewer'
+      p_user_id, p_workspace_id, 'data_sources', 'viewer', p_past
     );
   end if;
 
@@ -287,9 +289,11 @@ begin
     when 'own_or_member' then v_is_own or v_is_member
     when 'invite' then
       (v_is_own and v_is_member) or
-      private.util__person_is_settings_admin (p_user_id, p_workspace_id)
+      private.util__person_is_settings_admin (
+        p_user_id, p_workspace_id, p_past
+      )
     when 'data_editor' then private.util__person_meets_min_app_role (
-      p_user_id, p_workspace_id, 'data_sources', 'editor'
+      p_user_id, p_workspace_id, 'data_sources', 'editor', p_past
     )
     when 'data_viewer' then v_is_member
     when 'resource' then v_is_own or p_is_open
@@ -310,7 +314,8 @@ execute on function private.sync_access__allows (
   uuid,
   uuid,
   boolean,
-  boolean
+  boolean,
+  jsonb
 )
 from
   public,
@@ -411,12 +416,12 @@ from
 
 /**
  * Whether stored proof shows that a person could read a deleted record, and
- * their access has not ended since.
+ * may still read such a record today. Both must hold.
  *
  * They must belong to the workspace now and have joined before the deletion.
- * Today's roles and groups apply to the stored facts. A record that followed a
- * dataset also needs that dataset to be open to them now, or at its own
- * deletion.
+ * The past answer uses the roles stored with the deletion, and only when the
+ * person got their role group before it. A record that followed a dataset also
+ * needs one that is open to them today, or was at its own deletion.
  */
 create or replace function private.sync_deletion_evidence__allows (
   p_user_id uuid,
@@ -428,70 +433,84 @@ set
 declare
   v_proof private.sync_deletion_evidence;
   v_type public.resource_type := private.sync_access__resource_type (p_table_id);
+  v_past jsonb := '{"past": {}}';
+  v_facts jsonb;
+  v_has_datasets boolean;
+  v_was_open boolean;
+  v_is_open boolean;
 begin
   select e.*
   into v_proof
   from private.sync_deletion_evidence e
   where e.table_id = p_table_id and e.row_id = p_row_id;
 
-  if not found or (
-    v_proof.workspace_id is not null and
-    not exists (
-      select 1
-      from public.workspace_memberships wm
-      where
-        wm.workspace_id = v_proof.workspace_id and
-        wm.user_id = p_user_id and
-        wm.created_at <= v_proof.deleted_at
-    )
-  ) then
+  if not found then
     return false;
   end if;
 
-  return private.sync_access__allows (
-    p_user_id,
-    p_table_id,
-    v_proof.workspace_id,
-    v_proof.owner_id,
-    jsonb_array_length(coalesce(v_proof.facts -> 'datasets', '[]'::jsonb)) > 0,
-    case
-      when v_type is not null then private.util__person_may_select_resource (
-        p_user_id,
-        v_type,
-        private.sync_deletion_evidence__facts_for (
-          p_user_id, v_proof.facts -> 'resource', v_proof.deleted_at
-        )
-      )
-      else exists (
-        select 1
-        from jsonb_array_elements(v_proof.facts -> 'datasets') d
-        left join private.sync_deletion_evidence gone on
-          gone.table_id = 'datasets' and
-          gone.row_id = (d ->> 'id')::uuid
-        where
-          private.sync_access__dataset_allows (
-            p_user_id,
-            p_table_id,
-            private.sync_deletion_evidence__facts_for (
-              p_user_id,
-              coalesce(d -> 'facts', gone.facts -> 'resource'),
-              v_proof.deleted_at
-            )
-          ) and
-          private.sync_access__dataset_allows (
-            p_user_id,
-            p_table_id,
-            coalesce(
-              private.util__resource_access_facts (
-                'dataset', (d ->> 'id')::uuid
-              ),
-              private.sync_deletion_evidence__facts_for (
-                p_user_id, gone.facts -> 'resource', gone.deleted_at
-              )
-            )
+  if v_proof.workspace_id is not null then
+    select jsonb_build_object('past', jsonb_build_object(
+      'is_owner', r.workspace_owner_id = p_user_id,
+      'app_roles', case when wm.updated_at < v_proof.deleted_at
+        then r.app_roles -> wm.role_group_id::text
+      end
+    ))
+    into v_past
+    from public.workspace_memberships wm
+    left join private.sync_deletion_roles r on
+      r.workspace_id = wm.workspace_id and
+      r.deleted_at = v_proof.deleted_at
+    where
+      wm.workspace_id = v_proof.workspace_id and
+      wm.user_id = p_user_id and
+      wm.created_at <= v_proof.deleted_at;
+
+    if not found then
+      return false;
+    end if;
+  end if;
+
+  if v_type is not null then
+    v_facts := private.sync_deletion_evidence__facts_for (
+      p_user_id, v_proof.facts -> 'resource', v_proof.deleted_at
+    );
+    v_was_open := private.util__person_may_select_resource (
+      p_user_id, v_type, v_facts || v_past
+    );
+    v_is_open := private.util__person_may_select_resource (
+      p_user_id, v_type, v_facts
+    );
+  else
+    select
+      count(*) > 0,
+      coalesce(bool_or(private.sync_access__dataset_allows (
+        p_user_id, p_table_id, private.sync_deletion_evidence__facts_for (
+          p_user_id,
+          coalesce(d -> 'facts', gone.facts -> 'resource'),
+          v_proof.deleted_at
+        ) || v_past
+      )), false),
+      coalesce(bool_or(private.sync_access__dataset_allows (
+        p_user_id, p_table_id, coalesce(
+          private.util__resource_access_facts ('dataset', (d ->> 'id')::uuid),
+          private.sync_deletion_evidence__facts_for (
+            p_user_id, gone.facts -> 'resource', gone.deleted_at
           )
-      )
-    end
+        )
+      )), false)
+    into v_has_datasets, v_was_open, v_is_open
+    from jsonb_array_elements(v_proof.facts -> 'datasets') d
+    left join private.sync_deletion_evidence gone on
+      gone.table_id = 'datasets' and
+      gone.row_id = (d ->> 'id')::uuid;
+  end if;
+
+  return private.sync_access__allows (
+    p_user_id, p_table_id, v_proof.workspace_id, v_proof.owner_id,
+    v_has_datasets, v_was_open, v_past -> 'past'
+  ) and private.sync_access__allows (
+    p_user_id, p_table_id, v_proof.workspace_id, v_proof.owner_id,
+    v_has_datasets, v_is_open
   );
 end;
 $$;
@@ -549,6 +568,7 @@ declare
   v_key name := private.sync_access__key_column (p_table_id);
   v_type public.resource_type := private.sync_access__resource_type (p_table_id);
   v_captured uuid[];
+  v_workspace_ids uuid[];
   v_child record;
   v_child_ids uuid[];
 begin
@@ -627,19 +647,36 @@ begin
           facts = excluded.facts,
           previous_writer_ids = excluded.previous_writer_ids
         where e.deleted_at <> excluded.deleted_at
-        returning e.row_id
+        returning e.row_id, e.workspace_id
       )
-      select array_agg(row_id) from captured
+      select array_agg(row_id), array_agg(distinct workspace_id) from captured
     $query$,
     v_key,
     p_table_id
   )
-  into v_captured
+  into v_captured, v_workspace_ids
   using p_table_id, p_row_ids, v_type;
 
   if v_captured is null then
     return;
   end if;
+
+  insert into private.sync_deletion_roles (
+    workspace_id, workspace_owner_id, app_roles
+  )
+  select w.id, w.owner_id, (
+    select coalesce(jsonb_object_agg(g.id, g.roles), '{}'::jsonb)
+    from (
+      select rg.id, jsonb_object_agg(a.app, a.role) as roles
+      from public.role_groups rg
+      inner join public.role_group_app_roles a on a.role_group_id = rg.id
+      where rg.workspace_id = w.id
+      group by rg.id
+    ) g
+  )
+  from public.workspaces w
+  where w.id = any (v_workspace_ids)
+  on conflict (workspace_id, deleted_at) do nothing;
 
   for v_child in
     select
