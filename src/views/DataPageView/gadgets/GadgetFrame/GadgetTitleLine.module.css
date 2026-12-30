@@ -1,0 +1,6 @@
+.line { display: flex; align-items: baseline; gap: var(--mantine-spacing-xs); min-inline-size: 0; }
+.input { flex: 1; min-inline-size: 0; }
+.input textarea { border: 0; padding: 0; font-size: 16px; line-height: 1.4; font-weight: 650; background: transparent; resize: none; overflow-wrap: anywhere; }
+.title { font-size: 16px; font-weight: 650; overflow-wrap: anywhere; }
+.number { font-size: 14px; overflow-wrap: anywhere; }
+.numberInput textarea { font-size: 14px; }

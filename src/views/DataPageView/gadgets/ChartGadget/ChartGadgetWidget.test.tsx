@@ -5,8 +5,8 @@ import { ChartGadgetWidget } from "./ChartGadgetWidget";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 
-const mock = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], date: false, pivot: false }));
-vi.mock("@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult", () => ({ useGadgetResult: () => ({ load: { status: "ready", result: { type: "rows", rows: { columns: [{ name: "county", dataType: mock.date ? "date" : "varchar" }, { name: "cases", dataType: "bigint" }], data: mock.rows } } } }) }));
+const mock = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], date: false, pivot: false, paused: false }));
+vi.mock("@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult", () => ({ useGadgetResult: () => ({ load: { status: mock.paused ? "paused" : "ready", result: { type: "rows", rows: { columns: [{ name: "county", dataType: mock.date ? "date" : "varchar" }, { name: "cases", dataType: "bigint" }], data: mock.rows } } } }) }));
 vi.mock("@/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput", () => ({ useCategorySplitChartInput: (input: { data: Record<string, unknown>[] }) => mock.pivot ? { ...input, data: [...new Map(input.data.map((row) => [row.county, row])).values()], splitColumnName: "sex" } : { ...input, splitColumnName: undefined } }));
 vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => ({ VisualizationContainer: ({ data }: { data: unknown[] }) => <div data-testid="rows" data-values={JSON.stringify(data)}>{data.length}</div> }));
 
@@ -103,3 +103,5 @@ describe("ChartGadgetWidget group cut", () => {
     expect(screen.queryByText(/Showing the top/)).toBeNull();
   });
 });
+
+it("keeps retained rows when loading is paused", () => { mock.rows = rows; mock.paused = true; draw(base); expect(screen.getByTestId("rows")).toBeTruthy(); mock.paused = false; });

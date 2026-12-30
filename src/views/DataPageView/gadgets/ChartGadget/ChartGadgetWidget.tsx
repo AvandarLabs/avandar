@@ -67,6 +67,6 @@ function ChartResult({ blockId, settings, result }: Readonly<{ blockId: string; 
 /** Draws the ready result shared with the gadget frame. */
 export function ChartGadgetWidget({ block, settings, data, filters }: GadgetWidgetProps<ChartGadgetSettings>): ReactNode {
   const { load } = useGadgetResult({ block, data, filters, isReady: true });
-  if (load?.status !== "ready" || load.result.type !== "rows") return null;
+  if ((load?.status !== "ready" && load?.status !== "paused") || load.result?.type !== "rows") return null;
   return <ChartResult blockId={block.id} settings={settings} result={load.result.rows} />;
 }
