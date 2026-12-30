@@ -6,7 +6,7 @@ import { DataPageFrame } from "@/views/DataPageView/page/DataPageFrame/DataPageF
 import { PageFilterBar } from "@/views/DataPageView/page/filters/PageFilterBar";
 import { PageBody } from "@/views/DataPageView/page/PageBody/PageBody";
 import { PageHeader } from "@/views/DataPageView/page/PageHeader/PageHeader";
-import type { Editor } from "@tiptap/react";
+import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { KeyboardEvent, ReactNode } from "react";
 
 function _isIndependentField(options: {
@@ -33,8 +33,9 @@ function _isIndependentField(options: {
  * for example in the title, or right after zooming a map. A field inside a
  * gadget keeps its own undo.
  */
-function _onUndoKeys(options: { editor: Editor; event: KeyboardEvent }): void {
-  const { editor, event } = options;
+function _onUndoKeys(options: { session: DataPageEditorSession; event: KeyboardEvent }): void {
+  const { session, event } = options;
+  const { editor, isReadOnly, saving } = session;
   const { target, key, shiftKey } = event;
   const isMod = event.metaKey || event.ctrlKey;
   const isUndo = isMod && !shiftKey && key.toLowerCase() === "z";
@@ -48,6 +49,11 @@ function _onUndoKeys(options: { editor: Editor; event: KeyboardEvent }): void {
     return;
   }
   event.preventDefault();
+  // Commands can still edit a disabled editor. A save can also go stale
+  // before React has updated the title and the rest of the sheet.
+  if (isReadOnly || !editor.isEditable || saving.getSnapshot().status === "stale") {
+    return;
+  }
   if (isRedo) {
     editor.commands.redo();
     return;
@@ -57,13 +63,13 @@ function _onUndoKeys(options: { editor: Editor; event: KeyboardEvent }): void {
 
 /** Everything of an open page that scrolls: its header, filters and blocks. */
 export function PageSheet(): ReactNode {
-  const { editor } = useDataPageEditorSession();
+  const session = useDataPageEditorSession();
   const style = useDataPageAttribute("style");
   return (
     <DataPageFrame
       style={style}
       onKeyDown={(event) => {
-        _onUndoKeys({ editor, event });
+        _onUndoKeys({ session, event });
       }}
     >
       <PageHeader />

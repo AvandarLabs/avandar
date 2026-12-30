@@ -79,11 +79,15 @@ export function PageNotice(): ReactNode {
           <div className={css.conflictContent}>
             <Stack gap="xxs">
               <Text size="sm" fw={650}>{page && user !== undefined && saving.conflictingAuthorId === user.id ? t`This page was changed in another tab or on another device.` : t`Someone else changed this page`}</Text>
-              <Text fz={13} c="var(--mantine-color-neutral-palette-7)">{t`Your last changes are not saved.`}</Text>
+              <Text fz={13} c="var(--mantine-color-neutral-palette-7)">
+                {page && !heldVersions.canCopy
+                  ? t`Your last changes are not saved. Copy any text you need before switching versions.`
+                  : t`Your last changes are not saved.`}
+              </Text>
             </Stack>
             <Group gap="sm" className={css.actions}>
               <Button variant="default" size="compact-sm" disabled={copyingId !== undefined} onClick={heldVersions.showTheirs}>{t`Show their version`}</Button>
-              {page && onScreen ? <Button variant="default" size="compact-sm" loading={copyingId === onScreen.id} disabled={copyingId !== undefined && copyingId !== onScreen.id} onClick={() => { void keep(onScreen.id); }}>{t`Keep mine as a copy`}</Button> : null}
+              {heldVersions.canCopy && onScreen ? <Button variant="default" size="compact-sm" loading={copyingId === onScreen.id} disabled={copyingId !== undefined && copyingId !== onScreen.id} onClick={() => { void keep(onScreen.id); }}>{t`Keep mine as a copy`}</Button> : null}
             </Group>
           </div>
           {error ? <Text size="sm" mt="sm">{error}</Text> : null}
@@ -96,7 +100,7 @@ export function PageNotice(): ReactNode {
             <Group key={version.id} className={css.line} justify="space-between" gap="sm">
               <Text fz={13}>{heldVersions.versions.length > 1 ? t`Your version from ${time} is still here.` : t`This is the newer version. Yours is still here.`}</Text>
               <Group gap="xs">
-                {page ? <Button variant="default" size="compact-sm" loading={copyingId === version.id} disabled={copyingId !== undefined && copyingId !== version.id} onClick={() => { void keep(version.id); }}>{t`Keep mine as a copy`}</Button> : null}
+                {heldVersions.canCopy ? <Button variant="default" size="compact-sm" loading={copyingId === version.id} disabled={copyingId !== undefined && copyingId !== version.id} onClick={() => { void keep(version.id); }}>{t`Keep mine as a copy`}</Button> : null}
                 <ActionIcon variant="subtle" color="neutral" aria-label={t`Close my version`} disabled={copyingId !== undefined} onClick={() => askToDropHeldVersion(version.id)}><IconX size={16} /></ActionIcon>
               </Group>
             </Group>

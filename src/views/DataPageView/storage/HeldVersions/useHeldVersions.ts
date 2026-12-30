@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { makeCopyTitle } from "@/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle";
+import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { reduceHeldVersions } from "./HeldVersions";
 import type { DataPage } from "$/models/DataPage/DataPage";
@@ -13,10 +14,12 @@ import type { HeldVersion } from "./HeldVersions";
 /** The author's stopped versions, shared by the notice and navigation guard. */
 export type HeldVersions = {
   versions: readonly HeldVersion[];
+  /** Only a workspace page in the web app can be copied. */
+  canCopy: boolean;
   hold: (document: DataPageDocument.T) => void;
   /** Loads the newer page while keeping the held versions. */
   showTheirs: () => void;
-  /** Releases a version only after its copy is stored. Failures reject. */
+  /** Shares pending copies by version and releases only stored versions. */
   keepAsCopy: (id: string) => Promise<DataPage.Id>;
   /** Called only after the author explicitly chooses to delete this version. */
   drop: (id: string) => void;
@@ -30,11 +33,13 @@ export function useHeldVersions(options: Readonly<{
   const { page, onLoadAgain } = options;
   const { i18n } = useLingui();
   const user = useCurrentUser();
+  const platform = usePlatformInfo();
   const [accountId] = useState(user?.id);
   const currentAccountId = useRef(user?.id);
   currentAccountId.current = user?.id;
   const mounted = useRef(true);
   const versions = useRef<HeldVersion[]>([]);
+  const pendingCopies = useRef(new Map<string, Promise<DataPage.Id>>());
   const [, redraw] = useState(0);
   const dispatch = useCallback((action: Parameters<typeof reduceHeldVersions>[1]) => {
     versions.current = reduceHeldVersions(versions.current, action);
@@ -47,6 +52,7 @@ export function useHeldVersions(options: Readonly<{
     return () => { mounted.current = false; };
   }, []);
   return {
+    canCopy: page !== undefined && platform === "web",
     // Guards also read synchronously after holding a newly refused save.
     get versions() { return versions.current; },
     hold: (document) => {
@@ -56,27 +62,40 @@ export function useHeldVersions(options: Readonly<{
       dispatch({ type: "leaveScreen" });
       onLoadAgain();
     },
-    keepAsCopy: async (id) => {
+    keepAsCopy: (id) => {
       const version = versions.current.find((item) => item.id === id);
       if (!page || !version || !accountId || !mounted.current || currentAccountId.current !== accountId) {
-        throw new Error("This held version is not available to the current account");
+        return Promise.reject(new Error("This held version is not available to the current account"));
       }
-      const session = await AuthClient.getCurrentSession();
-      if (!mounted.current || session?.user.id !== accountId || currentAccountId.current !== accountId) {
-        throw new Error("The page's account is no longer signed in");
+      // Dismissing the leave dialog does not cancel a copy. The notice can
+      // request that same version while the first request is still pending.
+      const pending = pendingCopies.current.get(id);
+      if (pending) {
+        return pending;
       }
-      const { name, title } = makeCopyTitle({ translate: (message) => i18n._(message), title: version.document.header.title });
-      const dataPageId = await DataPageDraftClient.createPageCopy({
-        sourceDataPageId: page.dataPageId,
-        expectedAccountId: accountId,
-        name,
-        document: { ...version.document, header: { ...version.document.header, title } },
+      const copy = async () => {
+        const session = await AuthClient.getCurrentSession();
+        if (!mounted.current || session?.user.id !== accountId || currentAccountId.current !== accountId) {
+          throw new Error("The page's account is no longer signed in");
+        }
+        const { name, title } = makeCopyTitle({ translate: (message) => i18n._(message), title: version.document.header.title });
+        const dataPageId = await DataPageDraftClient.createPageCopy({
+          sourceDataPageId: page.dataPageId,
+          expectedAccountId: accountId,
+          name,
+          document: { ...version.document, header: { ...version.document.header, title } },
+        });
+        if (!mounted.current || currentAccountId.current !== accountId || (await AuthClient.getCurrentSession())?.user.id !== accountId) {
+          throw new Error("The page's account changed while its copy was stored");
+        }
+        dispatch({ type: "letGo", id });
+        return dataPageId;
+      };
+      const request = copy().finally(() => {
+        pendingCopies.current.delete(id);
       });
-      if (!mounted.current || currentAccountId.current !== accountId || (await AuthClient.getCurrentSession())?.user.id !== accountId) {
-        throw new Error("The page's account changed while its copy was stored");
-      }
-      dispatch({ type: "letGo", id });
-      return dataPageId;
+      pendingCopies.current.set(id, request);
+      return request;
     },
     drop: (id) => { dispatch({ type: "letGo", id }); },
   };

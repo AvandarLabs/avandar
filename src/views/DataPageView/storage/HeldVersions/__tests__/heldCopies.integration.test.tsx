@@ -35,6 +35,32 @@ it("keeps the snapshot until the copy was stored, including rejected copies", as
   expect(result.current.versions).toHaveLength(0);
 });
 
+it("shares simultaneous requests for one version while another version saves independently", async () => {
+  const { result } = _setUp();
+  const first = result.current.versions[0]!.id;
+  act(() => {
+    result.current.showTheirs();
+    result.current.hold(DataPageDocument.makeEmpty());
+  });
+  const second = result.current.versions[1]!.id;
+  const pending = Promise.withResolvers<DataPageIdentity["dataPageId"]>();
+  vi.mocked(DataPageDraftClient.createPageCopy)
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce("second" as DataPageIdentity["dataPageId"]);
+  const fromDialog = result.current.keepAsCopy(first);
+  const fromNotice = result.current.keepAsCopy(first);
+  await act(async () => {
+    await expect(result.current.keepAsCopy(second)).resolves.toBe("second");
+  });
+  expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
+  expect(result.current.versions.map((version) => version.id)).toEqual([first]);
+  await act(async () => {
+    pending.resolve("first" as DataPageIdentity["dataPageId"]);
+    await expect(Promise.all([fromDialog, fromNotice])).resolves.toEqual(["first", "first"]);
+  });
+  expect(result.current.versions).toHaveLength(0);
+});
+
 it("leaves the held snapshot off screen when loading the other version", () => {
   const { result, onLoadAgain } = _setUp();
   act(() => result.current.showTheirs());

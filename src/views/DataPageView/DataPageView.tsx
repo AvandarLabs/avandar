@@ -53,7 +53,6 @@ export function DataPageView({ store, page, onOpenCopy, onCopiesSaved }: Readonl
   const guard = useGuardUnsavedPage({
     saving,
     heldVersions,
-    canCopy: page !== undefined,
     isActive,
     onCopiesSaved,
     holdCurrentVersion: () => controls.current?.holdCurrentVersion(),

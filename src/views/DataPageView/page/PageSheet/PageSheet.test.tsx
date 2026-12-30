@@ -46,14 +46,23 @@ afterEach(() => {
   editor?.destroy();
 });
 
-function setup() {
+function setup(options: { isReadOnly?: boolean; stale?: boolean } = {}) {
   editor = new Editor({
     element: document.createElement("div"),
     extensions: createDataPageNodes(),
     content: "<p>before</p>",
   });
   editor.commands.insertContentAt(7, "!");
-  const session = { editor } as DataPageEditorSession;
+  const session = {
+    editor,
+    isReadOnly: options.isReadOnly ?? false,
+    saving: {
+      getSnapshot: () => ({
+        status: options.stale ? "stale" : "saved",
+        revision: 1,
+      }),
+    },
+  } as DataPageEditorSession;
   return render(
     <DataPageEditorSessionContext.Provider value={session}>
       <PageSheet />
@@ -102,12 +111,41 @@ it.each([{ key: "z" }, { key: "z", shiftKey: true }, { key: "y" }])(
 );
 
 it.each(["[data-page-title]", "button"])(
-  "undoes the page from %s",
+  "undoes and redoes the editable page from %s",
   (selector) => {
     const view = setup();
     const before = editor.state.doc.textContent;
     const target = view.container.querySelector(selector)!;
     expect(press({ target }).defaultPrevented).toBe(true);
     expect(editor.state.doc.textContent).not.toBe(before);
+    expect(press({ target, options: { shiftKey: true } }).defaultPrevented).toBe(true);
+    expect(editor.state.doc.textContent).toBe(before);
   },
 );
+
+it.each([
+  { key: "z", shiftKey: false, redo: false },
+  { key: "z", shiftKey: true, redo: true },
+  { key: "y", shiftKey: false, redo: true },
+])("ignores page history on a read-only sheet for $key with shift=$shiftKey", ({ key, shiftKey, redo }) => {
+  const view = setup({ isReadOnly: true });
+  if (redo) {
+    editor.commands.undo();
+  }
+  const before = editor.state.doc.textContent;
+  press({ target: view.getByRole("button"), options: { key, shiftKey } });
+  expect(editor.state.doc.textContent).toBe(before);
+});
+
+it("stops title undo as soon as a save goes stale, before the sheet redraws", () => {
+  const view = setup({ stale: true });
+  press({ target: view.container.querySelector("[data-page-title]")! });
+  expect(editor.state.doc.textContent).toBe("before!");
+});
+
+it("keeps title undo from changing a noneditable editor", () => {
+  const view = setup();
+  editor.setEditable(false);
+  press({ target: view.container.querySelector("[data-page-title]")! });
+  expect(editor.state.doc.textContent).toBe("before!");
+});

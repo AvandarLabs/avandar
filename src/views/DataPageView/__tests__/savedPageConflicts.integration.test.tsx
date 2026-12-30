@@ -7,7 +7,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { i18n } from "@/i18n/i18n";
+import { CopyNeedsWebError } from "@/clients/dataPages/drafts/DataPageDraftClient/CopyNeedsWebError";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { createTestClient, USER_ID } from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
 import { DataPageView } from "@/views/DataPageView/DataPageView";
 import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
@@ -19,7 +21,6 @@ import type { ReactNode } from "react";
 const state = vi.hoisted(() => ({ session: undefined as DataPageEditorSession | undefined, accountId: "account-a" }));
 vi.mock("@/hooks/users/useCurrentUser", () => ({ useCurrentUser: () => ({ id: state.accountId }) }));
 vi.mock("@/clients/AuthClient/AuthClient", () => ({ AuthClient: { getCurrentSession: async () => ({ user: { id: state.accountId } }) } }));
-vi.mock("@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient", () => ({ DataPageDraftClient: { createPageCopy: vi.fn() } }));
 vi.mock("@/components/layouts/AppSlate/AppSlate", () => ({ AppSlate: ({ children, toolbarButtonSection }: { children: ReactNode; toolbarButtonSection: ReactNode }) => <div>{toolbarButtonSection}<div data-testid="scroll-area">{children}</div></div> }));
 vi.mock("@/views/DataPageView/page/PageSheet/PageSheet", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/views/DataPageView/page/PageSheet/PageSheet")>();
@@ -28,8 +29,11 @@ vi.mock("@/views/DataPageView/page/PageSheet/PageSheet", async (importOriginal) 
 });
 const PAGE = { dataPageId: "page", workspaceId: "workspace", name: "Meals" } as DataPageIdentity;
 
-beforeEach(() => { state.accountId = "account-a"; });
-afterEach(() => { cleanup(); state.session = undefined; vi.clearAllMocks(); vi.useRealTimers(); });
+beforeEach(() => {
+  state.accountId = "account-a";
+  vi.spyOn(DataPageDraftClient, "createPageCopy").mockRejectedValue(new Error("Unexpected copy request"));
+});
+afterEach(() => { cleanup(); state.session = undefined; vi.restoreAllMocks(); vi.useRealTimers(); });
 
 async function _open(options: { dev?: boolean; save?: DataPageStore["save"]; browser?: boolean } = {}) {
   const document = DataPageDocument.makeEmpty();
@@ -74,6 +78,37 @@ it("focuses the conflict band, freezes every editor control, and clears its stic
   expect(state.session!.isReadOnly).toBe(false);
 });
 
+it("keeps the displayed and held document intact when the focused conflict title gets history shortcuts", async () => {
+  const { onOpenCopy } = await _open();
+  const { editor } = state.session!;
+  const title = screen.getByRole("textbox", { name: "Page title" });
+  act(() => { editor.commands.insertContent("My sentence"); });
+  fireEvent.change(title, { target: { value: "Another title" } });
+  act(() => { editor.commands.undo(); });
+  expect(editor.can().undo()).toBe(true);
+  expect(editor.can().redo()).toBe(true);
+  await act(async () => { await state.session!.saving.saveNow(); });
+  await screen.findByText("Someone else changed this page");
+  act(() => { title.focus(); });
+  expect(document.activeElement).toBe(title);
+  const expected = editor.getJSON();
+  const held = structuredClone(state.session!.heldVersions.versions[0]!.document);
+  expect(held.header.title).toBe("Meals");
+  expect(JSON.stringify(held)).toContain("My sentence");
+  fireEvent.keyDown(title, { ctrlKey: true, key: "z" });
+  expect(editor.getJSON()).toEqual(expected);
+  fireEvent.keyDown(title, { metaKey: true, shiftKey: true, key: "Z" });
+  expect(editor.getJSON()).toEqual(expected);
+  expect(state.session!.heldVersions.versions[0]!.document).toEqual(held);
+  vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValueOnce("copy" as DataPageIdentity["dataPageId"]);
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+  await waitFor(() => expect(onOpenCopy).toHaveBeenCalledWith("copy"));
+  expect(vi.mocked(DataPageDraftClient.createPageCopy).mock.calls[0]?.[0].document).toEqual({
+    ...held,
+    header: { ...held.header, title: "Meals (copy)" },
+  });
+});
+
 it("keeps two conflict snapshots independently and copies the cleaned author document", async () => {
   const { onOpenCopy } = await _open();
   act(() => { state.session!.editor.commands.insertContent("First sentence"); AddLine.open(state.session!.editor.view, 0); });
@@ -103,6 +138,55 @@ it("keeps a failed copy in the band with a recoverable reason", async () => {
   await screen.findByText(/Ask your workspace admin for access/);
   expect(screen.getByRole("button", { name: "Show their version" })).toBeTruthy();
   expect(state.session!.heldVersions.versions).toHaveLength(1);
+});
+
+it("keeps a desktop-only version here without directing the author to another browser", async () => {
+  await _open();
+  await _conflict();
+  vi.mocked(DataPageDraftClient.createPageCopy).mockRejectedValueOnce(new CopyNeedsWebError());
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+  const error = await screen.findByText(/Your changes are still here/);
+  expect(error.textContent).not.toMatch(/browser|again/i);
+  expect(error.textContent).toMatch(/desktop app/i);
+  expect(error.textContent).toMatch(/keep this page open/i);
+  expect(state.session!.heldVersions.versions).toHaveLength(1);
+});
+
+it("offers only supported desktop conflict choices and protects the version until explicit deletion", async () => {
+  document.documentElement.dataset.avaPlatform = "desktop";
+  try {
+    const { router } = await _open({ browser: true });
+    await _conflict("Local text");
+    const band = screen.getByRole("alert");
+    expect(within(band).queryByRole("button", { name: "Keep mine as a copy" })).toBeNull();
+    expect(band.textContent).toContain("Your last changes are not saved.");
+    expect(band.textContent).toMatch(/copy any text you need/i);
+    act(() => { void router.navigate({ to: "/next" }); });
+    const leave = await screen.findByRole("dialog");
+    expect(within(leave).queryByRole("button", { name: "Keep mine as a copy" })).toBeNull();
+    expect(within(leave).getByRole("button", { name: "Delete my version" })).toBeTruthy();
+    fireEvent.click(within(leave).getByRole("button", { name: "Stay" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByText("Destination")).toBeNull();
+    expect(state.session!.editor.getText()).toContain("Local text");
+    fireEvent.click(within(band).getByRole("button", { name: "Show their version" }));
+    const close = await screen.findByRole("button", { name: "Close my version" });
+    expect(screen.queryByRole("button", { name: "Keep mine as a copy" })).toBeNull();
+    expect(JSON.stringify(state.session!.heldVersions.versions[0]?.document)).toContain("Local text");
+    const heldEvent = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(heldEvent);
+    expect(heldEvent.defaultPrevented).toBe(true);
+    fireEvent.click(close);
+    const row = await screen.findByRole("dialog");
+    expect(within(row).queryByRole("button", { name: "Keep mine as a copy" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(within(row).getByRole("button", { name: "Stay" })));
+    fireEvent.click(within(row).getByRole("button", { name: "Delete my version" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Close my version" })).toBeNull());
+    expect(state.session!.heldVersions.versions).toHaveLength(0);
+    expect(DataPageDraftClient.createPageCopy).not.toHaveBeenCalled();
+  } finally {
+    delete document.documentElement.dataset.avaPlatform;
+  }
 });
 
 it("asks before closing a held line and Escape keeps it", async () => {
@@ -372,6 +456,48 @@ it("Escape stays while a copy is still being stored", async () => {
   expect(screen.queryByText("Destination")).toBeNull();
 });
 
+
+it.each(["success", "failure"] as const)(
+  "shares one copy RPC between the dismissed leave dialog and the conflict band on %s",
+  async (outcome) => {
+    state.accountId = USER_ID;
+    const { client, rpc, completeRequest, response } = createTestClient();
+    vi.mocked(DataPageDraftClient.createPageCopy).mockImplementation(client.createPageCopy);
+    const pending = Promise.withResolvers<typeof response>();
+    completeRequest.mockReturnValueOnce(pending.promise);
+    const { router, onOpenCopy } = await _open();
+    await _conflict();
+    act(() => { void router.navigate({ to: "/next" }); });
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep mine as a copy" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("rpc_data_pages__create_copy", expect.anything()));
+    fireEvent.keyDown(dialog, { key: "Escape", code: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+    });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(onOpenCopy).not.toHaveBeenCalled();
+    expect(state.session!.heldVersions.versions).toHaveLength(1);
+    if (outcome === "failure") {
+      await act(async () => { pending.reject(new Error("offline")); });
+      await screen.findByText(/We couldn't make a copy/);
+      expect(state.session!.heldVersions.versions).toHaveLength(1);
+      expect(onOpenCopy).not.toHaveBeenCalled();
+      response.data = "retry";
+      fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+      await waitFor(() => expect(onOpenCopy).toHaveBeenCalledWith("retry"));
+      expect(rpc).toHaveBeenCalledTimes(2);
+    } else {
+      await act(async () => { pending.resolve({ data: "copy", error: null }); });
+      expect(onOpenCopy).toHaveBeenCalledWith("copy");
+      expect(rpc).toHaveBeenCalledTimes(1);
+    }
+    expect(onOpenCopy).toHaveBeenCalledTimes(1);
+    expect(state.session!.heldVersions.versions).toHaveLength(0);
+    expect(screen.queryByText("Destination")).toBeNull();
+  },
+);
 
 it("disposes the editor and its pending leave question when the originating account changes", async () => {
   const { router } = await _open();

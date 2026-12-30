@@ -26,7 +26,6 @@ type PendingQuestion = {
 export function useGuardUnsavedPage(options: Readonly<{
   saving: DataPageSaving;
   heldVersions: HeldVersions;
-  canCopy: boolean;
   isActive?: boolean;
   onCopiesSaved?: (copies: SavedHeldVersion[]) => void;
   holdCurrentVersion: () => void;
@@ -133,7 +132,7 @@ export function useGuardUnsavedPage(options: Readonly<{
   const enableBeforeUnload = useCallback(() => latest.current.heldVersions.versions.length > 0, []);
   useBlocker({ shouldBlockFn, enableBeforeUnload, disabled: !isActive });
   const onKeep = async () => {
-    if (question?.kind !== "held" || working.current || !latest.current.canCopy) {
+    if (question?.kind !== "held" || working.current || !latest.current.heldVersions.canCopy) {
       return;
     }
     const request = pending.current;
@@ -181,7 +180,7 @@ export function useGuardUnsavedPage(options: Readonly<{
     },
     dialogProps: {
       question,
-      canCopy: options.canCopy,
+      canCopy: options.heldVersions.canCopy,
       isWorking,
       error,
       onExitTransitionEnd: () => {
