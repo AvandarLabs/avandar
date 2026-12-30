@@ -55,7 +55,7 @@ describe("useBackgroundJob session isolation and lifecycle fencing", () => {
     vi.useRealTimers();
   });
 
-  it("binds IDs to session, blocks switches/ABA, allows B", async () => {
+  it("reads a job ID only for the session it was bound to until the ID is reselected", async () => {
     const { queryClient, onError, harness, mountJob } = createJobTestContext({
       showPanel: true,
       initialById: ({ userId }) => {
@@ -95,12 +95,8 @@ describe("useBackgroundJob session isolation and lifecycle fencing", () => {
     unmount();
   });
 
-  it("blocks undefined, signed-out, unavailable, and 403 reads", async () => {
-    const { queryClient, onError, harness, mountJob } = createJobTestContext();
-    const { invalidated } = setupDatasetInvalidationTracking({
-      queryClient,
-      datasetId: DATASET_A_ID,
-    });
+  it("sends no read without a ready session or a job ID", async () => {
+    const { onError, harness, mountJob } = createJobTestContext();
     const checkingHook = mountJob(JOB_1_ID);
     await advanceTimers(4_000);
     harness.signOut();
@@ -115,18 +111,28 @@ describe("useBackgroundJob session isolation and lifecycle fencing", () => {
     const unavailableHook = mountJob(JOB_1_ID);
     await advanceTimers(4_000);
     harness.state.ipcAvailable = true;
-    const scope = await harness.activateUser({
-      userId: USER_A_ID,
-      mainGeneration: 2,
-    });
+    await harness.activateUser({ userId: USER_A_ID, mainGeneration: 2 });
     const undefinedHook = mountJob(undefined);
     await advanceTimers(4_000);
     expect(harness.getById).toHaveBeenCalledTimes(0);
+    expect(onError).not.toHaveBeenCalled();
     [checkingHook, signedOutHook, unavailableHook, undefinedHook].forEach(
       (hook) => {
         hook.unmount();
       },
     );
+  });
+
+  it("retires a watch after a 403 read and does not replay the read", async () => {
+    const { queryClient, onError, harness, mountJob } = createJobTestContext();
+    const { invalidated } = setupDatasetInvalidationTracking({
+      queryClient,
+      datasetId: DATASET_A_ID,
+    });
+    const scope = await harness.activateUser({
+      userId: USER_A_ID,
+      mainGeneration: 2,
+    });
     let forbid = false;
     harness.state.byIdHandler = () => {
       return forbid
@@ -144,7 +150,7 @@ describe("useBackgroundJob session isolation and lifecycle fencing", () => {
     const key = BackgroundJobKeys.byId(scope, JOB_1_ID);
     expect(queryClient.getQueryData(key)).toMatchObject({
       kind: "confirmed",
-      row: null,
+      row: undefined,
     });
     expect(invalidated).toEqual([]);
     deniedHook.unmount();

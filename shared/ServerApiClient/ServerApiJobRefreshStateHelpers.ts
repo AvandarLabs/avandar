@@ -31,10 +31,12 @@ const completedFlightsByKey = new Map<
 >();
 const expiredScopeKeys = new Set<string>();
 
-async function _notifyExpiredIfCurrent(options: {
-  context: Readonly<JobRefreshFlightContext>;
-  skipLiveCheck: boolean;
-}): Promise<void> {
+async function _notifyExpiredIfCurrent(
+  options: Readonly<{
+    context: Readonly<JobRefreshFlightContext>;
+    skipLiveCheck: boolean;
+  }>,
+): Promise<void> {
   const { context, skipLiveCheck } = options;
   const { ticket, rejected, checkCurrent, notifyExpired } = context;
   if (!checkCurrent()) {
@@ -150,10 +152,12 @@ function _startEntry(options: {
   return entry;
 }
 
-function _joinOrStartFlight(options: {
-  context: Readonly<JobRefreshFlightContext>;
-  runFlight: RunRefreshFlight;
-}): Promise<{
+function _joinOrStartFlight(
+  options: Readonly<{
+    context: Readonly<JobRefreshFlightContext>;
+    runFlight: RunRefreshFlight;
+  }>,
+): Promise<{
   session: Session | undefined;
   joinedExisting: boolean;
   abandoned: boolean;

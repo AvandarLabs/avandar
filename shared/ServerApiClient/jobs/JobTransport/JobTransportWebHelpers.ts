@@ -1,3 +1,4 @@
+import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { JobHttp } from "$/ServerApiClient/jobs/JobHttp/JobHttp.ts";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import { JobTransportHelpers } from "$/ServerApiClient/jobs/JobTransport/JobTransportHelpers.ts";
@@ -130,7 +131,7 @@ async function _recoverWebAfter401(
     retryReply.status === 401
   ) {
     JobSession.suspend(ticket);
-    return JobTransportHelpers.sessionFailure(401);
+    return BackgroundJobFailureReplies.session(401);
   }
   return retryReply;
 }
@@ -176,7 +177,7 @@ async function _executeWeb(
   }
   const config = _readWebEndpointConfig(deps);
   if (config === undefined) {
-    return JobTransportHelpers.invalidFailure(0);
+    return BackgroundJobFailureReplies.invalid(0);
   }
   const initial = await JobTransportWebAuthHelpers.readInitialWebBearer({
     ticket,

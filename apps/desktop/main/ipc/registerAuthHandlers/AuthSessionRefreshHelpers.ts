@@ -75,7 +75,7 @@ function _beginAuthTransition(context: Readonly<AuthRefreshContext>): {
   authState.generation += 1;
   authState.accessToken = null;
   authState.user = null;
-  authState.mode = null;
+  authState.mode = undefined;
   sessionControl.inFlightGetSession = undefined;
   sessionControl.inFlightRefresh = undefined;
   const generation = authState.generation;
@@ -137,7 +137,7 @@ function _snapshotDesktopSession(
     return { kind: "transition" };
   }
   const { accessToken, user, mode, generation } = context.authState;
-  if (accessToken === null || user === null || mode === null) {
+  if (accessToken === null || user === null || mode === undefined) {
     return { kind: "signedOut" };
   }
   return {
@@ -161,7 +161,7 @@ function _suspendDesktopSession(
     _isAuthTransitioning(sessionControl) ||
     authState.accessToken === null ||
     authState.user === null ||
-    authState.mode === null ||
+    authState.mode === undefined ||
     authState.user.id !== expected.userId ||
     authState.generation !== expected.generation ||
     authState.accessToken.token !== rejectedToken
@@ -189,7 +189,7 @@ function _getRefreshableOwner(
   }
   if (
     expectedOwner !== undefined &&
-    (authState.mode === null ||
+    (authState.mode === undefined ||
       authState.user.id !== expectedOwner.userId ||
       authState.generation !== expectedOwner.generation)
   ) {
@@ -235,13 +235,14 @@ async function _runSessionRefresh(
       exchanged.status === "ok" &&
       exchanged.data.user.id === owner.userId
     ) {
-      const res = await AuthSessionCommitHelpers.commitAuthenticatedSession({
-        context,
-        hooks,
-        data: exchanged.data,
-        isCurrent,
-      });
-      if (res.committed && isCurrent()) {
+      const commitResult =
+        await AuthSessionCommitHelpers.commitAuthenticatedSession({
+          context,
+          hooks,
+          data: exchanged.data,
+          isCurrent,
+        });
+      if (commitResult.committed && isCurrent()) {
         return { refreshed: true };
       }
     }

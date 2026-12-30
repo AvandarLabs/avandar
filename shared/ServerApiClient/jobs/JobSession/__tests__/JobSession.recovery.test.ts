@@ -61,7 +61,6 @@ describe("JobSession recovery and coalescing", () => {
   };
 
   it("keeps suspended owner across failed recovery and resumes after forced refresh", async () => {
-    expect("setWebRefresher" in JobSession).toBe(false);
     let readResult: WebSessionReadResult = {
       kind: "session",
       userId: "user-a",

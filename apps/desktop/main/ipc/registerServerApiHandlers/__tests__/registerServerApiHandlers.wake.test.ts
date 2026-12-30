@@ -4,20 +4,12 @@
  */
 
 import { format } from "node:util";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  expectTypeOf,
-  it,
-  vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __setIpcBridgeForTests } from "$/platform/ipc/client";
 import { createBrowserServerApiClient } from "$/ServerApiClient/createBrowserServerApiClient";
 import { createIpcServerApiClient } from "$/ServerApiClient/createIpcServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import { JobUnavailableError } from "$/ServerApiClient/jobs/JobTransport/JobTransport";
+import { JobUnavailableError } from "$/ServerApiClient/JobUnavailableError";
 import { JobWakeError } from "$/ServerApiClient/JobWakeError";
 import { SessionExpiredError } from "$/ServerApiClient/ServerApiSessionRefresher";
 import {
@@ -83,7 +75,6 @@ describe("registerServerApiHandlers desktop wake adapter end to end", () => {
       });
     };
 
-    expectTypeOf(postWake).returns.resolves.toEqualTypeOf<null>();
     expect(await postWake()).toBeNull();
     expect(harness.apiFetch).toHaveBeenCalledTimes(1);
     const [url, init] = harness.apiFetch.mock.calls[0]!;

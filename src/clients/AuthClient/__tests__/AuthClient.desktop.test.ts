@@ -166,7 +166,7 @@ describe("AuthClient desktop routing", () => {
     expect(session.access_token).toBe("access-1");
   });
 
-  it("signOut clears the keychain and emits SIGNED_OUT", async () => {
+  it("signOut calls the AuthProvider and emits SIGNED_OUT", async () => {
     const provider = _createFakeProvider(
       _makeSession({ email: "e", userId: "u" }),
     );

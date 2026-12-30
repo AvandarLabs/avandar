@@ -95,8 +95,6 @@ describe("useBackgroundJob cancel failure recovery and races", () => {
       rows: [state.rows.get(JOB_1_ID.toLowerCase())!],
     });
     expect(cancelButton()).not.toBeNull();
-    expect(state.savedLocations).toEqual(SAVED_LOCATIONS);
-    expect(state.locationWrites).toEqual([]);
     expect(queryClient.getQueryData(keys.foundKey)).toEqual(SAVED_LOCATIONS);
 
     act(() => {

@@ -1,3 +1,4 @@
+import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import { JobTransportHelpers } from "$/ServerApiClient/jobs/JobTransport/JobTransportHelpers.ts";
 import type {
@@ -36,19 +37,19 @@ function _checkDesktopFence(options: {
     !JobSession.isCurrent(ticket.scope, ticket.revision) ||
     !deps.isDesktopHost()
   ) {
-    return JobTransportHelpers.staleFailure();
+    return BackgroundJobFailureReplies.stale();
   }
   if (signal?.aborted) {
-    return JobTransportHelpers.networkFailure();
+    return BackgroundJobFailureReplies.network();
   }
   if (JobSession.getSnapshot().state !== "ready") {
-    return JobTransportHelpers.sessionFailure(0);
+    return BackgroundJobFailureReplies.session(0);
   }
   if (!deps.isOnline() || !deps.isDesktop() || !deps.isIpcBridgeAvailable()) {
     if (suspendOnUnavailable) {
       JobSession.suspend(ticket);
     }
-    return JobTransportHelpers.sessionFailure(0);
+    return BackgroundJobFailureReplies.session(0);
   }
   return undefined;
 }
@@ -102,16 +103,16 @@ function _classifyDesktopIpcError(options: {
     !JobSession.isCurrent(ticket.scope, ticket.revision) ||
     !deps.isDesktopHost()
   ) {
-    return JobTransportHelpers.staleFailure();
+    return BackgroundJobFailureReplies.stale();
   }
   if (signal?.aborted) {
-    return JobTransportHelpers.networkFailure();
+    return BackgroundJobFailureReplies.network();
   }
   if (!deps.isOnline() || !deps.isDesktop() || !deps.isIpcBridgeAvailable()) {
     JobSession.suspend(ticket);
-    return JobTransportHelpers.sessionFailure(0);
+    return BackgroundJobFailureReplies.session(0);
   }
-  return JobTransportHelpers.networkFailure();
+  return BackgroundJobFailureReplies.network();
 }
 
 async function _sendDesktopIpcAttempt(
@@ -199,7 +200,7 @@ async function _executeDesktop(
     suspendOnUnavailable: true,
   });
   if (preFence !== undefined || ticket.scope.platform !== "desktop") {
-    return preFence ?? JobTransportHelpers.staleFailure();
+    return preFence ?? BackgroundJobFailureReplies.stale();
   }
   const attempt = await _sendDesktopIpcAttempt({
     op,

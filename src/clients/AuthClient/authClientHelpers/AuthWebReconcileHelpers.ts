@@ -1,8 +1,3 @@
-/**
- * Web Supabase SDK reconciliation and serialization helpers used by
- * `authClientHelpers` when superseded sign-ins or failed winners must be
- * aligned back to the winning auth owner.
- */
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type {
@@ -220,12 +215,6 @@ async function _reconcileAfterWebSignOut(options: {
   }
 }
 
-/** Reads the live browser Supabase session without modifying client state. */
-export const readLiveWebSession = _readLiveWebSession;
-
-/** Queues a web GoTrue reconciliation pass toward the winning target. */
-export const reconcileWebSession = _enqueueReconcile;
-
 /** Options for executing and fencing a web password sign-in through GoTrue. */
 export type SignInWebSdkOptions = {
   email: string;
@@ -235,54 +224,43 @@ export type SignInWebSdkOptions = {
   transitionSequence: number;
 };
 
-/**
- * Signs in via browser Supabase Auth while tracking active web sign-ins and
- * reconciling superseded resolutions back to the recorded winning auth target.
- */
-export async function signInWebSdk(
-  options: SignInWebSdkOptions,
+async function _signInWebSdk(
+  options: Readonly<SignInWebSdkOptions>,
 ): Promise<{ user: User; session: Session; weakPassword?: WeakPassword }> {
   const { email, password, captchaToken, state, transitionSequence } = options;
-  state.activeSignInCount = (state.activeSignInCount ?? 0) + 1;
-  try {
-    const { data, error } = await AvaSupabase.db().auth.signInWithPassword({
-      email,
-      password,
-      options: { captchaToken },
-    });
-    if (error) {
-      throw error;
-    }
-    if (state.transitionSequence !== transitionSequence) {
-      state.supersededWebSignInDirty = true;
-      if (state.winningWebTarget?.sequence === state.transitionSequence) {
-        await _enqueueReconcile(state);
-      }
-      throw new Error("Sign-in superseded");
-    }
-    state.isManuallySignedOut = false;
-    state.supersededWebSignInDirty = false;
-    state.winningWebTarget = {
-      sequence: transitionSequence,
-      kind: "session",
-      session: data.session,
-    };
-    JobSession.observe("SIGNED_IN", data.user.id);
-    state.onWebSessionSync?.("SIGNED_IN", data.session);
-    return data;
-  } finally {
-    state.activeSignInCount = Math.max(0, (state.activeSignInCount ?? 1) - 1);
+  const { data, error } = await AvaSupabase.db().auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken },
+  });
+  if (error) {
+    throw error;
   }
+  if (state.transitionSequence !== transitionSequence) {
+    state.supersededWebSignInDirty = true;
+    if (state.winningWebTarget?.sequence === state.transitionSequence) {
+      await _enqueueReconcile(state);
+    }
+    throw new Error("Sign-in superseded");
+  }
+  state.isManuallySignedOut = false;
+  state.supersededWebSignInDirty = false;
+  state.winningWebTarget = {
+    sequence: transitionSequence,
+    kind: "session",
+    session: data.session,
+  };
+  JobSession.observe("SIGNED_IN", data.user.id);
+  state.onWebSessionSync?.("SIGNED_IN", data.session);
+  return data;
 }
 
-/**
- * Clears a dirty superseded web session from the Supabase SDK before a failed
- * winning sign-in re-probes auth state, fenced to `transitionSequence`.
- */
-export function clearDirtyWebSession(options: {
-  state: AuthClientState;
-  transitionSequence: number;
-}): Promise<boolean> {
+function _clearDirtyWebSession(
+  options: Readonly<{
+    state: AuthClientState;
+    transitionSequence: number;
+  }>,
+): Promise<boolean> {
   const { state, transitionSequence } = options;
   let cleared = false;
   return _enqueueWebMutation({
@@ -315,37 +293,66 @@ export function clearDirtyWebSession(options: {
   });
 }
 
-/**
- * Awaits pending web SDK mutations, signs out through Supabase Auth while
- * suppressing the SDK's own `SIGNED_OUT` callback, and reconciles GoTrue on
- * both superseded completions and dirty overlapping sign-ins.
- */
-export async function signOutWebSdk(options: {
-  state: AuthClientState;
-  transitionSequence: number;
-}): Promise<void> {
+async function _signOutWebSdk(
+  options: Readonly<{
+    state: AuthClientState;
+    transitionSequence: number;
+  }>,
+): Promise<void> {
   const { state, transitionSequence } = options;
   await (state.webMutationQueue ?? Promise.resolve());
   if (state.transitionSequence !== transitionSequence) {
     return;
   }
-  let signOutError: unknown;
-  let failed = false;
   state.activeSignOutCount = (state.activeSignOutCount ?? 0) + 1;
-  try {
-    const { error } = await AvaSupabase.db().auth.signOut();
-    if (error) {
-      signOutError = error;
-      failed = true;
+  const failure = await (async (): Promise<{ error: unknown } | undefined> => {
+    try {
+      const { error } = await AvaSupabase.db().auth.signOut();
+      return error ? { error } : undefined;
+    } catch (error) {
+      return { error };
+    } finally {
+      state.activeSignOutCount = Math.max(
+        0,
+        (state.activeSignOutCount ?? 1) - 1,
+      );
     }
-  } catch (error) {
-    signOutError = error;
-    failed = true;
-  } finally {
-    state.activeSignOutCount = Math.max(0, (state.activeSignOutCount ?? 1) - 1);
-  }
-  await _reconcileAfterWebSignOut({ state, transitionSequence, failed });
-  if (failed) {
-    throw signOutError;
+  })();
+  await _reconcileAfterWebSignOut({
+    state,
+    transitionSequence,
+    failed: failure !== undefined,
+  });
+  if (failure !== undefined) {
+    throw failure.error;
   }
 }
+
+/**
+ * Web Supabase SDK reconciliation and serialization helpers used by
+ * `authClientHelpers` and `readFencedWebSessionForAuth` when superseded
+ * sign-ins or failed winners must be aligned back to the winning auth owner.
+ */
+export const AuthWebReconcileHelpers = {
+  /** Reads the live browser Supabase session without modifying client state. */
+  readLiveWebSession: _readLiveWebSession,
+  /** Queues a web GoTrue reconciliation pass toward the winning target. */
+  reconcileWebSession: _enqueueReconcile,
+  /**
+   * Signs in via browser Supabase Auth, reconciling superseded resolutions
+   * back to the recorded winning auth target.
+   */
+  signInWebSdk: _signInWebSdk,
+  /**
+   * Clears a dirty superseded web session from the Supabase SDK before a
+   * failed-transition re-probe or a fenced session read, fenced to
+   * `transitionSequence`.
+   */
+  clearDirtyWebSession: _clearDirtyWebSession,
+  /**
+   * Awaits pending web SDK mutations, signs out through Supabase Auth while
+   * suppressing the SDK's own `SIGNED_OUT` callback, and reconciles GoTrue on
+   * both superseded completions and dirty overlapping sign-ins.
+   */
+  signOutWebSdk: _signOutWebSdk,
+};

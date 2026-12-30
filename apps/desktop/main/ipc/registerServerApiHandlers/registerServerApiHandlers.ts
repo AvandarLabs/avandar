@@ -1,5 +1,6 @@
 import { ServerApiContracts } from "../../../../../shared/platform/ipc/contracts/ServerApiContracts";
 import { GeocodeRequestError } from "../../../../../shared/ServerApiClient/GeocodeRequestError";
+import { BackgroundJobBypassGuards } from "./BackgroundJobBypassGuards";
 import { BackgroundJobHandlers } from "./BackgroundJobHandlers";
 import type { IpcServer } from "../createIpcServer/createIpcServer";
 import type {
@@ -111,7 +112,7 @@ async function _runRpcRequest(
   }>,
 ): Promise<unknown> {
   const { context, request } = options;
-  if (BackgroundJobHandlers.isBlockedGenericRpc(request.name)) {
+  if (BackgroundJobBypassGuards.isBlockedGenericRpc(request.name)) {
     throw new Error("Direct background job RPC calls are not allowed.");
   }
   const { fetchImpl } = context;
@@ -214,7 +215,7 @@ async function _invokeEdgeFunctionRequest(
     pathParams: request.pathParams,
   });
   if (
-    BackgroundJobHandlers.isBlockedGenericEdgeRoute({
+    BackgroundJobBypassGuards.isBlockedGenericEdgeRoute({
       route: request.route,
       interpolated,
     })

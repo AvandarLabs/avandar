@@ -1,18 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
 import { useBackgroundJobRead } from "@/hooks/jobs/useBackgroundJob/useBackgroundJobRead";
 import { useCancelBackgroundJob } from "@/hooks/jobs/useBackgroundJob/useCancelBackgroundJob";
+import { useBackgroundJobSessionSubscription } from "@/hooks/jobs/useBackgroundJobSessionSubscription/useBackgroundJobSessionSubscription";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type {
-  JobScope,
-  JobSessionSnapshot,
-} from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { WatchedBackgroundJob } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -27,28 +25,11 @@ type BoundJobWatch = Readonly<{
   boundScope: JobScope | undefined;
 }>;
 
-const JOB_SUB = JobSession.subscribe;
-const GET_SESSION = JobSession.getSnapshot;
-const WATCH_SUB = WatchedBackgroundJobsStore.subscribe;
-const WATCH_VER = WatchedBackgroundJobsStore.getVersion;
-
 let subscriberCounter = 0;
 
 function _makeSubscriberId(): string {
   subscriberCounter += 1;
   return `bg-job-sub-${subscriberCounter}`;
-}
-
-function _getLiveOwnerScope(
-  sessionSnapshot: JobSessionSnapshot,
-): JobScope | undefined {
-  if (
-    JobSession.isTransitioning() ||
-    (sessionSnapshot.state !== "ready" && sessionSnapshot.state !== "suspended")
-  ) {
-    return undefined;
-  }
-  return sessionSnapshot.scope;
 }
 
 function _makeBoundWatch(options: {
@@ -198,9 +179,11 @@ export function useBackgroundJob(
 ): UseBackgroundJobResult {
   const queryClient = useQueryClient();
   const [subscriber] = useState(_makeSubscriberId);
-  const session = useSyncExternalStore(JOB_SUB, GET_SESSION, GET_SESSION);
-  useSyncExternalStore(WATCH_SUB, WATCH_VER, WATCH_VER);
-  const liveScope = _getLiveOwnerScope(session);
+  const session = useBackgroundJobSessionSubscription();
+  const liveScope = WatchedBackgroundJobsStoreScopeHelpers.getLiveOwnerScope({
+    snapshot: session,
+    isTransitioning: JobSession.isTransitioning(),
+  });
   const [binding, setBinding] = useState<BoundJobWatch>(() => {
     return _makeBoundWatch({ jobId, liveScope });
   });
@@ -218,16 +201,19 @@ export function useBackgroundJob(
     scope && id ? WatchedBackgroundJobsStore.get(scope, id) : undefined;
   const isOwner = watch !== undefined && watch.owner === subscriber;
   const syncKey = _makeCancelSyncKey(watch);
-  useEffect(() => {
-    return _syncOwnerCancelAction({
-      scope,
-      jobId: id,
-      subscriber,
-      isOwner,
-      onCancel,
-      syncKey,
-    });
-  }, [scope, id, subscriber, isOwner, onCancel, syncKey]);
+  useEffect(
+    function syncOwnerCancelButton() {
+      return _syncOwnerCancelAction({
+        scope,
+        jobId: id,
+        subscriber,
+        isOwner,
+        onCancel,
+        syncKey,
+      });
+    },
+    [scope, id, subscriber, isOwner, onCancel, syncKey],
+  );
   const job = watch?.lastRow;
   return useMemo(() => {
     return { job, isActive: BackgroundJobPolling.isActive(job) };

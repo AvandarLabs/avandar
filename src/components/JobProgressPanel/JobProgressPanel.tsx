@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { isNavigatorOnline } from "$/platform/isNavigatorOnline";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { JobProgressStore } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
@@ -18,18 +19,12 @@ import type {
 
 type ListedJob = Readonly<{ id: JobId; entry: JobEntry }>;
 
-function _isNavigatorOffline(): boolean {
-  const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
-  return nav?.onLine === false;
-}
-
 function _getPauseFeedback(
   existingFeedback: BackgroundJobFeedback | undefined,
 ): BackgroundJobFeedback {
-  if (_isNavigatorOffline() || existingFeedback === "offline") {
-    return "offline";
-  }
-  return "refresh";
+  return !isNavigatorOnline() || existingFeedback === "offline"
+    ? "offline"
+    : "refresh";
 }
 
 function _gatePausedEntry(entry: JobEntry): JobEntry {
@@ -195,12 +190,15 @@ export function JobProgressPanel(): JSX.Element | null {
     return WatchedBackgroundJobsStore.observeProgressStore();
   }, []);
 
-  useEffect(() => {
-    if (mismatchedCleanupKey === undefined) {
-      return;
-    }
-    _clearMismatchedScopedJobs();
-  }, [mismatchedCleanupKey]);
+  useEffect(
+    function clearJobsFromOtherScopes() {
+      if (mismatchedCleanupKey === undefined) {
+        return;
+      }
+      _clearMismatchedScopedJobs();
+    },
+    [mismatchedCleanupKey],
+  );
 
   if (visibleJobs.length === 0) {
     return null;

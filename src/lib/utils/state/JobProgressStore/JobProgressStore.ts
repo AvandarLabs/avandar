@@ -10,9 +10,13 @@ export type JobId = UUID<"Job">;
 
 /** Inline feedback kinds shown on a background job progress indicator. */
 export type BackgroundJobFeedback =
+  /** The device is offline, so progress cannot be read. */
   | "offline"
+  /** The latest progress read failed while online. */
   | "refresh"
+  /** The server refused the cancel request for lack of permission. */
   | "refused"
+  /** The cancel request failed for a network or transient reason. */
   | "cancelFailed";
 
 /**

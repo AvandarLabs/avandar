@@ -14,13 +14,19 @@ export type WinningWebTarget =
  */
 export type AuthClientState = {
   isManuallySignedOut: boolean;
+  /** Advances on every sign-in, sign-out, or independent `SIGNED_OUT`. */
   transitionSequence?: number;
   activeTransitionCount?: number;
-  activeSignInCount?: number;
   activeSignOutCount?: number;
+  /** Number of web reconciliation or dirty-session cleanups in progress. */
   reconcilingCount?: number;
+  /** Tail of the serialized web SDK mutation queue. */
   webMutationQueue?: Promise<void>;
   winningWebTarget?: WinningWebTarget;
+  /**
+   * Whether a superseded web sign-in may have left its session in the SDK, so
+   * reads must reconcile or clear it first.
+   */
   supersededWebSignInDirty?: boolean;
   onDesktopSessionSync?: (
     event: AuthChangeEvent,

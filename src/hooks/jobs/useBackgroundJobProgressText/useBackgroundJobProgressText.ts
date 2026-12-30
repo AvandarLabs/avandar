@@ -119,8 +119,9 @@ function _formatPhaseMessage(
  * Returns a reactive formatter that translates a structured
  * {@link BackgroundJobProgressCopy} into localized `{ title, message }` text.
  *
- * Use it in UI components such as `JobProgressIndicator` so active progress
- * and retained outcomes re-translate automatically when the locale changes.
+ * Use it in UI components that show progress, such as a floating progress
+ * indicator, so active progress and retained outcomes re-translate
+ * automatically when the locale changes.
  */
 export function useBackgroundJobProgressText(): (
   copy: BackgroundJobProgressCopy,

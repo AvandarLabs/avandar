@@ -66,7 +66,7 @@ describe("registerAuthHandlers job refresh fencing", () => {
     expect(authState).toMatchObject({
       accessToken: null,
       user: null,
-      mode: null,
+      mode: undefined,
     });
 
     pw2.done.resolve();
@@ -131,7 +131,7 @@ describe("registerAuthHandlers job refresh fencing", () => {
     expect(authState).toMatchObject({
       accessToken: null,
       user: null,
-      mode: null,
+      mode: undefined,
     });
 
     prepare.done.resolve();

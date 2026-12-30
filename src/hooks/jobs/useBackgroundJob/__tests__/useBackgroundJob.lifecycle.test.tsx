@@ -118,7 +118,7 @@ describe("useBackgroundJob lifecycle aborts and transient recovery", () => {
     const key = BackgroundJobKeys.byId(scope, JOB_1_ID);
     expect(queryClient.getQueryData(key)).toMatchObject({
       kind: "confirmed",
-      row: null,
+      row: undefined,
     });
     expect(JobProgressStore.getAllJobs()).toEqual([]);
     expect(invalidated).toEqual([]);

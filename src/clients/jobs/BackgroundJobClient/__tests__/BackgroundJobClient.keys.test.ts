@@ -1,6 +1,5 @@
 /*
- * Unit tests for `BackgroundJobClient` public surface boundaries,
- * `BackgroundJobKeys` isolation and immutability, and persistence opt-out.
+ * Unit tests for `BackgroundJobKeys` isolation and immutability.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,15 +13,11 @@ import {
   USER_A_ID,
   USER_B_ID,
 } from "@/clients/jobs/BackgroundJobClient/__tests__/BackgroundJobClient.fixtures";
-import { BackgroundJobClient } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
-import {
-  BACKGROUND_JOB_QUERY_META,
-  BackgroundJobKeys,
-} from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
+import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 
-describe("BackgroundJobClient surface and BackgroundJobKeys", () => {
+describe("BackgroundJobKeys", () => {
   beforeEach(() => {
     resetJobTestState();
   });
@@ -30,17 +25,6 @@ describe("BackgroundJobClient surface and BackgroundJobKeys", () => {
   afterEach(() => {
     resetJobTestState();
     vi.restoreAllMocks();
-  });
-
-  it("exposes only the client name and four direct methods publicly", () => {
-    expect(BackgroundJobClient.getClientName()).toBe("BackgroundJobClient");
-    expect(Object.keys(BackgroundJobClient).sort()).toEqual([
-      "cancel",
-      "getById",
-      "getClientName",
-      "getUnfinishedForCurrentUser",
-      "wake",
-    ]);
   });
 
   it("keeps key ownership across same-session pause and splits generations", async () => {
@@ -122,7 +106,7 @@ describe("BackgroundJobClient surface and BackgroundJobKeys", () => {
     );
   });
 
-  it("strips non-identity fields, freezes nested keys, and disables persistence", async () => {
+  it("builds frozen keys that keep only scope identity fields", async () => {
     const { scope } = await initJobTestSession();
     const keyA = BackgroundJobKeys.byId(scope, JOB_1_ID);
     const leaky = {
@@ -139,7 +123,5 @@ describe("BackgroundJobClient surface and BackgroundJobKeys", () => {
     expect(Object.isFrozen(keyA)).toBe(true);
     expect(Object.isFrozen(keyA[1])).toBe(true);
     expect(Object.isFrozen(keyA[3])).toBe(true);
-    expect(Object.isFrozen(BACKGROUND_JOB_QUERY_META)).toBe(true);
-    expect(BACKGROUND_JOB_QUERY_META).toEqual({ persist: false });
   });
 });

@@ -44,20 +44,22 @@ function _extractSessionUserId(session: unknown): string | undefined {
   if (typeof session !== "object" || session === null || !("user" in session)) {
     return undefined;
   }
-  const user = (session as { user?: unknown }).user;
+  const user = session.user;
   if (typeof user !== "object" || user === null || !("id" in user)) {
     return undefined;
   }
-  const userId = (user as { id?: unknown }).id;
+  const userId = user.id;
   return typeof userId === "string" && userId.trim().length > 0
     ? userId
     : undefined;
 }
 
-function _isSessionUsableForUser(options: {
-  session: unknown;
-  expectedUserId: string;
-}): Session | undefined {
+function _isSessionUsableForUser(
+  options: Readonly<{
+    session: unknown;
+    expectedUserId: string;
+  }>,
+): Session | undefined {
   const { session, expectedUserId } = options;
   if (
     _extractSessionUserId(session) !== expectedUserId ||
@@ -67,7 +69,7 @@ function _isSessionUsableForUser(options: {
   ) {
     return undefined;
   }
-  const token = (session as { access_token?: unknown }).access_token;
+  const token = session.access_token;
   if (typeof token !== "string" || token.trim().length === 0) {
     return undefined;
   }
@@ -102,10 +104,12 @@ function _unpackAuthReply(rawReply: unknown): {
   };
 }
 
-async function _probeLiveJobSession(options: {
-  expectedUserId: string;
-  checkCurrent: () => boolean;
-}): Promise<LiveSessionProbe> {
+async function _probeLiveJobSession(
+  options: Readonly<{
+    expectedUserId: string;
+    checkCurrent: () => boolean;
+  }>,
+): Promise<LiveSessionProbe> {
   try {
     const rawReply: unknown = await AvaSupabase.db().auth.getSession();
     if (!options.checkCurrent()) {
@@ -142,10 +146,12 @@ async function _probeLiveJobSession(options: {
   }
 }
 
-async function _isExpirySupersededByLiveSession(options: {
-  expectedUserId: string;
-  rejected?: string;
-}): Promise<boolean> {
+async function _isExpirySupersededByLiveSession(
+  options: Readonly<{
+    expectedUserId: string;
+    rejected?: string;
+  }>,
+): Promise<boolean> {
   try {
     const auth = AvaSupabase.db().auth;
     if (typeof auth.getSession !== "function") {
@@ -179,10 +185,12 @@ async function _isExpirySupersededByLiveSession(options: {
   }
 }
 
-function _classifyRefreshReply(options: {
-  rawReply: unknown;
-  expectedUserId: string;
-}):
+function _classifyRefreshReply(
+  options: Readonly<{
+    rawReply: unknown;
+    expectedUserId: string;
+  }>,
+):
   | { kind: "session"; session: Session }
   | { kind: "definitiveRejection" }
   | { kind: "none" } {
@@ -212,10 +220,12 @@ function _classifyRefreshReply(options: {
   return isDefinitive ? { kind: "definitiveRejection" } : { kind: "none" };
 }
 
-function _matchesToken(options: {
-  session: Session | undefined;
-  token?: string;
-}): boolean {
+function _matchesToken(
+  options: Readonly<{
+    session: Session | undefined;
+    token?: string;
+  }>,
+): boolean {
   const { session, token } = options;
   return (
     token !== undefined &&
@@ -224,10 +234,12 @@ function _matchesToken(options: {
   );
 }
 
-async function _executeRefreshSession(options: {
-  expectedUserId: string;
-  checkCurrent: () => boolean;
-}): Promise<
+async function _executeRefreshSession(
+  options: Readonly<{
+    expectedUserId: string;
+    checkCurrent: () => boolean;
+  }>,
+): Promise<
   | { kind: "session"; session: Session }
   | { kind: "definitiveRejection" }
   | { kind: "none" }

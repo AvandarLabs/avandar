@@ -194,23 +194,26 @@ describe("JobHttp unfinished pagination", () => {
     expect(fetchImpl.mock.calls.length).toBeLessThanOrEqual(25);
   });
 
-  it("compares advancing cursors with short Postgres timezone offsets", () => {
+  it("orders cursors correctly across short Postgres timezone offsets", () => {
     expect(
       JobHttpTransportHelpers.isStrictlyAfterCursor({
-        previous: { createdAt: "2026-12-20T10:00:00+00", id: JOB_1_ID },
-        next: { createdAt: "2026-12-20T10:00:00.000001+0000", id: JOB_1_ID },
+        previousCursor: { createdAt: "2026-12-20T10:00:00+00", id: JOB_1_ID },
+        nextCursor: {
+          createdAt: "2026-12-20T10:00:00.000001+0000",
+          id: JOB_1_ID,
+        },
       }),
     ).toBe(true);
     expect(
       JobHttpTransportHelpers.isStrictlyAfterCursor({
-        previous: { createdAt: "2026-12-20T10:00:00z", id: JOB_1_ID },
-        next: { createdAt: "2026-12-20T05:00:00-05", id: JOB_2_ID },
+        previousCursor: { createdAt: "2026-12-20T10:00:00z", id: JOB_1_ID },
+        nextCursor: { createdAt: "2026-12-20T05:00:00-05", id: JOB_2_ID },
       }),
     ).toBe(true);
     expect(
       JobHttpTransportHelpers.isStrictlyAfterCursor({
-        previous: { createdAt: "2026-12-20T10:00:00+00", id: JOB_2_ID },
-        next: { createdAt: "2026-12-20T05:00:00-05", id: JOB_1_ID },
+        previousCursor: { createdAt: "2026-12-20T10:00:00+00", id: JOB_2_ID },
+        nextCursor: { createdAt: "2026-12-20T05:00:00-05", id: JOB_1_ID },
       }),
     ).toBe(false);
   });

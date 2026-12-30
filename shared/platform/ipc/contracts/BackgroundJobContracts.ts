@@ -1,8 +1,11 @@
 import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
 import { defineIpcContract } from "$/platform/ipc/contracts/defineIpcContract.ts";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
+import type { JOB_FAILURE_REASONS } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
+import type { Session } from "$/platform/types/AuthProvider.types.ts";
 
 export {
+  isKnownBackgroundJobErrorCode,
   KNOWN_BACKGROUND_JOB_ERROR_CODES,
   UNKNOWN_BACKGROUND_JOB_ERROR_CODE,
 } from "$/platform/ipc/contracts/BackgroundJobRowHelpers.ts";
@@ -43,7 +46,7 @@ export type DesktopSession =
   | {
       kind: "session";
       owner: Owner;
-      mode: "online" | "offline-cached";
+      mode: Session["mode"];
       expiresAt: number;
     };
 
@@ -60,14 +63,15 @@ export type JobOp =
 /**
  * Sanitized failure reasons returned by background job HTTP and desktop IPC
  * operations without leaking server text, URLs, or exception messages.
+ *
+ * - `http`: the server answered with an HTTP 4xx or 5xx status.
+ * - `network`: the request never produced a response.
+ * - `session`: no usable session credentials, or the server rejected them.
+ * - `stale`: the session scope changed while the request was in flight.
+ * - `cancel_not_allowed`: the server refused to cancel the job.
+ * - `invalid`: the request or reply failed validation.
  */
-export type JobFailureReason =
-  | "http"
-  | "network"
-  | "session"
-  | "stale"
-  | "cancel_not_allowed"
-  | "invalid";
+export type JobFailureReason = (typeof JOB_FAILURE_REASONS)[number];
 
 /**
  * Sanitized reply union returned by `JobHttp.send` and

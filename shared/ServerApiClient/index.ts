@@ -1,13 +1,9 @@
 export { GeocodeRequestError } from "$/ServerApiClient/GeocodeRequestError.ts";
+export { JobUnavailableError } from "$/ServerApiClient/JobUnavailableError.ts";
+export type { JobUnavailableReason } from "$/ServerApiClient/JobUnavailableError.ts";
 export { JobWakeError } from "$/ServerApiClient/JobWakeError.ts";
-export {
-  JobTransport,
-  JobUnavailableError,
-} from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
-export type {
-  JobTransportDeps,
-  JobUnavailableReason,
-} from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
+export { JobTransport } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
+export type { JobTransportDeps } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
 export { createServerApiClient } from "$/ServerApiClient/createServerApiClient.ts";
 export type {
   ServerApiClient,

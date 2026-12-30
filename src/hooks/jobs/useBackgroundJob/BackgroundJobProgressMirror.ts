@@ -1,3 +1,4 @@
+import { isNavigatorOnline } from "$/platform/isNavigatorOnline";
 import { BackgroundJobProgressMirrorHelpers } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirrorHelpers";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
 import { makeProgressCopyFromBackgroundJob } from "@/lib/jobs/makeProgressCopyFromBackgroundJob/makeProgressCopyFromBackgroundJob";
@@ -34,7 +35,7 @@ function _show(
     if (JobProgressStore.getJob(initialState.localId) !== undefined) {
       return JobProgressStore.putBackgroundJob(
         initialState.localId,
-        helpers.buildJobEntry(options),
+        helpers.makeJobEntry(options),
       );
     }
     WatchedBackgroundJobsStore.pruneDismissed();
@@ -52,7 +53,7 @@ function _show(
   }
   const localId = JobProgressStore.putBackgroundJob(
     undefined,
-    helpers.buildJobEntry(options),
+    helpers.makeJobEntry(options),
   );
   WatchedBackgroundJobsStore.bindLocalId(scope, job.id, localId);
   return localId;
@@ -97,7 +98,7 @@ function _syncCancelState(options: {
     job: ctx.lastRow,
     isCancelling: ctx.cancellation.status === "pending",
   });
-  const entry = BackgroundJobProgressMirrorHelpers.buildJobEntry({
+  const entry = BackgroundJobProgressMirrorHelpers.makeJobEntry({
     scope: options.scope,
     job: ctx.lastRow,
     copy,
@@ -119,7 +120,7 @@ function _syncTransientActionStrip(options: {
   ) {
     return ctx.localId;
   }
-  const entry = BackgroundJobProgressMirrorHelpers.buildJobEntry({
+  const entry = BackgroundJobProgressMirrorHelpers.makeJobEntry({
     scope,
     job: ctx.lastRow,
     copy,
@@ -162,7 +163,7 @@ function _syncCancelAction(options: {
   ) {
     return ctx.localId;
   }
-  const entry = BackgroundJobProgressMirrorHelpers.buildJobEntry({
+  const entry = BackgroundJobProgressMirrorHelpers.makeJobEntry({
     scope: options.scope,
     job: ctx.lastRow,
     copy,
@@ -210,8 +211,8 @@ function _showTransientFailure(
     job: target.lastRow,
     isCancelling: target.isCancelling,
   });
-  const feedback = helpers.isNavigatorOffline() ? "offline" : "refresh";
-  const entry = helpers.buildJobEntry({
+  const feedback = isNavigatorOnline() ? "refresh" : "offline";
+  const entry = helpers.makeJobEntry({
     scope: lease.scope,
     job: target.lastRow,
     copy,
@@ -232,9 +233,9 @@ function _forget(scope: Readonly<JobScope>, id: BackgroundJob.Id): void {
  * `JobProgressStore` while respecting retirement, dismissal, and terminal-first
  * suppression rules in `WatchedBackgroundJobsStore`.
  *
- * Used by `useBackgroundJobRead`, `useBackgroundJob`,
- * `BackgroundJobCancelHelpers`, and background job lifecycle tests to keep at
- * most one floating progress indicator per `(scope, remoteId)`.
+ * Used by `useBackgroundJob`, `BackgroundJobReadExecHelpers`, and
+ * `BackgroundJobCancelHelpers` to keep at most one floating progress indicator
+ * per `(scope, remoteId)`.
  */
 export const BackgroundJobProgressMirror = {
   /** Upserts one owned panel entry for `(scope, job.id)` and returns its ID. */

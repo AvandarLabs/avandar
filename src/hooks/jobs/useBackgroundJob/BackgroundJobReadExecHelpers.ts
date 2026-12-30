@@ -5,10 +5,8 @@ import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetGeocodingBindingClient } from "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient";
 import { GeocodedAddressClient } from "@/clients/datasets/GeocodedAddressClient/GeocodedAddressClient";
-import {
-  BackgroundJobClientError,
-  forJobSession,
-} from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { forJobSession } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClientError";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
@@ -24,13 +22,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { RefObject } from "react";
 
 /**
- * Tagged payload separating `confirmed` rows (or `null` when absent/denied)
- * from `transient` failures with a monotonic `sequence`.
+ * Tagged payload separating `confirmed` rows (or `undefined` when absent or
+ * denied) from `transient` failures with a monotonic `sequence`.
  */
 export type BackgroundJobReadQueryData =
   | Readonly<{
       kind: "confirmed";
-      row: BackgroundJob.T | null;
+      row: BackgroundJob.T | undefined;
       sequence: number;
     }>
   | Readonly<{ kind: "transient"; sequence: number }>;
@@ -49,6 +47,14 @@ export type BackgroundJobReadTracking = {
   attemptedToken: string | undefined;
   cancelledKey: string | undefined;
   recoveredToken: string | undefined;
+};
+
+/** Possibly incomplete owner scope fields read from a hook's props. */
+export type BackgroundJobScopeInput = {
+  platform: JobScope["platform"] | undefined;
+  userId: string | undefined;
+  generation: number | undefined;
+  mainGeneration: number | undefined;
 };
 
 type DeclineReadOptions = Readonly<{
@@ -82,16 +88,30 @@ function _normalizeJobId(id: BackgroundJob.Id): BackgroundJob.Id {
   ) as BackgroundJob.Id;
 }
 
+function _normalizeScope(
+  input: Readonly<BackgroundJobScopeInput>,
+): JobScope | undefined {
+  const { platform, userId, generation, mainGeneration } = input;
+  if (!platform || userId === undefined || generation === undefined) {
+    return undefined;
+  }
+  return BackgroundJobKeys.scope(
+    platform === "desktop"
+      ? { platform, userId, generation, mainGeneration: mainGeneration ?? 0 }
+      : { platform, userId, generation },
+  )[1];
+}
+
 function _captureReadyTicket(scope: Readonly<JobScope>): JobTicket | undefined {
-  const { state, scope: live, revision } = JobSession.getSnapshot();
-  if (JobSession.isTransitioning() || state !== "ready" || !live) {
+  const { state, scope: liveScope, revision } = JobSession.getSnapshot();
+  if (JobSession.isTransitioning() || state !== "ready" || !liveScope) {
     return undefined;
   }
   return WatchedBackgroundJobsStoreScopeHelpers.isSameScope({
-    first: live,
+    first: liveScope,
     second: scope,
   })
-    ? { scope: live, revision }
+    ? { scope: liveScope, revision }
     : undefined;
 }
 
@@ -200,8 +220,10 @@ function _triggerWake(lease: Readonly<WatchedJobLease>): void {
       controller.abort();
     }
   };
-  const unsubWatch = WatchedBackgroundJobsStore.subscribe(abortIfStale);
-  const unsubSession = JobSession.subscribe(abortIfStale, { passive: true });
+  const unsubscribeWatch = WatchedBackgroundJobsStore.subscribe(abortIfStale);
+  const unsubscribeSession = JobSession.subscribe(abortIfStale, {
+    passive: true,
+  });
   abortIfStale();
   void forJobSession(lease, controller.signal)
     .wake()
@@ -215,8 +237,8 @@ function _triggerWake(lease: Readonly<WatchedJobLease>): void {
       }
     })
     .finally(() => {
-      unsubWatch();
-      unsubSession();
+      unsubscribeWatch();
+      unsubscribeSession();
       WatchedBackgroundJobsStore.settleWake(lease);
     });
 }
@@ -225,14 +247,14 @@ function _applyConfirmedRow(
   options: ApplyConfirmedRowOptions,
 ): BackgroundJobReadQueryData {
   const { lease, row, hadActive, queryClient, signal } = options;
-  const seq = lease.readSequence;
+  const sequence = lease.readSequence;
   if (!WatchedBackgroundJobsStore.acceptRead(lease, row)) {
     return _declineRead({
       queryClient,
       scope: lease.scope,
       id: lease.remoteId,
       signal,
-      sequence: seq,
+      sequence,
     });
   }
   BackgroundJobProgressMirror.showConfirmedRead({
@@ -247,7 +269,7 @@ function _applyConfirmedRow(
       // Invalidation errors stay non-fatal after terminal acceptance.
     });
   }
-  return { kind: "confirmed", row, sequence: seq };
+  return { kind: "confirmed", row, sequence };
 }
 
 function _applyReadFailure(options: {
@@ -273,7 +295,7 @@ function _applyReadFailure(options: {
     caught instanceof BackgroundJobClientError ? caught.kind : undefined;
   if (kind === "forbidden") {
     return WatchedBackgroundJobsStore.acceptRead(lease, { kind: "denied" })
-      ? { kind: "confirmed", row: null, sequence: lease.readSequence }
+      ? { kind: "confirmed", row: undefined, sequence: lease.readSequence }
       : decline();
   }
   if (kind === "stale" || kind === "unavailable") {
@@ -297,32 +319,35 @@ async function _executeScopedRead(
   const { scope, id, subscriber, signal, queryClient, trackingRef } = options;
   const ticket = signal.aborted ? undefined : _captureReadyTicket(scope);
   const lastRow = WatchedBackgroundJobsStore.get(scope, id)?.lastRow;
-  const readInput = ticket ? { subscriber, revision: ticket.revision } : null;
+  const readInput = ticket
+    ? { subscriber, revision: ticket.revision }
+    : undefined;
   const lease = readInput
     ? WatchedBackgroundJobsStore.beginRead(scope, id, readInput)
     : undefined;
   if (lease === undefined) {
     return _declineRead({ queryClient, scope, id, signal, sequence: 0 });
   }
-  const seq = lease.readSequence;
+  const sequence = lease.readSequence;
   trackingRef.current.attemptedToken = `${lease.revision}:${lease.incarnation}`;
   try {
-    let row: BackgroundJob.T | undefined;
     trackingRef.current.signal = signal;
-    try {
-      row = await forJobSession(lease, signal).getById({ jobId: id });
-    } finally {
-      if (trackingRef.current.signal === signal) {
-        trackingRef.current.signal = undefined;
+    const row = await (async () => {
+      try {
+        return await forJobSession(lease, signal).getById({ jobId: id });
+      } finally {
+        if (trackingRef.current.signal === signal) {
+          trackingRef.current.signal = undefined;
+        }
       }
-    }
+    })();
     if (signal.aborted) {
-      return _declineRead({ queryClient, scope, id, signal, sequence: seq });
+      return _declineRead({ queryClient, scope, id, signal, sequence });
     }
     if (row === undefined) {
       return WatchedBackgroundJobsStore.acceptRead(lease, { kind: "missing" })
-        ? { kind: "confirmed", row: null, sequence: seq }
-        : _declineRead({ queryClient, scope, id, signal, sequence: seq });
+        ? { kind: "confirmed", row: undefined, sequence: sequence }
+        : _declineRead({ queryClient, scope, id, signal, sequence });
     }
     const hadActive = BackgroundJobPolling.isActive(lastRow);
     return _applyConfirmedRow({ lease, row, hadActive, queryClient, signal });
@@ -340,6 +365,11 @@ async function _executeScopedRead(
 export const BackgroundJobReadExecHelpers = {
   /** Normalizes a background job UUID to canonical lowercase casing. */
   normalizeJobId: _normalizeJobId,
+  /**
+   * Builds the canonical frozen scope, or `undefined` while fields are
+   * missing.
+   */
+  normalizeScope: _normalizeScope,
   /** Captures a ready `JobTicket` matching `scope`, or `undefined`. */
   captureReadyTicket: _captureReadyTicket,
   /** Reports whether `ticket` still matches the ready live `JobSession`. */

@@ -208,11 +208,13 @@ async function _refreshAfterReuseProbe(
   }
 }
 
-function _refreshForJobs(options: {
-  ticket: Readonly<JobTicket>;
-  refreshOptions?: Readonly<JobRefreshOptions>;
-  notifyExpired: () => void;
-}): Promise<Session | undefined> {
+function _refreshForJobs(
+  options: Readonly<{
+    ticket: Readonly<JobTicket>;
+    refreshOptions?: Readonly<JobRefreshOptions>;
+    notifyExpired: () => void;
+  }>,
+): Promise<Session | undefined> {
   const { ticket, refreshOptions, notifyExpired } = options;
   if (ticket.scope.platform !== "web") {
     return Promise.resolve(undefined);
@@ -244,7 +246,7 @@ function _refreshForJobs(options: {
 
 /**
  * Same-scope single-flight web session refresh helpers used exclusively by
- * `ServerApiSessionRefresher.refreshForJobs`.
+ * `ServerApiSessionRefresher` (`refreshForJobs` and `setOnExpired`).
  */
 export const ServerApiJobRefreshHelpers = {
   /** Resets tracked per-scope expiry and completed flight state. */

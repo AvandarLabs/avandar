@@ -1,4 +1,6 @@
+import { match } from "ts-pattern";
 import { z } from "zod";
+import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { BackgroundJobRowHelpers } from "$/platform/ipc/contracts/BackgroundJobRowHelpers.ts";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type {
@@ -13,8 +15,23 @@ import type {
 
 const UUID_SCHEMA = z.uuid();
 
-function _invalidReply(): JobReply {
-  return { kind: "failure", reason: "invalid", status: 0, data: null };
+/**
+ * Sanitized failure reasons a background job reply may carry, in the order
+ * {@link JobFailureReason} documents them.
+ */
+export const JOB_FAILURE_REASONS = [
+  "http",
+  "network",
+  "session",
+  "stale",
+  "cancel_not_allowed",
+  "invalid",
+] as const;
+
+const JOB_FAILURE_REASON_SET = new Set<unknown>(JOB_FAILURE_REASONS);
+
+function _isFailureReason(value: unknown): value is JobFailureReason {
+  return JOB_FAILURE_REASON_SET.has(value);
 }
 
 function _isValidUuid(value: unknown): value is string {
@@ -161,27 +178,24 @@ function _isValidFailureStatus(
   options: Readonly<{ reason: JobFailureReason; status: number }>,
 ): boolean {
   const { reason, status } = options;
-  const isHttpError =
-    Number.isInteger(status) && status >= 400 && status <= 599;
-  const isAnyHttp = Number.isInteger(status) && status >= 100 && status <= 599;
-  if (reason === "http") {
-    return isHttpError;
-  }
-  if (reason === "cancel_not_allowed") {
-    return (
-      Number.isInteger(status) &&
-      status >= 400 &&
-      status <= 499 &&
-      status !== 401
-    );
-  }
-  if (reason === "network" || reason === "stale") {
-    return status === 0;
-  }
-  if (reason === "session") {
-    return status === 0 || status === 401;
-  }
-  return status === 0 || isAnyHttp;
+  const isInteger = Number.isInteger(status);
+  return match(reason)
+    .with("http", () => {
+      return isInteger && status >= 400 && status <= 599;
+    })
+    .with("cancel_not_allowed", () => {
+      return isInteger && status >= 400 && status <= 499 && status !== 401;
+    })
+    .with("network", "stale", () => {
+      return status === 0;
+    })
+    .with("session", () => {
+      return status === 0 || status === 401;
+    })
+    .with("invalid", () => {
+      return status === 0 || (isInteger && status >= 100 && status <= 599);
+    })
+    .exhaustive();
 }
 
 function _parseFailureReply(
@@ -198,14 +212,10 @@ function _parseFailureReply(
     return undefined;
   }
   const { reason } = raw;
-  const validReason =
-    reason === "http" ||
-    reason === "network" ||
-    reason === "session" ||
-    reason === "stale" ||
-    reason === "cancel_not_allowed" ||
-    reason === "invalid";
-  if (!validReason || !_isValidFailureStatus({ reason, status: raw.status })) {
+  if (
+    !_isFailureReason(reason) ||
+    !_isValidFailureStatus({ reason, status: raw.status })
+  ) {
     return undefined;
   }
   return {
@@ -226,12 +236,14 @@ function _parseWireRows(rawRows: readonly unknown[]): JobReply {
     parsedRows.push(clean);
     return true;
   });
-  return allValid ? { kind: "rows", rows: parsedRows } : _invalidReply();
+  return allValid
+    ? { kind: "rows", rows: parsedRows }
+    : BackgroundJobFailureReplies.invalid();
 }
 
 function _parseJobReply(raw: unknown): JobReply {
   if (!_isTaggedRecord(raw)) {
-    return _invalidReply();
+    return BackgroundJobFailureReplies.invalid();
   }
   const hasKeys = (keys: readonly string[]) => {
     return BackgroundJobRowHelpers.hasExactKeys({ record: raw, keys });
@@ -259,15 +271,19 @@ function _parseJobReply(raw: unknown): JobReply {
     return _parseWireRows(raw.rows);
   }
   return raw.kind === "failure"
-    ? (_parseFailureReply(raw) ?? _invalidReply())
-    : _invalidReply();
+    ? (_parseFailureReply(raw) ?? BackgroundJobFailureReplies.invalid())
+    : BackgroundJobFailureReplies.invalid();
 }
 
 /**
- * Runtime request and reply validators shared by desktop background-job IPC
- * contracts, `BackgroundJobHandlers`, and `JobHttp`.
+ * Runtime request and reply validators for background job traffic. Use them
+ * wherever a job request or reply crosses a trust boundary, for example in
+ * desktop IPC contracts, main-process handlers, or direct HTTP replies.
  */
 export const BackgroundJobWire = {
+  /** Returns whether `value` is one of {@link JOB_FAILURE_REASONS}. */
+  isFailureReason: _isFailureReason,
+
   /** Returns whether `value` is a syntactically valid RFC UUID string. */
   isValidUuid: _isValidUuid,
 

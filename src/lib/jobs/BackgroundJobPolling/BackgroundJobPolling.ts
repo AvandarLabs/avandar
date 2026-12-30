@@ -29,10 +29,10 @@ function _isHeartbeatStale(options: {
     return true;
   }
   const heartbeatMs = Date.parse(heartbeatAt);
-  if (!Number.isFinite(heartbeatMs)) {
-    return true;
-  }
-  return now - heartbeatMs > BACKGROUND_JOB_STALE_HEARTBEAT_MS;
+  return (
+    !Number.isFinite(heartbeatMs) ||
+    now - heartbeatMs > BACKGROUND_JOB_STALE_HEARTBEAT_MS
+  );
 }
 
 function _shouldWake(
@@ -57,19 +57,18 @@ function _shouldWake(
   ) {
     return false;
   }
-  if (job.status === "queued") {
-    return true;
-  }
-  return _isHeartbeatStale({ heartbeatAt: job.heartbeatAt, now });
+  return (
+    job.status === "queued" ||
+    _isHeartbeatStale({ heartbeatAt: job.heartbeatAt, now })
+  );
 }
 
 /**
  * Pure polling-cadence and heartbeat-recovery predicates for background jobs.
  *
- * Used by `WatchedBackgroundJobsStore` and background job hooks to decide
- * whether a job keeps polling and when a queued or stalled running job
- * qualifies for a server wake while leaving reclaim and attempt limits to the
- * job server.
+ * Use them to decide, for example, whether a job keeps polling or when a
+ * queued or stalled running job qualifies for a server wake, while leaving
+ * reclaim and attempt limits to the job server.
  */
 export const BackgroundJobPolling = {
   /** Reports whether `job` is still queued or running. */

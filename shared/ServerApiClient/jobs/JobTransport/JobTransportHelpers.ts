@@ -1,10 +1,13 @@
+import { match } from "ts-pattern";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { getSupabaseApiKey } from "$/env/getSupabaseApiKey.ts";
 import { getSupabaseApiUrl } from "$/env/getSupabaseApiUrl.ts";
 import { callIpc, isIpcBridgeAvailable } from "$/platform/ipc/client.ts";
 import { BackgroundJobContracts } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
+import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
 import { isDesktop } from "$/platform/isDesktop.ts";
+import { isNavigatorOnline } from "$/platform/isNavigatorOnline.ts";
 import {
   isDesktopHost,
   waitForPlatform,
@@ -51,30 +54,9 @@ export type JobTransportDeps = {
   desktopIpcTimeoutMs: number;
 };
 
-function _staleFailure(): JobReply {
-  return { kind: "failure", reason: "stale", status: 0, data: null };
-}
-
-function _sessionFailure(status: 0 | 401): JobReply {
-  return { kind: "failure", reason: "session", status, data: null };
-}
-
-function _networkFailure(): JobReply {
-  return { kind: "failure", reason: "network", status: 0, data: null };
-}
-
-function _invalidFailure(status = 0): JobReply {
-  return { kind: "failure", reason: "invalid", status, data: null };
-}
-
-function _defaultIsOnline(): boolean {
-  const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
-  return nav?.onLine !== false;
-}
-
 function _createDefaultDeps(): JobTransportDeps {
   return {
-    isOnline: _defaultIsOnline,
+    isOnline: isNavigatorOnline,
     waitForPlatform: (signal) => {
       return waitForPlatform(signal);
     },
@@ -129,58 +111,51 @@ function _areUnfinishedRowsValid(options: {
   });
 }
 
-function _validateReplyForOp(options: {
-  op: JobOp;
-  rawReply: unknown;
-  expectedUserId: string;
-}): JobReply {
+function _validateReplyForOp(
+  options: Readonly<{
+    op: JobOp;
+    rawReply: unknown;
+    expectedUserId: string;
+  }>,
+): JobReply {
   const { op, rawReply, expectedUserId } = options;
   const parsed = BackgroundJobWire.parseJobReply(rawReply);
   if (parsed.kind === "failure") {
     return parsed.reason === "cancel_not_allowed" && op.kind !== "cancel"
-      ? _invalidFailure(0)
+      ? BackgroundJobFailureReplies.invalid(0)
       : parsed;
   }
-  if (op.kind === "wake") {
-    return parsed.kind === "accepted" ? parsed : _invalidFailure(0);
-  }
-  if (op.kind === "cancel") {
-    return parsed.kind === "rpcAccepted" ? parsed : _invalidFailure(0);
-  }
-  if (parsed.kind !== "rows") {
-    return _invalidFailure(0);
-  }
-  if (
-    op.kind === "byId" &&
-    (parsed.rows.length > 1 ||
-      parsed.rows.some((row) => {
-        return row.id.toLowerCase() !== op.jobId.toLowerCase();
-      }))
-  ) {
-    return _invalidFailure(0);
-  }
-  if (
-    op.kind === "unfinished" &&
-    !_areUnfinishedRowsValid({ rows: parsed.rows, expectedUserId })
-  ) {
-    return _invalidFailure(0);
-  }
-  return parsed;
+  const isValid = match(op)
+    .with({ kind: "wake" }, () => {
+      return parsed.kind === "accepted";
+    })
+    .with({ kind: "cancel" }, () => {
+      return parsed.kind === "rpcAccepted";
+    })
+    .with({ kind: "byId" }, ({ jobId }) => {
+      return (
+        parsed.kind === "rows" &&
+        parsed.rows.length <= 1 &&
+        parsed.rows.every((row) => {
+          return row.id.toLowerCase() === jobId.toLowerCase();
+        })
+      );
+    })
+    .with({ kind: "unfinished" }, () => {
+      return (
+        parsed.kind === "rows" &&
+        _areUnfinishedRowsValid({ rows: parsed.rows, expectedUserId })
+      );
+    })
+    .exhaustive();
+  return isValid ? parsed : BackgroundJobFailureReplies.invalid(0);
 }
 
 /**
- * Shared failure constructors, reply validators, and default runtime seams
- * used exclusively by `JobTransport` and its platform execution helpers.
+ * Reply validators and default runtime seams used exclusively by
+ * `JobTransport`.
  */
 export const JobTransportHelpers = {
-  /** Builds a sanitized `stale` failure reply. */
-  staleFailure: _staleFailure,
-  /** Builds a sanitized `session` failure reply with status 0 or 401. */
-  sessionFailure: _sessionFailure,
-  /** Builds a sanitized `network` failure reply with status 0. */
-  networkFailure: _networkFailure,
-  /** Builds a sanitized `invalid` failure reply. */
-  invalidFailure: _invalidFailure,
   /** Creates default runtime dependencies for `JobTransport`. */
   createDefaultDeps: _createDefaultDeps,
   /** Validates reply kind, status range, and data shape against `op`. */

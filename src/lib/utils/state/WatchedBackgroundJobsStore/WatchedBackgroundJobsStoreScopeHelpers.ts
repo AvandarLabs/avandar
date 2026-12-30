@@ -1,7 +1,10 @@
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type {
+  JobScope,
+  JobSessionSnapshot,
+} from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type {
   CurrentLeaseTarget,
   MutableWatchedJob,
@@ -105,7 +108,7 @@ function _invalidateWatchSnapshot(watch: MutableWatchedJob | undefined): void {
   }
 }
 
-function _buildPublicSnapshot(options: {
+function _makePublicSnapshot(options: {
   bucket: ScopeBucket;
   watch: MutableWatchedJob;
 }): WatchedBackgroundJob {
@@ -141,41 +144,53 @@ function _pickLeaseRevision(options: {
   explicitRevision: number | undefined;
 }): number | undefined {
   const { bucketScope, explicitRevision } = options;
-  const sessionSnap = JobSession.getSnapshot();
+  const sessionSnapshot = JobSession.getSnapshot();
   if (
     JobSession.isTransitioning() ||
-    sessionSnap.state !== "ready" ||
-    sessionSnap.scope === undefined ||
-    !_isSameScope({ first: sessionSnap.scope, second: bucketScope })
+    sessionSnapshot.state !== "ready" ||
+    sessionSnapshot.scope === undefined ||
+    !_isSameScope({ first: sessionSnapshot.scope, second: bucketScope })
   ) {
     return undefined;
   }
-  const candidateRevision = explicitRevision ?? sessionSnap.revision;
+  const candidateRevision = explicitRevision ?? sessionSnapshot.revision;
   if (!JobSession.isCurrent(bucketScope, candidateRevision)) {
     return undefined;
   }
   return candidateRevision === 0 ? 0 : candidateRevision;
 }
 
-function _isScopeAllowedByLiveSession(scope: Readonly<JobScope>): boolean {
-  if (JobSession.isTransitioning()) {
-    return false;
-  }
-  const sessionSnap = JobSession.getSnapshot();
-  if (
-    sessionSnap.scope === undefined ||
-    (sessionSnap.state !== "ready" && sessionSnap.state !== "suspended")
-  ) {
-    return false;
-  }
-  return _isSameScope({ first: sessionSnap.scope, second: scope });
+function _getLiveOwnerScope(
+  options: Readonly<{
+    snapshot: JobSessionSnapshot;
+    isTransitioning: boolean;
+  }>,
+): JobScope | undefined {
+  const { snapshot, isTransitioning } = options;
+  return !isTransitioning &&
+    (snapshot.state === "ready" || snapshot.state === "suspended")
+    ? snapshot.scope
+    : undefined;
 }
 
-function _isSessionFencedOut(lease: Readonly<WatchedJobLease>): boolean {
-  const sessionSnap = JobSession.getSnapshot();
+function _isScopeAllowedByLiveSession(scope: Readonly<JobScope>): boolean {
+  const ownerScope = _getLiveOwnerScope({
+    snapshot: JobSession.getSnapshot(),
+    isTransitioning: JobSession.isTransitioning(),
+  });
+  return (
+    ownerScope !== undefined &&
+    _isSameScope({ first: ownerScope, second: scope })
+  );
+}
+
+function _isSessionFencedOut(
+  lease: Readonly<Pick<WatchedJobLease, "scope" | "revision">>,
+): boolean {
+  const sessionSnapshot = JobSession.getSnapshot();
   return (
     JobSession.isTransitioning() ||
-    sessionSnap.state !== "ready" ||
+    sessionSnapshot.state !== "ready" ||
     !JobSession.isCurrent(lease.scope, lease.revision)
   );
 }
@@ -267,7 +282,9 @@ function _getMirrorState(options: {
  * `WatchedBackgroundJobsStoreUpdaters`, `BackgroundJobProgressMirror`,
  * `BackgroundJobProgressMirrorHelpers`, `BackgroundJobReadHelpers`,
  * `BackgroundJobReadExecHelpers`, `BackgroundJobCancelHelpers`,
- * `useBackgroundJob`, and `JobProgressPanel`.
+ * `BackgroundJobsDiscoveryHelpers`, `BackgroundJobsReattacher`,
+ * `BackgroundJobWatcher`, `useBackgroundJob`, `useBackgroundJobLifecycle`, and
+ * `JobProgressPanel`.
  */
 export const WatchedBackgroundJobsStoreScopeHelpers = {
   /** Returns a frozen, canonical copy of `scope`. */
@@ -289,9 +306,13 @@ export const WatchedBackgroundJobsStoreScopeHelpers = {
   /** Clears a watch's cached frozen snapshot after mutation. */
   invalidateWatchSnapshot: _invalidateWatchSnapshot,
   /** Returns a cached frozen public snapshot for `watch`. */
-  buildPublicSnapshot: _buildPublicSnapshot,
+  makePublicSnapshot: _makePublicSnapshot,
+  /** Returns the ready or suspended owner scope unless a transition runs. */
+  getLiveOwnerScope: _getLiveOwnerScope,
   /** Reports whether `scope` matches the live ready or suspended owner. */
   isScopeAllowedByLiveSession: _isScopeAllowedByLiveSession,
+  /** Reports whether the session no longer admits work for `lease`. */
+  isSessionFencedOut: _isSessionFencedOut,
   /** Picks a fenced revision for `beginRead`, or `undefined` when fenced. */
   pickLeaseRevision: _pickLeaseRevision,
   /** Returns the active `{ bucket, watch }` when `lease` is still current. */

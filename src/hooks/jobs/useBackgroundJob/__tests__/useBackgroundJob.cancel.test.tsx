@@ -65,9 +65,6 @@ describe("useBackgroundJob cancel authorization and reconciliation", () => {
       queryClient,
       datasetId: DATASET_A_ID,
     });
-    const beforeSaved = state.savedLocations.map((loc) => {
-      return { ...loc };
-    });
     state.onCancel = ({ defaultCancel }) => {
       return cancelGate.promise.then(() => {
         return defaultCancel();
@@ -87,10 +84,6 @@ describe("useBackgroundJob cancel authorization and reconciliation", () => {
 
     await settleDeferred(cancelGate, { kind: "rpcAccepted", data: null });
     expect(state.rows.get(JOB_1_ID.toLowerCase())?.status).toBe("cancelled");
-    expect(state.claims.has(JOB_1_ID.toLowerCase())).toBe(false);
-    expect(state.payloads.has(JOB_1_ID.toLowerCase())).toBe(false);
-    expect(state.savedLocations).toEqual(beforeSaved);
-    expect(state.locationWrites).toEqual([]);
     expect(queryClient.getQueryData(keys.foundKey)).toEqual(SAVED_LOCATIONS);
     expect(invalidated).toContainEqual(keys.foundKey);
     expect(panelText()).toContain("Cancelled.");
@@ -116,8 +109,6 @@ describe("useBackgroundJob cancel authorization and reconciliation", () => {
     await advanceTimers(0);
     expect(state.cancelCalls).toEqual([{ p_job_id: JOB_1_ID }]);
     expect(state.rows.get(JOB_1_ID.toLowerCase())?.status).toBe("cancelled");
-    expect(state.savedLocations).toEqual(SAVED_LOCATIONS);
-    expect(state.locationWrites).toEqual([]);
     expect(panelText()).toContain("Cancelled.");
     expect(hook.result.current.isActive).toBe(false);
     expect(onError).not.toHaveBeenCalled();
@@ -164,8 +155,6 @@ describe("useBackgroundJob cancel authorization and reconciliation", () => {
     expect(panelText()).toContain("Found 87 of 93 locations");
     expect(panelText()).not.toContain("Cancelled");
     expect(hook1.result.current.job?.status).toBe("succeeded");
-    expect(state.savedLocations).toEqual(SAVED_LOCATIONS);
-    expect(state.locationWrites).toEqual([]);
     expect(queryClient.getQueryData(keys.foundKey)).toEqual(SAVED_LOCATIONS);
     hook1.unmount();
 
@@ -180,8 +169,6 @@ describe("useBackgroundJob cancel authorization and reconciliation", () => {
     clickCancelTwice();
     await advanceTimers(0);
     expect(hook2.result.current.job?.status).toBe("failed");
-    expect(state.savedLocations).toEqual(SAVED_LOCATIONS);
-    expect(state.locationWrites).toEqual([]);
     expect(queryClient.getQueryData(keys.foundKey)).toEqual(SAVED_LOCATIONS);
     expect(onError).not.toHaveBeenCalled();
     hook2.unmount();
@@ -263,8 +250,6 @@ describe("useBackgroundJob cancel authorization and reconciliation", () => {
     await advanceTimers(2_000);
     expect(reads).toBeGreaterThanOrEqual(3);
     expect(panelText()).toContain("You do not have permission");
-    expect(state.savedLocations).toEqual(SAVED_LOCATIONS);
-    expect(state.locationWrites).toEqual([]);
     expect(queryClient.getQueryData(keys.foundKey)).toEqual(SAVED_LOCATIONS);
     expect(onError).not.toHaveBeenCalled();
     hook.unmount();

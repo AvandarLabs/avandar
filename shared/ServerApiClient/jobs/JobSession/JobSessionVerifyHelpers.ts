@@ -1,3 +1,4 @@
+import { JobSessionLifecycleHelpers } from "$/ServerApiClient/jobs/JobSession/JobSessionLifecycleHelpers.ts";
 import { JobSessionPlatformHelpers } from "$/ServerApiClient/jobs/JobSession/JobSessionPlatformHelpers.ts";
 import type { DesktopSession } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import type {
@@ -51,15 +52,12 @@ function _makeDesktopScope(options: {
 function _failMatchingOwnerOrKeepChecking(
   context: Readonly<JobSessionVerifyContext>,
 ): void {
-  const currentScope = context.getCurrentSnapshot().scope;
-  if (
-    currentScope !== undefined &&
-    currentScope.userId === context.expectedUserId
-  ) {
-    context.commitSuspended(currentScope);
-    return;
-  }
-  context.keepChecking();
+  JobSessionLifecycleHelpers.suspendMatchingOwner({
+    currentScope: context.getCurrentSnapshot().scope,
+    expectedUserId: context.expectedUserId,
+    onSuspend: context.commitSuspended,
+    onKeepChecking: context.keepChecking,
+  });
 }
 
 async function _recoverSuspendedWebTicket(options: {
@@ -72,14 +70,15 @@ async function _recoverSuspendedWebTicket(options: {
     return;
   }
   context.beginForcedRefresh();
-  let refreshed: WebSessionRefreshResult;
-  try {
-    refreshed = await context.deps.refreshWebSession(
-      Object.freeze({ scope, revision }),
-    );
-  } catch {
-    refreshed = { kind: "failed" as const };
-  }
+  const refreshed: WebSessionRefreshResult = await (async () => {
+    try {
+      return await context.deps.refreshWebSession(
+        Object.freeze({ scope, revision }),
+      );
+    } catch {
+      return { kind: "failed" as const };
+    }
+  })();
   if (!context.isEpochCurrent()) {
     return;
   }
@@ -121,16 +120,16 @@ async function _applyWebSessionRead(options: {
   if (!context.isEpochCurrent()) {
     return;
   }
-  const suspendedSnap = context.getCurrentSnapshot();
+  const suspendedSnapshot = context.getCurrentSnapshot();
   if (
-    suspendedSnap.scope?.platform === "web" &&
+    suspendedSnapshot.scope?.platform === "web" &&
     context.canForceRefresh() &&
     context.deps.isOnline()
   ) {
     await _recoverSuspendedWebTicket({
       context,
-      scope: suspendedSnap.scope,
-      revision: suspendedSnap.revision,
+      scope: suspendedSnapshot.scope,
+      revision: suspendedSnapshot.revision,
     });
   }
 }
@@ -138,17 +137,17 @@ async function _applyWebSessionRead(options: {
 async function _verifyWebSession(
   context: Readonly<JobSessionVerifyContext>,
 ): Promise<void> {
-  const snap = context.getCurrentSnapshot();
+  const snapshot = context.getCurrentSnapshot();
   if (
-    snap.state === "suspended" &&
-    snap.scope?.platform === "web" &&
-    snap.scope.userId === context.expectedUserId &&
+    snapshot.state === "suspended" &&
+    snapshot.scope?.platform === "web" &&
+    snapshot.scope.userId === context.expectedUserId &&
     context.requiresForcedRefresh()
   ) {
     await _recoverSuspendedWebTicket({
       context,
-      scope: snap.scope,
-      revision: snap.revision,
+      scope: snapshot.scope,
+      revision: snapshot.revision,
     });
     return;
   }
@@ -194,11 +193,11 @@ async function _recoverDesktopOwner(options: {
   scope: DesktopJobScope;
 }): Promise<void> {
   const { context, scope } = options;
-  const snap = context.getCurrentSnapshot();
+  const snapshot = context.getCurrentSnapshot();
   const alreadySuspended =
-    snap.state === "suspended" &&
-    snap.scope !== undefined &&
-    JobSessionPlatformHelpers.isSameScope(snap.scope, scope);
+    snapshot.state === "suspended" &&
+    snapshot.scope !== undefined &&
+    JobSessionPlatformHelpers.isSameScope(snapshot.scope, scope);
   if (!alreadySuspended) {
     context.commitSuspended(scope);
     if (!context.isEpochCurrent() || !context.canForceRefresh()) {
@@ -227,16 +226,6 @@ async function _recoverDesktopOwner(options: {
   _applyRecoveredDesktopSession({ context, scope, recovered });
 }
 
-function _needsDesktopRecovery(options: {
-  context: Readonly<JobSessionVerifyContext>;
-  inspected: Extract<DesktopSession, { kind: "session" }>;
-}): boolean {
-  const { context, inspected } = options;
-  return (
-    inspected.mode !== "online" || inspected.expiresAt <= context.deps.now()
-  );
-}
-
 async function _applyInspectedDesktopSession(options: {
   context: Readonly<JobSessionVerifyContext>;
   inspected: DesktopSession;
@@ -259,7 +248,8 @@ async function _applyInspectedDesktopSession(options: {
     mainGeneration: inspected.owner.generation,
   });
   if (
-    !_needsDesktopRecovery({ context, inspected }) &&
+    inspected.mode === "online" &&
+    inspected.expiresAt > context.deps.now() &&
     context.deps.isOnline()
   ) {
     context.commitReady(scope);
@@ -295,11 +285,11 @@ async function _verifyDesktopSession(
 
 /**
  * Platform-specific session verification and guarded forced-refresh routines
- * called by `JobSession` after platform readiness is confirmed.
+ * called by `JobSessionStateHelpers` after platform readiness is confirmed.
  */
 export const JobSessionVerifyHelpers = {
-  /** Verifies or recovers an authenticated web session for `JobSession`. */
+  /** Verifies or recovers an authenticated web session for the owner check. */
   verifyWebSession: _verifyWebSession,
-  /** Verifies or recovers a Bun-main desktop session for `JobSession`. */
+  /** Verifies or recovers a Bun-main desktop session for the owner check. */
   verifyDesktopSession: _verifyDesktopSession,
 };

@@ -1,3 +1,4 @@
+import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { BACKGROUND_JOB_ROW_COLUMNS } from "$/platform/ipc/contracts/BackgroundJobRowHelpers.ts";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 
@@ -44,18 +45,6 @@ type SendAttemptOptions = {
   headers: Readonly<Record<string, string>>;
   body?: string;
 };
-
-function _staleFailure(): JobReply {
-  return { kind: "failure", reason: "stale", status: 0, data: null };
-}
-
-function _invalidFailure(status = 0): JobReply {
-  return { kind: "failure", reason: "invalid", status, data: null };
-}
-
-function _networkFailure(): JobReply {
-  return { kind: "failure", reason: "network", status: 0, data: null };
-}
 
 function _safeHttpStatus(status: number): number {
   return Number.isInteger(status) && status >= 100 && status <= 599
@@ -135,10 +124,10 @@ async function _sendAttempt(
 ): Promise<JobAttemptOutcome> {
   const { transport, url, method, headers, body } = options;
   if (!transport.isCurrent()) {
-    return { kind: "failure", reply: _staleFailure() };
+    return { kind: "failure", reply: BackgroundJobFailureReplies.stale() };
   }
   if (transport.signal?.aborted) {
-    return { kind: "failure", reply: _networkFailure() };
+    return { kind: "failure", reply: BackgroundJobFailureReplies.network() };
   }
   const attempt = _createAttemptSignal(transport.signal);
   try {
@@ -154,7 +143,7 @@ async function _sendAttempt(
     if (!transport.isCurrent()) {
       _cancelUnusedBody(response);
       attempt.cleanup();
-      return { kind: "failure", reply: _staleFailure() };
+      return { kind: "failure", reply: BackgroundJobFailureReplies.stale() };
     }
     return {
       kind: "response",
@@ -168,7 +157,9 @@ async function _sendAttempt(
     attempt.cleanup();
     return {
       kind: "failure",
-      reply: transport.isCurrent() ? _networkFailure() : _staleFailure(),
+      reply: transport.isCurrent()
+        ? BackgroundJobFailureReplies.network()
+        : BackgroundJobFailureReplies.stale(),
     };
   }
 }
@@ -206,19 +197,23 @@ function _parseTimestampNanos(iso: string): bigint | undefined {
 
 function _isStrictlyAfterCursor(
   options: Readonly<{
-    previous: Readonly<JobPageCursor>;
-    next: Readonly<JobPageCursor>;
+    previousCursor: Readonly<JobPageCursor>;
+    nextCursor: Readonly<JobPageCursor>;
   }>,
 ): boolean {
-  const prevNanos = _parseTimestampNanos(options.previous.createdAt);
-  const nextNanos = _parseTimestampNanos(options.next.createdAt);
-  if (prevNanos === undefined || nextNanos === undefined) {
+  const { previousCursor, nextCursor } = options;
+  const previousCreatedAtNanos = _parseTimestampNanos(previousCursor.createdAt);
+  const nextCreatedAtNanos = _parseTimestampNanos(nextCursor.createdAt);
+  if (
+    previousCreatedAtNanos === undefined ||
+    nextCreatedAtNanos === undefined
+  ) {
     return false;
   }
-  if (nextNanos !== prevNanos) {
-    return nextNanos > prevNanos;
+  if (nextCreatedAtNanos !== previousCreatedAtNanos) {
+    return nextCreatedAtNanos > previousCreatedAtNanos;
   }
-  return options.next.id.toLowerCase() > options.previous.id.toLowerCase();
+  return nextCursor.id.toLowerCase() > previousCursor.id.toLowerCase();
 }
 
 function _buildReadHeaders(
@@ -229,6 +224,12 @@ function _buildReadHeaders(
     Authorization: `Bearer ${transport.accessToken}`,
     Accept: "application/json",
   };
+}
+
+function _makeUnexpectedStatusReply(status: number): JobReply {
+  return _isHttpErrorStatus(status)
+    ? { kind: "failure", reason: "http", status, data: null }
+    : BackgroundJobFailureReplies.invalid(_safeHttpStatus(status));
 }
 
 async function _readJsonArray(
@@ -243,30 +244,26 @@ async function _readJsonArray(
     const status = response.status;
     if (status !== 200) {
       _cancelUnusedBody(response);
-      if (_isHttpErrorStatus(status)) {
-        return {
-          ok: false,
-          reply: { kind: "failure", reason: "http", status, data: null },
-        };
-      }
-      return { ok: false, reply: _invalidFailure(_safeHttpStatus(status)) };
+      return { ok: false, reply: _makeUnexpectedStatusReply(status) };
     }
     const parsed: unknown = await response.json();
     if (!transport.isCurrent()) {
-      return { ok: false, reply: _staleFailure() };
+      return { ok: false, reply: BackgroundJobFailureReplies.stale() };
     }
     if (!Array.isArray(parsed)) {
-      return { ok: false, reply: _invalidFailure(200) };
+      return { ok: false, reply: BackgroundJobFailureReplies.invalid(200) };
     }
     return { ok: true, items: parsed };
   } catch {
     _cancelUnusedBody(response);
     if (!transport.isCurrent()) {
-      return { ok: false, reply: _staleFailure() };
+      return { ok: false, reply: BackgroundJobFailureReplies.stale() };
     }
     return {
       ok: false,
-      reply: attempt.aborted() ? _networkFailure() : _invalidFailure(200),
+      reply: attempt.aborted()
+        ? BackgroundJobFailureReplies.network()
+        : BackgroundJobFailureReplies.invalid(200),
     };
   } finally {
     attempt.cleanup();
@@ -284,10 +281,6 @@ export const JobHttpTransportHelpers = {
   UNFINISHED_PAGE_SIZE,
   /** Maximum pages traversed before rejecting an unbounded unfinished read. */
   MAX_UNFINISHED_PAGES,
-  /** Builds a sanitized `stale` failure reply. */
-  staleFailure: _staleFailure,
-  /** Builds a sanitized `invalid` failure reply. */
-  invalidFailure: _invalidFailure,
   /** Returns `status` when it is an integer HTTP code, otherwise `0`. */
   safeHttpStatus: _safeHttpStatus,
   /** Returns whether `status` is an integer 4xx/5xx HTTP error status. */
@@ -299,7 +292,8 @@ export const JobHttpTransportHelpers = {
   /** Sends one bounded, no-cookie, no-redirect, no-cache HTTP attempt. */
   sendAttempt: _sendAttempt,
   /**
-   * Returns whether `next` strictly follows `previous` in `(created_at, id)`.
+   * Returns whether `nextCursor` strictly follows `previousCursor` in
+   * `(created_at, id)`.
    */
   isStrictlyAfterCursor: _isStrictlyAfterCursor,
   /** Builds fixed JSON read headers with apikey and bearer token. */

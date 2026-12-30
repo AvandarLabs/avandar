@@ -1,8 +1,11 @@
+import { match } from "ts-pattern";
+import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
 import { JobTransportDesktopHelpers } from "$/ServerApiClient/jobs/JobTransport/JobTransportDesktopHelpers.ts";
 import { JobTransportHelpers } from "$/ServerApiClient/jobs/JobTransport/JobTransportHelpers.ts";
 import { JobTransportWebHelpers } from "$/ServerApiClient/jobs/JobTransport/JobTransportWebHelpers.ts";
+import { JobUnavailableError } from "$/ServerApiClient/JobUnavailableError.ts";
 import { JobWakeError } from "$/ServerApiClient/JobWakeError.ts";
 import { SessionExpiredError } from "$/ServerApiClient/ServerApiSessionRefresher.ts";
 import type {
@@ -15,30 +18,6 @@ import type { JobTransportDeps } from "$/ServerApiClient/jobs/JobTransport/JobTr
 
 export type { JobTransportDeps } from "$/ServerApiClient/jobs/JobTransport/JobTransportHelpers.ts";
 
-/** Categorized reason why a background job request was not admitted. */
-export type JobUnavailableReason = "stale" | "unavailable";
-
-/**
- * Thrown when a background job wake call cannot be admitted or published
- * because the captured session ticket is stale, unavailable, offline, or
- * missing the desktop bridge. Carries no HTTP `status` so callers never
- * confuse rejected admission with a fabricated HTTP 503.
- */
-export class JobUnavailableError extends Error {
-  /** Distinguishes superseded tickets (`stale`) from unavailable sessions. */
-  readonly reason: JobUnavailableReason;
-
-  constructor(reason: JobUnavailableReason) {
-    super(
-      reason === "stale"
-        ? "Session is no longer current."
-        : "Session is unavailable.",
-    );
-    this.name = "JobUnavailableError";
-    this.reason = reason;
-  }
-}
-
 let deps: JobTransportDeps = JobTransportHelpers.createDefaultDeps();
 
 function _checkPrePlatformFence(options: {
@@ -50,17 +29,17 @@ function _checkPrePlatformFence(options: {
     !JobSession.isCurrent(ticket.scope, ticket.revision) ||
     (ticket.scope.platform === "desktop") !== deps.isDesktopHost()
   ) {
-    return JobTransportHelpers.staleFailure();
+    return BackgroundJobFailureReplies.stale();
   }
   if (JobSession.getSnapshot().state !== "ready") {
-    return JobTransportHelpers.sessionFailure(0);
+    return BackgroundJobFailureReplies.session(0);
   }
   if (signal?.aborted) {
-    return JobTransportHelpers.networkFailure();
+    return BackgroundJobFailureReplies.network();
   }
   if (!deps.isOnline()) {
     JobSession.suspend(ticket);
-    return JobTransportHelpers.sessionFailure(0);
+    return BackgroundJobFailureReplies.session(0);
   }
   return undefined;
 }
@@ -74,13 +53,13 @@ function _classifyPlatformWaitError(options: {
     !JobSession.isCurrent(ticket.scope, ticket.revision) ||
     (ticket.scope.platform === "desktop") !== deps.isDesktopHost()
   ) {
-    return JobTransportHelpers.staleFailure();
+    return BackgroundJobFailureReplies.stale();
   }
   if (signal?.aborted) {
-    return JobTransportHelpers.networkFailure();
+    return BackgroundJobFailureReplies.network();
   }
   JobSession.suspend(ticket);
-  return JobTransportHelpers.sessionFailure(0);
+  return BackgroundJobFailureReplies.session(0);
 }
 
 async function _executeValidated(options: {
@@ -100,7 +79,7 @@ async function _executeValidated(options: {
     return _classifyPlatformWaitError({ ticket, signal });
   }
   if (platform !== ticket.scope.platform) {
-    return JobTransportHelpers.staleFailure();
+    return BackgroundJobFailureReplies.stale();
   }
   const postFence = _checkPrePlatformFence({ ticket, signal });
   if (postFence !== undefined) {
@@ -123,18 +102,45 @@ async function _execute(
 ): Promise<JobReply> {
   const parsedOp = BackgroundJobWire.parseJobOp(op);
   if (parsedOp === undefined) {
-    return JobTransportHelpers.invalidFailure(0);
+    return BackgroundJobFailureReplies.invalid(0);
   }
   try {
     return await _executeValidated({ op: parsedOp, ticket, signal });
   } catch {
     if (!JobSession.isCurrent(ticket.scope, ticket.revision)) {
-      return JobTransportHelpers.staleFailure();
+      return BackgroundJobFailureReplies.stale();
     }
     return signal?.aborted
-      ? JobTransportHelpers.networkFailure()
-      : JobTransportHelpers.invalidFailure(0);
+      ? BackgroundJobFailureReplies.network()
+      : BackgroundJobFailureReplies.invalid(0);
   }
+}
+
+function _throwWakeFailure(
+  failure: Readonly<Extract<JobReply, { kind: "failure" }>>,
+): never {
+  const { reason, status } = failure;
+  return match(reason)
+    .with("stale", () => {
+      throw new JobUnavailableError("stale");
+    })
+    .with("session", () => {
+      throw status === 401
+        ? new SessionExpiredError("jobs/wake")
+        : new JobUnavailableError("unavailable");
+    })
+    .with("http", () => {
+      throw status === 401
+        ? new SessionExpiredError("jobs/wake")
+        : new JobWakeError(status);
+    })
+    .with("network", () => {
+      throw new JobWakeError(0);
+    })
+    .with("cancel_not_allowed", "invalid", () => {
+      throw new JobWakeError(status);
+    })
+    .exhaustive();
 }
 
 function _mapWakeReply(reply: Readonly<JobReply>): null {
@@ -142,22 +148,7 @@ function _mapWakeReply(reply: Readonly<JobReply>): null {
     return null;
   }
   if (reply.kind === "failure") {
-    if (reply.reason === "stale") {
-      throw new JobUnavailableError("stale");
-    }
-    if (reply.reason === "session") {
-      if (reply.status === 401) {
-        throw new SessionExpiredError("jobs/wake");
-      }
-      throw new JobUnavailableError("unavailable");
-    }
-    if (reply.reason === "http" && reply.status === 401) {
-      throw new SessionExpiredError("jobs/wake");
-    }
-    if (reply.reason === "network") {
-      throw new JobWakeError(0);
-    }
-    throw new JobWakeError(reply.status);
+    return _throwWakeFailure(reply);
   }
   throw new JobWakeError(0);
 }

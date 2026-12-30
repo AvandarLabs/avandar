@@ -287,7 +287,7 @@ describe("useAuth races and lifecycle", () => {
     expect(JobSession.isCurrent(before.scope!, before.revision)).toBe(false);
   });
 
-  it("keeps redirect UX, unmounts cleanly, and keeps one StrictMode sub", async () => {
+  it("navigates to the redirect target after sign-in with one StrictMode subscription", async () => {
     const controllable = _installProvider({
       getSession: async () => {
         return undefined;

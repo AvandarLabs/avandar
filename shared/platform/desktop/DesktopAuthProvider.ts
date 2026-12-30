@@ -43,16 +43,16 @@ function _beginDesktopAuthOp(): {
   };
 }
 
-type DesktopAuthIpcOptions<TRequest, TResponse> = Readonly<{
+type DesktopAuthIpcOptions<TRequest, TResponse> = {
   contract: Readonly<IpcContract<TRequest, TResponse>>;
   request: Readonly<TRequest>;
   timeoutMs: number;
   signal?: AbortSignal;
   opSequence?: number;
-}>;
+};
 
 async function _callDesktopAuthIpc<TRequest, TResponse>(
-  options: DesktopAuthIpcOptions<TRequest, TResponse>,
+  options: Readonly<DesktopAuthIpcOptions<TRequest, TResponse>>,
 ): Promise<TResponse> {
   const { contract, request, timeoutMs, signal, opSequence } = options;
   const platform = await waitForPlatform(signal);

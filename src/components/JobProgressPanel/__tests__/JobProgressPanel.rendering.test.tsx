@@ -6,7 +6,7 @@ import { setupI18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { cleanup, fireEvent } from "@testing-library/react";
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { JOB_TYPE_TITLES } from "@/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText";
 import { messages as enMessages } from "@/i18n/locales/en/messages";
@@ -23,13 +23,21 @@ import {
 } from "./JobProgressPanel.fixtures";
 
 describe("JobProgressPanel rendering", () => {
-  afterEach(() => {
-    cleanup();
+  const resetStores = () => {
     WatchedBackgroundJobsStore.__resetForTests();
     JobSession.__resetForTests();
     JobProgressStore.getAllJobs().forEach(({ id }) => {
       JobProgressStore.finishJob(id);
     });
+  };
+
+  beforeEach(() => {
+    resetStores();
+  });
+
+  afterEach(() => {
+    cleanup();
+    resetStores();
   });
 
   it("shows a job started after mount, its progress, and hides it once finished", () => {
@@ -274,13 +282,9 @@ describe("JobProgressPanel rendering", () => {
     expect(JobProgressStore.getJob(jobId)).toBeUndefined();
   });
 
-  it("renders indeterminate bar for zero total and bounded percent for out-of-range totals", async () => {
+  it("shows a full progress bar for a zero total", async () => {
     const scope = await activateWebJobSession();
-    const zeroTotalId = putRunningBackgroundEntry({
-      scope,
-      current: 0,
-      total: 0,
-    });
+    putRunningBackgroundEntry({ scope, current: 0, total: 0 });
 
     renderJobProgressPanel();
 
@@ -288,23 +292,13 @@ describe("JobProgressPanel rendering", () => {
       "aria-valuenow",
       "100",
     );
+  });
 
-    act(() => {
-      JobProgressStore.putBackgroundJob(zeroTotalId, {
-        status: "determinate",
-        label: "Finding locations",
-        current: 15,
-        total: 10,
-        background: {
-          scope,
-          jobId: REMOTE_JOB_ID,
-          copy: {
-            jobType: "geocode_dataset",
-            phase: { kind: "running", current: 15, total: 10 },
-          },
-        },
-      });
-    });
+  it("caps the progress percent at 100 when current exceeds total", async () => {
+    const scope = await activateWebJobSession();
+    putRunningBackgroundEntry({ scope, current: 15, total: 10 });
+
+    renderJobProgressPanel();
 
     expect(screen.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",

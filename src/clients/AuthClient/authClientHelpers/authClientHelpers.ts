@@ -2,12 +2,8 @@ import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { isDesktopHost } from "$/platform/waitForPlatform/waitForPlatform";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
-import { readFencedWebSessionForAuth } from "./authWebReadHelpers";
-import {
-  clearDirtyWebSession,
-  signInWebSdk,
-  signOutWebSdk,
-} from "./authWebReconcileHelpers";
+import { AuthWebReconcileHelpers } from "./AuthWebReconcileHelpers";
+import { readFencedWebSessionForAuth } from "./readFencedWebSessionForAuth";
 import type { Session as PlatformSession } from "$/platform/types/AuthProvider.types";
 import type {
   AuthClientState,
@@ -99,15 +95,7 @@ async function _readRawSessionForAuth(): Promise<AuthSessionReadResult> {
       return { kind: "unavailable" };
     }
   }
-  try {
-    const { data, error } = await AvaSupabase.db().auth.getSession();
-    if (error) {
-      return { kind: "unavailable" };
-    }
-    return { kind: "known", session: data.session ?? undefined };
-  } catch {
-    return { kind: "unavailable" };
-  }
+  return AuthWebReconcileHelpers.readLiveWebSession();
 }
 
 async function _reprobeAfterFailedTransition(options: {
@@ -120,7 +108,10 @@ async function _reprobeAfterFailedTransition(options: {
     return;
   }
   if (!isDesktopHost() && state.supersededWebSignInDirty) {
-    const cleared = await clearDirtyWebSession({ state, transitionSequence });
+    const cleared = await AuthWebReconcileHelpers.clearDirtyWebSession({
+      state,
+      transitionSequence,
+    });
     if (state.transitionSequence !== transitionSequence) {
       return;
     }
@@ -151,7 +142,10 @@ async function _recoverFailedTransition(options: {
     return;
   }
   if (!isDesktopHost() && state.supersededWebSignInDirty) {
-    await clearDirtyWebSession({ state, transitionSequence });
+    await AuthWebReconcileHelpers.clearDirtyWebSession({
+      state,
+      transitionSequence,
+    });
   }
   if (state.transitionSequence === transitionSequence) {
     void _reprobeAfterFailedTransition({ state, transitionSequence });
@@ -299,7 +293,7 @@ export async function signInWithPassword(
   try {
     return isDesktopHost()
       ? await _signInDesktop({ email, password, state, transitionSequence })
-      : await signInWebSdk({
+      : await AuthWebReconcileHelpers.signInWebSdk({
           email,
           password,
           captchaToken,
@@ -353,7 +347,10 @@ export async function signOutUser(state: AuthClientState): Promise<void> {
     if (isDesktopHost()) {
       await PlatformRegistry.getImpls().authProvider.signOut();
     } else {
-      await signOutWebSdk({ state, transitionSequence });
+      await AuthWebReconcileHelpers.signOutWebSdk({
+        state,
+        transitionSequence,
+      });
     }
     if (state.transitionSequence === transitionSequence) {
       JobSession.observe("SIGNED_OUT", undefined);

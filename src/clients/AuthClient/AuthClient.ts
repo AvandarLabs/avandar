@@ -80,8 +80,15 @@ type AuthChangeCallback = (
   session: Session | null,
 ) => void;
 
+type AuthEntries = Set<{ callback: AuthChangeCallback }>;
+
+type AuthSubscriptionFactory = {
+  subscribe: (callback: AuthChangeCallback) => Subscription;
+  emit: (event: AuthChangeEvent, session: Session | null) => void;
+};
+
 type DesktopSubscriptionState = {
-  entries: Set<{ callback: AuthChangeCallback }>;
+  entries: AuthEntries;
   unsub: (() => void) | undefined;
   attachedProvider: AuthProvider | undefined;
   nextSubId: number;
@@ -95,15 +102,45 @@ function _readRegisteredAuthProvider(): AuthProvider | undefined {
   }
 }
 
-function _emitDesktopAuthEvent(options: {
-  subState: DesktopSubscriptionState;
-  event: AuthChangeEvent;
-  session: Session | null;
-}): void {
-  const { subState, event, session } = options;
-  Array.from(subState.entries).forEach((entry) => {
+function _emitAuthEvent(
+  options: Readonly<{
+    entries: AuthEntries;
+    event: AuthChangeEvent;
+    session: Session | null;
+  }>,
+): void {
+  const { entries, event, session } = options;
+  Array.from(entries).forEach((entry) => {
     entry.callback(event, session);
   });
+}
+
+function _addEntrySubscription(
+  options: Readonly<{
+    subId: string;
+    callback: AuthChangeCallback;
+    entries: AuthEntries;
+    onLastUnsubscribe: () => void;
+  }>,
+): Subscription {
+  const { subId, callback, entries, onLastUnsubscribe } = options;
+  const entry = { callback };
+  entries.add(entry);
+  let active = true;
+  return {
+    id: subId,
+    callback,
+    unsubscribe: () => {
+      if (!active) {
+        return;
+      }
+      active = false;
+      entries.delete(entry);
+      if (entries.size === 0) {
+        onLastUnsubscribe();
+      }
+    },
+  };
 }
 
 function _unlinkDesktopProvider(subState: DesktopSubscriptionState): void {
@@ -130,14 +167,15 @@ function _ensureDesktopProviderAttached(options: {
         : platformSessionToSupabaseSession(platformSession);
     const event: AuthChangeEvent =
       platformSession === undefined ? "SIGNED_OUT" : "SIGNED_IN";
-    _emitDesktopAuthEvent({ subState, event, session: supabaseSession });
+    _emitAuthEvent({
+      entries: subState.entries,
+      event,
+      session: supabaseSession,
+    });
   });
 }
 
-function _createDesktopAuthSubscriptionFactory(): {
-  subscribe: (callback: AuthChangeCallback) => Subscription;
-  emit: (event: AuthChangeEvent, session: Session | null) => void;
-} {
+function _createDesktopAuthSubscriptionFactory(): AuthSubscriptionFactory {
   const subState: DesktopSubscriptionState = {
     entries: new Set(),
     unsub: undefined,
@@ -153,29 +191,20 @@ function _createDesktopAuthSubscriptionFactory(): {
       return { id: subId, callback, unsubscribe: () => {} };
     }
     _ensureDesktopProviderAttached({ subState, provider });
-    const entry = { callback };
-    subState.entries.add(entry);
-    let active = true;
-    return {
-      id: subId,
+    return _addEntrySubscription({
+      subId,
       callback,
-      unsubscribe: () => {
-        if (!active) {
-          return;
-        }
-        active = false;
-        subState.entries.delete(entry);
-        if (subState.entries.size === 0) {
-          _unlinkDesktopProvider(subState);
-        }
+      entries: subState.entries,
+      onLastUnsubscribe: () => {
+        _unlinkDesktopProvider(subState);
       },
-    };
+    });
   };
 
   return {
     subscribe,
     emit: (event, session) => {
-      _emitDesktopAuthEvent({ subState, event, session });
+      _emitAuthEvent({ entries: subState.entries, event, session });
     },
   };
 }
@@ -195,25 +224,14 @@ function _registerSessionExpiredHandler(): void {
 }
 
 type WebSubscriptionState = {
-  entries: Set<{ callback: AuthChangeCallback }>;
+  entries: AuthEntries;
   unsub: (() => void) | undefined;
   nextSubId: number;
 };
 
-function _emitWebAuthEvent(options: {
-  entries: Set<{ callback: AuthChangeCallback }>;
-  event: AuthChangeEvent;
-  session: Session | null;
-}): void {
-  const { entries, event, session } = options;
-  Array.from(entries).forEach((entry) => {
-    entry.callback(event, session);
-  });
-}
-
 function _onRawWebAuthEvent(options: {
   state: AuthClientState;
-  entries: Set<{ callback: AuthChangeCallback }>;
+  entries: AuthEntries;
   event: AuthChangeEvent;
   session: Session | null;
 }): void {
@@ -226,7 +244,7 @@ function _onRawWebAuthEvent(options: {
     state.transitionSequence = sequence;
     state.winningWebTarget = { sequence, kind: "signedOut" };
     state.supersededWebSignInDirty = false;
-    _emitWebAuthEvent({ entries, event: "SIGNED_OUT", session: null });
+    _emitAuthEvent({ entries, event: "SIGNED_OUT", session: null });
     return;
   }
   if (
@@ -236,11 +254,13 @@ function _onRawWebAuthEvent(options: {
     return;
   }
   if (session !== null) {
-    const sequence = state.transitionSequence ?? 0;
-    state.transitionSequence = sequence;
-    state.winningWebTarget = { sequence, kind: "session", session };
+    state.winningWebTarget = {
+      sequence: state.transitionSequence ?? 0,
+      kind: "session",
+      session,
+    };
   }
-  _emitWebAuthEvent({ entries, event, session });
+  _emitAuthEvent({ entries, event, session });
 }
 
 function _ensureWebSubscriptionAttached(options: {
@@ -261,10 +281,9 @@ function _ensureWebSubscriptionAttached(options: {
   };
 }
 
-function _createWebAuthSubscriptionFactory(state: AuthClientState): {
-  subscribe: (callback: AuthChangeCallback) => Subscription;
-  emit: (event: AuthChangeEvent, session: Session | null) => void;
-} {
+function _createWebAuthSubscriptionFactory(
+  state: AuthClientState,
+): AuthSubscriptionFactory {
   const subState: WebSubscriptionState = {
     entries: new Set(),
     unsub: undefined,
@@ -275,31 +294,22 @@ function _createWebAuthSubscriptionFactory(state: AuthClientState): {
     const subId = `web-${subState.nextSubId}`;
     subState.nextSubId += 1;
     _ensureWebSubscriptionAttached({ subState, state });
-    const entry = { callback };
-    subState.entries.add(entry);
-    let active = true;
-    return {
-      id: subId,
+    return _addEntrySubscription({
+      subId,
       callback,
-      unsubscribe: () => {
-        if (!active) {
-          return;
-        }
-        active = false;
-        subState.entries.delete(entry);
-        if (subState.entries.size === 0) {
-          const currentUnsub = subState.unsub;
-          subState.unsub = undefined;
-          currentUnsub?.();
-        }
+      entries: subState.entries,
+      onLastUnsubscribe: () => {
+        const currentUnsub = subState.unsub;
+        subState.unsub = undefined;
+        currentUnsub?.();
       },
-    };
+    });
   };
 
   return {
     subscribe,
     emit: (event, session) => {
-      _emitWebAuthEvent({ entries: subState.entries, event, session });
+      _emitAuthEvent({ entries: subState.entries, event, session });
     },
   };
 }
@@ -311,7 +321,6 @@ function _createInitialAuthState(
     isManuallySignedOut: false,
     transitionSequence: 0,
     activeTransitionCount: 0,
-    activeSignInCount: 0,
     activeSignOutCount: 0,
     reconcilingCount: 0,
     onDesktopSessionSync,

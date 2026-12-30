@@ -1,5 +1,6 @@
 import { AuthSessionHelpers } from "./AuthSessionHelpers";
 import type { AuthContracts } from "../../../../../shared/platform/ipc/contracts/AuthContracts";
+import type { Session } from "../../../../../shared/platform/types/AuthProvider.types";
 import type {
   AuthTransportContext,
   KeychainQueueState,
@@ -9,13 +10,13 @@ import type {
 /**
  * Mutable desktop auth state updated when a session commits, restores, or
  * transitions between generations. Shared by `registerAuthHandlers`,
- * `AuthSessionCommitHelpers`, `AuthSessionRefreshHelpers`, and
- * `registerServerApiHandlers`.
+ * `AuthSessionCommitHelpers`, `AuthSessionRefreshHelpers`,
+ * `registerServerApiHandlers`, and `BackgroundJobAuthHelpers`.
  */
 export type MutableAuthState = {
   accessToken: { token: string; expiresAt: number } | null;
   user: { id: string; email: string } | null;
-  mode: "online" | "offline-cached" | null;
+  mode: Session["mode"] | undefined;
   generation: number;
 };
 

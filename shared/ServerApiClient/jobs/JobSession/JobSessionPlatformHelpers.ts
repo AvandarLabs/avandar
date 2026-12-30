@@ -2,6 +2,7 @@ import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { callIpc, isIpcBridgeAvailable } from "$/platform/ipc/client.ts";
 import { BackgroundJobContracts } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import { isDesktop } from "$/platform/isDesktop.ts";
+import { isNavigatorOnline } from "$/platform/isNavigatorOnline.ts";
 import {
   isDesktopHost,
   waitForPlatform,
@@ -21,18 +22,20 @@ import type {
 const DESKTOP_INSPECT_IPC_TIMEOUT_MS = 15_000;
 const DESKTOP_RECOVER_IPC_TIMEOUT_MS = 120_000;
 
-function _isSameScope(a: Readonly<JobScope>, b: Readonly<JobScope>): boolean {
+function _isSameScope(
+  leftScope: Readonly<JobScope>,
+  rightScope: Readonly<JobScope>,
+): boolean {
   if (
-    a.platform !== b.platform ||
-    a.userId !== b.userId ||
-    a.generation !== b.generation
+    leftScope.platform !== rightScope.platform ||
+    leftScope.userId !== rightScope.userId ||
+    leftScope.generation !== rightScope.generation
   ) {
     return false;
   }
-  if (a.platform === "desktop" && b.platform === "desktop") {
-    return a.mainGeneration === b.mainGeneration;
-  }
-  return true;
+  return leftScope.platform === "desktop" && rightScope.platform === "desktop"
+    ? leftScope.mainGeneration === rightScope.mainGeneration
+    : true;
 }
 
 function _normalizeUserId(userId: string | undefined): string | undefined {
@@ -43,31 +46,20 @@ function _normalizeUserId(userId: string | undefined): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function _defaultIsOnline(): boolean {
-  const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
-  return nav?.onLine !== false;
-}
-
 function _defaultEventTarget(): EventTarget | undefined {
-  const win = (globalThis as { window?: EventTarget }).window;
-  if (
-    win !== undefined &&
-    typeof win.addEventListener === "function" &&
-    typeof win.removeEventListener === "function"
-  ) {
-    return win;
-  }
-  return undefined;
+  const hostWindow = (globalThis as { window?: EventTarget }).window;
+  return hostWindow !== undefined &&
+    typeof hostWindow.addEventListener === "function" &&
+    typeof hostWindow.removeEventListener === "function"
+    ? hostWindow
+    : undefined;
 }
 
 function _extractWebExpiryMs(expiresAtSeconds: number | undefined): number {
-  if (
-    typeof expiresAtSeconds !== "number" ||
-    !Number.isFinite(expiresAtSeconds)
-  ) {
-    return 0;
-  }
-  return expiresAtSeconds * 1000;
+  return typeof expiresAtSeconds === "number" &&
+    Number.isFinite(expiresAtSeconds)
+    ? expiresAtSeconds * 1000
+    : 0;
 }
 
 function _parseWebSessionRecord(session: unknown): WebSessionReadResult {
@@ -176,14 +168,16 @@ async function _defaultCallDesktopSession(
   }
 }
 
-function _createDefaultJobSessionDeps(options: {
-  isCurrent: (scope: Readonly<JobScope>, revision: number) => boolean;
-}): JobSessionDeps {
+function _createDefaultJobSessionDeps(
+  options: Readonly<{
+    isCurrent: (scope: Readonly<JobScope>, revision: number) => boolean;
+  }>,
+): JobSessionDeps {
   return {
     now: () => {
       return Date.now();
     },
-    isOnline: _defaultIsOnline,
+    isOnline: isNavigatorOnline,
     eventTarget: _defaultEventTarget(),
     waitForPlatform: (signal) => {
       return waitForPlatform(signal);
@@ -210,7 +204,8 @@ function _createDefaultJobSessionDeps(options: {
 
 /**
  * Low-level scope comparisons, lazy web auth readers, and bounded desktop
- * session IPC helpers used by `JobSession` and `JobSessionVerifyHelpers`.
+ * session IPC helpers used by `JobSession`, `JobSessionStateHelpers`,
+ * `JobSessionCommitHelpers`, and `JobSessionVerifyHelpers`.
  */
 export const JobSessionPlatformHelpers = {
   /** Compares two scopes by platform, user ID, and generation fields. */

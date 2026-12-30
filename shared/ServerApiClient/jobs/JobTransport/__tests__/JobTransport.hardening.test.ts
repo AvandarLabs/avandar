@@ -18,10 +18,8 @@ import {
   readReadyTicket,
   USER_A_ID,
 } from "$/ServerApiClient/jobs/JobTransport/__tests__/JobTransport.fixtures.ts";
-import {
-  JobTransport,
-  JobUnavailableError,
-} from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
+import { JobTransport } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
+import { JobUnavailableError } from "$/ServerApiClient/JobUnavailableError.ts";
 import { ServerApiSessionRefresher } from "$/ServerApiClient/ServerApiSessionRefresher.ts";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import type { Session } from "@supabase/supabase-js";
@@ -152,7 +150,7 @@ describe("JobTransport and refresher hardening regressions", () => {
     expect(fakeAuth.refreshSession).toHaveBeenCalledTimes(1);
   });
 
-  it("suspends without leaking errors on malformed auth replies", async () => {
+  it("suspends the session on malformed auth replies", async () => {
     const sessionRef = { current: null as Session | null };
     const fetchImpl = vi
       .fn<typeof fetch>()
@@ -273,7 +271,7 @@ describe("JobTransport and refresher hardening regressions", () => {
     });
   });
 
-  it("enforces desktop offline/401 suspension and byId UUID case", async () => {
+  it("suspends the session when the desktop goes offline during a wake", async () => {
     let online = true;
     const ipcGate = makeDeferred<JobReply>();
     configureDesktopTransport({
@@ -298,29 +296,39 @@ describe("JobTransport and refresher hardening regressions", () => {
       reason: "unavailable",
     });
     expect(JobSession.getSnapshot().state).toBe("suspended");
+  });
 
-    online = true;
-    JobSession.__resetForTests();
+  it("matches desktop byId rows regardless of UUID case", async () => {
     const row = makeFakeJobRow(JOB_1_ID.toLowerCase());
     configureDesktopTransport({
       isBridgeAvailable: () => {
         return true;
       },
-      callIpcExecute: async (req) => {
-        return req.op.kind === "byId"
-          ? { kind: "rows", rows: [row] }
-          : { kind: "failure", reason: "http", status: 401, data: null };
+      callIpcExecute: async () => {
+        return { kind: "rows", rows: [row] };
       },
     });
     JobSession.observe("SIGNED_IN", USER_A_ID);
     await JobSession.recheck();
-    const ticket = readReadyTicket();
     const byId = await JobTransport.execute(
       { kind: "byId", jobId: JOB_1_ID.toUpperCase() },
-      ticket,
+      readReadyTicket(),
     );
     expect(byId).toEqual({ kind: "rows", rows: [row] });
-    await expect(JobTransport.wake(ticket)).rejects.toMatchObject({
+  });
+
+  it("suspends the session on a desktop 401 wake reply", async () => {
+    configureDesktopTransport({
+      isBridgeAvailable: () => {
+        return true;
+      },
+      callIpcExecute: async () => {
+        return { kind: "failure", reason: "http", status: 401, data: null };
+      },
+    });
+    JobSession.observe("SIGNED_IN", USER_A_ID);
+    await JobSession.recheck();
+    await expect(JobTransport.wake(readReadyTicket())).rejects.toMatchObject({
       name: "SessionExpiredError",
     });
     expect(JobSession.getSnapshot().state).toBe("suspended");

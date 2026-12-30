@@ -12,6 +12,18 @@ export type SessionListenerEntry = Readonly<{
   passive: boolean;
 }>;
 
+/**
+ * Origin of a requested ownership check.
+ *
+ * - `explicit`: an auth event or caller asked for the check directly.
+ * - `consumerDriven`: the check exists only because an active consumer is
+ *   waiting, so it may be aborted once no active consumer remains.
+ */
+export type SessionCheckOptions = {
+  explicit: boolean;
+  consumerDriven: boolean;
+};
+
 /** Active coalesced verification flight scoped to one `authEpoch`. */
 export type InFlightCheck = {
   epoch: number;
@@ -27,7 +39,10 @@ export type RootBootstrapEntry = {
   onBootstrapRetry: () => Promise<void>;
 };
 
-/** Internal singleton state shared by `JobSession` and lifecycle helpers. */
+/**
+ * Internal singleton state shared by `JobSession`, `JobSessionStateHelpers`,
+ * `JobSessionCommitHelpers`, and `JobSessionLifecycleHelpers`.
+ */
 export type MutableSessionState = {
   snapshot: JobSessionSnapshot;
   listeners: Set<SessionListenerEntry>;
@@ -178,11 +193,13 @@ function _syncWindowListeners(
   state.attachedEventTarget = target;
 }
 
-function _observeDelayedDesktopMarker(options: {
-  state: MutableSessionState;
-  deps: Readonly<JobSessionDeps>;
-  onReady: () => void;
-}): void {
+function _observeDelayedDesktopMarker(
+  options: Readonly<{
+    state: MutableSessionState;
+    deps: Readonly<JobSessionDeps>;
+    onReady: () => void;
+  }>,
+): void {
   const { state, deps, onReady } = options;
   if (
     state.markerObserver !== undefined ||
@@ -191,9 +208,10 @@ function _observeDelayedDesktopMarker(options: {
   ) {
     return;
   }
-  const rootEl = (globalThis as { document?: { documentElement?: Element } })
-    .document?.documentElement;
-  if (rootEl === undefined || typeof MutationObserver === "undefined") {
+  const rootElement = (
+    globalThis as { document?: { documentElement?: Element } }
+  ).document?.documentElement;
+  if (rootElement === undefined || typeof MutationObserver === "undefined") {
     return;
   }
   const observer = new MutationObserver(() => {
@@ -202,7 +220,7 @@ function _observeDelayedDesktopMarker(options: {
       onReady();
     }
   });
-  observer.observe(rootEl, {
+  observer.observe(rootElement, {
     attributes: true,
     attributeFilter: ["data-ava-platform"],
   });
@@ -222,14 +240,13 @@ function _abortConsumerCheckIfIdle(state: MutableSessionState): void {
   }
 }
 
-function _applyOnlineEvent(options: {
-  state: MutableSessionState;
-  deps: Readonly<JobSessionDeps>;
-  onCheck: (checkOptions: {
-    explicit: boolean;
-    consumerDriven: boolean;
-  }) => void;
-}): void {
+function _applyOnlineEvent(
+  options: Readonly<{
+    state: MutableSessionState;
+    deps: Readonly<JobSessionDeps>;
+    onCheck: (checkOptions: SessionCheckOptions) => void;
+  }>,
+): void {
   const { state, deps, onCheck } = options;
   if (!deps.isOnline() || state.inTransition) {
     return;
@@ -255,10 +272,12 @@ function _applyOnlineEvent(options: {
   });
 }
 
-function _applyOfflineEvent(options: {
-  state: MutableSessionState;
-  notify: () => void;
-}): void {
+function _applyOfflineEvent(
+  options: Readonly<{
+    state: MutableSessionState;
+    notify: () => void;
+  }>,
+): void {
   const { state, notify } = options;
   _clearRecoveryTimer(state);
   const current = state.snapshot;
@@ -279,25 +298,27 @@ function _applyOfflineEvent(options: {
   notify();
 }
 
-function _suspendMatchingOwner(options: {
-  state: MutableSessionState;
-  expectedUserId: string;
-  onSuspend: (scope: JobScope) => void;
-  onKeepChecking: () => void;
-}): void {
-  const { state, expectedUserId, onSuspend, onKeepChecking } = options;
-  const current = state.snapshot.scope;
-  if (current !== undefined && current.userId === expectedUserId) {
-    onSuspend(current);
+function _suspendMatchingOwner(
+  options: Readonly<{
+    currentScope: JobScope | undefined;
+    expectedUserId: string;
+    onSuspend: (scope: JobScope) => void;
+    onKeepChecking: () => void;
+  }>,
+): void {
+  const { currentScope, expectedUserId, onSuspend, onKeepChecking } = options;
+  if (currentScope !== undefined && currentScope.userId === expectedUserId) {
+    onSuspend(currentScope);
     return;
   }
   onKeepChecking();
 }
 
 /**
- * Timer, event-listener, and desktop marker lifecycle helpers used exclusively
- * by `JobSession` to keep recovery bounded to a single active timer and clean
- * up completely on teardown.
+ * Timer, event-listener, and desktop marker lifecycle helpers used by
+ * `JobSession`, `JobSessionStateHelpers`, `JobSessionCommitHelpers`, and
+ * `JobSessionVerifyHelpers` to keep recovery bounded to a single active timer
+ * and clean up completely on teardown.
  */
 export const JobSessionLifecycleHelpers = {
   /** Builds a fresh initial `MutableSessionState` container. */

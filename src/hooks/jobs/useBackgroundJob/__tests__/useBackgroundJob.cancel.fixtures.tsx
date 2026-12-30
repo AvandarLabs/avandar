@@ -35,7 +35,6 @@ export type {
   ByIdInterceptor,
   CancelFixtureState,
   CancelInterceptor,
-  SyntheticLocation,
 } from "./useBackgroundJob.cancel.testHelpers";
 
 /** Isolated query client, fixture, and hook mounter for cancel tests. */

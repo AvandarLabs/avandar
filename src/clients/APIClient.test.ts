@@ -147,7 +147,7 @@ async function _loadWakeModules() {
   ] = await Promise.all([
     import("@/clients/APIClient"),
     import("$/ServerApiClient/jobs/JobSession/JobSession"),
-    import("$/ServerApiClient/jobs/JobTransport/JobTransport"),
+    import("$/ServerApiClient/JobUnavailableError"),
     import("$/ServerApiClient/JobWakeError"),
     import("$/ServerApiClient/ServerApiSessionRefresher"),
     import("$/platform/ipc/client"),
@@ -281,7 +281,7 @@ describe("APIClient jobs/wake", () => {
     expect(bridge.channels).not.toContain("serverApi.invokeFunction");
   });
 
-  it("maps desktop 401, forwards abort, and rejects unauth wake", async () => {
+  it("rejects a wake started while signed out with JobUnavailableError", async () => {
     const mods = await loadMods();
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     mods.JobSession.observe("SIGNED_OUT", undefined);
@@ -295,7 +295,16 @@ describe("APIClient jobs/wake", () => {
     expect(rejected).toBeInstanceOf(mods.JobUnavailableError);
     expect(rejected).not.toMatchObject({ status: 503 });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
 
+  it("rejects a wake with an aborted signal as status 0 without fetching", async () => {
+    const mods = await loadMods();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    fakeDbClient.auth.getSession.mockResolvedValue({
+      data: { session: _makeSession("test-old") },
+      error: null,
+    });
+    mods.JobSession.observe("SIGNED_IN", USER_A_ID);
     await mods.JobSession.recheck();
     const controller = new AbortController();
     controller.abort();
@@ -303,8 +312,10 @@ describe("APIClient jobs/wake", () => {
       mods.APIClient.post({ route: "jobs/wake", signal: controller.signal }),
     ).rejects.toMatchObject({ name: "JobWakeError", status: 0 });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
 
-    mods.JobSession.__resetForTests();
+  it("raises SessionExpiredError and suspends on a desktop 401 wake", async () => {
+    const mods = await loadMods();
     vi.stubGlobal("window", {
       __AVA_PLATFORM__: "desktop",
       __electrobunWebviewId: 1,

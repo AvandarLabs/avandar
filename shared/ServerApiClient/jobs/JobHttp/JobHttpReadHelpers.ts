@@ -1,3 +1,4 @@
+import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
 import { JobHttpTransportHelpers } from "$/ServerApiClient/jobs/JobHttp/JobHttpTransportHelpers.ts";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
@@ -53,18 +54,18 @@ async function _executeById(
   if (page.items.length === 0) {
     return transport.isCurrent()
       ? { kind: "rows", rows: [] }
-      : JobHttpTransportHelpers.staleFailure();
+      : BackgroundJobFailureReplies.stale();
   }
   if (page.items.length > 1) {
-    return JobHttpTransportHelpers.invalidFailure(200);
+    return BackgroundJobFailureReplies.invalid(200);
   }
   const row = BackgroundJobWire.sanitizeRow(page.items[0]);
   if (row === undefined || row.id.toLowerCase() !== jobId.toLowerCase()) {
-    return JobHttpTransportHelpers.invalidFailure(200);
+    return BackgroundJobFailureReplies.invalid(200);
   }
   return transport.isCurrent()
     ? { kind: "rows", rows: [row] }
-    : JobHttpTransportHelpers.staleFailure();
+    : BackgroundJobFailureReplies.stale();
 }
 
 function _buildUnfinishedUrl(
@@ -93,7 +94,7 @@ function _buildUnfinishedUrl(
   return url.toString();
 }
 
-function _validateUnfinishedPage(
+function _validateUnfinishedPageAndRecordIds(
   options: Readonly<{
     items: readonly unknown[];
     userId: string;
@@ -120,8 +121,8 @@ function _validateUnfinishedPage(
       seenIds.has(normalizedId) ||
       (cursor !== undefined &&
         !JobHttpTransportHelpers.isStrictlyAfterCursor({
-          previous: cursor,
-          next: nextCursor,
+          previousCursor: cursor,
+          nextCursor,
         }))
     ) {
       return false;
@@ -141,10 +142,10 @@ async function _fetchUnfinishedPages(
 ): Promise<JobReply> {
   const { transport, pageIndex, cursor, collected, seenIds } = options;
   if (!transport.isCurrent()) {
-    return JobHttpTransportHelpers.staleFailure();
+    return BackgroundJobFailureReplies.stale();
   }
   if (pageIndex >= JobHttpTransportHelpers.MAX_UNFINISHED_PAGES) {
-    return JobHttpTransportHelpers.invalidFailure(200);
+    return BackgroundJobFailureReplies.invalid(200);
   }
   const url = _buildUnfinishedUrl({
     baseUrl: transport.baseUrl,
@@ -158,16 +159,16 @@ async function _fetchUnfinishedPages(
   if (page.items.length === 0) {
     return transport.isCurrent()
       ? { kind: "rows", rows: collected }
-      : JobHttpTransportHelpers.staleFailure();
+      : BackgroundJobFailureReplies.stale();
   }
-  const validated = _validateUnfinishedPage({
+  const validated = _validateUnfinishedPageAndRecordIds({
     items: page.items,
     userId: transport.userId,
     previousCursor: cursor,
     seenIds,
   });
   if (!validated.ok) {
-    return JobHttpTransportHelpers.invalidFailure(200);
+    return BackgroundJobFailureReplies.invalid(200);
   }
   collected.push(...validated.rows);
   return _fetchUnfinishedPages({

@@ -43,7 +43,15 @@ export type JobTicket = Readonly<{
   revision: number;
 }>;
 
-/** Readiness state reported by `JobSession.getSnapshot()`. */
+/**
+ * Readiness state reported by `JobSession.getSnapshot()`.
+ *
+ * - `checking`: ownership is being verified and no request may start yet.
+ * - `signedOut`: no user owns background work.
+ * - `suspended`: the owner is known but its session is offline or expired, so
+ *   requests wait for recovery.
+ * - `ready`: the owner's session is verified and requests may run.
+ */
 export type JobSessionState = "checking" | "signedOut" | "suspended" | "ready";
 
 /**
@@ -71,10 +79,7 @@ export type WebSessionReadResult =
  * Non-secret outcome of a guarded forced browser session refresh during
  * `JobSession` suspension recovery.
  */
-export type WebSessionRefreshResult =
-  | { kind: "session"; userId: string; expiresAt: number }
-  | { kind: "signedOut" }
-  | { kind: "failed" };
+export type WebSessionRefreshResult = WebSessionReadResult;
 
 /**
  * Pluggable forced-refresh callback for recovering a suspended web
@@ -105,9 +110,9 @@ export type JobSessionDeps = {
 };
 
 /**
- * Internal verification callbacks passed from `JobSession` into
- * `JobSessionVerifyHelpers` so snapshot updates and timer scheduling remain
- * centralized in `JobSession`.
+ * Internal verification callbacks built by `JobSessionCommitHelpers` and
+ * passed by `JobSessionStateHelpers` into `JobSessionVerifyHelpers`, so
+ * snapshot commits and timer scheduling stay in the commit helpers.
  */
 export type JobSessionVerifyContext = {
   deps: Readonly<JobSessionDeps>;

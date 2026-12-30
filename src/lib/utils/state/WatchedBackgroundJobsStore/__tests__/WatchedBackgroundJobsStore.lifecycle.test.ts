@@ -238,7 +238,7 @@ describe("WatchedBackgroundJobsStore settlement and retirement", () => {
     });
   });
 
-  it("compares discovery start sequence to visibility retirement while keeping final markers", async () => {
+  it("re-admits a retired job only for discovery started after its retirement, never a settled one", async () => {
     const scopeA = await activateStoreWebSession("user-a");
     const running = makeWatchedJobFixture({ status: "running" });
     const otherRunning = makeWatchedJobFixture({

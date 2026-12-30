@@ -1,3 +1,5 @@
+import { match } from "ts-pattern";
+import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { BackgroundJobWire } from "$/platform/ipc/contracts/BackgroundJobWire.ts";
 import { JobHttpReadHelpers } from "$/ServerApiClient/jobs/JobHttp/JobHttpReadHelpers.ts";
 import { JobHttpTransportHelpers } from "$/ServerApiClient/jobs/JobHttp/JobHttpTransportHelpers.ts";
@@ -56,7 +58,7 @@ async function _classifyCancelResponse(
     JobHttpTransportHelpers.cancelUnusedBody(response);
     return transport.isCurrent()
       ? { kind: "rpcAccepted", data: null }
-      : JobHttpTransportHelpers.staleFailure();
+      : BackgroundJobFailureReplies.stale();
   }
   if (
     status === 401 ||
@@ -65,12 +67,12 @@ async function _classifyCancelResponse(
     JobHttpTransportHelpers.cancelUnusedBody(response);
     return transport.isCurrent()
       ? { kind: "failure", reason: "http", status, data: null }
-      : JobHttpTransportHelpers.staleFailure();
+      : BackgroundJobFailureReplies.stale();
   }
   if (Number.isInteger(status) && status >= 400 && status <= 499) {
     const hint = await _readCancelHint(response);
     if (!transport.isCurrent()) {
-      return JobHttpTransportHelpers.staleFailure();
+      return BackgroundJobFailureReplies.stale();
     }
     return hint === "cancel_not_allowed"
       ? { kind: "failure", reason: "cancel_not_allowed", status, data: null }
@@ -78,10 +80,10 @@ async function _classifyCancelResponse(
   }
   JobHttpTransportHelpers.cancelUnusedBody(response);
   return transport.isCurrent()
-    ? JobHttpTransportHelpers.invalidFailure(
+    ? BackgroundJobFailureReplies.invalid(
         JobHttpTransportHelpers.safeHttpStatus(status),
       )
-    : JobHttpTransportHelpers.staleFailure();
+    : BackgroundJobFailureReplies.stale();
 }
 
 async function _executeCancel(
@@ -133,7 +135,7 @@ async function _executeWake(
   try {
     JobHttpTransportHelpers.cancelUnusedBody(response);
     if (!transport.isCurrent()) {
-      return JobHttpTransportHelpers.staleFailure();
+      return BackgroundJobFailureReplies.stale();
     }
     const status = response.status;
     if (status === 204) {
@@ -142,7 +144,7 @@ async function _executeWake(
     if (JobHttpTransportHelpers.isHttpErrorStatus(status)) {
       return { kind: "failure", reason: "http", status, data: null };
     }
-    return JobHttpTransportHelpers.invalidFailure(
+    return BackgroundJobFailureReplies.invalid(
       JobHttpTransportHelpers.safeHttpStatus(status),
     );
   } finally {
@@ -152,7 +154,7 @@ async function _executeWake(
 
 async function _send(options: Readonly<JobHttpSendOptions>): Promise<JobReply> {
   if (!options.isCurrent()) {
-    return JobHttpTransportHelpers.staleFailure();
+    return BackgroundJobFailureReplies.stale();
   }
   const op = BackgroundJobWire.parseJobOp(options.op);
   const baseUrl = JobHttpTransportHelpers.parseBaseUrl(options.supabaseUrl);
@@ -165,7 +167,7 @@ async function _send(options: Readonly<JobHttpSendOptions>): Promise<JobReply> {
     accessToken.length === 0 ||
     supabaseAnonKey.length === 0
   ) {
-    return JobHttpTransportHelpers.invalidFailure(0);
+    return BackgroundJobFailureReplies.invalid(0);
   }
   const transport: ValidatedJobTransport = {
     baseUrl,
@@ -176,22 +178,27 @@ async function _send(options: Readonly<JobHttpSendOptions>): Promise<JobReply> {
     signal: options.signal,
     isCurrent: options.isCurrent,
   };
-  if (op.kind === "byId") {
-    return JobHttpReadHelpers.executeById({ transport, jobId: op.jobId });
-  }
-  if (op.kind === "unfinished") {
-    return JobHttpReadHelpers.executeUnfinished(transport);
-  }
-  if (op.kind === "cancel") {
-    return _executeCancel({ transport, jobId: op.jobId });
-  }
-  return _executeWake(transport);
+  return match(op)
+    .with({ kind: "byId" }, ({ jobId }) => {
+      return JobHttpReadHelpers.executeById({ transport, jobId });
+    })
+    .with({ kind: "unfinished" }, () => {
+      return JobHttpReadHelpers.executeUnfinished(transport);
+    })
+    .with({ kind: "cancel" }, ({ jobId }) => {
+      return _executeCancel({ transport, jobId });
+    })
+    .with({ kind: "wake" }, () => {
+      return _executeWake(transport);
+    })
+    .exhaustive();
 }
 
 /**
  * Pure, fixed-endpoint HTTP client for the four authenticated background job
- * operations (`byId`, `unfinished`, `cancel`, `wake`). Used by desktop Bun
- * main handlers with explicit credentials, injected `fetch`, bounded timeouts,
+ * operations (`byId`, `unfinished`, `cancel`, `wake`). Used by
+ * `BackgroundJobHandlers` in desktop Bun main and by `JobTransportWebHelpers`
+ * on the web, with explicit credentials, injected `fetch`, bounded timeouts,
  * and owner-fencing checks.
  */
 export const JobHttp = {

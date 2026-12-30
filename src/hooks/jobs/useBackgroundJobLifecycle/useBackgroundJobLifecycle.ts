@@ -41,15 +41,11 @@ function _getAllowedScope(options: {
   snapshot: JobSessionSnapshot;
   isTransitioning: boolean;
 }): JobScope | undefined {
-  const { snapshot, isTransitioning } = options;
-  if (
-    isTransitioning ||
-    snapshot.scope === undefined ||
-    (snapshot.state !== "ready" && snapshot.state !== "suspended")
-  ) {
-    return undefined;
-  }
-  return BackgroundJobKeys.scope(snapshot.scope)[1];
+  const ownerScope =
+    WatchedBackgroundJobsStoreScopeHelpers.getLiveOwnerScope(options);
+  return ownerScope === undefined
+    ? undefined
+    : BackgroundJobKeys.scope(ownerScope)[1];
 }
 
 function _isJobScopeCandidate(value: unknown): value is JobScope {

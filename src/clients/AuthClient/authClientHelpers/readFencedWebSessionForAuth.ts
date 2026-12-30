@@ -1,13 +1,5 @@
-/**
- * Fenced web session reads serialized behind pending GoTrue reconciliation
- * writes and dirty superseded sign-in cleanup.
- */
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import {
-  clearDirtyWebSession,
-  readLiveWebSession,
-  reconcileWebSession,
-} from "./authWebReconcileHelpers";
+import { AuthWebReconcileHelpers } from "./AuthWebReconcileHelpers";
 import type {
   AuthClientState,
   AuthSessionReadResult,
@@ -32,9 +24,12 @@ async function _cleanDirtyWebSessionBeforeRead(
   }
   const expectedSequence = state.transitionSequence ?? 0;
   if (state.winningWebTarget?.sequence === expectedSequence) {
-    await reconcileWebSession(state);
+    await AuthWebReconcileHelpers.reconcileWebSession(state);
   } else {
-    await clearDirtyWebSession({ state, transitionSequence: expectedSequence });
+    await AuthWebReconcileHelpers.clearDirtyWebSession({
+      state,
+      transitionSequence: expectedSequence,
+    });
   }
   return (
     !state.supersededWebSignInDirty &&
@@ -125,7 +120,7 @@ export async function readFencedWebSessionForAuth(
   }
   const sequenceBeforeRead = state.transitionSequence ?? 0;
   const queueBeforeRead = state.webMutationQueue;
-  const result = await readLiveWebSession();
+  const result = await AuthWebReconcileHelpers.readLiveWebSession();
   if (
     _isReadStaleOrContaminated({
       state,

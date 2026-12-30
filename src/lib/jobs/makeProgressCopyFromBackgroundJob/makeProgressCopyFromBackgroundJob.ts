@@ -1,31 +1,36 @@
 import { match } from "ts-pattern";
 import {
-  KNOWN_BACKGROUND_JOB_ERROR_CODES,
+  isKnownBackgroundJobErrorCode,
   UNKNOWN_BACKGROUND_JOB_ERROR_CODE,
 } from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type {
-  KnownBackgroundJobErrorCode,
-  SafeBackgroundJobErrorCode,
-} from "$/platform/ipc/contracts/BackgroundJobContracts";
+import type { SafeBackgroundJobErrorCode } from "$/platform/ipc/contracts/BackgroundJobContracts";
 
 /**
  * Structured, locale-independent progress phase derived from a
  * {@link BackgroundJob.T} row for rendering in the progress panel.
  */
 export type BackgroundJobProgressPhase =
+  /** Queued and not yet picked up by a worker. */
   | { kind: "waiting" }
+  /** Running with `current` of `total` items processed, `0` when unknown. */
   | { kind: "running"; current: number; total: number }
+  /** A cancel request is pending for a still-active job. */
   | { kind: "cancelling" }
+  /** Completed every item; `foundCount` of `totalCount` were found. */
   | { kind: "succeeded"; foundCount: number; totalCount: number }
+  /** Completed early because the allowance ran out with items remaining. */
   | {
       kind: "stoppedAtAllowance";
       foundCount: number;
       totalCount: number;
       remainingCount: number;
     }
+  /** Completed without a trustworthy result summary to report counts. */
   | { kind: "finished" }
+  /** Stopped by a confirmed cancel request. */
   | { kind: "cancelled" }
+  /** Failed with a sanitized, display-safe `errorCode`. */
   | { kind: "failed"; errorCode: SafeBackgroundJobErrorCode };
 
 /**
@@ -38,19 +43,16 @@ export type BackgroundJobProgressCopy = {
   phase: BackgroundJobProgressPhase;
 };
 
-const KNOWN_ERROR_CODE_SET = new Set<string>(KNOWN_BACKGROUND_JOB_ERROR_CODES);
-
 function _isNonNegativeSafeInt(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
-function _toSafeErrorCode(
+function _getSafeErrorCodeFromRawCode(
   errorCode: string | undefined,
 ): SafeBackgroundJobErrorCode {
-  if (errorCode !== undefined && KNOWN_ERROR_CODE_SET.has(errorCode)) {
-    return errorCode as KnownBackgroundJobErrorCode;
-  }
-  return UNKNOWN_BACKGROUND_JOB_ERROR_CODE;
+  return errorCode !== undefined && isKnownBackgroundJobErrorCode(errorCode)
+    ? errorCode
+    : UNKNOWN_BACKGROUND_JOB_ERROR_CODE;
 }
 
 function _makeSucceededPhase(
@@ -66,16 +68,12 @@ function _makeSucceededPhase(
     lookupCount,
     stoppedReason,
   } = result;
-  if (
-    !_isNonNegativeSafeInt(foundCount) ||
-    !_isNonNegativeSafeInt(notFoundCount)
-  ) {
-    return { kind: "finished" };
-  }
-  if (remainingCount !== undefined && !_isNonNegativeSafeInt(remainingCount)) {
-    return { kind: "finished" };
-  }
-  if (lookupCount !== undefined && !_isNonNegativeSafeInt(lookupCount)) {
+  const hasValidCounts =
+    _isNonNegativeSafeInt(foundCount) &&
+    _isNonNegativeSafeInt(notFoundCount) &&
+    (remainingCount === undefined || _isNonNegativeSafeInt(remainingCount)) &&
+    (lookupCount === undefined || _isNonNegativeSafeInt(lookupCount));
+  if (!hasValidCounts) {
     return { kind: "finished" };
   }
   const effectiveRemaining = remainingCount ?? 0;
@@ -91,10 +89,9 @@ function _makeSucceededPhase(
       remainingCount: effectiveRemaining,
     };
   }
-  if (stoppedReason === undefined && effectiveRemaining === 0) {
-    return { kind: "succeeded", foundCount, totalCount };
-  }
-  return { kind: "finished" };
+  return stoppedReason === undefined && effectiveRemaining === 0
+    ? { kind: "succeeded", foundCount, totalCount }
+    : { kind: "finished" };
 }
 
 /**
@@ -134,7 +131,7 @@ export function makeProgressCopyFromBackgroundJob(
     .with("failed", () => {
       return {
         kind: "failed",
-        errorCode: _toSafeErrorCode(job.errorCode),
+        errorCode: _getSafeErrorCodeFromRawCode(job.errorCode),
       };
     })
     .exhaustive();

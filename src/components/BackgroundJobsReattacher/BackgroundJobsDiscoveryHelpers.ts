@@ -1,9 +1,7 @@
 import { SessionExpiredError } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import {
-  BackgroundJobClientError,
-  forJobSession,
-} from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { forJobSession } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClientError";
 import {
   BACKGROUND_JOB_QUERY_META,
   BackgroundJobKeys,

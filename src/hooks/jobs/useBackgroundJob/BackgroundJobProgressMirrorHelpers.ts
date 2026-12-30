@@ -18,8 +18,6 @@ import type {
   WatchedJobMirrorState,
 } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 
-const EMPTY_FALLBACK_TEXT = Object.freeze({ title: "", message: "" });
-
 /** Input for projecting one scoped background job into `JobProgressStore`. */
 export type BackgroundJobProgressMirrorShowOptions = Readonly<{
   scope: Readonly<JobScope>;
@@ -31,28 +29,23 @@ export type BackgroundJobProgressMirrorShowOptions = Readonly<{
 }>;
 
 /** Live active watch and panel entry lookup result for mirror sync helpers. */
-export type ActiveMirrorEntryContext = Readonly<{
+export type ActiveMirrorEntryContext = {
   localId: JobId;
   lastRow: BackgroundJob.T;
   hasTransientReadFailure: boolean;
   cancellation: WatchedBackgroundJob["cancellation"];
   existing: JobEntry;
-}>;
+};
 
-type ActiveEntryInput = Readonly<{
+type ActiveEntryInput = {
   job: Readonly<BackgroundJob.T>;
   copy: BackgroundJobProgressCopy;
   text: Readonly<{ title: string; message: string }>;
   onCancel?: () => void;
   background: BackgroundJobEntryMeta;
-}>;
+};
 
-function _isNavigatorOffline(): boolean {
-  const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
-  return nav?.onLine === false;
-}
-
-function _buildActiveJobEntry(options: ActiveEntryInput): JobEntry {
+function _makeActiveJobEntry(options: Readonly<ActiveEntryInput>): JobEntry {
   const { job, copy, text, onCancel, background } = options;
   const activeCancel =
     copy.phase.kind === "cancelling" || onCancel === undefined
@@ -78,11 +71,17 @@ function _buildActiveJobEntry(options: ActiveEntryInput): JobEntry {
   };
 }
 
-function _buildJobEntry(
+function _makeJobEntry(
   options: BackgroundJobProgressMirrorShowOptions,
 ): JobEntry {
-  const { scope, job, copy, onCancel, feedback } = options;
-  const text = options.text ?? EMPTY_FALLBACK_TEXT;
+  const {
+    scope,
+    job,
+    copy,
+    onCancel,
+    feedback,
+    text = { title: "", message: "" },
+  } = options;
   const background: BackgroundJobEntryMeta = {
     scope: BackgroundJobKeys.scope(scope)[1],
     jobId: job.id,
@@ -101,7 +100,7 @@ function _buildJobEntry(
       background,
     };
   }
-  return _buildActiveJobEntry({ job, copy, text, onCancel, background });
+  return _makeActiveJobEntry({ job, copy, text, onCancel, background });
 }
 
 function _isMirrorBlocked(options: {
@@ -151,16 +150,16 @@ function _getActiveEntryContext(options: {
 }
 
 function _getTransientFailureTarget(lease: Readonly<WatchedJobLease>):
-  | Readonly<{
+  | {
       localId: JobId;
       lastRow: BackgroundJob.T;
       isCancelling: boolean;
-    }>
+    }
   | undefined {
-  const snap = JobSession.getSnapshot();
+  const snapshot = JobSession.getSnapshot();
   if (
     JobSession.isTransitioning() ||
-    snap.state !== "ready" ||
+    snapshot.state !== "ready" ||
     !JobSession.isCurrent(lease.scope, lease.revision)
   ) {
     return undefined;
@@ -196,10 +195,8 @@ function _getTransientFailureTarget(lease: Readonly<WatchedJobLease>):
  * exclusively by `BackgroundJobProgressMirror`.
  */
 export const BackgroundJobProgressMirrorHelpers = {
-  /** Reports whether `navigator.onLine` is explicitly `false`. */
-  isNavigatorOffline: _isNavigatorOffline,
   /** Builds a `JobProgressStore` entry from a scoped job row and copy. */
-  buildJobEntry: _buildJobEntry,
+  makeJobEntry: _makeJobEntry,
   /** Reports whether retirement, dismissal, or settlement blocks projection. */
   isMirrorBlocked: _isMirrorBlocked,
   /** Returns the active watch and live panel entry for `(scope, jobId)`. */

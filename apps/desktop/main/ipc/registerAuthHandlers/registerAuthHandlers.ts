@@ -47,7 +47,7 @@ export type JobAuth = {
 
 /** Creates a fresh {@link AuthState} for desktop boot. */
 export function createAuthState(): AuthState {
-  return { accessToken: null, user: null, mode: null, generation: 0 };
+  return { accessToken: null, user: null, mode: undefined, generation: 0 };
 }
 
 /** Dependencies, hooks, and overrides for desktop auth IPC handlers. */
@@ -78,7 +78,7 @@ function _readPublishedSessionResponse(
   authState: Readonly<AuthState>,
 ): (typeof AuthContracts.getSession)["__response"] | undefined {
   const { accessToken, user, mode } = authState;
-  if (accessToken === null || user === null || mode === null) {
+  if (accessToken === null || user === null || mode === undefined) {
     return undefined;
   }
   return {
@@ -110,20 +110,21 @@ async function _runSignIn(
   if (!isCurrent()) {
     throw new Error("Sign-in superseded");
   }
-  const res = await AuthSessionCommitHelpers.commitAuthenticatedSession({
-    context,
-    hooks,
-    data,
-    isCurrent,
-  });
-  if (!res.committed) {
+  const commitResult =
+    await AuthSessionCommitHelpers.commitAuthenticatedSession({
+      context,
+      hooks,
+      data,
+      isCurrent,
+    });
+  if (!commitResult.committed) {
     throw new Error("Sign-in superseded");
   }
   return {
     userId: data.user.id,
     email: data.user.email,
-    accessToken: res.accessToken,
-    accessTokenExpiresAt: res.expiresAt,
+    accessToken: commitResult.accessToken,
+    accessTokenExpiresAt: commitResult.expiresAt,
   };
 }
 
@@ -175,13 +176,14 @@ async function _runDesktopSessionLookup(
       });
     })
     .with({ status: "ok" }, async ({ data }) => {
-      const res = await AuthSessionCommitHelpers.commitAuthenticatedSession({
-        context,
-        hooks,
-        data,
-        isCurrent,
-      });
-      return res.committed && isCurrent()
+      const commitResult =
+        await AuthSessionCommitHelpers.commitAuthenticatedSession({
+          context,
+          hooks,
+          data,
+          isCurrent,
+        });
+      return commitResult.committed && isCurrent()
         ? (_readPublishedSessionResponse(context.authState) ?? {
             session: null,
           })
@@ -288,13 +290,14 @@ function _buildJobAuth(options: Readonly<AuthHandlerInvocation>): JobAuth {
         force: true,
         expectedOwner: expected,
       });
-      const snap = AuthSessionRefreshHelpers.snapshotDesktopSession(context);
+      const sessionSnapshot =
+        AuthSessionRefreshHelpers.snapshotDesktopSession(context);
       return (
         result.refreshed &&
-        snap.kind === "session" &&
-        snap.mode === "online" &&
-        snap.owner.userId === expected.userId &&
-        snap.owner.generation === expected.generation
+        sessionSnapshot.kind === "session" &&
+        sessionSnapshot.mode === "online" &&
+        sessionSnapshot.owner.userId === expected.userId &&
+        sessionSnapshot.owner.generation === expected.generation
       );
     },
     suspend: (expected, rejectedToken) => {

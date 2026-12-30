@@ -4,7 +4,10 @@
  */
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
+import type {
+  BackgroundJobFeedback,
+  JobId,
+} from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 
 /**
  * Fenced lease identifying one read or wake operation on a watched background
@@ -38,45 +41,77 @@ export type CancelLease = Readonly<{
  * when a cancellation request completes or fails.
  */
 export type CancelOutcome =
+  /** The server accepted the request; a fresh read confirms the result. */
   | "accepted"
+  /** The server refused the request for lack of permission. */
   | "refused"
+  /** The request failed for a network or other retryable reason. */
   | "transient"
+  /** The cancel endpoint could not be reached on this platform or session. */
   | "unavailable"
+  /** The session or lease changed before the request settled. */
   | "stale";
+
+/** Cancellation feedback kinds a watched background job can surface. */
+export type WatchedJobCancellationFeedback = Extract<
+  BackgroundJobFeedback,
+  "refused" | "cancelFailed"
+>;
 
 /** Cancellation slot state carried on a watched background job record. */
 export type WatchedJobCancellationState = Readonly<{
+  /** `pending` while a cancel request is in flight or accepted. */
   status: "idle" | "pending";
+  /** Whether the slot waits for a read newer than the settlement. */
   awaitingConfirmation: boolean;
-  feedback: "refused" | "cancelFailed" | undefined;
+  /** Inline feedback from the most recent confirmed settlement. */
+  feedback: WatchedJobCancellationFeedback | undefined;
+  /** Monotonic attempt number for the current incarnation. */
   attempt: number;
 }>;
 
 /** Outcome passed into `WatchedBackgroundJobsStore.acceptRead`. */
 export type WatchedJobReadResult =
+  /** A confirmed row, shorthand for `{ kind: "row" }`. */
   | BackgroundJob.T
+  /** No row, shorthand for `{ kind: "missing" }`. */
   | undefined
+  /** A confirmed row. */
   | Readonly<{ kind: "row"; job: BackgroundJob.T }>
+  /** The job no longer exists or is not visible. */
   | Readonly<{ kind: "missing" }>
+  /** The server denied access to the job. */
   | Readonly<{ kind: "denied" }>;
 
 /** Immutable public view of one watched background job in a session scope. */
 export type WatchedBackgroundJob = Readonly<{
   scope: JobScope;
   remoteId: BackgroundJob.Id;
+  /** `settled` once a terminal, missing, or denied read was accepted. */
   status: "active" | "settled";
+  /** The linked `JobProgressStore` entry, when one is shown. */
   localId: JobId | undefined;
+  /** The most recent accepted row. */
   lastRow: BackgroundJob.T | undefined;
+  /** The session revision that confirmed `lastRow`. */
   confirmedRevision: number | undefined;
+  /** Whether the latest read failed transiently after an accepted row. */
   hasTransientReadFailure: boolean;
+  /** Monotonic read counter used to fence stale read results. */
   readSequence: number;
+  /** Ownership generation; bumps whenever the polling owner changes. */
   incarnation: number;
+  /** The subscriber elected to poll, or `undefined` with no subscribers. */
   owner: string | undefined;
+  /** The lease of the read currently in flight. */
   currentLease: WatchedJobLease | undefined;
   cancellation: WatchedJobCancellationState;
+  /** Epoch milliseconds of the last reserved wake. */
   lastWokenAt: number | undefined;
   wakeInFlight: boolean;
+  /** Whether the user dismissed the panel entry. */
   dismissed: boolean;
+  /** Whether a settled job must not create a panel entry. */
   suppressPanelEntry: boolean;
 }>;
 
@@ -104,14 +139,22 @@ export type MutableWatchedJob = {
   owner: string | undefined;
   subscribers: string[];
   currentLease: WatchedJobLease | undefined;
+  /** The last read lease whose result was accepted; gates wakes. */
   verifiedLease: WatchedJobLease | undefined;
   cancellation: WatchedJobCancellationState;
   cancelAttempt: number;
+  /** The lease of the cancel request currently in flight. */
   cancelLease: CancelLease | undefined;
+  /** Only a read with a higher sequence confirms the cancel settlement. */
   cancelReconcileAfterSequence: number | undefined;
-  pendingCancelFeedback: "refused" | undefined;
+  /** Feedback held until a newer read confirms the settlement. */
+  pendingCancelFeedback:
+    | Extract<WatchedJobCancellationFeedback, "refused">
+    | undefined;
   lastWokenAt: number | undefined;
+  /** The lease of the wake currently in flight. */
   wakeFlight: WatchedJobLease | undefined;
+  /** Memoized public view; cleared on every mutation. */
   snapshot: WatchedBackgroundJob | undefined;
 };
 

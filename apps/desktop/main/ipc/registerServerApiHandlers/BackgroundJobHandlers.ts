@@ -2,7 +2,6 @@ import { BackgroundJobContracts } from "../../../../../shared/platform/ipc/contr
 import { BackgroundJobWire } from "../../../../../shared/platform/ipc/contracts/BackgroundJobWire";
 import { JobHttp } from "../../../../../shared/ServerApiClient/jobs/JobHttp/JobHttp";
 import { BackgroundJobAuthHelpers } from "./BackgroundJobAuthHelpers";
-import { BackgroundJobBypassGuards } from "./BackgroundJobBypassGuards";
 import type {
   DesktopSession,
   JobOp,
@@ -188,19 +187,10 @@ function _register(
 }
 
 /**
- * Main-process IPC handlers and generic-channel bypass guards for desktop
- * background job operations. Registered by `registerServerApiHandlers`.
+ * Main-process IPC handlers for desktop background job operations.
+ * Registered by `registerServerApiHandlers`.
  */
 export const BackgroundJobHandlers = {
   /** Registers `backgroundJobs.session` and `backgroundJobs.execute`. */
   register: _register,
-
-  /**
-   * Returns whether `name` targets a background job RPC blocked on generic IPC.
-   */
-  isBlockedGenericRpc: BackgroundJobBypassGuards.isBlockedGenericRpc,
-
-  /** Returns whether a generic edge route targets `/functions/v1/jobs/*`. */
-  isBlockedGenericEdgeRoute:
-    BackgroundJobBypassGuards.isBlockedGenericEdgeRoute,
 };

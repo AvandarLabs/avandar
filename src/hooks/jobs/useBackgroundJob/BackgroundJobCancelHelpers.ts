@@ -1,10 +1,9 @@
 import { onlineManager } from "@tanstack/react-query";
+import { isNavigatorOnline } from "$/platform/isNavigatorOnline";
 import { SessionExpiredError } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
-import {
-  BackgroundJobClientError,
-  forJobSession,
-} from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { forJobSession } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClientError";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
 import { BackgroundJobReadExecHelpers } from "@/hooks/jobs/useBackgroundJob/BackgroundJobReadExecHelpers";
@@ -13,6 +12,7 @@ import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJ
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import type { BackgroundJobScopeInput } from "@/hooks/jobs/useBackgroundJob/BackgroundJobReadExecHelpers";
 import type {
   CancelLease,
   CancelOutcome,
@@ -43,17 +43,12 @@ export type CancelMutationVariables = Readonly<{
 }>;
 
 /** Inputs for deriving canonical scope, job ID, and cancel mutation key. */
-export type BuildCancelKeysOptions = Readonly<{
-  platform: JobScope["platform"] | undefined;
-  userId: string | undefined;
-  gen: number | undefined;
-  main: number | undefined;
+export type MakeCancelKeysOptions = BackgroundJobScopeInput & {
   jobId: BackgroundJob.Id | undefined;
-}>;
+};
 
 function _isOnlineNow(): boolean {
-  const nav = (globalThis as { navigator?: { onLine?: boolean } }).navigator;
-  return nav?.onLine !== false && onlineManager.isOnline();
+  return isNavigatorOnline() && onlineManager.isOnline();
 }
 
 function _createLifecycle(options: {
@@ -69,28 +64,20 @@ function _createLifecycle(options: {
   };
 }
 
-function _buildCancelKeys(options: BuildCancelKeysOptions): {
-  normScope: JobScope | undefined;
-  normJobId: BackgroundJob.Id | undefined;
+function _makeCancelKeys(options: Readonly<MakeCancelKeysOptions>): {
+  scope: JobScope | undefined;
+  jobId: BackgroundJob.Id | undefined;
   mutationKey: readonly unknown[];
 } {
-  const { platform, userId, gen, main, jobId } = options;
-  const normScope =
-    platform && userId !== undefined && gen !== undefined
-      ? BackgroundJobKeys.scope(
-          platform === "desktop"
-            ? { platform, userId, generation: gen, mainGeneration: main ?? 0 }
-            : { platform, userId, generation: gen },
-        )[1]
-      : undefined;
-  const normJobId = jobId
-    ? BackgroundJobReadExecHelpers.normalizeJobId(jobId)
+  const scope = BackgroundJobReadExecHelpers.normalizeScope(options);
+  const jobId = options.jobId
+    ? BackgroundJobReadExecHelpers.normalizeJobId(options.jobId)
     : undefined;
   const mutationKey =
-    normScope !== undefined && normJobId !== undefined
-      ? ([...BackgroundJobKeys.scope(normScope), "cancel", normJobId] as const)
+    scope !== undefined && jobId !== undefined
+      ? ([...BackgroundJobKeys.scope(scope), "cancel", jobId] as const)
       : IDLE_CANCEL_KEY;
-  return { normScope, normJobId, mutationKey };
+  return { scope, jobId, mutationKey };
 }
 
 function _isCancelLeaseCurrent(lease: Readonly<CancelLease>): boolean {
@@ -276,7 +263,7 @@ function _onCancelError(options: {
   reconcileRef.current();
 }
 
-function _buildMutationOptions(options: {
+function _makeCancelMutationOptions(options: {
   mutationKey: readonly unknown[];
   reconcileRef: RefObject<() => void>;
 }): UseMutationOptions<void, CancelMutationVariables, unknown> {
@@ -334,11 +321,11 @@ export const BackgroundJobCancelHelpers = {
   /** Creates a fresh per-target cancellation lifecycle container. */
   createLifecycle: _createLifecycle,
   /** Derives canonical scope, normalized job ID, and cancel mutation key. */
-  buildCancelKeys: _buildCancelKeys,
+  makeCancelKeys: _makeCancelKeys,
   /** Reports whether cancel can be offered for `(scope, jobId)` right now. */
   canOfferCancel: _canOfferCancel,
   /** Builds fenced `useMutation` options with explicit hook-level handlers. */
-  buildMutationOptions: _buildMutationOptions,
+  makeCancelMutationOptions: _makeCancelMutationOptions,
   /** Reserves a lease and dispatches cancel when lifecycle and target match. */
   triggerCancel: _triggerCancel,
 };

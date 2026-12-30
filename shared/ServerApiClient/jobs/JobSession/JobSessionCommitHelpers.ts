@@ -5,7 +5,10 @@ import type {
   JobSessionDeps,
   JobSessionVerifyContext,
 } from "$/ServerApiClient/jobs/JobSession/JobSession.types.ts";
-import type { MutableSessionState } from "$/ServerApiClient/jobs/JobSession/JobSessionLifecycleHelpers.ts";
+import type {
+  MutableSessionState,
+  SessionCheckOptions,
+} from "$/ServerApiClient/jobs/JobSession/JobSessionLifecycleHelpers.ts";
 
 /** Runtime controller passed from `JobSession` into state helpers. */
 export type SessionRuntime = {
@@ -13,10 +16,7 @@ export type SessionRuntime = {
   getDeps: () => JobSessionDeps;
   notify: () => void;
   syncTimer: () => void;
-  runCoalescedCheck: (options: {
-    explicit: boolean;
-    consumerDriven: boolean;
-  }) => Promise<void>;
+  runCoalescedCheck: (options: Readonly<SessionCheckOptions>) => Promise<void>;
   scheduleDeferredCheck: (consumerOnly: boolean) => void;
 };
 
@@ -39,10 +39,12 @@ type VerifyCallbacks = Omit<
   | "signal"
 >;
 
-function _commitReady(options: {
-  runtime: Readonly<SessionRuntime>;
-  scope: JobScope;
-}): void {
+function _commitReady(
+  options: Readonly<{
+    runtime: Readonly<SessionRuntime>;
+    scope: JobScope;
+  }>,
+): void {
   const { runtime, scope } = options;
   const state = runtime.getState();
   const current = state.snapshot;
@@ -66,10 +68,12 @@ function _commitReady(options: {
   runtime.notify();
 }
 
-function _commitSuspended(options: {
-  runtime: Readonly<SessionRuntime>;
-  scope: JobScope;
-}): void {
+function _commitSuspended(
+  options: Readonly<{
+    runtime: Readonly<SessionRuntime>;
+    scope: JobScope;
+  }>,
+): void {
   const { runtime, scope } = options;
   const state = runtime.getState();
   state.needsFreshGeneration = false;
@@ -147,7 +151,7 @@ function _makeVerifyCallbacks(options: {
 }
 
 function _buildVerifyContext(
-  options: VerifyContextOptions,
+  options: Readonly<VerifyContextOptions>,
 ): JobSessionVerifyContext {
   const {
     runtime,

@@ -7,26 +7,21 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
-import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobCancelHelpers } from "@/hooks/jobs/useBackgroundJob/BackgroundJobCancelHelpers";
+import { useBackgroundJobSessionSubscription } from "@/hooks/jobs/useBackgroundJobSessionSubscription/useBackgroundJobSessionSubscription";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { CancelLifecycle } from "@/hooks/jobs/useBackgroundJob/BackgroundJobCancelHelpers";
 import type { RefObject } from "react";
 
-const JOB_SUB = JobSession.subscribe;
-const GET_SESSION = JobSession.getSnapshot;
-const WATCH_SUB = WatchedBackgroundJobsStore.subscribe;
-const WATCH_VER = WatchedBackgroundJobsStore.getVersion;
-
-function _subOnline(listener: () => void): () => void {
+function _subscribeOnline(listener: () => void): () => void {
   return onlineManager.subscribe(() => {
     listener();
   });
 }
 
-function _getOnline(): boolean {
+function _isTanstackOnline(): boolean {
   return onlineManager.isOnline();
 }
 
@@ -52,13 +47,48 @@ function _bindCancelLifecycle(options: {
   };
 }
 
+function useCancelAction(
+  options: Readonly<{
+    cancelKeys: ReturnType<typeof BackgroundJobCancelHelpers.makeCancelKeys>;
+    reconcile: () => void;
+  }>,
+): () => void {
+  const { cancelKeys, reconcile } = options;
+  const { scope, jobId, mutationKey } = cancelKeys;
+  const reconcileRef = useRef(reconcile);
+  useEffect(() => {
+    reconcileRef.current = reconcile;
+  }, [reconcile]);
+  const lifecycleRef = useRef<CancelLifecycle | undefined>(undefined);
+  useEffect(
+    function bindCancelLifecycleToTarget() {
+      return _bindCancelLifecycle({ lifecycleRef, scope, jobId });
+    },
+    [scope, jobId],
+  );
+  const [mutate] = useMutation(
+    BackgroundJobCancelHelpers.makeCancelMutationOptions({
+      mutationKey,
+      reconcileRef,
+    }),
+  );
+  return useCallback(() => {
+    BackgroundJobCancelHelpers.triggerCancel({
+      scope,
+      jobId,
+      lifecycleRef,
+      mutate,
+    });
+  }, [scope, jobId, mutate]);
+}
+
 /**
  * Returns a gated cancellation callback for one confirmed active background job
  * in `scope`, or `undefined` when offline, suspended, unconfirmed, terminal, or
  * already cancelling. Reserves an exclusive lease before dispatching through
  * the fenced cancel RPC and reconciles via a fresh read after every settlement.
  *
- * Used by `useBackgroundJob` and `BackgroundJobsReattacher`.
+ * Used by `useBackgroundJob`.
  */
 export function useCancelBackgroundJob(
   options: Readonly<{
@@ -68,35 +98,25 @@ export function useCancelBackgroundJob(
   }>,
 ): (() => void) | undefined {
   const { scope, jobId, reconcile } = options;
-  useSyncExternalStore(JOB_SUB, GET_SESSION, GET_SESSION);
-  useSyncExternalStore(WATCH_SUB, WATCH_VER, WATCH_VER);
-  const isOnline = useSyncExternalStore(_subOnline, _getOnline, _getOnline);
+  useBackgroundJobSessionSubscription();
+  const isOnline = useSyncExternalStore(
+    _subscribeOnline,
+    _isTanstackOnline,
+    _isTanstackOnline,
+  );
   const platform = scope?.platform;
   const userId = scope?.userId;
-  const gen = scope?.generation;
-  const main = scope?.platform === "desktop" ? scope.mainGeneration : undefined;
-  const { normScope, normJobId, mutationKey } = useMemo(() => {
-    const keyInput = { platform, userId, gen, main, jobId };
-    return BackgroundJobCancelHelpers.buildCancelKeys(keyInput);
-  }, [platform, userId, gen, main, jobId]);
-  const reconcileRef = useRef(reconcile);
-  useEffect(() => {
-    reconcileRef.current = reconcile;
-  }, [reconcile]);
-  const lifecycleRef = useRef<CancelLifecycle | undefined>(undefined);
-  useEffect(() => {
-    const bindInput = { lifecycleRef, scope: normScope, jobId: normJobId };
-    return _bindCancelLifecycle(bindInput);
-  }, [normScope, normJobId]);
-  const mutationInput = { mutationKey, reconcileRef };
-  const [mutate] = useMutation(
-    BackgroundJobCancelHelpers.buildMutationOptions(mutationInput),
-  );
-  const onCancel = useCallback(() => {
-    const params = { scope: normScope, jobId: normJobId, lifecycleRef, mutate };
-    BackgroundJobCancelHelpers.triggerCancel(params);
-  }, [normScope, normJobId, mutate]);
-  const offer = { scope: normScope, jobId: normJobId, isOnline };
+  const generation = scope?.generation;
+  const mainGeneration =
+    scope?.platform === "desktop" ? scope.mainGeneration : undefined;
+  const cancelKeys = useMemo(() => {
+    const keyInput = { platform, userId, generation, mainGeneration, jobId };
+    return BackgroundJobCancelHelpers.makeCancelKeys(keyInput);
+  }, [platform, userId, generation, mainGeneration, jobId]);
+  const normalizedScope = cancelKeys.scope;
+  const normalizedJobId = cancelKeys.jobId;
+  const onCancel = useCancelAction({ cancelKeys, reconcile });
+  const offer = { scope: normalizedScope, jobId: normalizedJobId, isOnline };
   return BackgroundJobCancelHelpers.canOfferCancel(offer)
     ? onCancel
     : undefined;

@@ -66,7 +66,7 @@ describe("BackgroundJobsReattacher reattachment and fencing", () => {
     vi.useRealTimers();
   });
 
-  it("defers discovery until ready, coalesces StrictMode replay, keeps polling after view closes, and excludes job queries from dehydration", async () => {
+  it("discovers unfinished runs once the session is ready and keeps polling them from the shell", async () => {
     const firstDetailGate = makeDeferred<JobReply>();
     let releaseDetails = false;
     const ctx = createReattacherContext({

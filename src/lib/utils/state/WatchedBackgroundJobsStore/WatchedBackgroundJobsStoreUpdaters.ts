@@ -234,7 +234,7 @@ function _getWatchedJob(options: {
   if (bucket === undefined || watch === undefined) {
     return undefined;
   }
-  return WatchedBackgroundJobsStoreScopeHelpers.buildPublicSnapshot({
+  return WatchedBackgroundJobsStoreScopeHelpers.makePublicSnapshot({
     bucket,
     watch,
   });

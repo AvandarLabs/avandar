@@ -8,9 +8,9 @@ import { JobTransport } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import {
   BackgroundJobClient,
-  BackgroundJobClientError,
   forJobSession,
 } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClient";
+import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClientError";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";

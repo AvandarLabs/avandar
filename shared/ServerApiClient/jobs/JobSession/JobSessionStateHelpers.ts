@@ -34,7 +34,7 @@ function _suspendOnVerifyFailure(options: {
 }): void {
   const { runtime, expectedUserId } = options;
   JobSessionLifecycleHelpers.suspendMatchingOwner({
-    state: runtime.getState(),
+    currentScope: runtime.getState().snapshot.scope,
     expectedUserId,
     onSuspend: (scope) => {
       JobSessionCommitHelpers.commitSuspended({ runtime, scope });
@@ -146,7 +146,7 @@ async function _runPendingBootstrap(options: {
 }
 
 async function _executeVerification(
-  options: ExecuteVerificationOptions,
+  options: Readonly<ExecuteVerificationOptions>,
 ): Promise<void> {
   const {
     runtime,
@@ -257,11 +257,13 @@ function _resetForNewUser(options: {
   runtime.scheduleDeferredCheck(false);
 }
 
-function _observe(options: {
-  runtime: Readonly<SessionRuntime>;
-  event: AuthChangeEvent;
-  userId: string | undefined;
-}): void {
+function _observe(
+  options: Readonly<{
+    runtime: Readonly<SessionRuntime>;
+    event: AuthChangeEvent;
+    userId: string | undefined;
+  }>,
+): void {
   const { runtime, event, userId } = options;
   const state = runtime.getState();
   const normalizedUserId = JobSessionPlatformHelpers.normalizeUserId(userId);

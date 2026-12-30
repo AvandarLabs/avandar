@@ -6,15 +6,7 @@
 
 import { format } from "node:util";
 import { AuthApiError } from "@supabase/supabase-js";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  expectTypeOf,
-  it,
-  vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __setIpcBridgeForTests } from "$/platform/ipc/client.ts";
 import { createBrowserServerApiClient } from "$/ServerApiClient/createBrowserServerApiClient.ts";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
@@ -24,7 +16,7 @@ import {
   USER_A_ID,
   USER_B_ID,
 } from "$/ServerApiClient/jobs/JobTransport/__tests__/JobTransport.fixtures.ts";
-import { JobUnavailableError } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
+import { JobUnavailableError } from "$/ServerApiClient/JobUnavailableError.ts";
 import { JobWakeError } from "$/ServerApiClient/JobWakeError.ts";
 import {
   ServerApiSessionRefresher,
@@ -163,7 +155,6 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     const postWake = (): Promise<null> => {
       return _invokeWake({ body: JSON.stringify({ ignored: true }) });
     };
-    expectTypeOf(postWake).returns.resolves.toEqualTypeOf<null>();
     expect(await postWake()).toBeNull();
     expect(fakeDbClient.functions.invoke).not.toHaveBeenCalled();
     expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -277,7 +268,7 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     expect(JobSession.getSnapshot().state).toBe("suspended");
   });
 
-  it("isolates A->B switch and fences signed-out/desktop/GET", async () => {
+  it("rejects a wake whose 401 refresh spans an account switch without expiring the new account", async () => {
     const sessionRef = { current: null as Session | null };
     await _signInWeb({ sessionRef, userId: USER_A_ID, token: "test-old" });
     const expireNewAccount = vi.fn();
@@ -305,7 +296,14 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     refreshGate.resolve();
     expect(await _catchRejection(pending)).toBeInstanceOf(JobUnavailableError);
     expect(expireNewAccount).not.toHaveBeenCalled();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
 
+  it("rejects wakes from a desktop page, while signed out, or with GET without fetching", async () => {
+    const sessionRef = { current: null as Session | null };
+    await _signInWeb({ sessionRef, userId: USER_A_ID, token: "test-old" });
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const retained = createBrowserServerApiClient();
     vi.stubGlobal("window", {
       __AVA_PLATFORM__: "desktop",
       __electrobunWebviewId: 1,
@@ -322,7 +320,7 @@ describe("createBrowserServerApiClient jobs/wake", () => {
     expect(
       await _catchRejection(_invokeWake({ client: retained, method: "GET" })),
     ).toMatchObject({ name: "JobWakeError", status: 0 });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
     expect(fakeDbClient.functions.invoke).not.toHaveBeenCalled();
   });
 });

@@ -17,10 +17,8 @@ import {
   readReadyTicket,
   USER_A_ID,
 } from "$/ServerApiClient/jobs/JobTransport/__tests__/JobTransport.fixtures.ts";
-import {
-  JobTransport,
-  JobUnavailableError,
-} from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
+import { JobTransport } from "$/ServerApiClient/jobs/JobTransport/JobTransport.ts";
+import { JobUnavailableError } from "$/ServerApiClient/JobUnavailableError.ts";
 import {
   ServerApiSessionRefresher,
   SessionExpiredError,

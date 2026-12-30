@@ -1,5 +1,5 @@
+import { BackgroundJobFailureReplies } from "$/platform/ipc/contracts/BackgroundJobFailureReplies.ts";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
-import { JobTransportHelpers } from "$/ServerApiClient/jobs/JobTransport/JobTransportHelpers.ts";
 import { ServerApiJobSessionProbeHelpers } from "$/ServerApiClient/ServerApiJobSessionProbeHelpers.ts";
 import type { JobReply } from "$/platform/ipc/contracts/BackgroundJobContracts.ts";
 import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession.ts";
@@ -15,28 +15,30 @@ type FencedSessionRead =
   | { kind: "ok"; session: unknown }
   | { kind: "failure"; reply: JobReply };
 
-function _checkWebFence(options: {
-  ticket: Readonly<JobTicket>;
-  signal?: AbortSignal;
-  deps: Readonly<JobTransportDeps>;
-  suspendOnUnavailable: boolean;
-}): JobReply | undefined {
+function _checkWebFence(
+  options: Readonly<{
+    ticket: Readonly<JobTicket>;
+    signal?: AbortSignal;
+    deps: Readonly<JobTransportDeps>;
+    suspendOnUnavailable: boolean;
+  }>,
+): JobReply | undefined {
   const { ticket, signal, deps, suspendOnUnavailable } = options;
   if (
     ticket.scope.platform !== "web" ||
     !JobSession.isCurrent(ticket.scope, ticket.revision) ||
     deps.isDesktopHost()
   ) {
-    return JobTransportHelpers.staleFailure();
+    return BackgroundJobFailureReplies.stale();
   }
   if (signal?.aborted) {
-    return JobTransportHelpers.networkFailure();
+    return BackgroundJobFailureReplies.network();
   }
   if (JobSession.getSnapshot().state !== "ready" || !deps.isOnline()) {
     if (suspendOnUnavailable) {
       JobSession.suspend(ticket);
     }
-    return JobTransportHelpers.sessionFailure(0);
+    return BackgroundJobFailureReplies.session(0);
   }
   return undefined;
 }
@@ -48,7 +50,7 @@ function _suspendSessionFailure(options: {
   JobSession.suspend(options.ticket);
   return {
     kind: "failure",
-    reply: JobTransportHelpers.sessionFailure(options.status),
+    reply: BackgroundJobFailureReplies.session(options.status),
   };
 }
 
@@ -73,7 +75,7 @@ function _validateScopedSession(options: {
       rawUser.id !== ticket.scope.userId
     ) {
       JobSession.suspend(ticket);
-      return { kind: "failure", reply: JobTransportHelpers.staleFailure() };
+      return { kind: "failure", reply: BackgroundJobFailureReplies.stale() };
     }
   }
   return _suspendSessionFailure({ ticket, status: invalidStatus });
@@ -113,14 +115,16 @@ async function _readFencedWebSession(options: {
   if (!unpacked.valid || unpacked.error) {
     return _suspendSessionFailure({ ticket, status: sessionStatus });
   }
-  return { kind: "ok", session: unpacked.session ?? null };
+  return { kind: "ok", session: unpacked.session };
 }
 
-async function _readInitialWebBearer(options: {
-  ticket: Readonly<JobTicket>;
-  signal?: AbortSignal;
-  deps: Readonly<JobTransportDeps>;
-}): Promise<WebBearerDecision> {
+async function _readInitialWebBearer(
+  options: Readonly<{
+    ticket: Readonly<JobTicket>;
+    signal?: AbortSignal;
+    deps: Readonly<JobTransportDeps>;
+  }>,
+): Promise<WebBearerDecision> {
   const read = await _readFencedWebSession({ ...options, sessionStatus: 0 });
   if (read.kind === "failure") {
     return read;
@@ -193,12 +197,14 @@ async function _invokeRefreshForJobs(options: {
   }
 }
 
-async function _acquireRefreshedRetryBearer(options: {
-  ticket: Readonly<JobTicket>;
-  rejectedBearer: string;
-  signal?: AbortSignal;
-  deps: Readonly<JobTransportDeps>;
-}): Promise<WebBearerDecision> {
+async function _acquireRefreshedRetryBearer(
+  options: Readonly<{
+    ticket: Readonly<JobTicket>;
+    rejectedBearer: string;
+    signal?: AbortSignal;
+    deps: Readonly<JobTransportDeps>;
+  }>,
+): Promise<WebBearerDecision> {
   const { ticket, rejectedBearer, signal, deps } = options;
   const fenceOptions = { ticket, signal, deps, suspendOnUnavailable: true };
   const preFence = _checkWebFence(fenceOptions);

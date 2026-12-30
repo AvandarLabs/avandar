@@ -10,6 +10,7 @@ import type {
 import type {
   InFlightCheck,
   RootBootstrapEntry,
+  SessionCheckOptions,
   SessionListenerEntry,
 } from "$/ServerApiClient/jobs/JobSession/JobSessionLifecycleHelpers.ts";
 import type { SessionRuntime } from "$/ServerApiClient/jobs/JobSession/JobSessionStateHelpers.ts";
@@ -190,10 +191,9 @@ function _makeFlightCallbacks(getCheck: () => InFlightCheck): {
   };
 }
 
-function _runCoalescedCheck(options: {
-  explicit: boolean;
-  consumerDriven: boolean;
-}): Promise<void> {
+function _runCoalescedCheck(
+  options: Readonly<SessionCheckOptions>,
+): Promise<void> {
   const { explicit, consumerDriven } = options;
   const startEpoch = state.authEpoch;
   const existing = state.inFlightCheck;
@@ -327,9 +327,10 @@ function _resetForTests(): void {
 /**
  * Process-wide ownership and readiness coordinator for background job access.
  *
- * Fed synchronously by `useAuth` and `AuthClient`, and subscribed to by
- * background job clients, hooks, and stores so every request is fenced against
- * the active platform session scope and revision without exposing credentials.
+ * Fed synchronously by the app's auth layer on every auth event, and
+ * subscribed to by background job clients, hooks, and stores so every request
+ * is fenced against the active platform session scope and revision without
+ * exposing credentials.
  */
 export const JobSession = {
   /** Returns the current frozen, referentially stable session snapshot. */

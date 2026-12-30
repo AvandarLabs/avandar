@@ -1,5 +1,6 @@
 /**
- * Stateful GoTrue auth double and test fixtures for `AuthClient.webRaces.test`.
+ * Stateful GoTrue auth double and test fixtures for `AuthClient.webRaces.test`,
+ * `AuthClient.webReadFencing.test`, and `AuthClient.webReconcileFencing.test`.
  */
 import { vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";

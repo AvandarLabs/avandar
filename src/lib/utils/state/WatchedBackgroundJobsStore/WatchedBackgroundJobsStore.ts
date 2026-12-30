@@ -72,9 +72,9 @@ function _resetForTests(): void {
  * single-flight suppression, settlement/retirement markers, and panel
  * dismissal cleanup.
  *
- * Used by `BackgroundJobProgressMirror`, `JobProgressPanel`, and background
- * job hooks so multiple views can watch one remote job without duplicate polls,
- * stale overwrites, or cross-session leaks.
+ * Use it wherever views watch a server background job, for example a progress
+ * panel and a progress hook, so several views can watch one remote job without
+ * duplicate polls, stale overwrites, or cross-session leaks.
  */
 export const WatchedBackgroundJobsStore = {
   /** Subscribes to store changes and returns an unsubscribe cleanup. */

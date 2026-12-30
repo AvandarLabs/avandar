@@ -10,6 +10,7 @@ import {
   SessionExpiredError,
 } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
+import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClientError";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type {
   JobOp,
@@ -19,41 +20,6 @@ import type { JobTicket } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type { ServiceClient } from "@avandar/clients";
 import type { ILogger, WithLogger } from "@avandar/logger";
 import type { WithQueryHooks } from "@avandar/query-hooks";
-
-/**
- * Fixed domain failure kinds for `BackgroundJobClient` and `forJobSession`:
- * `unavailable` (session or network not ready), `stale` (ownership mismatch),
- * `forbidden` (authenticated by-ID 403), `cancel_not_allowed` (uniform cancel
- * RPC hint), and `transient` (transport, HTTP, validation, or parse errors).
- */
-export type BackgroundJobErrorKind =
-  | "unavailable"
-  | "stale"
-  | "forbidden"
-  | "cancel_not_allowed"
-  | "transient";
-
-const ERROR_MESSAGES: Record<BackgroundJobErrorKind, string> = {
-  unavailable: "Background job access is currently unavailable.",
-  stale: "Background job session is no longer current.",
-  forbidden: "Background job access was denied.",
-  cancel_not_allowed: "Background job cannot be cancelled.",
-  transient: "Background job request failed.",
-};
-
-/**
- * Sanitized domain error thrown by `BackgroundJobClient` and `forJobSession`
- * with a fixed `kind` and message omitting payloads, hints, URLs, and auth.
- */
-export class BackgroundJobClientError extends Error {
-  /** Fixed domain failure classification for client callers and hooks. */
-  readonly kind: BackgroundJobErrorKind;
-  constructor(kind: BackgroundJobErrorKind) {
-    super(ERROR_MESSAGES[kind]);
-    this.name = "BackgroundJobClientError";
-    this.kind = kind;
-  }
-}
 
 type JobIdParam = Readonly<{ jobId: BackgroundJob.Id }>;
 type ScopedOp = Readonly<{ ticket: Readonly<JobTicket>; signal?: AbortSignal }>;
@@ -90,18 +56,18 @@ function _freezeTicket(ticket: Readonly<JobTicket>): JobTicket {
 }
 
 function _captureReadyTicket(): JobTicket {
-  const snap = JobSession.getSnapshot();
-  const ready = !JobSession.isTransitioning() && snap.state === "ready";
-  if (!ready || snap.scope === undefined) {
+  const snapshot = JobSession.getSnapshot();
+  const ready = !JobSession.isTransitioning() && snapshot.state === "ready";
+  if (!ready || snapshot.scope === undefined) {
     throw new BackgroundJobClientError("unavailable");
   }
-  return _freezeTicket({ scope: snap.scope, revision: snap.revision });
+  return _freezeTicket({ scope: snapshot.scope, revision: snapshot.revision });
 }
 
 function _mapFailureReply(
   options: Readonly<{
     reply: Extract<JobReply, { kind: "failure" }>;
-    opKind: "byId" | "unfinished" | "cancel";
+    opKind: Exclude<JobOp["kind"], "wake">;
   }>,
 ): never {
   const { reply, opKind } = options;
@@ -142,13 +108,14 @@ async function _executeFencedOp(
   if (op.kind !== "unfinished" && !BackgroundJobWire.isValidUuid(op.jobId)) {
     throw new BackgroundJobClientError("transient");
   }
-  let reply: JobReply;
-  try {
-    reply = await JobTransport.execute(op, ticket, signal);
-  } catch {
-    const current = JobSession.isCurrent(ticket.scope, ticket.revision);
-    throw new BackgroundJobClientError(current ? "transient" : "stale");
-  }
+  const reply = await (async () => {
+    try {
+      return await JobTransport.execute(op, ticket, signal);
+    } catch {
+      const current = JobSession.isCurrent(ticket.scope, ticket.revision);
+      throw new BackgroundJobClientError(current ? "transient" : "stale");
+    }
+  })();
   const current = JobSession.isCurrent(ticket.scope, ticket.revision);
   if (reply.kind === "failure") {
     const isSessionAuth =

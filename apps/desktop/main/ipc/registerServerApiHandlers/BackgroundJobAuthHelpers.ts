@@ -1,4 +1,5 @@
 import type {
+  DesktopSession,
   JobReply,
   Owner,
 } from "../../../../../shared/platform/ipc/contracts/BackgroundJobContracts";
@@ -22,7 +23,13 @@ export type BackgroundJobAuthContext = {
   now: () => number;
 };
 
-/** Result of checking whether a caller's owner has a usable online token. */
+/**
+ * Result of checking whether a caller's owner has a usable online token.
+ *
+ * - `online`: the owner is published online with a usable access token.
+ * - `stale`: the published owner or generation no longer matches the caller.
+ * - `session`: the owner still matches but has no usable online token.
+ */
 export type OwnerSessionCheck =
   | { kind: "online"; accessToken: string; nearExpiry: boolean }
   | { kind: "stale" }
@@ -33,6 +40,23 @@ export type JobTokenDecision =
   | { kind: "token"; accessToken: string }
   | { kind: "failure"; reply: JobReply };
 
+function _getMatchingPublishedSession(
+  options: Readonly<{
+    snapshot: DesktopSession;
+    authState: Readonly<AuthState>;
+    owner: Readonly<Owner>;
+  }>,
+): Extract<DesktopSession, { kind: "session" }> | undefined {
+  const { snapshot, authState, owner } = options;
+  return snapshot.kind === "session" &&
+    snapshot.owner.userId === owner.userId &&
+    snapshot.owner.generation === owner.generation &&
+    authState.user?.id === owner.userId &&
+    authState.generation === owner.generation
+    ? snapshot
+    : undefined;
+}
+
 function _isSamePublishedOwner(
   options: Readonly<{
     context: Readonly<BackgroundJobAuthContext>;
@@ -40,14 +64,12 @@ function _isSamePublishedOwner(
   }>,
 ): boolean {
   const { authState, jobAuth } = options.context;
-  const { owner } = options;
-  const snap = jobAuth.snapshot();
   return (
-    snap.kind === "session" &&
-    snap.owner.userId === owner.userId &&
-    snap.owner.generation === owner.generation &&
-    authState.user?.id === owner.userId &&
-    authState.generation === owner.generation
+    _getMatchingPublishedSession({
+      snapshot: jobAuth.snapshot(),
+      authState,
+      owner: options.owner,
+    }) !== undefined
   );
 }
 
@@ -76,21 +98,21 @@ function _inspectOwnerSession(
 ): OwnerSessionCheck {
   const { authState, jobAuth, now } = options.context;
   const { owner } = options;
-  const snap = jobAuth.snapshot();
-  if (snap.kind !== "session") {
+  const snapshot = jobAuth.snapshot();
+  if (snapshot.kind !== "session") {
     return authState.generation !== owner.generation
       ? { kind: "stale" }
       : { kind: "session" };
   }
-  if (
-    snap.owner.userId !== owner.userId ||
-    snap.owner.generation !== owner.generation ||
-    authState.user?.id !== owner.userId ||
-    authState.generation !== owner.generation
-  ) {
+  const published = _getMatchingPublishedSession({
+    snapshot,
+    authState,
+    owner,
+  });
+  if (published === undefined) {
     return { kind: "stale" };
   }
-  if (snap.mode !== "online" || authState.mode !== "online") {
+  if (published.mode !== "online" || authState.mode !== "online") {
     return { kind: "session" };
   }
   const usable = _getUsableAccessToken({ authState, now });
@@ -175,20 +197,18 @@ async function _getRetryTokenAfter401(
 ): Promise<JobTokenDecision> {
   const { context, owner, rejectedToken } = options;
   const { authState, jobAuth, now } = context;
-  const snap = jobAuth.snapshot();
-  const matchesOwner =
-    snap.kind === "session" &&
-    snap.owner.userId === owner.userId &&
-    snap.owner.generation === owner.generation &&
-    authState.user?.id === owner.userId &&
-    authState.generation === owner.generation;
-  if (!matchesOwner) {
+  const published = _getMatchingPublishedSession({
+    snapshot: jobAuth.snapshot(),
+    authState,
+    owner,
+  });
+  if (published === undefined) {
     return {
       kind: "failure",
       reply: { kind: "failure", reason: "stale", status: 0, data: null },
     };
   }
-  if (snap.mode !== "online" || authState.mode !== "online") {
+  if (published.mode !== "online" || authState.mode !== "online") {
     return {
       kind: "failure",
       reply: { kind: "failure", reason: "session", status: 401, data: null },

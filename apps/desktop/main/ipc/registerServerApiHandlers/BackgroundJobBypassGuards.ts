@@ -149,7 +149,7 @@ function _isBlockedGenericEdgeRoute(
 }
 
 /**
- * Generic-IPC bypass guards used exclusively by `BackgroundJobHandlers` to
+ * Generic-IPC bypass guards used exclusively by `registerServerApiHandlers` to
  * keep `serverApi.rpc` and `serverApi.invokeFunction` from reaching background
  * job endpoints or escaping `/functions/v1/`.
  */

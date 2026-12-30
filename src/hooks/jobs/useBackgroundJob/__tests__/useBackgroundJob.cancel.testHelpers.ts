@@ -1,7 +1,7 @@
 /**
- * Stateful in-memory authorized metadata and RPC state backed by separate
- * synthetic saved locations for cancellation reconciliation tests. Exposes
- * only read, list, wake, and cancel over the fenced transport seam.
+ * Stateful in-memory authorized metadata and RPC state for cancellation
+ * reconciliation tests. Exposes only read, list, wake, and cancel over the
+ * fenced transport seam.
  */
 import { JobTransport } from "$/ServerApiClient";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
@@ -9,7 +9,6 @@ import {
   DATASET_A_ID,
   JOB_1_ID,
   makeRunningRow,
-  SAVED_LOCATIONS,
 } from "./useBackgroundJob.testHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
 import type {
@@ -30,9 +29,6 @@ export const DATASET_VIEWER_ID = "11111111-1111-4111-8111-111111111103";
 export const REMOVED_CREATOR_ID = "11111111-1111-4111-8111-111111111104";
 /** Distinct signed-in account for cross-account callback fencing tests. */
 export const ACCOUNT_B_ID = "55555555-5555-4555-8555-555555555502";
-
-/** Saved found-location record kept separate from background job rows. */
-export type SyntheticLocation = Readonly<{ id: string; addressKey: string }>;
 
 /** Optional per-call interceptor for `byId` reads in cancel tests. */
 export type ByIdInterceptor = (options: {
@@ -57,10 +53,6 @@ export type CancelFixtureState = {
   online: boolean;
   abortRejects: boolean;
   rows: Map<string, BackgroundJob.T<"DBRead">>;
-  claims: Set<string>;
-  payloads: Set<string>;
-  savedLocations: SyntheticLocation[];
-  locationWrites: Array<Readonly<{ op: string; id: string }>>;
   members: Set<string>;
   datasetSelectors: Set<string>;
   datasetEditors: Set<string>;
@@ -146,8 +138,6 @@ function _defaultCancel(options: {
       status: "cancelled",
       finished_at: new Date(Date.now()).toISOString(),
     });
-    state.claims.delete(key);
-    state.payloads.delete(key);
   }
   return { kind: "rpcAccepted", data: null };
 }
@@ -193,7 +183,7 @@ function _dispatchOp(options: {
   );
 }
 
-/** Allocates stateful in-memory job rows, claims, payloads, and locations. */
+/** Allocates stateful in-memory job rows and authorization sets. */
 export function createCancelFixtureState(options?: {
   initialRow?: BackgroundJob.T<"DBRead">;
   abortRejects?: boolean;
@@ -214,12 +204,6 @@ export function createCancelFixtureState(options?: {
     online: true,
     abortRejects: options?.abortRejects ?? true,
     rows: new Map([[key, { ...row }]]),
-    claims: new Set([key]),
-    payloads: new Set([key]),
-    savedLocations: SAVED_LOCATIONS.map((item) => {
-      return { ...item };
-    }),
-    locationWrites: [],
     members: new Set([
       CREATOR_NO_DATASET_ID,
       DATASET_EDITOR_ID,

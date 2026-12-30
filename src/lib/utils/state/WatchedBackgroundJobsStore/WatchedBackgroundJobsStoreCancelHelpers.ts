@@ -1,5 +1,4 @@
 import { match } from "ts-pattern";
-import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "./WatchedBackgroundJobsStoreScopeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
@@ -37,15 +36,6 @@ function _isSameCancelLease(options: {
       WatchedBackgroundJobsStoreScopeHelpers.normalizeJobId(second.remoteId) &&
     first.incarnation === second.incarnation &&
     first.attempt === second.attempt
-  );
-}
-
-function _isCancelSessionFencedOut(lease: Readonly<CancelLease>): boolean {
-  const sessionSnap = JobSession.getSnapshot();
-  return (
-    JobSession.isTransitioning() ||
-    sessionSnap.state !== "ready" ||
-    !JobSession.isCurrent(lease.scope, lease.revision)
   );
 }
 
@@ -114,9 +104,9 @@ function _applySettlementState(options: {
   const { watch, attempt, outcome } = options;
   const settled = match(outcome)
     .returnType<{
-      status: "idle" | "pending";
-      feedback?: "cancelFailed";
-      pendingFeedback?: "refused";
+      status: WatchedJobCancellationState["status"];
+      feedback?: WatchedJobCancellationState["feedback"];
+      pendingFeedback?: MutableWatchedJob["pendingCancelFeedback"];
     }>()
     .with("accepted", () => {
       return { status: "pending" };
@@ -158,7 +148,7 @@ function _getMatchingCancelWatch(options: {
     watch.incarnation !== lease.incarnation ||
     watch.cancelLease === undefined ||
     !_isSameCancelLease({ first: watch.cancelLease, second: lease }) ||
-    _isCancelSessionFencedOut(lease)
+    WatchedBackgroundJobsStoreScopeHelpers.isSessionFencedOut(lease)
   ) {
     return undefined;
   }

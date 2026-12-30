@@ -170,7 +170,7 @@ describe("useBackgroundJob cache fencing and casing regressions", () => {
     shell2.unmount();
   });
 
-  it("strips onCancel on transient fail and normalizes ID case", async () => {
+  it("strips onCancel from the panel entry after a transient read failure", async () => {
     const runningRow = makeRunningRow({
       progress_current: 3,
       progress_total: 6,
@@ -182,15 +182,14 @@ describe("useBackgroundJob cache fencing and casing regressions", () => {
       heartbeat_at: runningRow.heartbeat_at,
     });
     let failRead = false;
-    const { queryClient, onError, harness, wrapper, mountJob } =
-      createJobTestContext({
-        showPanel: true,
-        initialById: () => {
-          return failRead
-            ? { kind: "failure", reason: "http", status: 500, data: null }
-            : rowsReply(runningRow);
-        },
-      });
+    const { onError, harness, mountJob } = createJobTestContext({
+      showPanel: true,
+      initialById: () => {
+        return failRead
+          ? { kind: "failure", reason: "http", status: 500, data: null }
+          : rowsReply(runningRow);
+      },
+    });
     const scope = await harness.activateUser({ userId: USER_A_ID });
     const hook = mountJob(JOB_1_ID);
     await advanceTimers(0);
@@ -219,8 +218,15 @@ describe("useBackgroundJob cache fencing and casing regressions", () => {
         ? liveEntryAfter.onCancel
         : undefined,
     ).toBeUndefined();
+    expect(onError).not.toHaveBeenCalled();
     hook.unmount();
+  });
 
+  it("shares one canonical cache entry between upper- and lower-case job IDs", async () => {
+    const { queryClient, onError, harness, wrapper } = createJobTestContext({
+      showPanel: true,
+    });
+    const scope = await harness.activateUser({ userId: USER_A_ID });
     let caseStep = 1;
     harness.state.byIdHandler = () => {
       return rowsReply(

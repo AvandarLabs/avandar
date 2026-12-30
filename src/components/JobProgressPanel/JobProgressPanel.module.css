@@ -51,9 +51,3 @@
   color: var(--mantine-color-danger-7, var(--mantine-color-red-7));
   line-height: 1.35;
 }
-
-.jobProgressFeedback {
-  color: var(--mantine-color-danger-7, var(--mantine-color-red-7));
-  line-height: 1.35;
-  margin-top: var(--mantine-spacing-xs);
-}

@@ -14,10 +14,9 @@ type Props = {
 };
 
 function _getOrdinaryMessage(entry: JobEntry): string | undefined {
-  if (entry.status === "done" || entry.status === "error") {
-    return entry.message;
-  }
-  return entry.detail;
+  return entry.status === "done" || entry.status === "error"
+    ? entry.message
+    : entry.detail;
 }
 
 /**

@@ -10,11 +10,11 @@ import {
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob";
-import type { JobScope } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import type {
   BackgroundJobReadContext,
   BackgroundJobReadQueryData,
   BackgroundJobReadTracking,
+  BackgroundJobScopeInput,
 } from "@/hooks/jobs/useBackgroundJob/BackgroundJobReadExecHelpers";
 import type { UseQueryOptions } from "@avandar/query-hooks";
 import type { QueryClient } from "@tanstack/react-query";
@@ -34,56 +34,37 @@ export type BackgroundJobReadQueryKey =
   | typeof IDLE_KEY;
 
 /** Derived ownership, revocation, and supersession state for one render. */
-export type BackgroundJobReadState = Readonly<{
+export type BackgroundJobReadState = {
   enabled: boolean;
   scopeAllowed: boolean;
   activeToken: string | undefined;
-}>;
+};
 
 /** Refetch callback shape returned by TanStack Query's `useQuery`. */
 export type BackgroundJobRefetch = (
   options?: Readonly<{ cancelRefetch?: boolean }>,
 ) => Promise<unknown>;
 
-type ScopeInput = Readonly<{
-  platform: JobScope["platform"] | undefined;
-  userId: string | undefined;
-  gen: number | undefined;
-  main: number | undefined;
-}>;
-
-type RecoverIdleOwnerOptions = Readonly<{
+type RecoverIdleOwnerOptions = {
   context: BackgroundJobReadContext | undefined;
   activeToken: string | undefined;
   isIdle: boolean;
   trackingRef: RefObject<BackgroundJobReadTracking>;
   refetch: BackgroundJobRefetch;
-}>;
+};
 
-function _normalizeScope(input: ScopeInput): JobScope | undefined {
-  const { platform, userId, gen, main } = input;
-  if (!platform || userId === undefined || gen === undefined) {
-    return undefined;
-  }
-  return BackgroundJobKeys.scope(
-    platform === "desktop"
-      ? { platform, userId, generation: gen, mainGeneration: main ?? 0 }
-      : { platform, userId, generation: gen },
-  )[1];
-}
-
-function _buildContext(options: {
-  scopeInput: ScopeInput;
+function _makeReadContext(options: {
+  scopeInput: BackgroundJobScopeInput;
   id: BackgroundJob.Id | undefined;
   subscriber: string;
   queryClient: QueryClient;
 }): BackgroundJobReadContext | undefined {
-  const normScope = _normalizeScope(options.scopeInput);
-  if (!normScope || options.id === undefined) {
+  const scope = BackgroundJobReadExecHelpers.normalizeScope(options.scopeInput);
+  if (!scope || options.id === undefined) {
     return undefined;
   }
   return {
-    scope: normScope,
+    scope,
     id: BackgroundJobReadExecHelpers.normalizeJobId(options.id),
     subscriber: options.subscriber,
     queryClient: options.queryClient,
@@ -134,13 +115,9 @@ function _getRefetchInterval(options: {
   ) {
     return false;
   }
-  if (data === undefined) {
-    return BACKGROUND_JOB_POLL_INTERVAL_MS;
-  }
-  if (data.kind === "confirmed") {
-    return BackgroundJobPolling.getPollInterval(data.row ?? undefined);
-  }
-  return BACKGROUND_JOB_POLL_INTERVAL_MS;
+  return data?.kind === "confirmed"
+    ? BackgroundJobPolling.getPollInterval(data.row)
+    : BACKGROUND_JOB_POLL_INTERVAL_MS;
 }
 
 function _runScopedOrIdleRead(options: {
@@ -163,7 +140,7 @@ function _runScopedOrIdleRead(options: {
   return Promise.resolve({ kind: "transient", sequence: 0 });
 }
 
-function _buildReadQueryOptions(options: {
+function _makeReadQueryOptions(options: {
   state: BackgroundJobReadState;
   context: BackgroundJobReadContext | undefined;
   queryClient: QueryClient;
@@ -257,7 +234,7 @@ function _syncRevokedScope(options: {
   };
 }
 
-function _recoverIdleOwner(options: RecoverIdleOwnerOptions): void {
+function _recoverIdleOwner(options: Readonly<RecoverIdleOwnerOptions>): void {
   const { context, activeToken, isIdle, trackingRef, refetch } = options;
   if (!isIdle || activeToken === undefined || context === undefined) {
     return;
@@ -289,11 +266,11 @@ export const BackgroundJobReadHelpers = {
   /** Allocates initial mutable abort and recovery tracking state. */
   createTracking: _createTracking,
   /** Builds a canonical watch context with normalized scope and job ID. */
-  buildContext: _buildContext,
+  makeReadContext: _makeReadContext,
   /** Derives active ownership, scope allowance, and supersession token. */
   getReadState: _getReadState,
   /** Builds explicit TanStack Query options for one scoped job read. */
-  buildReadQueryOptions: _buildReadQueryOptions,
+  makeReadQueryOptions: _makeReadQueryOptions,
   /** Aborts superseded in-flight reads and restarts when still active owner. */
   syncActiveRead: _syncActiveRead,
   /** Removes revoked-scope query cache entries when scope is disallowed. */

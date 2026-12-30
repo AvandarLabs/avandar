@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Text } from "@mantine/core";
-import css from "@/components/JobProgressPanel/JobProgressPanel.module.css";
+import css from "@/components/JobProgressPanel/JobProgressFeedback.module.css";
 import { BACKGROUND_JOB_FEEDBACK_MESSAGES } from "@/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText";
 import type { BackgroundJobFeedback } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 import type { ReactNode } from "react";

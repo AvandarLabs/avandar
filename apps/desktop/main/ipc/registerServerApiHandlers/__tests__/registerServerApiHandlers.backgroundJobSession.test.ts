@@ -103,7 +103,16 @@ describe("registerServerApiHandlers background job session and boundaries", () =
       mode: "online",
     });
     expect(harness.authFetch).toHaveBeenCalledTimes(callsBefore + 1);
+  });
 
+  it("rejects a session request with extra keys without echoing them", async () => {
+    makeDesktopApiHarness({
+      keychainEntries: makeCachedKeychainEntries({
+        userId: USER_A_ID,
+        expiresAt: Date.now() + 3_600_000,
+      }),
+    });
+    await callIpc(AuthContracts.getSession, {});
     const badSession = {
       kind: "inspect" as const,
       extra: PRIVATE_SENTINEL,

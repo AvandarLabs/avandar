@@ -69,7 +69,7 @@ describe("registerAuthHandlers job session publication and recovery", () => {
     expect(authState).toMatchObject({
       accessToken: null,
       user: null,
-      mode: null,
+      mode: undefined,
     });
 
     hook.done.resolve();

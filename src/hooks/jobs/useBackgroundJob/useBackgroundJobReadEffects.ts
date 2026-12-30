@@ -9,41 +9,47 @@ import type {
 import type { RefObject } from "react";
 
 /** Inputs synchronizing abort, revocation, and recovery effects for a read. */
-export type BackgroundJobReadEffectsOptions = Readonly<{
+export type BackgroundJobReadEffectsOptions = {
   context: BackgroundJobReadContext | undefined;
   state: BackgroundJobReadState;
   isIdle: boolean;
   trackingRef: RefObject<BackgroundJobReadTracking>;
   refetch: BackgroundJobRefetch;
-}>;
+};
 
 /**
  * Runs the passive abort, revoked-scope cache removal, and idle-owner
  * handover recovery effects for `useBackgroundJobRead`.
  */
 export function useBackgroundJobReadEffects(
-  options: BackgroundJobReadEffectsOptions,
+  options: Readonly<BackgroundJobReadEffectsOptions>,
 ): void {
   const { context, state, isIdle, trackingRef, refetch } = options;
   const { scopeAllowed, activeToken } = state;
-  useEffect(() => {
-    return BackgroundJobReadHelpers.syncActiveRead({
-      context,
-      activeToken,
-      trackingRef,
-      refetch,
-    });
-  }, [context, activeToken, trackingRef, refetch]);
+  useEffect(
+    function syncActiveJobRead() {
+      return BackgroundJobReadHelpers.syncActiveRead({
+        context,
+        activeToken,
+        trackingRef,
+        refetch,
+      });
+    },
+    [context, activeToken, trackingRef, refetch],
+  );
   useEffect(() => {
     return BackgroundJobReadHelpers.syncRevokedScope({ context, scopeAllowed });
   }, [context, scopeAllowed]);
-  useEffect(() => {
-    BackgroundJobReadHelpers.recoverIdleOwner({
-      context,
-      activeToken,
-      isIdle,
-      trackingRef,
-      refetch,
-    });
-  }, [context, activeToken, isIdle, trackingRef, refetch]);
+  useEffect(
+    function recoverIdlePollingOwner() {
+      BackgroundJobReadHelpers.recoverIdleOwner({
+        context,
+        activeToken,
+        isIdle,
+        trackingRef,
+        refetch,
+      });
+    },
+    [context, activeToken, isIdle, trackingRef, refetch],
+  );
 }

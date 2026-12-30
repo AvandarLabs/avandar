@@ -13,10 +13,10 @@ import type {
 } from "./WatchedBackgroundJobsStore.types";
 import type { JobId } from "@/lib/utils/state/JobProgressStore/JobProgressStore";
 
-type NormalizedReadResult =
-  | Readonly<{ kind: "row"; job: BackgroundJob.T }>
-  | Readonly<{ kind: "missing" }>
-  | Readonly<{ kind: "denied" }>;
+type NormalizedReadResult = Exclude<
+  WatchedJobReadResult,
+  BackgroundJob.T | undefined
+>;
 
 type BeginReadOptions = {
   state: WatchedJobsRuntimeState;

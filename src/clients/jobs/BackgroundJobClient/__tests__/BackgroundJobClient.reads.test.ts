@@ -152,7 +152,7 @@ describe("BackgroundJobClient reads", () => {
     const list = await BackgroundJobClient.getUnfinishedForCurrentUser();
 
     expect(list).toEqual([]);
-    expect(signedOutSends).toHaveLength(0);
+    expect(signedOutSends).not.toHaveBeenCalled();
   });
 
   it("rejects signed-out getById as unavailable with zero sends", async () => {
@@ -165,7 +165,7 @@ describe("BackgroundJobClient reads", () => {
         BackgroundJobClient.getById({ jobId: JOB_1_ID }),
       ),
     ).toBe("unavailable");
-    expect(sends).toHaveLength(0);
+    expect(sends).not.toHaveBeenCalled();
   });
 
   it("rejects direct unfinished reads as unavailable when suspended", async () => {
@@ -179,7 +179,7 @@ describe("BackgroundJobClient reads", () => {
         BackgroundJobClient.getUnfinishedForCurrentUser(),
       ),
     ).toBe("unavailable");
-    expect(sends).toHaveLength(0);
+    expect(sends).not.toHaveBeenCalled();
   });
 
   it("rejects direct unfinished reads as unavailable while checking", async () => {
@@ -192,7 +192,7 @@ describe("BackgroundJobClient reads", () => {
         BackgroundJobClient.getUnfinishedForCurrentUser(),
       ),
     ).toBe("unavailable");
-    expect(sends).toHaveLength(0);
+    expect(sends).not.toHaveBeenCalled();
   });
 
   it("rejects unfinished reads during auth transition as unavailable", async () => {
@@ -205,7 +205,7 @@ describe("BackgroundJobClient reads", () => {
         BackgroundJobClient.getUnfinishedForCurrentUser(),
       ),
     ).toBe("unavailable");
-    expect(sends).toHaveLength(0);
+    expect(sends).not.toHaveBeenCalled();
   });
 
   it("rejects ticket-bound unfinished reads as stale after sign-out", async () => {
@@ -219,6 +219,6 @@ describe("BackgroundJobClient reads", () => {
         forJobSession(ticket).getUnfinishedForCurrentUser(),
       ),
     ).toBe("stale");
-    expect(sends).toHaveLength(0);
+    expect(sends).not.toHaveBeenCalled();
   });
 });

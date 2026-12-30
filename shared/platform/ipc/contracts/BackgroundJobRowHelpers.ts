@@ -1,3 +1,4 @@
+import { isDefined, isPlainObject } from "@avandar/utils";
 import { BackgroundJobParsers } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type { BackgroundJob } from "$/models/jobs/BackgroundJob/BackgroundJob.ts";
 import type { Json } from "$/types/database.types.ts";
@@ -28,6 +29,18 @@ export type SafeBackgroundJobErrorCode =
   | typeof UNKNOWN_BACKGROUND_JOB_ERROR_CODE;
 
 const KNOWN_ERROR_CODE_SET = new Set<string>(KNOWN_BACKGROUND_JOB_ERROR_CODES);
+
+/**
+ * Returns whether `code` is one of {@link KNOWN_BACKGROUND_JOB_ERROR_CODES}.
+ *
+ * Use it wherever a raw error code must be narrowed before choosing copy or
+ * crossing IPC, for example when mapping a failed row to a message.
+ */
+export function isKnownBackgroundJobErrorCode(
+  code: string,
+): code is KnownBackgroundJobErrorCode {
+  return KNOWN_ERROR_CODE_SET.has(code);
+}
 const SAFE_ERROR_CODE_SET = new Set<string>([
   ...KNOWN_BACKGROUND_JOB_ERROR_CODES,
   UNKNOWN_BACKGROUND_JOB_ERROR_CODE,
@@ -58,14 +71,6 @@ export const BACKGROUND_JOB_ROW_COLUMNS = [
   "workspace_id",
 ] as const;
 
-function _isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
-  }
-  const proto: unknown = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
-}
-
 function _hasExactKeys(
   options: Readonly<{
     record: Readonly<Record<string, unknown>>;
@@ -85,27 +90,28 @@ function _isNonNegativeSafeInt(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
-function _parseSafeResultSummary(raw: unknown): Record<string, Json> | null {
-  if (!_isPlainRecord(raw)) {
-    return null;
+function _makeAllowedResultEntry(
+  entry: readonly [string, unknown],
+): [string, Json] | undefined {
+  const [key, value] = entry;
+  if (NUMERIC_RESULT_KEYS.has(key) && _isNonNegativeSafeInt(value)) {
+    return [key, value === 0 ? 0 : value];
   }
-  const entries = Object.entries(raw);
-  if (entries.length === 0) {
-    return null;
+  return key === "stoppedReason" && value === "allowance_reached"
+    ? [key, "allowance_reached"]
+    : undefined;
+}
+
+function _parseSafeResultSummary(
+  raw: unknown,
+): Record<string, Json> | undefined {
+  if (!isPlainObject(raw)) {
+    return undefined;
   }
-  const clean: Record<string, Json> = {};
-  const allValid = entries.every(([key, value]) => {
-    if (NUMERIC_RESULT_KEYS.has(key) && _isNonNegativeSafeInt(value)) {
-      clean[key] = value === 0 ? 0 : value;
-      return true;
-    }
-    if (key === "stoppedReason" && value === "allowance_reached") {
-      clean[key] = "allowance_reached";
-      return true;
-    }
-    return false;
-  });
-  return allValid ? clean : null;
+  const allowedEntries = Object.entries(raw).map(_makeAllowedResultEntry);
+  return allowedEntries.length > 0 && allowedEntries.every(isDefined)
+    ? Object.fromEntries(allowedEntries)
+    : undefined;
 }
 
 function _sanitizeErrorCode(
@@ -114,13 +120,13 @@ function _sanitizeErrorCode(
   if (code === null) {
     return null;
   }
-  return KNOWN_ERROR_CODE_SET.has(code)
-    ? (code as KnownBackgroundJobErrorCode)
+  return isKnownBackgroundJobErrorCode(code)
+    ? code
     : UNKNOWN_BACKGROUND_JOB_ERROR_CODE;
 }
 
 function _sanitizeRow(raw: unknown): BackgroundJob.T<"DBRead"> | undefined {
-  if (!_isPlainRecord(raw)) {
+  if (!isPlainObject(raw)) {
     return undefined;
   }
   const parsed = BackgroundJobParsers.DBReadSchema.safeParse(raw);
@@ -147,7 +153,10 @@ function _sanitizeRow(raw: unknown): BackgroundJob.T<"DBRead"> | undefined {
     job_type: row.job_type,
     progress_current: row.progress_current,
     progress_total: row.progress_total,
-    result: row.result === null ? null : _parseSafeResultSummary(row.result),
+    result:
+      row.result === null
+        ? null
+        : (_parseSafeResultSummary(row.result) ?? null),
     started_at: row.started_at,
     status: row.status,
     updated_at: row.updated_at,
@@ -157,7 +166,7 @@ function _sanitizeRow(raw: unknown): BackgroundJob.T<"DBRead"> | undefined {
 
 function _parseWireRow(raw: unknown): BackgroundJob.T<"DBRead"> | undefined {
   if (
-    !_isPlainRecord(raw) ||
+    !isPlainObject(raw) ||
     !_hasExactKeys({ record: raw, keys: BACKGROUND_JOB_ROW_COLUMNS })
   ) {
     return undefined;
@@ -169,7 +178,10 @@ function _parseWireRow(raw: unknown): BackgroundJob.T<"DBRead"> | undefined {
   ) {
     return undefined;
   }
-  if (raw.result !== null && _parseSafeResultSummary(raw.result) === null) {
+  if (
+    raw.result !== null &&
+    _parseSafeResultSummary(raw.result) === undefined
+  ) {
     return undefined;
   }
   return _sanitizeRow(raw);
@@ -177,11 +189,12 @@ function _parseWireRow(raw: unknown): BackgroundJob.T<"DBRead"> | undefined {
 
 /**
  * Row validation, allowlisted summary restriction, and error-code
- * normalization helpers shared by `BackgroundJobWire` and `JobHttp`.
+ * normalization helpers used by `BackgroundJobWire`. `JobHttpTransportHelpers`
+ * and `BackgroundJobContracts` import this file's shared constants.
  */
 export const BackgroundJobRowHelpers = {
   /** Returns whether `value` is a plain object with no custom prototype. */
-  isPlainRecord: _isPlainRecord,
+  isPlainRecord: isPlainObject,
 
   /** Returns whether `record` contains exactly the keys listed in `keys`. */
   hasExactKeys: _hasExactKeys,

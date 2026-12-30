@@ -53,9 +53,9 @@ function _sleep(options: { ms: number; signal?: AbortSignal }): Promise<void> {
  * while Electrobun is still loading before the `data-ava-platform` marker is
  * injected.
  *
- * Use this for early service and auth selection (for example in
- * `PlatformProvider` and `AuthClient`) so a loading desktop host never falls
- * back to browser-only web services.
+ * Use this for early service and auth selection, for example when choosing
+ * platform services or an auth provider at startup, so a loading desktop host
+ * never falls back to browser-only web services.
  */
 export function isDesktopHost(): boolean {
   return isDesktop() || _isElectrobunPage();
