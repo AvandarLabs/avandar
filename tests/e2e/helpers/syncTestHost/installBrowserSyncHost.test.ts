@@ -3,8 +3,10 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient";
-// oxlint-disable-next-line no-restricted-imports -- sync package has no path alias yet
-import { bindCrud, type SyncHost } from "../../../../packages/shared/sync/src/bindCrud/bindCrud.ts";
+import {
+  bindCrud,
+  type SyncHost,
+} from "../../../../packages/shared/sync/src/bindCrud/bindCrud";
 import { installBrowserSyncHost } from "./installBrowserSyncHost";
 import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient";
 
@@ -50,9 +52,11 @@ describe("installBrowserSyncHost response classification", () => {
       host,
     );
 
-    await expect.soft(host.request({ table: "comments" })).rejects.toMatchObject({
-      code: "transport_error",
-    });
+    await expect
+      .soft(host.request({ table: "comments" }))
+      .rejects.toMatchObject({
+        code: "transport_error",
+      });
     await expect(
       bound.insert({
         data: {
