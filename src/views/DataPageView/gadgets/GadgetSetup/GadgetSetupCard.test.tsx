@@ -295,3 +295,14 @@ it("keeps validation active across equivalent restored query metadata", async ()
   await act(async () => { pending.resolve(); await pending.promise; });
   expect(changed.mock.lastCall?.[0].query).toEqual({ sql: "SELECT 2" });
 });
+
+it("keeps an explicitly selected pie when its labels become months", () => {
+  const changed = vi.fn();
+  draw(<ControlledChart onChange={changed} />);
+  fireEvent.click(screen.getByRole("button", { name: "Pie" }));
+  pickMantineSelectOption("By", "date");
+  expect(changed.mock.lastCall?.[0]).toMatchObject({
+    query: { form: { by: { columnName: "date", every: "month" } } },
+    columns: { vizConfig: { vizType: "pie", vizTypeChosenByAuthor: true } },
+  });
+});

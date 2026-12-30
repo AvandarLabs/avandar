@@ -82,6 +82,7 @@ export function applyDataQuestion({ settings, question }: Readonly<{
     const keptChoice = explicitlyChosen || (settings.query.sql && (!previous || current !== defaultDrawing[grouping(previous)]));
     if (keptChoice && shape !== "rows" && shape !== "total" &&
       (current === "table" || current === "bar" || current === "line" || current === "area" ||
+       (explicitlyChosen && current === "pie") ||
        (shape === "text" && (current === "pie" || current === "radar" || current === "funnel")))) {
       type = current;
     }

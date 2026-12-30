@@ -68,7 +68,7 @@ export function DataQuestionFields({ question, columns, onChange, numberOnly = f
       ]} onChange={every => onChange({ ...question, by: { ...by, every } })} /> : null}
       <Select label={t`Split into colors by`} clearable value={splitBy ?? null} data={text.filter(column => column.name !== by?.columnName).map(column => column.name)}
         onChange={next => { const { splitBy: _previous, ...rest } = question; onChange(next ? { ...rest, splitBy: next } : rest); }} />
-      {!by?.every ? <ChoiceRow<NonNullable<DataQuestion.T["order"]>> label={t`Order`} value={order ?? "name"} data={[
+      {(by || splitBy) && !by?.every ? <ChoiceRow<NonNullable<DataQuestion.T["order"]>> label={t`Order`} value={order ?? "name"} data={[
         { value: "largest", label: t`Largest first` }, { value: "smallest", label: t`Smallest first` }, { value: "name", label: t`A to Z` },
       ]} onChange={next => onChange({ ...question, order: next })} /> : null}
     </> : null}
