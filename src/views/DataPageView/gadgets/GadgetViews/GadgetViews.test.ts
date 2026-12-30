@@ -19,7 +19,7 @@ describe("GadgetViews", () => {
     expect(GadgetViews.get("sample") !== undefined).toBe(import.meta.env.DEV);
   });
 
-  it.todo("has one view for every descriptor, and the other way around", () => {
+  it("has one view for every descriptor, and the other way around", () => {
     const kinds = GadgetViews.all.map(({ kind }) => kind).filter((kind) => kind !== "sample");
     expect(kinds.sort()).toEqual(GadgetDescriptors.all.map(({ kind }) => kind).sort());
   });
@@ -32,12 +32,12 @@ describe("GadgetViews", () => {
     }
   });
 
-  it.todo("offers the three kinds by the names people know", () => {
+  it("offers the three kinds by the names people know", () => {
     const names = GadgetViews.all.filter((view) => view.canAdd !== false).map(({ kind, label }) => [kind, i18n._(label)]);
     expect(names).toEqual([["chart", "Chart"], ["number", "Number"], ["map", "Map"]]);
   });
 
-  it.todo("lets only a headline number keep its height beside a taller block", () => {
+  it("lets only a headline number keep its height beside a taller block", () => {
     const kinds = GadgetViews.all.filter(({ keepsHeight }) => keepsHeight).map(({ kind }) => kind);
     expect(kinds).toEqual(["number"]);
   });
