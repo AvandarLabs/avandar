@@ -66,7 +66,7 @@ src/
 │   ├── mode.rs        DispatchControl: bulk vs eager, the send-all request, the held count (atomics)
 │   └── reply_watcher.rs  baseline-then-log-once detector for new agent replies (pure)
 └── tui/
-    ├── mod.rs         terminal setup/teardown, run()
+    ├── mod.rs         launch and run()
     ├── startup/
     │   ├── mod.rs     resolve the launch target (repo, agent, comparison, ports, paths) and assemble App
     │   ├── surface.rs start difit, the comment poller, and the browser shell
@@ -93,9 +93,8 @@ src/
     ├── markdown/      diff-guide markdown → ratatui Text (mod.rs walk, inline.rs, table.rs)
     ├── change_alert.rs  pure change-author attribution + restart-alert wording
     ├── event_loop.rs  50ms loop: draw, inject, route input (incl. palette + main-view keys)
+    ├── terminal.rs    terminal setup and teardown, including on panic
     ├── mouse.rs       mouse targets and controller settings
-    ├── multi_click.rs  double/triple-click counting and the word / line under the pointer (pure)
-    ├── selection.rs   the selection model in content coordinates, its highlight, and text extraction from vt100 / rendered markdown (pure)
     └── keymap.rs      key→bytes encoder + prompt injection into the LLM pane
 ```
 
@@ -161,12 +160,11 @@ view so a selection only paints over the content it belongs to.
   The presses can land on adjacent cells, and dragging extends the selection
   by its starting unit.
 
-Bare pointer motion (1003) stays off: hover never floods the loop, and iTerm2
-keeps its ⌘-hover link underline and ⌘-click. iTerm2 keeps 1000/1002/1003 in
-one slot, and resetting any of them turns reporting off entirely, so `dif`
-only ever sets modes and never resets one until teardown. (Before this, `dif`
-reset 1002/1003 after crossterm's `EnableMouseCapture`, which silently turned
-off the wheel too.)
+On Unix, dif asks for presses, button drags, and SGR coordinates. iTerm2
+uses a single tracking slot, so startup enables those modes in order.
+Cleanup resets all tracking and coordinate modes on the drawing stream, leaves
+the alternate screen, shows the cursor, and restores raw mode. The same
+cleanup runs after an input or draw error and before a panic is reported.
 
 The clipboard is written with `pbcopy`. Over SSH (`SSH_CONNECTION` /
 `SSH_TTY`), `dif` also emits an OSC 52 escape so the user's own terminal sets

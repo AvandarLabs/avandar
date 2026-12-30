@@ -207,3 +207,79 @@ fn idle_ticks_scroll_a_drag_and_the_highlight_belongs_to_the_drawn_view() {
     terminal.draw(|f| draw(f, &mut app)).unwrap();
     assert!(app.selection_highlight().is_none());
 }
+
+#[test]
+fn a_scrolled_markdown_view_copies_from_its_cursor_derived_origin() {
+    let (_dir, mut app) = fixture();
+    let mut terminal = frame(&mut app);
+    app.guide
+        .set_lines((0..20).map(|i| format!("row-{i}.rs:12")).collect());
+    app.guide.cursor_down(12);
+    app.guide.set_viewport(7, 48);
+    let first_row = app.guide.scroll().0;
+    assert!(first_row > 0);
+    let now = Instant::now();
+    let mut copied = String::new();
+    let mut copy = |text: &str| {
+        copied = text.to_owned();
+        Ok(())
+    };
+    app.route_mouse(
+        &mouse(MouseEventKind::Down(MouseButton::Left), 1, 3),
+        now,
+        &mut copy,
+    );
+    app.route_mouse(
+        &mouse(MouseEventKind::Drag(MouseButton::Left), 18, 3),
+        now,
+        &mut copy,
+    );
+    app.route_mouse(
+        &mouse(MouseEventKind::Up(MouseButton::Left), 18, 3),
+        now,
+        &mut copy,
+    );
+    assert_eq!(copied, format!("row-{first_row}.rs:12"));
+    assert_eq!(app.guide.scroll().0, first_row);
+    app.cycle_main_view_prev();
+    terminal.draw(|f| draw(f, &mut app)).unwrap();
+    assert!(app.selection_highlight().is_none());
+}
+
+#[test]
+fn copying_agent_and_log_history_preserves_each_viewport() {
+    let (_dir, mut app) = fixture();
+    app.active_diff_view = MainDiffView::Log;
+    frame(&mut app);
+    for (target, panel) in [
+        (crate::tui::mouse::Target::Agent, Panel::Llm),
+        (
+            crate::tui::mouse::Target::Main(MainDiffView::Log),
+            Panel::Difit,
+        ),
+    ] {
+        let pane = app.pane_for(panel).unwrap();
+        pane.write_to_screen(&"file.rs:12\r\n".repeat(64));
+        pane.scroll_up(16);
+        let offset = pane.scrollback_offset();
+        assert_eq!(offset, 16);
+
+        let area = app.hit_areas.area_of(&target).unwrap();
+        let now = Instant::now();
+        let mut copied = String::new();
+        let mut copy = |text: &str| {
+            copied = text.to_owned();
+            Ok(())
+        };
+        for (kind, column) in [
+            (MouseEventKind::Down(MouseButton::Left), area.x),
+            (MouseEventKind::Drag(MouseButton::Left), area.x + 9),
+            (MouseEventKind::Up(MouseButton::Left), area.x + 9),
+        ] {
+            app.route_mouse(&mouse(kind, column, area.y), now, &mut copy);
+        }
+        assert_eq!(copied, "file.rs:12");
+        assert_eq!(app.notice.as_ref().unwrap().0, "Copied 10 characters");
+        assert_eq!(app.pane_for(panel).unwrap().scrollback_offset(), offset);
+    }
+}
