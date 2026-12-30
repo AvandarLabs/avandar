@@ -65,7 +65,7 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
 });
 
 vi.mock(
-  "@/lib/dataDictionaries/loadColumnReplacements/LoadColumnReplacements",
+  "@/lib/dataDictionaries/LoadColumnReplacements/LoadColumnReplacements",
   () => {
     return {
       LoadColumnReplacements: {
@@ -180,8 +180,8 @@ describe("runBackgroundParquetTranscoding toasts", () => {
 
     expect(mocks.notifyError).toHaveBeenCalledWith({
       title: "Dataset failed to process",
-      message: '"Mozambique provinces" could not be parsed.',
-      detail: "Invalid Input Error: row 4",
+      message:
+        '"Mozambique provinces" could not be parsed. Check the file format and upload it again.',
     });
   });
 
@@ -261,8 +261,8 @@ describe("runBackgroundParquetTranscoding toasts", () => {
 
     expect(mocks.notifyError).toHaveBeenCalledWith({
       title: "Dataset failed to process",
-      message: '"Mozambique provinces" could not be parsed.',
-      detail: "Transaction aborted",
+      message:
+        '"Mozambique provinces" could not be parsed. Check the file format and upload it again.',
     });
   });
 

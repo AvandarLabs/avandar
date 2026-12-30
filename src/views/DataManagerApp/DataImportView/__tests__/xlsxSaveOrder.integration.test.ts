@@ -46,12 +46,12 @@ const mocks = vi.hoisted(() => {
     markSucceeded: vi.fn(),
   };
 });
-vi.mock("@/clients/datasets/sniffXlsxFile", () => {
-  return { sniffXlsxFile: mocks.sniff };
-});
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return {
-    DuckDbClient: { loadPreparedXlsx: mocks.loadPrepared },
+    DuckDbClient: {
+      sniffXlsx: mocks.sniff,
+      loadPreparedXlsx: mocks.loadPrepared,
+    },
   };
 });
 vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {

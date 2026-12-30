@@ -117,7 +117,7 @@ function _toConversion({
 export function getColumnReplacementsFromColumns({
   columns,
   conversions = NO_CONVERSIONS,
-  physicalColumns,
+  physicalColumns = [],
 }: {
   columns: readonly DatasetColumn.T[];
   conversions?: ReadonlyMap<string, ColumnConversion.T>;
@@ -125,7 +125,7 @@ export function getColumnReplacementsFromColumns({
     Pick<DuckDbColumnSchema, "column_name" | "column_type">
   >;
 }): ColumnReplacement[] {
-  const physical = makeMap(physicalColumns ?? [], {
+  const physical = makeMap(physicalColumns, {
     key: "column_name",
     valueKey: "column_type",
   });

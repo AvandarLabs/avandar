@@ -1,10 +1,10 @@
 import * as duckdb from "@duckdb/duckdb-wasm";
 import { buildManualDuckDbBundles } from "@/clients/DuckDbClient/duckDbManualBundles";
-import { runDuckDbRecovery } from "@/clients/DuckDbClient/duckDbRecovery";
+import { runDuckDbRecovery } from "@/clients/DuckDbClient/runDuckDbRecovery";
 import { shouldLoadDuckDbExtension } from "@/clients/DuckDbClient/shouldLoadDuckDbExtension/shouldLoadDuckDbExtension";
 import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
-import type { DbRecoveryContext } from "@/clients/DuckDbClient/duckDbRecovery";
 import type { DuckDbSpatialAvailabilityStore } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
+import type { DbRecoveryContext } from "@/clients/DuckDbClient/runDuckDbRecovery";
 import type { DuckDbNetworkExtension } from "@/clients/DuckDbClient/shouldLoadDuckDbExtension/shouldLoadDuckDbExtension";
 import type { ILogger } from "@avandar/logger";
 

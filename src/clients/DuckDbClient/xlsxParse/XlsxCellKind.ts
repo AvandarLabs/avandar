@@ -2,7 +2,8 @@ import type { XlsxNumberFormatKind } from "@/clients/DuckDbClient/xlsxParse/Xlsx
 
 /**
  * What a worksheet cell holds. Each value is one character, because
- * `XlsxSql.makeCellKindsFile` writes a line of them per row for DuckDB.
+ * `XlsxSql.makeCellKindsFileFromTable` writes a line of them per row for
+ * DuckDB.
  *
  * A number is a `measure` when it has a number format of its own, or is
  * outside the range Excel uses for dates. Any other number is a date if its
@@ -135,7 +136,7 @@ function _getIsoDateKind({
  *
  * Called only by `scanXlsxSheet`.
  */
-export function getXlsxCellKindFromCell(cell: Readonly<RawCell>): XlsxCellKind {
+function getXlsxCellKindFromCell(cell: Readonly<RawCell>): XlsxCellKind {
   const { type, value, format, isDate1904 } = cell;
   if (cell.isInline) {
     return CELL_KIND.text;
@@ -164,9 +165,10 @@ export function getXlsxCellKindFromCell(cell: Readonly<RawCell>): XlsxCellKind {
  *
  * Any text makes the column text, so codes such as `0012` survive. Numbers
  * without a format join the dates around them, and a number with its own
- * format makes the column text instead of a wrong date.
+ * format makes the column text instead of a wrong date. Called only by
+ * `xlsxTableHelpers`.
  */
-export function getXlsxColumnTypeFromEvidence(
+function getXlsxColumnTypeFromEvidence(
   evidence: Readonly<XlsxColumnEvidence>,
 ): XlsxColumnType {
   const { kinds, hasFraction, hasUnsafeInteger } = evidence;
@@ -190,3 +192,16 @@ export function getXlsxColumnTypeFromEvidence(
   }
   return hasFraction || hasUnsafeInteger ? "DOUBLE" : "BIGINT";
 }
+
+/**
+ * Classifies worksheet cells and derives column types from scan evidence.
+ *
+ * Called by `scanXlsxSheet` and `xlsxTableHelpers`.
+ */
+export const XlsxCellKind = {
+  /** Decides what one cell holds from its type, value, and number format. */
+  getXlsxCellKindFromCell,
+
+  /** Chooses the narrowest DuckDB type that keeps every cell of a column. */
+  getXlsxColumnTypeFromEvidence,
+};

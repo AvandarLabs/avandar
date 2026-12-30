@@ -80,7 +80,7 @@ vi.mock("@/clients/datasets/source-datasets/CsvFileDatasetClient", () => {
   return { CsvFileDatasetClient: _cachedClient(sourceDatasetGetAllMock) };
 });
 vi.mock(
-  "@/lib/dataDictionaries/loadColumnReplacements/LoadColumnReplacements",
+  "@/lib/dataDictionaries/LoadColumnReplacements/LoadColumnReplacements",
   () => {
     return {
       LoadColumnReplacements: {

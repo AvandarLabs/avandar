@@ -1,17 +1,16 @@
 import {
   CELL_KIND,
-  getXlsxCellKindFromCell,
+  XlsxCellKind,
 } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
 import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { XlsxSheetBytes } from "@/clients/DuckDbClient/xlsxParse/XlsxSheetBytes";
 import {
   BLANK_KIND_CODE,
-  makeXlsxTable,
+  makeXlsxTableFromScan,
   MAX_TABLE_CELLS,
   resizeCellKinds,
-} from "./buildXlsxTable";
+} from "./xlsxTableHelpers";
 import type { ScanOptions, TableScan, XlsxTable } from "./scanXlsxSheet.types";
-import type { XlsxCellKind } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
 
 export type { XlsxTable, XlsxTableColumn } from "./scanXlsxSheet.types";
 
@@ -207,7 +206,7 @@ function _readCell({
   }
   const { isDate1904, styleKinds } = scan.workbook;
   const styleIndex = Number(CELL_STYLE.exec(attributes)?.[1] ?? 0);
-  const kind = getXlsxCellKindFromCell({
+  const kind = XlsxCellKind.getXlsxCellKindFromCell({
     type,
     value,
     isInline: value === undefined && INLINE_TEXT.test(content),
@@ -251,10 +250,9 @@ function _readDimension(
   }
   const first = _getColumnNumber(match[1]!);
   const last = _getColumnNumber(match[2] ?? match[1]!);
-  if (first < 1 || last > MAX_COLUMNS || first > last) {
-    return undefined;
-  }
-  return { first, last };
+  return first < 1 || last > MAX_COLUMNS || first > last
+    ? undefined
+    : { first, last };
 }
 
 /** Reads one more piece of the worksheet's XML. */
@@ -327,7 +325,7 @@ async function _readSheet({
   if (!scan.isDone) {
     throw new XlsxImportError({ code: "not-a-workbook" });
   }
-  return makeXlsxTable(scan);
+  return makeXlsxTableFromScan(scan);
 }
 
 /**

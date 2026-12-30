@@ -3,7 +3,7 @@ import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 
 /**
  * In-memory registry of in-flight CSV / XLSX background parquet transcoding
- * jobs (the CSV → Parquet conversion that runs after the
+ * jobs (the CSV / XLSX → Parquet conversion that runs after the
  * sniff phase). It serves three jobs:
  *
  *   1. Drives the dataset-status UI (spinners, "approx X minutes remaining"
@@ -132,7 +132,13 @@ export const ImportJobsManager = {
    * status) until `clearJob` is called so the success toast / parquet
    * upload paths can observe the resolution.
    */
-  markSucceeded: (datasetId: DatasetId, generation?: number): void => {
+  markSucceeded: ({
+    datasetId,
+    generation,
+  }: {
+    datasetId: DatasetId;
+    generation?: number;
+  }): void => {
     const current = _state.current.byDatasetId[datasetId];
     if (
       !current ||
@@ -152,11 +158,15 @@ export const ImportJobsManager = {
   },
 
   /** Mark a job as failed with the message we surface to the user. */
-  markFailed: (
-    datasetId: DatasetId,
-    reason: string,
-    generation?: number,
-  ): void => {
+  markFailed: ({
+    datasetId,
+    reason,
+    generation,
+  }: {
+    datasetId: DatasetId;
+    reason: string;
+    generation?: number;
+  }): void => {
     const current = _state.current.byDatasetId[datasetId];
     if (
       !current ||
@@ -177,7 +187,13 @@ export const ImportJobsManager = {
   },
 
   /** Remove a terminal job from the registry. */
-  clearJob: (datasetId: DatasetId, generation?: number): void => {
+  clearJob: ({
+    datasetId,
+    generation,
+  }: {
+    datasetId: DatasetId;
+    generation?: number;
+  }): void => {
     const current = _state.current.byDatasetId[datasetId];
     if (
       !current ||

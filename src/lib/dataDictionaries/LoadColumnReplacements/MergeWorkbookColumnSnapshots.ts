@@ -1,7 +1,8 @@
 import { makeIdLookupMap } from "@avandar/utils";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
-type Columns = readonly DatasetColumn.T[];
+type Columns = DatasetColumn.T[];
+type ReadonlyColumns = readonly DatasetColumn.T[];
 
 type MergeWorkbookColumnSnapshotsResult = {
   membership: Columns;
@@ -39,15 +40,11 @@ function _compareTimestamps({
       : -1;
 }
 
-function _byId(columns: Columns) {
-  return makeIdLookupMap(columns);
-}
-
 function _sameMembership({
   candidate,
   members,
 }: {
-  candidate: Columns;
+  candidate: ReadonlyColumns;
   members: ReadonlyMap<DatasetColumn.Id, DatasetColumn.T>;
 }): boolean {
   return (
@@ -62,7 +59,7 @@ function _advancesMembership({
   candidate,
   members,
 }: {
-  candidate: Columns;
+  candidate: ReadonlyColumns;
   members: ReadonlyMap<DatasetColumn.Id, DatasetColumn.T>;
 }): boolean {
   const versions = candidate.flatMap((column) => {
@@ -92,18 +89,18 @@ function _chooseMembership({
   preferred,
   candidates,
 }: {
-  preferred: Columns;
-  candidates: readonly Columns[];
+  preferred: ReadonlyColumns;
+  candidates: readonly ReadonlyColumns[];
 }): Columns {
-  let membership = preferred;
-  let members = _byId(preferred);
-  candidates.forEach((candidate) => {
-    if (_advancesMembership({ candidate, members })) {
-      membership = candidate;
-      members = _byId(candidate);
-    }
-  });
-  return membership;
+  const chosen = candidates.reduce(
+    (current, candidate) => {
+      return _advancesMembership({ candidate, members: current.members })
+        ? { membership: candidate, members: makeIdLookupMap(candidate) }
+        : current;
+    },
+    { membership: preferred, members: makeIdLookupMap(preferred) },
+  );
+  return [...chosen.membership];
 }
 
 /** Tests the raw response against the retained rows before overlay. */
@@ -111,10 +108,10 @@ function _confirmsMembership({
   response,
   columns,
 }: {
-  response: Columns;
-  columns: Columns;
+  response: ReadonlyColumns;
+  columns: ReadonlyColumns;
 }): boolean {
-  const members = _byId(columns);
+  const members = makeIdLookupMap(columns);
   return (
     _sameMembership({ candidate: response, members }) &&
     response.every((column) => {
@@ -135,12 +132,12 @@ function mergeWorkbookColumnSnapshots({
   candidates,
   rowCandidates = [],
 }: {
-  preferred: Columns;
-  candidates: readonly Columns[];
-  rowCandidates?: readonly Columns[];
-}): { membership: Columns; columns: Columns; ambiguous: boolean } {
+  preferred: ReadonlyColumns;
+  candidates: readonly ReadonlyColumns[];
+  rowCandidates?: readonly ReadonlyColumns[];
+}): MergeWorkbookColumnSnapshotsResult {
   const membership = _chooseMembership({ preferred, candidates });
-  const members = _byId(membership);
+  const members = makeIdLookupMap(membership);
   const byId = new Map(members);
   const snapshots = [preferred, ...candidates];
   const ambiguous = snapshots.some((candidate) => {
@@ -148,7 +145,7 @@ function mergeWorkbookColumnSnapshots({
       !_sameMembership({ candidate, members }) &&
       !_advancesMembership({
         candidate: membership,
-        members: _byId(candidate),
+        members: makeIdLookupMap(candidate),
       })
     );
   });
@@ -171,11 +168,11 @@ function mergeWorkbookColumnSnapshots({
 }
 
 type MergeDelayedWorkbookColumnSnapshotOptions = {
-  response: Columns;
+  response: ReadonlyColumns;
   refreshed?: RefreshSnapshot;
-  manual?: Columns;
-  baseline?: Columns;
-  related: Columns[];
+  manual?: ReadonlyColumns;
+  baseline?: ReadonlyColumns;
+  related: readonly ReadonlyColumns[];
 };
 
 /** Reconciles one dataset in a delayed workbook catalog response. */

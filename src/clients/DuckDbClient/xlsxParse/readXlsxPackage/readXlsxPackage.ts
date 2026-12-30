@@ -27,8 +27,12 @@ export type XlsxPackage = {
 function _decodeXmlText(text: string): string {
   return text.replace(
     /&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi,
-    (entity, ...groups) => {
-      const [hex, decimal, name] = groups as Array<string | undefined>;
+    (
+      entity,
+      hex: string | undefined,
+      decimal: string | undefined,
+      name: string | undefined,
+    ) => {
       if (hex || decimal) {
         const codePoint = hex ? parseInt(hex, 16) : Number(decimal);
         return codePoint <= MAX_UNICODE_CODE_POINT
@@ -135,16 +139,19 @@ function _readSheets({
  * the parts every workbook has.
  */
 export function readXlsxPackage(bytes: Uint8Array): XlsxPackage {
-  let parts: Record<string, Uint8Array>;
-  try {
-    parts = unzipSync(bytes, {
-      filter: ({ name }) => {
-        return [WORKBOOK_PATH, RELATIONSHIPS_PATH, STYLES_PATH].includes(name);
-      },
-    });
-  } catch (cause) {
-    throw new XlsxImportError({ code: "not-a-workbook", cause });
-  }
+  const parts = (() => {
+    try {
+      return unzipSync(bytes, {
+        filter: ({ name }) => {
+          return [WORKBOOK_PATH, RELATIONSHIPS_PATH, STYLES_PATH].includes(
+            name,
+          );
+        },
+      });
+    } catch (cause) {
+      throw new XlsxImportError({ code: "not-a-workbook", cause });
+    }
+  })();
   const { [WORKBOOK_PATH]: workbook, [RELATIONSHIPS_PATH]: relationships } =
     parts;
   if (!workbook || !relationships) {

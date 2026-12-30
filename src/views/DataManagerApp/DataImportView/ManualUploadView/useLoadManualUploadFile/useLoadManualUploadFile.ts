@@ -1,8 +1,9 @@
 import { useMutation } from "@avandar/query-hooks";
 import { i18n } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useRef, useState } from "react";
-import { getXlsxImportErrorCopy } from "@/clients/datasets/getXlsxImportErrorCopy";
+import { xlsxImportErrorCopy } from "@/clients/datasets/copy/xlsxImportErrorCopy";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
@@ -112,12 +113,15 @@ function _notifyLoadFailure({
 }): void {
   if (sourceType === "xlsx_file") {
     Logger.error(error, { devMsg: "Could not read workbook" });
-    notifyError(getXlsxImportErrorCopy({ error, i18n }));
+    notifyError(xlsxImportErrorCopy({ error, i18n }));
     return;
   }
+  Logger.error(error, { devMsg: "Could not read uploaded file" });
   notifyError({
     title: errorTitle,
-    message: error instanceof Error ? error.message : String(error),
+    message: i18n._(
+      msg`Avandar could not read this file. Check that the file is valid and try uploading it again.`,
+    ),
   });
 }
 
@@ -196,20 +200,23 @@ function useLoadManualUploadMutation(
 
 function useDiscardOnUnmount(active: LoaderState["active"]): void {
   const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      // StrictMode repeats mount effects. Defer cleanup by a microtask.
-      queueMicrotask(() => {
-        if (!mounted.current) {
-          const request = active.current;
-          active.current = undefined;
-          void _discard(request).catch(() => {});
-        }
-      });
-    };
-  }, [active]);
+  useEffect(
+    function discardActiveUploadOnUnmount() {
+      mounted.current = true;
+      return () => {
+        mounted.current = false;
+        // StrictMode repeats mount effects. Defer cleanup by a microtask.
+        queueMicrotask(() => {
+          if (!mounted.current) {
+            const request = active.current;
+            active.current = undefined;
+            void _discard(request).catch(() => {});
+          }
+        });
+      };
+    },
+    [active],
+  );
 }
 
 /** Loads preview rows and metadata from the current upload request only. */

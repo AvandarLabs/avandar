@@ -51,7 +51,7 @@ function _liveAdapter(connector: LiveConnectorE2e): Adapter {
 }
 
 /** Drives each source through its import UI and checks its saved types. */
-export const BY_SOURCE_TYPE: Record<DatasetSource.SourceType, Adapter> = {
+const BY_SOURCE_TYPE: Record<DatasetSource.SourceType, Adapter> = {
   csv_file: manualDatasetTypes.csv,
   xlsx_file: manualDatasetTypes.xlsx,
   pdf_file: manualDatasetTypes.pdf,
@@ -59,4 +59,10 @@ export const BY_SOURCE_TYPE: Record<DatasetSource.SourceType, Adapter> = {
   virtual: linkedDatasetTypes,
   google_sheets: _liveAdapter(googleSheetsLiveConnectorE2e),
   postgres_table: _liveAdapter(postgresTableLiveConnectorE2e),
+};
+
+/** Exhaustive registry of E2E dataset-source type-preservation adapters. */
+export const DatasetTypeRegistry = {
+  /** Adapters keyed by `DatasetSource.SourceType`. */
+  BY_SOURCE_TYPE,
 };

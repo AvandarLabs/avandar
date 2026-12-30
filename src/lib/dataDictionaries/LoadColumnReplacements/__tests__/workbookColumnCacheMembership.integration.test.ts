@@ -210,37 +210,43 @@ it.each([
   ["2026-12-21T12:00:00.100Z", "2026-12-21T12:00:00.1005+00:00"],
   ["2026-12-21T12:00:00.10050+00:00", "2026-12-21T12:00:00.1005001Z"],
   ["2026-12-21T12:00:00.10Z", "2026-12-21T13:00:00.100+01:00"],
-])("compares chronological row versions (%s, %s)", async (older, newer) => {
-  const old = Model.make("DatasetColumn", { ...OLD, updatedAt: older });
-  const current = Model.make("DatasetColumn", { ...CURRENT, updatedAt: newer });
-  const original = Promise.withResolvers<DatasetColumn.T[]>();
-  const restarted = Promise.withResolvers<DatasetColumn.T[]>();
-  const observer = new QueryObserver(AvaQueryClient, {
-    queryKey: MIXED,
-    queryFn: vi
-      .fn()
-      .mockReturnValueOnce(original.promise)
-      .mockReturnValueOnce(restarted.promise),
-  });
-  const stop = observer.subscribe(() => {});
-  try {
-    AvaQueryClient.setQueryData(WORKSPACE, [old, OTHER]);
-    AvaQueryClient.setQueryData(COLUMNS_QUERY_KEY, [old]);
-    await refreshWorkbookColumnCache({
-      datasetId: DATASET_ID,
-      columns: [current],
+])(
+  "keeps the chronologically newer row version across offsets and fractional seconds (%s, %s)",
+  async (older, newer) => {
+    const old = Model.make("DatasetColumn", { ...OLD, updatedAt: older });
+    const current = Model.make("DatasetColumn", {
+      ...CURRENT,
+      updatedAt: newer,
     });
-    expect(AvaQueryClient.getQueryData(WORKSPACE)).toEqual([OTHER, current]);
-    expect(AvaQueryClient.getQueryData(COLUMNS_QUERY_KEY)).toEqual([current]);
-    original.resolve([old, OTHER]);
-    restarted.resolve([old, OTHER]);
-    await vi.waitFor(() => {
-      expect(observer.getCurrentResult().data).toEqual([OTHER, current]);
+    const original = Promise.withResolvers<DatasetColumn.T[]>();
+    const restarted = Promise.withResolvers<DatasetColumn.T[]>();
+    const observer = new QueryObserver(AvaQueryClient, {
+      queryKey: MIXED,
+      queryFn: vi
+        .fn()
+        .mockReturnValueOnce(original.promise)
+        .mockReturnValueOnce(restarted.promise),
     });
-  } finally {
-    stop();
-  }
-});
+    const stop = observer.subscribe(() => {});
+    try {
+      AvaQueryClient.setQueryData(WORKSPACE, [old, OTHER]);
+      AvaQueryClient.setQueryData(COLUMNS_QUERY_KEY, [old]);
+      await refreshWorkbookColumnCache({
+        datasetId: DATASET_ID,
+        columns: [current],
+      });
+      expect(AvaQueryClient.getQueryData(WORKSPACE)).toEqual([OTHER, current]);
+      expect(AvaQueryClient.getQueryData(COLUMNS_QUERY_KEY)).toEqual([current]);
+      original.resolve([old, OTHER]);
+      restarted.resolve([old, OTHER]);
+      await vi.waitFor(() => {
+        expect(observer.getCurrentResult().data).toEqual([OTHER, current]);
+      });
+    } finally {
+      stop();
+    }
+  },
+);
 
 it.each([true, false])(
   "takes complete workspace membership delivered after the resync (add=%s)",

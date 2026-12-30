@@ -2,6 +2,9 @@ import {
   isDefined,
   makeBucketRecord,
   makeObjectFromEntries,
+  objectValuesMap,
+  prop,
+  propEq,
   propIsInArray,
   where,
 } from "@avandar/utils";
@@ -86,12 +89,8 @@ async function _readLiveCodeLists(
   const codeListIds = [
     ...new Set(
       bindings
-        .filter((binding) => {
-          return binding.pinnedPairs === undefined;
-        })
-        .map((binding) => {
-          return binding.codeListId;
-        })
+        .filter(propEq("pinnedPairs", undefined))
+        .map(prop("codeListId"))
         .filter(isDefined),
     ),
   ];
@@ -352,12 +351,9 @@ async function loadColumnReplacements(
   });
   return {
     replacementsByDatasetId,
-    projectionKeyByDatasetId: makeObjectFromEntries(
-      Object.entries(replacementsByDatasetId).map(
-        ([datasetId, replacements]) => {
-          return [datasetId, getProjectionKey(replacements)];
-        },
-      ),
+    projectionKeyByDatasetId: objectValuesMap(
+      replacementsByDatasetId,
+      getProjectionKey,
     ),
   };
 }

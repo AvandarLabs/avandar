@@ -12,7 +12,7 @@ export type XlsxImportErrorCode =
 /**
  * A workbook import failure whose cause is known.
  *
- * `getXlsxImportErrorCopy` turns `code` into the text a person sees. The
+ * `xlsxImportErrorCopy` turns `code` into the text a person sees. The
  * message is for the logs only.
  */
 export class XlsxImportError extends Error {

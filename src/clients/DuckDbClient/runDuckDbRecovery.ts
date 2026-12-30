@@ -58,7 +58,12 @@ async function _resetInvalidatedDb(
   }
 }
 
-/** Probes the active DuckDB instance and resets it in place if invalidated. */
+/**
+ * Probes the active DuckDB instance and resets it in place if invalidated.
+ *
+ * Called only by `makeDuckDbConnectionManager` when a query fails against a
+ * potentially invalidated WASM instance.
+ */
 export async function runDuckDbRecovery(
   options: Readonly<{
     activeDbPromise: Promise<duckdb.AsyncDuckDB>;
@@ -68,13 +73,10 @@ export async function runDuckDbRecovery(
     ) => Promise<void>;
   }>,
 ): Promise<boolean> {
-  let db: duckdb.AsyncDuckDB;
-  try {
-    db = await options.activeDbPromise;
-  } catch {
-    return false;
-  }
-  if (await _isDbHealthy(db)) {
+  const db = await options.activeDbPromise.catch(() => {
+    return undefined;
+  });
+  if (!db || (await _isDbHealthy(db))) {
     return false;
   }
   await _resetInvalidatedDb({

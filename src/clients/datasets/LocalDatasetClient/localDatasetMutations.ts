@@ -17,10 +17,7 @@ import type {
   LocalDatasetMutationContext,
   LocalDatasetMutationRecord,
 } from "@/clients/datasets/LocalDatasetClient/localDatasetMutations.types";
-import type {
-  LocalDataset,
-  LocalDatasetCsvParseOptions,
-} from "@/models/LocalDataset/LocalDataset.types";
+import type { LocalDataset } from "@/models/LocalDataset/LocalDataset.types";
 import type { ILogger } from "@avandar/logger";
 
 const PREVIEW_ROW_COUNT = 200;
@@ -209,17 +206,11 @@ async function _touchSourceAccess(datasetId: Dataset.Id): Promise<void> {
   });
 }
 
-function _isCsvParseOptions(
-  options: LocalDataset["parseOptions"],
-): options is LocalDatasetCsvParseOptions {
-  return options?.type === "csv";
-}
-
 async function _resumeCsvImport(
   row: LocalDataset,
 ): ReturnType<LocalDatasetMutationRecord["resumeImport"]> {
   await _touchSourceAccess(row.datasetId);
-  if (!row.sourceBytes || !_isCsvParseOptions(row.parseOptions)) {
+  if (!row.sourceBytes || row.parseOptions?.type !== "csv") {
     return undefined;
   }
   const file = new File(
@@ -270,7 +261,7 @@ async function _dropLocalRow({
         return undefined;
       }
     }
-    ImportJobsManager.clearJob(datasetId);
+    ImportJobsManager.clearJob({ datasetId });
     return LocalDatasetSourceCache.dropLocalDatasetData(datasetId);
   });
 }
@@ -283,7 +274,7 @@ function _makeDropLocalDataset(
     const { datasetId, expectedOwner } = params;
     if (expectedOwner === undefined) {
       WorkbookImportCancellation.cancelWorkbookImports(datasetId);
-      ImportJobsManager.clearJob(datasetId);
+      ImportJobsManager.clearJob({ datasetId });
     }
     await DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
       datasetIds: [datasetId],

@@ -1,6 +1,6 @@
 import { prop, propEq } from "@avandar/utils";
-import { sniffXlsxFile } from "@/clients/datasets/sniffXlsxFile";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { XlsxRowsToSkip } from "@/utils/xlsx/XlsxRowsToSkip";
 import { LocalDatasetSourceCache } from "./LocalDatasetSourceCache";
@@ -49,7 +49,7 @@ async function _prepareWorkbook(params: StartParams) {
   const savedColumns = params.requireReady
     ? await readSavedXlsxColumns(params.datasetId)
     : undefined;
-  const sniff = await sniffXlsxFile({
+  const sniff = await DuckDbClient.sniffXlsx({
     file: params.file,
     sheet: params.parseOptions.sheet,
     hasHeader: params.parseOptions.hasHeader,
@@ -90,15 +90,18 @@ async function _prepareOwnedWorkbook({
     }
     return { owner: undefined, parseOptions, sniff, savedColumns };
   }
-  parseOptions.sheet = sniff.defaultSheet;
+  const resolvedParseOptions = {
+    ...parseOptions,
+    sheet: sniff.defaultSheet,
+  };
   const owner = await LocalDatasetSourceCache.putParsingDataset({
     ...params,
     sourceFileType: "xlsx",
-    parseOptions,
+    parseOptions: resolvedParseOptions,
     lease,
   });
   // Once installation commits, the owner must reach job settlement.
-  return { owner, parseOptions, sniff, savedColumns };
+  return { owner, parseOptions: resolvedParseOptions, sniff, savedColumns };
 }
 
 async function _prepareAndLoad(options: {

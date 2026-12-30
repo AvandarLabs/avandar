@@ -1,6 +1,6 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { getXlsxImportErrorCopy } from "@/clients/datasets/getXlsxImportErrorCopy";
+import { xlsxImportErrorCopy } from "@/clients/datasets/copy/xlsxImportErrorCopy";
 import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager/ImportJobsManager";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { Logger } from "@/utils/Logger";
@@ -96,8 +96,38 @@ function _clearSettledJobLater({
   generation: number;
 }): void {
   setTimeout(() => {
-    ImportJobsManager.clearJob(datasetId, generation);
+    ImportJobsManager.clearJob({ datasetId, generation });
   }, 2000);
+}
+
+function _notifyTranscodeFailure({
+  displayName,
+  error,
+  workbookMessage,
+  isShownByCaller,
+}: {
+  displayName: string;
+  error: unknown;
+  workbookMessage: string | undefined;
+  isShownByCaller: boolean;
+}): void {
+  if (workbookMessage) {
+    if (!isShownByCaller) {
+      Logger.error(error, { devMsg: "Could not import workbook" });
+      notifyError({
+        title: i18n._(msg`Could not import "${displayName}"`),
+        message: workbookMessage,
+      });
+    }
+    return;
+  }
+  Logger.error(error, { devMsg: "Dataset failed to process" });
+  notifyError({
+    title: i18n._(msg`Dataset failed to process`),
+    message: i18n._(
+      msg`"${displayName}" could not be parsed. Check the file format and upload it again.`,
+    ),
+  });
 }
 
 /** Persists failure and settles only the corresponding import job. */
@@ -113,36 +143,27 @@ async function recordTranscodeFailure({
   if (ImportJobsManager.getJob(datasetId)?.generation !== generation) {
     return;
   }
-  // Only a workbook job has an owner. A CSV job shows its own error text.
+  // Only a workbook job has an owner. A CSV job uses the generic failure copy.
   const workbookMessage = owner
-    ? getXlsxImportErrorCopy({ error, i18n }).message
+    ? xlsxImportErrorCopy({ error, i18n }).message
     : undefined;
   const message =
     workbookMessage ?? (error instanceof Error ? error.message : String(error));
   if (!(await _persistFailure({ datasetId, owner, message }))) {
-    ImportJobsManager.clearJob(datasetId, generation);
+    ImportJobsManager.clearJob({ datasetId, generation });
     return;
   }
   if (ImportJobsManager.getJob(datasetId)?.generation !== generation) {
     return;
   }
-  ImportJobsManager.markFailed(datasetId, message, generation);
+  ImportJobsManager.markFailed({ datasetId, reason: message, generation });
   if (!isCancelled) {
-    if (workbookMessage) {
-      if (!isShownByCaller) {
-        Logger.error(error, { devMsg: "Could not import workbook" });
-        notifyError({
-          title: i18n._(msg`Could not import "${displayName}"`),
-          message: workbookMessage,
-        });
-      }
-    } else {
-      notifyError({
-        title: i18n._(msg`Dataset failed to process`),
-        message: i18n._(msg`"${displayName}" could not be parsed.`),
-        detail: message,
-      });
-    }
+    _notifyTranscodeFailure({
+      displayName,
+      error,
+      workbookMessage,
+      isShownByCaller,
+    });
   }
   _clearSettledJobLater({ datasetId, generation });
 }
@@ -159,7 +180,7 @@ function finishSuccessfulJob({
   displayName: string;
   changedCount: number;
 }): void {
-  ImportJobsManager.markSucceeded(datasetId, generation);
+  ImportJobsManager.markSucceeded({ datasetId, generation });
   _notifyTranscodeSuccess({ displayName, changedCount });
   _clearSettledJobLater({ datasetId, generation });
 }

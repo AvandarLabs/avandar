@@ -147,7 +147,7 @@ it("protects edits made during a delayed restarted fetch without reseeding other
   }
 });
 
-it("restarts a related workspace first fetch and handles a rejected restart", async () => {
+it("restarts a related workspace first fetch and applies the refreshed columns", async () => {
   const first = Promise.withResolvers<DatasetColumn.T[]>();
   const second = Promise.withResolvers<DatasetColumn.T[]>();
   const observer = new QueryObserver(AvaQueryClient, {
@@ -172,7 +172,9 @@ it("restarts a related workspace first fetch and handles a rejected restart", as
   } finally {
     stop();
   }
-  AvaQueryClient.removeQueries({ queryKey: WORKSPACE, exact: true });
+});
+
+it("surfaces an error with no data when a restarted workspace first fetch rejects", async () => {
   const pending = Promise.withResolvers<DatasetColumn.T[]>();
   const rejecting = new QueryObserver(AvaQueryClient, {
     queryKey: WORKSPACE,

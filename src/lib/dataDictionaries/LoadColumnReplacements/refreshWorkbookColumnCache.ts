@@ -1,4 +1,4 @@
-import { propEq, propNotEq, where } from "@avandar/utils";
+import { prop, propEq, propNotEq, where } from "@avandar/utils";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { MergeWorkbookColumnSnapshots } from "./MergeWorkbookColumnSnapshots";
@@ -44,34 +44,6 @@ function _catalogIncludes({
   );
 }
 
-function _datasetColumns({
-  rows,
-  datasetId,
-}: {
-  rows: Columns;
-  datasetId: Dataset.Id;
-}): Columns {
-  return rows.filter(propEq("datasetId", datasetId));
-}
-
-function _replaceDatasetColumns({
-  rows,
-  datasetId,
-  columns,
-}: {
-  rows: Columns;
-  datasetId: Dataset.Id;
-  columns: Columns;
-}): DatasetColumn.T[] {
-  return [...rows.filter(propNotEq("datasetId", datasetId)), ...columns];
-}
-
-function _singletonKey(datasetId: Dataset.Id) {
-  return DatasetColumnClient.QueryKeys.getAll(
-    where("dataset_id", "in", [datasetId]),
-  );
-}
-
 function _matchingCatalogs({
   datasetId,
   workspaceId,
@@ -100,7 +72,9 @@ function _cachedDatasetSnapshots({
 }): Columns[] {
   return queries.flatMap((query) => {
     const rows = AvaQueryClient.getQueryData<DatasetColumn.T[]>(query.queryKey);
-    return rows === undefined ? [] : [_datasetColumns({ rows, datasetId })];
+    return rows === undefined
+      ? []
+      : [rows.filter(propEq("datasetId", datasetId))];
   });
 }
 
@@ -123,7 +97,6 @@ function _mergeDelayedColumns({
         snapshots,
       },
     );
-  let ambiguous = false;
   const unrefreshed = new Set(
     [...edited.keys(), ...fetched.keys(), ...(baseline?.keys() ?? [])].filter(
       (id) => {
@@ -131,9 +104,9 @@ function _mergeDelayedColumns({
       },
     ),
   );
-  const columns = [...unrefreshed, ...snapshots.keys()].flatMap((datasetId) => {
-    const merged =
-      MergeWorkbookColumnSnapshots.mergeDelayedWorkbookColumnSnapshot({
+  const mergedSnapshots = [...unrefreshed, ...snapshots.keys()].map(
+    (datasetId) => {
+      return MergeWorkbookColumnSnapshots.mergeDelayedWorkbookColumnSnapshot({
         response: fetched.get(datasetId) ?? [],
         refreshed: snapshots.get(datasetId),
         manual: edited.get(datasetId),
@@ -141,10 +114,12 @@ function _mergeDelayedColumns({
         baseline: baseline && (baseline.get(datasetId) ?? []),
         related: related.get(datasetId) ?? [],
       });
-    ambiguous ||= merged.ambiguous;
-    return merged.columns;
-  });
-  return { columns, ambiguous };
+    },
+  );
+  return {
+    columns: mergedSnapshots.flatMap(prop("columns")),
+    ambiguous: mergedSnapshots.some(prop("ambiguous")),
+  };
 }
 
 function _recordManualEdit({
@@ -345,10 +320,10 @@ function _refreshQueries({
     // Cancellation reverts synchronously, before rejected readers retry.
     void query.cancel({ revert: true });
     if (rows || singleDataset) {
-      AvaQueryClient.setQueryData(
-        query.queryKey,
-        _replaceDatasetColumns({ rows: rows ?? [], datasetId, columns }),
-      );
+      AvaQueryClient.setQueryData(query.queryKey, [
+        ...(rows ?? []).filter(propNotEq("datasetId", datasetId)),
+        ...columns,
+      ]);
     }
     query.invalidate();
   });
@@ -368,10 +343,12 @@ export async function refreshWorkbookColumnCache({
   columns,
 }: {
   datasetId: Dataset.Id;
-  columns: Columns;
+  columns: readonly DatasetColumn.T[];
 }): Promise<void> {
   const workspaceId = columns[0]?.workspaceId;
-  const queryKey = _singletonKey(datasetId);
+  const queryKey = DatasetColumnClient.QueryKeys.getAll(
+    where("dataset_id", "in", [datasetId]),
+  );
   const queries = _matchingCatalogs({ datasetId, workspaceId });
   // Collect complete snapshots before patching any of the individual keys.
   const latest = MergeWorkbookColumnSnapshots.mergeWorkbookColumnSnapshots({
@@ -381,9 +358,9 @@ export async function refreshWorkbookColumnCache({
   _refreshQueries({
     queries,
     datasetId,
-    snapshot: { ...latest, original: columns },
+    snapshot: { ...latest, original: [...columns] },
   });
-  AvaQueryClient.setQueryData<DatasetColumn.T[]>(queryKey, [...latest.columns]);
+  AvaQueryClient.setQueryData<DatasetColumn.T[]>(queryKey, latest.columns);
   await AvaQueryClient.invalidateQueries({
     queryKey,
     exact: true,

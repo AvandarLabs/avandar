@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { makeTranscodeCompletionUpdateFromParquet } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding/makeTranscodeCompletionUpdateFromParquet";
+import { makeTranscodeCompletionUpdateFromParquet } from "./makeTranscodeCompletionUpdateFromParquet";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,

@@ -10,7 +10,7 @@ import { notifyRelationFetched } from "@/clients/qetl/QueryMediator/notifyRelati
 import { getVirtualRelationDefinitions } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
 import { RelationLoading } from "@/clients/qetl/QueryMediator/relationLoading/RelationLoading";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { LoadColumnReplacements } from "@/lib/dataDictionaries/loadColumnReplacements/LoadColumnReplacements";
+import { LoadColumnReplacements } from "@/lib/dataDictionaries/LoadColumnReplacements/LoadColumnReplacements";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { LogicalDefinition } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type {

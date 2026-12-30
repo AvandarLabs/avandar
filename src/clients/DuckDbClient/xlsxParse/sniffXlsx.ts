@@ -1,4 +1,4 @@
-import { MIMEType } from "@avandar/utils";
+import { MIMEType, prop } from "@avandar/utils";
 import { uuid } from "$/lib/uuid";
 import { TRUSTED_INTERNAL_SQL } from "@/clients/DuckDbClient/duckDbClientOperations";
 import { makeXlsxColumnNamesFromHeaders } from "@/clients/DuckDbClient/xlsxParse/makeXlsxColumnNamesFromHeaders/makeXlsxColumnNamesFromHeaders";
@@ -58,11 +58,11 @@ type Client = Pick<
   | "runRawQuery"
 >;
 
-type Options = Readonly<SniffXlsxOptions & { client: Client }>;
+type Options = SniffXlsxOptions & { client: Client };
 
 /** One conversion's open connection and what it converts. */
 type Conversion = {
-  options: Options;
+  options: Readonly<Options>;
   source: XlsxTableSource;
   db: duckdb.AsyncDuckDB;
   conn: duckdb.AsyncDuckDBConnection;
@@ -117,9 +117,7 @@ function _runSql({
 async function _readNames(conversion: Conversion): Promise<string[]> {
   const { source, options } = conversion;
   const { expectedOriginalNames } = options;
-  const letters = source.table.columns.map((column) => {
-    return column.letters;
-  });
+  const letters = source.table.columns.map(prop("letters"));
   if (source.table.headerRow === undefined) {
     return makeXlsxColumnNamesFromHeaders({
       headers: letters,
@@ -128,7 +126,7 @@ async function _readNames(conversion: Conversion): Promise<string[]> {
   }
   const { data } = await _runSql({
     conversion,
-    sql: XlsxSql.makeHeaderSql(source),
+    sql: XlsxSql.makeHeaderSqlFromSource(source),
   });
   return makeXlsxColumnNamesFromHeaders({
     headers: letters.map((letter) => {
@@ -153,7 +151,11 @@ async function _readPreviewRows({
   }
   const { data } = await _runSql({
     conversion,
-    sql: XlsxSql.makePreviewSql({ parquetPath, columns, maxPreviewRows }),
+    sql: XlsxSql.makePreviewSqlFromParquet({
+      parquetPath,
+      columns,
+      maxPreviewRows,
+    }),
   });
   return data;
 }
@@ -189,6 +191,34 @@ async function _releaseFiles({
   });
 }
 
+async function _copySourceToParquet({
+  conversion,
+  names,
+  kindsPath,
+  parquetPath,
+}: {
+  conversion: Conversion;
+  names: readonly string[];
+  kindsPath: string;
+  parquetPath: string;
+}): Promise<void> {
+  const { db, source } = conversion;
+  const cellKinds = XlsxSql.makeCellKindsFileFromTable(source.table);
+  if (cellKinds) {
+    await db.registerFileBuffer(kindsPath, cellKinds);
+  }
+  const cellKindsPath = cellKinds && kindsPath;
+  await _runSql({
+    conversion,
+    sql: XlsxSql.makeCopySqlFromSource({
+      source,
+      names,
+      cellKindsPath,
+      parquetPath,
+    }),
+  });
+}
+
 async function _writeParquet({
   conversion,
   bytes,
@@ -204,15 +234,7 @@ async function _writeParquet({
   const { signal } = options;
   await db.registerFileBuffer(source.workbookPath, bytes);
   const names = await _readNames(conversion);
-  const cellKinds = XlsxSql.makeCellKindsFile(source.table);
-  if (cellKinds) {
-    await db.registerFileBuffer(kindsPath, cellKinds);
-  }
-  const cellKindsPath = cellKinds && kindsPath;
-  await _runSql({
-    conversion,
-    sql: XlsxSql.makeCopySql({ source, names, cellKindsPath, parquetPath }),
-  });
+  await _copySourceToParquet({ conversion, names, kindsPath, parquetPath });
   const columns = _makeColumns({ source, names });
   const previewRows = await _readPreviewRows({
     conversion,
@@ -237,7 +259,7 @@ async function _convertTable({
   bytes,
   source,
 }: {
-  options: Options;
+  options: Readonly<Options>;
   bytes: Uint8Array;
   source: XlsxTableSource;
 }): Promise<PreparedTable> {
@@ -256,7 +278,7 @@ async function _convertTable({
   }
 }
 
-async function _assertExcelReady(options: Options): Promise<void> {
+async function _assertExcelReady(options: Readonly<Options>): Promise<void> {
   const isExcelReady = await options.client.ensureExcel();
   options.signal?.throwIfAborted();
   if (!isExcelReady) {
@@ -269,7 +291,7 @@ async function _convertTableWithRecovery({
   bytes,
   source,
 }: {
-  options: Options;
+  options: Readonly<Options>;
   bytes: Uint8Array;
   source: XlsxTableSource;
 }): Promise<PreparedTable> {
@@ -294,7 +316,7 @@ async function _prepareTable({
   workbook,
   sheet,
 }: {
-  options: Options;
+  options: Readonly<Options>;
   bytes: Uint8Array;
   workbook: XlsxPackage;
   sheet: XlsxPackage["sheets"][number];
@@ -342,7 +364,9 @@ async function _prepareTable({
  *
  * @throws XlsxImportError when the workbook cannot be imported.
  */
-export async function sniffXlsx(options: Options): Promise<PreparedXlsx> {
+export async function sniffXlsx(
+  options: Readonly<Options>,
+): Promise<PreparedXlsx> {
   _assertXlsxFile(options.file);
   options.signal?.throwIfAborted();
   const bytes = new Uint8Array(await options.file.arrayBuffer());
@@ -355,9 +379,7 @@ export async function sniffXlsx(options: Options): Promise<PreparedXlsx> {
     throw new XlsxImportError({ code: "sheet-missing" });
   }
   return {
-    sheets: workbook.sheets.map(({ name }) => {
-      return name;
-    }),
+    sheets: workbook.sheets.map(prop("name")),
     defaultSheet: sheet.name,
     ...(await _prepareTable({ options, bytes, workbook, sheet })),
   };

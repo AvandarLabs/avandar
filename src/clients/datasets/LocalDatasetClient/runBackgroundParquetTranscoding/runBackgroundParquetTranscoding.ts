@@ -156,7 +156,12 @@ async function _performTranscode({
   }
 }
 
-/** Runs a transcode and publishes only the current durable source owner. */
+/**
+ * Runs a background parquet transcode and publishes only the current durable
+ * source owner.
+ *
+ * Called by `localDatasetMutations`, `StartXlsxImport`, and `resumeXlsxImport`.
+ */
 export async function runBackgroundParquetTranscoding(
   params: RunBackgroundParquetTranscodingParams,
 ): Promise<DuckDbLoadCsvResult | DuckDbLoadXlsxResult> {

@@ -5,7 +5,7 @@ import { LocalDatasetSourceCache } from "../LocalDatasetSourceCache";
 import { ReconcileImportedColumns } from "../ReconcileImportedColumns/ReconcileImportedColumns";
 import { SettleImportJob } from "../SettleImportJob";
 import { assertCurrentXlsxJob } from "./assertCurrentXlsxJob";
-import { makeTranscodeCompletionUpdateFromParquet } from "./makeTranscodeCompletionUpdateFromParquet";
+import { makeTranscodeCompletionUpdateFromParquet } from "./makeTranscodeCompletionUpdateFromParquet/makeTranscodeCompletionUpdateFromParquet";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { RunBackgroundParquetTranscodingParams } from "./runBackgroundParquetTranscoding.types";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -107,18 +107,6 @@ async function _reconcileCompletedColumns({
   return changedCount;
 }
 
-async function _readCurrentTranscodeRow({
-  datasetId,
-  owner,
-}: {
-  datasetId: Dataset.Id;
-  owner?: string;
-}): Promise<LocalDataset | undefined> {
-  return owner
-    ? LocalDatasetSourceCache.readOwnedWorkbook({ datasetId, owner })
-    : AvaDexie.DB.LocalDataset.get(datasetId);
-}
-
 type FinishCompletedTranscodeOptions = {
   params: CompleteTranscodeOptions["params"];
   result: CompleteTranscodeOptions["result"];
@@ -150,7 +138,7 @@ async function _finishCompletedTranscode({
     signal: params.signal,
   });
   if (!updated) {
-    ImportJobsManager.clearJob(datasetId, generation);
+    ImportJobsManager.clearJob({ datasetId, generation });
     if (isXlsx) {
       throw new Error("Workbook import was discarded");
     }
@@ -182,7 +170,9 @@ export async function completeBackgroundParquetTranscode({
   const { datasetId, source } = params;
   const isXlsx = source.kind === "xlsx";
   const owner = source.kind === "xlsx" ? source.owner : undefined;
-  const currentRow = await _readCurrentTranscodeRow({ datasetId, owner });
+  const currentRow = await (owner
+    ? LocalDatasetSourceCache.readOwnedWorkbook({ datasetId, owner })
+    : AvaDexie.DB.LocalDataset.get(datasetId));
   params.signal?.throwIfAborted();
   assertCurrentXlsxJob({ isXlsx, datasetId, generation });
   await _publishIfResync({ params, result, lease });

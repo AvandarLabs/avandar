@@ -1,6 +1,6 @@
 import {
   CELL_KIND,
-  getXlsxColumnTypeFromEvidence,
+  XlsxCellKind,
 } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
 import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import type {
@@ -23,7 +23,12 @@ function _getColumnLetters(columnNumber: number): string {
   );
 }
 
-/** Grows a column's cell-kind buffer, filling newly added slots with blanks. */
+/**
+ * Grows a column's cell-kind buffer, filling newly added slots with blanks.
+ *
+ * Called by `scanXlsxSheet` while accumulating rows and by `_makeTableColumn`
+ * when finalizing trailing blank rows.
+ */
 export function resizeCellKinds({
   cellKinds,
   length,
@@ -60,7 +65,7 @@ function _makeTableColumn({
         : undefined,
     };
   }
-  const type = getXlsxColumnTypeFromEvidence(column);
+  const type = XlsxCellKind.getXlsxColumnTypeFromEvidence(column);
   const isRewritten =
     isMisread ||
     (type === "VARCHAR" &&
@@ -104,8 +109,12 @@ function _getTableColumnBounds({
   return { firstColumn: expandedFirst, lastColumn: expandedLast };
 }
 
-/** Builds the final worksheet table summary from a completed scan. */
-export function makeXlsxTable(
+/**
+ * Builds the final worksheet table summary from a completed scan.
+ *
+ * Called only by `scanXlsxSheet` after streaming or unzipping the sheet XML.
+ */
+export function makeXlsxTableFromScan(
   scan: Readonly<TableScan>,
 ): XlsxTable | undefined {
   if (scan.columns.size === 0) {

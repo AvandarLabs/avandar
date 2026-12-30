@@ -1,6 +1,6 @@
 import { uuid } from "$/lib/uuid";
-import { sniffXlsxFile } from "@/clients/datasets/sniffXlsxFile";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
+import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { runBackgroundParquetTranscoding } from "./runBackgroundParquetTranscoding/runBackgroundParquetTranscoding";
@@ -69,7 +69,7 @@ async function _prepareSavedResumeSource({
   }
   const { StartXlsxImport } = await import("./StartXlsxImport");
   const savedColumns = await StartXlsxImport.readSavedXlsxColumns(datasetId);
-  const prepared = await sniffXlsxFile({
+  const prepared = await DuckDbClient.sniffXlsx({
     file: source.file,
     sheet: source.options.sheet,
     hasHeader: source.options.hasHeader,

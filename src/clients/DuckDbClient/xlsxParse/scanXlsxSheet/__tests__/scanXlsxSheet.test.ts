@@ -1,7 +1,7 @@
 import { strToU8, Zip, ZipDeflate, ZipPassThrough, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { CELL_KIND } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
-import { scanXlsxSheet } from "./scanXlsxSheet";
+import { scanXlsxSheet } from "../scanXlsxSheet";
 import type { XlsxNumberFormatKind } from "@/clients/DuckDbClient/xlsxParse/XlsxNumberFormat/XlsxNumberFormat";
 
 const PATH = "xl/worksheets/sheet1.xml";

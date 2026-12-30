@@ -6,10 +6,10 @@ import { Button, Card, FileButton, Group, Stack, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { IconUpload } from "@tabler/icons-react";
 import { match } from "ts-pattern";
+import { xlsxImportErrorCopy } from "@/clients/datasets/copy/xlsxImportErrorCopy";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
-import { getXlsxImportErrorCopy } from "@/clients/datasets/getXlsxImportErrorCopy";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { CsvFileDatasetClient } from "@/clients/datasets/source-datasets/CsvFileDatasetClient";
 import { XlsxFileDatasetClient } from "@/clients/datasets/source-datasets/XlsxFileDatasetClient";
@@ -215,7 +215,7 @@ function useResyncDataset(
     onError: async (error) => {
       notifyError(
         dataset.sourceType === "xlsx_file"
-          ? getXlsxImportErrorCopy({ error, i18n })
+          ? xlsxImportErrorCopy({ error, i18n })
           : t`Dataset did not match the expected schema`,
       );
       Logger.error("Failed to load dataset", error);

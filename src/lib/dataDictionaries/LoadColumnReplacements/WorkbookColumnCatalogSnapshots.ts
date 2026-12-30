@@ -7,7 +7,7 @@ import type { RefreshSnapshot } from "./MergeWorkbookColumnSnapshots";
 import type { Query } from "@tanstack/react-query";
 
 /** Complete column rows supplied to a workbook catalog merge. */
-export type Columns = readonly DatasetColumn.T[];
+export type Columns = DatasetColumn.T[];
 /** Dataset-indexed rows for merging a delayed catalog read. */
 export type ColumnBuckets = Map<Dataset.Id, Columns>;
 /** Per-dataset refresh evidence retained across request generations. */
@@ -45,7 +45,9 @@ function getWorkbookCatalogFilterIdsFromParams({
 }
 
 /** Groups rows once for delayed and manually edited catalog snapshots. */
-function makeColumnBucketsFromWorkbookColumns(rows: Columns): ColumnBuckets {
+function makeColumnBucketsFromWorkbookColumns(
+  rows: readonly DatasetColumn.T[],
+): ColumnBuckets {
   return makeBucketMap(rows, { key: "datasetId" });
 }
 

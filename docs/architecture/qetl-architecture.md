@@ -686,7 +686,7 @@ like a number stays text.
 **Limits:** 200 MiB per file and 20 million cells per table, set by what a
 browser tab can hold in memory. A larger workbook, an `.xls` file, a missing
 tab and a damaged file are refused with an `XlsxImportError`, whose code
-`getXlsxImportErrorCopy` turns into the message a person sees.
+`xlsxImportErrorCopy` turns into the message a person sees.
 
 DuckDB fetches its `excel` extension from `extensions.duckdb.org` the first
 time a workbook is read. A failed fetch is not remembered, so the next import

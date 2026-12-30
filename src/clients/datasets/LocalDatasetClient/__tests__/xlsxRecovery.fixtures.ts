@@ -28,12 +28,10 @@ const mocks = vi.hoisted(() => {
     notifyError: vi.fn(),
   };
 });
-vi.mock("@/clients/datasets/sniffXlsxFile", () => {
-  return { sniffXlsxFile: mocks.sniff };
-});
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
   return {
     DuckDbClient: {
+      sniffXlsx: mocks.sniff,
       loadPreparedXlsx: mocks.loadPrepared,
       loadXlsx: mocks.loadXlsx,
       dropTableViewAndFile: mocks.drop,

@@ -61,7 +61,7 @@ const UNKNOWN_FAILURE: CopyDescriptors = {
  * and its own text is never shown. Used by `useLoadManualUploadFile`,
  * `ResyncDatasetCard`, and `SettleImportJob`.
  */
-export function getXlsxImportErrorCopy({
+export function xlsxImportErrorCopy({
   error,
   i18n,
 }: {

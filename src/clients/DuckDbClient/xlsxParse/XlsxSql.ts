@@ -1,3 +1,4 @@
+import { matchLiteral } from "@avandar/utils";
 import { quoteSqlIdentifier, quoteSqlLiteral } from "@avandar/utils/sql";
 import { CELL_KIND } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
 import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.types";
@@ -64,22 +65,31 @@ function _makeTextSql({
   isDate1904: boolean;
 }): string {
   const number = `CAST(${value} AS DOUBLE)`;
-  switch (kind) {
-    case CELL_KIND.date:
+  const numberSql = `CASE WHEN ${number} = trunc(${number}) AND abs(${number}) <= ${Number.MAX_SAFE_INTEGER} THEN CAST(CAST(${number} AS BIGINT) AS VARCHAR) ELSE CAST(${number} AS VARCHAR) END`;
+  return matchLiteral(kind, {
+    [CELL_KIND.date]: () => {
       return `strftime(${_makeTimestampSql({ value, isDate1904 })}, '%Y-%m-%d')`;
-    case CELL_KIND.timestamp:
+    },
+    [CELL_KIND.timestamp]: () => {
       return `strftime(${_makeTimestampSql({ value, isDate1904 })}, ${TIMESTAMP_TEXT})`;
-    case CELL_KIND.boolean:
+    },
+    [CELL_KIND.boolean]: () => {
       return `CASE WHEN ${value} IN ('1', 'true') THEN 'true' ELSE 'false' END`;
-    case CELL_KIND.number:
-    case CELL_KIND.measure:
-      return `CASE WHEN ${number} = trunc(${number}) AND abs(${number}) <= ${Number.MAX_SAFE_INTEGER} THEN CAST(CAST(${number} AS BIGINT) AS VARCHAR) ELSE CAST(${number} AS VARCHAR) END`;
-    case CELL_KIND.blank:
+    },
+    [CELL_KIND.number]: () => {
+      return numberSql;
+    },
+    [CELL_KIND.measure]: () => {
+      return numberSql;
+    },
+    [CELL_KIND.blank]: () => {
       return "CAST(NULL AS VARCHAR)";
-    case CELL_KIND.text:
-      // Excel writes a carriage return inside a cell as this escape.
+    },
+    // Excel writes a carriage return inside a cell as this escape.
+    [CELL_KIND.text]: () => {
       return `replace(${value}, '_x000D_', chr(13))`;
-  }
+    },
+  });
 }
 
 /** Rewrites each cell of a text column by what that cell holds. */
@@ -115,18 +125,23 @@ function _makeTypedCellSql({
   value: string;
   isDate1904: boolean;
 }): string {
-  switch (type) {
-    case "BIGINT":
+  return matchLiteral(type, {
+    BIGINT: () => {
       return `CAST(CAST(${value} AS DOUBLE) AS BIGINT)`;
-    case "DOUBLE":
+    },
+    DOUBLE: () => {
       return `CAST(${value} AS DOUBLE)`;
-    case "BOOLEAN":
+    },
+    BOOLEAN: () => {
       return `${value} IN ('1', 'true')`;
-    case "DATE":
+    },
+    DATE: () => {
       return `CAST(${_makeTimestampSql({ value, isDate1904 })} AS DATE)`;
-    case "TIMESTAMP":
+    },
+    TIMESTAMP: () => {
       return _makeTimestampSql({ value, isDate1904 });
-  }
+    },
+  });
 }
 
 function _makeCellSql({
@@ -157,7 +172,7 @@ function _makeCellSql({
 }
 
 /** Reads the header row as text, one column per table column. */
-function makeHeaderSql(source: Readonly<XlsxTableSource>): string {
+function makeHeaderSqlFromSource(source: Readonly<XlsxTableSource>): string {
   const { columns, firstDataRow, headerRow, rowCount } = source.table;
   const headers = columns.map((column) => {
     const cell = quoteSqlIdentifier(column.letters);
@@ -180,7 +195,7 @@ function makeHeaderSql(source: Readonly<XlsxTableSource>): string {
  * Lists what each cell holds, one line per data row, for columns that need
  * cell-kind masking or rewriting. Returns `undefined` when no column does.
  */
-function makeCellKindsFile(
+function makeCellKindsFileFromTable(
   table: Readonly<XlsxTable>,
 ): Uint8Array<ArrayBuffer> | undefined {
   const records = table.columns.flatMap((column) => {
@@ -204,7 +219,7 @@ function makeCellKindsFile(
  * Converts the table to Parquet in one pass. Casts are strict, so a cell that
  * does not fit its column's type fails the import instead of becoming null.
  */
-function makeCopySql({
+function makeCopySqlFromSource({
   source,
   names,
   cellKindsPath,
@@ -241,7 +256,7 @@ function makeCopySql({
 }
 
 /** Reads the first rows of the Parquet, with dates as wall clock text. */
-function makePreviewSql({
+function makePreviewSqlFromParquet({
   parquetPath,
   columns,
   maxPreviewRows,
@@ -270,14 +285,14 @@ function makePreviewSql({
  */
 export const XlsxSql = {
   /** Reads the header row as text, one column per table column. */
-  makeHeaderSql,
+  makeHeaderSqlFromSource,
 
   /** Lists what each cell holds, for columns that need it. */
-  makeCellKindsFile,
+  makeCellKindsFileFromTable,
 
   /** Converts the table to Parquet in one pass, with strict casts. */
-  makeCopySql,
+  makeCopySqlFromSource,
 
   /** Reads the first rows of the Parquet, with dates as wall clock text. */
-  makePreviewSql,
+  makePreviewSqlFromParquet,
 };

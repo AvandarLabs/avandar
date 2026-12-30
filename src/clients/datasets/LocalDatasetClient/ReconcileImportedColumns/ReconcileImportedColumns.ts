@@ -26,19 +26,13 @@ async function _loadReconcilableColumns(
   const { DatasetColumnClient } =
     await import("@/clients/datasets/DatasetColumnClient");
 
-  let existingDataset;
   try {
-    existingDataset = await DatasetClient.getOne({
+    const existingDataset = await DatasetClient.getOne({
       where: { id: { eq: datasetId } },
     });
-  } catch {
-    return undefined;
-  }
-  if (!existingDataset) {
-    return undefined;
-  }
-
-  try {
+    if (!existingDataset) {
+      return undefined;
+    }
     const existingColumns = await DatasetColumnClient.getAll({
       where: { dataset_id: { eq: datasetId } },
     });

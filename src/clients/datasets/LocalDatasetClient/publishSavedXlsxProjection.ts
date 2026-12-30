@@ -49,7 +49,7 @@ export async function publishSavedXlsxProjection({
   const { datasetId } = params;
   await _invalidateResyncedXlsxCache(params);
   const { LoadColumnReplacements } =
-    await import("@/lib/dataDictionaries/loadColumnReplacements/LoadColumnReplacements");
+    await import("@/lib/dataDictionaries/LoadColumnReplacements/LoadColumnReplacements");
   const replacements = await LoadColumnReplacements.loadSavedXlsxProjection({
     datasetId,
     columns: savedColumns,
