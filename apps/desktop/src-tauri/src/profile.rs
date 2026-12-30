@@ -59,6 +59,8 @@ pub struct Lease {
     root_identity: Option<Handle>,
     #[cfg(unix)]
     directory_lock: ProfileLock,
+    #[cfg(unix)]
+    _control_lock: ProfileLock,
 }
 
 struct ProfileLock(File);
@@ -66,6 +68,18 @@ struct ProfileLock(File);
 impl ProfileLock {
     fn identity(&self) -> Result<Handle, HostError> {
         Handle::from_file(self.0.try_clone().map_err(storage_error)?).map_err(storage_error)
+    }
+
+    fn ensure_owned(&self, path: &Path) -> Result<(), HostError> {
+        let matches = || -> Result<bool, HostError> {
+            validate_path(path)?;
+            Ok(self.identity()? == Handle::from_path(path).map_err(storage_error)?)
+        };
+        if matches().unwrap_or(false) {
+            Ok(())
+        } else {
+            Err(HostError::simple(HostErrorCode::ProfileLeaseLost, false))
+        }
     }
 }
 
@@ -117,7 +131,7 @@ impl Profile {
     /// # Errors
     /// Returns typed contention, storage, space, or invalid-path errors.
     pub fn open(root: &Path, project: Uuid, person: Uuid) -> Result<Lease, HostError> {
-        Self::open_with_recovery(root, project, person, || {})
+        Self::open_with_recovery(root, project, person, || {}, || {})
     }
 
     fn open_with_recovery(
@@ -125,6 +139,7 @@ impl Profile {
         project: Uuid,
         person: Uuid,
         after_marker_validated: impl FnOnce(),
+        after_identity_captured: impl FnOnce(),
     ) -> Result<Lease, HostError> {
         if project.is_nil() || person.is_nil() {
             return Err(HostError::invalid_payload());
@@ -141,7 +156,21 @@ impl Profile {
         let mut directory_lock = observed_root
             .map(|_| lock_directory(&profile_root))
             .transpose()?;
-        if has_deletion_marker(&marker)? {
+        let pending_deletion = has_deletion_marker(&marker)?;
+        if pending_deletion {
+            after_marker_validated();
+        }
+        // Unix allows both unlinking a locked file and moving a locked data directory.
+        // This private sibling stays in place across deletion and recreation. Every
+        // opener must own it from target verification through release of the lease.
+        #[cfg(unix)]
+        let control_lock = {
+            let control = project_root.join(format!(".{person}.control"));
+            ensure_private_directory(&control)?;
+            lock.ensure_owned(&lock_path)?;
+            lock_directory(&control)?
+        };
+        if pending_deletion {
             #[cfg(unix)]
             let deletion_target = directory_lock
                 .as_ref()
@@ -157,7 +186,10 @@ impl Profile {
                 &marker,
                 &project_root,
                 deletion_target,
-                after_marker_validated,
+                || {
+                    after_identity_captured();
+                    lock.ensure_owned(&lock_path)
+                },
             )?;
             #[cfg(unix)]
             drop(directory_lock.take());
@@ -180,6 +212,8 @@ impl Profile {
             root_identity: Some(root_identity),
             #[cfg(unix)]
             directory_lock,
+            #[cfg(unix)]
+            _control_lock: control_lock,
         })
     }
 }
@@ -223,21 +257,17 @@ impl Lease {
     /// # Errors
     /// Returns non-retryable `ProfileLeaseLost` without changing any stored data.
     pub fn ensure_active(&self) -> Result<(), HostError> {
+        self.lock.ensure_owned(&self.lock_path)?;
         let matches = || -> Result<bool, HostError> {
             validate_path(&self.root)?;
-            checked_metadata(&self.lock_path)?;
-            let lock = self.lock.identity()?;
             #[cfg(unix)]
             if self.directory_lock.identity()?
                 != Handle::from_path(&self.root).map_err(storage_error)?
             {
                 return Ok(false);
             }
-            Ok(
-                lock == Handle::from_path(&self.lock_path).map_err(storage_error)?
-                    && self.root_identity.as_ref()
-                        == Some(&Handle::from_path(&self.root).map_err(storage_error)?),
-            )
+            Ok(self.root_identity.as_ref()
+                == Some(&Handle::from_path(&self.root).map_err(storage_error)?))
         };
         if matches().unwrap_or(false) {
             Ok(())
@@ -267,7 +297,7 @@ impl Lease {
             &self.marker,
             &self.project_root,
             deletion_target,
-            || {},
+            || self.lock.ensure_owned(&self.lock_path),
         )
     }
 }
@@ -301,12 +331,11 @@ fn finish_deletion(
     marker: &Path,
     parent: &Path,
     deletion_target: Option<Handle>,
-    after_marker_validated: impl FnOnce(),
+    verify_ownership: impl FnOnce() -> Result<(), HostError>,
 ) -> Result<(), HostError> {
     if !has_deletion_marker(marker)? {
         return Err(HostError::invalid_payload());
     }
-    after_marker_validated();
     // An absent target permits only marker cleanup, even if a new directory now exists.
     if let Some(expected) = deletion_target {
         validate_path(root)?;
@@ -314,6 +343,7 @@ fn finish_deletion(
             .map(|_| Handle::from_path(root))
             .transpose()
             .map_err(storage_error)?;
+        verify_ownership()?;
         if current.as_ref() != Some(&expected) {
             return Err(HostError::simple(HostErrorCode::ProfileLeaseLost, false));
         }

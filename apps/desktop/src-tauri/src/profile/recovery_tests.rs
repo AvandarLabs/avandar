@@ -1,4 +1,4 @@
-//! Deterministic recovery interleavings at the validated deletion-marker boundary.
+//! Deterministic recovery interleavings during deletion.
 
 use std::sync::mpsc;
 use std::time::Duration;
@@ -14,6 +14,64 @@ fn absent_profile_recovery_cannot_remove_a_new_owners_data() {
 #[test]
 fn existing_profile_recovery_cannot_remove_a_replacement_identity() {
     assert_new_owner_survives_recovery(true);
+}
+
+#[test]
+fn a_second_opener_is_refused_after_recovery_captures_the_current_directory() {
+    let temp = TempDir::new().expect("fixture");
+    let root = temp.path().canonicalize().expect("canonical root");
+    let project = Uuid::from_u128(1);
+    let person = Uuid::from_u128(2);
+    let project_root = root.join(project.to_string());
+    let previous = Profile::open(&root, project, person).expect("previous profile");
+    let profile_root = previous.root().to_owned();
+    fs::write(profile_root.join("previous-data"), b"previous bytes").expect("previous bytes");
+    previous.close();
+    let archived = project_root.join("previous-profile");
+    let marker = project_root.join(format!(".{person}.delete"));
+    fs::write(&marker, b"").expect("interrupted deletion marker");
+
+    let mut contender = None;
+    let recovery = Profile::open_with_recovery(
+        &root,
+        project,
+        person,
+        || {},
+        || {
+            fs::rename(&profile_root, &archived).expect("move the captured directory");
+            fs::remove_file(project_root.join(format!(".{person}.lock"))).expect("lost lock name");
+            let attempt = Profile::open(&root, project, person);
+            if let Ok(owner) = &attempt {
+                fs::write(owner.root().join("new-data"), b"new bytes").expect("new owner's bytes");
+            }
+            contender = Some(attempt);
+        },
+    );
+
+    let attempt = contender.expect("recovery reached the directory identity check");
+    if let Ok(owner) = &attempt {
+        assert_eq!(
+            fs::read(owner.root().join("new-data")).ok(),
+            Some(b"new bytes".to_vec())
+        );
+    }
+    let busy = attempt
+        .err()
+        .expect("the recovery guard excludes a new owner");
+    assert_eq!(busy.code, HostErrorCode::ProfileInUse);
+    assert!(busy.retryable && busy.details.is_empty());
+    let lost = recovery.err().expect("lost lock prevents deletion");
+    assert_eq!(lost.code, HostErrorCode::ProfileLeaseLost);
+    assert!(!lost.retryable && lost.details.is_empty());
+    assert_eq!(
+        fs::read(archived.join("previous-data")).expect("retained data"),
+        b"previous bytes"
+    );
+    assert!(marker.is_file());
+    Profile::open(&root, project, person)
+        .expect("recover after release")
+        .close();
+    assert!(!marker.exists());
 }
 
 fn assert_new_owner_survives_recovery(existing_profile: bool) {
@@ -36,12 +94,18 @@ fn assert_new_owner_survives_recovery(existing_profile: bool) {
     let (resume_tx, resume_rx) = mpsc::channel();
     let recovery_root = root.clone();
     let recovering = std::thread::spawn(move || {
-        Profile::open_with_recovery(&recovery_root, project, person, || {
-            validated_tx.send(()).expect("validated marker");
-            resume_rx
-                .recv_timeout(Duration::from_secs(10))
-                .expect("resume recovery");
-        })
+        Profile::open_with_recovery(
+            &recovery_root,
+            project,
+            person,
+            || {
+                validated_tx.send(()).expect("validated marker");
+                resume_rx
+                    .recv_timeout(Duration::from_secs(10))
+                    .expect("resume recovery");
+            },
+            || {},
+        )
     });
     validated_rx
         .recv_timeout(Duration::from_secs(2))
