@@ -334,7 +334,7 @@ export function DesktopStart({
       isInert={Boolean(pendingClose)}
     >
       {isAboutOpen ? <DesktopAboutNotice onDismiss={onDismissAbout} /> : null}
-      {snapshot.parts.session !== "ready" ? <DesktopSignedOutAction /> : null}
+      <DesktopSignedOutAction />
       <DesktopFailedPartsList
         snapshot={snapshot}
         partRetryStates={partRetryStates}

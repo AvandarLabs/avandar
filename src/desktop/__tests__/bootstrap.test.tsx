@@ -325,6 +325,76 @@ describe("desktop bootstrap", () => {
     _expectNoWebServicesInitialized();
   });
 
+  it("keeps Continue in your browser mounted and preserves its note when session is ready", async () => {
+    await _startWithSnapshot(
+      makeHostSnapshot({
+        seq: 1,
+        parts: { session: "ready", database: "failed", query: "ready" },
+        partErrors: { database: makeRetryablePartError() },
+      }),
+    );
+    const readySessionButton = screen.getByRole("button", {
+      name: "Continue in your browser",
+    });
+    expect(readySessionButton).toBeVisible();
+    fireEvent.click(readySessionButton);
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /not available in this desktop build yet/i,
+      );
+    });
+    await _emitParts({
+      seq: 2,
+      parts: { session: "ready", database: "ready", query: "ready" },
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("button", { name: "Continue in your browser" }),
+    ).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /not available in this desktop build yet/i,
+    );
+    _expectNoWebServicesInitialized();
+
+    await act(async () => {
+      stopDesktop();
+    });
+    resetBootstrapHarness({ hostController, mockHost, webCounts });
+
+    await _startWithSnapshot(
+      makeHostSnapshot({
+        seq: 1,
+        parts: { session: "failed", database: "ready", query: "ready" },
+        partErrors: { session: makeRetryablePartError() },
+      }),
+    );
+    const failedSessionButton = screen.getByRole("button", {
+      name: "Continue in your browser",
+    });
+    fireEvent.click(failedSessionButton);
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /not available in this desktop build yet/i,
+      );
+    });
+    await _emitParts({
+      seq: 2,
+      parts: { session: "ready", database: "ready", query: "ready" },
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("button", { name: "Continue in your browser" }),
+    ).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /not available in this desktop build yet/i,
+    );
+    _expectNoWebServicesInitialized();
+  });
+
   it("applies Tauri style nonces to all rendered style tags, handles IDL fallback, and enforces exact CSP", async () => {
     const placeholder = mountStyleNonceElement("__TAURI_STYLE_NONCE__");
     expect(getDesktopStyleNonce()).toBeUndefined();

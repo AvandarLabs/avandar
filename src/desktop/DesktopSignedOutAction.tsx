@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
  * Renders the signed-out desktop action button and toggles an inline note
  * explaining that browser sign-in is not yet wired in this desktop build.
  *
- * Rendered by `DesktopStart` while the native session subsystem is not ready.
+ * Rendered by DesktopStart on the signed-out desktop start screen.
  */
 export function DesktopSignedOutAction(): ReactNode {
   const [isBrowserNoteOpen, setIsBrowserNoteOpen] = useState(false);
