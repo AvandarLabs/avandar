@@ -232,10 +232,10 @@ Each workspace has its own folder with one SQLite file and its data files. One m
 
 `sync_apply` does the following in one transaction, as the signed-in person:
 
-1. **Claim the id.** Insert `(person, operation id, request digest)` under a unique key. If the id was used before with the same request, return the stored answer. A second copy sent at the same moment waits for the first. It then gets the same answer, either at once or after a temporary error that stores nothing, when it is sent again. The same id with a different request is an error.
+1. **Claim the id.** Insert `(person, operation id, request digest)` under a unique key. If the id was used before with the same request, return the stored answer. Only the answer "deleted" is checked again, because it depends on [proof](#proof-of-deletion-px5) that this person may still have. Without it, the repeat says that the record is unavailable. The check stores nothing. A second copy sent at the same moment waits for the first. It then gets the same answer, either at once or after a temporary error that stores nothing, when it is sent again. The same id with a different request is an error.
 2. **Compare.** Lock each record that will change. The whole operation works from the data as it was when it started. If someone else changes one of those records in the meantime, or adds or changes a record that a delete would remove with its parent, the operation stops with a temporary error and stores nothing. Compare the fields being changed with the values the person saw. Keep any value that is about to be replaced, as described in [conflicts](#conflicts-both-versions-are-kept).
 3. **Apply.** Run the row changes, or call the named procedure with its typed input. Policies, triggers and checks run as for any other caller. A change that reaches no row is a refusal, never a success. So is an upsert whose unique key now belongs to another record.
-4. **Answer.** Store and return `accepted`, or `refused` with a safe reason. An accepted reply also carries the rows as they are now, read with the caller's rights, so web calls return what they return today. A refusal undoes every change in the operation. For a missing record it says "deleted" only with [proof of deletion](#proof-of-deletion-px5). Otherwise it says that the record is unavailable. Problems that will pass, such as a lock timeout or another save at the same moment, store nothing, and the core sends the same request again.
+4. **Answer.** Store and return `accepted`, or `refused` with a safe reason. An accepted reply also carries the rows as they are now, read with the caller's rights, so web calls return what they return today. A refusal undoes every change in the operation. For a missing record it says "deleted" only with [proof of deletion](#proof-of-deletion-px5). Otherwise it says that the record is unavailable. Both answers name the change that was refused. Problems that will pass, such as a lock timeout or another save at the same moment, store nothing, and the core sends the same request again.
 
 The stored answers hold no content and are kept as long as the account exists, so a repeat is safe years later. `sync_apply` can call only procedures the person could already call.
 
@@ -300,14 +300,14 @@ Transaction numbers are 32 bits. A wrong match needs a row to be rewritten exact
 | Offline: rename, then a new description. Meanwhile the web changed the description | The web description is kept, even though the rename was accepted in between, because values are compared and not versions. |
 | Two people edit offline and reconnect | The second to arrive wins. If both changed the same field, the first value is kept. |
 | A delete arrives after someone else's newer edit | The delete wins. The record and the rows deleted with it are kept together. The delete request carries a digest for each child table and names the columns it covers, so a new child counts as a change and a new column does not. |
-| An edit arrives for a record that was deleted | Refused. With proof of deletion, the text is kept with **Save as a copy**. The copy gets a new id and no old shares, links or publication. |
+| An edit arrives for a record that was deleted | Refused. With proof of deletion, the text is kept with **Save as a copy**. The copy gets a new id and no old shares, links or publication. From a save of several records, it covers only those proved deleted. |
 | Prices, seats, permissions, uniqueness, `onlyIfUnchanged` | The rule wins. The edit is refused and kept on the computer. |
 
 **Who can see a kept version.** The person whose value was replaced and the person who replaced it, while they can still read the record (O4). If the record was deleted, the server checks before deletion that the earlier writer could still read it. S02 supplies the [private access check](#proof-of-deletion-px5).
 
 **Restoring** is a normal new edit, with all normal checks. Nothing restores sharing, publication or payment.
 
-**How long they stay.** Until one of the two people reviews it, then 30 more days (O3). A required deletion of content always comes first. Deleting a comment also deletes its kept versions.
+**How long they stay.** Until one of the two people reviews it, then 30 more days (O3). A required deletion of content always comes first. Kept versions go with their workspace. Deleting a comment also deletes its kept versions.
 
 **Kept versions are an ordinary synced table**, so they appear on the web and on every computer through the same pull. This is why web edits must go through `sync_apply` too. Without it, a web edit could replace an offline one and nobody would know. The web calls it directly, has no queue, and throws the same errors as today. If another save got in the way, it first repeats the same request a few times, for a second or two at most.
 
@@ -328,15 +328,13 @@ server can prove it to this person.
   read it. Check just that writer before any row disappears. Do this for
   deletes through `sync_apply`, their cascades and procedures that delete
   synced records for a person. Skip internal delete-and-rewrite steps.
-- **Evidence.** Keep record, parent and workspace IDs, time, owner ID, public
-  and restricted flags and grants as IDs and roles. Keep no names or content.
+- **Evidence.** Keep record, parent and workspace IDs, time, owner ID, public and restricted flags and grants as IDs and roles. For access that comes from a role, keep the workspace owner's ID and the roles of each role group, once per deletion. Never keep a list of the people who had access. Keep no names or content.
   A child follows its parent or the parent's evidence. Keep the facts for
   the life of the workspace. Required erasure removes them along with any
   kept version and any option to copy.
 - **Only an answer.** The private schema exposes no evidence to the REST
   interface. Nobody can list or read it. Only a refusal can say that the
-  record was deleted and the caller could read it. Check the stored facts
-  and require current membership with today's roles and groups. Losing access
+  record was deleted and the caller could read it. Two things must hold. The stored facts show that this person could read the record when it was deleted. They are still a member, and today's roles and groups would allow it. If access came from a role and their own role changed since, the past cannot be shown, and the record is unavailable. Losing access
   later hides kept versions too. Without proof, say the record is unavailable,
   offer no copy and report the count of removed items. A temporary failure
   decides nothing.
