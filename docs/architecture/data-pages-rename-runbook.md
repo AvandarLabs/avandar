@@ -321,7 +321,17 @@ where tutorial_key = 'first_data_page'
 union all
 select 'usage_analytics_events', count(*)
 from public.usage_analytics_events
-where event_name like 'data_page.%' or payload ? 'dataPageId'
+where event_name like 'data_page.%'
+  or payload ? 'dataPageId'
+  or concat_ws(
+    ' ',
+    payload ->> 'milestoneKey',
+    payload ->> 'outcome',
+    payload ->> 'pageApp',
+    payload ->> 'resourceType',
+    payload ->> 'startedAtMilestone',
+    payload ->> 'surface'
+  ) like '%data_page%'
 order by place;
 
 rollback;

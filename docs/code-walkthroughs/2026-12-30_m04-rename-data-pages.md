@@ -179,7 +179,7 @@ The branch can wait a while. On the day:
 
    | Addition | File | Guard |
    | --- | --- | --- |
-   | `data_page.unpublished` in the accepted events | The migration | `analytics_event_insert_policy.test.sql` |
+   | `data_page.unpublished` in the accepted events, filed as `engagement` | The migration | `analytics_event_insert_policy.test.sql`, `analytics_event_category.test.sql` |
    | A `delete` from `user_nux_progress` that removes the tutorial row added by a website from the other side of the rename | One in the migration, one in `data_pages_rename.reverse.sql` | The replay rows at the end of `data_pages_rename.assertions.sql` and `.restored.sql` |
 
 3. Give the migration a time later than every other migration. Run
