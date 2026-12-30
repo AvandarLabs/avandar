@@ -1190,7 +1190,8 @@ export async function buildKit(options) {
     inspectGeosCapi = extractGeosCapiVersionFromArchive,
   } = options ?? {};
 
-  const targetConfig = targetConfigOverride ?? getTargetConfigFromTarget(target);
+  const targetConfig =
+    targetConfigOverride ?? getTargetConfigFromTarget(target);
   const resolvedCacheDir = path.resolve(cacheDir);
   const inputs =
     inputsOverride ?? JSON.parse(fs.readFileSync(inputsPath, "utf8"));

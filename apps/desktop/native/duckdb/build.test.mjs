@@ -2151,9 +2151,7 @@ describe("native DuckDB kit builder and validator", () => {
 
   it("maps compiled third-party archive members in a cached kit to staged non-empty notices", async (t) => {
     const target =
-      process.arch === "arm64"
-        ? "aarch64-apple-darwin"
-        : "x86_64-apple-darwin";
+      process.arch === "arm64" ? "aarch64-apple-darwin" : "x86_64-apple-darwin";
     let kit;
     try {
       kit = await buildKit({
@@ -2309,8 +2307,20 @@ describe("native DuckDB kit builder and validator", () => {
     const spacedCacheDir = "/Volumes/Private Drive/Client Alpha";
 
     [
-      ["--target", "aarch64-apple-darwin", "--cache-dir", spacedCacheDir, "--cache-only"],
-      ["--target", "aarch64-apple-darwin", "--cache-dir", spacedCacheDir, "--offline"],
+      [
+        "--target",
+        "aarch64-apple-darwin",
+        "--cache-dir",
+        spacedCacheDir,
+        "--cache-only",
+      ],
+      [
+        "--target",
+        "aarch64-apple-darwin",
+        "--cache-dir",
+        spacedCacheDir,
+        "--offline",
+      ],
     ].forEach((cliArgs) => {
       const run = spawnSync(process.execPath, [buildCliPath, ...cliArgs], {
         encoding: "utf8",

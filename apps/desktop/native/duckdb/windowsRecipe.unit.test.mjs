@@ -106,7 +106,10 @@ describe("Windows recipe patch and desktop DuckDB documentation accuracy", () =>
     assert.match(notice, /protozero/i);
     assert.match(notice, /ryu/i);
     assert.match(notice, /nlohmann/i);
-    assert.match(notice, /60 total\s+notice files: 8 top-level and 52 vendored/);
+    assert.match(
+      notice,
+      /60 total\s+notice files: 8 top-level and 52 vendored/,
+    );
     assert.match(doc, /52 vendored/);
     assert.doesNotMatch(
       notice,

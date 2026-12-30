@@ -235,8 +235,7 @@ describe("shared sandboxed probe runner helpers", () => {
       "Kit manifest not found: <redacted-path>",
     );
 
-    const compilerDiag =
-      "/Users/alice/My Work/file.cpp:12:3: error: bad thing";
+    const compilerDiag = "/Users/alice/My Work/file.cpp:12:3: error: bad thing";
     assert.equal(
       sanitizeDiagnosticText(compilerDiag),
       "<redacted-path>:12:3: error: bad thing",

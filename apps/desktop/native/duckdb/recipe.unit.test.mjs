@@ -166,14 +166,17 @@ describe("native DuckDB recipe and toolchain helpers", () => {
       fs.rmSync(copyDir, { recursive: true, force: true });
     });
 
-    ["recipeHelpers.mjs", "buildNativeKit.mjs", "inputs.json", "build.mjs"].forEach(
-      (fileName) => {
-        fs.copyFileSync(
-          path.join(MODULE_DIR, fileName),
-          path.join(copyDir, fileName),
-        );
-      },
-    );
+    [
+      "recipeHelpers.mjs",
+      "buildNativeKit.mjs",
+      "inputs.json",
+      "build.mjs",
+    ].forEach((fileName) => {
+      fs.copyFileSync(
+        path.join(MODULE_DIR, fileName),
+        path.join(copyDir, fileName),
+      );
+    });
     fs.cpSync(
       path.join(MODULE_DIR, "licenses"),
       path.join(copyDir, "licenses"),
@@ -232,9 +235,7 @@ describe("native DuckDB recipe and toolchain helpers", () => {
   });
 
   it("compiles C and C++ targets in a spaced work directory with intact prefix mapping", async (t) => {
-    const tmp = fs.mkdtempSync(
-      path.join(os.tmpdir(), "duckdb-spaced-prefix-"),
-    );
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-spaced-prefix-"));
     t.after(() => {
       fs.rmSync(tmp, { recursive: true, force: true });
     });
@@ -276,9 +277,7 @@ describe("native DuckDB recipe and toolchain helpers", () => {
       encoding: "utf8",
     }).trim();
     const targetConfig = getTargetConfigFromTarget(
-      process.arch === "arm64"
-        ? "aarch64-apple-darwin"
-        : "x86_64-apple-darwin",
+      process.arch === "arm64" ? "aarch64-apple-darwin" : "x86_64-apple-darwin",
     );
 
     const commonArgs = makeCommonCmakeArgs({
