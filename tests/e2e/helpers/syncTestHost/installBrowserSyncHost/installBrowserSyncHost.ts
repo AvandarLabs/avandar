@@ -2,7 +2,7 @@ import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient";
 import type {
   BrowserSyncHostConfig,
   SyncTestHostRequestErrorOptions,
-} from "./syncTestHost.types";
+} from "../syncTestHost.types";
 
 /** Installs the loopback `SyncHost` in the browser via `addInitScript`. */
 /* oxlint-disable-next-line avandar/function-length --

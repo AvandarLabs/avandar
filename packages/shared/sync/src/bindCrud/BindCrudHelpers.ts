@@ -1,4 +1,4 @@
-import { isDefined, isNonNullish } from "@avandar/utils";
+import { isDefined, isNonNullish, makeObjectFromEntries } from "@avandar/utils";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import { SyncBindError } from "./SyncBindError.ts";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
@@ -177,17 +177,11 @@ function _makeCleanSyncRowFromInput(options: {
       table: options.table,
     });
   }
-  return Object.entries(options.row).reduce<SyncRow>((acc, [key, value]) => {
-    if (value !== undefined) {
-      Object.defineProperty(acc, key, {
-        value,
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-    }
-    return acc;
-  }, {});
+  return makeObjectFromEntries(
+    Object.entries(options.row).filter(([, value]) => {
+      return value !== undefined;
+    }),
+  );
 }
 
 function _makeSyncFiltersFromWhere<Row extends SyncRow>(options: {

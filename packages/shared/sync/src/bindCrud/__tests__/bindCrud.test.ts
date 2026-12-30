@@ -3,6 +3,7 @@
  * failure outcomes (`local_commit_failed` vs `unconfirmed_send` through
  * restart) without importing application modules.
  */
+import { matchLiteral, noop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
@@ -88,9 +89,9 @@ describe("bindCrud", () => {
       name: "a sparse array with an inherited prototype row",
       rows: Object.setPrototypeOf(
         Array<unknown>(1),
-        Object.assign(
-          Object.create(Array.prototype) as Record<number, unknown>,
+        Object.setPrototypeOf(
           { 0: { id: TEST_INDIVIDUAL_ID, body_text: "inherited" } },
+          Array.prototype,
         ),
       ),
     },
@@ -108,7 +109,7 @@ describe("bindCrud", () => {
           },
         });
         const id = TEST_INDIVIDUAL_ID;
-        const call = {
+        const request = matchLiteral(method, {
           getPage: () => {
             return crud.getPage({ pageSize: 10, pageNum: 0 });
           },
@@ -134,12 +135,10 @@ describe("bindCrud", () => {
           update: () => {
             return crud.update({ id, data: { body_text: "ok" } });
           },
-        }[method];
+        });
 
         // Vitest cannot format an array with a null prototype.
-        const result = call().then(() => {
-          return undefined;
-        });
+        const result = request.then(noop);
         await expect(result).rejects.toBeInstanceOf(SyncBindError);
         await expect(result).rejects.toMatchObject({
           code: "host_protocol_error",
@@ -162,19 +161,17 @@ describe("bindCrud", () => {
   });
 
   it("accepts a genuine null-prototype record from the host and in input", async () => {
-    const nullProtoRow = Object.assign(
-      Object.create(null) as Record<string, unknown>,
-      {
-        id: TEST_INDIVIDUAL_ID,
-        workspace_id: TEST_WORKSPACE_ID,
-        parent_id: TEST_INDIVIDUAL_ID,
-        author_id: TEST_AUTHOR_ID,
-        body: null,
-        body_text: "ok",
-        body_schema_version: 1,
-        deleted_at: null,
-      },
-    );
+    const nullProtoRow = {
+      id: TEST_INDIVIDUAL_ID,
+      workspace_id: TEST_WORKSPACE_ID,
+      parent_id: TEST_INDIVIDUAL_ID,
+      author_id: TEST_AUTHOR_ID,
+      body: null,
+      body_text: "ok",
+      body_schema_version: 1,
+      deleted_at: null,
+    };
+    Object.setPrototypeOf(nullProtoRow, null);
     const rows = [nullProtoRow];
     expect(
       BindCrudHelpers.validateSyncRows({
@@ -236,9 +233,10 @@ describe("bindCrud", () => {
         return { rows: [{ id: TEST_INDIVIDUAL_ID, body_text: "ok" }] };
       },
     });
-    const data = JSON.parse(
-      '{"__proto__":{"polluted":true},"body_text":"ok"}',
-    ) as { body_text: string };
+    const data = {
+      ["__proto__"]: { polluted: true },
+      body_text: "ok",
+    };
 
     await crud.update({ id: TEST_INDIVIDUAL_ID, data });
 

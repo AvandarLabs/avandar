@@ -46,10 +46,13 @@ fn signals_stdio_observes_lifecycle_sequence_without_database() {
 
 #[test]
 fn signals_stdio_redacts_invalid_stdin_from_stderr() {
-    for input in [
+    [
         r#"["TEST_SIGNAL_MARKER_ALPHA"]"#,
         r#"{"value":"TEST_SIGNAL_MARKER_ALPHA""#,
-    ] {
+    ]
+    .into_iter()
+    .map(str::as_bytes)
+    .for_each(|input| {
         let mut child = Command::new(env!("CARGO_BIN_EXE_sync-test-host"))
             .arg("--signals-stdio")
             .stdin(Stdio::piped())
@@ -61,7 +64,7 @@ fn signals_stdio_redacts_invalid_stdin_from_stderr() {
             .stdin
             .take()
             .expect("signals stdin")
-            .write_all(input.as_bytes())
+            .write_all(input)
             .expect("write invalid signals JSON");
 
         let output = child.wait_with_output().expect("wait signals-stdio");
@@ -74,5 +77,5 @@ fn signals_stdio_redacts_invalid_stdin_from_stderr() {
             stderr.trim_end(),
             "invalid signals JSON array on stdin (Data)"
         );
-    }
+    });
 }

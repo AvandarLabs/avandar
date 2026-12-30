@@ -35,10 +35,17 @@ pub enum TransportError {
     NonLoopbackOrigin,
     /// Connecting to local `PostgreSQL` failed while verifying caller identity.
     #[error("could not connect to local Supabase database{}", sqlstate_suffix(.sqlstate.as_deref()))]
-    ConnectionFailed { sqlstate: Option<String> },
-    /// The caller verification query failed after connecting to local `PostgreSQL`.
+    ConnectionFailed {
+        /// The validated PostgreSQL SQLSTATE, when available.
+        sqlstate: Option<String>,
+    },
+    /// The caller verification query failed after connecting to local
+    /// `PostgreSQL`.
     #[error("caller identity verification query failed{}", sqlstate_suffix(.sqlstate.as_deref()))]
-    CallerVerificationQueryFailed { sqlstate: Option<String> },
+    CallerVerificationQueryFailed {
+        /// The validated PostgreSQL SQLSTATE, when available.
+        sqlstate: Option<String>,
+    },
     /// The configured caller UUID was not found in local `auth.users`.
     #[error("caller identity not found in local Supabase auth.users")]
     UnverifiedCaller,
@@ -223,14 +230,14 @@ impl LocalPostgresTransport {
                 .map_err(|err| TransportError::ConnectionFailed {
                     sqlstate: err
                         .as_db_error()
-                        .and_then(|e| validated_sqlstate(e.code().code())),
+                        .and_then(|db_error| validated_sqlstate(db_error.code().code())),
                 })?;
         let found = client
             .query_opt("SELECT 1 FROM auth.users WHERE id = $1", &[&self.person_id])
             .map_err(|err| TransportError::CallerVerificationQueryFailed {
                 sqlstate: err
                     .as_db_error()
-                    .and_then(|e| validated_sqlstate(e.code().code())),
+                    .and_then(|db_error| validated_sqlstate(db_error.code().code())),
             })?;
         if found.is_none() {
             return Err(TransportError::UnverifiedCaller);
@@ -418,33 +425,4 @@ fn encode_hex(bytes: &[u8]) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::net::TcpListener;
-
-    use super::*;
-
-    #[test]
-    fn sqlstate_validation_accepts_only_five_ascii_uppercase_letters_or_digits() {
-        for code in ["23505", "42P01", "ABCDE"] {
-            assert_eq!(validated_sqlstate(code).as_deref(), Some(code));
-        }
-        for code in ["", "1234", "123456", "42p01", "42-01", "42É0"] {
-            assert_eq!(validated_sqlstate(code), None, "invalid SQLSTATE {code:?}");
-        }
-    }
-
-    #[test]
-    fn verify_caller_identity_distinguishes_connection_failure_from_unverified_caller() {
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("bind loopback port");
-        let port = listener.local_addr().expect("get loopback address").port();
-        drop(listener);
-
-        let db_url = format!("postgres://postgres@127.0.0.1:{port}/postgres");
-        let transport = LocalPostgresTransport::new(&db_url, Uuid::new_v4(), false, None, None)
-            .expect("configure loopback transport");
-        assert!(matches!(
-            transport.verify_caller_identity(),
-            Err(TransportError::ConnectionFailed { .. })
-        ));
-    }
-}
+mod tests;

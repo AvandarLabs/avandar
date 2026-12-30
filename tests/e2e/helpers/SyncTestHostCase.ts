@@ -8,7 +8,10 @@ import {
 import { installDuckDbExtensionCache } from "../setup/installDuckDbExtensionCache";
 import { stubFeaturebaseSdk } from "../setup/stubFeaturebaseSdk";
 import { stubTurnstileScript } from "../setup/stubTurnstileScript";
-import { deleteSeededCaseRecord, seedCaseRecord } from "./seedCaseRecord";
+import {
+  deleteSeededCaseRecord,
+  seedCaseRecord,
+} from "./seedCaseRecord/seedCaseRecord";
 import { getWorkspaceIdBySlug } from "./supabaseAdminClient";
 import { getSupabaseUrlFromEnv } from "./supabaseEnv";
 import { installOfflineSupabaseGate } from "./syncTestHost/installOfflineSupabaseGate";

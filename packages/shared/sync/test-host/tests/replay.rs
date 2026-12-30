@@ -1519,7 +1519,7 @@ fn reconnect_returns_503_when_database_is_unreachable_instead_of_unverified_call
 }
 
 #[test]
-fn shutdown_wakes_long_poll_and_polling_loop_promptly() {
+fn shutdown_answers_a_pending_long_poll_and_exits_promptly() {
     let dir = TempDir::new().expect("tempdir");
     let mut host = spawn_disconnected_host(&dir, 10_000);
     let mut stream =

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { isString } from "@avandar/utils";
+import { isString, noop } from "@avandar/utils";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 
 /** A case type with one record, seeded so a test can open a record page. */
@@ -26,7 +26,7 @@ async function _lookupOwnerIdByEmail(options: {
 }
 
 type CreateSeedCaseTypeOptions = {
-  admin: AvaSupabaseDBClient;
+  supabaseAdminClient: AvaSupabaseDBClient;
   workspaceId: string;
   ownerId: string;
   caseTypeName: string;
@@ -39,7 +39,7 @@ async function _createSeedCaseTypeWithOpenStatus(
   // A case type and its default status reference each other, so they are
   // created together in one transaction.
   const statusId = randomUUID();
-  await options.admin
+  await options.supabaseAdminClient
     .rpc("rpc_concepts__create", {
       p_concept: {
         id: options.conceptId,
@@ -87,7 +87,7 @@ export async function seedCaseRecord(
   const conceptId = randomUUID();
   try {
     const { statusId } = await _createSeedCaseTypeWithOpenStatus({
-      admin,
+      supabaseAdminClient: admin,
       workspaceId,
       ownerId,
       caseTypeName,
@@ -107,7 +107,7 @@ export async function seedCaseRecord(
       .throwOnError();
     return { conceptId, individualId: individual.id };
   } catch (error) {
-    await deleteSeededCaseRecord({ admin, conceptId }).catch(() => {});
+    await deleteSeededCaseRecord({ admin, conceptId }).catch(noop);
     throw error;
   }
 }

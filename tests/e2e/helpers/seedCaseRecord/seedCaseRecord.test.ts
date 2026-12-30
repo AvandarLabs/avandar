@@ -1,3 +1,4 @@
+import { isString } from "@avandar/utils";
 /** Tests cleanup when seeding a case record fails. */
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
@@ -5,12 +6,13 @@ import { seedCaseRecord } from "./seedCaseRecord";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { Database } from "$/types/database.types";
 
-const CASE_RECORD_OPTIONS = {
-  workspaceId: "22222222-2222-4222-8222-222222222222",
-  ownerEmail: "owner@example.com",
-  caseTypeName: "Cleanup Case Type",
-  recordName: "Cleanup Case",
-};
+const CASE_RECORD_OPTIONS: Omit<Parameters<typeof seedCaseRecord>[0], "admin"> =
+  {
+    workspaceId: "22222222-2222-4222-8222-222222222222",
+    ownerEmail: "owner@example.com",
+    caseTypeName: "Cleanup Case Type",
+    recordName: "Cleanup Case",
+  };
 
 describe("seedCaseRecord", () => {
   it("deletes the created concept when inserting the individual fails", async () => {
@@ -70,7 +72,7 @@ function _getConceptId(payload: unknown): string {
       typeof concept === "object" &&
       concept &&
       "id" in concept &&
-      typeof concept.id === "string"
+      isString(concept.id)
     ) {
       return concept.id;
     }

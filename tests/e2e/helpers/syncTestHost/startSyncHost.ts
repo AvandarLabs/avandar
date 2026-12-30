@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient";
 import { getSyncPendingOutcomesFromStatusPayload } from "../../../../packages/shared/sync/src/bindCrud/bindCrud";
-import { installBrowserSyncHost } from "./installBrowserSyncHost";
+import { installBrowserSyncHost } from "./installBrowserSyncHost/installBrowserSyncHost";
 import { SyncTestHostBuild } from "./SyncTestHostBuild/SyncTestHostBuild";
-import { SyncTestHostClient } from "./SyncTestHostClient";
+import { SyncTestHostClient } from "./SyncTestHostClient/SyncTestHostClient";
 import type {
   Operation,
   Read,

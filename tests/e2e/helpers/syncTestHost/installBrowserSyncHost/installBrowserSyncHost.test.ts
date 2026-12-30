@@ -6,7 +6,7 @@ import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient";
 import {
   bindCrud,
   type SyncHost,
-} from "../../../../packages/shared/sync/src/bindCrud/bindCrud";
+} from "../../../../../packages/shared/sync/src/bindCrud/bindCrud";
 import { installBrowserSyncHost } from "./installBrowserSyncHost";
 import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient";
 

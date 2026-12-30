@@ -3,8 +3,8 @@
  * bodies.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SyncTestHostRequestError } from "../SyncTestHostRequestError";
 import { SyncTestHostClient } from "./SyncTestHostClient";
-import { SyncTestHostRequestError } from "./SyncTestHostRequestError";
 
 afterEach(() => {
   vi.unstubAllGlobals();

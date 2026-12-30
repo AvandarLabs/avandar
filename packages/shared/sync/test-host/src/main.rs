@@ -140,13 +140,42 @@ impl HostState {
         self.shutdown_cond.notify_all();
 
         {
-            // Hold the feed lock so a long poll cannot miss the shutdown notification.
+            // Hold the feed lock so a long poll cannot miss the shutdown
+            // notification.
             let _feed = self
                 .change_feed
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             self.change_cond.notify_all();
         }
+    }
+
+    fn spawn_sync_poller(
+        state: &Arc<Self>,
+        poll_interval_ms: u64,
+    ) -> Option<thread::JoinHandle<()>> {
+        (poll_interval_ms > 0).then(|| {
+            let poll_state = Arc::clone(state);
+            let interval = Duration::from_millis(poll_interval_ms);
+            thread::spawn(move || {
+                while let Ok(stopped) = poll_state.shutdown_lock.lock() {
+                    let Ok((stopped, _)) =
+                        poll_state
+                            .shutdown_cond
+                            .wait_timeout_while(stopped, interval, |stopped| !*stopped)
+                    else {
+                        break;
+                    };
+                    if *stopped || poll_state.shutdown.load(Ordering::SeqCst) {
+                        break;
+                    }
+                    drop(stopped);
+                    if poll_state.transport.is_connected() {
+                        let _ = poll_state.sync_cycle();
+                    }
+                }
+            })
+        })
     }
 
     // The caller holds the core lock so committed events reach the feed in order.
@@ -401,28 +430,7 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
         shutdown_cond: Condvar::new(),
     });
 
-    let poll_handle: Option<thread::JoinHandle<()>> = (config.poll_interval_ms > 0).then(|| {
-        let poll_state = Arc::clone(&state);
-        let interval = Duration::from_millis(config.poll_interval_ms);
-        thread::spawn(move || {
-            while let Ok(stopped) = poll_state.shutdown_lock.lock() {
-                let Ok((stopped, _)) =
-                    poll_state
-                        .shutdown_cond
-                        .wait_timeout_while(stopped, interval, |stopped| !*stopped)
-                else {
-                    break;
-                };
-                if *stopped || poll_state.shutdown.load(Ordering::SeqCst) {
-                    break;
-                }
-                drop(stopped);
-                if poll_state.transport.is_connected() {
-                    let _ = poll_state.sync_cycle();
-                }
-            }
-        })
-    });
+    let poll_handle = HostState::spawn_sync_poller(&state, config.poll_interval_ms);
 
     {
         let mut stdout = io::stdout().lock();
@@ -451,9 +459,10 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
     if let Some(handle) = poll_handle {
         let _ = handle.join();
     }
-    for handle in worker_handles {
-        let _ = handle.join();
-    }
+    worker_handles
+        .into_iter()
+        .map(thread::JoinHandle::join)
+        .for_each(drop);
 
     Ok(())
 }
@@ -566,7 +575,13 @@ fn handle_control_route(
             if let Err(err) = verification {
                 let (status, code) = match err {
                     TransportError::UnverifiedCaller => (403, "unverified_caller"),
-                    _ => (503, "upstream_disconnected"),
+                    TransportError::NonLoopbackBind
+                    | TransportError::NonLoopbackDatabase
+                    | TransportError::NonLoopbackOrigin
+                    | TransportError::ConnectionFailed { .. }
+                    | TransportError::CallerVerificationQueryFailed { .. } => {
+                        (503, "upstream_disconnected")
+                    }
                 };
                 let _ = respond_json(
                     request,

@@ -1,11 +1,11 @@
 import { execFileSync, spawn } from "node:child_process";
-import { SyncTestHostRequestError } from "./SyncTestHostRequestError";
+import { SyncTestHostRequestError } from "../SyncTestHostRequestError";
 import type {
   RunningSyncHostProcess,
   SyncHostBarrierConfig,
   SyncHostFetchJsonOptions,
   SyncHostProcessConfig,
-} from "./syncTestHost.types";
+} from "../syncTestHost.types";
 import type { ChildProcess } from "node:child_process";
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
