@@ -15,6 +15,7 @@ import {
 } from "./DataPageDraftClientTestFixtures";
 import type { DataPageDraftClientDependencies } from "../DataPageDraftClient.types";
 import type { SQLInputValue } from "node:sqlite";
+import type { User } from "$/models/User/User";
 
 describe("DataPageDraftClient on desktop SQLite", () => {
   let db: DatabaseSync;
@@ -86,6 +87,30 @@ describe("DataPageDraftClient on desktop SQLite", () => {
   });
 
   afterEach(() => db.close());
+
+  it("refuses an old editor's save first invoked after B loads the same SQLite page", async () => {
+    db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'today', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
+    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    sessionUserId = "account-b";
+    db.prepare("update _data_page_drafts_owner set account_id = ?").run(sessionUserId);
+    const session = makeSession();
+    harness.authChanged("SIGNED_IN", { ...session, user: { ...session.user, id: sessionUserId } });
+    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    const before = db.prepare("select * from data_pages__drafts").all();
+    const save = { dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1, expectedAccountId: USER_ID as User.Id };
+    await expect(harness.client.saveDraft(save)).rejects.toThrow("account");
+    expect(harness.client.saveDraftWhileClosing(save)).toBe(false);
+    expect(transaction).not.toHaveBeenCalled();
+    expect(handoffTransaction).not.toHaveBeenCalled();
+    expect(db.prepare("select * from data_pages__drafts").all()).toEqual(before);
+  });
+
+  it("saves and hands off edits that name the current SQLite account", async () => {
+    const save = { dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 0, expectedAccountId: USER_ID as User.Id };
+    await expect(harness.client.saveDraft(save)).resolves.toEqual({ status: "saved", revision: 1 });
+    expect(harness.client.saveDraftWhileClosing({ ...save, expectedRevision: 1 })).toBe(true);
+    expect(db.prepare("select revision, updated_by from data_pages__drafts").get()).toEqual({ revision: 2, updated_by: USER_ID });
+  });
 
   it("reads stored JSON without renaming keys or removing nulls", async () => {
     db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'today', null)").run(DATA_PAGE_ID, JSON.stringify(STORED));

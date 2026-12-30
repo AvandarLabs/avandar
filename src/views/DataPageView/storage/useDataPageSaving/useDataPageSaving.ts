@@ -14,6 +14,8 @@ import type { Editor } from "@tiptap/react";
 export type DataPageSaving = DataPageSavingState & {
   /** Saves now if anything waits. */
   saveNow: () => Promise<SaveDataPageResult>;
+  /** Changes wait until every returned release function has been called. */
+  holdSaves: () => () => void;
 };
 
 function _attachSaveListeners(options: {
@@ -32,13 +34,37 @@ function _attachSaveListeners(options: {
       saver.markChanged();
     }
   };
+  const onOnline = () => {
+    void saver.saveNow();
+  };
+  const onPageHide = () => {
+    if (!saver.saveWhileClosing()) {
+      void saver.saveNow();
+    }
+  };
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) {
+      saver.markChanged();
+    }
+  };
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (saver.getSnapshot().status !== "saved" && !saver.canSaveWhileClosing()) {
+      event.preventDefault();
+    }
+  };
   editor.on("update", onUpdate);
   document.addEventListener("visibilitychange", saveBeforeLeaving);
-  window.addEventListener("pagehide", saver.saveNow);
+  window.addEventListener("online", onOnline);
+  window.addEventListener("pagehide", onPageHide);
+  window.addEventListener("pageshow", onPageShow);
+  window.addEventListener("beforeunload", onBeforeUnload);
   return () => {
     editor.off("update", onUpdate);
     document.removeEventListener("visibilitychange", saveBeforeLeaving);
-    window.removeEventListener("pagehide", saver.saveNow);
+    window.removeEventListener("online", onOnline);
+    window.removeEventListener("pagehide", onPageHide);
+    window.removeEventListener("pageshow", onPageShow);
+    window.removeEventListener("beforeunload", onBeforeUnload);
     // Going to another view of the app neither hides nor closes the tab.
     saver.dispose();
     void saver.saveNow();
@@ -81,5 +107,14 @@ export function useDataPageSaving(
     [editor, saver, isReadOnly],
   );
   const state = useSyncExternalStore(saver.subscribe, saver.getSnapshot);
-  return { ...state, saveNow: saver.saveNow };
+  useEffect(
+    function makeStalePageReadOnly() {
+      if (state.status === "stale") {
+        editor.setEditable(false);
+        editor.view.dom.setAttribute("aria-readonly", "true");
+      }
+    },
+    [editor, state.status],
+  );
+  return { ...state, saveNow: saver.saveNow, holdSaves: saver.holdSaves };
 }

@@ -133,6 +133,9 @@ export function createDesktopDrafts(
 
   const saveDraft = async (options: Readonly<SaveDraftOptions>, scope: Readonly<AccountRequest>): Promise<SaveDraftResult> => {
     const userId = await getUserId(scope);
+    if (options.expectedAccountId !== undefined && options.expectedAccountId !== userId) {
+      throw new Error("The editor's account is no longer signed in");
+    }
     const account = { accountId: userId, generation: scope.generation };
     const { results } = await dependencies.transaction(_makeSaveTransaction({ ...options, accountId: userId }));
     assertRequestAccount(account);
@@ -148,7 +151,8 @@ export function createDesktopDrafts(
 
   const saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"] = (options) => {
     const accountId = pageAccounts.get(options.dataPageId);
-    if (accountId === undefined) {
+    if (accountId === undefined ||
+      (options.expectedAccountId !== undefined && options.expectedAccountId !== accountId)) {
       return false;
     }
     try {

@@ -9,8 +9,8 @@ import type {
 /** How long editing pauses before the page is saved. */
 const SAVE_DELAY_MS = 1000;
 
-/** How long to wait after a failed save before trying again. */
-const RETRY_DELAY_MS = 5000;
+/** Quick at first, for a hiccup. Then rarely, for a train without a signal. */
+const RETRY_DELAYS_MS = [2_000, 5_000, 15_000, 30_000] as const;
 
 /** How far the open page is stored. The page bar shows it. */
 export type DataPageSavingState = {
@@ -34,6 +34,15 @@ export type DataPageSaver = {
   dispose: () => void;
   resume: () => void;
 
+  /** Nothing is saved by itself until every returned function was called. */
+  holdSaves: () => () => void;
+
+  /** Whether a waiting change could still be handed over while the tab closes. */
+  canSaveWhileClosing: () => boolean;
+
+  /** Hands a waiting change over while the tab closes. False when it did not. */
+  saveWhileClosing: () => boolean;
+
   /** Saves now if anything waits. Resolves when that is stored or refused. */
   saveNow: () => Promise<SaveDataPageResult>;
 };
@@ -48,6 +57,8 @@ type SaverState = {
   timeoutId: ReturnType<typeof setTimeout> | undefined;
   disposed: boolean;
   generation: number;
+  failures: number;
+  holds: number;
 };
 
 async function _trySave(options: {
@@ -86,11 +97,18 @@ function _setSnapshot(options: {
 function _saveAfter(options: { state: SaverState; delay: number }): void {
   const { state, delay } = options;
   clearTimeout(state.timeoutId);
+  if (state.holds > 0) {
+    return;
+  }
   state.timeoutId = setTimeout(() => {
     const generation = state.generation;
     if (state.running) {
       void state.running.then(() => {
-        if (generation === state.generation && !state.disposed) {
+        if (
+          generation === state.generation &&
+          !state.disposed &&
+          state.holds === 0
+        ) {
           void _saveNow(state);
         }
       });
@@ -113,6 +131,7 @@ async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
   match(result)
     .with({ status: "saved" }, ({ revision }) => {
       // Something may have changed while the save was on its way.
+      state.failures = 0;
       const status = state.hasChanges ? "saving" : "saved";
       _setSnapshot({ state, changes: { status, revision } });
     })
@@ -121,9 +140,12 @@ async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
     })
     .with({ status: "failed" }, () => {
       state.hasChanges = true;
+      const delay =
+        RETRY_DELAYS_MS[Math.min(state.failures, RETRY_DELAYS_MS.length - 1)]!;
+      state.failures += 1;
       _setSnapshot({ state, changes: { status: "unsaved" } });
       if (!state.disposed) {
-        _saveAfter({ state, delay: RETRY_DELAY_MS });
+        _saveAfter({ state, delay });
       }
     })
     .exhaustive();
@@ -159,6 +181,57 @@ function _markChanged(state: SaverState): void {
   _saveAfter({ state, delay: SAVE_DELAY_MS });
 }
 
+/** Nothing is saved by itself until the returned function is called. */
+function _holdSaves(state: SaverState): () => void {
+  state.holds += 1;
+  clearTimeout(state.timeoutId);
+  let isHeld = true;
+  return () => {
+    if (!isHeld) {
+      return;
+    }
+    isHeld = false;
+    state.holds -= 1;
+    if (state.holds === 0 && state.hasChanges && !state.disposed) {
+      _saveAfter({ state, delay: SAVE_DELAY_MS });
+    }
+  };
+}
+
+function _canSaveWhileClosing(state: SaverState): boolean {
+  return (
+    state.hasChanges &&
+    state.running === undefined &&
+    state.failures === 0 &&
+    state.snapshot.status !== "stale" &&
+    state.store.saveWhileClosing !== undefined
+  );
+}
+
+function _saveWhileClosing(state: SaverState): boolean {
+  if (!_canSaveWhileClosing(state)) {
+    return false;
+  }
+  try {
+    const document = state.getDocument();
+    if (DataPageDocument.getStorageProblems(document).length > 0) {
+      return false;
+    }
+    const { revision } = state.snapshot;
+    if (state.store.saveWhileClosing?.(document, revision) !== true) {
+      return false;
+    }
+  } catch (error) {
+    Logger.error("A page could not be handed over while its tab closed", {
+      error,
+    });
+    return false;
+  }
+  state.hasChanges = false;
+  clearTimeout(state.timeoutId);
+  return true;
+}
+
 function _createSaverState(
   options: Readonly<{
     store: DataPageStore;
@@ -177,6 +250,8 @@ function _createSaverState(
     timeoutId: undefined,
     disposed: false,
     generation: 0,
+    failures: 0,
+    holds: 0,
   };
 }
 
@@ -205,8 +280,9 @@ export function createDataPageSaver(
     },
     resume: () => {
       state.disposed = false;
+      state.failures = 0;
       if (state.hasChanges && state.snapshot.status !== "stale") {
-        _saveAfter({ state, delay: RETRY_DELAY_MS });
+        _saveAfter({ state, delay: RETRY_DELAYS_MS[0] });
       }
     },
     dispose: () => {
@@ -215,6 +291,15 @@ export function createDataPageSaver(
     },
     markChanged: () => {
       _markChanged(state);
+    },
+    holdSaves: () => {
+      return _holdSaves(state);
+    },
+    canSaveWhileClosing: () => {
+      return _canSaveWhileClosing(state);
+    },
+    saveWhileClosing: () => {
+      return _saveWhileClosing(state);
     },
     saveNow: () => {
       return _saveNow(state);

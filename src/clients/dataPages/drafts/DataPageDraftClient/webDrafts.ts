@@ -123,6 +123,7 @@ export function createWebDrafts(
       const body = JSON.stringify(_getSaveArguments(options));
       if (
         lastAccessToken === undefined || currentAccountId === undefined ||
+        (options.expectedAccountId !== undefined && options.expectedAccountId !== currentAccountId) ||
         pageAccounts.get(options.dataPageId) !== currentAccountId ||
         new Blob([body]).size > MAX_BYTES_WHILE_CLOSING
       ) {
@@ -217,6 +218,9 @@ export function createWebDrafts(
     },
     saveDraft: async (options) => {
       const request = await getRequest();
+      if (options.expectedAccountId !== undefined && options.expectedAccountId !== request.accountId) {
+        throw new Error("The editor's account is no longer signed in");
+      }
       rememberPageAccount(options.dataPageId, request);
       const { data: revision, error } = await request.db
         .rpc("rpc_data_pages__save_draft", _getSaveArguments(options))

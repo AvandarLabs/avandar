@@ -34,6 +34,173 @@ function _setUp(results: SaveDataPageResult[]) {
 }
 
 describe("createDataPageSaver", () => {
+  it("backs off failed saves at two, five, fifteen and then thirty seconds", async () => {
+    const { save, saver } = _setUp([]);
+    saver.markChanged();
+    await saver.saveNow();
+    const expectRetryAfter = async (delay: number, calls: number) => {
+      await vi.advanceTimersByTimeAsync(delay - 1);
+      expect(save).toHaveBeenCalledTimes(calls - 1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(save).toHaveBeenCalledTimes(calls);
+    };
+    await expectRetryAfter(2000, 2);
+    await expectRetryAfter(5000, 3);
+    await expectRetryAfter(15_000, 4);
+    await expectRetryAfter(30_000, 5);
+    await expectRetryAfter(30_000, 6);
+  });
+
+  it("tries a new edit after one second and resets backoff after a successful save", async () => {
+    const { save, saver } = _setUp([
+      { status: "failed" },
+      { status: "failed" },
+      { status: "saved", revision: 5 },
+      { status: "failed" },
+      { status: "saved", revision: 6 },
+    ]);
+    saver.markChanged();
+    await saver.saveNow();
+    await vi.advanceTimersByTimeAsync(2000);
+    saver.markChanged();
+    await vi.advanceTimersByTimeAsync(999);
+    expect(save).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(saver.getSnapshot()).toEqual({ status: "saved", revision: 5 });
+    saver.markChanged();
+    await saver.saveNow();
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(save).toHaveBeenCalledTimes(4);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(saver.getSnapshot()).toEqual({ status: "saved", revision: 6 });
+  });
+
+  it("coalesces saveNow callers while awaiting the newest revision", async () => {
+    const { save, saver } = _setUp([]);
+    const first = Promise.withResolvers<SaveDataPageResult>();
+    const second = Promise.withResolvers<SaveDataPageResult>();
+    save.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    saver.markChanged();
+    await vi.advanceTimersByTimeAsync(1000);
+    saver.markChanged();
+    const pending = Promise.all([saver.saveNow(), saver.saveNow()]);
+    first.resolve({ status: "saved", revision: 5 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1]?.[1]).toBe(5);
+    second.resolve({ status: "saved", revision: 6 });
+    await expect(pending).resolves.toEqual([
+      { status: "saved", revision: 6 },
+      { status: "saved", revision: 6 },
+    ]);
+  });
+
+  it("holds automatic saves until every hold is released once", async () => {
+    const { save, saver } = _setUp([{ status: "saved", revision: 5 }]);
+    const release = saver.holdSaves();
+    const releaseOther = saver.holdSaves();
+    saver.markChanged();
+    await vi.advanceTimersByTimeAsync(30_000);
+    release();
+    release();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).not.toHaveBeenCalled();
+    releaseOther();
+    await vi.advanceTimersByTimeAsync(999);
+    expect(save).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("saveNow writes while automatic saves are held", async () => {
+    const { save, saver } = _setUp([{ status: "saved", revision: 5 }]);
+    const release = saver.holdSaves();
+    saver.markChanged();
+    await expect(saver.saveNow()).resolves.toEqual({ status: "saved", revision: 5 });
+    release();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("rechecks holds after a timer has waited for a pending save", async () => {
+    const { save, saver } = _setUp([]);
+    const pending = Promise.withResolvers<SaveDataPageResult>();
+    save.mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ status: "saved", revision: 6 });
+    saver.markChanged();
+    await vi.advanceTimersByTimeAsync(1000);
+    saver.markChanged();
+    await vi.advanceTimersByTimeAsync(1000);
+    const release = saver.holdSaves();
+    pending.resolve({ status: "saved", revision: 5 });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(save).toHaveBeenCalledTimes(1);
+    release();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry a disposed saver when its hold is released", async () => {
+    const { save, saver } = _setUp([]);
+    const release = saver.holdSaves();
+    saver.markChanged();
+    saver.dispose();
+    await saver.saveNow();
+    release();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands over the newest document once and cancels its scheduled save", async () => {
+    const save = vi.fn<DataPageStore["save"]>();
+    const saveWhileClosing = vi.fn(() => true);
+    let document = DataPageDocument.makeEmpty();
+    const saver = createDataPageSaver({
+      store: { save, saveWhileClosing, load: vi.fn() },
+      revision: 4,
+      getDocument: () => document,
+    });
+    saver.markChanged();
+    document = { ...document, header: { title: "Latest" } };
+    expect(saver.canSaveWhileClosing()).toBe(true);
+    expect(saver.saveWhileClosing()).toBe(true);
+    expect(saver.saveWhileClosing()).toBe(false);
+    expect(saveWhileClosing).toHaveBeenCalledExactlyOnceWith(document, 4);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it.each(["failed", "running", "unreadable", "unstorable", "rejected"])(
+    "refuses a closing handoff when the page is %s",
+    async (condition) => {
+      const pending = Promise.withResolvers<SaveDataPageResult>();
+      const save = vi.fn<DataPageStore["save"]>().mockResolvedValue({ status: "failed" });
+      const saveWhileClosing = vi.fn(() => condition !== "rejected");
+      const saver = createDataPageSaver({
+        store: { save, saveWhileClosing, load: vi.fn() },
+        revision: 4,
+        getDocument: () => {
+          if (condition === "unreadable") {
+            throw new Error("Editor unavailable");
+          }
+          const document = DataPageDocument.makeEmpty();
+          return condition === "unstorable" ? { ...document, blocks: [] } : document;
+        },
+      });
+      saver.markChanged();
+      if (condition === "failed") {
+        await saver.saveNow();
+      }
+      if (condition === "running") {
+        save.mockReturnValueOnce(pending.promise);
+        void saver.saveNow();
+      }
+      expect(saver.saveWhileClosing()).toBe(false);
+      expect(saveWhileClosing).toHaveBeenCalledTimes(condition === "rejected" ? 1 : 0);
+      pending.resolve({ status: "saved", revision: 5 });
+      saver.dispose();
+    },
+  );
+
   it("waits for the latest edit deadline after a pending save", async () => {
     const { save, saver } = _setUp([]);
     let finish: (result: SaveDataPageResult) => void = () => {};

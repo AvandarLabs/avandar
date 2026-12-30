@@ -1,0 +1,191 @@
+import { QueryClient } from "@tanstack/react-query";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { Editor } from "@tiptap/core";
+import { StrictMode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
+import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
+import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import { createBrowserDataPageStore } from "@/views/DataPageView/storage/createBrowserDataPageStore/createBrowserDataPageStore";
+import { createWorkspaceDataPageStore } from "@/views/DataPageView/storage/createWorkspaceDataPageStore/createWorkspaceDataPageStore";
+import { useDataPageSaving } from "./useDataPageSaving";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { DataPageDraftClientApi } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient.types";
+import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
+import type { ReactNode } from "react";
+
+const editors: Editor[] = [];
+
+function _setUp(options: { store?: DataPageStore; strict?: boolean; isReadOnly?: boolean } = {}) {
+  const save = vi.fn<DataPageStore["save"]>().mockResolvedValue({ status: "saved", revision: 5 });
+  const saveWhileClosing = vi.fn(() => true);
+  const store = options.store ?? { save, saveWhileClosing, load: vi.fn() };
+  const editor = new Editor({
+    extensions: [...createDataPageNodes(), DataPageUpkeep],
+    content: DataPageEditorAdapter.toEditor(DataPageDocument.makeEmpty()),
+  });
+  editors.push(editor);
+  const hook = renderHook(() => useDataPageSaving({
+    editor, store, revision: 4, isReadOnly: options.isReadOnly ?? false,
+  }), {
+    wrapper: ({ children }: { children: ReactNode }) => options.strict ? <StrictMode>{children}</StrictMode> : children,
+  });
+  const change = () => {
+    act(() => {
+      editor.commands.insertContent("A sentence");
+    });
+  };
+  return { ...hook, editor, save, saveWhileClosing, change };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  cleanup();
+  editors.splice(0).forEach((editor) => editor.destroy());
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("useDataPageSaving", () => {
+  it("hands the page over only once on repeated pagehide events", async () => {
+    const { change, save, saveWhileClosing } = _setUp();
+    change();
+    await act(async () => {
+      window.dispatchEvent(new Event("pagehide"));
+      window.dispatchEvent(new Event("pagehide"));
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(saveWhileClosing).toHaveBeenCalledTimes(1);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("writes the development page synchronously when pagehide has no handoff", async () => {
+    const key = "data-page-saving-hook-test";
+    localStorage.removeItem(key);
+    const store = createBrowserDataPageStore({ key });
+    const { editor, unmount } = _setUp({ store });
+    // The editor's loaded revision is four for this harness.
+    localStorage.setItem(key, JSON.stringify({ document: DataPageDocument.toJson(DataPageDocument.makeEmpty()), revision: 4 }));
+    act(() => {
+      editor.commands.insertContent("Saved at pagehide");
+      window.dispatchEvent(new Event("pagehide"));
+    });
+    expect(JSON.parse(localStorage.getItem(key)!).revision).toBe(5);
+    expect(localStorage.getItem(key)).toContain("Saved at pagehide");
+    await act(async () => { await Promise.resolve(); });
+    unmount();
+    localStorage.removeItem(key);
+  });
+
+  it("flushes once on unmount and never retries a failure afterward", async () => {
+    const { change, save, unmount } = _setUp();
+    save.mockResolvedValue({ status: "failed" });
+    change();
+    unmount();
+    await vi.advanceTimersByTimeAsync(120_000);
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("pagehide"));
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("resumes automatic saving after StrictMode rehearses cleanup", async () => {
+    const { change, save, result } = _setUp({ strict: true });
+    change();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(result.current.status).toBe("saved");
+  });
+
+  it("saves a waiting edit immediately when the network returns", async () => {
+    const { change, save } = _setUp();
+    change();
+    await act(async () => { window.dispatchEvent(new Event("online")); });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("checks the page again when restored from the back-forward cache", async () => {
+    const { change, save } = _setUp();
+    change();
+    act(() => { window.dispatchEvent(new Event("pagehide")); });
+    await act(async () => {
+      const event = Object.assign(new Event("pageshow"), { persisted: true });
+      window.dispatchEvent(event);
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("warns before unload only when an unsaved change cannot be handed over", async () => {
+    const { change, save, result } = _setUp();
+    const clean = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(clean);
+    expect(clean.defaultPrevented).toBe(false);
+    change();
+    const ready = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(ready);
+    expect(ready.defaultPrevented).toBe(false);
+    save.mockResolvedValueOnce({ status: "failed" });
+    await act(async () => { await result.current.saveNow(); });
+    const failed = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(failed);
+    expect(failed.defaultPrevented).toBe(true);
+  });
+
+  it("marks the editor and its accessible DOM read-only on stale", async () => {
+    const { change, save, editor } = _setUp();
+    save.mockResolvedValueOnce({ status: "stale" });
+    change();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(editor.isEditable).toBe(false);
+    expect(editor.view.dom.getAttribute("aria-readonly")).toBe("true");
+  });
+
+  it("does not save a temporary add-menu slash or include it in a real save", async () => {
+    const { change, save, editor, result } = _setUp();
+    act(() => { AddLine.open(editor.view, 0); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(save).not.toHaveBeenCalled();
+    act(() => { AddLine.close({ view: editor.view }); });
+    change();
+    act(() => { AddLine.open(editor.view, 0); });
+    await act(async () => { await result.current.saveNow(); });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(save.mock.calls[0]?.[0])).not.toContain("/");
+  });
+
+  it.each(["timer", "cleanup"])("expires the old account's store before a delayed %s save", async (trigger) => {
+    const accountId = "34000000-0000-4000-8000-000000000003" as User.Id;
+    let currentAccountId = accountId;
+    const client = {
+      getDraft: vi.fn<DataPageDraftClientApi["getDraft"]>(),
+      saveDraft: vi.fn<DataPageDraftClientApi["saveDraft"]>(),
+      saveDraftWhileClosing: vi.fn<DataPageDraftClientApi["saveDraftWhileClosing"]>(),
+    };
+    const store = createWorkspaceDataPageStore({
+      accountId,
+      dataPageId: "34000000-0000-4000-8000-000000000001" as DataPage.Id,
+      workspaceId: "34000000-0000-4000-8000-000000000002" as Workspace.Id,
+      queryClient: new QueryClient(),
+      client,
+      getCurrentAccountId: async () => currentAccountId,
+    });
+    const { change, unmount } = _setUp({ store });
+    change();
+    currentAccountId = "account-b" as User.Id;
+    if (trigger === "timer") {
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    }
+    unmount();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(store.saveWhileClosing?.(DataPageDocument.makeEmpty(), 4)).toBe(false);
+    expect(client.saveDraft).not.toHaveBeenCalled();
+    expect(client.saveDraftWhileClosing).not.toHaveBeenCalled();
+  });
+});

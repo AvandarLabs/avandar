@@ -16,4 +16,7 @@ export type DataPageStore = {
     document: DataPageDocument.T,
     revision: number,
   ) => Promise<SaveDataPageResult>;
+
+  /** Hands a change over while the tab closes. False or absent: it could not be. */
+  saveWhileClosing?: (document: DataPageDocument.T, revision: number) => boolean;
 };

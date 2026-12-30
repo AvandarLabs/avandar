@@ -8,10 +8,12 @@ import {
   DOCUMENT,
   makeSession,
   STORED,
+  USER_ID,
   WORKSPACE_ID,
 } from "./DataPageDraftClientTestFixtures";
 import type { Session } from "@supabase/supabase-js";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { User } from "$/models/User/User";
 
 const SAVE = { dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 3 };
 
@@ -24,6 +26,31 @@ function makeSummaryRows(count: number) {
 }
 
 describe("DataPageDraftClient on the web", () => {
+  it("refuses an old editor's save first invoked after another account loads the same page", async () => {
+    const { client, response, getSession, authChanged, rpc, fetch } = createTestClient();
+    response.data = { data_page_id: DATA_PAGE_ID, document: STORED, revision: 3, updated_at: "today", updated_by: null };
+    await client.getDraft({ dataPageId: DATA_PAGE_ID });
+    const nextSession = createPartialDoubleForTest<Session>({ access_token: "b-token", user: { id: "account-b" } });
+    authChanged("SIGNED_IN", nextSession);
+    getSession.mockResolvedValue({ data: { session: nextSession }, error: null });
+    await client.getDraft({ dataPageId: DATA_PAGE_ID });
+    const oldSave = { ...SAVE, expectedAccountId: USER_ID as User.Id };
+    await expect(client.saveDraft(oldSave)).rejects.toThrow("account");
+    expect(client.saveDraftWhileClosing(oldSave)).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("accepts the originating account for normal and closing saves after token refresh", async () => {
+    const { client, response, authChanged, fetch } = createTestClient();
+    response.data = 4;
+    const save = { ...SAVE, expectedAccountId: USER_ID as User.Id };
+    await expect(client.saveDraft(save)).resolves.toEqual({ status: "saved", revision: 4 });
+    authChanged("TOKEN_REFRESHED", makeSession("refreshed-token"));
+    expect(client.saveDraftWhileClosing(save)).toBe(true);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
   it("returns the stored document without changing a key or null", async () => {
     const { client, response, queryOps } = createTestClient();
     response.data = { data_page_id: DATA_PAGE_ID, document: STORED, revision: 3, updated_at: "today", updated_by: null };

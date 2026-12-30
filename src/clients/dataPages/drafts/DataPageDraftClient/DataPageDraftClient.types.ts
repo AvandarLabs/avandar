@@ -34,6 +34,8 @@ export type SaveDraftOptions = {
   dataPageId: DataPage.Id;
   document: DataPageDocument.T;
   expectedRevision: number;
+  /** Refuses delayed saves from an editor opened by a different account. */
+  expectedAccountId?: User.Id;
 };
 
 /** Draft storage used by page editors on the web and desktop. */
