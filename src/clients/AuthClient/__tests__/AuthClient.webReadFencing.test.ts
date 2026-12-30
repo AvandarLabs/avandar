@@ -3,7 +3,7 @@
  * Web read-path fencing tests for `AuthClient.readSessionForAuth` and
  * `AuthClient.getCurrentSession`: late dirty sign-in cleanup on bootstrap
  * retry, failed local sign-out retry gating, mid-reconcile queue ordering, and
- * in-flight contamination checks.
+ * active-transition / in-flight contamination checks.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
@@ -48,6 +48,23 @@ function _getGoTrue(): StatefulGoTrueMock {
   return goTrue.instance;
 }
 
+async function _startFailedBWithUnavailableReprobe(mock: StatefulGoTrueMock) {
+  const signInA = mock.queueDeferredSignIn();
+  const signInB = mock.queueDeferredSignIn();
+  const attemptA = AuthClient.signIn({ email: "a@a.test", password: "a" });
+  const attemptB = AuthClient.signIn({ email: "b@b.test", password: "b" });
+  mock.auth.getSession.mockResolvedValueOnce({
+    data: { session: null },
+    error: new Error("temporary storage outage"),
+  });
+  signInB.failWith(new Error("invalid credentials"));
+  await expect(attemptB).rejects.toThrow(/invalid credentials/i);
+  await vi.waitFor(() => {
+    expect(JobSession.isTransitioning()).toBe(false);
+  });
+  return { signInA, attemptA };
+}
+
 describe("AuthClient web session read fencing", () => {
   const published: Array<{
     event: AuthChangeEvent;
@@ -80,28 +97,13 @@ describe("AuthClient web session read fencing", () => {
   it("clears late superseded A during bootstrap retry after failed B reprobe was unavailable", async () => {
     const mock = _getGoTrue();
     const dataA = makeWebSession("user-a");
-    const signInA = mock.queueDeferredSignIn();
-    const signInB = mock.queueDeferredSignIn();
+    const { signInA, attemptA } =
+      await _startFailedBWithUnavailableReprobe(mock);
 
-    const attemptA = AuthClient.signIn({ email: "a@a.test", password: "a" });
-    const attemptB = AuthClient.signIn({ email: "b@b.test", password: "b" });
-    mock.auth.getSession.mockResolvedValueOnce({
-      data: { session: null },
-      error: new Error("temporary storage outage"),
-    });
-
-    signInB.failWith(new Error("invalid credentials"));
-    await expect(attemptB).rejects.toThrow(/invalid credentials/i);
-    await vi.waitFor(() => {
-      expect(JobSession.isTransitioning()).toBe(false);
-    });
-
-    // Superseded A lands after B's reprobe already marked bootstrap pending.
     signInA.finishWith(dataA);
     await expect(attemptA).rejects.toThrow(/superseded/i);
     expect(mock.getCurrent()?.user.id).toBe("user-a");
 
-    // Bootstrap retry reads through AuthClient and cleans A before returning.
     expect(await AuthClient.readSessionForAuth()).toEqual({
       kind: "known",
       session: undefined,
@@ -122,7 +124,6 @@ describe("AuthClient web session read fencing", () => {
 
     const attemptA = AuthClient.signIn({ email: "a@a.test", password: "a" });
     const attemptB = AuthClient.signIn({ email: "b@b.test", password: "b" });
-
     signInA.finishWith(dataA);
     await expect(attemptA).rejects.toThrow(/superseded/i);
 
@@ -139,14 +140,11 @@ describe("AuthClient web session read fencing", () => {
     });
     expect(mock.getCurrent()?.user.id).toBe("user-a");
 
-    // While local sign-out still fails, bootstrap retry stays unavailable.
     expect(await AuthClient.readSessionForAuth()).toEqual({
       kind: "unavailable",
     });
     expect(await AuthClient.getCurrentSession()).toBeUndefined();
     expect(mock.getCurrent()).toBeNull();
-
-    // Subsequent clean read confirms signed out without ever adopting A.
     expect(await AuthClient.readSessionForAuth()).toEqual({
       kind: "known",
       session: undefined,
@@ -176,7 +174,6 @@ describe("AuthClient web session read fencing", () => {
       await vi.waitFor(() => {
         expect(mock.auth.setSession).toHaveBeenCalledTimes(1);
       });
-      // GoTrue currently holds superseded A while setSession(B) is queued.
       expect(mock.getCurrent()?.user.id).toBe("user-a");
 
       let readSettled = false;
@@ -191,9 +188,10 @@ describe("AuthClient web session read fencing", () => {
 
       setGate.resolve();
       await expect(attemptA).rejects.toThrow(/superseded/i);
-
-      const readResult = await readPromise;
-      expect(readResult).toEqual({ kind: "known", session: dataB.session });
+      expect(await readPromise).toEqual({
+        kind: "known",
+        session: dataB.session,
+      });
       expect((await sessionPromise)?.user.id).toBe("user-b");
     } finally {
       setGate.resolve();
@@ -204,21 +202,8 @@ describe("AuthClient web session read fencing", () => {
   it("does not return a contaminated session if dirty state flips during getSession", async () => {
     const mock = _getGoTrue();
     const dataA = makeWebSession("user-a");
-    const signInA = mock.queueDeferredSignIn();
-    const signInB = mock.queueDeferredSignIn();
-
-    const attemptA = AuthClient.signIn({ email: "a@a.test", password: "a" });
-    const attemptB = AuthClient.signIn({ email: "b@b.test", password: "b" });
-    mock.auth.getSession.mockResolvedValueOnce({
-      data: { session: null },
-      error: new Error("temporary storage outage"),
-    });
-
-    signInB.failWith(new Error("invalid credentials"));
-    await expect(attemptB).rejects.toThrow(/invalid credentials/i);
-    await vi.waitFor(() => {
-      expect(JobSession.isTransitioning()).toBe(false);
-    });
+    const { signInA, attemptA } =
+      await _startFailedBWithUnavailableReprobe(mock);
 
     const getGate = mock.pauseNextGetSession();
     try {
@@ -226,8 +211,6 @@ describe("AuthClient web session read fencing", () => {
       await vi.waitFor(() => {
         expect(mock.auth.getSession).toHaveBeenCalledTimes(2);
       });
-
-      // Late superseded A lands while readSessionForAuth is mid-getSession.
       signInA.finishWith(dataA);
       await expect(attemptA).rejects.toThrow(/superseded/i);
       getGate.resolve();
@@ -261,8 +244,6 @@ describe("AuthClient web session read fencing", () => {
       await vi.waitFor(() => {
         expect(mock.auth.getSession).toHaveBeenCalledTimes(1);
       });
-
-      // Superseded A lands and restore fallback signs out GoTrue at same seq.
       mock.failNextSetSession(new Error("refresh expired"));
       signInA.finishWith(dataA);
       await expect(attemptA).rejects.toThrow(/superseded/i);
@@ -276,6 +257,78 @@ describe("AuthClient web session read fencing", () => {
       });
     } finally {
       getGate.resolve();
+      await attemptA.catch(() => {});
+    }
+  });
+
+  it("returns unavailable during active signOut or signIn while JobSession is transitioning", async () => {
+    const mock = _getGoTrue();
+    const dataA = makeWebSession("user-a");
+    const dataB = makeWebSession("user-b");
+    const signInA = mock.queueDeferredSignIn();
+    const attemptA = AuthClient.signIn({ email: "a@a.test", password: "a" });
+    signInA.finishWith(dataA);
+    await expect(attemptA).resolves.toMatchObject({ user: { id: "user-a" } });
+
+    const signOutOp = mock.queueDeferredSignOut();
+    const signOutAttempt = AuthClient.signOut();
+    try {
+      expect(JobSession.isTransitioning()).toBe(true);
+      expect(await AuthClient.readSessionForAuth()).toEqual({
+        kind: "unavailable",
+      });
+      expect(await AuthClient.getCurrentSession()).toBeUndefined();
+      expect(mock.auth.getSession).not.toHaveBeenCalled();
+    } finally {
+      signOutOp.succeedWithoutClearing();
+      await signOutAttempt.catch(() => {});
+    }
+
+    const signInB = mock.queueDeferredSignIn();
+    const attemptB = AuthClient.signIn({ email: "b@b.test", password: "b" });
+    try {
+      expect(JobSession.isTransitioning()).toBe(true);
+      expect(await AuthClient.readSessionForAuth()).toEqual({
+        kind: "unavailable",
+      });
+      expect(mock.auth.getSession).not.toHaveBeenCalled();
+      signInB.finishWith(dataB);
+      await expect(attemptB).resolves.toMatchObject({ user: { id: "user-b" } });
+      expect(await AuthClient.readSessionForAuth()).toEqual({
+        kind: "known",
+        session: dataB.session,
+      });
+    } finally {
+      signInB.finishWith(dataB);
+      await attemptB.catch(() => {});
+    }
+  });
+
+  it("refuses unconfirmed reads while superseded A is still pending after failed B unavailable reprobe", async () => {
+    const mock = _getGoTrue();
+    const dataA = makeWebSession("user-a");
+    const { signInA, attemptA } =
+      await _startFailedBWithUnavailableReprobe(mock);
+
+    try {
+      // Simulate GoTrue writing A before signInWebSdk(A) marks dirty.
+      mock.auth.getSession.mockResolvedValueOnce({
+        data: { session: dataA.session },
+        error: null,
+      });
+      expect(await AuthClient.readSessionForAuth()).toEqual({
+        kind: "unavailable",
+      });
+
+      signInA.finishWith(dataA);
+      await expect(attemptA).rejects.toThrow(/superseded/i);
+      expect(await AuthClient.readSessionForAuth()).toEqual({
+        kind: "known",
+        session: undefined,
+      });
+      expect(mock.getCurrent()).toBeNull();
+    } finally {
+      signInA.finishWith(dataA);
       await attemptA.catch(() => {});
     }
   });

@@ -72,12 +72,12 @@ function _contradictsWinningTarget(options: {
   result: AuthSessionReadResult;
 }): boolean {
   const { state, sequenceBeforeRead, result } = options;
-  if ((state.activeSignInCount ?? 0) === 0 || result.kind !== "known") {
+  if ((state.activeTransitionCount ?? 0) === 0 || result.kind !== "known") {
     return false;
   }
   const target = state.winningWebTarget;
   if (target === undefined || target.sequence !== sequenceBeforeRead) {
-    return false;
+    return true;
   }
   if (target.kind === "signedOut") {
     return result.session !== undefined;
@@ -97,6 +97,7 @@ function _isReadStaleOrContaminated(options: {
 }): boolean {
   const { state, sequenceBeforeRead, queueBeforeRead, result } = options;
   return (
+    JobSession.isTransitioning() ||
     state.supersededWebSignInDirty === true ||
     (state.transitionSequence ?? 0) !== sequenceBeforeRead ||
     state.webMutationQueue !== queueBeforeRead ||
@@ -118,6 +119,9 @@ export async function readFencedWebSessionForAuth(
     if (!clean) {
       return { kind: "unavailable" };
     }
+  }
+  if (JobSession.isTransitioning()) {
+    return { kind: "unavailable" };
   }
   const sequenceBeforeRead = state.transitionSequence ?? 0;
   const queueBeforeRead = state.webMutationQueue;
