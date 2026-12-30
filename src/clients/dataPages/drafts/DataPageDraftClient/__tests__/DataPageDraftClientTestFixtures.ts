@@ -63,6 +63,9 @@ export function createTestClient(
   const builder = {
     select: record("select"),
     eq: record("eq"),
+    order: record("order"),
+    gt: record("gt"),
+    limit: record("limit"),
     maybeSingle: record("maybeSingle"),
     setHeader: (name: string, value: string) => {
       requestHeaders.push([name, value]);
@@ -98,6 +101,10 @@ export function createTestClient(
     handoffTransaction: () => false,
     sqliteTransport: { query, run: vi.fn() },
     getCurrentSession: async () => makeSession(),
+    onAuthStateChange: (callback) => {
+      listeners.add(callback);
+      return { id: "draft-test", callback, unsubscribe: () => { listeners.delete(callback); } };
+    },
     waitForPlatform,
     isDesktop: () => false,
     ...overrides,

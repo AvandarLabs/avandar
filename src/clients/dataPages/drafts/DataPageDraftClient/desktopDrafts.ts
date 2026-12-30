@@ -13,6 +13,11 @@ const SummaryRow = z.object({
   data_page_id: z.string(), title: z.string().nullable(), revision: z.number(), updated_at: z.string(),
 });
 
+type AccountRequest = {
+  accountId: string | undefined;
+  generation: number;
+};
+
 function _makeOwnerGuard(accountId: string) {
   return {
     // The unchanged marker takes a write lock before any page mutation.
@@ -55,25 +60,51 @@ function _makeSaveTransaction(
 /** Creates draft access to the signed-in account's local SQLite mirror. */
 export function createDesktopDrafts(
   dependencies: Readonly<DataPageDraftClientDependencies>,
-): DataPageDraftClientApi {
+): {
+  createRequest: () => DataPageDraftClientApi;
+  saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"];
+} {
   const pageAccounts = new Map<DataPage.Id, string>();
   let currentAccountId: string | undefined;
-  const getUserId = async () => {
-    const session = await dependencies.getCurrentSession();
-    if (currentAccountId !== session?.user.id) {
-      currentAccountId = session?.user.id;
+  let accountGeneration = 0;
+  let hasKnownAccount = false;
+  let subscribed = false;
+
+  const rememberAccount = (options: { accountId: string | undefined; signedOut?: boolean }) => {
+    if (options.signedOut || (hasKnownAccount && currentAccountId !== options.accountId)) {
+      accountGeneration += 1;
       pageAccounts.clear();
     }
+    if (options.accountId !== undefined) {
+      hasKnownAccount = true;
+    }
+    currentAccountId = options.accountId;
+  };
+
+  const assertRequestAccount = (request: Readonly<AccountRequest>) => {
+    if (request.generation !== accountGeneration ||
+      (request.accountId !== undefined && request.accountId !== currentAccountId)) {
+      throw new Error("The draft account changed during the request");
+    }
+  };
+
+  const getUserId = async (request: Readonly<AccountRequest>) => {
+    if (!subscribed) {
+      dependencies.onAuthStateChange((event, session) => {
+        rememberAccount({ accountId: session?.user.id, signedOut: event === "SIGNED_OUT" });
+      });
+      subscribed = true;
+    }
+    assertRequestAccount(request);
+    const session = await dependencies.getCurrentSession();
+    // A late lookup must not replace an account learned from a newer auth event.
+    assertRequestAccount(request);
+    rememberAccount({ accountId: session?.user.id });
+    assertRequestAccount(request);
     if (session === undefined) {
       throw new Error("A signed-in account is required for draft requests");
     }
     return session.user.id;
-  };
-
-  const assertCurrentAccount = async (accountId: string) => {
-    if (await getUserId() !== accountId) {
-      throw new Error("The draft account changed during the request");
-    }
   };
 
   const assertTransactionOwner = (results: Array<{ changes: number }>) => {
@@ -84,24 +115,30 @@ export function createDesktopDrafts(
   };
 
   const readOwnedRows = async (options: {
-    accountId: string;
+    account: AccountRequest & { accountId: string };
     sql: string;
     params: unknown[];
   }) => {
+    assertRequestAccount(options.account);
     const { rows } = await dependencies.sqliteTransport.query({ sql: options.sql, params: options.params });
-    if (rows[0]?.draft_account_id !== options.accountId) {
+    assertRequestAccount(options.account);
+    if (rows[0]?.draft_account_id !== options.account.accountId) {
       pageAccounts.clear();
       throw new Error("The local draft mirror belongs to another account");
     }
-    await assertCurrentAccount(options.accountId);
+    await getUserId(options.account);
+    assertRequestAccount(options.account);
     return rows.filter((row) => row.data_page_id !== null);
   };
 
-  const saveDraft = async (options: Readonly<SaveDraftOptions>): Promise<SaveDraftResult> => {
-    const userId = await getUserId();
+  const saveDraft = async (options: Readonly<SaveDraftOptions>, scope: Readonly<AccountRequest>): Promise<SaveDraftResult> => {
+    const userId = await getUserId(scope);
+    const account = { accountId: userId, generation: scope.generation };
     const { results } = await dependencies.transaction(_makeSaveTransaction({ ...options, accountId: userId }));
+    assertRequestAccount(account);
     assertTransactionOwner(results);
-    await assertCurrentAccount(userId);
+    await getUserId(account);
+    assertRequestAccount(account);
     if (results[1]?.changes === 1) {
       pageAccounts.set(options.dataPageId, userId);
       return { status: "saved", revision: options.expectedRevision + 1 };
@@ -109,16 +146,32 @@ export function createDesktopDrafts(
     return { status: "stale" };
   };
 
-  return {
+  const saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"] = (options) => {
+    const accountId = pageAccounts.get(options.dataPageId);
+    if (accountId === undefined) {
+      return false;
+    }
+    try {
+      return dependencies.handoffTransaction(_makeSaveTransaction({ ...options, accountId }));
+    } catch {
+      return false;
+    }
+  };
+
+  const createRequest = (): DataPageDraftClientApi => {
+    // Capture before the public client waits for platform or session readiness.
+    const scope = { accountId: currentAccountId, generation: accountGeneration };
+    return {
     getDraft: async ({ dataPageId }) => {
-      const accountId = await getUserId();
+      const accountId = await getUserId(scope);
       const rows = await readOwnedRows({
-        accountId,
+        account: { accountId, generation: scope.generation },
         sql: `select o."account_id" as "draft_account_id", d."data_page_id", d."document", d."revision", d."updated_at", d."updated_by"
           from "_data_page_drafts_owner" o left join "data_pages__drafts" d
             on d."data_page_id" = ? and o."account_id" = ? where o."singleton" = 1`,
         params: [dataPageId, accountId],
       });
+      assertRequestAccount(scope);
       if (rows[0] === undefined) {
         return undefined;
       }
@@ -133,38 +186,42 @@ export function createDesktopDrafts(
       };
     },
     hasDraft: async ({ dataPageId }) => {
-      const accountId = await getUserId();
+      const accountId = await getUserId(scope);
       const rows = await readOwnedRows({
-        accountId,
+        account: { accountId, generation: scope.generation },
         sql: `select o."account_id" as "draft_account_id", d."data_page_id"
           from "_data_page_drafts_owner" o left join "data_pages__drafts" d
             on d."data_page_id" = ? and o."account_id" = ? where o."singleton" = 1`,
         params: [dataPageId, accountId],
       });
+      assertRequestAccount(scope);
       return rows.length > 0;
     },
     getDraftSummaries: async ({ workspaceId }) => {
-      const accountId = await getUserId();
+      const accountId = await getUserId(scope);
       const rows = await readOwnedRows({
-        accountId,
+        account: { accountId, generation: scope.generation },
         sql: `select o."account_id" as "draft_account_id", d.* from "_data_page_drafts_owner" o left join (
             select d."data_page_id", d."revision", d."updated_at", json_extract(d."document", '$.header.title') as "title"
             from "data_pages__drafts" d join "data_pages" p on p."id" = d."data_page_id" where p."workspace_id" = ?
           ) d on o."account_id" = ? where o."singleton" = 1`,
         params: [workspaceId, accountId],
       });
+      assertRequestAccount(scope);
       return rows.map((value) => {
         const row = SummaryRow.parse(value);
         return { dataPageId: row.data_page_id as DataPage.Id, title: row.title ?? "", revision: row.revision, updatedAt: row.updated_at };
       });
     },
-    saveDraft,
+    saveDraft: (options) => saveDraft(options, scope),
     createPage: async (options) => {
-      const userId = await getUserId();
+      const userId = await getUserId(scope);
+      const account = { accountId: userId, generation: scope.generation };
       const { rows } = await dependencies.sqliteTransport.query({
         sql: 'select "id" from "user_profiles" where "user_id" = ? and "workspace_id" = ?',
         params: [userId, options.workspaceId],
       });
+      assertRequestAccount(account);
       const profileId = z.string().parse(rows[0]?.id);
       const dataPageId = crypto.randomUUID() as DataPage.Id;
       const now = new Date().toISOString();
@@ -183,24 +240,18 @@ export function createDesktopDrafts(
           },
         ],
       });
+      assertRequestAccount(account);
       assertTransactionOwner(results);
-      await assertCurrentAccount(userId);
+      await getUserId(account);
+      assertRequestAccount(account);
       pageAccounts.set(dataPageId, userId);
       return dataPageId;
     },
     createPageCopy: async () => {
       throw new CopyNeedsWebError();
     },
-    saveDraftWhileClosing: (options) => {
-      const accountId = pageAccounts.get(options.dataPageId);
-      if (accountId === undefined) {
-        return false;
-      }
-      try {
-        return dependencies.handoffTransaction(_makeSaveTransaction({ ...options, accountId }));
-      } catch {
-        return false;
-      }
-    },
+    saveDraftWhileClosing,
+    };
   };
+  return { createRequest, saveDraftWhileClosing };
 }

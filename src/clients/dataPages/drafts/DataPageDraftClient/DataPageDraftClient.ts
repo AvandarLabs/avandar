@@ -19,7 +19,9 @@ export function createDataPageDraftClient(
   const web = createWebDrafts(dependencies);
   const desktop = createDesktopDrafts(dependencies);
   const getTransport = async () => {
-    return await dependencies.waitForPlatform() === "desktop" ? desktop : web;
+    const desktopRequest = desktop.createRequest();
+    const webRequest = web.createRequest();
+    return await dependencies.waitForPlatform() === "desktop" ? desktopRequest : webRequest;
   };
   return {
     getDraft: async (options) => (await getTransport()).getDraft(options),
@@ -41,6 +43,7 @@ export const DataPageDraftClient = createDataPageDraftClient({
   getApiKey: getSupabaseApiKey,
   fetch: (...args) => fetch(...args),
   getCurrentSession: () => AuthClient.getCurrentSession(),
+  onAuthStateChange: (callback) => AuthClient.onAuthStateChange(callback),
   sqliteTransport: ipcSqliteTransport,
   transaction: (request) => callIpc(RdbContracts.transaction, request),
   handoffTransaction: (request) => handoffIpcRequest(RdbContracts.transaction, request),

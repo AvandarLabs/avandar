@@ -5,7 +5,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Platform } from "$/platform/types/Platform.types";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { SqliteTransport } from "@avandar/clients";
-import type { Session } from "@supabase/supabase-js";
+import type { AuthChangeEvent, Session, Subscription } from "@supabase/supabase-js";
 
 /** Stored draft metadata and untouched JSON for the page document reader. */
 export type DataPageDraft = {
@@ -64,6 +64,7 @@ export type DataPageDraftClientDependencies = {
   transaction: (request: { statements: Array<{ sql: string; params: unknown[] }> }) => Promise<{ results: Array<{ changes: number }> }>;
   handoffTransaction: (request: Parameters<DataPageDraftClientDependencies["transaction"]>[0]) => boolean;
   getCurrentSession: () => Promise<Session | undefined>;
+  onAuthStateChange: (callback: (event: AuthChangeEvent, session: Session | null) => void) => Subscription;
   waitForPlatform: () => Promise<Platform>;
   isDesktop: () => boolean;
 };

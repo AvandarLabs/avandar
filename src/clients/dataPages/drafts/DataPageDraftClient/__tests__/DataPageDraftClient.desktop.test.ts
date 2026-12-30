@@ -22,6 +22,8 @@ describe("DataPageDraftClient on desktop SQLite", () => {
   let transaction: ReturnType<typeof vi.fn<DataPageDraftClientDependencies["transaction"]>>;
   let query: ReturnType<typeof vi.fn<DataPageDraftClientDependencies["sqliteTransport"]["query"]>>;
   let handoffTransaction: ReturnType<typeof vi.fn<DataPageDraftClientDependencies["handoffTransaction"]>>;
+  let getCurrentSession: ReturnType<typeof vi.fn<DataPageDraftClientDependencies["getCurrentSession"]>>;
+  let waitForPlatform: ReturnType<typeof vi.fn<DataPageDraftClientDependencies["waitForPlatform"]>>;
   let sessionUserId: string;
 
   beforeEach(() => {
@@ -65,15 +67,17 @@ describe("DataPageDraftClient on desktop SQLite", () => {
       void transaction(request).catch(() => {});
       return true;
     });
+    getCurrentSession = vi.fn(async () => {
+      const session = makeSession();
+      return { ...session, user: { ...session.user, id: sessionUserId } };
+    });
+    waitForPlatform = vi.fn(async () => "desktop");
     harness = createTestClient({
-      waitForPlatform: async () => "desktop",
+      waitForPlatform,
       isDesktop: () => true,
       transaction,
       handoffTransaction,
-      getCurrentSession: async () => {
-        const session = makeSession();
-        return { ...session, user: { ...session.user, id: sessionUserId } };
-      },
+      getCurrentSession,
       sqliteTransport: {
         query,
         run: vi.fn(),
@@ -192,6 +196,146 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     handoffTransaction.mockReturnValueOnce(false);
     expect(harness.client.saveDraftWhileClosing({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 })).toBe(false);
     expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it.each(["save", "create", "draft", "presence", "summaries"])("rejects A's %s when its pending session lookup resolves B", async (operation) => {
+    db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'a-time', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
+    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof getCurrentSession>>>();
+    getCurrentSession.mockClear();
+    getCurrentSession.mockReturnValueOnce(pending.promise);
+    query.mockClear();
+    const result = operation === "save" ? harness.client.saveDraft({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 })
+      : operation === "create" ? harness.client.createPage({ workspaceId: WORKSPACE_ID, name: "A page", document: DOCUMENT })
+      : operation === "draft" ? harness.client.getDraft({ dataPageId: DATA_PAGE_ID })
+      : operation === "presence" ? harness.client.hasDraft({ dataPageId: DATA_PAGE_ID })
+      : harness.client.getDraftSummaries({ workspaceId: WORKSPACE_ID });
+    const rejected = expect(result).rejects.toThrow("account");
+    await vi.waitFor(() => expect(getCurrentSession).toHaveBeenCalledOnce());
+    sessionUserId = "account-b";
+    db.prepare("update _data_page_drafts_owner set account_id = ?").run(sessionUserId);
+    db.prepare("update data_pages__drafts set document = ?, updated_by = ?").run(JSON.stringify({ header: { title: "B private draft" } }), sessionUserId);
+    db.prepare("insert into user_profiles values ('b-profile', ?, ?)").run(WORKSPACE_ID, sessionUserId);
+    const session = makeSession();
+    const sessionB = { ...session, user: { ...session.user, id: sessionUserId } };
+    harness.authChanged("SIGNED_IN", sessionB);
+    const pagesBefore = db.prepare("select * from data_pages").all();
+    const draftsBefore = db.prepare("select * from data_pages__drafts").all();
+    pending.resolve(sessionB);
+    await rejected;
+    expect(query).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
+    expect(db.prepare("select * from data_pages").all()).toEqual(pagesBefore);
+    expect(db.prepare("select * from data_pages__drafts").all()).toEqual(draftsBefore);
+    expect(harness.client.saveDraftWhileClosing({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 })).toBe(false);
+  });
+
+  it("rejects an already-started save when the account changes during platform readiness", async () => {
+    db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'a-time', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
+    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    const ready = Promise.withResolvers<"desktop">();
+    waitForPlatform.mockReturnValueOnce(ready.promise);
+    const saving = harness.client.saveDraft({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 });
+    const rejected = expect(saving).rejects.toThrow("account");
+    sessionUserId = "account-b";
+    db.prepare("update _data_page_drafts_owner set account_id = ?").run(sessionUserId);
+    const session = makeSession();
+    harness.authChanged("SIGNED_IN", { ...session, user: { ...session.user, id: sessionUserId } });
+    ready.resolve("desktop");
+    await rejected;
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("allows B's new read and save without reviving A's pending operation", async () => {
+    db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'a-time', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
+    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof getCurrentSession>>>();
+    getCurrentSession.mockClear();
+    getCurrentSession.mockReturnValueOnce(pending.promise);
+    const savingA = harness.client.saveDraft({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 });
+    const rejected = expect(savingA).rejects.toThrow("account");
+    await vi.waitFor(() => expect(getCurrentSession).toHaveBeenCalledOnce());
+    sessionUserId = "account-b";
+    db.prepare("update _data_page_drafts_owner set account_id = ?").run(sessionUserId);
+    const documentB = { ...DOCUMENT, header: { title: "B's new title" } };
+    db.prepare("update data_pages__drafts set document = ?, updated_by = ?").run(JSON.stringify(documentB), sessionUserId);
+    const session = makeSession();
+    harness.authChanged("SIGNED_IN", { ...session, user: { ...session.user, id: sessionUserId } });
+    await expect(harness.client.getDraft({ dataPageId: DATA_PAGE_ID })).resolves.toMatchObject({ document: documentB });
+    pending.resolve(makeSession());
+    await rejected;
+    expect(transaction).not.toHaveBeenCalled();
+    handoffTransaction.mockReturnValueOnce(true);
+    expect(harness.client.saveDraftWhileClosing({ dataPageId: DATA_PAGE_ID, document: documentB, expectedRevision: 1 })).toBe(true);
+    await expect(harness.client.saveDraft({ dataPageId: DATA_PAGE_ID, document: documentB, expectedRevision: 1 })).resolves.toEqual({ status: "saved", revision: 2 });
+    expect(harness.client.saveDraftWhileClosing({ dataPageId: DATA_PAGE_ID, document: documentB, expectedRevision: 2 })).toBe(true);
+    expect(db.prepare("select revision, updated_by from data_pages__drafts").get()).toEqual({ revision: 3, updated_by: sessionUserId });
+  });
+
+  it("rejects a different resolved account even without an auth notification", async () => {
+    db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'a-time', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
+    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    sessionUserId = "account-b";
+    db.prepare("update _data_page_drafts_owner set account_id = ?").run(sessionUserId);
+    await expect(harness.client.saveDraft({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 })).rejects.toThrow("account");
+    expect(transaction).not.toHaveBeenCalled();
+    await expect(harness.client.getDraft({ dataPageId: DATA_PAGE_ID })).resolves.toMatchObject({ revision: 1 });
+  });
+
+  it("rejects an old save after sign-out and sign-in by the same account", async () => {
+    db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'a-time', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
+    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof getCurrentSession>>>();
+    getCurrentSession.mockClear();
+    getCurrentSession.mockReturnValueOnce(pending.promise);
+    const saving = harness.client.saveDraft({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 });
+    const rejected = expect(saving).rejects.toThrow("account");
+    await vi.waitFor(() => expect(getCurrentSession).toHaveBeenCalledOnce());
+    harness.authChanged("SIGNED_OUT", null);
+    harness.authChanged("SIGNED_IN", makeSession());
+    pending.resolve(makeSession());
+    await rejected;
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("preserves a pending save when the same account refreshes its session", async () => {
+    db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'a-time', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
+    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof getCurrentSession>>>();
+    getCurrentSession.mockClear();
+    getCurrentSession.mockReturnValueOnce(pending.promise);
+    const saving = harness.client.saveDraft({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 });
+    await vi.waitFor(() => expect(getCurrentSession).toHaveBeenCalledOnce());
+    harness.authChanged("TOKEN_REFRESHED", makeSession("new-token"));
+    pending.resolve(makeSession("new-token"));
+    await expect(saving).resolves.toEqual({ status: "saved", revision: 2 });
+    expect(db.prepare("select updated_by from data_pages__drafts").get()).toEqual({ updated_by: USER_ID });
+  });
+
+  it.each([2, 3])("rejects a loaded draft when the account changes %i continuations after session validation", async (continuations) => {
+    db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'a-time', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
+    await harness.client.getDraft({ dataPageId: DATA_PAGE_ID });
+    const switchAccount = () => {
+      sessionUserId = "account-b";
+      db.prepare("update _data_page_drafts_owner set account_id = ?").run(sessionUserId);
+      const session = makeSession();
+      harness.authChanged("SIGNED_IN", { ...session, user: { ...session.user, id: sessionUserId } });
+    };
+    const afterContinuation = (remaining: number) => {
+      queueMicrotask(() => {
+        if (remaining === 1) {
+          switchAccount();
+        } else {
+          afterContinuation(remaining - 1);
+        }
+      });
+    };
+    getCurrentSession.mockResolvedValueOnce(makeSession()).mockImplementationOnce(async () => {
+      afterContinuation(continuations);
+      return makeSession();
+    });
+    await expect(harness.client.getDraft({ dataPageId: DATA_PAGE_ID })).rejects.toThrow("account");
+    expect(harness.client.saveDraftWhileClosing({ dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 1 })).toBe(false);
   });
 
   it.each([0, 1])("refuses a queued account A save at revision %i after the mirror belongs to B", async (expectedRevision) => {

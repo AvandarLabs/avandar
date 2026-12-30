@@ -3,9 +3,10 @@ import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { Session } from "@supabase/supabase-js";
-import type { DataPageDraftClientApi, DataPageDraftClientDependencies, SaveDraftOptions } from "./DataPageDraftClient.types";
+import type { DataPageDraftClientApi, DataPageDraftClientDependencies, DataPageDraftSummary, SaveDraftOptions } from "./DataPageDraftClient.types";
 
 const MAX_BYTES_WHILE_CLOSING = 60_000;
+const SUMMARY_PAGE_SIZE = 1_000;
 
 type PageRequest = {
   db: AvaSupabaseDBClient;
@@ -25,7 +26,10 @@ function _getSaveArguments(options: Readonly<SaveDraftOptions>) {
 /** Creates GET reads and atomic RPC writes for the web draft client. */
 export function createWebDrafts(
   dependencies: Readonly<DataPageDraftClientDependencies>,
-): DataPageDraftClientApi {
+): {
+  createRequest: () => DataPageDraftClientApi;
+  saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"];
+} {
   let lastAccessToken: string | undefined;
   let currentAccountId: string | undefined;
   // Token refresh preserves a pending page request's account ownership.
@@ -60,10 +64,12 @@ export function createWebDrafts(
     return db;
   };
 
-  const getPageRequest = async (): Promise<PageRequest> => {
+  const getPageRequest = async (startingAccountGeneration: number): Promise<PageRequest> => {
     const db = getDb();
     const generation = authGeneration;
-    const startingAccountGeneration = accountGeneration;
+    if (startingAccountGeneration !== accountGeneration) {
+      throw new Error("The account changed during the draft request");
+    }
     const { data: { session }, error } = await db.auth.getSession();
     if (error) {
       throw error;
@@ -104,9 +110,36 @@ export function createWebDrafts(
     pageAccounts.set(dataPageId, request.accountId);
   };
 
-  return {
+  const saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"] = (options) => {
+    try {
+      const body = JSON.stringify(_getSaveArguments(options));
+      if (
+        lastAccessToken === undefined || currentAccountId === undefined ||
+        pageAccounts.get(options.dataPageId) !== currentAccountId ||
+        new Blob([body]).size > MAX_BYTES_WHILE_CLOSING
+      ) {
+        return false;
+      }
+      void dependencies.fetch(`${dependencies.getApiUrl()}/rest/v1/rpc/rpc_data_pages__save_draft`, {
+        method: "POST", keepalive: true, body,
+        headers: {
+          apikey: dependencies.getApiKey(),
+          authorization: `Bearer ${lastAccessToken}`,
+          "content-type": "application/json",
+        },
+      }).catch(() => {});
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const createRequest = (): DataPageDraftClientApi => {
+    const generation = accountGeneration;
+    const getRequest = () => getPageRequest(generation);
+    return {
     getDraft: async ({ dataPageId }) => {
-      const request = await getPageRequest();
+      const request = await getRequest();
       assertRequestAccount(request);
       const { data } = await request.db
         .from("data_pages__drafts")
@@ -128,7 +161,7 @@ export function createWebDrafts(
       };
     },
     hasDraft: async ({ dataPageId }) => {
-      const request = await getPageRequest();
+      const request = await getRequest();
       assertRequestAccount(request);
       const { data } = await request.db
         .from("data_pages__drafts")
@@ -141,24 +174,40 @@ export function createWebDrafts(
       return data !== null;
     },
     getDraftSummaries: async ({ workspaceId }) => {
-      const request = await getPageRequest();
-      assertRequestAccount(request);
-      const { data } = await request.db
-        .from("data_pages__drafts")
-        .select("data_page_id, revision, updated_at, title:document->header->>title, data_pages!inner(workspace_id)")
-        .eq("data_pages.workspace_id", workspaceId)
-        .setHeader("Authorization", `Bearer ${request.accessToken}`)
-        .throwOnError();
-      assertRequestAccount(request);
-      return data.map((row) => ({
-        dataPageId: row.data_page_id as DataPage.Id,
-        title: row.title ?? "",
-        revision: row.revision,
-        updatedAt: row.updated_at,
-      }));
+      const request = await getRequest();
+      const summaries: DataPageDraftSummary[] = [];
+      let lastId: string | undefined;
+      while (true) {
+        assertRequestAccount(request);
+        const query = request.db
+          .from("data_pages__drafts")
+          .select("data_page_id, revision, updated_at, title:document->header->>title, data_pages!inner(workspace_id)")
+          .eq("data_pages.workspace_id", workspaceId)
+          .order("data_page_id", { ascending: true });
+        const page = lastId === undefined ? query : query.gt("data_page_id", lastId);
+        const { data } = await page
+          .limit(SUMMARY_PAGE_SIZE)
+          .setHeader("Authorization", `Bearer ${request.accessToken}`)
+          .throwOnError();
+        assertRequestAccount(request);
+        const nextId = data.at(-1)?.data_page_id;
+        if (nextId !== undefined && lastId !== undefined && nextId <= lastId) {
+          throw new Error("The draft summary pagination cursor did not advance");
+        }
+        summaries.push(...data.map((row) => ({
+          dataPageId: row.data_page_id as DataPage.Id,
+          title: row.title ?? "",
+          revision: row.revision,
+          updatedAt: row.updated_at,
+        })));
+        if (data.length < SUMMARY_PAGE_SIZE) {
+          return summaries;
+        }
+        lastId = nextId;
+      }
     },
     saveDraft: async (options) => {
-      const request = await getPageRequest();
+      const request = await getRequest();
       rememberPageAccount(options.dataPageId, request);
       const { data: revision, error } = await request.db
         .rpc("rpc_data_pages__save_draft", _getSaveArguments(options))
@@ -173,7 +222,7 @@ export function createWebDrafts(
       return { status: "saved", revision };
     },
     createPage: async (options) => {
-      const request = await getPageRequest();
+      const request = await getRequest();
       assertRequestAccount(request);
       const { data } = await request.db.rpc("rpc_data_pages__create", {
         p_workspace_id: options.workspaceId,
@@ -184,7 +233,7 @@ export function createWebDrafts(
       return data as DataPage.Id;
     },
     createPageCopy: async (options) => {
-      const request = await getPageRequest();
+      const request = await getRequest();
       assertRequestAccount(request);
       const { data } = await request.db.rpc("rpc_data_pages__create_copy", {
         p_source_data_page_id: options.sourceDataPageId,
@@ -194,28 +243,8 @@ export function createWebDrafts(
       rememberPageAccount(data as DataPage.Id, request);
       return data as DataPage.Id;
     },
-    saveDraftWhileClosing: (options) => {
-      try {
-        const body = JSON.stringify(_getSaveArguments(options));
-        if (
-          lastAccessToken === undefined || currentAccountId === undefined ||
-          pageAccounts.get(options.dataPageId) !== currentAccountId ||
-          new Blob([body]).size > MAX_BYTES_WHILE_CLOSING
-        ) {
-          return false;
-        }
-        void dependencies.fetch(`${dependencies.getApiUrl()}/rest/v1/rpc/rpc_data_pages__save_draft`, {
-          method: "POST", keepalive: true, body,
-          headers: {
-            apikey: dependencies.getApiKey(),
-            authorization: `Bearer ${lastAccessToken}`,
-            "content-type": "application/json",
-          },
-        }).catch(() => {});
-        return true;
-      } catch {
-        return false;
-      }
-    },
+    saveDraftWhileClosing,
+    };
   };
+  return { createRequest, saveDraftWhileClosing };
 }
