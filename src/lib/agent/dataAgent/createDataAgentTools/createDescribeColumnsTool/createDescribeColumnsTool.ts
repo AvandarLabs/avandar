@@ -4,6 +4,7 @@ import {
 } from "$/agent/dataAgent/dataAgentTools";
 import { fitLabelListsToBudget } from "@/lib/agent/dataAgent/columnLabels/fitLabelListsToBudget/fitLabelListsToBudget";
 import { isLabelListSafe } from "@/lib/agent/dataAgent/columnLabels/isLabelListSafe/isLabelListSafe";
+import { DETAILS_UNAVAILABLE_TEXT } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/createDescribeColumnsTool.constants";
 import { makeColumnDescriptionText } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/makeColumnDescriptionText/makeColumnDescriptionText";
 import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/createStoppableHost";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
@@ -55,9 +56,6 @@ type DescribedTarget = Readonly<{
   dataset: DataAgentDataset;
   columns: readonly DetailedColumn[];
 }>;
-
-const DETAILS_UNAVAILABLE_TEXT =
-  "Column details are not available right now. Carry on without them: use lookup_values for a value the user named, or ask_user.";
 
 /**
  * The dataset and columns the model named. Throws for an unknown alias or
