@@ -1,0 +1,53 @@
+# How data pages are saved
+
+<small>Prepared December 30, 2026</small>
+
+## 1. Purpose and flow
+
+A workspace page now has an editable draft separate from its published snapshot. The editor reads a versioned document, saves changes against the revision it opened, and stops rather than overwrite a newer draft. The storage boundary also supports desktop's local database and keeps the development editor's browser storage separate.
+
+```mermaid
+flowchart LR
+  Route[Workspace page route] --> Load[Load and validate draft]
+  Load --> Editor[Page editor]
+  Editor --> Saver[Debounced saver]
+  Saver --> Store[Workspace store]
+  Store --> Client[Draft client]
+  Client --> Web[Web: database RPC]
+  Client --> Desktop[Desktop: SQLite]
+  Saver -->|stale revision| Held[Held version and recovery]
+```
+
+## 2. Store an editor-only draft
+
+`supabase/schemas/18.data_pages__drafts.sql` adds one draft per page: document JSON, revision, last updater, and update time. Access checks require permission to edit and a draft grant, so a viewer's share alone does not expose the editable content. The database checks the document is an object and enforces revision progression even for direct writes. It also protects a page with a draft from a legacy configuration write, with first-draft creation serialized against such writes.
+
+The save RPC in `supabase/schemas/50.rpc_data_pages__save_draft.sql` compares the expected revision atomically. Revision zero creates the first draft; subsequent writes increment the matching revision. A mismatch returns a stale result without overwriting the stored document. For a page still in draft visibility, a nonempty title also updates its list name in the same transaction; published content is not changed by an edit.
+
+Creation and copying have their own RPCs. A new page and its initial draft are created together. A copy belongs to its caller and carries the supplied document, source restriction and publish settings in one transaction; picture files are copied separately. The copy path rechecks access after locking the source so a concurrent permission change cannot silently produce a partial database copy.
+
+## 3. Give web and desktop the same draft contract
+
+`DataPageDraftClient` exposes reads, summaries, revision-checked saves, creation, copying and a closing handoff. The web implementation uses the authenticated database API; the desktop implementation uses SQLite transactions and keeps drafts on the computer. Copying a page requires the web path. Desktop snapshots and draft access are scoped to the account that can edit them, and requests bind to the account that opened the editor so a delayed write cannot be attributed to a different sign-in.
+
+`createWorkspaceDataPageStore` adapts that client to the editor. It validates loaded JSON through `DataPageDocument`, refreshes page lists after confirmed saves, and distinguishes a conflict from a request whose response was lost. For an unanswered write, it checks both the stored author and the sent document before treating the next revision as its own. An unavailable account lookup remains retryable; a known account switch expires the editor's store.
+
+## 4. Save edits and protect the way out
+
+`createDataPageSaver` serializes saves and waits one second after an edit before sending it. Edits arriving during a request remain pending. A failed save reports an unsaved state and retries, while a stale revision stops automatic writes for recovery. `useDataPageSaving` connects the saver to page lifecycle events, including an attempt to hand off pending work when a tab closes. A handoff is not a server confirmation: when it cannot be made, including when the browser reports offline, the unload guard requests the browser's confirmation.
+
+`useGuardUnsavedPage` coordinates in-app navigation with pending saves. It waits for the current edit to settle and offers a choice when leaving could lose work. Canceling navigation keeps the editor and its pending changes available. The page bar presents saving, saved and unsaved states; workspace, desktop and development storage use labels appropriate to their destination.
+
+## 5. Recover from concurrent edits
+
+When the stored revision has advanced, the editor holds the local document instead of replacing it. The conflict notice lets the author show the newer version or keep the held document as a copy. `HeldVersions` retains stopped versions in the tab, including multiple conflicts, until the author explicitly releases them. Copy operations share an in-flight request so repeated activation does not create duplicate pages, and a failed copy leaves the held document available for another attempt. Navigation guards protect held content as well as unsaved edits.
+
+## 6. Open and list workspace pages
+
+The workspace route and page list use the draft client behind the `enable-data-pages` feature flag. New pages start with an initial draft, and editable pages open in the page editor. Draft summaries supply titles and save dates for the list, while existing pages without a new-format draft continue through their existing route. Draft pages are excluded from chat cards. Loading handles unsupported newer documents and damaged content without writing over them, and the development-only editor retains its separate browser-backed store.
+
+## 7. Verification and limits
+
+The saving browser spec exercises creation and reload, offline retry, concurrent edits, copying, access isolation, keyboard use and closing a tab. Focused browser checks also cover the toolbar, writing, gadgets, keyboard and flag-off routes. The desktop storage path was exercised with a temporary SQLite database across reopenings, and the desktop test suite passed. The native desktop shell itself was not launched in that check, so its authentication, rendered label and process lifecycle were not verified there.
+
+The close test was strengthened to exclude an ordinary debounced save, and six focused Firefox closes passed. A prior intermittent Firefox close failure was not independently explained. Localized rendered checks covered English, Arabic and Portuguese at three widths, plus French conflict layouts; spoken screen-reader output and a language change in another tab during an unresolved conflict were not tested.
