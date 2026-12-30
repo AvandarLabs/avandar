@@ -31,7 +31,7 @@ async function _expectAtlasStylesheetsServed(
 async function _openTradeoffContentEditor(
   page: Page,
 ): Promise<Readonly<{ dialog: Locator; content: Locator }>> {
-  await page.goto("/motion.html");
+  await page.goto("/motion.html?theme=classic");
   await page
     .getByRole("searchbox", { name: "Search motions" })
     .fill("tradeoff-pivot");
@@ -276,7 +276,7 @@ async function _prepareDecisionForkTransport(
   await page.emulateMedia({
     reducedMotion: "reduce",
   });
-  await page.goto("/motion.html");
+  await page.goto("/motion.html?theme=classic");
   contentTransportUrl = await page.evaluate(() => {
     return URL.createObjectURL(
       new Blob(["intercepted transport"], { type: "video/mp4" }),
