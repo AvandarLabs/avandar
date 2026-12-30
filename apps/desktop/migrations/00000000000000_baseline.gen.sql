@@ -670,7 +670,7 @@ CREATE UNIQUE INDEX "crosswalks__datasets_crosswalk_id_dataset_id_key" ON "cross
 
 create index idx_crosswalks__datasets__dataset_id on crosswalks__datasets (dataset_id);
 
-create index idx_crosswalks__datasets__layout_id on crosswalks__datasets (layout_id);
+create index idx_crosswalks__datasets__layout_id_dataset_id on crosswalks__datasets (layout_id, dataset_id);
 
 CREATE UNIQUE INDEX "data_dictionaries__entry_codings_entry_id_code_list_id_key" ON "data_dictionaries__entry_codings" ("entry_id", "code_list_id");
 
