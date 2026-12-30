@@ -41,9 +41,20 @@ import {
   tearDownBootstrapHarness,
   startDesktopInAct,
   makeSingleFailureSnapshot,
-  findAlertForPart,
   emitHostEventInAct,
 } from "./bootstrap.harness.fixtures";
+import {
+  expectHiddenRetryAcrossCrossPartAndGap,
+  expectLostRetryEventReconcilesNonRetryable,
+  expectLostRetryEventReconcilesReady,
+  expectNewerEventBeatsSlowRetrySnapshot,
+  expectNotRetryableHealthyPartReconciles,
+  expectRecoveryResetsToFirstFailureCopy,
+  expectRepeatedFailureAfterAck,
+  expectRepeatedFailureBeforeAck,
+  expectStartingThenFailedShowsFollowUpCopy,
+  expectUnconfirmedRetryUsesCheckStatus,
+} from "./bootstrap.races.fixtures";
 
 const mockHost = vi.hoisted(() => {
   return { invoke: vi.fn(), listen: vi.fn() };
@@ -134,72 +145,7 @@ describe("desktop retryability races and diagnostic integrity", () => {
   });
 
   it("retains hidden Retry across cross-part events and unrelated-gap resnapshots", async () => {
-    const initialSnap = makeHostSnapshot({
-      seq: 1,
-      parts: { session: "ready", database: "failed", query: "starting" },
-      partErrors: { database: makeRetryablePartError() },
-    });
-    const gapResnap = makeHostSnapshot({
-      seq: 4,
-      parts: { session: "ready", database: "failed", query: "ready" },
-      partErrors: { database: makeRetryablePartError() },
-    });
-    let calls = 0;
-    hostController.setSnapshotHandler(async () => {
-      calls += 1;
-      return calls === 1 ? initialSnap : gapResnap;
-    });
-    hostController.setRetryHandler(async () => {
-      throw {
-        code: "part_not_retryable",
-        retryable: false,
-        details: { is_failed: true },
-      };
-    });
-    await startDesktopInAct();
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
-    await waitFor(() => {
-      expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-    });
-    expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
-
-    // Cross-part update leaves database unchanged -> Retry must stay hidden.
-    await emitHostEventInAct({
-      hostController,
-      event: {
-        seq: 2,
-        kind: "parts",
-        payload: {
-          session: "ready",
-          database: "failed",
-          query: "ready",
-          partErrors: { database: makeRetryablePartError() },
-        },
-      },
-    });
-    const dbAfterCrossPart = findAlertForPart("database");
-    expect(
-      within(dbAfterCrossPart).queryByRole("button", { name: "Retry" }),
-    ).toBeNull();
-    expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
-
-    // Unrelated menu gap resnapshot keeps unchanged database hidden.
-    await emitHostEventInAct({
-      hostController,
-      event: {
-        seq: 4,
-        kind: "menu",
-        payload: { action: "about" },
-      },
-    });
-    await waitFor(() => {
-      expect(hostController.snapshotCalls).toBe(2);
-    });
-    const dbAfterGap = findAlertForPart("database");
-    expect(
-      within(dbAfterGap).queryByRole("button", { name: "Retry" }),
-    ).toBeNull();
-    expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
+    await expectHiddenRetryAcrossCrossPartAndGap(hostController);
   });
 
   it("ignores rapid double clicks on Retry while a part retry is in flight", async () => {
@@ -358,5 +304,41 @@ describe("desktop retryability races and diagnostic integrity", () => {
     await waitFor(() => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
     });
+  });
+
+  it("shows follow-up failure copy when identical retryable failure arrives after ack", async () => {
+    await expectRepeatedFailureAfterAck(hostController);
+  });
+
+  it("shows follow-up failure copy without extra snapshot when event arrives before ack", async () => {
+    await expectRepeatedFailureBeforeAck(hostController);
+  });
+
+  it("keeps follow-up failure copy across starting then failed retry events", async () => {
+    await expectStartingThenFailedShowsFollowUpCopy(hostController);
+  });
+
+  it("resets to first-failure copy after recovery and a later unrelated failure", async () => {
+    await expectRecoveryResetsToFirstFailureCopy(hostController);
+  });
+
+  it("clears the alert via follow-up snapshot when a retry event is lost and part is ready", async () => {
+    await expectLostRetryEventReconcilesReady(hostController);
+  });
+
+  it("switches to manual copy via follow-up snapshot when a lost retry becomes non-retryable", async () => {
+    await expectLostRetryEventReconcilesNonRetryable(hostController);
+  });
+
+  it("reconciles healthy state on part_not_retryable with is_failed false instead of showing manual steps", async () => {
+    await expectNotRetryableHealthyPartReconciles(hostController);
+  });
+
+  it("preserves newer ready parts events when a slower retry snapshot resolves stale", async () => {
+    await expectNewerEventBeatsSlowRetrySnapshot(hostController);
+  });
+
+  it("shows Check status without re-retrying when a retry outcome cannot be confirmed", async () => {
+    await expectUnconfirmedRetryUsesCheckStatus(hostController);
   });
 });

@@ -14,6 +14,7 @@ type Props = {
   partRetryStates?: Partial<Record<Part, PartRetryUiState>>;
   retryingParts: Partial<Record<Part, boolean>>;
   onRetryPart: (part: Part) => void;
+  onRefreshPartStatus?: (part: Part) => void;
 };
 
 const PARTS_ORDER: readonly Part[] = ["session", "database", "query"];
@@ -33,6 +34,7 @@ export function DesktopFailedPartsList({
   partRetryStates,
   retryingParts,
   onRetryPart,
+  onRefreshPartStatus,
 }: Props): ReactNode {
   const failedParts = _getFailedParts(snapshot.parts);
   if (failedParts.length === 0) {
@@ -43,6 +45,7 @@ export function DesktopFailedPartsList({
     <Stack gap="sm">
       {failedParts.map((part) => {
         const retryState = partRetryStates?.[part];
+        const isStatusUnconfirmed = Boolean(retryState?.isStatusUnconfirmed);
         const canRetry = isPartRetryable({ snapshot, part, retryState });
         return (
           <DesktopPartAlert
@@ -50,8 +53,10 @@ export function DesktopFailedPartsList({
             part={part}
             canRetry={canRetry}
             hasFailedRetryAttempt={Boolean(retryState?.hasFailedAttempt)}
+            isStatusUnconfirmed={isStatusUnconfirmed}
             isRetrying={Boolean(retryingParts[part])}
             onRetry={onRetryPart}
+            onRefreshStatus={onRefreshPartStatus}
           />
         );
       })}

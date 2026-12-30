@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 type Props = {
   snapshot: HostSnapshot;
   retry: (part: Part) => Promise<void>;
+  onRefreshPartStatus?: (part: Part) => Promise<void>;
   partRetryStates?: Partial<Record<Part, PartRetryUiState>>;
   pendingClose?: HostClosePayload;
   hasCloseReplyError?: boolean;
@@ -26,6 +27,7 @@ type Props = {
 export function DesktopRoot({
   snapshot,
   retry,
+  onRefreshPartStatus,
   partRetryStates,
   pendingClose,
   hasCloseReplyError,
@@ -36,6 +38,7 @@ export function DesktopRoot({
     <DesktopStart
       snapshot={snapshot}
       retry={retry}
+      onRefreshPartStatus={onRefreshPartStatus}
       partRetryStates={partRetryStates}
       pendingClose={pendingClose}
       hasCloseReplyError={hasCloseReplyError}

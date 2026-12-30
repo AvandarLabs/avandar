@@ -6,19 +6,21 @@ import type { ReactNode } from "react";
 type Props = {
   title: ReactNode;
   description: ReactNode;
+  actionLabel?: ReactNode;
   isRetrying?: boolean;
   onRetry?: () => void;
 };
 
 /**
  * Renders a localized desktop failure alert with plain-language guidance and
- * an optional Retry button shown only for temporary failures.
+ * an optional action button defaulting to Retry for temporary failures.
  *
  * Used by `DesktopPartAlert` and `DesktopHandshakeRecovery`.
  */
 export function DesktopAlertCard({
   title,
   description,
+  actionLabel,
   isRetrying = false,
   onRetry,
 }: Props): ReactNode {
@@ -44,7 +46,7 @@ export function DesktopAlertCard({
               leftSection={<IconRefresh size={14} aria-hidden="true" />}
               onClick={onRetry}
             >
-              <Trans>Retry</Trans>
+              {actionLabel ?? <Trans>Retry</Trans>}
             </Button>
           </Group>
         ) : null}

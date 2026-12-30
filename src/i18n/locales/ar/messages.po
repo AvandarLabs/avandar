@@ -4750,6 +4750,14 @@ msgstr "لم يعد هذا الملف متاحًا للتنزيل. اختر مل
 msgid "Map each dataset"
 msgstr "تعيين كل مجموعة بيانات"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried starting the local query engine, but could not confirm "
+"whether it started. Select Check status to check again without starting "
+"another attempt, or restart Avandar if this keeps happening."
+msgstr "أعاد Avandar محاولة بدء محرك الاستعلام المحلي، لكنه لم يتمكن من تأكيد "
+"ما إذا كان قد بدأ. اختر التحقق من الحالة للتحقق مرة أخرى دون بدء محاولة "
+"أخرى، أو أعد تشغيل Avandar إذا استمرت هذه المشكلة."
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "WHERE clause uses an expression on the left-hand side that is not a "
 "column reference."
@@ -9172,6 +9180,10 @@ msgstr "يحتوي التخطيط المرجعي على مجموعات بيان�
 msgid " Not published yet."
 msgstr " لم يتم النشر بعد."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Check status"
+msgstr "التحقق من الحالة"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
@@ -10417,6 +10429,14 @@ msgid "{entryCount, plural, one {# entry uses this code list. Removing it "
 msgstr "{entryCount, plural, one {يستخدم إدخال واحد (#) قائمة الرموز هذه. تؤدي "
 "إزالتها إلى إزالتها من ذلك الإدخال أيضًا.} other {تستخدم # إدخالات "
 "قائمة الرموز هذه. تؤدي إزالتها إلى إزالتها منها أيضًا.}}"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried starting your account session, but could not confirm "
+"whether it started. Select Check status to check again without starting "
+"another attempt, or restart Avandar if this keeps happening."
+msgstr "أعاد Avandar محاولة بدء جلسة الحساب، لكنه لم يتمكن من تأكيد ما إذا كانت "
+"قد بدأت. اختر التحقق من الحالة للتحقق مرة أخرى دون بدء محاولة أخرى، أو "
+"أعد تشغيل Avandar إذا استمرت هذه المشكلة."
 
 #. placeholder {0}: Math.round(entry.timeToAnswerMs / 100) / 10
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogRow.tsx
@@ -12114,6 +12134,14 @@ msgid "{flaggedRowCount} of {0} rows need review. We matched these values to "
 "the page."
 msgstr "يحتاج {flaggedRowCount} من أصل {0} صفًا إلى المراجعة. طابقنا هذه القيم "
 "مع تسمياتها حسب الموضع، وكانت النتائج متقاربة. تحقّق منها مقابل الصفحة."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried opening local storage, but could not confirm whether it "
+"opened. Select Check status to check again without starting another "
+"attempt, or restart Avandar if this keeps happening."
+msgstr "أعاد Avandar محاولة فتح التخزين المحلي، لكنه لم يتمكن من تأكيد ما إذا "
+"كان قد فُتح. اختر التحقق من الحالة للتحقق مرة أخرى دون بدء محاولة أخرى، "
+"أو أعد تشغيل Avandar إذا استمرت هذه المشكلة."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingViewHeader.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx

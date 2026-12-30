@@ -4596,6 +4596,13 @@ msgstr "該檔案已不在下載內容中。請選擇其他檔案。"
 msgid "Map each dataset"
 msgstr "對應每個資料集"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried starting the local query engine, but could not confirm "
+"whether it started. Select Check status to check again without starting "
+"another attempt, or restart Avandar if this keeps happening."
+msgstr "Avandar 已重試啟動本機查詢引擎，但無法確認其是否已啟動。請選取「檢查狀態」再次查看而不發起新的嘗試；如果問題持續發生，請重新啟動 "
+"Avandar。"
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "WHERE clause uses an expression on the left-hand side that is not a "
 "column reference."
@@ -8878,6 +8885,10 @@ msgstr "參照版面配置僅包含您無法開啟的資料集，因此未列出
 msgid " Not published yet."
 msgstr " 尚未發布。"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Check status"
+msgstr "檢查狀態"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
@@ -10090,6 +10101,13 @@ msgid "{entryCount, plural, one {# entry uses this code list. Removing it "
 "Removing it removes it from them too.}}"
 msgstr "{entryCount, plural, one {# 個項目使用此代碼清單。移除後，也會從該項目中移除。} other {# "
 "個項目使用此代碼清單。移除後，也會從這些項目中移除。}}"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried starting your account session, but could not confirm "
+"whether it started. Select Check status to check again without starting "
+"another attempt, or restart Avandar if this keeps happening."
+msgstr "Avandar 已重試啟動帳戶工作階段，但無法確認其是否已啟動。請選取「檢查狀態」再次查看而不發起新的嘗試；如果問題持續發生，請重新啟動 "
+"Avandar。"
 
 #. placeholder {0}: Math.round(entry.timeToAnswerMs / 100) / 10
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogRow.tsx
@@ -11747,6 +11765,13 @@ msgid "{flaggedRowCount} of {0} rows need review. We matched these values to "
 "their labels by position, and these were close calls. Check them against "
 "the page."
 msgstr "{flaggedRowCount}／{0} 列需要檢查。我們依位置將這些值與其標籤配對，這些配對結果較為接近。請對照頁面進行確認。"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried opening local storage, but could not confirm whether it "
+"opened. Select Check status to check again without starting another "
+"attempt, or restart Avandar if this keeps happening."
+msgstr "Avandar 已重試開啟本機儲存空間，但無法確認其是否已開啟。請選取「檢查狀態」再次查看而不發起新的嘗試；如果問題持續發生，請重新啟動 "
+"Avandar。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingViewHeader.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx

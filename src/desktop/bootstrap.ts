@@ -12,19 +12,16 @@ import {
   clearDesktopHandshakeDiagnostic,
   recordDesktopCloseDiagnostic,
   recordDesktopHandshakeDiagnostic,
-  recordDesktopPartRetryDiagnostic,
   resetDesktopDiagnostics,
   syncDesktopPartDiagnosticsFromSnapshot,
 } from "./desktopDiagnostics";
 import {
   getCloseReplyFailureFromError,
   getHandshakeFailureFromError,
-  getPartRetryFailureFromError,
 } from "./desktopErrorClassification";
 import {
   fetchValidatedHostSnapshot,
   invokeHostCloseReply,
-  invokeHostPartRetry,
   invokeHostSetMenu,
   loadDefaultDesktopRoot,
   loadDefaultHandshakeRecovery,
@@ -34,6 +31,7 @@ import {
   safeCallUnlisten,
   subscribeToValidatedHostEvents,
 } from "./desktopHostRuntime";
+import { refreshDesktopPartStatus, retryDesktopPart } from "./desktopPartRetry";
 import {
   applyClosePayloadToSession,
   deferGapEventAndResnapshot,
@@ -41,11 +39,10 @@ import {
   resetDesktopResnapshotState,
 } from "./desktopResnapshot";
 import {
-  getPartRetryStatesWithoutPart,
-  isPartRetryable,
   makeReconcilerFromSnapshot,
   reconcileHostEvent,
   reconcilePartRetryStates,
+  reconcileRetryAttempts,
 } from "./hostEventReconciler";
 import type {
   HostCloseReplyRequest,
@@ -91,10 +88,16 @@ function _applyReconciledEvent(options: {
   } else if (event.kind === "menu" && event.payload.action === "about") {
     dispatchDesktopAboutEvent();
   }
-  session.partRetryStates = reconcilePartRetryStates({
+  const reconciledStates = reconcilePartRetryStates({
     partRetryStates: session.partRetryStates,
     previousSnapshot,
     nextSnapshot: snapshot,
+  });
+  session.partRetryStates = reconcileRetryAttempts({
+    attemptedRetryParts: session.attemptedRetryParts,
+    partRetryStates: reconciledStates,
+    nextSnapshot: snapshot,
+    didReceiveAuthoritativeUpdate: event.kind === "parts",
   });
   if (event.kind === "parts") {
     syncDesktopPartDiagnosticsFromSnapshot(snapshot);
@@ -131,66 +134,6 @@ function _processHostEvent(options: {
   }
   if (reconciled.action === "resnapshot") {
     deferGapEventAndResnapshot({ session, event });
-  }
-}
-
-function _recordRetryFailure(options: {
-  session: DesktopSession;
-  part: Part;
-  startPartVersion: number;
-  error: unknown;
-}): void {
-  const { session, part, startPartVersion, error } = options;
-  if (
-    session.disposed ||
-    !session.reconciler ||
-    session.reconciler.snapshot.parts[part] !== "failed" ||
-    session.reconciler.partVersions[part] !== startPartVersion
-  ) {
-    return;
-  }
-  const failure = getPartRetryFailureFromError(error);
-  recordDesktopPartRetryDiagnostic({
-    part,
-    code: failure.code,
-    retryable: failure.retryable,
-  });
-  session.partRetryStates = {
-    ...session.partRetryStates,
-    [part]: { retryable: failure.retryable, hasFailedAttempt: true },
-  };
-  session.renderStart?.();
-}
-
-async function _retryPart(options: {
-  session: DesktopSession;
-  part: Part;
-}): Promise<void> {
-  const { session, part } = options;
-  const reconciler = session.reconciler;
-  if (session.disposed || !reconciler || session.retryingParts.has(part)) {
-    return;
-  }
-  const retryState = session.partRetryStates[part];
-  if (!isPartRetryable({ snapshot: reconciler.snapshot, part, retryState })) {
-    return;
-  }
-  const startPartVersion = reconciler.partVersions[part];
-  session.retryingParts.add(part);
-  try {
-    await invokeHostPartRetry(part);
-    if (session.disposed) {
-      return;
-    }
-    session.partRetryStates = getPartRetryStatesWithoutPart({
-      partRetryStates: session.partRetryStates,
-      part,
-    });
-    session.renderStart?.();
-  } catch (error) {
-    _recordRetryFailure({ session, part, startPartVersion, error });
-  } finally {
-    session.retryingParts.delete(part);
   }
 }
 
@@ -265,7 +208,10 @@ async function _mountDesktopStart(options: {
       child: runtime.createElement(DesktopRoot, {
         snapshot: session.reconciler.snapshot,
         retry: (part: Part) => {
-          return _retryPart({ session, part });
+          return retryDesktopPart({ session, part });
+        },
+        onRefreshPartStatus: (part: Part) => {
+          return refreshDesktopPartStatus({ session, part });
         },
         partRetryStates: session.partRetryStates,
         pendingClose: session.pendingClose,

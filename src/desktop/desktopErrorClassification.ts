@@ -38,12 +38,14 @@ export type DesktopHandshakeFailure = {
 export type PartRetryFailure = {
   code: DesktopDiagnosticCode;
   retryable: boolean;
+  isFailed?: boolean;
 };
 
 /** UI-safe retry outcome flags for a failed subsystem (contains no codes). */
 export type PartRetryUiState = {
   retryable: boolean;
   hasFailedAttempt: boolean;
+  isStatusUnconfirmed?: boolean;
 };
 
 /**
@@ -93,7 +95,14 @@ export function getDefaultDiagnosticCodeFromPart(
 export function getPartRetryFailureFromError(error: unknown): PartRetryFailure {
   try {
     const parsed = HostContracts.parseError(error);
-    return { code: parsed.code, retryable: parsed.retryable };
+    const isFailed =
+      parsed.code === "part_not_retryable" &&
+      typeof parsed.details.is_failed === "boolean"
+        ? parsed.details.is_failed
+        : undefined;
+    return isFailed === undefined
+      ? { code: parsed.code, retryable: parsed.retryable }
+      : { code: parsed.code, retryable: parsed.retryable, isFailed };
   } catch {
     return { code: "retry_failed", retryable: true };
   }

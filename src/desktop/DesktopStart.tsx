@@ -23,6 +23,7 @@ import type { ReactNode } from "react";
 type Props = {
   snapshot: HostSnapshot;
   retry: (part: Part) => Promise<void>;
+  onRefreshPartStatus?: (part: Part) => Promise<void>;
   partRetryStates?: Partial<Record<Part, PartRetryUiState>>;
   pendingClose?: HostClosePayload;
   hasCloseReplyError?: boolean;
@@ -197,14 +198,23 @@ function useAboutNotice(): {
   return { isAboutOpen, onDismissAbout };
 }
 
-function usePartRetry(retry: Props["retry"]): {
+function usePartRetry(options: {
+  retry: Props["retry"];
+  onRefreshPartStatus?: Props["onRefreshPartStatus"];
+}): {
   retryingParts: RetryingPartsMap;
   onRetryPart: (part: Part) => void;
+  onRefreshPartStatus?: (part: Part) => void;
 } {
+  const { retry, onRefreshPartStatus: refreshPartStatus } = options;
   const [retryingParts, setRetryingParts] = useState<RetryingPartsMap>({});
   const retryingPartsRef = useRef<Set<Part>>(new Set());
 
-  const onRetryPart = (part: Part) => {
+  const runPartAction = (params: {
+    part: Part;
+    action: (target: Part) => Promise<void>;
+  }) => {
+    const { part, action } = params;
     if (retryingPartsRef.current.has(part)) {
       return;
     }
@@ -218,10 +228,20 @@ function usePartRetry(retry: Props["retry"]): {
         return _withPartRetrying({ current, part, isRetrying: false });
       });
     };
-    _runSettledRetry({ retry, part, onDone });
+    _runSettledRetry({ retry: action, part, onDone });
   };
 
-  return { retryingParts, onRetryPart };
+  const onRetryPart = (part: Part) => {
+    runPartAction({ part, action: retry });
+  };
+
+  const onRefreshPartStatus = refreshPartStatus
+    ? (part: Part) => {
+        runPartAction({ part, action: refreshPartStatus });
+      }
+    : undefined;
+
+  return { retryingParts, onRetryPart, onRefreshPartStatus };
 }
 
 function useCloseReply({
@@ -278,6 +298,7 @@ function useCloseReply({
 export function DesktopStart({
   snapshot,
   retry,
+  onRefreshPartStatus,
   partRetryStates,
   pendingClose,
   hasCloseReplyError = false,
@@ -286,7 +307,11 @@ export function DesktopStart({
 }: Props): ReactNode {
   useMenuSync(syncMenu);
   const { isAboutOpen, onDismissAbout } = useAboutNotice();
-  const { retryingParts, onRetryPart } = usePartRetry(retry);
+  const {
+    retryingParts,
+    onRetryPart,
+    onRefreshPartStatus: onRefreshStatus,
+  } = usePartRetry({ retry, onRefreshPartStatus });
   const { submittingCloseId, onStay, onConfirmClose } = useCloseReply({
     pendingClose,
     onReplyClose,
@@ -315,6 +340,7 @@ export function DesktopStart({
         partRetryStates={partRetryStates}
         retryingParts={retryingParts}
         onRetryPart={onRetryPart}
+        onRefreshPartStatus={onRefreshStatus}
       />
       <DesktopStatusList parts={snapshot.parts} />
     </DesktopShellLayout>

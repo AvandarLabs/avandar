@@ -4887,6 +4887,15 @@ msgstr "Ce fichier ne se trouve plus dans le téléchargement. Choisissez-en un 
 msgid "Map each dataset"
 msgstr "Mettre en correspondance chaque jeu de données"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried starting the local query engine, but could not confirm "
+"whether it started. Select Check status to check again without starting "
+"another attempt, or restart Avandar if this keeps happening."
+msgstr "Avandar a relancé le démarrage du moteur de requêtes local, mais n’a "
+"pas pu confirmer son démarrage. Sélectionnez Vérifier l’état pour "
+"vérifier à nouveau sans lancer une autre tentative, ou redémarrez "
+"Avandar si le problème persiste."
+
 #: shared/copy/sqlFailedMappingReasonLabel.ts
 msgid "WHERE clause uses an expression on the left-hand side that is not a "
 "column reference."
@@ -9419,6 +9428,10 @@ msgstr "La mise en page de référence contient uniquement des jeux de données 
 msgid " Not published yet."
 msgstr " Pas encore publié."
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Check status"
+msgstr "Vérifier l’état"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
@@ -10695,6 +10708,15 @@ msgstr "{entryCount, plural, one {# entrée utilise cette liste de codes. La "
 "supprimer la retire également de cette entrée.} other {# entrées "
 "utilisent cette liste de codes. La supprimer la retire également de ces "
 "entrées.}}"
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried starting your account session, but could not confirm "
+"whether it started. Select Check status to check again without starting "
+"another attempt, or restart Avandar if this keeps happening."
+msgstr "Avandar a relancé le démarrage de la session de votre compte, mais n’a "
+"pas pu confirmer son démarrage. Sélectionnez Vérifier l’état pour "
+"vérifier à nouveau sans lancer une autre tentative, ou redémarrez "
+"Avandar si le problème persiste."
 
 #. placeholder {0}: Math.round(entry.timeToAnswerMs / 100) / 10
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogRow.tsx
@@ -12446,6 +12468,15 @@ msgstr "{flaggedRowCount} lignes sur {0} nécessitent une vérification. Nous "
 "avons associé ces valeurs à leurs libellés en fonction de leur "
 "position, mais ces correspondances étaient incertaines. Vérifiez-les "
 "par rapport à la page."
+
+#: src/desktop/DesktopPartAlert.tsx
+msgid "Avandar retried opening local storage, but could not confirm whether it "
+"opened. Select Check status to check again without starting another "
+"attempt, or restart Avandar if this keeps happening."
+msgstr "Avandar a relancé l’ouverture du stockage local, mais n’a pas pu "
+"confirmer son ouverture. Sélectionnez Vérifier l’état pour vérifier à "
+"nouveau sans lancer une autre tentative, ou redémarrez Avandar si le "
+"problème persiste."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingViewHeader.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx

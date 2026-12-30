@@ -21,6 +21,7 @@ export type HostReconcilerState = {
   lastSeq: number;
   resnapshotTargetSeq: number | null;
   partVersions: Record<Part, number>;
+  partsReceiptCount: number;
 };
 
 const ALL_PARTS: readonly Part[] = ["session", "database", "query"];
@@ -134,6 +135,7 @@ export function makeReconcilerFromSnapshot(
     lastSeq: snapshot.seq,
     resnapshotTargetSeq: null,
     partVersions: { session: 0, database: 0, query: 0 },
+    partsReceiptCount: 0,
   };
 }
 
@@ -181,6 +183,10 @@ export function reconcileHostEvent(options: {
       lastSeq: event.seq,
       resnapshotTargetSeq: null,
       partVersions,
+      partsReceiptCount:
+        event.kind === "parts"
+          ? state.partsReceiptCount + 1
+          : state.partsReceiptCount,
     },
     action: "apply",
   };
@@ -215,12 +221,19 @@ export function applyHostSnapshot(options: {
     previousSnapshot: state.snapshot,
     nextSnapshot: snapshot,
   });
+  const anyPartChanged = ALL_PARTS.some((part) => {
+    return partVersions[part] !== state.partVersions[part];
+  });
+  const didAdvanceParts = snapshot.seq > state.lastSeq || anyPartChanged;
   return {
     state: {
       snapshot,
       lastSeq: snapshot.seq,
       resnapshotTargetSeq: remainingTargetSeq,
       partVersions,
+      partsReceiptCount: didAdvanceParts
+        ? state.partsReceiptCount + 1
+        : state.partsReceiptCount,
     },
     applied: true,
     needsResnapshot: remainingTargetSeq !== null,
@@ -229,8 +242,9 @@ export function applyHostSnapshot(options: {
 
 /**
  * Returns `true` only when `part` is failed and carries a typed `HostError`
- * with `retryable: true` not superseded by a non-retryable retry response.
- * A bare `"failed"` state never implies retry is safe.
+ * with `retryable: true` not superseded by a non-retryable retry response or
+ * an unconfirmed retry status. A bare `"failed"` state never implies retry is
+ * safe.
  */
 export function isPartRetryable(
   options: Readonly<{
@@ -244,6 +258,9 @@ export function isPartRetryable(
     return false;
   }
   if (snapshot.partErrors?.[part]?.retryable !== true) {
+    return false;
+  }
+  if (retryState?.isStatusUnconfirmed === true) {
     return false;
   }
   return retryState?.retryable !== false;
@@ -272,19 +289,54 @@ export function reconcilePartRetryStates(options: {
   );
 }
 
-/** Returns a copy of `partRetryStates` without an entry for `part`. */
-export function getPartRetryStatesWithoutPart(options: {
+/**
+ * Reconciles per-part retry attempts after authoritative `parts` events or
+ * advancing snapshots. Clears attempts once a part leaves `"failed"` for
+ * `"ready"` or `"inactive"`, retains them through `"starting"`, and marks
+ * repeated failures with `hasFailedAttempt: true` while keeping confirmed
+ * non-retryable downgrades intact.
+ */
+export function reconcileRetryAttempts(options: {
+  attemptedRetryParts: Set<Part>;
   partRetryStates: Partial<Record<Part, PartRetryUiState>>;
-  part: Part;
+  nextSnapshot: HostSnapshot;
+  didReceiveAuthoritativeUpdate: boolean;
 }): Partial<Record<Part, PartRetryUiState>> {
-  const { partRetryStates, part: clearedPart } = options;
+  const {
+    attemptedRetryParts,
+    partRetryStates,
+    nextSnapshot,
+    didReceiveAuthoritativeUpdate,
+  } = options;
   return ALL_PARTS.reduce<Partial<Record<Part, PartRetryUiState>>>(
-    (retained, part) => {
-      const state = partRetryStates[part];
-      if (state && part !== clearedPart) {
-        return { ...retained, [part]: state };
+    (nextStates, part) => {
+      const partState = nextSnapshot.parts[part];
+      if (partState === "ready" || partState === "inactive") {
+        attemptedRetryParts.delete(part);
+        return nextStates;
       }
-      return retained;
+      const existingState = partRetryStates[part];
+      if (
+        partState === "failed" &&
+        didReceiveAuthoritativeUpdate &&
+        attemptedRetryParts.has(part)
+      ) {
+        const snapshotRetryable =
+          nextSnapshot.partErrors?.[part]?.retryable === true;
+        const confirmedNonRetryable =
+          existingState?.retryable === false &&
+          existingState.isStatusUnconfirmed !== true;
+        return {
+          ...nextStates,
+          [part]: {
+            retryable: confirmedNonRetryable ? false : snapshotRetryable,
+            hasFailedAttempt: true,
+          },
+        };
+      }
+      return existingState
+        ? { ...nextStates, [part]: existingState }
+        : nextStates;
     },
     {},
   );
