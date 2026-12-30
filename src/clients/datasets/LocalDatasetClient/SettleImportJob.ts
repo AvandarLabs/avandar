@@ -85,14 +85,8 @@ type OnTranscodeFailureOptions = {
   generation: number;
   owner?: string;
   isShownByCaller?: boolean;
+  isCancelled?: boolean;
 };
-
-function _isAbortError(error: unknown): boolean {
-  return (
-    (error instanceof DOMException || error instanceof Error) &&
-    error.name === "AbortError"
-  );
-}
 
 function _clearSettledJobLater({
   datasetId,
@@ -114,6 +108,7 @@ async function recordTranscodeFailure({
   generation,
   owner,
   isShownByCaller = false,
+  isCancelled = false,
 }: OnTranscodeFailureOptions): Promise<void> {
   if (ImportJobsManager.getJob(datasetId)?.generation !== generation) {
     return;
@@ -132,7 +127,7 @@ async function recordTranscodeFailure({
     return;
   }
   ImportJobsManager.markFailed(datasetId, message, generation);
-  if (!_isAbortError(error)) {
+  if (!isCancelled) {
     if (workbookMessage) {
       if (!isShownByCaller) {
         Logger.error(error, { devMsg: "Could not import workbook" });

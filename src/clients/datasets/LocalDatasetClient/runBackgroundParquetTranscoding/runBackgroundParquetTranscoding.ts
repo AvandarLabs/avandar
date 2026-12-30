@@ -191,6 +191,7 @@ export async function runBackgroundParquetTranscoding(
       error,
       displayName: params.displayName ?? source.file.name,
       isShownByCaller: params.isShownByCaller,
+      isCancelled: params.signal?.aborted,
     });
     throw error;
   }

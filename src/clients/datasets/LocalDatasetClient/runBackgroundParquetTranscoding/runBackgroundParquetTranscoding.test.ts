@@ -1,12 +1,14 @@
 import "fake-indexeddb/auto";
 import { Model } from "@avandar/models";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager/ImportJobsManager";
 import { runBackgroundParquetTranscoding } from "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding/runBackgroundParquetTranscoding";
 import { getColumnReplacementsFromColumns } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
 } from "@/db/dexie/dexieVersions/dexieVersions";
+import { Logger } from "@/utils/Logger";
 import { LocalDatasetSourceCache } from "../LocalDatasetSourceCache";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
@@ -178,6 +180,7 @@ describe("runBackgroundParquetTranscoding toasts", () => {
   async function _runWorkbookFailure(options: {
     error: Error;
     isShownByCaller?: boolean;
+    signal?: AbortSignal;
   }): Promise<void> {
     const file = new File(["workbook"], "cases.xlsx");
     const owner = await LocalDatasetSourceCache.putParsingDataset({
@@ -195,6 +198,7 @@ describe("runBackgroundParquetTranscoding toasts", () => {
         workspaceId,
         userId,
         isShownByCaller: options.isShownByCaller,
+        signal: options.signal,
         source: {
           kind: "xlsx",
           owner,
@@ -213,13 +217,50 @@ describe("runBackgroundParquetTranscoding toasts", () => {
     ).rejects.toThrow();
   }
 
-  it("persists failed status without showing a toast when a workbook job aborts", async () => {
+  it("persists failed status and settles waiters without toasts or error logs when a workbook job is cancelled via signal", async () => {
+    const loggerError = vi.spyOn(Logger, "error").mockImplementation(() => {});
+    try {
+      const controller = new AbortController();
+      controller.abort(new Error("user cancelled"));
+      await _runWorkbookFailure({
+        error: new DOMException("Aborted", "AbortError"),
+        signal: controller.signal,
+      });
+
+      expect((await db.LocalDataset.get(datasetId))?.parseStatus).toBe("failed");
+      expect(
+        (await ImportJobsManager.waitForCompletion(datasetId))?.status,
+      ).toBe("failed");
+      expect(mocks.notifyError).not.toHaveBeenCalled();
+      expect(loggerError).not.toHaveBeenCalled();
+    } finally {
+      loggerError.mockRestore();
+    }
+  });
+
+  it("shows an error toast when an uncancelled workbook job throws a Dexie AbortError", async () => {
     await _runWorkbookFailure({
-      error: new DOMException("Aborted", "AbortError"),
+      error: new DOMException("Transaction aborted", "AbortError"),
     });
 
     expect((await db.LocalDataset.get(datasetId))?.parseStatus).toBe("failed");
-    expect(mocks.notifyError).not.toHaveBeenCalled();
+    expect(mocks.notifyError).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows an error toast when a CSV job throws a Dexie AbortError", async () => {
+    mocks.loadCsv.mockRejectedValueOnce(
+      new DOMException("Transaction aborted", "AbortError"),
+    );
+
+    await expect(_runWithDisplayName("Mozambique provinces")).rejects.toThrow(
+      "Transaction aborted",
+    );
+
+    expect(mocks.notifyError).toHaveBeenCalledWith({
+      title: "Dataset failed to process",
+      message: '"Mozambique provinces" could not be parsed.',
+      detail: "Transaction aborted",
+    });
   });
 
   it("persists failed status without showing a toast when the caller shows workbook errors", async () => {
