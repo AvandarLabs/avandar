@@ -172,6 +172,14 @@ export const SYNCABLE_TABLES = [
  * "uncategorised table" and hard-errors the whole run.
  */
 export const EXCLUDED_TABLES = [
+  // Publishing needs a connection, so its settings are read online.
+  "data_pages__publish_settings",
+  // Checked by the server while someone signs up.
+  "disposable_email_domains",
+  // Work that runs on our servers.
+  "background_jobs",
+  "background_jobs__claims",
+  "background_jobs__payloads",
   "dexie_dbs",
   "subscriptions",
   "tokens__google",

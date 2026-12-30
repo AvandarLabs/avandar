@@ -12,6 +12,11 @@ import {
   downloadDatasetMock,
   getDashboardByIdMock,
   getDatasetsMock,
+  getDatasetColumnsMock,
+  getPublishSettingsMock,
+  savePublishSettingsMock,
+  persistedSettingsState,
+  loadPublishMapsMock,
   operationLog,
   persistedVisibilityState,
   reconcileSnapshotsMock,
@@ -28,13 +33,14 @@ import {
   WORKSPACE_ID,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishSettings } from "$/models/DataPage/publishing/PublishSettings/PublishSettings";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 
-/** Makes publish config. */
-export function makePublishConfig(): {
-  slices: Record<Dataset.Id, { mode: "all_columns" } | { mode: "queried" }>;
-} {
+/** Provides publish choices for the transition scenarios. */
+export function makePublishSettings(): PublishSettings.T {
   return {
+    version: 1,
     slices: makeObjectFromEntries(
       DATASET_IDS.map((datasetId, datasetIndex) => {
         return [
@@ -44,6 +50,27 @@ export function makePublishConfig(): {
       }),
     ),
   };
+}
+
+/** Provides a query-facing catalog column for publication scenarios. */
+export function makePublishColumn(
+  datasetId: Dataset.Id,
+  name: string,
+): DatasetColumn.T {
+  return Model.make("DatasetColumn", {
+    columnIdx: 0,
+    createdAt: "2026-08-14T00:00:00.000Z",
+    dataType: "varchar",
+    datasetId,
+    description: undefined,
+    detectedDataType: "VARCHAR",
+    id: "77777777-7777-4777-8777-777777777777" as DatasetColumn.Id,
+    name,
+    originalDataType: "VARCHAR",
+    originalName: name,
+    updatedAt: "2026-08-14T00:00:00.000Z",
+    workspaceId: WORKSPACE_ID,
+  });
 }
 
 /** Makes CSV dataset. */
@@ -83,20 +110,7 @@ export function makePersistedDashboard(): Dashboard.T {
   };
 }
 
-function _resetTransitionMocks(): void {
-  vi.clearAllMocks();
-  [
-    apiPostMock,
-    dbDeleteThrowOnErrorMock,
-    dbThrowOnErrorMock,
-    deleteSnapshotsMock,
-    deleteSnapshotGenerationMock,
-    reconcileSnapshotsMock,
-    uploadDatasetMock,
-  ].forEach((mock) => {
-    return mock.mockReset();
-  });
-  operationLog.length = 0;
+function _resetPersistedVisibilityState(): void {
   Object.assign(persistedVisibilityState, {
     current: "draft",
     isDashboardDeleted: false,
@@ -111,6 +125,50 @@ function _resetTransitionMocks(): void {
     snapshotTransitionTargetVisibility: undefined,
     updatedAt: DASHBOARD.updatedAt,
   });
+}
+
+function _resetTransitionMocks(): void {
+  vi.clearAllMocks();
+  [
+    apiPostMock,
+    getPublishSettingsMock,
+    savePublishSettingsMock,
+    getDatasetColumnsMock,
+    loadPublishMapsMock,
+    dbDeleteThrowOnErrorMock,
+    dbThrowOnErrorMock,
+    deleteSnapshotsMock,
+    deleteSnapshotGenerationMock,
+    reconcileSnapshotsMock,
+    uploadDatasetMock,
+  ].forEach((mock) => {
+    return mock.mockReset();
+  });
+  operationLog.length = 0;
+  persistedSettingsState.current = {
+    settings: makePublishSettings(),
+    updatedAt: undefined,
+  };
+  getPublishSettingsMock.mockImplementation(async () => {
+    return persistedSettingsState.current;
+  });
+  savePublishSettingsMock.mockImplementation(async ({ settings }) => {
+    operationLog.push("saveSettings");
+    persistedSettingsState.current = {
+      settings,
+      updatedAt: "2026-08-14T00:00:02.000Z",
+    };
+    return persistedSettingsState.current;
+  });
+  loadPublishMapsMock.mockResolvedValue([]);
+  getDatasetColumnsMock.mockResolvedValue(
+    DATASET_IDS.flatMap((datasetId) => {
+      return ["county", "cases", "onset"].map((name) => {
+        return makePublishColumn(datasetId, name);
+      });
+    }),
+  );
+  _resetPersistedVisibilityState();
 }
 
 function _configureDatabaseMocks(): void {
