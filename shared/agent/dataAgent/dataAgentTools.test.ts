@@ -7,7 +7,9 @@ import {
   DATA_AGENT_PROMPT_IDS,
   DATA_AGENT_TOOLS,
   DATA_AGENT_TOOLS_BY_PROMPT_ID,
+  DESCRIBE_COLUMNS_TOOL,
   PLUGIN_TOOL_PROMPT_IDS,
+  SAVED_MAP_PROMPT_IDS,
 } from "$/agent/dataAgent/dataAgentTools.ts";
 
 function _namesOf(promptId: (typeof DATA_AGENT_PROMPT_IDS)[number]): string[] {
@@ -72,8 +74,26 @@ describe("DATA_AGENT_TOOLS_BY_PROMPT_ID", () => {
     expect(serialized).not.toContain('"mapId"');
   });
 
-  it("defaults to data-agent-v7 and includes Map and mapId on add_dashboard_block", () => {
+  it("defaults to data-agent-v7", () => {
     expect(DATA_AGENT_PROMPT_ID).toBe("data-agent-v7");
+  });
+
+  it("adds describe_columns to v7's tools in v8, and keeps plugin tools and saved maps", () => {
+    expect(_namesOf("data-agent-v8")).toEqual([
+      ..._namesOf("data-agent-v7"),
+      "describe_columns",
+    ]);
+    expect(PLUGIN_TOOL_PROMPT_IDS).toContain("data-agent-v8");
+    expect(SAVED_MAP_PROMPT_IDS).toEqual(["data-agent-v7", "data-agent-v8"]);
+  });
+
+  it("lets describe_columns ask about 1 to 12 columns", () => {
+    expect(DESCRIBE_COLUMNS_TOOL.parameters).toMatchObject({
+      properties: { columns: { minItems: 1, maxItems: 12 } },
+    });
+  });
+
+  it("includes Map and mapId on v7's add_dashboard_block", () => {
     expect(PLUGIN_TOOL_PROMPT_IDS).toContain("data-agent-v7");
     expect(_namesOf("data-agent-v7")).toEqual([
       "run_query",

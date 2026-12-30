@@ -103,6 +103,32 @@ export const ASK_USER_TOOL = {
   parameters: ASK_USER_PARAMETERS,
 };
 
+const DESCRIBE_COLUMNS_PARAMETERS = obj({
+  table: str({ description: "Dataset alias, such as t0." }),
+  columns: arr(str(), {
+    minItems: 1,
+    maxItems: 12,
+    description: "Exact column names. Only the columns the question needs.",
+  }),
+  labels: bool({
+    description:
+      "True when you need to know which labels the columns hold. False to check only empty cells and formats.",
+  }),
+});
+
+/** Tells the model what columns hold, read on the user's device. */
+export const DESCRIBE_COLUMNS_TOOL = {
+  /** Name exposed by `DESCRIBE_COLUMNS_TOOL`. */
+  name: "describe_columns",
+  /** Label exposed by `DESCRIBE_COLUMNS_TOOL`. */
+  label: "Describe columns",
+  /** Description exposed by `DESCRIBE_COLUMNS_TOOL`. */
+  description:
+    "Tells you what columns hold: the share of empty cells, how many different values, how dates or numbers are stored, and, when labels is true, every label of a short category column. Runs on the user's device and shows the user no result. Never returns rows. Labels of a personal, address, or free-text column are never available.",
+  /** Parameters exposed by `DESCRIBE_COLUMNS_TOOL`. */
+  parameters: DESCRIBE_COLUMNS_PARAMETERS,
+};
+
 const DASHBOARD_BLOCK_SHARED_FIELDS = {
   prompt: opt(str({ description: "DataViz: a short chart title." })),
   sql: opt(
@@ -220,10 +246,15 @@ const DATA_AGENT_V7_TOOLS = [
   ADD_DASHBOARD_BLOCK_TOOL_V7,
 ] as const;
 
+const DATA_AGENT_V8_TOOLS = [
+  ...DATA_AGENT_V7_TOOLS,
+  DESCRIBE_COLUMNS_TOOL,
+] as const;
+
 /** One built-in tool definition the proxy may serve. */
 export type DataAgentToolSpec =
   | (typeof DATA_AGENT_V6_TOOLS)[number]
-  | (typeof DATA_AGENT_V7_TOOLS)[number];
+  | (typeof DATA_AGENT_V8_TOOLS)[number];
 
 /**
  * Every prompt version the agent proxy serves. A tab opened before a deploy
@@ -238,6 +269,7 @@ export const DATA_AGENT_PROMPT_IDS = [
   "data-agent-v5",
   "data-agent-v6",
   "data-agent-v7",
+  "data-agent-v8",
 ] as const;
 
 /** One served prompt version. */
@@ -248,7 +280,8 @@ export type DataAgentPromptId = (typeof DATA_AGENT_PROMPT_IDS)[number];
  * request's tool list from it, then adds plugin tools for a version in
  * `PLUGIN_TOOL_PROMPT_IDS`, and the browser adds only these built-in tools,
  * so a tab on an older version never meets a tool its prompt does not
- * describe. v6 adds `add_dashboard_block`; v7 widens it with saved maps.
+ * describe. v6 adds `add_dashboard_block`; v7 widens it with saved maps; v8
+ * adds `describe_columns`.
  */
 export const DATA_AGENT_TOOLS_BY_PROMPT_ID: Readonly<
   Record<DataAgentPromptId, readonly DataAgentToolSpec[]>
@@ -260,6 +293,7 @@ export const DATA_AGENT_TOOLS_BY_PROMPT_ID: Readonly<
   "data-agent-v5": DATA_AGENT_TOOLS,
   "data-agent-v6": DATA_AGENT_V6_TOOLS,
   "data-agent-v7": DATA_AGENT_V7_TOOLS,
+  "data-agent-v8": DATA_AGENT_V8_TOOLS,
 };
 
 /**
@@ -278,6 +312,17 @@ export const PLUGIN_TOOL_PROMPT_IDS: readonly DataAgentPromptId[] = [
   "data-agent-v5",
   "data-agent-v6",
   "data-agent-v7",
+  "data-agent-v8",
+];
+
+/**
+ * The prompt versions that can put a saved map on a dashboard. Their system
+ * prompt lists the workspace's saved maps, the proxy loads them, and
+ * `add_dashboard_block` accepts a Map block.
+ */
+export const SAVED_MAP_PROMPT_IDS: readonly DataAgentPromptId[] = [
+  "data-agent-v7",
+  "data-agent-v8",
 ];
 
 /** Whether the proxy serves a prompt version. */

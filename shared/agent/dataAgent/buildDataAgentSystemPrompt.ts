@@ -1,5 +1,10 @@
 import { DASHBOARD_MAP_RULES } from "$/agent/dashboardMaps/dashboardMapRules.constants.ts";
 import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
+import { SAVED_MAP_PROMPT_IDS } from "$/agent/dataAgent/dataAgentTools.ts";
+import {
+  DESCRIBE_COLUMNS_RULES,
+  DESCRIBE_COLUMNS_TOOL_BULLET,
+} from "$/agent/dataAgent/describeColumnsRules.constants.ts";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias.ts";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
 import type { DashboardMapContext } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
@@ -206,6 +211,16 @@ ${DASHBOARD_MAP_RULES}
 /** v7: v5's instructions, plus map-aware dashboard block rules. */
 const DATA_AGENT_INSTRUCTIONS_V7 = `${DATA_AGENT_INSTRUCTIONS_V5}${DASHBOARD_BLOCK_RULES_V7}`;
 
+/**
+ * v8: v7's instructions, plus one bullet at the end of the TOOLS section and
+ * the rules for reading column details.
+ */
+const DATA_AGENT_INSTRUCTIONS_V8 =
+  DATA_AGENT_INSTRUCTIONS_V7.replace(
+    SQL_SECTION_START,
+    DESCRIBE_COLUMNS_TOOL_BULLET + SQL_SECTION_START,
+  ) + DESCRIBE_COLUMNS_RULES;
+
 const INSTRUCTIONS_BY_PROMPT_ID: Record<DataAgentPromptId, string> = {
   "data-agent-v1": DATA_AGENT_INSTRUCTIONS_V1,
   "data-agent-v2": DATA_AGENT_INSTRUCTIONS_V2,
@@ -214,6 +229,7 @@ const INSTRUCTIONS_BY_PROMPT_ID: Record<DataAgentPromptId, string> = {
   "data-agent-v5": DATA_AGENT_INSTRUCTIONS_V5,
   "data-agent-v6": DATA_AGENT_INSTRUCTIONS_V6,
   "data-agent-v7": DATA_AGENT_INSTRUCTIONS_V7,
+  "data-agent-v8": DATA_AGENT_INSTRUCTIONS_V8,
 };
 
 /**
@@ -228,6 +244,7 @@ const LISTS_COLUMN_CODES: Record<DataAgentPromptId, boolean> = {
   "data-agent-v5": true,
   "data-agent-v6": true,
   "data-agent-v7": true,
+  "data-agent-v8": true,
 };
 
 /** `  - GENDER: codes 1=Male, 2=Female. Sex at intake.`, or undefined. */
@@ -362,17 +379,16 @@ export function buildDataAgentSystemPrompt(
         ]
       : [];
   });
-  const mapsSection =
-    options.promptId === "data-agent-v7"
-      ? `\n\n${DashboardMaps.makePromptTextFromContext({
-          context: options.dashboardMaps ?? {
-            status: "unavailable",
-            maps: [],
-            links: [],
-          },
-          aliases,
-        })}`
-      : "";
+  const mapsSection = SAVED_MAP_PROMPT_IDS.includes(options.promptId)
+    ? `\n\n${DashboardMaps.makePromptTextFromContext({
+        context: options.dashboardMaps ?? {
+          status: "unavailable",
+          maps: [],
+          links: [],
+        },
+        aliases,
+      })}`
+    : "";
   return `${INSTRUCTIONS_BY_PROMPT_ID[options.promptId]}
 
 DATASETS

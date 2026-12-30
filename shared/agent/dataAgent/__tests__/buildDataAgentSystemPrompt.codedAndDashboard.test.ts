@@ -4,7 +4,6 @@ import {
   DATASETS,
 } from "$/agent/dataAgent/__tests__/buildDataAgentSystemPrompt.fixtures.ts";
 import { buildDataAgentSystemPrompt } from "$/agent/dataAgent/buildDataAgentSystemPrompt.ts";
-import { DATA_AGENT_PROMPT_ID } from "$/agent/dataAgent/dataAgentTools.ts";
 import { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes.ts";
 
 describe("buildDataAgentSystemPrompt coded columns and dashboard rules", () => {
@@ -174,7 +173,6 @@ describe("buildDataAgentSystemPrompt coded columns and dashboard rules", () => {
     expect(v6.startsWith(`${v5}\n\nDASHBOARD BLOCKS\n`)).toBe(true);
     expect(v6).toContain("add_dashboard_block");
     expect(v6).toContain("<dashboard_card>");
-    expect(DATA_AGENT_PROMPT_ID).toBe("data-agent-v7");
   });
 
   it("tells v6 to ask which chart before changing how one is shown, right after the run_query sentence", () => {
