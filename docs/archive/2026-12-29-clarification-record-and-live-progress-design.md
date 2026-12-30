@@ -121,8 +121,9 @@ The buttons and the heading use the same plain words as the record.
 ## 3. Showing the question once
 
 The assistant's reply often repeats the question, and sometimes it is blank
-because the card carried the question. The transcript decides this while it
-draws. Nothing stored changes, and the AI still receives every message.
+because the card carried the question. For a reply that repeats the question,
+the transcript decides this while it draws and nothing stored changes; the AI
+still receives every message.
 
 An assistant message is not drawn when all of these are true:
 
