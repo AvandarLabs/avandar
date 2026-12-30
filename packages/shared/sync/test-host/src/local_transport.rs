@@ -213,6 +213,7 @@ pub struct LocalPostgresTransport {
     db_config: Config,
     person_id: Uuid,
     connected: Arc<AtomicBool>,
+    disconnect_after_next_apply: AtomicBool,
     caller_verified: AtomicBool,
     dispatch_log_path: Option<PathBuf>,
     dispatch_log_lock: Mutex<()>,
@@ -237,6 +238,7 @@ impl LocalPostgresTransport {
             db_config,
             person_id,
             connected: Arc::new(AtomicBool::new(start_connected)),
+            disconnect_after_next_apply: AtomicBool::new(false),
             caller_verified: AtomicBool::new(false),
             dispatch_log_path,
             dispatch_log_lock: Mutex::new(()),
@@ -253,6 +255,11 @@ impl LocalPostgresTransport {
     /// Cuts or restores upstream transport without affecting the loopback server.
     pub fn set_connected(&self, connected: bool) {
         self.connected.store(connected, Ordering::SeqCst);
+    }
+
+    pub fn disconnect_after_next_apply(&self) {
+        self.disconnect_after_next_apply
+            .store(true, Ordering::SeqCst);
     }
 
     /// Returns whether the local caller UUID has already been verified against `auth.users`.
@@ -380,17 +387,21 @@ impl Transport for LocalPostgresTransport {
 
         self.record_dispatch(route, bytes);
 
-        if route == Route::Apply
-            && let Some(barrier) = &self.barrier
-        {
+        let apply_barrier = self.barrier.as_ref().filter(|_| route == Route::Apply);
+        if let Some(barrier) = apply_barrier {
             barrier.trigger_if(BarrierPoint::AfterDispatch);
         }
 
         let response_bytes = self.execute_private_rpc(route, payload_str)?;
 
         if route == Route::Apply
-            && let Some(barrier) = &self.barrier
+            && self
+                .disconnect_after_next_apply
+                .swap(false, Ordering::SeqCst)
         {
+            self.set_connected(false);
+        }
+        if let Some(barrier) = apply_barrier {
             barrier.trigger_if(BarrierPoint::AfterServerCommit);
         }
 

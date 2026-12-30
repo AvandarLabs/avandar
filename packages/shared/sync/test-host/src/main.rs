@@ -11,7 +11,7 @@
 
 mod local_transport;
 
-use std::collections::BTreeMap;
+use std::collections::VecDeque;
 use std::io::{self, Read as IoRead, Write as IoWrite};
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
@@ -58,6 +58,7 @@ const FORBIDDEN_PAGE_KEYS: &[&str] = &[
 ];
 
 const MAX_WAIT_MS: u64 = 15_000;
+const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
 const MAX_REQUEST_BODY_BYTES: usize = 2 * 1024 * 1024;
 
 struct ServerConfig {
@@ -131,7 +132,7 @@ struct StatusResponsePayload {
 
 struct ChangeFeed {
     change_seq: u64,
-    events: Vec<ChangeEvent>,
+    events: VecDeque<ChangeEvent>,
 }
 
 struct HostState {
@@ -147,23 +148,24 @@ struct HostState {
 }
 
 impl HostState {
-    fn record_change(&self, seq: u64, tables: Vec<String>) {
-        if let Ok(mut feed) = self.change_feed.lock() {
-            if seq > feed.change_seq {
-                feed.change_seq = seq;
+    // The caller holds the core lock so committed events reach the feed in order.
+    fn publish_core_changes(&self, core: &Core) {
+        let Ok(mut feed) = self.change_feed.lock() else {
+            return;
+        };
+        let new_events = core.changes_since(feed.change_seq);
+        let has_new_events = !new_events.is_empty();
+        for event in new_events {
+            if feed.events.len() >= MAX_RETAINED_CHANGE_EVENTS {
+                feed.events.pop_front();
             }
-            feed.events.push(ChangeEvent { seq, tables });
+            feed.change_seq = feed.change_seq.max(event.seq);
+            feed.events.push_back(event);
+        }
+        feed.change_seq = feed.change_seq.max(core.change_seq());
+        if has_new_events {
             self.change_cond.notify_all();
         }
-    }
-
-    fn snapshot_tables(core: &Core) -> Option<String> {
-        let mut tables = BTreeMap::new();
-        for table in &core.catalog().tables {
-            let rows = core.read(Read::table(&table.name)).ok()?;
-            tables.insert(table.name.clone(), rows);
-        }
-        serde_json::to_string(&tables).ok()
     }
 
     fn status_payload(&self, core: &Core) -> Result<StatusResponsePayload, SyncError> {
@@ -185,52 +187,29 @@ impl HostState {
     }
 
     fn sync_cycle(&self) -> Result<StatusResponsePayload, SyncError> {
-        let (changed_seq, changed_tables, payload) = {
-            let mut core = self.core.lock().map_err(|_| SyncError::CorruptState {
-                detail: "core lock poisoned".to_owned(),
-            })?;
-
-            let before_snapshot = Self::snapshot_tables(&core);
-            let before_ops_len = core.list_operations()?.len();
-
-            let max_sends = before_ops_len.saturating_add(4);
-            for _ in 0..max_sends {
-                let has_sendable = core.list_operations()?.iter().any(|op| {
-                    matches!(op.state, OperationState::Sending | OperationState::Waiting)
-                });
-                if !has_sendable {
-                    break;
-                }
-                send_next(&mut core, &self.transport)?;
+        let mut core = self.core.lock().map_err(|_| SyncError::CorruptState {
+            detail: "core lock poisoned".to_owned(),
+        })?;
+        let max_sends = core.list_operations()?.len().saturating_add(4);
+        for _ in 0..max_sends {
+            let has_sendable = core
+                .list_operations()?
+                .iter()
+                .any(|op| matches!(op.state, OperationState::Sending | OperationState::Waiting));
+            if !has_sendable {
+                break;
             }
-
-            pull(&mut core, &self.transport)?;
-
-            let after_snapshot = Self::snapshot_tables(&core);
-            let after_ops_len = core.list_operations()?.len();
-            let changed = before_snapshot != after_snapshot || before_ops_len != after_ops_len;
-            let changed_tables = if changed {
-                Some(
-                    core.catalog()
-                        .tables
-                        .iter()
-                        .map(|t| t.name.clone())
-                        .collect::<Vec<_>>(),
-                )
-            } else {
-                None
-            };
-            let seq = core.change_seq();
-            let payload = self.status_payload(&core)?;
-            drop(core);
-            (seq, changed_tables, payload)
-        };
-
-        if let Some(tables) = changed_tables {
-            self.record_change(changed_seq, tables);
+            let send_result = send_next(&mut core, &self.transport);
+            self.publish_core_changes(&core);
+            send_result?;
         }
 
-        Ok(payload)
+        let pull_result = pull(&mut core, &self.transport);
+        self.publish_core_changes(&core);
+        pull_result?;
+        let payload = self.status_payload(&core);
+        drop(core);
+        payload
     }
 }
 
@@ -451,7 +430,7 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
         barrier: config.barrier,
         change_feed: Mutex::new(ChangeFeed {
             change_seq: initial_seq,
-            events: Vec::new(),
+            events: VecDeque::new(),
         }),
         change_cond: Condvar::new(),
         shutdown: AtomicBool::new(false),
@@ -592,10 +571,17 @@ fn handle_control_route(
             state.transport.set_connected(false);
             let _ = respond_json(request, 200, &json!({ "connected": false }), cors_origin);
         }
+        (Method::Post, "/control/disconnect-after-apply") => {
+            state.transport.disconnect_after_next_apply();
+            let _ = respond_json(request, 200, &json!({ "armed": true }), cors_origin);
+        }
         (Method::Post, "/control/reconnect") => {
-            if !state.transport.is_caller_verified()
-                && let Err(err) = state.transport.verify_caller_identity()
-            {
+            let verification = if state.transport.is_caller_verified() {
+                Ok(())
+            } else {
+                state.transport.verify_caller_identity()
+            };
+            if let Err(err) = verification {
                 let _ = respond_json(
                     request,
                     403,
@@ -610,7 +596,7 @@ fn handle_control_route(
         (Method::Post, "/control/sync") => {
             respond_sync_result(request, state.sync_cycle(), cors_origin);
         }
-        (Method::Post, "/control/send-next") => {
+        (Method::Post, "/control/send-next" | "/control/pull") => {
             let res = state
                 .core
                 .lock()
@@ -618,27 +604,13 @@ fn handle_control_route(
                     detail: "core lock poisoned".to_owned(),
                 })
                 .and_then(|mut core| {
-                    send_next(&mut core, &state.transport)?;
-                    state.status_payload(&core)
-                });
-            respond_sync_result(request, res, cors_origin);
-        }
-        (Method::Post, "/control/pull") => {
-            let res = state
-                .core
-                .lock()
-                .map_err(|_| SyncError::CorruptState {
-                    detail: "core lock poisoned".to_owned(),
-                })
-                .and_then(|mut core| {
-                    pull(&mut core, &state.transport)?;
-                    let tables: Vec<String> = core
-                        .catalog()
-                        .tables
-                        .iter()
-                        .map(|t| t.name.clone())
-                        .collect();
-                    state.record_change(core.change_seq(), tables);
+                    let result = if path == "/control/send-next" {
+                        send_next(&mut core, &state.transport)
+                    } else {
+                        pull(&mut core, &state.transport)
+                    };
+                    state.publish_core_changes(&core);
+                    result?;
                     state.status_payload(&core)
                 });
             respond_sync_result(request, res, cors_origin);
@@ -789,12 +761,6 @@ fn handle_page_operation(
         }
     };
     let op_id = parsed.operation_id.clone();
-    let tables_touched: Vec<String> = {
-        let mut set: Vec<String> = parsed.changes.iter().map(|c| c.table.clone()).collect();
-        set.sort();
-        set.dedup();
-        set
-    };
     let submit_result = state
         .core
         .lock()
@@ -811,12 +777,13 @@ fn handle_page_operation(
                 workspace_id: ws_id,
                 changes: parsed.changes,
             };
-            core.submit(op)
+            let receipt = core.submit(op)?;
+            state.publish_core_changes(&core);
+            Ok(receipt)
         });
 
     match submit_result {
         Ok(receipt) => {
-            state.record_change(receipt.change_seq, tables_touched);
             if let Some(barrier) = &state.barrier {
                 barrier.trigger_if(BarrierPoint::AfterLocalCommit);
             }
@@ -1068,9 +1035,7 @@ fn resolve_cors_origin(
     };
     let normalized =
         validate_loopback_origin(&raw_origin).map_err(|_| "origin must be a loopback URL")?;
-    if let Some(expected) = allowed_origin
-        && normalized != expected
-    {
+    if allowed_origin.is_some_and(|expected| normalized != expected) {
         return Err("origin does not match configured loopback origin");
     }
     Ok(Some(normalized))

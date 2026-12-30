@@ -117,11 +117,13 @@ export type TestHost = {
   readonly workspaceId: string;
   readonly personId: string;
   disconnect: () => Promise<void>;
+  disconnectAfterApply: () => Promise<void>;
   reconnect: () => Promise<void>;
   kill: () => Promise<void>;
   restart: () => Promise<void>;
   dispose: () => Promise<void>;
   sync: () => Promise<SyncHostStatusResponse>;
+  sendNext: () => Promise<SyncHostStatusResponse>;
   pull: () => Promise<SyncHostStatusResponse>;
   status: () => Promise<SyncHostStatusResponse>;
   operations: () => Promise<readonly SyncOperationRecord[]>;

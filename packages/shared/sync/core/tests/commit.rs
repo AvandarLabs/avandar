@@ -1924,3 +1924,36 @@ fn catalog_rejects_submitted_at_on_non_timestamp_column() {
         ColumnDefault::SubmittedAt
     );
 }
+
+#[test]
+fn change_events_are_bounded_and_noop_pull_emits_no_event() {
+    let dir = TempDir::new().expect("tempdir");
+    let mut core =
+        Core::open(&dir.path().join("workspace.sqlite"), fixture_catalog()).expect("open core");
+    core.submit(insert_note_op(INSERT_ID, NOTE_ID, "first"))
+        .expect("insert note");
+    for index in 0..300 {
+        let op_id = Uuid::new_v4().to_string();
+        core.submit(edit_note_op(&op_id, NOTE_ID, &format!("edit {index}")))
+            .expect("edit note");
+    }
+    let events = core.changes_since(0);
+    assert!(events.len() <= 256, "retained {} events", events.len());
+    assert_eq!(
+        events.last().map(|event| event.seq),
+        Some(core.change_seq())
+    );
+
+    let snapshot = pull_response_bytes(&[server_record_row()], &[], &[], true);
+    let transport = RecordingTransport::new(vec![Ok(snapshot.clone()), Ok(snapshot)]);
+    let seq_before_first_pull = core.change_seq();
+    pull(&mut core, &transport).expect("install initial snapshot with waiting overlays");
+    assert_eq!(
+        core.changes_since(seq_before_first_pull)[0].tables,
+        ["records"]
+    );
+    let seq_before = core.change_seq();
+    pull(&mut core, &transport).expect("install identical snapshot with waiting overlays");
+    assert_eq!(core.change_seq(), seq_before);
+    assert!(core.changes_since(seq_before).is_empty());
+}

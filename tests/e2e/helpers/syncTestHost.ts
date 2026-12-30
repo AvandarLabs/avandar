@@ -136,7 +136,7 @@ function _sendControlRequest<T>(options: {
 
 function _createHostConnectionMethods(
   state: MutableHostState,
-): Pick<TestHost, "disconnect" | "reconnect"> {
+): Pick<TestHost, "disconnect" | "disconnectAfterApply" | "reconnect"> {
   return {
     disconnect: async () => {
       await _sendControlRequest({
@@ -146,6 +146,14 @@ function _createHostConnectionMethods(
         body: {},
       });
       state.isDisconnected = true;
+    },
+    disconnectAfterApply: async () => {
+      await _sendControlRequest({
+        state,
+        method: "POST",
+        path: "/control/disconnect-after-apply",
+        body: {},
+      });
     },
     reconnect: async () => {
       await _sendControlRequest({
@@ -161,13 +169,21 @@ function _createHostConnectionMethods(
 
 function _createHostControlMethods(
   state: Readonly<MutableHostState>,
-): Pick<TestHost, "sync" | "pull" | "status" | "operations"> {
+): Pick<TestHost, "sync" | "sendNext" | "pull" | "status" | "operations"> {
   return {
     sync: () => {
       return _sendControlRequest({
         state,
         method: "POST",
         path: "/control/sync",
+        body: {},
+      });
+    },
+    sendNext: () => {
+      return _sendControlRequest({
+        state,
+        method: "POST",
+        path: "/control/send-next",
         body: {},
       });
     },

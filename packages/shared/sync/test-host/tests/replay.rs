@@ -364,8 +364,9 @@ fn repo_root() -> PathBuf {
 }
 
 fn discover_local_db_url() -> String {
-    if let Ok(env_url) = std::env::var("SUPABASE_POSTGRES_URL")
-        && !env_url.trim().is_empty()
+    if let Some(env_url) = std::env::var("SUPABASE_POSTGRES_URL")
+        .ok()
+        .filter(|url| !url.trim().is_empty())
     {
         assert_loopback_postgres_url(&env_url);
         return env_url;
@@ -1910,4 +1911,107 @@ fn waiting_inserts_preserve_timestamps_and_paging_across_pull_and_restart() {
 
     assert_waiting_comment_paging(&restarted, first_id, second_id, &ts1, &ts2);
     restarted.shutdown();
+}
+
+fn get_changes(host: &SpawnedHost, since: u64) -> Value {
+    let (status, body) = http_json(
+        host.port,
+        "GET",
+        &format!("/changes?since={since}"),
+        &[("X-Sync-Host-Token", &host.page_token)],
+        None,
+    );
+    assert_eq!(status, 200, "read change feed: {body}");
+    body
+}
+
+fn submit_comment(host: &SpawnedHost, fixture: &LocalDbFixture, individual_id: Uuid) -> Uuid {
+    let comment_id = Uuid::new_v4();
+    let (status, body) = host.page_request(&comment_insert_operation(
+        fixture.workspace_id,
+        individual_id,
+        Uuid::new_v4(),
+        comment_id,
+        "queued comment",
+    ));
+    assert_eq!(status, 200, "submit comment: {body}");
+    comment_id
+}
+
+#[test]
+fn refusal_publishes_change_event_on_send_next_and_when_later_send_or_pull_fails() {
+    let fixture = LocalDbFixture::create();
+    for (scenario, control_path, queue_second) in [
+        ("direct send", "/control/send-next", false),
+        ("failed next send", "/control/sync", true),
+        ("failed pull", "/control/sync", false),
+    ] {
+        let dir = TempDir::new().expect("tempdir");
+        let host = SpawnedHost::spawn(&HostSpawnSpec {
+            db_url: &fixture.db_url,
+            db_path: &dir.path().join("refusal.sqlite"),
+            workspace_id: fixture.workspace_id,
+            person_id: fixture.author_id,
+            page_token: &format!("page-{}", Uuid::new_v4().simple()),
+            control_token: &format!("ctrl-{}", Uuid::new_v4().simple()),
+            port: 0,
+            dispatch_log: &dir.path().join("dispatch.jsonl"),
+            barrier: None,
+            start_disconnected: false,
+        });
+
+        submit_comment(&host, &fixture, Uuid::new_v4());
+        let surviving_id =
+            queue_second.then(|| submit_comment(&host, &fixture, fixture.individual_id));
+        let since = get_changes(&host, 0)["changeSeq"]
+            .as_u64()
+            .expect("submit sequence");
+        if control_path == "/control/sync" {
+            assert_eq!(
+                host.control_post("/control/disconnect-after-apply"),
+                (200, json!({ "armed": true }))
+            );
+        }
+        let (status, response) = host.control_post(control_path);
+        if control_path == "/control/send-next" {
+            assert_eq!(status, 200, "{scenario}: {response}");
+            assert_eq!(response["status"]["refusedCount"], 1);
+        } else {
+            assert_eq!(status, 503, "{scenario}: {response}");
+            assert_eq!(response["code"], "upstream_disconnected");
+        }
+
+        let changes = get_changes(&host, since);
+        assert!(
+            changes["events"]
+                .as_array()
+                .expect("change events")
+                .iter()
+                .any(|event| {
+                    event["seq"].as_u64().is_some_and(|seq| seq > since)
+                        && event["tables"]
+                            .as_array()
+                            .is_some_and(|tables| tables.contains(&json!("comments")))
+                }),
+            "{scenario}: refusal must publish a comments change after sequence {since}: {changes}"
+        );
+
+        let (status, rows) = host.page_request(&json!({ "table": "comments" }));
+        assert_eq!(status, 200, "{scenario}: {rows}");
+        let comment_ids: Vec<_> = rows
+            .as_array()
+            .expect("local rows")
+            .iter()
+            .map(|row| row["id"].clone())
+            .collect();
+        assert_eq!(
+            comment_ids,
+            surviving_id
+                .map(|id| json!(id))
+                .into_iter()
+                .collect::<Vec<_>>(),
+            "{scenario}"
+        );
+        host.shutdown();
+    }
 }

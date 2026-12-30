@@ -1,7 +1,7 @@
 //! Catalog-driven local `SQLite` store and atomic operation persistence.
 
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -16,6 +16,8 @@ use crate::ports::{DeliveryError, Host, HostStatus};
 
 /// JSON object representing a single typed table row.
 pub type Row = Map<String, Value>;
+
+const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
 
 const RESERVED_TABLES: &[&str] = &[
     "operations",
@@ -694,7 +696,7 @@ pub struct Core {
     conn: Connection,
     catalog: Catalog,
     change_seq: u64,
-    events: Vec<ChangeEvent>,
+    events: VecDeque<ChangeEvent>,
 }
 
 impl Core {
@@ -725,7 +727,7 @@ impl Core {
             conn,
             catalog,
             change_seq,
-            events: Vec::new(),
+            events: VecDeque::new(),
         })
     }
 
@@ -821,7 +823,7 @@ impl Core {
         tx.commit()?;
 
         self.change_seq = change_seq;
-        self.events.push(ChangeEvent {
+        self.push_event(ChangeEvent {
             seq: change_seq,
             tables: affected_tables.into_iter().collect(),
         });
@@ -952,7 +954,14 @@ impl Core {
         self.change_seq
     }
 
-    /// Returns recorded local change events strictly after `seq`.
+    fn push_event(&mut self, event: ChangeEvent) {
+        if self.events.len() >= MAX_RETAINED_CHANGE_EVENTS {
+            self.events.pop_front();
+        }
+        self.events.push_back(event);
+    }
+
+    /// Returns retained local change events strictly after `seq`.
     #[must_use]
     pub fn changes_since(&self, seq: u64) -> Vec<ChangeEvent> {
         self.events
@@ -1176,7 +1185,7 @@ impl Core {
 
         self.change_seq = change_seq;
         if !affected_tables.is_empty() {
-            self.events.push(ChangeEvent {
+            self.push_event(ChangeEvent {
                 seq: change_seq,
                 tables: affected_tables.into_iter().collect(),
             });
@@ -1230,6 +1239,13 @@ impl Core {
             });
         }
 
+        let before_rows = self
+            .catalog
+            .tables
+            .iter()
+            .map(|table| load_all_rows_by_pk(&tx, table))
+            .collect::<Result<Vec<_>, _>>()?;
+
         for seq in retire_accepted_seqs {
             tx.execute(
                 "DELETE FROM operations WHERE seq = ?1 AND state = 'accepted'",
@@ -1239,7 +1255,6 @@ impl Core {
 
         tx.execute("DELETE FROM base_rows", [])?;
 
-        let mut changed_tables = Vec::with_capacity(self.catalog.tables.len());
         for table_spec in &self.catalog.tables {
             tx.execute(&format!("DELETE FROM \"{}\"", table_spec.name), [])?;
             let rows = validated_tables.get(&table_spec.name).ok_or_else(|| {
@@ -1250,7 +1265,6 @@ impl Core {
             for row in rows {
                 insert_full_row(&tx, table_spec, row)?;
             }
-            changed_tables.push(table_spec.name.clone());
         }
 
         let overlay_ops = load_overlay_operations(&tx)?;
@@ -1276,16 +1290,29 @@ impl Core {
             }
         }
 
+        let mut changed_tables = Vec::new();
+        for (table, before) in self.catalog.tables.iter().zip(before_rows) {
+            if load_all_rows_by_pk(&tx, table)? != before {
+                changed_tables.push(table.name.clone());
+            }
+        }
+
         tx.execute("UPDATE state SET last_pull_complete = 1 WHERE id = 1", [])?;
-        let change_seq = bump_state_change_seq(&tx)?;
+        let event = if changed_tables.is_empty() {
+            None
+        } else {
+            changed_tables.sort();
+            Some(ChangeEvent {
+                seq: bump_state_change_seq(&tx)?,
+                tables: changed_tables,
+            })
+        };
         tx.commit()?;
 
-        changed_tables.sort();
-        self.change_seq = change_seq;
-        self.events.push(ChangeEvent {
-            seq: change_seq,
-            tables: changed_tables,
-        });
+        if let Some(event) = event {
+            self.change_seq = event.seq;
+            self.push_event(event);
+        }
         Ok(())
     }
 }
@@ -2319,6 +2346,25 @@ fn encode_filter_value(
     }
     let normalized = validate_and_normalize_value(table_name, col, value)?;
     encode_sql_value(col, &normalized)
+}
+
+fn load_all_rows_by_pk(
+    tx: &Transaction<'_>,
+    table_spec: &TableSpec,
+) -> Result<Vec<Row>, SyncError> {
+    let sql = format!(
+        "SELECT {} FROM \"{}\" ORDER BY \"{}\" ASC",
+        quoted_column_list(table_spec),
+        table_spec.name,
+        table_spec.primary_key
+    );
+    let mut stmt = tx.prepare(&sql)?;
+    let mut raw_rows = stmt.query([])?;
+    let mut rows = Vec::new();
+    while let Some(raw) = raw_rows.next()? {
+        rows.push(decode_sql_row(table_spec, raw)?);
+    }
+    Ok(rows)
 }
 
 fn load_row_by_pk(
