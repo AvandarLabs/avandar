@@ -35,7 +35,7 @@ function _mapResponse() {
       tool_calls: [
         {
           function: {
-            name: "addDataPageBlock",
+            name: "addDashboardBlock",
             arguments: JSON.stringify({ kind: "Map", mapId: ORIGINS_MAP_ID }),
           },
         },

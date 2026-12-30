@@ -23,6 +23,10 @@ type Edit = { start: number; end: number; text: string };
 /** Written by the database's own tool, so every name in it is a value. */
 const DATABASE_TYPES_PATH = "shared/types/database.types.ts";
 
+/** In text here, the assistant reads the name of the tool, so it stays. */
+const SERVER_CHAT_PATH = "supabase/functions/chat/PostChatMessages/";
+const SERVER_CHAT_TOOL_REGEX = /(?<!(?<!\\)[\w$])addDashboardBlock(?![\w$])/gu;
+
 /** An escape such as `\n` or `\b` is not part of the name after it. */
 function _renameBetweenEscapes(
   options: Readonly<{ text: string; rename: (part: string) => string }>,
@@ -94,11 +98,16 @@ function _recordEdit(
     start: number;
     end: number;
     rename: (text: string) => string;
+    isText?: boolean;
   }>,
 ): void {
-  const { ctx, end, rename, start } = options;
+  const { ctx, end, isText, rename, start } = options;
   const before = ctx.source.slice(start, end);
-  const text = rename(before);
+  const text =
+    isText && ctx.fileName.startsWith(SERVER_CHAT_PATH)
+      ? rename(before.replace(SERVER_CHAT_TOOL_REGEX, "\u0001"))
+          .replaceAll("\u0001", "addDashboardBlock")
+      : rename(before);
   if (text !== before) {
     ctx.edits.push({ start, end, text });
   }
@@ -169,6 +178,7 @@ function _visitLeafNode(
         ctx,
         start: node.getStart(ctx.file) + 1,
         end: node.getEnd() - 1,
+        isText: true,
         rename: (text) => {
           return isPath
             ? renamePath(text)
@@ -204,6 +214,7 @@ function _visitNode(
       ctx,
       start: node.getStart(ctx.file),
       end: node.getEnd(),
+      isText: true,
       rename: (text) => {
         return _renameString({ text, whole: template.getText(ctx.file) });
       },
@@ -242,7 +253,7 @@ export function renameTypeScript(fileName: string, source: string): string {
       return start >= node.pos && start < node.end;
     });
     if (!isOnScreen) {
-      _recordEdit({ ctx, start, end, rename: renameComment });
+      _recordEdit({ ctx, start, end, isText: true, rename: renameComment });
     }
   });
   return ctx.edits

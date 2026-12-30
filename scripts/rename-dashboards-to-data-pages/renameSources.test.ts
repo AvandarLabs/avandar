@@ -74,6 +74,46 @@ describe("renameTypeScript", () => {
         'const PLACEHOLDER = "<dashboard-mention>";',
       ].join("\n"),
     );
+
+    const serverChatPath = "supabase/functions/chat/PostChatMessages/a.ts";
+    const toolText = [
+      'const tool = { name: "addDashboardBlock" };',
+      "const rules = `answer with \\`addDashboardBlock\\``;",
+      'const isOther = call?.function?.name !== "addDashboardBlock";',
+      "const list = `${a} addDashboardBlock ${b} addDashboardBlock ${c}`;",
+      String.raw`const lines = "Tools:\naddDashboardBlock";`,
+      "/** Parses an addDashboardBlock call: `addDashboardBlock({ kind })`. */",
+      'const tags = "add_dashboard_block <dashboard_card> <dashboard_maps>";',
+    ].join("\n");
+    expect(renameTypeScript(serverChatPath, toolText)).toBe(toolText);
+
+    const appCode = [
+      "const dashboardBlockRules = rules;",
+      "host.addDashboardBlock({ dashboard: params.dashboard });",
+      "const hostStub = { addDashboardBlock: async (request) => request };",
+    ].join("\n");
+    const renamedAppCode = [
+      "const dataPageBlockRules = rules;",
+      "host.addDataPageBlock({ dataPage: params.dashboard });",
+      "const hostStub = { addDataPageBlock: async (request) => request };",
+    ].join("\n");
+    expect(renameTypeScript(serverChatPath, appCode)).toBe(renamedAppCode);
+    expect(renameTypeScript("example.ts", appCode)).toBe(renamedAppCode);
+
+    expect(
+      renameTypeScript(
+        "example.ts",
+        [
+          'type Add = DataAgentHost["addDashboardBlock"];',
+          'const methods = ["addDashboardBlock"];',
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        'type Add = DataAgentHost["addDataPageBlock"];',
+        'const methods = ["addDataPageBlock"];',
+      ].join("\n"),
+    );
   });
 
   it("keeps the tool's argument in a call that is written out", () => {

@@ -33,7 +33,7 @@ export type ParsedAttempt = {
 const MALFORMED_MAP_KIND_PATTERN = /["']?kind["']?\s*:\s*["']\s*map\s*["']/i;
 
 function _isMapBlockToolCall(call: OpenRouterToolCall | undefined): boolean {
-  if (call?.function?.name !== "addDataPageBlock") {
+  if (call?.function?.name !== "addDashboardBlock") {
     return false;
   }
   const rawArgs = call.function.arguments ?? "";
@@ -134,7 +134,7 @@ function _parseFallbackSqlAndBlock(options: ParseFallbackSqlAndBlockOptions): {
   }
   const blockArgs = _findToolCallArgs({
     calls: options.calls,
-    name: "addDataPageBlock",
+    name: "addDashboardBlock",
   });
   const dataPageBlock =
     blockArgs !== undefined

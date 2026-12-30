@@ -97,7 +97,7 @@ function _buildDataPageToolDefinition(supportsDataPageMaps: boolean) {
   return {
     type: "function",
     function: {
-      name: "addDataPageBlock",
+      name: "addDashboardBlock",
       description:
         "Append a new dashboard block (P-block) to the page the user is editing. Set `kind` and the fields for that block type.",
       parameters: {

@@ -1,7 +1,7 @@
 import { DataPageBlockFields } from "$/agent/dataPageBlocks/DataPageBlockFields.ts";
 import type { ChatGeneratedDataPageBlock } from "$/types/chat.types.ts";
 
-/** Parses and bounds an addDataPageBlock tool call. */
+/** Parses and bounds an addDashboardBlock tool call. */
 export function parseDataPageBlock(
   options: Readonly<{
     argsJson: string | undefined;

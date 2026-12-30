@@ -97,7 +97,7 @@ const AVAILABLE_MAPS: DataPageMapContext = {
 function _mapCall(mapId?: string): ToolCallStub {
   return {
     function: {
-      name: "addDataPageBlock",
+      name: "addDashboardBlock",
       arguments: JSON.stringify(
         mapId === undefined ? { kind: "Map" } : { kind: "Map", mapId },
       ),
@@ -180,7 +180,7 @@ describe("runChatTurn hosted dashboard maps", () => {
     const turn = await _runTurn({ dataPageMaps: AVAILABLE_MAPS });
     const captured = _getCapturedRequest();
     const dataPageTool = captured.tools.find(
-      propEq("function.name", "addDataPageBlock"),
+      propEq("function.name", "addDashboardBlock"),
     );
 
     expect(
@@ -222,7 +222,7 @@ describe("runChatTurn hosted dashboard maps", () => {
     await _runTurn({});
     const captured = _getCapturedRequest();
     const dataPageTool = captured.tools.find(
-      propEq("function.name", "addDataPageBlock"),
+      propEq("function.name", "addDashboardBlock"),
     );
 
     expect(captured.system).not.toContain("SAVED MAPS DATA");

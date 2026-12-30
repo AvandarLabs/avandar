@@ -8,7 +8,7 @@ import {
 } from "$/agent/dataPageBlocks/DataPageBlockFields.ts";
 
 describe("makeChatToolConfigFromOptions", () => {
-  it("always advertises clarify, generateSql, and addDataPageBlock in that order", () => {
+  it("always advertises clarify, generateSql, and addDashboardBlock in that order", () => {
     const config = makeChatToolConfigFromOptions({
       clarificationCapReached: false,
     });
@@ -16,7 +16,7 @@ describe("makeChatToolConfigFromOptions", () => {
     expect(tools.map(prop("function.name"))).toEqual([
       "clarify",
       "generateSql",
-      "addDataPageBlock",
+      "addDashboardBlock",
     ]);
   });
 
@@ -149,7 +149,7 @@ describe("makeChatToolConfigFromOptions", () => {
     const generateSql = tools.find((tool) => {
       return tool.function.name === "generateSql";
     });
-    const dataPage = tools.find(propEq("function.name", "addDataPageBlock"));
+    const dataPage = tools.find(propEq("function.name", "addDashboardBlock"));
     expect(
       generateSql?.function.parameters.properties.sql?.description,
     ).toContain("aliases");
@@ -221,7 +221,7 @@ describe("makeChatToolConfigFromOptions", () => {
     expect(attributeSchema?.required).not.toContain("bucketColumnId");
   });
 
-  it("omits Map and mapId from addDataPageBlock for legacy requests", () => {
+  it("omits Map and mapId from addDashboardBlock for legacy requests", () => {
     const config = makeChatToolConfigFromOptions({
       clarificationCapReached: false,
     });
@@ -236,7 +236,7 @@ describe("makeChatToolConfigFromOptions", () => {
         };
       };
     }>;
-    const dataPage = tools.find(propEq("function.name", "addDataPageBlock"));
+    const dataPage = tools.find(propEq("function.name", "addDashboardBlock"));
 
     expect(dataPage?.function.parameters.properties.kind?.enum).toEqual(
       DATA_PAGE_BLOCK_KINDS_V6,
@@ -261,12 +261,12 @@ describe("makeChatToolConfigFromOptions", () => {
         };
       };
     }>;
-    const dataPage = tools.find(propEq("function.name", "addDataPageBlock"));
+    const dataPage = tools.find(propEq("function.name", "addDashboardBlock"));
 
     expect(tools.map(prop("function.name"))).toEqual([
       "clarify",
       "generateSql",
-      "addDataPageBlock",
+      "addDashboardBlock",
     ]);
     expect(dataPage?.function.parameters.properties.kind?.enum).toEqual(
       DATA_PAGE_BLOCK_KINDS,

@@ -95,7 +95,7 @@ const AVAILABLE_MAPS: DataPageMapContext = {
 function _mapCall(mapId?: string): ToolCallStub {
   return {
     function: {
-      name: "addDataPageBlock",
+      name: "addDashboardBlock",
       arguments: JSON.stringify(
         mapId === undefined ? { kind: "Map" } : { kind: "Map", mapId },
       ),

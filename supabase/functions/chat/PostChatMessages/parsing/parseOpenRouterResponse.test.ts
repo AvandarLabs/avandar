@@ -76,7 +76,7 @@ describe("parseOpenRouterResponse", () => {
         tool_calls: [
           {
             function: {
-              name: "addDataPageBlock",
+              name: "addDashboardBlock",
               arguments: JSON.stringify({
                 kind: "DataViz",
                 prompt: "Cases over time",
@@ -277,7 +277,7 @@ describe("parseOpenRouterResponse", () => {
         tool_calls: [
           {
             function: {
-              name: "addDataPageBlock",
+              name: "addDashboardBlock",
               arguments: JSON.stringify({
                 kind: "Map",
                 mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa",
@@ -306,7 +306,7 @@ describe("parseOpenRouterResponse", () => {
         tool_calls: [
           {
             function: {
-              name: "addDataPageBlock",
+              name: "addDashboardBlock",
               arguments: JSON.stringify({ kind: "Map", mapId }),
             },
           },
@@ -340,7 +340,7 @@ describe("parseOpenRouterResponse", () => {
     });
     const mapCall = (kind: string) => {
       return toolCall({
-        name: "addDataPageBlock",
+        name: "addDashboardBlock",
         rawArgs: JSON.stringify({ kind, mapId }),
       });
     };
@@ -352,7 +352,7 @@ describe("parseOpenRouterResponse", () => {
       {
         calls: [
           toolCall({
-            name: "addDataPageBlock",
+            name: "addDashboardBlock",
             rawArgs: '{"kind": " Map ", "mapId": ',
           }),
         ],
