@@ -6,7 +6,7 @@ import { act, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { TranscriptTestHarness as Transcript } from "@/components/ChatPanel/ChatThread/__tests__/TranscriptTestHarness";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
-import { makeLikesFromThreadMessages } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers";
+import { makeLikesFromThreadMessages } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers/threadMessageHelpers";
 import { render, screen } from "@/test-utils";
 import type { StoredPendingClarification } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type {

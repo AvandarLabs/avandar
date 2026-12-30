@@ -12,8 +12,8 @@ import {
   resolveModeAndLogTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnPreflight";
 import {
-  buildPluginAiToolsGetter,
   captureTurnSnapshot,
+  makePluginAiToolsGetterFromActivePluginsRef,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapterHelpers";
 import {
   PendingHostedConsent,
@@ -95,7 +95,8 @@ export type CreateChatModelAdapterOptions = {
 
 /**
  * Mutable runtime refs captured at the start of one turn, and the turn's way
- * to report what it is doing.
+ * to report what it is doing. `captureTurnSnapshot` builds it.
+ * `createChatModelAdapter` reads one turn's refs and progress reporter.
  */
 export type TurnContextSnapshot = {
   generation: number;
@@ -279,10 +280,9 @@ function _finalizeTurnResult(
 ): ChatModelRunResult {
   const { snapshot, result } = params;
   const finished = snapshot.finishIfCurrent(result);
-  if (!snapshot.isTurnAbandoned() && snapshot.didShowQuestionCard()) {
-    return QuestionCardReplyMessage.markIfBlank(finished);
-  }
-  return finished;
+  return !snapshot.isTurnAbandoned() && snapshot.didShowQuestionCard()
+    ? QuestionCardReplyMessage.markIfBlank(finished)
+    : finished;
 }
 
 async function _executeChatModelTurn(
@@ -347,7 +347,9 @@ async function _runChatModelTurn(
 export function createChatModelAdapter(
   options: Readonly<CreateChatModelAdapterOptions>,
 ): ChatModelAdapter {
-  const getPluginAiTools = buildPluginAiToolsGetter(options.activePluginsRef);
+  const getPluginAiTools = makePluginAiToolsGetterFromActivePluginsRef(
+    options.activePluginsRef,
+  );
   const conversationScope = {};
   const fallbackPending = new Map<string, PendingHostedConsentEntry>();
   return {

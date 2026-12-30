@@ -230,7 +230,7 @@ msgstr "(tahajia inayokubalika)"
 msgid "Delete comment?"
 msgstr "Ufute maoni?"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Looking at your datasets…"
 msgstr "Inaangalia seti zako za data…"
 
@@ -240,7 +240,7 @@ msgid "This query uses a function, {functionName}, that the query engine "
 msgstr "Hoja hii inatumia function, {functionName}, ambayo injini ya hoja "
 "haiungi mkono."
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Nothing matched. Trying another way…"
 msgstr "Hakuna kilicholingana. Inajaribu njia nyingine…"
 
@@ -1031,7 +1031,7 @@ msgstr "Safu {0} ni ya jumla pekee na haiwezi kuchorwa kama alama mahususi."
 msgid "When"
 msgstr "Lini"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Working on your case type…"
 msgstr "Inashughulikia aina yako ya kesi…"
 
@@ -1308,7 +1308,7 @@ msgstr "Acha zisizopangiwa"
 msgid "← Back"
 msgstr "← Nyuma"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Found a match in your data. Working on your answer…"
 msgstr "Imepata kinacholingana katika data yako. Inaandaa jibu lako…"
 
@@ -2205,7 +2205,7 @@ msgid "Delete {dictionaryName} and all of its entries and code lists?"
 msgstr "Ufute {dictionaryName} pamoja na maingizo na orodha zake zote za "
 "misimbo?"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Using your answer…"
 msgstr "Inatumia jibu lako…"
 
@@ -4577,7 +4577,7 @@ msgstr "Export dashboard hii kama PDF, au chora kwanza. Maelezo yanasaidia "
 msgid "Audience"
 msgstr "Hadhira"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Getting the results from your data…"
 msgstr "Inapata matokeo kutoka kwa data yako…"
 
@@ -4983,7 +4983,7 @@ msgstr "Hakuna mabadiliko"
 msgid "Measure"
 msgstr "Pima"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Getting the offline assistant ready…"
 msgstr "Inaandaa msaidizi wa nje ya mtandao…"
 
@@ -10030,7 +10030,7 @@ msgid "Either way, the code lists and descriptions are attached to "
 msgstr "Kwa vyovyote vile, orodha za misimbo na maelezo zimeambatishwa kwa "
 "{datasetName} kwa ajili ya marejeo."
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Getting this ready for your dashboard…"
 msgstr "Inaandaa hili kwa ajili ya dashibodi yako…"
 
@@ -10820,7 +10820,7 @@ msgstr "Plugins"
 msgid "does not contain"
 msgstr "haijumuishi"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Fixing the error…"
 msgstr "Inarekebisha hitilafu…"
 
@@ -10892,7 +10892,7 @@ msgstr "Zilizopangwa kwa tabaka"
 msgid "Share this {resourceLabel}"
 msgstr "Shiriki hii {resourceLabel}"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Working out how to answer…"
 msgstr "Inafikiria jinsi ya kujibu…"
 
@@ -11479,7 +11479,7 @@ msgstr "Latitudo lazima iwe kati ya -90 na 90."
 msgid "Neutral"
 msgstr "Yasiyoegemea upande wowote"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Checking the values in your data…"
 msgstr "Inakagua thamani katika data yako…"
 
@@ -12254,7 +12254,7 @@ msgstr "Dashibodi hii imechapishwa kwenye workspace yako. Ni watu uliowapa "
 msgid "Synced online"
 msgstr "Imesawazishwa mtandaoni"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Waiting for your OK…"
 msgstr "Inasubiri idhini yako…"
 
@@ -13014,7 +13014,7 @@ msgstr "Uvumilivu wa kurahisisha"
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "{0} na tabaka zake zitaondolewa. Hili haliwezi kutenduliwa."
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Using one of your plugins…"
 msgstr "Inatumia mojawapo ya plugin zako…"
 
@@ -14198,7 +14198,7 @@ msgstr "Seti ya data haikuweza kufutwa kikamilifu. Data yake huenda tayari "
 msgid "This map has no layers yet"
 msgstr "Ramani hii bado haina tabaka"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Looking through your data another way…"
 msgstr "Inatafuta katika data yako kwa njia nyingine…"
 
@@ -14999,7 +14999,7 @@ msgstr "Aina ya kesi"
 msgid "Loading preview..."
 msgstr "Inapakia onyesho la kukagua..."
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Working on your question…"
 msgstr "Inashughulikia swali lako…"
 
@@ -15069,7 +15069,7 @@ msgstr "data haijabadilika, daima ni ya sasa"
 msgid "Indexed by"
 msgstr "Iliorodheshwa na"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "That did not work. Trying another way…"
 msgstr "Hilo halikufanya kazi. Inajaribu njia nyingine…"
 

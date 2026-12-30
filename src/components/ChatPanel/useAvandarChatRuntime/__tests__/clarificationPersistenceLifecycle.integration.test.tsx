@@ -4,6 +4,7 @@
  * follow-ups, and mid-run session switches.
  */
 import { Model } from "@avandar/models";
+import { propEq } from "@avandar/utils";
 import { act, waitFor } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -74,16 +75,17 @@ const CLARIFICATION: ChatClarifyRequest = {
   turnNumber: 1,
 };
 
-function HarnessShell(
-  props: Readonly<{
-    sessionId: string;
-    onRuntime: (runtime: AssistantRuntime) => void;
-  }>,
-): ReactNode {
+function HarnessShell({
+  sessionId,
+  onRuntime,
+}: Readonly<{
+  sessionId: string;
+  onRuntime: (runtime: AssistantRuntime) => void;
+}>): ReactNode {
   const key = buildChatSessionRuntimeKey({
     workspaceId: WORKSPACE_ID,
     userId: USER_ID,
-    sessionId: props.sessionId,
+    sessionId,
   });
   return (
     <ChatPanelStateManager.Provider
@@ -96,7 +98,11 @@ function HarnessShell(
         contextTray: [],
       }}
     >
-      <SessionRuntimeInner key={key} {...props} />
+      <SessionRuntimeInner
+        key={key}
+        sessionId={sessionId}
+        onRuntime={onRuntime}
+      />
     </ChatPanelStateManager.Provider>
   );
 }
@@ -182,9 +188,7 @@ describe("clarification persistence and card ownership lifecycle", () => {
     const liveAssistant = harness
       .getRuntime()
       .thread.getState()
-      .messages.findLast((message) => {
-        return message.role === "assistant";
-      });
+      .messages.findLast(propEq("role", "assistant"));
     const stored = ChatThreadStore.readRecord({
       workspaceId: WORKSPACE_ID,
       userId: USER_ID,
@@ -227,9 +231,7 @@ describe("clarification persistence and card ownership lifecycle", () => {
     const assistantA = harness
       .getRuntime()
       .thread.getState()
-      .messages.findLast((message) => {
-        return message.role === "assistant";
-      });
+      .messages.findLast(propEq("role", "assistant"));
 
     await act(async () => {
       harness.getRuntime().thread.append({
@@ -246,9 +248,7 @@ describe("clarification persistence and card ownership lifecycle", () => {
 
     await waitFor(() => {
       const state = harness.getRuntime().thread.getState();
-      const assistants = state.messages.filter((message) => {
-        return message.role === "assistant";
-      });
+      const assistants = state.messages.filter(propEq("role", "assistant"));
       expect(assistants).toHaveLength(2);
       expect(state.isRunning).toBe(false);
     });
@@ -258,9 +258,9 @@ describe("clarification persistence and card ownership lifecycle", () => {
       userId: USER_ID,
       sessionId: "s1",
     });
-    const storedAssistants = stored.messages.filter((message) => {
-      return message.role === "assistant";
-    });
+    const storedAssistants = stored.messages.filter(
+      propEq("role", "assistant"),
+    );
     expect(storedAssistants).toHaveLength(2);
     expect(storedAssistants[1]?.status).toEqual({
       type: "incomplete",
@@ -327,9 +327,7 @@ describe("clarification persistence and card ownership lifecycle", () => {
         userId: USER_ID,
         sessionId: "s1",
       });
-      const assistants = stored.messages.filter((message) => {
-        return message.role === "assistant";
-      });
+      const assistants = stored.messages.filter(propEq("role", "assistant"));
       expect(assistants).toHaveLength(2);
     });
 
@@ -338,9 +336,9 @@ describe("clarification persistence and card ownership lifecycle", () => {
       userId: USER_ID,
       sessionId: "s1",
     });
-    const storedAssistants = storedAfterSwitch.messages.filter((message) => {
-      return message.role === "assistant";
-    });
+    const storedAssistants = storedAfterSwitch.messages.filter(
+      propEq("role", "assistant"),
+    );
     expect(storedAssistants[1]?.status).toEqual({
       type: "incomplete",
       reason: "cancelled",

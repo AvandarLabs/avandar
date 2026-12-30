@@ -3,13 +3,13 @@ import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvi
 
 /**
  * Kind of the selected session, or `data` while identity is missing or the
- * selected row is gone.
+ * selected row is gone. For example, choosing composer copy or the opening
+ * progress words for the selected session.
  */
-export function getSelectedChatSessionKind(
+export function getSelectedChatSessionKindFromSessions(
   sessions: ChatSessionActions | undefined,
 ): ChatSessionKind {
-  if (sessions === undefined) {
-    return "data";
-  }
-  return sessions.index.sessions[sessions.index.selectedId]?.kind ?? "data";
+  return sessions === undefined
+    ? "data"
+    : (sessions.index.sessions[sessions.index.selectedId]?.kind ?? "data");
 }

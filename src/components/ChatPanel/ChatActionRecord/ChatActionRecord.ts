@@ -1,3 +1,4 @@
+import { isString } from "@avandar/utils";
 import { match } from "ts-pattern";
 import { z } from "zod";
 import { getClarificationAnswerFromContent } from "$/utils/chat/clarificationAnswerFormat";
@@ -22,14 +23,10 @@ const ChatActionRecordSchema = z.discriminatedUnion("kind", [
  * What the user did in a message the chat draws as a dimmed record instead
  * of a bubble. The question and the answer can hold real values that a
  * hosted model knows only as placeholders, so this stays in the message's
- * metadata in the browser and never goes into its content.
+ * metadata in the browser and never goes into its content. For example,
+ * deciding whether a user message draws a dimmed record.
  */
 export type ChatActionRecordData = z.infer<typeof ChatActionRecordSchema>;
-
-type RecordedMessage = Readonly<{
-  metadata?: Readonly<{ custom?: Record<string, unknown> }>;
-  content: ReadonlyArray<{ type: string }>;
-}>;
 
 function _getRecordFromAnswerLine(
   text: string,
@@ -54,7 +51,11 @@ function _getRecordFromAnswerLine(
       };
 }
 
-/** Writes and reads the record of what the user did in a chat message. */
+/**
+ * Writes and reads the record of what the user did in a chat message. For
+ * example, storing an answer on a user message or reading that record while
+ * drawing the transcript.
+ */
 export const ChatActionRecord = {
   /** The message metadata that stores a record. */
   toMetadata: (
@@ -69,7 +70,10 @@ export const ChatActionRecord = {
    * in the message's text, reads as an answer with no question.
    */
   getFromMessage: (
-    message: RecordedMessage,
+    message: Readonly<{
+      metadata?: Readonly<{ custom?: Record<string, unknown> }>;
+      content: ReadonlyArray<{ type: string }>;
+    }>,
   ): ChatActionRecordData | undefined => {
     const custom = message.metadata?.custom;
     const rawRecord = custom?.actionRecord;
@@ -80,7 +84,7 @@ export const ChatActionRecord = {
       }
     }
     const label = custom?.clarificationPresetLabel;
-    return typeof label === "string"
+    return isString(label)
       ? {
           version: 1,
           kind: "clarification-answer",

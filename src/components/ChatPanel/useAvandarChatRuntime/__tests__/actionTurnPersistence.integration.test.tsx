@@ -18,9 +18,9 @@ import {
   ACTION_USER_ID as USER_ID,
   ACTION_WORKSPACE_ID as WORKSPACE_ID,
   ActionTurnLifecycleHarness as LifecycleHarnessInner,
-  seedSavedClarificationThread as _seedSavedClarificationThread,
   type ActionTurnHarnessHandle as HarnessHandle,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/ActionTurnLifecycleHarness";
+import { seedSavedClarificationThread as _seedSavedClarificationThread } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/ActionTurnLifecycleHelpers";
 import { render, screen, within } from "@/test-utils";
 import type { ChatModelAdapter, ChatModelRunResult } from "@assistant-ui/react";
 
@@ -101,7 +101,7 @@ describe("action turn immediate persistence and pagehide flush", () => {
     vi.clearAllMocks();
   });
 
-  it("persists a clarification-answer turn immediately on run start and keeps it retryable across reload", async () => {
+  it("stores a clarification-answer turn immediately on run start", async () => {
     _seedSavedClarificationThread();
     const deferred = Promise.withResolvers<ChatModelRunResult>();
     const harness = _mountHarness({
@@ -144,6 +144,35 @@ describe("action turn immediate persistence and pagehide flush", () => {
     });
     expect(JSON.stringify(immediateStored)).not.toContain("using-answer");
     expect(apiPostMock).not.toHaveBeenCalled();
+
+    deferred.resolve({ content: [{ type: "text", text: "Late" }] });
+    harness.unmount();
+  });
+
+  it("keeps an interrupted clarification-answer reply retryable after reload", async () => {
+    _seedSavedClarificationThread();
+    const deferred = Promise.withResolvers<ChatModelRunResult>();
+    const harness = _mountHarness({
+      run: async () => {
+        return deferred.promise;
+      },
+    });
+    const { runtime, dispatch } = harness.getHandle();
+    await waitFor(() => {
+      expect(runtime.thread.getState().messages).toHaveLength(2);
+    });
+
+    dispatch.setPendingClarification(undefined);
+    runtime.thread.append({
+      role: "user",
+      content: [{ type: "text", text: "[Clarification answer: North]" }],
+      metadata: ChatActionRecord.toMetadata({
+        version: 1,
+        kind: "clarification-answer",
+        question: QUESTION,
+        answer: { kind: "picked", text: "North" },
+      }),
+    });
 
     window.dispatchEvent(new Event("pagehide"));
     const afterPageHide = _readStoredRecord();

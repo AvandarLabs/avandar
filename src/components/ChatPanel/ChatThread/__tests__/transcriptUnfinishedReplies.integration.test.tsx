@@ -1,7 +1,7 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { TranscriptTestHarness as Transcript } from "@/components/ChatPanel/ChatThread/__tests__/TranscriptTestHarness";
-import { makeLikesFromThreadMessages } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers";
+import { makeLikesFromThreadMessages } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers/threadMessageHelpers";
 import { render, screen } from "@/test-utils";
 import type { StoredPendingClarification } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import type {
@@ -31,7 +31,7 @@ describe("unfinished replies serialized alongside a pending clarification", () =
       { ...PENDING_CLARIFICATION, assistantMessageId: "card-owner-id" },
     ],
   ])(
-    "keeps a failed reply visible after reset with a %s and strips status error text",
+    "keeps a failed reply visible after reset with a %s",
     async (_label, pendingClarification) => {
       let activeRuntime: AssistantRuntime | undefined;
       const adapter: ChatModelAdapter = {
@@ -75,16 +75,70 @@ describe("unfinished replies serialized alongside a pending clarification", () =
       const savedLikes = makeLikesFromThreadMessages(
         activeRuntime!.thread.getState().messages,
       );
-      const serialized = JSON.stringify(savedLikes);
-      expect(serialized).not.toContain("secret backend error");
-
-      const restored: ThreadMessageLike[] = JSON.parse(serialized);
+      const restored: ThreadMessageLike[] = JSON.parse(
+        JSON.stringify(savedLikes),
+      );
       await act(async () => {
         activeRuntime!.thread.reset(restored);
       });
 
       expect(await screen.findByText(FAILED_REPLY)).toBeVisible();
       expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    },
+  );
+
+  it.each([
+    ["legacy card without assistantMessageId", PENDING_CLARIFICATION],
+    [
+      "owned card with assistantMessageId",
+      { ...PENDING_CLARIFICATION, assistantMessageId: "card-owner-id" },
+    ],
+  ])(
+    "strips serialized status error text from a failed reply with a %s",
+    async (_label, pendingClarification) => {
+      let activeRuntime: AssistantRuntime | undefined;
+      const adapter: ChatModelAdapter = {
+        run: async () => {
+          throw new Error("secret backend error");
+        },
+      };
+      render(
+        <Transcript
+          adapter={adapter}
+          pendingClarification={pendingClarification}
+          onRuntime={(runtime) => {
+            activeRuntime = runtime;
+          }}
+        />,
+      );
+
+      await act(async () => {
+        activeRuntime!.thread.append({
+          role: "user",
+          content: [{ type: "text", text: "Retry this question" }],
+          startRun: false,
+        });
+      });
+
+      await waitFor(() => {
+        expect(activeRuntime!.thread.getState().messages).toHaveLength(1);
+      });
+
+      const parentId = activeRuntime!.thread.getState().messages[0]!.id;
+      await act(async () => {
+        await expect(
+          Promise.resolve(activeRuntime!.thread.startRun({ parentId })),
+        ).rejects.toThrow("secret backend error");
+      });
+
+      await waitFor(() => {
+        expect(activeRuntime!.thread.getState().isRunning).toBe(false);
+      });
+
+      const savedLikes = makeLikesFromThreadMessages(
+        activeRuntime!.thread.getState().messages,
+      );
+      expect(JSON.stringify(savedLikes)).not.toContain("secret backend error");
     },
   );
 

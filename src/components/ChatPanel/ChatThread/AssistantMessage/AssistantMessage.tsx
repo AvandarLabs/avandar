@@ -101,11 +101,8 @@ function useIsEmptyAbovePendingClarification(): boolean {
 }
 
 /**
- * Renders a single assistant turn in the thread. `EmptyReply` stands in
- * while it has no content, and `MessagePrimitive.Parts` draws the content
- * after that. A reply covered by the user's answer record, a blank trailing
- * reply waiting above a live clarification card, or a blank settled reply
- * that only opened a question card is left out. Selected by
+ * Draws one assistant turn, including a blank running or failed reply, and
+ * omits a reply the transcript already covers. Selected by
  * `ThreadPrimitive.Messages` for messages with the `assistant` role.
  */
 export function AssistantMessage(): React.ReactNode {

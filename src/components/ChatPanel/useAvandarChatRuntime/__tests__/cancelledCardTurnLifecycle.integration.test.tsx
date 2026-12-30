@@ -3,6 +3,7 @@
  * `incomplete` cancelled status and keeps the stopped reply visible with retry
  * live and after reload, while completed blank card replies stay hidden.
  */
+import { propEq } from "@avandar/utils";
 import { act, waitFor } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -82,16 +83,17 @@ const CLARIFICATION: ChatClarifyRequest = {
   turnNumber: 1,
 };
 
-function HarnessShell(
-  props: Readonly<{
-    sessionId: string;
-    onRuntime: (runtime: AssistantRuntime) => void;
-  }>,
-): ReactNode {
+function HarnessShell({
+  sessionId,
+  onRuntime,
+}: Readonly<{
+  sessionId: string;
+  onRuntime: (runtime: AssistantRuntime) => void;
+}>): ReactNode {
   const key = buildChatSessionRuntimeKey({
     workspaceId: WORKSPACE_ID,
     userId: USER_ID,
-    sessionId: props.sessionId,
+    sessionId,
   });
   return (
     <ChatPanelStateManager.Provider
@@ -104,7 +106,11 @@ function HarnessShell(
         contextTray: [],
       }}
     >
-      <SessionRuntimeInner key={key} {...props} />
+      <SessionRuntimeInner
+        key={key}
+        sessionId={sessionId}
+        onRuntime={onRuntime}
+      />
     </ChatPanelStateManager.Provider>
   );
 }
@@ -149,9 +155,7 @@ function _expectCancelledStoredCard(): void {
     userId: USER_ID,
     sessionId: "s1",
   });
-  const storedAssistant = stored.messages.findLast((message) => {
-    return message.role === "assistant";
-  });
+  const storedAssistant = stored.messages.findLast(propEq("role", "assistant"));
   expect(storedAssistant?.status).toEqual({
     type: "incomplete",
     reason: "cancelled",
@@ -268,9 +272,9 @@ describe("cancelled question-card turn lifecycle", () => {
         userId: USER_ID,
         sessionId: "s1",
       });
-      const storedAssistant = stored.messages.findLast((message) => {
-        return message.role === "assistant";
-      });
+      const storedAssistant = stored.messages.findLast(
+        propEq("role", "assistant"),
+      );
       expect(storedAssistant?.metadata?.custom?.askedOnCard).toBe(true);
       expect(stored.pendingClarification?.assistantMessageId).toBe(
         storedAssistant?.id,

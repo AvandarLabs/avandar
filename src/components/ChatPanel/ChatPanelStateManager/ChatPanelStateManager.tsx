@@ -2,19 +2,8 @@ import { MAX_ATTACHED_GADGETS } from "$/agent/mentions/AgentGadgetContext";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { createAppStateManager } from "@/lib/utils/state/createAppStateManager/createAppStateManager";
 import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
-import type {
-  ChatClarifyRequest,
-  ChatProposedCaseType,
-} from "$/types/chat.types";
-
-/**
- * Clarification carrying an optional audit log row id for telemetry and the
- * optional owning assistant message id for transcript rendering.
- */
-type PendingClarification = ChatClarifyRequest & {
-  auditId?: string;
-  assistantMessageId?: string;
-};
+import type { ChatProposedCaseType } from "$/types/chat.types";
+import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatClarify.types";
 
 type ChatPanelLayout = "docked" | "composer";
 
@@ -31,7 +20,7 @@ type ChatPanelState = {
    * answer. Set when the chat runtime sees `response.clarification`; cleared
    * once the user submits an answer.
    */
-  pendingClarification: PendingClarification | undefined;
+  pendingClarification: ChatClarifyRequestWithAudit | undefined;
   /**
    * The case type draft the Case Manager model most recently proposed, awaiting
    * the user's edits. Held here rather than in the transcript so the card stays
@@ -105,7 +94,7 @@ export const ChatPanelStateManager = createAppStateManager({
     },
     setPendingClarification: (
       state: Readonly<ChatPanelState>,
-      pendingClarification: PendingClarification | undefined,
+      pendingClarification: ChatClarifyRequestWithAudit | undefined,
     ) => {
       return { ...state, pendingClarification };
     },

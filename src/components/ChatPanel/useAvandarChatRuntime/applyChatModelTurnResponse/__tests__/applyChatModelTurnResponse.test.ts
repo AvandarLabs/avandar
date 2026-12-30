@@ -179,7 +179,7 @@ describe("applyChatModelTurnResponse", () => {
           isGenerationStale: () => {
             return false;
           },
-          copyRef: { current: {} as ChatRuntimeCopy },
+          copyRef: { current: {} },
           parseSqlRef: { current: vi.fn() },
           dashboardEditorStateRef: { current: {} },
           dataExplorerDispatch: {

@@ -14,13 +14,12 @@ function _getUnfinishedStatus(
   message: Readonly<ThreadMessageSource>,
 ): ThreadMessageLike["status"] {
   const { role, status } = message;
-  if (role !== "assistant" || !status || status.type === "complete") {
-    return undefined;
-  }
-  return {
-    type: "incomplete",
-    reason: status.type === "incomplete" ? status.reason : "cancelled",
-  };
+  return role === "assistant" && status !== undefined && status.type !== "complete"
+    ? {
+        type: "incomplete",
+        reason: status.type === "incomplete" ? status.reason : "cancelled",
+      }
+    : undefined;
 }
 
 /**

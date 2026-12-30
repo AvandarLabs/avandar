@@ -2,8 +2,9 @@ import { ChatTurnProgressStore } from "@/components/ChatPanel/ChatTurnProgress/C
 import type { ChatTurnStep } from "@/components/ChatPanel/ChatTurnProgress/ChatTurnStep.types";
 
 /**
- * One chat turn's way to say what it is doing. `createChatModelAdapter`
- * creates it and passes it down to the code that does the work.
+ * One chat turn's way to say what it is doing.
+ * `createOptionalTurnProgressReporter` creates it and passes it down to the
+ * code that does the work.
  */
 export type ChatTurnProgressReporter = {
   /** Shows the step whose work just started. */
@@ -19,7 +20,7 @@ export type ChatTurnProgressReporter = {
   finish: () => void;
 };
 
-function _resolveActiveStep(
+function _getActiveStep(
   options: Readonly<{
     isWaitingForUser: boolean;
     isLoadingOfflineAssistant: boolean;
@@ -28,11 +29,11 @@ function _resolveActiveStep(
 ): ChatTurnStep | undefined {
   if (options.isWaitingForUser) {
     return "waiting-for-user";
-  }
-  if (options.isLoadingOfflineAssistant) {
+  } else if (options.isLoadingOfflineAssistant) {
     return "loading-offline-assistant";
+  } else {
+    return options.currentStep;
   }
-  return options.currentStep;
 }
 
 function _syncProgressStep(
@@ -43,7 +44,7 @@ function _syncProgressStep(
     currentStep: ChatTurnStep | undefined;
   }>,
 ): void {
-  const step = _resolveActiveStep(options);
+  const step = _getActiveStep(options);
   if (step) {
     ChatTurnProgressStore.setStep({ messageId: options.messageId, step });
   } else {
@@ -51,22 +52,12 @@ function _syncProgressStep(
   }
 }
 
-function _createInitialReporterState(): {
-  currentStep: ChatTurnStep | undefined;
-  isWaitingForUser: boolean;
-  isLoadingOfflineAssistant: boolean;
-} {
-  return {
-    currentStep: undefined,
-    isWaitingForUser: false,
-    isLoadingOfflineAssistant: false,
-  };
-}
-
 /**
  * Creates the reporter for the turn that writes the reply `messageId`. It
  * ignores everything once the user left the turn or the turn finished, so a
  * late step cannot show in another chat or after a reply.
+ * `createOptionalTurnProgressReporter` calls this when the runtime supplied
+ * a reply message id.
  */
 export function createChatTurnProgressReporter(
   options: Readonly<{
@@ -76,7 +67,11 @@ export function createChatTurnProgressReporter(
   }>,
 ): ChatTurnProgressReporter {
   const { messageId, isAbandoned, signal } = options;
-  const state = _createInitialReporterState();
+  const state = {
+    currentStep: undefined as ChatTurnStep | undefined,
+    isWaitingForUser: false,
+    isLoadingOfflineAssistant: false,
+  };
   let isFinished = Boolean(signal?.aborted);
 
   const finish = (): void => {

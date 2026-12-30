@@ -9,7 +9,8 @@ type Props = {
 
 /**
  * What a reply with no content says: what Avandar is doing while the turn
- * runs, and that the reply failed once it ended.
+ * runs, and that the reply failed once it ended. `AssistantMessage` mounts
+ * this while the reply has no content.
  */
 export function EmptyReply({ isRunning }: Readonly<Props>): ReactNode {
   return (

@@ -2,7 +2,7 @@ import { matchLiteral } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useRef } from "react";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import { getSelectedChatSessionKind } from "@/components/ChatPanel/ChatSessionProvider/getSelectedChatSessionKind";
+import { getSelectedChatSessionKindFromSessions } from "@/components/ChatPanel/ChatSessionProvider/getSelectedChatSessionKindFromSessions";
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import { ChatContextTray } from "@/components/ChatPanel/ChatThread/ChatContextTray/ChatContextTray";
 import { ChatComposerEditor } from "@/components/ChatPanel/ChatThread/Composer/ChatComposerEditor/ChatComposerEditor";
@@ -101,7 +101,7 @@ export function Composer(): React.ReactNode {
   const composerInputRef = useRef<HTMLTextAreaElement>(null);
   const editorInputRef = useRef<HTMLElement | null>(null);
   const context = useChatPageContext();
-  const kind = getSelectedChatSessionKind(useChatSessions());
+  const kind = getSelectedChatSessionKindFromSessions(useChatSessions());
   const chatDisabled = !_isComposerEnabled({ app: context.app, kind });
   const isAgentComposer = _isAgentComposer(kind);
   useChatPanelComposerAutoFocus({

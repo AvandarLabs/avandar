@@ -111,34 +111,19 @@ function _buildDeps(options: {
   });
 }
 
-/** Seeds a saved clarification thread in ChatThreadStore for action tests. */
-export function seedSavedClarificationThread(): void {
-  ChatThreadStore.writeRecord({
-    workspaceId: ACTION_WORKSPACE_ID,
-    userId: ACTION_USER_ID,
-    sessionId: ACTION_SESSION_ID,
-    messages: [
-      {
-        id: "user-q1",
-        role: "user",
-        content: [{ type: "text", text: "How many cases?" }],
-      },
-      {
-        id: "assistant-card-1",
-        role: "assistant",
-        content: [{ type: "text", text: ACTION_QUESTION }],
-      },
-    ],
-    pendingClarification: ACTION_PENDING_CARD,
-  });
-}
+type ActionTurnHarnessRuntime = {
+  runtime: AssistantRuntime;
+  refs: ChatRuntimeRefs;
+  sessions: ChatSessionActions;
+  chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
+};
 
 function useActionTurnHarnessRuntime(
   options: Readonly<{
     adapter: ChatModelAdapter;
     sessionKind: ChatSessionKind;
   }>,
-) {
+): ActionTurnHarnessRuntime {
   const { adapter, sessionKind } = options;
   const chatPanelState = ChatPanelStateManager.useState();
   const chatPanelDispatch = ChatPanelStateManager.useDispatch();

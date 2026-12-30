@@ -313,7 +313,7 @@ describe("createChatModelAdapter question-card reply marking", () => {
     },
   );
 
-  it("rejects without marking askedOnCard when a turn throws after opening a question card", async () => {
+  it("rejects when a turn throws after opening a question card", async () => {
     OfflineModeStore.setOn(true);
     runOfflineDataAgentTurnMock.mockImplementation(
       async (turn: AgentTurnInput): Promise<ChatModelRunResult> => {

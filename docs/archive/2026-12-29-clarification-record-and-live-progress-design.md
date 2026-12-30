@@ -137,6 +137,8 @@ An assistant message is not drawn when all of these are true:
    `clarification-answer` record with a question, and the text equals that
    question, trimmed.
 
+A failed, stopped, or still-running reply is never hidden this way.
+
 On a reply marked as an offline answer, the status lines that older offline
 replies start with (`_(Writing query…)_`) are removed before step 3.
 
@@ -278,7 +280,7 @@ browser.
 | `ChatTurnProgressStore` | Holds the current step for each running reply | The reporter and `AssistantProgress` |
 | `createChatTurnProgressReporter` | One turn's way to report steps. Ignores a turn the user left | `createChatModelAdapter`, which passes it down the turn |
 | `createAgentStepListener` | Turns the agent's own events into steps. Pure | The data agent conversation, online and offline |
-| `getOpeningStep` | Picks the opening words. Pure | `AssistantProgress` |
+| `getOpeningStepFromMessages` | Picks the opening words. Pure | `AssistantProgressBody` |
 | `AssistantProgress` | Draws the dots and the words, with the half-second and 10-second rules | `AssistantMessage` |
 
 The reporter is optional everywhere below the adapter. A caller that passes

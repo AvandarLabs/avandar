@@ -227,7 +227,7 @@ msgstr "(accepted spelling)"
 msgid "Delete comment?"
 msgstr "Delete comment?"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Looking at your datasets…"
 msgstr "Looking at your datasets…"
 
@@ -237,7 +237,7 @@ msgid "This query uses a function, {functionName}, that the query engine "
 msgstr "This query uses a function, {functionName}, that the query engine "
 "doesn't support."
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Nothing matched. Trying another way…"
 msgstr "Nothing matched. Trying another way…"
 
@@ -1015,7 +1015,7 @@ msgstr "Layer {0} is aggregate-only and cannot be drawn as individual symbols."
 msgid "When"
 msgstr "When"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Working on your case type…"
 msgstr "Working on your case type…"
 
@@ -1289,7 +1289,7 @@ msgstr "Leave unmapped"
 msgid "← Back"
 msgstr "← Back"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Found a match in your data. Working on your answer…"
 msgstr "Found a match in your data. Working on your answer…"
 
@@ -2172,7 +2172,7 @@ msgstr "These datasets are listed in your workspace, but their source data "
 msgid "Delete {dictionaryName} and all of its entries and code lists?"
 msgstr "Delete {dictionaryName} and all of its entries and code lists?"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Using your answer…"
 msgstr "Using your answer…"
 
@@ -4509,7 +4509,7 @@ msgstr "Export this dashboard as a PDF, or sketch on it first. Annotations "
 msgid "Audience"
 msgstr "Audience"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Getting the results from your data…"
 msgstr "Getting the results from your data…"
 
@@ -4913,7 +4913,7 @@ msgstr "No change"
 msgid "Measure"
 msgstr "Measure"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Getting the offline assistant ready…"
 msgstr "Getting the offline assistant ready…"
 
@@ -9904,7 +9904,7 @@ msgid "Either way, the code lists and descriptions are attached to "
 msgstr "Either way, the code lists and descriptions are attached to "
 "{datasetName} for reference."
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Getting this ready for your dashboard…"
 msgstr "Getting this ready for your dashboard…"
 
@@ -10688,7 +10688,7 @@ msgstr "Plugins"
 msgid "does not contain"
 msgstr "does not contain"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Fixing the error…"
 msgstr "Fixing the error…"
 
@@ -10759,7 +10759,7 @@ msgstr "Stacked"
 msgid "Share this {resourceLabel}"
 msgstr "Share this {resourceLabel}"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Working out how to answer…"
 msgstr "Working out how to answer…"
 
@@ -11339,7 +11339,7 @@ msgstr "The latitude must be between -90 and 90."
 msgid "Neutral"
 msgstr "Neutral"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Checking the values in your data…"
 msgstr "Checking the values in your data…"
 
@@ -12106,7 +12106,7 @@ msgstr "This dashboard is published to your workspace. Only people you have "
 msgid "Synced online"
 msgstr "Synced online"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Waiting for your OK…"
 msgstr "Waiting for your OK…"
 
@@ -12857,7 +12857,7 @@ msgstr "Simplification tolerance"
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "{0} and its layers will be removed. This cannot be undone."
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Using one of your plugins…"
 msgstr "Using one of your plugins…"
 
@@ -14030,7 +14030,7 @@ msgstr "The dataset could not be fully deleted. Its data may already be gone. "
 msgid "This map has no layers yet"
 msgstr "This map has no layers yet"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Looking through your data another way…"
 msgstr "Looking through your data another way…"
 
@@ -14824,7 +14824,7 @@ msgstr "Case type"
 msgid "Loading preview..."
 msgstr "Loading preview..."
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Working on your question…"
 msgstr "Working on your question…"
 
@@ -14894,7 +14894,7 @@ msgstr "data unchanged, always current"
 msgid "Indexed by"
 msgstr "Indexed by"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "That did not work. Trying another way…"
 msgstr "That did not work. Trying another way…"
 

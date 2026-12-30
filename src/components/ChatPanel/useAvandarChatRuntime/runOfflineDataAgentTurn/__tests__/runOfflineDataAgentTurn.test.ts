@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
-import { runOfflineDataAgentTurn } from "./runOfflineDataAgentTurn";
+import { runOfflineDataAgentTurn } from "../runOfflineDataAgentTurn";
 import {
   createOfflineTurnTestOptions as _createTurnOptions,
   makeOfflineTurnTestPage as _page,

@@ -107,7 +107,9 @@ export function makeUserMessage(text: string): ThreadMessageLike {
 }
 
 /** Round-trips a model run result through JSON as ChatThreadStore keeps it. */
-export function toStoredReply(result: ChatModelRunResult): ThreadMessageLike {
+export function makeStoredReplyFromRunResult(
+  result: ChatModelRunResult,
+): ThreadMessageLike {
   return JSON.parse(
     JSON.stringify({
       role: "assistant",

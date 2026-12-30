@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeLikeFromThreadMessage } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers";
+import { makeLikeFromThreadMessage } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers/threadMessageHelpers";
 import { OfflineAnswerMessage } from "./OfflineAnswerMessage";
 
 describe("OfflineAnswerMessage", () => {

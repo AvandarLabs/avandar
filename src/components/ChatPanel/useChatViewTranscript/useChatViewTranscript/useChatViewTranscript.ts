@@ -4,7 +4,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef } from "react";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { useChatPageContext } from "@/components/ChatPanel/useChatPageContext";
-import { makeLikeFromThreadMessage } from "./threadMessageHelpers";
+import { makeLikeFromThreadMessage } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers/threadMessageHelpers";
 
 /**
  * Keeps a hidden trailing view-change message in sync with the current page

@@ -219,7 +219,7 @@ msgstr "（接受的拼寫）"
 msgid "Delete comment?"
 msgstr "要刪除留言嗎？"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Looking at your datasets…"
 msgstr "正在查看您的資料集…"
 
@@ -228,7 +228,7 @@ msgid "This query uses a function, {functionName}, that the query engine "
 "doesn't support."
 msgstr "此查詢使用了查詢引擎不支援的函式 {functionName}。"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Nothing matched. Trying another way…"
 msgstr "沒有相符項目。正在嘗試其他方式…"
 
@@ -986,7 +986,7 @@ msgstr "圖層 {0} 僅支援彙總，無法以個別符號繪製。"
 msgid "When"
 msgstr "當"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Working on your case type…"
 msgstr "正在處理您的個案類型…"
 
@@ -1252,7 +1252,7 @@ msgstr "保留未對應的值"
 msgid "← Back"
 msgstr "← 返回"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Found a match in your data. Working on your answer…"
 msgstr "在您的資料中找到相符項目。正在準備您的答案…"
 
@@ -2104,7 +2104,7 @@ msgstr "這些數據集在您的工作區中列出，但其源數據在您的本
 msgid "Delete {dictionaryName} and all of its entries and code lists?"
 msgstr "要刪除 {dictionaryName} 及其所有項目和代碼清單嗎？"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Using your answer…"
 msgstr "正在使用您的回答…"
 
@@ -4372,7 +4372,7 @@ msgstr "將此儀表板匯出為 PDF，或先進行草圖標註。標註支持�
 msgid "Audience"
 msgstr "受眾"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Getting the results from your data…"
 msgstr "正在從您的資料中取得結果…"
 
@@ -4767,7 +4767,7 @@ msgstr "沒有變更"
 msgid "Measure"
 msgstr "測量"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Getting the offline assistant ready…"
 msgstr "正在準備離線助理…"
 
@@ -9607,7 +9607,7 @@ msgid "Either way, the code lists and descriptions are attached to "
 "{datasetName} for reference."
 msgstr "無論採用哪種方式，代碼清單和說明都會附加至 {datasetName} 以供參考。"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Getting this ready for your dashboard…"
 msgstr "正在為您的儀表板做準備…"
 
@@ -10372,7 +10372,7 @@ msgstr "外掛"
 msgid "does not contain"
 msgstr "不包含"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Fixing the error…"
 msgstr "正在修正錯誤…"
 
@@ -10439,7 +10439,7 @@ msgstr "堆疊"
 msgid "Share this {resourceLabel}"
 msgstr "分享這個 {resourceLabel}"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Working out how to answer…"
 msgstr "正在思考如何回答…"
 
@@ -11006,7 +11006,7 @@ msgstr "緯度必須介於 -90 和 90 之間。"
 msgid "Neutral"
 msgstr "中性"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Checking the values in your data…"
 msgstr "正在檢查您資料中的值…"
 
@@ -11742,7 +11742,7 @@ msgstr "此儀表板已發布至您的工作區。只有您授予存取權限的
 msgid "Synced online"
 msgstr "已同步至線上"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Waiting for your OK…"
 msgstr "正在等待您的確認…"
 
@@ -12465,7 +12465,7 @@ msgstr "簡化容差"
 msgid "{0} and its layers will be removed. This cannot be undone."
 msgstr "{0} 及其圖層將會移除。此操作無法復原。"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Using one of your plugins…"
 msgstr "正在使用您的其中一個外掛…"
 
@@ -13606,7 +13606,7 @@ msgstr "資料集未能完全刪除。它的資料可能已經不存在。請在
 msgid "This map has no layers yet"
 msgstr "此地圖尚未有圖層"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Looking through your data another way…"
 msgstr "正在換一種方式查找您的資料…"
 
@@ -14375,7 +14375,7 @@ msgstr "案件類型"
 msgid "Loading preview..."
 msgstr "正在載入預覽…"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "Working on your question…"
 msgstr "正在處理您的問題…"
 
@@ -14444,7 +14444,7 @@ msgstr "資料未變更，始終是最新內容"
 msgid "Indexed by"
 msgstr "建立索引者"
 
-#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgress.tsx
+#: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/AssistantProgressBody.tsx
 msgid "That did not work. Trying another way…"
 msgstr "這樣行不通。正在嘗試其他方式…"
 

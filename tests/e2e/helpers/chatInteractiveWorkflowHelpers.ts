@@ -39,6 +39,8 @@ export type OpenChatAndSendMessageParameters = {
 /**
  * Intercepts the chat edge-function routes with a local responder. A
  * responder that returns a promise holds the reply back until it settles.
+ * For example, holding a chat reply until the spec asserts the progress
+ * line.
  */
 export async function mountMockChat(options: {
   page: Page;

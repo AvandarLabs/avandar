@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { DiscoveryContinuationMessage } from "@/components/ChatPanel/DiscoveryContinuationMessage/DiscoveryContinuationMessage";
-import { getOpeningStep } from "./getOpeningStep";
+import { getOpeningStepFromMessages } from "./getOpeningStepFromMessages";
 import type { TranscriptMessage } from "@/components/ChatPanel/ChatThread/ChatThread.types";
 
 type MessageOptions = Readonly<{
@@ -49,7 +49,7 @@ const VIEW_CHANGE = _makeUserMessage({
   metadata: ChatViewEvent.metadata,
 });
 
-describe("getOpeningStep", () => {
+describe("getOpeningStepFromMessages", () => {
   it.each([
     ["using-answer", ANSWER],
     ["found-match", AUTOMATIC_MATCH],
@@ -58,7 +58,7 @@ describe("getOpeningStep", () => {
     ["working-on-question", QUESTION],
   ])("opens with %s", (step, userMessage) => {
     expect(
-      getOpeningStep({
+      getOpeningStepFromMessages({
         messages: [userMessage, EMPTY_REPLY],
         index: 1,
         sessionKind: "data",
@@ -68,7 +68,7 @@ describe("getOpeningStep", () => {
 
   it("opens an ordinary message in the wizard with the case type", () => {
     expect(
-      getOpeningStep({
+      getOpeningStepFromMessages({
         messages: [QUESTION, EMPTY_REPLY],
         index: 1,
         sessionKind: "case-design",
@@ -78,7 +78,7 @@ describe("getOpeningStep", () => {
 
   it("looks past a view change to what the user did", () => {
     expect(
-      getOpeningStep({
+      getOpeningStepFromMessages({
         messages: [ANSWER, VIEW_CHANGE, EMPTY_REPLY],
         index: 2,
         sessionKind: "data",
@@ -88,7 +88,7 @@ describe("getOpeningStep", () => {
 
   it("ignores what the user did after the reply", () => {
     expect(
-      getOpeningStep({
+      getOpeningStepFromMessages({
         messages: [QUESTION, EMPTY_REPLY, ANSWER],
         index: 1,
         sessionKind: "data",

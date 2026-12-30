@@ -3,6 +3,7 @@
  * Runs the real offline turn and pipeline on a scripted model, to check the
  * steps the user sees and that the saved reply holds only the answer.
  */
+import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
@@ -54,7 +55,12 @@ function _makeTurn(
     pageContext: ChatPageContext.createDataExplorerViewContext({
       openDatasetId: "ds-1",
     }),
-    messages: [{ role: "user", content: "How many rows?" }],
+    messages: [
+      Model.make("ChatClientMessage", {
+        role: "user",
+        content: "How many rows?",
+      }),
+    ],
     navigatorOnLine: false,
     copy: { noSql: "No answer.", metadataQuery: "From your data." },
     ...overrides,

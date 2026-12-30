@@ -14,26 +14,21 @@ import type { ChatModelRunResult } from "@assistant-ui/react";
 export const QuestionCardReplyMessage = {
   /** Marks `result` with `askedOnCard: true` only when settled and blank. */
   markIfBlank: (result: ChatModelRunResult): ChatModelRunResult => {
-    if (
-      result.status?.type === "running" ||
-      result.status?.type === "incomplete"
-    ) {
-      return result;
-    }
+    const isSettled =
+      result.status?.type !== "running" && result.status?.type !== "incomplete";
     const content = result.content ?? [];
     const isBlank =
       content.every(propEq("type", "text")) &&
       extractText(content).trim() === "";
-    if (!isBlank) {
-      return result;
-    }
-    return {
-      ...result,
-      metadata: {
-        ...result.metadata,
-        custom: { ...result.metadata?.custom, askedOnCard: true },
-      },
-    };
+    return isSettled && isBlank
+      ? {
+          ...result,
+          metadata: {
+            ...result.metadata,
+            custom: { ...result.metadata?.custom, askedOnCard: true },
+          },
+        }
+      : result;
   },
 
   /** Whether a message's metadata marks a blank question-card reply. */

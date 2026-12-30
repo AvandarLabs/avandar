@@ -9,8 +9,10 @@ import type { ChatTurnStep } from "@/components/ChatPanel/ChatTurnProgress/ChatT
 /**
  * The words a reply opens with, before its turn reports any work: what the
  * user did in the message just before the reply at `index`.
+ * `AssistantProgressBody` calls this for those opening words before the turn
+ * reports a step.
  */
-export function getOpeningStep(
+export function getOpeningStepFromMessages(
   options: Readonly<{
     messages: readonly TranscriptMessage[];
     index: number;

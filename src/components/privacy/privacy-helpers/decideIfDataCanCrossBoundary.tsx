@@ -310,31 +310,31 @@ function _notifyModalOutcome(
 /** Opens the consent modal and tells the caller while it is open. */
 async function _askForConsent(
   options: Readonly<{
-    req: CrossBoundaryRequest;
+    request: CrossBoundaryRequest;
     mode: ConsentModalMode;
     pii: PiiDetectionResult;
     biasHits: BiasHit[];
   }>,
 ): Promise<ConsentDecision> {
-  const { req, mode, pii, biasHits } = options;
-  req.onModalOpenChange?.(true);
+  const { request, mode, pii, biasHits } = options;
+  request.onModalOpenChange?.(true);
   try {
     return await openConsentModal({
       mode,
       title: _getModalTitle(mode),
       pii,
       biasHits,
-      userText: req.text,
-      sampleValues: req.values,
-      totalCount: req.values?.length,
-      columnName: req.sourceColumn,
-      signal: req.signal,
+      userText: request.text,
+      sampleValues: request.values,
+      totalCount: request.values?.length,
+      columnName: request.sourceColumn,
+      signal: request.signal,
       onDecision: (decision) => {
-        _notifyModalOutcome({ req, biasHits, decision });
+        _notifyModalOutcome({ req: request, biasHits, decision });
       },
     });
   } finally {
-    req.onModalOpenChange?.(false);
+    request.onModalOpenChange?.(false);
   }
 }
 
@@ -375,7 +375,12 @@ export async function decideIfDataCanCrossBoundary(
     return _approveCleanSend(req);
   }
 
-  const decision = await _askForConsent({ req, mode, pii, biasHits });
+  const decision = await _askForConsent({
+    request: req,
+    mode,
+    pii,
+    biasHits,
+  });
   return _recordAndFinalizeModalDecision({
     req,
     mode,

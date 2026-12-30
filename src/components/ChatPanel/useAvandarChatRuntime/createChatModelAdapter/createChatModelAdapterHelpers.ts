@@ -2,13 +2,18 @@ import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
 import { createChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
+import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
+import type { Gadget } from "$/models/gadgets/Gadget/Gadget";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import type {
   CreateChatModelAdapterOptions,
   TurnContextSnapshot,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
+import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 import type { MutableRefObject } from "react";
 
@@ -22,11 +27,33 @@ type TurnChatPanelDispatchParams = {
   onClarificationChange?: (isShown: boolean) => void;
 };
 
+type AbandonmentGuards = {
+  generation: number;
+  isGenerationStale: () => boolean;
+  isTurnAbandoned: () => boolean;
+  getAbandonedResult: () => ChatModelRunResult;
+  finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
+};
+
+type TurnRefs = {
+  workspaceId: Workspace.Id;
+  workspaceSlug: string;
+  currentUser: User.T | undefined;
+  currentPageContext: ChatPageContext.T;
+  currentPathname: string;
+  currentDashboardEditorState: DashboardEditorAppState;
+  sessionKind: ChatSessionKind;
+  sessionId: string | undefined;
+  isAgentTurn: boolean;
+  attachedRefs: readonly Gadget.Ref[];
+};
+
 /**
  * Wraps the chat panel dispatch for a single turn so clarification updates
  * attach the assistant message id and sync active session refs safely.
+ * `captureTurnSnapshot` installs this dispatch for one turn.
  */
-export function buildTurnChatPanelDispatch(
+export function makeTurnChatPanelDispatchFromParams(
   params: Readonly<TurnChatPanelDispatchParams>,
 ): CreateChatModelAdapterOptions["chatPanelDispatch"] {
   const {
@@ -72,9 +99,10 @@ export function buildTurnChatPanelDispatch(
 
 /**
  * Returns a getter that resolves the AI tool declarations for currently active
- * workspace plugins.
+ * workspace plugins. `createChatModelAdapter` reads plugin tools for the live
+ * adapter.
  */
-export function buildPluginAiToolsGetter(
+export function makePluginAiToolsGetterFromActivePluginsRef(
   activePluginsRef: MutableRefObject<readonly ActivePlugin[]> | undefined,
 ): () => readonly PluginAiToolDeclaration[] {
   return () => {
@@ -91,7 +119,8 @@ export function buildPluginAiToolsGetter(
 
 /**
  * Creates a turn progress reporter when the runtime supplied an assistant
- * message id.
+ * message id. `captureTurnSnapshot` attaches the optional reporter to the
+ * turn snapshot.
  */
 export function createOptionalTurnProgressReporter(
   options: Readonly<{
@@ -100,14 +129,13 @@ export function createOptionalTurnProgressReporter(
     signal: AbortSignal;
   }>,
 ): ChatTurnProgressReporter | undefined {
-  if (options.assistantMessageId === undefined) {
-    return undefined;
-  }
-  return createChatTurnProgressReporter({
-    messageId: options.assistantMessageId,
-    isAbandoned: options.isAbandoned,
-    signal: options.signal,
-  });
+  return options.assistantMessageId === undefined
+    ? undefined
+    : createChatTurnProgressReporter({
+        messageId: options.assistantMessageId,
+        isAbandoned: options.isAbandoned,
+        signal: options.signal,
+      });
 }
 
 function _createAbandonmentGuards(
@@ -115,7 +143,7 @@ function _createAbandonmentGuards(
     chatGenerationRef: MutableRefObject<number>;
     abortSignal: AbortSignal;
   }>,
-) {
+): AbandonmentGuards {
   const generation = options.chatGenerationRef.current;
   const isGenerationStale = (): boolean => {
     return options.chatGenerationRef.current !== generation;
@@ -139,7 +167,9 @@ function _createAbandonmentGuards(
   };
 }
 
-function _readTurnRefs(options: Readonly<CreateChatModelAdapterOptions>) {
+function _readTurnRefs(
+  options: Readonly<CreateChatModelAdapterOptions>,
+): TurnRefs {
   const sessionKind = options.sessionKindRef.current;
   const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
   return {
@@ -156,7 +186,10 @@ function _readTurnRefs(options: Readonly<CreateChatModelAdapterOptions>) {
   };
 }
 
-/** Captures per-turn refs, guards, dispatch, and progress reporter. */
+/**
+ * Captures per-turn refs, guards, dispatch, and progress reporter.
+ * `createChatModelAdapter` takes this snapshot at the start of one turn.
+ */
 export function captureTurnSnapshot(
   params: Readonly<{
     options: Readonly<CreateChatModelAdapterOptions>;
@@ -177,7 +210,7 @@ export function captureTurnSnapshot(
     didShowQuestionCard: () => {
       return didShowQuestionCard;
     },
-    chatPanelDispatch: buildTurnChatPanelDispatch({
+    chatPanelDispatch: makeTurnChatPanelDispatchFromParams({
       options,
       isTurnAbandoned: guards.isTurnAbandoned,
       workspaceId: refs.workspaceId,

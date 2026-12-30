@@ -9,9 +9,9 @@ import {
   ACTION_USER_ID as USER_ID,
   ACTION_WORKSPACE_ID as WORKSPACE_ID,
   ActionTurnLifecycleHarness,
-  seedSavedClarificationThread,
   type ActionTurnHarnessHandle,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/ActionTurnLifecycleHarness";
+import { seedSavedClarificationThread } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/ActionTurnLifecycleHelpers";
 import { detachActiveChatSession } from "@/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers";
 import { render, screen } from "@/test-utils";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
@@ -85,7 +85,7 @@ describe("in-flight turn pagehide persistence", () => {
     window.localStorage.clear();
   });
 
-  it("flushes an in-flight turn with pending hosted consent on pagehide and skips writes after detach or owner mismatch", async () => {
+  it("flushes an in-flight turn with pending hosted consent on pagehide", async () => {
     seedSavedClarificationThread();
     const deferred = Promise.withResolvers<ChatModelRunResult>();
     const harness = _mountHarness({
@@ -143,7 +143,36 @@ describe("in-flight turn pagehide persistence", () => {
     });
     expect(apiPostMock).not.toHaveBeenCalled();
 
-    // Owner mismatch blocks pagehide from writing to another session slot.
+    deferred.resolve({ content: [{ type: "text", text: "Late" }] });
+    harness.unmount();
+  });
+
+  it("skips the pagehide write when the active session owner does not match", async () => {
+    seedSavedClarificationThread();
+    const deferred = Promise.withResolvers<ChatModelRunResult>();
+    const harness = _mountHarness({
+      adapter: {
+        run: async () => {
+          return deferred.promise;
+        },
+      },
+    });
+    const { runtime, refs } = harness.getHandle();
+    await waitFor(() => {
+      expect(runtime.thread.getState().messages).toHaveLength(2);
+    });
+
+    act(() => {
+      runtime.thread.append({
+        role: "user",
+        content: [{ type: "text", text: "Ordinary in-flight prompt" }],
+      });
+    });
+
+    await waitFor(() => {
+      expect(runtime.thread.getState().isRunning).toBe(true);
+    });
+
     refs.activeSessionIdRef.current = "other-session";
     window.localStorage.clear();
     window.dispatchEvent(new Event("pagehide"));
@@ -156,8 +185,36 @@ describe("in-flight turn pagehide persistence", () => {
       }).messages,
     ).toEqual([]);
 
-    // Detaching clears ownership so later pagehide events do not write.
-    refs.activeSessionIdRef.current = SESSION_ID;
+    deferred.resolve({ content: [{ type: "text", text: "Late" }] });
+    harness.unmount();
+  });
+
+  it("skips the pagehide write after the active session is detached", async () => {
+    seedSavedClarificationThread();
+    const deferred = Promise.withResolvers<ChatModelRunResult>();
+    const harness = _mountHarness({
+      adapter: {
+        run: async () => {
+          return deferred.promise;
+        },
+      },
+    });
+    const { runtime, refs } = harness.getHandle();
+    await waitFor(() => {
+      expect(runtime.thread.getState().messages).toHaveLength(2);
+    });
+
+    act(() => {
+      runtime.thread.append({
+        role: "user",
+        content: [{ type: "text", text: "Ordinary in-flight prompt" }],
+      });
+    });
+
+    await waitFor(() => {
+      expect(runtime.thread.getState().isRunning).toBe(true);
+    });
+
     act(() => {
       detachActiveChatSession({ refs, runtime });
     });

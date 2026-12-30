@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 /**
  * Follows `value`, but keeps each value it returns for at least `holdMs`. If
  * `value` changes several times in that time, the latest one comes next. The
- * first value is held too.
+ * first value is held too. For example, keeping a progress line on screen
+ * long enough that quick step changes do not flicker.
  */
 export function useHeldValue<T extends string>(
   options: Readonly<{

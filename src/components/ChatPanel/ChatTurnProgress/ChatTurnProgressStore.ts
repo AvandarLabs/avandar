@@ -3,8 +3,9 @@ import type { ChatTurnStep } from "@/components/ChatPanel/ChatTurnProgress/ChatT
 
 /**
  * The step each running chat reply is on, by the reply's message id. Written
- * by `createChatTurnProgressReporter` and read by `AssistantProgress`. It
- * lives in memory only: it is never saved with the chat or sent to a model.
+ * by `createChatTurnProgressReporter`. `AssistantProgressBody` reads the
+ * step and writes the opening timestamp. It lives in memory only: it is
+ * never saved with the chat or sent to a model.
  */
 export const ChatTurnProgressStore = createExternalStore({
   initialState: {

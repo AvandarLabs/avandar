@@ -12,7 +12,7 @@ import {
   writeSessionContextTray,
   type ChatSessionOwner,
 } from "@/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers";
-import { getTriggeringActionKind } from "@/components/ChatPanel/useAvandarChatRuntime/getTriggeringActionKind";
+import { getTriggeringActionKindFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getTriggeringActionKindFromMessages";
 import { PendingHostedConsent } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
 import { shouldPersistThreadOnRunEnd } from "@/components/ChatPanel/useAvandarChatRuntime/shouldPersistThreadOnRunEnd/shouldPersistThreadOnRunEnd";
@@ -147,28 +147,26 @@ function _persistActionRunStart(
 ): void {
   const { refs, runtime } = options;
   const owner = _getCurrentMatchingOwner(refs);
-  if (!owner) {
-    return;
+  if (owner) {
+    const actionKind = getTriggeringActionKindFromMessages(
+      runtime.thread.getState().messages,
+    );
+    if (actionKind) {
+      if (actionKind === "consumes-card") {
+        refs.pendingClarificationRef.current = undefined;
+        refs.activeSessionSnapshotRef.current = {
+          ...refs.activeSessionSnapshotRef.current,
+          pendingClarification: undefined,
+        };
+      }
+      ChatThreadStore.writeRecord({
+        ...owner,
+        messages: serializeOwnedSessionMessages({ refs, runtime, owner }),
+        pendingClarification: refs.pendingClarificationRef.current,
+        pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
+      });
+    }
   }
-  const actionKind = getTriggeringActionKind(
-    runtime.thread.getState().messages,
-  );
-  if (!actionKind) {
-    return;
-  }
-  if (actionKind === "consumes-card") {
-    refs.pendingClarificationRef.current = undefined;
-    refs.activeSessionSnapshotRef.current = {
-      ...refs.activeSessionSnapshotRef.current,
-      pendingClarification: undefined,
-    };
-  }
-  ChatThreadStore.writeRecord({
-    ...owner,
-    messages: serializeOwnedSessionMessages({ refs, runtime, owner }),
-    pendingClarification: refs.pendingClarificationRef.current,
-    pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
-  });
 }
 
 function _persistCompletedRunThread(
@@ -328,19 +326,17 @@ function usePersistRunningThreadOnPageHideEffect(options: {
   useEffect(
     function persistRunningThreadOnPageHide() {
       const onPageHide = (): void => {
-        if (!runtime.thread.getState().isRunning || _isKickoffRun(runtime)) {
-          return;
+        if (runtime.thread.getState().isRunning && !_isKickoffRun(runtime)) {
+          const owner = _getCurrentMatchingOwner(refs);
+          if (owner) {
+            ChatThreadStore.writeRecord({
+              ...owner,
+              messages: serializeOwnedSessionMessages({ refs, runtime, owner }),
+              pendingClarification: refs.pendingClarificationRef.current,
+              pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
+            });
+          }
         }
-        const owner = _getCurrentMatchingOwner(refs);
-        if (!owner) {
-          return;
-        }
-        ChatThreadStore.writeRecord({
-          ...owner,
-          messages: serializeOwnedSessionMessages({ refs, runtime, owner }),
-          pendingClarification: refs.pendingClarificationRef.current,
-          pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
-        });
       };
       window.addEventListener("pagehide", onPageHide);
       return () => {

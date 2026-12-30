@@ -1,4 +1,5 @@
 import { propEq } from "@avandar/utils";
+import { match } from "ts-pattern";
 import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { DiscoveryContinuationMessage } from "@/components/ChatPanel/DiscoveryContinuationMessage/DiscoveryContinuationMessage";
@@ -15,32 +16,13 @@ function _getComparableText(reply: TranscriptMessage): string {
   ).trim();
 }
 
-function _findNextNonViewMessage(
-  options: Readonly<{
-    messages: readonly TranscriptMessage[];
-    startIndex: number;
-  }>,
-): TranscriptMessage | undefined {
-  const { messages, startIndex } = options;
-  // oxlint-disable-next-line avandar/require-imperative-reason -- Avoid copy
-  for (
-    let nextIndex = startIndex;
-    nextIndex < messages.length;
-    nextIndex += 1
-  ) {
-    const message = messages[nextIndex]!;
-    if (!ChatViewEvent.isViewChange(message)) {
-      return message;
-    }
-  }
-  return undefined;
-}
-
 /**
  * Whether the assistant message at `index` says nothing that the user's next
  * message does not already show. That message answers a question card, and
  * this reply is blank or only repeats the question the answer's record
  * shows. A reply that holds a result or a dashboard card is never covered.
+ * A failed, stopped, or still-running reply is never covered this way.
+ * `AssistantMessage` calls this to hide a covered reply.
  */
 export function isReplyCoveredByAnswer(
   options: Readonly<{
@@ -57,19 +39,28 @@ export function isReplyCoveredByAnswer(
   ) {
     return false;
   }
-  const nextMessage = _findNextNonViewMessage({
-    messages,
-    startIndex: index + 1,
+  const nextMessage = messages.find((message, messageIndex) => {
+    return messageIndex >= index + 1 && !ChatViewEvent.isViewChange(message);
   });
-  if (nextMessage?.role !== "user") {
-    return false;
+  if (nextMessage?.role === "user") {
+    const text = _getComparableText(reply);
+    if (DiscoveryContinuationMessage.isInternal(nextMessage.metadata)) {
+      return text === "";
+    }
+    return match(ChatActionRecord.getFromMessage(nextMessage))
+      .with({ kind: "clarification-answer" }, (answerRecord) => {
+        return text === "" || text === answerRecord.question?.trim();
+      })
+      .with({ kind: "different-lookup" }, () => {
+        return text === "";
+      })
+      .with({ kind: "fix-failed-query" }, () => {
+        return false;
+      })
+      .with(undefined, () => {
+        return false;
+      })
+      .exhaustive();
   }
-  const text = _getComparableText(reply);
-  if (DiscoveryContinuationMessage.isInternal(nextMessage.metadata)) {
-    return text === "";
-  }
-  const record = ChatActionRecord.getFromMessage(nextMessage);
-  return record?.kind === "clarification-answer"
-    ? text === "" || text === record.question?.trim()
-    : record?.kind === "different-lookup" && text === "";
+  return false;
 }

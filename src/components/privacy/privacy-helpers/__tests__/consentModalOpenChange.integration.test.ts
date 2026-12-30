@@ -4,7 +4,6 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
-import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const { openConsentModalMock } = vi.hoisted(() => {
@@ -39,7 +38,7 @@ const REQUEST = {
   text: "How many rows?",
   context: "user_message_text",
   workspaceId: "workspace-1" as Workspace.Id,
-  userId: "user-1" as User.Id,
+  userId: "user-1",
 } as const;
 
 describe("consent modal open changes", () => {

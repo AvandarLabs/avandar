@@ -48,15 +48,20 @@ function useActionText(record: ChatActionRecordData): string {
 /**
  * What the user did in a chat turn, as dimmed text with no bubble: the
  * question Avandar asked, when it is known, above the answer they gave.
+ * `UserMessage` draws this instead of a bubble.
  */
 export function ChatActionRecordRow({ record }: Readonly<Props>): ReactNode {
   const actionText = useActionText(record);
   const question =
     record.kind === "clarification-answer" ? record.question : undefined;
   return (
-    <div className={css.record} data-testid="chat-action-record">
-      <IconCheck size={14} className={css.icon} aria-hidden />
-      <div className={css.lines}>
+    <div className={css.chatActionRecordRow} data-testid="chat-action-record">
+      <IconCheck
+        size={14}
+        className={css.chatActionRecordRowIcon}
+        aria-hidden
+      />
+      <div className={css.chatActionRecordRowLines}>
         {question ? (
           <Text size="sm" c="neutral.6">
             {question}

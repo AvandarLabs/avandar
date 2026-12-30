@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ChatActionRecord } from "./ChatActionRecord";
 import type { ChatActionRecordData } from "./ChatActionRecord";
 
-function _textContent(text: string) {
+function _textContent(text: string): Array<{ type: "text"; text: string }> {
   return [{ type: "text", text }];
 }
 

@@ -3,9 +3,9 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { Loader, Text } from "@mantine/core";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { getSelectedChatSessionKind } from "@/components/ChatPanel/ChatSessionProvider/getSelectedChatSessionKind";
+import { getSelectedChatSessionKindFromSessions } from "@/components/ChatPanel/ChatSessionProvider/getSelectedChatSessionKindFromSessions";
 import { useChatSessions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
-import { getOpeningStep } from "@/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/getOpeningStep/getOpeningStep";
+import { getOpeningStepFromMessages } from "@/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/getOpeningStepFromMessages/getOpeningStepFromMessages";
 import { StillWorkingNote } from "@/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/StillWorkingNote";
 import { useHeldValue } from "@/components/ChatPanel/ChatThread/AssistantMessage/AssistantProgress/useHeldValue";
 import { ChatTurnProgressStore } from "@/components/ChatPanel/ChatTurnProgress/ChatTurnProgressStore";
@@ -47,14 +47,14 @@ function _getInitialHeldStep(
   const shownAt = ChatTurnProgressStore.getOpeningShownAt(messageId);
   if (shownAt === undefined) {
     return { initialValue: openingStep, initialHeldSince: undefined };
-  }
-  if (Date.now() - shownAt < HOLD_MS) {
+  } else if (Date.now() - shownAt < HOLD_MS) {
     return { initialValue: openingStep, initialHeldSince: shownAt };
+  } else {
+    return {
+      initialValue: reportedStep ?? openingStep,
+      initialHeldSince: undefined,
+    };
   }
-  return {
-    initialValue: reportedStep ?? openingStep,
-    initialHeldSince: undefined,
-  };
 }
 
 function useRecordOpeningShown(messageId: string): void {
@@ -76,17 +76,22 @@ type Props = {
 };
 
 /**
- * Renders the live progress indicator and step label for a single assistant
- * reply message.
+ * Draws the live progress indicator and step label for one assistant reply.
+ * `AssistantProgress` mounts this for one reply message id. The user sees
+ * moving dots and one line that says what Avandar is doing.
  */
 export function AssistantProgressBody({ messageId }: Props): ReactNode {
   const { i18n } = useLingui();
   const index = useMessage((message) => {
     return message.index;
   });
-  const sessionKind = getSelectedChatSessionKind(useChatSessions());
+  const sessionKind = getSelectedChatSessionKindFromSessions(useChatSessions());
   const openingStep = useThread((thread) => {
-    return getOpeningStep({ messages: thread.messages, index, sessionKind });
+    return getOpeningStepFromMessages({
+      messages: thread.messages,
+      index,
+      sessionKind,
+    });
   });
   const reportedStep = useSyncExternalStore(
     ChatTurnProgressStore.subscribe,
@@ -107,7 +112,7 @@ export function AssistantProgressBody({ messageId }: Props): ReactNode {
     holdMs: HOLD_MS,
   });
   return (
-    <div className={css.progress}>
+    <div className={css.assistantProgress}>
       <Loader type="dots" size="sm" color="neutral.5" aria-hidden />
       <div>
         <Text size="sm" c="neutral.7">

@@ -37,7 +37,7 @@ const { messageState, threadMessages, partsProps } = vi.hoisted(() => {
     partsProps: { current: undefined as unknown },
     messageState: initialMessage,
     threadMessages: {
-      current: [initialMessage] as readonly MockMessage[],
+      current: [initialMessage],
     },
   };
 });

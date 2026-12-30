@@ -1,4 +1,4 @@
-.progress {
+.assistantProgress {
   align-items: flex-start;
   display: flex;
   gap: var(--mantine-spacing-xs);

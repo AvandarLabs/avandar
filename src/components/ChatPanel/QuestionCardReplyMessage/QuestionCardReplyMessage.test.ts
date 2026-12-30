@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
-import { makeLikeFromThreadMessage } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers";
+import { makeLikeFromThreadMessage } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers/threadMessageHelpers";
 import { QuestionCardReplyMessage } from "./QuestionCardReplyMessage";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
@@ -16,16 +16,13 @@ describe("QuestionCardReplyMessage", () => {
         "whitespace-only text",
         { content: [{ type: "text" as const, text: " \n\t " }] },
       ],
-    ] as ReadonlyArray<readonly [string, ChatModelRunResult]>)(
-      "marks %s with askedOnCard: true",
-      (_label, result) => {
-        const marked = QuestionCardReplyMessage.markIfBlank(result);
+    ])("marks %s with askedOnCard: true", (_label, result) => {
+      const marked = QuestionCardReplyMessage.markIfBlank(result);
 
-        expect(QuestionCardReplyMessage.isAskedOnCard(marked.metadata)).toBe(
-          true,
-        );
-      },
-    );
+      expect(QuestionCardReplyMessage.isAskedOnCard(marked.metadata)).toBe(
+        true,
+      );
+    });
 
     it("preserves existing custom metadata flags when marking a blank reply", () => {
       const result: ChatModelRunResult = {
@@ -140,9 +137,12 @@ describe("QuestionCardReplyMessage", () => {
       status: { type: "complete", reason: "stop" },
       metadata: marked.metadata,
     });
-    const stored = JSON.parse(JSON.stringify(like)) as typeof like;
+    const stored: unknown = JSON.parse(JSON.stringify(like));
 
-    expect(QuestionCardReplyMessage.isAskedOnCard(stored.metadata)).toBe(true);
-    expect(stored.metadata?.custom?.isOfflineAnswer).toBe(true);
+    expect(stored).toMatchObject({
+      metadata: {
+        custom: { askedOnCard: true, isOfflineAnswer: true },
+      },
+    });
   });
 });

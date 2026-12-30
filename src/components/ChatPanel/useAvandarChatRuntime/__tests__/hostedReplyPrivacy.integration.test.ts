@@ -25,7 +25,7 @@ import {
   makeHostedReplyPrivacyFixture,
   makeUserMessage,
   requestTestSessionTitle,
-  toStoredReply,
+  makeStoredReplyFromRunResult,
 } from "./hostedReplyPrivacy.fixtures";
 import type { HostedReplyPrivacyFixture } from "./hostedReplyPrivacy.fixtures";
 import type {
@@ -143,7 +143,7 @@ async function _firstTurn(fixture: HostedReplyPrivacyFixture): Promise<{
   askMock.mockResolvedValueOnce({ text: MODEL_REPLY });
   const question = makeUserMessage("Who visited?");
   const result = await _run({ fixture, messages: [question] });
-  return { result, thread: [question, toStoredReply(result)] };
+  return { result, thread: [question, makeStoredReplyFromRunResult(result)] };
 }
 
 describe("hosted reply privacy", () => {
@@ -249,13 +249,17 @@ describe("hosted reply privacy", () => {
     fixture.chatGenerationRef.current += 1;
     await _run({
       fixture,
-      messages: [...messages, toStoredReply(reply), LAST_WEEK_QUESTION],
+      messages: [
+        ...messages,
+        makeStoredReplyFromRunResult(reply),
+        LAST_WEEK_QUESTION,
+      ],
     });
     expect(_askedText(2)).toContain("Clarification answer:");
     expect(JSON.stringify(askMock.mock.calls)).not.toMatch(HIDDEN_WORDS);
 
     requestTestSessionTitle({
-      messages: [...messages, toStoredReply(reply)],
+      messages: [...messages, makeStoredReplyFromRunResult(reply)],
       mask: fixture.titleMaskRef.current,
     });
 
@@ -342,7 +346,7 @@ describe("hosted reply privacy", () => {
 
   it("keeps askedOnCard metadata out of hosted turns, reload recaps, title requests, and analytics", async () => {
     const fixture = makeHostedReplyPrivacyFixture();
-    const skippedCardReply = toStoredReply(
+    const skippedCardReply = makeStoredReplyFromRunResult(
       QuestionCardReplyMessage.markIfBlank({
         content: [{ type: "text", text: "" }],
       }),
@@ -359,11 +363,15 @@ describe("hosted reply privacy", () => {
     fixture.chatGenerationRef.current += 1;
     await _run({
       fixture,
-      messages: [...messages, toStoredReply(reply), LAST_WEEK_QUESTION],
+      messages: [
+        ...messages,
+        makeStoredReplyFromRunResult(reply),
+        LAST_WEEK_QUESTION,
+      ],
     });
 
     requestTestSessionTitle({
-      messages: [...messages, toStoredReply(reply)],
+      messages: [...messages, makeStoredReplyFromRunResult(reply)],
       mask: fixture.titleMaskRef.current,
     });
 

@@ -6,10 +6,9 @@ import { UserMessageTextPart } from "@/components/ChatPanel/ChatThread/UserMessa
 import css from "./UserMessage.module.css";
 
 /**
- * Renders a single user turn in the thread. An answer to a question card,
- * and a message one of the chat's own buttons sent, show as a dimmed
- * record. Anything the user typed shows in a bubble, whose content
- * `MessagePrimitive.Parts` draws with gadget mentions as chips. Selected by
+ * Draws one user turn in the thread. An answer to a question card, and a
+ * message one of the chat's own buttons sent, show as a dimmed record.
+ * Anything the user typed shows in a bubble. Selected by
  * `ThreadPrimitive.Messages` for messages with the `user` role.
  */
 export function UserMessage(): React.ReactNode {
