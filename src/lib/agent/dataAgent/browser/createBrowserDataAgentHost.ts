@@ -1,5 +1,6 @@
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
+import { readCachedColumnDetails } from "@/lib/agent/dataAgent/browser/readCachedColumnDetails/readCachedColumnDetails";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
   ChatClarifyRequest,
@@ -81,24 +82,25 @@ function _buildResponseShape(
 
 /**
  * The data agent's host in the app. Queries run where the caller's
- * `showQuery` sends them (DuckDB-Wasm, in the browser), lookups run locally
- * through the workspace query session, question cards appear in the chat
- * panel and are answered as the user's next message, and values pass the
- * privacy check before they reach the model.
+ * `showQuery` sends them (DuckDB-Wasm, in the browser). Lookups and column
+ * details run locally through the workspace query session. Question cards
+ * appear in the chat panel and are answered as the user's next message, and
+ * values pass the privacy check before they reach the model.
  */
 export function createBrowserDataAgentHost(
   options: Readonly<BrowserDataAgentHostOptions>,
 ): DataAgentHost {
+  const { workspaceId, userId } = options;
   return {
     showQuery: options.showQuery,
     checkQuery: options.checkQuery,
     addDashboardBlock: options.addDashboardBlock,
     readColumnValues: (sql, signal) => {
-      return _readColumnValues({
-        workspaceId: options.workspaceId,
-        sql,
-        signal,
-      });
+      return _readColumnValues({ workspaceId, sql, signal });
+    },
+    readColumnDetails: (request) => {
+      const owner = { workspaceId, userId };
+      return readCachedColumnDetails({ request, owner });
     },
     askUser: async (request) => {
       await options.showQuestionCard(
@@ -111,15 +113,15 @@ export function createBrowserDataAgentHost(
       return { kind: "deferred" };
     },
     approveValuesForModel: async (request) => {
-      if (request.values.length === 0 || !options.userId) {
+      if (request.values.length === 0 || !userId) {
         return request.values.length === 0;
       }
       const consent = await decideIfDataCanCrossBoundary({
         values: [...request.values],
         text: `data_agent:${request.reason}:${request.values.join("\u001f")}`,
         context: "discovery_clarification",
-        workspaceId: options.workspaceId,
-        userId: options.userId,
+        workspaceId,
+        userId,
         signal: request.signal,
       });
       return consent.approved;

@@ -14,6 +14,7 @@ import {
   stopActiveAsk,
   type TurnConversation,
 } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversationLifecycle";
+import { unreadColumnLabelsSentence } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/copy/unreadColumnLabelsSentence";
 import { makeDataAgentAskOptionsFromTurn } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/makeDataAgentAskOptionsFromTurn";
 import { logShownQuery } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/logShownQuery";
 import { hideEarlierPlaceholders } from "@/lib/agent/dataAgent/pagePrivacy/hideEarlierPlaceholders/hideEarlierPlaceholders";
@@ -190,6 +191,21 @@ function _replyTextOf(options: {
                 : reply.text;
 }
 
+/** The reply as the chat shows it, with the values an unread query uses. */
+function _makeFullReplyText(
+  options: Parameters<typeof _replyTextOf>[0],
+): string {
+  const replyText = _replyTextOf(options);
+  const assumptions = (options.reply.state?.unreadLabelUse ?? []).map(
+    unreadColumnLabelsSentence,
+  );
+  return [replyText, ...assumptions]
+    .filter((text) => {
+      return text !== "";
+    })
+    .join("\n\n");
+}
+
 /** Inputs for `_buildTurnText`. */
 type BuildTurnTextOptions = {
   turn: Readonly<DataAgentTurnOptions>;
@@ -317,7 +333,7 @@ async function _askTurnConversation({
   });
   return outcome.isKept
     ? _toRunResult({
-        replyText: _replyTextOf({ reply: outcome.reply, turn }),
+        replyText: _makeFullReplyText({ reply: outcome.reply, turn }),
         inputs,
         results,
         dashboardCards,
