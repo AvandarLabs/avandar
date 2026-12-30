@@ -25,20 +25,24 @@ async function _lookupOwnerIdByEmail(options: {
   return ownerId;
 }
 
-async function _createSeedCaseTypeWithOpenStatus(options: {
+type CreateSeedCaseTypeOptions = {
   admin: AvaSupabaseDBClient;
   workspaceId: string;
   ownerId: string;
   caseTypeName: string;
-}): Promise<{ conceptId: string; statusId: string }> {
+  conceptId: string;
+};
+
+async function _createSeedCaseTypeWithOpenStatus(
+  options: CreateSeedCaseTypeOptions,
+): Promise<{ statusId: string }> {
   // A case type and its default status reference each other, so they are
   // created together in one transaction.
-  const conceptId = randomUUID();
   const statusId = randomUUID();
   await options.admin
     .rpc("rpc_concepts__create", {
       p_concept: {
-        id: conceptId,
+        id: options.conceptId,
         owner_id: options.ownerId,
         workspace_id: options.workspaceId,
         name: options.caseTypeName,
@@ -60,7 +64,7 @@ async function _createSeedCaseTypeWithOpenStatus(options: {
       p_manual_entry_mappings: [],
     })
     .throwOnError();
-  return { conceptId, statusId };
+  return { statusId };
 }
 
 type SeedCaseRecordOptions = {
@@ -80,13 +84,15 @@ export async function seedCaseRecord(
 ): Promise<SeededCaseRecord> {
   const { admin, workspaceId, ownerEmail, caseTypeName, recordName } = options;
   const ownerId = await _lookupOwnerIdByEmail({ admin, ownerEmail });
-  const { conceptId, statusId } = await _createSeedCaseTypeWithOpenStatus({
-    admin,
-    workspaceId,
-    ownerId,
-    caseTypeName,
-  });
+  const conceptId = randomUUID();
   try {
+    const { statusId } = await _createSeedCaseTypeWithOpenStatus({
+      admin,
+      workspaceId,
+      ownerId,
+      caseTypeName,
+      conceptId,
+    });
     const { data: individual } = await admin
       .from("individuals")
       .insert({

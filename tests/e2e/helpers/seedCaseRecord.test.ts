@@ -34,6 +34,33 @@ describe("seedCaseRecord", () => {
     expect(fake.getCreatedConceptId()).toBeDefined();
     expect(fake.deletedConceptIds).toEqual([fake.getCreatedConceptId()]);
   });
+
+  it("deletes the created concept and skips individual insert when rpc_concepts__create loses its reply stream", async () => {
+    const fake = _makeFakeAdmin({ failCreateReplyStream: true });
+
+    await expect(
+      seedCaseRecord({ admin: fake.admin, ...CASE_RECORD_OPTIONS }),
+    ).rejects.toThrow("rpc reply stream lost");
+
+    expect(fake.getCreatedConceptId()).toBeDefined();
+    expect(fake.deletedConceptIds).toEqual([fake.getCreatedConceptId()]);
+    expect(fake.getIndividualInsertCount()).toBe(0);
+  });
+
+  it("rethrows the lost reply error even if concept cleanup fails", async () => {
+    const fake = _makeFakeAdmin({
+      failCreateReplyStream: true,
+      failCleanup: true,
+    });
+
+    await expect(
+      seedCaseRecord({ admin: fake.admin, ...CASE_RECORD_OPTIONS }),
+    ).rejects.toThrow("rpc reply stream lost");
+
+    expect(fake.getCreatedConceptId()).toBeDefined();
+    expect(fake.deletedConceptIds).toEqual([fake.getCreatedConceptId()]);
+    expect(fake.getIndividualInsertCount()).toBe(0);
+  });
 });
 
 function _getConceptId(payload: unknown): string {
@@ -51,12 +78,19 @@ function _getConceptId(payload: unknown): string {
   throw new Error("Missing concept ID in seed request");
 }
 
-function _makeFakeAdminFetch(options: {
-  failCleanup: boolean;
+type FakeAdminOptions = {
+  failCleanup?: boolean;
+  failCreateReplyStream?: boolean;
+};
+
+type FakeAdminFetchOptions = FakeAdminOptions & {
   deletedConceptIds: string[];
   onConceptCreated: (conceptId: string) => void;
-}): typeof globalThis.fetch {
-  return async (input, init) => {
+  onIndividualInsert: () => void;
+};
+
+function _makeFakeAdminFetch(options: FakeAdminFetchOptions): typeof fetch {
+  return async (input, init): Promise<Response> => {
     const request = new Request(input, init);
     const { pathname, searchParams } = new URL(request.url);
     const { method } = request;
@@ -68,9 +102,12 @@ function _makeFakeAdminFetch(options: {
     }
     if (method === "POST" && pathname === "/rest/v1/rpc/rpc_concepts__create") {
       options.onConceptCreated(_getConceptId(await request.json()));
-      return Response.json({});
+      return options.failCreateReplyStream
+        ? _makeLostReplyResponse()
+        : Response.json({});
     }
     if (method === "POST" && pathname === "/rest/v1/individuals") {
+      options.onIndividualInsert();
       return Response.json(
         { message: "individual insert failed" },
         { status: 500 },
@@ -87,18 +124,34 @@ function _makeFakeAdminFetch(options: {
   };
 }
 
-function _makeFakeAdmin(options: { failCleanup?: boolean } = {}): {
+function _makeLostReplyResponse(): Response {
+  return new Response(
+    new ReadableStream({
+      start: (controller): void => {
+        controller.error(new TypeError("rpc reply stream lost"));
+      },
+    }),
+    { status: 200, headers: { "Content-Type": "application/json" } },
+  );
+}
+
+function _makeFakeAdmin(options: FakeAdminOptions = {}): {
   admin: AvaSupabaseDBClient;
   getCreatedConceptId: () => string | undefined;
+  getIndividualInsertCount: () => number;
   deletedConceptIds: string[];
 } {
   let createdConceptId: string | undefined;
+  let individualInsertCount = 0;
   const deletedConceptIds: string[] = [];
   const fetch = _makeFakeAdminFetch({
-    failCleanup: options.failCleanup === true,
+    ...options,
     deletedConceptIds,
-    onConceptCreated: (conceptId) => {
+    onConceptCreated: (conceptId): void => {
       createdConceptId = conceptId;
+    },
+    onIndividualInsert: (): void => {
+      individualInsertCount += 1;
     },
   });
 
@@ -107,8 +160,11 @@ function _makeFakeAdmin(options: { failCleanup?: boolean } = {}): {
       auth: { autoRefreshToken: false, persistSession: false },
       global: { fetch },
     }),
-    getCreatedConceptId: () => {
+    getCreatedConceptId: (): string | undefined => {
       return createdConceptId;
+    },
+    getIndividualInsertCount: (): number => {
+      return individualInsertCount;
     },
     deletedConceptIds,
   };
