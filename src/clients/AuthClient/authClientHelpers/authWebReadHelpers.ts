@@ -66,6 +66,45 @@ function _recordConfirmedTarget(options: {
         };
 }
 
+function _contradictsWinningTarget(options: {
+  state: AuthClientState;
+  sequenceBeforeRead: number;
+  result: AuthSessionReadResult;
+}): boolean {
+  const { state, sequenceBeforeRead, result } = options;
+  if ((state.activeSignInCount ?? 0) === 0 || result.kind !== "known") {
+    return false;
+  }
+  const target = state.winningWebTarget;
+  if (target === undefined || target.sequence !== sequenceBeforeRead) {
+    return false;
+  }
+  if (target.kind === "signedOut") {
+    return result.session !== undefined;
+  }
+  return (
+    result.session === undefined ||
+    result.session.user.id !== target.session.user.id ||
+    result.session.access_token !== target.session.access_token
+  );
+}
+
+function _isReadStaleOrContaminated(options: {
+  state: AuthClientState;
+  sequenceBeforeRead: number;
+  queueBeforeRead: Promise<void> | undefined;
+  result: AuthSessionReadResult;
+}): boolean {
+  const { state, sequenceBeforeRead, queueBeforeRead, result } = options;
+  return (
+    state.supersededWebSignInDirty === true ||
+    (state.transitionSequence ?? 0) !== sequenceBeforeRead ||
+    state.webMutationQueue !== queueBeforeRead ||
+    (state.reconcilingCount ?? 0) > 0 ||
+    _contradictsWinningTarget({ state, sequenceBeforeRead, result })
+  );
+}
+
 /**
  * Serializes web session reads behind pending GoTrue reconciliation writes and
  * cleans dirty superseded sign-in state before returning a session snapshot.
@@ -81,10 +120,15 @@ export async function readFencedWebSessionForAuth(
     }
   }
   const sequenceBeforeRead = state.transitionSequence ?? 0;
+  const queueBeforeRead = state.webMutationQueue;
   const result = await readLiveWebSession();
   if (
-    state.supersededWebSignInDirty ||
-    (state.transitionSequence ?? 0) !== sequenceBeforeRead
+    _isReadStaleOrContaminated({
+      state,
+      sequenceBeforeRead,
+      queueBeforeRead,
+      result,
+    })
   ) {
     return { kind: "unavailable" };
   }

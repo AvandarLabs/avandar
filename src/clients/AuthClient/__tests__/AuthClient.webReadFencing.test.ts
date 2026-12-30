@@ -242,4 +242,41 @@ describe("AuthClient web session read fencing", () => {
       getGate.resolve();
     }
   });
+
+  it("rejects stale read when dirty state undergoes false-true-false ABA during getSession", async () => {
+    const mock = _getGoTrue();
+    const dataA = makeWebSession("user-a");
+    const dataB = makeWebSession("user-b");
+    const signInA = mock.queueDeferredSignIn();
+    const signInB = mock.queueDeferredSignIn();
+
+    const attemptA = AuthClient.signIn({ email: "a@a.test", password: "a" });
+    const attemptB = AuthClient.signIn({ email: "b@b.test", password: "b" });
+    signInB.finishWith(dataB);
+    await expect(attemptB).resolves.toMatchObject({ user: { id: "user-b" } });
+
+    const getGate = mock.pauseNextGetSession();
+    try {
+      const pendingRead = AuthClient.readSessionForAuth();
+      await vi.waitFor(() => {
+        expect(mock.auth.getSession).toHaveBeenCalledTimes(1);
+      });
+
+      // Superseded A lands and restore fallback signs out GoTrue at same seq.
+      mock.failNextSetSession(new Error("refresh expired"));
+      signInA.finishWith(dataA);
+      await expect(attemptA).rejects.toThrow(/superseded/i);
+      expect(mock.getCurrent()).toBeNull();
+
+      getGate.resolve();
+      expect(await pendingRead).toEqual({ kind: "unavailable" });
+      expect(await AuthClient.readSessionForAuth()).toEqual({
+        kind: "known",
+        session: undefined,
+      });
+    } finally {
+      getGate.resolve();
+      await attemptA.catch(() => {});
+    }
+  });
 });
