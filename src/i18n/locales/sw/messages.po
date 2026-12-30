@@ -850,6 +850,10 @@ msgstr "Mionekano"
 msgid "Second point"
 msgstr "Kipengele cha pili"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "This sheet is too large"
+msgstr "Laha hii ni kubwa sana"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the value that comes first alphabetically"
 msgstr "Chagua thamani inayokuja kwanza kialfabeti"
@@ -1324,7 +1328,7 @@ msgid "Symbol area is proportional to the value, not radius, so a value ten "
 msgstr "Eneo la alama linalingana na thamani, si kipenyo, kwa hivyo thamani "
 "iliyo kubwa mara kumi huchora alama yenye upana wa takriban mara tatu."
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Dataset failed to process"
 msgstr "Seti ya data ilishindwa kushughulika"
 
@@ -1562,7 +1566,7 @@ msgstr "Chati ya Viputo"
 msgid "Restart tutorial"
 msgstr "Anzisha upya mafunzo"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "\"{displayName}\" finished processing and is ready to use."
 msgstr "\"{displayName}\" imekamilisha usindikaji na iko tayari kutumika."
 
@@ -1635,7 +1639,7 @@ msgstr "Buni aina za kesi kwenye mazungumzo"
 msgid "Choose a default status."
 msgstr "Chagua hali chaguo-msingi."
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Detected column types for 1 column in \"{displayName}\" differed from "
 "the import preview and have been overwritten with the actual values."
 msgstr "Aina za safu zilizogundulika kwa safu 1 katika \"{displayName}\" "
@@ -1744,6 +1748,10 @@ msgstr "Nenda kwenye kumbukumbu ya faragha"
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "Search tables and views"
 msgstr "Tafuta jedwali na mionekano"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Sheet not found"
+msgstr "Laha haikupatikana"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
@@ -2211,6 +2219,10 @@ msgstr "Onyesha chache"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaTabs.tsx
 msgid "Metadata"
 msgstr "Metadata"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Could not load the Excel reader"
+msgstr "Imeshindikana kupakia kisomaji cha Excel"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
@@ -2928,6 +2940,20 @@ msgstr "Wakati"
 msgid "Y axis tick interval"
 msgstr "Muda wa alama za mhimili wa Y"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The sheet you chose is not in this workbook. It may have been renamed or "
+"deleted. Choose another sheet, or check that this is the right file."
+msgstr "Laha uliyochagua haipo kwenye kitabu hiki cha kazi. Huenda imepewa jina "
+"jipya au imefutwa. Chagua laha nyingine, au hakikisha kuwa hii ndiyo "
+"faili sahihi."
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
+"smaller files, or save the sheet you need as a CSV file, then upload it."
+msgstr "Avandar inaweza kuleta faili za Excel zenye ukubwa wa hadi MB 200. "
+"Gawanya kitabu cha kazi kuwa faili ndogo, au hifadhi laha unayohitaji "
+"kama faili ya CSV, kisha ipakie."
+
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records have these statuses"
 msgstr "Hakuna rekodi zilizo na hali hizi"
@@ -3317,6 +3343,12 @@ msgstr "Tafuta"
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
 msgstr "Dataset imesasishwa kwa mafanikio!"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
+"then upload the copy."
+msgstr "Avandar haikuweza kusoma kitabu hiki cha kazi. Kifungue kwenye Excel, "
+"hifadhi nakala mpya, kisha ipakie nakala hiyo."
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 msgid "Excel file"
@@ -5500,6 +5532,10 @@ msgstr "Unakaribia kubadilisha mpango wako wa usajili kuwa:"
 msgid "First {rowCountText} rows"
 msgstr "Safu {rowCountText} za kwanza"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "No rows to import"
+msgstr "Hakuna safu za kuleta"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
 msgid "Dataset deleted."
@@ -6519,6 +6555,10 @@ msgstr "Jina la {0}"
 msgid "This table is too large to import"
 msgstr "Jedwali hili ni kubwa mno kuletwa"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Could not read this file"
+msgstr "Imeshindikana kusoma faili hii"
+
 #: src/views/RegisterView/DisabledRegistrationNotice.tsx
 msgid "Please <0>email us</0> if you would like access."
 msgstr "Tafadhali <0>tutumie barua pepe</0> ikiwa ungependa kupata ufikiaji."
@@ -6602,7 +6642,7 @@ msgstr "Inaandaa modeli za nje ya mtandao"
 msgid "URL template"
 msgstr "Kiolezo cha URL"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Detected column types for {changedCount} columns in \"{displayName}\" "
 "differed from the import preview and have been overwritten with the "
 "actual values."
@@ -7095,10 +7135,6 @@ msgstr "Tumia kila kichujio cha kimataifa kwenye dashibodi."
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Collapse"
 msgstr "Punguza"
-
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
-msgid "\"{displayName}\" could not be parsed."
-msgstr "\"{displayName}\" haiwezi kuchambuliwa."
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
@@ -7620,6 +7656,14 @@ msgstr "Je, una uhakika unataka kufuta seti hii ya data? Kitendo hiki hakiwezi "
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Reading the columns of {datasetName} on this device"
 msgstr "Inasoma safu za {datasetName} kwenye kifaa hiki"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
+"columns you do not need, or save the sheet as a CSV file, then upload "
+"it."
+msgstr "Avandar inaweza kuleta hadi visanduku milioni 20 kutoka kwenye laha "
+"moja. Ondoa safu mlalo au safu wima usizohitaji, au hifadhi laha kama "
+"faili ya CSV, kisha ipakie."
 
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "{filterCount} filters are active on this layer. They may be excluding "
@@ -8714,6 +8758,12 @@ msgstr "Imetumwa barua ya kuweka upya nenosiri"
 msgid "Aggregation"
 msgstr "Ujumlishaji"
 
+#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
+msgid "Avandar could not read this file. Check that the file is valid and try "
+"uploading it again."
+msgstr "Avandar haikuweza kusoma faili hii. Hakikisha faili ni halali na "
+"ujaribu kuipakia tena."
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Letter case"
 msgstr "Umbo la herufi"
@@ -9376,6 +9426,12 @@ msgstr "Rudi kwa dashibodi"
 msgid "No rows"
 msgstr "Hakuna safu"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar needs an internet connection the first time it opens an Excel "
+"file. Check your connection, then choose the file again."
+msgstr "Avandar inahitaji muunganisho wa intaneti inapofungua faili ya Excel "
+"kwa mara ya kwanza. Angalia muunganisho wako, kisha chagua faili tena."
+
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
 msgstr "Hifadhi za pamoja"
@@ -9801,6 +9857,12 @@ msgstr "Wakati wa kujibu"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "Create linked dataset"
 msgstr "Unda seti ya data iliyounganishwa"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "This sheet has no rows below its header. Check that you picked the right "
+"sheet and the right number of rows to skip."
+msgstr "Laha hii haina safu mlalo chini ya kichwa chake. Hakikisha umechagua "
+"laha sahihi na idadi sahihi ya safu mlalo za kuruka."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingCell.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
@@ -11087,7 +11149,7 @@ msgstr "Uhusishaji"
 msgid "New places dataset name"
 msgstr "Jina jipya la mkusanyiko wa data wa maeneo"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Column types updated"
 msgstr "Aina za safu zimeboreshwa"
 
@@ -11498,6 +11560,10 @@ msgstr "Rekodi"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestDescriptions.ts
 msgid "Suggested descriptions filled in. Check them before saving."
 msgstr "Maelezo yaliyopendekezwa yamejazwa. Yakague kabla ya kuhifadhi."
+
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "Could not import \"{displayName}\""
+msgstr "Imeshindikana kuleta \"{displayName}\""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useSaveApply.ts
 msgid "Created {linkedName}. The code lists are attached to {datasetName} for "
@@ -12498,6 +12564,12 @@ msgstr "Thamani za chanzo huwa thamani lengwa"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Every value needs a source value."
 msgstr "Kila thamani inahitaji thamani ya chanzo."
+
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "\"{displayName}\" could not be parsed. Check the file format and upload "
+"it again."
+msgstr "\"{displayName}\" haikuweza kuchanganuliwa. Angalia muundo wa faili na "
+"uipakie tena."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
@@ -13797,6 +13869,14 @@ msgstr "Imeingizwa mwenyewe"
 msgid "Organization"
 msgstr "Shirika"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
+"it in the program that created it, save it as an Excel workbook (.xlsx) "
+"without a password, then upload it again."
+msgstr "Faili imeharibika, ina nenosiri, au si kitabu cha kazi cha Excel. "
+"Ifungue kwenye programu iliyoiunda, ihifadhi kama kitabu cha kazi cha "
+"Excel (.xlsx) bila nenosiri, kisha uipakie tena."
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 msgid "Type a column name and press Enter"
 msgstr "Andika jina la safu na ubonyeze Enter"
@@ -14062,6 +14142,13 @@ msgstr "Wape kila thamani ya chanzo thamani yake lengwa. Mapendekezo ni mwanzo "
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
 msgid "Delete the view {0}"
 msgstr "Futa mwonekano {0}"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
+"it as an Excel workbook (.xlsx), then upload it again."
+msgstr "Avandar haiwezi kusoma muundo wa zamani wa .xls. Fungua faili kwenye "
+"Excel, ihifadhi kama kitabu cha kazi cha Excel (.xlsx), kisha uipakie "
+"tena."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "This record's fields failed to load"
@@ -14410,7 +14497,7 @@ msgstr "Kabla ya kuunganisha"
 msgid "The source requires a login to download this dataset."
 msgstr "Chanzo kinahitaji kuingia ili kupakua seti hii ya data."
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Dataset ready"
 msgstr "Seti ya data iko tayari"
 
@@ -15890,6 +15977,10 @@ msgstr "Chapisha"
 msgid "Delete {0}"
 msgstr "Futa {0}"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "This file is too large"
+msgstr "Faili hii ni kubwa sana"
+
 #: src/components/VisualizationContainer/VizSettingsForm/FunnelChartForm/FunnelChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 msgid "Slice colors"
@@ -16415,6 +16506,10 @@ msgstr "Hali zilizoondolewa ambazo bado zinatumiwa na rekodi"
 msgid "Shared with you"
 msgstr "Imeshirikiwa nawe"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The columns do not match"
+msgstr "Safu wima hazilingani"
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/VizTabPanel/VizTabPanel.tsx
 msgid "Run a query to configure a chart."
 msgstr "Endesha hoja ili kusanidi chati."
@@ -16612,6 +16707,16 @@ msgstr "Nukuu"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "Orodha mpya ya misimbo"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The column names in this workbook do not match the dataset you are "
+"updating. Check that you picked the right file and sheet. If this "
+"workbook has dates or percentages as column names, import it as a new "
+"dataset instead."
+msgstr "Majina ya safu wima katika kitabu hiki cha kazi hayalingani na seti ya "
+"data unayosasisha. Hakikisha umechagua faili na laha sahihi. Ikiwa "
+"kitabu hiki cha kazi kina tarehe au asilimia kama majina ya safu wima, "
+"kiagize kama seti mpya ya data badala yake."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

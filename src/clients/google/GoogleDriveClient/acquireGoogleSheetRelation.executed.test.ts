@@ -77,10 +77,8 @@ describe("acquireGoogleSheetRelation", () => {
   it("types a numeric column as a number, the way the import did", async () => {
     // DuckDB hands a BIGINT back as a JS `bigint`; what matters is that it is
     // not a string.
-    // The reason acquisition downloads CSV rather than exporting the workbook:
-    // `read_xlsx` has to be told to read everything as text to avoid aborting
-    // on a column whose type changes late, so re-acquiring through it retyped
-    // every column of every dataset imported this way.
+    // Acquisition uses the same per-tab CSV export as the import. A workbook
+    // import separately scans its selected table to prepare typed rows.
     const acquired = await acquireGoogleSheetRelation({
       datasetId: DATASET_ID,
       readCsv: _readCsvWithDuckDb,

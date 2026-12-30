@@ -24,9 +24,9 @@ export async function saveXlsxDataset(
     ),
     isInCloudStorage: onlineStorageAllowed,
     sizeInBytes,
-    rowsToSkip: parseOptions.numRowsToSkip ?? 0,
-    sheetName: parseOptions.sheetName,
-    hasHeader: parseOptions.hasHeader ?? true,
+    rowsToSkip: datasetLoadResult.appliedOptions.numRowsToSkip,
+    sheetName: datasetLoadResult.appliedOptions.sheetName,
+    hasHeader: datasetLoadResult.appliedOptions.hasHeader,
     dateFormat: parseOptions.dateFormat ?? undefined,
     timestampFormat: parseOptions.timestampFormat ?? undefined,
   });

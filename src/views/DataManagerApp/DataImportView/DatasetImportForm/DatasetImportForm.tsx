@@ -5,9 +5,11 @@ import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { AppViewSection } from "@/components/layouts/AppView/AppViewSection/AppViewSection";
 import { NuxAnchors } from "@/components/Nux/NuxAnchors/NuxAnchors";
 import { useOfflineGate } from "@/lib/hooks/browser/useOfflineGate/useOfflineGate";
+import { XlsxRowsToSkip } from "@/utils/xlsx/XlsxRowsToSkip";
 import { DatasetImportActions } from "./DatasetImportActions/DatasetImportActions";
 import { DatasetImportFeedback } from "./DatasetImportFeedback/DatasetImportFeedback";
 import { DatasetImportFields } from "./DatasetImportFields";
+import { getSaveOutcomeFromError } from "./getSaveOutcomeFromError/getSaveOutcomeFromError";
 import { isPdfAwaitingSelection } from "./isPdfAwaitingSelection";
 import { useDatasetImportCopy } from "./useDatasetImportCopy";
 import { useDatasetImportValidation } from "./useDatasetImportValidation";
@@ -53,11 +55,40 @@ function useDatasetImportFieldProps(
 type BuildActionPropsInput = {
   options: Readonly<DatasetImportFormStateOptions>;
   copy: ReturnType<typeof useDatasetImportCopy>;
+  disableSubmit: boolean;
   isOfflineBlocked: boolean;
   isSavePending: boolean;
   saveError: Error | undefined;
   validation: ReturnType<typeof useDatasetImportValidation>;
 };
+
+function _cannotSubmit(
+  options: Readonly<DatasetImportFormStateOptions>,
+): boolean {
+  const metadata = options.dataSourceMetadata;
+  if (
+    options.disableSubmit ||
+    options.isProcessing ||
+    isPdfAwaitingSelection(metadata)
+  ) {
+    return true;
+  }
+  if (metadata.sourceType !== "xlsx_file") {
+    return false;
+  }
+  const { parseOptions, datasetLoadResult } = metadata;
+  const { appliedOptions, availableSheetNames } = datasetLoadResult;
+  return (
+    options.rows.length === 0 ||
+    (parseOptions.sheetName ?? availableSheetNames[0]) !==
+      appliedOptions.sheetName ||
+    (parseOptions.hasHeader ?? true) !== appliedOptions.hasHeader ||
+    !XlsxRowsToSkip.isValidXlsxRowsToSkip(parseOptions.numRowsToSkip) ||
+    XlsxRowsToSkip.makeNormalizedXlsxRowsToSkipFromParseInput(
+      parseOptions.numRowsToSkip,
+    ) !== appliedOptions.numRowsToSkip
+  );
+}
 
 function _buildActionProps(
   input: BuildActionPropsInput,
@@ -66,10 +97,7 @@ function _buildActionProps(
   return {
     copy: input.copy,
     dataSourceMetadata: options.dataSourceMetadata,
-    // Saving a PDF with no region picked would write an empty dataset.
-    disableSubmit:
-      options.disableSubmit ||
-      isPdfAwaitingSelection(options.dataSourceMetadata),
+    disableSubmit: input.disableSubmit,
     isOfflineBlocked: input.isOfflineBlocked,
     isSavePending: input.isSavePending,
     onDataSourceMetadataChange: options.onDataSourceMetadataChange,
@@ -107,9 +135,11 @@ function _buildFeedbackProps(
 
 type BuildSubmitHandlerInput = {
   dataSourceMetadata: DatasetImportFormStateOptions["dataSourceMetadata"];
+  disableSubmit: boolean;
   offlineGuard: ReturnType<typeof useOfflineGate>["guard"];
   resetSaveError: () => void;
   saveDataset: ReturnType<typeof useSaveDataset>[0];
+  protectSave?: DatasetImportFormProps["protectSave"];
   validation: ReturnType<typeof useDatasetImportValidation>;
 };
 
@@ -118,8 +148,27 @@ function _buildSubmitHandler(
 ): FormEventHandler<HTMLFormElement> {
   return input.validation.form.onSubmit(
     input.offlineGuard((values) => {
+      if (input.disableSubmit) {
+        return;
+      }
       input.resetSaveError();
-      input.saveDataset({ ...values, ...input.dataSourceMetadata });
+      const payload = { ...values, ...input.dataSourceMetadata };
+      if (input.protectSave) {
+        const finish = input.protectSave();
+        if (!finish) {
+          return;
+        }
+        void input.saveDataset.async(payload).then(
+          () => {
+            finish("saved");
+          },
+          (error: unknown) => {
+            finish(getSaveOutcomeFromError(error));
+          },
+        );
+      } else {
+        input.saveDataset(payload);
+      }
     }),
     (errors) => {
       input.resetSaveError();
@@ -143,28 +192,42 @@ function _buildResetSaveError(
   };
 }
 
+function useDatasetImportPreview({
+  rows,
+  numColumns,
+}: {
+  rows: DatasetImportFormStateOptions["rows"];
+  numColumns: number;
+}) {
+  const previewRows = useMemo(() => {
+    return rows.slice(0, GlobalAppConfig.dataManagerApp.maxPreviewRows);
+  }, [rows]);
+  const copy = useDatasetImportCopy({
+    numColumns: numColumns,
+    numPreviewRows: previewRows.length,
+  });
+  return { previewRows, copy };
+}
+
 function useDatasetImportFormState(
   options: Readonly<DatasetImportFormStateOptions>,
 ): DatasetImportFormState {
   const validation = useDatasetImportValidation(options.initialDatasetName);
-  const fieldProps = useDatasetImportFieldProps(validation);
   const columns = useImportedColumns(options.dataSourceMetadata);
   const [saveDataset, isSavePending, saveMutation] = useSaveDataset({
     onAfterSave: options.onAfterSave,
     onSaveSuccess: options.onSaveSuccess,
   });
   const offline = useOfflineGate();
-  const previewRows = useMemo(() => {
-    return options.rows.slice(0, GlobalAppConfig.dataManagerApp.maxPreviewRows);
-  }, [options.rows]);
-  const copy = useDatasetImportCopy({
+  const { previewRows, copy } = useDatasetImportPreview({
+    rows: options.rows,
     numColumns: columns.length,
-    numPreviewRows: previewRows.length,
   });
   const resetSaveError = _buildResetSaveError(saveMutation);
+  const disableSubmit = isSavePending || _cannotSubmit(options);
 
   return {
-    fieldProps,
+    fieldProps: useDatasetImportFieldProps(validation),
     feedbackProps: _buildFeedbackProps({
       columns,
       copy,
@@ -174,13 +237,16 @@ function useDatasetImportFormState(
     }),
     onSubmit: _buildSubmitHandler({
       dataSourceMetadata: options.dataSourceMetadata,
+      disableSubmit,
       offlineGuard: offline.guard,
       resetSaveError,
       saveDataset,
+      protectSave: options.protectSave,
       validation,
     }),
     actionProps: _buildActionProps({
       options,
+      disableSubmit,
       copy,
       isOfflineBlocked: offline.isBlocked,
       isSavePending,
@@ -210,6 +276,7 @@ export function DatasetImportForm({
   onDataSourceMetadataChange,
   dataSourceMetadata,
   onAfterSave,
+  protectSave,
   onSaveSuccess,
   sourceFile,
 }: Readonly<DatasetImportFormProps>): ReactNode {
@@ -222,6 +289,7 @@ export function DatasetImportForm({
     onDataSourceMetadataChange,
     dataSourceMetadata,
     onAfterSave,
+    protectSave,
     onSaveSuccess,
     sourceFile,
   });

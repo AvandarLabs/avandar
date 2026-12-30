@@ -78,6 +78,7 @@ function _xlsxFileMetadata(columns: DuckDbColumnSchema[]): DataSourceMetadata {
     columns,
     sheet: "Sheet1",
     availableSheetNames: ["Sheet1"],
+    appliedOptions: { sheetName: "Sheet1", hasHeader: true, numRowsToSkip: 0 },
     datasetId: DATASET_ID,
     parquetData: new Blob(),
   };

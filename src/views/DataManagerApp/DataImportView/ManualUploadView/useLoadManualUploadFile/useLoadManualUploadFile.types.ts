@@ -1,6 +1,7 @@
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PdfOutputMode } from "$/models/datasets/PdfFileDataset/PdfFileDataset.types";
 import type {
+  DatasetSaveOutcome,
   BaseLoadResult,
   ManualUploadDataSourceMetadata,
 } from "../../DatasetImportForm/DatasetImportForm.types";
@@ -44,6 +45,10 @@ export type CsvFileLoadResult = BaseLoadResult & DuckDbLoadCsvResult;
 /** Loaded workbook data retained for manual upload preview. */
 export type XlsxFileLoadResult = BaseLoadResult & {
   availableSheetNames: string[];
+  /** Workbook selection used to generate the preview and schema. */
+  appliedOptions: Required<
+    Pick<XlsxParseOptions, "sheetName" | "hasHeader" | "numRowsToSkip">
+  >;
 } & DuckDbLoadXlsxResult;
 
 /** Extracted PDF regions and metadata retained for upload preview. */
@@ -119,4 +124,13 @@ export type UseLoadManualUploadFileResult = {
 
   /** Forgets the loaded file's metadata and preview rows. */
   clearLoadedFile: () => void;
+  /**
+   * `DatasetImportFormProps.protectSave` for the workbook loaded as
+   * `datasetId`. Returns `undefined` when that is not the current load or it is
+   * already saving.
+   */
+  protectSave: (
+    datasetId: Dataset.Id,
+  ) => ((outcome: DatasetSaveOutcome) => void) | undefined;
+  markSaved: (datasetId: Dataset.Id) => void;
 };

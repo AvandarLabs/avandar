@@ -811,6 +811,10 @@ msgstr "檢視"
 msgid "Second point"
 msgstr "第二點"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "This sheet is too large"
+msgstr "此工作表太大"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the value that comes first alphabetically"
 msgstr "選擇依字母順序排在最前的值"
@@ -1264,7 +1268,7 @@ msgid "Symbol area is proportional to the value, not radius, so a value ten "
 "times larger draws a symbol about three times wider."
 msgstr "符號面積與數值成正比，而非半徑，因此數值大 10 倍時，符號寬度約為 3 倍。"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Dataset failed to process"
 msgstr "數據集處理失敗"
 
@@ -1492,7 +1496,7 @@ msgstr "泡泡圖"
 msgid "Restart tutorial"
 msgstr "重新開始教學"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "\"{displayName}\" finished processing and is ready to use."
 msgstr "\"{displayName}\" 處理完成，準備使用。"
 
@@ -1562,7 +1566,7 @@ msgstr "在聊天中設計個案類型"
 msgid "Choose a default status."
 msgstr "選擇預設狀態。"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Detected column types for 1 column in \"{displayName}\" differed from "
 "the import preview and have been overwritten with the actual values."
 msgstr "在 \"{displayName}\" 中檢測到 1 列的類型與匯入預覽不同，已被實際值覆蓋。"
@@ -1666,6 +1670,10 @@ msgstr "前往隱私記錄"
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "Search tables and views"
 msgstr "搜尋資料表和檢視表"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Sheet not found"
+msgstr "找不到工作表"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
@@ -2109,6 +2117,10 @@ msgstr "顯示較少"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaTabs.tsx
 msgid "Metadata"
 msgstr "元數據"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Could not load the Excel reader"
+msgstr "無法載入 Excel 讀取器"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
@@ -2798,6 +2810,17 @@ msgstr "時間戳"
 msgid "Y axis tick interval"
 msgstr "Y 軸刻度間隔"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The sheet you chose is not in this workbook. It may have been renamed or "
+"deleted. Choose another sheet, or check that this is the right file."
+msgstr "您選擇的工作表不在此活頁簿中。工作表可能已重新命名或刪除。請選擇其他工作表，或確認這是正確的檔案。"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
+"smaller files, or save the sheet you need as a CSV file, then upload it."
+msgstr "Avandar 可匯入最大 200 MB 的 Excel 檔案。請將活頁簿分割成較小的檔案，或將您需要的工作表另存為 CSV "
+"檔案，再上傳該檔案。"
+
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records have these statuses"
 msgstr "沒有記錄具有這些狀態"
@@ -3168,6 +3191,11 @@ msgstr "搜尋"
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
 msgstr "資料集已成功更新！"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
+"then upload the copy."
+msgstr "Avandar 無法讀取此活頁簿。請在 Excel 中開啟，另存新副本後，再上傳該副本。"
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 msgid "Excel file"
@@ -5259,6 +5287,10 @@ msgstr "您即將將訂閱計劃更改為："
 msgid "First {rowCountText} rows"
 msgstr "前 {rowCountText} 列"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "No rows to import"
+msgstr "沒有可匯入的資料列"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
 msgid "Dataset deleted."
@@ -6234,6 +6266,10 @@ msgstr "{0} 的名稱"
 msgid "This table is too large to import"
 msgstr "此資料表太大，無法匯入"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Could not read this file"
+msgstr "無法讀取此檔案"
+
 #: src/views/RegisterView/DisabledRegistrationNotice.tsx
 msgid "Please <0>email us</0> if you would like access."
 msgstr "如果您想取得存取權，請<0>寄送電子郵件給我們</0>。"
@@ -6313,7 +6349,7 @@ msgstr "正在準備離線模型"
 msgid "URL template"
 msgstr "URL 範本"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Detected column types for {changedCount} columns in \"{displayName}\" "
 "differed from the import preview and have been overwritten with the "
 "actual values."
@@ -6784,10 +6820,6 @@ msgstr "在儀表板上應用所有全局過濾器。"
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Collapse"
 msgstr "折疊"
-
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
-msgid "\"{displayName}\" could not be parsed."
-msgstr "\"{displayName}\" 無法解析。"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
@@ -7296,6 +7328,12 @@ msgstr "您確定要刪除此資料集嗎？此操作無法撤銷。"
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Reading the columns of {datasetName} on this device"
 msgstr "正在此裝置上讀取 {datasetName} 的欄"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
+"columns you do not need, or save the sheet as a CSV file, then upload "
+"it."
+msgstr "Avandar 可從單一工作表匯入最多 2,000 萬個儲存格。請移除不需要的資料列或欄，或將工作表另存為 CSV 檔案，再上傳該檔案。"
 
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "{filterCount} filters are active on this layer. They may be excluding "
@@ -8342,6 +8380,11 @@ msgstr "已發送密碼重置電子郵件"
 msgid "Aggregation"
 msgstr "彙總"
 
+#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
+msgid "Avandar could not read this file. Check that the file is valid and try "
+"uploading it again."
+msgstr "Avandar 無法讀取此檔案。請確認檔案有效，然後重新上傳。"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Letter case"
 msgstr "字母大小寫"
@@ -8978,6 +9021,11 @@ msgstr "返回儀表板"
 msgid "No rows"
 msgstr "沒有資料列"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar needs an internet connection the first time it opens an Excel "
+"file. Check your connection, then choose the file again."
+msgstr "Avandar 第一次開啟 Excel 檔案時需要網際網路連線。請檢查連線，然後重新選擇檔案。"
+
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
 msgstr "共用雲端硬碟"
@@ -9388,6 +9436,11 @@ msgstr "回答時間"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "Create linked dataset"
 msgstr "建立連結資料集"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "This sheet has no rows below its header. Check that you picked the right "
+"sheet and the right number of rows to skip."
+msgstr "此工作表的標題列下沒有資料列。請確認您選擇了正確的工作表，以及要略過的資料列數量正確。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingCell.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
@@ -10629,7 +10682,7 @@ msgstr "署名"
 msgid "New places dataset name"
 msgstr "新的地點資料集名稱"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Column types updated"
 msgstr "列類型已更新"
 
@@ -11023,6 +11076,10 @@ msgstr "記錄"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestDescriptions.ts
 msgid "Suggested descriptions filled in. Check them before saving."
 msgstr "建議的描述已填入。請在儲存前檢查。"
+
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "Could not import \"{displayName}\""
+msgstr "無法匯入「{displayName}」"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useSaveApply.ts
 msgid "Created {linkedName}. The code lists are attached to {datasetName} for "
@@ -11973,6 +12030,11 @@ msgstr "來源值會變成目標值"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Every value needs a source value."
 msgstr "每個值都需要來源值。"
+
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "\"{displayName}\" could not be parsed. Check the file format and upload "
+"it again."
+msgstr "無法解析「{displayName}」。請檢查檔案格式，然後重新上傳。"
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
@@ -13219,6 +13281,13 @@ msgstr "手動輸入"
 msgid "Organization"
 msgstr "組織"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
+"it in the program that created it, save it as an Excel workbook (.xlsx) "
+"without a password, then upload it again."
+msgstr "檔案可能已損毀、設有密碼，或不是 Excel 活頁簿。請在建立此檔案的程式中開啟，將其另存為不含密碼的 Excel "
+"活頁簿（.xlsx），然後重新上傳。"
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 msgid "Type a column name and press Enter"
 msgstr "輸入欄位名稱並按 Enter"
@@ -13473,6 +13542,11 @@ msgstr "為每個來源值指定目標值。建議內容僅供起始參考。"
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
 msgid "Delete the view {0}"
 msgstr "刪除檢視 {0}"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
+"it as an Excel workbook (.xlsx), then upload it again."
+msgstr "Avandar 無法讀取較舊的 .xls 格式。請在 Excel 中開啟檔案，將其另存為 Excel 活頁簿（.xlsx），然後重新上傳。"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "This record's fields failed to load"
@@ -13806,7 +13880,7 @@ msgstr "合併前"
 msgid "The source requires a login to download this dataset."
 msgstr "此來源需要登入才能下載此資料集。"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Dataset ready"
 msgstr "數據集已準備好"
 
@@ -15222,6 +15296,10 @@ msgstr "發佈"
 msgid "Delete {0}"
 msgstr "刪除 {0}"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "This file is too large"
+msgstr "此檔案太大"
+
 #: src/components/VisualizationContainer/VizSettingsForm/FunnelChartForm/FunnelChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 msgid "Slice colors"
@@ -15726,6 +15804,10 @@ msgstr "已移除紀錄仍在使用的狀態"
 msgid "Shared with you"
 msgstr "與您共享"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The columns do not match"
+msgstr "欄不相符"
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/VizTabPanel/VizTabPanel.tsx
 msgid "Run a query to configure a chart."
 msgstr "執行查詢以設定圖表。"
@@ -15919,6 +16001,14 @@ msgstr "引用"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "新增代碼清單"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The column names in this workbook do not match the dataset you are "
+"updating. Check that you picked the right file and sheet. If this "
+"workbook has dates or percentages as column names, import it as a new "
+"dataset instead."
+msgstr "此活頁簿中的欄名稱與您要更新的資料集不相符。請確認您選擇了正確的檔案和工作表。如果此活頁簿使用日期或百分比作為欄名稱，請改為將其匯入為新的資料"
+"集。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

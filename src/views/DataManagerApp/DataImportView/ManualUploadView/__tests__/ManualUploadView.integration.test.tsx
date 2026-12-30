@@ -1,12 +1,16 @@
 import { readFileSync } from "node:fs";
+import { notifications } from "@mantine/notifications";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { fireEvent, screen, waitFor } from "@/test-utils";
 import { ManualUploadView } from "@/views/DataManagerApp/DataImportView/ManualUploadView/ManualUploadView";
 import {
   covidSampleLoadResult,
+  columnSchema,
+  startXlsxImportMock,
   dropLocalDatasetMock,
   FIXTURE_CSV_PATH,
   previewRowsFromCovidSample,
@@ -36,6 +40,7 @@ describe("ManualUploadView", () => {
 
     dropLocalDatasetMock.mockClear();
     startCsvImportMock.mockClear();
+    startXlsxImportMock.mockReset();
     requestFileFromUrlMock.mockClear();
 
     startCsvImportMock.mockImplementation(async (params) => {
@@ -52,6 +57,76 @@ describe("ManualUploadView", () => {
       };
     });
   });
+
+  it("shows the legacy-xls message when importing a .xls file with an empty MIME type", async () => {
+    startXlsxImportMock.mockRejectedValueOnce(
+      new XlsxImportError({ code: "legacy-xls" }),
+    );
+    const showSpy = vi.spyOn(notifications, "show");
+    const file = new File(["legacy"], "old-report.xls", { type: "" });
+    renderWithProviders(<ManualUploadView initialFile={file} />);
+
+    await waitFor(() => {
+      expect(startXlsxImportMock).toHaveBeenCalledWith(
+        expect.objectContaining({ file }),
+      );
+    });
+    await waitFor(() => {
+      expect(showSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Could not read this file",
+          message: expect.stringContaining(".xls"),
+        }),
+      );
+    });
+    showSpy.mockRestore();
+  });
+
+  it("shows workbook dates and timestamps before COPY completes", async () => {
+    startXlsxImportMock.mockResolvedValue({
+      sheets: ["North", "South"],
+      defaultSheet: "North",
+      columns: [columnSchema("day", "DATE"), columnSchema("at", "TIMESTAMP")],
+      previewRows: [{ day: "2026-01-05", at: "2026-11-26 12:54:03.571" }],
+    });
+    renderWithProviders(
+      <ManualUploadView initialFile={new File(["workbook"], "dates.xlsx")} />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText("2026-01-05")).toBeVisible();
+      expect(screen.getByText("2026-11-26 12:54:03.571")).toBeVisible();
+    });
+    expect(
+      screen.getByRole("button", { name: "Save Dataset" }),
+    ).not.toBeDisabled();
+  });
+
+  it.each(["1", "0.5", "-2"])(
+    "cannot save edited Excel options (%s) against the previous preview",
+    async (skip) => {
+      startXlsxImportMock.mockResolvedValue({
+        sheets: ["North", "South"],
+        defaultSheet: "North",
+        columns: [columnSchema("cases", "BIGINT")],
+        previewRows: [{ cases: 101 }],
+      });
+      renderWithProviders(
+        <ManualUploadView
+          initialFile={new File(["workbook"], "cities.xlsx")}
+        />,
+      );
+      const saveButton = await screen.findByRole("button", {
+        name: "Save Dataset",
+      });
+      expect(saveButton).not.toBeDisabled();
+      fireEvent.change(screen.getByLabelText("Number of rows to skip"), {
+        target: { value: skip },
+      });
+      await waitFor(() => {
+        return expect(saveButton).toBeDisabled();
+      });
+    },
+  );
 
   it("parses us-covid-sample.csv, infers columns, and reports row count", async () => {
     const csvBuffer = readFileSync(FIXTURE_CSV_PATH);

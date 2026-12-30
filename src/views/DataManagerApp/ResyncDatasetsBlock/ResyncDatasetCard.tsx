@@ -6,6 +6,7 @@ import { Button, Card, FileButton, Group, Stack, Text } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { IconUpload } from "@tabler/icons-react";
 import { match } from "ts-pattern";
+import { xlsxImportErrorCopy } from "@/clients/datasets/copy/xlsxImportErrorCopy";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
@@ -63,6 +64,7 @@ async function _resyncXlsxDataset(options: {
     `Excel parse options could not be found for dataset (ID: ${dataset.id})`,
   );
   await LocalDatasetClient.startXlsxImport({
+    requireReady: true,
     datasetId: dataset.id,
     workspaceId: dataset.workspaceId,
     userId,
@@ -189,7 +191,7 @@ function useOpenResyncPreviewModal(dataset: Dataset.T): () => Promise<void> {
 function useResyncDataset(
   dataset: Dataset.T,
 ): readonly [(file: File) => void, boolean] {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const user = useCurrentUser();
   const openResyncPreviewModal = useOpenResyncPreviewModal(dataset);
   const [resyncDataset, isResyncing] = useMutation({
@@ -211,7 +213,11 @@ function useResyncDataset(
         });
     },
     onError: async (error) => {
-      notifyError(t`Dataset did not match the expected schema`);
+      notifyError(
+        dataset.sourceType === "xlsx_file"
+          ? xlsxImportErrorCopy({ error, i18n })
+          : t`Dataset did not match the expected schema`,
+      );
       Logger.error("Failed to load dataset", error);
     },
     onSuccess: async () => {

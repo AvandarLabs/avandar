@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures/e2eWithGlobalViewerMembership.fixture";
 import { switchToWorkspaceUser } from "./helpers/auth";
-import { runSqlOverDataset } from "./helpers/dataExplorerFlow";
+import { expectSavedDatasetTypes } from "./helpers/datasetTypes/expectSavedDatasetTypes";
 import { LiveConnectorE2eRegistry } from "./helpers/liveConnectors/LiveConnectorE2eRegistry";
 import { LiveDatasetDashboardFlow } from "./helpers/liveConnectors/LiveDatasetDashboardFlow";
 import { LiveDatasetPageFlow } from "./helpers/liveConnectors/LiveDatasetPageFlow";
@@ -76,41 +76,6 @@ async function _withNoOwnerDashboards(
   } finally {
     await LiveDatasetDashboardFlow.deleteOwnerDashboards(ownerDashboards);
   }
-}
-
-async function _expectTypedColumnsFromSource(
-  context: Readonly<LiveConnectorTestContext>,
-): Promise<void> {
-  const { page, session } = context;
-  const dataset = await session.importDataset(page);
-
-  // Only a number summary averages, and only a date summary
-  // measures the days a column covers.
-  await page.getByRole("tab", { name: "Data Summary" }).click();
-  await LiveDatasetPageFlow.expectColumnSummary({
-    page,
-    columnName: "cases",
-    typeLabel: "Whole number",
-    expectedFigure: "281.67",
-  });
-  await LiveDatasetPageFlow.expectColumnSummary({
-    page,
-    columnName: "reported_on",
-    typeLabel: "Date",
-    expectedFigure: "85 days",
-  });
-
-  // What DuckDB holds, which the summary alone cannot show: a date
-  // summary casts its column to a date itself.
-  await runSqlOverDataset({
-    page,
-    datasetName: dataset.datasetName,
-    columnName: "region",
-    sql: `SELECT typeof(cases) AS cases_type, typeof(reported_on) AS reported_on_type FROM "${dataset.datasetId}" LIMIT 1`,
-  });
-  await expect(page.getByRole("gridcell")).toHaveText(["BIGINT", "DATE"], {
-    timeout: LONG_WAIT,
-  });
 }
 
 async function _expectChangedSourceRowAfterRefresh(
@@ -244,10 +209,28 @@ async function _expectMemberReadsPublishedRows(
   });
 }
 
-function _registerLiveConnectorReadTests(
-  connector: RegisteredLiveConnector["connector"],
-): void {
-  test("types a whole-number and a date column as numbers and dates", async ({
+async function _expectTypedColumnsFromSource({
+  context,
+  sourceType,
+}: {
+  context: Readonly<LiveConnectorTestContext>;
+  sourceType: RegisteredLiveConnector["sourceType"];
+}): Promise<void> {
+  const { page, session, supabaseAdminClient } = context;
+  const dataset = await session.importDataset(page);
+  await expectSavedDatasetTypes({
+    page,
+    dataset,
+    sourceType,
+    admin: supabaseAdminClient,
+  });
+}
+
+function _registerLiveConnectorReadTests({
+  connector,
+  sourceType,
+}: RegisteredLiveConnector): void {
+  test("shows whole, decimal, date and timestamp summaries and queries the saved values", async ({
     page,
     e2eWorkerDb,
   }) => {
@@ -255,7 +238,9 @@ function _registerLiveConnectorReadTests(
       page,
       e2eWorkerDb,
       connector,
-      body: _expectTypedColumnsFromSource,
+      body: (context) => {
+        return _expectTypedColumnsFromSource({ context, sourceType });
+      },
     });
   });
 
@@ -338,7 +323,7 @@ function _registerLiveConnectorDashboardTests(
 
 LiveConnectorE2eRegistry.getLiveConnectors().forEach((entry) => {
   test.describe(`${entry.sourceType} live dataset`, () => {
-    _registerLiveConnectorReadTests(entry.connector);
+    _registerLiveConnectorReadTests(entry);
     _registerLiveConnectorDashboardTests(entry);
   });
 });

@@ -15,10 +15,11 @@ import {
   dropDuckDbTableViewAndFile,
   getDuckDbRelationNames,
 } from "@/clients/DuckDbClient/duckDbTableIntrospection";
-import { loadXlsxIntoDuckDb } from "@/clients/DuckDbClient/duckDbXlsxLoad";
+import { DuckDbXlsxLoad } from "@/clients/DuckDbClient/DuckDbXlsxLoad";
 import { mergeParquetBlobs as mergeParquetBlobsWithClient } from "@/clients/DuckDbClient/mergeParquetBlobs/mergeParquetBlobs";
 import { previewParquetBlob as previewParquetBlobWithClient } from "@/clients/DuckDbClient/previewParquetBlob/previewParquetBlob";
 import { projectParquetBlob as projectParquetBlobWithClient } from "@/clients/DuckDbClient/projectParquetBlob/projectParquetBlob";
+import { sniffXlsx as sniffXlsxWithClient } from "@/clients/DuckDbClient/xlsxParse/sniffXlsx";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
@@ -40,7 +41,10 @@ import type {
   RawQueryOptions,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad";
-import type { DuckDbLoadXlsxOptions } from "@/clients/DuckDbClient/duckDbXlsxLoad";
+import type {
+  DuckDbLoadPreparedXlsxOptions,
+  DuckDbLoadXlsxOptions,
+} from "@/clients/DuckDbClient/DuckDbXlsxLoad";
 
 export type {
   DuckDbClientInstance,
@@ -204,13 +208,23 @@ export function createDuckDbLoadMethods(
     sniffCsv: async (options) => {
       return await sniffCsvFile({ ...options, client: getOperations() });
     },
+    sniffXlsx: async (options) => {
+      return await sniffXlsxWithClient({ ...options, client: getOperations() });
+    },
     loadCsv: _createLeasedLoader<DuckDbLoadCsvOptions, DuckDbLoadCsvResult>({
       getOperations,
       runLoad: loadCsvIntoDuckDb,
     }),
     loadXlsx: _createLeasedLoader<DuckDbLoadXlsxOptions, DuckDbLoadXlsxResult>({
       getOperations,
-      runLoad: loadXlsxIntoDuckDb,
+      runLoad: DuckDbXlsxLoad.loadXlsxIntoDuckDb,
+    }),
+    loadPreparedXlsx: _createLeasedLoader<
+      DuckDbLoadPreparedXlsxOptions,
+      DuckDbLoadXlsxResult
+    >({
+      getOperations,
+      runLoad: DuckDbXlsxLoad.loadPreparedXlsxIntoDuckDb,
     }),
     loadParquet: _createLeasedLoader({
       getOperations,

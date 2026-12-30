@@ -13,20 +13,24 @@ import type { ReactNode } from "react";
 const {
   startCsvImportMock,
   startXlsxImportMock,
+  dropLocalDatasetMock,
   startPdfImportMock,
   transcodePdfExtractionMock,
   extractPdfRegionsMock,
   useGetPreviewDataMock,
   notifySuccessMock,
+  notifyErrorMock,
 } = vi.hoisted(() => {
   return {
     startCsvImportMock: vi.fn(),
     startXlsxImportMock: vi.fn(),
+    dropLocalDatasetMock: vi.fn().mockResolvedValue(undefined),
     startPdfImportMock: vi.fn(),
     transcodePdfExtractionMock: vi.fn(),
     extractPdfRegionsMock: vi.fn(),
     useGetPreviewDataMock: vi.fn(),
     notifySuccessMock: vi.fn(),
+    notifyErrorMock: vi.fn(),
   };
 });
 
@@ -35,6 +39,7 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
     LocalDatasetClient: {
       startCsvImport: startCsvImportMock,
       startXlsxImport: startXlsxImportMock,
+      dropLocalDataset: dropLocalDatasetMock,
       startPdfImport: startPdfImportMock,
       transcodePdfExtraction: transcodePdfExtractionMock,
     },
@@ -72,7 +77,7 @@ vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
 vi.mock("@/utils/notifications/notify", () => {
   return {
     notifySuccess: notifySuccessMock,
-    notifyError: vi.fn(),
+    notifyError: notifyErrorMock,
     notifyWarning: vi.fn(),
   };
 });
@@ -84,16 +89,6 @@ vi.mock(import("@utils"), async (importOriginal) => {
     formatNumber: (value: number) => {
       return String(value);
     },
-  };
-});
-
-vi.mock("xlsx", () => {
-  return {
-    read: vi.fn(() => {
-      return {
-        SheetNames: ["Sheet1", "Sheet2"],
-      };
-    }),
   };
 });
 
@@ -154,6 +149,8 @@ export function wrapper({
 
 export {
   extractPdfRegionsMock,
+  dropLocalDatasetMock,
+  notifyErrorMock,
   notifySuccessMock,
   startCsvImportMock,
   startPdfImportMock,

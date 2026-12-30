@@ -10,6 +10,9 @@ export type LiveSourceRow = Readonly<{
 
   /** An ISO date, `YYYY-MM-DD`. */
   reportedOn: string;
+  rate: number;
+  /** Local timestamp, without a timezone. */
+  observedAt: string;
 }>;
 
 /** What a live connector needs to stub its boundary and seed its account. */

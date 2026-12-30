@@ -258,7 +258,8 @@ when the gate matches.
 ### Phase: E2E tests (Playwright)
 
 - **Gate:** the diff includes any file under `tests/e2e/` (specs,
-  fixtures, or helpers). Skip this phase if no E2E file is touched.
+  fixtures, or helpers), or adds or changes a dataset source or import path.
+  The latter requires this phase even if no E2E file is touched.
 - **Reference:** this phase's rules live in
   [`references/e2e-tests.md`](references/e2e-tests.md). Open it and run it
   as its own phase.

@@ -5,10 +5,10 @@ import { IconAlertTriangle } from "@tabler/icons-react";
 import {
   estimateRemainingTimeFromJob,
   useImportJob,
-} from "@/clients/datasets/ImportJobsManager";
+} from "@/clients/datasets/ImportJobsManager/ImportJobsManager";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
-import type { ImportJob } from "@/clients/datasets/ImportJobsManager";
+import type { ImportJob } from "@/clients/datasets/ImportJobsManager/ImportJobsManager";
 
 type Props = {
   datasetId: DatasetId;

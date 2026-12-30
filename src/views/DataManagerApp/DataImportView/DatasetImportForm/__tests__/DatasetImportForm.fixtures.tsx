@@ -13,6 +13,8 @@ import type { DuckDbColumnSchema } from "@/clients/DuckDbClient/DuckDbClient.typ
 import type { RenderResult } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 
+export { saveDatasetMock } from "./DatasetImportForm.mocks";
+
 const CSV_DATASET_ID = "11111111-1111-1111-1111-111111111111" as Dataset.Id;
 const XLSX_DATASET_ID = "22222222-2222-2222-2222-222222222222" as Dataset.Id;
 
@@ -100,6 +102,11 @@ export function makeXlsxDataSourceMetadataFromSheetNames(
       sheet: sheetNames[0],
       datasetId: XLSX_DATASET_ID,
       availableSheetNames: [...sheetNames],
+      appliedOptions: {
+        sheetName: sheetNames[0]!,
+        hasHeader: true,
+        numRowsToSkip: 0,
+      },
       parquetData: new Blob(),
     },
     parseOptions: {
@@ -133,22 +140,26 @@ export function renderWithQueryClient(ui: ReactElement): RenderResult {
   });
 }
 
+type RenderDatasetImportFormOptions = {
+  initialDatasetName?: string;
+  isProcessing?: boolean;
+  metadata: DataSourceMetadata;
+  onDataSourceMetadataChange?: (metadata: DataSourceMetadata) => void;
+  onRequestDataReparse?: () => void;
+};
+
 /**
  * Renders `DatasetImportForm` with default rows and spy callbacks inside a
  * fresh `QueryClientProvider` for `DatasetImportForm.test.tsx`.
  */
 export function renderDatasetImportForm(
-  options: Readonly<{
-    initialDatasetName?: string;
-    metadata: DataSourceMetadata;
-    onDataSourceMetadataChange?: (metadata: DataSourceMetadata) => void;
-    onRequestDataReparse?: () => void;
-  }>,
+  options: Readonly<RenderDatasetImportFormOptions>,
 ): RenderResult {
   return renderWithQueryClient(
     <DatasetImportForm
       rows={[{ city: "LA" }]}
       initialDatasetName={options.initialDatasetName ?? "cities.csv"}
+      isProcessing={options.isProcessing}
       onRequestDataReparse={options.onRequestDataReparse ?? vi.fn()}
       onDataSourceMetadataChange={options.onDataSourceMetadataChange ?? vi.fn()}
       dataSourceMetadata={options.metadata}

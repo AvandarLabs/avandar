@@ -36,6 +36,8 @@ const SOURCE_COLUMNS: ConnectorPreviewColumn[] = [
   { columnName: "region", sourceType: "text" },
   { columnName: "cases", sourceType: "integer" },
   { columnName: "reported_on", sourceType: "date" },
+  { columnName: "rate", sourceType: "double precision" },
+  { columnName: "observed_at", sourceType: "timestamp without time zone" },
 ].map((column) => {
   return {
     ...column,

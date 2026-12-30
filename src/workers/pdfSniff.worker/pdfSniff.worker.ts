@@ -7,7 +7,7 @@
  * zero or more `progress` messages then one `result` or `error`; or
  * `{ type: "extract", pages, regions, documentMetadata, outputMode? }`, for
  * which it posts one `extract_result`. Either way it closes afterwards. One
- * worker per request, matching `xlsxSniff.worker.ts`.
+ * worker per request.
  *
  * Why this is a worker: reading every page's text and operator list is, for a
  * 200-page statistical publication, seconds of pure JS. On the main thread

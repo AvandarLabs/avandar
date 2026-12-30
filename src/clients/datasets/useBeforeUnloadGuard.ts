@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
+import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager/ImportJobsManager";
 
 /**
  * Attach a `beforeunload` handler whenever at least one background parquet

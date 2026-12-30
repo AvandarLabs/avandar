@@ -28,14 +28,19 @@ export const FIXTURE_CSV_PATH = path.resolve(
 export const COVID_SAMPLE_NUM_ROWS = 14_700;
 
 /** Hoisted import dependency mocks shared by the view regression suites. */
-const { startCsvImportMock, dropLocalDatasetMock, requestFileFromUrlMock } =
-  vi.hoisted(() => {
-    return {
-      startCsvImportMock: vi.fn(),
-      dropLocalDatasetMock: vi.fn().mockResolvedValue(undefined),
-      requestFileFromUrlMock: vi.fn(),
-    };
-  });
+const {
+  startCsvImportMock,
+  startXlsxImportMock,
+  dropLocalDatasetMock,
+  requestFileFromUrlMock,
+} = vi.hoisted(() => {
+  return {
+    startCsvImportMock: vi.fn(),
+    startXlsxImportMock: vi.fn(),
+    dropLocalDatasetMock: vi.fn().mockResolvedValue(undefined),
+    requestFileFromUrlMock: vi.fn(),
+  };
+});
 
 vi.mock("@/hooks/users/useCurrentUser", () => {
   return {
@@ -64,6 +69,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
   return {
     DatasetClient: {
       insertCsvFileDataset: vi.fn(),
+      insertXlsxFileDataset: vi.fn(),
       useGetAll: (): [[], boolean] => {
         return [[], false];
       },
@@ -91,6 +97,7 @@ vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
   return {
     LocalDatasetClient: {
       startCsvImport: startCsvImportMock,
+      startXlsxImport: startXlsxImportMock,
       dropLocalDataset: dropLocalDatasetMock,
     },
   };
@@ -104,10 +111,28 @@ vi.mock("@/clients/fileUrl/requestFileFromUrl", () => {
 
 vi.mock("@/lib/ui/viz/DataGrid", async () => {
   const { createElement } = await import("react");
+  const { makeDataGridColumnDefs } =
+    await import("@/lib/ui/viz/makeDataGridColumnDefs/makeDataGridColumnDefs");
 
   return {
-    DataGrid: function DataGridMock(): ReactElement {
-      return createElement("div", { "data-testid": "data-grid-mock" });
+    DataGrid: ({
+      data,
+      ...columnOptions
+    }: Parameters<typeof makeDataGridColumnDefs>[0]): ReactElement => {
+      const columns = makeDataGridColumnDefs({ data, ...columnOptions });
+      return createElement(
+        "div",
+        { "data-testid": "data-grid-mock" },
+        data.flatMap((row, rowIndex) => {
+          return columns.map((column) => {
+            return createElement(
+              "span",
+              { key: `${rowIndex}-${column.field}` },
+              column.valueFormatter({ value: row[column.field] }),
+            );
+          });
+        }),
+      );
     },
   };
 });
@@ -226,4 +251,9 @@ export function previewRowsFromCovidSample(): UnknownObject[] {
   return result.data;
 }
 
-export { dropLocalDatasetMock, requestFileFromUrlMock, startCsvImportMock };
+export {
+  dropLocalDatasetMock,
+  requestFileFromUrlMock,
+  startCsvImportMock,
+  startXlsxImportMock,
+};

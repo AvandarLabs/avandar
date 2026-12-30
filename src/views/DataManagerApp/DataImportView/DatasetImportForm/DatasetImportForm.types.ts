@@ -166,6 +166,12 @@ export type DataSourceMetadata =
   | GoogleSheetsDataSourceMetadata
   | PostgresTableDataSourceMetadata;
 
+/**
+ * How a dataset save ended, as `DatasetImportForm` reports it through
+ * `DatasetImportFormProps.protectSave`.
+ */
+export type DatasetSaveOutcome = "saved" | "rejected" | "unknown";
+
 /** Inputs accepted by dataset import form. */
 export type DatasetImportFormProps = {
   /**
@@ -203,6 +209,21 @@ export type DatasetImportFormProps = {
 
   /** The parse options for the dataset. This is a controlled component. */
   parseOptions: FileParseOptions;
+
+  /**
+   * Holds the local rows of the dataset being saved, for an importer that
+   * discards unsaved ones. The form calls it on submit and does not save if it
+   * returns `undefined`. Otherwise the form calls the returned callback once
+   * the save ends:
+   *
+   * - `"saved"`: the server holds the dataset, so the rows must be kept.
+   * - `"rejected"`: the server refused this attempt and wrote nothing. The rows
+   *   may be discarded unless an earlier attempt ended another way.
+   * - `"unknown"`: the server may hold the dataset, so the rows must be kept.
+   *
+   * Omit it when there are no local rows to hold.
+   */
+  protectSave?: () => ((outcome: DatasetSaveOutcome) => void) | undefined;
 
   /**
    * Optional callback fired after the dataset is saved successfully.

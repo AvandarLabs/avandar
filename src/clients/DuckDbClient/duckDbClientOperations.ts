@@ -73,7 +73,10 @@ export type DuckDbLoadParquetOptions = {
 export type DuckDbClientOperations = {
   closeConnection: (conn: duckdb.AsyncDuckDBConnection) => Promise<void>;
   connect: () => Promise<duckdb.AsyncDuckDBConnection>;
-  /** Loads the `excel` extension `read_xlsx` needs. Fetched once per page. */
+  /**
+   * Loads the `excel` extension `read_xlsx` needs, and reports whether it is
+   * ready. A failed load is tried again on the next call.
+   */
   ensureExcel: () => Promise<boolean>;
   dropTableViewAndFile: (
     options: Readonly<{
@@ -102,6 +105,11 @@ export type DuckDbClientOperations = {
     options: Readonly<DuckDbLoadParquetOptions>,
   ) => Promise<DuckDbLoadParquetResult>;
   logger: ILogger;
+  /**
+   * Probes the shared database and resets it in place when invalidated.
+   * Returns `true` if a reset ran, or `false` when still healthy.
+   */
+  recoverDb: () => Promise<boolean>;
   runRawQuery: DuckDbRunRawQuery;
   runStructuredQuery: <RowObject extends UnknownRow>(
     options: Readonly<DuckDbStructuredQuery>,

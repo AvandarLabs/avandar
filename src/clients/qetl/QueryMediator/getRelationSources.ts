@@ -15,6 +15,7 @@ import { PdfFileDatasetClient } from "@/clients/datasets/source-datasets/PdfFile
 import { PostgresTableDatasetClient } from "@/clients/datasets/source-datasets/PostgresTableDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { XlsxFileDatasetClient } from "@/clients/datasets/source-datasets/XlsxFileDatasetClient";
+import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { getRelationFreshnessNow } from "@/clients/qetl/RelationCache/getRelationFreshnessNow/getRelationFreshnessNow";
@@ -76,6 +77,7 @@ export async function probeRelationCache(
   return queryDependencies.filter((datasetId) => {
     if (
       !inMemoryRelationIdSet.has(datasetId) ||
+      DatasetDuckDbCoordinator.isDatasetDuckDbTableInvalid(datasetId) ||
       QueryableRelationColumns.isStale({ datasetId, now: freshnessNow }) ||
       !_isProjectionCurrent({ datasetId, projectionKeyByDatasetId })
     ) {

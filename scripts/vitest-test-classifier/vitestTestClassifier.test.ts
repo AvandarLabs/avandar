@@ -82,6 +82,9 @@ describe("doesSourceRequireIsolation", () => {
     expect(doesSourceRequireIsolation("onlineManager.setOnline(false);")).toBe(
       true,
     );
+    expect(doesSourceRequireIsolation("focusManager.setFocused(false);")).toBe(
+      true,
+    );
     expect(doesSourceRequireIsolation('import "fake-indexeddb/auto";')).toBe(
       true,
     );

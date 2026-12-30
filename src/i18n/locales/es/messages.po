@@ -857,6 +857,10 @@ msgstr "Vistas"
 msgid "Second point"
 msgstr "Segundo punto"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "This sheet is too large"
+msgstr "Esta hoja es demasiado grande"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnMappingCreator/ValueRuleField.tsx
 msgid "Choose the value that comes first alphabetically"
 msgstr "Elige el valor que va primero alfabéticamente"
@@ -1333,7 +1337,7 @@ msgstr "El área del símbolo es proporcional al valor, no al radio; por lo "
 "tanto, un valor diez veces mayor dibuja un símbolo aproximadamente tres "
 "veces más ancho."
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Dataset failed to process"
 msgstr "El conjunto de datos no se pudo procesar."
 
@@ -1574,7 +1578,7 @@ msgstr "Gráfico de burbujas"
 msgid "Restart tutorial"
 msgstr "Reiniciar tutorial"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "\"{displayName}\" finished processing and is ready to use."
 msgstr "\"{displayName}\" ha terminado de procesarse y está listo para usar."
 
@@ -1647,7 +1651,7 @@ msgstr "Diseñe tipos de caso en el chat"
 msgid "Choose a default status."
 msgstr "Elija un estado predeterminado."
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Detected column types for 1 column in \"{displayName}\" differed from "
 "the import preview and have been overwritten with the actual values."
 msgstr "Los tipos de columna detectados para 1 columna en \"{displayName}\" "
@@ -1756,6 +1760,10 @@ msgstr "Ir al registro de privacidad"
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/SavedConnectionPanel/RelationPickerSection.tsx
 msgid "Search tables and views"
 msgstr "Buscar tablas y vistas"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Sheet not found"
+msgstr "No se encontró la hoja"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroups.tsx
@@ -2223,6 +2231,10 @@ msgstr "Mostrar menos"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetMetaTabs.tsx
 msgid "Metadata"
 msgstr "Metadatos"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Could not load the Excel reader"
+msgstr "No se pudo cargar el lector de Excel"
 
 #: src/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardStatusActions.tsx
 #: src/lib/plugins/vizs/PluginVizPlaceholder/PluginVizPlaceholder.tsx
@@ -2944,6 +2956,20 @@ msgstr "Marca de tiempo"
 msgid "Y axis tick interval"
 msgstr "Intervalo de marcas del eje Y"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The sheet you chose is not in this workbook. It may have been renamed or "
+"deleted. Choose another sheet, or check that this is the right file."
+msgstr "La hoja que elegiste no está en este libro. Es posible que se haya "
+"cambiado de nombre o eliminado. Elige otra hoja o verifica que este sea "
+"el archivo correcto."
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
+"smaller files, or save the sheet you need as a CSV file, then upload it."
+msgstr "Avandar puede importar archivos de Excel de hasta 200 MB. Divide el "
+"libro en archivos más pequeños o guarda la hoja que necesitas como un "
+"archivo CSV y luego súbelo."
+
 #: src/views/IndividualManagerApp/IndividualNavbar/IndividualNavbar.tsx
 msgid "No records have these statuses"
 msgstr "No hay registros con estos estados"
@@ -3336,6 +3362,12 @@ msgstr "Buscar"
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetMetaData.ts
 msgid "Dataset updated successfully!"
 msgstr "¡Conjunto de datos actualizado con éxito!"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
+"then upload the copy."
+msgstr "Avandar no pudo leer este libro. Ábrelo en Excel, guarda una copia "
+"nueva y luego sube la copia."
 
 #: src/hooks/datasets/useDatasetSourceLabels.ts
 msgid "Excel file"
@@ -5524,6 +5556,10 @@ msgstr "Estás a punto de cambiar tu plan de suscripción a:"
 msgid "First {rowCountText} rows"
 msgstr "Primeras {rowCountText} filas"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "No rows to import"
+msgstr "No hay filas para importar"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerOpenDatasetMenuItems.tsx
 #: src/views/DataExplorerApp/OpenDatasetDrawer/useSavedDatasetsState.ts
 msgid "Dataset deleted."
@@ -6550,6 +6586,10 @@ msgstr "Nombre de {0}"
 msgid "This table is too large to import"
 msgstr "Esta tabla es demasiado grande para importarla"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Could not read this file"
+msgstr "No se pudo leer este archivo"
+
 #: src/views/RegisterView/DisabledRegistrationNotice.tsx
 msgid "Please <0>email us</0> if you would like access."
 msgstr "Por favor, <0>envíenos un correo electrónico</0> si desea obtener "
@@ -6634,7 +6674,7 @@ msgstr "Preparando modelos sin conexión"
 msgid "URL template"
 msgstr "Plantilla de URL"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Detected column types for {changedCount} columns in \"{displayName}\" "
 "differed from the import preview and have been overwritten with the "
 "actual values."
@@ -7129,10 +7169,6 @@ msgstr "Aplicar cada filtro global en el panel."
 #: src/views/DataManagerApp/DataImportView/PostgresConnectorImportView/PostgresHeaderAction/SavedDatabasePickerAction/SavedDatabasePickerAction.tsx
 msgid "Collapse"
 msgstr "Colapsar"
-
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
-msgid "\"{displayName}\" could not be parsed."
-msgstr "\"{displayName}\" no se pudo analizar."
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
@@ -7655,6 +7691,14 @@ msgstr "¿Está seguro de que desea eliminar este conjunto de datos? Esta acció
 #: src/views/DataManagerApp/ApplyDictionariesView/ApplyStepBody.tsx
 msgid "Reading the columns of {datasetName} on this device"
 msgstr "Leyendo las columnas de {datasetName} en este dispositivo"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
+"columns you do not need, or save the sheet as a CSV file, then upload "
+"it."
+msgstr "Avandar puede importar hasta 20 millones de celdas de una hoja. Elimina "
+"las filas o columnas que no necesites o guarda la hoja como un archivo "
+"CSV y luego súbelo."
 
 #: src/views/GisApp/panels/MapStatusCard/MapEmptyStatus.tsx
 msgid "{filterCount} filters are active on this layer. They may be excluding "
@@ -8758,6 +8802,12 @@ msgstr "Correo electrónico de restablecimiento de contraseña enviado"
 msgid "Aggregation"
 msgstr "Agregación"
 
+#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
+msgid "Avandar could not read this file. Check that the file is valid and try "
+"uploading it again."
+msgstr "Avandar no pudo leer este archivo. Verifica que el archivo sea válido e "
+"intenta subirlo de nuevo."
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Letter case"
 msgstr "Mayúsculas y minúsculas"
@@ -9424,6 +9474,13 @@ msgstr "Volver a los paneles"
 msgid "No rows"
 msgstr "Sin filas"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar needs an internet connection the first time it opens an Excel "
+"file. Check your connection, then choose the file again."
+msgstr "Avandar necesita una conexión a Internet la primera vez que abre un "
+"archivo de Excel. Verifica tu conexión y luego selecciona el archivo "
+"nuevamente."
+
 #: src/hooks/ui/useGooglePicker/useGooglePicker.ts
 msgid "Shared drives"
 msgstr "Unidades compartidas"
@@ -9849,6 +9906,12 @@ msgstr "Tiempo para responder"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "Create linked dataset"
 msgstr "Crear conjunto de datos vinculado"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "This sheet has no rows below its header. Check that you picked the right "
+"sheet and the right number of rows to skip."
+msgstr "Esta hoja no tiene filas debajo del encabezado. Verifica que hayas "
+"elegido la hoja correcta y la cantidad correcta de filas para omitir."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingCell.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/MatchColumnsStep/PairingSelectRow.tsx
@@ -11136,7 +11199,7 @@ msgstr "Atribución"
 msgid "New places dataset name"
 msgstr "Nuevo nombre para el conjunto de datos de lugares"
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Column types updated"
 msgstr "Tipos de columna actualizados"
 
@@ -11549,6 +11612,10 @@ msgstr "Registros"
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/useSuggestDescriptions.ts
 msgid "Suggested descriptions filled in. Check them before saving."
 msgstr "Se completaron las descripciones sugeridas. Revísalas antes de guardar."
+
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "Could not import \"{displayName}\""
+msgstr "No se pudo importar \"{displayName}\""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/useSaveApply.ts
 msgid "Created {linkedName}. The code lists are attached to {datasetName} for "
@@ -12560,6 +12627,12 @@ msgstr "Los valores de origen se convierten en valores de destino"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Every value needs a source value."
 msgstr "Cada valor necesita un valor de origen."
+
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "\"{displayName}\" could not be parsed. Check the file format and upload "
+"it again."
+msgstr "No se pudo analizar \"{displayName}\". Verifica el formato del archivo "
+"y súbelo nuevamente."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
@@ -13870,6 +13943,14 @@ msgstr "Ingresado manualmente"
 msgid "Organization"
 msgstr "Organización"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
+"it in the program that created it, save it as an Excel workbook (.xlsx) "
+"without a password, then upload it again."
+msgstr "El archivo está dañado, tiene una contraseña o no es un libro de Excel. "
+"Ábrelo en el programa que lo creó, guárdalo como un libro de Excel "
+"(.xlsx) sin contraseña y luego súbelo nuevamente."
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryIdentityFields.tsx
 msgid "Type a column name and press Enter"
 msgstr "Escribe un nombre de columna y presiona Enter"
@@ -14137,6 +14218,13 @@ msgstr "Asigna a cada valor de origen su valor de destino. Las sugerencias son "
 #: src/views/GisApp/shell/MapTopBar/ViewsMenu/BookmarkMenuItems.tsx
 msgid "Delete the view {0}"
 msgstr "Eliminar la vista {0}"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
+"it as an Excel workbook (.xlsx), then upload it again."
+msgstr "Avandar no puede leer el formato .xls anterior. Abre el archivo en "
+"Excel, guárdalo como un libro de Excel (.xlsx) y luego súbelo "
+"nuevamente."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/DetailsStatus/DetailsStatus.tsx
 msgid "This record's fields failed to load"
@@ -14490,7 +14578,7 @@ msgid "The source requires a login to download this dataset."
 msgstr "La fuente requiere iniciar sesión para descargar este conjunto de "
 "datos."
 
-#: src/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding.ts
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
 msgid "Dataset ready"
 msgstr "Conjunto de datos listo"
 
@@ -15978,6 +16066,10 @@ msgstr "Publicar"
 msgid "Delete {0}"
 msgstr "Eliminar {0}"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "This file is too large"
+msgstr "Este archivo es demasiado grande"
+
 #: src/components/VisualizationContainer/VizSettingsForm/FunnelChartForm/FunnelChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 msgid "Slice colors"
@@ -16509,6 +16601,10 @@ msgstr "Se eliminaron estados que los registros aún utilizan"
 msgid "Shared with you"
 msgstr "Compartido contigo"
 
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The columns do not match"
+msgstr "Las columnas no coinciden"
+
 #: src/views/DataExplorerApp/DataExplorerDrawer/VizTabPanel/VizTabPanel.tsx
 msgid "Run a query to configure a chart."
 msgstr "Ejecute una consulta para configurar un gráfico."
@@ -16707,6 +16803,16 @@ msgstr "Cita"
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListNav.tsx
 msgid "New code list"
 msgstr "Nueva lista de códigos"
+
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
+msgid "The column names in this workbook do not match the dataset you are "
+"updating. Check that you picked the right file and sheet. If this "
+"workbook has dates or percentages as column names, import it as a new "
+"dataset instead."
+msgstr "Los nombres de las columnas de este libro no coinciden con el conjunto "
+"de datos que estás actualizando. Verifica que hayas elegido el archivo "
+"y la hoja correctos. Si este libro tiene fechas o porcentajes como "
+"nombres de columnas, impórtalo como un conjunto de datos nuevo."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingPortalButton/goToBillingPortal.ts
 msgid "Billing portal cannot be loaded because you do not have a subscription "

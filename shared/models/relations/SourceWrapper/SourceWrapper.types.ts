@@ -16,6 +16,8 @@ import type { ILogger } from "@avandar/logger";
 export type WrapperContext = {
   workspaceId: Workspace.Id;
   logger: ILogger;
+  /** Query already owns the dataset DuckDB lease. */
+  holdsDatasetLease?: boolean;
 };
 
 /**

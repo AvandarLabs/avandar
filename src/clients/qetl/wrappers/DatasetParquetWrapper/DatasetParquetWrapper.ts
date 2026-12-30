@@ -3,15 +3,10 @@ import { match } from "ts-pattern";
 import { GlobalAppConfig } from "$/config/GlobalAppConfig";
 import { DataCatalogListingClient } from "@/clients/data-catalog-listings/DataCatalogListingClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
-import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
-import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
-import { CsvFileDatasetClient } from "@/clients/datasets/source-datasets/CsvFileDatasetClient";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
-import { PdfFileDatasetClient } from "@/clients/datasets/source-datasets/PdfFileDatasetClient";
-import { XlsxFileDatasetClient } from "@/clients/datasets/source-datasets/XlsxFileDatasetClient";
 import { readDatasetRelationSchema } from "@/clients/qetl/wrappers/DatasetParquetWrapper/readDatasetRelationSchema";
-import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { readStoredFileParquet } from "./readStoredFileParquet";
 import type { DataCatalogListing } from "$/models/data-catalog-listings/DataCatalogListing/DataCatalogListing";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type {
@@ -133,88 +128,6 @@ async function _getDataset(datasetId: Dataset.Id): Promise<Dataset.T> {
   return dataset;
 }
 
-type StoredFileSourceType = "csv_file" | "xlsx_file" | "pdf_file";
-
-/**
- * The Parquet this device made from an uploaded file, if it has finished
- * making it. After a reload the transcode that makes it may still be running,
- * so a running transcode is awaited first.
- */
-async function _findLocalParquet(
-  datasetId: Dataset.Id,
-): Promise<Blob | undefined> {
-  if (ImportJobsManager.getJob(datasetId)?.status === "running") {
-    await ImportJobsManager.waitForCompletion(datasetId);
-  }
-  const localDataset = await LocalDatasetClient.getById({ id: datasetId });
-  return localDataset?.parseStatus === "ready"
-    ? localDataset.parquetData
-    : undefined;
-}
-
-/** Whether an uploaded file's source record says it was never stored. */
-async function _isKeptOffline(options: {
-  datasetId: Dataset.Id;
-  sourceType: StoredFileSourceType;
-}): Promise<boolean> {
-  const sourceClient = match(options.sourceType)
-    .with("csv_file", () => {
-      return CsvFileDatasetClient;
-    })
-    .with("xlsx_file", () => {
-      return XlsxFileDatasetClient;
-    })
-    .with("pdf_file", () => {
-      return PdfFileDatasetClient;
-    })
-    .exhaustive();
-  const sourceDatasets = await sourceClient
-    .withCache(AvaQueryClient)
-    .withEnsureQueryData()
-    .getAll(where("dataset_id", "in", [options.datasetId]));
-  return sourceDatasets[0]?.isInCloudStorage === false;
-}
-
-/**
- * Reads an uploaded-file dataset's Parquet. A file kept offline has no stored
- * copy, so this device's copy is the only one. Any other file is downloaded,
- * and this device's copy answers when the download fails: offline, or when a
- * cached source record has not yet seen the file made offline-only.
- */
-async function _readStoredFileParquet(options: {
-  dataset: Readonly<Dataset.T>;
-  sourceType: StoredFileSourceType;
-}): Promise<Blob> {
-  const { dataset, sourceType } = options;
-  if (await _isKeptOffline({ datasetId: dataset.id, sourceType })) {
-    const localParquet = await _findLocalParquet(dataset.id);
-    if (!localParquet) {
-      throw new Error(
-        `The ${sourceType} dataset '${dataset.id}' (${dataset.name}) is kept offline, and this device has no copy of its rows`,
-      );
-    }
-    return localParquet;
-  }
-  try {
-    const parquetBlob = await DatasetParquetStorageClient.downloadDataset({
-      datasetId: dataset.id,
-      workspaceId: dataset.workspaceId,
-    });
-    if (!parquetBlob) {
-      throw new Error(
-        `Failed to download data for ${sourceType} dataset '${dataset.id}' (${dataset.name})`,
-      );
-    }
-    return parquetBlob;
-  } catch (downloadError) {
-    const localParquet = await _findLocalParquet(dataset.id);
-    if (!localParquet) {
-      throw downloadError;
-    }
-    return localParquet;
-  }
-}
-
 /**
  * Downloads a pipeline-produced `open_data` dataset from the Parquet URL its
  * catalog listing names. The catalog listing read is deliberately uncached,
@@ -322,12 +235,17 @@ async function _fetchParquetFromSource(options: {
   ref: DatasetRef;
   getDataset: (id: Dataset.Id) => Promise<Dataset.T>;
   apiOptions: Readonly<ApiOpenDataOptions>;
+  holdsDatasetLease?: boolean;
 }): Promise<FetchedParquet> {
   const dataset = await options.getDataset(options.ref.id);
   return match(dataset.sourceType)
     .with("csv_file", "xlsx_file", "pdf_file", async (sourceType) => {
       return {
-        parquetBlob: await _readStoredFileParquet({ dataset, sourceType }),
+        parquetBlob: await readStoredFileParquet({
+          dataset,
+          sourceType,
+          holdsDatasetLease: options.holdsDatasetLease,
+        }),
         sourceVersion: undefined,
       };
     })
@@ -378,7 +296,7 @@ export function createDatasetParquetWrapper(
 
     // The column subset is ignored: these sources project nothing, and a
     // returned superset satisfies the request.
-    acquire: async ({ ref }): Promise<AcquiredRelation> => {
+    acquire: async ({ ref }, context): Promise<AcquiredRelation> => {
       if (options.fetchParquet) {
         return {
           ref,
@@ -390,6 +308,7 @@ export function createDatasetParquetWrapper(
         ref,
         getDataset,
         apiOptions,
+        holdsDatasetLease: context?.holdsDatasetLease,
       });
       return { ref, ...fetched };
     },

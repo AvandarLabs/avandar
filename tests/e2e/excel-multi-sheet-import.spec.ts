@@ -20,7 +20,6 @@ import {
   WORKSPACES_STORAGE_BUCKET,
 } from "./helpers/supabaseAdminClient";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
-import { E2E_ONLINE_TAG } from "./setup/ensureE2EViteFeatureFlags/ensureE2EViteFeatureFlags";
 import type { Page } from "@playwright/test";
 
 /** Selects the second sheet through the same parse controls a user sees. */
@@ -80,7 +79,7 @@ async function _querySavedDataset(
   await queryPanel
     .getByRole("textbox")
     .fill(
-      `SELECT city, CAST(cases AS INTEGER) AS imported_cases FROM "${datasetId}" ORDER BY city`,
+      `SELECT city, typeof(cases) AS cases_type, cases::VARCHAR AS imported_cases FROM "${datasetId}" ORDER BY city`,
     );
   await queryPanel.getByRole("button", { name: "Re-run query" }).click();
   await expect(
@@ -88,9 +87,11 @@ async function _querySavedDataset(
   ).toBeVisible();
   await expect(page.getByRole("gridcell")).toHaveText([
     "Southbank",
-    "202.00",
+    "BIGINT",
+    "202",
     "Southfield",
-    "203.00",
+    "BIGINT",
+    "203",
   ]);
   await page.screenshot({
     path: ".temp/test-xlsx-multi-sheet/second-sheet-query.png",
@@ -135,30 +136,29 @@ async function _deleteImportedDataset(
   }
 }
 
-test(
-  "Data Explorer returns only the second sheet's rows after saving a three-sheet XLSX",
-  { tag: E2E_ONLINE_TAG },
-  async ({ page, e2eWorkerDb }) => {
-    const { workspaceSlug, primaryUser } = e2eWorkerDb;
-    const datasetName = `multi-sheet-regions-${randomUuid()}`;
-    try {
-      await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
-      await page.goto(`/${workspaceSlug}/data-manager/data-import`);
-      await _uploadSecondSheet(page);
-      await page
-        .getByRole("textbox", { name: "Dataset name", exact: true })
-        .fill(datasetName);
-      await ensureCloudStorageCheckedAndSaveDataset({ page, workspaceSlug });
-      const datasetId = parseDatasetIdFromDataManagerUrl({
-        url: page.url(),
-        workspaceSlug,
-      });
-      assert(datasetId, `Could not parse dataset id from URL: ${page.url()}`);
-      await pollUntilCloudDatasetToggleShowsOnline(page);
-      await _querySavedDataset({ page, datasetId, datasetName });
-    } finally {
-      await page.close();
-      await _deleteImportedDataset({ workspaceSlug, datasetName });
-    }
-  },
-);
+test("Data Explorer returns only the second sheet's rows after saving a three-sheet XLSX", async ({
+  page,
+  e2eWorkerDb,
+}) => {
+  const { workspaceSlug, primaryUser } = e2eWorkerDb;
+  const datasetName = `multi-sheet-regions-${randomUuid()}`;
+  try {
+    await signInWithEmailPassword(page, { ...primaryUser, workspaceSlug });
+    await page.goto(`/${workspaceSlug}/data-manager/data-import`);
+    await _uploadSecondSheet(page);
+    await page
+      .getByRole("textbox", { name: "Dataset name", exact: true })
+      .fill(datasetName);
+    await ensureCloudStorageCheckedAndSaveDataset({ page, workspaceSlug });
+    const datasetId = parseDatasetIdFromDataManagerUrl({
+      url: page.url(),
+      workspaceSlug,
+    });
+    assert(datasetId, `Could not parse dataset id from URL: ${page.url()}`);
+    await pollUntilCloudDatasetToggleShowsOnline(page);
+    await _querySavedDataset({ page, datasetId, datasetName });
+  } finally {
+    await page.close();
+    await _deleteImportedDataset({ workspaceSlug, datasetName });
+  }
+});

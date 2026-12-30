@@ -44,10 +44,6 @@ function _buildXlsxMetadata({
 }): ManualUploadDataSourceMetadata {
   const xlsxRequest =
     loadAndParseOptions?.type === "xlsx_file" ? loadAndParseOptions : undefined;
-  const defaultSheetName =
-    xlsxLoadResult.availableSheetNames.length === 1
-      ? xlsxLoadResult.availableSheetNames[0]
-      : xlsxLoadResult.sheet;
   return {
     sourceType: "xlsx_file",
     onlineStorageAllowed: true,
@@ -55,9 +51,7 @@ function _buildXlsxMetadata({
     datasetLoadResult: xlsxLoadResult,
     parseOptions: {
       type: "xlsx_file",
-      sheetName: xlsxRequest?.sheetName ?? defaultSheetName,
-      hasHeader: xlsxRequest?.hasHeader ?? true,
-      numRowsToSkip: xlsxRequest?.numRowsToSkip ?? 0,
+      ...xlsxLoadResult.appliedOptions,
       dateFormat: xlsxRequest?.dateFormat ?? null,
       timestampFormat: xlsxRequest?.timestampFormat ?? null,
     },

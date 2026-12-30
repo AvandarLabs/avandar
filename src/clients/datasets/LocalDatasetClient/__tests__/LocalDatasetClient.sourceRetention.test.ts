@@ -36,7 +36,7 @@ vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
 });
 
 vi.mock(
-  "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding",
+  "@/clients/datasets/LocalDatasetClient/runBackgroundParquetTranscoding/runBackgroundParquetTranscoding",
   () => {
     return { runBackgroundParquetTranscoding: vi.fn() };
   },
