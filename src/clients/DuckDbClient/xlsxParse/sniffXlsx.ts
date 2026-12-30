@@ -264,6 +264,29 @@ async function _assertExcelReady(options: Options): Promise<void> {
   }
 }
 
+async function _convertTableWithRecovery({
+  options,
+  bytes,
+  source,
+}: {
+  options: Options;
+  bytes: Uint8Array;
+  source: XlsxTableSource;
+}): Promise<PreparedTable> {
+  try {
+    return await _convertTable({ options, bytes, source });
+  } catch (error) {
+    if (
+      !(error instanceof XlsxImportError) &&
+      !options.signal?.aborted &&
+      (await options.client.recoverDb())
+    ) {
+      throw new XlsxImportError({ code: "not-a-workbook", cause: error });
+    }
+    throw error;
+  }
+}
+
 async function _prepareTable({
   options,
   bytes,
@@ -295,27 +318,16 @@ async function _prepareTable({
     };
   }
   await _assertExcelReady(options);
-  try {
-    return await _convertTable({
-      options,
-      bytes,
-      source: {
-        workbookPath: `${uuid()}__workbook.xlsx`,
-        sheetName: sheet.name,
-        isDate1904: workbook.isDate1904,
-        table,
-      },
-    });
-  } catch (error) {
-    if (
-      !(error instanceof XlsxImportError) &&
-      !options.signal?.aborted &&
-      (await options.client.recoverDb())
-    ) {
-      throw new XlsxImportError({ code: "not-a-workbook", cause: error });
-    }
-    throw error;
-  }
+  return _convertTableWithRecovery({
+    options,
+    bytes,
+    source: {
+      workbookPath: `${uuid()}__workbook.xlsx`,
+      sheetName: sheet.name,
+      isDate1904: workbook.isDate1904,
+      table,
+    },
+  });
 }
 
 /**

@@ -128,42 +128,25 @@ function _isEngineHealthy(db: DuckDBBindings): boolean {
   }
 }
 
-/**
- * Starts DuckDB-WASM in Node, with the `excel` extension loaded, for tests
- * that must run on the engine version the browser uses rather than on the
- * newer `@duckdb/node-api`. Starting takes a few seconds, so share one engine
- * across a test file with `beforeAll`.
- */
-export async function startDuckDbWasm(): Promise<DuckDbWasm> {
-  const db = await _startEngine();
-  let main = db.connect();
-  main.query("INSTALL excel; LOAD excel;");
+function _makeWasmLifecycle({
+  db,
+  openConnections,
+  getMain,
+  resetMain,
+}: {
+  db: DuckDBBindings;
+  openConnections: Set<duckdb.AsyncDuckDBConnection>;
+  getMain: () => ReturnType<DuckDBBindings["connect"]>;
+  resetMain: () => void;
+}): Pick<DuckDbClientOperations, "ensureExcel" | "recoverDb"> {
   let isExcelLoaded = true;
-
-  const registeredFiles = new Set<string>();
-  const asyncDb = _makeAsyncDb({ db, registeredFiles });
-  const openConnections = new Set<duckdb.AsyncDuckDBConnection>();
-  const client = createPartialDoubleForTest<DuckDbClientOperations>({
-    connect: async () => {
-      const connection = _makeAsyncConnection(db);
-      openConnections.add(connection);
-      return connection;
-    },
-    closeConnection: async (connection: duckdb.AsyncDuckDBConnection) => {
-      if (!openConnections.delete(connection)) {
-        return;
-      }
-      await connection.close();
-    },
+  return {
     ensureExcel: async () => {
       if (!isExcelLoaded) {
-        main.query("LOAD excel;");
+        getMain().query("LOAD excel;");
         isExcelLoaded = true;
       }
       return true;
-    },
-    getDb: async () => {
-      return asyncDb;
     },
     recoverDb: async () => {
       if (_isEngineHealthy(db)) {
@@ -171,10 +154,40 @@ export async function startDuckDbWasm(): Promise<DuckDbWasm> {
       }
       openConnections.clear();
       db.reset();
-      main = db.connect();
-      main.query("LOAD parquet;");
+      resetMain();
+      getMain().query("LOAD parquet;");
       isExcelLoaded = false;
       return true;
+    },
+  };
+}
+
+function _makeWasmClient({
+  db,
+  asyncDb,
+  getMain,
+  resetMain,
+}: {
+  db: DuckDBBindings;
+  asyncDb: duckdb.AsyncDuckDB;
+  getMain: () => ReturnType<DuckDBBindings["connect"]>;
+  resetMain: () => void;
+}): DuckDbClientOperations {
+  const openConnections = new Set<duckdb.AsyncDuckDBConnection>();
+  const client = createPartialDoubleForTest<DuckDbClientOperations>({
+    ..._makeWasmLifecycle({ db, openConnections, getMain, resetMain }),
+    connect: async () => {
+      const connection = _makeAsyncConnection(db);
+      openConnections.add(connection);
+      return connection;
+    },
+    closeConnection: async (connection: duckdb.AsyncDuckDBConnection) => {
+      if (openConnections.delete(connection)) {
+        await connection.close();
+      }
+    },
+    getDb: async () => {
+      return asyncDb;
     },
     logger: createPartialDoubleForTest<ILogger>({
       error: () => {},
@@ -187,6 +200,32 @@ export async function startDuckDbWasm(): Promise<DuckDbWasm> {
     ) => {
       return runDuckDbRawQuery({ client, queryString, options });
     }) as DuckDbRunRawQuery,
+  });
+  return client;
+}
+
+/**
+ * Starts DuckDB-WASM in Node, with the `excel` extension loaded, for tests
+ * that must run on the engine version the browser uses rather than on the
+ * newer `@duckdb/node-api`. Starting takes a few seconds, so share one engine
+ * across a test file with `beforeAll`.
+ */
+export async function startDuckDbWasm(): Promise<DuckDbWasm> {
+  const db = await _startEngine();
+  let main = db.connect();
+  main.query("INSTALL excel; LOAD excel;");
+
+  const registeredFiles = new Set<string>();
+  const asyncDb = _makeAsyncDb({ db, registeredFiles });
+  const client = _makeWasmClient({
+    db,
+    asyncDb,
+    getMain: () => {
+      return main;
+    },
+    resetMain: () => {
+      main = db.connect();
+    },
   });
   return {
     client,

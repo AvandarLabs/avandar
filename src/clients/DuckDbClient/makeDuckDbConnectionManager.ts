@@ -1,7 +1,9 @@
 import * as duckdb from "@duckdb/duckdb-wasm";
 import { buildManualDuckDbBundles } from "@/clients/DuckDbClient/duckDbManualBundles";
+import { runDuckDbRecovery } from "@/clients/DuckDbClient/duckDbRecovery";
 import { shouldLoadDuckDbExtension } from "@/clients/DuckDbClient/shouldLoadDuckDbExtension/shouldLoadDuckDbExtension";
 import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
+import type { DbRecoveryContext } from "@/clients/DuckDbClient/duckDbRecovery";
 import type { DuckDbSpatialAvailabilityStore } from "@/clients/DuckDbClient/DuckDbSpatialAvailability/DuckDbSpatialAvailability";
 import type { DuckDbNetworkExtension } from "@/clients/DuckDbClient/shouldLoadDuckDbExtension/shouldLoadDuckDbExtension";
 import type { ILogger } from "@avandar/logger";
@@ -35,13 +37,6 @@ export type DuckDbConnectionManager = {
    * has not started or is still healthy.
    */
   recoverDb: () => Promise<boolean>;
-};
-
-type DbRecoveryContext = {
-  clearExtensions: () => void;
-  logger: ILogger;
-  openConnections: Set<duckdb.AsyncDuckDBConnection>;
-  spatialAvailability: DuckDbSpatialAvailabilityStore;
 };
 
 type DbLifecycleOptions = DbRecoveryContext & {
@@ -245,72 +240,6 @@ function _makeExtensionLoader(
   };
 }
 
-async function _isDbHealthy(db: duckdb.AsyncDuckDB): Promise<boolean> {
-  let probe: duckdb.AsyncDuckDBConnection | undefined;
-  try {
-    probe = await db.connect();
-    await probe.query("SELECT 1");
-    return true;
-  } catch {
-    return false;
-  } finally {
-    try {
-      await probe?.close();
-    } catch {
-      // Ignore close errors on an invalidated probe connection.
-    }
-  }
-}
-
-async function _resetInvalidatedDb(
-  options: Readonly<{
-    context: Readonly<DbRecoveryContext>;
-    db: duckdb.AsyncDuckDB;
-  }>,
-): Promise<void> {
-  const { context, db } = options;
-  const { clearExtensions, logger, openConnections, spatialAvailability } =
-    context;
-  logger.warn(
-    "DuckDB instance was invalidated; resetting in place and reloading parquet.",
-  );
-  openConnections.clear();
-  clearExtensions();
-  if (spatialAvailability.getSnapshot() === "available") {
-    spatialAvailability.set("loading");
-  }
-  await db.reset();
-  const conn = await db.connect();
-  try {
-    await _loadRequiredDuckDbExtensions(conn);
-  } finally {
-    try {
-      await conn.close();
-    } catch {
-      // Ignore close errors on the temporary recovery connection.
-    }
-  }
-}
-
-async function _runDbRecovery(
-  options: Readonly<{
-    activeDbPromise: Promise<duckdb.AsyncDuckDB>;
-    context: Readonly<DbRecoveryContext>;
-  }>,
-): Promise<boolean> {
-  let db: duckdb.AsyncDuckDB;
-  try {
-    db = await options.activeDbPromise;
-  } catch {
-    return false;
-  }
-  if (await _isDbHealthy(db)) {
-    return false;
-  }
-  await _resetInvalidatedDb({ context: options.context, db });
-  return true;
-}
-
 function _createDbLifecycle(options: Readonly<DbLifecycleOptions>): {
   getDb: () => Promise<duckdb.AsyncDuckDB>;
   recoverDb: () => Promise<boolean>;
@@ -339,9 +268,10 @@ function _createDbLifecycle(options: Readonly<DbLifecycleOptions>): {
     if (!dbPromise) {
       return Promise.resolve(false);
     }
-    const running = _runDbRecovery({
+    const running = runDuckDbRecovery({
       activeDbPromise: dbPromise,
       context: options,
+      loadRequiredExtensions: _loadRequiredDuckDbExtensions,
     }).finally(() => {
       if (recoveryPromise === running) {
         recoveryPromise = undefined;
@@ -352,6 +282,29 @@ function _createDbLifecycle(options: Readonly<DbLifecycleOptions>): {
   };
 
   return { getDb, recoverDb };
+}
+
+function _makeConnectionTracker({
+  getDb,
+  openConnections,
+}: {
+  getDb: () => Promise<duckdb.AsyncDuckDB>;
+  openConnections: Set<duckdb.AsyncDuckDBConnection>;
+}): Pick<DuckDbConnectionManager, "closeConnection" | "connect"> {
+  return {
+    closeConnection: async (conn) => {
+      if (!openConnections.delete(conn)) {
+        return;
+      }
+      await conn.close();
+    },
+    connect: async () => {
+      const db = await getDb();
+      const conn = await db.connect();
+      openConnections.add(conn);
+      return conn;
+    },
+  };
 }
 
 /** Creates the lazily started DuckDB instance and its connection tracker. */
@@ -386,6 +339,7 @@ export function makeDuckDbConnectionManager(options: {
   clearExtensions = extensions.clearExtensions;
 
   return {
+    ..._makeConnectionTracker({ getDb, openConnections }),
     ensureExcel: () => {
       return extensions.ensureExtension("excel");
     },
@@ -393,18 +347,6 @@ export function makeDuckDbConnectionManager(options: {
       const isAvailable = await extensions.ensureExtension("spatial");
       spatialAvailability.set(isAvailable ? "available" : "unavailable");
       return isAvailable;
-    },
-    closeConnection: async (conn) => {
-      if (!openConnections.delete(conn)) {
-        return;
-      }
-      await conn.close();
-    },
-    connect: async () => {
-      const db = await getDb();
-      const conn = await db.connect();
-      openConnections.add(conn);
-      return conn;
     },
     getDb,
     openConnections,

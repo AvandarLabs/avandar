@@ -1,28 +1,25 @@
 import {
   CELL_KIND,
   getXlsxCellKindFromCell,
-  getXlsxColumnTypeFromEvidence,
 } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
 import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { XlsxSheetBytes } from "@/clients/DuckDbClient/xlsxParse/XlsxSheetBytes";
-import type {
-  ScanOptions,
-  TableScan,
-  XlsxTable,
-  XlsxTableColumn,
-} from "./scanXlsxSheet.types";
+import {
+  BLANK_KIND_CODE,
+  makeXlsxTable,
+  MAX_TABLE_CELLS,
+  resizeCellKinds,
+} from "./buildXlsxTable";
+import type { ScanOptions, TableScan, XlsxTable } from "./scanXlsxSheet.types";
 import type { XlsxCellKind } from "@/clients/DuckDbClient/xlsxParse/XlsxCellKind";
 
 export type { XlsxTable, XlsxTableColumn } from "./scanXlsxSheet.types";
 
-/** The largest table an import accepts, in rows times columns. */
-const MAX_TABLE_CELLS = 20_000_000;
 /** How long the scan runs before it lets the page respond. */
 const MAX_BLOCKING_MS = 10;
 /** Excel OOXML worksheet limits. */
 const MAX_ROWS = 1_048_576;
 const MAX_COLUMNS = 16_384;
-const BLANK_KIND_CODE = CELL_KIND.blank.charCodeAt(0);
 
 /**
  * The next dimension, row start, cell, or end of the sheet data, whatever
@@ -55,28 +52,6 @@ function _getColumnNumber(letters: string): number {
   return Array.from(letters).reduce((total, letter) => {
     return total * 26 + letter.charCodeAt(0) - 64;
   }, 0);
-}
-
-function _getColumnLetters(columnNumber: number): string {
-  const letterIndex = (columnNumber - 1) % 26;
-  const prefix = Math.floor((columnNumber - 1) / 26);
-  return (
-    (prefix > 0 ? _getColumnLetters(prefix) : "") +
-    String.fromCharCode(65 + letterIndex)
-  );
-}
-
-function _resizeCellKinds({
-  cellKinds,
-  length,
-}: {
-  cellKinds: Uint8Array;
-  length: number;
-}): Uint8Array {
-  const resized = new Uint8Array(length);
-  resized.set(cellKinds);
-  resized.fill(BLANK_KIND_CODE, cellKinds.length);
-  return resized;
 }
 
 function _makeTableScan({
@@ -136,7 +111,7 @@ function _addDataCell({
     column.hasUnsafeInteger ||= !Number.isSafeInteger(number);
   }
   if (rowIndex >= column.cellKinds.length) {
-    column.cellKinds = _resizeCellKinds({
+    column.cellKinds = resizeCellKinds({
       cellKinds: column.cellKinds,
       length: Math.max(rowIndex + 1, 2 * rowIndex),
     });
@@ -185,14 +160,12 @@ function _readCellColumn({
   return _getColumnNumber(match[1]!);
 }
 
-function _readCell({
+function _advanceToCell({
   scan,
   attributes,
-  content,
 }: {
   scan: TableScan;
   attributes: string;
-  content: string;
 }): void {
   _assertBound({ value: scan.row, max: MAX_ROWS });
   const column = _readCellColumn({ scan, attributes });
@@ -206,7 +179,19 @@ function _readCell({
     scan.firstDataRow = scan.tableRow + Number(scan.hasHeader);
     scan.lastDataRow = scan.firstDataRow - 1;
   }
-  if (scan.row < scan.tableRow) {
+}
+
+function _readCell({
+  scan,
+  attributes,
+  content,
+}: {
+  scan: TableScan;
+  attributes: string;
+  content: string;
+}): void {
+  _advanceToCell({ scan, attributes });
+  if (scan.row < scan.tableRow!) {
     return;
   }
   const type = CELL_TYPE.exec(attributes)?.[1] ?? "n";
@@ -306,99 +291,6 @@ function _readPiece({ scan, xml }: { scan: TableScan; xml: string }): void {
   scan.unread = keepFrom === -1 ? "" : tail.slice(keepFrom);
 }
 
-function _makeTableColumn({
-  scan,
-  columnNumber,
-  rowCount,
-}: {
-  scan: Readonly<TableScan>;
-  columnNumber: number;
-  rowCount: number;
-}): XlsxTableColumn {
-  const letters = _getColumnLetters(columnNumber);
-  const headerKind = scan.headerKinds.get(columnNumber) ?? CELL_KIND.blank;
-  const isMisread = scan.misreadColumns.has(columnNumber);
-  const column = scan.columns.get(columnNumber);
-  if (!column) {
-    return {
-      letters,
-      type: "VARCHAR",
-      headerKind,
-      cellKinds: isMisread
-        ? new Uint8Array(rowCount).fill(BLANK_KIND_CODE)
-        : undefined,
-    };
-  }
-  const type = getXlsxColumnTypeFromEvidence(column);
-  const isRewritten =
-    isMisread ||
-    (type === "VARCHAR" &&
-      Array.from(column.kinds).some((kind) => {
-        return kind !== CELL_KIND.text;
-      }));
-  if (!isRewritten) {
-    return { letters, type, headerKind, cellKinds: undefined };
-  }
-  const cellKinds =
-    column.cellKinds.length >= rowCount
-      ? column.cellKinds.subarray(0, rowCount)
-      : _resizeCellKinds({ cellKinds: column.cellKinds, length: rowCount });
-  return { letters, type, headerKind, cellKinds };
-}
-
-function _getTableColumnBounds({
-  scan,
-  rowCount,
-}: {
-  scan: Readonly<TableScan>;
-  rowCount: number;
-}): { firstColumn: number; lastColumn: number } {
-  const { expectedColumnCount, dimensionColumns, firstColumn, lastColumn } =
-    scan;
-  if (
-    expectedColumnCount === undefined ||
-    lastColumn - firstColumn + 1 === expectedColumnCount ||
-    dimensionColumns === undefined
-  ) {
-    return { firstColumn, lastColumn };
-  }
-  const expandedFirst = Math.min(firstColumn, dimensionColumns.first);
-  const expandedLast = Math.max(lastColumn, dimensionColumns.last);
-  if (expandedLast - expandedFirst + 1 !== expectedColumnCount) {
-    return { firstColumn, lastColumn };
-  }
-  if (rowCount * expectedColumnCount > MAX_TABLE_CELLS) {
-    throw new XlsxImportError({ code: "table-too-large" });
-  }
-  return { firstColumn: expandedFirst, lastColumn: expandedLast };
-}
-
-function _makeTable(scan: Readonly<TableScan>): XlsxTable | undefined {
-  if (scan.columns.size === 0) {
-    return undefined;
-  }
-  const rowCount = scan.lastDataRow - scan.firstDataRow + 1;
-  const { firstColumn, lastColumn } = _getTableColumnBounds({
-    scan,
-    rowCount,
-  });
-  return {
-    headerRow: scan.hasHeader ? scan.tableRow : undefined,
-    firstDataRow: scan.firstDataRow,
-    rowCount,
-    columns: Array.from(
-      { length: lastColumn - firstColumn + 1 },
-      (_, index) => {
-        return _makeTableColumn({
-          scan,
-          columnNumber: firstColumn + index,
-          rowCount,
-        });
-      },
-    ),
-  };
-}
-
 /** Lets the page handle input and paint. Timers would wait in hidden tabs. */
 function _yieldToPage(): Promise<void> {
   return new Promise((resolve) => {
@@ -435,7 +327,7 @@ async function _readSheet({
   if (!scan.isDone) {
     throw new XlsxImportError({ code: "not-a-workbook" });
   }
-  return _makeTable(scan);
+  return makeXlsxTable(scan);
 }
 
 /**
