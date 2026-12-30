@@ -11,6 +11,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
+import { DataPageAccessDenials } from "@/clients/dataPages/drafts/DataPageAccessDenials/DataPageAccessDenials";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { createTestClient, makeSession, DATA_PAGE_ID, WORKSPACE_ID, USER_ID } from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
 import { TestProviders } from "@/test-utils";
@@ -448,7 +449,7 @@ it("clears a known denial only after live editor access succeeds again", async (
   mocks.canAccess.mockResolvedValue(false);
   await act(async () => { await router.navigate({ to: "/$workspaceSlug/dashboards/edit/$dataPageId", params: { workspaceSlug: "acme", dataPageId: DATA_PAGE_ID } }); });
   await screen.findByText("Viewer destination");
-  expect(localStorage.getItem(`avandar:data-page-access-denied:${USER_ID}:${DATA_PAGE_ID}`)).toBe("1");
+  expect(localStorage.getItem(`avandar:data-page-access-denied:${USER_ID}:${DATA_PAGE_ID}`)).not.toBeNull();
   mocks.canAccess.mockResolvedValue(true);
   await act(async () => { await router.navigate({ to: "/$workspaceSlug/dashboards/edit/$dataPageId", params: { workspaceSlug: "acme", dataPageId: DATA_PAGE_ID } }); });
   await screen.findByRole("textbox", { name: "Page title" });
@@ -592,12 +593,12 @@ it("keeps the previous account's denial when a new account passes a stale route'
   await act(async () => { await router.navigate({ to: "/$workspaceSlug/dashboards/edit/$dataPageId", params: { workspaceSlug: "acme", dataPageId: DATA_PAGE_ID } }); });
   await screen.findByText("Viewer destination");
   const key = `avandar:data-page-access-denied:${USER_ID}:${DATA_PAGE_ID}`;
-  expect(localStorage.getItem(key)).toBe("1");
+  expect(localStorage.getItem(key)).not.toBeNull();
   mocks.accountId = OTHER_ACCOUNT_ID;
   announceAccount();
   mocks.canAccess.mockResolvedValue(true);
   await act(async () => { await router.navigate({ to: "/$workspaceSlug/dashboards/edit/$dataPageId", params: { workspaceSlug: "acme", dataPageId: DATA_PAGE_ID } }); });
-  expect(localStorage.getItem(key)).toBe("1");
+  expect(DataPageAccessDenials.has({ accountId: USER_ID as User.Id, dataPageId: DATA_PAGE_ID })).toBe(true);
 });
 
 
@@ -627,7 +628,7 @@ it.each([USER_ID, undefined])("records the active account's denial despite route
   await DataPageDraftClient.getDraft({ dataPageId: DATA_PAGE_ID });
   mocks.canAccess.mockResolvedValue(false);
   await expect(_checkAccess(routeAccountId)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
-  expect(localStorage.getItem(`avandar:data-page-access-denied:${OTHER_ACCOUNT_ID}:${DATA_PAGE_ID}`)).toBe("1");
+  expect(localStorage.getItem(`avandar:data-page-access-denied:${OTHER_ACCOUNT_ID}:${DATA_PAGE_ID}`)).not.toBeNull();
   expect(localStorage.getItem(`avandar:data-page-access-denied:${USER_ID}:${DATA_PAGE_ID}`)).toBeNull();
   offline = true;
   mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
@@ -659,7 +660,7 @@ it("does not use a stale route account's denial for the active account's offline
   offline = true;
   mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
   await expect(_checkAccess(USER_ID)).resolves.toBeUndefined();
-  expect(localStorage.getItem(`avandar:data-page-access-denied:${USER_ID}:${DATA_PAGE_ID}`)).toBe("1");
+  expect(DataPageAccessDenials.has({ accountId: USER_ID as User.Id, dataPageId: DATA_PAGE_ID })).toBe(true);
 });
 
 it("refuses an unbound access check before reading any cached draft", async () => {
@@ -760,7 +761,7 @@ it("clears the active account's denial after live allowance despite stale route 
   await expect(_checkAccess(OTHER_ACCOUNT_ID)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
   mocks.canAccess.mockResolvedValue(true);
   await expect(_checkAccess(USER_ID)).resolves.toBeUndefined();
-  expect(localStorage.getItem(`avandar:data-page-access-denied:${OTHER_ACCOUNT_ID}:${DATA_PAGE_ID}`)).toBeNull();
+  expect(DataPageAccessDenials.has({ accountId: OTHER_ACCOUNT_ID as User.Id, dataPageId: DATA_PAGE_ID })).toBe(false);
   offline = true;
   mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
   await expect(_checkAccess(USER_ID)).resolves.toBeUndefined();
@@ -792,6 +793,35 @@ it("keeps a newer live denial ahead of an already pending cached access proof", 
   await expect(_checkAccess(USER_ID)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
   pending.resolve(true);
   await rejected;
-  expect(localStorage.getItem(`avandar:data-page-access-denied:${USER_ID}:${DATA_PAGE_ID}`)).toBe("1");
+  expect(localStorage.getItem(`avandar:data-page-access-denied:${USER_ID}:${DATA_PAGE_ID}`)).not.toBeNull();
   expect(mocks.authListeners.size).toBe(0);
+});
+
+it.each([false, true])("keeps a newer denial when an earlier allow finishes auth revalidation (prior denial: %s)", async (priorDenial) => {
+  await DataPageDraftClient.hasDraft({ dataPageId: DATA_PAGE_ID });
+  await DataPageDraftClient.getDraft({ dataPageId: DATA_PAGE_ID });
+  if (priorDenial) {
+    mocks.canAccess.mockResolvedValueOnce(false);
+    await expect(_checkAccess(USER_ID)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  }
+  const revalidation = Promise.withResolvers<Session | undefined>();
+  mocks.getCurrentSession.mockClear().mockResolvedValueOnce(makeSession()).mockReturnValueOnce(revalidation.promise);
+  mocks.canAccess.mockResolvedValueOnce(true);
+  const earlier = _checkAccess(USER_ID).then(() => false, () => true);
+  await waitFor(() => expect(mocks.getCurrentSession).toHaveBeenCalledTimes(2));
+  mocks.canAccess.mockResolvedValueOnce(false);
+  await expect(_checkAccess(USER_ID)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  revalidation.resolve(makeSession());
+  const earlierWasBlocked = await earlier;
+
+  offline = true;
+  mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
+  const reads = requests.length;
+  await expect(_checkAccess(USER_ID)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  expect(earlierWasBlocked).toBe(true);
+  expect(requests).toHaveLength(reads);
+
+  mocks.canAccess.mockResolvedValueOnce(true);
+  await expect(_checkAccess(USER_ID)).resolves.toBeUndefined();
+  await expect(_checkAccess(USER_ID)).resolves.toBeUndefined();
 });

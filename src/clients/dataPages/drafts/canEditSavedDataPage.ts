@@ -45,6 +45,7 @@ export async function canEditSavedDataPage(dataPageId: DataPage.Id): Promise<boo
       }
     };
 
+    const observedDenial = DataPageAccessDenials.capture(accountPage);
     // Only the permission request's rejection can use the offline fallback.
     // Identity failures stay outside this result and always reject the route.
     const permission = await UserClient.canAccessResource({
@@ -69,8 +70,7 @@ export async function canEditSavedDataPage(dataPageId: DataPage.Id): Promise<boo
       throw permission.error;
     }
     if (permission.allowed) {
-      DataPageAccessDenials.clear(accountPage);
-      return true;
+      return DataPageAccessDenials.acknowledge({ ...accountPage, observed: observedDenial });
     }
     const createdLocally = await DataPageDraftClient.isCreatedLocally({
       dataPageId, expectedAccountId: accountId,
