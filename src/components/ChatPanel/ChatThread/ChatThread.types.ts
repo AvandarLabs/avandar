@@ -8,4 +8,5 @@ export type TranscriptMessage = Readonly<{
   role: ThreadMessageLike["role"];
   content: Exclude<ThreadMessageLike["content"], string>;
   metadata?: Readonly<{ custom?: Record<string, unknown> }>;
+  status?: Readonly<{ type: string }>;
 }>;

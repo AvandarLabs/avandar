@@ -50,7 +50,11 @@ export function isReplyCoveredByAnswer(
 ): boolean {
   const { messages, index } = options;
   const reply = messages[index];
-  if (!reply?.content.every(propEq("type", "text"))) {
+  if (
+    !reply?.content.every(propEq("type", "text")) ||
+    reply.status?.type === "incomplete" ||
+    reply.status?.type === "running"
+  ) {
     return false;
   }
   const nextMessage = _findNextNonViewMessage({

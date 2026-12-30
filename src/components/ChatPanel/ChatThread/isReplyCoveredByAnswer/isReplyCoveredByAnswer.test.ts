@@ -187,6 +187,40 @@ describe("isReplyCoveredByAnswer", () => {
     expect(_isCovered(_makeReply(""))).toBe(false);
   });
 
+  it.each([
+    ["an incomplete reply before an answer", "incomplete", [ANSWER]],
+    [
+      "an incomplete reply before a view change and answer",
+      "incomplete",
+      [VIEW_CHANGE, ANSWER],
+    ],
+    [
+      "an incomplete reply before a different lookup",
+      "incomplete",
+      [DIFFERENT_LOOKUP],
+    ],
+    ["a running reply before an answer", "running", [ANSWER]],
+  ])("keeps %s", (_label, statusType, after) => {
+    const reply: TranscriptMessage = {
+      ..._makeReply(""),
+      status: { type: statusType },
+    };
+
+    expect(_isCovered(reply, ...after)).toBe(false);
+  });
+
+  it.each([
+    ["complete status", { type: "complete" }],
+    ["omitted status", undefined],
+  ])("covers a blank reply with %s before an answer", (_label, status) => {
+    const reply: TranscriptMessage = {
+      ..._makeReply(""),
+      ...(status ? { status } : {}),
+    };
+
+    expect(_isCovered(reply, ANSWER)).toBe(true);
+  });
+
   it("scans linearly across all assistant rows without copying suffixes", () => {
     const readsFor200 = _countAssistantRowReads(200);
     const readsFor400 = _countAssistantRowReads(400);
