@@ -97,6 +97,36 @@ describe("checkCountedLabels", () => {
     });
   });
 
+  it("reports only labels from sources used by an unreadable query", () => {
+    const state = _createState();
+    const described = state.describedColumns![0]!;
+    state.describedColumns = [
+      {
+        ...described,
+        description: {
+          ...described.description,
+          sharedLists: [{ columnName: "Estado", labels: ["Open", "Closed"] }],
+        },
+      },
+      {
+        ...described,
+        datasetId: "incidents",
+        tableName: "incidents",
+        description: {
+          ...described.description,
+          sharedLists: [{ columnName: "Estado", labels: ["North", "South"] }],
+        },
+      },
+    ];
+    const sql = `SELECT CASE WHEN "Estado" = 'Open' THEN 'North' ELSE 'Other' END, count(*) FROM "requests" GROUP BY 1`;
+
+    expect(_check({ sql, state }).kind).toBe("needs_plain_filter");
+    expect(_check({ sql, state })).toMatchObject({
+      kind: "ready",
+      unreadLabels: [{ columnName: "Estado", labels: ["Open"] }],
+    });
+  });
+
   it("asks nothing of a query that does not use a shared column", () => {
     expect(
       _check({

@@ -1,5 +1,8 @@
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
-import { getCountedLabels } from "@/lib/agent/dataAgent/columnLabels/getCountedLabels/getCountedLabels";
+import {
+  getCountedLabels,
+  getUsedLabelLists,
+} from "@/lib/agent/dataAgent/columnLabels/getCountedLabels/getCountedLabels";
 import type {
   ColumnLabelList,
   SharedLabelList,
@@ -48,7 +51,7 @@ function _getSharedLists({
 /** The labels of the unread columns that the SQL writes out, per column. */
 function _getWrittenLabels(options: {
   columnNames: readonly string[];
-  lists: readonly SharedLabelList[];
+  lists: readonly ColumnLabelList[];
   literals: readonly string[];
 }): ColumnLabelList[] {
   return options.columnNames.flatMap((columnName) => {
@@ -109,7 +112,7 @@ export function checkCountedLabels(
     countedColumns: [],
     unreadLabels: _getWrittenLabels({
       columnNames: counted.columnNames,
-      lists,
+      lists: getUsedLabelLists({ sql, lists }),
       literals,
     }),
     unsharedValues,

@@ -402,8 +402,8 @@ function _getColumnGroups({
   });
 }
 
-/** The shared lists the SQL may use, one per column name. */
-function _getUsedLists({
+/** The shared lists SQL may use, grouped by column, for label analysis. */
+export function getUsedLabelLists({
   sql,
   lists,
 }: {
@@ -452,7 +452,7 @@ function _getUsedLists({
 export function getCountedLabels(
   options: Readonly<{ sql: string; lists: readonly SharedLabelList[] }>,
 ): CountedLabels {
-  const usedLists = _getUsedLists({ sql: options.sql, lists: options.lists });
+  const usedLists = getUsedLabelLists({ sql: options.sql, lists: options.lists });
   if (usedLists.length === 0) {
     return { kind: "read", columns: [] };
   }
