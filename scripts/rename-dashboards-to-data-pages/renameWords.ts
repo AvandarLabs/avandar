@@ -1,0 +1,224 @@
+/**
+ * How a word that stands alone is written. A word inside a longer name follows
+ * that name's own case, whatever the context.
+ *
+ * - `code`: a variable or type, `dataPage`
+ * - `value`: a stored value or a database name, `data_page`
+ * - `prose`: a sentence in a comment, `data page`
+ */
+export type WordContext = "code" | "value" | "prose";
+
+/** Names that do not follow the rule. */
+const SPECIAL_NAMES: Readonly<Record<string, string>> = {
+  DashboardApp: "DataPagesApp",
+  DashboardListView: "DataPageListView",
+  tr_dashboards__set_updated_at: "tr__data_pages__set_updated_at",
+};
+
+/** Names that stay. Each is renamed or removed by a later change. */
+const KEPT_NAMES: ReadonlySet<string> = new Set([
+  "add_dashboard_block",
+  "max_dashboards_allowed",
+  "maxDashboardsAllowed",
+  // Tags in the text the assistant reads. The instructions of an older prompt
+  // version never change, and a tag has to match them.
+  "dashboard_card",
+  "dashboard_maps",
+  // Stands for a mention while the offline chat reads a message. The patterns
+  // that look for it keep the word.
+  "dashboard-mention",
+  // From the icon package
+  "IconDashboard",
+  "IconLayoutDashboard",
+  // A document that other documents link to
+  "dashboards-and-visualizations-inventory",
+]);
+
+/** `dashboards/...` with nothing before it. */
+const STORAGE_FOLDER_REGEX = /(?<![\w/-])dashboards(?=\\?\/)/gu;
+
+/**
+ * Class names of the icon package, such as `tabler-icon-layout-dashboard`,
+ * files of migrations, the one that renames everything included, and a kept tag
+ * whose `<` is written as `\u003c`.
+ */
+const KEPT_NAME_REGEX =
+  /^(?:tabler-icon|\d{14}_|_rename_dashboards_to_|u?003cdashboard_card$)/u;
+
+const NAME_REGEX = /[A-Za-z0-9_$-]*dashboard[A-Za-z0-9_$-]*/gi;
+/** The plural ends in "s" only where the word ends: `DashboardShare` has none. */
+const WORD_REGEX = /DASHBOARDS?(?![A-Z])|[Dd]ashboards(?![a-z])|[Dd]ashboard/gu;
+
+function _getLoneWord(word: string, context: WordContext): string {
+  const isPlural = word.toLowerCase().endsWith("s");
+  const isCapital = word.startsWith("D");
+  const last = isPlural ? "pages" : "page";
+  if (context === "prose") {
+    return `${isCapital ? "Data" : "data"} ${last}`;
+  }
+  if (context === "value" && !isCapital) {
+    return `data_${last}`;
+  }
+  return `${isCapital ? "Data" : "data"}${isPlural ? "Pages" : "Page"}`;
+}
+
+function _renamePart(
+  options: Readonly<{
+    word: string;
+    before: string;
+    after: string;
+    context: WordContext;
+    isPrivateName: boolean;
+  }>,
+): string {
+  const { after, before, context, isPrivateName, word } = options;
+  const isPlural = word.toLowerCase().endsWith("s");
+  if (word === word.toUpperCase()) {
+    return isPlural ? "DATA_PAGES" : "DATA_PAGE";
+  }
+  if (before === "" && after === "") {
+    return _getLoneWord(word, context);
+  }
+  if (word.startsWith("D")) {
+    return isPlural ? "DataPages" : "DataPage";
+  }
+  if (/[A-Z0-9]/u.test(after) || isPrivateName || before === "$") {
+    return isPlural ? "dataPages" : "dataPage";
+  }
+  const separator = before === "-" || after === "-" ? "-" : "_";
+  return `data${separator}${isPlural ? "pages" : "page"}`;
+}
+
+function _renameName(name: string, context: WordContext): string {
+  if (KEPT_NAMES.has(name) || KEPT_NAME_REGEX.test(name)) {
+    return name;
+  }
+  const isPrivateName = context === "code" && /^_+dashboards?$/u.test(name);
+  return (
+    SPECIAL_NAMES[name] ??
+    name.replace(WORD_REGEX, (word, offset: number) => {
+      return _renamePart({
+        word,
+        before: name.charAt(offset - 1),
+        after: name.charAt(offset + word.length),
+        context,
+        isPrivateName,
+      });
+    })
+  );
+}
+
+/** Renames every name in a piece of text that is all of one kind. */
+export function renameWords(text: string, context: WordContext): string {
+  return text.replace(NAME_REGEX, (name) => {
+    return _renameName(name, context);
+  });
+}
+
+/**
+ * Renames the names in a sentence that people may read, and leaves the word
+ * "dashboard" itself alone.
+ */
+export function renameNamesInSentence(text: string): string {
+  return text.replace(STORAGE_FOLDER_REGEX, "data-pages").replace(NAME_REGEX, (name) => {
+    return /^dashboards?$/iu.test(name) || /^dashboards?-/iu.test(name)
+      ? name
+      : _renameName(name, "value");
+  });
+}
+
+/**
+ * Renames a sentence in a comment. Text in backticks is a name or a value, and
+ * an address in the app stays.
+ */
+export function renameComment(text: string): string {
+  return text
+    .split(/(`[^`\n]*`)/u)
+    .map((part) => {
+      return part.startsWith("`")
+        ? /\s/u.test(part)
+          ? renameNamesInSentence(part)
+          : renameValue(part)
+        : part.replace(/\S*dashboard\S*/giu, (chunk) => {
+            return /[/]|::|\.(?:ts|tsx|sql)\b/u.test(chunk)
+              ? renameValue(chunk)
+              : renameWords(chunk, "prose");
+          });
+    })
+    .join("")
+    .replace(/\b(data page)s? page(s?)\b/giu, "$1$2");
+}
+
+/**
+ * Renames a stored value, a path in storage or an address of our server.
+ *
+ * `/<workspace>/dashboards/...` and `/public/dashboards/...` are addresses in
+ * the app and stay. `dashboards/...` with nothing before it is a path in
+ * storage or on our server and gets the hyphen.
+ */
+export function renameValue(text: string): string {
+  return text
+    .replace(/(?<=functions\/)dashboards(?=$|[/`"'])/gu, "data-pages")
+    .replace(/(?<=tests\/database\/)dashboards(?=\/)/gu, "data_pages")
+    .replace(/(?<=\b(?:clients|dataAgent)\/)dashboards(?=$|[/`"'])/gu, "dataPages")
+    .replace(/(?<=\/)dashboards(?=$|\$\{|[/`"'?#\\)])/gu, "\u0000")
+    .replace(STORAGE_FOLDER_REGEX, "data-pages")
+    .replace(NAME_REGEX, (name) => {
+      return _renameName(name, "value");
+    })
+    .replaceAll("\u0000", "dashboards");
+}
+
+/**
+ * Renames a file of settings. In the sentences beside them "dashboard" may be
+ * the console of a service we use, so the word stays.
+ */
+export function renameConfig(source: string): string {
+  return source
+    .split("\n")
+    .map((line) => {
+      return line.trimStart().startsWith("#")
+        ? renameNamesInSentence(line)
+        : renameValue(line);
+    })
+    .join("\n");
+}
+
+const FOLDER_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
+  // Folders of an address in the app keep their name.
+  [/^(src\/routes\/.*)$/u, "$1"],
+  [/(^|\/)supabase\/functions\/dashboards(?=\/|$)/u, "$1supabase/functions/data-pages"],
+  [/^@sbfn\/dashboards(?=\/|$)/u, "@sbfn/data-pages"],
+  [/(^|\/)supabase\/tests\/database\/dashboards(?=\/|$)/u, "$1supabase/tests/database/data_pages"],
+  [/(^|\/)(clients|dataAgent)\/dashboards(?=\/|$)/u, "$1$2/dataPages"],
+];
+
+/** Renames a file path or an import path, one folder at a time. */
+export function renamePath(path: string): string {
+  const withFolders = FOLDER_NAMES.reduce((current, [from, to]) => {
+    return current.replace(from, to);
+  }, path);
+  return withFolders
+    .split("/")
+    .map((segment) => {
+      return segment === "dashboards"
+        ? segment
+        : segment
+            .split(".")
+            .map((part) => {
+              return renameWords(part, path.endsWith(".sql") ? "value" : "code");
+            })
+            .join(".");
+    })
+    .join("/");
+}
+
+/** A table named in a query or in an error message. */
+const SQL_TABLE_REGEX =
+  /\b(?:(?:from|join|into|update|table|on)\s+(?:public\.)?|public\.)dashboards\b/giu;
+
+export function renameTables(text: string): string {
+  return text.replace(SQL_TABLE_REGEX, (match) => {
+    return match.slice(0, -"dashboards".length) + "data_pages";
+  });
+}

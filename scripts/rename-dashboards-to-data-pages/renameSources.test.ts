@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import { renameMarkdown } from "./renameMarkdown.ts";
+import { renameSql } from "./renameSql.ts";
+import { renameTypeScript } from "./renameTypeScript.ts";
+
+describe("renameTypeScript", () => {
+  it("tells a variable from a stored value", () => {
+    expect(
+      renameTypeScript(
+        "example.ts",
+        [
+          'const dashboard = { type: "dashboard", dashboardId };',
+          'const tiles = { dashboard: 1, dataset: 2, "case_types": 3 };',
+          'type Role = "dashboards" | "data_sources";',
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        'const dataPage = { type: "data_page", dataPageId };',
+        'const tiles = { data_page: 1, dataset: 2, "case_types": 3 };',
+        'type Role = "data_pages" | "data_sources";',
+      ].join("\n"),
+    );
+  });
+
+  it("keeps every word that is translated or shown", () => {
+    const source = [
+      "const title = t`Delete this dashboard`;",
+      "const list = <Trans>Your dashboards</Trans>;",
+      'const error = new Error("The dashboard could not be saved");',
+      'const label = "Dashboards";',
+    ].join("\n");
+
+    expect(renameTypeScript("example.tsx", source)).toBe(source);
+  });
+
+  it("renames the variable inside a translated sentence", () => {
+    expect(
+      renameTypeScript("example.ts", "t`Open ${dashboardName} dashboard`"),
+    ).toBe("t`Open ${dataPageName} dashboard`");
+  });
+
+  it("renames names in a sentence and a pattern, but not after an escape", () => {
+    expect(
+      renameTypeScript(
+        "example.ts",
+        String.raw`const text = "\nDASHBOARD BLOCKS in dashboard_id"; const pattern = /^Page: Dashboard$/;`,
+      ),
+    ).toBe(
+      String.raw`const text = "\nDASHBOARD BLOCKS in data_page_id"; const pattern = /^Page: Dashboard$/;`,
+    );
+  });
+
+  it("keeps what the assistant's instructions name", () => {
+    expect(
+      renameTypeScript(
+        "example.ts",
+        [
+          "const call = { dashboard: 'current', block, summary: 'Added.' };",
+          "host.addDashboardBlock({ dashboard: params.dashboard, block });",
+          'const line = "<dashboard_card>Cancelled.</dashboard_card>";',
+          String.raw`const escaped = "\\u003cdashboard_card>";`,
+          "const pattern = /to <dashboard-mention>/u;",
+          'const PLACEHOLDER = "<dashboard-mention>";',
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        "const call = { dashboard: 'current', block, summary: 'Added.' };",
+        "host.addDataPageBlock({ dataPage: params.dashboard, block });",
+        'const line = "<dashboard_card>Cancelled.</dashboard_card>";',
+        String.raw`const escaped = "\\u003cdashboard_card>";`,
+        "const pattern = /to <dashboard-mention>/u;",
+        'const PLACEHOLDER = "<dashboard-mention>";',
+      ].join("\n"),
+    );
+  });
+
+  it("renames import paths, tables in queries, model names and comments", () => {
+    expect(
+      renameTypeScript(
+        "example.ts",
+        [
+          "/** The dashboard to open. */",
+          'import { DashboardClient } from "@/clients/dashboards/DashboardClient";',
+          "const query = `select id from public.dashboards where id = ${id}`;",
+          'type Name = "Dashboard";',
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        "/** The data page to open. */",
+        'import { DataPageClient } from "@/clients/dataPages/DataPageClient";',
+        "const query = `select id from public.data_pages where id = ${id}`;",
+        'type Name = "DataPage";',
+      ].join("\n"),
+    );
+  });
+});
+
+describe("renameSql", () => {
+  it("renames names and values, and keeps messages people may read", () => {
+    expect(
+      renameSql(
+        [
+          "-- A dashboard belongs to a workspace",
+          "alter table public.dashboards add column dashboard_id uuid;",
+          `create policy "Users can SELECT dashboards" on public.dashboards;`,
+          "select 'dashboard'::public.resource_type;",
+          "raise exception 'Publishing a dashboard needs a role';",
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        "-- A data page belongs to a workspace",
+        "alter table public.data_pages add column data_page_id uuid;",
+        `create policy "Users can SELECT data pages" on public.data_pages;`,
+        "select 'data_page'::public.resource_type;",
+        "raise exception 'Publishing a dashboard needs a role';",
+      ].join("\n"),
+    );
+  });
+});
+
+describe("renameMarkdown", () => {
+  it("renames names and code, and keeps the word in sentences", () => {
+    expect(
+      renameMarkdown(
+        "A dashboard is read by `DashboardClient`.\n\n```ts\nconst dashboard = 1;\n```\n",
+      ),
+    ).toBe(
+      "A dashboard is read by `DataPageClient`.\n\n```ts\nconst dataPage = 1;\n```\n",
+    );
+  });
+});
