@@ -6,6 +6,7 @@ use std::path::{Component, Path, PathBuf};
 
 use fs2::FileExt;
 use same_file::Handle;
+use tauri::Manager;
 use uuid::Uuid;
 
 use crate::host::{HostError, HostErrorCode};
@@ -13,12 +14,33 @@ use crate::host::{HostError, HostErrorCode};
 /// Opens the local storage belonging to a verified project and person.
 pub struct Profile;
 
-/// Separate storage identities for installed, development, and test applications.
-#[derive(Clone, Copy)]
-pub enum ProfileEnvironment {
-    Production,
-    Development,
-    Test,
+/// Native application root retained by startup for later authenticated storage.
+/// Resolving this path does not create directories or open a person's profile.
+pub struct ProfileRoot {
+    path: Result<PathBuf, HostError>,
+}
+
+impl ProfileRoot {
+    /// Resolves the application's configured identity beneath OS local app data.
+    /// Startup retains resolution failures for the storage owner to report later.
+    #[must_use]
+    pub fn from_app<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Self {
+        Self {
+            path: app
+                .path()
+                .local_data_dir()
+                .map(|local_data| Profile::app_root(&local_data, app.config()))
+                .map_err(|_| HostError::simple(HostErrorCode::StorageUnavailable, true)),
+        }
+    }
+
+    /// Native-only root to pass to `Profile::open` after identity verification.
+    ///
+    /// # Errors
+    /// Returns a typed storage error when the OS local data directory is unavailable.
+    pub fn path(&self) -> Result<&Path, HostError> {
+        self.path.as_deref().map_err(Clone::clone)
+    }
 }
 
 /// Exclusive lifetime of one person's local storage.
@@ -44,15 +66,11 @@ impl Drop for ProfileLock {
 }
 
 impl Profile {
-    /// Selects a stable, isolated application directory beneath OS local app data.
+    /// Matches Tauri's app-local directory for the effective runtime configuration.
+    /// Storage fixtures may supply their own local-data base without opening a profile.
     #[must_use]
-    pub fn app_root(local_data: &Path, environment: ProfileEnvironment) -> PathBuf {
-        let identifier = match environment {
-            ProfileEnvironment::Production => crate::window::APP_IDENTIFIER.to_owned(),
-            ProfileEnvironment::Development => format!("{}.dev", crate::window::APP_IDENTIFIER),
-            ProfileEnvironment::Test => format!("{}.test", crate::window::APP_IDENTIFIER),
-        };
-        local_data.join(identifier)
+    pub fn app_root(local_data: &Path, config: &tauri::Config) -> PathBuf {
+        local_data.join(&config.identifier)
     }
 
     /// Opens storage after taking its process lock and finishing any pending removal.

@@ -9,7 +9,7 @@ import {
 } from "./tauriScaffold.workflowExpectations.fixtures";
 
 const EXPECTED_TAURI_SCRIPTS = {
-  tauri: "tauri",
+  tauri: "node scripts/tauri/tauri.mjs",
   "cargo:check":
     "cargo check --manifest-path src-tauri/Cargo.toml --all-targets",
   "cargo:fmt": "cargo fmt --manifest-path src-tauri/Cargo.toml --check",

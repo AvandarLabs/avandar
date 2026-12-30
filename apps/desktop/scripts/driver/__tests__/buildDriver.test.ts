@@ -4,8 +4,9 @@
  * real desktop app.
  */
 
-import { access, rm } from "node:fs/promises";
+import { access, readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   assertLipoArchsMatchTarget,
@@ -55,6 +56,31 @@ afterEach(async () => {
 });
 
 describe("buildDriver cacheKey, architecture guard, and staging", () => {
+  it("keeps both staged driver identities separate from the installed config", async () => {
+    const hostSrcTauriDir = fileURLToPath(
+      new URL("../../../src-tauri/", import.meta.url),
+    );
+    const hostConfigJson = await readFile(
+      join(hostSrcTauriDir, "tauri.conf.json"),
+      "utf8",
+    );
+    const identifiers = [JSON.parse(hostConfigJson).identifier];
+    for (const flavor of ["driver", "driver-crash"] as const) {
+      const staged = patchTauriConfigForDriver({
+        hostConfigJson,
+        hostSrcTauriDir,
+        stagedSrcTauriDir: join(await _makeWorkspace(), "src-tauri"),
+        flavor,
+      });
+      identifiers.push(JSON.parse(staged.configJson).identifier);
+    }
+    expect(identifiers).toEqual([
+      "com.avandarlabs.desktop",
+      "com.avandarlabs.desktop.test",
+      "com.avandarlabs.desktop.test.crash",
+    ]);
+  });
+
   it("rebuilds when the requested slice, cache input, or cache path escapes", async () => {
     const arm = makeCacheInputs({ target: "aarch64-apple-darwin" });
     const intel = makeCacheInputs({ target: "x86_64-apple-darwin" });

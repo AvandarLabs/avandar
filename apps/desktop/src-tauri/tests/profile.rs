@@ -343,12 +343,12 @@ fn preferences_keep_only_locale_and_panel_sizes_and_refuse_lost_ownership() {
 
 #[test]
 fn storage_layout_is_isolated_by_application_project_person_and_workspace() {
-    use avandar_desktop::profile::ProfileEnvironment;
     let temp = TempDir::new().expect("create fixture");
     let base = temp.path().canonicalize().expect("canonical fixture");
-    let production = Profile::app_root(&base, ProfileEnvironment::Production);
-    let development = Profile::app_root(&base, ProfileEnvironment::Development);
-    let test = Profile::app_root(&base, ProfileEnvironment::Test);
+    let configs = application_configs();
+    let production = Profile::app_root(&base, &configs[0].0);
+    let development = Profile::app_root(&base, &configs[1].0);
+    let test = Profile::app_root(&base, &configs[2].0);
     assert_ne!(production, development);
     assert_ne!(production, test);
     assert_ne!(development, test);
@@ -365,6 +365,48 @@ fn storage_layout_is_isolated_by_application_project_person_and_workspace() {
             .join("workspaces/00000000-0000-0000-0000-000000000005/data.sqlite")
     );
     assert!(Profile::open(&test, Uuid::nil(), person).is_err());
+}
+
+fn application_configs() -> Vec<(tauri::Config, &'static str)> {
+    let production: tauri::Config =
+        serde_json::from_str(include_str!("../tauri.conf.json")).expect("installed config");
+    let development_overlay: serde_json::Value =
+        serde_json::from_str(include_str!("../tauri.dev.conf.json")).expect("development config");
+    let mut development = production.clone();
+    development.identifier = development_overlay["identifier"]
+        .as_str()
+        .expect("development identifier")
+        .into();
+    let mut driver = production.clone();
+    driver.identifier = format!("{}.test", production.identifier);
+    let mut crash_driver = production.clone();
+    crash_driver.identifier = format!("{}.test.crash", production.identifier);
+    vec![
+        (production, "com.avandarlabs.desktop"),
+        (development, "com.avandarlabs.desktop.dev"),
+        (driver, "com.avandarlabs.desktop.test"),
+        (crash_driver, "com.avandarlabs.desktop.test.crash"),
+    ]
+}
+
+#[test]
+fn configured_app_roots_remain_distinct_without_opening_signed_out_profiles() {
+    let temp = TempDir::new().expect("create fixture");
+    let base = temp.path().canonicalize().expect("canonical fixture");
+    let mut roots = std::collections::HashSet::new();
+    for (config, identifier) in application_configs() {
+        let root = Profile::app_root(&base, &config);
+        assert_eq!(root, base.join(identifier));
+        assert!(
+            roots.insert(root.clone()),
+            "each application has its own root"
+        );
+        assert!(
+            !root.exists(),
+            "resolving a signed-out root must not create it"
+        );
+    }
+    assert_eq!(fs::read_dir(&base).expect("fixture directory").count(), 0);
 }
 
 #[cfg(target_os = "macos")]

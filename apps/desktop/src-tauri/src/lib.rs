@@ -11,6 +11,7 @@ use std::sync::Arc;
 use tauri::{Emitter, EventTarget, Manager};
 
 fn setup_app(app: &tauri::App) {
+    app.manage(profile::ProfileRoot::from_app(app.handle()));
     let app_name = app.config().product_name.as_deref().unwrap_or("Avandar");
     let initial_labels = window::default_bootstrap_menu_labels(app_name);
     if let Ok(initial_menu) = window::build_tauri_menu(app.handle(), &initial_labels) {
