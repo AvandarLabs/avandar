@@ -212,4 +212,71 @@ describe("getConversationLocaleFromMessages", () => {
       }),
     ).toBe("en");
   });
+
+  it("keeps English when a custom clarification answer lists multiple place names", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("How many cases do we have in each city?"),
+          _user(
+            "[Clarification answer: (custom answer: Los Angeles, Las Vegas)]",
+          ),
+        ],
+      }),
+    ).toBe("en");
+  });
+
+  it("keeps English for follow-ups containing per, non, die or ER", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("How many visits did we have last year?"),
+          _user("visits per patient per month"),
+        ],
+      }),
+    ).toBe("en");
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("How many visits did we have last year?"),
+          _user("ER visits per month"),
+        ],
+      }),
+    ).toBe("en");
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("How many visits did we have last year?"),
+          _user("non-emergency visits per week"),
+        ],
+      }),
+    ).toBe("en");
+  });
+
+  it("falls back to the app language when Russian prose includes a short Chinese or Arabic name", () => {
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("¿Cuántos casos hay?"),
+          _user("Сколько заказов из 北京 за месяц?"),
+        ],
+      }),
+    ).toBeUndefined();
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("¿Cuántos casos hay?"),
+          _user("Сколько заказов из 中国 за месяц?"),
+        ],
+      }),
+    ).toBeUndefined();
+    expect(
+      getConversationLocaleFromMessages({
+        messages: [
+          _user("¿Cuántos casos hay?"),
+          _user("Сколько раз أحمد приходил за месяц?"),
+        ],
+      }),
+    ).toBeUndefined();
+  });
 });

@@ -17,7 +17,7 @@ export const LANGUAGE_WORDS = {
     when why show me make it by for with my our we i you did do does can
     get got each every that this these those as an a on from now add only
     most all had have has there please than their them they be or if not
-    your at more then just plus
+    your at more then just plus per non die
   `),
   es: _makeWordSet(`
     el la los las de del y e o en es son era fue fueron cuantos cuantas

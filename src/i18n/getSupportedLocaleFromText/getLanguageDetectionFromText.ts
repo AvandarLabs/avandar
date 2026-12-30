@@ -17,6 +17,9 @@ const KANA_OR_HANGUL_CHAR =
   /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
 const OTHER_SCRIPT_WORD =
   /(?:(?=\p{L})(?!\p{Script=Latin})(?!\p{Script=Arabic})(?!\p{Script=Han})(?!\p{Script=Hiragana})(?!\p{Script=Katakana})(?!\p{Script=Hangul}).)+/gu;
+// A short word written as a code ("LA", "ER") or opening a name ("El Paso").
+const SHORT_NAME_OR_CODE =
+  /(?<!\p{L})(?:\p{Lu}{2,3}|\p{Lu}\p{L}{1,2}(?=[\s-]+\p{Lu}))(?!\p{L})/gu;
 
 /**
  * Result of classifying one text against the app's supported languages:
@@ -64,7 +67,8 @@ function _scoreLanguage(options: {
 }
 
 function _classifyWords(text: string): TextLanguageDetection {
-  const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const words =
+    text.replace(SHORT_NAME_OR_CODE, " ").toLowerCase().match(/\p{L}+/gu) ?? [];
   const [best, runnerUp] = objectEntries(LANGUAGE_WORDS)
     .map(([language, languageWords]) => {
       return {
@@ -105,17 +109,10 @@ function _classifyByScript(
 
   if (
     kanaOrHangulCount > 0 &&
-    kanaOrHangulCount + hanCount > Math.max(latinWordCount, arabicWordCount)
+    kanaOrHangulCount + hanCount >
+      Math.max(latinWordCount, arabicWordCount, otherScriptWordCount)
   ) {
     return { kind: "unsupported" };
-  }
-  if (arabicWordCount > Math.max(latinWordCount, hanCount)) {
-    return NON_ARABIC_LETTERS.test(normalized)
-      ? { kind: "unsupported" }
-      : { kind: "supported", locale: "ar" };
-  }
-  if (hanCount > Math.max(latinWordCount, arabicWordCount)) {
-    return _getChineseDetection(normalized);
   }
   if (
     otherScriptWordCount >
@@ -123,6 +120,20 @@ function _classifyByScript(
     otherScriptLetterCount >= 2
   ) {
     return { kind: "unsupported" };
+  }
+  if (
+    arabicWordCount >
+    Math.max(latinWordCount, hanCount, otherScriptWordCount)
+  ) {
+    return NON_ARABIC_LETTERS.test(normalized)
+      ? { kind: "unsupported" }
+      : { kind: "supported", locale: "ar" };
+  }
+  if (
+    hanCount >
+    Math.max(latinWordCount, arabicWordCount, otherScriptWordCount)
+  ) {
+    return _getChineseDetection(normalized);
   }
   return undefined;
 }

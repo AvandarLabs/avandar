@@ -71,4 +71,25 @@ describe("getOfflineLanguageInstructionFromMessages", () => {
     ).toBeUndefined();
     expect(_instruction("Show me '北京市朝阳区建国门外大街'.")).toBeUndefined();
   });
+
+  it("drops the Spanish instruction when Russian prose includes a short Chinese or Arabic name", () => {
+    expect(
+      getOfflineLanguageInstructionFromMessages([
+        { role: "user", content: "¿Cuántos casos hay?" },
+        { role: "user", content: "Сколько заказов из 北京 за месяц?" },
+      ]),
+    ).toBeUndefined();
+    expect(
+      getOfflineLanguageInstructionFromMessages([
+        { role: "user", content: "¿Cuántos casos hay?" },
+        { role: "user", content: "Сколько заказов из 中国 за месяц?" },
+      ]),
+    ).toBeUndefined();
+    expect(
+      getOfflineLanguageInstructionFromMessages([
+        { role: "user", content: "¿Cuántos casos hay?" },
+        { role: "user", content: "Сколько раз أحمد приходил за месяц?" },
+      ]),
+    ).toBeUndefined();
+  });
 });

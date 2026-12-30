@@ -79,6 +79,17 @@ describe("getSupportedLocaleFromText", () => {
     "non-profit cases",
     "ER",
     "Dan",
+    "Los Angeles, Las Vegas",
+    "Los Angeles and Los Gatos",
+    "Los Angeles, El Paso",
+    "LA, MI",
+    "WA, LA",
+    "MA, DE, LA",
+    "Des Moines, Des Plaines",
+    "compare Los Angeles to Los Gatos",
+    "El Paso, TX and Las Cruces, NM",
+    "São Paulo sales",
+    "De La Cruz",
   ])("is not sure about %j", (text) => {
     expect(getSupportedLocaleFromText(text)).toBeUndefined();
   });
@@ -159,6 +170,60 @@ describe("getSupportedLocaleFromText", () => {
     expect(getLanguageDetectionFromText("cuantas solicitudes hubo?")).toEqual({
       kind: "supported",
       locale: "es",
+    });
+  });
+
+  it("keeps Spanish prose that mentions a capitalized city name and keeps French elisions before acronyms", () => {
+    expect(getSupportedLocaleFromText("Los casos de Los Ángeles")).toBe("es");
+    expect(getSupportedLocaleFromText("y por region?")).toBe("es");
+    expect(getSupportedLocaleFromText("Envoyer à l'IA ?")).toBe("fr");
+    expect(
+      getSupportedLocaleFromText("Annuler la modification de l’URL"),
+    ).toBe("fr");
+  });
+
+  it("treats shared English words per, non, die and ER codes without classifying them as unsupported", () => {
+    expect(getLanguageDetectionFromText("visits per patient per month")).toEqual(
+      { kind: "unknown" },
+    );
+    expect(getLanguageDetectionFromText("ER visits per month")).toEqual({
+      kind: "unknown",
+    });
+    expect(
+      getLanguageDetectionFromText("cases per month per clinic"),
+    ).toEqual({ kind: "unknown" });
+    expect(
+      getLanguageDetectionFromText("non-emergency visits per week"),
+    ).toEqual({ kind: "unknown" });
+    expect(
+      getLanguageDetectionFromText("what about ER visits per month?"),
+    ).toEqual({ kind: "supported", locale: "en" });
+    expect(
+      getLanguageDetectionFromText("patients who die per month"),
+    ).toEqual({ kind: "supported", locale: "en" });
+    expect(
+      getLanguageDetectionFromText("quante richieste per settimana?"),
+    ).toEqual({ kind: "unsupported" });
+    expect(
+      getLanguageDetectionFromText("wie viele Anträge haben wir?"),
+    ).toEqual({ kind: "unsupported" });
+  });
+
+  it("classifies dominant unsupported-script prose as unsupported even with an embedded Chinese or Arabic name", () => {
+    expect(
+      getLanguageDetectionFromText("Сколько заказов из 北京 за месяц?"),
+    ).toEqual({ kind: "unsupported" });
+    expect(
+      getLanguageDetectionFromText("Сколько заказов из 中国 за месяц?"),
+    ).toEqual({ kind: "unsupported" });
+    expect(
+      getLanguageDetectionFromText("Сколько раз أحمد приходил за месяц?"),
+    ).toEqual({ kind: "unsupported" });
+    expect(
+      getLanguageDetectionFromText("Сколько заказов из 田中さん за месяц?"),
+    ).toEqual({ kind: "unsupported" });
+    expect(getLanguageDetectionFromText("Сколько раз 个人?")).toEqual({
+      kind: "unknown",
     });
   });
 });
