@@ -1,4 +1,7 @@
-/** Covers Node sync host client errors from interrupted and invalid response bodies. */
+/**
+ * Covers Node sync host client errors from interrupted and invalid response
+ * bodies.
+ */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SyncTestHostClient } from "./SyncTestHostClient";
 import { SyncTestHostRequestError } from "./SyncTestHostRequestError";

@@ -1,7 +1,10 @@
-/** Covers browser sync host errors from interrupted and invalid response bodies. */
+/**
+ * Covers browser sync host errors from interrupted and invalid response bodies.
+ */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient";
-import { bindCrud } from "../../../../packages/shared/sync/src/bindCrud/bindCrud";
+// oxlint-disable-next-line no-restricted-imports -- sync package has no path alias yet
+import { bindCrud, type SyncHost } from "../../../../packages/shared/sync/src/bindCrud/bindCrud.ts";
 import { installBrowserSyncHost } from "./installBrowserSyncHost";
 import type { SyncTestHostRegistry } from "$/RdbCrudClient/createRdbCrudClient";
 
@@ -14,7 +17,7 @@ afterEach(() => {
   delete globals[SYNC_TEST_HOST_GLOBAL_KEY];
 });
 
-function _installHostWithMockFetch(mockFetch: typeof fetch) {
+function _installHostWithMockFetch(mockFetch: typeof fetch): SyncHost {
   vi.stubGlobal("fetch", mockFetch);
   installBrowserSyncHost({
     url: "http://127.0.0.1:41234",
