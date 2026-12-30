@@ -1,12 +1,10 @@
-/**
- * Bounded resnapshot retry and gap-event deferral helpers for `bootstrap.ts`
- * when incoming host events skip sequence numbers or snapshots fail.
- */
+/** Bounded resnapshot retry and gap-event deferral helpers for bootstrap. */
 
 import { syncDesktopPartDiagnosticsFromSnapshot } from "./desktopDiagnostics";
 import { fetchValidatedHostSnapshot } from "./desktopHostRuntime";
 import {
   applyHostSnapshot,
+  getChangedParts,
   reconcilePartRetryStates,
   reconcileRetryAttempts,
 } from "./hostEventReconciler";
@@ -19,6 +17,29 @@ import type {
 import type { PartRetryUiState } from "./desktopErrorClassification";
 import type { HostReconcilerState } from "./hostEventReconciler";
 
+/** Per-part tracking for an in-flight `host_retry` before settlement. */
+export type PendingRetryAttempt = {
+  startLastSeq: number;
+  startPartVersion: number;
+  hadOverlap: boolean;
+  hadConcurrentResnapshot: boolean;
+  confirmedByUnambiguousEvent: boolean;
+  changedTargetPart: boolean;
+};
+
+/** Post-acknowledgement confirmation barrier for one settled retry. */
+export type PendingRetryConfirmation = {
+  startLastSeq: number;
+  ackSnapshotGeneration: number;
+  hadOverlap: boolean;
+};
+
+/** Outcome returned by a serialized desktop snapshot refresh pass. */
+export type DesktopSnapshotRefreshResult = {
+  succeeded: boolean;
+  snapshotSeq?: number;
+};
+
 /** Mutable resnapshot slice owned by an active desktop bootstrap session. */
 export type DesktopResnapshotSession = {
   disposed: boolean;
@@ -30,9 +51,13 @@ export type DesktopResnapshotSession = {
   hasDeferredGapAbout: boolean;
   attemptedRetryParts: Set<Part>;
   partRetryStates: Partial<Record<Part, PartRetryUiState>>;
+  pendingRetryAttempts: Map<Part, PendingRetryAttempt>;
+  pendingRetryConfirmations: Map<Part, PendingRetryConfirmation>;
+  snapshotRequestGeneration: number;
+  inFlightSnapshotGeneration?: number;
   isResnapshotting: boolean;
   hasPendingResnapshot: boolean;
-  resnapshotInFlight?: Promise<boolean>;
+  resnapshotInFlight?: Promise<DesktopSnapshotRefreshResult>;
   resnapshotRetryCount: number;
   resnapshotTimer?: ReturnType<typeof setTimeout>;
   renderStart?: () => void;
@@ -41,31 +66,51 @@ export type DesktopResnapshotSession = {
 
 type ResnapshotOutcome = "settled" | "immediate" | "backoff";
 
-type ApplyResnapshotResultOptions = {
+type SnapshotPassResult = {
+  outcome: ResnapshotOutcome;
+  refreshResult: DesktopSnapshotRefreshResult;
+};
+
+type AppliedSnapshotContext = {
   session: DesktopResnapshotSession;
-  previousLastSeq: number;
-  previousPartsReceiptCount: number;
   previousSnapshot: HostSnapshot;
-  result: ReturnType<typeof applyHostSnapshot>;
+  nextSnapshot: HostSnapshot;
+  fetchGeneration: number;
 };
 
 const MAX_RESNAPSHOT_RETRIES = 3;
 const RESNAPSHOT_BACKOFF_MS = 10;
 
-/**
- * Applies an incoming close confirmation payload to `session`, ignoring IDs
- * already settled and deduplicating repeats for the active dialog so focus,
- * in-flight submission, and reply error state are preserved.
- */
+const RESET_RESNAPSHOT_SCALARS = {
+  reconciler: undefined,
+  pendingClose: undefined,
+  hasCloseReplyError: false,
+  deferredGapClose: undefined,
+  hasDeferredGapAbout: false,
+  snapshotRequestGeneration: 0,
+  inFlightSnapshotGeneration: undefined,
+  isResnapshotting: false,
+  hasPendingResnapshot: false,
+  resnapshotInFlight: undefined,
+  resnapshotRetryCount: 0,
+  renderStart: undefined,
+};
+
+function _clearResnapshotTimer(session: DesktopResnapshotSession): void {
+  if (session.resnapshotTimer !== undefined) {
+    clearTimeout(session.resnapshotTimer);
+    session.resnapshotTimer = undefined;
+  }
+}
+
+/** Applies a close payload to `session`, ignoring settled and duplicate IDs. */
 export function applyClosePayloadToSession(options: {
   session: DesktopResnapshotSession;
   payload: HostClosePayload;
 }): void {
   const { session, payload } = options;
-  if (
-    session.settledCloseIds.has(payload.id) ||
-    session.pendingClose?.id === payload.id
-  ) {
+  const id = payload.id;
+  if (session.settledCloseIds.has(id) || session.pendingClose?.id === id) {
     return;
   }
   session.pendingClose = payload;
@@ -74,9 +119,9 @@ export function applyClosePayloadToSession(options: {
 
 function _flushDeferredGapIntents(session: DesktopResnapshotSession): void {
   if (session.deferredGapClose !== undefined) {
-    const deferredClose = session.deferredGapClose;
+    const payload = session.deferredGapClose;
     session.deferredGapClose = undefined;
-    applyClosePayloadToSession({ session, payload: deferredClose });
+    applyClosePayloadToSession({ session, payload });
   }
   if (session.hasDeferredGapAbout) {
     session.hasDeferredGapAbout = false;
@@ -85,12 +130,7 @@ function _flushDeferredGapIntents(session: DesktopResnapshotSession): void {
 }
 
 function _scheduleResnapshotRetry(session: DesktopResnapshotSession): void {
-  if (
-    session.disposed ||
-    !session.reconciler ||
-    session.reconciler.resnapshotTargetSeq === null ||
-    session.resnapshotTimer !== undefined
-  ) {
+  if (session.resnapshotTimer !== undefined) {
     return;
   }
   const attempt = Math.max(session.resnapshotRetryCount, 1);
@@ -102,111 +142,140 @@ function _scheduleResnapshotRetry(session: DesktopResnapshotSession): void {
   }, RESNAPSHOT_BACKOFF_MS * attempt);
 }
 
-function _applyResnapshotResult(
-  options: ApplyResnapshotResultOptions,
-): ResnapshotOutcome {
-  const {
-    session,
-    previousLastSeq,
-    previousPartsReceiptCount,
-    previousSnapshot,
-    result,
-  } = options;
-  session.reconciler = result.state;
-  const advanced = result.applied && result.state.lastSeq > previousLastSeq;
-  const didReceiveAuthoritativeUpdate =
-    result.applied &&
-    result.state.partsReceiptCount > previousPartsReceiptCount;
-  const reconciledStates = reconcilePartRetryStates({
-    partRetryStates: session.partRetryStates,
-    previousSnapshot,
-    nextSnapshot: result.state.snapshot,
+function _collectSnapshotConfirmableParts(options: AppliedSnapshotContext): {
+  confirmableParts: Set<Part>;
+  hasPartChanges: boolean;
+} {
+  const { session, previousSnapshot, nextSnapshot, fetchGeneration } = options;
+  const changedParts = getChangedParts({ previousSnapshot, nextSnapshot });
+  const confirmableParts = new Set<Part>(changedParts);
+  session.pendingRetryAttempts.forEach((attempt, part) => {
+    if (
+      nextSnapshot.parts[part] !== "failed" ||
+      (changedParts.includes(part) && !attempt.hadConcurrentResnapshot)
+    ) {
+      attempt.changedTargetPart = true;
+    }
   });
+  session.pendingRetryConfirmations.forEach((confirmation, part) => {
+    if (nextSnapshot.parts[part] !== "failed" || changedParts.includes(part)) {
+      session.pendingRetryConfirmations.delete(part);
+    } else if (
+      fetchGeneration > confirmation.ackSnapshotGeneration &&
+      nextSnapshot.seq > confirmation.startLastSeq
+    ) {
+      confirmableParts.add(part);
+      session.pendingRetryConfirmations.delete(part);
+    }
+  });
+  return { confirmableParts, hasPartChanges: changedParts.length > 0 };
+}
+
+function _reconcileAppliedSnapshot(options: AppliedSnapshotContext): boolean {
+  const { session, previousSnapshot, nextSnapshot } = options;
+  const { confirmableParts, hasPartChanges } =
+    _collectSnapshotConfirmableParts(options);
   session.partRetryStates = reconcileRetryAttempts({
     attemptedRetryParts: session.attemptedRetryParts,
-    partRetryStates: reconciledStates,
-    nextSnapshot: result.state.snapshot,
-    didReceiveAuthoritativeUpdate,
+    partRetryStates: reconcilePartRetryStates({
+      partRetryStates: session.partRetryStates,
+      previousSnapshot,
+      nextSnapshot,
+    }),
+    nextSnapshot,
+    confirmableParts,
   });
-  if (advanced || didReceiveAuthoritativeUpdate) {
-    syncDesktopPartDiagnosticsFromSnapshot(result.state.snapshot);
+  return hasPartChanges;
+}
+
+function _applyResnapshotResult(options: {
+  session: DesktopResnapshotSession;
+  previousSnapshot: HostSnapshot;
+  fetchGeneration: number;
+  result: ReturnType<typeof applyHostSnapshot>;
+}): ResnapshotOutcome {
+  const { session, previousSnapshot, fetchGeneration, result } = options;
+  session.reconciler = result.state;
+  const nextSnapshot = result.state.snapshot;
+  const advanced =
+    result.applied && result.state.lastSeq > previousSnapshot.seq;
+  if (result.applied) {
+    const hasPartChanges = _reconcileAppliedSnapshot({
+      session,
+      previousSnapshot,
+      nextSnapshot,
+      fetchGeneration,
+    });
+    if (advanced || hasPartChanges) {
+      syncDesktopPartDiagnosticsFromSnapshot(nextSnapshot);
+    }
   }
-  if (!result.needsResnapshot) {
+  const outcome: ResnapshotOutcome = !result.needsResnapshot
+    ? "settled"
+    : advanced
+      ? "immediate"
+      : "backoff";
+  if (outcome !== "backoff") {
     session.resnapshotRetryCount = 0;
+  }
+  if (outcome === "settled") {
     _flushDeferredGapIntents(session);
-    session.renderStart?.();
-    return "settled";
   }
   session.renderStart?.();
-  if (advanced) {
-    session.resnapshotRetryCount = 0;
-    return "immediate";
-  }
-  return "backoff";
+  return outcome;
 }
 
-async function _fetchAndApplyValidatedSnapshot(
-  session: DesktopResnapshotSession,
-): Promise<{ outcome: ResnapshotOutcome; progressed: boolean } | undefined> {
-  const freshSnapshot = await fetchValidatedHostSnapshot();
-  if (session.disposed || !session.reconciler) {
-    return undefined;
-  }
-  const previousLastSeq = session.reconciler.lastSeq;
-  const previousPartsReceiptCount = session.reconciler.partsReceiptCount;
-  const previousSnapshot = session.reconciler.snapshot;
-  const result = applyHostSnapshot({
-    state: session.reconciler,
-    snapshot: freshSnapshot,
-  });
-  const outcome = _applyResnapshotResult({
-    session,
-    previousLastSeq,
-    previousPartsReceiptCount,
-    previousSnapshot,
-    result,
-  });
-  const progressed =
-    result.applied &&
-    (result.state.lastSeq > previousLastSeq ||
-      result.state.partsReceiptCount > previousPartsReceiptCount);
-  return { outcome, progressed };
-}
-
-async function _attemptResnapshotFetch(
-  session: DesktopResnapshotSession,
-): Promise<{ outcome: ResnapshotOutcome; progressed: boolean }> {
-  if (!session.reconciler) {
-    return { outcome: "settled", progressed: false };
-  }
+async function _executeSnapshotFetch(options: {
+  session: DesktopResnapshotSession;
+  fetchGeneration: number;
+}): Promise<SnapshotPassResult> {
+  const { session, fetchGeneration } = options;
   try {
-    const applied = await _fetchAndApplyValidatedSnapshot(session);
-    if (!applied) {
-      return { outcome: "settled", progressed: false };
+    const freshSnapshot = await fetchValidatedHostSnapshot();
+    if (session.disposed || !session.reconciler) {
+      return { outcome: "settled", refreshResult: { succeeded: false } };
     }
-    if (applied.outcome !== "backoff") {
-      return applied;
-    }
+    const result = applyHostSnapshot({
+      state: session.reconciler,
+      snapshot: freshSnapshot,
+    });
+    const outcome = _applyResnapshotResult({
+      session,
+      previousSnapshot: session.reconciler.snapshot,
+      fetchGeneration,
+      result,
+    });
+    const snapshotSeq = result.state.snapshot.seq;
+    return { outcome, refreshResult: { succeeded: true, snapshotSeq } };
   } catch {
-    // Fall through to bounded backoff retry below.
+    return { outcome: "backoff", refreshResult: { succeeded: false } };
   }
-  session.resnapshotRetryCount += 1;
-  return {
-    outcome:
-      session.resnapshotRetryCount <= MAX_RESNAPSHOT_RETRIES
-        ? "backoff"
-        : "settled",
-    progressed: false,
-  };
 }
 
-/** Cancels any pending resnapshot backoff timer on `session`. */
-export function clearDesktopResnapshotTimer(
+async function _runSnapshotFetchPass(
   session: DesktopResnapshotSession,
-): void {
-  if (session.resnapshotTimer !== undefined) {
-    clearTimeout(session.resnapshotTimer);
-    session.resnapshotTimer = undefined;
+): Promise<SnapshotPassResult> {
+  _clearResnapshotTimer(session);
+  session.isResnapshotting = true;
+  session.pendingRetryAttempts.forEach((attempt) => {
+    attempt.hadConcurrentResnapshot = true;
+  });
+  session.snapshotRequestGeneration += 1;
+  const fetchGeneration = session.snapshotRequestGeneration;
+  session.inFlightSnapshotGeneration = fetchGeneration;
+  const passPromise = _executeSnapshotFetch({ session, fetchGeneration });
+  const inFlightPromise = passPromise.then((pass) => {
+    return pass.refreshResult;
+  });
+  session.resnapshotInFlight = inFlightPromise;
+  try {
+    return await passPromise;
+  } finally {
+    session.isResnapshotting = false;
+    if (session.resnapshotInFlight === inFlightPromise) {
+      session.resnapshotInFlight = undefined;
+      session.inFlightSnapshotGeneration = undefined;
+    }
   }
 }
 
@@ -216,14 +285,12 @@ export function makeInitialResnapshotSession(
 ): DesktopResnapshotSession {
   return {
     disposed: false,
-    hasCloseReplyError: false,
+    ...RESET_RESNAPSHOT_SCALARS,
     settledCloseIds: new Set(),
-    hasDeferredGapAbout: false,
     attemptedRetryParts: new Set(),
     partRetryStates: {},
-    isResnapshotting: false,
-    hasPendingResnapshot: false,
-    resnapshotRetryCount: 0,
+    pendingRetryAttempts: new Map(),
+    pendingRetryConfirmations: new Map(),
     onDeferredAbout,
   };
 }
@@ -232,20 +299,12 @@ export function makeInitialResnapshotSession(
 export function resetDesktopResnapshotState(
   session: DesktopResnapshotSession,
 ): void {
-  clearDesktopResnapshotTimer(session);
-  session.reconciler = undefined;
-  session.pendingClose = undefined;
-  session.hasCloseReplyError = false;
+  _clearResnapshotTimer(session);
   session.settledCloseIds.clear();
-  session.deferredGapClose = undefined;
-  session.hasDeferredGapAbout = false;
   session.attemptedRetryParts.clear();
-  session.isResnapshotting = false;
-  session.hasPendingResnapshot = false;
-  session.resnapshotInFlight = undefined;
-  session.resnapshotRetryCount = 0;
-  session.partRetryStates = {};
-  session.renderStart = undefined;
+  session.pendingRetryAttempts.clear();
+  session.pendingRetryConfirmations.clear();
+  Object.assign(session, RESET_RESNAPSHOT_SCALARS, { partRetryStates: {} });
 }
 
 /** Defers a gapped close or About event and starts or queues a resnapshot. */
@@ -254,92 +313,45 @@ export function deferGapEventAndResnapshot(options: {
   event: HostEvent;
 }): void {
   const { session, event } = options;
-  if (event.kind === "close") {
-    if (
-      !session.settledCloseIds.has(event.payload.id) &&
-      session.pendingClose?.id !== event.payload.id
-    ) {
-      session.deferredGapClose = event.payload;
-    }
+  if (
+    event.kind === "close" &&
+    !session.settledCloseIds.has(event.payload.id) &&
+    session.pendingClose?.id !== event.payload.id
+  ) {
+    session.deferredGapClose = event.payload;
   } else if (event.kind === "menu" && event.payload.action === "about") {
     session.hasDeferredGapAbout = true;
   }
   if (session.isResnapshotting) {
     session.hasPendingResnapshot = true;
-    return;
-  }
-  if (session.resnapshotTimer === undefined) {
+  } else if (session.resnapshotTimer === undefined) {
     session.resnapshotRetryCount = 0;
     void runDesktopResnapshot(session);
   }
 }
 
-async function _runSerializedRefreshPass(options: {
-  session: DesktopResnapshotSession;
-  startLastSeq: number;
-  startPartsReceiptCount: number;
-}): Promise<boolean> {
-  const { session, startLastSeq, startPartsReceiptCount } = options;
-  clearDesktopResnapshotTimer(session);
-  session.isResnapshotting = true;
-  const refreshPromise = (async (): Promise<boolean> => {
-    try {
-      await _fetchAndApplyValidatedSnapshot(session);
-    } catch {
-      return false;
-    }
-    if (session.disposed || !session.reconciler) {
-      return false;
-    }
-    return (
-      session.reconciler.lastSeq > startLastSeq ||
-      session.reconciler.partsReceiptCount > startPartsReceiptCount
-    );
-  })();
-  session.resnapshotInFlight = refreshPromise;
-  try {
-    return await refreshPromise;
-  } finally {
-    session.isResnapshotting = false;
-    if (session.resnapshotInFlight === refreshPromise) {
-      session.resnapshotInFlight = undefined;
-    }
-  }
-}
-
 /**
- * Runs one serialized snapshot refresh pass alongside gap resnapshots,
- * returning `true` when sequence or parts state advances and resuming any open
- * gap resnapshot afterward without losing deferred intents or settled closes.
+ * Runs a serialized snapshot refresh strictly after the caller's generation
+ * barrier, coalescing only reads started at or after that barrier.
  */
 export async function requestDesktopSnapshotRefresh(
   session: DesktopResnapshotSession,
-): Promise<boolean> {
+): Promise<DesktopSnapshotRefreshResult> {
   if (session.disposed || !session.reconciler) {
-    return false;
+    return { succeeded: false };
   }
-  const startLastSeq = session.reconciler.lastSeq;
-  const startPartsReceiptCount = session.reconciler.partsReceiptCount;
-  if (session.resnapshotInFlight !== undefined) {
-    await session.resnapshotInFlight;
+  const requiredGeneration = session.snapshotRequestGeneration + 1;
+  while (session.resnapshotInFlight !== undefined) {
+    const inFlightGeneration = session.inFlightSnapshotGeneration ?? 0;
+    const result = await session.resnapshotInFlight;
     if (session.disposed || !session.reconciler) {
-      return false;
+      return { succeeded: false };
     }
-    if (
-      session.reconciler.lastSeq > startLastSeq ||
-      session.reconciler.partsReceiptCount > startPartsReceiptCount
-    ) {
-      return true;
-    }
-    if (session.resnapshotInFlight !== undefined) {
-      return await requestDesktopSnapshotRefresh(session);
+    if (inFlightGeneration >= requiredGeneration) {
+      return result;
     }
   }
-  const progressed = await _runSerializedRefreshPass({
-    session,
-    startLastSeq,
-    startPartsReceiptCount,
-  });
+  const { refreshResult } = await _runSnapshotFetchPass(session);
   if (
     !session.disposed &&
     session.reconciler &&
@@ -347,7 +359,7 @@ export async function requestDesktopSnapshotRefresh(
   ) {
     void runDesktopResnapshot(session);
   }
-  return progressed;
+  return refreshResult;
 }
 
 /** Runs one bounded resnapshot fetch loop until the sequence gap closes. */
@@ -357,36 +369,26 @@ export async function runDesktopResnapshot(
   if (session.disposed || session.isResnapshotting || !session.reconciler) {
     return;
   }
-  clearDesktopResnapshotTimer(session);
-  session.isResnapshotting = true;
   session.hasPendingResnapshot = false;
-  let outcome: ResnapshotOutcome = "settled";
-  const attemptPromise = _attemptResnapshotFetch(session);
-  const inFlightPromise = attemptPromise.then((result) => {
-    return result.progressed;
-  });
-  session.resnapshotInFlight = inFlightPromise;
-  try {
-    outcome = (await attemptPromise).outcome;
-  } finally {
-    session.isResnapshotting = false;
-    if (session.resnapshotInFlight === inFlightPromise) {
-      session.resnapshotInFlight = undefined;
-    }
-  }
-  if (session.disposed || !session.reconciler) {
-    return;
-  }
-  if (session.reconciler.resnapshotTargetSeq === null) {
+  const { outcome } = await _runSnapshotFetchPass(session);
+  if (
+    session.disposed ||
+    !session.reconciler ||
+    session.reconciler.resnapshotTargetSeq === null
+  ) {
     session.hasPendingResnapshot = false;
     return;
   }
-  const retryPending =
-    session.hasPendingResnapshot &&
-    session.resnapshotRetryCount <= MAX_RESNAPSHOT_RETRIES;
-  if (outcome === "immediate" || retryPending) {
+  if (outcome === "backoff") {
+    session.resnapshotRetryCount += 1;
+  }
+  const withinLimit = session.resnapshotRetryCount <= MAX_RESNAPSHOT_RETRIES;
+  if (
+    outcome === "immediate" ||
+    (session.hasPendingResnapshot && withinLimit)
+  ) {
     void runDesktopResnapshot(session);
-  } else if (outcome === "backoff") {
+  } else if (outcome === "backoff" && withinLimit) {
     _scheduleResnapshotRetry(session);
   }
 }

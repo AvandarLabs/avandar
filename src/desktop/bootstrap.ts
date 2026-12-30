@@ -31,7 +31,11 @@ import {
   safeCallUnlisten,
   subscribeToValidatedHostEvents,
 } from "./desktopHostRuntime";
-import { refreshDesktopPartStatus, retryDesktopPart } from "./desktopPartRetry";
+import {
+  collectPartsEventConfirmableParts,
+  refreshDesktopPartStatus,
+  retryDesktopPart,
+} from "./desktopPartRetry";
 import {
   applyClosePayloadToSession,
   deferGapEventAndResnapshot,
@@ -91,6 +95,14 @@ function _applyReconciledEvent(options: {
   } else if (event.kind === "menu" && event.payload.action === "about") {
     dispatchDesktopAboutEvent();
   }
+  const confirmableParts =
+    event.kind === "parts"
+      ? collectPartsEventConfirmableParts({
+          session,
+          previousSnapshot,
+          nextSnapshot: snapshot,
+        })
+      : new Set<Part>();
   const reconciledStates = reconcilePartRetryStates({
     partRetryStates: session.partRetryStates,
     previousSnapshot,
@@ -100,7 +112,7 @@ function _applyReconciledEvent(options: {
     attemptedRetryParts: session.attemptedRetryParts,
     partRetryStates: reconciledStates,
     nextSnapshot: snapshot,
-    didReceiveAuthoritativeUpdate: event.kind === "parts",
+    confirmableParts,
   });
   if (event.kind === "parts") {
     syncDesktopPartDiagnosticsFromSnapshot(snapshot);

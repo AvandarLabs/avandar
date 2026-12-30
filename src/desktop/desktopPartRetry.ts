@@ -1,5 +1,5 @@
 /**
- * Per-part desktop retry and status-refresh orchestration used by
+ * Per-part desktop retry attribution and status-refresh orchestration used by
  * `bootstrap.ts` to reconcile lost retry events, `is_failed: false`
  * rejections, and unconfirmed retry states.
  */
@@ -8,9 +8,16 @@ import { recordDesktopPartRetryDiagnostic } from "./desktopDiagnostics";
 import { getPartRetryFailureFromError } from "./desktopErrorClassification";
 import { invokeHostPartRetry } from "./desktopHostRuntime";
 import { requestDesktopSnapshotRefresh } from "./desktopResnapshot";
-import { isPartRetryable } from "./hostEventReconciler";
-import type { Part } from "$/platform/ipc/contracts/HostContracts";
-import type { DesktopResnapshotSession } from "./desktopResnapshot";
+import { getChangedParts, isPartRetryable } from "./hostEventReconciler";
+import type {
+  HostSnapshot,
+  Part,
+} from "$/platform/ipc/contracts/HostContracts";
+import type {
+  DesktopResnapshotSession,
+  PendingRetryAttempt,
+} from "./desktopResnapshot";
+import type { HostReconcilerState } from "./hostEventReconciler";
 
 /**
  * Session slice needed to run serialized per-part retries and status checks.
@@ -35,19 +42,87 @@ function _markPartStatusUnconfirmed(options: {
   session.renderStart?.();
 }
 
-async function _reconcileAfterMissingPartsReceipt(options: {
-  session: DesktopPartRetrySession;
-  part: Part;
-  baselineReceiptCount: number;
-}): Promise<void> {
-  const { session, part, baselineReceiptCount } = options;
-  await requestDesktopSnapshotRefresh(session);
-  if (session.disposed || !session.reconciler) {
+function _confirmSoleNoOpPartsEvent(options: {
+  session: DesktopResnapshotSession;
+  confirmableParts: Set<Part>;
+}): void {
+  const { session, confirmableParts } = options;
+  if (
+    session.pendingRetryAttempts.size === 1 &&
+    session.pendingRetryConfirmations.size === 0
+  ) {
+    session.pendingRetryAttempts.forEach((attempt, onlyPart) => {
+      if (!attempt.hadOverlap && !attempt.hadConcurrentResnapshot) {
+        attempt.confirmedByUnambiguousEvent = true;
+        confirmableParts.add(onlyPart);
+      }
+    });
     return;
   }
   if (
-    session.reconciler.partsReceiptCount === baselineReceiptCount &&
-    session.reconciler.snapshot.parts[part] === "failed"
+    session.pendingRetryAttempts.size === 0 &&
+    session.pendingRetryConfirmations.size === 1
+  ) {
+    session.pendingRetryConfirmations.forEach((confirmation, onlyPart) => {
+      if (!confirmation.hadOverlap) {
+        session.pendingRetryConfirmations.delete(onlyPart);
+        confirmableParts.add(onlyPart);
+      }
+    });
+  }
+}
+
+function _beginRetryAttempt(options: {
+  session: DesktopPartRetrySession;
+  reconciler: HostReconcilerState;
+  part: Part;
+}): PendingRetryAttempt {
+  const { session, reconciler, part } = options;
+  const hadOverlap =
+    session.retryingParts.size > 0 ||
+    session.pendingRetryConfirmations.size > 0;
+  if (hadOverlap) {
+    session.pendingRetryAttempts.forEach((existing) => {
+      existing.hadOverlap = true;
+    });
+    session.pendingRetryConfirmations.forEach((existing) => {
+      existing.hadOverlap = true;
+    });
+  }
+  const attempt: PendingRetryAttempt = {
+    startLastSeq: reconciler.lastSeq,
+    startPartVersion: reconciler.partVersions[part],
+    hadOverlap,
+    hadConcurrentResnapshot:
+      session.resnapshotInFlight !== undefined ||
+      reconciler.resnapshotTargetSeq !== null,
+    confirmedByUnambiguousEvent: false,
+    changedTargetPart: false,
+  };
+  session.pendingRetryAttempts.set(part, attempt);
+  session.retryingParts.add(part);
+  session.attemptedRetryParts.add(part);
+  return attempt;
+}
+
+async function _reconcileAfterRetrySettlement(options: {
+  session: DesktopPartRetrySession;
+  part: Part;
+  startLastSeq: number;
+  hadOverlap: boolean;
+}): Promise<void> {
+  const { session, part, startLastSeq, hadOverlap } = options;
+  session.pendingRetryConfirmations.set(part, {
+    startLastSeq,
+    ackSnapshotGeneration: session.snapshotRequestGeneration,
+    hadOverlap,
+  });
+  await requestDesktopSnapshotRefresh(session);
+  if (
+    !session.disposed &&
+    session.reconciler &&
+    session.reconciler.snapshot.parts[part] === "failed" &&
+    session.pendingRetryConfirmations.has(part)
   ) {
     _markPartStatusUnconfirmed({ session, part });
   }
@@ -56,15 +131,16 @@ async function _reconcileAfterMissingPartsReceipt(options: {
 async function _recordRetryFailure(options: {
   session: DesktopPartRetrySession;
   part: Part;
-  startPartVersion: number;
+  attempt: PendingRetryAttempt;
   error: unknown;
 }): Promise<void> {
-  const { session, part, startPartVersion, error } = options;
+  const { session, part, attempt, error } = options;
+  session.pendingRetryAttempts.delete(part);
   if (
     session.disposed ||
     !session.reconciler ||
     session.reconciler.snapshot.parts[part] !== "failed" ||
-    session.reconciler.partVersions[part] !== startPartVersion
+    session.reconciler.partVersions[part] !== attempt.startPartVersion
   ) {
     return;
   }
@@ -75,13 +151,15 @@ async function _recordRetryFailure(options: {
     retryable: failure.retryable,
   });
   if (failure.code === "part_not_retryable" && failure.isFailed === false) {
-    await _reconcileAfterMissingPartsReceipt({
+    await _reconcileAfterRetrySettlement({
       session,
       part,
-      baselineReceiptCount: session.reconciler.partsReceiptCount,
+      startLastSeq: attempt.startLastSeq,
+      hadOverlap: attempt.hadOverlap,
     });
     return;
   }
+  session.pendingRetryConfirmations.delete(part);
   session.partRetryStates = {
     ...session.partRetryStates,
     [part]: { retryable: failure.retryable, hasFailedAttempt: true },
@@ -90,8 +168,36 @@ async function _recordRetryFailure(options: {
 }
 
 /**
+ * Collects parts confirmed by an incoming `parts` event and updates in-flight
+ * retry tracking without attributing unrelated changes to other subsystems.
+ */
+export function collectPartsEventConfirmableParts(options: {
+  session: DesktopResnapshotSession;
+  previousSnapshot: HostSnapshot;
+  nextSnapshot: HostSnapshot;
+}): Set<Part> {
+  const { session, previousSnapshot, nextSnapshot } = options;
+  const changedParts = getChangedParts({ previousSnapshot, nextSnapshot });
+  const confirmableParts = new Set<Part>(changedParts);
+  session.pendingRetryAttempts.forEach((attempt, part) => {
+    if (nextSnapshot.parts[part] !== "failed" || changedParts.includes(part)) {
+      attempt.changedTargetPart = true;
+    }
+  });
+  session.pendingRetryConfirmations.forEach((_, part) => {
+    if (nextSnapshot.parts[part] !== "failed" || changedParts.includes(part)) {
+      session.pendingRetryConfirmations.delete(part);
+    }
+  });
+  if (changedParts.length === 0) {
+    _confirmSoleNoOpPartsEvent({ session, confirmableParts });
+  }
+  return confirmableParts;
+}
+
+/**
  * Retries one failed desktop subsystem and reconciles its outcome through a
- * serialized snapshot refresh if the follow-up `parts` event does not arrive.
+ * post-acknowledgement snapshot refresh whenever the result is ambiguous.
  */
 export async function retryDesktopPart(options: {
   session: DesktopPartRetrySession;
@@ -106,25 +212,30 @@ export async function retryDesktopPart(options: {
   if (!isPartRetryable({ snapshot: reconciler.snapshot, part, retryState })) {
     return;
   }
-  const startPartVersion = reconciler.partVersions[part];
-  const startPartsReceiptCount = reconciler.partsReceiptCount;
-  session.retryingParts.add(part);
-  session.attemptedRetryParts.add(part);
+  const attempt = _beginRetryAttempt({ session, reconciler, part });
   try {
     await invokeHostPartRetry(part);
+    session.pendingRetryAttempts.delete(part);
     if (session.disposed || !session.reconciler) {
       return;
     }
-    if (session.reconciler.partsReceiptCount === startPartsReceiptCount) {
-      await _reconcileAfterMissingPartsReceipt({
-        session,
-        part,
-        baselineReceiptCount: startPartsReceiptCount,
-      });
+    const resolvedDuringRetry =
+      session.reconciler.snapshot.parts[part] !== "failed" ||
+      attempt.confirmedByUnambiguousEvent ||
+      (attempt.changedTargetPart && !attempt.hadConcurrentResnapshot);
+    if (resolvedDuringRetry) {
+      return;
     }
+    await _reconcileAfterRetrySettlement({
+      session,
+      part,
+      startLastSeq: attempt.startLastSeq,
+      hadOverlap: attempt.hadOverlap,
+    });
   } catch (error) {
-    await _recordRetryFailure({ session, part, startPartVersion, error });
+    await _recordRetryFailure({ session, part, attempt, error });
   } finally {
+    session.pendingRetryAttempts.delete(part);
     session.retryingParts.delete(part);
   }
 }

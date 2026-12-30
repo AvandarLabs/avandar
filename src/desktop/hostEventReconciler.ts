@@ -21,7 +21,6 @@ export type HostReconcilerState = {
   lastSeq: number;
   resnapshotTargetSeq: number | null;
   partVersions: Record<Part, number>;
-  partsReceiptCount: number;
 };
 
 const ALL_PARTS: readonly Part[] = ["session", "database", "query"];
@@ -149,10 +148,6 @@ function _applyInOrderEvent(options: {
     lastSeq: event.seq,
     resnapshotTargetSeq: null,
     partVersions,
-    partsReceiptCount:
-      event.kind === "parts"
-        ? state.partsReceiptCount + 1
-        : state.partsReceiptCount,
   };
 }
 
@@ -168,8 +163,22 @@ export function makeReconcilerFromSnapshot(
     lastSeq: snapshot.seq,
     resnapshotTargetSeq: null,
     partVersions: { session: 0, database: 0, query: 0 },
-    partsReceiptCount: 0,
   };
+}
+
+/**
+ * Returns every desktop part whose status or typed error changed between
+ * `previousSnapshot` and `nextSnapshot`. Use it when attributing a snapshot or
+ * `parts` transition to individual subsystems, such as retry reconciliation.
+ */
+export function getChangedParts(options: {
+  previousSnapshot: HostSnapshot;
+  nextSnapshot: HostSnapshot;
+}): Part[] {
+  const { previousSnapshot, nextSnapshot } = options;
+  return ALL_PARTS.filter((part) => {
+    return _didPartChange({ previousSnapshot, nextSnapshot, part });
+  });
 }
 
 /**
@@ -226,19 +235,12 @@ export function applyHostSnapshot(options: {
     previousSnapshot: state.snapshot,
     nextSnapshot: snapshot,
   });
-  const anyPartChanged = ALL_PARTS.some((part) => {
-    return partVersions[part] !== state.partVersions[part];
-  });
-  const didAdvanceParts = snapshot.seq > state.lastSeq || anyPartChanged;
   return {
     state: {
       snapshot,
       lastSeq: snapshot.seq,
       resnapshotTargetSeq: remainingTargetSeq,
       partVersions,
-      partsReceiptCount: didAdvanceParts
-        ? state.partsReceiptCount + 1
-        : state.partsReceiptCount,
     },
     applied: true,
     needsResnapshot: remainingTargetSeq !== null,
@@ -294,24 +296,39 @@ export function reconcilePartRetryStates(options: {
   );
 }
 
+function _getConfirmedPartRetryState(options: {
+  existingState?: PartRetryUiState;
+  nextSnapshot: HostSnapshot;
+  part: Part;
+}): PartRetryUiState {
+  const { existingState, nextSnapshot, part } = options;
+  const snapshotRetryable = nextSnapshot.partErrors?.[part]?.retryable === true;
+  const confirmedNonRetryable =
+    existingState?.retryable === false &&
+    existingState.isStatusUnconfirmed !== true;
+  return {
+    retryable: confirmedNonRetryable ? false : snapshotRetryable,
+    hasFailedAttempt: true,
+  };
+}
+
 /**
- * Reconciles per-part retry attempts after authoritative `parts` events or
- * advancing snapshots. Clears attempts once a part leaves `"failed"` for
- * `"ready"` or `"inactive"`, retains them through `"starting"`, and marks
- * repeated failures with `hasFailedAttempt: true` while keeping confirmed
- * non-retryable downgrades intact.
+ * Reconciles per-part retry attempts after `parts` events or snapshots. Clears
+ * attempts once a part leaves `"failed"` for `"ready"` or `"inactive"`,
+ * retains them through `"starting"`, confirms failed parts in
+ * `confirmableParts`, and preserves existing state for unconfirmed parts.
  */
 export function reconcileRetryAttempts(options: {
   attemptedRetryParts: Set<Part>;
   partRetryStates: Partial<Record<Part, PartRetryUiState>>;
   nextSnapshot: HostSnapshot;
-  didReceiveAuthoritativeUpdate: boolean;
+  confirmableParts: ReadonlySet<Part>;
 }): Partial<Record<Part, PartRetryUiState>> {
   const {
     attemptedRetryParts,
     partRetryStates,
     nextSnapshot,
-    didReceiveAuthoritativeUpdate,
+    confirmableParts,
   } = options;
   return ALL_PARTS.reduce<Partial<Record<Part, PartRetryUiState>>>(
     (nextStates, part) => {
@@ -323,20 +340,16 @@ export function reconcileRetryAttempts(options: {
       const existingState = partRetryStates[part];
       if (
         partState === "failed" &&
-        didReceiveAuthoritativeUpdate &&
+        confirmableParts.has(part) &&
         attemptedRetryParts.has(part)
       ) {
-        const snapshotRetryable =
-          nextSnapshot.partErrors?.[part]?.retryable === true;
-        const confirmedNonRetryable =
-          existingState?.retryable === false &&
-          existingState.isStatusUnconfirmed !== true;
         return {
           ...nextStates,
-          [part]: {
-            retryable: confirmedNonRetryable ? false : snapshotRetryable,
-            hasFailedAttempt: true,
-          },
+          [part]: _getConfirmedPartRetryState({
+            existingState,
+            nextSnapshot,
+            part,
+          }),
         };
       }
       return existingState

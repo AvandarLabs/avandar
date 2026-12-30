@@ -55,6 +55,11 @@ import {
   expectStartingThenFailedShowsFollowUpCopy,
   expectUnconfirmedRetryUsesCheckStatus,
 } from "./bootstrap.races.fixtures";
+import {
+  expectOverlappingRetriesReconcileLostResult,
+  expectPreRetryGapSnapshotDoesNotMaskLostRetry,
+  expectStaleThenAdvancingPostAckSnapshot,
+} from "./bootstrap.races.overlap.fixtures";
 
 const mockHost = vi.hoisted(() => {
   return { invoke: vi.fn(), listen: vi.fn() };
@@ -340,5 +345,17 @@ describe("desktop retryability races and diagnostic integrity", () => {
 
   it("shows Check status without re-retrying when a retry outcome cannot be confirmed", async () => {
     await expectUnconfirmedRetryUsesCheckStatus(hostController);
+  });
+
+  it("reconciles lost overlapping retry results via post-ack snapshots without clearing Check status on unrelated events", async () => {
+    await expectOverlappingRetriesReconcileLostResult(hostController);
+  });
+
+  it("runs a post-ack snapshot after a pre-retry gap snapshot resolves stale so a lost retry is not masked", async () => {
+    await expectPreRetryGapSnapshotDoesNotMaskLostRetry(hostController);
+  });
+
+  it("keeps Check status on a non-advancing post-ack snapshot until an advancing refresh confirms retryable failure", async () => {
+    await expectStaleThenAdvancingPostAckSnapshot(hostController);
   });
 });
