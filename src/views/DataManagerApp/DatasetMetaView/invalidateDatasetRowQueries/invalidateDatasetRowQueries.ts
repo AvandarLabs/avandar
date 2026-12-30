@@ -6,7 +6,11 @@ import {
 } from "@/clients/queries/ColumnDistinctValues/ColumnDistinctValues.constants";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import { isDataQueryKey } from "@/views/DataExplorerApp/useDataQuery/isDataQueryKey";
-import type { QueryClient, QueryFilters, QueryKey } from "@tanstack/react-query";
+import type {
+  QueryClient,
+  QueryFilters,
+  QueryKey,
+} from "@tanstack/react-query";
 
 /**
  * Whether a refresh may cancel and re-run a data query. False when its SQL

@@ -89,16 +89,18 @@ function _getDependencyStaleAt(rawSql: string): number | undefined {
   }
 }
 
+type CreateRegistryForFetchOptions = {
+  relationSources: readonly RelationSource[];
+  datasetDuckDbLease: DatasetDuckDbLease;
+  runQuery: QetlRunQuery;
+  onRelationFetched?: RelationFetchedListener;
+  /** The virtual datasets already being acquired around this fetch. */
+  acquiringDatasetIds?: readonly Dataset.Id[];
+};
+
 /** Creates registry for fetch. */
 export function createRegistryForFetch(
-  options: Readonly<{
-    relationSources: readonly RelationSource[];
-    datasetDuckDbLease: DatasetDuckDbLease;
-    runQuery: QetlRunQuery;
-    onRelationFetched?: RelationFetchedListener;
-    /** The virtual datasets already being acquired around this fetch. */
-    acquiringDatasetIds?: readonly Dataset.Id[];
-  }>,
+  options: Readonly<CreateRegistryForFetchOptions>,
 ): RelationRegistry {
   const lookups = _lookupsForFetch(options.relationSources);
   return createDefaultRegistry({
