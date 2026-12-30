@@ -67,6 +67,7 @@ async function _lookUpMapEditTarget(
     // The editor can move to another dashboard while the map loads.
     const isEditorGone =
       target.kind === "editor" &&
+      !turn.dashboardEditor?.bridge &&
       turn.dashboardEditor?.getState().activeDashboardId !== target.dashboardId;
     return {
       kind: "found",
