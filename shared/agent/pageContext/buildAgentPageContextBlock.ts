@@ -41,7 +41,7 @@ type ListedDataPage = NonNullable<AgentPageContext["dataPage"]> & {
 };
 
 /** The page with its SQL redacted and only the listed charts kept. */
-export type RedactedPageContext = Omit<AgentPageContext, "data_page"> & {
+export type RedactedPageContext = Omit<AgentPageContext, "dataPage"> & {
   dataPage?: ListedDataPage;
 };
 

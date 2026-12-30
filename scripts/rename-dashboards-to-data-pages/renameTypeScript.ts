@@ -157,6 +157,24 @@ function _isModelName(node: ts.StringLiteralLike): boolean {
   );
 }
 
+/**
+ * Whether a lone `"dashboard"` is a word people get: the noun of a gadget in
+ * plain text, or the name of a PDF when the page has none.
+ */
+function _isShownWord(node: ts.StringLiteralLike): boolean {
+  if (node.text !== "dashboard") {
+    return false;
+  }
+  return ts.findAncestor(node.parent, (ancestor) => {
+    return (
+      (ts.isVariableDeclaration(ancestor) &&
+        ancestor.name.getText() === "GADGET_PLAIN_TEXT_NOUNS") ||
+      (ts.isFunctionDeclaration(ancestor) &&
+        /PdfFilename/u.test(ancestor.name?.text ?? ""))
+    );
+  }) !== undefined;
+}
+
 /** An escape such as `\n` or `\b` is not part of the name after it. */
 function _renameBetweenEscapes(
   text: string,
@@ -262,7 +280,7 @@ export function renameTypeScript(fileName: string, source: string): string {
         return renameWords(text, context);
       });
     } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-      if (!isTranslated) {
+      if (!isTranslated && !_isShownWord(node)) {
         const isPath = _isImportPath(node);
         _edit(node.getStart(file) + 1, node.getEnd() - 1, (text) => {
           return isPath

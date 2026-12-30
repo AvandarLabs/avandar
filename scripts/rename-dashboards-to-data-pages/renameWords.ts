@@ -64,11 +64,29 @@ const EXAMPLE_VALUE_REGEX =
 
 /**
  * Class names of the icon package, such as `tabler-icon-layout-dashboard`,
- * files of migrations, the one that renames everything included, and a kept tag
- * whose `<` is written as `\u003c`.
+ * files of migrations, the one that renames everything included, a kept tag
+ * whose `<` is written as `\u003c`, and the start of the name of a downloaded
+ * QR code.
  */
 const KEPT_NAME_REGEX =
-  /^(?:tabler-icon|\d{14}_|_rename_dashboards_to_|u?003cdashboard_card$)/u;
+  /^(?:tabler-icon|\d{14}_|_rename_dashboards_to_|u?003cdashboard_card$|dashboard-qr-(?:\$|\d+)?$)/u;
+
+/**
+ * Whether the word is something a person reads or keeps although it stands in a
+ * value: the noun of a gadget in plain text, `[dashboard]`, or the file name
+ * `dashboard.pdf`.
+ */
+function _isShownToPeople(
+  options: Readonly<{ name: string; text: string; offset: number }>,
+): boolean {
+  const { name, offset, text } = options;
+  const after = text.slice(offset + name.length);
+  return (
+    name === "dashboard" &&
+    ((text.charAt(offset - 1) === "[" && after.startsWith("]")) ||
+      after.startsWith(".pdf"))
+  );
+}
 
 const NAME_REGEX = /[A-Za-z0-9_$-]*dashboard[A-Za-z0-9_$-]*/gi;
 /** The plural ends in "s" only where the word ends: `DashboardShare` has none. */
@@ -221,8 +239,10 @@ export function renameValue(text: string): string {
     .replace(/(?<=\b(?:clients|dataAgent)\/)dashboards(?=$|[/`"'])/gu, "dataPages")
     .replace(/(?<=\/)dashboards(?=$|\$\{|[/`"'?#\\)])/gu, "\u0000")
     .replace(STORAGE_FOLDER_REGEX, "data-pages")
-    .replace(NAME_REGEX, (name) => {
-      return _renameName(name, "value");
+    .replace(NAME_REGEX, (name, offset: number, whole: string) => {
+      return _isShownToPeople({ name, text: whole, offset })
+        ? name
+        : _renameName(name, "value");
     })
     .replaceAll("\u0000", "dashboards");
 }

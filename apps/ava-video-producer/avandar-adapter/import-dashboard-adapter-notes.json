@@ -7,8 +7,8 @@
     "src/views/DataManagerApp/DatasetMetaView/DatasetMetaView.tsx",
     "src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveMenu.tsx",
     "src/views/DataExplorerApp/DataExplorerSaveMenu/DataExplorerSaveAsMenuItems.tsx",
-    "src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardModal.tsx",
-    "src/views/DashboardApp/DashboardEditorView/DashboardEditorContent.tsx"
+    "src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageModal.tsx",
+    "src/views/DataPagesApp/DataPageEditorView/DataPageEditorContent.tsx"
   ],
   "originalLeaves": [
     "src/components/layouts/AppListPane/AppListPane.tsx",
@@ -28,12 +28,12 @@
     "packages/web/ui/src/ObjectDescriptionList/ObjectDescriptionList.tsx",
     "packages/web/ui/src/Tabs/Tabs.tsx",
     "packages/web/ui/src/router-links/NavLinkList.tsx",
-    "src/views/DataExplorerApp/SaveToDashboardModal/SaveToDashboardCreateMode.tsx",
-    "src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig.tsx",
-    "src/views/DashboardApp/DashboardEditorView/SaveDashboardButton/SaveDashboardButton.tsx",
-    "src/views/DashboardApp/DashboardEditorView/ViewDashboardButton.tsx",
-    "src/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewBanner.tsx",
-    "src/views/DashboardApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx",
+    "src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateMode.tsx",
+    "src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/useDataPagePuckConfig.tsx",
+    "src/views/DataPagesApp/DataPageEditorView/SaveDataPageButton/SaveDataPageButton.tsx",
+    "src/views/DataPagesApp/DataPageEditorView/ViewDataPageButton.tsx",
+    "src/views/DataPagesApp/DataPageViewerView/DataPagePreviewBanner/DataPagePreviewBanner.tsx",
+    "src/views/DataPagesApp/AvaPage/pblocks/DataVizPBlock/DataVizPBlock/DataVizContent.tsx",
     "src/components/VisualizationContainer/VisualizationContainer.tsx"
   ],
   "adapterBoundaries": [
@@ -42,8 +42,8 @@
     "The CSV parse-controls dependency is limited to the original CSV branch, excluding unrelated PDF workers and remote connectors.",
     "The saved metadata page retains source layout, real EditableDisplayText, ObjectDescriptionList and DatasetSourceRail. Inactive action buttons retain the exact source markup without service controllers.",
     "The task-owned source list contains the four demonstrated Harborfield CSV datasets. Unrelated local datasets are not included.",
-    "Dashboard creation uses the genuine SaveToDashboardCreateMode component; a deterministic key replaces event-owned name state.",
-    "The editor uses real Puck and unchanged useDashboardPuckConfig, including complete layout/content/media catalogs, page fields and root renderer. Its iframe is disabled so text stays at native size inside the deterministic video document.",
+    "Dashboard creation uses the genuine SaveToDataPageCreateMode component; a deterministic key replaces event-owned name state.",
+    "The editor uses real Puck and unchanged useDataPagePuckConfig, including complete layout/content/media catalogs, page fields and root renderer. Its iframe is disabled so text stays at native size inside the deterministic video document.",
     "DataViz query ownership and unused property editing are replaced by a fixture-backed config. The visible block is the original DataVizContent and VisualizationContainer. Attempting to render an unused Filter block throws.",
     "Dashboard draft Share/Delete and Explorer Save dropdown markup follow their product parents; service mutations are excluded. The film activates only create and preview state changes.",
     "The original preview banner retains Not yet published. Viewers will not see this. No sharing or publication is demonstrated.",

@@ -123,6 +123,62 @@ describe("renameTypeScript", () => {
     );
   });
 
+  it("keeps the noun people read for a gadget", () => {
+    expect(
+      renameTypeScript(
+        "example.ts",
+        [
+          "/** `[noun]` for each gadget, such as `[dashboard]`. */",
+          "const GADGET_PLAIN_TEXT_NOUNS = {",
+          '  dashboard: "dashboard",',
+          '  dashboard_tile: "tile",',
+          '  dataset: "dataset",',
+          "};",
+          'expect(plainText).toBe("[dashboard]");',
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        "/** `[noun]` for each gadget, such as `[dashboard]`. */",
+        "const GADGET_PLAIN_TEXT_NOUNS = {",
+        '  data_page: "dashboard",',
+        '  data_page_tile: "tile",',
+        '  dataset: "dataset",',
+        "};",
+        'expect(plainText).toBe("[dashboard]");',
+      ].join("\n"),
+    );
+  });
+
+  it("keeps the names of the files a person downloads", () => {
+    expect(
+      renameTypeScript(
+        "example.ts",
+        [
+          "function buildPdfFilenameFromDashboardName(dashboardName: string) {",
+          '  const filenameBase = dashboardName || "dashboard";',
+          '  return `${filenameBase || "dashboard"}.pdf`;',
+          "}",
+          "link.download = `dashboard-qr-${Date.now()}.png`;",
+          'expect(filename).toBe("dashboard.pdf");',
+          'expect(filename).toBe("dashboard-qr-123.png");',
+          'const role = "dashboard";',
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        "function buildPdfFilenameFromDataPageName(dataPageName: string) {",
+        '  const filenameBase = dataPageName || "dashboard";',
+        '  return `${filenameBase || "dashboard"}.pdf`;',
+        "}",
+        "link.download = `dashboard-qr-${Date.now()}.png`;",
+        'expect(filename).toBe("dashboard.pdf");',
+        'expect(filename).toBe("dashboard-qr-123.png");',
+        'const role = "data_page";',
+      ].join("\n"),
+    );
+  });
+
   it("renames a comment wherever it stands", () => {
     expect(
       renameTypeScript(

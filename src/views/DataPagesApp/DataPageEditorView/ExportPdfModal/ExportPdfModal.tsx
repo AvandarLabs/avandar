@@ -68,11 +68,11 @@ function usePdfExportedLogger(dataPage: DataPage.T): (
 }
 
 function buildPdfFilenameFromDataPageName(dataPageName: string): string {
-  const filenameBase = (dataPageName || "data_page")
+  const filenameBase = (dataPageName || "dashboard")
     .toLowerCase()
     .replace(/[^a-z0-9-]+/gu, "-")
     .replace(/^-+|-+$/gu, "");
-  return `${filenameBase || "data_page"}.pdf`;
+  return `${filenameBase || "dashboard"}.pdf`;
 }
 
 function usePdfDataPageRender(

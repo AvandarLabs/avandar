@@ -49,7 +49,7 @@ describe("RichTextComposer gadget search", () => {
     expect(JSON.stringify(document)).toContain(
       `{"type":"gadgetLink","attrs":${GADGET_ATTRS_JSON}}`,
     );
-    expect(plainText).toContain("[data_page]");
+    expect(plainText).toContain("[dashboard]");
     expect(plainText).not.toContain("Measles by borough");
   });
 
@@ -190,6 +190,6 @@ describe("RichTextComposer gadget insertion", () => {
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     });
     const [, plainText] = await _postAndGetCall(onSubmit);
-    expect(plainText).toBe("[data_page] more");
+    expect(plainText).toBe("[dashboard] more");
   });
 });

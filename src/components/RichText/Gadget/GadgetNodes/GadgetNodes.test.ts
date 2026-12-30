@@ -133,7 +133,7 @@ describe("plain text", () => {
 
   it("copies a gadget embed as its type noun", () => {
     editor = _createEditor([{ type: "gadgetEmbed", attrs: DATA_PAGE_REF }]);
-    expect(editor.getText()).toBe("[data_page]");
+    expect(editor.getText()).toBe("[dashboard]");
   });
 });
 

@@ -116,7 +116,7 @@ export type DataAgentHost = {
   ) => Promise<DataAgentQueryOutcome>;
   /**
    * Adds a valid block to the data page the agent named: unsaved into the
-   * open editor, or as a card the user confirms. `data_page` is the name as
+   * open editor, or as a card the user confirms. `dataPage` is the name as
    * the model wrote it, or "current". Absent on a host that cannot add to
    * data pages.
    */

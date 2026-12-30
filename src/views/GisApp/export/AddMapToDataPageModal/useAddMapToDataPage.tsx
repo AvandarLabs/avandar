@@ -25,7 +25,7 @@ type Options = Readonly<{
 }>;
 
 type AddMapToDataPageActions = {
-  /** Appends a Map block for this map to `data_page` and saves it. */
+  /** Appends a Map block for this map to `dataPage` and saves it. */
   addToDataPage: (dataPage: DataPage.T) => void;
 
   /** Creates a data page named `dataPageName` that holds this map. */

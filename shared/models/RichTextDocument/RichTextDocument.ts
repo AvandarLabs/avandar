@@ -79,7 +79,7 @@ const BLOCK_CONTAINER_TYPES: ReadonlySet<string> = new Set([
  * displayed, so it is English like the "member" mention fallback.
  */
 const GADGET_PLAIN_TEXT_NOUNS: Readonly<Record<Gadget.Type, string>> = {
-  data_page: "data_page",
+  data_page: "dashboard",
   data_page_tile: "tile",
   dataset: "dataset",
   map: "map",
@@ -232,7 +232,7 @@ function _readMentionUserId(node: Record<string, unknown>): string | undefined {
 
 /**
  * Plain text of a document: one line per block, `@name` for each mention,
- * and `[noun]` for each gadget, such as `[data_page]`. `getMentionLabel`
+ * and `[noun]` for each gadget, such as `[dashboard]`. `getMentionLabel`
  * returns the member's current name, or `undefined` to fall back to
  * "member".
  *

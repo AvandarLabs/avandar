@@ -29,8 +29,8 @@ export type ShareableDataPageLimit = {
  * republishing it consumes nothing.
  *
  * @param options.sharingState The live share rows. Preferred over the
- *   `data_page` row wherever both carry the same field, because the
- *   general-access dropdown writes restriction immediately while `data_page`
+ *   `dataPage` row wherever both carry the same field, because the
+ *   general-access dropdown writes restriction immediately while `dataPage`
  *   is the row as it was when the modal opened.
  */
 function _getAlreadyCountsAsShareable(

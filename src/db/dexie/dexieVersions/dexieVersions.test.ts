@@ -312,7 +312,7 @@ describe("AvaDexie tables", () => {
     expect(stagedRow!.parquetData).toBeDefined();
   });
 
-  it("keys the public snapshot cache by dashboard and dataset together", () => {
+  it("keys the public snapshot cache by data page and dataset together", () => {
     // Two dashboards can publish the same dataset with different slices. Keyed
     // by datasetId alone they overwrite each other, so a private snapshot can
     // be served into a public dashboard's render.

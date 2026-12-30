@@ -34,7 +34,7 @@ subId }` (`Gadget.Ref`), and `RichTextDocument` rejects anything else. A
 gadget's name is **never stored**, so a renamed gadget always shows its
 current name and the stored document never reveals a name to a member who
 cannot open the gadget. For the same reason `richTextToPlainText` writes each
-gadget into `body_text` as its type noun in brackets, such as `[data_page]`.
+gadget into `body_text` as its type noun in brackets, such as `[dashboard]`.
 The `userMention` node is strict in the same way and stores only the member's
 id.
 

@@ -19,7 +19,7 @@ function _downloadQrDataUrl(qrDataUrl: string | undefined): void {
   }
   const downloadLink = document.createElement("a");
   downloadLink.href = qrDataUrl;
-  downloadLink.download = `data-page-qr-${Date.now()}.png`;
+  downloadLink.download = `dashboard-qr-${Date.now()}.png`;
   downloadLink.click();
 }
 
