@@ -194,13 +194,18 @@ function _matchesReentryVersion(options: {
   );
 }
 
-function _installReentryPersistence(options: {
+type InstallReentryPersistenceOptions = {
   read: ReentryStore["read"];
   write: (data: DashboardRowWrite) => Dashboard.T;
   pending: ReentryStore["pending"];
   attempts: ReentryStore["attempts"];
-}): void {
-  const { read, write, pending, attempts } = options;
+  settlesImmediately: boolean;
+};
+
+function _installReentryPersistence(
+  options: InstallReentryPersistenceOptions,
+): void {
+  const { read, write, pending, attempts, settlesImmediately } = options;
   getById.mockImplementation(async () => {
     return read();
   });
@@ -209,6 +214,9 @@ function _installReentryPersistence(options: {
       attempts.push(structuredClone(args));
       const deferred = createReentryDeferred<Dashboard.T>();
       pending.push(deferred);
+      if (settlesImmediately) {
+        deferred.resolve(read());
+      }
       return deferred.promise.then(() => {
         const row = read();
         if (!_matchesReentryVersion({ row, expected: args.expectedVersion })) {
@@ -220,8 +228,14 @@ function _installReentryPersistence(options: {
   );
 }
 
-/** Creates versioned rows and controlled saves for edit-route regressions. */
-export function createReentryStore(): ReentryStore {
+/**
+ * Creates versioned rows and controlled saves for edit-route regressions.
+ * With `settlesImmediately`, each save commits or is refused on its own, for
+ * tests that do not control when a save lands.
+ */
+export function createReentryStore(
+  options: Readonly<{ settlesImmediately?: boolean }> = {},
+): ReentryStore {
   let row = {
     ...DashboardEditorTestFixtures._makeDashboard(),
     id: DASHBOARD_ID,
@@ -242,7 +256,13 @@ export function createReentryStore(): ReentryStore {
     };
     return read();
   };
-  _installReentryPersistence({ read, write, pending, attempts });
+  _installReentryPersistence({
+    read,
+    write,
+    pending,
+    attempts,
+    settlesImmediately: options.settlesImmediately ?? false,
+  });
   const addExternalBlock = () => {
     return _appendExternalBlock({ read, write });
   };

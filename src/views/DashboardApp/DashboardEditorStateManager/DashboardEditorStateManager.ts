@@ -9,8 +9,10 @@ import {
 import {
   activateDashboardSeed,
   markDashboardSaved,
+  refreshDashboardSeed,
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorSeedHelpers";
 import { compareDashboardSeedVersions } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
+import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { DashboardSaveVersion } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type { DashboardEdit } from "@/views/DashboardApp/AvaPage/utils/applyDashboardEdit/applyDashboardEdit";
@@ -18,8 +20,13 @@ import type { ActiveDashboardSeed } from "@/views/DashboardApp/DashboardEditorSt
 
 export { makeDashboardEditReceiptKeyFromIds };
 
-/** Persisted row identity used by editor seeds and queued saves. */
-export type DashboardEditorSeedVersion = DashboardSaveVersion;
+/**
+ * The persisted row an editor draft started from, used by editor seeds and
+ * queued saves. The stored title and document tell a sharing change, which
+ * only moves the version, from someone else's edit.
+ */
+export type DashboardEditorSeedVersion = DashboardSaveVersion &
+  Pick<Dashboard.T, "name" | "config">;
 
 /**
  * One visit to the dashboard editor route: the open dashboard's ID, or
@@ -183,7 +190,7 @@ export const DashboardEditorStateManager = createAppStateManager({
               current: state.seedVersion,
             }) > 0)
         ) {
-          return activateDashboardSeed({ state, activeDashboard });
+          return refreshDashboardSeed({ state, activeDashboard });
         }
         return state;
       }

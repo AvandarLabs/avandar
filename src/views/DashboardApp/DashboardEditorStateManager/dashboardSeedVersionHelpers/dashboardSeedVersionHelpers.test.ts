@@ -3,9 +3,9 @@ import {
   areDashboardSeedVersionsEqual,
   compareDashboardSeedVersions,
 } from "./dashboardSeedVersionHelpers";
-import type { DashboardEditorSeedVersion } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
+import type { DashboardSaveVersion } from "@/clients/dashboards/saveDashboardIfUnchanged/saveDashboardIfUnchanged";
 
-const BASE_VERSION: DashboardEditorSeedVersion = {
+const BASE_VERSION: DashboardSaveVersion = {
   updatedAt: "2026-12-21T00:00:00.000001Z",
   snapshotRevision: undefined,
   snapshotTransitionKind: undefined,

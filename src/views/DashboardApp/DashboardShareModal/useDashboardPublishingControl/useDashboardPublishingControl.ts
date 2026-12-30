@@ -1,6 +1,8 @@
+import { constant } from "@avandar/utils";
 import { useCallback, useState } from "react";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import { DashboardPublishingModule } from "@/views/DashboardApp/DashboardShareModal/DashboardPublishingModule/DashboardPublishingModule";
 import { makeShareUrlsFromPublishTarget } from "@/views/DashboardApp/DashboardShareModal/makeShareUrlsFromPublishTarget/makeShareUrlsFromPublishTarget";
 import { makeVanitySlugFromText } from "@/views/DashboardApp/DashboardShareModal/makeVanitySlugFromText/makeVanitySlugFromText";
@@ -8,6 +10,7 @@ import { usePublishDashboardMutation } from "@/views/DashboardApp/DashboardShare
 import { useSlugValidation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useSlugValidation/useSlugValidation";
 import { useUnpublishDashboardMutation } from "@/views/DashboardApp/DashboardShareModal/useDashboardPublishingControl/useUnpublishDashboardMutation";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import type { GeneralAccessValue } from "@/components/permissions/ShareResourceModal/GeneralAccessModule/GeneralAccessModule";
 import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
 import type { PublishActionKind } from "@/views/DashboardApp/DashboardShareModal/DashboardPublishingModule/DashboardPublishingModule";
@@ -58,10 +61,32 @@ type PublishingFormState = {
 };
 
 type PublishingMutations = {
-  publishDashboard: ReturnType<typeof usePublishDashboardMutation>[0];
-  unpublishDashboard: ReturnType<typeof useUnpublishDashboardMutation>[0];
+  publishDashboard: (
+    params: Parameters<typeof DashboardClient.publishDashboard>[0],
+  ) => void;
+  unpublishDashboard: (
+    params: Parameters<typeof DashboardClient.unpublishDashboard>[0],
+  ) => void;
   isBusy: boolean;
 };
+
+// An editor save that lands between a publish's claim and its commit aborts the
+// publish, so both take turns in the queue the editor saves through.
+function _makeQueuedMutation<
+  Params extends Readonly<{ dashboardId: Dashboard.Id }>,
+>(
+  mutateAsync: (params: Params) => Promise<unknown>,
+): (params: Params) => void {
+  return (params) => {
+    DashboardSaveQueue.runDashboardWrite({
+      dashboardId: params.dashboardId,
+      work: () => {
+        return mutateAsync(params);
+      },
+      // The mutation reports its own failure through `onError`.
+    }).catch(constant(undefined));
+  };
+}
 
 function usePublishingFormState(
   initialDashboard: Dashboard.T,
@@ -101,8 +126,8 @@ type PrimaryPublishActionOptions = {
   hasPendingSlugCheck: boolean;
   isSlugRejected: boolean;
   publishConfig: PublishSliceConfig.Dashboard;
-  publishDashboard: ReturnType<typeof usePublishDashboardMutation>[0];
-  unpublishDashboard: ReturnType<typeof useUnpublishDashboardMutation>[0];
+  publishDashboard: PublishingMutations["publishDashboard"];
+  unpublishDashboard: PublishingMutations["unpublishDashboard"];
 };
 
 function _executePrimaryPublishAction(
@@ -211,8 +236,8 @@ function usePublishingMutations({
     },
   });
   return {
-    publishDashboard,
-    unpublishDashboard,
+    publishDashboard: _makeQueuedMutation(publishDashboard.async),
+    unpublishDashboard: _makeQueuedMutation(unpublishDashboard.async),
     isBusy: isPublishing || isUnpublishing,
   };
 }

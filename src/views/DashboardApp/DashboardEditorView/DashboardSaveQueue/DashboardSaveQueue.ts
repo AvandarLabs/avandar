@@ -1,8 +1,9 @@
-import { pick, prop } from "@avandar/utils";
+import { prop } from "@avandar/utils";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { notifySuccess } from "@/utils/notifications/notify";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
-import { getDashboardTitleFromPuckData } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers";
+import { getSeedVersionFromDashboard } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
+import { saveUnlessDocumentChanged } from "./saveUnlessDocumentChanged";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   QueuedDashboardSave,
@@ -48,17 +49,6 @@ function _createSlot(dashboardId: string): SaveQueueSlot {
   };
 }
 
-function _getDashboardSeedVersion(
-  dashboard: Readonly<DashboardEditorSeedVersion>,
-): DashboardEditorSeedVersion {
-  return pick(dashboard, [
-    "updatedAt",
-    "snapshotRevision",
-    "snapshotTransitionKind",
-    "snapshotTransitionRevision",
-  ]);
-}
-
 async function _persistEntry(options: {
   entry: QueuedDashboardSave;
   expectedVersion: DashboardEditorSeedVersion;
@@ -69,11 +59,9 @@ async function _persistEntry(options: {
     auth: { auth: "workspace", workspaceId: entry.workspaceId },
     queryClient: entry.queryClient,
   });
-  const savedRow = await entry.saveIfUnchangedAsync({
-    dashboardId: entry.dashboardId,
+  const savedRow = await saveUnlessDocumentChanged({
+    entry,
     expectedVersion,
-    name:
-      getDashboardTitleFromPuckData(entry.savedData) ?? entry.dashboardTitle,
     config: preparedData as Dashboard.T["config"],
   });
   if (!savedRow) {
@@ -89,7 +77,7 @@ async function _persistEntry(options: {
       queryKey: DashboardClient.QueryKeys.getById({ id: entry.dashboardId }),
     }),
   ]);
-  return _getDashboardSeedVersion(savedRow);
+  return getSeedVersionFromDashboard(savedRow);
 }
 
 function _completeSave(options: {
@@ -333,7 +321,7 @@ function _resetDashboardSaveQueuesForTest(): void {
  */
 export const DashboardSaveQueue = {
   /** Gets the persisted row fields used to detect an editor's stale base. */
-  getSeedVersionFromDashboard: _getDashboardSeedVersion,
+  getSeedVersionFromDashboard,
 
   /**
    * Serializes and coalesces dashboard saves per `(workspaceId, dashboardId)`

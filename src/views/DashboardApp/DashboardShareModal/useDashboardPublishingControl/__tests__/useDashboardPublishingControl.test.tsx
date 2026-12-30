@@ -9,8 +9,8 @@ import type {
   SlugVerdict,
 } from "./useDashboardPublishingControl.testFixtures";
 
-const publish = vi.fn();
-const unpublish = vi.fn();
+const publish = vi.fn(async (): Promise<void> => {});
+const unpublish = vi.fn(async (): Promise<void> => {});
 /**
  * Hoisted because `vi.mock`'s factory runs before the module body: a plain
  * `const` would still be in its temporal dead zone when the factory reads it.
@@ -67,10 +67,10 @@ vi.mock("@/clients/dashboards/DashboardClient/DashboardClient", () => {
     DashboardClient: {
       usePublishDashboard: (options: { onError: (error: Error) => void }) => {
         publishOnError = options.onError;
-        return [publish, false] as const;
+        return [Object.assign(publish, { async: publish }), false] as const;
       },
       useUnpublishDashboard: () => {
-        return [unpublish, false] as const;
+        return [Object.assign(unpublish, { async: unpublish }), false] as const;
       },
       useValidateDashboardSlug: (options: {
         onSuccess: (

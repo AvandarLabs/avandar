@@ -116,12 +116,7 @@ function _enqueueEditorSave(options: EnqueueEditorSaveOptions): void {
     dashboardId: DASHBOARD_ID,
     dashboardTitle: options.seed.name,
     conflictMessage: "The dashboard changed",
-    seedVersion: {
-      updatedAt: options.seed.updatedAt,
-      snapshotRevision: options.seed.snapshotRevision,
-      snapshotTransitionKind: options.seed.snapshotTransitionKind,
-      snapshotTransitionRevision: options.seed.snapshotTransitionRevision,
-    },
+    seedVersion: DashboardSaveQueue.getSeedVersionFromDashboard(options.seed),
     savedData: options.data,
     epoch: 1,
     savedMessage: "Saved",

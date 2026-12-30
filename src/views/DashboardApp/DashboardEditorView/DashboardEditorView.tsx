@@ -9,7 +9,7 @@ import { getAvaPageMetadataFromDashboard } from "@/views/DashboardApp/AvaPage/ut
 import { upgradeAvaPageData } from "@/views/DashboardApp/AvaPage/utils/upgradeAvaPageData";
 import { useDashboardEditBridge } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditBridgeContext";
 import { DashboardEditorStateManager } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
-import { compareDashboardSeedVersions } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
+import { isNewerDashboardEdit } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import { DashboardEditorContent } from "@/views/DashboardApp/DashboardEditorView/DashboardEditorContent";
 import { DashboardSaveQueue } from "@/views/DashboardApp/DashboardEditorView/DashboardSaveQueue/DashboardSaveQueue";
 import {
@@ -44,10 +44,10 @@ function _getInitialEditorData(
   );
   const loadedRowIsNewer =
     pendingSnapshot &&
-    compareDashboardSeedVersions({
+    isNewerDashboardEdit({
       incoming: loadedVersion,
       current: pendingSnapshot.seedVersion,
-    }) > 0;
+    });
   if (pendingSnapshot && !loadedRowIsNewer) {
     return {
       editorData: pendingSnapshot.data,

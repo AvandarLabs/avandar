@@ -3,7 +3,10 @@ import {
   makeStaleReceiptsFromEdits,
   foldPendingEdits,
 } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardEditorPendingHelpers";
-import { areDashboardSeedVersionsEqual } from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
+import {
+  areDashboardSeedDocumentsEqual,
+  areDashboardSeedVersionsEqual,
+} from "@/views/DashboardApp/DashboardEditorStateManager/dashboardSeedVersionHelpers/dashboardSeedVersionHelpers";
 import type { AvaPageData } from "@/views/DashboardApp/AvaPage/AvaPage.types";
 import type {
   DashboardEditorAppState,
@@ -110,6 +113,29 @@ export function activateDashboardSeed(
       ...folded.receipts,
     },
   };
+}
+
+/**
+ * Applies a newer row of the open dashboard for `setActiveDashboard`. A row
+ * that only brings a publish or access change keeps the open editor, because
+ * activating a seed remounts Puck and drops its undo history.
+ */
+export function refreshDashboardSeed(
+  options: Readonly<{
+    state: DashboardEditorAppState;
+    activeDashboard: ActiveDashboardSeed;
+  }>,
+): DashboardEditorAppState {
+  const { state, activeDashboard } = options;
+  return !state.hasUnsavedChanges &&
+    state.seedVersion &&
+    activeDashboard.seedVersion &&
+    areDashboardSeedDocumentsEqual({
+      left: activeDashboard.seedVersion,
+      right: state.seedVersion,
+    })
+    ? { ...state, seedVersion: activeDashboard.seedVersion }
+    : activateDashboardSeed(options);
 }
 
 function _savedSeedVersion(options: {
