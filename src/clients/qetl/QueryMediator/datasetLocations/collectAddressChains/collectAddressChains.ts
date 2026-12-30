@@ -22,6 +22,7 @@ import {
 import { readValidatedCollectorCatalog } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/readValidatedCollectorCatalog";
 import {
   assertWorkspaceAuthorizationCurrent,
+  LocationSnapshotObsoleteError,
   runWithLeasedScopeGuard,
 } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -69,6 +70,9 @@ function _normalizeDuckDbStepError(
   options: Readonly<{ error: unknown; fallbackMessage: string }>,
 ): Error {
   const { error, fallbackMessage } = options;
+  if (error instanceof LocationSnapshotObsoleteError) {
+    return new Error(LOCATION_SETTINGS_CHANGED_ERROR_MESSAGE);
+  }
   if (
     error instanceof LocationReadScopeError ||
     error instanceof WorkspaceMembershipDeniedError ||

@@ -6,7 +6,10 @@
  */
 
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import { isInCatalogOnlyCacheTransition } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationScopeState";
+import {
+  invalidateProjectionForCacheEvent,
+  isOrdinaryUnboundCatalogTransition,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotCatalogTransition";
 import {
   cancelAndClearQueryData,
   cancelAndRemoveFoundQueriesForDataset,
@@ -27,15 +30,15 @@ import {
   clearLatestRequestId,
   getAllTrackedDatasetIds,
   getCatalogQueryKindFromKey,
-  getDatasetFoundEpoch,
   getDatasetIdsFromQueryKey,
-  getKnownBindingRevision,
   getProofForQuery,
-  invalidateLocationProjection,
   isInternalQueryUpdate,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotState";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { LocationSnapshotKind } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
+import type {
+  LocationSnapshotKind,
+  LocationSnapshotProof,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
 import type {
   Query,
   QueryCacheNotifyEvent,
@@ -72,16 +75,6 @@ function _ensureScopeSubscription(): void {
   });
 }
 
-function _invalidateProjectionForCacheEvent(datasetId: Dataset.Id): void {
-  if (isInCatalogOnlyCacheTransition()) {
-    if (LocationReadScope.getTrackedJoinedDatasetIds().includes(datasetId)) {
-      invalidateLocationProjection(datasetId);
-    }
-    return;
-  }
-  invalidateLocationProjection(datasetId);
-}
-
 function _getAffectedDatasetIds(query: Query): Dataset.Id[] {
   const proofDatasetId = getProofForQuery(query)?.datasetId;
   if (proofDatasetId !== undefined) {
@@ -91,31 +84,20 @@ function _getAffectedDatasetIds(query: Query): Dataset.Id[] {
   return keyIds.length > 0 ? keyIds : getAllTrackedDatasetIds();
 }
 
-function _isOrdinaryUnboundCatalogTransition(
-  options: Readonly<{ datasetId: Dataset.Id; kind: LocationSnapshotKind }>,
-): boolean {
-  const { datasetId, kind } = options;
-  return (
-    isInCatalogOnlyCacheTransition() &&
-    kind === "binding" &&
-    getKnownBindingRevision(datasetId) === null &&
-    getDatasetFoundEpoch(datasetId) === 0 &&
-    !LocationReadScope.getTrackedJoinedDatasetIds().includes(datasetId)
-  );
-}
-
 function _advanceEpochsAndInvalidate(
   options: Readonly<{
     datasetIds: readonly Dataset.Id[];
     kind: LocationSnapshotKind;
     clearBothRequestSlots: boolean;
+    queryProof?: LocationSnapshotProof;
   }>,
 ): void {
-  const { datasetIds, kind, clearBothRequestSlots } = options;
+  const { datasetIds, kind, clearBothRequestSlots, queryProof } = options;
   datasetIds.forEach((datasetId) => {
-    const preserveUnboundEpochs = _isOrdinaryUnboundCatalogTransition({
+    const preserveUnboundEpochs = isOrdinaryUnboundCatalogTransition({
       datasetId,
       kind,
+      queryProof,
     });
     if (kind === "binding") {
       clearKnownBindingRevision(datasetId);
@@ -133,7 +115,7 @@ function _advanceEpochsAndInvalidate(
       kind: clearBothRequestSlots ? "found" : kind,
       datasetId,
     });
-    _invalidateProjectionForCacheEvent(datasetId);
+    invalidateProjectionForCacheEvent(datasetId);
   });
 }
 
@@ -199,6 +181,7 @@ function _onLocationQueryRemoved(
 ): void {
   const { queryClient, query, kind } = options;
   const datasetIds = _getAffectedDatasetIds(query);
+  const queryProof = getProofForQuery(query);
   if (
     kind === "binding" &&
     _isUnobservedValidBindingGc({ queryClient, query, datasetIds })
@@ -211,6 +194,7 @@ function _onLocationQueryRemoved(
     datasetIds,
     kind,
     clearBothRequestSlots: false,
+    queryProof,
   });
 }
 
@@ -227,6 +211,7 @@ function _onLocationQueryInvalidated(
     datasetIds,
     kind,
     clearBothRequestSlots: true,
+    queryProof: getProofForQuery(query),
   });
   cancelAndClearQueryData({ query, markInvalidated: true, cancelFetch: true });
   if (kind !== "binding") {
@@ -297,6 +282,7 @@ function _onLocationQueryUpdated(
       datasetIds: _getAffectedDatasetIds(query),
       kind,
       clearBothRequestSlots: false,
+      queryProof: getProofForQuery(query),
     });
     cancelAndClearQueryData({
       query,
@@ -340,7 +326,7 @@ function _onQueryCacheEvent(
       (event.type === "updated" && event.action.type === "invalidate")
     ) {
       _getAffectedDatasetIds(event.query).forEach(
-        _invalidateProjectionForCacheEvent,
+        invalidateProjectionForCacheEvent,
       );
     }
     return;

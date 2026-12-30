@@ -35,6 +35,7 @@ import type { LocationReadScopeSessionReason } from "@/clients/qetl/QueryMediato
 import type { QueryKey } from "@tanstack/react-query";
 
 export {
+  getCatalogOnlyCacheTransitionId,
   getDatasetEpoch,
   getScopeDependencies,
   getWorkspaceEpoch,

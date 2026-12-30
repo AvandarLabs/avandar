@@ -28,7 +28,9 @@ import type { Query, QueryClient } from "@tanstack/react-query";
 
 const FOUND_CLIENT_PREFIX = "GeocodedAddressClient";
 
-function _clearBootstrapQueryStaleData(query: Query): void {
+function _clearBootstrapQueryStaleData(query: Query): boolean {
+  const hadStaleState =
+    query.state.data !== undefined || getProofForQuery(query) !== undefined;
   clearAllMetadataForQuery(query);
   withInternalQueryUpdate(query, () => {
     if (query.state.data !== undefined) {
@@ -41,6 +43,7 @@ function _clearBootstrapQueryStaleData(query: Query): void {
       });
     }
   });
+  return hadStaleState;
 }
 
 function _canTokenDiscardQuery(
@@ -244,11 +247,13 @@ export function cancelAndRemoveFoundQueriesForDataset(
       if (preserveQuery?.(query) === true) {
         return;
       }
-      affected += 1;
       if (query === excludeQuery || isActiveFoundBuilderBootstrapQuery(query)) {
-        _clearBootstrapQueryStaleData(query);
+        if (_clearBootstrapQueryStaleData(query)) {
+          affected += 1;
+        }
         return;
       }
+      affected += 1;
       evictOrClearObservedLocationQuery({
         queryClient,
         query,

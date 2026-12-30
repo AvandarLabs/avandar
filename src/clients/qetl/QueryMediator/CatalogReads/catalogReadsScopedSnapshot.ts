@@ -66,7 +66,7 @@ function _readFreshVerifiedSnapshot<Data>(
 }
 
 function _assertLiveProofAfterFetch(
-  options: FreshSnapshotLookupOptions,
+  options: FreshSnapshotLookupOptions & Readonly<{ expectedValue: unknown }>,
 ): LocationSnapshotConsumptionProof {
   LocationReadScope.assertCurrent(options.ticket);
   const liveQuery = options.queryClient.getQueryCache().find({
@@ -79,6 +79,7 @@ function _assertLiveProofAfterFetch(
   if (
     liveQuery === undefined ||
     liveProof === undefined ||
+    !Object.is(liveProof.snapshotValue, options.expectedValue) ||
     !LocationSnapshots.hasMatchingProof({
       queryClient: options.queryClient,
       query: liveQuery,
@@ -182,7 +183,10 @@ export async function readScopedLocationSnapshot<Data>(
       retry: false,
       queryFn: guardedQueryFn,
     });
-    const proof = _assertLiveProofAfterFetch(options);
+    const proof = _assertLiveProofAfterFetch({
+      ...options,
+      expectedValue: result,
+    });
     return { value: result, proof };
   } catch (error) {
     if (!LocationReadScope.isCurrent(ticket)) {

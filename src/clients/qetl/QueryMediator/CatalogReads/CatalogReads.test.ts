@@ -4,7 +4,7 @@
  * ordinary dataset column cache fallback.
  */
 
-import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
@@ -15,12 +15,20 @@ import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRel
 import {
   FOUND_LOCATION_ID,
   LOCATED_DATASET_ID,
-  LOCATED_USER_ID,
   LOCATED_WORKSPACE_ID,
   makeFoundLocationForTest,
   makeLocatedColumnsForTest,
   makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
+import {
+  captureCatalogTestTicket,
+  catchRejection,
+  createCatalogReadsTestHarness,
+  createDeferred,
+  makeCatalogTestDataset,
+  teardownCatalogReadsTestHarness,
+  waitForWebPlatform,
+} from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { authorizeDatasetOnlyLocationRead } from "@/clients/qetl/QueryMediator/CatalogReads/catalogReadsAuthorization";
 import {
@@ -32,126 +40,26 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { User } from "$/models/User/User";
-import type { Workspace } from "$/models/Workspace/Workspace";
+import type { CatalogReadsTestHarness } from "@/clients/qetl/QueryMediator/CatalogReads/__tests__/catalogReadsTestHarness";
 
 const DATASET_2 = "22222222-2222-4222-8222-222222222202" as Dataset.Id;
 const USER_B = "00000000-0000-4000-8000-000000000002" as User.Id;
+const STALE_ADVANCE_MS = 7 * 60 * 1000;
 
-function _createDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
-function _makeDataset(
-  overrides: Readonly<{ id?: Dataset.Id; workspaceId?: Workspace.Id }> = {},
-): Dataset.T {
-  return {
-    id: overrides.id ?? LOCATED_DATASET_ID,
-    workspaceId: overrides.workspaceId ?? LOCATED_WORKSPACE_ID,
-  } as Dataset.T;
-}
-
-function _isWeb(): boolean {
-  return false;
-}
-
-function _isOnline(): boolean {
-  return true;
-}
-
-async function _waitForWebPlatform(): Promise<"web"> {
-  return "web";
-}
-
-function _captureTicket(datasetId: Dataset.Id = LOCATED_DATASET_ID) {
-  return LocationReadScope.capture({
-    userId: LOCATED_USER_ID,
-    workspaceId: LOCATED_WORKSPACE_ID,
-    datasetId,
-  });
-}
+let harness: CatalogReadsTestHarness;
 
 function _fetchBinding() {
-  return queryClient.fetchQuery(
+  return harness.queryClient.fetchQuery(
     CatalogReads.getGeocodingBindingQuery(LOCATED_DATASET_ID),
   );
 }
 
-function _catchError(promise: Promise<unknown>): Promise<unknown> {
-  return promise.catch((error: unknown) => {
-    return error;
-  });
-}
-
-let queryClient: QueryClient;
-let getDatasetByIdMock: ReturnType<typeof vi.fn>;
-let getBindingMock: ReturnType<typeof vi.fn>;
-let getFoundMock: ReturnType<typeof vi.fn>;
-let assertMembershipMock: ReturnType<typeof vi.fn>;
-let assertRelationsMock: ReturnType<typeof vi.fn>;
-
 beforeEach(() => {
-  queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: false,
-        staleTime: 6 * 60 * 1000,
-        networkMode: "offlineFirst",
-      },
-    },
-  });
-  getDatasetByIdMock = vi.fn(async ({ id }: { id: Dataset.Id }) => {
-    return _makeDataset({ id });
-  });
-  getBindingMock = vi.fn().mockImplementation(async () => {
-    return makeLocationSettingsForTest();
-  });
-  getFoundMock = vi.fn().mockImplementation(async () => {
-    return [makeFoundLocationForTest()];
-  });
-  assertMembershipMock = vi.fn().mockResolvedValue(LOCATED_USER_ID);
-  assertRelationsMock = vi.fn(
-    async ({
-      referencedDatasetIds,
-    }: {
-      referencedDatasetIds: readonly string[];
-    }) => {
-      return [...referencedDatasetIds] as Dataset.Id[];
-    },
-  );
-
-  LocationReadScope.resetForTest();
-  CatalogReads.resetForTest();
-  LocationReadScope.setDependenciesForTest({
-    queryClient,
-    duckDbClient: { dropTableViewAndFile: vi.fn(async () => {}) },
-    waitForPlatform: _waitForWebPlatform,
-    isDesktop: _isWeb,
-  });
-  CatalogReads.setDependenciesForTest({
-    queryClient,
-    waitForPlatform: _waitForWebPlatform,
-    isOnline: _isOnline,
-    getDatasetById: getDatasetByIdMock,
-    getGeocodingBindingByDatasetId: getBindingMock,
-    getFoundLocationsByDatasetId: getFoundMock,
-    assertMembershipFn: assertMembershipMock,
-    assertRelationsFn: assertRelationsMock,
-  });
-  LocationReadScope.onAuthChange("SIGNED_IN", LOCATED_USER_ID);
+  harness = createCatalogReadsTestHarness();
 });
 
 afterEach(async () => {
-  await LocationReadScope.flushPendingCleanups();
-  CatalogReads.resetForTest();
-  LocationReadScope.resetForTest();
-  vi.restoreAllMocks();
-  queryClient.clear();
+  await teardownCatalogReadsTestHarness(harness.queryClient);
 });
 
 describe("CatalogReads query builders and exact keys", () => {
@@ -175,7 +83,8 @@ describe("CatalogReads query builders and exact keys", () => {
   });
 
   it("converts confirmed absent binding to null, skips found traversal when unbound, and shares one settings fetch until invalidated", async () => {
-    const ticket = _captureTicket();
+    const { queryClient, getBindingMock, getFoundMock } = harness;
+    const ticket = captureCatalogTestTicket();
     getBindingMock.mockResolvedValue(undefined);
 
     const unbound = await CatalogReads.readGeocodingBinding(ticket);
@@ -203,7 +112,7 @@ describe("CatalogReads query builders and exact keys", () => {
       boundSettings,
     );
     expect(first.proof).toBeDefined();
-    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 7 * 60 * 1000);
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + STALE_ADVANCE_MS);
     getFoundMock.mockResolvedValueOnce([]);
     const empty = await CatalogReads.readFoundLocationsWithProof(
       ticket,
@@ -215,9 +124,57 @@ describe("CatalogReads query builders and exact keys", () => {
     expect(empty.proof && isCurrent(empty.proof)).toBe(true);
   });
 
+  it("rejects when a superseding publication commits to liveQuery before readScopedLocationSnapshot verifies liveProof", async () => {
+    const { queryClient, getBindingMock, getFoundMock } = harness;
+    let currentNow = 1_700_000_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => {
+      return currentNow;
+    });
+    const ticket = captureCatalogTestTicket();
+    const binding1 = makeLocationSettingsForTest({ countryCode: "gb" });
+    const binding2 = makeLocationSettingsForTest({
+      countryCode: "us",
+      updatedAt: "2026-12-20T12:00:00.000Z",
+    });
+    const origFetchQuery = queryClient.fetchQuery.bind(queryClient);
+
+    // Superseding same-binding authoritative empty found-row refresh before
+    // readFoundLocationsWithProof resumes after fetchQuery.
+    getFoundMock.mockResolvedValueOnce([makeFoundLocationForTest()]);
+    vi.spyOn(queryClient, "fetchQuery").mockImplementationOnce(async (opts) => {
+      const staleFound = await origFetchQuery(opts);
+      currentNow += STALE_ADVANCE_MS;
+      getFoundMock.mockResolvedValueOnce([]);
+      await CatalogReads.readFoundLocationsWithProof(ticket, binding1);
+      return staleFound;
+    });
+    await expect(
+      CatalogReads.readFoundLocationsWithProof(ticket, binding1),
+    ).rejects.toMatchObject({
+      name: LocationReadScopeError.name,
+      code: "dataset-epoch-mismatch",
+    });
+
+    // Superseding binding rebind before readGeocodingBindingWithProof resumes.
+    getBindingMock.mockResolvedValueOnce(binding1);
+    vi.spyOn(queryClient, "fetchQuery").mockImplementationOnce(async (opts) => {
+      const staleBinding = await origFetchQuery(opts);
+      currentNow += STALE_ADVANCE_MS;
+      getBindingMock.mockResolvedValueOnce(binding2);
+      await CatalogReads.readGeocodingBindingWithProof(ticket);
+      return staleBinding;
+    });
+    await expect(
+      CatalogReads.readGeocodingBindingWithProof(ticket),
+    ).rejects.toMatchObject({
+      name: LocationReadScopeError.name,
+      code: "dataset-epoch-mismatch",
+    });
+  });
+
   it("isolates separate datasets under their own keys and scopes", async () => {
-    const ticket1 = _captureTicket(LOCATED_DATASET_ID);
-    const ticket2 = _captureTicket(DATASET_2);
+    const ticket1 = captureCatalogTestTicket(LOCATED_DATASET_ID);
+    const ticket2 = captureCatalogTestTicket(DATASET_2);
     const binding1 = makeLocationSettingsForTest({
       datasetId: LOCATED_DATASET_ID,
     });
@@ -225,7 +182,7 @@ describe("CatalogReads query builders and exact keys", () => {
       datasetId: DATASET_2,
       countryCode: "us",
     });
-    getBindingMock.mockImplementation(
+    harness.getBindingMock.mockImplementation(
       async ({ datasetId }: { datasetId: Dataset.Id }) => {
         return datasetId === DATASET_2 ? binding2 : binding1;
       },
@@ -233,19 +190,28 @@ describe("CatalogReads query builders and exact keys", () => {
 
     expect(await CatalogReads.readGeocodingBinding(ticket1)).toEqual(binding1);
     expect(await CatalogReads.readGeocodingBinding(ticket2)).toEqual(binding2);
-    expect(getBindingMock).toHaveBeenCalledTimes(2);
+    expect(harness.getBindingMock).toHaveBeenCalledTimes(2);
   });
 });
 
 describe("CatalogReads dataset-only authorization and observer gating", () => {
   it("rejects dataset-only builder when dataset read returns missing or mismatched ID, or membership/relations deny", async () => {
+    const {
+      queryClient,
+      getDatasetByIdMock,
+      getBindingMock,
+      getFoundMock,
+      assertMembershipMock,
+    } = harness;
     getDatasetByIdMock.mockResolvedValueOnce(undefined);
     await expect(_fetchBinding()).rejects.toBeInstanceOf(
       WorkspaceRelationsDeniedError,
     );
     expect(getBindingMock).not.toHaveBeenCalled();
 
-    getDatasetByIdMock.mockResolvedValueOnce(_makeDataset({ id: DATASET_2 }));
+    getDatasetByIdMock.mockResolvedValueOnce(
+      makeCatalogTestDataset({ id: DATASET_2 }),
+    );
     await expect(_fetchBinding()).rejects.toBeInstanceOf(
       WorkspaceRelationsDeniedError,
     );
@@ -266,7 +232,8 @@ describe("CatalogReads dataset-only authorization and observer gating", () => {
   });
 
   it("throws WorkspaceRelationsDeniedError and revokes warm read scope when real QueryClient DatasetClient.getById returns undefined", async () => {
-    const ticket = _captureTicket();
+    const { queryClient } = harness;
+    const ticket = captureCatalogTestTicket();
     const binding = makeLocationSettingsForTest();
     await CatalogReads.readFoundLocations(ticket, binding);
     const foundKey = GeocodedAddressClient.QueryKeys.getAllByDatasetId({
@@ -276,9 +243,9 @@ describe("CatalogReads dataset-only authorization and observer gating", () => {
     CatalogReads.setDependenciesForTest({ getDatasetById: undefined });
     vi.spyOn(DatasetClient, "getById")
       .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(_makeDataset());
+      .mockResolvedValueOnce(makeCatalogTestDataset());
 
-    const thrown = await _catchError(_fetchBinding());
+    const thrown = await catchRejection(_fetchBinding());
     expect(thrown).toBeInstanceOf(WorkspaceRelationsDeniedError);
     expect(String(thrown)).not.toContain("Query data cannot be undefined");
     expect(LocationReadScope.isCurrent(ticket)).toBe(false);
@@ -287,15 +254,15 @@ describe("CatalogReads dataset-only authorization and observer gating", () => {
   });
 
   it("preserves transport errors from DatasetClient.getById without converting them to WorkspaceRelationsDeniedError", async () => {
-    const ticket = _captureTicket();
+    const ticket = captureCatalogTestTicket();
     const transportError = new Error("network offline");
     vi.spyOn(DatasetClient, "getById").mockRejectedValueOnce(transportError);
 
-    const thrown = await _catchError(
+    const thrown = await catchRejection(
       authorizeDatasetOnlyLocationRead({
         datasetId: LOCATED_DATASET_ID,
-        queryClient,
-        dependencies: { waitForPlatform: _waitForWebPlatform },
+        queryClient: harness.queryClient,
+        dependencies: { waitForPlatform: waitForWebPlatform },
       }),
     );
     expect(thrown).toBe(transportError);
@@ -304,21 +271,20 @@ describe("CatalogReads dataset-only authorization and observer gating", () => {
   });
 
   it("withholds unverified hydrated entries synchronously on QueryObserver mount and fetches verified data", async () => {
+    const { queryClient, getBindingMock } = harness;
     const bindingKey = DatasetGeocodingBindingClient.QueryKeys.getByDatasetId({
       datasetId: LOCATED_DATASET_ID,
     });
     const hydrated = makeLocationSettingsForTest({ countryCode: "zz" });
     queryClient.setQueryData(bindingKey, hydrated);
 
-    const deferred = _createDeferred<DatasetGeocodingBinding.T | undefined>();
+    const deferred = createDeferred<DatasetGeocodingBinding.T | undefined>();
     getBindingMock.mockReturnValueOnce(deferred.promise);
 
     const observer = new QueryObserver(
       queryClient,
       CatalogReads.getGeocodingBindingQuery(LOCATED_DATASET_ID),
     );
-    // Synchronous check before subscription/fetch completes must withhold
-    // unowned data.
     expect(observer.getCurrentResult().data).toBeUndefined();
     const unsub = observer.subscribe(() => {});
     expect(observer.getCurrentResult().data).toBeUndefined();
@@ -329,21 +295,20 @@ describe("CatalogReads dataset-only authorization and observer gating", () => {
       expect(observer.getCurrentResult().data).toEqual(verified);
     });
 
-    // Clearing scope clears observer state synchronously.
     LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
     expect(observer.getCurrentResult().data).toBeUndefined();
     unsub();
   });
 
   it("deduplicates concurrent reads only for identical scopes and isolates a different owner", async () => {
-    const ticketA = _captureTicket();
-    const firstFetch = _createDeferred<GeocodedAddress.T[]>();
+    const ticketA = captureCatalogTestTicket();
+    const firstFetch = createDeferred<GeocodedAddress.T[]>();
     const binding = makeLocationSettingsForTest();
-    getFoundMock.mockReturnValueOnce(firstFetch.promise);
+    harness.getFoundMock.mockReturnValueOnce(firstFetch.promise);
 
     const p1 = CatalogReads.readFoundLocations(ticketA, binding);
     const p2 = CatalogReads.readFoundLocations(ticketA, binding);
-    expect(getFoundMock).toHaveBeenCalledTimes(1);
+    expect(harness.getFoundMock).toHaveBeenCalledTimes(1);
 
     const rowA = makeFoundLocationForTest({ id: FOUND_LOCATION_ID });
     firstFetch.resolve([rowA]);
@@ -351,8 +316,6 @@ describe("CatalogReads dataset-only authorization and observer gating", () => {
     expect(r1).toBe(r2);
     expect(r1).toEqual([rowA]);
 
-    // Switching owner invalidates ticketA and prevents reusing or deduping A's
-    // entry.
     LocationReadScope.onAuthChange("SIGNED_IN", USER_B);
     await expect(CatalogReads.readGeocodingBinding(ticketA)).rejects.toThrow(
       LocationReadScopeError,
@@ -370,7 +333,7 @@ describe("CatalogReads.readDatasetColumns", () => {
     const getColumnsMock = vi.fn().mockResolvedValueOnce(initial);
     CatalogReads.setDependenciesForTest({ getDatasetColumns: getColumnsMock });
     expect(await CatalogReads.readDatasetColumns(ids)).toEqual(initial);
-    await queryClient.invalidateQueries({
+    await harness.queryClient.invalidateQueries({
       queryKey: [DatasetColumnClient.getClientName()],
       refetchType: "none",
     });
@@ -387,7 +350,7 @@ describe("CatalogReads.readDatasetColumns", () => {
     const getColumnsMock = vi.fn().mockResolvedValueOnce(initial);
     CatalogReads.setDependenciesForTest({ getDatasetColumns: getColumnsMock });
     expect(await CatalogReads.readDatasetColumns(ids, strict)).toEqual(initial);
-    await queryClient.invalidateQueries({
+    await harness.queryClient.invalidateQueries({
       queryKey: [DatasetColumnClient.getClientName()],
       refetchType: "none",
     });

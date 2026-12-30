@@ -55,6 +55,7 @@ const workspaceEpochByWorkspaceId = new Map<Workspace.Id, number>();
 const datasetIdsByWorkspaceId = new Map<Workspace.Id, Set<Dataset.Id>>();
 const listeners = new Set<LocationReadScopeListener>();
 let catalogOnlyCacheTransitionDepth = 0;
+let catalogOnlyCacheTransitionId = 0;
 
 const defaultDependencies: LocationScopeDependencies = {
   queryClient: AvaQueryClient,
@@ -177,10 +178,20 @@ export function isInCatalogOnlyCacheTransition(): boolean {
   return catalogOnlyCacheTransitionDepth > 0;
 }
 
+/** Returns the active catalog-only transition sequence ID, or undefined. */
+export function getCatalogOnlyCacheTransitionId(): number | undefined {
+  return catalogOnlyCacheTransitionDepth > 0
+    ? catalogOnlyCacheTransitionId
+    : undefined;
+}
+
 /** Runs `fn` while marking QueryCache notifications as catalog-only. */
 export function runInCatalogOnlyCacheTransition<Result>(
   fn: () => Result,
 ): Result {
+  if (catalogOnlyCacheTransitionDepth === 0) {
+    catalogOnlyCacheTransitionId += 1;
+  }
   catalogOnlyCacheTransitionDepth += 1;
   try {
     return fn();

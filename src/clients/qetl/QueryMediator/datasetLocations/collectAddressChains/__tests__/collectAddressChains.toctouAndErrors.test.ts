@@ -20,6 +20,7 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationSnapshotObsoleteError } from "@/clients/qetl/QueryMediator/queryScopeGuards";
 import {
   createDeferred,
   createStubDuckDbConnection,
@@ -387,5 +388,11 @@ describe("collectAddressChains DuckDB error sanitization", () => {
         ErrorCtor,
       );
     }
+    runQuerySpy.mockRejectedValueOnce(
+      new LocationSnapshotObsoleteError([LOCATED_DATASET_ID]),
+    );
+    await expect(collectAddressChains(request)).rejects.toThrow(
+      "Location settings changed while collecting addresses",
+    );
   });
 });

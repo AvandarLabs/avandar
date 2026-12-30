@@ -1,11 +1,10 @@
 /**
  * Integration tests verifying real `QueryMediator` executions preserve
- * in-flight no-settings queries across unchanged same-session auth and
- * reconnect events while aborting and dropping views on genuine session
- * replacement or joined desktop mirror refreshes.
+ * in-flight no-settings queries across unchanged same-session auth, desktop
+ * mirror refreshes, and reconnect events while aborting and dropping views on
+ * genuine session replacement or joined desktop mirror refreshes.
  */
 
-import { MIMEType } from "@avandar/utils";
 import {
   afterEach,
   beforeAll,
@@ -16,50 +15,34 @@ import {
   vi,
 } from "vitest";
 import {
-  LOCATED_CITY_COLUMN_ID,
   LOCATED_DATASET_ID,
-  LOCATED_PRINCIPAL_KEY,
-  LOCATED_STREET_COLUMN_ID,
   LOCATED_USER_ID,
   LOCATED_WORKSPACE_ID,
-  makeLocatedColumnForTest,
+  makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
+import {
+  createSameSessionCatalogAuthDeps,
+  createSameSessionWorkspaceMediator,
+  createSeededUnconfiguredRelationCache,
+  JOINED_DATASET_ID,
+  STREET_QUERY_RESULT,
+  STREET_QUERY_SQL,
+  suspendNextRawQuery,
+  UNCONFIGURED_COLUMNS,
+} from "@/clients/qetl/QueryMediator/__tests__/locationSameSessionAuth.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
-import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { QueryMediatorFactory as QueryMediatorFactoryType } from "@/clients/qetl/QueryMediator/QueryMediator";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 
-const JOINED_DATASET_ID =
-  "22222222-2222-4222-8222-222222222299" as Dataset.Id;
-
-const SEEDED_PARQUET_BLOB = new Blob(["seeded-physical-parquet"], {
-  type: MIMEType.APPLICATION_PARQUET,
-});
-
-const UNCONFIGURED_COLUMNS: readonly DatasetColumn.T[] = [
-  makeLocatedColumnForTest({
-    id: LOCATED_STREET_COLUMN_ID,
-    originalName: "street",
-    name: "street_name",
-    columnIdx: 0,
-  }),
-  makeLocatedColumnForTest({
-    id: LOCATED_CITY_COLUMN_ID,
-    originalName: "city",
-    name: "city",
-    columnIdx: 1,
-  }),
-];
-
 const {
+  bindingGetByDatasetIdMock,
   datasetColumnGetAllMock,
   dropTableViewAndFileMock,
   getTableOrViewNamesMock,
@@ -67,6 +50,7 @@ const {
   runRawQueryMock,
 } = vi.hoisted(() => {
   return {
+    bindingGetByDatasetIdMock: vi.fn(),
     datasetColumnGetAllMock: vi.fn(),
     dropTableViewAndFileMock: vi.fn(),
     getTableOrViewNamesMock: vi.fn(),
@@ -89,16 +73,6 @@ function _emptyCachedGetAll() {
       };
     },
   };
-}
-
-function _createDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
 }
 
 vi.mock("@/clients/DuckDbClient/DuckDbClient", () => {
@@ -173,9 +147,7 @@ vi.mock(
           getAll: async () => {
             return [];
           },
-          getByDatasetId: async () => {
-            return undefined;
-          },
+          getByDatasetId: bindingGetByDatasetIdMock,
           getOne: async () => {
             return undefined;
           },
@@ -223,24 +195,9 @@ let QueryMediatorFactory: typeof QueryMediatorFactoryType;
 let relationCache: InMemoryRelationCache;
 
 function _createWorkspaceMediator() {
-  return QueryMediatorFactory.create("QueryMediator", {
-    state: {
-      workspaceAuthorization: {
-        userId: LOCATED_USER_ID,
-        workspaceId: LOCATED_WORKSPACE_ID,
-        sessionGeneration: LocationReadScope.getSessionGeneration(),
-        workspaceEpoch:
-          LocationReadScope.getWorkspaceEpoch(LOCATED_WORKSPACE_ID),
-      },
-      getQueryDependencies: async () => {
-        return [LOCATED_DATASET_ID];
-      },
-      getDuckDbLeaseDatasetIds: async () => {
-        return [LOCATED_DATASET_ID];
-      },
-      relationCache,
-      principalKey: LOCATED_PRINCIPAL_KEY,
-    },
+  return createSameSessionWorkspaceMediator({
+    queryMediatorFactory: QueryMediatorFactory,
+    relationCache,
   });
 }
 
@@ -255,28 +212,17 @@ beforeEach(async () => {
   QueryableRelationColumns.clear();
   LocationReadScope.resetForTest();
   CatalogReads.resetForTest();
+  CatalogReads.setDependenciesForTest(createSameSessionCatalogAuthDeps());
   LocationReadScope.onAuthChange("INITIAL_SESSION", LOCATED_USER_ID, {
     sessionId: "sess-1",
   });
-  relationCache = createInMemoryRelationCache();
-  await relationCache.write({
-    identity: {
-      principal: LOCATED_PRINCIPAL_KEY,
-      relation: { kind: "dataset", id: LOCATED_DATASET_ID },
-      definition: undefined,
-      sourceVersion: undefined,
-    },
-    columns: "all",
-    payload: SEEDED_PARQUET_BLOB,
-    staleAt: undefined,
-  });
+  relationCache = await createSeededUnconfiguredRelationCache();
+  bindingGetByDatasetIdMock.mockResolvedValue(undefined);
   dropTableViewAndFileMock.mockResolvedValue(undefined);
   getTableOrViewNamesMock.mockResolvedValue([]);
   datasetColumnGetAllMock.mockResolvedValue([...UNCONFIGURED_COLUMNS]);
   loadParquetMock.mockResolvedValue({});
-  runRawQueryMock.mockResolvedValue({
-    data: [{ street_name: "221B Baker St" }],
-  });
+  runRawQueryMock.mockResolvedValue(STREET_QUERY_RESULT);
 });
 
 afterEach(async () => {
@@ -288,18 +234,11 @@ afterEach(async () => {
 
 describe("QueryMediator same-session auth and reconnect stability", () => {
   it("keeps in-flight no-settings queries running with zero view drops and zero extra reloads across unchanged SIGNED_IN, TOKEN_REFRESHED, and online reconnect", async () => {
-    const queryStarted = _createDeferred<void>();
-    const finishRawQuery = _createDeferred<{
-      data: ReadonlyArray<Readonly<{ street_name: string }>>;
-    }>();
-    runRawQueryMock.mockImplementationOnce(() => {
-      queryStarted.resolve();
-      return finishRawQuery.promise;
-    });
+    const { queryStarted, finishRawQuery } =
+      suspendNextRawQuery(runRawQueryMock);
     const mediator = _createWorkspaceMediator();
-    const rawSql = `SELECT "street_name" FROM "${LOCATED_DATASET_ID}"`;
 
-    const firstQuery = mediator.runQuery({ rawSql });
+    const firstQuery = mediator.runQuery({ rawSql: STREET_QUERY_SQL });
     await queryStarted.promise;
 
     LocationReadScope.onAuthChange("SIGNED_IN", LOCATED_USER_ID, {
@@ -310,42 +249,31 @@ describe("QueryMediator same-session auth and reconnect stability", () => {
     });
     LocationReadScope.onReconnect();
 
-    finishRawQuery.resolve({ data: [{ street_name: "221B Baker St" }] });
-    await expect(firstQuery).resolves.toEqual({
-      data: [{ street_name: "221B Baker St" }],
-    });
+    finishRawQuery.resolve(STREET_QUERY_RESULT);
+    await expect(firstQuery).resolves.toEqual(STREET_QUERY_RESULT);
     expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
 
-    // Follow-up query on the unchanged no-settings dataset reuses the loaded
-    // view without a second loadParquet after reconnect revalidation.
     getTableOrViewNamesMock.mockResolvedValue([LOCATED_DATASET_ID]);
-    await expect(mediator.runQuery({ rawSql })).resolves.toEqual({
-      data: [{ street_name: "221B Baker St" }],
-    });
+    await expect(
+      mediator.runQuery({ rawSql: STREET_QUERY_SQL }),
+    ).resolves.toEqual(STREET_QUERY_RESULT);
     expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
   });
 
   it("aborts an in-flight query and drops views on genuine same-user re-authentication with a new sessionId", async () => {
-    const queryStarted = _createDeferred<void>();
-    const finishRawQuery = _createDeferred<{
-      data: ReadonlyArray<Readonly<{ street_name: string }>>;
-    }>();
-    runRawQueryMock.mockImplementationOnce(() => {
-      queryStarted.resolve();
-      return finishRawQuery.promise;
-    });
+    const { queryStarted, finishRawQuery } =
+      suspendNextRawQuery(runRawQueryMock);
     const mediator = _createWorkspaceMediator();
-    const rawSql = `SELECT "street_name" FROM "${LOCATED_DATASET_ID}"`;
 
-    const inFlightQuery = mediator.runQuery({ rawSql });
+    const inFlightQuery = mediator.runQuery({ rawSql: STREET_QUERY_SQL });
     await queryStarted.promise;
 
     LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID, {
       sessionId: "sess-2",
     });
-    finishRawQuery.resolve({ data: [{ street_name: "221B Baker St" }] });
+    finishRawQuery.resolve(STREET_QUERY_RESULT);
 
     await expect(inFlightQuery).rejects.toMatchObject({
       name: LocationReadScopeError.name,
@@ -358,8 +286,7 @@ describe("QueryMediator same-session auth and reconnect stability", () => {
 
   it("retires tracked joined views on mirrorRefreshed without dropping or reloading an ordinary unjoined dataset", async () => {
     const mediator = _createWorkspaceMediator();
-    const rawSql = `SELECT "street_name" FROM "${LOCATED_DATASET_ID}"`;
-    await mediator.runQuery({ rawSql });
+    await mediator.runQuery({ rawSql: STREET_QUERY_SQL });
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
 
     const joinedTicket = LocationReadScope.capture({
@@ -383,9 +310,78 @@ describe("QueryMediator same-session auth and reconnect stability", () => {
     );
 
     getTableOrViewNamesMock.mockResolvedValue([LOCATED_DATASET_ID]);
-    await expect(mediator.runQuery({ rawSql })).resolves.toEqual({
-      data: [{ street_name: "221B Baker St" }],
-    });
+    await expect(
+      mediator.runQuery({ rawSql: STREET_QUERY_SQL }),
+    ).resolves.toEqual(STREET_QUERY_RESULT);
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an in-flight ordinary unbound query intact across mirrorRefreshed and preserves subsequent reconnect stability", async () => {
+    const first = suspendNextRawQuery(runRawQueryMock);
+    const mediator = _createWorkspaceMediator();
+
+    const firstQuery = mediator.runQuery({ rawSql: STREET_QUERY_SQL });
+    await first.queryStarted.promise;
+
+    LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID, {
+      mirrorRefreshed: true,
+    });
+    first.finishRawQuery.resolve(STREET_QUERY_RESULT);
+    await expect(firstQuery).resolves.toEqual(STREET_QUERY_RESULT);
+    await LocationReadScope.flushPendingCleanups();
+
+    expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
+    expect(loadParquetMock).toHaveBeenCalledTimes(1);
+
+    getTableOrViewNamesMock.mockResolvedValue([LOCATED_DATASET_ID]);
+    const second = suspendNextRawQuery(runRawQueryMock);
+    const secondQuery = mediator.runQuery({ rawSql: STREET_QUERY_SQL });
+    await second.queryStarted.promise;
+
+    LocationReadScope.onReconnect();
+    second.finishRawQuery.resolve(STREET_QUERY_RESULT);
+    await expect(secondQuery).resolves.toEqual(STREET_QUERY_RESULT);
+
+    expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
+    expect(loadParquetMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an in-flight unbound query intact across onReconnect after getFoundLocationsQuery while invalidating unbound proofs on real rebind", async () => {
+    expect(
+      await AvaQueryClient.fetchQuery(
+        CatalogReads.getFoundLocationsQuery(LOCATED_DATASET_ID),
+      ),
+    ).toEqual([]);
+    const ticket = LocationReadScope.capture({
+      userId: LOCATED_USER_ID,
+      workspaceId: LOCATED_WORKSPACE_ID,
+      datasetId: LOCATED_DATASET_ID,
+    });
+    const unboundRead =
+      await CatalogReads.readGeocodingBindingWithProof(ticket);
+    expect(unboundRead.binding).toBeNull();
+
+    const { queryStarted, finishRawQuery } =
+      suspendNextRawQuery(runRawQueryMock);
+    const mediator = _createWorkspaceMediator();
+    const inFlightQuery = mediator.runQuery({ rawSql: STREET_QUERY_SQL });
+    await queryStarted.promise;
+
+    LocationReadScope.onReconnect();
+    finishRawQuery.resolve(STREET_QUERY_RESULT);
+    await expect(inFlightQuery).resolves.toEqual(STREET_QUERY_RESULT);
+    expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
+    expect(loadParquetMock).toHaveBeenCalledTimes(1);
+    expect(LocationSnapshots.isConsumptionProofCurrent(unboundRead.proof)).toBe(
+      true,
+    );
+
+    bindingGetByDatasetIdMock.mockResolvedValueOnce(
+      makeLocationSettingsForTest(),
+    );
+    await CatalogReads.readGeocodingBindingWithProof(ticket);
+    expect(LocationSnapshots.isConsumptionProofCurrent(unboundRead.proof)).toBe(
+      false,
+    );
   });
 });
