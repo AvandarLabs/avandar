@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ATLAS_PRESET_THEME_IDS, BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { ThemeDraftStorage } from "../ThemeDraftStorage/ThemeDraftStorage";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 import type { BrowserStorage } from "./getBrowserStorage";
+
+function _getRememberableKey(library: VideoThemeLibrary): string {
+  return [...library.keys()]
+    .filter((id) => {
+      return (
+        !BUILT_IN_VIDEO_THEMES.has(id) ||
+        (ATLAS_PRESET_THEME_IDS as readonly string[]).includes(id)
+      );
+    })
+    .join(",");
+}
 
 /**
  * The theme being edited and a way to switch it. Reads `?theme=` and the
@@ -14,12 +26,15 @@ export function useActiveThemeId(
 ): readonly [string, (themeId: string) => void] {
   const { library, storage } = options;
   const availableKey = [...library.keys()].join(",");
+  const rememberableKey = _getRememberableKey(library);
   const hasChosen = useRef(false);
   const [themeId, setThemeId] = useState(() => {
     return ThemeDraftStorage.getActiveThemeIdFromLocation({
       search: location.search,
       storage,
       available: availableKey.split(","),
+      fallbackId: ATLAS_PRESET_THEME_IDS[0],
+      rememberable: rememberableKey.split(","),
     });
   });
   useEffect(() => {
@@ -29,10 +44,12 @@ export function useActiveThemeId(
           search: location.search,
           storage,
           available: availableKey.split(","),
+          fallbackId: ATLAS_PRESET_THEME_IDS[0],
+          rememberable: rememberableKey.split(","),
         }),
       );
     }
-  }, [availableKey, storage]);
+  }, [availableKey, rememberableKey, storage]);
   const selectTheme = useCallback(
     (id: string) => {
       hasChosen.current = true;

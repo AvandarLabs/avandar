@@ -116,3 +116,39 @@ test("with nothing chosen the active theme is classic", () => {
     "classic",
   );
 });
+
+test("Atlas choices use Daylight for a fresh gallery", () => {
+  const options = {
+    search: "",
+    storage: _storage(),
+    available: ["classic", "avandar-daylight"],
+    fallbackId: "avandar-daylight",
+  };
+  assert.equal(ThemeDraftStorage.getActiveThemeIdFromLocation(options), "avandar-daylight");
+});
+
+test("Atlas choices restrict memory but preserve explicit legacy links and drafts", () => {
+  const storage = _storage();
+  ThemeDraftStorage.writeStoredThemeDraft({ storage, themeId: "classic", stored: { baseHash: "abc", draft: DRAFT } });
+  ThemeDraftStorage.rememberActiveThemeId({ storage, themeId: "classic" });
+  const options = { storage, available: ["classic", "avandar-daylight", "folio", "warm"], rememberable: ["avandar-daylight", "folio", "warm"], fallbackId: "avandar-daylight" };
+  assert.equal(ThemeDraftStorage.getActiveThemeIdFromLocation({ ...options, search: "" }), "avandar-daylight");
+  assert.equal(ThemeDraftStorage.getActiveThemeIdFromLocation({ ...options, search: "?theme=classic" }), "classic");
+  assert.deepEqual(ThemeDraftStorage.readStoredThemeDraft({ storage, themeId: "classic" }), { baseHash: "abc", draft: DRAFT });
+  ThemeDraftStorage.rememberActiveThemeId({ storage, themeId: "folio" });
+  assert.equal(ThemeDraftStorage.getActiveThemeIdFromLocation({ ...options, search: "?theme=unknown" }), "folio");
+  assert.equal(ThemeDraftStorage.getActiveThemeIdFromLocation({ ...options, search: "?theme=warm" }), "warm");
+});
+
+test("Atlas choices fall back when storage throws", () => {
+  const storage = { getItem: () => { throw new Error("unavailable"); } };
+  assert.equal(ThemeDraftStorage.getActiveThemeIdFromLocation({ search: "", storage, available: [], fallbackId: "avandar-daylight" }), "avandar-daylight");
+});
+
+test("Atlas choices wait for a remembered custom theme to become available", () => {
+  const storage = _storage();
+  ThemeDraftStorage.rememberActiveThemeId({ storage, themeId: "warm" });
+  const options = { search: "", storage, rememberable: ["warm"], fallbackId: "avandar-daylight" };
+  assert.equal(ThemeDraftStorage.getActiveThemeIdFromLocation({ ...options, available: ["avandar-daylight"] }), "avandar-daylight");
+  assert.equal(ThemeDraftStorage.getActiveThemeIdFromLocation({ ...options, available: ["avandar-daylight", "warm"] }), "warm");
+});

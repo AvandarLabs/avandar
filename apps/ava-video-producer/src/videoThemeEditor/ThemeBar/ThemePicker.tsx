@@ -1,4 +1,6 @@
 import { Badge, Group } from "@mantine/core";
+import { ATLAS_PRESET_THEME_IDS } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { getAtlasThemeChoices } from "../getAtlasThemeChoices/getAtlasThemeChoices";
 import { AtlasSelect } from "../../gallery/AtlasSelect/AtlasSelect";
 import type { ThemeSummary } from "../ThemeApi/ThemeApi";
 import type { ReactNode } from "react";
@@ -23,12 +25,17 @@ export function ThemePicker({
     <Group gap="xs" wrap="nowrap">
       <AtlasSelect
         aria-label="Theme"
-        data={themes.map(({ id, label, builtIn }) => {
-          return {
-            value: id,
-            label: builtIn ? `${label} (built-in)` : label,
-          };
-        })}
+        data={getAtlasThemeChoices(themes, themeId).map(
+          ({ id, label, builtIn }) => {
+            const isPreset = (ATLAS_PRESET_THEME_IDS as readonly string[])
+              .includes(id);
+            const kind = isPreset ? "built-in" : "legacy";
+            return {
+              value: id,
+              label: builtIn ? `${label} (${kind})` : label,
+            };
+          },
+        )}
         value={themeId}
         disabled={isDisabled}
         onChange={(id) => {
