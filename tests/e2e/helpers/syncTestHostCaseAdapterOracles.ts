@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "../fixtures/e2e.fixture";
+import { runWithAdapterRestartHost } from "./runWithAdapterRestartHost";
 import { startSyncHost } from "./syncTestHost";
 import {
   cleanupSyncCaseTest,
@@ -251,16 +252,12 @@ async function _startAdapterRestartHost(options: {
   setup: SeedSyncCaseContextResult;
   baseURL: string | undefined;
 }): Promise<TestHost> {
-  const host = await startSyncHost({
+  return startSyncHost({
     workspaceId: options.setup.workspaceId,
     personId: options.setup.ownerId,
-    allowedOrigin: options.baseURL
-      ? new URL(options.baseURL).origin
-      : undefined,
+    allowedOrigin: options.baseURL ? new URL(options.baseURL).origin : undefined,
     pollIntervalMs: 0,
   });
-  await host.pull();
-  return host;
 }
 
 /** Exercises pending outcomes through the actual browser comment adapter. */
@@ -278,33 +275,34 @@ export async function expectCommentAdapterRestartOutcomes(
     caseTypeName: "E2E pending comment outcomes",
     recordName: "E2E pending comment case",
   });
-  let host: TestHost | undefined;
   let context: BrowserContext | undefined;
-  try {
-    host = await _startAdapterRestartHost({ setup, baseURL });
-    const offline = await openSyncCasePage({
-      ...options,
-      casePath: setup.casePath,
-      host,
-    });
-    context = offline.context;
-    await _expectFailedAdapterCommit({ page: offline.page, host });
-    const commentId = await _expectUnconfirmedSend({
-      page: offline.page,
-      host,
-      setup,
-    });
-    await _expectOneCreatedComment({
-      admin,
-      individualId: setup.individualId,
-      commentId,
-    });
-  } finally {
-    await cleanupSyncCaseTest({
-      contexts: [context],
-      hosts: [host],
-      admin,
-      conceptId: setup.conceptId,
-    });
-  }
+  await runWithAdapterRestartHost({
+    startHost: () => {
+      return _startAdapterRestartHost({ setup, baseURL });
+    },
+    run: async (host) => {
+      const offline = await openSyncCasePage({
+        ...options,
+        casePath: setup.casePath,
+        host,
+      });
+      context = offline.context;
+      const { page } = offline;
+      await _expectFailedAdapterCommit({ page, host });
+      const commentId = await _expectUnconfirmedSend({ page, host, setup });
+      await _expectOneCreatedComment({
+        admin,
+        individualId: setup.individualId,
+        commentId,
+      });
+    },
+    cleanup: () => {
+      return cleanupSyncCaseTest({
+        contexts: [context],
+        hosts: [],
+        admin,
+        conceptId: setup.conceptId,
+      });
+    },
+  });
 }
