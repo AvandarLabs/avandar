@@ -319,6 +319,9 @@ export async function copyAndCompareFiles(
   options: Readonly<{ folders: Folders; files: readonly PageFile[] }>,
 ): Promise<Problem[]> {
   const { files, folders } = options;
+  if (files.length === 0) {
+    return [];
+  }
   const results = await mapInParallel({
     items: files,
     run: async (file) => {

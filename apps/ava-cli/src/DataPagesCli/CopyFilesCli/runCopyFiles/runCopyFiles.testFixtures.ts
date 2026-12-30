@@ -91,6 +91,8 @@ export type CopyFilesTestState = {
   missing: string[];
   lines: string[];
   files: Map<string, string>;
+  /** How often the last run listed a folder of a bucket. */
+  numListCalls: number;
   /** Changes a file while it is copied. */
   corrupt: string | undefined;
   /** Files a visitor gets an error for. */
@@ -216,6 +218,7 @@ function _createInMemoryStore(
       });
     },
     listFiles: ({ bucket, folder }) => {
+      state.numListCalls += 1;
       return _answer({
         state,
         result: _listStoreFiles({ files, bucket, folder }),
@@ -264,6 +267,7 @@ function _createInitialState(
     missing: options.missingBefore ?? [],
     lines: [],
     files,
+    numListCalls: 0,
     corrupt: undefined,
     blocked: new Set<string>(),
     exposed: new Set<string>(),
@@ -294,6 +298,7 @@ export function setUpCopyFiles(
     },
     run: (mode, isDryRun = false) => {
       state.lines = [];
+      state.numListCalls = 0;
       return runCopyFiles({
         mode,
         isDryRun,

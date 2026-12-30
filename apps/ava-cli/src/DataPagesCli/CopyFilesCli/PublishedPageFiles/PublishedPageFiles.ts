@@ -80,8 +80,9 @@ function _getNamesInContent(config: unknown): string[] {
         names.add(`datasets/${datasetId.toLowerCase()}.parquet`);
       });
     }
-    if (node["type"] === "Map" && isString(props["mapId"])) {
-      names.add(`maps/${props["mapId"]}.json`);
+    const mapId = node["type"] === "Map" ? props["mapId"] : undefined;
+    if (isString(mapId) && UUID_REGEX.test(mapId)) {
+      names.add(`maps/${mapId.toLowerCase()}.json`);
     }
   });
   return Array.from(names);

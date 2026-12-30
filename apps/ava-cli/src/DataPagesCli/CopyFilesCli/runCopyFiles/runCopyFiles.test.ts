@@ -15,11 +15,13 @@ import type { PublishedPage } from "@ava-cli/DataPagesCli/CopyFilesCli/Published
 
 describe("runCopyFiles", () => {
   it("copies what each page has published now, in every stored form", async () => {
-    const { getKeys, run } = setUpCopyFiles();
+    const { getKeys, run, state } = setUpCopyFiles();
 
     await expect(run("copy")).resolves.toBe(0);
 
     expect(getKeys("/data-pages/")).toEqual(COPIED_KEYS);
+    // Two folders in two buckets, then the folder with the new copies again
+    expect(state.numListCalls).toBe(6);
   });
 
   it("changes nothing in a dry run", async () => {
@@ -35,10 +37,12 @@ describe("runCopyFiles", () => {
     const { run, state } = setUpCopyFiles();
     await run("copy");
 
-    await run("copy");
+    await expect(run("copy")).resolves.toBe(0);
 
     expect(state.lines[0]).toContain("4 are already the same");
     expect(state.lines[0]).toContain("0 to copy");
+    // There is no copy to check, so no folder is listed a second time
+    expect(state.numListCalls).toBe(4);
   });
 
   it("follows what changed between the two runs", async () => {
@@ -191,6 +195,14 @@ describe("runCopyFiles, files that are gone", () => {
 });
 
 describe("runCopyFiles, which files a page needs", () => {
+  /** A public page whose only block shows the map with this stored id. */
+  function _makeMapPage(mapId: string): PublishedPage {
+    return {
+      ...PAGES[0]!,
+      config: { content: [{ type: "Map", props: { map_id: mapId } }] },
+    };
+  }
+
   it("needs no map file for a page published to a workspace", async () => {
     const teamPage: PublishedPage = {
       ...PAGES[2]!,
@@ -202,6 +214,42 @@ describe("runCopyFiles, which files a page needs", () => {
     });
 
     await expect(run("copy")).resolves.toBe(0);
+  });
+
+  it.each([
+    { mapId: "", storedPaths: [] },
+    { mapId: "coverage-map", storedPaths: [] },
+    { mapId: MAP.toUpperCase(), storedPaths: [MAP_FILE] },
+    { mapId: MAP, storedPaths: [MAP_FILE] },
+  ])(
+    "misses no file for a map block with id `$mapId`",
+    async ({ mapId, storedPaths }) => {
+      const { run, state } = setUpCopyFiles({
+        openFolder: "data-pages",
+        pages: [_makeMapPage(mapId)],
+        files: Object.fromEntries(
+          storedPaths.map((path) => {
+            return [`published/data-pages/${path}`, "map"];
+          }),
+        ),
+      });
+
+      await expect(run("copy")).resolves.toBe(0);
+
+      expect(state.lines.join("\n")).not.toContain("Missing");
+    },
+  );
+
+  it("stops for a map file that is in neither folder", async () => {
+    const { run, state } = setUpCopyFiles({
+      openFolder: "data-pages",
+      pages: [_makeMapPage(MAP)],
+      files: {},
+    });
+
+    await expect(run("copy")).resolves.toBe(1);
+
+    expect(state.lines).toContain(`Missing: published/${MAP_FILE}`);
   });
 
   it("finds the file of a dataset that a query spells in capitals", async () => {
