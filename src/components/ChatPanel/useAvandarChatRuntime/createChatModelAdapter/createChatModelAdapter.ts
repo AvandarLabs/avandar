@@ -17,6 +17,7 @@ import {
   type PendingHostedConsentEntry,
 } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
+import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -305,14 +306,6 @@ function _startTurnTracker(
   return tracker;
 }
 
-/** The chat's copy, with the assistant's sentences in its language. */
-function _loadTurnCopy(turn: RunChatModelTurnParams): Promise<ChatRuntimeCopy> {
-  return loadConversationCopy({
-    appCopy: turn.options.copyRef.current,
-    messages: turn.messages,
-  });
-}
-
 async function _runChatModelTurn(
   params: RunChatModelTurnParams,
 ): Promise<ChatModelRunResult> {
@@ -325,7 +318,18 @@ async function _runChatModelTurn(
   }
   const tracker = _startTurnTracker({ turn: params, snapshot });
   try {
-    const copy = await _loadTurnCopy(params);
+    const copy = await runUntilAborted({
+      signal: params.abortSignal,
+      operation: () => {
+        return loadConversationCopy({
+          appCopy: params.options.copyRef.current,
+          messages: params.messages,
+        });
+      },
+    });
+    if (snapshot.isTurnAbandoned()) {
+      return tracker.wrap({ content: [] });
+    }
     const consent = await prepareAndConsentTurn({
       ...snapshot,
       ...params,

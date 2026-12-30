@@ -2,6 +2,8 @@
 /** What a turn says, and tells the model, about the language of the chat. */
 import { Model } from "@avandar/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { i18n, loadLocaleI18n } from "@/i18n/i18n";
 import { OfflineModeStore } from "@/stores/OfflineModeStore/OfflineModeStore";
 import {
   askSimple,
@@ -11,6 +13,7 @@ import {
 } from "./createChatModelAdapter.fixtures";
 import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
 import type { ChatModelAdapter } from "@assistant-ui/react";
+import type { I18n } from "@lingui/core";
 
 const {
   apiPostMock,
@@ -28,6 +31,13 @@ const {
 
 vi.mock("@/clients/APIClient", () => {
   return { APIClient: { post: apiPostMock } };
+});
+
+vi.mock("@/i18n/i18n", async (importOriginal) => {
+  const original = await importOriginal<{
+    loadLocaleI18n: typeof loadLocaleI18n;
+  }>();
+  return { ...original, loadLocaleI18n: vi.fn(original.loadLocaleI18n) };
 });
 
 vi.mock("@/lib/analytics/AnalyticsClient", () => {
@@ -165,5 +175,57 @@ describe("createChatModelAdapter language", () => {
     );
     expect(spanish).toContain("in Spanish.");
     expect(english).toBeUndefined();
+  });
+
+  it("stops immediately when aborted while the conversation catalog is downloading", async () => {
+    vi.mocked(loadLocaleI18n).mockImplementationOnce(() => {
+      return new Promise(() => {
+        return undefined;
+      });
+    });
+    const controller = new AbortController();
+    const adapter = createTestAdapter("data-explorer");
+
+    const runPromise = adapter.run(
+      createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
+        messages: [
+          {
+            role: "user",
+            content: [{ type: "text", text: "cuantos casos hay por semana?" }],
+            metadata: {},
+          },
+        ],
+        abortSignal: controller.signal,
+      }),
+    );
+    controller.abort();
+
+    await expect(runPromise).resolves.toEqual({ content: [] });
+    expect(apiPostMock).not.toHaveBeenCalled();
+  });
+
+  it("drops the turn without posting when the chat generation advances during catalog load", async () => {
+    const deferred = Promise.withResolvers<I18n>();
+    vi.mocked(loadLocaleI18n).mockReturnValueOnce(deferred.promise);
+    const chatGenerationRef = { current: 1 };
+    const adapter = createTestAdapter("data-explorer", { chatGenerationRef });
+
+    const runPromise = adapter.run(
+      createPartialDoubleForTest<Parameters<ChatModelAdapter["run"]>[0]>({
+        messages: [
+          {
+            role: "user",
+            content: [{ type: "text", text: "cuantos casos hay por semana?" }],
+            metadata: {},
+          },
+        ],
+        abortSignal: new AbortController().signal,
+      }),
+    );
+    chatGenerationRef.current = 2;
+    deferred.resolve(i18n);
+
+    await expect(runPromise).resolves.toEqual({ content: [] });
+    expect(apiPostMock).not.toHaveBeenCalled();
   });
 });

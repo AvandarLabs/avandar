@@ -16,6 +16,13 @@ vi.mock("@/lib/analytics/AnalyticsClient", () => {
   return { AnalyticsClient: { logEvent: vi.fn() } };
 });
 
+vi.mock("@/i18n/i18n", async (importOriginal) => {
+  const original = await importOriginal<{
+    loadLocaleI18n: typeof loadLocaleI18n;
+  }>();
+  return { ...original, loadLocaleI18n: vi.fn(original.loadLocaleI18n) };
+});
+
 vi.mock(
   "@/components/ChatPanel/useAvandarChatRuntime/waitForAppliedSqlOutcome/waitForAppliedSqlOutcome",
   () => {
@@ -230,5 +237,48 @@ describe("applyChatModelTurnResponse language", () => {
 
     expect(reply).toBe(expected);
     expect(reply).not.toBe("I could not add a map to your dashboard.");
+  });
+
+  it("stops immediately when aborted while loading the reply's catalog", async () => {
+    vi.mocked(loadLocaleI18n).mockImplementationOnce(() => {
+      return new Promise(() => {
+        return undefined;
+      });
+    });
+    const controller = new AbortController();
+    const dispatches = _createDispatchDoubles();
+
+    const promise = applyChatModelTurnResponse(
+      createPartialDoubleForTest<
+        Parameters<typeof applyChatModelTurnResponse>[0]
+      >({
+        response: Model.make("ChatResponse", {
+          assistantText: "",
+          generatedSql: { prompt: "", sql: "SELECT 1" },
+        }),
+        apiMessages: [
+          Model.make("ChatClientMessage", {
+            role: "user",
+            content: "cuantas solicitudes hubo?",
+          }),
+        ],
+        currentPageContext: Model.make("ChatPageContext", {
+          app: "data-explorer",
+        }),
+        workspaceId: "workspace-1",
+        signal: controller.signal,
+        isGenerationStale: () => {
+          return false;
+        },
+        copyRef: { current: makeChatReplyCopyFromI18n(i18n) },
+        parseSqlRef: { current: vi.fn() },
+        dashboardEditorStateRef: { current: {} },
+        ...dispatches,
+      }),
+    );
+    controller.abort();
+
+    await expect(promise).resolves.toEqual({ content: [] });
+    expect(dispatches.dataExplorerDispatch.setRawSql).not.toHaveBeenCalled();
   });
 });

@@ -65,20 +65,6 @@ type ApplyChatModelTurnResponseOptions = {
   chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
 };
 
-type ReviewSqlOptions = Readonly<
-  Pick<
-    ApplyChatModelTurnResponseOptions,
-    | "apiMessages"
-    | "questionLabel"
-    | "currentUser"
-    | "workspaceId"
-    | "signal"
-    | "isGenerationStale"
-    | "parseSqlRef"
-    | "dataExplorerDispatch"
-  > & { sql: string }
->;
-
 function _isAbandoned(
   options: Readonly<{ signal?: AbortSignal; isGenerationStale: () => boolean }>,
 ): boolean {
@@ -86,7 +72,7 @@ function _isAbandoned(
 }
 
 async function _reviewAndApplySql(
-  options: Readonly<ReviewSqlOptions>,
+  options: Readonly<ApplyChatModelTurnResponseOptions & { sql: string }>,
 ): Promise<boolean> {
   const isApproved = await approveGeneratedSqlAssumptions(options);
   if (!isApproved || _isAbandoned(options)) {
@@ -120,12 +106,7 @@ async function _reviewAndApplySql(
  * so on any other page there is no run to wait for.
  */
 async function _getAppliedSqlOutcome(
-  options: Readonly<
-    Pick<
-      ApplyChatModelTurnResponseOptions,
-      "currentPageContext" | "workspaceId" | "signal"
-    >
-  > & { sql: string },
+  options: Readonly<ApplyChatModelTurnResponseOptions & { sql: string }>,
 ): Promise<AppliedSqlOutcome> {
   return options.currentPageContext.app === "data-explorer"
     ? await waitForAppliedSqlOutcome({
@@ -379,11 +360,19 @@ export async function applyChatModelTurnResponse(
     return { content: [] };
   }
   try {
-    const { copy, response } = await loadLocalizedReply({
-      response: rawOptions.response,
-      messages: rawOptions.apiMessages,
-      appCopy: rawOptions.copyRef.current,
+    const { copy, response } = await runUntilAborted({
+      signal: rawOptions.signal,
+      operation: () => {
+        return loadLocalizedReply({
+          response: rawOptions.response,
+          messages: rawOptions.apiMessages,
+          appCopy: rawOptions.copyRef.current,
+        });
+      },
     });
+    if (_isAbandoned(rawOptions)) {
+      return { content: [] };
+    }
     return await _applyTurnResponseBody({
       ...rawOptions,
       response,
