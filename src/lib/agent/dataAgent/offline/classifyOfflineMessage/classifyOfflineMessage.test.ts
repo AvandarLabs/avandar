@@ -39,7 +39,7 @@ describe("dashboard layout intent", () => {
     ["Pin the sales chart to the dashboard", true],
     ["Pin the sales chart to the dashboard above the table", true],
     ["Pin the quarterly regional sales chart to the dashboard", true],
-    ["Pin the big quarterly regional sales chart to the dashboard", false],
+    ["Pin the big quarterly regional sales chart to the dashboard", true],
     ["How many users pin this dashboard?", false],
     ["How many users pin the sales chart to the dashboard?", false],
     ["How many users pin this dashboard? Pin this chart at the top.", true],
@@ -50,6 +50,17 @@ describe("dashboard layout intent", () => {
     ["Pin the sales chart to my dashboard", true],
     ["Pin the sales chart to our dashboard", true],
     ["How many users pin the sales chart to my dashboard?", false],
+    ["Pin this to the Budget dashboard", true],
+    ["Pin this to the Budget dashboard above the table", true],
+    ["Pin that to the Budget dashboard above the table", true],
+    ["Pin that to our main sales dashboard", true],
+    ["Pin the sales chart to the Budget dashboard", true],
+    ["Pin this onto Budget dashboard", true],
+    ["Pin this to the Q4 regional Budget review dashboard", true],
+    ["How many users pin this to the Budget dashboard?", false],
+    ["How many customers entered an invalid PIN this week on the support dashboard?", false],
+    ["Pin this dashboard", false],
+    ["How many users pin this dashboard? Pin this to the Budget dashboard.", true],
   ])("classifies %s", (message, expected) => {
     expect(isDashboardEditRequest(message)).toBe(expected);
   });

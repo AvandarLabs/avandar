@@ -139,8 +139,10 @@ describe("offline dashboard requests", () => {
     }
   });
 
-  it("asks which table as the first action when two tables fit a pin", async () => {
-    const message = "Pin the sales chart to the dashboard above the table";
+  it.each([
+    "Pin the sales chart to the dashboard above the table",
+    "Pin this to the Budget dashboard above the table",
+  ])("asks which table first when two tables fit: %s", async (message) => {
     const { llm, requests } = createLlm([
       JSON.stringify({
         action: "reply",
