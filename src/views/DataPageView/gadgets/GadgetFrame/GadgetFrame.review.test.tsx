@@ -155,10 +155,19 @@ it("edits a plain sample title without loading data or offering settings", () =>
 
 it("contains a settings failure while keeping the drawing available", async () => {
   mock.settingsThrows = true;
-  render(<GadgetFrame block={block} data={data} mode="edit" scope={EMPTY_FILTER_SCOPE} />);
+  render(
+    <GadgetFrame
+      block={block}
+      data={data}
+      mode="edit"
+      scope={EMPTY_FILTER_SCOPE}
+    />,
+  );
   expect(screen.getByRole("button", { name: "Pressed 0 times" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Edit block" }));
-  await waitFor(() => expect(screen.getByText("This couldn't load.")).toBeVisible());
+  await waitFor(() => {
+    return expect(screen.getByText("This couldn't load.")).toBeVisible();
+  });
   expect(screen.getByRole("button", { name: "Pressed 0 times" })).toBeVisible();
   mock.settingsThrows = false;
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));

@@ -1,11 +1,3 @@
-// Register the shared boundary mocks before loading their consumers.
-import {
-  startPendingQuery,
-  drawGadgetSetup,
-  gadgetSetupMock,
-  initialChartSettings,
-} from "./GadgetSetupCard.fixtures";
-
 import { AsyncDuckDBConnection, VoidLogger } from "@duckdb/duckdb-wasm";
 import { tableFromArrays, tableToIPC } from "apache-arrow";
 import { expect, it, vi } from "vitest";
@@ -13,10 +5,19 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { runDuckDbRawQuery } from "@/clients/DuckDbClient/duckDbRawQuery/duckDbRawQuery";
 import { DuckDbStatementErrors } from "@/clients/DuckDbClient/duckDbRawQuery/DuckDbStatementErrors";
 import { act, fireEvent, screen, waitFor } from "@/test-utils";
-import { Logger } from "@/utils/Logger";
-import { ChartGadgetSettings } from "../ChartGadget/ChartGadgetSettings";
+import {
+  startPendingQuery,
+  drawGadgetSetup,
+  gadgetSetupMock,
+  initialChartSettings,
+} from "./GadgetSetupCard.fixtures";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { AsyncDuckDB } from "@duckdb/duckdb-wasm";
+
+// The shared fixture registers mocks before these subjects are loaded.
+const { Logger } = await import("@/utils/Logger");
+const { ChartGadgetSettings } =
+  await import("../ChartGadget/ChartGadgetSettings");
 
 it("shows the engine error under author-written SQL and writes only a successful run", async () => {
   const onChange = vi.fn();

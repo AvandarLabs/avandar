@@ -14,7 +14,9 @@ const Descriptor = defineGadgetDescriptor<{
   isReady: (settings) => {
     return settings.datasetId !== "";
   },
-  getLoadRequest: () => ({ type: "unsupported" }),
+  getLoadRequest: () => {
+    return { type: "unsupported" };
+  },
   getSources: ({ datasetId }) => {
     return { datasetIds: [datasetId], caseTypeIds: [], mapIds: [] };
   },

@@ -1,20 +1,21 @@
-// Register the shared boundary mocks before loading their consumers.
-import {
-  drawGadgetSetup,
-  gadgetSetupMock,
-  initialChartSettings,
-} from "./GadgetSetupCard.fixtures";
-
 import { AsyncDuckDBConnection, VoidLogger } from "@duckdb/duckdb-wasm";
 import { tableFromArrays, tableToIPC } from "apache-arrow";
 import { expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { runDuckDbRawQuery } from "@/clients/DuckDbClient/duckDbRawQuery/duckDbRawQuery";
 import { fireEvent, screen } from "@/test-utils";
-import { Logger } from "@/utils/Logger";
-import { ChartGadgetSettings } from "../ChartGadget/ChartGadgetSettings";
+import {
+  drawGadgetSetup,
+  gadgetSetupMock,
+  initialChartSettings,
+} from "./GadgetSetupCard.fixtures";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { AsyncDuckDB } from "@duckdb/duckdb-wasm";
+
+// The shared fixture registers mocks before these subjects are loaded.
+const { Logger } = await import("@/utils/Logger");
+const { ChartGadgetSettings } =
+  await import("../ChartGadget/ChartGadgetSettings");
 
 it.each(["transport", "Arrow decode"] as const)(
   "keeps %s failures from the actual query boundary out of the SQL field",

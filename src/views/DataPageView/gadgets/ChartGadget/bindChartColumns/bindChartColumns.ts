@@ -18,6 +18,39 @@ type BindChartColumnsOptions = {
   refitInvalidColumnNames?: boolean;
 };
 
+type BoundChartColumns = {
+  columns: readonly QueryResult.ColumnWithId[];
+  vizConfig: AvaVizConfig.T;
+  registry: QueryResultColumnBindings.Registry;
+};
+
+function _replaceColumnId({
+  config,
+  target,
+  replacement,
+}: {
+  config: AvaVizConfig.T;
+  target: string;
+  replacement: QueryResult.ColumnWithId["id"] | undefined;
+}): AvaVizConfig.T {
+  if (config.vizType === "plugin") {
+    return {
+      ...config,
+      columnSettings: {
+        ...config.columnSettings,
+        [target.slice("columnSettings.".length)]: replacement,
+      },
+    };
+  }
+  // Slot paths come from the config's runtime descriptors, so TypeScript
+  // cannot verify them against the union's nested property paths.
+  return setValue(
+    config as never,
+    target as never,
+    replacement as never,
+  ) as AvaVizConfig.T;
+}
+
 function _refitInvalidColumnIds({
   config,
   previous,
@@ -27,43 +60,84 @@ function _refitInvalidColumnIds({
   previous: QueryResultColumnBindings.Registry | undefined;
   columns: readonly QueryResult.ColumnWithId[];
 }>): AvaVizConfig.T {
-  return makeColumnSlotsFromAvaVizConfig(config).reduce((next, slot) => {
-    if (
-      !slot.key ||
-      columns.some((column) => {
-        return column.id === slot.key;
-      })
-    ) {
-      return next;
-    }
-    const prior =
-      previous?.columns.filter((column) => {
-        return column.id === slot.key;
-      }) ?? [];
-    const matches =
-      prior.length === 1
-        ? columns.filter((column) => {
-            return column.name === prior[0]!.name;
-          })
-        : [];
-    const replacement = matches.length === 1 ? matches[0]!.id : undefined;
-    if (next.vizType === "plugin") {
-      return {
-        ...next,
-        columnSettings: {
-          ...next.columnSettings,
-          [slot.target.slice("columnSettings.".length)]: replacement,
-        },
-      };
-    }
-    // Slot paths come from the config's runtime descriptors, so TypeScript
-    // cannot verify them against the union's nested property paths.
-    return setValue(
-      next as never,
-      slot.target as never,
-      replacement as never,
-    ) as AvaVizConfig.T;
-  }, config);
+  return makeColumnSlotsFromAvaVizConfig(config).reduce(
+    (updatedConfig, slot) => {
+      if (
+        !slot.key ||
+        columns.some((column) => {
+          return column.id === slot.key;
+        })
+      ) {
+        return updatedConfig;
+      }
+      const prior =
+        previous?.columns.filter((column) => {
+          return column.id === slot.key;
+        }) ?? [];
+      const matches =
+        prior.length === 1
+          ? columns.filter((column) => {
+              return column.name === prior[0]!.name;
+            })
+          : [];
+      const replacement = matches.length === 1 ? matches[0]!.id : undefined;
+      return _replaceColumnId({
+        config: updatedConfig,
+        target: slot.target,
+        replacement,
+      });
+    },
+    config,
+  );
+}
+
+function _reconcileChartColumns({
+  blockId,
+  sql,
+  currentColumns,
+  previous,
+}: {
+  blockId: string;
+  sql: string;
+  currentColumns: readonly QueryResult.Column[];
+  previous: QueryResultColumnBindings.Registry | undefined;
+}) {
+  return reconcileQueryResultColumnBindings({
+    scopeKey: blockId,
+    sqlKey: sql,
+    columns: currentColumns,
+    projections: makeProjectionDescriptorsFromSql({
+      sql,
+      columns: currentColumns,
+    }),
+    previous,
+  });
+}
+
+function _hydrateBoundConfig({
+  settings,
+  binding,
+  previous,
+  refitInvalidColumnNames,
+}: {
+  settings: ChartGadgetSettings;
+  binding: ReturnType<typeof reconcileQueryResultColumnBindings>;
+  previous: QueryResultColumnBindings.Registry | undefined;
+  refitInvalidColumnNames: boolean;
+}): AvaVizConfig.T {
+  const config =
+    settings.columns.keyedBy === "columnId"
+      ? settings.columns.vizConfig
+      : AvaVizConfigs.makeFromUiVizConfig({
+          config: settings.columns.vizConfig,
+          columns: binding.columns,
+        }).config;
+  return AvaVizConfigs.hydrateFromQueryResult(
+    refitInvalidColumnNames
+      ? _refitInvalidColumnIds({ config, previous, columns: binding.columns })
+      : config,
+    binding.columns,
+  );
 }
 
 /**
@@ -77,11 +151,7 @@ export function bindChartColumns({
   columns,
   columnsAreCurrent = true,
   refitInvalidColumnNames = false,
-}: Readonly<BindChartColumnsOptions>): {
-  columns: readonly QueryResult.ColumnWithId[];
-  vizConfig: AvaVizConfig.T;
-  registry: QueryResultColumnBindings.Registry;
-} {
+}: Readonly<BindChartColumnsOptions>): BoundChartColumns {
   const { sql } = settings.query;
   const saved =
     settings.columns.keyedBy === "columnId" ? settings.columns : undefined;
@@ -101,36 +171,20 @@ export function bindChartColumns({
       vizConfig: saved.vizConfig,
     };
   }
-  const currentColumns = columnsAreCurrent ? columns : (previous?.columns ?? []);
-  const binding = reconcileQueryResultColumnBindings({
-    scopeKey: blockId,
-    sqlKey: sql,
-    columns: currentColumns,
-    projections: makeProjectionDescriptorsFromSql({
-      sql,
-      columns: currentColumns,
-    }),
+  const binding = _reconcileChartColumns({
+    blockId,
+    sql,
+    currentColumns: columnsAreCurrent ? columns : (previous?.columns ?? []),
     previous,
   });
-  const config =
-    settings.columns.keyedBy === "columnId"
-      ? settings.columns.vizConfig
-      : AvaVizConfigs.makeFromUiVizConfig({
-          config: settings.columns.vizConfig,
-          columns: binding.columns,
-        }).config;
   return {
     columns: binding.columns,
     registry: binding.registry,
-    vizConfig: AvaVizConfigs.hydrateFromQueryResult(
-      refitInvalidColumnNames
-        ? _refitInvalidColumnIds({
-            config,
-            previous,
-            columns: binding.columns,
-          })
-        : config,
-      binding.columns,
-    ),
+    vizConfig: _hydrateBoundConfig({
+      settings,
+      binding,
+      previous,
+      refitInvalidColumnNames,
+    }),
   };
 }

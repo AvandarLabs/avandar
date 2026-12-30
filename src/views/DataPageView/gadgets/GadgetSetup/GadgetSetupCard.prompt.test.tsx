@@ -1,17 +1,19 @@
-// Register the shared boundary mocks before loading their consumers.
+import { expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor } from "@/test-utils";
 import {
   drawGadgetSetup,
   gadgetSetupMock,
   initialChartSettings,
 } from "./GadgetSetupCard.fixtures";
-
-import { expect, it, vi } from "vitest";
-import { act, fireEvent, screen, waitFor } from "@/test-utils";
-import { useNLPQuery } from "@/views/DataExplorerApp/QueryForm/useNLPQuery";
-import { ChartGadgetSettings } from "../ChartGadget/ChartGadgetSettings";
-import { GadgetSetupCard } from "./GadgetSetupCard";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactElement } from "react";
+
+// The shared fixture registers mocks before these subjects are loaded.
+const { useNLPQuery } =
+  await import("@/views/DataExplorerApp/QueryForm/useNLPQuery");
+const { ChartGadgetSettings } =
+  await import("../ChartGadget/ChartGadgetSettings");
+const { GadgetSetupCard } = await import("./GadgetSetupCard");
 
 it("keeps the failed question and reports inline, then replaces the plain choices on success", async () => {
   const onChange = vi.fn();

@@ -1,4 +1,5 @@
-// Register the shared boundary mocks before loading their consumers.
+import { expect, it, vi } from "vitest";
+import { act, fireEvent, screen, waitFor } from "@/test-utils";
 import {
   startPendingQuery,
   drawGadgetSetup,
@@ -6,10 +7,10 @@ import {
   initialChartSettings,
 } from "./GadgetSetupCard.fixtures";
 
-import { expect, it, vi } from "vitest";
-import { act, fireEvent, screen, waitFor } from "@/test-utils";
-import { ChartGadgetSettings } from "../ChartGadget/ChartGadgetSettings";
-import { ControlledChart } from "./ControlledChart.testUtils";
+// The shared fixture registers mocks before these subjects are loaded.
+const { ChartGadgetSettings } =
+  await import("../ChartGadget/ChartGadgetSettings");
+const { ControlledChart } = await import("./ControlledChart.testUtils");
 
 it.each(["Advanced", "Ask in your own words"] as const)(
   "keeps concurrent drawing changes when %s completes",

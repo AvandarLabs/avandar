@@ -8,8 +8,8 @@ import { SqlEditor } from "@/components/sql/SqlEditor/SqlEditor";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
 import { Logger } from "@/utils/Logger";
 import { SqlFieldError } from "./SqlFieldError";
-import type { Workspace } from "$/models/Workspace/Workspace";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ReactNode } from "react";
 
 type SqlFieldProps = Readonly<{

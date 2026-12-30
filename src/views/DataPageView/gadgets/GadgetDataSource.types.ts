@@ -1,5 +1,6 @@
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
+import type { OpenedGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor";
 import type {
   GadgetSources,
   SourceFields,
@@ -27,13 +28,19 @@ export type GadgetLoad =
   | { status: "paused"; result?: GadgetResult; reason: "limit" | "unavailable" }
   | { status: "unavailable"; reason: "deleted" | "restricted" | "failed" };
 
+/** Validated data inputs shared by the gadget query cache and its loader. */
+export type GadgetDataRequest = Pick<
+  OpenedGadgetDescriptor,
+  "kind" | "isReady" | "sources" | "loadRequest"
+>;
+
 /**
  * Supplies gadget data and fields, for example from a live or published page.
  */
 export type GadgetDataSource = {
   key: string;
   load: (
-    block: Pick<DataPageDocument.GadgetBlock, "kind" | "settings">,
+    request: Readonly<GadgetDataRequest>,
     filters: readonly AppliedFilter[],
   ) => Promise<GadgetLoad>;
   getFields: (sources: GadgetSources) => Promise<SourceFields>;

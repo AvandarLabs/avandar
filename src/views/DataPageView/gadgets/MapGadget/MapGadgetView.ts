@@ -1,9 +1,9 @@
-import { MapSetupCard } from "./MapSetupCard";
 import { msg } from "@lingui/core/macro";
 import { IconMap } from "@tabler/icons-react";
 import { lazy } from "react";
 import { defineGadgetView } from "../defineGadgetView/defineGadgetView";
 import { MapGadgetWidget } from "./MapGadgetWidget";
+import { MapSetupCard } from "./MapSetupCard";
 import type { MapGadgetSettings } from "$/models/DataPage/gadgets/MapGadgetDescriptor/MapGadgetDescriptor";
 
 const Settings = lazy(async () => {

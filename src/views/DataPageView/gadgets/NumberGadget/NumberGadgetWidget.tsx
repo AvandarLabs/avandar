@@ -50,22 +50,14 @@ export function NumberGadgetWidget({
   const formatted = _formatValue(value);
   const unit = settings.unit ?? "";
   const before = settings.unitPosition === "before";
-  const separator = before && unit === "$" ? "" : " ";
+  const unitLabel = unit && <span className={css.unit}>{unit}</span>;
   return (
     <Text component="div" className={css.value}>
-      {unit && before ? (
-        <>
-          <span className={css.unit}>{unit}</span>
-          {separator}
-        </>
-      ) : null}
+      {before && unitLabel}
+      {before && unit && unit !== "$" ? " " : null}
       {formatted}
-      {unit && !before ? (
-        <>
-          {" "}
-          <span className={css.unit}>{unit}</span>
-        </>
-      ) : null}
+      {!before && unit ? " " : null}
+      {!before && unitLabel}
     </Text>
   );
 }

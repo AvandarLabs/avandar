@@ -21,7 +21,11 @@ export type DataFrameToolbarProps = Pick<
   saveSettings: (settings: Json) => void;
 };
 
-function SettingsContent({ drawing, settings, onChange }: {
+function SettingsContent({
+  drawing,
+  settings,
+  onChange,
+}: {
   drawing: Extract<AnyGadgetView["drawing"], { type: "data" }>;
   settings: Json;
   onChange: (settings: Json) => void;
@@ -31,16 +35,8 @@ function SettingsContent({ drawing, settings, onChange }: {
 
 /** Provides the editable settings popover for a ready data gadget. */
 export function DataFrameToolbar(props: DataFrameToolbarProps): ReactNode {
-  const {
-    block,
-    onChange,
-    mode,
-    drawing,
-    state,
-    settingsOpen,
-    setSettingsOpen,
-    saveSettings,
-  } = props;
+  const { block, onChange, mode, drawing, state } = props;
+  const { settingsOpen, setSettingsOpen, saveSettings } = props;
   if (
     mode !== "edit" ||
     !drawing ||
@@ -58,8 +54,7 @@ export function DataFrameToolbar(props: DataFrameToolbarProps): ReactNode {
       <GadgetSettingsContext.Provider
         value={{
           blockId: block.id,
-          isPlaceholderData:
-            state.kind === "ready" && state.isPlaceholderData,
+          isPlaceholderData: state.kind === "ready" && state.isPlaceholderData,
           result:
             state.kind === "ready" && state.result.type === "rows"
               ? state.result.rows
@@ -67,9 +62,17 @@ export function DataFrameToolbar(props: DataFrameToolbarProps): ReactNode {
           showTitleControl: <GadgetTitleSwitch {...{ block, onChange }} />,
         }}
       >
-        <ResettableGadgetBoundary kind={block.kind} mode={mode} retry={() => {}}>
+        <ResettableGadgetBoundary
+          kind={block.kind}
+          mode={mode}
+          retry={() => {}}
+        >
           <Suspense fallback={null}>
-            <SettingsContent drawing={drawing} settings={block.settings} onChange={saveSettings} />
+            <SettingsContent
+              drawing={drawing}
+              settings={block.settings}
+              onChange={saveSettings}
+            />
           </Suspense>
         </ResettableGadgetBoundary>
       </GadgetSettingsContext.Provider>

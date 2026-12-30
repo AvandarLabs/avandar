@@ -1,18 +1,19 @@
-// Register the shared boundary mocks before loading their consumers.
-import {
-  drawGadgetSetup,
-  initialChartSettings,
-} from "./GadgetSetupCard.fixtures";
-
 import { expect, it, vi } from "vitest";
 import { fireEvent, screen, within } from "@/test-utils";
 import {
   getMantineSelectDropdown,
   pickMantineSelectOption,
 } from "@/test-utils/pickMantineSelectOption";
-import { ChartGadgetSettings } from "../ChartGadget/ChartGadgetSettings";
-import { ControlledChart } from "./ControlledChart.testUtils";
-import { GadgetSetupCard } from "./GadgetSetupCard";
+import {
+  drawGadgetSetup,
+  initialChartSettings,
+} from "./GadgetSetupCard.fixtures";
+
+// The shared fixture registers mocks before these subjects are loaded.
+const { ChartGadgetSettings } =
+  await import("../ChartGadget/ChartGadgetSettings");
+const { ControlledChart } = await import("./ControlledChart.testUtils");
+const { GadgetSetupCard } = await import("./GadgetSetupCard");
 
 it("makes a chart from two choices, without typing", () => {
   const onChange = vi.fn();

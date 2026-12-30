@@ -1,7 +1,7 @@
 import { msg } from "@lingui/core/macro";
-import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import { useLingui } from "@lingui/react/macro";
 import { Button, Popover } from "@mantine/core";
+import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import css from "./GadgetToolbar.module.css";
 import type { KeyboardEvent, ReactNode } from "react";
 

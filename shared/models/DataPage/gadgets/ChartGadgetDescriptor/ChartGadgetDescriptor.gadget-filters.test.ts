@@ -12,7 +12,10 @@ describe("ChartGadgetDescriptor", () => {
   it("clears a registry stamped for different SQL when publishing", () => {
     const oldSql = "SELECT obsolete_county FROM old_table";
     const settings = {
-      query: { sql: "SELECT district FROM current_table", question: "made-up name" },
+      query: {
+        sql: "SELECT district FROM current_table",
+        question: "made-up name",
+      },
       columns: {
         keyedBy: "columnId" as const,
         vizConfig: { vizType: "table" },
@@ -20,12 +23,19 @@ describe("ChartGadgetDescriptor", () => {
           version: 1,
           scopeKey: "chart",
           sqlKey: oldSql,
-          columns: [{ id: "one", name: "obsolete_county", dataType: "varchar" }],
+          columns: [
+            { id: "one", name: "obsolete_county", dataType: "varchar" },
+          ],
         },
       },
     };
-    const published = GadgetDescriptors.openBlock({ kind: "chart", settings })?.toPublished();
-    expect(published).toMatchObject({ columns: { registry: { sqlKey: "", columns: [] } } });
+    const published = GadgetDescriptors.openBlock({
+      kind: "chart",
+      settings,
+    })?.toPublished();
+    expect(published).toMatchObject({
+      columns: { registry: { sqlKey: "", columns: [] } },
+    });
     const serialized = JSON.stringify(published);
     expect(serialized).not.toContain(oldSql);
     expect(serialized).not.toContain("obsolete_county");
@@ -39,12 +49,16 @@ describe("ChartGadgetDescriptor", () => {
         keyedBy: "columnId" as const,
         vizConfig: { vizType: "table" },
         registry: {
-          version: 1, scopeKey: "chart", sqlKey: "SELECT one",
+          version: 1,
+          scopeKey: "chart",
+          sqlKey: "SELECT one",
           columns: [{ id: "one", name: "one", dataType: "varchar" }],
         },
       },
     };
-    expect(GadgetDescriptors.openBlock({ kind: "chart", settings })?.toPublished()).toEqual(settings);
+    expect(
+      GadgetDescriptors.openBlock({ kind: "chart", settings })?.toPublished(),
+    ).toEqual(settings);
   });
 
   it.each(ConceptAttribute.BUCKET_GRAINS)(

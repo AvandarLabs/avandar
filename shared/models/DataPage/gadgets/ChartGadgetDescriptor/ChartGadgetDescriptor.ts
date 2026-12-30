@@ -116,7 +116,9 @@ export const ChartGadgetDescriptor =
     isReady: ({ query }) => {
       return query.sql.trim() !== "";
     },
-    getLoadRequest: ({ query }) => ({ type: "rows", sql: query.sql }),
+    getLoadRequest: ({ query }) => {
+      return { type: "rows", sql: query.sql };
+    },
     getSources: ({ query }) => {
       return { ...GadgetSql.getSources(query.sql), mapIds: [] };
     },
@@ -159,6 +161,10 @@ export const ChartGadgetDescriptor =
               registry: { ...columns.registry, sqlKey: "", columns: [] },
             }
           : columns;
-      return { ...settings, columns: publishedColumns, query: { sql: query.sql } };
+      return {
+        ...settings,
+        columns: publishedColumns,
+        query: { sql: query.sql },
+      };
     },
   });

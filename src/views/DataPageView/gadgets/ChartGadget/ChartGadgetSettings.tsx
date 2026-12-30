@@ -13,8 +13,8 @@ import { ChartDrawingSettings } from "./ChartDrawingSettings";
 import { ChartExtraSettings } from "./ChartExtraSettings";
 import type { ChartGadgetSettings as Settings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type { AvaVizConfig } from "$/models/vizs/AvaVizConfig/AvaVizConfig";
 import type { ReactNode } from "react";
 
 type ChartGadgetSettingsProps = Readonly<{
@@ -73,14 +73,45 @@ function _suggestFirstQuestion(dataset: Dataset.WithColumns): DataQuestion.T {
   return question ?? { datasetId: dataset.id, show: { type: "every_row" } };
 }
 
-/** Edits a chart's question, drawing, and advanced settings. */
-export function ChartGadgetSettings({
+function _applyEditedQuery({
+  blockId,
+  settings,
+  columns,
+}: {
+  blockId: string;
+  settings: Settings;
+  columns?: readonly QueryResult.Column[];
+}): Settings {
+  const boundQuery = columns
+    ? bindChartColumns({
+        blockId,
+        settings,
+        columns,
+        refitInvalidColumnNames: true,
+      })
+    : undefined;
+  return withChartGroupLimit(
+    boundQuery
+      ? {
+          ...settings,
+          columns: {
+            keyedBy: "columnId",
+            vizConfig: boundQuery.vizConfig,
+            registry: {
+              ...boundQuery.registry,
+              columns: [...boundQuery.registry.columns],
+            },
+          },
+        }
+      : settings,
+  );
+}
+
+function useChartQuerySettings({
+  blockId,
   settings,
   onChange,
-}: ChartGadgetSettingsProps): ReactNode {
-  const { blockId, result, showTitleControl, bound, writeConfig } =
-    useBoundChartSettings({ settings, onChange });
-  const baseQueryKey = hashKey([blockId, settings.query]);
+}: ChartGadgetSettingsProps & { blockId: string }) {
   const [chooseData, setChooseData] = useState(false);
   const writeQuestion = (question: DataQuestion.T): void => {
     setChooseData(false);
@@ -91,33 +122,31 @@ export function ChartGadgetSettings({
     columns?: readonly QueryResult.Column[],
   ): void => {
     setChooseData(false);
-    const next = { ...settings, query };
-    const boundQuery = columns
-      ? bindChartColumns({
-          blockId: blockId ?? bound.registry.scopeKey,
-          settings: next,
-          columns,
-          refitInvalidColumnNames: true,
-        })
-      : undefined;
     onChange(
-      withChartGroupLimit(
-        boundQuery
-          ? {
-              ...next,
-              columns: {
-                keyedBy: "columnId",
-                vizConfig: boundQuery.vizConfig,
-                registry: {
-                  ...boundQuery.registry,
-                  columns: [...boundQuery.registry.columns],
-                },
-              },
-            }
-          : next,
-      ),
+      _applyEditedQuery({
+        blockId,
+        settings: { ...settings, query },
+        columns,
+      }),
     );
   };
+  return { chooseData, setChooseData, writeQuestion, writeQuery };
+}
+
+/** Edits a chart's question, drawing, and advanced settings. */
+export function ChartGadgetSettings({
+  settings,
+  onChange,
+}: ChartGadgetSettingsProps): ReactNode {
+  const { blockId, result, showTitleControl, bound, writeConfig } =
+    useBoundChartSettings({ settings, onChange });
+  const baseQueryKey = hashKey([blockId, settings.query]);
+  const { chooseData, setChooseData, writeQuestion, writeQuery } =
+    useChartQuerySettings({
+      blockId: blockId ?? bound.registry.scopeKey,
+      settings,
+      onChange,
+    });
   return (
     <Stack gap="sm">
       <GadgetSettingsData

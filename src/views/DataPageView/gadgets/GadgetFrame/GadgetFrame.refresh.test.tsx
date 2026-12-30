@@ -37,15 +37,7 @@ vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => {
               label: { id: "Number" },
               drawing: {
                 type: "data",
-                renderSetup: ({ onChange, onAdded }: {
-                  onChange: (value: { query: { sql: string } }) => void;
-                  onAdded: (value: string) => void;
-                }) => (
-                  <button onClick={() => {
-                    onChange({ query: { sql: "SELECT 1" } });
-                    onAdded("Number added");
-                  }}>Choose number</button>
-                ),
+                renderSetup: _renderNumberSetup,
                 renderWidget: () => {
                   return <div data-testid="drawing" />;
                 },
@@ -58,6 +50,25 @@ vi.mock("@/views/DataPageView/gadgets/GadgetViews/GadgetViews", () => {
     },
   };
 });
+function _renderNumberSetup({
+  onChange,
+  onAdded,
+}: {
+  onChange: (value: { query: { sql: string } }) => void;
+  onAdded: (value: string) => void;
+}): ReactNode {
+  return (
+    <button
+      onClick={() => {
+        onChange({ query: { sql: "SELECT 1" } });
+        onAdded("Number added");
+      }}
+    >
+      Choose number
+    </button>
+  );
+}
+
 function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

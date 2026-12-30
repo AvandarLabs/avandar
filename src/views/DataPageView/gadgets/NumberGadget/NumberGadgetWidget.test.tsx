@@ -5,7 +5,12 @@ import type { NumberGadgetSettings } from "$/models/DataPage/gadgets/NumberGadge
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 
 const mock = vi.hoisted(() => {
-  return { value: null as unknown, paused: false, isLoading: false, isPlaceholderData: false };
+  return {
+    value: null as unknown,
+    paused: false,
+    isLoading: false,
+    isPlaceholderData: false,
+  };
 });
 vi.mock(
   "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult",
@@ -75,9 +80,12 @@ it("keeps a retained value when loading is paused", () => {
   mock.paused = false;
 });
 
-it.each([false, true])("shows an absent current value during refetch when paused is %s", (paused) => {
-  mock.paused = paused;
-  mock.isLoading = true;
-  draw({ query: { sql: "select 1" }, valueColumn: "missing" });
-  expect(screen.getByText("No value")).toBeTruthy();
-});
+it.each([false, true])(
+  "shows an absent current value during refetch when paused is %s",
+  (paused) => {
+    mock.paused = paused;
+    mock.isLoading = true;
+    draw({ query: { sql: "select 1" }, valueColumn: "missing" });
+    expect(screen.getByText("No value")).toBeTruthy();
+  },
+);

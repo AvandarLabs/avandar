@@ -1,5 +1,4 @@
 import { where } from "@avandar/utils";
-import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { StructuredQuery } from "$/models/queries/StructuredQuery/StructuredQuery";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
@@ -63,38 +62,37 @@ async function _getUnavailableReason({
 async function _loadGadget({
   workspaceId,
   inWorkspace,
-  block,
+  request,
 }: {
   workspaceId: Workspace.Id;
   inWorkspace: WorkspaceFilter;
-  block: Parameters<GadgetDataSource["load"]>[0];
+  request: Parameters<GadgetDataSource["load"]>[0];
 }): Promise<GadgetLoad> {
   // Filters are currently ignored by the live source.
   try {
-    const descriptor = GadgetDescriptors.openBlock(block);
-    if (!descriptor || !descriptor.isReady) {
+    if (!request.isReady) {
       return { status: "unavailable", reason: "failed" };
     }
     const reason = await _getUnavailableReason({
       workspaceId,
       inWorkspace,
-      sources: descriptor.sources,
+      sources: request.sources,
     });
     if (reason) {
       return { status: "unavailable", reason };
     }
-    const request = descriptor.loadRequest;
-    if (request.type === "map") {
+    const loadRequest = request.loadRequest;
+    if (loadRequest.type === "map") {
       return { status: "ready", result: { type: "map" } };
     }
-    if (request.type !== "rows") {
+    if (loadRequest.type !== "rows") {
       return { status: "unavailable", reason: "failed" };
     }
     const { result } = await runStructuredQueryWithMetadata({
       auth: "workspace",
       workspaceId,
       query: StructuredQuery.makeEmpty(),
-      rawSql: request.sql,
+      rawSql: loadRequest.sql,
     });
     return result.data.length === 0
       ? { status: "empty" }
@@ -144,8 +142,8 @@ export function createLiveGadgetDataSource({
   const inWorkspace = where("workspace_id", "eq", workspaceId);
   return {
     key: `live:${workspaceId}`,
-    load: async (block) => {
-      return _loadGadget({ block, workspaceId, inWorkspace });
+    load: async (request) => {
+      return _loadGadget({ request, workspaceId, inWorkspace });
     },
     getFields: async (sources) => {
       return _getLiveFields({ sources, inWorkspace });

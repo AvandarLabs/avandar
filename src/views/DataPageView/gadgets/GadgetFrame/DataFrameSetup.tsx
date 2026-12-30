@@ -5,13 +5,23 @@ import type { GadgetFrameProps } from "./GadgetFrame.types";
 import type { ReactNode } from "react";
 
 /** Shows the setup card for a gadget without a configured source. */
-export function DataFrameSetup({ block, saveSettings, added }: {
+export function DataFrameSetup({
+  block,
+  saveSettings,
+  added,
+}: {
   block: GadgetFrameProps["block"];
   saveSettings: (settings: Json) => void;
   added: (message: string) => void;
 }): ReactNode {
   const drawing = GadgetViews.get(block.kind)?.drawing;
-  return drawing?.type === "data" && drawing.renderSetup
-    ? drawing.renderSetup({ settings: block.settings, onChange: saveSettings, onAdded: added })
-    : <Trans>Set up this block.</Trans>;
+  return drawing?.type === "data" && drawing.renderSetup ? (
+    drawing.renderSetup({
+      settings: block.settings,
+      onChange: saveSettings,
+      onAdded: added,
+    })
+  ) : (
+    <Trans>Set up this block.</Trans>
+  );
 }

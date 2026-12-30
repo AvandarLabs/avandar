@@ -89,7 +89,12 @@ function useDataFrame({
     filters: scope.applied,
     isReady: opened?.isReady ?? false,
   });
-  const state = getGadgetFrameState({ opened, load, isLoading, isPlaceholderData });
+  const state = getGadgetFrameState({
+    opened,
+    load,
+    isLoading,
+    isPlaceholderData,
+  });
   const drawing = view?.drawing.type === "data" ? view.drawing : undefined;
   const automatic = _getAutomaticTitle({
     block,
