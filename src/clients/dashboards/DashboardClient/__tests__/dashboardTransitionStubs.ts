@@ -49,6 +49,15 @@ vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", () => {
   };
 });
 
+vi.mock(
+  "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient",
+  () => {
+    return {
+      DatasetGeocodingBindingClient: { getAll: vi.fn().mockResolvedValue([]) },
+    };
+  },
+);
+
 vi.mock("@/clients/datasets/LocalDatasetClient/LocalDatasetClient", () => {
   return {
     LocalDatasetClient: {

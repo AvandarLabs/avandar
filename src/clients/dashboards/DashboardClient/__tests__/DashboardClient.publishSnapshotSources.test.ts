@@ -49,6 +49,7 @@ const {
   datasetColumnGetAllMock,
   datasetGetAllMock,
   downloadDatasetMock,
+  geocodingBindingGetAllMock,
   localDatasetGetByIdMock,
   runQueryMock,
   uploadDatasetMock,
@@ -58,6 +59,7 @@ const {
     datasetColumnGetAllMock: vi.fn(),
     datasetGetAllMock: vi.fn(),
     downloadDatasetMock: vi.fn(),
+    geocodingBindingGetAllMock: vi.fn(),
     localDatasetGetByIdMock: vi.fn(),
     runQueryMock: vi.fn(),
     uploadDatasetMock: vi.fn(),
@@ -115,6 +117,15 @@ vi.mock("@/clients/datasets/DatasetColumnClient", () => {
 vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", () => {
   return { DictionaryBindingClient: { getAll: bindingGetAllMock } };
 });
+
+vi.mock(
+  "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient",
+  () => {
+    return {
+      DatasetGeocodingBindingClient: { getAll: geocodingBindingGetAllMock },
+    };
+  },
+);
 
 vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: vi.fn() };
@@ -194,6 +205,7 @@ function _getUploadedOrigin(): SnapshotRowsOrigin | undefined {
 beforeEach(() => {
   vi.clearAllMocks();
   bindingGetAllMock.mockResolvedValue([]);
+  geocodingBindingGetAllMock.mockResolvedValue([]);
   runQueryMock.mockResolvedValue(BLOB_BY_ORIGIN["workspace-query"]);
   downloadDatasetMock.mockResolvedValue(
     BLOB_BY_ORIGIN["stored-dataset-parquet"],
@@ -311,5 +323,29 @@ describe("preparePublishSnapshot", () => {
         workspace_id: { eq: WORKSPACE_ID },
       },
     });
+  });
+
+  it("marks a located dataset even when its stored columns are unchanged", async () => {
+    geocodingBindingGetAllMock.mockResolvedValue([{ datasetId: DATASET_ID }]);
+
+    const datasetIds = await _prepareWithColumn(_makeColumn("population"));
+
+    expect([...datasetIds]).toEqual([DATASET_ID]);
+    expect(geocodingBindingGetAllMock).toHaveBeenCalledWith({
+      where: {
+        dataset_id: { in: [DATASET_ID] },
+        workspace_id: { eq: WORKSPACE_ID },
+      },
+    });
+  });
+
+  it("fails closed when location settings cannot be read", async () => {
+    geocodingBindingGetAllMock.mockRejectedValueOnce(
+      new Error("location settings unavailable"),
+    );
+
+    await expect(_prepareWithColumn(_makeColumn("population"))).rejects.toThrow(
+      "location settings unavailable",
+    );
   });
 });

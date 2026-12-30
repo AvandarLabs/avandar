@@ -8,6 +8,7 @@ import {
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
+import { getLocatedDatasetIds } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/getLocatedDatasetIds";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
@@ -37,7 +38,7 @@ import type { ILogger } from "@avandar/logger";
 type SnapshotDatasetOptions = {
   availableColumns: readonly string[];
   dataset: Dataset.T;
-  /** Whether the catalog renames, casts, or converts a stored column. */
+  /** Whether the catalog renames, casts, converts, or fills columns. */
   hasColumnReplacements: boolean;
   queriedColumns: readonly string[];
   slice: PublishSliceConfig.T;
@@ -130,10 +131,11 @@ async function _queryDatasetSnapshotBlob(
 /**
  * The parquet a dataset's snapshot is published from.
  *
- * A snapshot is loaded into DuckDB as it is stored, with no renames or casts,
- * so it must already have the column names and types the dashboard's queries
- * use. A stored upload Parquet keeps the original headers and types, so it is
- * copied only when the column catalog changes none of them.
+ * A snapshot is loaded into DuckDB as it is stored, with no renames, casts,
+ * conversions, or filled location columns, so it must already have the
+ * query-facing columns the dashboard reads. A stored upload Parquet keeps
+ * only the original columns, so it is copied only when nothing replaces or
+ * fills columns.
  */
 async function _getSnapshotDatasetBlob(
   options: Readonly<SnapshotDatasetOptions>,
@@ -151,8 +153,8 @@ async function _getSnapshotDatasetBlob(
       return _queryDatasetSnapshotBlob(options);
     })
     .with("csv_file", "xlsx_file", "pdf_file", () => {
-      // A whole-dataset slice with no renamed or cast column is copied from
-      // the parquet already stored for the upload; anything else is queried.
+      // A whole-dataset slice with no replaced, converted, or filled columns
+      // is copied from the stored upload parquet; anything else is queried.
       return canCopyStoredParquet
         ? DatasetParquetStorageClient.downloadDataset({
             workspaceId: options.workspaceId,
@@ -210,29 +212,6 @@ async function _getPublishDatasets(
 }
 
 /**
- * The datasets whose stored Parquet differs from what a workspace query
- * reads: a column the catalog renames or casts, by the same rule a workspace
- * query applies when it loads the dataset, or any column a dictionary
- * converts. Their slices are read through the workspace query.
- */
-function _getDatasetIdsWithColumnReplacements(
-  options: Readonly<{
-    columns: readonly DatasetColumn.T[];
-    convertedDatasetIds: readonly Dataset.Id[];
-  }>,
-): ReadonlySet<Dataset.Id> {
-  const { columns, convertedDatasetIds } = options;
-  return new Set([
-    ...columns
-      .filter((column) => {
-        return getColumnReplacementsFromColumns([column]).length > 0;
-      })
-      .map(prop("datasetId")),
-    ...convertedDatasetIds,
-  ]);
-}
-
-/**
  * The datasets with a convert binding. Read fresh, not from the query cache:
  * publishing writes what visitors see until the next publish.
  */
@@ -253,6 +232,35 @@ async function _getConvertedDatasetIds(
     },
   });
   return bindings.map(prop("datasetId"));
+}
+
+/**
+ * The datasets whose stored Parquet differs from what a workspace query
+ * reads: a column the catalog renames or casts, a column a dictionary
+ * converts, or saved location settings whose columns are filled on load.
+ * Their slices are read through the workspace query.
+ */
+async function _getDatasetIdsWithColumnReplacements(
+  options: Readonly<{
+    columns: readonly DatasetColumn.T[];
+    datasetIds: readonly Dataset.Id[];
+    workspaceId: Dashboard.T["workspaceId"];
+  }>,
+): Promise<ReadonlySet<Dataset.Id>> {
+  const { columns, datasetIds, workspaceId } = options;
+  const [convertedDatasetIds, locatedDatasetIds] = await Promise.all([
+    _getConvertedDatasetIds({ datasetIds, workspaceId }),
+    getLocatedDatasetIds({ datasetIds, workspaceId }),
+  ]);
+  return new Set([
+    ...columns
+      .filter((column) => {
+        return getColumnReplacementsFromColumns([column]).length > 0;
+      })
+      .map(prop("datasetId")),
+    ...convertedDatasetIds,
+    ...locatedDatasetIds,
+  ]);
 }
 
 /** Collects the datasets, columns, and slice config a publish will need. */
@@ -284,16 +292,15 @@ export async function preparePublishSnapshot(
     key: "datasetId",
     valueKey: "name",
   });
-  const convertedDatasetIds = await _getConvertedDatasetIds({
-    datasetIds,
-    workspaceId: dashboard.workspaceId,
-  });
+  const datasetIdsWithColumnReplacements =
+    await _getDatasetIdsWithColumnReplacements({
+      columns,
+      datasetIds,
+      workspaceId: dashboard.workspaceId,
+    });
   return {
     columnsByDataset,
-    datasetIdsWithColumnReplacements: _getDatasetIdsWithColumnReplacements({
-      columns,
-      convertedDatasetIds,
-    }),
+    datasetIdsWithColumnReplacements,
     datasets,
     datasetIds,
     publishConfig,

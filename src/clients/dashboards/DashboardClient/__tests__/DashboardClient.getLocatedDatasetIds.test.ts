@@ -1,0 +1,73 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  DATASET_IDS,
+  WORKSPACE_ID,
+} from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
+import { getLocatedDatasetIds } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/getLocatedDatasetIds";
+import type { Workspace } from "$/models/Workspace/Workspace";
+
+const OTHER_WORKSPACE_ID =
+  "99999999-9999-4999-8999-999999999992" as Workspace.Id;
+
+const { geocodingBindingGetAllMock } = vi.hoisted(() => {
+  return { geocodingBindingGetAllMock: vi.fn() };
+});
+
+vi.mock(
+  "@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient",
+  () => {
+    return {
+      DatasetGeocodingBindingClient: { getAll: geocodingBindingGetAllMock },
+    };
+  },
+);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  geocodingBindingGetAllMock.mockResolvedValue([]);
+});
+
+describe("getLocatedDatasetIds", () => {
+  it("short-circuits without querying when datasetIds is empty", async () => {
+    const locatedIds = await getLocatedDatasetIds({
+      datasetIds: [],
+      workspaceId: WORKSPACE_ID,
+    });
+
+    expect(locatedIds).toEqual([]);
+    expect(geocodingBindingGetAllMock).not.toHaveBeenCalled();
+  });
+
+  it("queries fresh location settings scoped by workspace and dataset list", async () => {
+    const candidateIds = [DATASET_IDS[0], DATASET_IDS[2]];
+    geocodingBindingGetAllMock.mockResolvedValueOnce([
+      { datasetId: DATASET_IDS[2] },
+    ]);
+
+    const locatedIds = await getLocatedDatasetIds({
+      datasetIds: candidateIds,
+      workspaceId: OTHER_WORKSPACE_ID,
+    });
+
+    expect(locatedIds).toEqual([DATASET_IDS[2]]);
+    expect(geocodingBindingGetAllMock).toHaveBeenCalledWith({
+      where: {
+        dataset_id: { in: candidateIds },
+        workspace_id: { eq: OTHER_WORKSPACE_ID },
+      },
+    });
+  });
+
+  it("propagates errors when location settings cannot be read", async () => {
+    geocodingBindingGetAllMock.mockRejectedValueOnce(
+      new Error("location settings lookup failed"),
+    );
+
+    await expect(
+      getLocatedDatasetIds({
+        datasetIds: [DATASET_IDS[0]],
+        workspaceId: WORKSPACE_ID,
+      }),
+    ).rejects.toThrow("location settings lookup failed");
+  });
+});
