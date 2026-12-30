@@ -1,7 +1,7 @@
 import { maskSql } from "../makeBaselineSql/maskSql";
 import { splitSqlStatements } from "../splitSqlStatements/splitSqlStatements";
 import { applySchemaGrant } from "./readSchemaGrants";
-import type { Grants } from "./readSchemaGrants";
+import type { Grants, RelationGrants } from "./readSchemaGrants";
 import type {
   SchemaColumn,
   SchemaFacts,
@@ -249,15 +249,17 @@ function _columnsGranted({
   privilege,
 }: {
   table: SchemaRelation;
-  access: Grants | undefined;
+  access: readonly Grants[];
   privilege: "select" | "insert" | "update";
 }): string[] {
   return table.columns
     .filter((column) => {
-      return (
-        access?.table.has(privilege) ||
-        access?.columns[privilege].has(column.name)
-      );
+      return access.some((grants) => {
+        return (
+          grants.table.has(privilege) ||
+          grants.columns[privilege].has(column.name)
+        );
+      });
     })
     .map((column) => {
       return column.name;
@@ -270,13 +272,15 @@ function _finishTable({
   access,
 }: {
   table: SchemaRelation;
-  access: Grants | undefined;
+  access: readonly Grants[];
 }): void {
   table.grants = {
     select: _columnsGranted({ table, access, privilege: "select" }),
     insert: _columnsGranted({ table, access, privilege: "insert" }),
     update: _columnsGranted({ table, access, privilege: "update" }),
-    delete: access?.table.has("delete") ?? false,
+    delete: access.some((grants) => {
+      return grants.table.has("delete");
+    }),
   };
   table.columns.sort((a, b) => {
     return a.name.localeCompare(b.name);
@@ -296,7 +300,7 @@ function _finishTable({
 export function readSchemaFacts(schemaFiles: readonly string[]): SchemaFacts {
   const statements = schemaFiles.flatMap(splitSqlStatements);
   const facts: SchemaFacts = { tables: [], views: [], enums: {} };
-  const grants = new Map<string, Grants>();
+  const grants = new Map<string, RelationGrants>();
   statements.forEach((sql) => {
     _readDeclaration({ sql, facts });
   });
@@ -308,7 +312,8 @@ export function readSchemaFacts(schemaFiles: readonly string[]): SchemaFacts {
     }
   });
   facts.tables.forEach((table) => {
-    _finishTable({ table, access: grants.get(table.name) });
+    const access = grants.get(table.name);
+    _finishTable({ table, access: access ? Object.values(access) : [] });
   });
   facts.tables.sort((a, b) => {
     return a.name.localeCompare(b.name);

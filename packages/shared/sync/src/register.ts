@@ -1,3 +1,4 @@
+import { getColumnDefaultFromSql } from "@sync/src/getColumnDefaultFromSql.ts";
 import type {
   Catalog,
   CatalogColumn,
@@ -153,58 +154,6 @@ function _writePolicy({
       : "insert_optional";
 }
 
-function _stringDefault({
-  value,
-  type,
-}: {
-  value: string;
-  type: string;
-}): unknown {
-  if (type.endsWith("[]")) {
-    if (value !== "{}") {
-      throw new Error(
-        "Unsupported array default. Classify the expression before syncing it.",
-      );
-    }
-    return [];
-  }
-  return type === "jsonb" || type === "json" ? JSON.parse(value) : value;
-}
-
-function _default({
-  sql,
-  type,
-}: {
-  sql: string;
-  type: string;
-}): CatalogColumn["defaultValue"] {
-  const normalized = sql.replace(/\s+/g, "").toLowerCase();
-  if (normalized === "now()" || normalized === "current_timestamp") {
-    return { kind: "submitted_at" };
-  }
-  if (normalized === "auth.uid()") {
-    return { kind: "person_id" };
-  }
-  if (normalized === "gen_random_uuid()") {
-    return { kind: "generated_uuid" };
-  }
-  const literal = /^(?:e)?'((?:''|[^'])*)'(?:\s*::[\w.]+(?:\[\])?)?$/i.exec(
-    sql,
-  );
-  if (literal) {
-    return {
-      kind: "literal",
-      value: _stringDefault({ value: literal[1]!.replaceAll("''", "'"), type }),
-    };
-  }
-  if (/^(?:-?\d+(?:\.\d+)?|true|false|null)$/i.test(sql)) {
-    return { kind: "literal", value: JSON.parse(sql.toLowerCase()) };
-  }
-  throw new Error(
-    `Unsupported default expression ${sql}. Classify it before syncing it.`,
-  );
-}
-
 function _column(context: ColumnContext): CatalogColumn {
   const { column, relation, facts } = context;
   const type = column.type.replace(/^public\./, "");
@@ -221,7 +170,7 @@ function _column(context: ColumnContext): CatalogColumn {
   const defaultValue =
     column.defaultSql === undefined
       ? undefined
-      : _default({ sql: column.defaultSql, type: column.type });
+      : getColumnDefaultFromSql({ sql: column.defaultSql, type: column.type });
   return {
     ...column,
     columnType,

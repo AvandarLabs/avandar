@@ -68,6 +68,83 @@ it("applies revocations after table and column grants", () => {
   });
 });
 
+it.each([
+  "authenticated RESTRICT",
+  '"authenticated"',
+  'anon, "authenticated" restrict',
+])("removes the UPDATE permission revoked from %s", (roles) => {
+  const [table] = readSchemaFacts([
+    `create table public.labels (id uuid primary key, label text);
+       grant update on public.labels to authenticated;
+       revoke update on public.labels from ${roles};`,
+  ]).tables;
+  expect(table?.grants.update).toEqual([]);
+});
+
+it("applies RESTRICT revokes with unquoted uppercase identifiers", () => {
+  const [table] = readSchemaFacts([
+    `create table public.labels (id uuid primary key, label text);
+     grant update on public.labels to authenticated;
+     REVOKE UPDATE ON TABLE PUBLIC.LABELS FROM AUTHENTICATED RESTRICT;`,
+  ]).tables;
+  expect(table?.grants.update).toEqual([]);
+});
+
+it("grants only the columns assigned to the exact quoted authenticated role", () => {
+  const [table] = readSchemaFacts([
+    `create table public.labels (id uuid primary key, label text);
+     grant update (id) on public.labels to "AUTHENTICATED";
+     grant update (label) on public.labels to "authenticated";`,
+  ]).tables;
+  expect(table?.grants.update).toEqual(["label"]);
+});
+
+it.each([
+  "grant update on public.labels to authenticated granted by postgres",
+  "revoke update on public.labels from authenticated granted by postgres",
+])("rejects unsupported grantee syntax in %s", (statement) => {
+  expect(() => {
+    return readSchemaFacts([
+      `create table public.labels (id uuid primary key);
+       ${statement};`,
+    ]);
+  }).toThrow(/Unreadable.*labels.*[Tt]each.*grantee/);
+});
+
+it.each(["PUBLIC", "authenticated"])(
+  "keeps independent table and column grants after revocation from %s",
+  (grantee) => {
+    const [table] = readSchemaFacts([
+      `create table public.labels (id uuid primary key, label text);
+       grant select, delete, update (label) on public.labels to PUBLIC, authenticated;
+       grant update (id) on public.labels to ${grantee};
+       revoke select, delete, update (label, id) on public.labels from ${grantee};`,
+    ]).tables;
+    expect(table?.grants).toEqual({
+      select: ["id", "label"],
+      insert: [],
+      update: ["label"],
+      delete: true,
+    });
+  },
+);
+
+it.each([
+  ["PUBLIC", "authenticated"],
+  ["authenticated", "PUBLIC"],
+])(
+  "a table revoke from %s leaves only the column grant to %s",
+  (revoked, retained) => {
+    const [table] = readSchemaFacts([
+      `create table public.labels (id uuid primary key, label text);
+       grant update, update (id) on public.labels to ${revoked};
+       grant update (label) on public.labels to ${retained};
+       revoke update on public.labels from ${revoked};`,
+    ]).tables;
+    expect(table?.grants.update).toEqual(["label"]);
+  },
+);
+
 it("rejects an unreadable authenticated grant", () => {
   expect(() => {
     return readSchemaFacts([

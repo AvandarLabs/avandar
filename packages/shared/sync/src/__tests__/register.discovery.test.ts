@@ -79,6 +79,18 @@ it(
     expect(
       catalog.tables
         .find((table) => {
+          return table.name === "datasets__csv_file";
+        })
+        ?.columns.find((column) => {
+          return column.name === "newline_delimiter";
+        }),
+    ).toMatchObject({
+      defaultSql: "E'\\n'",
+      defaultValue: { kind: "literal", value: "\n" },
+    });
+    expect(
+      catalog.tables
+        .find((table) => {
           return table.name === "dashboards";
         })
         ?.columns.find((column) => {

@@ -4063,7 +4063,7 @@
           "writePolicy": "insert_optional_updatable",
           "defaultValue": {
             "kind": "literal",
-            "value": "\\n"
+            "value": "\n"
           }
         },
         {

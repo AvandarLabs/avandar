@@ -263,6 +263,34 @@ it("retains dynamic defaults as expressions without freezing identity or time", 
   );
 });
 
+it.each([
+  ["E'\\r\\n\\t\\b\\f'", "\r\n\t\b\f"],
+  ["e'a''b\\'c\\\\n'::text", "a'b'c\\n"],
+  ["'a''b\\n'", "a'b\\n"],
+])("preserves the Postgres string value of %s", (sql, value) => {
+  register(spec);
+  const defaults = structuredClone(facts);
+  defaults.tables[0]!.columns.find((column) => {
+    return column.name === "label";
+  })!.defaultSql = sql;
+  expect(
+    collect(defaults).tables[0]?.columns.find((column) => {
+      return column.name === "label";
+    })?.defaultValue,
+  ).toEqual({ kind: "literal", value });
+});
+
+it("rejects unsupported escapes instead of storing their spelling", () => {
+  register(spec);
+  const defaults = structuredClone(facts);
+  defaults.tables[0]!.columns.find((column) => {
+    return column.name === "label";
+  })!.defaultSql = "E'\\x0a'";
+  expect(() => {
+    return collect(defaults);
+  }).toThrow(/Unsupported.*escape.*\\x.*(?:[Tt]each|[Cc]lassify)/);
+});
+
 it("rejects invalid direct scope and a server-only workspace column", () => {
   register(spec);
   const invalid = structuredClone(facts);
