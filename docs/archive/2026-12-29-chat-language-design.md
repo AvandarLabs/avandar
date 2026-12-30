@@ -92,14 +92,20 @@ model fails.
   Swahili has a list of everyday function words, alongside an `unsupported`
   list for common European and Indonesian words. Before word tokenization,
   short 2- or 3-letter uppercase codes (such as "LA", "TX", "ER") and 2- or
-  3-letter capitalized name openers followed by a capitalized word (such as
-  "El Paso", "Los Angeles", "De La Cruz", "São Paulo") are stripped so lists of
-  place names or codes do not accumulate score. A word shared by several
-  languages (such as "plus", "per", "non", or "die") is listed under each, so
-  it favors none. Spelling clues are tested against the unstripped text once at
-  least one common word for that language matches, preserving French elisions
-  before uppercase acronyms (such as "l'IA" or "l’URL") while keeping stripped
-  names and accented names alone from forcing a locale.
+  3-letter capitalized name openers followed by a multi-letter capitalized word
+  (such as "El Paso", "Los Angeles", "De La Cruz", "São Paulo") are stripped so
+  lists of place names or codes do not accumulate score while English questions
+  opening with pronoun "I" (such as "Can I", "Do I", "Did I") are kept. A word
+  shared by several languages (such as "plus", "per", "non", or "die") is
+  listed under each, so it favors none. When `unsupported` already matches at
+  least one common word, conditional cues reinforce Italian ("i" and standalone
+  lowercase "e", skipping hyphenated compounds like "e-mail", abbreviations
+  like "e.g." or "i.e.", and uppercase "E", when "per" or "non" is present) and
+  German ("in" when "die" is present). Spelling clues are tested against the
+  unstripped text once at least one common word for that language matches,
+  preserving French elisions before uppercase acronyms (such as "l'IA" or
+  "l’URL") while keeping stripped names and accented names alone from forcing a
+  locale.
 - **Never guess.** A tie, a score of zero, or a single matched word shorter
   than 4 letters (score 1) returns `unknown`, keeping short place names, state
   and OS codes, and domains from forcing either a supported or unsupported
@@ -111,12 +117,12 @@ languages:
 | Length | Wrong language | Right language | Not sure |
 | --- | --- | --- | --- |
 | 6 words or more | 0.3% or less | 90.6% to 99.9% | the rest |
-| 3 to 5 words | 0.2% or less | 33.0% to 38.8% (Latin scripts); 90.6% to 99.0% (Arabic and Chinese) | the rest |
+| 3 to 5 words | 0.2% or less | 33.0% to 39.0% (Latin scripts); 90.6% to 99.0% (Arabic and Chinese) | the rest |
 | 1 or 2 words | 0.1% or less | 2.6% to 8.9% (Latin scripts); 58.5% to 94.2% (Arabic and Chinese) | the rest |
 
 Tightening the single-short-word, short-name/code, and spelling-clue guards
 lowered recall on 3 to 5 word Latin-script strings from 45.8%-65.1% to
-33.0%-38.8%, with 100% of the shift going to "not sure" (never to a wrong
+33.0%-39.0%, with 100% of the shift going to "not sure" (never to a wrong
 language), Spanish wrong detections dropping from 0.09% to 0.00%, and Swahili
 wrong detections on 6+ word strings dropping from 0.09% to 0.00%. Two caveats
 remain: the files hold interface text rather than chat messages, and lowercase
