@@ -2,7 +2,7 @@ import { pick, prop } from "@avandar/utils";
 import { DashboardClient } from "@/clients/dashboards/DashboardClient/DashboardClient";
 import { notifySuccess } from "@/utils/notifications/notify";
 import { DashboardColumnBindingPreparation } from "@/views/DashboardApp/AvaPage/utils/DashboardColumnBindingPreparation/DashboardColumnBindingPreparation";
-import { getDashboardTitleFromPuckData } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/useDashboardPuckConfig";
+import { getDashboardTitleFromPuckData } from "@/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/DashboardConfigHelpers";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type {
   QueuedDashboardSave,
