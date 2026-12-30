@@ -1,6 +1,7 @@
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { modals } from "@mantine/modals";
+import { uuid } from "$/lib/uuid";
 import { ColumnSharingPrompt } from "@/components/privacy/ColumnSharingPrompt/ColumnSharingPrompt";
 import type { ColumnSharingAnswer } from "@/components/privacy/ColumnSharingPrompt/ColumnSharingPrompt";
 import type { ColumnLabelList } from "@/lib/agent/dataAgent/columnLabels/ColumnLabelList";
@@ -44,8 +45,10 @@ export function openColumnSharingPrompt(
       onClose: () => {
         settle({ kind: "refused" });
       },
+      // Mantine retains the closing body, so a new opening needs fresh state.
       children: (
         <ColumnSharingPrompt
+          key={uuid()}
           datasetName={datasetName}
           lists={lists}
           onAnswer={settle}

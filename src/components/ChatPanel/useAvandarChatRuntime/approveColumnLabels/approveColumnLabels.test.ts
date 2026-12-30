@@ -73,7 +73,7 @@ beforeEach(() => {
 
 afterEach(() => {
   window.localStorage.clear();
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
 
 describe("approveColumnLabels", () => {
@@ -105,6 +105,93 @@ describe("approveColumnLabels", () => {
       "Tipo",
     ]);
     expect(openPromptMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("still asks about an unseen column submitted with another dataset's choice", async () => {
+    openPromptMock
+      .mockResolvedValueOnce({ kind: "shared", columnNames: ["Estado"] })
+      .mockResolvedValueOnce({ kind: "shared", columnNames: ["Estado", "Tipo"] })
+      .mockResolvedValueOnce({ kind: "refused" });
+    await _approve({ request: { lists: [STATUS] } });
+
+    expect(
+      await _approve({
+        request: { datasetId: "beds", datasetName: "Beds", lists: [TYPE] },
+      }),
+    ).toEqual(["Tipo"]);
+    expect(
+      await _approve({
+        request: { datasetId: "beds", datasetName: "Beds", lists: [STATUS] },
+      }),
+    ).toEqual([]);
+
+    expect(openPromptMock).toHaveBeenCalledTimes(3);
+    expect(openPromptMock).toHaveBeenNthCalledWith(
+      3,
+      expect.objectContaining({ datasetName: "Beds", lists: [STATUS] }),
+    );
+    expect(ColumnSharingStore.listSharedDatasets(IDENTITY)).toEqual([
+      { datasetId: "requests", datasetName: "Solicitudes", columnNames: ["Estado"] },
+      { datasetId: "beds", datasetName: "Beds", columnNames: ["Tipo"] },
+    ]);
+  });
+
+  it.each([{ columnNames: [] }, { columnNames: ["Estado"] }])(
+    "records only hold-back and cancellation when $columnNames selects no offered column",
+    async ({ columnNames }) => {
+      openPromptMock.mockResolvedValue({ kind: "shared", columnNames });
+
+      expect(await _approve({ request: { lists: [TYPE] } })).toEqual([]);
+      expect(ColumnSharingStore.listSharedDatasets(IDENTITY)).toEqual([]);
+      expect(ColumnSharingStore.getRefusal(IDENTITY, "chat-1")).toEqual({
+        hasRefused: false,
+        heldBackColumns: { requests: ["Tipo"] },
+      });
+      expect(recordDecisionMock).toHaveBeenCalledExactlyOnceWith({
+        workspaceId: IDENTITY.workspaceId,
+        userId: IDENTITY.userId,
+        context: "column_labels",
+        decision: "cancelled",
+        mode: "clean",
+        detectedPii: [],
+        detectedBias: [],
+        sourceColumn: "Tipo",
+        valueCount: TYPE.labels.length,
+        isMedical: false,
+      });
+      expect(crossBoundaryMock).not.toHaveBeenCalled();
+
+      await _approve({ request: { lists: [TYPE] } });
+
+      expect(openPromptMock).toHaveBeenCalledTimes(1);
+      expect(recordDecisionMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("does not agree to a held-back column absent from the prompt", async () => {
+    ColumnSharingStore.holdBack({
+      identity: IDENTITY,
+      conversationId: "chat-1",
+      datasetId: "requests",
+      columnNames: ["Estado"],
+    });
+    openPromptMock.mockResolvedValue({
+      kind: "shared",
+      columnNames: ["Estado", "Tipo"],
+    });
+
+    expect(await _approve()).toEqual(["Tipo"]);
+    expect(openPromptMock).toHaveBeenCalledWith(
+      expect.objectContaining({ lists: [TYPE] }),
+    );
+    expect(ColumnSharingStore.listSharedDatasets(IDENTITY)).toEqual([
+      { datasetId: "requests", datasetName: "Solicitudes", columnNames: ["Tipo"] },
+    ]);
+    expect(ColumnSharingStore.getRefusal(IDENTITY, "chat-1")).toEqual({
+      hasRefused: false,
+      heldBackColumns: { requests: ["Estado"] },
+    });
+    expect(recordDecisionMock).not.toHaveBeenCalled();
   });
 
   it("asks about a new column without listing the agreed ones", async () => {

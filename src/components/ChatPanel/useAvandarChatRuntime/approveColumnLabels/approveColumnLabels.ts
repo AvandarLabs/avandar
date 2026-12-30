@@ -83,11 +83,16 @@ async function _askToShare({
     await _logTurnedDownLists({ scope, lists });
     return;
   }
-  const { columnNames } = answer;
+  // Only columns offered in this prompt can establish new agreements.
+  const columnNames = lists.flatMap(({ columnName }) => {
+    return answer.columnNames.includes(columnName) ? [columnName] : [];
+  });
   const unticked = lists.filter((list) => {
     return !columnNames.includes(list.columnName);
   });
-  ColumnSharingStore.share(scope, { datasetId, datasetName, columnNames });
+  if (columnNames.length > 0) {
+    ColumnSharingStore.share(scope, { datasetId, datasetName, columnNames });
+  }
   ColumnSharingStore.holdBack({
     identity: scope,
     conversationId,

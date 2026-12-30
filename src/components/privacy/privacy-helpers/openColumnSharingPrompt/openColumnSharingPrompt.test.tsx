@@ -27,6 +27,59 @@ afterEach(() => {
 });
 
 describe("openColumnSharingPrompt", () => {
+  it.each(["Requests", "Beds"])(
+    "starts with only the offered columns selected when the next prompt is for %s",
+    async (datasetName) => {
+      const firstAnswer = vi.fn();
+      const secondAnswer = vi.fn();
+      render(
+        <ModalsProvider
+          modalProps={{
+            // Keep the closing body mounted without depending on timer speed.
+            keepMounted: true,
+            transitionProps: { duration: 0 },
+          }}
+        >
+          <div />
+        </ModalsProvider>,
+      );
+      act(() => {
+        void openColumnSharingPrompt({
+          datasetName: "Requests",
+          lists: [{ columnName: "Estado", labels: ["Cerrada", "Recibida"] }],
+          signal: undefined,
+        }).then(firstAnswer);
+      });
+
+      fireEvent.click(await screen.findByRole("button", { name: "Share" }));
+      act(() => {
+        void openColumnSharingPrompt({
+          datasetName,
+          lists: [{ columnName: "Tipo", labels: ["Consulta", "Queja"] }],
+          signal: undefined,
+        }).then(secondAnswer);
+      });
+
+      const choice = screen.getByRole("checkbox", { name: "Tipo" });
+      expect(choice).toBeChecked();
+      fireEvent.click(choice);
+      expect(screen.getByRole("button", { name: "Share" })).toBeDisabled();
+      fireEvent.click(choice);
+      fireEvent.click(screen.getByRole("button", { name: "Share" }));
+
+      await waitFor(() => {
+        expect(firstAnswer).toHaveBeenCalledExactlyOnceWith({
+          kind: "shared",
+          columnNames: ["Estado"],
+        });
+        expect(secondAnswer).toHaveBeenCalledExactlyOnceWith({
+          kind: "shared",
+          columnNames: ["Tipo"],
+        });
+      });
+    },
+  );
+
   it("resolves with the shared columns and closes", async () => {
     const onAnswer = _open();
 
