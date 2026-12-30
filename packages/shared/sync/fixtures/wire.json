@@ -188,13 +188,15 @@
     },
     "pullRequest": {
       "contract": 1,
-      "serverId": null,
+      "serverId": "77777777-7777-4777-8777-777777777777",
       "workspaceId": "22222222-2222-4222-8222-222222222222",
       "groups": {
         "comments": {
           "columns": ["id", "workspace_id", "body"],
           "scope": { "column": "workspace_id" },
-          "digests": {}
+          "digests": {
+            "244": "fc0ba99137a492b83ab2dac855878e31ac5aaf2b17603fa33a0bc1f1b56239a9"
+          }
         },
         "role_group_app_roles": {
           "columns": ["id", "role_group_id"],
@@ -207,23 +209,15 @@
     "pullResponse": {
       "serverId": "77777777-7777-4777-8777-777777777777",
       "changes": {
-        "comments": [
-          {
-            "key": "33333333-3333-4333-8333-333333333331",
-            "version": "1002",
-            "row": {
-              "id": "33333333-3333-4333-8333-333333333331",
-              "workspace_id": "22222222-2222-4222-8222-222222222222",
-              "body": null
-            }
-          }
-        ]
+        "comments": [],
+        "role_group_app_roles": []
       },
       "gone": {
-        "comments": []
+        "comments": [],
+        "role_group_app_roles": []
       },
       "more": {
-        "comments": [52, 244]
+        "comments": [244]
       },
       "complete": false
     },
@@ -300,14 +294,20 @@
       },
       "keys": {
         "comments": {
-          "33333333-3333-4333-8333-333333333331": "1002"
+          "33333333-3333-4333-8333-333333333331": "1001"
         }
       }
     },
     "pullCompleteResponse": {
       "serverId": "77777777-7777-4777-8777-777777777777",
-      "changes": {},
-      "gone": {},
+      "changes": {
+        "comments": [],
+        "role_group_app_roles": []
+      },
+      "gone": {
+        "comments": ["33333333-3333-4333-8333-333333333331"],
+        "role_group_app_roles": []
+      },
       "more": {},
       "complete": true
     },

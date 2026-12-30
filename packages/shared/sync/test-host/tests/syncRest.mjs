@@ -152,7 +152,7 @@ before(async () => {
     assert.equal(session.status, 200, "local password sign-in");
     tokens[role] = session.body.access_token;
   }
-  const hello = await _pull("owner", examples.pullRequest);
+  const hello = await _pull("owner", _envelope("comments", {}, { serverId: null }));
   serverId = hello.serverId;
   assert.match(serverId, /^[0-9a-f-]{36}$/);
   assert.deepEqual(hello, { ...examples.pullIdentityResponse, serverId });
@@ -243,6 +243,33 @@ for (const role of Object.keys(roles)) {
 test("unsigned REST pull is rejected", async () => {
   const result = await _request("/rest/v1/rpc/sync_pull", { p_request: _envelope("crosswalks") });
   assert.ok([401, 403].includes(result.status));
+});
+
+test("shared pull examples match both signed-in replies for a stale comment", async () => {
+  const { pullRequest, pullContinuationRequest } = examples;
+  // The reader holds a comment from a workspace they can no longer see.
+  for (const [request, expected] of [
+    [pullRequest, examples.pullResponse],
+    [pullContinuationRequest, examples.pullCompleteResponse],
+  ]) {
+    const reply = await _pull("stranger", { ...request, workspaceId, serverId });
+    assert.deepEqual(reply, { ...expected, serverId });
+    assert.equal(request.serverId, examples.pullIdentityResponse.serverId);
+    assert.equal(expected.serverId, request.serverId);
+  }
+
+  const [held] = examples.pullDigestVector.entries;
+  assert.deepEqual(pullRequest.groups.comments.digests, {
+    [_group(held.key)]: _digest([held]),
+  });
+  assert.deepEqual(pullContinuationRequest, {
+    ...pullRequest,
+    groups: {
+      ...pullRequest.groups,
+      comments: { ...pullRequest.groups.comments, digests: {} },
+    },
+    keys: { comments: { [held.key]: held.version } },
+  });
 });
 
 test("listed keys override digests in the groups of the shared UTF-8 vector", async () => {
