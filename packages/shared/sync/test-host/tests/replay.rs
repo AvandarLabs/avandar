@@ -445,6 +445,7 @@ fn assert_loopback_postgres_url(raw: &str) {
                 ),
                 "refusing non-loopback parsed postgres host `{h}`"
             ),
+            #[cfg(unix)]
             PgHost::Unix(_) => panic!("refusing non-TCP postgres host"),
         }
     }
@@ -2192,4 +2193,36 @@ fn restarted_host_returns_reload_event_for_lagging_cursor_without_waiting() {
     assert_eq!(current_body["events"], json!([]));
 
     restarted.shutdown();
+}
+
+#[test]
+fn public_pull_installs_records_from_both_pages_in_the_local_store() {
+    let fixture = LocalDbFixture::create();
+    let mut db = Client::connect(&fixture.db_url, NoTls).expect("connect to local fixture");
+    let count = db.execute(
+        "INSERT INTO public.individuals (workspace_id, name, concept_id, external_id, status_id)
+         SELECT workspace_id, 'Case', concept_id, n::text, status_id
+         FROM public.individuals CROSS JOIN generate_series(1, 1000) n
+         WHERE id = $1",
+        &[&fixture.individual_id],
+    ).expect("populate two pages of records");
+    assert_eq!(count, 1000);
+    let dir = TempDir::new().expect("temporary store");
+    let host = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &dir.path().join("pages.sqlite"),
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &format!("page-{}", Uuid::new_v4().simple()),
+        control_token: &format!("ctrl-{}", Uuid::new_v4().simple()),
+        port: 0,
+        dispatch_log: &dir.path().join("dispatch.jsonl"),
+        barrier: None,
+        start_disconnected: false,
+    });
+    assert_eq!(host.control_post("/control/sync").0, 200);
+    let (status, rows) = host.page_request(&json!({ "table": "individuals" }));
+    assert_eq!(status, 200);
+    assert_eq!(rows.as_array().map(Vec::len), Some(1001));
+    host.shutdown();
 }

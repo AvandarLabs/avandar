@@ -5295,6 +5295,7 @@ export type Database = {
         }
         Returns: number
       }
+      sync_pull: { Args: { p_request: Json }; Returns: Json }
       util__analytics_event_category: {
         Args: { p_event_name: string }
         Returns: Database["public"]["Enums"]["usage_analytics_events__category"]

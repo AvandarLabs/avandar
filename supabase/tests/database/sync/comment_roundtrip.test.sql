@@ -125,6 +125,53 @@ create temp table sync_test_state (
 
 grant all on table sync_test_state to authenticated;
 
+/** Orders the public pull projections for the ordinary comment read oracle. */
+create function pg_temp.comment_pull (p_request jsonb) returns jsonb language plpgsql as $$
+declare
+  reply jsonb;
+  rows jsonb;
+begin
+  reply := public.sync_pull(p_request || jsonb_build_object(
+    'serverId', (select server_id from private.sync_state),
+    'keys', '{}'::jsonb,
+    'groups', '{
+      "individuals": {
+        "scope": {"column":"workspace_id"}, "digests": {},
+        "columns": ["id","workspace_id","concept_id","name","external_id",
+          "status_id","assigned_to","missing_from_source_at","created_at","updated_at"]
+      },
+      "comments": {
+        "scope": {"column":"workspace_id"}, "digests": {},
+        "columns": ["id","workspace_id","individual_id","author_user_id","body",
+          "body_schema_version","body_text","created_at","updated_at","edited_at","deleted_at"]
+      },
+      "activity_events": {
+        "scope": {"column":"workspace_id"}, "digests": {},
+        "columns": ["id","workspace_id","individual_id","kind","source",
+          "actor_user_id","comment_id","occurred_at","recorded_at","payload","payload_version"]
+      }
+    }'::jsonb
+  ));
+  select jsonb_object_agg(t.key, coalesce(case t.key
+    when 'individuals' then (
+      select jsonb_agg(r->'row' order by r->'row'->>'id')
+      from jsonb_array_elements(t.value) r
+    )
+    when 'comments' then (
+      select jsonb_agg(r->'row' order by r->'row'->>'created_at', r->'row'->>'id')
+      from jsonb_array_elements(t.value) r
+    )
+    else (
+      select jsonb_agg(r->'row' order by r->'row'->>'occurred_at' desc,
+        r->'row'->>'recorded_at' desc, r->'row'->>'id' desc)
+      from jsonb_array_elements(t.value) r
+    )
+  end, '[]'::jsonb)) into rows
+  from jsonb_each(reply->'changes') t;
+  return jsonb_build_object('rows', rows, 'complete', reply->'complete');
+end;
+$$;
+
 select plan(78);
 
 -- ---------------------------------------------------------------------------
@@ -1534,7 +1581,7 @@ select throws_ok(
 select throws_ok(
   $t$
   select set_config('request.jwt.claims', '{}', true);
-  select private.sync_pull(
+  select pg_temp.comment_pull(
     '{"contract":1,"workspaceId":"f1100001-0000-4000-8000-000000000001"}'::jsonb
   );
   $t$,
@@ -1556,7 +1603,7 @@ select is(
       'tables', (select jsonb_agg(k order by k) from jsonb_object_keys(pull -> 'rows') as k)
     )
     from (
-      select private.sync_pull(
+      select pg_temp.comment_pull(
         jsonb_build_object('contract', 1, 'workspaceId', 'f1100001-0000-4000-8000-000000000001')
       ) as pull
     ) s
@@ -1565,12 +1612,12 @@ select is(
     'complete', true,
     'tables', jsonb_build_array('activity_events', 'comments', 'individuals')
   ),
-  'sync_pull restricts the catalog to individuals, comments, and activity_events'
+  'sync_pull returns only the three requested comment tables'
 );
 
 -- 55. Author pulling ws_a matches ordinary SELECT under the same role.
 select is(
-  private.sync_pull(
+  pg_temp.comment_pull(
     jsonb_build_object('contract', 1, 'workspaceId', 'f1100001-0000-4000-8000-000000000001')
   ),
   jsonb_build_object(
@@ -1588,8 +1635,8 @@ select is(
 -- 56. Author pulling ws_b (not a member) and ws_denied returns empty sets.
 select is(
   jsonb_build_object(
-    'ws_b', private.sync_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100002-0000-4000-8000-000000000002')),
-    'ws_denied', private.sync_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100003-0000-4000-8000-000000000003'))
+    'ws_b', pg_temp.comment_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100002-0000-4000-8000-000000000002')),
+    'ws_denied', pg_temp.comment_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100003-0000-4000-8000-000000000003'))
   ),
   jsonb_build_object(
     'ws_b', jsonb_build_object('rows', jsonb_build_object('individuals', '[]'::jsonb, 'comments', '[]'::jsonb, 'activity_events', '[]'::jsonb), 'complete', true),
@@ -1602,7 +1649,7 @@ select is(
 select set_config('request.jwt.claims', '{"sub":"f1000002-0000-4000-8000-000000000002","role":"authenticated"}', true);
 
 select is(
-  private.sync_pull(
+  pg_temp.comment_pull(
     jsonb_build_object('contract', 1, 'workspaceId', 'f1100001-0000-4000-8000-000000000001')
   ),
   jsonb_build_object(
@@ -1620,8 +1667,8 @@ select is(
 -- 58. Teammate pulling ws_b matches SELECT and gets empty rows for ws_denied.
 select is(
   jsonb_build_object(
-    'ws_b', private.sync_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100002-0000-4000-8000-000000000002')),
-    'ws_denied', private.sync_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100003-0000-4000-8000-000000000003'))
+    'ws_b', pg_temp.comment_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100002-0000-4000-8000-000000000002')),
+    'ws_denied', pg_temp.comment_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100003-0000-4000-8000-000000000003'))
   ),
   jsonb_build_object(
     'ws_b', jsonb_build_object(
@@ -1643,8 +1690,8 @@ select set_config('request.jwt.claims', '{"sub":"f1000003-0000-4000-8000-0000000
 
 select is(
   jsonb_build_object(
-    'ws_denied', private.sync_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100003-0000-4000-8000-000000000003')),
-    'ws_a', private.sync_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100001-0000-4000-8000-000000000001'))
+    'ws_denied', pg_temp.comment_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100003-0000-4000-8000-000000000003')),
+    'ws_a', pg_temp.comment_pull(jsonb_build_object('contract', 1, 'workspaceId', 'f1100001-0000-4000-8000-000000000001'))
   ),
   jsonb_build_object(
     'ws_denied', jsonb_build_object(
@@ -1664,7 +1711,7 @@ select is(
 -- 60 & 61. sync_pull rejects unknown fields and unsupported contract versions.
 select throws_ok(
   $t$
-  select private.sync_pull(
+  select pg_temp.comment_pull(
     '{"contract":1,"workspaceId":"f1100003-0000-4000-8000-000000000003","extra":true}'::jsonb
   );
   $t$,
@@ -1673,14 +1720,9 @@ select throws_ok(
   'sync_pull rejects unknown fields'
 );
 
-select throws_ok(
-  $t$
-  select private.sync_pull(
-    '{"contract":2,"workspaceId":"f1100003-0000-4000-8000-000000000003"}'::jsonb
-  );
-  $t$,
-  '22023',
-  null,
+select is(
+  public.sync_pull('{"contract":2}'::jsonb)->>'status',
+  'update_required',
   'sync_pull rejects unsupported contract version'
 );
 
@@ -1844,13 +1886,13 @@ with sync_functions as (
     ) as grants
   from pg_proc p
   join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'private'
-    and p.proname in (
+  where (n.nspname = 'public' and p.proname = 'sync_pull') or
+    (n.nspname = 'private' and p.proname in (
       'sync_apply',
       'sync_pull',
       'sync_receipts__claim',
       'sync_receipts__settle'
-    )
+    ))
 ), private_schema_grants as (
   select coalesce(
     jsonb_agg(
@@ -1887,14 +1929,6 @@ select is(
         )
       ),
       jsonb_build_object(
-        'fn', 'private.sync_pull(p_request jsonb)',
-        'is_security_definer', false,
-        'volatility', 's',
-        'grants', jsonb_build_array(
-          jsonb_build_object('grantee', 'authenticated', 'privilege', 'EXECUTE', 'grantable', false)
-        )
-      ),
-      jsonb_build_object(
         'fn', 'private.sync_receipts__claim(p_operation_id uuid, p_request_digest text)',
         'is_security_definer', true,
         'volatility', 'v',
@@ -1906,6 +1940,14 @@ select is(
         'fn', 'private.sync_receipts__settle(p_operation_id uuid, p_request_digest text, p_status text, p_reason text)',
         'is_security_definer', true,
         'volatility', 'v',
+        'grants', jsonb_build_array(
+          jsonb_build_object('grantee', 'authenticated', 'privilege', 'EXECUTE', 'grantable', false)
+        )
+      ),
+      jsonb_build_object(
+        'fn', 'public.sync_pull(p_request jsonb)',
+        'is_security_definer', false,
+        'volatility', 's',
         'grants', jsonb_build_array(
           jsonb_build_object('grantee', 'authenticated', 'privilege', 'EXECUTE', 'grantable', false)
         )

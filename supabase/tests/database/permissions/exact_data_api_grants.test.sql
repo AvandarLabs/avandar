@@ -12,7 +12,7 @@ begin;
 
 set search_path to extensions, public;
 
-select plan(5);
+select plan(6);
 
 with public_tables as (
   select
@@ -461,6 +461,23 @@ select is(
   ),
   '[]'::jsonb,
   'migration-owned relations and sequences inherit no Data API grants'
+);
+
+-- Reading the server identity is the only Data API grant on the private
+-- materialized view. Its owner alone controls refresh after a restore.
+select is(
+  (
+    select jsonb_agg(
+      jsonb_build_array(acl.grantee::regrole::text, acl.privilege_type, acl.is_grantable)
+      order by acl.grantee, acl.privilege_type
+    )
+    from pg_class c
+    cross join lateral aclexplode(c.relacl) acl
+    where c.oid = 'private.sync_state'::regclass
+      and (acl.grantee = 0 or acl.grantee::regrole::text in ('anon','authenticated','service_role'))
+  ),
+  '[["authenticated","SELECT",false]]'::jsonb,
+  'the server identity grants only non-grantable authenticated SELECT'
 );
 
 select * from finish();

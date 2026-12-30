@@ -188,9 +188,46 @@
     },
     "pullRequest": {
       "contract": 1,
-      "workspaceId": "22222222-2222-4222-8222-222222222222"
+      "serverId": null,
+      "workspaceId": "22222222-2222-4222-8222-222222222222",
+      "groups": {
+        "comments": {
+          "columns": ["id", "workspace_id", "body"],
+          "scope": { "column": "workspace_id" },
+          "digests": {}
+        },
+        "role_group_app_roles": {
+          "columns": ["id", "role_group_id"],
+          "scope": { "through": ["role_group_id"], "column": "workspace_id" },
+          "digests": {}
+        }
+      },
+      "keys": {}
     },
     "pullResponse": {
+      "serverId": "77777777-7777-4777-8777-777777777777",
+      "changes": {
+        "comments": [
+          {
+            "key": "33333333-3333-4333-8333-333333333331",
+            "version": "1002",
+            "row": {
+              "id": "33333333-3333-4333-8333-333333333331",
+              "workspace_id": "22222222-2222-4222-8222-222222222222",
+              "body": null
+            }
+          }
+        ]
+      },
+      "gone": {
+        "comments": []
+      },
+      "more": {
+        "comments": [52, 244]
+      },
+      "complete": false
+    },
+    "completeRowsResponse": {
       "rows": {
         "records": [
           {
@@ -237,6 +274,62 @@
         ]
       },
       "complete": true
+    },
+    "pullIdentityResponse": {
+      "serverId": "77777777-7777-4777-8777-777777777777",
+      "changes": {},
+      "gone": {},
+      "more": {},
+      "complete": false
+    },
+    "pullContinuationRequest": {
+      "contract": 1,
+      "serverId": "77777777-7777-4777-8777-777777777777",
+      "workspaceId": "22222222-2222-4222-8222-222222222222",
+      "groups": {
+        "comments": {
+          "columns": ["id", "workspace_id", "body"],
+          "scope": { "column": "workspace_id" },
+          "digests": {}
+        },
+        "role_group_app_roles": {
+          "columns": ["id", "role_group_id"],
+          "scope": { "through": ["role_group_id"], "column": "workspace_id" },
+          "digests": {}
+        }
+      },
+      "keys": {
+        "comments": {
+          "33333333-3333-4333-8333-333333333331": "1002"
+        }
+      }
+    },
+    "pullCompleteResponse": {
+      "serverId": "77777777-7777-4777-8777-777777777777",
+      "changes": {},
+      "gone": {},
+      "more": {},
+      "complete": true
+    },
+    "pullDigestVector": {
+      "entries": [
+        {
+          "key": "33333333-3333-4333-8333-333333333331",
+          "version": "1001",
+          "group": 244
+        },
+        {
+          "key": "33333333-3333-4333-8333-333333333332",
+          "version": "4294967295",
+          "group": 153
+        },
+        {
+          "key": "[\"dataset\", \"é\\n1\"]",
+          "version": "abc",
+          "group": 52
+        }
+      ],
+      "digest": "0bf83a23be15067d4e587fe97ee3db04ab471b9872f94932e81e0a55af62b08e"
     }
   }
 }
