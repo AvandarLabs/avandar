@@ -36,16 +36,23 @@ export function createTestClient(
   overrides: Partial<DataPageDraftClientDependencies> = {},
 ) {
   const queryOps: Array<[string, ...unknown[]]> = [];
+  const requestHeaders: Array<[string, string]> = [];
   const response = { data: null as unknown, error: null as unknown };
+  const completeRequest = vi.fn(async () => {
+    if (response.error) {
+      throw response.error;
+    }
+    return response;
+  });
   const rpc = vi.fn(() => {
-    return Object.assign(Promise.resolve(response), {
-      throwOnError: async () => {
-        if (response.error) {
-          throw response.error;
-        }
-        return response;
+    const request = Object.assign(Promise.resolve(response), {
+      setHeader: (name: string, value: string) => {
+        requestHeaders.push([name, value]);
+        return request;
       },
+      throwOnError: completeRequest,
     });
+    return request;
   });
   const record = (method: string) => {
     return (...args: unknown[]) => {
@@ -57,12 +64,11 @@ export function createTestClient(
     select: record("select"),
     eq: record("eq"),
     maybeSingle: record("maybeSingle"),
-    throwOnError: async () => {
-      if (response.error) {
-        throw response.error;
-      }
-      return response;
+    setHeader: (name: string, value: string) => {
+      requestHeaders.push([name, value]);
+      return builder;
     },
+    throwOnError: completeRequest,
   };
   const listeners = new Set<(event: AuthChangeEvent, session: Session | null) => void>();
   const getSession = vi.fn(async () => {
@@ -99,6 +105,8 @@ export function createTestClient(
     client,
     response,
     queryOps,
+    requestHeaders,
+    completeRequest,
     rpc,
     fetch,
     transaction,

@@ -11,6 +11,7 @@ import {
   WORKSPACE_ID,
 } from "./DataPageDraftClientTestFixtures";
 import type { Session } from "@supabase/supabase-js";
+import type { DataPage } from "$/models/DataPage/DataPage";
 
 const SAVE = { dataPageId: DATA_PAGE_ID, document: DOCUMENT, expectedRevision: 3 };
 
@@ -118,6 +119,63 @@ describe("DataPageDraftClient on the web", () => {
     });
   });
 
+  it("hands off the first edit after loading a draft without a normal save", async () => {
+    const { client, response, fetch, rpc, requestHeaders } = createTestClient();
+    response.data = { data_page_id: DATA_PAGE_ID, document: STORED, revision: 3, updated_at: "today", updated_by: null };
+    await client.getDraft({ dataPageId: DATA_PAGE_ID });
+    expect(client.saveDraftWhileClosing(SAVE)).toBe(true);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(requestHeaders).toEqual([["Authorization", "Bearer test-token"]]);
+  });
+
+  it("hands off the first edit after creating a page without a normal save", async () => {
+    const { client, response, fetch, rpc, requestHeaders } = createTestClient();
+    response.data = DATA_PAGE_ID;
+    const dataPageId = await client.createPage({ workspaceId: WORKSPACE_ID, name: "New", document: DOCUMENT });
+    expect(client.saveDraftWhileClosing({ ...SAVE, dataPageId, expectedRevision: 1 })).toBe(true);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(rpc).toHaveBeenCalledOnce();
+    expect(requestHeaders).toEqual([["Authorization", "Bearer test-token"]]);
+  });
+
+  it("hands off the first edit to a new copy without associating its source page", async () => {
+    const { client, response, fetch } = createTestClient();
+    const copyId = "34000000-0000-4000-8000-000000000005" as DataPage.Id;
+    response.data = copyId;
+    await client.createPageCopy({ sourceDataPageId: DATA_PAGE_ID, name: "Copy", document: DOCUMENT });
+    expect(client.saveDraftWhileClosing({ ...SAVE, dataPageId: copyId, expectedRevision: 1 })).toBe(true);
+    expect(client.saveDraftWhileClosing(SAVE)).toBe(false);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("does not associate a page when loading returns no draft", async () => {
+    const { client, fetch } = createTestClient();
+    await client.getDraft({ dataPageId: DATA_PAGE_ID });
+    expect(client.saveDraftWhileClosing(SAVE)).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(["conversion", "serialization"])("returns false when document %s throws before a closing save", async (failure) => {
+    const { client, fetch } = createTestClient();
+    await client.saveDraft(SAVE);
+    const document = failure === "conversion" ? {
+      ...DOCUMENT,
+      get blocks(): DataPageDocument.T["blocks"] {
+        throw new Error("Cannot convert document blocks");
+      },
+    } : {
+      ...DOCUMENT,
+      header: {
+        get title(): string {
+          throw new Error("Cannot serialize document title");
+        },
+      },
+    };
+    expect(client.saveDraftWhileClosing({ ...SAVE, document })).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("does not send more than 60,000 encoded bytes while closing", async () => {
     const { client, fetch } = createTestClient();
     await client.saveDraft(SAVE);
@@ -152,15 +210,86 @@ describe("DataPageDraftClient on the web", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("does not hand off a loaded page after the account switches", async () => {
+    const { client, response, fetch, authChanged } = createTestClient();
+    response.data = { data_page_id: DATA_PAGE_ID, document: STORED, revision: 3, updated_at: "today", updated_by: null };
+    await client.getDraft({ dataPageId: DATA_PAGE_ID });
+    authChanged("SIGNED_IN", createPartialDoubleForTest<Session>({ access_token: "other-token", user: { id: "other-user" } }));
+    expect(client.saveDraftWhileClosing(SAVE)).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(["load", "create", "copy"])("does not restore a page association when %s completes after an account switch", async (operation) => {
+    const { client, completeRequest, authChanged, fetch } = createTestClient();
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof completeRequest>>>();
+    completeRequest.mockReturnValueOnce(pending.promise);
+    const request = operation === "load" ? client.getDraft({ dataPageId: DATA_PAGE_ID })
+      : operation === "create" ? client.createPage({ workspaceId: WORKSPACE_ID, name: "New", document: DOCUMENT })
+      : client.createPageCopy({ sourceDataPageId: DATA_PAGE_ID, name: "Copy", document: DOCUMENT });
+    const rejected = expect(request).rejects.toThrow("account changed");
+    await vi.waitFor(() => expect(completeRequest).toHaveBeenCalled());
+    authChanged("SIGNED_IN", createPartialDoubleForTest<Session>({ access_token: "other-token", user: { id: "other-user" } }));
+    pending.resolve({ data: operation === "load" ? { data_page_id: DATA_PAGE_ID, document: STORED, revision: 3, updated_at: "today", updated_by: null } : DATA_PAGE_ID, error: null });
+    await rejected;
+    expect(client.saveDraftWhileClosing(SAVE)).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("keeps a loaded page's association when its own account refreshes during the request", async () => {
+    const { client, completeRequest, authChanged, fetch } = createTestClient();
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof completeRequest>>>();
+    completeRequest.mockReturnValueOnce(pending.promise);
+    const loading = client.getDraft({ dataPageId: DATA_PAGE_ID });
+    await vi.waitFor(() => expect(completeRequest).toHaveBeenCalled());
+    authChanged("TOKEN_REFRESHED", makeSession("refreshed-token"));
+    pending.resolve({ data: { data_page_id: DATA_PAGE_ID, document: STORED, revision: 3, updated_at: "today", updated_by: null }, error: null });
+    await loading;
+    expect(client.saveDraftWhileClosing(SAVE)).toBe(true);
+    expect(fetch).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({
+      headers: expect.objectContaining({ authorization: "Bearer refreshed-token" }),
+    }));
+  });
+
+  it.each(["previous", "next"])("does not launch an old document's RPC when session setup resolves the %s account after a switch", async (resolvedAccount) => {
+    const { client, response, getSession, authChanged, rpc } = createTestClient();
+    response.data = { data_page_id: DATA_PAGE_ID, document: STORED, revision: 3, updated_at: "today", updated_by: null };
+    await client.getDraft({ dataPageId: DATA_PAGE_ID });
+    getSession.mockClear();
+    const nextSession = createPartialDoubleForTest<Session>({ access_token: "other-token", user: { id: "other-user" } });
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof getSession>>>();
+    getSession.mockReturnValueOnce(pending.promise);
+    const saving = client.saveDraft(SAVE);
+    const rejected = expect(saving).rejects.toThrow("account changed");
+    await vi.waitFor(() => expect(getSession).toHaveBeenCalled());
+    authChanged("SIGNED_IN", nextSession);
+    pending.resolve({ data: { session: resolvedAccount === "previous" ? makeSession() : nextSession }, error: null });
+    await rejected;
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("uses the same account's refreshed token when request setup is pending", async () => {
+    const { client, getSession, authChanged, rpc, requestHeaders } = createTestClient();
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof getSession>>>();
+    getSession.mockReturnValueOnce(pending.promise);
+    const saving = client.saveDraft(SAVE);
+    await vi.waitFor(() => expect(getSession).toHaveBeenCalled());
+    authChanged("TOKEN_REFRESHED", makeSession("refreshed-token"));
+    pending.resolve({ data: { session: makeSession() }, error: null });
+    await saving;
+    expect(rpc).toHaveBeenCalledOnce();
+    expect(requestHeaders).toEqual([["Authorization", "Bearer refreshed-token"]]);
+  });
+
   it("does not restore an unload token from a session read completed after sign-out", async () => {
     const { client, getSession, authChanged, fetch } = createTestClient();
     const pending = Promise.withResolvers<Awaited<ReturnType<typeof getSession>>>();
     getSession.mockReturnValueOnce(pending.promise);
     const saving = client.saveDraft(SAVE);
+    const rejected = expect(saving).rejects.toThrow("account changed");
     await vi.waitFor(() => expect(getSession).toHaveBeenCalled());
     authChanged("SIGNED_OUT", null);
     pending.resolve({ data: { session: makeSession() }, error: null });
-    await saving;
+    await rejected;
     expect(client.saveDraftWhileClosing(SAVE)).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
   });
