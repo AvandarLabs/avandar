@@ -1,0 +1,19 @@
+{
+  "label": "column-profiles:requests-r1",
+  "questionCount": 3,
+  "passCount": 3,
+  "needlessQuestions": 0,
+  "missedQuestions": 0,
+  "repeatCount": 0,
+  "consentPrompts": 0,
+  "sharingPrompts": 3,
+  "modelCalls": 9,
+  "promptTokens": 71444,
+  "cachedPromptTokens": 46996,
+  "completionTokens": 2367,
+  "totalCost": 0.0047088600000000005,
+  "costPerQuestion": 0.00156962,
+  "latencyMedianMs": 7867.804666999997,
+  "latencyP90Ms": 12003.484916999998,
+  "failedIds": []
+}

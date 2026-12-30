@@ -1041,6 +1041,39 @@ wording.
 - The twelve agent runs cost $0.034: the starting line $0.0114, wording 2
   $0.0087, its recheck $0.0021, and wording 3 $0.0119.
 
+### Column details
+
+Runs for `describe_columns` (D46), on prompt v8 with the Pi harness, Haiku 5.5
+and Sonnet 5.5 escalation. The questions W01 to W03 are described under
+"Questions and ground truth". The pass mark was set before the first run: W01
+and W02 right in 5 of 5 runs with no clarifying question, W03 in 5 of 5, and
+the 45 at 44 or more in each of 3 runs. The number after `-r` is the round. A
+new round means the rules' wording changed. A sharing prompt asks for
+permission, not for meaning, so it is not a needless question.
+
+| Harness and model | Correct | Needless questions | Missed questions | Sharing prompts | Calls per question | Input tokens per call | Cost per question | Latency p50 / p90 | Wrong or failed |
+|---|---|---|---|---|---|---|---|---|---|
+| column-profiles:requests-r1 | 3/3 | 0 | 0 | 3 | 3.00 | 7938 | $0.00157 | 7.9s / 12.0s |  |
+| column-profiles:requests-r1 | 3/3 | 0 | 0 | 3 | 2.33 | 7792 | $0.00051 | 7.6s / 8.8s |  |
+| column-profiles:requests-r1 | 3/3 | 0 | 0 | 3 | 2.67 | 7887 | $0.00061 | 8.6s / 11.9s |  |
+| column-profiles:requests-r1 | 3/3 | 0 | 0 | 3 | 3.00 | 7933 | $0.00066 | 8.0s / 11.9s |  |
+| column-profiles:requests-r1 | 3/3 | 0 | 0 | 3 | 2.67 | 7858 | $0.00062 | 6.6s / 8.9s |  |
+| column-profiles:regression-r1 | 44/45 | 0 | 0 | 0 | 1.24 | 7834 | $0.00094 | 2.5s / 5.7s | N11 |
+| column-profiles:regression-r1 | 45/45 | 0 | 0 | 0 | 1.31 | 7866 | $0.00060 | 2.2s / 5.3s |  |
+| column-profiles:regression-r1 | 45/45 | 0 | 0 | 0 | 1.27 | 7841 | $0.00031 | 2.3s / 5.8s |  |
+| column-profiles:other-P | 7/7 | 0 | 0 | 0 | 1.14 | 7935 | $0.00027 | 3.8s / 5.2s |  |
+| column-profiles:other-M | 7/7 | 0 | 0 | 0 | 1.00 | 7930 | $0.00025 | 2.4s / 3.3s |  |
+| column-profiles:other-D | 9/9 | 0 | 0 | 0 | 1.11 | 7867 | $0.00027 | 1.8s / 2.5s |  |
+| column-profiles:other-S | 1/2 | 0 | 0 | 0 | 1.00 | 8026 | $0.00035 | 3.4s / 3.4s | S02 |
+| column-profiles:other-T | 5/6 | 0 | 0 | 0 | 2.00 | 8124 | $0.00055 | 1.9s / 3.8s | T02 |
+| column-profiles:other-measles | 7/7 | 0 | 0 | 0 | 1.14 | 7875 | $0.00289 | 1.6s / 3.3s |  |
+| column-profiles:other-requests-page | 3/3 | 0 | 0 | 3 | 3.33 | 8137 | $0.00925 | 4.4s / 11.7s |  |
+
+- **Round 1:** The original wording met all automated checks. W01 and W02
+  each passed 5 of 5 without clarification, W03 passed 5 of 5, and the
+  regression runs scored 44, 45, and 45 out of 45. Pablo's real-workbook
+  check remains before merge.
+
 ## Offline mode
 
 The offline agent runs on WebLLM in a headless Chromium on this Mac (an M4

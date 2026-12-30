@@ -1,0 +1,19 @@
+{
+  "label": "column-profiles:other-measles",
+  "questionCount": 7,
+  "passCount": 7,
+  "needlessQuestions": 0,
+  "missedQuestions": 0,
+  "repeatCount": 0,
+  "consentPrompts": 0,
+  "sharingPrompts": 0,
+  "modelCalls": 8,
+  "promptTokens": 62997,
+  "cachedPromptTokens": 35008,
+  "completionTokens": 1636,
+  "totalCost": 0.02024567,
+  "costPerQuestion": 0.0028922385714285717,
+  "latencyMedianMs": 1641.4584579999992,
+  "latencyP90Ms": 3313.130083,
+  "failedIds": []
+}
