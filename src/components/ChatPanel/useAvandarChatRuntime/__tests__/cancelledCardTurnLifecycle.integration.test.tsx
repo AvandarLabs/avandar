@@ -143,6 +143,27 @@ function _appendUserText(options: {
   });
 }
 
+function _expectCancelledStoredCard(): void {
+  const stored = ChatThreadStore.readRecord({
+    workspaceId: WORKSPACE_ID,
+    userId: USER_ID,
+    sessionId: "s1",
+  });
+  const storedAssistant = stored.messages.findLast((message) => {
+    return message.role === "assistant";
+  });
+  expect(storedAssistant?.status).toEqual({
+    type: "incomplete",
+    reason: "cancelled",
+  });
+  expect(storedAssistant?.status).not.toHaveProperty("error");
+  expect(storedAssistant?.metadata?.custom?.askedOnCard).toBeUndefined();
+  expect(stored.pendingClarification?.assistantMessageId).toBe(
+    storedAssistant?.id,
+  );
+  expect(JSON.stringify(stored)).not.toContain("aborted late");
+}
+
 async function _runCancelledCardTurn(
   outcome: "resolve" | "reject",
 ): Promise<void> {
@@ -180,36 +201,11 @@ async function _runCancelledCardTurn(
       expect(harness.getRuntime().thread.getState().isRunning).toBe(false);
     });
 
-    const stored = ChatThreadStore.readRecord({
-      workspaceId: WORKSPACE_ID,
-      userId: USER_ID,
-      sessionId: "s1",
-    });
-    const storedAssistant = stored.messages.findLast((message) => {
-      return message.role === "assistant";
-    });
-    expect(storedAssistant?.status).toEqual({
-      type: "incomplete",
-      reason: "cancelled",
-    });
-    expect(storedAssistant?.status).not.toHaveProperty("error");
-    expect(storedAssistant?.metadata?.custom?.askedOnCard).toBeUndefined();
-    expect(stored.pendingClarification?.assistantMessageId).toBe(
-      storedAssistant?.id,
-    );
-    expect(JSON.stringify(stored)).not.toContain("aborted late");
+    _expectCancelledStoredCard();
     expect(await screen.findByText(FAILED_REPLY)).toBeVisible();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   } finally {
     harness.unmount();
-  }
-
-  const reloaded = _mountHarness("s1");
-  try {
-    expect(await screen.findByText(FAILED_REPLY)).toBeVisible();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
-  } finally {
-    reloaded.unmount();
   }
 }
 
@@ -227,10 +223,24 @@ describe("cancelled question-card turn lifecycle", () => {
 
   it("keeps a cancelled question-card reply visible with retry when the agent resolves after cancel", async () => {
     await _runCancelledCardTurn("resolve");
+    const reloaded = _mountHarness("s1");
+    try {
+      expect(await screen.findByText(FAILED_REPLY)).toBeVisible();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    } finally {
+      reloaded.unmount();
+    }
   });
 
   it("keeps a cancelled question-card reply visible without error text when the agent rejects after cancel", async () => {
     await _runCancelledCardTurn("reject");
+    const reloaded = _mountHarness("s1");
+    try {
+      expect(await screen.findByText(FAILED_REPLY)).toBeVisible();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
+    } finally {
+      reloaded.unmount();
+    }
   });
 
   it("hides a completed blank question-card reply live and after reload", async () => {

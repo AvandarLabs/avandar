@@ -27,13 +27,14 @@ vi.mock("@/clients/APIClient", () => {
   return { APIClient: { post: apiPostMock } };
 });
 
-function _mountHarness(
-  adapter: ChatModelAdapter,
-  sessionKind: ChatSessionKind = "data",
-): {
+function _mountHarness(options: {
+  adapter: ChatModelAdapter;
+  sessionKind?: ChatSessionKind;
+}): {
   getHandle: () => ActionTurnHarnessHandle;
   unmount: () => void;
 } {
+  const { adapter, sessionKind = "data" } = options;
   let latest: ActionTurnHarnessHandle | undefined;
   const view = render(
     <ChatPanelStateManager.Provider
@@ -88,8 +89,10 @@ describe("in-flight turn pagehide persistence", () => {
     seedSavedClarificationThread();
     const deferred = Promise.withResolvers<ChatModelRunResult>();
     const harness = _mountHarness({
-      run: async () => {
-        return deferred.promise;
+      adapter: {
+        run: async () => {
+          return deferred.promise;
+        },
       },
     });
     const { runtime, refs } = harness.getHandle();
@@ -168,10 +171,13 @@ describe("in-flight turn pagehide persistence", () => {
 
   it("skips pagehide persistence during the initial case-design kickoff run so reload restarts the wizard", async () => {
     const firstKickoff = Promise.withResolvers<ChatModelRunResult>();
-    const firstRun = vi.fn(async () => {
+    const firstRun = vi.fn<ChatModelAdapter["run"]>(async () => {
       return firstKickoff.promise;
     });
-    const firstHarness = _mountHarness({ run: firstRun }, "case-design");
+    const firstHarness = _mountHarness({
+      adapter: { run: firstRun },
+      sessionKind: "case-design",
+    });
     const { runtime } = firstHarness.getHandle();
 
     await waitFor(() => {
@@ -182,7 +188,9 @@ describe("in-flight turn pagehide persistence", () => {
     expect(
       firstCallMessages.some((message) => {
         return message.content.some((part) => {
-          return part.type === "text" && part.text === CaseDesignKickoff.CONTENT;
+          return (
+            part.type === "text" && part.text === CaseDesignKickoff.CONTENT
+          );
         });
       }),
     ).toBe(true);
@@ -202,7 +210,10 @@ describe("in-flight turn pagehide persistence", () => {
         content: [{ type: "text" as const, text: "What cases do you track?" }],
       };
     });
-    const reloaded = _mountHarness({ run: secondRun }, "case-design");
+    const reloaded = _mountHarness({
+      adapter: { run: secondRun },
+      sessionKind: "case-design",
+    });
 
     expect(await screen.findByText("What cases do you track?")).toBeVisible();
     expect(secondRun).toHaveBeenCalledTimes(1);
@@ -217,8 +228,8 @@ describe("in-flight turn pagehide persistence", () => {
   it("still flushes an in-flight user turn on pagehide after a case-design kickoff completes", async () => {
     const userTurnDeferred = Promise.withResolvers<ChatModelRunResult>();
     let runCount = 0;
-    const harness = _mountHarness(
-      {
+    const harness = _mountHarness({
+      adapter: {
         run: async () => {
           runCount += 1;
           if (runCount === 1) {
@@ -229,8 +240,8 @@ describe("in-flight turn pagehide persistence", () => {
           return userTurnDeferred.promise;
         },
       },
-      "case-design",
-    );
+      sessionKind: "case-design",
+    });
     const { runtime } = harness.getHandle();
 
     expect(await screen.findByText("What cases do you track?")).toBeVisible();

@@ -56,10 +56,11 @@ export type ActionTurnHarnessHandle = {
   dispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
 };
 
-function _makeSessions(
-  selectedId: string,
-  kind: ChatSessionKind,
-): ChatSessionActions {
+function _makeSessions(options: {
+  selectedId: string;
+  kind: ChatSessionKind;
+}): ChatSessionActions {
+  const { selectedId, kind } = options;
   return {
     index: {
       selectedId,
@@ -151,7 +152,7 @@ function useActionTurnHarnessRuntime(
     return createPartialDoubleForTest<User.T>({ id: ACTION_USER_ID });
   }, []);
   const sessions = useMemo(() => {
-    return _makeSessions(ACTION_SESSION_ID, sessionKind);
+    return _makeSessions({ selectedId: ACTION_SESSION_ID, kind: sessionKind });
   }, [sessionKind]);
   const [initialMessages] = useState(() => {
     return ChatThreadStore.readRecord({

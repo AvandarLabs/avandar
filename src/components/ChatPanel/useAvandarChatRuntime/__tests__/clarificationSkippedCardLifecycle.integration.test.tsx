@@ -153,19 +153,16 @@ function _appendAnswerToCard(runtime: AssistantRuntime): void {
   });
 }
 
-async function _waitForIdleMessages(
-  runtime: AssistantRuntime,
-  minCount = 2,
-): Promise<void> {
+async function _waitForIdleMessages(runtime: AssistantRuntime): Promise<void> {
   await waitFor(() => {
     const state = runtime.thread.getState();
-    expect(state.messages.length).toBeGreaterThanOrEqual(minCount);
+    expect(state.messages.length).toBeGreaterThanOrEqual(2);
     expect(state.isRunning).toBe(false);
   });
 }
 
 function _mockChatTurnSequence(
-  turns: readonly (() => Promise<unknown>)[],
+  turns: ReadonlyArray<() => Promise<unknown>>,
 ): void {
   let chatPostCount = 0;
   apiPostMock.mockImplementation(async (request: { route: string }) => {
