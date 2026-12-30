@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RegenerateErrorBanner } from "@/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
 import { activateLocale, loadLocaleI18n } from "@/i18n/i18n";
-import { fireEvent, render, screen, waitFor } from "@/test-utils";
+import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
 import type { I18n } from "@lingui/core";
 
@@ -189,6 +189,75 @@ describe("RegenerateErrorBanner", () => {
         {
           type: "text",
           text: "That query failed. Please fix the SQL and try again.",
+        },
+      ],
+    });
+  });
+
+  it("keeps regeneration disabled while reloading a locale pair that previously failed, then sends one Spanish prompt", async () => {
+    const spanishI18n = await loadLocaleI18n("es");
+    vi.mocked(loadLocaleI18n).mockClear();
+    vi.spyOn(Logger, "error").mockImplementation(() => {
+      return undefined;
+    });
+    const deferred1 = Promise.withResolvers<I18n>();
+    const deferred2 = Promise.withResolvers<I18n>();
+    const deferred3 = Promise.withResolvers<I18n>();
+    vi.mocked(loadLocaleI18n)
+      .mockReturnValueOnce(deferred1.promise)
+      .mockReturnValueOnce(deferred2.promise)
+      .mockReturnValueOnce(deferred3.promise);
+
+    threadState.messages = [
+      { role: "user", content: "cuantas solicitudes hubo?" },
+    ];
+    render(
+      <AvandarAppProvider>
+        <RegenerateErrorBanner />
+      </AvandarAppProvider>,
+    );
+
+    deferred1.reject(new Error("offline"));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Regenerate with the error" }),
+      ).toBeEnabled();
+    });
+
+    await act(async () => {
+      await activateLocale("fr");
+    });
+    await act(async () => {
+      await activateLocale("en");
+    });
+
+    const button = screen.getByRole("button", {
+      name: "Regenerate with the error",
+    });
+    expect(button).toBeDisabled();
+
+    fireEvent.click(button);
+    expect(setLastQueryErrorMock).not.toHaveBeenCalled();
+    expect(appendMock).not.toHaveBeenCalled();
+
+    deferred3.resolve(spanishI18n);
+
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+
+    fireEvent.click(button);
+
+    expect(setLastQueryErrorMock).toHaveBeenCalledTimes(1);
+    expect(setLastQueryErrorMock).toHaveBeenCalledWith(undefined);
+    expect(appendMock).toHaveBeenCalledTimes(1);
+    expect(appendMock).toHaveBeenCalledWith({
+      role: "user",
+      content: [
+        {
+          type: "text",
+          text: "Esa consulta falló. Por favor, corrige el SQL y vuelve a intentarlo.",
         },
       ],
     });

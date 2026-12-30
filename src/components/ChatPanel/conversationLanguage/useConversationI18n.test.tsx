@@ -189,4 +189,116 @@ describe("useConversationI18n", () => {
       expect(result.current.i18n).toBe(i18n);
     });
   });
+
+  it("stays pending when returning to a locale pair after an earlier failed load", async () => {
+    const spanishI18n = await loadLocaleI18n("es");
+    vi.mocked(loadLocaleI18n).mockClear();
+    vi.spyOn(Logger, "error").mockImplementation(() => {
+      return undefined;
+    });
+    const deferred1 = Promise.withResolvers<I18n>();
+    const deferred2 = Promise.withResolvers<I18n>();
+    const deferred3 = Promise.withResolvers<I18n>();
+    vi.mocked(loadLocaleI18n)
+      .mockReturnValueOnce(deferred1.promise)
+      .mockReturnValueOnce(deferred2.promise)
+      .mockReturnValueOnce(deferred3.promise);
+
+    threadMessagesRef.current = [
+      {
+        role: "user",
+        content: [{ type: "text", text: "cuantas solicitudes hubo?" }],
+      },
+    ];
+
+    const { result } = renderHook(useConversationI18n, { wrapper: _wrapper });
+
+    expect(result.current.isPending).toBe(true);
+    expect(result.current.i18n.locale).toBe("en");
+    expect(loadLocaleI18n).toHaveBeenCalledTimes(1);
+
+    deferred1.reject(new Error("offline"));
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+      expect(result.current.i18n.locale).toBe("en");
+    });
+
+    await act(async () => {
+      await activateLocale("fr");
+    });
+
+    expect(result.current.isPending).toBe(true);
+    expect(result.current.i18n.locale).toBe("fr");
+    expect(loadLocaleI18n).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await activateLocale("en");
+    });
+
+    expect(result.current.isPending).toBe(true);
+    expect(result.current.i18n.locale).toBe("en");
+    expect(loadLocaleI18n).toHaveBeenCalledTimes(3);
+
+    deferred3.resolve(spanishI18n);
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+      expect(result.current.i18n.locale).toBe("es");
+    });
+  });
+
+  it("stays pending when switching back to a Spanish thread after an earlier failure and falls back if the retry also rejects", async () => {
+    vi.spyOn(Logger, "error").mockImplementation(() => {
+      return undefined;
+    });
+    const deferred1 = Promise.withResolvers<I18n>();
+    const deferred2 = Promise.withResolvers<I18n>();
+    vi.mocked(loadLocaleI18n)
+      .mockReturnValueOnce(deferred1.promise)
+      .mockReturnValueOnce(deferred2.promise);
+
+    threadMessagesRef.current = [
+      {
+        role: "user",
+        content: [{ type: "text", text: "cuantas solicitudes hubo?" }],
+      },
+    ];
+
+    const { result, rerender } = renderHook(useConversationI18n, {
+      wrapper: _wrapper,
+    });
+
+    deferred1.reject(new Error("offline"));
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+      expect(result.current.i18n).toBe(i18n);
+    });
+
+    threadMessagesRef.current = [
+      {
+        role: "user",
+        content: [{ type: "text", text: "How many cases are open?" }],
+      },
+    ];
+    rerender();
+    expect(result.current.isPending).toBe(false);
+
+    threadMessagesRef.current = [
+      {
+        role: "user",
+        content: [{ type: "text", text: "cuantas solicitudes hubo?" }],
+      },
+    ];
+    rerender();
+    expect(result.current.isPending).toBe(true);
+
+    deferred2.reject(new Error("still offline"));
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+      expect(result.current.i18n).toBe(i18n);
+    });
+  });
 });

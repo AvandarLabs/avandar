@@ -1,16 +1,20 @@
 import { useThread } from "@assistant-ui/react";
 import { useLingui } from "@lingui/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getConversationLocaleFromMessages } from "@/components/ChatPanel/conversationLanguage/getConversationLocaleFromMessages/getConversationLocaleFromMessages";
 import { loadConversationI18n } from "@/components/ChatPanel/conversationLanguage/loadConversationI18n/loadConversationI18n";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import type { SupportedLocale } from "@/i18n/locales";
 import type { I18n } from "@lingui/core";
 
-type LoadedConversationI18n = Readonly<{
-  i18n: I18n;
-  requestedLocale: SupportedLocale;
+type ConversationLocaleRequest = Readonly<{
+  locale: SupportedLocale;
   appLocale: string;
+}>;
+
+type LoadedConversationI18n = Readonly<{
+  request: ConversationLocaleRequest;
+  i18n: I18n;
 }>;
 
 /**
@@ -29,40 +33,37 @@ export function useConversationI18n(): Readonly<{
   const locale = useThread(({ messages }) => {
     return getConversationLocaleFromMessages({ messages });
   });
+  const request = useMemo<ConversationLocaleRequest | undefined>(() => {
+    return locale === undefined || locale === appLocale
+      ? undefined
+      : { locale, appLocale };
+  }, [locale, appLocale]);
   const [loaded, setLoaded] = useState<LoadedConversationI18n | undefined>(
     undefined,
   );
 
   useEffect(
     function loadConversationLanguage() {
-      if (locale === undefined || locale === appLocale) {
+      if (!request) {
         return undefined;
       }
       let isCurrent = true;
-      void loadConversationI18n(locale).then((loadedI18n) => {
+      void loadConversationI18n(request.locale).then((loadedI18n) => {
         if (isCurrent) {
-          setLoaded({
-            i18n: loadedI18n,
-            requestedLocale: locale,
-            appLocale,
-          });
+          setLoaded({ request, i18n: loadedI18n });
         }
       });
       return () => {
         isCurrent = false;
       };
     },
-    [locale, appLocale],
+    [request],
   );
 
-  if (locale === undefined || locale === appLocale) {
+  if (!request) {
     return { i18n: appI18n, isPending: false };
   }
-  if (
-    loaded !== undefined &&
-    loaded.requestedLocale === locale &&
-    loaded.appLocale === appLocale
-  ) {
+  if (loaded?.request === request) {
     return { i18n: loaded.i18n, isPending: false };
   }
   return { i18n: appI18n, isPending: true };
