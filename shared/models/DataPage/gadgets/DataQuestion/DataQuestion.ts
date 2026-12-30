@@ -4,14 +4,14 @@ import { z } from "zod";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
 import type { DataQuestionT } from "./DataQuestion.types.ts";
 
-const Schema = z.object({
+const Schema = z.strictObject({
   datasetId: z.string(),
   show: z.discriminatedUnion("type", [
-    z.object({ type: z.literal("rows") }),
-    z.object({ type: z.literal("every_row") }),
-    z.object({ type: z.enum(["sum", "avg", "min", "max"]), columnName: z.string() }),
+    z.strictObject({ type: z.literal("rows") }),
+    z.strictObject({ type: z.literal("every_row") }),
+    z.strictObject({ type: z.enum(["sum", "avg", "min", "max"]), columnName: z.string() }),
   ]),
-  by: z.object({ columnName: z.string(), every: z.enum(["day", "week", "month", "quarter", "year"]).optional() }).optional(),
+  by: z.strictObject({ columnName: z.string(), every: z.enum(["day", "week", "month", "quarter", "year"]).optional() }).optional(),
   splitBy: z.string().optional(),
   order: z.enum(["largest", "smallest", "name"]).optional(),
 });

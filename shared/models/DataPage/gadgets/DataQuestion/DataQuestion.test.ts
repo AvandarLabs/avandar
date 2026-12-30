@@ -37,6 +37,13 @@ describe("DataQuestion", () => {
     expect(DataQuestion.suggest({ datasetId: A, columns: [{ name: "fips_code", dataType: "bigint" }, { name: "year", dataType: "bigint" }, { name: "county", dataType: "varchar" }] })[0]?.show).toEqual({ type: "rows" });
   });
 
+  it("rejects unknown fields in saved questions and nested choices", () => {
+    const base = { datasetId: A, show: { type: "rows" }, by: { columnName: "county" } };
+    expect(DataQuestion.Schema.safeParse({ ...base, future: true }).success).toBe(false);
+    expect(DataQuestion.Schema.safeParse({ ...base, show: { ...base.show, future: true } }).success).toBe(false);
+    expect(DataQuestion.Schema.safeParse({ ...base, by: { ...base.by, future: true } }).success).toBe(false);
+  });
+
   it("validates choices and reports output column names", () => {
     const question = DataQuestion.Schema.parse({ datasetId: A, show: { type: "avg", columnName: "cases" }, by: { columnName: "county" }, splitBy: "district" });
     expect(DataQuestion.getResultColumnNames(question)).toEqual({ group: "county", split: "district", value: "cases" });

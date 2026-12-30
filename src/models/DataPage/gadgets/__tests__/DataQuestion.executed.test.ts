@@ -1,14 +1,12 @@
-import { DuckDBInstance } from "@duckdb/node-api";
 import { describe, expect, it } from "vitest";
-import { DataQuestion } from "../DataQuestion.ts";
+import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestion.ts";
+import { withDuckDb } from "../../../../../tests/integration/queries/executedDuckDb";
 
 const A = "11111111-1111-4111-8111-111111111111";
 
 describe("DataQuestion SQL in DuckDB", () => {
   it("returns the expected aggregates, ordering and dates", async () => {
-    const instance = await DuckDBInstance.create(":memory:");
-    const connection = await instance.connect();
-    try {
+    await withDuckDb(async (connection) => {
       await connection.run(`CREATE VIEW "${A}" AS SELECT * FROM (VALUES (DATE '2024-01-02', 'a', 'x', 2), (DATE '2024-01-03', 'a', 'y', 3), (DATE '2024-02-01', 'b', 'x', 5), (NULL, 'c', 'x', 5)) t(d, g, s, v)`);
       const checks = [
         [{ datasetId: A, show: { type: "every_row" } }, `SELECT * FROM "${A}"`],
@@ -45,9 +43,6 @@ describe("DataQuestion SQL in DuckDB", () => {
         const expected = await connection.runAndReadAll(expectedSql as string);
         expect(actual.getRows()).toEqual(expected.getRows());
       }
-    } finally {
-      connection.closeSync();
-      instance.closeSync();
-    }
+    });
   });
 });
