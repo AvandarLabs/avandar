@@ -6184,7 +6184,7 @@
           "nullable": false,
           "defaultSql": "now()",
           "columnType": "timestamp",
-          "writePolicy": "insert_optional_updatable",
+          "writePolicy": "read_only",
           "defaultValue": {
             "kind": "submitted_at"
           }
@@ -6194,7 +6194,7 @@
           "type": "text",
           "nullable": false,
           "columnType": "text",
-          "writePolicy": "insert_required_updatable"
+          "writePolicy": "read_only"
         },
         {
           "name": "id",
@@ -6202,7 +6202,7 @@
           "nullable": false,
           "defaultSql": "gen_random_uuid()",
           "columnType": "uuid",
-          "writePolicy": "insert_optional",
+          "writePolicy": "read_only",
           "defaultValue": {
             "kind": "generated_uuid"
           }
@@ -6212,7 +6212,7 @@
           "type": "public.workspace_invites__status",
           "nullable": false,
           "columnType": "text",
-          "writePolicy": "insert_required_updatable",
+          "writePolicy": "read_only",
           "enumValues": [
             "pending",
             "accepted"
@@ -6224,7 +6224,7 @@
           "nullable": false,
           "defaultSql": "'{}' ::uuid[]",
           "columnType": "json",
-          "writePolicy": "insert_optional_updatable",
+          "writePolicy": "read_only",
           "defaultValue": {
             "kind": "literal",
             "value": []
@@ -6235,21 +6235,21 @@
           "type": "uuid",
           "nullable": false,
           "columnType": "uuid",
-          "writePolicy": "insert_required_updatable"
+          "writePolicy": "read_only"
         },
         {
           "name": "role",
           "type": "text",
           "nullable": false,
           "columnType": "text",
-          "writePolicy": "insert_required_updatable"
+          "writePolicy": "read_only"
         },
         {
           "name": "role_group_id",
           "type": "uuid",
           "nullable": true,
           "columnType": "uuid",
-          "writePolicy": "insert_optional_updatable"
+          "writePolicy": "read_only"
         },
         {
           "name": "role_overrides",
@@ -6257,7 +6257,7 @@
           "nullable": false,
           "defaultSql": "'[]' ::jsonb",
           "columnType": "json",
-          "writePolicy": "insert_optional_updatable",
+          "writePolicy": "read_only",
           "defaultValue": {
             "kind": "literal",
             "value": []
@@ -6269,7 +6269,7 @@
           "nullable": false,
           "defaultSql": "now()",
           "columnType": "timestamp",
-          "writePolicy": "insert_optional_updatable",
+          "writePolicy": "read_only",
           "defaultValue": {
             "kind": "submitted_at"
           }
@@ -6279,21 +6279,21 @@
           "type": "uuid",
           "nullable": true,
           "columnType": "uuid",
-          "writePolicy": "insert_optional_updatable"
+          "writePolicy": "read_only"
         },
         {
           "name": "workspace_id",
           "type": "uuid",
           "nullable": false,
           "columnType": "uuid",
-          "writePolicy": "insert_required"
+          "writePolicy": "read_only"
         }
       ],
       "scope": {
         "column": "workspace_id"
       },
-      "writable": true,
-      "deletable": true,
+      "writable": false,
+      "deletable": false,
       "standard": false
     },
     {
@@ -6388,6 +6388,55 @@
     }
   ],
   "views": [],
-  "commands": [],
+  "commands": [
+    {
+      "table": "resource_shares",
+      "kind": "command-only",
+      "owner": "sharing",
+      "reason": "Shares change who can reach a resource."
+    },
+    {
+      "table": "workspace_memberships",
+      "kind": "command-only",
+      "owner": "memberships",
+      "reason": "Memberships change workspace access."
+    },
+    {
+      "table": "role_groups",
+      "kind": "command-only",
+      "owner": "permissions",
+      "reason": "Role presets determine application access."
+    },
+    {
+      "table": "role_group_app_roles",
+      "kind": "command-only",
+      "owner": "permissions",
+      "reason": "Role matrices determine application access."
+    },
+    {
+      "table": "user_groups",
+      "kind": "command-only",
+      "owner": "permissions",
+      "reason": "Groups are resource-share principals."
+    },
+    {
+      "table": "user_group_memberships",
+      "kind": "command-only",
+      "owner": "permissions",
+      "reason": "Group memberships change inherited access."
+    },
+    {
+      "table": "subscriptions",
+      "kind": "command-only",
+      "owner": "subscriptions",
+      "reason": "Subscription changes require server confirmation."
+    },
+    {
+      "table": "workspace_invites",
+      "kind": "command-only",
+      "owner": "invitations",
+      "reason": "Invitations grant membership and roles."
+    }
+  ],
   "live": []
 }

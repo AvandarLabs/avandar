@@ -136,10 +136,13 @@ function _writeEntry({
       }),
       `import {collect, getRegistrationCount} from ${JSON.stringify(runtime)};`,
       `import {readSchemaFacts} from ${JSON.stringify(join(root, "apps/desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts"))};`,
+      `import {AccessTables} from ${JSON.stringify(join(root, "shared/sync/accessTables.ts"))};`,
       `if (getRegistrationCount() !== ${modules.reduce((count, module) => {
         return count + module.factories;
       }, 0)}) throw new Error("A factory call did not register at module load. Export a module-level client.");`,
-      `export default collect(readSchemaFacts(${JSON.stringify(schemaFiles)}));`,
+      `const facts = readSchemaFacts(${JSON.stringify(schemaFiles)});`,
+      `AccessTables.check({schemaTables: facts.tables.map(table => table.name), helperTables: []});`,
+      `export default AccessTables.apply(collect(facts));`,
     ].join("\n"),
   );
 }
