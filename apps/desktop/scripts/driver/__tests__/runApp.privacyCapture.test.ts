@@ -5,9 +5,14 @@
  */
 
 import { readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { PROCESS_LOG_FILENAME } from "../driverEvidenceHelpers";
+import {
+  PROCESS_LOG_FILENAME,
+  updateEvidenceReport,
+} from "../driverEvidenceHelpers";
 import { readEvidenceReport, sanitizeDriverText } from "../runApp";
 import {
   createSyntheticDesktopWorkspace,
@@ -157,6 +162,68 @@ describe("diagnostic privacy redaction and tail-preserving log capture", () => {
     expect(clean).toContain('password="[REDACTED]');
     expect(clean).toContain("token='[REDACTED]");
     expect(clean).toContain('api_key="[REDACTED]" trailing');
+  });
+
+  it("redacts quoted apostrophe, spaced volume, and sibling-prefix paths while keeping repo paths", () => {
+    const repoRoot = "/Users/alpha/src/avandar";
+    const raw = [
+      'apostrophe "/Users/demo/O\'Brien/MARKER_PATH.csv" done',
+      'single \'/Volumes/O"Brien/MARKER_V.csv\' done',
+      "opened /Volumes/Case Files/MARKER_VOLUME.csv",
+      'sibling "/Users/alphabet/Case Files/Private.csv"',
+      `spec ${repoRoot}/apps/desktop/tests/launch.spec.ts:42`,
+      "FATAL: path-error",
+    ].join("\n");
+
+    const clean = sanitizeDriverText(raw, {
+      homeDir: "/Users/alpha",
+      repoRoot,
+    });
+
+    expect(clean).not.toMatch(
+      /O'Brien|MARKER_PATH\.csv|O"Brien|MARKER_V\.csv|Case Files|MARKER_VOLUME\.csv|alphabet|Private\.csv/,
+    );
+    expect(clean).toContain('apostrophe "<home>/<redacted-path>" done');
+    expect(clean).toContain("single '<volume>/<redacted-path>' done");
+    expect(clean).toContain("opened <volume>/<redacted-path>");
+    expect(clean).toContain('sibling "<home>/<redacted-path>"');
+    expect(clean).toContain("<repo>/apps/desktop/tests/launch.spec.ts:42");
+    expect(clean).toContain("FATAL: path-error");
+  });
+
+  it("redacts trailing-backslash unclosed secrets at EOF, CR, LF, and CRLF without eating next lines", () => {
+    const eofClean = sanitizeDriverText('password="MARKER_EOF\\');
+    const lfClean = sanitizeDriverText('password="MARKER_LF\\\nFATAL: lf-ok');
+    const crlfClean = sanitizeDriverText(
+      'password="MARKER_CRLF\\\r\nFATAL: crlf-ok',
+    );
+    const crClean = sanitizeDriverText("token='MARKER_CR\\\rFATAL: cr-ok");
+    const closedClean = sanitizeDriverText('password="a\\"b" trailing-ok');
+
+    expect(eofClean).toBe('password="[REDACTED]');
+    expect(lfClean).toBe('password="[REDACTED]\nFATAL: lf-ok');
+    expect(crlfClean).toBe('password="[REDACTED]\r\nFATAL: crlf-ok');
+    expect(crClean).toBe("token='[REDACTED]\rFATAL: cr-ok");
+    expect(closedClean).toBe('password="[REDACTED]" trailing-ok');
+  });
+
+  it("defaults repoRoot in updateEvidenceReport so repository paths print as <repo>/...", async () => {
+    const workspace = await _makeWorkspace();
+    const realRepoFile = resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      "../runApp.ts",
+    );
+
+    await updateEvidenceReport({
+      evidenceDir: workspace.evidenceDir,
+      patch: { error: `Failure at ${realRepoFile}:12` },
+    });
+    const saved = await readEvidenceReport(workspace.evidenceDir);
+
+    expect(saved?.error).toBe(
+      "Failure at <repo>/apps/desktop/scripts/driver/runApp.ts:12",
+    );
+    expect(saved?.error).not.toContain(homedir());
   });
 
   it("preserves stdout and stderr crash tails past 256 KB while dropping boundary-split secrets", async () => {

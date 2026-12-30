@@ -11,7 +11,8 @@ export type TailByteCapture = {
   finalizeUtf8: () => { text: string; truncated: boolean };
 };
 
-const TRUNCATED_HEADER = "[...earlier log output truncated...]\n";
+/** Marker line inserted when front-truncating an over-cap log stream. */
+export const TRUNCATED_LOG_HEADER = "[...earlier log output truncated...]";
 
 function _trimFrontChunksInPlace(state: {
   chunks: Buffer[];
@@ -135,5 +136,5 @@ export function stripLeadingTruncatedFragment(
   if (newlineIndex === -1) {
     return "";
   }
-  return `${TRUNCATED_HEADER}${options.text.slice(newlineIndex + 1)}`;
+  return `${TRUNCATED_LOG_HEADER}\n${options.text.slice(newlineIndex + 1)}`;
 }

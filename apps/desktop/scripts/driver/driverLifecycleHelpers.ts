@@ -216,14 +216,14 @@ async function _writeSanitizedProcessLog(
     text: options.outcome.stderrText,
     truncated: options.outcome.stderrTruncated,
   });
-  const rawSections = [stdoutClean, stderrClean, ...wdioFileLogs].filter(
-    (section) => {
+  const sanitizedSections = [stdoutClean, stderrClean, ...wdioFileLogs]
+    .filter((section) => {
       return section.length > 0;
-    },
-  );
-  const sanitizedLogText = sanitizeDriverText(rawSections.join("\n"), {
-    repoRoot: options.repoRoot,
-  });
+    })
+    .map((section) => {
+      return sanitizeDriverText(section, { repoRoot: options.repoRoot });
+    });
+  const sanitizedLogText = sanitizedSections.join("\n");
   await writeFile(
     join(options.evidenceDir, PROCESS_LOG_FILENAME),
     sanitizedLogText.endsWith("\n")

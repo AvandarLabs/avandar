@@ -1,9 +1,16 @@
 /*
- * Secret, credential, multiline SQL, and private filesystem path sanitization
- * helpers shared across driver logs, evidence reports, and WDIO specs.
+ * Secret, credential, SQL, and private filesystem path sanitization helpers
+ * shared across driver logs, evidence reports, and WDIO specs.
  */
 
 import { homedir } from "node:os";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { redactSqlStatements } from "./driverSqlSanitizeHelpers";
+
+const DEFAULT_REPO_ROOT = resolve(
+  fileURLToPath(new URL("../../../..", import.meta.url)),
+);
 
 const REGEX_META_PATTERN = /[.*+?^${}()|[\]\\]/g;
 const COOKIE_HEADER_PATTERN = /\b((?:Set-)?Cookie\s*:\s*)[^\r\n]+/gi;
@@ -19,19 +26,19 @@ const SENSITIVE_QUERY_PATTERN =
 const SENSITIVE_KEY_LIST =
   "password|passwd|secret|client_secret|access_token|refresh_token|session_token|api_key|apikey|anon_key|service_role_key|token|cookie|set-cookie";
 const DOUBLE_QUOTED_SECRET_PATTERN = new RegExp(
-  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*")((?:\\\\.|[^"\\\\\\r\\n])+)(")`,
+  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*")((?:\\\\[^\\r\\n]|[^"\\\\\\r\\n])+)(")`,
   "gi",
 );
 const SINGLE_QUOTED_SECRET_PATTERN = new RegExp(
-  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*')((?:\\\\.|[^'\\\\\\r\\n])+)(')`,
+  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*')((?:\\\\[^\\r\\n]|[^'\\\\\\r\\n])+)(')`,
   "gi",
 );
 const UNCLOSED_DOUBLE_QUOTED_SECRET_PATTERN = new RegExp(
-  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*")((?:\\\\.|[^"\\\\\\r\\n])+)(?=$|\\r?\\n)`,
+  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*")((?:(?:\\\\[^\\r\\n]|[^"\\\\\\r\\n])+\\\\?|\\\\))(?=[\\r\\n]|$)`,
   "gi",
 );
 const UNCLOSED_SINGLE_QUOTED_SECRET_PATTERN = new RegExp(
-  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*')((?:\\\\.|[^'\\\\\\r\\n])+)(?=$|\\r?\\n)`,
+  `((?:"|')?(?:${SENSITIVE_KEY_LIST})(?:"|')?\\s*[:=]\\s*')((?:(?:\\\\[^\\r\\n]|[^'\\\\\\r\\n])+\\\\?|\\\\))(?=[\\r\\n]|$)`,
   "gi",
 );
 const UNQUOTED_SECRET_PATTERN = new RegExp(
@@ -39,43 +46,53 @@ const UNQUOTED_SECRET_PATTERN = new RegExp(
   "gi",
 );
 
-const QUOTED_POSIX_HOME_PATTERN =
-  /(["'])\/(?:Users|home)\/[^/"'\r\n]+(?:(\/[^"'\r\n]*))?\1/g;
-const UNQUOTED_POSIX_HOME_PATTERN =
-  /\/(?:Users|home)\/[^/\s"'\\:;,)\]}\r\n]+(?:(\/[^\s"':;,)\]}\r\n]*))?/g;
-const QUOTED_WIN_HOME_PATTERN =
-  /(["'])[A-Za-z]:[\\/]Users[\\/][^\\/"'\r\n]+(?:([\\/][^"'\r\n]*))?\1/gi;
-const UNQUOTED_WIN_HOME_PATTERN =
-  /[A-Za-z]:[\\/]Users[\\/][^\\/\s"':;,)\]}\r\n]+(?:([\\/][^\s"':;,)\]}\r\n]*))?/gi;
-const QUOTED_VOLUME_PATTERN = /(["'])\/Volumes\/[^"'\r\n]+\1/g;
-const UNQUOTED_VOLUME_PATTERN = /\/Volumes\/[^\s"':;,)\]}\r\n]+/g;
-const QUOTED_MOUNT_PATTERN = /(["'])\/(?:mnt|media)\/[^"'\r\n]+\1/g;
-const UNQUOTED_MOUNT_PATTERN = /\/(?:mnt|media)\/[^\s"':;,)\]}\r\n]+/g;
-const QUOTED_DRIVE_PATTERN = /(["'])[D-Zd-z]:[\\/][^"'\r\n]+\1/g;
-const UNQUOTED_DRIVE_PATTERN = /\b[D-Zd-z]:[\\/][^\s"':;,)\]}\r\n]+/g;
+const UNQUOTED_PATH_CHAR = "(?:[^\\s\"':;,)\\]}|]|'(?=[A-Za-z0-9]))";
+const UNQUOTED_SPACE_SEGMENTS = `(?: +(?!(?:[A-Za-z0-9_-]+[:=]|(?:https?|wss?):\\/\\/))${UNQUOTED_PATH_CHAR}+)*`;
+const UNQUOTED_SUBPATH_NONEMPTY = `${UNQUOTED_PATH_CHAR}+${UNQUOTED_SPACE_SEGMENTS}`;
 
-const INLINE_SQL_PATTERNS: readonly RegExp[] = [
-  /\bWITH\s+(?:RECURSIVE\s+)?[`"[\w.]+\s+AS\s*\([^\r\n;]*;?/gi,
-  /\bSELECT\s+[^\r\n;]+?\bFROM\s+[^\r\n;]+;?/gi,
-  /\bSELECT\s+(?:DISTINCT\s+)?(?:(?:'(?:''|[^'])*')|(?:\d+(?:\.\d+)?)|\*|(?:[A-Za-z_][\w.]*\s*\([^)\r\n]*\)))(?:[^\r\n;]*);?/gi,
-  /\b(?:INSERT(?:\s+OR\s+\w+)?|REPLACE)\s+INTO\s+[^\r\n;]+;?/gi,
-  /\bUPDATE\s+[`"[\w.]+\s+SET\s+[^\r\n;]+;?/gi,
-  /\bDELETE\s+FROM\s+[^\r\n;]+;?/gi,
-  /\b(?:CREATE|ALTER|DROP)\s+(?:TEMP(?:ORARY)?\s+)?(?:TABLE|INDEX|VIEW|TRIGGER|SCHEMA|FUNCTION|POLICY)\b[^\r\n;]*;?/gi,
-  /\bPRAGMA\s+[A-Za-z0-9_.]+\s*(?:=|\()[^\r\n;]*;?/gi,
+const GENERIC_HOME_PATTERNS: ReadonlyArray<
+  readonly [RegExp, string | undefined]
+> = [
+  [/"\/(?:Users|home)\/[^/"\r\n]+(?:(\/[^"\r\n]*))?"/g, '"'],
+  [/'\/(?:Users|home)\/[^/'\r\n]+(?:(\/[^'\r\n]*))?'/g, "'"],
+  [
+    new RegExp(
+      `\\/(?:Users|home)\\/[^/\\s"'\\\\:;,\\)\\]}|]+(?:(\\/(?:${UNQUOTED_SUBPATH_NONEMPTY})?))?`,
+      "g",
+    ),
+    undefined,
+  ],
+  [/"[A-Za-z]:[\\/]Users[\\/][^\\/"\r\n]+(?:([\\/][^"\r\n]*))?"/gi, '"'],
+  [/'[A-Za-z]:[\\/]Users[\\/][^\\/'\r\n]+(?:([\\/][^'\r\n]*))?'/gi, "'"],
+  [
+    new RegExp(
+      `[A-Za-z]:[\\\\/]Users[\\\\/][^\\\\/\\s"':;,\\)\\]}|]+(?:([\\\\/](?:${UNQUOTED_SUBPATH_NONEMPTY})?))?`,
+      "gi",
+    ),
+    undefined,
+  ],
 ];
 
-const MULTILINE_SELECT_START_PATTERN = /\bSELECT\b[^\r\n]*$/i;
-const MULTILINE_UPDATE_START_PATTERN = /\bUPDATE\s+[`"[\w.]+\s*$/i;
-const MULTILINE_DELETE_START_PATTERN = /\bDELETE\s*$/i;
-const SQL_FOLLOWING_CLAUSE_PATTERN =
-  /^\s*(?:FROM|JOIN|LEFT\s+JOIN|RIGHT\s+JOIN|INNER\s+JOIN|OUTER\s+JOIN|CROSS\s+JOIN|WHERE|GROUP\s+BY|HAVING|ORDER\s+BY|LIMIT|OFFSET|UNION|INTERSECT|EXCEPT|INTO)\b/i;
-const SQL_SET_CLAUSE_PATTERN = /^\s*SET\b/i;
-const SQL_FROM_CLAUSE_PATTERN = /^\s*FROM\b/i;
-const LOG_BOUNDARY_LINE_PATTERN =
-  /^(?:\[|\d{4}-\d{2}-\d{2}|(?:FATAL|ERROR|WARN|INFO|DEBUG|TRACE)\s*[:|[])/;
-const SQL_CONTINUATION_LINE_PATTERN =
-  /^\s*(?:(?:FROM|WHERE|AND|OR|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|CROSS|NATURAL|ON|USING|GROUP\s+BY|HAVING|ORDER\s+BY|LIMIT|OFFSET|UNION|INTERSECT|EXCEPT|VALUES|SET|RETURNING|INTO|WITH|AS|CASE|WHEN|THEN|ELSE|END|IN|NOT|IS|NULL|EXISTS|BETWEEN|LIKE|ILIKE|ON\s+CONFLICT|DO\s+(?:NOTHING|UPDATE))\b|[(),'])/i;
+const MOUNT_PATH_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/"\/Volumes\/[^"\r\n]+"/g, '"<volume>/<redacted-path>"'],
+  [/'\/Volumes\/[^'\r\n]+'/g, "'<volume>/<redacted-path>'"],
+  [
+    new RegExp(`\\/Volumes\\/${UNQUOTED_SUBPATH_NONEMPTY}`, "g"),
+    "<volume>/<redacted-path>",
+  ],
+  [/"\/(?:mnt|media)\/[^"\r\n]+"/g, '"<mount>/<redacted-path>"'],
+  [/'\/(?:mnt|media)\/[^'\r\n]+'/g, "'<mount>/<redacted-path>'"],
+  [
+    new RegExp(`\\/(?:mnt|media)\\/${UNQUOTED_SUBPATH_NONEMPTY}`, "g"),
+    "<mount>/<redacted-path>",
+  ],
+  [/"[D-Zd-z]:[\\/][^"\r\n]+"/g, '"<drive>/<redacted-path>"'],
+  [/'[D-Zd-z]:[\\/][^'\r\n]+'/g, "'<drive>/<redacted-path>'"],
+  [
+    new RegExp(`\\b[D-Zd-z]:[\\\\/]${UNQUOTED_SUBPATH_NONEMPTY}`, "g"),
+    "<drive>/<redacted-path>",
+  ],
+];
 
 function _escapeRegExp(value: string): string {
   return value.replace(REGEX_META_PATTERN, "\\$&");
@@ -116,11 +133,11 @@ function _redactRepoRootPath(
     return options.text;
   }
   const normalizedRepo = options.repoRoot.trim().replace(/[\\/]+$/, "");
-  if (normalizedRepo.length === 0) {
+  if (normalizedRepo.length === 0 || !options.text.includes(normalizedRepo)) {
     return options.text;
   }
   const repoPattern = new RegExp(
-    `${_escapeRegExp(normalizedRepo)}(?=$|[\\\\/\\s"'\\):,;])`,
+    `${_escapeRegExp(normalizedRepo)}(?=$|[\\\\/\\s"'\\):,;\\]}|])`,
     "g",
   );
   return options.text.replace(repoPattern, "<repo>");
@@ -130,153 +147,59 @@ function _redactActiveHomePath(
   options: Readonly<{ text: string; homeDir: string }>,
 ): string {
   const normalizedHome = options.homeDir.replace(/[\\/]+$/, "");
-  if (normalizedHome.length === 0) {
+  if (normalizedHome.length === 0 || !options.text.includes(normalizedHome)) {
     return options.text;
   }
   const escaped = _escapeRegExp(normalizedHome);
-  const quotedPattern = new RegExp(
-    `(["'])${escaped}(?:([\\\\/][^"'\\r\\n]*))?\\1`,
-    "g",
-  );
-  const unquotedPattern = new RegExp(
-    `${escaped}(?:([\\\\/][^\\s"':;,\\)\\]}\\r\\n]*))?`,
-    "g",
-  );
-  return options.text
-    .replace(
-      quotedPattern,
-      (_m, quote: string, subpath: string | undefined) => {
-        return _formatHomeRedaction({ quote, subpath });
-      },
-    )
-    .replace(unquotedPattern, (_m, subpath: string | undefined) => {
-      return _formatHomeRedaction({ subpath });
+  const patterns: ReadonlyArray<readonly [RegExp, string | undefined]> = [
+    [new RegExp(`"${escaped}(?:([\\\\/][^"\\r\\n]*))?"`, "g"), '"'],
+    [new RegExp(`'${escaped}(?:([\\\\/][^'\\r\\n]*))?'`, "g"), "'"],
+    [
+      new RegExp(
+        `${escaped}(?:([\\\\/](?:${UNQUOTED_SUBPATH_NONEMPTY})?)|(?=$|[\\s"':;,)\\]}|]))`,
+        "g",
+      ),
+      undefined,
+    ],
+  ];
+  return patterns.reduce((current, [pattern, quote]) => {
+    return current.replace(pattern, (_m, subpath: string | undefined) => {
+      return _formatHomeRedaction({ quote, subpath });
     });
+  }, options.text);
 }
 
 function _redactPrivatePaths(
-  options: Readonly<{ text: string; homeDir: string; repoRoot?: string }>,
+  options: Readonly<{ text: string; homeDir: string; repoRoot: string }>,
 ): string {
   const withRepo = _redactRepoRootPath({
     text: options.text,
     repoRoot: options.repoRoot,
   });
-  return _redactActiveHomePath({ text: withRepo, homeDir: options.homeDir })
-    .replace(
-      QUOTED_POSIX_HOME_PATTERN,
-      (_m, quote: string, subpath: string | undefined) => {
+  const withActiveHome = _redactActiveHomePath({
+    text: withRepo,
+    homeDir: options.homeDir,
+  });
+  const withGenericHomes = GENERIC_HOME_PATTERNS.reduce(
+    (current, [pattern, quote]) => {
+      return current.replace(pattern, (_m, subpath: string | undefined) => {
         return _formatHomeRedaction({ quote, subpath });
-      },
-    )
-    .replace(UNQUOTED_POSIX_HOME_PATTERN, (_m, subpath: string | undefined) => {
-      return _formatHomeRedaction({ subpath });
-    })
-    .replace(
-      QUOTED_WIN_HOME_PATTERN,
-      (_m, quote: string, subpath: string | undefined) => {
-        return _formatHomeRedaction({ quote, subpath });
-      },
-    )
-    .replace(UNQUOTED_WIN_HOME_PATTERN, (_m, subpath: string | undefined) => {
-      return _formatHomeRedaction({ subpath });
-    })
-    .replace(QUOTED_VOLUME_PATTERN, "$1<volume>/<redacted-path>$1")
-    .replace(UNQUOTED_VOLUME_PATTERN, "<volume>/<redacted-path>")
-    .replace(QUOTED_MOUNT_PATTERN, "$1<mount>/<redacted-path>$1")
-    .replace(UNQUOTED_MOUNT_PATTERN, "<mount>/<redacted-path>")
-    .replace(QUOTED_DRIVE_PATTERN, "$1<drive>/<redacted-path>$1")
-    .replace(UNQUOTED_DRIVE_PATTERN, "<drive>/<redacted-path>");
-}
-
-function _isSqlContinuationLine(line: string): boolean {
-  const trimmed = line.trim();
-  if (trimmed.length === 0 || LOG_BOUNDARY_LINE_PATTERN.test(trimmed)) {
-    return false;
-  }
-  if (SQL_CONTINUATION_LINE_PATTERN.test(line)) {
-    return true;
-  }
-  return /^\s{2,}|\t/.test(line);
-}
-
-function _redactInlineSqlLine(line: string): {
-  redacted: string;
-  matched: boolean;
-} {
-  let matched = false;
-  const redacted = INLINE_SQL_PATTERNS.reduce((current, pattern) => {
-    const replaced = current.replace(pattern, "[REDACTED_SQL]");
-    if (replaced !== current) {
-      matched = true;
-    }
-    return replaced;
-  }, line);
-  return { redacted, matched };
-}
-
-function _matchMultilineSqlStart(
-  options: Readonly<{ line: string; nextLine: string }>,
-): string | undefined {
-  const { line, nextLine } = options;
-  if (
-    MULTILINE_SELECT_START_PATTERN.test(line) &&
-    !line.trim().endsWith(".") &&
-    (SQL_FOLLOWING_CLAUSE_PATTERN.test(nextLine) || /^\s{2,}|\t/.test(nextLine))
-  ) {
-    return line.replace(MULTILINE_SELECT_START_PATTERN, "[REDACTED_SQL]");
-  }
-  if (
-    MULTILINE_UPDATE_START_PATTERN.test(line) &&
-    SQL_SET_CLAUSE_PATTERN.test(nextLine)
-  ) {
-    return line.replace(MULTILINE_UPDATE_START_PATTERN, "[REDACTED_SQL]");
-  }
-  if (
-    MULTILINE_DELETE_START_PATTERN.test(line) &&
-    SQL_FROM_CLAUSE_PATTERN.test(nextLine)
-  ) {
-    return line.replace(MULTILINE_DELETE_START_PATTERN, "[REDACTED_SQL]");
-  }
-  return undefined;
-}
-
-function _redactSqlStatements(text: string): string {
-  const lines = text.split("\n");
-  const initialState = { output: [] as string[], inSqlBlock: false };
-  const finalState = lines.reduce((state, line, index) => {
-    const trimmed = line.trim();
-    if (state.inSqlBlock && _isSqlContinuationLine(line)) {
-      return {
-        output: state.output,
-        inSqlBlock: !trimmed.endsWith(";"),
-      };
-    }
-    const inlineResult = _redactInlineSqlLine(line);
-    if (inlineResult.matched) {
-      return {
-        output: [...state.output, inlineResult.redacted],
-        inSqlBlock: !trimmed.endsWith(";"),
-      };
-    }
-    const multilineStart = _matchMultilineSqlStart({
-      line,
-      nextLine: lines[index + 1] ?? "",
-    });
-    if (multilineStart !== undefined) {
-      return {
-        output: [...state.output, multilineStart],
-        inSqlBlock: !trimmed.endsWith(";"),
-      };
-    }
-    return { output: [...state.output, line], inSqlBlock: false };
-  }, initialState);
-  return finalState.output.join("\n");
+      });
+    },
+    withActiveHome,
+  );
+  return MOUNT_PATH_REPLACEMENTS.reduce((current, [pattern, replacement]) => {
+    return current.replace(pattern, replacement);
+  }, withGenericHomes);
 }
 
 /**
  * Strips credentials, tokens, headers, multiline and literal SQL statements,
  * and private home or mounted paths from driver diagnostics while preserving
  * repo-relative paths and readable crash or UI messages.
+ *
+ * Defaults `repoRoot` to the repository root so callers omitting `repoRoot`
+ * retain `<repo>/...` paths in errors and evidence logs.
  */
 export function sanitizeDriverText(
   text: string,
@@ -287,10 +210,11 @@ export function sanitizeDriverText(
   }> = {},
 ): string {
   const activeHome = options.homeDir ?? homedir();
+  const activeRepoRoot = options.repoRoot ?? DEFAULT_REPO_ROOT;
   const withPathsRedacted = _redactPrivatePaths({
     text,
     homeDir: activeHome,
-    repoRoot: options.repoRoot,
+    repoRoot: activeRepoRoot,
   });
   const withExtrasRedacted = _redactLiteralValues({
     text: withPathsRedacted,
@@ -309,5 +233,5 @@ export function sanitizeDriverText(
     .replace(UNCLOSED_DOUBLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]")
     .replace(UNCLOSED_SINGLE_QUOTED_SECRET_PATTERN, "$1[REDACTED]")
     .replace(UNQUOTED_SECRET_PATTERN, "$1[REDACTED]");
-  return _redactSqlStatements(withSecretsRedacted);
+  return redactSqlStatements(withSecretsRedacted);
 }

@@ -92,6 +92,21 @@ describe("checkDesktop fault short-circuiting", () => {
     expect(result.stderr).toContain("release-guard");
     expect(result.stderr).toContain("Release guard rejected bundle");
   });
+
+  it("preserves <repo>/... paths in stderr when release-guard throws an error referencing a repo file", async () => {
+    const realRepoFile = resolve(DESKTOP_DIR, "scripts/driver/releaseGuard.ts");
+    const result = await runCheckDesktopHarness({
+      args: ["--behavior-only"],
+      throwOnStageId: "release-guard",
+      throwError: new Error(`Release guard rejected ${realRepoFile}`),
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain(
+      "<repo>/apps/desktop/scripts/driver/releaseGuard.ts",
+    );
+    expect(result.stderr).not.toContain(DESKTOP_DIR);
+  });
 });
 
 describe("checkDesktop mode selection, summaries, and CLI flags", () => {
