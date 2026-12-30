@@ -20,7 +20,16 @@ select 'usage_analytics_events', count(*)
 from public.usage_analytics_events
 where event_name like 'dashboard.%'
   or payload ? 'dashboardId'
-  or payload ->> 'resourceType' in ('dashboard', 'dashboards')
+  -- The values the update rewrites
+  or concat_ws(
+    ' ',
+    payload ->> 'milestoneKey',
+    payload ->> 'outcome',
+    payload ->> 'pageApp',
+    payload ->> 'resourceType',
+    payload ->> 'startedAtMilestone',
+    payload ->> 'surface'
+  ) like '%dashboard%'
 order by place;
 
 rollback;

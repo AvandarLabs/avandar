@@ -47,9 +47,52 @@ set
 where
   role_overrides::text like '%"app": "dashboards"%';
 
--- The tutorial and its steps. A tab with the old app does not find a person's
--- progress and starts a second row under the old name. The row under the new
--- name holds the progress, so the added one goes.
+-- The tutorial and its steps
+update public.user_nux_progress
+set
+  completed_milestones = array_replace(
+    array_replace(completed_milestones, 'build_dashboard', 'build_data_page'),
+    'share_dashboard',
+    'share_data_page'
+  )
+where
+  completed_milestones && array['build_dashboard', 'share_dashboard'];
+
+-- A tab with the old app does not find a person's progress and starts a second
+-- row under the old name. What it saved there moves to the row under the new
+-- name, and then it goes. A restart made in such a tab does not clear the steps
+-- that are kept.
+update public.user_nux_progress as kept
+set
+  completed_milestones = kept.completed_milestones || array(
+    select
+      step
+    from
+      unnest(added.completed_milestones) as step
+    where
+      step <> all (kept.completed_milestones)
+  ),
+  status = case
+    when 'completed' in (kept.status, added.status) then 'completed'::public.nux_status
+    when 'dismissed' in (kept.status, added.status) then 'dismissed'
+    -- Every step is done once the two rows are put together
+    when (kept.completed_milestones || added.completed_milestones) @> array[
+      'add_dataset',
+      'run_query',
+      'build_data_page',
+      'share_data_page'
+    ] then 'completed'
+    when 'in_progress' in (kept.status, added.status) then 'in_progress'
+    else 'not_started'
+  end,
+  catch_up_suppressed = kept.catch_up_suppressed or added.catch_up_suppressed
+from
+  public.user_nux_progress as added
+where
+  added.user_id = kept.user_id and
+  added.tutorial_key = 'first_dashboard' and
+  kept.tutorial_key = 'first_data_page';
+
 delete from public.user_nux_progress old_row
 where
   old_row.tutorial_key = 'first_dashboard' and
@@ -65,15 +108,9 @@ where
 
 update public.user_nux_progress
 set
-  tutorial_key = replace(tutorial_key, 'first_dashboard', 'first_data_page'),
-  completed_milestones = array_replace(
-    array_replace(completed_milestones, 'build_dashboard', 'build_data_page'),
-    'share_dashboard',
-    'share_data_page'
-  )
+  tutorial_key = 'first_data_page'
 where
-  tutorial_key = 'first_dashboard' or
-  completed_milestones && array['build_dashboard', 'share_dashboard'];
+  tutorial_key = 'first_dashboard';
 
 alter table public.comments enable trigger user;
 

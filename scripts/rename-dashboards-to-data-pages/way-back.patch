@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/sync/syncable-tables.ts b/apps/desktop/sync/syncable-tables.ts
-index fc10ba15..d1bfc048 100644
+index a986f8e08..026eca432 100644
 --- a/apps/desktop/sync/syncable-tables.ts
 +++ b/apps/desktop/sync/syncable-tables.ts
 @@ -100,6 +100,9 @@ const ACTIVE_TABLES = [
@@ -14,10 +14,10 @@ index fc10ba15..d1bfc048 100644
    "datasets__local_csv",
 diff --git a/shared/models/Dashboard/newerNames/newerNames.ts b/shared/models/Dashboard/newerNames/newerNames.ts
 new file mode 100644
-index 00000000..f3b88d06
+index 000000000..3bcb352cc
 --- /dev/null
 +++ b/shared/models/Dashboard/newerNames/newerNames.ts
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,24 @@
 +/**
 + * A later version of the app called dashboards data pages for a while. A
 + * browser that opened it still holds these names.
@@ -33,7 +33,10 @@ index 00000000..f3b88d06
 +  [/"dataPage(Id|Name)":/g, '"dashboard$1":'],
 +];
 +
-+/** Turns the text of a localStorage record into one with this version's names. */
++/**
++ * Turns the text of a localStorage record into one with this version's
++ * names.
++ */
 +export function translateStoredNames(text: string): string {
 +  return RENAMED_TEXTS.reduce((translated, [newerText, ownText]) => {
 +    return translated.replace(newerText, ownText);
@@ -41,7 +44,7 @@ index 00000000..f3b88d06
 +}
 diff --git a/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.newerNames.test.ts b/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.newerNames.test.ts
 new file mode 100644
-index 00000000..0decd933
+index 000000000..3293b806a
 --- /dev/null
 +++ b/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.newerNames.test.ts
 @@ -0,0 +1,65 @@
@@ -111,7 +114,7 @@ index 00000000..0decd933
 +  });
 +});
 diff --git a/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts b/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts
-index 7b1dbc20..3ec75328 100644
+index f0686a261..d42068990 100644
 --- a/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts
 +++ b/src/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore.ts
 @@ -1,4 +1,8 @@
@@ -123,7 +126,7 @@ index 7b1dbc20..3ec75328 100644
  
  /** The workspace, user, and session a dashboard card belongs to. */
  export type AgentDashboardCardIdentity = Readonly<{
-@@ -41,6 +45,15 @@ function _storageKey(identity: AgentDashboardCardIdentity): string {
+@@ -44,6 +48,15 @@ function _storageKey(identity: AgentDashboardCardIdentity): string {
    return `ava.chat.dashboardCards.${workspaceId}.${userId}.${sessionId}`;
  }
  
@@ -139,7 +142,7 @@ index 7b1dbc20..3ec75328 100644
  function _hasIdentity(identity: AgentDashboardCardIdentity): boolean {
    return [identity.workspaceId, identity.userId, identity.sessionId].every(
      (part) => {
-@@ -91,7 +104,11 @@ function _parseCards(raw: string | null): StoredCards {
+@@ -94,7 +107,11 @@ function _parseCards(raw: string | null): StoredCards {
  
  function _readRaw(identity: AgentDashboardCardIdentity): string | null {
    try {
@@ -152,7 +155,7 @@ index 7b1dbc20..3ec75328 100644
    } catch {
      return null;
    }
-@@ -119,6 +136,7 @@ function _write({
+@@ -122,6 +139,7 @@ function _write({
    }
    try {
      window.localStorage.setItem(_storageKey(identity), JSON.stringify(cards));
@@ -160,7 +163,7 @@ index 7b1dbc20..3ec75328 100644
    } catch {
      return false;
    }
-@@ -197,6 +215,7 @@ export const AgentDashboardCardStore = {
+@@ -200,6 +218,7 @@ export const AgentDashboardCardStore = {
    clear: (identity: AgentDashboardCardIdentity): void => {
      try {
        window.localStorage.removeItem(_storageKey(identity));
@@ -170,7 +173,7 @@ index 7b1dbc20..3ec75328 100644
      }
 diff --git a/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.newerNames.test.ts b/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.newerNames.test.ts
 new file mode 100644
-index 00000000..4bffb57b
+index 000000000..67139a4fa
 --- /dev/null
 +++ b/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.newerNames.test.ts
 @@ -0,0 +1,29 @@
@@ -204,7 +207,7 @@ index 00000000..4bffb57b
 +  });
 +});
 diff --git a/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts b/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts
-index 07b5812f..af2b27f0 100644
+index 07b5812fa..af2b27f0e 100644
 --- a/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts
 +++ b/src/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore.ts
 @@ -1,5 +1,6 @@
@@ -227,7 +230,7 @@ index 07b5812f..af2b27f0 100644
        ? parsed.refs
 diff --git a/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.newerNames.test.ts b/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.newerNames.test.ts
 new file mode 100644
-index 00000000..c0862c50
+index 000000000..3a2509b5e
 --- /dev/null
 +++ b/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.newerNames.test.ts
 @@ -0,0 +1,54 @@
@@ -286,7 +289,7 @@ index 00000000..c0862c50
 +  });
 +});
 diff --git a/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts b/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts
-index e8ce71c5..04f79fc8 100644
+index e8ce71c5f..04f79fc82 100644
 --- a/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts
 +++ b/src/components/ChatPanel/ChatThreadStore/ChatThreadStore.ts
 @@ -1,4 +1,5 @@
@@ -305,7 +308,7 @@ index e8ce71c5..04f79fc8 100644
        return { messages: [] };
      }
 diff --git a/src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts b/src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts
-index e7a15471..229930aa 100644
+index e7a154711..229930aa6 100644
 --- a/src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts
 +++ b/src/components/providers/AvandarQueryClientProvider/queryPersister/queryPersister.ts
 @@ -18,7 +18,7 @@ const STORE_KEY = "avandar-react-query-cache";
@@ -317,8 +320,18 @@ index e7a15471..229930aa 100644
  
  const idbStorage = {
    getItem: async (key: string) => {
+diff --git a/src/db/dexie/dexieVersions/avaDexieDatabase.ts b/src/db/dexie/dexieVersions/avaDexieDatabase.ts
+new file mode 100644
+index 000000000..0f342900f
+--- /dev/null
++++ b/src/db/dexie/dexieVersions/avaDexieDatabase.ts
+@@ -0,0 +1,4 @@
++import { Dexie } from "dexie";
++
++/** The browser database that every AvaDexie version is registered on. */
++export const avaDexieDatabase = new Dexie("AvandarDB");
 diff --git a/src/db/dexie/dexieVersions/dexieVersions.test.ts b/src/db/dexie/dexieVersions/dexieVersions.test.ts
-index bbfbfb84..bd64672b 100644
+index bbfbfb843..bd64672b3 100644
 --- a/src/db/dexie/dexieVersions/dexieVersions.test.ts
 +++ b/src/db/dexie/dexieVersions/dexieVersions.test.ts
 @@ -233,7 +233,7 @@ afterAll(async () => {
@@ -341,175 +354,33 @@ index bbfbfb84..bd64672b 100644
        db.table("ConsentAuditEntry").get("kept-consent"),
      ).resolves.toBeDefined();
 diff --git a/src/db/dexie/dexieVersions/dexieVersions.ts b/src/db/dexie/dexieVersions/dexieVersions.ts
-index 7bc28b35..06bd4786 100644
+index 7bc28b359..7dba224a3 100644
 --- a/src/db/dexie/dexieVersions/dexieVersions.ts
 +++ b/src/db/dexie/dexieVersions/dexieVersions.ts
-@@ -366,10 +366,172 @@ const DBDefinitions = [
+@@ -39,15 +39,14 @@
+  */
+ import { clearOpfs } from "@avandar/browser-utils";
+ import { prop } from "@avandar/utils";
+-import { Dexie } from "dexie";
+ import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+ import { DexieDBVersionManager } from "@/clients/dexie/DexieDBVersionManager";
+ import { deleteObsoleteIndexedDBs } from "@/db/dexie/deleteObsoleteIndexedDBs";
++import { avaDexieDatabase as db } from "@/db/dexie/dexieVersions/avaDexieDatabase";
++import { PUBLIC_DATASET_REKEY_VERSIONS } from "@/db/dexie/dexieVersions/publicDatasetRekeyVersions";
+ import { Logger } from "@/utils/Logger";
+ import type { AvaDexieSchemas } from "./dexieVersions.types";
+ 
+-const db = new Dexie("AvandarDB");
+-
+ /** Ava dexie version manager available to dexie versions callers. */
+ export const AvaDexieVersionManager =
+   DexieDBVersionManager.make<AvaDexieSchemas>();
+@@ -366,10 +365,12 @@ const DBDefinitions = [
        await tx.table("RelationCachePayload").clear();
      },
    }),
 +
-+  // Deletes the public snapshot cache so that v13 can create it again with
-+  // `dataPageId` in its key instead of `dashboardId`. The rows are copies of
-+  // files that can be downloaded again.
-+  AvaDexieVersionManager.defineVersion<12>({
-+    db,
-+    version: 12,
-+    models: {
-+      LocalDataset: {
-+        primaryKey: "datasetId",
-+        columnsToIndex: ["userId", "workspaceId"],
-+      },
-+      ConsentAuditEntry: {
-+        primaryKey: "id",
-+        columnsToIndex: [
-+          "workspaceId",
-+          "userId",
-+          "timestamp",
-+          "context",
-+          "decision",
-+        ],
-+      },
-+      ClarificationAuditEntry: {
-+        primaryKey: "id",
-+        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
-+      },
-+      RelationCacheEntry: {
-+        primaryKey: "identityKey",
-+        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
-+        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
-+        // the handful of `tableName` candidates in JS instead of indexing a
-+        // compound (principalKey, tableName) key.
-+        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
-+      },
-+      RelationCachePayload: {
-+        primaryKey: "identityKey",
-+      },
-+    },
-+    modelsToDelete: ["LocalPublicDataset"],
-+  }),
-+
-+  // Creates the public snapshot cache again, keyed on [dataPageId+datasetId].
-+  AvaDexieVersionManager.defineVersion<13>({
-+    db,
-+    version: 13,
-+    models: {
-+      LocalDataset: {
-+        primaryKey: "datasetId",
-+        columnsToIndex: ["userId", "workspaceId"],
-+      },
-+      LocalPublicDataset: {
-+        primaryKey: ["dataPageId", "datasetId"],
-+        columnsToIndex: ["dataPageId"],
-+      },
-+      ConsentAuditEntry: {
-+        primaryKey: "id",
-+        columnsToIndex: [
-+          "workspaceId",
-+          "userId",
-+          "timestamp",
-+          "context",
-+          "decision",
-+        ],
-+      },
-+      ClarificationAuditEntry: {
-+        primaryKey: "id",
-+        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
-+      },
-+      RelationCacheEntry: {
-+        primaryKey: "identityKey",
-+        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
-+        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
-+        // the handful of `tableName` candidates in JS instead of indexing a
-+        // compound (principalKey, tableName) key.
-+        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
-+      },
-+      RelationCachePayload: {
-+        primaryKey: "identityKey",
-+      },
-+    },
-+  }),
-+
-+  // Deletes the public snapshot cache so that v15 can create it again with
-+  // `dashboardId` in its key instead of `dataPageId`. The rows are copies of
-+  // files that can be downloaded again.
-+  AvaDexieVersionManager.defineVersion<14>({
-+    db,
-+    version: 14,
-+    models: {
-+      LocalDataset: {
-+        primaryKey: "datasetId",
-+        columnsToIndex: ["userId", "workspaceId"],
-+      },
-+      ConsentAuditEntry: {
-+        primaryKey: "id",
-+        columnsToIndex: [
-+          "workspaceId",
-+          "userId",
-+          "timestamp",
-+          "context",
-+          "decision",
-+        ],
-+      },
-+      ClarificationAuditEntry: {
-+        primaryKey: "id",
-+        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
-+      },
-+      RelationCacheEntry: {
-+        primaryKey: "identityKey",
-+        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
-+        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
-+        // the handful of `tableName` candidates in JS instead of indexing a
-+        // compound (principalKey, tableName) key.
-+        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
-+      },
-+      RelationCachePayload: {
-+        primaryKey: "identityKey",
-+      },
-+    },
-+    modelsToDelete: ["LocalPublicDataset"],
-+  }),
-+
-+  // Creates the public snapshot cache again, keyed on [dashboardId+datasetId].
-+  AvaDexieVersionManager.defineVersion<15>({
-+    db,
-+    version: 15,
-+    models: {
-+      LocalDataset: {
-+        primaryKey: "datasetId",
-+        columnsToIndex: ["userId", "workspaceId"],
-+      },
-+      LocalPublicDataset: {
-+        primaryKey: ["dashboardId", "datasetId"],
-+        columnsToIndex: ["dashboardId"],
-+      },
-+      ConsentAuditEntry: {
-+        primaryKey: "id",
-+        columnsToIndex: [
-+          "workspaceId",
-+          "userId",
-+          "timestamp",
-+          "context",
-+          "decision",
-+        ],
-+      },
-+      ClarificationAuditEntry: {
-+        primaryKey: "id",
-+        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
-+      },
-+      RelationCacheEntry: {
-+        primaryKey: "identityKey",
-+        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
-+        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
-+        // the handful of `tableName` candidates in JS instead of indexing a
-+        // compound (principalKey, tableName) key.
-+        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
-+      },
-+      RelationCachePayload: {
-+        primaryKey: "identityKey",
-+      },
-+    },
-+  }),
++  ...PUBLIC_DATASET_REKEY_VERSIONS,
  ] as const;
  
  AvaDexieVersionManager.registerVersions(DBDefinitions);
@@ -519,7 +390,7 @@ index 7bc28b35..06bd4786 100644
 -  "v11" as const satisfies keyof AvaDexieSchemas;
 +  "v15" as const satisfies keyof AvaDexieSchemas;
 diff --git a/src/db/dexie/dexieVersions/dexieVersions.types.ts b/src/db/dexie/dexieVersions/dexieVersions.types.ts
-index bbc39d2b..8412d04a 100644
+index bbc39d2bc..8412d04af 100644
 --- a/src/db/dexie/dexieVersions/dexieVersions.types.ts
 +++ b/src/db/dexie/dexieVersions/dexieVersions.types.ts
 @@ -1,11 +1,40 @@
@@ -613,7 +484,7 @@ index bbc39d2b..8412d04a 100644
  };
 diff --git a/src/db/dexie/dexieVersions/dexieVersions.wayBack.test.ts b/src/db/dexie/dexieVersions/dexieVersions.wayBack.test.ts
 new file mode 100644
-index 00000000..54fabb93
+index 000000000..54fabb939
 --- /dev/null
 +++ b/src/db/dexie/dexieVersions/dexieVersions.wayBack.test.ts
 @@ -0,0 +1,43 @@
@@ -660,9 +531,188 @@ index 00000000..54fabb93
 +    await expect(db.table("LocalDataset").get("staged")).resolves.toBeDefined();
 +  });
 +});
+diff --git a/src/db/dexie/dexieVersions/publicDatasetRekeyVersions.ts b/src/db/dexie/dexieVersions/publicDatasetRekeyVersions.ts
+new file mode 100644
+index 000000000..b0681c21e
+--- /dev/null
++++ b/src/db/dexie/dexieVersions/publicDatasetRekeyVersions.ts
+@@ -0,0 +1,173 @@
++import { DexieDBVersionManager } from "@/clients/dexie/DexieDBVersionManager";
++import { avaDexieDatabase as db } from "@/db/dexie/dexieVersions/avaDexieDatabase";
++import type { AvaDexieSchemas } from "./dexieVersions.types";
++
++const versionManager = DexieDBVersionManager.make<AvaDexieSchemas>();
++
++/**
++ * Versions 12 to 15, oldest first. Each pair changes the key of the public
++ * snapshot cache, which takes two versions.
++ */
++export const PUBLIC_DATASET_REKEY_VERSIONS = [
++  // Deletes the public snapshot cache so that v13 can create it again with
++  // `dataPageId` in its key instead of `dashboardId`. The rows are copies of
++  // files that can be downloaded again.
++  versionManager.defineVersion<12>({
++    db,
++    version: 12,
++    models: {
++      LocalDataset: {
++        primaryKey: "datasetId",
++        columnsToIndex: ["userId", "workspaceId"],
++      },
++      ConsentAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: [
++          "workspaceId",
++          "userId",
++          "timestamp",
++          "context",
++          "decision",
++        ],
++      },
++      ClarificationAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
++      },
++      RelationCacheEntry: {
++        primaryKey: "identityKey",
++        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
++        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
++        // the handful of `tableName` candidates in JS instead of indexing a
++        // compound (principalKey, tableName) key.
++        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
++      },
++      RelationCachePayload: {
++        primaryKey: "identityKey",
++      },
++    },
++    modelsToDelete: ["LocalPublicDataset"],
++  }),
++
++  // Creates the public snapshot cache again, keyed on [dataPageId+datasetId].
++  versionManager.defineVersion<13>({
++    db,
++    version: 13,
++    models: {
++      LocalDataset: {
++        primaryKey: "datasetId",
++        columnsToIndex: ["userId", "workspaceId"],
++      },
++      LocalPublicDataset: {
++        primaryKey: ["dataPageId", "datasetId"],
++        columnsToIndex: ["dataPageId"],
++      },
++      ConsentAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: [
++          "workspaceId",
++          "userId",
++          "timestamp",
++          "context",
++          "decision",
++        ],
++      },
++      ClarificationAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
++      },
++      RelationCacheEntry: {
++        primaryKey: "identityKey",
++        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
++        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
++        // the handful of `tableName` candidates in JS instead of indexing a
++        // compound (principalKey, tableName) key.
++        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
++      },
++      RelationCachePayload: {
++        primaryKey: "identityKey",
++      },
++    },
++  }),
++
++  // Deletes the public snapshot cache so that v15 can create it again with
++  // `dashboardId` in its key instead of `dataPageId`. The rows are copies of
++  // files that can be downloaded again.
++  versionManager.defineVersion<14>({
++    db,
++    version: 14,
++    models: {
++      LocalDataset: {
++        primaryKey: "datasetId",
++        columnsToIndex: ["userId", "workspaceId"],
++      },
++      ConsentAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: [
++          "workspaceId",
++          "userId",
++          "timestamp",
++          "context",
++          "decision",
++        ],
++      },
++      ClarificationAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
++      },
++      RelationCacheEntry: {
++        primaryKey: "identityKey",
++        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
++        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
++        // the handful of `tableName` candidates in JS instead of indexing a
++        // compound (principalKey, tableName) key.
++        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
++      },
++      RelationCachePayload: {
++        primaryKey: "identityKey",
++      },
++    },
++    modelsToDelete: ["LocalPublicDataset"],
++  }),
++
++  // Creates the public snapshot cache again, keyed on [dashboardId+datasetId].
++  versionManager.defineVersion<15>({
++    db,
++    version: 15,
++    models: {
++      LocalDataset: {
++        primaryKey: "datasetId",
++        columnsToIndex: ["userId", "workspaceId"],
++      },
++      LocalPublicDataset: {
++        primaryKey: ["dashboardId", "datasetId"],
++        columnsToIndex: ["dashboardId"],
++      },
++      ConsentAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: [
++          "workspaceId",
++          "userId",
++          "timestamp",
++          "context",
++          "decision",
++        ],
++      },
++      ClarificationAuditEntry: {
++        primaryKey: "id",
++        columnsToIndex: ["workspaceId", "timestamp", "outcome", "turnNumber"],
++      },
++      RelationCacheEntry: {
++        primaryKey: "identityKey",
++        // `columnsToIndex` cannot express Dexie's `[a+b]` compound-index
++        // syntax (it is typed `Array<keyof DBRead>`), so the lookup filters
++        // the handful of `tableName` candidates in JS instead of indexing a
++        // compound (principalKey, tableName) key.
++        columnsToIndex: ["tableName", "principalKey", "lastQueriedAt"],
++      },
++      RelationCachePayload: {
++        primaryKey: "identityKey",
++      },
++    },
++  }),
++] as const;
 diff --git a/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.newerNames.test.ts b/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.newerNames.test.ts
 new file mode 100644
-index 00000000..0d900d02
+index 000000000..f09f4d1cb
 --- /dev/null
 +++ b/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.newerNames.test.ts
 @@ -0,0 +1,44 @@
@@ -711,7 +761,7 @@ index 00000000..0d900d02
 +  });
 +});
 diff --git a/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts b/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts
-index 7fb4b8a3..467c56d9 100644
+index 7fb4b8a35..467c56d9c 100644
 --- a/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts
 +++ b/src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityComposer/caseActivityDraftStorage.ts
 @@ -1,3 +1,4 @@
