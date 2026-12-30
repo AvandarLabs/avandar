@@ -43,6 +43,15 @@ it("leaves the held snapshot off screen when loading the other version", () => {
   expect(onLoadAgain).toHaveBeenCalledTimes(1);
 });
 
+it("binds a held copy request to the account that opened its editor", async () => {
+  const { result } = _setUp();
+  const id = result.current.versions[0]!.id;
+  vi.mocked(DataPageDraftClient.createPageCopy).mockRejectedValueOnce(new Error("The editor's account is no longer signed in"));
+  await act(async () => { await expect(result.current.keepAsCopy(id)).rejects.toThrow("account"); });
+  expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledWith(expect.objectContaining({ expectedAccountId: "account-a" }));
+  expect(result.current.versions.map((version) => version.id)).toEqual([id]);
+});
+
 it("refuses an old account's pending copy before the client is called", async () => {
   const { result, rerender } = _setUp();
   const old = result.current;

@@ -46,6 +46,7 @@ export function DataPageView({ store, page, onOpenCopy, onCopiesSaved }: Readonl
   const [saving] = useState<DataPageSaving>(() => ({
     get status() { return controls.current?.saving.status ?? "saved"; },
     get revision() { return controls.current?.saving.revision ?? 0; },
+    getSnapshot: () => controls.current?.saving.getSnapshot() ?? { status: "saved", revision: 0 },
     saveNow: () => controls.current?.saving.saveNow() ?? Promise.resolve({ status: "saved", revision: 0 }),
     holdSaves: () => controls.current?.saving.holdSaves() ?? (() => {}),
   }));
@@ -71,6 +72,7 @@ export function DataPageView({ store, page, onOpenCopy, onCopiesSaved }: Readonl
                   onOpenCopy={onOpenCopy}
                   onGuardControls={onGuardControls}
                   askToDropHeldVersion={guard.askToDrop}
+                  isLeaveDialogActive={guard.isDialogActive}
                   document={loading.result.document}
                   revision={loading.result.revision}
                   store={store}

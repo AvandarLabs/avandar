@@ -12,6 +12,8 @@ import type { Editor } from "@tiptap/react";
 
 /** How far the open page is stored, and a way to store it at once. */
 export type DataPageSaving = DataPageSavingState & {
+  /** Reads the actual saver state even before React renders an update. */
+  getSnapshot: () => DataPageSavingState;
   /** Saves now if anything waits. */
   saveNow: () => Promise<SaveDataPageResult>;
   /** Changes wait until every returned release function has been called. */
@@ -120,5 +122,5 @@ export function useDataPageSaving(
     },
     [editor, state.status],
   );
-  return { ...state, saveNow: saver.saveNow, holdSaves: saver.holdSaves };
+  return { ...state, getSnapshot: saver.getSnapshot, saveNow: saver.saveNow, holdSaves: saver.holdSaves };
 }

@@ -51,7 +51,7 @@ export type DataPageDraftClientApi = {
   /** Creates a private page and its first draft in one transaction. */
   createPage: (options: Readonly<{ workspaceId: Workspace.Id; name: string; document: DataPageDocument.T }>) => Promise<DataPage.Id>;
   /** Copies content and publish settings atomically. Available on the web. */
-  createPageCopy: (options: Readonly<{ sourceDataPageId: DataPage.Id; name: string; document: DataPageDocument.T | undefined }>) => Promise<DataPage.Id>;
+  createPageCopy: (options: Readonly<{ sourceDataPageId: DataPage.Id; name: string; document: DataPageDocument.T | undefined; expectedAccountId?: User.Id }>) => Promise<DataPage.Id>;
   /** Hands off a closing save. False means it could not be sent. */
   saveDraftWhileClosing: (options: Readonly<SaveDraftOptions>) => boolean;
 };

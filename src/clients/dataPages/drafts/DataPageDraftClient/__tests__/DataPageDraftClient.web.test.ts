@@ -51,6 +51,30 @@ describe("DataPageDraftClient on the web", () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
+  it("refuses a held copy from another account before calling the copy RPC", async () => {
+    const { client, response, getSession, authChanged, rpc } = createTestClient();
+    await client.hasDraft({ dataPageId: DATA_PAGE_ID });
+    const nextSession = createPartialDoubleForTest<Session>({ access_token: "b-token", user: { id: "account-b" } });
+    authChanged("SIGNED_IN", nextSession);
+    getSession.mockResolvedValue({ data: { session: nextSession }, error: null });
+    response.data = DATA_PAGE_ID;
+    const copy = { sourceDataPageId: DATA_PAGE_ID, name: "Copy", document: DOCUMENT, expectedAccountId: USER_ID as User.Id };
+    await expect(client.createPageCopy(copy)).rejects.toThrow("account");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("accepts the originating account for a held copy after token refresh", async () => {
+    const { client, response, getSession, authChanged, requestHeaders } = createTestClient();
+    await client.hasDraft({ dataPageId: DATA_PAGE_ID });
+    const session = makeSession("refreshed-token");
+    authChanged("TOKEN_REFRESHED", session);
+    getSession.mockResolvedValue({ data: { session }, error: null });
+    response.data = DATA_PAGE_ID;
+    const copy = { sourceDataPageId: DATA_PAGE_ID, name: "Copy", document: DOCUMENT, expectedAccountId: USER_ID as User.Id };
+    await expect(client.createPageCopy(copy)).resolves.toBe(DATA_PAGE_ID);
+    expect(requestHeaders.at(-1)).toEqual(["Authorization", "Bearer refreshed-token"]);
+  });
+
   it("returns the stored document without changing a key or null", async () => {
     const { client, response, queryOps } = createTestClient();
     response.data = { data_page_id: DATA_PAGE_ID, document: STORED, revision: 3, updated_at: "today", updated_by: null };

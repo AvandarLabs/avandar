@@ -22,6 +22,7 @@ import type { DataPageEditorGuardControls } from "@/views/DataPageView/page/Data
 type Props = {
   onGuardControls: (controls: DataPageEditorGuardControls | undefined) => void;
   askToDropHeldVersion: (id: string) => void;
+  isLeaveDialogActive: boolean;
   page: DataPageIdentity | undefined;
   heldVersions: HeldVersions;
   onOpenCopy?: (dataPageId: DataPage.Id) => void | Promise<void>;
@@ -46,6 +47,7 @@ export function DataPageEditor({
   onOpenCopy,
   onGuardControls,
   askToDropHeldVersion,
+  isLeaveDialogActive,
 }: Props): ReactNode {
   const { t } = useLingui();
   const { editor, widgetHosts } = useDataPageEditor({
@@ -74,8 +76,8 @@ export function DataPageEditor({
     return () => onGuardControls(undefined);
   }, [onGuardControls, saving, holdCurrentVersion]);
   const session = useMemo(() => {
-    return { editor, widgetHosts, saving, isReadOnly: isReadOnly || saving.status === "stale", page, heldVersions, onOpenCopy, askToDropHeldVersion };
-  }, [editor, widgetHosts, saving, isReadOnly, page, heldVersions, onOpenCopy, askToDropHeldVersion]);
+    return { editor, widgetHosts, saving, isReadOnly: isReadOnly || saving.status === "stale", page, heldVersions, onOpenCopy, askToDropHeldVersion, isLeaveDialogActive };
+  }, [editor, widgetHosts, saving, isReadOnly, page, heldVersions, onOpenCopy, askToDropHeldVersion, isLeaveDialogActive]);
   return (
     <DataPageEditorSessionContext.Provider value={session}>
       <AppSlate

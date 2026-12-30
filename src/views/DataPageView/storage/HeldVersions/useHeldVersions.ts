@@ -68,6 +68,7 @@ export function useHeldVersions(options: Readonly<{
       const { name, title } = makeCopyTitle({ translate: (message) => i18n._(message), title: version.document.header.title });
       const dataPageId = await DataPageDraftClient.createPageCopy({
         sourceDataPageId: page.dataPageId,
+        expectedAccountId: accountId,
         name,
         document: { ...version.document, header: { ...version.document.header, title } },
       });

@@ -18,7 +18,7 @@ function _render(saving: DataPageSaving) {
   return <I18nProvider i18n={i18n}><MantineProvider><DataPageEditorSessionContext.Provider value={session}><SaveStatus /></DataPageEditorSessionContext.Provider></MantineProvider></I18nProvider>;
 }
 function _saving(status: DataPageSaving["status"]): DataPageSaving {
-  return { status, revision: 1, saveNow: vi.fn().mockResolvedValue({ status: "saved", revision: 2 }), holdSaves: () => () => {} };
+  return { status, revision: 1, getSnapshot: () => ({ status, revision: 1 }), saveNow: vi.fn().mockResolvedValue({ status: "saved", revision: 2 }), holdSaves: () => () => {} };
 }
 
 it("waits 400ms to say Saving and never calls healthy typing unsaved", async () => {
@@ -77,19 +77,25 @@ it("keeps a failed save visibly unsaved throughout its retry until storage is co
   expect(view.getByText("Saved", { selector: "p" })).toBeTruthy();
 });
 
-it("announces one failure episode across repeated retries and one confirmed recovery", async () => {
+it("announces one failure episode across repeated retries and one confirmed recovery", () => {
   const view = render(_render(_saving("saved")));
   const live = view.getByRole("status");
   const announcements: string[] = [];
-  const observer = new MutationObserver(() => { announcements.push(live.textContent ?? ""); });
+  const observer = new MutationObserver(() => {});
   observer.observe(live, { childList: true, characterData: true, subtree: true });
+  const show = (status: DataPageSaving["status"]) => {
+    act(() => { view.rerender(_render(_saving(status))); });
+    if (observer.takeRecords().length > 0) {
+      announcements.push(live.textContent ?? "");
+    }
+  };
   try {
-    await act(async () => { view.rerender(_render(_saving("unsaved"))); });
-    await act(async () => { view.rerender(_render(_saving("saving"))); });
-    await act(async () => { view.rerender(_render(_saving("unsaved"))); });
-    await act(async () => { view.rerender(_render(_saving("saving"))); });
-    await act(async () => { view.rerender(_render(_saving("unsaved"))); });
-    await act(async () => { view.rerender(_render(_saving("saved"))); });
+    show("unsaved");
+    show("saving");
+    show("unsaved");
+    show("saving");
+    show("unsaved");
+    show("saved");
     expect(announcements.filter(Boolean)).toEqual(["Not saved yet", "Saved"]);
   } finally {
     observer.disconnect();

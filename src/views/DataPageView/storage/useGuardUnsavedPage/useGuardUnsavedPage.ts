@@ -30,7 +30,7 @@ export function useGuardUnsavedPage(options: Readonly<{
   isActive?: boolean;
   onCopiesSaved?: (copies: SavedHeldVersion[]) => void;
   holdCurrentVersion: () => void;
-}>): { dialogProps: ComponentProps<typeof LeavePageDialog>; askToDrop: (id: string) => void } {
+}>): { dialogProps: ComponentProps<typeof LeavePageDialog>; askToDrop: (id: string) => void; isDialogActive: boolean } {
   const { i18n } = useLingui();
   const { isActive = true } = options;
   const latest = useRef(options);
@@ -39,6 +39,7 @@ export function useGuardUnsavedPage(options: Readonly<{
   const pending = useRef<PendingQuestion | undefined>(undefined);
   const navigationPending = useRef(false);
   const [question, setQuestion] = useState<LeavePageQuestion>();
+  const [isDialogActive, setIsDialogActive] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [error, setError] = useState<string>();
   const working = useRef(false);
@@ -46,6 +47,7 @@ export function useGuardUnsavedPage(options: Readonly<{
     mounted.current = isActive;
     if (!isActive) {
       setQuestion(undefined);
+      setIsDialogActive(false);
       setError(undefined);
     }
     return () => {
@@ -72,6 +74,7 @@ export function useGuardUnsavedPage(options: Readonly<{
     const request = Promise.withResolvers<Choice>();
     pending.current = { ...request, scope: next.scope };
     setError(undefined);
+    setIsDialogActive(true);
     setQuestion(next.question);
     return request.promise;
   }, []);
@@ -94,10 +97,20 @@ export function useGuardUnsavedPage(options: Readonly<{
         return false;
       }
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let waiting = true;
       const timeout = new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => resolve(undefined), LEAVE_LIMIT_MS);
+        timer = setTimeout(() => { waiting = false; resolve(undefined); }, LEAVE_LIMIT_MS);
       });
-      const result = await Promise.race([latest.current.saving.saveNow(), timeout]);
+      const saveLatest = async () => {
+        let result = await latest.current.saving.saveNow();
+        // A stored request can still have newer edits waiting in the saver.
+        while (waiting && mounted.current && result.status === "saved" && latest.current.saving.getSnapshot().status !== "saved") {
+          result = await latest.current.saving.saveNow();
+        }
+        return result;
+      };
+      const result = await Promise.race([saveLatest(), timeout]);
+      waiting = false;
       clearTimeout(timer);
       if (!mounted.current) {
         return true;
@@ -160,6 +173,7 @@ export function useGuardUnsavedPage(options: Readonly<{
     finish("leave");
   };
   return {
+    isDialogActive,
     askToDrop: (id) => {
       if (!navigationPending.current) {
         void ask({ question: { kind: "held", ids: [id] }, scope: "row" });
@@ -170,6 +184,11 @@ export function useGuardUnsavedPage(options: Readonly<{
       canCopy: options.canCopy,
       isWorking,
       error,
+      onExitTransitionEnd: () => {
+        if (mounted.current && !pending.current) {
+          setIsDialogActive(false);
+        }
+      },
       onStay: () => finish("stay"),
       onKeep: () => { void onKeep(); },
       onDelete: () => {

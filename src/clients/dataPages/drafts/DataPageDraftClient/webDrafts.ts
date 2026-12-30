@@ -247,6 +247,9 @@ export function createWebDrafts(
     },
     createPageCopy: async (options) => {
       const request = await getRequest();
+      if (options.expectedAccountId !== undefined && options.expectedAccountId !== request.accountId) {
+        throw new Error("The editor's account is no longer signed in");
+      }
       assertRequestAccount(request);
       const { data } = await request.db.rpc("rpc_data_pages__create_copy", {
         p_source_data_page_id: options.sourceDataPageId,

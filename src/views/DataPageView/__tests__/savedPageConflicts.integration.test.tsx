@@ -210,6 +210,113 @@ it("waits two seconds for an ordinary save before asking to leave", async () => 
   expect(screen.queryByText("Destination")).toBeNull();
 });
 
+it("waits for an edit made during the leave save before completing navigation", async () => {
+  const first = Promise.withResolvers<SaveDataPageResult>();
+  const second = Promise.withResolvers<SaveDataPageResult>();
+  const save = vi.fn<DataPageStore["save"]>().mockResolvedValue({ status: "failed" }).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  const { router } = await _open({ save });
+  vi.useFakeTimers();
+  act(() => { state.session!.editor.commands.insertContent("First edit"); void router.navigate({ to: "/next" }); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(save).toHaveBeenCalledTimes(1);
+  act(() => { state.session!.editor.commands.insertContent("Newer edit"); });
+  await act(async () => { first.resolve({ status: "saved", revision: 2 }); await vi.advanceTimersByTimeAsync(0); });
+
+  expect(screen.queryByText("Destination")).toBeNull();
+  expect(state.session!.editor.isDestroyed).toBe(false);
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(save.mock.calls[1]?.[0])).toContain("Newer edit");
+  expect(save.mock.calls[1]?.[1]).toBe(2);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await act(async () => { second.resolve({ status: "saved", revision: 3 }); await vi.advanceTimersByTimeAsync(0); });
+  expect(screen.getByText("Destination")).toBeTruthy();
+});
+
+it("uses one two-second deadline for all edits made during a leave save", async () => {
+  const first = Promise.withResolvers<SaveDataPageResult>();
+  const second = Promise.withResolvers<SaveDataPageResult>();
+  const save = vi.fn<DataPageStore["save"]>().mockResolvedValue({ status: "failed" }).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  const { router } = await _open({ save });
+  vi.useFakeTimers();
+  act(() => { state.session!.editor.commands.insertContent("First edit"); void router.navigate({ to: "/next" }); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(1499); });
+  act(() => { state.session!.editor.commands.insertContent("Newer edit"); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(1); first.resolve({ status: "saved", revision: 2 }); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(499); });
+  expect(screen.queryByText("Destination")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+  const dialog = screen.getByRole("dialog", { name: "Your last changes are not saved" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
+  await act(async () => { second.resolve({ status: "failed" }); await vi.advanceTimersByTimeAsync(0); });
+  expect(screen.queryByText("Destination")).toBeNull();
+  expect(state.session!.editor.getText()).toContain("Newer edit");
+});
+
+it("holds the newest edit when the second leave save finds a conflict", async () => {
+  const first = Promise.withResolvers<SaveDataPageResult>();
+  const save = vi.fn<DataPageStore["save"]>().mockResolvedValue({ status: "failed" }).mockReturnValueOnce(first.promise).mockResolvedValueOnce({ status: "stale" });
+  const { router } = await _open({ save });
+  vi.useFakeTimers();
+  act(() => { state.session!.editor.commands.insertContent("First edit"); void router.navigate({ to: "/next" }); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  act(() => { state.session!.editor.commands.insertContent("Newer edit"); });
+  await act(async () => { first.resolve({ status: "saved", revision: 2 }); await vi.advanceTimersByTimeAsync(0); });
+
+  expect(screen.queryByText("Destination")).toBeNull();
+  const dialog = screen.getByRole("dialog", { name: "Keep your version?" });
+  expect(JSON.stringify(state.session!.heldVersions.versions[0]?.document)).toContain("Newer edit");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(state.session!.editor.getText()).toContain("Newer edit");
+  expect(state.session!.heldVersions.versions).toHaveLength(1);
+});
+
+it("defers a delayed conflict's focus until the leave dialog releases it once", async () => {
+  const pending = Promise.withResolvers<SaveDataPageResult>();
+  const { router } = await _open({ save: () => pending.promise });
+  vi.useFakeTimers();
+  act(() => { state.session!.editor.commands.insertContent("My late conflict"); void router.navigate({ to: "/next" }); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(2100); });
+  const dialog = screen.getByRole("dialog", { name: "Your last changes are not saved" });
+  const stay = within(dialog).getByRole("button", { name: "Stay" });
+  act(() => { stay.focus(); });
+  expect(document.activeElement).toBe(stay);
+  const focusedAlerts: Element[] = [];
+  const rememberFocus = (event: FocusEvent) => {
+    if (event.target instanceof Element && event.target.getAttribute("role") === "alert") {
+      focusedAlerts.push(event.target);
+    }
+  };
+  document.addEventListener("focusin", rememberFocus, true);
+  try {
+    await act(async () => { pending.resolve({ status: "stale" }); await vi.advanceTimersByTimeAsync(0); });
+    const band = screen.getByRole("alert");
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    expect(focusedAlerts).toHaveLength(0);
+    expect(document.activeElement).toBe(stay);
+    expect(JSON.stringify(state.session!.heldVersions.versions[0]?.document)).toContain("My late conflict");
+    expect(screen.queryByText("Destination")).toBeNull();
+
+    fireEvent.click(stay);
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(band);
+    expect(focusedAlerts).toEqual([band]);
+    const showTheirs = within(band).getByRole("button", { name: "Show their version" });
+    act(() => { showTheirs.focus(); void router.navigate({ to: "/next" }); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Stay" }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(document.activeElement).toBe(showTheirs);
+    expect(focusedAlerts).toEqual([band]);
+    expect(state.session!.heldVersions.versions).toHaveLength(1);
+    expect(screen.queryByText("Destination")).toBeNull();
+  } finally {
+    document.removeEventListener("focusin", rememberFocus, true);
+  }
+});
+
 
 it("keeps the leave guard active while the newer page is still loading", async () => {
   const { store, router } = await _open();

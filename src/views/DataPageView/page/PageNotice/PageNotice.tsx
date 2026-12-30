@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 export function PageNotice(): ReactNode {
   const { i18n, t } = useLingui();
   const user = useCurrentUser();
-  const { saving, isReadOnly, heldVersions, page, onOpenCopy, askToDropHeldVersion } = useDataPageEditorSession();
+  const { saving, isReadOnly, heldVersions, page, onOpenCopy, askToDropHeldVersion, isLeaveDialogActive } = useDataPageEditorSession();
   const { ref, height } = useElementSize<HTMLDivElement>();
   const band = useRef<HTMLDivElement>(null);
   const bandRef = useMergedRef(ref, band);
@@ -25,6 +25,7 @@ export function PageNotice(): ReactNode {
   const [error, setError] = useState<string>();
   const mounted = useRef(true);
   const copying = useRef(false);
+  const focusedConflict = useRef(false);
   const onScreen = heldVersions.versions.find((version) => version.isOnScreen);
   const offScreen = heldVersions.versions.filter((version) => !version.isOnScreen).toReversed();
   useEffect(() => {
@@ -32,10 +33,13 @@ export function PageNotice(): ReactNode {
     return () => { mounted.current = false; };
   }, []);
   useEffect(() => {
-    if (stale) {
-      band.current?.focus();
+    if (!stale) {
+      focusedConflict.current = false;
+    } else if (!isLeaveDialogActive && !focusedConflict.current && band.current) {
+      focusedConflict.current = true;
+      band.current.focus();
     }
-  }, [stale, ref]);
+  }, [stale, isLeaveDialogActive]);
   useEffect(() => {
     const scrollArea = band.current?.parentElement;
     if (!stale || !scrollArea) {

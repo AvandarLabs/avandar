@@ -15,10 +15,11 @@ type Props = {
   onKeep: () => void;
   onDelete: () => void;
   onLeave: () => void;
+  onExitTransitionEnd: () => void;
 };
 
 /** Protects unsaved versions with a keyboard-accessible, explicit choice. */
-export function LeavePageDialog({ question, canCopy, isWorking, error, onStay, onKeep, onDelete, onLeave }: Readonly<Props>): ReactNode {
+export function LeavePageDialog({ question, canCopy, isWorking, error, onStay, onKeep, onDelete, onLeave, onExitTransitionEnd }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const count = question?.kind === "held" ? question.ids.length : 0;
   const held = question?.kind === "held";
@@ -26,6 +27,7 @@ export function LeavePageDialog({ question, canCopy, isWorking, error, onStay, o
     <Modal
       opened={question !== undefined}
       onClose={onStay}
+      onExitTransitionEnd={onExitTransitionEnd}
       title={held ? count > 1 ? t`Keep your ${count} versions?` : t`Keep your version?` : t`Your last changes are not saved`}
       size={440}
       withCloseButton={false}
