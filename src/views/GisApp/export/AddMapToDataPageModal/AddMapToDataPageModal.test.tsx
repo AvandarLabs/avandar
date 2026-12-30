@@ -320,3 +320,10 @@ describe("AddMapToDataPageModal", () => {
     },
   );
 });
+
+it("leaves new-format pages out of the map destination picker", () => {
+  useGetAllMock.mockReturnValue([[DATA_PAGE, { ...DATA_PAGE, id: "new", name: "New editor page", config: {} }], false]);
+  _render();
+  expect(screen.queryByText("New editor page")).toBeNull();
+  expect(screen.getByText("Weekly coverage")).toBeTruthy();
+});

@@ -1,3 +1,4 @@
+import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import { useLingui } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
 import { useState } from "react";
@@ -32,7 +33,7 @@ function useOwnDataPages(): [
     useQueryOptions: { enabled: userProfile !== undefined },
   });
   return [
-    dataPages ?? NO_DATA_PAGES,
+    (dataPages ?? NO_DATA_PAGES).filter((page) => !isNewFormatConfig(page.config)),
     isLoadingUserProfile || isLoadingDataPages,
   ];
 }

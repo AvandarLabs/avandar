@@ -1,3 +1,5 @@
+import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
+import { ReloadNotice } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
 import { useLingui } from "@lingui/react/macro";
 import { useEffect, useMemo } from "react";
 import { notifyError } from "@/utils/notifications/notify";
@@ -145,7 +147,7 @@ function useDataPageViewerState(
 }
 
 /** Renders a published data page or authenticated publication preview. */
-export function DataPageViewerView({
+function DataPageOldFormatViewer({
   dataPage,
   mode = "published",
   workspaceSlug,
@@ -163,4 +165,12 @@ export function DataPageViewerView({
       {...state}
     />
   );
+}
+
+/** Opens legacy viewer content or a public-safe notice for a new page format. */
+export function DataPageViewerView(props: Readonly<Props>): ReactNode {
+  if (isNewFormatConfig(props.dataPage.config)) {
+    return <ReloadNotice key={props.dataPage.id} dataPageId={props.dataPage.id} />;
+  }
+  return <DataPageOldFormatViewer {...props} />;
 }

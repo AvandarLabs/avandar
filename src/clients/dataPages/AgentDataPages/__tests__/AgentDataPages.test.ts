@@ -113,3 +113,9 @@ describe("canEditDataPage", () => {
     });
   });
 });
+
+it("leaves new-format pages out of legacy agent candidates", async () => {
+  getAllMock.mockResolvedValue([DATA_PAGE, { ...DATA_PAGE, id: "new", config: {} }]);
+  const candidates = await AgentDataPages.loadWorkspaceDataPageCandidates("ws-1");
+  expect(candidates.map((page) => page.id)).toEqual(["d-1"]);
+});

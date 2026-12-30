@@ -1,3 +1,4 @@
+import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import { Model } from "@avandar/models";
 import { useLingui } from "@lingui/react/macro";
 import { Anchor } from "@mantine/core";
@@ -357,7 +358,7 @@ export function useSaveToDataPageModal(
   });
   const isInitialLoading = isLoadingUserProfile || isLoadingDataPages;
   const dataPageList = useMemo(() => {
-    return dataPages ?? [];
+    return (dataPages ?? []).filter((page) => !isNewFormatConfig(page.config));
   }, [dataPages]);
   const hasDataPages = dataPageList.length > 0;
   const modeState = useSaveToDataPageMode({

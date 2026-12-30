@@ -1,0 +1,257 @@
+/** Saved pages open through the real edit route, store and draft GET transport. */
+import { notifications } from "@mantine/notifications";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createClient } from "@supabase/supabase-js";
+import { createMemoryHistory, createRootRouteWithContext, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { createTestClient, makeSession, DATA_PAGE_ID, WORKSPACE_ID, USER_ID } from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
+import { TestProviders } from "@/test-utils";
+import { DataPageSaveOrder } from "@/clients/dataPages/DataPageSaveOrder/DataPageSaveOrder";
+import { Route as PublicRoute } from "@/routes/d/$slugOrId";
+import { Route } from "@/routes/_auth/$workspaceSlug/dashboards/edit/$dataPageId";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { User } from "$/models/User/User";
+import type { Database } from "$/types/database.types";
+import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
+import type { ReactNode } from "react";
+
+const mocks = vi.hoisted(() => ({
+  canAccess: vi.fn(), getById: vi.fn(), accountId: "", session: undefined as DataPageEditorSession | undefined,
+}));
+vi.mock("@/clients/UserClient", () => ({ UserClient: { canAccessResource: mocks.canAccess } }));
+vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => ({ DataPageClient: { getById: mocks.getById, QueryKeys: { getAll: () => ["data-pages"] } } }));
+vi.mock("@/clients/AuthClient/AuthClient", () => ({ AuthClient: { getCurrentSession: async () => ({ user: { id: mocks.accountId } }) } }));
+vi.mock("@/components/layouts/AppSlate/AppSlate", () => ({ AppSlate: ({ children, toolbarButtonSection }: { children: ReactNode; toolbarButtonSection?: ReactNode }) => <div>{toolbarButtonSection}{children}</div> }));
+vi.mock("@/views/DataPagesApp/DataPageEditorView/DataPageEditorView", () => ({ DataPageEditorView: () => <p>Legacy editor</p> }));
+vi.mock("@/views/DataPageView/page/PageSheet/PageSheet", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/views/DataPageView/page/PageSheet/PageSheet")>();
+  const { useDataPageEditorSession } = await import("@/views/DataPageView/page/DataPageEditorSession");
+  return { PageSheet: () => { mocks.session = useDataPageEditorSession(); return <original.PageSheet />; } };
+});
+
+vi.mock("@/clients/dataPages/DataPageRouteResolver/DataPageRouteResolver", () => ({ DataPageRouteResolver: { makeDataPageRouteOutcomeFromPublicRoute: async () => ({ kind: "render", dataPage: PAGE }) } }));
+
+const PAGE = createPartialDoubleForTest<DataPage.T>({ id: DATA_PAGE_ID, workspaceId: WORKSPACE_ID, name: "Meals", config: {} });
+const OLD_CONFIG = { root: { props: { title: "Meals" } }, content: [] };
+const COPY_ID = "34000000-0000-4000-8000-000000000005" as DataPage.Id;
+let documentJson: unknown;
+let hasDraft: boolean;
+let offline: boolean;
+let cache: Map<string, string>;
+let requests: Array<{ url: URL; method: string; account: string }>;
+let announceAccount: () => void;
+let saveResult: "saved" | "stale";
+
+// Compile the lazy editor before timing the route's user interactions.
+beforeAll(async () => {
+  await import("@/views/DataPageView/SavedDataPageView/SavedDataPageView");
+});
+
+function _user(): User.T { return createPartialDoubleForTest<User.T>({ id: mocks.accountId, email: "test@example.test" }); }
+async function _open(options: { startInTitle?: true; publicViewer?: boolean } = {}) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const root = createRootRouteWithContext<{ user: User.T | undefined; queryClient: QueryClient }>()();
+  const auth = createRoute({ getParentRoute: () => root, id: "_auth" });
+  const workspace = createRoute({ getParentRoute: () => auth, path: "$workspaceSlug" });
+  const edit = createRoute({ ...Route.options, getParentRoute: () => workspace, path: "dashboards/edit/$dataPageId" });
+  const next = createRoute({ getParentRoute: () => workspace, path: "dashboards", component: () => <p>Dashboard list</p> });
+  const preview = createRoute({ getParentRoute: () => workspace, path: "dashboards/preview/$dataPageId", component: () => <p>Viewer destination</p> });
+  const publicView = createRoute({ ...PublicRoute.options, getParentRoute: () => root, path: "d/$slugOrId" });
+  const history = createMemoryHistory({ initialEntries: ["/acme/dashboards"] });
+  const router = createRouter({ routeTree: root.addChildren([auth.addChildren([workspace.addChildren([edit, next, preview])]), publicView]), history, context: { user: options.publicViewer ? undefined : _user(), queryClient }, defaultErrorComponent: ({ error }) => <p>{error.message}</p> });
+  render(<TestProviders><QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider></TestProviders>);
+  await act(async () => { await router.navigate({ to: options.publicViewer ? "/d/$slugOrId" : "/$workspaceSlug/dashboards/edit/$dataPageId", params: { workspaceSlug: "acme", dataPageId: DATA_PAGE_ID, slugOrId: DATA_PAGE_ID }, state: { startInTitle: options.startInTitle } }); });
+  return { router, queryClient };
+}
+
+beforeEach(() => {
+  mocks.accountId = USER_ID;
+  mocks.canAccess.mockReset().mockResolvedValue(true);
+  mocks.getById.mockReset().mockImplementation(async ({ id }) => ({ ...PAGE, id }));
+  mocks.session = undefined;
+  documentJson = { ...DataPageDocument.makeEmpty(), header: { title: "Meals" } };
+  hasDraft = true; offline = false; cache = new Map(); requests = []; saveResult = "saved";
+  sessionStorage.clear(); notifications.clean();
+  vi.stubEnv("VITE_FEATURE_FLAGS", "enable-data-pages");
+  const fetchDraft = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input));
+    const method = init?.method ?? "GET";
+    const account = new Headers(init?.headers).get("authorization") ?? "";
+    requests.push({ url, method, account });
+    if (method !== "GET") {
+      if (url.pathname.endsWith("rpc_data_pages__create_copy")) { return new Response(JSON.stringify(COPY_ID), { headers: { "content-type": "application/json" } }); }
+      return saveResult === "stale" ? new Response(JSON.stringify({ code: "P0001", hint: "stale_draft", message: "conflict" }), { status: 400, headers: { "content-type": "application/json" } }) : new Response("2", { headers: { "content-type": "application/json" } });
+    }
+    const key = `${account}:${url.href}`;
+    if (offline) {
+      const stored = cache.get(key);
+      if (stored === undefined) { throw new TypeError("Offline without a cached draft"); }
+      return new Response(stored, { headers: { "content-type": "application/json" } });
+    }
+    const body = JSON.stringify(hasDraft ? (url.searchParams.get("select") === "data_page_id" ? { data_page_id: DATA_PAGE_ID } : { data_page_id: DATA_PAGE_ID, document: documentJson, revision: saveResult === "stale" ? 2 : 1, updated_at: "2026-12-30T00:00:00Z", updated_by: saveResult === "stale" ? "another-account" : USER_ID }) : null);
+    cache.set(key, body);
+    return new Response(body, { headers: { "content-type": "application/json" } });
+  });
+  const db = createClient<Database>("https://drafts.example.test", "test-key", { global: { fetch: fetchDraft }, auth: { persistSession: false, autoRefreshToken: false } });
+  vi.spyOn(db.auth, "getSession").mockImplementation(async () => ({ data: { session: { ...makeSession(`token-${mocks.accountId}`), user: { ...makeSession().user, id: mocks.accountId } } }, error: null }));
+  vi.spyOn(db.auth, "onAuthStateChange").mockImplementation((callback) => {
+    announceAccount = () => { void callback("SIGNED_IN", { ...makeSession(`token-${mocks.accountId}`), user: { ...makeSession().user, id: mocks.accountId } }); };
+    return { data: { subscription: { id: "test", callback, unsubscribe: () => {} } } };
+  });
+  const transport = createTestClient({ getDbClient: () => db });
+  vi.spyOn(DataPageDraftClient, "hasDraft").mockImplementation(transport.client.hasDraft);
+  vi.spyOn(DataPageDraftClient, "getDraft").mockImplementation(transport.client.getDraft);
+  vi.spyOn(DataPageDraftClient, "saveDraft").mockImplementation(transport.client.saveDraft);
+  vi.spyOn(DataPageDraftClient, "saveDraftWhileClosing").mockReturnValue(false);
+  vi.spyOn(DataPageDraftClient, "createPageCopy").mockImplementation(transport.client.createPageCopy);
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllEnvs(); });
+
+it("opens a stored draft through the edit route without stealing title focus", async () => {
+  await _open();
+  expect(await screen.findByRole("textbox", { name: "Page title" })).toHaveValue("Meals");
+  expect(document.activeElement).not.toBe(screen.getByRole("textbox", { name: "Page title" }));
+  expect(DataPageDraftClient.saveDraft).not.toHaveBeenCalled();
+});
+it("focuses the end of a copied title only on the initial opening", async () => {
+  await _open({ startInTitle: true });
+  const field = await screen.findByRole("textbox", { name: "Page title" });
+  expect(document.activeElement).toBe(field);
+  expect((field as HTMLTextAreaElement).selectionStart).toBe(5);
+});
+it.each(["", "enable-data-pages"])("keeps legacy content editable with flags %s", async (flag) => {
+  vi.stubEnv("VITE_FEATURE_FLAGS", flag); hasDraft = false;
+  mocks.getById.mockResolvedValue({ ...PAGE, config: OLD_CONFIG });
+  await _open(); expect(await screen.findByText("Legacy editor")).toBeTruthy();
+});
+it.each([["", true], ["", false], ["enable-data-pages", false]])("asks for reload with flags %s and draft %s", async (flag, draft) => {
+  vi.stubEnv("VITE_FEATURE_FLAGS", flag); hasDraft = draft;
+  await _open(); expect(await screen.findByRole("heading", { name: "Reload to open this page" })).toBeTruthy();
+  expect(DataPageDraftClient.saveDraft).not.toHaveBeenCalled();
+});
+it("reads a newer page without permitting a save", async () => {
+  documentJson = { ...(documentJson as object), version: 2, blocks: [{ type: "future-block", id: "future-id" }] };
+  await _open();
+  const title = await screen.findByRole("textbox", { name: "Page title" });
+  expect(title).toHaveAttribute("readonly");
+  expect(screen.getByText("This part can't be changed here. It's kept as it is.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Reload to edit" })).toBeTruthy();
+  expect(DataPageDraftClient.saveDraft).not.toHaveBeenCalled();
+});
+it("shows only the reload notice when newer basic parts are unreadable", async () => {
+  documentJson = { version: 2, header: false };
+  await _open(); expect(await screen.findByRole("heading", { name: "Reload to open this page" })).toBeTruthy();
+  expect(screen.queryByRole("textbox", { name: "Page title" })).toBeNull();
+  expect(DataPageDraftClient.saveDraft).not.toHaveBeenCalled();
+});
+it("names a damaged workspace page without saving it", async () => {
+  documentJson = { anything: true };
+  await _open(); expect(await screen.findByRole("heading", { name: "We can't open Meals" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Back to dashboards" })).toHaveAttribute("href", "/acme/dashboards");
+  expect(DataPageDraftClient.saveDraft).not.toHaveBeenCalled();
+});
+it.each(["enable-data-pages", ""])("opens offline from the distinct cached draft GET requests with flags %s", async (flag) => {
+  const { router } = await _open(); await screen.findByRole("textbox", { name: "Page title" });
+  await act(async () => { await router.navigate({ to: "/$workspaceSlug/dashboards", params: { workspaceSlug: "acme" } }); });
+  offline = true; vi.stubEnv("VITE_FEATURE_FLAGS", flag); mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
+  await act(async () => { await router.navigate({ to: "/$workspaceSlug/dashboards/edit/$dataPageId", params: { workspaceSlug: "acme", dataPageId: DATA_PAGE_ID } }); });
+  if (flag) { expect(await screen.findByRole("textbox", { name: "Page title" })).toHaveValue("Meals"); }
+  else { expect(await screen.findByRole("heading", { name: "Reload to open this page" })).toBeTruthy(); }
+  const reads = requests.filter((request) => request.method === "GET");
+  expect(new Set(reads.map(({ url }) => url.searchParams.get("select")))).toEqual(new Set(["data_page_id", "data_page_id,document,revision,updated_at,updated_by"]));
+  reads.forEach(({ url, account }) => { expect(url.pathname).toBe("/rest/v1/data_pages__drafts"); expect(url.searchParams.get("data_page_id")).toBe(`eq.${DATA_PAGE_ID}`); expect(account).toBe(`Bearer token-${USER_ID}`); });
+});
+it("keeps the access failure when no cached draft can be read", async () => {
+  offline = true; mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
+  vi.mocked(DataPageDraftClient.hasDraft).mockRejectedValue(new Error("No cached draft"));
+  await _open(); expect(await screen.findByText("Access unavailable")).toBeTruthy();
+});
+it("redirects a denied editor to the viewer even when a draft exists", async () => {
+  mocks.canAccess.mockResolvedValue(false);
+  await _open(); expect(await screen.findByText("Viewer destination")).toBeTruthy();
+  expect(DataPageDraftClient.hasDraft).not.toHaveBeenCalled();
+});
+it("opens an empty-config public page without an account or legacy hooks", async () => {
+  await _open({ publicViewer: true });
+  expect(await screen.findByRole("heading", { name: "Reload to open this page" })).toBeTruthy();
+  expect(DataPageDraftClient.hasDraft).not.toHaveBeenCalled();
+});
+it("waits for an earlier legacy save before reading the row or draft existence", async () => {
+  let finish!: () => void;
+  const pending = DataPageSaveOrder.enqueueWrite({ dataPageId: DATA_PAGE_ID, write: () => new Promise<void>((resolve) => { finish = resolve; }) });
+  const opening = _open();
+  await waitFor(() => expect(mocks.canAccess).toHaveBeenCalled());
+  expect(mocks.getById).not.toHaveBeenCalled(); expect(DataPageDraftClient.hasDraft).not.toHaveBeenCalled();
+  finish(); await pending; await opening;
+  await screen.findByRole("textbox", { name: "Page title" });
+});
+it("opens the stored conflict copy with title focus and a working original link", async () => {
+  const { router } = await _open(); await screen.findByRole("textbox", { name: "Page title" });
+  saveResult = "stale";
+  act(() => { mocks.session!.editor.commands.insertContent("My edits"); });
+  await act(async () => { await mocks.session!.saving.saveNow(); });
+  await screen.findByText("Someone else changed this page");
+  documentJson = { ...(documentJson as object), header: { title: "Meals (copy)" } };
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe(`/acme/dashboards/edit/${COPY_ID}`));
+  const field = await screen.findByDisplayValue("Meals (copy)");
+  expect(document.activeElement).toBe(field);
+  expect((field as HTMLTextAreaElement).selectionStart).toBe(12);
+  expect(await screen.findByText("This is your copy")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Open the original" })).toHaveAttribute("href", `/acme/dashboards/edit/${DATA_PAGE_ID}`);
+});
+it("keeps the requested destination after a guarded copy and links the saved version", async () => {
+  const { router } = await _open(); await screen.findByRole("textbox", { name: "Page title" });
+  saveResult = "stale";
+  act(() => { mocks.session!.editor.commands.insertContent("My edits"); });
+  await act(async () => { await mocks.session!.saving.saveNow(); });
+  act(() => { void router.navigate({ to: "/$workspaceSlug/dashboards", params: { workspaceSlug: "acme" } }); });
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Keep mine as a copy" }));
+  await screen.findByText("Dashboard list");
+  expect(await screen.findByText("Your version is saved as Meals (copy)")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Meals (copy)" })).toHaveAttribute("href", `/acme/dashboards/edit/${COPY_ID}`);
+  expect(router.state.location.pathname).toBe("/acme/dashboards");
+});
+it("reloads the same page for a different account without saving old-account edits", async () => {
+  const { router } = await _open(); await screen.findByRole("textbox", { name: "Page title" });
+  const oldEditor = mocks.session!.editor;
+  act(() => { oldEditor.commands.insertContent("Private to first account"); });
+  mocks.accountId = "34000000-0000-4000-8000-000000000006";
+  documentJson = { ...DataPageDocument.makeEmpty(), header: { title: "Second account page" } };
+  announceAccount();
+  await act(async () => { router.update({ context: { ...router.options.context, user: _user() } }); await router.invalidate(); });
+  expect(await screen.findByDisplayValue("Second account page")).toBeTruthy();
+  expect(oldEditor.isDestroyed).toBe(true);
+  expect(DataPageDraftClient.saveDraft).not.toHaveBeenCalled();
+  expect(requests.at(-1)?.account).toBe(`Bearer token-${mocks.accountId}`);
+});
+
+it.each([
+  ["", "", true], ["", "Existing content", false], ["Existing title", "", false],
+])("focuses only a completely empty page without router state (%s, %s)", async (title, content, focused) => {
+  const pageDocument = DataPageDocument.makeEmpty(); pageDocument.header.title = title;
+  if (content) { pageDocument.blocks = [{ type: "paragraph", id: "paragraph", content: [{ type: "text", text: content }] }]; }
+  documentJson = pageDocument;
+  await _open(); const field = await screen.findByRole("textbox", { name: "Page title" });
+  expect(document.activeElement === field).toBe(focused);
+});
+it("does not reuse title-focus state after showing their version", async () => {
+  await _open({ startInTitle: true }); await screen.findByRole("textbox", { name: "Page title" });
+  saveResult = "stale";
+  act(() => { mocks.session!.editor.commands.insertContent("My edits"); });
+  await act(async () => { await mocks.session!.saving.saveNow(); });
+  const previous = mocks.session!.editor;
+  fireEvent.click(await screen.findByRole("button", { name: "Show their version" }));
+  await waitFor(() => expect(mocks.session!.editor).not.toBe(previous));
+  expect(document.activeElement).not.toBe(screen.getByRole("textbox", { name: "Page title" }));
+});
+it("clears a previous reload mark once its draft opens", async () => {
+  sessionStorage.setItem(`avandar:page-reload:${DATA_PAGE_ID}`, "1");
+  await _open(); await screen.findByRole("textbox", { name: "Page title" });
+  await waitFor(() => expect(sessionStorage.getItem(`avandar:page-reload:${DATA_PAGE_ID}`)).toBeNull());
+});

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { Logger } from "@/utils/Logger";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
-import { DataPageProblem } from "@/views/DataPageView/page/DataPageProblem/DataPageProblem";
+import { ReloadNotice } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
 import { copyFailureMessage } from "@/views/DataPageView/storage/HeldVersions/copyFailureMessage";
 import css from "./PageNotice.module.css";
 import type { ReactNode } from "react";
@@ -92,7 +92,7 @@ export function PageNotice(): ReactNode {
           </div>
           {error ? <Text size="sm" mt="sm">{error}</Text> : null}
         </Box>
-      ) : isReadOnly ? <Box p="md"><DataPageProblem reason="newer" /></Box> : null}
+      ) : isReadOnly ? <ReloadNotice dataPageId={page?.dataPageId} canRead /> : null}
       <div className={css.lines}>
         {offScreen.map((version) => {
           const time = i18n.date(version.heldAt ?? Date.now(), { hour: "2-digit", minute: "2-digit" });

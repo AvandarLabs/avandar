@@ -1,19 +1,46 @@
+import { lazy, Suspense, useEffect } from "react";
+import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
+import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
+import { useCurrentUser } from "@/hooks/users/useCurrentUser";
+import { ReloadNotice } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
+import { pageReloads } from "@/views/DataPageView/notices/ReloadNotice/pageReloads";
+import { DataPageMessage } from "@/views/DataPageView/page/DataPageMessage";
+import { DataPageSkeleton } from "@/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton";
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { UserClient } from "@/clients/UserClient";
 import { DataPageEditorView } from "@/views/DataPagesApp/DataPageEditorView/DataPageEditorView";
 import type { DataPage } from "$/models/DataPage/DataPage";
 
+// Reading a legacy page must not load the new editor's block code.
+const SavedDataPageView = lazy(async () => {
+  const module = await import("@/views/DataPageView/SavedDataPageView/SavedDataPageView");
+  return { default: module.SavedDataPageView };
+});
+
+declare module "@tanstack/history" {
+  interface HistoryState { startInTitle?: true; }
+}
+
+async function _canEditPage(dataPageId: DataPage.Id): Promise<boolean> {
+  try {
+    return await UserClient.canAccessResource({ resourceType: "data_page", resourceId: dataPageId, minRole: "editor" });
+  } catch (error) {
+    // Only editors can read a draft. The account's cached GET can answer
+    // while access cannot be checked online. Saves still check permission.
+    const hasDraft = await DataPageDraftClient.hasDraft({ dataPageId }).catch(() => false);
+    if (hasDraft) { return true; }
+    throw error;
+  }
+}
+
 /** Renders the data page editor for users with at least editor access. */
 export const Route = createFileRoute(
   "/_auth/$workspaceSlug/dashboards/edit/$dataPageId",
 )({
   beforeLoad: async ({ params }) => {
-    const canEdit = await UserClient.canAccessResource({
-      resourceType: "data_page",
-      resourceId: params.dataPageId,
-      minRole: "editor",
-    });
+    const canEdit = await _canEditPage(params.dataPageId as DataPage.Id);
 
     if (!canEdit) {
       throw redirect({
@@ -26,7 +53,7 @@ export const Route = createFileRoute(
       });
     }
   },
-  loader: async ({ params }) => {
+  loader: async ({ params, context }) => {
     const dataPageId = params.dataPageId as DataPage.Id;
     // Imported here, because loaders are in the bundle every page starts with
     // and this module brings the editor's blocks.
@@ -34,13 +61,17 @@ export const Route = createFileRoute(
       await import("@/views/DataPagesApp/DataPageEditorView/dataPageSaveHelpers");
     // A save from an earlier visit may still be on its way to the server.
     await waitForDataPageSaves(dataPageId);
-    const dataPage = await DataPageClient.getById({ id: dataPageId });
+    const draftAccountId = context?.user?.id;
+    const [dataPage, hasDraft] = await Promise.all([
+      DataPageClient.getById({ id: dataPageId }),
+      draftAccountId === undefined ? false : DataPageDraftClient.hasDraft({ dataPageId }),
+    ]);
 
     if (!dataPage) {
       throw notFound();
     }
 
-    return { dataPage };
+    return { dataPage, hasDraft, draftAccountId };
   },
   // The editor seeds its canvas once from the loaded data page.
   gcTime: 0,
@@ -51,7 +82,21 @@ export const Route = createFileRoute(
 
 function DataPageEditorPage(): JSX.Element {
   const { workspaceSlug } = Route.useParams();
-  const { dataPage } = Route.useLoaderData();
+  const { dataPage, hasDraft, draftAccountId } = Route.useLoaderData();
+  const user = useCurrentUser();
+  const isLegacy = !hasDraft && !isNewFormatConfig(dataPage.config);
+  useEffect(() => {
+    if (isLegacy) { pageReloads.clear(dataPage.id); }
+  }, [isLegacy, dataPage.id]);
+  // The auth owner invalidates routes on every identity change. Do not use
+  // the previous account's draft-existence result while that load finishes.
+  if (draftAccountId !== user?.id) { return <DataPageSkeleton />; }
+  if (hasDraft && isFlagEnabled(FeatureFlag.EnableDataPages)) {
+    return <Suspense fallback={<DataPageSkeleton />}><SavedDataPageView key={`${dataPage.id}:${draftAccountId}`} dataPage={dataPage} /></Suspense>;
+  }
+  if (!isLegacy) {
+    return <DataPageMessage><ReloadNotice key={dataPage.id} dataPageId={dataPage.id} /></DataPageMessage>;
+  }
   return (
     <DataPageEditorView dataPage={dataPage} workspaceSlug={workspaceSlug} />
   );

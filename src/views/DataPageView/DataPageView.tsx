@@ -1,4 +1,9 @@
-import { useCallback, useRef, useState } from "react";
+import { useParams } from "@tanstack/react-router";
+import { BrokenPageNotice } from "@/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice";
+import { ReloadNotice } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
+import { pageReloads } from "@/views/DataPageView/notices/ReloadNotice/pageReloads";
+import { DataPageProblem } from "@/views/DataPageView/page/DataPageProblem/DataPageProblem";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { DataPageEditor } from "@/views/DataPageView/page/DataPageEditor";
 import { DataPageMessage } from "@/views/DataPageView/page/DataPageMessage";
@@ -24,6 +29,7 @@ export type DataPageIdentity = {
 
 type Props = {
   store: DataPageStore;
+  startInTitle?: boolean;
   page?: DataPageIdentity;
   onOpenCopy?: (dataPageId: DataPage.Id) => void | Promise<void>;
   onCopiesSaved?: (copies: SavedHeldVersion[]) => void;
@@ -33,11 +39,17 @@ type Props = {
  * Opens a page and protects held versions even while its editor reloads.
  * Give it a new key to open another page or to bind another signed-in account.
  */
-export function DataPageView({ store, page, onOpenCopy, onCopiesSaved }: Readonly<Props>): ReactNode {
+export function DataPageView({ store, page, onOpenCopy, onCopiesSaved, startInTitle }: Readonly<Props>): ReactNode {
   const user = useCurrentUser();
+  const { workspaceSlug } = useParams({ strict: false });
   const [accountId] = useState(user?.id);
   const isActive = page === undefined || (accountId !== undefined && accountId === user?.id);
   const { loading, attempt, onLoadAgain } = useLoadedDataPage({ store, dataPageId: page?.dataPageId });
+  useEffect(() => {
+    if (page && loading.status === "loaded" && loading.result.status === "ready") {
+      pageReloads.clear(page.dataPageId);
+    }
+  }, [page?.dataPageId, loading]);
   const heldVersions = useHeldVersions({ page, onLoadAgain });
   const controls = useRef<DataPageEditorGuardControls | undefined>(undefined);
   const onGuardControls = useCallback((next: DataPageEditorGuardControls | undefined) => {
@@ -60,12 +72,13 @@ export function DataPageView({ store, page, onOpenCopy, onCopiesSaved }: Readonl
   return (
     <>
       {loading.status === "loading" ? <DataPageSkeleton />
-        : loading.status === "failed" ? <DataPageMessage reason="failed" onRetry={onLoadAgain} />
-          : loading.result.status === "invalid" ? <DataPageMessage reason="invalid" />
-            : loading.result.document === undefined ? <DataPageMessage reason="newer" />
+        : loading.status === "failed" ? <DataPageMessage><DataPageProblem onRetry={onLoadAgain} /></DataPageMessage>
+          : loading.result.status === "invalid" ? <DataPageMessage><BrokenPageNotice name={page?.name} workspaceSlug={page ? workspaceSlug : undefined} /></DataPageMessage>
+            : loading.result.document === undefined ? <DataPageMessage><ReloadNotice dataPageId={page?.dataPageId} /></DataPageMessage>
               : (
                 <DataPageEditor
                   key={attempt}
+                  startInTitle={attempt === 0 && startInTitle}
                   page={page}
                   heldVersions={heldVersions}
                   onOpenCopy={onOpenCopy}

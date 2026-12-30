@@ -17,6 +17,7 @@ export type DataPageEditorGuardControls = {
 
 /** What every part of an open page shares. */
 export type DataPageEditorSession = {
+  startInTitle?: boolean;
   editor: Editor;
   widgetHosts: WidgetHostRegistry;
   saving: DataPageSaving;

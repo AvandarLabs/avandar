@@ -1,3 +1,4 @@
+import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DataPageParsers } from "$/models/DataPage/DataPageParsers";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
@@ -36,7 +37,7 @@ async function loadWorkspaceDataPageCandidates(
   const dataPages = await DataPageClient.getAll({
     where: { workspace_id: { eq: workspaceId } },
   });
-  return dataPages.map((dataPage) => {
+  return dataPages.filter((dataPage) => !isNewFormatConfig(dataPage.config)).map((dataPage) => {
     return {
       id: dataPage.id,
       name: dataPage.name,

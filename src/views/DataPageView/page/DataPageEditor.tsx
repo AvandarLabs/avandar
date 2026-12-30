@@ -20,6 +20,7 @@ import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/use
 import type { DataPageEditorGuardControls } from "@/views/DataPageView/page/DataPageEditorSession";
 
 type Props = {
+  startInTitle?: boolean;
   onGuardControls: (controls: DataPageEditorGuardControls | undefined) => void;
   askToDropHeldVersion: (id: string) => void;
   isLeaveDialogActive: boolean;
@@ -42,6 +43,7 @@ export function DataPageEditor({
   store,
   revision,
   isReadOnly = false,
+  startInTitle = false,
   page,
   heldVersions,
   onOpenCopy,
@@ -76,8 +78,8 @@ export function DataPageEditor({
     return () => onGuardControls(undefined);
   }, [onGuardControls, saving, holdCurrentVersion]);
   const session = useMemo(() => {
-    return { editor, widgetHosts, saving, isReadOnly: isReadOnly || saving.status === "stale", page, heldVersions, onOpenCopy, askToDropHeldVersion, isLeaveDialogActive };
-  }, [editor, widgetHosts, saving, isReadOnly, page, heldVersions, onOpenCopy, askToDropHeldVersion, isLeaveDialogActive]);
+    return { startInTitle, editor, widgetHosts, saving, isReadOnly: isReadOnly || saving.status === "stale", page, heldVersions, onOpenCopy, askToDropHeldVersion, isLeaveDialogActive };
+  }, [startInTitle, editor, widgetHosts, saving, isReadOnly, page, heldVersions, onOpenCopy, askToDropHeldVersion, isLeaveDialogActive]);
   return (
     <DataPageEditorSessionContext.Provider value={session}>
       <AppSlate

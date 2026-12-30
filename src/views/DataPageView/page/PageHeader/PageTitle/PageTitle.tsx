@@ -53,16 +53,19 @@ function _onTitleKeyDown(options: {
  */
 export function PageTitle(): ReactNode {
   const { t } = useLingui();
-  const { editor, isReadOnly } = useDataPageEditorSession();
+  const { editor, isReadOnly, startInTitle } = useDataPageEditorSession();
   const { title } = useDataPageAttribute("header");
   const input = useRef<HTMLTextAreaElement>(null);
   useEffect(
-    function focusEmptyPageTitle() {
-      if (!isReadOnly && editor.isEmpty && !input.current?.value) {
-        input.current?.focus({ preventScroll: true });
+    function focusPageTitle() {
+      const field = input.current;
+      const isNewPage = editor.isEmpty && !field?.value;
+      if (field && !isReadOnly && (startInTitle || isNewPage)) {
+        field.focus({ preventScroll: true });
+        field.setSelectionRange(field.value.length, field.value.length);
       }
     },
-    [editor, isReadOnly],
+    [editor, isReadOnly, startInTitle],
   );
   return (
     <Textarea
