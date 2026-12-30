@@ -87,8 +87,8 @@
   inset-block: 36px 0;
   inset-inline: 0;
   justify-content: center;
-  padding-block: var(--mantine-spacing-md, 16px);
-  padding-inline: var(--mantine-spacing-md, 16px);
+  padding-block: clamp(8px, 4dvh, 16px);
+  padding-inline: clamp(8px, 4vw, 16px);
   position: fixed;
   z-index: var(--mantine-z-index-modal, 300);
 }
@@ -100,10 +100,25 @@
   box-shadow:
     0 4px 12px rgb(0 0 0 / 18%),
     0 16px 32px rgb(0 0 0 / 22%);
+  max-block-size: 100%;
   max-width: 440px;
-  padding-block: var(--mantine-spacing-lg, 24px);
-  padding-inline: var(--mantine-spacing-lg, 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: clamp(12px, 5dvh, 24px);
+  padding-inline: clamp(12px, 4vw, 24px);
   width: 100%;
+}
+
+.closeDialogAction {
+  height: auto;
+  max-width: 100%;
+  min-height: 36px;
+  padding-block: 6px;
+}
+
+.closeDialogActionLabel {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .statusPanel {

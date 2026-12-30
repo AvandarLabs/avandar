@@ -32,6 +32,16 @@ function _getEnabledButtons(
   });
 }
 
+function _focusButton(button: HTMLButtonElement | null | undefined): void {
+  if (!button) {
+    return;
+  }
+  button.focus();
+  if (typeof button.scrollIntoView === "function") {
+    button.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+}
+
 function _trapDialogTabKey(options: {
   event: globalThis.KeyboardEvent;
   dialog: HTMLDivElement | null;
@@ -51,13 +61,13 @@ function _trapDialogTabKey(options: {
     const target = event.shiftKey
       ? focusables[focusables.length - 1]
       : focusables[0];
-    target?.focus();
+    _focusButton(target);
     return;
   }
   const count = focusables.length;
   const step = event.shiftKey ? -1 : 1;
   const nextIndex = (currentIndex + step + count) % count;
-  focusables[nextIndex]?.focus();
+  _focusButton(focusables[nextIndex]);
 }
 
 function _getCurrentActiveElement(): Element | null {
@@ -102,7 +112,7 @@ function useCloseDialogFocus({
   const [previousFocus] = useState<Element | null>(_getCurrentActiveElement);
 
   useEffect(() => {
-    stayButtonRef.current?.focus();
+    _focusButton(stayButtonRef.current);
   }, [requestId]);
 
   useEffect(() => {

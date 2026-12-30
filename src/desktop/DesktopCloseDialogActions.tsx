@@ -1,5 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Button, Group } from "@mantine/core";
+import css from "./DesktopStart.module.css";
 import type { ReactNode, RefObject } from "react";
 
 type Props = {
@@ -9,6 +10,11 @@ type Props = {
   isSubmitting: boolean;
   onStay: () => void;
   onConfirm: () => void;
+};
+
+const ACTION_CLASS_NAMES = {
+  root: css.closeDialogAction,
+  label: css.closeDialogActionLabel,
 };
 
 /**
@@ -24,12 +30,13 @@ export function DesktopCloseDialogActions({
   onConfirm,
 }: Props): ReactNode {
   return (
-    <Group justify="flex-end" gap="sm">
+    <Group justify="flex-end" gap="sm" wrap="wrap">
       <Button
         ref={stayButtonRef}
         type="button"
         variant="default"
         radius="sm"
+        classNames={ACTION_CLASS_NAMES}
         disabled={isSubmitting}
         onClick={onStay}
       >
@@ -41,6 +48,7 @@ export function DesktopCloseDialogActions({
         color="danger"
         variant="filled"
         radius="sm"
+        classNames={ACTION_CLASS_NAMES}
         loading={isSubmitting}
         disabled={isSubmitting}
         onClick={onConfirm}

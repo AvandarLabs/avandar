@@ -5,6 +5,8 @@
  * and pre-mount About menu event delivery.
  */
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   act,
   fireEvent,
@@ -14,7 +16,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateLocale } from "@/i18n/i18n";
-import { startDesktop } from "../bootstrap";
+import { startDesktop, stopDesktop } from "../bootstrap";
+import css from "../DesktopStart.module.css";
 import {
   dispatchDesktopAboutEvent,
   getPendingDesktopAboutCount,
@@ -363,5 +366,128 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
 
   it("records menu diagnostics and retries only retryable menu-sync failures", async () => {
     await expectMenuSyncDiagnosticsAndBoundedRetry(hostController);
+  });
+
+  it("bounds close dialog scroll container, wraps actions, and scrolls focused buttons into view in fr and ar", async () => {
+    const cssSource = readFileSync(
+      resolve(import.meta.dirname, "../DesktopStart.module.css"),
+      "utf8",
+    );
+    const closeDialogMatch = /\.closeDialog\s*\{([^}]*)\}/.exec(cssSource);
+    expect(closeDialogMatch).not.toBeNull();
+    const closeDialogBlock = closeDialogMatch?.[1] ?? "";
+    expect(closeDialogBlock).toContain("max-block-size: 100%");
+    expect(closeDialogBlock).toContain("overflow-y: auto");
+
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    const scrollCalls: Array<{
+      element: Element;
+      arg: boolean | ScrollIntoViewOptions | undefined;
+    }> = [];
+    HTMLElement.prototype.scrollIntoView = function (
+      arg?: boolean | ScrollIntoViewOptions,
+    ) {
+      scrollCalls.push({ element: this, arg });
+    };
+
+    try {
+      const cases = [
+        {
+          locale: "fr" as const,
+          dir: "ltr",
+          stayLabel: "Rester",
+          confirmLabel: "Redémarrer pour mettre à jour",
+        },
+        {
+          locale: "ar" as const,
+          dir: "rtl",
+          stayLabel: "البقاء",
+          confirmLabel: "إعادة التشغيل للتحديث",
+        },
+      ];
+
+      for (const [index, entry] of cases.entries()) {
+        scrollCalls.length = 0;
+        if (index > 0) {
+          await act(async () => {
+            stopDesktop();
+          });
+          resetBootstrapHarness({ hostController, mockHost });
+        }
+
+        let rejectNext = true;
+        hostController.setCloseReplyHandler(async () => {
+          if (rejectNext) {
+            rejectNext = false;
+            throw { code: "internal_error", retryable: true, details: {} };
+          }
+        });
+
+        await _bootDesktop();
+        await act(async () => {
+          await activateLocale(entry.locale);
+        });
+        expect(document.documentElement.dir).toBe(entry.dir);
+
+        await emitCloseEventInAct({
+          hostController,
+          seq: 2,
+          id: 50 + index,
+          reason: "update",
+        });
+
+        const dialog = await screen.findByRole("alertdialog");
+        const stayButton = within(dialog).getByRole("button", {
+          name: entry.stayLabel,
+        });
+        const confirmButton = within(dialog).getByRole("button", {
+          name: entry.confirmLabel,
+        });
+
+        expect(stayButton.className).toContain(css.closeDialogAction);
+        expect(confirmButton.className).toContain(css.closeDialogAction);
+        expect(
+          stayButton.querySelector(`.${css.closeDialogActionLabel}`),
+        ).not.toBeNull();
+        expect(
+          confirmButton.querySelector(`.${css.closeDialogActionLabel}`),
+        ).not.toBeNull();
+
+        expect(
+          scrollCalls.some((call) => {
+            return (
+              call.element === stayButton &&
+              typeof call.arg === "object" &&
+              call.arg?.block === "nearest" &&
+              call.arg?.inline === "nearest"
+            );
+          }),
+        ).toBe(true);
+
+        // Trigger the reply-error alert inside the dialog.
+        fireEvent.click(stayButton);
+        await waitFor(() => {
+          expect(within(dialog).getByRole("alert")).toBeInTheDocument();
+        });
+
+        scrollCalls.length = 0;
+        fireEvent.keyDown(window, { key: "Tab" });
+        expect(confirmButton).toHaveFocus();
+        expect(scrollCalls).toContainEqual({
+          element: confirmButton,
+          arg: { block: "nearest", inline: "nearest" },
+        });
+
+        scrollCalls.length = 0;
+        fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+        expect(stayButton).toHaveFocus();
+        expect(scrollCalls).toContainEqual({
+          element: stayButton,
+          arg: { block: "nearest", inline: "nearest" },
+        });
+      }
+    } finally {
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+    }
   });
 });
