@@ -464,17 +464,19 @@ guarantees and current limitations for location columns:
   (`getDictionaryTargetColumns` / `getStoredDatasetColumns`) and gate
   `ava_raw_<id>` reads (`useApplyDictionariesData`, `useDatasetProfiles`,
   `usePreviewRows`, `useUnmatchedValues`, `useUnlabeledValueCount`) on
-  verified location settings and active `LocationReadScope`. The
-  database-side dictionary RPCs
-  (`rpc_dataset_columns__apply_dictionaries`,
-  `rpc_dataset_columns__apply_dictionaries_as_linked_dataset`, and
-  `rpc_dataset_columns__reapply_dictionary` in
-  `supabase/schemas/50.rpc_dataset_columns__reapply_dictionary.sql`,
-  `51.rpc_dataset_columns__apply_dictionaries.sql`, and
-  `52.rpc_dataset_columns__apply_dictionaries_as_linked_dataset.sql`)
-  are unchanged and do not reject bound location output column IDs in
-  `dataset_columns__dictionary_bindings__check`. A direct database API
-  call bypassing the UI can still write a dictionary binding onto a
+  verified location settings and active `LocationReadScope`. All three
+  database-side dictionary RPCs remain unchanged and do not reject bound
+  location output column IDs in SQL:
+  `rpc_dataset_columns__apply_dictionaries`
+  (`supabase/schemas/51.rpc_dataset_columns__apply_dictionaries.sql`) and
+  `rpc_dataset_columns__apply_dictionaries_as_linked_dataset`
+  (`supabase/schemas/52.rpc_dataset_columns__apply_dictionaries_as_linked_dataset.sql`)
+  validate bindings through `dataset_columns__dictionary_bindings__check`,
+  whereas `rpc_dataset_columns__reapply_dictionary`
+  (`supabase/schemas/50.rpc_dataset_columns__reapply_dictionary.sql`)
+  updates existing pinned convert bindings and calls
+  `dataset_columns__dictionary_bindings__set_types`. A direct database
+  API call bypassing the UI can still write a dictionary binding onto a
   bound location column, though `loadColumnReplacements` ignores bound
   outputs on load and `ava_raw_<id>` omits them.
 - **Full distinct-set memory cost.** `DuckDbClient.readDistinctAddresses`
