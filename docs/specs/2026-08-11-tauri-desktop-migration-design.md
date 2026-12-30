@@ -211,6 +211,16 @@ filters them by readable source and boundary datasets. The app rechecks access
 for preview, placement and each conditional save. Keep a failed lookup distinct
 from an empty list. See the [saved-map contract](../archive/2026-12-21-dashboard-map-chat-design.md).
 
+**Dashboard block confirmations.** The [message handler](../../supabase/functions/chat/PostChatMessages/runChatTurn/runChatTurn.ts)
+can return a structured dashboard block with empty `assistantText`.
+Preserve the block and any supplied prose. The [chat panel](../../src/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/applyChatModelTurnResponse.ts)
+uses [Lingui copy](../../src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts)
+when no other text remains. Localize chart names and list plurals while
+preserving the person's text and titles. Outside a dashboard, preserve Explorer query outcomes
+or explain that a dashboard must be open. A verified map added to the open
+editor is still unsaved. Keep that message separate from a confirmed save
+to a closed dashboard. A stopped turn adds neither a block nor a confirmation.
+
 Approvals belong to the person, workspace and exact text being sent. Keep the
 [consent checks](../../src/components/privacy/privacy-helpers/PendingAcks.ts)
 for chat, dictionary suggestions and PDF region assistance. Exclude unapproved
@@ -479,8 +489,8 @@ The desktop app must do everything the web app does, or say why not. For each ar
 | Permissions and plans | Private items, shares, group shares, invitations, seat and plan limits, against the [real rules](../architecture/permissions-architecture.md) |
 | Data Manager | Choose and drop, preview, replace, column types, storage choice, delete. A large file, a PDF, a missing original, a locked file |
 | Connectors and catalog | File links, Sheets, saved Postgres connections, live refresh, catalog search and samples, large datasets in parts, background jobs. Keep the last allowed copy when offline |
-| Explorer | SQL editor, structured queries, distinct values, paging, charts, exports, saving to a dashboard. A cold cache and stale live data |
-| Dictionaries, crosswalks, concepts | Code lists, conversions, mappings, linked values. Column order and time zones after a reload |
+| Explorer | SQL editor, structured queries, distinct values, paging, charts, exports, saving to a dashboard. A cold cache, stale live data and chat blocks that run as queries without claiming a dashboard edit |
+| Dictionaries, crosswalks, concepts | Code lists, conversions and linked values. [Permitted layouts and mappings](2026-12-26-offline-first-architecture-design.md#crosswalks-with-limited-access) only, including in exports after an offline restart. Column order and time zones after a reload |
 | Case Manager | Lists, forms, drafts, mentions, reactions, [activity](../architecture/case-activity-architecture.md), [gadgets](../architecture/gadgets.md), links to one case |
 | Dashboards and publishing | Editor drag and drop, preview, autosave, publish and unpublish, QR code, public links, embedded maps. Outside readers always get a web link |
 | Maps and places | Conflicts, backgrounds, styling, points, heat, areas, safe displacement, notes, place search, snapshots, PDF. A link from chat can preselect a readable dataset. Only the create button writes a map |
@@ -509,7 +519,7 @@ Keep this list as a tested inventory. Each route, table, procedure, function, bu
 
 - **Logs** stay on the computer, with a size and age limit. They hold codes and counts, never a token, SQL text, a path or a person's data. Tests plant marker text and search for it.
 - **Crashes.** The app writes a small marker while it runs. On the next start it can tell a normal exit from a crash, and says **unknown** when it cannot tell.
-- **Usage events and crash records** wait in one small queue and are sent once, with their original time, if the person agreed. If they decline, the queue is emptied.
+- **Usage events and crash records** wait in one small queue and are sent once, with their original time, if the person agreed. Capture the emitting build ID and app version with each event and keep both across upgrades and retries. If they decline, the queue is emptied.
 - **Problem reports.** The person sees exactly what will be sent, can remove parts, and can save it as a file. Sending uses the same queue. The dialog works when the database or DuckDB is broken, because it needs neither.
 
 No crash dump leaves the computer, and there is no outside crash service.
