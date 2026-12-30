@@ -177,6 +177,67 @@ describe("offline map intent classification and Unicode follow-ups", () => {
     },
   );
 
+  it.each([
+    ["Add a heading named Map of cases to this dashboard", true],
+    ["Add the Origins map to this dashboard", false],
+  ])(
+    "offers the same follow-up tools live and restored after %j",
+    async (previous, offered) => {
+      const latest = "Pin it to the Budget dashboard";
+      const makeAgent = () => {
+        const { llm, requests } = createLlm([
+          '{"action":"reply","text":"Reconnect to add saved maps."}',
+          '{"action":"reply","text":"Reconnect to add saved maps."}',
+        ]);
+        return {
+          requests,
+          agent: createOfflineDataAgent({
+            datasets: [US],
+            host: createHost(),
+            llm,
+            models: { answer: "answer-model" },
+            contextWindow: 8192,
+            today: "2026-12-21",
+          }),
+        };
+      };
+      const warm = makeAgent();
+      await warm.agent.ask({
+        message: buildAgentTurnText({
+          message: previous,
+          pageBlock: DASHBOARD_PAGE,
+        }),
+        askOptions: { latestUserText: previous },
+      });
+      const index = warm.requests.length;
+      await warm.agent.ask({
+        message: buildAgentTurnText({
+          message: latest,
+          pageBlock: DASHBOARD_PAGE,
+        }),
+        askOptions: { latestUserText: latest },
+      });
+      const restored = makeAgent();
+      await restored.agent.ask({
+        message: buildAgentTurnText({
+          message: latest,
+          pageBlock: DASHBOARD_PAGE,
+        }),
+        askOptions: { latestUserText: latest, previousUserText: previous },
+      });
+      expect(_offersDashboardTool(warm.requests[index])).toBe(offered);
+      expect(_offersDashboardTool(restored.requests[0])).toBe(offered);
+      if (!offered) {
+        expect(restored.requests[0]?.messages[0]?.content).toMatch(
+          /reconnect/i,
+        );
+        expect(warm.requests[index]?.messages[0]?.content).toMatch(
+          /reconnect/i,
+        );
+      }
+    },
+  );
+
   it("inherits only the immediately preceding structured map intent on a fresh offline session", async () => {
     const recapPrompt =
       "Earlier in this conversation:\nUser: ¿Y un mapa de dónde vienen las solicitudes?\nAssistant: Tengo el mapa Origins.\n\n";

@@ -108,7 +108,9 @@ function _wasPriorHistoryInMapMode(options: {
       intentText: turn.intentText,
       datasetNames: options.datasetNames,
     });
-    if (isOfflineMapRequest(intentText)) {
+    if (isNonMapDashboardEdit(turn.text)) {
+      inMapMode = false;
+    } else if (isOfflineMapRequest(intentText)) {
       inMapMode = true;
     } else if (inMapMode) {
       inMapMode = isOfflineMapFollowUp({
