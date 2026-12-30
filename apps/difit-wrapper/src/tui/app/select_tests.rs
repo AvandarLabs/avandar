@@ -1,7 +1,9 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crossterm::event::{Event, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use crossterm::event::{
+    Event, KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+};
 use ratatui::{Terminal, backend::TestBackend};
 use tempfile::TempDir;
 
@@ -13,7 +15,10 @@ use crate::inject::{dispatcher::Dispatcher, prompt::PromptTarget, reply_watcher:
 use crate::protocol::addressing::{AddressInputs, create_review_paths_from_inputs};
 use crate::pty_pane::PtyPane;
 use crate::session::AgentKind;
-use crate::tui::{draw::draw, guide::Guide, main_diff_view::MainDiffView, vim::VimState};
+use crate::tui::{
+    draw::draw, event_loop::dispatch_input, guide::Guide, main_diff_view::MainDiffView,
+    vim::VimState,
+};
 use crate::viewer_state::{held::HeldComments, storage::ReviewStorage};
 use crate::web::CommentChannels;
 
@@ -244,6 +249,107 @@ fn a_scrolled_markdown_view_copies_from_its_cursor_derived_origin() {
     app.cycle_main_view_prev();
     terminal.draw(|f| draw(f, &mut app)).unwrap();
     assert!(app.selection_highlight().is_none());
+}
+
+#[test]
+fn removed_markdown_documents_cannot_be_copied_with_the_keyboard() {
+    for view in [MainDiffView::Guide, MainDiffView::TestPlan] {
+        let (_dir, mut app) = fixture();
+        app.set_main_view(view);
+        let mut terminal = frame(&mut app);
+        let now = Instant::now();
+        let mut copies = Vec::new();
+        let mut copy = |text: &str| {
+            copies.push(text.to_owned());
+            Ok(())
+        };
+        let mut enter_key = |app: &mut App, character| {
+            let key = KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE);
+            dispatch_input(app, &Event::Key(key), now, &mut copy);
+        };
+
+        app.select_text();
+        assert!(app.select_mode_position().is_some());
+        enter_key(&mut app, 'g');
+        enter_key(&mut app, 'V');
+        std::fs::remove_file(app.guide.path()).unwrap();
+        app.update_difit_log();
+        terminal.draw(|f| draw(f, &mut app)).unwrap();
+        enter_key(&mut app, 'y');
+
+        app.select_text();
+        enter_key(&mut app, 'g');
+        enter_key(&mut app, 'V');
+        enter_key(&mut app, 'y');
+        assert!(copies.is_empty(), "{view:?} copied hidden text: {copies:?}");
+    }
+}
+
+#[test]
+fn keyboard_selection_keeps_the_end_of_a_wide_markdown_line_on_screen() {
+    let (_dir, mut app) = fixture();
+    std::fs::write(
+        app.guide.path(),
+        format!("```\n{}Z\n```\n", "x".repeat(100)),
+    )
+    .unwrap();
+    app.update_difit_log();
+    app.focus_difit();
+    let mut terminal = frame(&mut app);
+    app.select_text();
+    let now = Instant::now();
+    let mut copy = |_: &str| panic!("moving the selection cursor must not copy");
+    for code in [KeyCode::Char('g'), KeyCode::End] {
+        let key = KeyEvent::new(code, KeyModifiers::NONE);
+        dispatch_input(&mut app, &Event::Key(key), now, &mut copy);
+    }
+    terminal.draw(|f| draw(f, &mut app)).unwrap();
+
+    let cursor = terminal.get_cursor_position().unwrap();
+    assert_eq!(terminal.backend().buffer()[cursor].symbol(), "Z");
+}
+
+#[test]
+fn the_selection_hint_stays_visible_after_wheeling_away_from_the_cursor() {
+    let (_dir, mut app) = fixture();
+    let mut terminal = frame(&mut app);
+    app.llm
+        .as_ref()
+        .unwrap()
+        .write_to_screen(&"history\r\n".repeat(64));
+    app.select_text();
+    let now = Instant::now();
+    for _ in 0..5 {
+        app.route_mouse(&mouse(MouseEventKind::ScrollUp, 51, 1), now, &mut |_| {
+            panic!("wheel must not copy")
+        });
+    }
+    terminal.draw(|f| draw(f, &mut app)).unwrap();
+
+    assert!(app.select_mode_position().is_none());
+    let buffer = terminal.backend().buffer();
+    let footer: String = (0..100).map(|x| buffer[(x, 11)].symbol()).collect();
+    assert!(footer.contains("Select text"), "visible footer: {footer}");
+}
+
+#[test]
+fn an_open_palette_does_not_keep_an_expired_mouse_deadline() {
+    let (_dir, mut app) = fixture();
+    frame(&mut app);
+    let now = Instant::now();
+    let mut copy = |_: &str| panic!("opening the palette must not copy");
+    dispatch_input(
+        &mut app,
+        &mouse(MouseEventKind::Down(MouseButton::Left), 1, 3),
+        now,
+        &mut copy,
+    );
+    let palette = KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL);
+    dispatch_input(&mut app, &Event::Key(palette), now, &mut copy);
+    assert!(app.palette_open());
+
+    app.tick_mouse(now + Duration::from_secs(1));
+    assert_eq!(app.mouse.next_deadline(), None);
 }
 
 #[test]

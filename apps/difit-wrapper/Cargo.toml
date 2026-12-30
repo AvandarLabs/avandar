@@ -20,7 +20,9 @@ portable-pty = "0.9"
 # src/tui/markdown/) so tables/headings/lists render as widgets, not plaintext.
 pulldown-cmark = { version = "0.13", default-features = false }
 ratatui = "0.30"
-ratatui-mouse = { git = "https://github.com/AvandarLabs/avandar-tui-kit", tag = "v0.1.0", features = ["vt100"] }
+ratatui-mouse = { git = "https://github.com/AvandarLabs/avandar-tui-kit", tag = "v0.1.0", features = [
+  "vt100",
+] }
 regex = "1"
 rustix = { version = "1", features = ["fs"] }
 serde = { version = "1", features = ["derive"] }

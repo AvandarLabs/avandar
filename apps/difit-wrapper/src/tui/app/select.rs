@@ -26,7 +26,6 @@ impl App {
     pub(in crate::tui) fn tick_mouse(&mut self, now: Instant) {
         if self.modal_open() {
             self.mouse.cancel_gesture();
-            return;
         }
         self.with_surfaces(|mouse, areas, surfaces| {
             let _ = mouse.tick(now, areas, surfaces);
@@ -163,6 +162,7 @@ impl App {
                 .as_mut()
                 .map(|parser| LogSurface(Vt100Surface::new(parser.screen_mut()))),
             markdown: guide
+                .filter(|guide| !guide.lines().is_empty())
                 .zip(main_area)
                 .map(|(guide, area)| MarkdownSurface { guide, area }),
         };

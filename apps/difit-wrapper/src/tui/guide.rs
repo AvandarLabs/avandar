@@ -89,13 +89,17 @@ impl Guide {
         self.clamp_cursor();
     }
 
-    /// Record the content area's size and re-derive the scroll so the cursor is
-    /// on screen. Called by the draw layer each frame after [`set_lines`].
-    ///
-    /// [`set_lines`]: Self::set_lines
+    /// Size the viewport and keep the guide cursor visible.
     pub fn set_viewport(&mut self, rows: u16, cols: u16) {
-        self.view = (rows, cols);
-        self.ensure_visible();
+        self.set_viewport_with_selection((rows, cols), None);
+    }
+
+    /// Size the drawn viewport and reveal the keyboard selection column when active.
+    pub(super) fn set_viewport_with_selection(&mut self, view: (u16, u16), column: Option<u16>) {
+        self.view = view;
+        self.reveal_cursor_row();
+        let column = column.unwrap_or_else(|| u16::try_from(self.cursor.1).unwrap_or(u16::MAX));
+        self.hscroll = clamp_offset(self.hscroll, column, view.1);
     }
 
     /// The current vertical / horizontal scroll offsets, for the draw layer.
@@ -139,7 +143,7 @@ impl Guide {
             self.cursor.0 = usize::from(before.saturating_add(self.view.0.saturating_sub(1)));
             self.cursor_down(step);
         }
-        self.ensure_visible();
+        self.reveal_cursor_row();
         i32::from(self.scroll) - i32::from(before)
     }
 
@@ -222,14 +226,10 @@ impl Guide {
         self.cursor = (row, self.cursor.1.min(line_len));
     }
 
-    /// Re-derive `scroll` / `hscroll` so the cursor sits inside the viewport,
-    /// moving the viewport as little as possible.
-    fn ensure_visible(&mut self) {
-        let (rows, cols) = (self.view.0, self.view.1);
-        let cur_row = u16::try_from(self.cursor.0).unwrap_or(u16::MAX);
-        let cur_col = u16::try_from(self.cursor.1).unwrap_or(u16::MAX);
-        self.scroll = clamp_offset(self.scroll, cur_row, rows);
-        self.hscroll = clamp_offset(self.hscroll, cur_col, cols);
+    /// Reveal the cursor's row by moving the viewport the smallest distance.
+    fn reveal_cursor_row(&mut self) {
+        let row = u16::try_from(self.cursor.0).unwrap_or(u16::MAX);
+        self.scroll = clamp_offset(self.scroll, row, self.view.0);
     }
 }
 

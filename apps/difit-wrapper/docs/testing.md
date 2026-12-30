@@ -126,8 +126,10 @@ checks that all appends survive.
   (`:L1-L6`, `:7`, none → 1), plain-word rejection, and the iTerm tab script.
 - `tui::main_diff_view`: `Tab` / `Shift+Tab` cycle wrapping and the view labels.
 - `tui::app::select`: pane focus, copy notices, wheel cursor movement, modal
-  blocking, edge scrolling on idle ticks, view-specific highlights, and
-  copying from scrolled markdown and the history of both PTY panes. A real
+  blocking, redraw timing while the palette is open, edge scrolling on idle
+  ticks, view-specific highlights, and copying from scrolled markdown and
+  the history of both PTY panes. Frame tests cover horizontal keyboard selection,
+  offscreen selection hints, and unavailable guide or test plan files. A real
   recording agent PTY verifies exact SGR mouse and alternate-screen cursor
   bytes, local modifier overrides, modal blocking, the read-only log, and
   keyboard selection through the command palette without leaking keys.
@@ -170,10 +172,9 @@ comment to the send-now queue, and `WebShell::note_difit_restart` shows up in
 
 ## What's not unit-tested
 
-The terminal rendering and the event loop's input routing are exercised by
-running `dif`, not by a unit test; they're thin glue over tested pieces
-(`keymap`, `app`, `dispatcher`, `main_diff_view`, `markdown`). The PTY itself is
-tested with a real child rather than a mock. The diff-guide *content* rules
+Interactive terminal behavior is exercised by running `dif` in the supported
+terminals. App tests also exercise rendering with a test backend and input
+routing through a real child PTY. The diff-guide *content* rules
 (numbered groups, group/file reviewed semantics, re-review-on-change) live in
 the review skills. This crate tests consuming their documents.
 

@@ -38,8 +38,10 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     if let Some(highlight) = app.selection_highlight() {
         highlight.render(f.buffer_mut(), Style::new().bg(Color::Rgb(62, 88, 140)));
     }
-    let status = if let Some(position) = app.select_mode_position() {
-        f.set_cursor_position(position);
+    let status = if !app.modal_open() && app.mouse.select_mode_target().is_some() {
+        if let Some(position) = app.select_mode_position() {
+            f.set_cursor_position(position);
+        }
         Some("Select text   v cells · W word · V line · y copy · Esc cancel")
     } else {
         app.notice
@@ -143,6 +145,12 @@ fn draw_main_diff(f: &mut Frame, area: Rect, app: &mut App) {
     }
     app.hit_areas
         .push(rows[2], Target::Main(app.active_diff_view));
+    let selection_column = app
+        .mouse
+        .select_mode_target()
+        .filter(|target| **target == Target::Main(app.active_diff_view))
+        .and_then(|_| app.mouse.select_mode_cursor())
+        .map(|cursor| u16::try_from(cursor.column).unwrap_or(u16::MAX));
 
     match app.active_diff_view {
         MainDiffView::Log => draw_log_view(f, rows[2], &mut app.difit, focused),
@@ -150,6 +158,7 @@ fn draw_main_diff(f: &mut Frame, area: Rect, app: &mut App) {
             f,
             rows[2],
             &mut app.test_plan,
+            selection_column,
             "No test plan yet.",
             "Press Ctrl+G to ask the LLM to generate one.",
         ),
@@ -157,6 +166,7 @@ fn draw_main_diff(f: &mut Frame, area: Rect, app: &mut App) {
             f,
             rows[2],
             &mut app.guide,
+            selection_column,
             "No diff guide yet.",
             "Press Ctrl+G to ask the LLM to generate one.",
         ),
@@ -232,6 +242,7 @@ fn draw_markdown_view(
     f: &mut Frame,
     area: Rect,
     doc: &mut super::guide::Guide,
+    selection_column: Option<u16>,
     empty_title: &'static str,
     empty_hint: &'static str,
 ) {
@@ -239,6 +250,7 @@ fn draw_markdown_view(
         return;
     }
     let Some(md) = doc.text() else {
+        doc.set_lines(Vec::new());
         let hint = Style::default().fg(Color::Rgb(122, 134, 173));
         f.render_widget(
             Paragraph::new(vec![
@@ -266,10 +278,12 @@ fn draw_markdown_view(
         })
         .collect();
     doc.set_lines(lines);
-    doc.set_viewport(area.height, area.width);
+    doc.set_viewport_with_selection((area.height, area.width), selection_column);
     let (vscroll, hscroll) = doc.scroll();
     f.render_widget(Paragraph::new(text).scroll((vscroll, hscroll)), area);
-    if let Some(pos) = doc.cursor_screen_pos((area.x, area.y)) {
+    if selection_column.is_none()
+        && let Some(pos) = doc.cursor_screen_pos((area.x, area.y))
+    {
         f.set_cursor_position(pos);
     }
 }
