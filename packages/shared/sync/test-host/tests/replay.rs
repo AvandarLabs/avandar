@@ -49,7 +49,7 @@ struct ReplayRun {
     comment_count: i64,
     created_events: i64,
     pending_count: usize,
-    dispatch_apply_payloads: Vec<Vec<u8>>,
+    dispatch_apply_digests: Vec<ApplyDispatchDigest>,
     local_comment_text: String,
     local_event_kind: String,
     local_event_actor: String,
@@ -565,7 +565,7 @@ fn wait_for_barrier(barrier_dir: &Path, child: &mut Child) {
     }
 }
 
-fn read_apply_dispatches(dispatch_log: &Path) -> Vec<Vec<u8>> {
+fn read_apply_dispatches(dispatch_log: &Path) -> Vec<ApplyDispatchDigest> {
     if !dispatch_log.exists() {
         return Vec::new();
     }
@@ -578,21 +578,42 @@ fn read_apply_dispatches(dispatch_log: &Path) -> Vec<Vec<u8>> {
             if entry.get("route").and_then(Value::as_str) != Some("apply") {
                 return None;
             }
-            let hex = entry
-                .get("bytesHex")
-                .and_then(Value::as_str)
-                .expect("dispatch entry must include bytesHex");
-            Some(decode_hex(hex))
+            Some(ApplyDispatchDigest::from_entry(&entry))
         })
         .collect()
 }
 
-fn decode_hex(hex: &str) -> Vec<u8> {
-    assert_eq!(hex.len() % 2, 0, "hex string must have even length");
-    (0..hex.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("valid hex byte"))
-        .collect()
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ApplyDispatchDigest {
+    byte_len: usize,
+    sha256: String,
+}
+
+impl ApplyDispatchDigest {
+    fn from_entry(entry: &Value) -> Self {
+        assert!(entry.get("bytesHex").is_none(), "dispatch logged bytesHex");
+        let byte_len = entry
+            .get("byteLen")
+            .and_then(Value::as_u64)
+            .and_then(|length| usize::try_from(length).ok())
+            .expect("dispatch entry must include byteLen");
+        assert!(byte_len > 0, "dispatch logged an empty request");
+        let sha256 = entry
+            .get("sha256")
+            .and_then(Value::as_str)
+            .expect("dispatch entry must include sha256");
+        assert!(
+            sha256.len() == 64
+                && sha256
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f')),
+            "dispatch digest must be 64 lowercase hex characters"
+        );
+        Self {
+            byte_len,
+            sha256: sha256.to_owned(),
+        }
+    }
 }
 
 fn comment_insert_operation(
@@ -875,14 +896,14 @@ fn collect_settled_run(
 
     let comment_count = fixture.comment_count(comment_id);
     let created_events = fixture.created_events_count(comment_id);
-    let dispatch_apply_payloads = read_apply_dispatches(dispatch_log);
+    let dispatch_apply_digests = read_apply_dispatches(dispatch_log);
     restarted.shutdown();
 
     ReplayRun {
         comment_count,
         created_events,
         pending_count,
-        dispatch_apply_payloads,
+        dispatch_apply_digests,
         local_comment_text,
         local_event_kind,
         local_event_actor,
@@ -970,23 +991,100 @@ fn lost_reply_reuses_exact_bytes() {
         match point {
             CrashPoint::AfterLocalCommit => {
                 assert_eq!(
-                    run.dispatch_apply_payloads.len(),
+                    run.dispatch_apply_digests.len(),
                     1,
                     "AfterLocalCommit dispatches once after restart"
                 );
             }
             CrashPoint::AfterDispatch | CrashPoint::AfterServerCommit => {
                 assert_eq!(
-                    run.dispatch_apply_payloads.len(),
+                    run.dispatch_apply_digests.len(),
                     2,
                     "{point:?} must record both initial dispatch and retry"
                 );
                 assert_eq!(
-                    run.dispatch_apply_payloads[0], run.dispatch_apply_payloads[1],
+                    run.dispatch_apply_digests[0], run.dispatch_apply_digests[1],
                     "retry after {point:?} must reuse byte-for-byte identical request bytes"
                 );
             }
         }
+    }
+}
+
+#[test]
+fn dispatch_log_and_failure_text_never_contain_request_body_or_hex() {
+    const MARKER: &str = "PRIVATE_DISPATCH_BODY_MARKER_44219";
+    let fixture = LocalDbFixture::create();
+    let dir = TempDir::new().expect("tempdir");
+    let dispatch_log = dir.path().join("dispatch.jsonl");
+    let page_token = format!("page-{}", Uuid::new_v4().simple());
+    let control_token = format!("ctrl-{}", Uuid::new_v4().simple());
+    let host = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &dir.path().join("dispatch.sqlite"),
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &page_token,
+        control_token: &control_token,
+        port: 0,
+        dispatch_log: &dispatch_log,
+        barrier: None,
+        start_disconnected: false,
+    });
+
+    let comment_id = Uuid::new_v4();
+    let operation = comment_insert_operation(
+        fixture.workspace_id,
+        fixture.individual_id,
+        Uuid::new_v4(),
+        comment_id,
+        MARKER,
+    );
+    assert_eq!(host.page_request(&operation).0, 200);
+    assert_eq!(host.control_post("/control/sync").0, 200);
+    assert_eq!(fixture.comment_count(comment_id), 1);
+    host.shutdown();
+
+    let mut marker_hex_lower = String::with_capacity(MARKER.len() * 2);
+    for byte in MARKER.bytes() {
+        write!(&mut marker_hex_lower, "{byte:02x}").expect("encode test marker");
+    }
+    let marker_hex_upper = marker_hex_lower.to_ascii_uppercase();
+    let raw_log = fs::read_to_string(&dispatch_log).expect("read dispatch log");
+    assert!(!raw_log.is_empty(), "expected dispatch entries");
+    assert!(
+        !raw_log.contains(&marker_hex_lower),
+        "dispatch log contains the lowercase hex request marker"
+    );
+    assert!(
+        !raw_log.contains(&marker_hex_upper),
+        "dispatch log contains the uppercase hex request marker"
+    );
+    assert!(
+        !raw_log.contains(MARKER),
+        "dispatch log contains the request marker"
+    );
+
+    let mut apply_digests = Vec::new();
+    for line in raw_log.lines() {
+        let entry: Value = serde_json::from_str(line).expect("parse dispatch log entry");
+        let route = entry.get("route").and_then(Value::as_str);
+        assert!(
+            matches!(route, Some("apply" | "pull")),
+            "invalid dispatch route"
+        );
+        let digest = ApplyDispatchDigest::from_entry(&entry);
+        if route == Some("apply") {
+            apply_digests.push(digest);
+        }
+    }
+    assert!(!apply_digests.is_empty(), "expected an apply dispatch");
+    let failure_text = format!("{apply_digests:?}");
+    for marker in [MARKER, &marker_hex_lower, &marker_hex_upper] {
+        assert!(
+            !failure_text.contains(marker),
+            "failure text contains the request marker"
+        );
     }
 }
 

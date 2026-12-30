@@ -15,6 +15,7 @@ use std::time::Duration;
 use postgres::config::Host as PgHost;
 use postgres::{Config, NoTls};
 use serde_json::json;
+use sha2::{Digest, Sha256};
 use sync_core::{DeliveryError, Route, Session, SessionError, SessionState, Transport};
 use thiserror::Error;
 use url::Url;
@@ -299,9 +300,11 @@ impl LocalPostgresTransport {
             Route::Apply => "apply",
             Route::Pull => "pull",
         };
+        let digest = Sha256::digest(bytes);
         let entry = json!({
             "route": route_label,
-            "bytesHex": encode_hex(bytes),
+            "byteLen": bytes.len(),
+            "sha256": encode_hex(digest.as_slice()),
         });
         if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
             let _ = writeln!(file, "{entry}");
