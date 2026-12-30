@@ -155,7 +155,7 @@ controller, so supersession also reaches offline preparation and Pi.
 A stopped ask is rolled back: Pi's transcript and the agent's question list
 return to where they were before it. If the model already had the question, the
 turn ends as canceled, and that exchange stays out of every later prompt and
-recap. If no model had received it yet, the next question brings it along.
+recap. Questions no model received carry forward, except when a hosted ask stops while the sign-in session loads. This exception also applies to the follow-up history described below.
 The built-in tools pass Pi's cancellation signal through `createStoppableHost`.
 Chat queries, value lookups, and dashboard chart checks pass the signal into
 the workspace query session. DuckDB executes signalled row queries through
