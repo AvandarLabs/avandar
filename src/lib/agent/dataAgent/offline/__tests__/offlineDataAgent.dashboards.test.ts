@@ -84,6 +84,7 @@ describe("offline dashboard requests", () => {
     ["Pin the sales chart to the dashboard above the table", true],
     ["How many users pin this dashboard?", false],
     ["How many users pin the sales chart to the dashboard?", false],
+    ["Pin that to my dashboard", true],
   ])("enforces query or reply permission for %s", async (message, edit) => {
     const { llm, requests } = createLlm(
       edit

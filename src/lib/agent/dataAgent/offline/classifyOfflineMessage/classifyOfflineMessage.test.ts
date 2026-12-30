@@ -43,6 +43,13 @@ describe("dashboard layout intent", () => {
     ["How many users pin this dashboard?", false],
     ["How many users pin the sales chart to the dashboard?", false],
     ["How many users pin this dashboard? Pin this chart at the top.", true],
+    ["Pin it to this dashboard", true],
+    ["Pin that to my dashboard", true],
+    ["Pin this to our dashboard", true],
+    ["How many users pin this to our dashboard?", true],
+    ["Pin the sales chart to my dashboard", true],
+    ["Pin the sales chart to our dashboard", true],
+    ["How many users pin the sales chart to my dashboard?", false],
   ])("classifies %s", (message, expected) => {
     expect(isDashboardEditRequest(message)).toBe(expected);
   });
