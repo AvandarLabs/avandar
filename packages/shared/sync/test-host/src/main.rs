@@ -19,12 +19,12 @@ use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sync_core::{
-    Catalog, Change, ChangeEvent, ChangeKind, ColumnSpec, ColumnType, ColumnWritePolicy, Core,
+    Catalog, Change, ChangeEvent, ColumnDefault, ColumnSpec, ColumnType, ColumnWritePolicy, Core,
     DeliveryError, Filter, Host, HostStatus, Operation, OperationRecord, OperationState, OrderBy,
     Read, SignalControl, SignalKind, SyncError, TableSpec, observe_signals, pull, send_next,
 };
@@ -136,9 +136,6 @@ struct ChangeFeed {
 
 struct HostState {
     core: Mutex<Core>,
-    db_path: PathBuf,
-    workspace_id: Uuid,
-    person_id: Uuid,
     transport: LocalPostgresTransport,
     page_token: String,
     control_token: String,
@@ -447,9 +444,6 @@ fn run_server(config: ServerConfig) -> Result<(), String> {
 
     let state = Arc::new(HostState {
         core: Mutex::new(core),
-        db_path: config.db_path,
-        workspace_id: config.workspace_id,
-        person_id: config.person_id,
         transport,
         page_token: config.page_token,
         control_token: config.control_token,
@@ -795,10 +789,6 @@ fn handle_page_operation(
         }
     };
     let op_id = parsed.operation_id.clone();
-    let has_insert = parsed
-        .changes
-        .iter()
-        .any(|change| change.kind == ChangeKind::Insert);
     let tables_touched: Vec<String> = {
         let mut set: Vec<String> = parsed.changes.iter().map(|c| c.table.clone()).collect();
         set.sort();
@@ -812,12 +802,6 @@ fn handle_page_operation(
             detail: "core lock poisoned".to_owned(),
         })
         .and_then(|mut core| {
-            if has_insert {
-                *core = Core::open(
-                    &state.db_path,
-                    build_case_comment_catalog(state.workspace_id, state.person_id),
-                )?;
-            }
             let ws_id = match parsed.workspace_id {
                 Some(ws) if !ws.trim().is_empty() => ws,
                 _ => core.catalog().workspace_id.to_string(),
@@ -1153,7 +1137,7 @@ fn writable_col(
     column_type: ColumnType,
     nullable: bool,
     write_policy: ColumnWritePolicy,
-    default_value: Option<Value>,
+    default_value: Option<ColumnDefault>,
 ) -> ColumnSpec {
     ColumnSpec {
         name: name.to_owned(),
@@ -1162,39 +1146,6 @@ fn writable_col(
         write_policy,
         default_value,
     }
-}
-
-fn current_rfc3339_utc() -> String {
-    let dur = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default();
-    let total_secs = i64::try_from(dur.as_secs()).unwrap_or(0);
-    let micros = dur.subsec_micros();
-    let days = total_secs.div_euclid(86_400);
-    let secs_of_day = total_secs.rem_euclid(86_400);
-    let (year, month, day) = civil_from_days(days);
-    let hour = secs_of_day / 3_600;
-    let minute = (secs_of_day % 3_600) / 60;
-    let second = secs_of_day % 60;
-    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{micros:06}+00:00")
-}
-
-fn civil_from_days(days: i64) -> (i64, u32, u32) {
-    let z = days + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = if m <= 2 { y + 1 } else { y };
-    (
-        year,
-        u32::try_from(m).unwrap_or(1),
-        u32::try_from(d).unwrap_or(1),
-    )
 }
 
 fn individuals_table_spec() -> TableSpec {
@@ -1218,7 +1169,7 @@ fn individuals_table_spec() -> TableSpec {
     }
 }
 
-fn comments_table_spec(person_id: Uuid, default_ts: &Value) -> TableSpec {
+fn comments_table_spec(person_id: Uuid) -> TableSpec {
     TableSpec {
         name: "comments".to_owned(),
         primary_key: "id".to_owned(),
@@ -1251,7 +1202,7 @@ fn comments_table_spec(person_id: Uuid, default_ts: &Value) -> TableSpec {
                 ColumnType::Uuid,
                 true,
                 ColumnWritePolicy::InsertOptional,
-                Some(Value::String(person_id.to_string())),
+                Some(ColumnDefault::Literal(Value::String(person_id.to_string()))),
             ),
             writable_col(
                 "body",
@@ -1265,7 +1216,7 @@ fn comments_table_spec(person_id: Uuid, default_ts: &Value) -> TableSpec {
                 ColumnType::Integer,
                 false,
                 ColumnWritePolicy::InsertOptionalUpdatable,
-                Some(json!(1)),
+                Some(ColumnDefault::Literal(json!(1))),
             ),
             writable_col(
                 "body_text",
@@ -1279,14 +1230,14 @@ fn comments_table_spec(person_id: Uuid, default_ts: &Value) -> TableSpec {
                 column_type: ColumnType::Timestamp,
                 nullable: false,
                 write_policy: ColumnWritePolicy::ReadOnly,
-                default_value: Some(default_ts.clone()),
+                default_value: Some(ColumnDefault::SubmittedAt),
             },
             ColumnSpec {
                 name: "updated_at".to_owned(),
                 column_type: ColumnType::Timestamp,
                 nullable: false,
                 write_policy: ColumnWritePolicy::ReadOnly,
-                default_value: Some(default_ts.clone()),
+                default_value: Some(ColumnDefault::SubmittedAt),
             },
             col("edited_at", ColumnType::Timestamp, true),
             writable_col(
@@ -1323,13 +1274,12 @@ fn activity_events_table_spec() -> TableSpec {
 }
 
 fn build_case_comment_catalog(workspace_id: Uuid, person_id: Uuid) -> Catalog {
-    let default_ts = Value::String(current_rfc3339_utc());
     Catalog::new(
         workspace_id,
         person_id,
         vec![
             individuals_table_spec(),
-            comments_table_spec(person_id, &default_ts),
+            comments_table_spec(person_id),
             activity_events_table_spec(),
         ],
     )

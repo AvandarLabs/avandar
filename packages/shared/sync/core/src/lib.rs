@@ -16,7 +16,7 @@ pub use ports::{
 pub use pull::{PullRequest, PullResponse, pull};
 pub use send::{ApplyResponse, ApplyStatus, send_next};
 pub use store::{
-    Catalog, Change, ChangeEvent, ChangeKind, ColumnSpec, ColumnType, ColumnWritePolicy, Core,
-    Filter, FilterOp, Operation, OperationRecord, OperationState, OrderBy, Read, Receipt, Row,
-    SortDirection, SyncError, TableSpec,
+    Catalog, Change, ChangeEvent, ChangeKind, ColumnDefault, ColumnSpec, ColumnType,
+    ColumnWritePolicy, Core, Filter, FilterOp, Operation, OperationRecord, OperationState, OrderBy,
+    Read, Receipt, Row, SortDirection, SyncError, TableSpec,
 };

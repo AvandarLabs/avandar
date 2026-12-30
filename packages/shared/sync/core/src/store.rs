@@ -3,6 +3,7 @@
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::types::{Value as SqlValue, ValueRef};
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params_from_iter};
@@ -86,6 +87,16 @@ impl ColumnWritePolicy {
     }
 }
 
+/// Local default value rule applied on insert when a column is omitted.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum ColumnDefault {
+    /// Fixed JSON literal normalized against the column type when opening the catalog.
+    Literal(Value),
+    /// Strictly monotonic RFC 3339 UTC timestamp captured when the operation is submitted.
+    SubmittedAt,
+}
+
 /// Column definition inside a catalog table.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -98,9 +109,9 @@ pub struct ColumnSpec {
     pub nullable: bool,
     /// Writeability rules for insert and update operations.
     pub write_policy: ColumnWritePolicy,
-    /// Optional local default value applied on insert when omitted.
+    /// Optional local default applied on insert when omitted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_value: Option<Value>,
+    pub default_value: Option<ColumnDefault>,
 }
 
 /// Table definition supplied by the host catalog.
@@ -755,14 +766,17 @@ impl Core {
             });
         }
 
+        let submitted_at = next_submitted_at(&tx)?;
+
         tx.execute(
-            "INSERT INTO operations (operation_id, workspace_id, state, request_bytes, attempts)
-             VALUES (?1, ?2, ?3, ?4, 0)",
+            "INSERT INTO operations (operation_id, workspace_id, state, request_bytes, submitted_at, attempts)
+             VALUES (?1, ?2, ?3, ?4, ?5, 0)",
             (
                 validated.operation_id.to_string(),
                 validated.workspace_id.to_string(),
                 OperationState::Waiting.as_str(),
                 validated.request_bytes.as_slice(),
+                submitted_at.as_str(),
             ),
         )?;
         let seq = tx.last_insert_rowid();
@@ -792,7 +806,13 @@ impl Core {
                     })?;
 
             snapshot_base_row_if_absent(&tx, table_spec, change.key)?;
-            apply_change_strict(&tx, table_spec, self.catalog.workspace_id, change)?;
+            apply_change_strict(
+                &tx,
+                table_spec,
+                self.catalog.workspace_id,
+                change,
+                &submitted_at,
+            )?;
             affected_tables.insert(change.table.clone());
         }
 
@@ -1123,7 +1143,7 @@ impl Core {
             restore_visible_row_from_base(&tx, table_spec, row_key)?;
 
             let remaining_ops = load_active_ops_for_key(&tx, table_name, row_key_str)?;
-            for req_bytes in &remaining_ops {
+            for (req_bytes, submitted_at) in &remaining_ops {
                 let wire: WireApplyRequest = serde_json::from_slice(req_bytes)?;
                 for wire_change in &wire.changes {
                     if wire_change.table == *table_name && wire_change.key == *row_key_str {
@@ -1135,6 +1155,7 @@ impl Core {
                             change_key,
                             wire_change.kind,
                             &wire_change.data,
+                            submitted_at,
                         )?;
                     }
                 }
@@ -1233,7 +1254,7 @@ impl Core {
         }
 
         let overlay_ops = load_overlay_operations(&tx)?;
-        for req_bytes in overlay_ops {
+        for (req_bytes, submitted_at) in overlay_ops {
             let wire: WireApplyRequest = serde_json::from_slice(&req_bytes)?;
             for wire_change in &wire.changes {
                 let table_spec = self.catalog.table(&wire_change.table).ok_or_else(|| {
@@ -1250,6 +1271,7 @@ impl Core {
                     row_key,
                     wire_change.kind,
                     &wire_change.data,
+                    &submitted_at,
                 )?;
             }
         }
@@ -1317,7 +1339,8 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
             workspace_id TEXT NOT NULL,
             person_id TEXT NOT NULL,
             change_seq INTEGER NOT NULL DEFAULT 0,
-            last_pull_complete INTEGER NOT NULL DEFAULT 0
+            last_pull_complete INTEGER NOT NULL DEFAULT 0,
+            last_submitted_at TEXT
         ) STRICT;
 
         CREATE TABLE IF NOT EXISTS operations (
@@ -1326,6 +1349,7 @@ fn initialize_schema(tx: &Transaction<'_>, catalog: &Catalog) -> Result<(), Sync
             workspace_id TEXT NOT NULL,
             state TEXT NOT NULL CHECK (state IN ('waiting', 'sending', 'accepted', 'refused', 'blocked')),
             request_bytes BLOB NOT NULL,
+            submitted_at TEXT NOT NULL,
             attempts INTEGER NOT NULL DEFAULT 0,
             last_error TEXT,
             refusal_reason TEXT
@@ -1464,10 +1488,7 @@ fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncError
                     detail: format!("duplicate column: {}.{}", table.name, col.name),
                 });
             }
-            if let Some(default_val) = col.default_value.as_ref() {
-                let normalized = validate_and_normalize_value(&table.name, col, default_val)?;
-                col.default_value = Some(normalized);
-            }
+            validate_and_normalize_column_default(&table.name, col)?;
         }
 
         let pk = table
@@ -1523,6 +1544,28 @@ fn validate_and_normalize_catalog(catalog: &mut Catalog) -> Result<(), SyncError
         }
     }
 
+    Ok(())
+}
+
+fn validate_and_normalize_column_default(
+    table_name: &str,
+    col: &mut ColumnSpec,
+) -> Result<(), SyncError> {
+    match col.default_value.as_ref() {
+        Some(ColumnDefault::Literal(default_val)) => {
+            let normalized = validate_and_normalize_value(table_name, col, default_val)?;
+            col.default_value = Some(ColumnDefault::Literal(normalized));
+        }
+        Some(ColumnDefault::SubmittedAt) if col.column_type != ColumnType::Timestamp => {
+            return Err(SyncError::InvalidCatalog {
+                detail: format!(
+                    "column {table_name}.{} uses submitted_at default but is not a timestamp",
+                    col.name
+                ),
+            });
+        }
+        Some(ColumnDefault::SubmittedAt) | None => {}
+    }
     Ok(())
 }
 
@@ -1983,6 +2026,82 @@ const fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
+fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = if m <= 2 { y + 1 } else { y };
+    (
+        year,
+        u32::try_from(m).unwrap_or(1),
+        u32::try_from(d).unwrap_or(1),
+    )
+}
+
+fn format_rfc3339_utc_micros(epoch_micros: i128) -> Result<String, SyncError> {
+    let total_secs =
+        i64::try_from(epoch_micros.div_euclid(1_000_000)).map_err(|_| SyncError::CorruptState {
+            detail: "timestamp seconds overflow".to_owned(),
+        })?;
+    let micros =
+        u32::try_from(epoch_micros.rem_euclid(1_000_000)).map_err(|_| SyncError::CorruptState {
+            detail: "timestamp microseconds overflow".to_owned(),
+        })?;
+    let days = total_secs.div_euclid(86_400);
+    let secs_of_day = total_secs.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    if !(0..=9_999).contains(&year) {
+        return Err(SyncError::CorruptState {
+            detail: "timestamp year out of RFC 3339 range".to_owned(),
+        });
+    }
+    let hour = secs_of_day / 3_600;
+    let minute = (secs_of_day % 3_600) / 60;
+    let second = secs_of_day % 60;
+    Ok(format!(
+        "{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{micros:06}+00:00"
+    ))
+}
+
+fn next_submitted_at(tx: &Transaction<'_>) -> Result<String, SyncError> {
+    let dur = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default();
+    let now_micros = i128::from(dur.as_secs()) * 1_000_000 + i128::from(dur.subsec_micros());
+
+    let prev_raw: Option<String> = tx.query_row(
+        "SELECT last_submitted_at FROM state WHERE id = 1",
+        [],
+        |row| row.get(0),
+    )?;
+    let prev_micros = prev_raw
+        .as_deref()
+        .map(|raw| {
+            parse_rfc3339_utc_nanos(raw)
+                .map(|(secs, nanos)| i128::from(secs) * 1_000_000 + i128::from(nanos / 1_000))
+                .ok_or_else(|| SyncError::CorruptState {
+                    detail: "invalid last_submitted_at timestamp".to_owned(),
+                })
+        })
+        .transpose()?;
+
+    let chosen_micros = prev_micros.map_or(now_micros, |prev| now_micros.max(prev + 1));
+    let formatted = format_rfc3339_utc_micros(chosen_micros)?;
+
+    tx.execute(
+        "UPDATE state SET last_submitted_at = ?1 WHERE id = 1",
+        [formatted.as_str()],
+    )?;
+
+    Ok(formatted)
+}
+
 fn parse_ascii_u32(slice: &[u8]) -> Option<u32> {
     let mut acc = 0u32;
     for &b in slice {
@@ -2266,6 +2385,7 @@ fn apply_change_strict(
     table_spec: &TableSpec,
     workspace_id: Uuid,
     change: &ValidatedChange,
+    submitted_at: &str,
 ) -> Result<(), SyncError> {
     match change.kind {
         ChangeKind::Insert => {
@@ -2275,7 +2395,13 @@ fn apply_change_strict(
                     key: change.key,
                 });
             }
-            let row = build_local_insert_row(table_spec, workspace_id, change.key, &change.data);
+            let row = build_local_insert_row(
+                table_spec,
+                workspace_id,
+                change.key,
+                &change.data,
+                submitted_at,
+            );
             insert_full_row(tx, table_spec, &row)
         }
         ChangeKind::Update => {
@@ -2297,13 +2423,14 @@ fn apply_overlay_change(
     key: Uuid,
     kind: ChangeKind,
     data: &Row,
+    submitted_at: &str,
 ) -> Result<(), SyncError> {
     match kind {
         ChangeKind::Insert => {
             if load_row_by_pk(tx, table_spec, key)?.is_some() {
                 update_partial_row(tx, table_spec, key, data)
             } else {
-                let row = build_local_insert_row(table_spec, workspace_id, key, data);
+                let row = build_local_insert_row(table_spec, workspace_id, key, data, submitted_at);
                 insert_full_row(tx, table_spec, &row)
             }
         }
@@ -2322,6 +2449,7 @@ fn build_local_insert_row(
     workspace_id: Uuid,
     key: Uuid,
     data: &Row,
+    submitted_at: &str,
 ) -> Row {
     let mut row = Row::new();
     for col in &table_spec.columns {
@@ -2331,10 +2459,12 @@ fn build_local_insert_row(
             Value::String(workspace_id.to_string())
         } else if let Some(provided) = data.get(&col.name) {
             provided.clone()
-        } else if let Some(default_val) = &col.default_value {
-            default_val.clone()
         } else {
-            Value::Null
+            match &col.default_value {
+                Some(ColumnDefault::Literal(default_val)) => default_val.clone(),
+                Some(ColumnDefault::SubmittedAt) => Value::String(submitted_at.to_owned()),
+                None => Value::Null,
+            }
         };
         row.insert(col.name.clone(), value);
     }
@@ -2520,9 +2650,9 @@ fn load_active_ops_for_key(
     tx: &Transaction<'_>,
     table_name: &str,
     row_key: &str,
-) -> Result<Vec<Vec<u8>>, SyncError> {
+) -> Result<Vec<(Vec<u8>, String)>, SyncError> {
     let mut stmt = tx.prepare(
-        "SELECT DISTINCT o.seq, o.request_bytes
+        "SELECT DISTINCT o.seq, o.request_bytes, o.submitted_at
          FROM operations o
          INNER JOIN operation_keys k ON k.operation_seq = o.seq
          WHERE k.table_name = ?1
@@ -2533,14 +2663,14 @@ fn load_active_ops_for_key(
     let mut ops = Vec::new();
     let mut rows = stmt.query((table_name, row_key))?;
     while let Some(row) = rows.next()? {
-        ops.push(row.get(1)?);
+        ops.push((row.get(1)?, row.get(2)?));
     }
     Ok(ops)
 }
 
-fn load_overlay_operations(tx: &Transaction<'_>) -> Result<Vec<Vec<u8>>, SyncError> {
+fn load_overlay_operations(tx: &Transaction<'_>) -> Result<Vec<(Vec<u8>, String)>, SyncError> {
     let mut stmt = tx.prepare(
-        "SELECT request_bytes
+        "SELECT request_bytes, submitted_at
          FROM operations
          WHERE state IN ('accepted', 'waiting')
          ORDER BY seq ASC",
@@ -2548,7 +2678,7 @@ fn load_overlay_operations(tx: &Transaction<'_>) -> Result<Vec<Vec<u8>>, SyncErr
     let mut ops = Vec::new();
     let mut rows = stmt.query([])?;
     while let Some(row) = rows.next()? {
-        ops.push(row.get(0)?);
+        ops.push((row.get(0)?, row.get(1)?));
     }
     Ok(ops)
 }

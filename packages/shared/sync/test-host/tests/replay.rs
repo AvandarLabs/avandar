@@ -1726,3 +1726,188 @@ fn nullable_edited_at_ordering_and_paging_matches_postgres() {
 
     host.shutdown();
 }
+
+fn read_comment_id_timestamps(host: &SpawnedHost, req: &Value) -> Vec<(String, String)> {
+    let (status, body) = host.page_request(req);
+    assert_eq!(status, 200, "comments read must succeed: {body}");
+    body.as_array()
+        .expect("comments read must return JSON array")
+        .iter()
+        .map(|row| {
+            let id = row
+                .get("id")
+                .and_then(Value::as_str)
+                .expect("comment id must be a string")
+                .to_owned();
+            let created_at = row
+                .get("created_at")
+                .and_then(Value::as_str)
+                .expect("comment created_at must be a string")
+                .to_owned();
+            (id, created_at)
+        })
+        .collect()
+}
+
+fn assert_waiting_comment_paging(
+    host: &SpawnedHost,
+    first_id: Uuid,
+    second_id: Uuid,
+    ts1: &str,
+    ts2: &str,
+) {
+    assert_eq!(
+        read_comment_id_timestamps(
+            host,
+            &json!({
+                "table": "comments",
+                "orderBy": [{ "column": "created_at", "direction": "desc" }],
+                "limit": 1,
+                "offset": 0
+            })
+        ),
+        vec![(second_id.to_string(), ts2.to_owned())],
+        "first page (limit 1, offset 0) must return second_id with ts2"
+    );
+    assert_eq!(
+        read_comment_id_timestamps(
+            host,
+            &json!({
+                "table": "comments",
+                "orderBy": [{ "column": "created_at", "direction": "desc" }],
+                "limit": 1,
+                "offset": 1
+            })
+        ),
+        vec![(first_id.to_string(), ts1.to_owned())],
+        "second page (limit 1, offset 1) must return first_id with ts1"
+    );
+    assert_eq!(
+        read_comment_id_timestamps(
+            host,
+            &json!({
+                "table": "comments",
+                "filters": [
+                    { "column": "created_at", "op": { "type": "lt", "value": ts2 } }
+                ],
+                "orderBy": [{ "column": "created_at", "direction": "desc" }],
+                "limit": 1
+            })
+        ),
+        vec![(first_id.to_string(), ts1.to_owned())],
+        "cursor filter created_at < ts2 must return first_id with ts1"
+    );
+}
+
+#[test]
+fn waiting_inserts_preserve_timestamps_and_paging_across_pull_and_restart() {
+    let fixture = LocalDbFixture::create();
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("waiting-timestamps.sqlite");
+    let dispatch_log = dir.path().join("dispatch-waiting-ts.jsonl");
+    let page_token = format!("page-{}", Uuid::new_v4().simple());
+    let control_token = format!("ctrl-{}", Uuid::new_v4().simple());
+
+    let host = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &db_path,
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &page_token,
+        control_token: &control_token,
+        port: 0,
+        dispatch_log: &dispatch_log,
+        barrier: None,
+        start_disconnected: false,
+    });
+
+    let (init_pull_status, init_pull_body) = host.control_post("/control/pull");
+    assert_eq!(
+        init_pull_status, 200,
+        "initial pull must succeed: {init_pull_body}"
+    );
+
+    let first_id = Uuid::new_v4();
+    let (s1, r1) = host.page_request(&comment_insert_operation(
+        fixture.workspace_id,
+        fixture.individual_id,
+        Uuid::new_v4(),
+        first_id,
+        "first waiting comment",
+    ));
+    assert_eq!(s1, 200, "first local insert must succeed: {r1}");
+    let ts1 = r1["rows"][0]["created_at"]
+        .as_str()
+        .expect("first created_at")
+        .to_owned();
+
+    let second_id = Uuid::new_v4();
+    let (s2, r2) = host.page_request(&comment_insert_operation(
+        fixture.workspace_id,
+        fixture.individual_id,
+        Uuid::new_v4(),
+        second_id,
+        "second waiting comment",
+    ));
+    assert_eq!(s2, 200, "second local insert must succeed: {r2}");
+    let ts2 = r2["rows"][0]["created_at"]
+        .as_str()
+        .expect("second created_at")
+        .to_owned();
+
+    assert!(
+        ts2 > ts1,
+        "second insert must have strictly newer created_at ({ts1} vs {ts2})"
+    );
+
+    let expected = vec![
+        (second_id.to_string(), ts2.clone()),
+        (first_id.to_string(), ts1.clone()),
+    ];
+    let desc_query = json!({
+        "table": "comments",
+        "orderBy": [{ "column": "created_at", "direction": "desc" }]
+    });
+
+    let (pull_before_send_status, pull_before_send_body) = host.control_post("/control/pull");
+    assert_eq!(
+        pull_before_send_status, 200,
+        "pull while waiting must succeed: {pull_before_send_body}"
+    );
+    assert_eq!(
+        read_comment_id_timestamps(&host, &desc_query),
+        expected,
+        "pull before send must preserve waiting insert timestamps and DESC order"
+    );
+
+    host.kill_hard();
+
+    let restarted = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &db_path,
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &page_token,
+        control_token: &control_token,
+        port: 0,
+        dispatch_log: &dispatch_log,
+        barrier: None,
+        start_disconnected: false,
+    });
+    thread::sleep(Duration::from_millis(10));
+
+    let (pull_after_restart_status, pull_after_restart_body) =
+        restarted.control_post("/control/pull");
+    assert_eq!(
+        pull_after_restart_status, 200,
+        "pull after restart while waiting must succeed: {pull_after_restart_body}"
+    );
+    assert_eq!(
+        read_comment_id_timestamps(&restarted, &desc_query),
+        expected,
+        "pull after restart must preserve exact waiting insert timestamps and DESC order"
+    );
+
+    assert_waiting_comment_paging(&restarted, first_id, second_id, &ts1, &ts2);
+    restarted.shutdown();
+}

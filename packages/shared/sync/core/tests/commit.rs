@@ -3,15 +3,17 @@ use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read as IoRead, Write as IoWrite};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::thread;
+use std::time::Duration;
 
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{Map, Value, json};
 use sync_core::{
-    ApplyResponse, ApplyStatus, Catalog, Change, ColumnSpec, ColumnType, ColumnWritePolicy, Core,
-    DeliveryError, Files, Filter, FilterOp, Host, LocalDataEngine, Operation, OperationState,
-    Profile, PullRequest, PullResponse, Read, Receipt, Route, Session, SessionState, SignalControl,
-    SignalKind, SortDirection, StubFiles, StubLocalDataEngine, StubProfile, StubSession, SyncError,
-    TableSpec, Transport, observe_signals, pull, send_next,
+    ApplyResponse, ApplyStatus, Catalog, Change, ColumnDefault, ColumnSpec, ColumnType,
+    ColumnWritePolicy, Core, DeliveryError, Files, Filter, FilterOp, Host, LocalDataEngine,
+    Operation, OperationState, Profile, PullRequest, PullResponse, Read, Receipt, Route, Session,
+    SessionState, SignalControl, SignalKind, SortDirection, StubFiles, StubLocalDataEngine,
+    StubProfile, StubSession, SyncError, TableSpec, Transport, observe_signals, pull, send_next,
 };
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -48,7 +50,7 @@ fn writable_col(
     column_type: ColumnType,
     nullable: bool,
     write_policy: ColumnWritePolicy,
-    default_value: Option<Value>,
+    default_value: Option<ColumnDefault>,
 ) -> ColumnSpec {
     ColumnSpec {
         name: name.to_owned(),
@@ -108,7 +110,7 @@ fn notes_table_spec() -> TableSpec {
                 ColumnType::Uuid,
                 true,
                 ColumnWritePolicy::InsertOptional,
-                Some(Value::String(PERSON_ID.to_owned())),
+                Some(ColumnDefault::Literal(Value::String(PERSON_ID.to_owned()))),
             ),
             writable_col(
                 "body",
@@ -129,7 +131,7 @@ fn notes_table_spec() -> TableSpec {
                 ColumnType::Integer,
                 false,
                 ColumnWritePolicy::InsertOptionalUpdatable,
-                Some(json!(1)),
+                Some(ColumnDefault::Literal(json!(1))),
             ),
             col("created_at", ColumnType::Timestamp, true),
             col("updated_at", ColumnType::Timestamp, true),
@@ -146,7 +148,7 @@ fn notes_table_spec() -> TableSpec {
                 ColumnType::Boolean,
                 true,
                 ColumnWritePolicy::InsertOptionalUpdatable,
-                Some(json!(false)),
+                Some(ColumnDefault::Literal(json!(false))),
             ),
         ],
     }
@@ -1121,13 +1123,14 @@ fn catalog_rejects_updatable_identity_columns_and_normalizes_defaults() {
     let uppercase_author = "11111111-1111-4111-8111-ABCDEFABCDEF";
     let expected_lowercase = "11111111-1111-4111-8111-abcdefabcdef";
     let mut upper_catalog = fixture_catalog();
-    upper_catalog.tables[1].columns[3].default_value = Some(json!(uppercase_author));
+    upper_catalog.tables[1].columns[3].default_value =
+        Some(ColumnDefault::Literal(json!(uppercase_author)));
 
     let mut core = Core::open(&dir.path().join("norm-default.sqlite"), upper_catalog)
         .expect("open catalog with uppercase UUID default");
     assert_eq!(
         core.catalog().tables[1].columns[3].default_value,
-        Some(json!(expected_lowercase))
+        Some(ColumnDefault::Literal(json!(expected_lowercase)))
     );
 
     core.submit(insert_note_op(INSERT_ID, NOTE_ID, "default author"))
@@ -1717,5 +1720,194 @@ fn nullable_timestamp_order_by_matches_postgres_nulls_semantics_with_limit_and_o
                 .offset(1)
         ),
         vec![id4, id3]
+    );
+}
+
+fn submitted_at_catalog() -> Catalog {
+    let mut catalog = fixture_catalog();
+    for col in &mut catalog.tables[1].columns {
+        if col.name == "created_at" || col.name == "updated_at" {
+            col.nullable = false;
+            col.default_value = Some(ColumnDefault::SubmittedAt);
+        }
+    }
+    catalog
+}
+
+fn read_note_id_timestamps(core: &Core) -> Vec<(String, String, String)> {
+    core.read(Read::table("notes").order_by("created_at", SortDirection::Desc))
+        .expect("read notes ordered by created_at desc")
+        .into_iter()
+        .map(|row| {
+            let id = row["id"].as_str().expect("id string").to_owned();
+            let created_at = row["created_at"]
+                .as_str()
+                .expect("created_at string")
+                .to_owned();
+            let updated_at = row["updated_at"]
+                .as_str()
+                .expect("updated_at string")
+                .to_owned();
+            (id, created_at, updated_at)
+        })
+        .collect()
+}
+
+fn assert_monotonic_submitted_at_after_retire_and_clock_skew(db_path: &Path, prev_ts: &str) {
+    let future_ts = "2099-01-01T00:00:00.000000+00:00";
+    assert!(prev_ts < future_ts);
+
+    let raw = Connection::open(db_path).expect("open raw sqlite");
+    raw.execute(
+        "UPDATE state SET last_submitted_at = ?1 WHERE id = 1",
+        [future_ts],
+    )
+    .expect("seed future last_submitted_at");
+    drop(raw);
+
+    let mut reopened = Core::open(db_path, submitted_at_catalog()).expect("reopen after retire");
+    let receipt = reopened
+        .submit(insert_note_op(
+            &Uuid::new_v4().to_string(),
+            &Uuid::new_v4().to_string(),
+            "note D",
+        ))
+        .expect("submit after backward clock skew");
+    assert_eq!(
+        receipt.rows[0]["created_at"],
+        json!("2099-01-01T00:00:00.000001+00:00")
+    );
+}
+
+#[test]
+fn waiting_inserts_preserve_distinct_submitted_at_across_pull_refusal_and_restart() {
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("submitted-at.sqlite");
+    let mut core = Core::open(&db_path, submitted_at_catalog()).expect("open core");
+
+    let first_op_id = Uuid::new_v4().to_string();
+    let second_op_id = Uuid::new_v4().to_string();
+    let third_op_id = Uuid::new_v4().to_string();
+    let edit_first_op_id = Uuid::new_v4().to_string();
+    let third_note_id = Uuid::new_v4().to_string();
+
+    let first_receipt = core
+        .submit(insert_note_op(&first_op_id, NOTE_ID, "note A"))
+        .expect("submit insert A");
+    let second_receipt = core
+        .submit(insert_note_op(&second_op_id, NOTE_ID_TWO, "note B"))
+        .expect("submit insert B");
+
+    let first_ts = first_receipt.rows[0]["created_at"]
+        .as_str()
+        .expect("first_ts")
+        .to_owned();
+    let second_ts = second_receipt.rows[0]["created_at"]
+        .as_str()
+        .expect("second_ts")
+        .to_owned();
+    assert_eq!(first_receipt.rows[0]["updated_at"], json!(first_ts));
+    assert_eq!(second_receipt.rows[0]["updated_at"], json!(second_ts));
+    assert!(
+        first_ts < second_ts,
+        "back-to-back inserts must get strictly increasing submitted_at ({first_ts} vs {second_ts})"
+    );
+
+    let expected_ab = vec![
+        (NOTE_ID_TWO.to_owned(), second_ts.clone(), second_ts.clone()),
+        (NOTE_ID.to_owned(), first_ts.clone(), first_ts.clone()),
+    ];
+
+    let empty_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &[], &[], true))]);
+    pull(&mut core, &empty_pull).expect("pull empty snapshot while A and B are waiting");
+    assert_eq!(read_note_id_timestamps(&core), expected_ab);
+
+    // Reopen, advance wall clock, and pull again while A and B are still waiting.
+    drop(core);
+    thread::sleep(Duration::from_millis(5));
+    let mut core = Core::open(&db_path, submitted_at_catalog()).expect("reopen core");
+    let pull_after_reopen =
+        RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &[], &[], true))]);
+    pull(&mut core, &pull_after_reopen).expect("pull after restart while A and B are waiting");
+    assert_eq!(read_note_id_timestamps(&core), expected_ab);
+
+    // Submit insert C after restart -> strictly greater than second_ts.
+    let third_receipt = core
+        .submit(insert_note_op(&third_op_id, &third_note_id, "note C"))
+        .expect("submit insert C");
+    let third_ts = third_receipt.rows[0]["created_at"]
+        .as_str()
+        .expect("third_ts")
+        .to_owned();
+    assert!(
+        third_ts > second_ts,
+        "post-restart insert must advance submitted_at past second_ts ({second_ts} vs {third_ts})"
+    );
+
+    // Submit an edit to A, accept A/B/C without pulling, then refuse the edit to A:
+    // refusal replays A's insert from operations and must preserve exact first_ts.
+    core.submit(edit_note_op(
+        &edit_first_op_id,
+        NOTE_ID,
+        "refused edit of A",
+    ))
+    .expect("submit edit to A");
+    let send_transport = RecordingTransport::new(vec![
+        Ok(accepted_response(&first_op_id)),
+        Ok(accepted_response(&second_op_id)),
+        Ok(accepted_response(&third_op_id)),
+        Ok(refused_response(&edit_first_op_id, "forbidden")),
+    ]);
+    send_next(&mut core, &send_transport).expect("accept A");
+    send_next(&mut core, &send_transport).expect("accept B");
+    send_next(&mut core, &send_transport).expect("accept C");
+    thread::sleep(Duration::from_millis(5));
+    send_next(&mut core, &send_transport).expect("refuse edit of A");
+
+    assert_eq!(
+        read_note_id_timestamps(&core),
+        vec![
+            (third_note_id, third_ts.clone(), third_ts.clone()),
+            (NOTE_ID_TWO.to_owned(), second_ts.clone(), second_ts),
+            (NOTE_ID.to_owned(), first_ts.clone(), first_ts),
+        ]
+    );
+    let note_a = &core
+        .read(Read::table("notes").filter_eq("id", json!(NOTE_ID)))
+        .expect("read reverted note A")[0];
+    assert_eq!(note_a.get("body_text"), Some(&json!("note A")));
+
+    let retire_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(&[], &[], &[], true))]);
+    pull(&mut core, &retire_pull).expect("retire accepted ops");
+    drop(core);
+
+    assert_monotonic_submitted_at_after_retire_and_clock_skew(&db_path, &third_ts);
+}
+
+#[test]
+fn catalog_rejects_submitted_at_on_non_timestamp_column() {
+    let dir = TempDir::new().expect("tempdir");
+    let mut bad_catalog = fixture_catalog();
+    let body_text_col = bad_catalog.tables[1]
+        .columns
+        .iter_mut()
+        .find(|col| col.name == "body_text")
+        .expect("body_text column must exist");
+    body_text_col.default_value = Some(ColumnDefault::SubmittedAt);
+
+    assert!(matches!(
+        Core::open(&dir.path().join("bad-submitted-at.sqlite"), bad_catalog),
+        Err(SyncError::InvalidCatalog { .. })
+    ));
+
+    let literal_json =
+        serde_json::to_value(ColumnDefault::Literal(json!(1))).expect("serialize Literal");
+    assert_eq!(literal_json, json!({ "kind": "literal", "value": 1 }));
+    let submitted_json =
+        serde_json::to_value(ColumnDefault::SubmittedAt).expect("serialize SubmittedAt");
+    assert_eq!(submitted_json, json!({ "kind": "submitted_at" }));
+    assert_eq!(
+        serde_json::from_value::<ColumnDefault>(submitted_json).expect("deserialize SubmittedAt"),
+        ColumnDefault::SubmittedAt
     );
 }
