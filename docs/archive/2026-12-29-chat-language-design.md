@@ -79,20 +79,27 @@ model fails.
 - **Script first, by majority.** The detector counts Latin words, Arabic-script
   letters (excluding Arabic-Indic and Extended Arabic-Indic numerals), Han
   characters, Japanese kana and Korean Hangul, and other non-Latin letter
-  scripts (requiring at least 2 letters). A non-Latin script decides only when
-  it outweighs competing scripts, so an isolated Arabic, Chinese, or Japanese
-  name inside an English question does not flip the language. Arabic letters
-  mean Arabic unless Persian or Urdu letters appear (which return
-  `unsupported`). Chinese text is Simplified or Traditional by unique character
-  counts; equal counts or neutral Han return `unknown`. Kana, Hangul, or other
-  unsupported scripts outweighing supported scripts return `unsupported`.
+  scripts (requiring at least 2 letters). Every script branch requires a strict
+  majority over all competing scripts, with unsupported scripts checked before
+  Arabic and Han, so an isolated Arabic, Chinese, or Japanese name inside
+  English or Russian prose does not flip the language and ties fall through to
+  `unknown`. Arabic letters mean Arabic unless Persian or Urdu letters appear
+  (which return `unsupported`). Chinese text is Simplified or Traditional by
+  unique character counts; equal counts or neutral Han return `unknown`. Kana,
+  Hangul, or other unsupported scripts outweighing all competing scripts return
+  `unsupported`.
 - **Then common words.** Each of English, Spanish, Portuguese, French and
   Swahili has a list of everyday function words, alongside an `unsupported`
-  list for common European and Indonesian words. A word shared by several
-  languages (such as "plus" in English and French) is listed under each, so it
-  favors none. Spelling clues add points only once at least one common word for
-  that language matches, so accented names or apostrophes alone do not force a
-  locale.
+  list for common European and Indonesian words. Before word tokenization,
+  short 2- or 3-letter uppercase codes (such as "LA", "TX", "ER") and 2- or
+  3-letter capitalized name openers followed by a capitalized word (such as
+  "El Paso", "Los Angeles", "De La Cruz", "São Paulo") are stripped so lists of
+  place names or codes do not accumulate score. A word shared by several
+  languages (such as "plus", "per", "non", or "die") is listed under each, so
+  it favors none. Spelling clues are tested against the unstripped text once at
+  least one common word for that language matches, preserving French elisions
+  before uppercase acronyms (such as "l'IA" or "l’URL") while keeping stripped
+  names and accented names alone from forcing a locale.
 - **Never guess.** A tie, a score of zero, or a single matched word shorter
   than 4 letters (score 1) returns `unknown`, keeping short place names, state
   and OS codes, and domains from forcing either a supported or unsupported
@@ -103,17 +110,18 @@ languages:
 
 | Length | Wrong language | Right language | Not sure |
 | --- | --- | --- | --- |
-| 6 words or more | 0.3% or less | 90.5% to 99.9% | the rest |
+| 6 words or more | 0.3% or less | 90.6% to 99.9% | the rest |
 | 3 to 5 words | 0.2% or less | 33.0% to 38.8% (Latin scripts); 90.6% to 99.0% (Arabic and Chinese) | the rest |
 | 1 or 2 words | 0.1% or less | 2.6% to 8.9% (Latin scripts); 58.5% to 94.2% (Arabic and Chinese) | the rest |
 
-Tightening the single-short-word and spelling-clue guards lowered recall on 3
-to 5 word Latin-script strings from 45.8%-65.1% to 33.0%-38.8%, with 100% of
-the shift going to "not sure" (never to a wrong language) and Spanish wrong
-detections dropping from 0.09% to 0.00%. Two caveats remain: the files hold
-interface text rather than chat messages, and a short name with a language-only
-spelling clue on a listed short word (such as "São Paulo sales") can still
-score above 1.
+Tightening the single-short-word, short-name/code, and spelling-clue guards
+lowered recall on 3 to 5 word Latin-script strings from 45.8%-65.1% to
+33.0%-38.8%, with 100% of the shift going to "not sure" (never to a wrong
+language), Spanish wrong detections dropping from 0.09% to 0.00%, and Swahili
+wrong detections on 6+ word strings dropping from 0.09% to 0.00%. Two caveats
+remain: the files hold interface text rather than chat messages, and lowercase
+city lists or multi-word names with lowercase prepositions (such as "los
+angeles and el paso" or "São Paulo and Rio de Janeiro") can still score above 1.
 
 Three ready-made libraries were tried on 56 short messages before this. They
 got 40 to 51 right, confused short Spanish and Portuguese, and did not handle
