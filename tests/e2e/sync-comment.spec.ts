@@ -220,19 +220,17 @@ test("a caller without workspace access sees only what a normal read allows", as
       ownerEmail: secondaryUser.email,
       workspaceSlug: secondarySlug,
     });
-    const [setup, secondaryId] = await Promise.all([
-      SyncTestHostCase.seedSyncCaseContext({
-        admin,
-        workspaceSlug,
-        ownerEmail: primaryUser.email,
-        caseTypeName: "E2E access parity",
-        recordName: "E2E Samuel Boateng",
-      }),
-      getUserIdByEmail({
-        supabaseAdminClient: admin,
-        email: secondaryUser.email,
-      }),
-    ]);
+    const secondaryId = await getUserIdByEmail({
+      supabaseAdminClient: admin,
+      email: secondaryUser.email,
+    });
+    const setup = await SyncTestHostCase.seedSyncCaseContext({
+      admin,
+      workspaceSlug,
+      ownerEmail: primaryUser.email,
+      caseTypeName: "E2E access parity",
+      recordName: "E2E Samuel Boateng",
+    });
     conceptId = setup.conceptId;
     const origin = baseURL ? new URL(baseURL).origin : undefined;
     primaryHost = await startSyncHost({

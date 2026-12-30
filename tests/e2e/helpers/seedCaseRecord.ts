@@ -86,19 +86,24 @@ export async function seedCaseRecord(
     ownerId,
     caseTypeName,
   });
-  const { data: individual } = await admin
-    .from("individuals")
-    .insert({
-      workspace_id: workspaceId,
-      concept_id: conceptId,
-      external_id: `e2e-${Date.now()}`,
-      name: recordName,
-      status_id: statusId,
-    })
-    .select("id")
-    .single()
-    .throwOnError();
-  return { conceptId, individualId: individual.id };
+  try {
+    const { data: individual } = await admin
+      .from("individuals")
+      .insert({
+        workspace_id: workspaceId,
+        concept_id: conceptId,
+        external_id: `e2e-${Date.now()}`,
+        name: recordName,
+        status_id: statusId,
+      })
+      .select("id")
+      .single()
+      .throwOnError();
+    return { conceptId, individualId: individual.id };
+  } catch (error) {
+    await deleteSeededCaseRecord({ admin, conceptId }).catch(() => {});
+    throw error;
+  }
 }
 
 /**
