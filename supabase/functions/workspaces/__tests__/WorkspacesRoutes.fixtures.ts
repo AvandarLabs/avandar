@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "$/types/database.types.ts";
+import type { WorkspacesRoutes } from "@sbfn/workspaces/WorkspacesRoutes.ts";
 
 /** A request the client under test put on the wire. */
 export type SentRequest = { method: string; target: string; body: unknown };
@@ -63,4 +64,91 @@ export function getSentWrites(sent: readonly SentRequest[]): SentRequest[] {
   return sent.filter((request) => {
     return request.method !== "GET" && request.method !== "HEAD";
   });
+}
+
+/** Stands in for the server framework, keeping each route's action callable. */
+export function makeMiniServerStandIn() {
+  const route = () => {
+    const handler = {
+      action: (action: unknown) => {
+        return { state: { action } };
+      },
+      bodySchema: () => {
+        return handler;
+      },
+      querySchema: () => {
+        return handler;
+      },
+    };
+    return handler;
+  };
+  return {
+    defineRoutes: (functionName: string, routes: Record<string, unknown>) => {
+      return { [functionName]: routes };
+    },
+    GET: route,
+    POST: route,
+  };
+}
+
+/** The signed-in person accepting the invite. */
+export const USER_ID = "00000000-0000-4000-8000-000000000001";
+
+/**
+ * Runs the accept action against a pending invite whose base group grants
+ * admin on data pages. The caller passes the routes so that its module mocks
+ * apply to them.
+ */
+export async function acceptInvite(
+  routes: typeof WorkspacesRoutes,
+  options: Readonly<{
+    roleOverrides: unknown;
+    roleGroupId?: string | null;
+    responses?: Record<string, CannedResponse>;
+  }>,
+) {
+  const { roleOverrides, roleGroupId = "base-group", responses } = options;
+  const { client, sent } = createRecordingSupabaseClient({
+    "GET workspaces": { body: { id: "workspace-1" } },
+    [`GET /auth/v1/admin/users/${USER_ID}`]: {
+      body: { id: USER_ID, email: "invitee@example.com" },
+    },
+    "GET workspace_invites": {
+      body: [
+        {
+          id: "invite-1",
+          invite_status: "pending",
+          role_group_id: roleGroupId,
+          role_overrides: roleOverrides,
+          invite_user_group_ids: ["tag-1"],
+        },
+      ],
+    },
+    "GET role_group_app_roles": {
+      body: [{ app: "data_pages", role: "admin" }],
+    },
+    "HEAD role_groups": { headers: { "Content-Range": "*/0" } },
+    "GET role_groups": { body: [] },
+    "POST role_groups": { status: 201, body: { id: "custom-group" } },
+    "POST role_group_app_roles": { status: 201 },
+    "PATCH workspace_invites": { body: { id: "invite-1" } },
+    "POST workspace_memberships": { status: 201, body: { id: "member-1" } },
+    "POST user_profiles": { status: 201, body: { id: "profile-1" } },
+    "POST user_group_memberships": { status: 201 },
+    ...responses,
+  });
+  const result = routes.workspaces[
+    "/invites/:inviteId/accept"
+  ].POST.state.action({
+    pathParams: { inviteId: "invite-1" },
+    body: { userId: USER_ID, workspaceSlug: "acme" },
+    supabaseAdminClient: client,
+  } as never) as Promise<unknown>;
+  // A request that was started but not awaited still reaches the server, so
+  // let it arrive before anything reads what was sent.
+  await result.catch(() => {});
+  await new Promise((resolve) => {
+    setTimeout(resolve, 10);
+  });
+  return { result, sent };
 }

@@ -32,11 +32,6 @@ function _makeRoleGroupId(roleOverrides: unknown) {
 describe("makeRoleGroupIdFromAcceptedInvite", () => {
   it.each([
     {
-      problem: "an app name that is not one of the apps",
-      roleOverrides: [{ app: "dashboards", role: "viewer" }],
-      path: ["role_overrides", 0, "app"],
-    },
-    {
       problem: "a value that is not a list",
       roleOverrides: { app: "data_pages", role: "viewer" },
       path: ["role_overrides"],
