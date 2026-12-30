@@ -23,6 +23,7 @@ import {
 import { useChatSessionLifecycle } from "@/components/ChatPanel/useAvandarChatRuntime/useChatSessionLifecycle";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type { AssistantRuntime, ChatModelAdapter } from "@assistant-ui/react";
 
@@ -55,7 +56,10 @@ export type ActionTurnHarnessHandle = {
   dispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
 };
 
-function _makeSessions(selectedId: string): ChatSessionActions {
+function _makeSessions(
+  selectedId: string,
+  kind: ChatSessionKind,
+): ChatSessionActions {
   return {
     index: {
       selectedId,
@@ -64,7 +68,7 @@ function _makeSessions(selectedId: string): ChatSessionActions {
       sessions: {
         [selectedId]: {
           id: selectedId,
-          kind: "data",
+          kind,
           titleIsPlaceholder: true,
         },
       },
@@ -128,7 +132,13 @@ export function seedSavedClarificationThread(): void {
   });
 }
 
-function useActionTurnHarnessRuntime(adapter: ChatModelAdapter) {
+function useActionTurnHarnessRuntime(
+  options: Readonly<{
+    adapter: ChatModelAdapter;
+    sessionKind: ChatSessionKind;
+  }>,
+) {
+  const { adapter, sessionKind } = options;
   const chatPanelState = ChatPanelStateManager.useState();
   const chatPanelDispatch = ChatPanelStateManager.useDispatch();
   const workspace = useMemo(() => {
@@ -141,8 +151,8 @@ function useActionTurnHarnessRuntime(adapter: ChatModelAdapter) {
     return createPartialDoubleForTest<User.T>({ id: ACTION_USER_ID });
   }, []);
   const sessions = useMemo(() => {
-    return _makeSessions(ACTION_SESSION_ID);
-  }, []);
+    return _makeSessions(ACTION_SESSION_ID, sessionKind);
+  }, [sessionKind]);
   const [initialMessages] = useState(() => {
     return ChatThreadStore.readRecord({
       workspaceId: ACTION_WORKSPACE_ID,
@@ -174,12 +184,14 @@ function useActionTurnHarnessRuntime(adapter: ChatModelAdapter) {
 export function ActionTurnLifecycleHarness({
   adapter,
   onHandle,
+  sessionKind = "data",
 }: Readonly<{
   adapter: ChatModelAdapter;
   onHandle: (handle: ActionTurnHarnessHandle) => void;
+  sessionKind?: ChatSessionKind;
 }>): ReactNode {
   const { runtime, refs, sessions, chatPanelDispatch } =
-    useActionTurnHarnessRuntime(adapter);
+    useActionTurnHarnessRuntime({ adapter, sessionKind });
   useEffect(() => {
     onHandle({ runtime, refs, dispatch: chatPanelDispatch });
   }, [chatPanelDispatch, onHandle, refs, runtime]);

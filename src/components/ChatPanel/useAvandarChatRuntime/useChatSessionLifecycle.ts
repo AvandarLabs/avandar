@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { CaseDesignKickoff } from "@/components/ChatPanel/CaseDesignKickoff/CaseDesignKickoff";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import {
   detachActiveChatSession,
   EMPTY_ACTIVE_SESSION_SNAPSHOT,
@@ -128,6 +129,17 @@ function _getCurrentMatchingOwner(
     owner.userId === refs.userRef.current?.id &&
     owner.sessionId === refs.activeSessionIdRef.current;
   return matchesCurrentRefs ? owner : undefined;
+}
+
+/**
+ * Whether the running reply opens the case type wizard. Its hidden kickoff
+ * is not saved mid-run, because an empty saved chat starts the wizard again.
+ */
+function _isKickoffRun(runtime: LocalRuntime): boolean {
+  const trigger = runtime.thread.getState().messages.findLast((message) => {
+    return message.role === "user" && !ChatViewEvent.isViewChange(message);
+  });
+  return CaseDesignKickoff.isInternal(trigger?.metadata);
 }
 
 function _persistActionRunStart(
@@ -316,7 +328,7 @@ function usePersistRunningThreadOnPageHideEffect(options: {
   useEffect(
     function persistRunningThreadOnPageHide() {
       const onPageHide = (): void => {
-        if (!runtime.thread.getState().isRunning) {
+        if (!runtime.thread.getState().isRunning || _isKickoffRun(runtime)) {
           return;
         }
         const owner = _getCurrentMatchingOwner(refs);

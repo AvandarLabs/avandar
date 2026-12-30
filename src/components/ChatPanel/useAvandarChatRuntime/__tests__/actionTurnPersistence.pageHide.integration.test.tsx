@@ -1,6 +1,7 @@
 import { act, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage";
+import { CaseDesignKickoff } from "@/components/ChatPanel/CaseDesignKickoff/CaseDesignKickoff";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
 import {
@@ -12,7 +13,8 @@ import {
   type ActionTurnHarnessHandle,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/ActionTurnLifecycleHarness";
 import { detachActiveChatSession } from "@/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers";
-import { render } from "@/test-utils";
+import { render, screen } from "@/test-utils";
+import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import type { ChatModelAdapter, ChatModelRunResult } from "@assistant-ui/react";
 
 const { apiPostMock } = vi.hoisted(() => {
@@ -25,7 +27,10 @@ vi.mock("@/clients/APIClient", () => {
   return { APIClient: { post: apiPostMock } };
 });
 
-function _mountHarness(adapter: ChatModelAdapter): {
+function _mountHarness(
+  adapter: ChatModelAdapter,
+  sessionKind: ChatSessionKind = "data",
+): {
   getHandle: () => ActionTurnHarnessHandle;
   unmount: () => void;
 } {
@@ -43,6 +48,7 @@ function _mountHarness(adapter: ChatModelAdapter): {
     >
       <ActionTurnLifecycleHarness
         adapter={adapter}
+        sessionKind={sessionKind}
         onHandle={(handle) => {
           latest = handle;
         }}
@@ -157,6 +163,113 @@ describe("in-flight turn pagehide persistence", () => {
     expect(_readStoredRecord().messages).toEqual([]);
 
     deferred.resolve({ content: [{ type: "text", text: "Late" }] });
+    harness.unmount();
+  });
+
+  it("skips pagehide persistence during the initial case-design kickoff run so reload restarts the wizard", async () => {
+    const firstKickoff = Promise.withResolvers<ChatModelRunResult>();
+    const firstRun = vi.fn(async () => {
+      return firstKickoff.promise;
+    });
+    const firstHarness = _mountHarness({ run: firstRun }, "case-design");
+    const { runtime } = firstHarness.getHandle();
+
+    await waitFor(() => {
+      expect(runtime.thread.getState().isRunning).toBe(true);
+      expect(firstRun).toHaveBeenCalledTimes(1);
+    });
+    const firstCallMessages = firstRun.mock.calls[0]?.[0]?.messages ?? [];
+    expect(
+      firstCallMessages.some((message) => {
+        return message.content.some((part) => {
+          return part.type === "text" && part.text === CaseDesignKickoff.CONTENT;
+        });
+      }),
+    ).toBe(true);
+
+    window.dispatchEvent(new Event("pagehide"));
+    const snapshot = Object.entries(window.localStorage);
+    firstHarness.unmount();
+    window.localStorage.clear();
+    snapshot.forEach(([key, value]) => {
+      window.localStorage.setItem(key, value);
+    });
+
+    expect(_readStoredRecord().messages).toEqual([]);
+
+    const secondRun = vi.fn(async () => {
+      return {
+        content: [{ type: "text" as const, text: "What cases do you track?" }],
+      };
+    });
+    const reloaded = _mountHarness({ run: secondRun }, "case-design");
+
+    expect(await screen.findByText("What cases do you track?")).toBeVisible();
+    expect(secondRun).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByText(
+        "Avandar could not answer this time. Try again in a moment.",
+      ),
+    ).toBeNull();
+    reloaded.unmount();
+  });
+
+  it("still flushes an in-flight user turn on pagehide after a case-design kickoff completes", async () => {
+    const userTurnDeferred = Promise.withResolvers<ChatModelRunResult>();
+    let runCount = 0;
+    const harness = _mountHarness(
+      {
+        run: async () => {
+          runCount += 1;
+          if (runCount === 1) {
+            return {
+              content: [{ type: "text", text: "What cases do you track?" }],
+            };
+          }
+          return userTurnDeferred.promise;
+        },
+      },
+      "case-design",
+    );
+    const { runtime } = harness.getHandle();
+
+    expect(await screen.findByText("What cases do you track?")).toBeVisible();
+    await waitFor(() => {
+      expect(runtime.thread.getState().isRunning).toBe(false);
+    });
+
+    act(() => {
+      runtime.thread.append({
+        role: "user",
+        content: [{ type: "text", text: "Track measles" }],
+      });
+    });
+
+    await waitFor(() => {
+      expect(runtime.thread.getState().isRunning).toBe(true);
+    });
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    const flushed = _readStoredRecord().messages;
+    expect(
+      flushed.some((message) => {
+        return (
+          message.role === "user" &&
+          Array.isArray(message.content) &&
+          message.content.some((part) => {
+            return part.type === "text" && part.text === "Track measles";
+          })
+        );
+      }),
+    ).toBe(true);
+    expect(flushed.at(-1)?.role).toBe("assistant");
+    expect(flushed.at(-1)?.status).toEqual({
+      type: "incomplete",
+      reason: "cancelled",
+    });
+
+    userTurnDeferred.resolve({ content: [{ type: "text", text: "Got it." }] });
     harness.unmount();
   });
 });
