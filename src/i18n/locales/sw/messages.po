@@ -850,7 +850,7 @@ msgstr "Mionekano"
 msgid "Second point"
 msgstr "Kipengele cha pili"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This sheet is too large"
 msgstr ""
 
@@ -1749,7 +1749,7 @@ msgstr "Nenda kwenye kumbukumbu ya faragha"
 msgid "Search tables and views"
 msgstr "Tafuta jedwali na mionekano"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Sheet not found"
 msgstr ""
 
@@ -2220,7 +2220,7 @@ msgstr "Onyesha chache"
 msgid "Metadata"
 msgstr "Metadata"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Could not load the Excel reader"
 msgstr ""
 
@@ -2940,12 +2940,12 @@ msgstr "Wakati"
 msgid "Y axis tick interval"
 msgstr "Muda wa alama za mhimili wa Y"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The sheet you chose is not in this workbook. It may have been renamed or "
 "deleted. Choose another sheet, or check that this is the right file."
 msgstr ""
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
 "smaller files, or save the sheet you need as a CSV file, then upload it."
 msgstr ""
@@ -3340,7 +3340,7 @@ msgstr "Tafuta"
 msgid "Dataset updated successfully!"
 msgstr "Dataset imesasishwa kwa mafanikio!"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
 "then upload the copy."
 msgstr ""
@@ -5527,7 +5527,7 @@ msgstr "Unakaribia kubadilisha mpango wako wa usajili kuwa:"
 msgid "First {rowCountText} rows"
 msgstr "Safu {rowCountText} za kwanza"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "No rows to import"
 msgstr ""
 
@@ -6550,7 +6550,7 @@ msgstr "Jina la {0}"
 msgid "This table is too large to import"
 msgstr "Jedwali hili ni kubwa mno kuletwa"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Could not read this file"
 msgstr ""
 
@@ -7132,8 +7132,8 @@ msgid "Collapse"
 msgstr "Punguza"
 
 #: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
-msgid "\"{displayName}\" could not be parsed."
-msgstr "\"{displayName}\" haiwezi kuchambuliwa."
+#~ msgid "\"{displayName}\" could not be parsed."
+#~ msgstr "\"{displayName}\" haiwezi kuchambuliwa."
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
@@ -7656,7 +7656,7 @@ msgstr "Je, una uhakika unataka kufuta seti hii ya data? Kitendo hiki hakiwezi "
 msgid "Reading the columns of {datasetName} on this device"
 msgstr "Inasoma safu za {datasetName} kwenye kifaa hiki"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
 "columns you do not need, or save the sheet as a CSV file, then upload "
 "it."
@@ -8755,6 +8755,11 @@ msgstr "Imetumwa barua ya kuweka upya nenosiri"
 msgid "Aggregation"
 msgstr "Ujumlishaji"
 
+#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
+msgid "Avandar could not read this file. Check that the file is valid and try "
+"uploading it again."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Letter case"
 msgstr "Umbo la herufi"
@@ -9417,7 +9422,7 @@ msgstr "Rudi kwa dashibodi"
 msgid "No rows"
 msgstr "Hakuna safu"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar needs an internet connection the first time it opens an Excel "
 "file. Check your connection, then choose the file again."
 msgstr ""
@@ -9848,7 +9853,7 @@ msgstr "Wakati wa kujibu"
 msgid "Create linked dataset"
 msgstr "Unda seti ya data iliyounganishwa"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This sheet has no rows below its header. Check that you picked the right "
 "sheet and the right number of rows to skip."
 msgstr ""
@@ -12554,6 +12559,11 @@ msgstr "Thamani za chanzo huwa thamani lengwa"
 msgid "Every value needs a source value."
 msgstr "Kila thamani inahitaji thamani ya chanzo."
 
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "\"{displayName}\" could not be parsed. Check the file format and upload "
+"it again."
+msgstr ""
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
 "cloud chat."
@@ -13852,7 +13862,7 @@ msgstr "Imeingizwa mwenyewe"
 msgid "Organization"
 msgstr "Shirika"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
 "it in the program that created it, save it as an Excel workbook (.xlsx) "
 "without a password, then upload it again."
@@ -14124,7 +14134,7 @@ msgstr "Wape kila thamani ya chanzo thamani yake lengwa. Mapendekezo ni mwanzo "
 msgid "Delete the view {0}"
 msgstr "Futa mwonekano {0}"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
 "it as an Excel workbook (.xlsx), then upload it again."
 msgstr ""
@@ -15956,7 +15966,7 @@ msgstr "Chapisha"
 msgid "Delete {0}"
 msgstr "Futa {0}"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This file is too large"
 msgstr ""
 
@@ -16485,7 +16495,7 @@ msgstr "Hali zilizoondolewa ambazo bado zinatumiwa na rekodi"
 msgid "Shared with you"
 msgstr "Imeshirikiwa nawe"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The columns do not match"
 msgstr ""
 
@@ -16687,7 +16697,7 @@ msgstr "Nukuu"
 msgid "New code list"
 msgstr "Orodha mpya ya misimbo"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The column names in this workbook do not match the dataset you are "
 "updating. Check that you picked the right file and sheet. If this "
 "workbook has dates or percentages as column names, import it as a new "

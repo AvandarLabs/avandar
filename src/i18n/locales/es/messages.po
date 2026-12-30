@@ -857,7 +857,7 @@ msgstr "Vistas"
 msgid "Second point"
 msgstr "Segundo punto"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This sheet is too large"
 msgstr ""
 
@@ -1761,7 +1761,7 @@ msgstr "Ir al registro de privacidad"
 msgid "Search tables and views"
 msgstr "Buscar tablas y vistas"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Sheet not found"
 msgstr ""
 
@@ -2232,7 +2232,7 @@ msgstr "Mostrar menos"
 msgid "Metadata"
 msgstr "Metadatos"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Could not load the Excel reader"
 msgstr ""
 
@@ -2956,12 +2956,12 @@ msgstr "Marca de tiempo"
 msgid "Y axis tick interval"
 msgstr "Intervalo de marcas del eje Y"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The sheet you chose is not in this workbook. It may have been renamed or "
 "deleted. Choose another sheet, or check that this is the right file."
 msgstr ""
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
 "smaller files, or save the sheet you need as a CSV file, then upload it."
 msgstr ""
@@ -3359,7 +3359,7 @@ msgstr "Buscar"
 msgid "Dataset updated successfully!"
 msgstr "¡Conjunto de datos actualizado con éxito!"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
 "then upload the copy."
 msgstr ""
@@ -5551,7 +5551,7 @@ msgstr "Estás a punto de cambiar tu plan de suscripción a:"
 msgid "First {rowCountText} rows"
 msgstr "Primeras {rowCountText} filas"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "No rows to import"
 msgstr ""
 
@@ -6581,7 +6581,7 @@ msgstr "Nombre de {0}"
 msgid "This table is too large to import"
 msgstr "Esta tabla es demasiado grande para importarla"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Could not read this file"
 msgstr ""
 
@@ -7166,8 +7166,8 @@ msgid "Collapse"
 msgstr "Colapsar"
 
 #: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
-msgid "\"{displayName}\" could not be parsed."
-msgstr "\"{displayName}\" no se pudo analizar."
+#~ msgid "\"{displayName}\" could not be parsed."
+#~ msgstr "\"{displayName}\" no se pudo analizar."
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
@@ -7691,7 +7691,7 @@ msgstr "¿Está seguro de que desea eliminar este conjunto de datos? Esta acció
 msgid "Reading the columns of {datasetName} on this device"
 msgstr "Leyendo las columnas de {datasetName} en este dispositivo"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
 "columns you do not need, or save the sheet as a CSV file, then upload "
 "it."
@@ -8799,6 +8799,11 @@ msgstr "Correo electrónico de restablecimiento de contraseña enviado"
 msgid "Aggregation"
 msgstr "Agregación"
 
+#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
+msgid "Avandar could not read this file. Check that the file is valid and try "
+"uploading it again."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Letter case"
 msgstr "Mayúsculas y minúsculas"
@@ -9465,7 +9470,7 @@ msgstr "Volver a los paneles"
 msgid "No rows"
 msgstr "Sin filas"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar needs an internet connection the first time it opens an Excel "
 "file. Check your connection, then choose the file again."
 msgstr ""
@@ -9896,7 +9901,7 @@ msgstr "Tiempo para responder"
 msgid "Create linked dataset"
 msgstr "Crear conjunto de datos vinculado"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This sheet has no rows below its header. Check that you picked the right "
 "sheet and the right number of rows to skip."
 msgstr ""
@@ -12616,6 +12621,11 @@ msgstr "Los valores de origen se convierten en valores de destino"
 msgid "Every value needs a source value."
 msgstr "Cada valor necesita un valor de origen."
 
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "\"{displayName}\" could not be parsed. Check the file format and upload "
+"it again."
+msgstr ""
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
 "cloud chat."
@@ -13925,7 +13935,7 @@ msgstr "Ingresado manualmente"
 msgid "Organization"
 msgstr "Organización"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
 "it in the program that created it, save it as an Excel workbook (.xlsx) "
 "without a password, then upload it again."
@@ -14199,7 +14209,7 @@ msgstr "Asigna a cada valor de origen su valor de destino. Las sugerencias son "
 msgid "Delete the view {0}"
 msgstr "Eliminar la vista {0}"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
 "it as an Excel workbook (.xlsx), then upload it again."
 msgstr ""
@@ -16044,7 +16054,7 @@ msgstr "Publicar"
 msgid "Delete {0}"
 msgstr "Eliminar {0}"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This file is too large"
 msgstr ""
 
@@ -16579,7 +16589,7 @@ msgstr "Se eliminaron estados que los registros aún utilizan"
 msgid "Shared with you"
 msgstr "Compartido contigo"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The columns do not match"
 msgstr ""
 
@@ -16782,7 +16792,7 @@ msgstr "Cita"
 msgid "New code list"
 msgstr "Nueva lista de códigos"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The column names in this workbook do not match the dataset you are "
 "updating. Check that you picked the right file and sheet. If this "
 "workbook has dates or percentages as column names, import it as a new "

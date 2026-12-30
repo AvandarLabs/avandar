@@ -811,7 +811,7 @@ msgstr "檢視"
 msgid "Second point"
 msgstr "第二點"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This sheet is too large"
 msgstr ""
 
@@ -1671,7 +1671,7 @@ msgstr "前往隱私記錄"
 msgid "Search tables and views"
 msgstr "搜尋資料表和檢視表"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Sheet not found"
 msgstr ""
 
@@ -2118,7 +2118,7 @@ msgstr "顯示較少"
 msgid "Metadata"
 msgstr "元數據"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Could not load the Excel reader"
 msgstr ""
 
@@ -2810,12 +2810,12 @@ msgstr "時間戳"
 msgid "Y axis tick interval"
 msgstr "Y 軸刻度間隔"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The sheet you chose is not in this workbook. It may have been renamed or "
 "deleted. Choose another sheet, or check that this is the right file."
 msgstr ""
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar can import Excel files up to 200 MB. Split the workbook into "
 "smaller files, or save the sheet you need as a CSV file, then upload it."
 msgstr ""
@@ -3191,7 +3191,7 @@ msgstr "搜尋"
 msgid "Dataset updated successfully!"
 msgstr "資料集已成功更新！"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar could not read this workbook. Open it in Excel, save a new copy, "
 "then upload the copy."
 msgstr ""
@@ -5286,7 +5286,7 @@ msgstr "您即將將訂閱計劃更改為："
 msgid "First {rowCountText} rows"
 msgstr "前 {rowCountText} 列"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "No rows to import"
 msgstr ""
 
@@ -6265,7 +6265,7 @@ msgstr "{0} 的名稱"
 msgid "This table is too large to import"
 msgstr "此資料表太大，無法匯入"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Could not read this file"
 msgstr ""
 
@@ -6821,8 +6821,8 @@ msgid "Collapse"
 msgstr "折疊"
 
 #: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
-msgid "\"{displayName}\" could not be parsed."
-msgstr "\"{displayName}\" 無法解析。"
+#~ msgid "\"{displayName}\" could not be parsed."
+#~ msgstr "\"{displayName}\" 無法解析。"
 
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/ClarificationLogPanel.tsx
 msgid "Cap reached"
@@ -7332,7 +7332,7 @@ msgstr "您確定要刪除此資料集嗎？此操作無法撤銷。"
 msgid "Reading the columns of {datasetName} on this device"
 msgstr "正在此裝置上讀取 {datasetName} 的欄"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar can import up to 20 million cells from one sheet. Remove rows or "
 "columns you do not need, or save the sheet as a CSV file, then upload "
 "it."
@@ -8383,6 +8383,11 @@ msgstr "已發送密碼重置電子郵件"
 msgid "Aggregation"
 msgstr "彙總"
 
+#: src/views/DataManagerApp/DataImportView/ManualUploadView/useLoadManualUploadFile/useLoadManualUploadFile.ts
+msgid "Avandar could not read this file. Check that the file is valid and try "
+"uploading it again."
+msgstr ""
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/LetterCaseControl.tsx
 msgid "Letter case"
 msgstr "字母大小寫"
@@ -9019,7 +9024,7 @@ msgstr "返回儀表板"
 msgid "No rows"
 msgstr "沒有資料列"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar needs an internet connection the first time it opens an Excel "
 "file. Check your connection, then choose the file again."
 msgstr ""
@@ -9435,7 +9440,7 @@ msgstr "回答時間"
 msgid "Create linked dataset"
 msgstr "建立連結資料集"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This sheet has no rows below its header. Check that you picked the right "
 "sheet and the right number of rows to skip."
 msgstr ""
@@ -12029,6 +12034,11 @@ msgstr "來源值會變成目標值"
 msgid "Every value needs a source value."
 msgstr "每個值都需要來源值。"
 
+#: src/clients/datasets/LocalDatasetClient/SettleImportJob.ts
+msgid "\"{displayName}\" could not be parsed. Check the file format and upload "
+"it again."
+msgstr ""
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "I could not produce SQL offline. Try rephrasing or reconnect to use "
 "cloud chat."
@@ -13274,7 +13284,7 @@ msgstr "手動輸入"
 msgid "Organization"
 msgstr "組織"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The file is damaged, has a password, or is not an Excel workbook. Open "
 "it in the program that created it, save it as an Excel workbook (.xlsx) "
 "without a password, then upload it again."
@@ -13535,7 +13545,7 @@ msgstr "為每個來源值指定目標值。建議內容僅供起始參考。"
 msgid "Delete the view {0}"
 msgstr "刪除檢視 {0}"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "Avandar cannot read the older .xls format. Open the file in Excel, save "
 "it as an Excel workbook (.xlsx), then upload it again."
 msgstr ""
@@ -15288,7 +15298,7 @@ msgstr "發佈"
 msgid "Delete {0}"
 msgstr "刪除 {0}"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "This file is too large"
 msgstr ""
 
@@ -15796,7 +15806,7 @@ msgstr "已移除紀錄仍在使用的狀態"
 msgid "Shared with you"
 msgstr "與您共享"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The columns do not match"
 msgstr ""
 
@@ -15994,7 +16004,7 @@ msgstr "引用"
 msgid "New code list"
 msgstr "新增代碼清單"
 
-#: src/clients/datasets/getXlsxImportErrorCopy.ts
+#: src/clients/datasets/copy/xlsxImportErrorCopy.ts
 msgid "The column names in this workbook do not match the dataset you are "
 "updating. Check that you picked the right file and sheet. If this "
 "workbook has dates or percentages as column names, import it as a new "
