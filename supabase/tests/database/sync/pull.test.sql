@@ -484,9 +484,15 @@ create view public.pull_composite with (security_invoker = true) as
 create view public.pull_repeated with (security_invoker = true) as
   select id, workspace_id from public.pull_typed
   union all select id, workspace_id from public.pull_typed;
+create view public.pull_invoker_on with (security_invoker = on) as
+  select id, workspace_id from public.pull_typed;
+create view public.pull_invoker_off with (security_invoker = false) as
+  select id, workspace_id from public.pull_typed;
 create view public.pull_definer as select * from public.pull_typed;
 create materialized view public.pull_materialized as select * from public.pull_typed;
 create table public.pull_limited (id uuid primary key, workspace_id uuid, restricted text);
+insert into public.pull_limited (id, workspace_id, restricted)
+  select id, workspace_id, 'restricted' from public.pull_typed;
 grant select (id, workspace_id) on public.pull_limited to authenticated;
 create table public.pull_included (
   id uuid, workspace_id uuid, payload text, primary key (id) include (payload)
@@ -498,7 +504,52 @@ create table public.pull_ambiguous (
 );
 grant select on public.pull_typed, public.pull_composite, public.pull_repeated,
   public.pull_definer, public.pull_materialized, public.pull_ambiguous,
-  public.pull_included to authenticated;
+  public.pull_included, public.pull_invoker_on, public.pull_invoker_off to authenticated;
+
+set local role authenticated;
+select is(
+  (select jsonb_agg(to_jsonb(r)) from (select id, workspace_id from public.pull_limited) r),
+  '[{"id":"33333333-3333-4333-8333-333333333331",
+     "workspace_id":"c2100001-0000-4000-8000-000000000001"}]'::jsonb,
+  'column grants permit ordinary data reads without a version grant'
+);
+select throws_ok($q$select pg_temp.pull_table('pull_limited')$q$,
+  '22023', 'Invalid projection', 'a missing xmin grant has a stable projection error');
+select throws_ok($q$
+  select public.sync_pull(pg_temp.pull_request('pull_limited') || jsonb_build_object(
+    'groups', (pg_temp.pull_request('crosswalks')->'groups')
+      || (pg_temp.pull_request('pull_limited')->'groups')
+  ))$q$,
+  '22023', 'Invalid projection', 'missing version access rejects the whole comparison');
+reset role;
+
+grant select (xmin) on public.pull_limited to authenticated;
+set local role authenticated;
+with result as (
+  select pg_temp.pull_table('pull_limited') #> '{changes,pull_limited,0}' as item
+)
+select unnest(array[
+  is(item->'row', (select to_jsonb(r) from (select id, workspace_id from public.pull_limited) r),
+    'an explicit xmin grant permits exactly the readable projection'),
+  is(item->>'version', (select xmin::text from public.pull_limited),
+    'a column-only projection has the ordinary xmin version'),
+  matches(item->>'version', '^[0-9]+$', 'xmin versions use decimal text')
+]) from result;
+select throws_ok($q$select restricted from public.pull_limited$q$,
+  '42501', null, 'metadata access does not grant ordinary restricted-column access');
+select lives_ok($q$
+  do $check$
+  begin
+    if public.sync_pull(pg_temp.pull_request('pull_invoker_on','{}','{"keyColumns":["id"]}'))
+      #> '{changes,pull_invoker_on,0,row}' is distinct from
+      (select to_jsonb(r) from public.pull_invoker_on r)
+    then
+      raise exception 'expected the projected row';
+    end if;
+  end;
+  $check$;
+$q$, 'security_invoker on returns the ordinary populated view row');
+reset role;
 
 set local role authenticated;
 set local timezone = 'America/New_York';
@@ -542,9 +593,10 @@ from (values
   ('pull_composite','{"keyColumns":["nullable"]}','null view keys fail'),
   ('pull_composite','{"keyColumns":["first_part","nullable"]}','null composite components fail'),
   ('pull_repeated','{"keyColumns":["id"]}','repeated view keys fail'),
-  ('pull_definer','{"keyColumns":["id"]}','owner-privileged views fail'),
+  ('pull_invoker_off','{"keyColumns":["id"]}','explicit security_invoker false fails'),
+  ('pull_definer','{"keyColumns":["id"]}','views with no security_invoker option fail'),
   ('pull_materialized','{"keyColumns":["id"]}','materialized views fail'),
-  ('pull_limited','{"columns":["id","restricted"]}','unreadable columns fail'),
+  ('pull_limited','{"columns":["id","restricted"]}','xmin access does not grant restricted content through pull'),
   ('pull_typed','{"columns":["body"]}','primary key is required'),
   ('pull_typed','{"keyColumns":["id"]}','table keys cannot be overridden'),
   ('pull_typed','{"scope":{"column":"amount"}}','workspace filter must be a UUID'),

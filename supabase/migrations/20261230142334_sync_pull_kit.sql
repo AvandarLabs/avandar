@@ -103,8 +103,10 @@ begin
     from pg_class c
     where c.relnamespace = 'public'::regnamespace and c.relname::text = v_spec.name
       and c.relkind in ('r','p','v');
-    if v_relation is null or (v_kind = 'v'
-      and not coalesce(v_options @> array['security_invoker=true'], false)) then
+    if v_relation is null or (v_kind = 'v' and not coalesce((
+      select option_value::boolean from pg_options_to_table(v_options)
+      where option_name = 'security_invoker'
+    ), false)) then
       raise exception 'Invalid relation' using errcode = '22023';
     end if;
 
@@ -207,6 +209,11 @@ begin
       into v_null_expression from unnest(v_key_columns) k;
       v_version_expression := $v$encode(sha256(convert_to(to_jsonb(projected.*)::text, 'UTF8')), 'hex')$v$;
     else
+      -- With column-only grants the table version needs its own SELECT.
+      -- Report the same error as any other unreadable projection field.
+      if not has_column_privilege(current_user, v_relation, 'xmin', 'SELECT') then
+        raise exception 'Invalid projection' using errcode = '22023';
+      end if;
       if v_spec.spec ? 'keyColumns' then
         raise exception 'Table keys are declared by the database' using errcode = '22023';
       end if;
