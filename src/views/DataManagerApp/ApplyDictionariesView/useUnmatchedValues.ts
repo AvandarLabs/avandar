@@ -57,6 +57,7 @@ async function _readColumn(
     workspaceId: Workspace.Id;
     datasetId: Dataset.Id;
     request: UnmatchedRequest;
+    signal: AbortSignal;
   }>,
 ): Promise<UnmatchedValue[]> {
   const { column, conversion } = options.request;
@@ -72,6 +73,7 @@ async function _readColumn(
       conversion,
       limit: MAX_UNMATCHED_VALUES,
     }),
+    signal: options.signal,
   });
   return result.data.map((row) => {
     const value = String(row.value);
@@ -104,14 +106,15 @@ async function _readAllColumns(
     workspaceId: Workspace.Id;
     datasetId: Dataset.Id | undefined;
     requests: readonly UnmatchedRequest[];
+    signal: AbortSignal;
   }>,
 ): Promise<Map<string, UnmatchedValue[]>> {
-  const { workspaceId, datasetId, requests } = options;
+  const { workspaceId, datasetId, requests, signal } = options;
   const entries = await Promise.all(
     requests.map(async (request) => {
       // `read` runs only with a key, and a key needs a dataset.
       const values = datasetId
-        ? await _readColumn({ workspaceId, datasetId, request })
+        ? await _readColumn({ workspaceId, datasetId, request, signal })
         : [];
       return [request.column.id, values] as const;
     }),
@@ -146,19 +149,21 @@ export function useUnmatchedValues(
     columns,
     requests,
   });
-  const { key } = useLocationScopedReadKey({
+  const { key, isScopeCurrent } = useLocationScopedReadKey({
     workspaceId: workspace.id,
     datasetId,
     inputSignature,
   });
   return useTaggedRead({
     key,
+    isScopeCurrent,
     devMsg: "Reading unmatched values failed",
-    read: () => {
+    read: ({ signal }) => {
       return _readAllColumns({
         workspaceId: workspace.id,
         datasetId,
         requests,
+        signal,
       });
     },
   });

@@ -226,4 +226,45 @@ describe("useDatasetProfiles", () => {
       expect(profileMock).toHaveBeenCalledTimes(1);
     },
   );
+
+  it.each(["membership-revocation", "owner-switch"] as const)(
+    "does not restart profiling when bindings mutate after %s with stale columns",
+    async (transition) => {
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+      profileMock.mockResolvedValueOnce([
+        { columnName: "street" } as ColumnProfile.T,
+      ]);
+      const street = _column("street");
+      const { result, rerender } = renderHook(
+        ({ bindings }) => {
+          return useDatasetProfiles({
+            dataset: DATASET,
+            columns: [street],
+            bindings,
+          });
+        },
+        { initialProps: { bindings: [] as DictionaryBinding.T[] } },
+      );
+
+      await waitFor(() => {
+        expect(result.current.status).toBe("ready");
+      });
+
+      act(() => {
+        _triggerAccessChange(transition);
+      });
+      rerender({
+        bindings: [
+          {
+            datasetColumnId: street.id,
+            mode: "convert",
+            replacedDataType: "bigint",
+          } as DictionaryBinding.T,
+        ],
+      });
+
+      expect(result.current).toEqual({ status: "reading" });
+      expect(profileMock).toHaveBeenCalledTimes(1);
+    },
+  );
 });

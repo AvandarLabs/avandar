@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
-import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { profileDatasetColumns } from "@/lib/dataDictionaries/profileDatasetColumns/profileDatasetColumns";
+import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
 import { Logger } from "@/utils/Logger";
 import { useLocationScopedReadKey } from "@/views/DataManagerApp/ApplyDictionariesView/useLocationScopedReadKey";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
@@ -118,38 +118,6 @@ function _buildInputSignature(
   return `${workspaceId}:${dataset.id}:${columnKeys.join(",")}`;
 }
 
-function _createScopeGuard(
-  isScopeCurrent: () => boolean,
-): Readonly<{
-  signal: AbortSignal;
-  isCurrent: () => boolean;
-  stopListening: () => void;
-  dispose: () => void;
-}> {
-  let isActive = true;
-  const controller = new AbortController();
-  const isCurrent = (): boolean => {
-    return isActive && isScopeCurrent();
-  };
-  const unsubscribe = LocationReadScope.subscribe(() => {
-    if (!isCurrent()) {
-      isActive = false;
-      controller.abort();
-      unsubscribe();
-    }
-  });
-  return {
-    signal: controller.signal,
-    isCurrent,
-    stopListening: unsubscribe,
-    dispose: () => {
-      isActive = false;
-      controller.abort();
-      unsubscribe();
-    },
-  };
-}
-
 /**
  * Profiles the columns as stored and reports the result, unless canceled or
  * invalidated by an access change before completion.
@@ -158,7 +126,9 @@ function _startProfileRead(options: StartProfileReadOptions): () => void {
   if (!options.isScopeCurrent()) {
     return () => {};
   }
-  const guard = _createScopeGuard(options.isScopeCurrent);
+  const guard = LocationReadScopeGuard.createAbortGuard({
+    isScopeCurrent: options.isScopeCurrent,
+  });
   profileDatasetColumns({
     workspaceId: options.workspaceId,
     dataset: options.dataset,

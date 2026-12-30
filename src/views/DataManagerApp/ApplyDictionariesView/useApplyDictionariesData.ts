@@ -1,18 +1,21 @@
-import { where } from "@avandar/utils";
+import { prop, where } from "@avandar/utils";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
 import { getDictionaryTargetColumns } from "@/views/DataManagerApp/ApplyDictionariesView/getDictionaryTargetColumns/getDictionaryTargetColumns";
 import { useWorkspaceDictionaryContents } from "@/views/DataManagerApp/ApplyDictionariesView/useWorkspaceDictionaryContents";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { WorkspaceDictionaryContents } from "@/views/DataManagerApp/ApplyDictionariesView/useWorkspaceDictionaryContents";
 
 /** Everything the apply flow reads before matching. */
@@ -38,10 +41,37 @@ type UseDatasetWithBindingsResult = {
   hasLoadFailed: boolean;
 };
 
+function _filterBindingsForColumns(
+  options: Readonly<{
+    columns: readonly DatasetColumn.T[] | undefined;
+    bindings: readonly DictionaryBinding.T[] | undefined;
+  }>,
+): readonly DictionaryBinding.T[] {
+  const { columns, bindings } = options;
+  if (columns === undefined || bindings === undefined) {
+    return NO_BINDINGS;
+  }
+  const targetColumnIds = new Set(columns.map(prop("id")));
+  return bindings.filter((binding) => {
+    return targetColumnIds.has(binding.datasetColumnId);
+  });
+}
+
+function useLocationScopeSubscription(
+  options: Readonly<{ workspaceId: Workspace.Id; datasetId: Dataset.Id }>,
+): void {
+  const getSnapshot = (): string | undefined => {
+    return LocationReadScopeGuard.getToken(options);
+  };
+  useSyncExternalStore(LocationReadScope.subscribe, getSnapshot, getSnapshot);
+}
+
 /** One dataset, its target columns in order, and its bindings. */
 function useDatasetWithBindings(
-  datasetId: Dataset.Id,
+  options: Readonly<{ datasetId: Dataset.Id; workspaceId: Workspace.Id }>,
 ): UseDatasetWithBindingsResult {
+  const { datasetId, workspaceId } = options;
+  useLocationScopeSubscription({ workspaceId, datasetId });
   const ofDataset = {
     ...where("dataset_id", "eq", datasetId),
     useQueryOptions: ALWAYS_REFETCH_ON_MOUNT,
@@ -60,10 +90,13 @@ function useDatasetWithBindings(
   const sortedColumns = useMemo(() => {
     return getDictionaryTargetColumns({ columns, locationSettings });
   }, [columns, locationSettings]);
+  const existingBindings = useMemo(() => {
+    return _filterBindingsForColumns({ columns: sortedColumns, bindings });
+  }, [sortedColumns, bindings]);
   return {
     dataset,
     columns: sortedColumns,
-    existingBindings: bindings ?? NO_BINDINGS,
+    existingBindings,
     isLoading:
       !dataset || !columns || !bindings || locationSettings === undefined,
     hasLoadFailed:
@@ -100,7 +133,7 @@ export function useApplyDictionariesData(
   datasetId: Dataset.Id,
 ): ApplyDictionariesData {
   const workspace = useCurrentWorkspace();
-  const own = useDatasetWithBindings(datasetId);
+  const own = useDatasetWithBindings({ datasetId, workspaceId: workspace.id });
   const contents = useWorkspaceDictionaryContents(workspace.id);
   const { dictionaries, entries, codeLists, codings } = contents;
   const matchEntries = useMatchEntries(contents);

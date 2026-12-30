@@ -10,15 +10,26 @@ import type {
   ProfiledColumn,
 } from "@/lib/dataDictionaries/ColumnProfileSql/ColumnProfileSql";
 
+type ReadValueRowsOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  dataset: Readonly<{ id: Dataset.Id }>;
+  listedColumns: ReadonlyArray<{ index: number; name: string }>;
+  relationName: string;
+  signal?: AbortSignal;
+}>;
+
+type ReadSummaryRowOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  dataset: Readonly<{ id: Dataset.Id }>;
+  columns: readonly ProfiledColumn[];
+  relationName: string;
+  signal?: AbortSignal;
+}>;
+
 async function _readValueRows(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    dataset: Readonly<{ id: Dataset.Id }>;
-    listedColumns: ReadonlyArray<{ index: number; name: string }>;
-    relationName: string;
-  }>,
+  options: ReadValueRowsOptions,
 ): Promise<ColumnValueRow[]> {
-  const { dataset, listedColumns } = options;
+  const { dataset, listedColumns, signal } = options;
   if (listedColumns.length === 0) {
     return [];
   }
@@ -32,19 +43,15 @@ async function _readValueRows(
       relationName: options.relationName,
       columns: listedColumns,
     }),
+    ...(signal ? { signal } : {}),
   });
   return result.data;
 }
 
 async function _readSummaryRow(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    dataset: Readonly<{ id: Dataset.Id }>;
-    columns: readonly ProfiledColumn[];
-    relationName: string;
-  }>,
+  options: ReadSummaryRowOptions,
 ): Promise<Record<string, unknown>> {
-  const { workspaceId, dataset, columns, relationName } = options;
+  const { workspaceId, dataset, columns, relationName, signal } = options;
   const summary = await WorkspaceQuerySession.runQuery({
     workspaceId,
     neededColumnsByDatasetId: {
@@ -55,6 +62,7 @@ async function _readSummaryRow(
       relationName,
       columns,
     }),
+    ...(signal ? { signal } : {}),
   });
   return summary.data[0] ?? {};
 }
@@ -72,6 +80,18 @@ export type ProfileDatasetColumnsOptions = Readonly<{
   /** Stops before the summary or values query starts once aborted. */
   signal?: AbortSignal;
 }>;
+
+function _selectListedColumns(
+  options: Readonly<{
+    columns: readonly ProfiledColumn[];
+    listedColumnIndexes: ReadonlySet<number>;
+  }>,
+): Array<{ index: number; name: string }> {
+  return [...options.listedColumnIndexes].flatMap((index) => {
+    const column = options.columns[index];
+    return column ? [{ index, name: column.name }] : [];
+  });
+}
 
 /**
  * Profiles one dataset's columns on this device through the QETL query
@@ -96,6 +116,7 @@ export async function profileDatasetColumns(
     dataset,
     columns,
     relationName,
+    signal,
   });
   if (signal?.aborted) {
     return [];
@@ -104,16 +125,16 @@ export async function profileDatasetColumns(
     columns,
     summaryRow,
   });
-  const listedColumns = [...listedColumnIndexes].flatMap((index) => {
-    const column = columns[index];
-    return column ? [{ index, name: column.name }] : [];
-  });
   const valueRows = await _readValueRows({
     workspaceId,
     dataset,
-    listedColumns,
+    listedColumns: _selectListedColumns({ columns, listedColumnIndexes }),
     relationName,
+    signal,
   });
+  if (signal?.aborted) {
+    return [];
+  }
   return ColumnProfileSql.makeColumnProfilesFromRows({
     dataset,
     columns,

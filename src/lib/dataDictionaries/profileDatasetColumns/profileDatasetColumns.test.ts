@@ -142,5 +142,30 @@ describe("profileDatasetColumns", () => {
       }),
     ).resolves.toEqual([]);
     expect(runQueryMock).toHaveBeenCalledTimes(1);
+    expect(runQueryMock.mock.calls[0]?.[0].signal).toBe(controller.signal);
+  });
+
+  it("forwards signal to both queries and returns empty when aborted during values read", async () => {
+    const controller = new AbortController();
+    runQueryMock
+      .mockResolvedValueOnce({
+        data: [{ row_count: 3n, non_null_0: 3n, distinct_0: 2n }],
+      })
+      .mockImplementationOnce(async () => {
+        controller.abort();
+        return { data: [{ column_index: 0, value: "M", row_count: 2n }] };
+      });
+
+    await expect(
+      profileDatasetColumns({
+        workspaceId: WORKSPACE_ID,
+        dataset: DATASET,
+        columns: [{ name: "sex", dataType: "varchar" }],
+        readsRawValues: true,
+        signal: controller.signal,
+      }),
+    ).resolves.toEqual([]);
+    expect(runQueryMock.mock.calls[0]?.[0].signal).toBe(controller.signal);
+    expect(runQueryMock.mock.calls[1]?.[0].signal).toBe(controller.signal);
   });
 });

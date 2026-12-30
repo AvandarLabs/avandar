@@ -75,13 +75,12 @@ function _toPreviewRows({
 
 function _buildPreviewInputSignature(
   options: Readonly<{
-    isEnabled: boolean;
     workspaceId: Workspace.Id;
     datasetId: Dataset.Id;
     columns: readonly PreviewColumn[];
   }>,
 ): string | undefined {
-  if (!options.isEnabled || options.columns.length === 0) {
+  if (options.columns.length === 0) {
     return undefined;
   }
   return JSON.stringify([
@@ -98,9 +97,10 @@ async function _readPreviewRows(
     workspaceId: Workspace.Id;
     datasetId: Dataset.Id;
     columns: readonly PreviewColumn[];
+    signal: AbortSignal;
   }>,
 ): Promise<PreviewRow[]> {
-  const { workspaceId, datasetId, columns } = options;
+  const { workspaceId, datasetId, columns, signal } = options;
   const result = await WorkspaceQuerySession.runQuery<Record<string, unknown>>({
     workspaceId,
     neededColumnsByDatasetId: {
@@ -109,6 +109,7 @@ async function _readPreviewRows(
       }),
     },
     rawSql: buildPreviewSql({ datasetId, columns }),
+    signal,
   });
   return _toPreviewRows({ data: result.data, columns });
 }
@@ -128,24 +129,25 @@ export function usePreviewRows(
   const workspace = useCurrentWorkspace();
   const { dataset, columns } = options;
   const inputSignature = _buildPreviewInputSignature({
-    isEnabled: options.isEnabled,
     workspaceId: workspace.id,
     datasetId: dataset.id,
     columns,
   });
-  const { key } = useLocationScopedReadKey({
+  const { key: scopedKey, isScopeCurrent } = useLocationScopedReadKey({
     workspaceId: workspace.id,
     datasetId: dataset.id,
     inputSignature,
   });
   return useTaggedRead({
-    key,
+    key: options.isEnabled ? scopedKey : undefined,
+    isScopeCurrent,
     devMsg: "Reading the apply preview failed",
-    read: () => {
+    read: ({ signal }) => {
       return _readPreviewRows({
         workspaceId: workspace.id,
         datasetId: dataset.id,
         columns,
+        signal,
       });
     },
   });

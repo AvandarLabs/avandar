@@ -4,6 +4,7 @@
  * changes.
  */
 
+import { Model } from "@avandar/models";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
@@ -19,6 +20,9 @@ import {
   triggerApplyAccessLoss,
 } from "@/views/DataManagerApp/ApplyDictionariesView/__tests__/applyLocation.fixtures";
 import { useApplyDictionariesData } from "@/views/DataManagerApp/ApplyDictionariesView/useApplyDictionariesData";
+import type { DataDictionary } from "$/models/dataDictionaries/DataDictionary/DataDictionary";
+import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
+import type { DataDictionaryEntry } from "$/models/dataDictionaries/DataDictionaryEntry/DataDictionaryEntry";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -89,6 +93,33 @@ vi.mock(
 let queryClient: QueryClient;
 let getBindingMock: ReturnType<typeof vi.fn>;
 let wrapper: (props: Readonly<{ children: ReactNode }>) => ReactNode;
+
+function _makeBindingRow(
+  options: Readonly<{ id: string; datasetColumnId: DatasetColumn.Id }>,
+): DictionaryBinding.T {
+  return Model.make("DictionaryBinding", {
+    id: options.id as DictionaryBinding.Id,
+    workspaceId: APPLY_WORKSPACE_ID,
+    datasetId: APPLY_DATASET_ID,
+    datasetColumnId: options.datasetColumnId,
+    dictionaryId:
+      "77777777-7777-4777-8777-777777777701" as DataDictionary.Id,
+    entryId:
+      "77777777-7777-4777-8777-777777777702" as DataDictionaryEntry.Id,
+    codeListId:
+      "77777777-7777-4777-8777-777777777703" as DataDictionaryCodeList.Id,
+    mode: "convert",
+    direction: "decode",
+    keepsOriginal: false,
+    appliedDictionaryVersion: 1,
+    pinnedIsOrdered: undefined,
+    pinnedPairs: undefined,
+    replacedDataType: "varchar",
+    valueOverrides: [],
+    createdAt: "2026-12-20T00:00:00.000Z",
+    updatedAt: "2026-12-20T00:00:00.000Z",
+  });
+}
 
 beforeEach(() => {
   mocks.dataset = makeApplyDataset();
@@ -215,6 +246,59 @@ describe("useApplyDictionariesData", () => {
 
       expect(result.current.columns).toBeUndefined();
       expect(result.current.isLoading).toBe(true);
+    },
+  );
+
+  it("filters stale bindings on bound location outputs from existingBindings", async () => {
+    const streetBinding = _makeBindingRow({
+      id: "88888888-8888-4888-8888-888888888801",
+      datasetColumnId: APPLY_COLUMN_IDS.street,
+    });
+    const staleOutputBinding = _makeBindingRow({
+      id: "88888888-8888-4888-8888-888888888802",
+      datasetColumnId: APPLY_COLUMN_IDS.boundLat,
+    });
+    mocks.bindings = [streetBinding, staleOutputBinding];
+
+    const { result } = renderHook(
+      () => {
+        return useApplyDictionariesData(APPLY_DATASET_ID);
+      },
+      { wrapper },
+    );
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+    expect(result.current.existingBindings).toEqual([streetBinding]);
+  });
+
+  it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
+    "clears existingBindings to empty on %s",
+    async (transition) => {
+      mocks.bindings = [
+        _makeBindingRow({
+          id: "88888888-8888-4888-8888-888888888801",
+          datasetColumnId: APPLY_COLUMN_IDS.street,
+        }),
+      ];
+      const { result } = renderHook(
+        () => {
+          return useApplyDictionariesData(APPLY_DATASET_ID);
+        },
+        { wrapper },
+      );
+
+      await waitFor(() => {
+        expect(result.current.existingBindings).toHaveLength(1);
+      });
+
+      act(() => {
+        triggerApplyAccessLoss(transition);
+      });
+
+      expect(result.current.columns).toBeUndefined();
+      expect(result.current.existingBindings).toEqual([]);
     },
   );
 });

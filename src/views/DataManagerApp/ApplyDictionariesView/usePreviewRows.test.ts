@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { act, cleanup, renderHook, waitFor } from "@/test-utils";
+import { Logger } from "@/utils/Logger";
 import {
   COUNTY,
   GENDER,
@@ -150,15 +151,16 @@ describe("usePreviewRows", () => {
   });
 
   it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
-    "drops an open preview read and starts no new query on %s with non-empty columns",
+    "drops an open preview read, aborts its signal, and suppresses post-revocation logs on %s",
     async (transition) => {
+      const logErrorSpy = vi
+        .spyOn(Logger, "error")
+        .mockImplementation(() => {});
       LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-      let finishFirst: (value: {
-        data: ReadonlyArray<Record<string, unknown>>;
-      }) => void = () => {};
+      let rejectFirst: (reason?: unknown) => void = () => {};
       mocks.runQueryMock.mockReturnValueOnce(
-        new Promise((resolve) => {
-          finishFirst = resolve;
+        new Promise((_resolve, reject) => {
+          rejectFirst = reject;
         }),
       );
       const { result } = renderHook(() => {
@@ -171,13 +173,55 @@ describe("usePreviewRows", () => {
       await waitFor(() => {
         expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
       });
+      const capturedSignal = mocks.runQueryMock.mock.calls[0]?.[0]
+        ?.signal as AbortSignal;
+      expect(capturedSignal).toBeInstanceOf(AbortSignal);
+      expect(capturedSignal.aborted).toBe(false);
 
       act(() => {
         _triggerAccessChange(transition);
       });
+      expect(capturedSignal.aborted).toBe(true);
       await act(async () => {
-        finishFirst({ data: [{ r0: "1", c0: "Male", r1: "Bronx" }] });
+        rejectFirst(new Error("aborted after access loss"));
       });
+
+      expect(result.current).toEqual({ status: "reading" });
+      expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+      expect(logErrorSpy).not.toHaveBeenCalled();
+      logErrorSpy.mockRestore();
+    },
+  );
+
+  it.each(["membership-revocation", "owner-switch"] as const)(
+    "does not restart preview when conversion or isEnabled changes after %s",
+    async (transition) => {
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+      mocks.runQueryMock.mockResolvedValueOnce({
+        data: [{ r0: "1", c0: "Male", r1: "Bronx" }],
+      });
+      const { result, rerender } = renderHook(
+        ({ columns, isEnabled }) => {
+          return usePreviewRows({ dataset: DATASET, columns, isEnabled });
+        },
+        { initialProps: { columns: COLUMNS, isEnabled: true } },
+      );
+      await waitFor(() => {
+        expect(result.current.status).toBe("ready");
+      });
+
+      act(() => {
+        _triggerAccessChange(transition);
+      });
+      rerender({
+        columns: [
+          { column: GENDER, conversion: undefined },
+          { column: COUNTY, conversion: undefined },
+        ],
+        isEnabled: true,
+      });
+      rerender({ columns: COLUMNS, isEnabled: false });
+      rerender({ columns: COLUMNS, isEnabled: true });
 
       expect(result.current).toEqual({ status: "reading" });
       expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);

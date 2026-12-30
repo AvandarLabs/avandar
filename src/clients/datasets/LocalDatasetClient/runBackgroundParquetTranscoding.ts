@@ -43,15 +43,12 @@ export function getReconcilableColumnsByOriginalName({
   binding,
 }: Readonly<{
   columns: readonly DatasetColumn.T[];
-  binding:
-    | Readonly<
-        Pick<
-          DatasetGeocodingBinding.T,
-          "latitudeColumnId" | "longitudeColumnId" | "matchColumnId"
-        >
-      >
-    | null
-    | undefined;
+  binding: Readonly<
+    Pick<
+      DatasetGeocodingBinding.T,
+      "latitudeColumnId" | "longitudeColumnId" | "matchColumnId"
+    >
+  > | null;
 }>): Map<string, DatasetColumn.T> {
   return makeMap(
     getStoredDatasetColumns({ columns, binding }).filter((column) => {

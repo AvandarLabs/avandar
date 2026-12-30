@@ -8,6 +8,8 @@ import { buildUnlabeledValueCountSql } from "@/components/dataDictionaries/CodeL
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { getStoredDatasetColumns } from "@/lib/datasetLocations/getStoredDatasetColumns/getStoredDatasetColumns";
+import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
+import { useLocationScopedReadKey } from "@/views/DataManagerApp/ApplyDictionariesView/useLocationScopedReadKey";
 import type { ColumnCodes } from "$/models/dataDictionaries/ColumnCodes/ColumnCodes";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -74,14 +76,29 @@ async function _runUnlabeledValueCountQuery(
     workspaceId: Workspace.Id;
     rawSql: string;
     signal: AbortSignal;
+    isScopeCurrent: () => boolean;
   }>,
 ): Promise<number> {
-  const result = await WorkspaceQuerySession.runQuery({
-    workspaceId: options.workspaceId,
-    rawSql: options.rawSql,
-    signal: options.signal,
+  if (!options.isScopeCurrent()) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+  const guard = LocationReadScopeGuard.createAbortGuard({
+    isScopeCurrent: options.isScopeCurrent,
+    parentSignal: options.signal,
   });
-  return Number(result.data[0]?.unlabeled_count ?? 0);
+  try {
+    const result = await WorkspaceQuerySession.runQuery({
+      workspaceId: options.workspaceId,
+      rawSql: options.rawSql,
+      signal: guard.signal,
+    });
+    if (!guard.isCurrent()) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+    return Number(result.data[0]?.unlabeled_count ?? 0);
+  } finally {
+    guard.stopListening();
+  }
 }
 
 function useVerifiedCountSql(
@@ -92,7 +109,7 @@ function useVerifiedCountSql(
   }>,
 ): string | undefined {
   const { datasetId, columnName, codes } = options;
-  const [bindings] = DictionaryBindingClient.useGetAll(
+  const [bindings, , bindingsQuery] = DictionaryBindingClient.useGetAll(
     where("dataset_column_id", "eq", codes.datasetColumnId),
   );
   const locationQuery = useQuery({
@@ -103,7 +120,7 @@ function useVerifiedCountSql(
     datasetId,
     columnName,
     codes,
-    binding: bindings?.[0],
+    binding: bindingsQuery.isError ? undefined : bindings?.[0],
     locationSettings: locationQuery.isError ? undefined : locationQuery.data,
   });
 }
@@ -111,10 +128,9 @@ function useVerifiedCountSql(
 /**
  * How many distinct values of a converted column have no label, read on
  * this device when it is first asked for. Gated on verified location
- * settings and a non-output `codes.datasetColumnId` so a stale convert
- * binding to a location output never queries `ava_raw_`. The query key
- * sits under `DatasetQueryClient`, so whatever refreshes a dataset's rows
- * refreshes the count too. Used by a converted column's code-list popover.
+ * settings, non-errored binding state, a non-output `codes.datasetColumnId`,
+ * and active `LocationReadScope` identity so stale bindings or cached counts
+ * never bleed across access changes. Used by a converted column's popover.
  */
 export function useUnlabeledValueCount(
   options: Readonly<{
@@ -125,26 +141,33 @@ export function useUnlabeledValueCount(
 ): { count: number | undefined } {
   const workspace = useCurrentWorkspace();
   const { datasetId } = options;
-  // The SQL carries the pairs and overrides, so a changed binding or code
-  // list is a new query key.
+  // The SQL carries the pairs and overrides, and `scopedKey` binds it to
+  // the active authenticated scope so cache entries never cross users.
   const rawSql = useVerifiedCountSql(options);
+  const { key: scopedKey, isScopeCurrent } = useLocationScopedReadKey({
+    workspaceId: workspace.id,
+    datasetId,
+    inputSignature: rawSql,
+  });
+  const isQueryEnabled = rawSql !== undefined && scopedKey !== undefined;
   const { data } = useQuery({
     queryKey: [
       DatasetQueryClient.getClientName(),
       "unlabeledValueCount",
       workspace.id,
       datasetId,
-      rawSql,
+      scopedKey,
     ],
     meta: { persist: false },
-    enabled: rawSql !== undefined,
+    enabled: isQueryEnabled,
     queryFn: ({ signal }) => {
       return _runUnlabeledValueCountQuery({
         workspaceId: workspace.id,
         rawSql: rawSql ?? "",
         signal,
+        isScopeCurrent,
       });
     },
   });
-  return { count: rawSql !== undefined ? data : undefined };
+  return { count: isQueryEnabled ? data : undefined };
 }

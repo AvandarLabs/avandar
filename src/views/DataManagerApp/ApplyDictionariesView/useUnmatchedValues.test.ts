@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { act, cleanup, renderHook, waitFor } from "@/test-utils";
+import { Logger } from "@/utils/Logger";
 import {
   COUNTY,
   GENDER,
@@ -111,6 +112,7 @@ describe("useUnmatchedValues", () => {
       workspaceId: "workspace-1",
       neededColumnsByDatasetId: { "dataset-1": ["GENDER"] },
       rawSql: "SELECT unmatched",
+      signal: expect.any(AbortSignal),
     });
     expect(result.current).toEqual({
       status: "ready",
@@ -143,15 +145,16 @@ describe("useUnmatchedValues", () => {
   });
 
   it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
-    "drops an open unmatched read and starts no new query on %s",
+    "drops an open unmatched read, aborts its signal, and suppresses logs on %s",
     async (transition) => {
+      const logErrorSpy = vi
+        .spyOn(Logger, "error")
+        .mockImplementation(() => {});
       LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-      let finishFirst: (value: {
-        data: ReadonlyArray<{ value: string; rows: bigint }>;
-      }) => void = () => {};
+      let rejectFirst: (reason?: unknown) => void = () => {};
       mocks.runQueryMock.mockReturnValueOnce(
-        new Promise((resolve) => {
-          finishFirst = resolve;
+        new Promise((_resolve, reject) => {
+          rejectFirst = reject;
         }),
       );
       const { result } = renderHook(() => {
@@ -165,12 +168,52 @@ describe("useUnmatchedValues", () => {
       await waitFor(() => {
         expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
       });
+      const capturedSignal = mocks.runQueryMock.mock.calls[0]?.[0]
+        ?.signal as AbortSignal;
+      expect(capturedSignal).toBeInstanceOf(AbortSignal);
+      expect(capturedSignal.aborted).toBe(false);
 
       act(() => {
         _triggerAccessChange(transition);
       });
+      expect(capturedSignal.aborted).toBe(true);
       await act(async () => {
-        finishFirst({ data: [{ value: "7", rows: 3n }] });
+        rejectFirst(new Error("aborted after access loss"));
+      });
+
+      expect(result.current).toEqual({ status: "reading" });
+      expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+      expect(logErrorSpy).not.toHaveBeenCalled();
+      logErrorSpy.mockRestore();
+    },
+  );
+
+  it.each(["membership-revocation", "owner-switch"] as const)(
+    "does not restart unmatched reads when picks mutate after %s with stale columns",
+    async (transition) => {
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+      const { result, rerender } = renderHook(
+        ({ picks }) => {
+          return useUnmatchedValues({
+            dataset: DATASET,
+            columns: [GENDER, COUNTY],
+            picks,
+            codeLists: CODE_LISTS,
+          });
+        },
+        { initialProps: { picks: { [GENDER.id]: SEX_PICK } } },
+      );
+      await waitFor(() => {
+        expect(result.current.status).toBe("ready");
+      });
+
+      act(() => {
+        _triggerAccessChange(transition);
+      });
+      rerender({
+        picks: {
+          [GENDER.id]: { ...SEX_PICK, direction: "encode" as const },
+        },
       });
 
       expect(result.current).toEqual({ status: "reading" });

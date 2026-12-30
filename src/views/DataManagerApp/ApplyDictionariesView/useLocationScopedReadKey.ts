@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { LocationReadScopeGuard } from "@/lib/datasetLocations/LocationReadScopeGuard/LocationReadScopeGuard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
@@ -9,25 +10,25 @@ export type LocationScopedReadKey = Readonly<{
   isScopeCurrent: () => boolean;
 }>;
 
-function _getScopeToken(
+function _shouldAdoptScope(
   options: Readonly<{
-    workspaceId: Workspace.Id;
-    datasetId: Dataset.Id | undefined;
+    previous: Readonly<{
+      inputSignature: string | undefined;
+      scopeToken: string | undefined;
+    }>;
+    inputSignature: string | undefined;
+    scopeToken: string | undefined;
   }>,
-): string | undefined {
-  if (LocationReadScope.isSignedOut()) {
-    return undefined;
+): boolean {
+  const { previous, inputSignature, scopeToken } = options;
+  if (previous.inputSignature === inputSignature) {
+    return false;
   }
-  const generation = LocationReadScope.getSessionGeneration();
-  const userId = LocationReadScope.getAuthenticatedUserId() ?? "";
-  const workspaceEpoch = LocationReadScope.getWorkspaceEpoch(
-    options.workspaceId,
+  return (
+    inputSignature === undefined ||
+    previous.inputSignature === undefined ||
+    previous.scopeToken === scopeToken
   );
-  const datasetEpoch =
-    options.datasetId !== undefined
-      ? LocationReadScope.getDatasetEpoch(options.datasetId)
-      : 0;
-  return `${generation}:${userId}:${workspaceEpoch}:${datasetEpoch}`;
 }
 
 function useCurrentScopeToken(
@@ -37,7 +38,7 @@ function useCurrentScopeToken(
   }>,
 ): string | undefined {
   const getSnapshot = (): string | undefined => {
-    return _getScopeToken(options);
+    return LocationReadScopeGuard.getToken(options);
   };
   return useSyncExternalStore(
     LocationReadScope.subscribe,
@@ -49,11 +50,12 @@ function useCurrentScopeToken(
 /**
  * Binds a raw-read input signature to the `LocationReadScope` generation it
  * arrived under. A later sign-out, membership revocation, or owner switch
- * drops the key to `undefined` without restarting the read until fresh
- * verified inputs arrive under the new scope.
+ * drops the key to `undefined` without restarting the read until inputs clear
+ * to `undefined` and fresh verified inputs arrive under the new scope.
  *
- * Used by `useDatasetProfiles`, `usePreviewRows`, and `useUnmatchedValues`
- * so `ava_raw_` reads never restart or flash stale data on access loss.
+ * Used by `useDatasetProfiles`, `usePreviewRows`, `useUnmatchedValues`, and
+ * `useUnlabeledValueCount` so `ava_raw_` reads never restart on stale columns
+ * or flash stale data across access changes.
  */
 export function useLocationScopedReadKey(
   options: Readonly<{
@@ -68,7 +70,7 @@ export function useLocationScopedReadKey(
     return { inputSignature, scopeToken };
   });
   let acceptedScopeToken = accepted.scopeToken;
-  if (accepted.inputSignature !== inputSignature) {
+  if (_shouldAdoptScope({ previous: accepted, inputSignature, scopeToken })) {
     acceptedScopeToken = scopeToken;
     setAccepted({ inputSignature, scopeToken });
   }
@@ -85,7 +87,8 @@ export function useLocationScopedReadKey(
     isScopeCurrent: () => {
       return (
         activeScopeToken !== undefined &&
-        _getScopeToken({ workspaceId, datasetId }) === activeScopeToken
+        LocationReadScopeGuard.getToken({ workspaceId, datasetId }) ===
+          activeScopeToken
       );
     },
   };
