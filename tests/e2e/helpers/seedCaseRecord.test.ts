@@ -90,7 +90,7 @@ type FakeAdminFetchOptions = FakeAdminOptions & {
 };
 
 function _makeFakeAdminFetch(options: FakeAdminFetchOptions): typeof fetch {
-  return async (input, init): Promise<Response> => {
+  return async (input, init) => {
     const request = new Request(input, init);
     const { pathname, searchParams } = new URL(request.url);
     const { method } = request;
@@ -127,7 +127,7 @@ function _makeFakeAdminFetch(options: FakeAdminFetchOptions): typeof fetch {
 function _makeLostReplyResponse(): Response {
   return new Response(
     new ReadableStream({
-      start: (controller): void => {
+      start: (controller) => {
         controller.error(new TypeError("rpc reply stream lost"));
       },
     }),
@@ -147,10 +147,10 @@ function _makeFakeAdmin(options: FakeAdminOptions = {}): {
   const fetch = _makeFakeAdminFetch({
     ...options,
     deletedConceptIds,
-    onConceptCreated: (conceptId): void => {
+    onConceptCreated: (conceptId) => {
       createdConceptId = conceptId;
     },
-    onIndividualInsert: (): void => {
+    onIndividualInsert: () => {
       individualInsertCount += 1;
     },
   });
@@ -160,10 +160,10 @@ function _makeFakeAdmin(options: FakeAdminOptions = {}): {
       auth: { autoRefreshToken: false, persistSession: false },
       global: { fetch },
     }),
-    getCreatedConceptId: (): string | undefined => {
+    getCreatedConceptId: () => {
       return createdConceptId;
     },
-    getIndividualInsertCount: (): number => {
+    getIndividualInsertCount: () => {
       return individualInsertCount;
     },
     deletedConceptIds,

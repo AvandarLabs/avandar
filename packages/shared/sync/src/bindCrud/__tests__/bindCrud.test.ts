@@ -102,7 +102,9 @@ describe("bindCrud", () => {
         const crud = BindCrudWireFixture.bindNoteCrud({
           ...host,
           request: async (request) => {
-            return BindCrudTestHarness.isSyncOperation(request) ? { rows } : rows;
+            return BindCrudTestHarness.isSyncOperation(request)
+              ? { rows }
+              : rows;
           },
         });
         const id = TEST_INDIVIDUAL_ID;
@@ -135,7 +137,9 @@ describe("bindCrud", () => {
         }[method];
 
         // Vitest cannot format an array with a null prototype.
-        const result = call().then(() => undefined);
+        const result = call().then(() => {
+          return undefined;
+        });
         await expect(result).rejects.toBeInstanceOf(SyncBindError);
         await expect(result).rejects.toMatchObject({
           code: "host_protocol_error",
