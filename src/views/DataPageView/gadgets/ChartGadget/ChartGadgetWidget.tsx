@@ -30,6 +30,7 @@ function ChartResult({ blockId, settings, result }: Readonly<{ blockId: string; 
   const candidate = cutToTopGroups({ rows: result.data, groupColumn, count });
   const candidateInput = useCategorySplitChartInput({ columns: bound.columns, data: [...candidate.rows], dateColumns, vizConfig: bound.vizConfig });
   let finalCount = count;
+  let oversizedFirstGroup = false;
   if (count !== undefined && groupColumn !== undefined && limit !== undefined && candidateInput.splitColumnName === undefined && candidateInput.data.length > limit) {
     const sizes = new Map<unknown, number>();
     for (const row of candidate.rows) {
@@ -43,7 +44,8 @@ function ChartResult({ blockId, settings, result }: Readonly<{ blockId: string; 
       rowCount += size;
       groupCount += 1;
     }
-    finalCount = groupCount === 0 ? undefined : groupCount;
+    oversizedFirstGroup = groupCount === 0;
+    finalCount = oversizedFirstGroup ? 1 : groupCount;
   }
   const cut = finalCount === count ? candidate : cutToTopGroups({ rows: result.data, groupColumn, count: finalCount });
   const period = getResultPeriod(result.data, dateColumns);
@@ -57,7 +59,7 @@ function ChartResult({ blockId, settings, result }: Readonly<{ blockId: string; 
       <Box flex={1} mih={0}>
         <VisualizationContainer columns={input.columns} rawColumns={result.columns} data={input.data} dateColumns={input.dateColumns} vizConfig={input.vizConfig} />
       </Box>
-      <ChartCutNote shown={cut.shown} total={cut.total} />
+      {oversizedFirstGroup ? null : <ChartCutNote shown={cut.shown} total={cut.total} />}
     </Stack>
   );
 }

@@ -8,7 +8,7 @@ import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSo
 const mock = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], date: false, pivot: false }));
 vi.mock("@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult", () => ({ useGadgetResult: () => ({ load: { status: "ready", result: { type: "rows", rows: { columns: [{ name: "county", dataType: mock.date ? "date" : "varchar" }, { name: "cases", dataType: "bigint" }], data: mock.rows } } } }) }));
 vi.mock("@/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput", () => ({ useCategorySplitChartInput: (input: { data: Record<string, unknown>[] }) => mock.pivot ? { ...input, data: [...new Map(input.data.map((row) => [row.county, row])).values()], splitColumnName: "sex" } : { ...input, splitColumnName: undefined } }));
-vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => ({ VisualizationContainer: ({ data }: { data: unknown[] }) => <div data-testid="rows">{data.length}</div> }));
+vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => ({ VisualizationContainer: ({ data }: { data: unknown[] }) => <div data-testid="rows" data-values={JSON.stringify(data)}>{data.length}</div> }));
 
 const rows = [{ county: "Kern", cases: 5 }, { county: "Kern", cases: 1 }, { county: "Alpine", cases: 4 }, { county: "Yolo", cases: 3 }];
 const base: ChartGadgetSettings = { query: { sql: 'SELECT "county", "cases" FROM "a"', form: { datasetId: "a", show: { type: "rows" }, by: { columnName: "county" }, order: "largest" } }, columns: { keyedBy: "columnName", vizConfig: { vizType: "bar", xAxisKey: "county", series: [{ key: "cases", renderAs: "bar" }] } }, topGroups: 2 };
@@ -58,9 +58,10 @@ describe("ChartGadgetWidget group cut", () => {
   });
   it("leaves an oversized first group to the renderer without a cut note", () => {
     const limit = VIZ_RENDER_LIMITS.pie.max;
-    mock.rows = [...Array.from({ length: limit + 1 }, (_, i) => ({ county: "first", cases: i })), { county: "second", cases: 1 }]; mock.date = false; mock.pivot = false;
+    mock.rows = Array.from({ length: limit + 1 }, (_, i) => [{ county: "first", cases: i }, ...(i === 1 ? [{ county: "second", cases: 1 }] : [])]).flat(); mock.date = false; mock.pivot = false;
     draw({ ...base, columns: { keyedBy: "columnName", vizConfig: { vizType: "pie", nameKey: "county", valueKey: "cases" } }, topGroups: 1 });
-    expect(screen.getByTestId("rows").textContent).toBe(String(limit + 2));
+    expect(screen.getByTestId("rows").textContent).toBe(String(limit + 1));
+    expect(screen.getByTestId("rows").getAttribute("data-values")).not.toContain("second");
     expect(screen.queryByText(/Showing the top/)).toBeNull();
   });
   it("does not cut date buckets even when result metadata is text", () => {
