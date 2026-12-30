@@ -100,30 +100,34 @@ function _makeRouter(): AnyRouter {
   });
 }
 
+function _toBase64Url(value: unknown): string {
+  return btoa(JSON.stringify(value))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
 function _makeJwtAccessToken(sessionId: string): string {
-  const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/g, "");
-  const payload = btoa(JSON.stringify({ sub: USER_A, session_id: sessionId }))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/g, "");
+  const header = _toBase64Url({ alg: "HS256", typ: "JWT" });
+  const payload = _toBase64Url({ sub: USER_A, session_id: sessionId });
   return `${header}.${payload}.sig`;
 }
 
 function _makeSession(
-  userId: User.Id,
-  overrides?: Readonly<{ accessToken?: string; refreshToken?: string }>,
+  options: Readonly<{
+    userId: User.Id;
+    accessToken?: string;
+    refreshToken?: string;
+  }>,
 ): Session {
   return {
-    access_token: overrides?.accessToken ?? "token",
-    refresh_token: overrides?.refreshToken ?? "refresh",
+    access_token: options.accessToken ?? "token",
+    refresh_token: options.refreshToken ?? "refresh",
     expires_in: 3600,
     token_type: "bearer",
     user: {
-      id: userId,
-      email: `${userId}@example.com`,
+      id: options.userId,
+      email: `${options.userId}@example.com`,
       app_metadata: {},
       user_metadata: {},
       aud: "authenticated",
@@ -141,6 +145,14 @@ function _renderUseAuth() {
 
 async function _flushMicrotasks(): Promise<void> {
   await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+async function _settleAndFlush(settle: () => void): Promise<void> {
+  await act(async () => {
+    settle();
     await Promise.resolve();
     await Promise.resolve();
   });
@@ -165,7 +177,7 @@ beforeEach(() => {
   });
   waitForPlatformMock.mockResolvedValue("web" as Platform);
   isManuallySignedOutMock.mockReturnValue(false);
-  getCurrentSessionMock.mockResolvedValue(_makeSession(USER_A));
+  getCurrentSessionMock.mockResolvedValue(_makeSession({ userId: USER_A }));
   onAuthStateChangeMock.mockImplementation(
     (cb: (event: AuthChangeEvent, session: Session | null) => void) => {
       authCallback = cb;
@@ -217,15 +229,13 @@ describe("useAuth LocationReadScope integration", () => {
     // Newer auth event switches to USER_B while initial session is still
     // pending.
     act(() => {
-      authCallback?.("SIGNED_IN", _makeSession(USER_B));
+      authCallback?.("SIGNED_IN", _makeSession({ userId: USER_B }));
     });
     expect(result.current.user?.id).toBe(USER_B);
 
     // Late initial session for USER_A resolves and must be ignored.
-    await act(async () => {
-      initialSession.resolve(_makeSession(USER_A));
-      await Promise.resolve();
-      await Promise.resolve();
+    await _settleAndFlush(() => {
+      initialSession.resolve(_makeSession({ userId: USER_A }));
     });
     expect(result.current.user?.id).toBe(USER_B);
     expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER_B);
@@ -241,16 +251,14 @@ describe("useAuth LocationReadScope integration", () => {
     expect(authCallback).toBeDefined();
 
     act(() => {
-      authCallback?.("SIGNED_IN", _makeSession(USER_B));
+      authCallback?.("SIGNED_IN", _makeSession({ userId: USER_B }));
     });
     expect(result.current.user?.id).toBe(USER_B);
     const genAfterSignIn = LocationReadScope.getSessionGeneration();
 
     // Late initial getCurrentSession rejection must not sign out USER_B.
-    await act(async () => {
+    await _settleAndFlush(() => {
       initialSession.reject(new Error("transient session lookup failure"));
-      await Promise.resolve();
-      await Promise.resolve();
     });
     expect(result.current.user?.id).toBe(USER_B);
     expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER_B);
@@ -265,16 +273,12 @@ describe("useAuth LocationReadScope integration", () => {
     const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
     const { unmount } = _renderUseAuth();
 
-    await act(async () => {
-      await Promise.resolve();
-    });
+    await _flushMicrotasks();
     expect(onAuthStateChangeMock).not.toHaveBeenCalled();
     expect(getCurrentSessionMock).not.toHaveBeenCalled();
 
-    await act(async () => {
+    await _settleAndFlush(() => {
       platformDeferred.reject(new Error("desktop platform timeout"));
-      await Promise.resolve();
-      await Promise.resolve();
     });
     expect(onAuthStateChangeMock).not.toHaveBeenCalled();
     expect(getCurrentSessionMock).not.toHaveBeenCalled();
@@ -309,10 +313,8 @@ describe("useAuth LocationReadScope integration", () => {
       window.dispatchEvent(new Event("online"));
     });
 
-    await act(async () => {
-      initialSession.resolve(_makeSession(USER_A));
-      await Promise.resolve();
-      await Promise.resolve();
+    await _settleAndFlush(() => {
+      initialSession.resolve(_makeSession({ userId: USER_A }));
     });
 
     expect(result.current.user?.id).toBe(USER_A);
@@ -322,8 +324,9 @@ describe("useAuth LocationReadScope integration", () => {
 
   it("extracts JWT session_id to preserve same-session events and advance generation on session_id change", async () => {
     const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
+    const sess1 = _makeJwtAccessToken("jwt-sess-1");
     getCurrentSessionMock.mockResolvedValueOnce(
-      _makeSession(USER_A, { accessToken: _makeJwtAccessToken("jwt-sess-1") }),
+      _makeSession({ userId: USER_A, accessToken: sess1 }),
     );
     const { unmount } = _renderUseAuth();
 
@@ -336,14 +339,13 @@ describe("useAuth LocationReadScope integration", () => {
     act(() => {
       authCallback?.(
         "SIGNED_IN",
-        _makeSession(USER_A, {
-          accessToken: _makeJwtAccessToken("jwt-sess-1"),
-        }),
+        _makeSession({ userId: USER_A, accessToken: sess1 }),
       );
       authCallback?.(
         "TOKEN_REFRESHED",
-        _makeSession(USER_A, {
-          accessToken: _makeJwtAccessToken("jwt-sess-1"),
+        _makeSession({
+          userId: USER_A,
+          accessToken: sess1,
           refreshToken: "rotated-refresh",
         }),
       );
@@ -351,12 +353,11 @@ describe("useAuth LocationReadScope integration", () => {
     expect(LocationReadScope.getSessionGeneration()).toBe(genAfterInit);
 
     // Genuine same-user re-authentication yields a new JWT session_id.
+    const sess2 = _makeJwtAccessToken("jwt-sess-2");
     act(() => {
       authCallback?.(
         "TOKEN_REFRESHED",
-        _makeSession(USER_A, {
-          accessToken: _makeJwtAccessToken("jwt-sess-2"),
-        }),
+        _makeSession({ userId: USER_A, accessToken: sess2 }),
       );
     });
     expect(LocationReadScope.getSessionGeneration()).toBeGreaterThan(
@@ -367,7 +368,8 @@ describe("useAuth LocationReadScope integration", () => {
 
   it("never triggers false session replacement when opaque tokens rotate on TOKEN_REFRESHED", async () => {
     getCurrentSessionMock.mockResolvedValueOnce(
-      _makeSession(USER_A, {
+      _makeSession({
+        userId: USER_A,
         accessToken: "opaque-access-1",
         refreshToken: "opaque-refresh-1",
       }),
@@ -380,7 +382,8 @@ describe("useAuth LocationReadScope integration", () => {
     act(() => {
       authCallback?.(
         "TOKEN_REFRESHED",
-        _makeSession(USER_A, {
+        _makeSession({
+          userId: USER_A,
           accessToken: "opaque-access-2",
           refreshToken: "opaque-refresh-2",
         }),

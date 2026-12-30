@@ -18,7 +18,6 @@ import {
   CATALOG_DATASET_1,
   CATALOG_DATASET_2,
   CATALOG_USER_A,
-  CATALOG_USER_B,
   CATALOG_WORKSPACE_1,
   createLocationCatalogHarness,
   makeCatalogBinding,

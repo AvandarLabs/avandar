@@ -16,6 +16,14 @@ import type {
 import type { AnyRouter } from "@tanstack/react-router";
 import type { RefObject } from "react";
 
+function _getTrimmedToken(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
 function _decodeJwtSessionId(accessToken: string): string | undefined {
   const parts = accessToken.split(".");
   if (parts.length !== 3 || !parts[1]) {
@@ -28,15 +36,15 @@ function _decodeJwtSessionId(accessToken: string): string | undefined {
     const bytes = Uint8Array.from(binary, (char) => {
       return char.charCodeAt(0);
     });
-    const payload: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    const payload: unknown = JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    );
     if (
       typeof payload === "object" &&
       payload !== null &&
-      "session_id" in payload &&
-      typeof payload.session_id === "string"
+      "session_id" in payload
     ) {
-      const trimmed = payload.session_id.trim();
-      return trimmed.length > 0 ? trimmed : undefined;
+      return _getTrimmedToken(payload.session_id);
     }
     return undefined;
   } catch {
@@ -61,11 +69,10 @@ function _getSessionIdFromSession(
     }
   }
   if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
-    const fallback = session.refresh_token || session.access_token;
-    if (typeof fallback === "string") {
-      const trimmed = fallback.trim();
-      return trimmed.length > 0 ? trimmed : undefined;
-    }
+    return (
+      _getTrimmedToken(session.refresh_token) ??
+      _getTrimmedToken(session.access_token)
+    );
   }
   return undefined;
 }

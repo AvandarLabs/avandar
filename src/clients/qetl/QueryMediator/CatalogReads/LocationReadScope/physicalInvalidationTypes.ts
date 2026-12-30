@@ -1,6 +1,4 @@
-/**
- * Internal option and record types backing `locationPhysicalInvalidation`.
- */
+/** Internal option and record types for physical DuckDB invalidation. */
 
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { Workspace } from "$/models/Workspace/Workspace";
@@ -11,7 +9,6 @@ export type TrackedJoinedDatasetRecord = Readonly<{
   workspaceId: Workspace.Id | undefined;
   loadedSessionGeneration: number;
   loadedDatasetEpoch: number;
-  loadSeq: number;
 }>;
 
 /** Scope granularity triggering a queued DuckDB physical cleanup. */
@@ -34,7 +31,6 @@ export type ReloadCheckOptions = Readonly<{
   scope: CleanupScopeKind;
   obsoleteGeneration: number;
   obsoleteDatasetEpoch: number;
-  obsoleteLoadSeq: number;
 }>;
 
 /** Inputs for scheduling one leased physical dataset drop. */
@@ -55,6 +51,7 @@ export type InvalidateDatasetCleanupOptions = CleanupCollaborators &
 /** Inputs for invalidating and queuing cleanup for joined or session scopes. */
 export type InvalidateJoinedDatasetsCleanupOptions = CleanupCollaborators &
   Readonly<{
+    datasetIds?: readonly Dataset.Id[];
     obsoleteGeneration: number;
     getDatasetEpoch: (datasetId: Dataset.Id) => number;
   }>;

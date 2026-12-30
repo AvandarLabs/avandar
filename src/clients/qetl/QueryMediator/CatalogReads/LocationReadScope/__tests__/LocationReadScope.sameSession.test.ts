@@ -322,4 +322,62 @@ describe("LocationReadScope same-session auth and reconnect", () => {
     expect(dropTableViewAndFileMock).not.toHaveBeenCalled();
     expect(hasTrackedLocationLookup(DATASET_A)).toBe(true);
   });
+
+  it("rejects pre-refresh joined ticket commits after mirrorRefreshed while preserving ordinary tickets and retiring the stale joined lookup", async () => {
+    LocationReadScope.onAuthChange("SIGNED_IN", USER_A, {
+      sessionId: "sess-1",
+    });
+    const genBefore = LocationReadScope.getSessionGeneration();
+    const preRefreshJoinedTicket = LocationReadScope.capture({
+      userId: USER_A,
+      workspaceId: WORKSPACE_ID,
+      datasetId: DATASET_A,
+    });
+    const ordinaryTicket = LocationReadScope.capture({
+      userId: USER_A,
+      workspaceId: WORKSPACE_ID,
+      datasetId: DATASET_B,
+    });
+    markLocationLookupTracked(DATASET_A);
+
+    const leaseEntered = createDeferred();
+    const releaseLease = createDeferred();
+    let commitError: unknown;
+    const activePreRefreshLoad =
+      DatasetDuckDbCoordinator.runCoordinatedDatasetDuckDbOperation({
+        datasetIds: [DATASET_A],
+        operation: async () => {
+          leaseEntered.resolve();
+          await releaseLease.promise;
+          try {
+            LocationReadScope.trackJoinedDataset({
+              datasetId: DATASET_A,
+              ticket: preRefreshJoinedTicket,
+            });
+          } catch (error) {
+            commitError = error;
+          }
+        },
+      });
+    await leaseEntered.promise;
+
+    try {
+      LocationReadScope.onAuthChange("TOKEN_REFRESHED", USER_A, {
+        mirrorRefreshed: true,
+      });
+      expect(LocationReadScope.getSessionGeneration()).toBe(genBefore);
+      expect(LocationReadScope.isCurrent(ordinaryTicket)).toBe(true);
+      expect(LocationReadScope.isCurrent(preRefreshJoinedTicket)).toBe(false);
+    } finally {
+      releaseLease.resolve();
+    }
+    await activePreRefreshLoad;
+    await LocationReadScope.flushPendingCleanups();
+
+    expect(commitError).toBeInstanceOf(LocationReadScopeError);
+    expect(dropTableViewAndFileMock).toHaveBeenCalledTimes(1);
+    expect(dropTableViewAndFileMock).toHaveBeenCalledWith(
+      expect.objectContaining({ tableOrViewName: DATASET_A }),
+    );
+  });
 });

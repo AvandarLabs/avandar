@@ -25,13 +25,12 @@ import type {
   QueueJoinedDatasetCleanupsOptions,
   ReloadCheckOptions,
   TrackedJoinedDatasetRecord,
-} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/locationPhysicalInvalidation.types";
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/physicalInvalidationTypes";
 
 const joinedDatasetsById = new Map<Dataset.Id, TrackedJoinedDatasetRecord>();
 const revocationSeqByDatasetId = new Map<Dataset.Id, number>();
 const failedDropDatasetIds = new Set<Dataset.Id>();
 const pendingCleanups = new Set<Promise<void>>();
-let joinedLoadSequence = 0;
 
 function _nextRevocationSeq(datasetId: Dataset.Id): number {
   const nextSeq = (revocationSeqByDatasetId.get(datasetId) ?? 0) + 1;
@@ -45,9 +44,6 @@ function _wasReloadedAfterRevocation(options: ReloadCheckOptions): boolean {
     return false;
   }
   if (current.loadedSessionGeneration > options.obsoleteGeneration) {
-    return true;
-  }
-  if (options.scope === "joined" && current.loadSeq > options.obsoleteLoadSeq) {
     return true;
   }
   return (
@@ -186,10 +182,6 @@ function _queueDatasetPhysicalCleanup(options: QueuedCleanupOptions): void {
   pendingCleanups.add(cleanupPromise);
 }
 
-function _getObsoleteLoadSeq(datasetId: Dataset.Id): number {
-  return joinedDatasetsById.get(datasetId)?.loadSeq ?? joinedLoadSequence;
-}
-
 function _queueJoinedDatasetCleanups(
   options: QueueJoinedDatasetCleanupsOptions,
 ): void {
@@ -199,7 +191,6 @@ function _queueJoinedDatasetCleanups(
       scope: options.scope,
       obsoleteGeneration: options.obsoleteGeneration,
       obsoleteDatasetEpoch: options.getDatasetEpoch(datasetId),
-      obsoleteLoadSeq: _getObsoleteLoadSeq(datasetId),
       duckDbClient: options.duckDbClient,
       onCleanupError: options.onCleanupError,
     });
@@ -216,14 +207,12 @@ export function trackJoinedDatasetLoad(
   }>,
 ): void {
   failedDropDatasetIds.delete(options.datasetId);
-  joinedLoadSequence += 1;
   joinedDatasetsById.set(
     options.datasetId,
     Object.freeze({
       workspaceId: options.workspaceId,
       loadedSessionGeneration: options.sessionGeneration,
       loadedDatasetEpoch: options.datasetEpoch,
-      loadSeq: joinedLoadSequence,
     }),
   );
 }
@@ -261,7 +250,6 @@ export function invalidateAndQueueDatasetCleanup(
   _queueDatasetPhysicalCleanup({
     ...options,
     scope: "dataset",
-    obsoleteLoadSeq: _getObsoleteLoadSeq(datasetId),
   });
 }
 
@@ -272,7 +260,7 @@ export function invalidateAndQueueDatasetCleanup(
 export function invalidateAndQueueJoinedDatasetsCleanup(
   options: InvalidateJoinedDatasetsCleanupOptions,
 ): void {
-  const joinedTargets = getTrackedJoinedDatasetIds();
+  const joinedTargets = options.datasetIds ?? getTrackedJoinedDatasetIds();
   joinedTargets.forEach(_markDatasetInvalidIfNotPublic);
   _queueJoinedDatasetCleanups({
     ...options,
@@ -348,5 +336,4 @@ export function resetPhysicalInvalidationForTest(): void {
   revocationSeqByDatasetId.clear();
   failedDropDatasetIds.clear();
   pendingCleanups.clear();
-  joinedLoadSequence = 0;
 }

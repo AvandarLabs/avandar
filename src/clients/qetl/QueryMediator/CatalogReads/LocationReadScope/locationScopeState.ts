@@ -112,23 +112,20 @@ function _restartActiveLocationQueries(
   });
 }
 
-function _snapshotAndAdvanceWorkspaceDatasetEpochs(
-  workspaceDatasetIds: readonly Dataset.Id[],
+function _snapshotAndAdvanceDatasetEpochs(
+  options: Readonly<{
+    snapshotDatasetIds: readonly Dataset.Id[];
+    advanceDatasetIds: readonly Dataset.Id[];
+  }>,
 ): (datasetId: Dataset.Id) => number {
   // Snapshot pre-increment dataset epochs BEFORE mutating so inside-lease
   // reload guards compare against the obsolete epoch, never the new epoch.
   const obsoleteEpochByDatasetId = new Map<Dataset.Id, number>(
-    Array.from(
-      new Set<Dataset.Id>([
-        ...workspaceDatasetIds,
-        ...getTrackedJoinedDatasetIds(),
-      ]),
-      (datasetId) => {
-        return [datasetId, getDatasetEpoch(datasetId)] as const;
-      },
-    ),
+    Array.from(new Set<Dataset.Id>(options.snapshotDatasetIds), (datasetId) => {
+      return [datasetId, getDatasetEpoch(datasetId)] as const;
+    }),
   );
-  workspaceDatasetIds.forEach((datasetId) => {
+  options.advanceDatasetIds.forEach((datasetId) => {
     setDatasetEpoch({
       datasetId,
       epoch: (obsoleteEpochByDatasetId.get(datasetId) ?? 0) + 1,
@@ -139,6 +136,18 @@ function _snapshotAndAdvanceWorkspaceDatasetEpochs(
       obsoleteEpochByDatasetId.get(datasetId) ?? getDatasetEpoch(datasetId)
     );
   };
+}
+
+function _snapshotAndAdvanceWorkspaceDatasetEpochs(
+  workspaceDatasetIds: readonly Dataset.Id[],
+): (datasetId: Dataset.Id) => number {
+  return _snapshotAndAdvanceDatasetEpochs({
+    snapshotDatasetIds: [
+      ...workspaceDatasetIds,
+      ...getTrackedJoinedDatasetIds(),
+    ],
+    advanceDatasetIds: workspaceDatasetIds,
+  });
 }
 
 /** Advances session generation and triggers cache and DuckDB cleanup. */
@@ -223,6 +232,11 @@ export function refreshDesktopLocationMirror(): void {
   }
   const deps = getScopeDependencies();
   const expectedGeneration = scopeState.sessionGeneration;
+  const joinedDatasetIds = getTrackedJoinedDatasetIds();
+  const getObsoleteDatasetEpoch = _snapshotAndAdvanceDatasetEpochs({
+    snapshotDatasetIds: joinedDatasetIds,
+    advanceDatasetIds: joinedDatasetIds,
+  });
   const activeLocationKeys = runInCatalogOnlyCacheTransition(() => {
     const locationKeys = cancelResetAndRemoveLocationQueries({
       queryClient: deps.queryClient,
@@ -234,8 +248,9 @@ export function refreshDesktopLocationMirror(): void {
     return locationKeys;
   });
   invalidateAndQueueJoinedDatasetsCleanup({
+    datasetIds: joinedDatasetIds,
     obsoleteGeneration: expectedGeneration,
-    getDatasetEpoch,
+    getDatasetEpoch: getObsoleteDatasetEpoch,
     duckDbClient: deps.duckDbClient,
     onCleanupError: deps.onCleanupError,
   });
