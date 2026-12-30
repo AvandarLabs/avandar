@@ -16,15 +16,44 @@
   "maxChanges": 1000,
   "key": "single UUID primary key",
   "request": ["contract", "workspaceId", "operationId", "changes", "requires"],
-  "change": ["table", "key", "kind", "data", "from", "onlyIfUnchanged", "children"],
-  "kinds": ["insert", "update", "delete", "upsert"],
-  "requires": { "table": "public relation", "key": "UUID", "from": "typed observed fields" },
-  "children": { "table": "public child relation", "column": "single foreign key column", "digest": "SHA-256 of JSONB array text, sorted by row JSONB text with C collation" },
-  "hooks": [
-    { "signature": "private.sync_before_delete(text,uuid)", "returns": "void", "missing": "no deletion evidence" },
-    { "signature": "private.sync_missing_reason(text,uuid)", "returns": "text", "allowed": ["deleted", "unavailable"], "missing": "unavailable" }
+  "change": [
+    "table",
+    "key",
+    "kind",
+    "data",
+    "from",
+    "onlyIfUnchanged",
+    "children"
   ],
-  "receiptContext": { "searchPath": "", "lcMessages": "C", "call": "direct PL/pgSQL assignment" },
+  "kinds": ["insert", "update", "delete", "upsert"],
+  "requires": {
+    "table": "public relation",
+    "key": "UUID",
+    "from": "typed observed fields"
+  },
+  "children": {
+    "table": "public child relation",
+    "column": "single foreign key column",
+    "digest": "SHA-256 of JSONB array text, sorted by row JSONB text with C collation"
+  },
+  "hooks": [
+    {
+      "signature": "private.sync_before_delete(text,uuid)",
+      "returns": "void",
+      "missing": "no deletion evidence"
+    },
+    {
+      "signature": "private.sync_missing_reason(text,uuid)",
+      "returns": "text",
+      "allowed": ["deleted", "unavailable"],
+      "missing": "unavailable"
+    }
+  ],
+  "receiptContext": {
+    "searchPath": "",
+    "lcMessages": "C",
+    "call": "direct PL/pgSQL assignment"
+  },
   "declarations": [
     "40.sync_state.sql",
     "40.sync_receipts.sql",

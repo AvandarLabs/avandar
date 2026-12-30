@@ -86,7 +86,9 @@ select
     public.plugin_installations.workspace_id = any (
       array(
         select
-          unnest(public.util__get_auth_user_workspaces ())
+          unnest(
+            public.util__get_auth_user_workspaces ()
+          )
       )
     )
   );

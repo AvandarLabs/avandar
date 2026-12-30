@@ -7,7 +7,9 @@ select
     public.user_groups.workspace_id = any (
       array(
         select
-          unnest(public.util__get_auth_user_workspaces ())
+          unnest(
+            public.util__get_auth_user_workspaces ()
+          )
       )
     )
   );

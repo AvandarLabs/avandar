@@ -6,20 +6,36 @@ create table public.sync_replaced_versions (
   row_id uuid not null,
   field_name text not null,
   value jsonb not null,
-  previous_user_id uuid references auth.users(id) on delete cascade,
-  replacing_user_id uuid not null references auth.users(id) on delete cascade,
+  previous_user_id uuid references auth.users (id) on delete cascade,
+  replacing_user_id uuid not null references auth.users (id) on delete cascade,
   operation_id uuid not null,
   created_at timestamptz not null default now(),
   reviewed_at timestamptz,
-  constraint sync_replaced_versions__unique_field unique (replacing_user_id,operation_id,table_id,row_id,field_name)
+  constraint sync_replaced_versions__unique_field unique (
+    replacing_user_id,
+    operation_id,
+    table_id,
+    row_id,
+    field_name
+  )
 );
-create index sync_replaced_versions__record on public.sync_replaced_versions(table_id,row_id);
-create index sync_replaced_versions__reviewed on public.sync_replaced_versions(reviewed_at) where reviewed_at is not null;
+
+create index sync_replaced_versions__record on public.sync_replaced_versions (table_id, row_id);
+
+create index sync_replaced_versions__reviewed on public.sync_replaced_versions (reviewed_at)
+where
+  reviewed_at is not null;
+
 alter table public.sync_replaced_versions enable row level security;
 
 /** Checks the caller's current ordinary read access to a retained row. */
-create or replace function private.sync_replaced_versions__readable(p_table_id text,p_row_id uuid,p_field_name text)
-returns boolean language plpgsql stable security invoker set search_path = '' as $$
+create or replace function private.sync_replaced_versions__readable (
+  p_table_id text,
+  p_row_id uuid,
+  p_field_name text
+) returns boolean language plpgsql stable security invoker
+set
+  search_path = '' as $$
 declare v_readable boolean; v_key text; v_rel oid;
 begin
   select a.attname,c.oid into v_key,v_rel from pg_catalog.pg_class c
@@ -42,46 +58,95 @@ begin
 exception when insufficient_privilege then return false;
 end;
 $$;
-revoke all on function private.sync_replaced_versions__readable(text,uuid,text) from public,anon,authenticated,service_role;
-grant execute on function private.sync_replaced_versions__readable(text,uuid,text) to authenticated;
 
-create policy sync_replaced_versions__select on public.sync_replaced_versions
-for select to authenticated using (
-  (reviewed_at is null or reviewed_at>now()-interval '30 days')
-  and auth.uid() in (previous_user_id,replacing_user_id)
-  and private.sync_replaced_versions__readable(table_id,row_id,field_name)
-);
+revoke all on function private.sync_replaced_versions__readable (text, uuid, text)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function private.sync_replaced_versions__readable (text, uuid, text) to authenticated;
+
+create policy sync_replaced_versions__select on public.sync_replaced_versions for
+select
+  to authenticated using (
+    (
+      reviewed_at is null or
+      reviewed_at > now() - interval '30 days'
+    ) and
+    auth.uid () in (previous_user_id, replacing_user_id) and
+    private.sync_replaced_versions__readable (table_id, row_id, field_name)
+  );
+
 create policy sync_replaced_versions__review on public.sync_replaced_versions
-for update to authenticated using (
-  (reviewed_at is null or reviewed_at>now()-interval '30 days')
-  and auth.uid() in (previous_user_id,replacing_user_id)
-  and private.sync_replaced_versions__readable(table_id,row_id,field_name)
-) with check (
-  (reviewed_at is null or reviewed_at>now()-interval '30 days')
-  and auth.uid() in (previous_user_id,replacing_user_id)
-  and private.sync_replaced_versions__readable(table_id,row_id,field_name)
-);
-grant select on public.sync_replaced_versions to authenticated;
-grant update(reviewed_at) on public.sync_replaced_versions to authenticated;
-grant select,insert,update,delete on public.sync_replaced_versions to service_role;
+for update
+  to authenticated using (
+    (
+      reviewed_at is null or
+      reviewed_at > now() - interval '30 days'
+    ) and
+    auth.uid () in (previous_user_id, replacing_user_id) and
+    private.sync_replaced_versions__readable (table_id, row_id, field_name)
+  )
+with
+  check (
+    (
+      reviewed_at is null or
+      reviewed_at > now() - interval '30 days'
+    ) and
+    auth.uid () in (previous_user_id, replacing_user_id) and
+    private.sync_replaced_versions__readable (table_id, row_id, field_name)
+  );
+
+grant
+select
+  on public.sync_replaced_versions to authenticated;
+
+grant
+update (reviewed_at) on public.sync_replaced_versions to authenticated;
+
+grant
+select
+,
+  insert,
+update,
+delete on public.sync_replaced_versions to service_role;
 
 /** Stamps the first review using the server clock and prevents retention edits. */
-create or replace function private.sync_replaced_versions__review() returns trigger
-language plpgsql set search_path = '' as $$
+create or replace function private.sync_replaced_versions__review () returns trigger language plpgsql
+set
+  search_path = '' as $$
 begin
   new.reviewed_at := coalesce(old.reviewed_at,clock_timestamp());
   return new;
 end;
 $$;
-revoke all on function private.sync_replaced_versions__review() from public,anon,authenticated,service_role;
-create trigger tr__sync_replaced_versions__review before update on public.sync_replaced_versions
-for each row execute function private.sync_replaced_versions__review();
+
+revoke all on function private.sync_replaced_versions__review ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__sync_replaced_versions__review before
+update on public.sync_replaced_versions for each row
+execute function private.sync_replaced_versions__review ();
 
 /** Stores one replaced field only for the active apply caller. */
-create or replace function private.sync_replaced_versions__record(
-  p_workspace_id uuid,p_table_id text,p_row_id uuid,p_field_name text,
-  p_value jsonb,p_previous_user_id uuid,p_operation_id uuid
-) returns boolean language plpgsql security definer set search_path = '' as $$
+create or replace function private.sync_replaced_versions__record (
+  p_workspace_id uuid,
+  p_table_id text,
+  p_row_id uuid,
+  p_field_name text,
+  p_value jsonb,
+  p_previous_user_id uuid,
+  p_operation_id uuid
+) returns boolean language plpgsql security definer
+set
+  search_path = '' as $$
 declare v_stack text;
 begin
   get diagnostics v_stack = pg_context;
@@ -95,8 +160,32 @@ begin
   return true;
 end;
 $$;
-revoke all on function private.sync_replaced_versions__record(uuid,text,uuid,text,jsonb,uuid,uuid) from public,anon,authenticated,service_role;
-grant execute on function private.sync_replaced_versions__record(uuid,text,uuid,text,jsonb,uuid,uuid) to authenticated;
+
+revoke all on function private.sync_replaced_versions__record (
+  uuid,
+  text,
+  uuid,
+  text,
+  jsonb,
+  uuid,
+  uuid
+)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function private.sync_replaced_versions__record (
+  uuid,
+  text,
+  uuid,
+  text,
+  jsonb,
+  uuid,
+  uuid
+) to authenticated;
 
 /**
  * Removes only versions whose server-stamped review is at least thirty days old.
@@ -106,8 +195,9 @@ grant execute on function private.sync_replaced_versions__record(uuid,text,uuid,
  *
  * @returns How many versions this call removed.
  */
-create or replace function private.sync_replaced_versions__cleanup() returns bigint
-language plpgsql security definer set search_path = '' as $$
+create or replace function private.sync_replaced_versions__cleanup () returns bigint language plpgsql security definer
+set
+  search_path = '' as $$
 declare v_deleted bigint;
 begin
   delete from public.sync_replaced_versions
@@ -121,4 +211,10 @@ begin
 exception when serialization_failure then return 0;
 end;
 $$;
-revoke all on function private.sync_replaced_versions__cleanup() from public,anon,authenticated,service_role;
+
+revoke all on function private.sync_replaced_versions__cleanup ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;

@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-/** Packages the generic invoker SQL and metadata declarations for installation. */
+/**
+ * Packages the generic invoker SQL and metadata declarations for installation.
+ */
 export function assembleKit(root) {
-  const contract = JSON.parse(readFileSync(new URL("./contract.json", import.meta.url), "utf8"));
+  const contract = JSON.parse(
+    readFileSync(new URL("./contract.json", import.meta.url), "utf8"),
+  );
   if (contract.receiptCaller !== "public.sync_apply(jsonb)") {
     throw new Error("The receipt caller must match the declared RPC schema");
   }

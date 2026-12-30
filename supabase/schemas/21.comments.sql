@@ -85,7 +85,9 @@ select
     public.comments.workspace_id = any (
       array(
         select
-          unnest(public.util__get_auth_user_workspaces ())
+          unnest(
+            public.util__get_auth_user_workspaces ()
+          )
       )
     )
   );
@@ -100,7 +102,9 @@ with
     public.comments.workspace_id = any (
       array(
         select
-          unnest(public.util__get_auth_user_workspaces ())
+          unnest(
+            public.util__get_auth_user_workspaces ()
+          )
       )
     )
   );
@@ -116,7 +120,9 @@ for update
     public.comments.workspace_id = any (
       array(
         select
-          unnest(public.util__get_auth_user_workspaces ())
+          unnest(
+            public.util__get_auth_user_workspaces ()
+          )
       )
     )
   )
@@ -129,7 +135,9 @@ with
     public.comments.workspace_id = any (
       array(
         select
-          unnest(public.util__get_auth_user_workspaces ())
+          unnest(
+            public.util__get_auth_user_workspaces ()
+          )
       )
     )
   );

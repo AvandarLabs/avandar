@@ -9,10 +9,11 @@
  * Clients stage changes until complete. After three busy rounds they list
  * all keys without digests to compare the entire table in one request.
  */
-create or replace function public.sync_pull (p_request jsonb) returns jsonb
-language plpgsql stable security invoker
-set search_path = ''
-set timezone = 'UTC' as $$
+create or replace function public.sync_pull (p_request jsonb) returns jsonb language plpgsql stable security invoker
+set
+  search_path = ''
+set
+  timezone = 'UTC' as $$
 declare
   v_limit constant integer := 4194304;
   v_server uuid;
@@ -346,5 +347,12 @@ begin
 end;
 $$;
 
-revoke all on function public.sync_pull (jsonb) from public, anon, authenticated, service_role;
-grant execute on function public.sync_pull (jsonb) to authenticated;
+revoke all on function public.sync_pull (jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function public.sync_pull (jsonb) to authenticated;

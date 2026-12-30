@@ -304,7 +304,14 @@ end;
 $$;
 
 revoke
-execute on function private.sync_access__allows (uuid, text, uuid, uuid, boolean, boolean)
+execute on function private.sync_access__allows (
+  uuid,
+  text,
+  uuid,
+  uuid,
+  boolean,
+  boolean
+)
 from
   public,
   anon,

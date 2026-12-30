@@ -13,9 +13,13 @@
  * @param p_request Contract, operationId, workspaceId, changes and requires.
  * @returns Status, operationId, a safe refusal reason or current readable rows.
  */
-create or replace function public.sync_apply(p_request jsonb) returns jsonb
-language plpgsql security invoker set search_path = '' set timezone = 'UTC'
-set default_transaction_isolation = 'repeatable read' as $$
+create or replace function public.sync_apply (p_request jsonb) returns jsonb language plpgsql security invoker
+set
+  search_path = ''
+set
+  timezone = 'UTC'
+set
+  default_transaction_isolation = 'repeatable read' as $$
 declare
   v_uuid constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
   v_operation uuid;
@@ -452,5 +456,13 @@ begin
   return jsonb_build_object('operationId',v_operation,'status','accepted','rows',v_rows);
 end;
 $$;
-revoke all on function public.sync_apply(jsonb) from public,anon,authenticated,service_role;
-grant execute on function public.sync_apply(jsonb) to authenticated;
+
+revoke all on function public.sync_apply (jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function public.sync_apply (jsonb) to authenticated;

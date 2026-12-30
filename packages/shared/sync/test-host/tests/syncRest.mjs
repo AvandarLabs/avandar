@@ -39,7 +39,10 @@ const tokens = {};
 const ids = new Map();
 const scopes = new Map();
 const decimalFields = new Map();
-const fixture = readFileSync("supabase/tests/database/sync/pull.test.sql", "utf8");
+const fixture = readFileSync(
+  "supabase/tests/database/sync/pull.test.sql",
+  "utf8",
+);
 const { examples } = JSON.parse(
   readFileSync(new URL("../../fixtures/wire.json", import.meta.url), "utf8"),
 );
@@ -79,7 +82,11 @@ async function _request(path, body, token) {
     redirect: "error",
   });
   const raw = await result.text();
-  return { status: result.status, body: JSON.parse(raw), bytes: Buffer.byteLength(raw) };
+  return {
+    status: result.status,
+    body: JSON.parse(raw),
+    bytes: Buffer.byteLength(raw),
+  };
 }
 
 function _envelope(table, keys = {}, extra = {}) {
@@ -95,7 +102,11 @@ function _envelope(table, keys = {}, extra = {}) {
 }
 
 async function _pull(role, request, metrics) {
-  const reply = await _request("/rest/v1/rpc/sync_pull", { p_request: request }, tokens[role]);
+  const reply = await _request(
+    "/rest/v1/rpc/sync_pull",
+    { p_request: request },
+    tokens[role],
+  );
   assert.equal(reply.status, 200, "signed-in pull succeeds");
   if (metrics) {
     metrics.peakBytes = Math.max(metrics.peakBytes, reply.bytes);
@@ -157,11 +168,17 @@ before(async () => {
     await sql`drop table pull_inventory`;
   });
   for (const role of Object.keys(roles)) {
-    const session = await _request("/auth/v1/token?grant_type=password", passwords[role]);
+    const session = await _request(
+      "/auth/v1/token?grant_type=password",
+      passwords[role],
+    );
     assert.equal(session.status, 200, "local password sign-in");
     tokens[role] = session.body.access_token;
   }
-  const hello = await _pull("owner", _envelope("comments", {}, { serverId: null }));
+  const hello = await _pull(
+    "owner",
+    _envelope("comments", {}, { serverId: null }),
+  );
   serverId = hello.serverId;
   assert.match(serverId, /^[0-9a-f-]{36}$/);
   assert.deepEqual(hello, { ...examples.pullIdentityResponse, serverId });
@@ -183,7 +200,9 @@ function _wireRows(table, rows) {
     Object.fromEntries(
       Object.entries(row).map(([name, value]) => [
         name,
-        value !== null && decimalFields.get(table).includes(name) ? String(value) : value,
+        value !== null && decimalFields.get(table).includes(name)
+          ? String(value)
+          : value,
       ]),
     ),
   );
@@ -191,7 +210,9 @@ function _wireRows(table, rows) {
 
 function _sorted(rows) {
   return rows.toSorted((a, b) =>
-    JSON.stringify(a, Object.keys(a).sort()).localeCompare(JSON.stringify(b, Object.keys(b).sort())),
+    JSON.stringify(a, Object.keys(a).sort()).localeCompare(
+      JSON.stringify(b, Object.keys(b).sort()),
+    ),
   );
 }
 
@@ -213,17 +234,27 @@ for (const role of Object.keys(roles)) {
         );
         assert.equal(parents.status, 200);
         const keys = parents.body.map(({ id }) => id);
-        query.set(scope.through[0], keys.length ? `in.(${keys.join(",")})` : "is.null");
+        query.set(
+          scope.through[0],
+          keys.length ? `in.(${keys.join(",")})` : "is.null",
+        );
       } else if (scope.column) {
         query.set(scope.column, `eq.${workspaceId}`);
       }
-      const normal = await _request(`/rest/v1/${table}?${query}`, undefined, tokens[role]);
+      const normal = await _request(
+        `/rest/v1/${table}?${query}`,
+        undefined,
+        tokens[role],
+      );
       assert.equal(normal.status, 200, `ordinary ${table} read`);
       const reply = await _pull(role, _envelope(table));
       assert.equal(reply.complete, true, `complete ${table} comparison`);
       const rows = reply.changes[table].map((entry) => entry.row);
       assert.ok(
-        isDeepStrictEqual(_sorted(rows), _sorted(_wireRows(table, normal.body))),
+        isDeepStrictEqual(
+          _sorted(rows),
+          _sorted(_wireRows(table, normal.body)),
+        ),
         `${table} matches ordinary SELECT`,
       );
       if (table === "crosswalks__mappings") {
@@ -235,14 +266,26 @@ for (const role of Object.keys(roles)) {
         assert.equal(rpc.status, 200);
         const mappings = rows.filter((row) => row.crosswalk_id === crosswalkId);
         assert.ok(
-          isDeepStrictEqual(_sorted(mappings), _sorted(_wireRows(table, rpc.body))),
+          isDeepStrictEqual(
+            _sorted(mappings),
+            _sorted(_wireRows(table, rpc.body)),
+          ),
           "complete mappings RPC matches pull for empty, mixed and hidden layouts",
         );
         if (role === "viewer") {
           const layoutIds = new Set(mappings.map((row) => row.layout_id));
-          assert.ok(layoutIds.has(_fixtureId("c2710004-0000-4000-8000-000000000004")), "empty");
-          assert.ok(layoutIds.has(_fixtureId("c2710002-0000-4000-8000-000000000002")), "mixed");
-          assert.ok(!layoutIds.has(_fixtureId("c2710003-0000-4000-8000-000000000003")), "hidden");
+          assert.ok(
+            layoutIds.has(_fixtureId("c2710004-0000-4000-8000-000000000004")),
+            "empty",
+          );
+          assert.ok(
+            layoutIds.has(_fixtureId("c2710002-0000-4000-8000-000000000002")),
+            "mixed",
+          );
+          assert.ok(
+            !layoutIds.has(_fixtureId("c2710003-0000-4000-8000-000000000003")),
+            "hidden",
+          );
         }
       }
     }
@@ -250,7 +293,9 @@ for (const role of Object.keys(roles)) {
 }
 
 test("unsigned REST pull is rejected", async () => {
-  const result = await _request("/rest/v1/rpc/sync_pull", { p_request: _envelope("crosswalks") });
+  const result = await _request("/rest/v1/rpc/sync_pull", {
+    p_request: _envelope("crosswalks"),
+  });
   assert.ok([401, 403].includes(result.status));
 });
 
@@ -261,7 +306,11 @@ test("shared pull examples match both signed-in replies for a stale comment", as
     [pullRequest, examples.pullResponse],
     [pullContinuationRequest, examples.pullCompleteResponse],
   ]) {
-    const reply = await _pull("stranger", { ...request, workspaceId, serverId });
+    const reply = await _pull("stranger", {
+      ...request,
+      workspaceId,
+      serverId,
+    });
     assert.deepEqual(reply, { ...expected, serverId });
     assert.equal(request.serverId, examples.pullIdentityResponse.serverId);
     assert.equal(expected.serverId, request.serverId);
@@ -283,32 +332,56 @@ test("shared pull examples match both signed-in replies for a stale comment", as
 
 test("listed keys override digests in the groups of the shared UTF-8 vector", async () => {
   const { entries, digest } = examples.pullDigestVector;
-  assert.deepEqual(entries.map(({ key }) => _group(key)), entries.map(({ group }) => group));
+  assert.deepEqual(
+    entries.map(({ key }) => _group(key)),
+    entries.map(({ group }) => group),
+  );
   assert.equal(_digest(entries.toReversed()), digest);
-  const digests = Object.fromEntries(entries.map(({ group }) => [group, "0".repeat(64)]));
-  const keys = Object.fromEntries(entries.map(({ key, version }) => [key, version]));
+  const digests = Object.fromEntries(
+    entries.map(({ group }) => [group, "0".repeat(64)]),
+  );
+  const keys = Object.fromEntries(
+    entries.map(({ key, version }) => [key, version]),
+  );
   const request = _envelope("comments", keys);
   request.groups.comments = { ...request.groups.comments, digests };
   const reply = await _pull("viewer", request);
   assert.equal(reply.complete, true);
   assert.deepEqual(reply.more, {});
-  assert.deepEqual(reply.gone.comments, entries.toSorted((a, b) => a.group - b.group).map((e) => e.key));
+  assert.deepEqual(
+    reply.gone.comments,
+    entries.toSorted((a, b) => a.group - b.group).map((e) => e.key),
+  );
 });
 
 test("REST continuation returns missing rows and resets after server replacement", async () => {
   const request = _envelope("crosswalks__layouts");
   const spec = request.groups.crosswalks__layouts;
-  request.groups.crosswalks__layouts = { ...spec, digests: { 0: "0".repeat(64) } };
+  request.groups.crosswalks__layouts = {
+    ...spec,
+    digests: { 0: "0".repeat(64) },
+  };
   const first = await _pull("viewer", request);
   assert.equal(first.complete, false);
   assert.deepEqual(first.more.crosswalks__layouts, [0]);
-  const next = await _pull("viewer", _envelope("crosswalks__layouts", { missing: "1" }));
+  const next = await _pull(
+    "viewer",
+    _envelope("crosswalks__layouts", { missing: "1" }),
+  );
   assert.deepEqual(next.gone.crosswalks__layouts, ["missing"]);
   assert.equal(next.complete, true);
-  const keys = Object.fromEntries(next.changes.crosswalks__layouts.map((e) => [e.key, e.version]));
-  const unchanged = await _pull("viewer", _envelope("crosswalks__layouts", keys));
+  const keys = Object.fromEntries(
+    next.changes.crosswalks__layouts.map((e) => [e.key, e.version]),
+  );
+  const unchanged = await _pull(
+    "viewer",
+    _envelope("crosswalks__layouts", keys),
+  );
   assert.deepEqual(unchanged.changes.crosswalks__layouts, []);
-  const restored = await _pull("viewer", _envelope("crosswalks__layouts", keys, { serverId: randomUUID() }));
+  const restored = await _pull(
+    "viewer",
+    _envelope("crosswalks__layouts", keys, { serverId: randomUUID() }),
+  );
   assert.deepEqual(restored, { ...examples.pullIdentityResponse, serverId });
 });
 
@@ -324,9 +397,12 @@ async function _asCaller(role, run, { connection = db, isolation = "" } = {}) {
 }
 
 async function _ordinarySnapshot(role) {
-  const rows = await _asCaller(role, (sql) => sql`
+  const rows = await _asCaller(
+    role,
+    (sql) => sql`
     select id::text as key, xmin::text as version, jsonb_build_object('id',id,'name',name) as row
-    from public.individuals where workspace_id = ${workspaceId}`);
+    from public.individuals where workspace_id = ${workspaceId}`,
+  );
   return new Map(rows.map((entry) => [entry.key, entry]));
 }
 
@@ -345,7 +421,11 @@ function _comparison(staged, more, allKeys) {
   }
   return _envelope("individuals", keys, {
     groups: {
-      individuals: { columns: ["id", "name"], scope: { column: "workspace_id" }, digests },
+      individuals: {
+        columns: ["id", "name"],
+        scope: { column: "workspace_id" },
+        digests,
+      },
     },
   });
 }
@@ -368,7 +448,10 @@ async function _reconcile(reader) {
       return;
     }
     more = reply.more.individuals;
-    assert.ok(more.length > 0, "an incomplete reply specifies unfinished groups");
+    assert.ok(
+      more.length > 0,
+      "an incomplete reply specifies unfinished groups",
+    );
   }
   assert.fail("one comparison took more than ten requests");
 }
@@ -402,7 +485,10 @@ test("three REST readers converge within ten requests during 729 separate commit
   for (const reader of readers) {
     await _reconcile(reader);
     assert.equal(reader.maxRequests, 2, "the cold pull requires continuation");
-    assert.ok(isDeepStrictEqual(reader.rows, initial), "cold rows match the original snapshot");
+    assert.ok(
+      isDeepStrictEqual(reader.rows, initial),
+      "cold rows match the original snapshot",
+    );
   }
 
   // Each write touches the next distinct row. The largest observed number
@@ -412,11 +498,14 @@ test("three REST readers converge within ten requests during 729 separate commit
   const writer = async () => {
     try {
       for (let n = 1; n <= 729; n++) {
-        const [entry] = await _asCaller("owner", (sql) => sql`
+        const [entry] = await _asCaller(
+          "owner",
+          (sql) => sql`
           update public.individuals set name = ${String(n)}
           where concept_id = ${concept} and external_id = ${String(n)}
           returning id::text as key, xmin::text as version,
-            jsonb_build_object('id',id,'name',name) as row`);
+            jsonb_build_object('id',id,'name',name) as row`,
+        );
         assert.ok(entry, "each transaction updates one record");
         writes.push(entry);
       }
@@ -431,29 +520,47 @@ test("three REST readers converge within ten requests during 729 separate commit
     }
   };
   // Settle pending work even on an assertion failure before tearing down.
-  const runs = await Promise.allSettled([writer(), ...readers.map(readWhileBusy)]);
+  const runs = await Promise.allSettled([
+    writer(),
+    ...readers.map(readWhileBusy),
+  ]);
   for (const run of runs) {
     if (run.status === "rejected") {
       throw run.reason;
     }
   }
-  assert.equal(new Set(writes.map(({ version }) => version)).size, 729, "distinct commits");
+  assert.equal(
+    new Set(writes.map(({ version }) => version)).size,
+    729,
+    "distinct commits",
+  );
   for (const reader of readers) {
     let intermediate = 0;
     for (const snapshot of reader.snapshots) {
-      const end = Math.max(...Array.from(snapshot.values(), (entry) => Number(entry.row.name)));
+      const end = Math.max(
+        ...Array.from(snapshot.values(), (entry) => Number(entry.row.name)),
+      );
       if (end > 0 && end < writes.length) {
         intermediate++;
       }
       const expected = new Map(initial);
       writes.slice(0, end).forEach((entry) => expected.set(entry.key, entry));
-      assert.ok(isDeepStrictEqual(snapshot, expected), "every completion equals one committed snapshot");
+      assert.ok(
+        isDeepStrictEqual(snapshot, expected),
+        "every completion equals one committed snapshot",
+      );
     }
     assert.ok(intermediate > 0, "reader completed while commits were arriving");
-    assert.ok(reader.maxRequests >= 4, "a busy comparison reached the all-keys request");
+    assert.ok(
+      reader.maxRequests >= 4,
+      "a busy comparison reached the all-keys request",
+    );
     await _reconcile(reader);
     const quiet = await _ordinarySnapshot(reader.role);
-    assert.ok(isDeepStrictEqual(reader.rows, quiet), "quiet reconciliation matches one ordinary SELECT");
+    assert.ok(
+      isDeepStrictEqual(reader.rows, quiet),
+      "quiet reconciliation matches one ordinary SELECT",
+    );
     t.diagnostic(
       `${reader.role} completed ${intermediate} live comparisons, max ${reader.maxRequests} requests, peak ${reader.peakBytes} reply bytes`,
     );
@@ -461,7 +568,11 @@ test("three REST readers converge within ten requests during 729 separate commit
 });
 
 async function _apply(role, operation) {
-  return _request("/rest/v1/rpc/sync_apply", { p_request: operation }, tokens[role]);
+  return _request(
+    "/rest/v1/rpc/sync_apply",
+    { p_request: operation },
+    tokens[role],
+  );
 }
 
 /** Send the same bytes again only after 40001, five attempts at most. */
@@ -521,30 +632,76 @@ test("apply: five concurrent REST copies commit one comment and one receipt", as
   const record = await _seedApplyCase();
   const key = randomUUID();
   const operation = {
-    contract: 1, workspaceId, operationId: randomUUID(),
-    changes: [{ table: "comments", key, kind: "insert", data: {
-      individual_id: record.id, body: { type: "doc", content: [{type:"paragraph"}] }, body_text: "once",
-    } }],
+    contract: 1,
+    workspaceId,
+    operationId: randomUUID(),
+    changes: [
+      {
+        table: "comments",
+        key,
+        kind: "insert",
+        data: {
+          individual_id: record.id,
+          body: { type: "doc", content: [{ type: "paragraph" }] },
+          body_text: "once",
+        },
+      },
+    ],
   };
-  const copies = await Promise.all(Array.from({length:5}, () => _applyUntilSettled("owner", operation)));
+  const copies = await Promise.all(
+    Array.from({ length: 5 }, () => _applyUntilSettled("owner", operation)),
+  );
   assert.equal(copies[0].body.status, "accepted");
   assert.equal(copies[0].body.rows.comments.length, 1);
-  copies.forEach(({ body }) => assert.deepEqual(body, copies[0].body, "every copy gets the same answer"));
+  copies.forEach(({ body }) =>
+    assert.deepEqual(body, copies[0].body, "every copy gets the same answer"),
+  );
   t.diagnostic(`attempts per copy: ${copies.map(({ attempts }) => attempts)}`);
   const [counts] = await db`select
     (select count(*)::int from public.comments where id=${key}) as comments,
     (select count(*)::int from public.activity_events where comment_id=${key} and kind='comment_created') as events,
     (select count(*)::int from private.sync_receipts where operation_id=${operation.operationId}) as receipts`;
-  assert.deepEqual(counts, { comments:1, events:1, receipts:1 });
-  const reused = await _apply("owner", {...operation, changes:[{...operation.changes[0],data:{...operation.changes[0].data,body_text:"different"}}]});
+  assert.deepEqual(counts, { comments: 1, events: 1, receipts: 1 });
+  const reused = await _apply("owner", {
+    ...operation,
+    changes: [
+      {
+        ...operation.changes[0],
+        data: { ...operation.changes[0].data, body_text: "different" },
+      },
+    ],
+  });
   assert.equal(reused.body.reason, "id_reused");
-  const observedEdit = { ...examples.publicApplyUpdateRequest, workspaceId, operationId:randomUUID(),
-    changes: examples.publicApplyUpdateRequest.changes.map((change) => ({...change,key})) };
-  assert.equal((await _apply("owner",observedEdit)).body.status,"accepted","shared from fixture applies through public REST");
-  await _asCaller("owner", (sql) => sql`update public.comments set body_text='current' where id=${key}`);
+  const observedEdit = {
+    ...examples.publicApplyUpdateRequest,
+    workspaceId,
+    operationId: randomUUID(),
+    changes: examples.publicApplyUpdateRequest.changes.map((change) => ({
+      ...change,
+      key,
+    })),
+  };
+  assert.equal(
+    (await _apply("owner", observedEdit)).body.status,
+    "accepted",
+    "shared from fixture applies through public REST",
+  );
+  await _asCaller(
+    "owner",
+    (sql) =>
+      sql`update public.comments set body_text='current' where id=${key}`,
+  );
   const replay = await _apply("owner", operation);
-  assert.equal(replay.body.rows.comments[0].body_text, "current", "lost reply replays current permitted rows");
-  assert.equal((await _request("/rest/v1/rpc/sync_apply", {p_request:operation})).status,401);
+  assert.equal(
+    replay.body.rows.comments[0].body_text,
+    "current",
+    "lost reply replays current permitted rows",
+  );
+  assert.equal(
+    (await _request("/rest/v1/rpc/sync_apply", { p_request: operation }))
+      .status,
+    401,
+  );
 });
 
 test("apply: writes match ordinary caller outcomes for every role", async () => {
@@ -552,62 +709,176 @@ test("apply: writes match ordinary caller outcomes for every role", async () => 
     const record = await _seedApplyCase();
     let direct;
     try {
-      direct = await _asCaller(role, (sql) => sql`update public.individuals set name='role edit' where id=${record.id} returning id`);
+      direct = await _asCaller(
+        role,
+        (sql) =>
+          sql`update public.individuals set name='role edit' where id=${record.id} returning id`,
+      );
     } catch (error) {
       assert.equal(error.code, "42501");
       direct = [];
     }
-    const response = await _apply(role, {contract:1,workspaceId,operationId:randomUUID(),
-      changes:[{table:"individuals",key:record.id,kind:"update",from:{name:"Apply record"},data:{name:"role edit"}}]});
-    assert.equal(response.status,200);
-    assert.equal(response.body.status,direct.length ? "accepted" : "refused",`${role} update parity`);
+    const response = await _apply(role, {
+      contract: 1,
+      workspaceId,
+      operationId: randomUUID(),
+      changes: [
+        {
+          table: "individuals",
+          key: record.id,
+          kind: "update",
+          from: { name: "Apply record" },
+          data: { name: "role edit" },
+        },
+      ],
+    });
+    assert.equal(response.status, 200);
+    assert.equal(
+      response.body.status,
+      direct.length ? "accepted" : "refused",
+      `${role} update parity`,
+    );
     const key = randomUUID();
-    const data = { id:key,workspace_id:workspaceId,individual_id:record.id,body:{type:"doc"},body_text:"role insert" };
+    const data = {
+      id: key,
+      workspace_id: workspaceId,
+      individual_id: record.id,
+      body: { type: "doc" },
+      body_text: "role insert",
+    };
     let inserted = false;
     try {
-      await _asCaller(role, (sql) => sql`insert into public.comments ${sql(data)}`);
+      await _asCaller(
+        role,
+        (sql) => sql`insert into public.comments ${sql(data)}`,
+      );
       inserted = true;
     } catch (error) {
-      assert.ok(["42501","23514"].includes(error.code));
+      assert.ok(["42501", "23514"].includes(error.code));
     }
-    const insert = await _apply(role, {contract:1,workspaceId,operationId:randomUUID(),
-      changes:[{table:"comments",key:randomUUID(),kind:"insert",data:{...data,id:undefined}}]});
-    assert.equal(insert.body.status,inserted ? "accepted" : "refused",`${role} insert parity`);
-    const upsertData = {id:record.id,workspace_id:workspaceId,concept_id:record.concept,status_id:record.status,name:"role upsert",external_id:record.id};
+    const insert = await _apply(role, {
+      contract: 1,
+      workspaceId,
+      operationId: randomUUID(),
+      changes: [
+        {
+          table: "comments",
+          key: randomUUID(),
+          kind: "insert",
+          data: { ...data, id: undefined },
+        },
+      ],
+    });
+    assert.equal(
+      insert.body.status,
+      inserted ? "accepted" : "refused",
+      `${role} insert parity`,
+    );
+    const upsertData = {
+      id: record.id,
+      workspace_id: workspaceId,
+      concept_id: record.concept,
+      status_id: record.status,
+      name: "role upsert",
+      external_id: record.id,
+    };
     let upserted = false;
     try {
-      await _asCaller(role,(sql) => sql`insert into public.individuals ${sql(upsertData)} on conflict(id) do update set name=excluded.name`);
+      await _asCaller(
+        role,
+        (sql) =>
+          sql`insert into public.individuals ${sql(upsertData)} on conflict(id) do update set name=excluded.name`,
+      );
       upserted = true;
-    } catch (error) { assert.equal(error.code,"42501"); }
-    const upsert = await _apply(role,{contract:1,workspaceId,operationId:randomUUID(),
-      changes:[{table:"individuals",key:record.id,kind:"upsert",data:upsertData}]});
-    assert.equal(upsert.body.status,upserted ? "accepted" : "refused",`${role} upsert parity`);
+    } catch (error) {
+      assert.equal(error.code, "42501");
+    }
+    const upsert = await _apply(role, {
+      contract: 1,
+      workspaceId,
+      operationId: randomUUID(),
+      changes: [
+        {
+          table: "individuals",
+          key: record.id,
+          kind: "upsert",
+          data: upsertData,
+        },
+      ],
+    });
+    assert.equal(
+      upsert.body.status,
+      upserted ? "accepted" : "refused",
+      `${role} upsert parity`,
+    );
     const deletion = await _seedApplyCase();
-    const removed = await _asCaller(role,(sql) => sql`delete from public.individuals where id=${record.id} returning id`);
-    const remove = await _apply(role,{contract:1,workspaceId,operationId:randomUUID(),
-      changes:[{table:"individuals",key:deletion.id,kind:"delete",from:{name:"Apply record"}}]});
-    assert.equal(remove.body.status,removed.length ? "accepted" : "refused",`${role} delete parity`);
+    const removed = await _asCaller(
+      role,
+      (sql) =>
+        sql`delete from public.individuals where id=${record.id} returning id`,
+    );
+    const remove = await _apply(role, {
+      contract: 1,
+      workspaceId,
+      operationId: randomUUID(),
+      changes: [
+        {
+          table: "individuals",
+          key: deletion.id,
+          kind: "delete",
+          from: { name: "Apply record" },
+        },
+      ],
+    });
+    assert.equal(
+      remove.body.status,
+      removed.length ? "accepted" : "refused",
+      `${role} delete parity`,
+    );
   }
 });
 
 test("apply: a real row lock timeout leaves no receipt or partial update", async () => {
   const record = await _seedApplyCase();
-  const operation = {contract:1,workspaceId,operationId:randomUUID(),changes:[
-    {table:"individuals",key:record.id,kind:"update",from:{name:"Apply record"},data:{name:"locked"}},
-  ]};
-  const blocker = postgres(settings.DB_URL, {max:1});
+  const operation = {
+    contract: 1,
+    workspaceId,
+    operationId: randomUUID(),
+    changes: [
+      {
+        table: "individuals",
+        key: record.id,
+        kind: "update",
+        from: { name: "Apply record" },
+        data: { name: "locked" },
+      },
+    ],
+  };
+  const blocker = postgres(settings.DB_URL, { max: 1 });
   try {
     await blocker.begin(async (locked) => {
       await locked`select id from public.individuals where id=${record.id} for update`;
-      await assert.rejects(_asCaller("owner", async (sql) => {
-        await sql`set local lock_timeout='50ms'`;
-        await sql`select public.sync_apply(${sql.json(operation)})`;
-      }, { isolation: REPEATABLE_READ }), (error) => error.code === "55P03");
+      await assert.rejects(
+        _asCaller(
+          "owner",
+          async (sql) => {
+            await sql`set local lock_timeout='50ms'`;
+            await sql`select public.sync_apply(${sql.json(operation)})`;
+          },
+          { isolation: REPEATABLE_READ },
+        ),
+        (error) => error.code === "55P03",
+      );
     });
-    const [count] = await db`select count(*)::int as receipts from private.sync_receipts where operation_id=${operation.operationId}`;
-    assert.equal(count.receipts,0);
-    const reply = await _apply("owner",operation);
-    assert.equal(reply.body.status,"accepted","unchanged retry succeeds after the lock releases");
+    const [count] =
+      await db`select count(*)::int as receipts from private.sync_receipts where operation_id=${operation.operationId}`;
+    assert.equal(count.receipts, 0);
+    const reply = await _apply("owner", operation);
+    assert.equal(
+      reply.body.status,
+      "accepted",
+      "unchanged retry succeeds after the lock releases",
+    );
   } finally {
     await blocker.end();
   }
@@ -616,42 +887,65 @@ test("apply: a real row lock timeout leaves no receipt or partial update", async
 test("apply: a real deadlock rolls back the victim receipt and every write", async () => {
   const first = await _seedApplyCase();
   const second = await _seedApplyCase();
-  const [a,b] = [first.id,second.id].sort();
-  const operation = {contract:1,workspaceId,operationId:randomUUID(),changes:[a,b].map((key) =>
-    ({table:"individuals",key,kind:"update",from:{name:"Apply record"},data:{name:"deadlock edit"}}))};
+  const [a, b] = [first.id, second.id].sort();
+  const operation = {
+    contract: 1,
+    workspaceId,
+    operationId: randomUUID(),
+    changes: [a, b].map((key) => ({
+      table: "individuals",
+      key,
+      kind: "update",
+      from: { name: "Apply record" },
+      data: { name: "deadlock edit" },
+    })),
+  };
   const name = `sync-apply-deadlock-${randomUUID()}`;
-  const victim = postgres(settings.DB_URL,{max:1});
-  const blocker = postgres(settings.DB_URL,{max:1});
-  const observer = postgres(settings.DB_URL,{max:1});
+  const victim = postgres(settings.DB_URL, { max: 1 });
+  const blocker = postgres(settings.DB_URL, { max: 1 });
+  const observer = postgres(settings.DB_URL, { max: 1 });
   try {
     await blocker.begin(async (locked) => {
       await locked`select id from public.individuals where id=${b} for update`;
-      const pending = victim.begin(REPEATABLE_READ, async (sql) => {
-        await sql`set local statement_timeout='5s'`;
-        await sql`select set_config('application_name',${name},true)`;
-        await sql`set local role authenticated`;
-        await sql`select set_config('request.jwt.claims',${JSON.stringify({sub:ids.get(_userId(roles.owner)),role:"authenticated"})},true)`;
-        await sql`select public.sync_apply(${sql.json(operation)})`;
-      }).then(() => ({code:"accepted"}), (error) => ({code:error.code}));
+      const pending = victim
+        .begin(REPEATABLE_READ, async (sql) => {
+          await sql`set local statement_timeout='5s'`;
+          await sql`select set_config('application_name',${name},true)`;
+          await sql`set local role authenticated`;
+          await sql`select set_config('request.jwt.claims',${JSON.stringify({ sub: ids.get(_userId(roles.owner)), role: "authenticated" })},true)`;
+          await sql`select public.sync_apply(${sql.json(operation)})`;
+        })
+        .then(
+          () => ({ code: "accepted" }),
+          (error) => ({ code: error.code }),
+        );
       let waiting = false;
-      for (let attempt=0;attempt<100;attempt++) {
-        const [state] = await observer`select exists(select 1 from pg_stat_activity where application_name=${name} and wait_event_type='Lock') as waiting`;
-        if (state.waiting) { waiting=true; break; }
-        await new Promise((resolve) => setTimeout(resolve,10));
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const [state] =
+          await observer`select exists(select 1 from pg_stat_activity where application_name=${name} and wait_event_type='Lock') as waiting`;
+        if (state.waiting) {
+          waiting = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
       }
       if (!waiting) {
-        assert.fail(`apply did not reach the row lock: ${(await pending).code}`);
+        assert.fail(
+          `apply did not reach the row lock: ${(await pending).code}`,
+        );
       }
       await locked`select id from public.individuals where id=${a} for update`;
-      assert.deepEqual(await pending,{code:"40P01"});
+      assert.deepEqual(await pending, { code: "40P01" });
     });
     const [result] = await db`select
       (select count(*)::int from private.sync_receipts where operation_id=${operation.operationId}) as receipts,
       (select count(*)::int from public.individuals where id in (${a},${b}) and name='deadlock edit') as edits`;
-    assert.deepEqual(result,{receipts:0,edits:0});
-    assert.equal((await _apply("owner",operation)).body.status,"accepted");
+    assert.deepEqual(result, { receipts: 0, edits: 0 });
+    assert.equal((await _apply("owner", operation)).body.status, "accepted");
   } finally {
-    await victim.end(); await blocker.end(); await observer.end();
+    await victim.end();
+    await blocker.end();
+    await observer.end();
   }
 });
 
@@ -684,9 +978,13 @@ async function _writeFixtures(sql) {
       'https://catalog.invalid',${listing},'r1','CSV',now())`;
   const owned = { owner_id: owner, owner_profile_id: profile };
   const attribute = {
-    concept_id: key("concepts"), mapping_type: "dataset_column",
-    is_label: false, is_identifier: false, is_array: false,
-    allow_manual_edit: false, data_type: "varchar",
+    concept_id: key("concepts"),
+    mapping_type: "dataset_column",
+    is_label: false,
+    is_identifier: false,
+    is_array: false,
+    allow_manual_edit: false,
+    data_type: "varchar",
   };
   const fixtures = new Map();
   function add(table, data, edit) {
@@ -696,45 +994,122 @@ async function _writeFixtures(sql) {
     }
     fixtures.set(table, { row, edit });
   }
-  add("workspaces", { owner_id: owner, name: "Example", slug: `sync-${randomUUID()}` }, { name: "Changed" });
+  add(
+    "workspaces",
+    { owner_id: owner, name: "Example", slug: `sync-${randomUUID()}` },
+    { name: "Changed" },
+  );
   add("role_groups", { name: "Extra" }, { name: "Custom" });
-  add("role_group_app_roles", {
-    role_group_id: key("role_groups"), app: "case_types", role: "viewer",
-  }, { role: "editor" });
+  add(
+    "role_group_app_roles",
+    {
+      role_group_id: key("role_groups"),
+      app: "case_types",
+      role: "viewer",
+    },
+    { role: "editor" },
+  );
   add("user_groups", { name: "Extra", color: "red" }, { color: "green" });
-  add("user_group_memberships", { user_group_id: key("user_groups"), user_id: owner });
-  add("workspace_memberships", { user_id: member }, { role_group_id: key("role_groups") });
-  add("user_profiles", {
-    membership_id: key("workspace_memberships"), user_id: member, full_name: "New", display_name: "New",
-  }, { display_name: "Changed" });
-  add("workspace_invites", {
-    invited_by: ids.get(_userId(roles.admin)), email: "invited@test.dev", role: "member", invite_status: "pending",
-  }, { role: "admin" });
-  add("user_nux_progress", { user_id: owner, tutorial_key: "sample" }, { status: "in_progress" });
-  add("resource_shares", {
-    resource_type: "dataset", resource_id: dataset, principal_type: "user",
-    principal_id: ids.get(_userId(roles.viewer)), role: "viewer",
-  }, { role: "editor" });
+  add("user_group_memberships", {
+    user_group_id: key("user_groups"),
+    user_id: owner,
+  });
+  add(
+    "workspace_memberships",
+    { user_id: member },
+    { role_group_id: key("role_groups") },
+  );
+  add(
+    "user_profiles",
+    {
+      membership_id: key("workspace_memberships"),
+      user_id: member,
+      full_name: "New",
+      display_name: "New",
+    },
+    { display_name: "Changed" },
+  );
+  add(
+    "workspace_invites",
+    {
+      invited_by: ids.get(_userId(roles.admin)),
+      email: "invited@test.dev",
+      role: "member",
+      invite_status: "pending",
+    },
+    { role: "admin" },
+  );
+  add(
+    "user_nux_progress",
+    { user_id: owner, tutorial_key: "sample" },
+    { status: "in_progress" },
+  );
+  add(
+    "resource_shares",
+    {
+      resource_type: "dataset",
+      resource_id: dataset,
+      principal_type: "user",
+      principal_id: ids.get(_userId(roles.viewer)),
+      role: "viewer",
+    },
+    { role: "editor" },
+  );
   for (const table of ["dashboards", "maps"]) {
-    add(table, { ...owned, name: "Example", slug: randomUUID(), config: {} }, { name: "Edited" });
+    add(
+      table,
+      { ...owned, name: "Example", slug: randomUUID(), config: {} },
+      { name: "Edited" },
+    );
   }
   for (const table of ["data_dictionaries", "crosswalks"]) {
     add(table, { ...owned, name: "Example" }, { name: "Edited" });
   }
-  add("datasets", { ...owned, name: "Example", source_type: "csv_file" }, { name: "Edited" });
-  add("dataset_columns", {
-    dataset_id: dataset, name: "Code", original_name: "Code", column_idx: 0,
-    original_data_type: "text", data_type: "varchar", detected_data_type: "VARCHAR",
-  }, { description: "Edited" });
+  add(
+    "datasets",
+    { ...owned, name: "Example", source_type: "csv_file" },
+    { name: "Edited" },
+  );
+  add(
+    "dataset_columns",
+    {
+      dataset_id: dataset,
+      name: "Code",
+      original_name: "Code",
+      column_idx: 0,
+      original_data_type: "text",
+      data_type: "varchar",
+      detected_data_type: "VARCHAR",
+    },
+    { description: "Edited" },
+  );
   for (const [type, data, edit] of [
     ["csv_file", { size_in_bytes: "42", delimiter: "," }, { delimiter: "|" }],
     ["xlsx_file", { size_in_bytes: "42" }, { sheet_name: "Edited" }],
-    ["pdf_file", { size_in_bytes: "42", regions: [], fingerprint: {} }, { has_original_file: true }],
-    ["google_sheets", { google_account_id: account, google_document_id: "doc" }, { rows_to_skip: 1 }],
-    ["open_data", { catalog_listing_id: listing }, { catalog_listing_id: listing }],
-    ["postgres_table", {
-      connection_id: connection, schema_name: "public", table_name: "example", relation_kind: "table",
-    }],
+    [
+      "pdf_file",
+      { size_in_bytes: "42", regions: [], fingerprint: {} },
+      { has_original_file: true },
+    ],
+    [
+      "google_sheets",
+      { google_account_id: account, google_document_id: "doc" },
+      { rows_to_skip: 1 },
+    ],
+    [
+      "open_data",
+      { catalog_listing_id: listing },
+      { catalog_listing_id: listing },
+    ],
+    [
+      "postgres_table",
+      {
+        connection_id: connection,
+        schema_name: "public",
+        table_name: "example",
+        relation_kind: "table",
+      },
+    ],
     ["virtual", { raw_sql: "select 1" }, { raw_sql: "select 2" }],
   ]) {
     const datasetId = randomUUID();
@@ -742,56 +1117,137 @@ async function _writeFixtures(sql) {
       values (${datasetId},${workspaceId},${owner},${profile},${type},${type})`;
     add(`datasets__${type}`, { dataset_id: datasetId, ...data }, edit);
   }
-  add("concepts", {
-    owner_id: owner, name: "Example", default_status_id: key("default-status"), allow_manual_creation: true,
-  }, { name: "Edited" });
-  add("concept_statuses", {
-    concept_id: key("concepts"), name: "Next", color: "#ff0000", position: 1,
-  }, { name: "Updated" });
-  add("concept_attributes", { ...attribute, is_label: true, is_identifier: true, name: "Attribute" }, { name: "Edited" });
-  add("attribute_mappings__dataset_column", {
-    concept_attribute_id: key("concept_attributes"), dataset_id: dataset,
-    dataset_column_id: key("dataset_columns"),
-  }, { value_picker_rule_type: "first" });
-  add("attribute_mappings__manual_entry", {
-    concept_attribute_id: key("manual-attribute"),
-  }, { concept_attribute_id: key("second-manual-attribute") });
-  add("individuals", {
-    concept_id: key("concepts"), status_id: key("default-status"), name: "Example", external_id: "test",
-  }, { name: "Edited" });
-  add("comments", {
-    author_user_id: owner, individual_id: key("individuals"), body: { type: "doc" }, body_text: "Example",
-  }, { body_text: "Edited" });
-  add("comment_reactions", {
-    comment_id: key("comments"), user_id: owner, kind: "like",
-  }, { kind: "celebrate" });
-  add("plugin_installations", {
-    plugin_id: "test.example", installed_version: "1.0.0", installed_by: owner,
-  }, { is_enabled: false });
+  add(
+    "concepts",
+    {
+      owner_id: owner,
+      name: "Example",
+      default_status_id: key("default-status"),
+      allow_manual_creation: true,
+    },
+    { name: "Edited" },
+  );
+  add(
+    "concept_statuses",
+    {
+      concept_id: key("concepts"),
+      name: "Next",
+      color: "#ff0000",
+      position: 1,
+    },
+    { name: "Updated" },
+  );
+  add(
+    "concept_attributes",
+    { ...attribute, is_label: true, is_identifier: true, name: "Attribute" },
+    { name: "Edited" },
+  );
+  add(
+    "attribute_mappings__dataset_column",
+    {
+      concept_attribute_id: key("concept_attributes"),
+      dataset_id: dataset,
+      dataset_column_id: key("dataset_columns"),
+    },
+    { value_picker_rule_type: "first" },
+  );
+  add(
+    "attribute_mappings__manual_entry",
+    {
+      concept_attribute_id: key("manual-attribute"),
+    },
+    { concept_attribute_id: key("second-manual-attribute") },
+  );
+  add(
+    "individuals",
+    {
+      concept_id: key("concepts"),
+      status_id: key("default-status"),
+      name: "Example",
+      external_id: "test",
+    },
+    { name: "Edited" },
+  );
+  add(
+    "comments",
+    {
+      author_user_id: owner,
+      individual_id: key("individuals"),
+      body: { type: "doc" },
+      body_text: "Example",
+    },
+    { body_text: "Edited" },
+  );
+  add(
+    "comment_reactions",
+    {
+      comment_id: key("comments"),
+      user_id: owner,
+      kind: "like",
+    },
+    { kind: "celebrate" },
+  );
+  add(
+    "plugin_installations",
+    {
+      plugin_id: "test.example",
+      installed_version: "1.0.0",
+      installed_by: owner,
+    },
+    { is_enabled: false },
+  );
   add("plugin_content_imports", {
-    plugin_id: "test.example", content_id: "example", dataset_id: dataset, imported_by: owner,
+    plugin_id: "test.example",
+    content_id: "example",
+    dataset_id: dataset,
+    imported_by: owner,
   });
-  add("plugin_data_slot_bindings", {
-    installation_id: key("plugin_installations"), slot_id: "example",
-    source_type: "dataset", dataset_id: dataset,
-  }, { attribute_map: { code: "id" } });
-  add("sync_replaced_versions", {
-    table_id: "individuals", row_id: key("individuals"), field_name: "name", value: "Before",
-    replacing_user_id: owner, operation_id: randomUUID(),
-  }, { reviewed_at: "2000-01-01T00:00:00Z" });
+  add(
+    "plugin_data_slot_bindings",
+    {
+      installation_id: key("plugin_installations"),
+      slot_id: "example",
+      source_type: "dataset",
+      dataset_id: dataset,
+    },
+    { attribute_map: { code: "id" } },
+  );
+  add(
+    "sync_replaced_versions",
+    {
+      table_id: "individuals",
+      row_id: key("individuals"),
+      field_name: "name",
+      value: "Before",
+      replacing_user_id: owner,
+      operation_id: randomUUID(),
+    },
+    { reviewed_at: "2000-01-01T00:00:00Z" },
+  );
   // The default status and case type reference each other.
   fixtures.get("concepts").companion = {
-    table: "concept_statuses", key: key("default-status"), kind: "insert",
+    table: "concept_statuses",
+    key: key("default-status"),
+    kind: "insert",
     data: {
-      id: key("default-status"), workspace_id: workspaceId, concept_id: key("concepts"),
-      name: "First", color: "#00ff00", position: 0,
+      id: key("default-status"),
+      workspace_id: workspaceId,
+      concept_id: key("concepts"),
+      name: "First",
+      color: "#00ff00",
+      position: 0,
     },
   };
-  fixtures.get("concept_attributes").extraRows = ["manual-attribute", "second-manual-attribute"].map(
-    (name) => ({
-      ...attribute, id: key(name), name, workspace_id: workspaceId, mapping_type: "manual_entry",
-    }),
-  );
+  fixtures.get("concept_attributes").extraRows = [
+    "manual-attribute",
+    "second-manual-attribute",
+  ].map((name) => ({
+    ...attribute,
+    id: key(name),
+    name,
+    workspace_id: workspaceId,
+    mapping_type: "manual_entry",
+  }));
   return fixtures;
 }
 
@@ -803,17 +1259,28 @@ async function _directChange(sql, { table, kind, data, key }) {
   const fields = Object.keys(data);
   const values = fields.map((field) => {
     const value = data[field];
-    return typeof value === "object" || field === "value" ? sql.json(value) : value;
+    return typeof value === "object" || field === "value"
+      ? sql.json(value)
+      : value;
   });
   const parameters = fields.map((_, i) => `$${i + 1}`);
   const names = fields.map((field) => `"${field}"`);
   if (kind === "update") {
     const sets = names.map((name, i) => `${name}=${parameters[i]}`);
-    return sql.unsafe(`update public."${table}" set ${sets} where id=$${values.length + 1}`, [...values, key]);
+    return sql.unsafe(
+      `update public."${table}" set ${sets} where id=$${values.length + 1}`,
+      [...values, key],
+    );
   }
-  const assignments = fields.filter((name) => name !== "id").map((name) => `"${name}"=excluded."${name}"`);
-  const upsert = kind === "upsert" ? `on conflict(id) do update set ${assignments}` : "";
-  return sql.unsafe(`insert into public."${table}" (${names}) values (${parameters}) ${upsert}`, values);
+  const assignments = fields
+    .filter((name) => name !== "id")
+    .map((name) => `"${name}"=excluded."${name}"`);
+  const upsert =
+    kind === "upsert" ? `on conflict(id) do update set ${assignments}` : "";
+  return sql.unsafe(
+    `insert into public."${table}" (${names}) values (${parameters}) ${upsert}`,
+    values,
+  );
 }
 
 /** Roll both paths back to precisely the same row, roles and trigger state. */
@@ -839,21 +1306,33 @@ async function _compareWrite(transaction, role, changes) {
           await sql`set constraints all immediate`;
         } else {
           const operation = {
-            contract: 1, workspaceId: scopes.get(table).scope === "account" ? null : workspaceId,
-            operationId: randomUUID(), changes,
+            contract: 1,
+            workspaceId:
+              scopes.get(table).scope === "account" ? null : workspaceId,
+            operationId: randomUUID(),
+            changes,
           };
-          const [{ reply }] = await sql`select public.sync_apply(${sql.json(operation)}) as reply`;
+          const [{ reply }] =
+            await sql`select public.sync_apply(${sql.json(operation)}) as reply`;
           assert.ok(["accepted", "refused"].includes(reply.status), context);
           accepted = reply.status === "accepted";
           rows = reply.rows?.[table] ?? [];
         }
-        const read = await sql`select to_jsonb(t) as row from public.${sql(table)} t where id=${key}`;
-        const visible = _wireRows(table, read.map(({ row }) => row));
+        const read =
+          await sql`select to_jsonb(t) as row from public.${sql(table)} t where id=${key}`;
+        const visible = _wireRows(
+          table,
+          read.map(({ row }) => row),
+        );
         if (accepted && !direct) {
-          assert.ok(isDeepStrictEqual(rows, visible), `${context}: reply equals current read`);
+          assert.ok(
+            isDeepStrictEqual(rows, visible),
+            `${context}: reply equals current read`,
+          );
         }
         rows = visible;
-        // Review timestamps come from clock_timestamp() independently on both paths.
+        // Review timestamps come from clock_timestamp() independently
+        // on both paths.
         if (table === "sync_replaced_versions" && rows[0]?.reviewed_at) {
           rows[0].reviewed_at = true;
         }
@@ -864,7 +1343,9 @@ async function _compareWrite(transaction, role, changes) {
         if (direct && ["42501", "23514", "P0001"].includes(error.code)) {
           return { accepted: false, code: error.code };
         }
-        throw new Error(`${context} ${direct ? "direct" : "apply"}: ${error.code ?? "invalid result"} ${error.constraint_name ?? ""}`);
+        throw new Error(
+          `${context} ${direct ? "direct" : "apply"}: ${error.code ?? "invalid result"} ${error.constraint_name ?? ""}`,
+        );
       }
     } finally {
       // Release nested savepoints as well as rolling back each comparison.
@@ -874,19 +1355,28 @@ async function _compareWrite(transaction, role, changes) {
   }
   const ordinary = await run(true);
   const applied = await run(false);
-  assert.equal(applied.accepted, ordinary.accepted, `${context}: decision matches ordinary DML`);
-  const fields = Object.keys(ordinary.rows?.[0] ?? {}).filter(
-    (field) => !isDeepStrictEqual(applied.rows?.[0]?.[field], ordinary.rows[0][field]),
+  assert.equal(
+    applied.accepted,
+    ordinary.accepted,
+    `${context}: decision matches ordinary DML`,
   );
-  assert.ok(isDeepStrictEqual(applied.rows, ordinary.rows), `${context}: current rows differ in ${fields}`);
+  const fields = Object.keys(ordinary.rows?.[0] ?? {}).filter(
+    (field) =>
+      !isDeepStrictEqual(applied.rows?.[0]?.[field], ordinary.rows[0][field]),
+  );
+  assert.ok(
+    isDeepStrictEqual(applied.rows, ordinary.rows),
+    `${context}: current rows differ in ${fields}`,
+  );
   return ordinary;
 }
 
 test("apply inventory matches ordinary writes for every eligible table and role", async (t) => {
   const done = new Error("rollback write inventory");
-  await assert.rejects(db.begin(REPEATABLE_READ, async (sql) => {
-    const fixtures = await _writeFixtures(sql);
-    const inventory = await sql`
+  await assert.rejects(
+    db.begin(REPEATABLE_READ, async (sql) => {
+      const fixtures = await _writeFixtures(sql);
+      const inventory = await sql`
       select relname as relation, has_any_column_privilege('authenticated',oid,'INSERT') as can_insert,
         has_any_column_privilege('authenticated',oid,'UPDATE') as can_update,
         has_table_privilege('authenticated',oid,'DELETE') as can_delete
@@ -894,98 +1384,160 @@ test("apply inventory matches ordinary writes for every eligible table and role"
         and has_any_column_privilege('authenticated',oid,'SELECT')
         and (has_any_column_privilege('authenticated',oid,'INSERT,UPDATE')
           or has_table_privilege('authenticated',oid,'DELETE'))`;
-    // The pull inventory marks browser tracking, provider credentials and
-    // telemetry as excluded from offline copies. None is a sync edit.
-    const excluded = ["dexie_dbs", "tokens__google", "usage_analytics_events"];
-    assert.deepEqual(inventory.map(({ relation }) => relation).sort(), [...fixtures.keys(), ...excluded].sort());
-    let comparisons = 0;
-    let successes = 0;
-    for (const [table, { row, edit, companion, extraRows }] of fixtures) {
-      const grants = inventory.find(({ relation }) => relation === table);
-      const insert = { table, key: row.id, kind: "insert", data: row };
-      const create = companion ? [insert, companion] : [insert];
-      async function compare(changes, refusal) {
-        let accepted = 0;
-        const denials = new Set();
-        for (const role of Object.keys(roles)) {
-          const result = await _compareWrite(sql, role, changes);
-          if (result.accepted) accepted++;
-          else denials.add(result.code ?? "no rows");
-          comparisons++;
+      // The pull inventory marks browser tracking, provider credentials and
+      // telemetry as excluded from offline copies. None is a sync edit.
+      const excluded = [
+        "dexie_dbs",
+        "tokens__google",
+        "usage_analytics_events",
+      ];
+      assert.deepEqual(
+        inventory.map(({ relation }) => relation).sort(),
+        [...fixtures.keys(), ...excluded].sort(),
+      );
+      let comparisons = 0;
+      let successes = 0;
+      for (const [table, { row, edit, companion, extraRows }] of fixtures) {
+        const grants = inventory.find(({ relation }) => relation === table);
+        const insert = { table, key: row.id, kind: "insert", data: row };
+        const create = companion ? [insert, companion] : [insert];
+        async function compare(changes, refusal) {
+          let accepted = 0;
+          const denials = new Set();
+          for (const role of Object.keys(roles)) {
+            const result = await _compareWrite(sql, role, changes);
+            if (result.accepted) accepted++;
+            else denials.add(result.code ?? "no rows");
+            comparisons++;
+          }
+          successes += accepted;
+          const context = `${table} ${changes[0].kind}`;
+          if (refusal) {
+            assert.equal(accepted, 0, context);
+            assert.ok(denials.has(refusal), `${context} reaches ${refusal}`);
+          } else {
+            assert.ok(
+              accepted > 0,
+              `${context} needs an allowed example (${[...denials]})`,
+            );
+          }
         }
-        successes += accepted;
-        const context = `${table} ${changes[0].kind}`;
-        if (refusal) {
-          assert.equal(accepted, 0, context);
-          assert.ok(denials.has(refusal), `${context} reaches ${refusal}`);
-        } else {
-          assert.ok(accepted > 0, `${context} needs an allowed example (${[...denials]})`);
+        if (grants.can_insert) await compare(create);
+        await sql`set constraints all deferred`;
+        for (const change of create) await _directChange(sql, change);
+        if (table === "workspaces") {
+          await sql`insert into public.workspace_memberships (workspace_id,user_id) values (${row.id},${row.owner_id})`;
         }
-      }
-      if (grants.can_insert) await compare(create);
-      await sql`set constraints all deferred`;
-      for (const change of create) await _directChange(sql, change);
-      if (table === "workspaces") {
-        await sql`insert into public.workspace_memberships (workspace_id,user_id) values (${row.id},${row.owner_id})`;
-      }
-      for (const data of extraRows ?? []) await _directChange(sql, { ...insert, data });
-      if (grants.can_update) {
-        assert.ok(edit, `${table} needs an update fixture`);
-        const from = Object.fromEntries(Object.keys(edit).map((field) => [field, row[field] ?? null]));
-        await compare([{ table, kind: "update", key: row.id, from, data: edit }]);
-      }
-      if (grants.can_insert && grants.can_update) {
-        // Full-row upserts also update immutable parent columns on these
-        // two tables. Ordinary INSERT and the permitted column UPDATE both
-        // have positive examples above.
-        const restricted = ["comments", "plugin_data_slot_bindings"].includes(table);
-        await compare([{ ...insert, kind: "upsert", from: row, data: { ...row, ...edit } }],
-          restricted ? "42501" : undefined);
-      }
-      if (table === "concept_attributes") {
-        // The ordinary label trigger refuses the last label being unset.
-        await compare([{ table, key: row.id, kind: "update", from: { is_label: true }, data: { is_label: false } }], "P0001");
-      }
-      if (table === "dashboards") {
-        await compare([{ table, key: row.id, kind: "delete", from: row }], "no rows");
-        await sql`update public.dashboards
+        for (const data of extraRows ?? [])
+          await _directChange(sql, { ...insert, data });
+        if (grants.can_update) {
+          assert.ok(edit, `${table} needs an update fixture`);
+          const from = Object.fromEntries(
+            Object.keys(edit).map((field) => [field, row[field] ?? null]),
+          );
+          await compare([
+            { table, kind: "update", key: row.id, from, data: edit },
+          ]);
+        }
+        if (grants.can_insert && grants.can_update) {
+          // Full-row upserts also update immutable parent columns on these
+          // two tables. Ordinary INSERT and the permitted column UPDATE both
+          // have positive examples above.
+          const restricted = ["comments", "plugin_data_slot_bindings"].includes(
+            table,
+          );
+          await compare(
+            [
+              {
+                ...insert,
+                kind: "upsert",
+                from: row,
+                data: { ...row, ...edit },
+              },
+            ],
+            restricted ? "42501" : undefined,
+          );
+        }
+        if (table === "concept_attributes") {
+          // The ordinary label trigger refuses the last label being unset.
+          await compare(
+            [
+              {
+                table,
+                key: row.id,
+                kind: "update",
+                from: { is_label: true },
+                data: { is_label: false },
+              },
+            ],
+            "P0001",
+          );
+        }
+        if (table === "dashboards") {
+          await compare(
+            [{ table, key: row.id, kind: "delete", from: row }],
+            "no rows",
+          );
+          await sql`update public.dashboards
           set snapshot_transition_kind='delete',snapshot_transition_revision=gen_random_uuid(),
             snapshot_transition_prior_revision=snapshot_revision,snapshot_transition_prior_visibility=visibility
           where id=${row.id}`;
+        }
+        if (grants.can_delete) {
+          // Ordinary DELETE reaches no workspace for these identities,
+          // including the member who owns the newly created workspace.
+          await compare(
+            [{ table, key: row.id, kind: "delete", from: row }],
+            table === "workspaces" ? "no rows" : undefined,
+          );
+        }
       }
-      if (grants.can_delete) {
-        // Ordinary DELETE reaches no workspace for these identities,
-        // including the member who owns the newly created workspace.
-        await compare([{ table, key: row.id, kind: "delete", from: row }],
-          table === "workspaces" ? "no rows" : undefined);
-      }
-    }
-    // A case type editor can rename a record, but the status trigger
-    // additionally requires the Case Records role.
-    const group = fixtures.get("role_groups").row.id;
-    await sql`update public.role_group_app_roles set role='editor' where role_group_id=${group}`;
-    await sql`update public.workspace_memberships set role_group_id=${group}
+      // A case type editor can rename a record, but the status trigger
+      // additionally requires the Case Records role.
+      const group = fixtures.get("role_groups").row.id;
+      await sql`update public.role_group_app_roles set role='editor' where role_group_id=${group}`;
+      await sql`update public.workspace_memberships set role_group_id=${group}
       where workspace_id=${workspaceId} and user_id=${ids.get(_userId(roles.editor))}`;
-    const individual = fixtures.get("individuals").row;
-    const update = { table: "individuals", key: individual.id, kind: "update" };
-    assert.ok((await _compareWrite(sql, "editor", [{
-      ...update, from: { name: individual.name }, data: { name: "Allowed" },
-    }])).accepted);
-    const statusEdit = await _compareWrite(sql, "editor", [{
-      ...update, from: { status_id: individual.status_id },
-      data: { status_id: fixtures.get("concept_statuses").row.id },
-    }]);
-    assert.deepEqual(statusEdit, { accepted: false, code: "42501" });
-    t.diagnostic(`${fixtures.size} tables × ${Object.keys(roles).length} roles, ${comparisons} writes, ${successes} accepted`);
-    throw done;
-  }), (error) => {
-    if (error !== done) throw error;
-    return true;
-  });
+      const individual = fixtures.get("individuals").row;
+      const update = {
+        table: "individuals",
+        key: individual.id,
+        kind: "update",
+      };
+      assert.ok(
+        (
+          await _compareWrite(sql, "editor", [
+            {
+              ...update,
+              from: { name: individual.name },
+              data: { name: "Allowed" },
+            },
+          ])
+        ).accepted,
+      );
+      const statusEdit = await _compareWrite(sql, "editor", [
+        {
+          ...update,
+          from: { status_id: individual.status_id },
+          data: { status_id: fixtures.get("concept_statuses").row.id },
+        },
+      ]);
+      assert.deepEqual(statusEdit, { accepted: false, code: "42501" });
+      t.diagnostic(
+        `${fixtures.size} tables × ${Object.keys(roles).length} roles, ${comparisons} writes, ${successes} accepted`,
+      );
+      throw done;
+    }),
+    (error) => {
+      if (error !== done) throw error;
+      return true;
+    },
+  );
 });
 
-
-/** A clean local database exposes only the host's Supabase identity contract. */
+/**
+ * A clean local database exposes only the host's Supabase identity contract.
+ */
 test("assembled kit installs without app tables or deletion hooks and replays as caller", async () => {
   const name = `sync_test_${randomUUID().replaceAll("-", "")}`;
   const endpoint = new URL(settings.DB_URL);
@@ -1011,47 +1563,76 @@ test("assembled kit installs without app tables or deletion hooks and replays as
       has_table_privilege('anon','public.sync_replaced_versions','SELECT') as anonymous,
       has_column_privilege('authenticated','public.sync_replaced_versions','value','UPDATE') as rewrite,
       has_column_privilege('authenticated','public.sync_replaced_versions','reviewed_at','UPDATE') as review`;
-    assert.deepEqual(permissions, { anonymous: false, rewrite: false, review: true });
+    assert.deepEqual(permissions, {
+      anonymous: false,
+      rewrite: false,
+      review: true,
+    });
     const caller = randomUUID();
     const key = randomUUID();
     const operationId = randomUUID();
     const operation = {
-      contract: 1, workspaceId: null, operationId,
-      changes: [{ table: "notes", key, kind: "insert", data: { title: "First" } }],
+      contract: 1,
+      workspaceId: null,
+      operationId,
+      changes: [
+        { table: "notes", key, kind: "insert", data: { title: "First" } },
+      ],
     };
     await clean`insert into auth.users values (${caller})`;
     await clean.begin(REPEATABLE_READ, async (sql) => {
       await sql`set local role authenticated`;
       await sql`select set_config('request.jwt.claims',${JSON.stringify({ sub: caller })},true)`;
       const apply = async (body) => {
-        const [result] = await sql`select public.sync_apply(${sql.json(body)}) as reply`;
+        const [result] =
+          await sql`select public.sync_apply(${sql.json(body)}) as reply`;
         return result.reply;
       };
       const first = await apply(operation);
-      assert.deepEqual(first, { status: "accepted", operationId, rows: { notes: [{ id: key, title: "First" }] } });
+      assert.deepEqual(first, {
+        status: "accepted",
+        operationId,
+        rows: { notes: [{ id: key, title: "First" }] },
+      });
       await sql`update public.notes set title='Current' where id=${key}`;
       assert.equal((await apply(operation)).rows.notes[0].title, "Current");
       const [identity] = await sql`select server_id from private.sync_state`;
       const [pull] = await sql`select public.sync_pull(${sql.json({
-        contract: 1, workspaceId: null, serverId: identity.server_id,
-        groups: { notes: { scope: "account", columns: ["id","title"], digests: {} } },
+        contract: 1,
+        workspaceId: null,
+        serverId: identity.server_id,
+        groups: {
+          notes: { scope: "account", columns: ["id", "title"], digests: {} },
+        },
         keys: { notes: {} },
       })}) as reply`;
       assert.equal(pull.reply.changes.notes[0].row.title, "Current");
       const remove = {
-        ...operation, operationId: randomUUID(),
-        changes: [{ table: "notes", kind: "delete", key, from: { title: "Current" } }],
+        ...operation,
+        operationId: randomUUID(),
+        changes: [
+          { table: "notes", kind: "delete", key, from: { title: "Current" } },
+        ],
       };
       assert.equal((await apply(remove)).status, "accepted");
-      assert.equal((await apply({ ...remove, operationId: randomUUID() })).reason, "unavailable");
+      assert.equal(
+        (await apply({ ...remove, operationId: randomUUID() })).reason,
+        "unavailable",
+      );
       for (const invoke of [
-        (tx) => tx`select private.sync_receipts__claim(${operationId},repeat('0',64))`,
-        (tx) => tx`select private.sync_receipts__settle(${operationId},repeat('0',64),'accepted')`,
+        (tx) =>
+          tx`select private.sync_receipts__claim(${operationId},repeat('0',64))`,
+        (tx) =>
+          tx`select private.sync_receipts__settle(${operationId},repeat('0',64),'accepted')`,
       ]) {
-        await assert.rejects(sql.savepoint(invoke), (error) => error.code === "42501");
+        await assert.rejects(
+          sql.savepoint(invoke),
+          (error) => error.code === "42501",
+        );
       }
     });
-    const [receipt] = await clean`select count(*)::int as settled from private.sync_receipts
+    const [receipt] =
+      await clean`select count(*)::int as settled from private.sync_receipts
       where user_id=${caller} and operation_id=${operationId} and status='accepted'`;
     assert.equal(receipt.settled, 1);
   } finally {
@@ -1105,12 +1686,22 @@ async function _applyDuringWrite({
 
 /** The first attempt stores nothing and says nothing about the records. */
 async function _assertStoredNothing({ reply, error }, operation, contents) {
-  assert.equal(reply, undefined, "the attempt that met another save has no answer");
+  assert.equal(
+    reply,
+    undefined,
+    "the attempt that met another save has no answer",
+  );
   assert.equal(error.code, "40001");
   assert.equal(error.detail ?? null, null);
   assert.equal(error.hint ?? null, null);
-  contents.forEach((content) => assert.ok(!error.message.includes(content), "no record values"));
-  assert.deepEqual(await _storedBy(operation), { receipts: 0, writers: 0, replacements: 0 });
+  contents.forEach((content) =>
+    assert.ok(!error.message.includes(content), "no record values"),
+  );
+  assert.deepEqual(await _storedBy(operation), {
+    receipts: 0,
+    writers: 0,
+    replacements: 0,
+  });
 }
 
 async function _meetMembershipEdit(onlyIfUnchanged) {
@@ -1131,13 +1722,26 @@ async function _meetMembershipEdit(onlyIfUnchanged) {
       where workspace_id=${workspace} and name='Global Editor'`;
 
     const read = async () => {
-      const [membership] = await _asCaller("viewer", (sql) => sql`
-        select to_jsonb(m) as row from public.workspace_memberships m where id=${key}`);
+      const [membership] = await _asCaller(
+        "viewer",
+        (sql) => sql`
+        select to_jsonb(m) as row from public.workspace_memberships m where id=${key}`,
+      );
       return membership?.row;
     };
     const remove = (from) => ({
-      contract: 1, workspaceId: workspace, operationId: randomUUID(),
-      changes: [{ table: "workspace_memberships", key, kind: "delete", onlyIfUnchanged, from }],
+      contract: 1,
+      workspaceId: workspace,
+      operationId: randomUUID(),
+      changes: [
+        {
+          table: "workspace_memberships",
+          key,
+          kind: "delete",
+          onlyIfUnchanged,
+          from,
+        },
+      ],
     });
     const original = remove(await read());
     if (!onlyIfUnchanged) {
@@ -1146,39 +1750,76 @@ async function _meetMembershipEdit(onlyIfUnchanged) {
       original.changes[0].from.role_group_id = randomUUID();
     }
     const rollback = new Error("roll back ordinary delete");
-    await assert.rejects(_asCaller("viewer", async (sql) => {
-      const edit = await sql`update public.workspace_memberships
+    await assert.rejects(
+      _asCaller("viewer", async (sql) => {
+        const edit = await sql`update public.workspace_memberships
         set role_group_id=${editorGroup} where id=${key}`;
-      assert.equal(edit.count, 0, "the viewer cannot update their membership");
-      const deleted = await sql`delete from public.workspace_memberships where id=${key}`;
-      assert.equal(deleted.count, 1, "the viewer can delete their own membership");
-      throw rollback;
-    }), (error) => error === rollback);
+        assert.equal(
+          edit.count,
+          0,
+          "the viewer cannot update their membership",
+        );
+        const deleted =
+          await sql`delete from public.workspace_memberships where id=${key}`;
+        assert.equal(
+          deleted.count,
+          1,
+          "the viewer can delete their own membership",
+        );
+        throw rollback;
+      }),
+      (error) => error === rollback,
+    );
 
     const first = await _applyDuringWrite({
       writeAs: "admin",
-      write: (sql) => sql`update public.workspace_memberships set role_group_id=${editorGroup}
+      write: (
+        sql,
+      ) => sql`update public.workspace_memberships set role_group_id=${editorGroup}
         where id=${key} returning pg_backend_pid() as writer`,
       applyAs: "viewer",
       operation: original,
     });
     await _assertStoredNothing(first, original, [editorGroup, key]);
     const current = await read();
-    assert.equal(current?.role_group_id, editorGroup, "the newer membership remains");
+    assert.equal(
+      current?.role_group_id,
+      editorGroup,
+      "the newer membership remains",
+    );
 
     const second = await _applyUntilSettled("viewer", original);
     if (onlyIfUnchanged) {
       assert.deepEqual(second.body, {
-        operationId: original.operationId, status: "refused", reason: "changed",
+        operationId: original.operationId,
+        status: "refused",
+        reason: "changed",
       });
-      assert.deepEqual((await _apply("viewer", original)).body, second.body, "the refusal replays");
+      assert.deepEqual(
+        (await _apply("viewer", original)).body,
+        second.body,
+        "the refusal replays",
+      );
       const fresh = await _applyUntilSettled("viewer", remove(current));
-      assert.equal(fresh.body.status, "accepted", "the viewer can still self-delete");
+      assert.equal(
+        fresh.body.status,
+        "accepted",
+        "the viewer can still self-delete",
+      );
     } else {
-      assert.equal(second.body.status, "accepted", "the viewer can still self-delete");
-      const versions = await db`select value->>'role_group_id' as role from public.sync_replaced_versions
+      assert.equal(
+        second.body.status,
+        "accepted",
+        "the viewer can still self-delete",
+      );
+      const versions =
+        await db`select value->>'role_group_id' as role from public.sync_replaced_versions
         where operation_id=${original.operationId} and field_name='$row'`;
-      assert.deepEqual([...versions], [{ role: editorGroup }], "retry retains the actual deleted version");
+      assert.deepEqual(
+        [...versions],
+        [{ role: editorGroup }],
+        "retry retains the actual deleted version",
+      );
     }
     assert.equal(await read(), undefined);
   } finally {
@@ -1196,78 +1837,159 @@ test("apply: upsert retries after an ordinary same-key insert and keeps the inse
   const record = await _seedApplyCase();
   const key = randomUUID();
   const data = {
-    id: key, workspace_id: workspaceId, concept_id: record.concept,
-    status_id: record.status, external_id: key, name: "Offline change",
+    id: key,
+    workspace_id: workspaceId,
+    concept_id: record.concept,
+    status_id: record.status,
+    external_id: key,
+    name: "Offline change",
   };
   const operation = {
-    contract: 1, workspaceId, operationId: randomUUID(),
+    contract: 1,
+    workspaceId,
+    operationId: randomUUID(),
     changes: [
-      { table: "individuals", key: record.id, kind: "update",
-        from: { name: "Earlier value" }, data: { name: "Batch change" } },
-      { table: "individuals", key, kind: "upsert", from: { name: "Earlier value" }, data },
+      {
+        table: "individuals",
+        key: record.id,
+        kind: "update",
+        from: { name: "Earlier value" },
+        data: { name: "Batch change" },
+      },
+      {
+        table: "individuals",
+        key,
+        kind: "upsert",
+        from: { name: "Earlier value" },
+        data,
+      },
     ],
   };
   const first = await _applyDuringWrite({
     writeAs: "editor",
-    write: (sql) => sql`insert into public.individuals ${sql({ ...data, name: "Ordinary insert" })}
+    write: (
+      sql,
+    ) => sql`insert into public.individuals ${sql({ ...data, name: "Ordinary insert" })}
       returning pg_backend_pid() as writer`,
     applyAs: "owner",
     operation,
   });
   const readName = async (id) => {
-    const [row] = await _asCaller("owner", (sql) => sql`select name from public.individuals where id=${id}`);
+    const [row] = await _asCaller(
+      "owner",
+      (sql) => sql`select name from public.individuals where id=${id}`,
+    );
     return row?.name;
   };
-  await _assertStoredNothing(first, operation, ["Ordinary insert", "Offline change", "Batch change"]);
-  assert.equal(await readName(key), "Ordinary insert", "the unobserved insert survives the first attempt");
-  assert.equal(await readName(record.id), "Apply record", "the earlier write rolls back");
+  await _assertStoredNothing(first, operation, [
+    "Ordinary insert",
+    "Offline change",
+    "Batch change",
+  ]);
+  assert.equal(
+    await readName(key),
+    "Ordinary insert",
+    "the unobserved insert survives the first attempt",
+  );
+  assert.equal(
+    await readName(record.id),
+    "Apply record",
+    "the earlier write rolls back",
+  );
 
   const { body } = await _applyUntilSettled("owner", operation);
   assert.equal(body.status, "accepted");
   assert.equal(await readName(key), data.name);
   assert.equal(await readName(record.id), "Batch change");
-  assert.deepEqual((await _apply("owner", operation)).body, body, "the accepted batch replays");
-  const versions = await _asCaller("owner", (sql) => sql`select field_name, value
-    from public.sync_replaced_versions where operation_id=${operation.operationId} and row_id=${key}`);
-  assert.deepEqual([...versions], [{ field_name: "name", value: "Ordinary insert" }]);
+  assert.deepEqual(
+    (await _apply("owner", operation)).body,
+    body,
+    "the accepted batch replays",
+  );
+  const versions = await _asCaller(
+    "owner",
+    (sql) => sql`select field_name, value
+    from public.sync_replaced_versions where operation_id=${operation.operationId} and row_id=${key}`,
+  );
+  assert.deepEqual(
+    [...versions],
+    [{ field_name: "name", value: "Ordinary insert" }],
+  );
 });
 
 /** A case with one comment by the editor, as the deleting admin reads it. */
 async function _seedCommentedCase() {
   const record = await _seedApplyCase();
   const comment = randomUUID();
-  await _asCaller("editor", (sql) => sql`insert into public.comments ${sql({
-    id: comment, workspace_id: workspaceId, individual_id: record.id,
-    body: { type: "doc" }, body_text: "Original comment",
-  })}`);
-  const [observed] = await _asCaller("admin", (sql) => sql`select
+  await _asCaller(
+    "editor",
+    (sql) =>
+      sql`insert into public.comments ${sql({
+        id: comment,
+        workspace_id: workspaceId,
+        individual_id: record.id,
+        body: { type: "doc" },
+        body_text: "Original comment",
+      })}`,
+  );
+  const [observed] = await _asCaller(
+    "admin",
+    (sql) => sql`select
     (select to_jsonb(i) from public.individuals i where id=${record.id}) as from,
     (select encode(sha256(convert_to(jsonb_agg(to_jsonb(c) order by to_jsonb(c)::text collate "C")::text,'UTF8')),'hex')
-      from public.comments c where individual_id=${record.id}) as digest`);
+      from public.comments c where individual_id=${record.id}) as digest`,
+  );
   const remove = (onlyIfUnchanged) => ({
-    contract: 1, workspaceId, operationId: randomUUID(),
-    changes: [{
-      table: "individuals", key: record.id, kind: "delete", onlyIfUnchanged, from: observed.from,
-      children: [{ table: "comments", column: "individual_id", digest: observed.digest }],
-    }],
+    contract: 1,
+    workspaceId,
+    operationId: randomUUID(),
+    changes: [
+      {
+        table: "individuals",
+        key: record.id,
+        kind: "delete",
+        onlyIfUnchanged,
+        from: observed.from,
+        children: [
+          {
+            table: "comments",
+            column: "individual_id",
+            digest: observed.digest,
+          },
+        ],
+      },
+    ],
   });
   return { record, comment, remove };
 }
 
 async function _countCases({ record }) {
-  const [{ cases }] = await db`select count(*)::int as cases from public.individuals where id=${record.id}`;
+  const [{ cases }] =
+    await db`select count(*)::int as cases from public.individuals where id=${record.id}`;
   return cases;
 }
 
 const NEWER_TEXT = "Newer words";
 const commentWrites = {
-  edited: ({ comment }) => (sql) => sql`update public.comments set body_text=${NEWER_TEXT}
+  edited:
+    ({ comment }) =>
+    (sql) =>
+      sql`update public.comments set body_text=${NEWER_TEXT}
     where id=${comment} returning pg_backend_pid() as writer`,
-  added: ({ record }) => (sql) => sql`insert into public.comments ${sql({
-    id: randomUUID(), workspace_id: workspaceId, individual_id: record.id,
-    body: { type: "doc" }, body_text: NEWER_TEXT,
-  })} returning pg_backend_pid() as writer`,
-  "given a reaction": ({ comment }) => (sql) => sql`insert into public.comment_reactions
+  added:
+    ({ record }) =>
+    (sql) =>
+      sql`insert into public.comments ${sql({
+        id: randomUUID(),
+        workspace_id: workspaceId,
+        individual_id: record.id,
+        body: { type: "doc" },
+        body_text: NEWER_TEXT,
+      })} returning pg_backend_pid() as writer`,
+  "given a reaction":
+    ({ comment }) =>
+    (sql) =>
+      sql`insert into public.comment_reactions
     (comment_id,workspace_id,kind) values (${comment},${workspaceId},'like')
     returning pg_backend_pid() as writer`,
 };
@@ -1281,10 +2003,21 @@ for (const [event, outcome] of [
     const seeded = await _seedCommentedCase();
     const operation = seeded.remove(true);
     const first = await _applyDuringWrite({
-      writeAs: "editor", write: commentWrites[event](seeded), applyAs: "admin", operation,
+      writeAs: "editor",
+      write: commentWrites[event](seeded),
+      applyAs: "admin",
+      operation,
     });
-    await _assertStoredNothing(first, operation, [NEWER_TEXT, "Original comment", "Apply record"]);
-    assert.equal(await _countCases(seeded), 1, "the case stays after the first attempt");
+    await _assertStoredNothing(first, operation, [
+      NEWER_TEXT,
+      "Original comment",
+      "Apply record",
+    ]);
+    assert.equal(
+      await _countCases(seeded),
+      1,
+      "the case stays after the first attempt",
+    );
     const { body } = await _applyUntilSettled("admin", operation);
     assert.equal(body.reason ?? body.status, outcome);
     assert.equal(await _countCases(seeded), outcome === "accepted" ? 0 : 1);
@@ -1295,7 +2028,9 @@ for (const [event, outcome] of [
     const operation = seeded.remove(true);
     // PostgREST can repeat the transaction itself. Check only the outcome.
     const { attempts, body } = await _applyDuringWrite({
-      writeAs: "editor", write: commentWrites[event](seeded), operation,
+      writeAs: "editor",
+      write: commentWrites[event](seeded),
+      operation,
       send: () => _applyUntilSettled("admin", operation),
     });
     assert.equal(body.reason ?? body.status, outcome);
@@ -1309,15 +2044,26 @@ for (const event of ["edited", "added"]) {
     const seeded = await _seedCommentedCase();
     const operation = seeded.remove(false);
     const first = await _applyDuringWrite({
-      writeAs: "editor", write: commentWrites[event](seeded), applyAs: "admin", operation,
+      writeAs: "editor",
+      write: commentWrites[event](seeded),
+      applyAs: "admin",
+      operation,
     });
-    await _assertStoredNothing(first, operation, [NEWER_TEXT, "Original comment", "Apply record"]);
+    await _assertStoredNothing(first, operation, [
+      NEWER_TEXT,
+      "Original comment",
+      "Apply record",
+    ]);
     const { body } = await _applyUntilSettled("admin", operation);
     assert.equal(body.status, "accepted");
-    const [kept] = await db`select jsonb_path_query_array(value,'$[*].body_text') as texts
+    const [kept] =
+      await db`select jsonb_path_query_array(value,'$[*].body_text') as texts
       from public.sync_replaced_versions
       where operation_id=${operation.operationId} and field_name='children:comments'`;
-    assert.ok(kept.texts.includes(NEWER_TEXT), "the newer text is kept with the deleted case");
+    assert.ok(
+      kept.texts.includes(NEWER_TEXT),
+      "the newer text is kept with the deleted case",
+    );
   });
 }
 
@@ -1325,8 +2071,18 @@ test("apply: two different edits of one record both survive", async () => {
   const { id } = await _seedApplyCase();
   const assignee = ids.get(_userId(roles.editor));
   const operation = {
-    contract: 1, workspaceId, operationId: randomUUID(),
-    changes: [{ table: "individuals", key: id, kind: "update", from: { name: "Apply record" }, data: { name: "Renamed" } }],
+    contract: 1,
+    workspaceId,
+    operationId: randomUUID(),
+    changes: [
+      {
+        table: "individuals",
+        key: id,
+        kind: "update",
+        from: { name: "Apply record" },
+        data: { name: "Renamed" },
+      },
+    ],
   };
   const first = await _applyDuringWrite({
     writeAs: "editor",
@@ -1335,15 +2091,31 @@ test("apply: two different edits of one record both survive", async () => {
     applyAs: "owner",
     operation,
   });
-  await _assertStoredNothing(first, operation, ["Renamed", "Apply record", assignee]);
-  assert.equal((await _applyUntilSettled("owner", operation)).body.status, "accepted");
-  const [row] = await db`select name, assigned_to from public.individuals where id=${id}`;
+  await _assertStoredNothing(first, operation, [
+    "Renamed",
+    "Apply record",
+    assignee,
+  ]);
+  assert.equal(
+    (await _applyUntilSettled("owner", operation)).body.status,
+    "accepted",
+  );
+  const [row] =
+    await db`select name, assigned_to from public.individuals where id=${id}`;
   assert.deepEqual({ ...row }, { name: "Renamed", assigned_to: assignee });
-  assert.deepEqual(await _storedBy(operation), { receipts: 1, writers: 1, replacements: 0 });
+  assert.deepEqual(await _storedBy(operation), {
+    receipts: 1,
+    writers: 1,
+    replacements: 0,
+  });
 });
 
 test("apply: unrelated edits do not meet over an expired version", async () => {
-  const [held, waiting, late] = await Promise.all([_seedApplyCase(), _seedApplyCase(), _seedApplyCase()]);
+  const [held, waiting, late] = await Promise.all([
+    _seedApplyCase(),
+    _seedApplyCase(),
+    _seedApplyCase(),
+  ]);
   const seedExpired = async () => {
     const id = randomUUID();
     await db.begin(async (sql) => {
@@ -1357,32 +2129,66 @@ test("apply: unrelated edits do not meet over an expired version", async () => {
     return id;
   };
   const rename = ({ id }) => ({
-    contract: 1, workspaceId, operationId: randomUUID(),
-    changes: [{ table: "individuals", key: id, kind: "update", data: { name: "Unrelated edit" } }],
+    contract: 1,
+    workspaceId,
+    operationId: randomUUID(),
+    changes: [
+      {
+        table: "individuals",
+        key: id,
+        kind: "update",
+        data: { name: "Unrelated edit" },
+      },
+    ],
   });
   const first = postgres(settings.DB_URL, { max: 1 });
   const second = postgres(settings.DB_URL, { max: 1 });
   try {
     // The first edit is still removing the expired version.
     const expired = await seedExpired();
-    await _asCaller("owner", async (sql) => {
-      const [{ reply }] = await sql`select public.sync_apply(${sql.json(rename(held))}) as reply`;
-      assert.equal(reply.status, "accepted");
-      const { reply: other } = await _applyDirectly("editor", rename(waiting), { connection: second });
-      assert.equal(other?.status, "accepted", "the second edit skips the version being removed");
-    }, { connection: first, isolation: REPEATABLE_READ });
-    const remaining = await db`select id from public.sync_replaced_versions where id=${expired}`;
+    await _asCaller(
+      "owner",
+      async (sql) => {
+        const [{ reply }] =
+          await sql`select public.sync_apply(${sql.json(rename(held))}) as reply`;
+        assert.equal(reply.status, "accepted");
+        const { reply: other } = await _applyDirectly(
+          "editor",
+          rename(waiting),
+          { connection: second },
+        );
+        assert.equal(
+          other?.status,
+          "accepted",
+          "the second edit skips the version being removed",
+        );
+      },
+      { connection: first, isolation: REPEATABLE_READ },
+    );
+    const remaining =
+      await db`select id from public.sync_replaced_versions where id=${expired}`;
     assert.equal(remaining.length, 0);
 
     // The second edit started before the version was removed.
     await seedExpired();
-    await _asCaller("editor", async (sql) => {
-      await sql`select count(*) from public.individuals where id=${late.id}`;
-      const { reply } = await _applyDirectly("owner", rename(held), { connection: first });
-      assert.equal(reply?.status, "accepted");
-      const [{ reply: other }] = await sql`select public.sync_apply(${sql.json(rename(late))}) as reply`;
-      assert.equal(other.status, "accepted", "a version removed meanwhile does not stop the edit");
-    }, { connection: second, isolation: REPEATABLE_READ });
+    await _asCaller(
+      "editor",
+      async (sql) => {
+        await sql`select count(*) from public.individuals where id=${late.id}`;
+        const { reply } = await _applyDirectly("owner", rename(held), {
+          connection: first,
+        });
+        assert.equal(reply?.status, "accepted");
+        const [{ reply: other }] =
+          await sql`select public.sync_apply(${sql.json(rename(late))}) as reply`;
+        assert.equal(
+          other.status,
+          "accepted",
+          "a version removed meanwhile does not stop the edit",
+        );
+      },
+      { connection: second, isolation: REPEATABLE_READ },
+    );
   } finally {
     await first.end();
     await second.end();
@@ -1392,14 +2198,35 @@ test("apply: unrelated edits do not meet over an expired version", async () => {
 test("apply: a direct read committed caller is refused before anything is stored", async () => {
   const { id } = await _seedApplyCase();
   const operation = {
-    contract: 1, workspaceId, operationId: randomUUID(),
-    changes: [{ table: "individuals", key: id, kind: "update", data: { name: "Weaker isolation" } }],
+    contract: 1,
+    workspaceId,
+    operationId: randomUUID(),
+    changes: [
+      {
+        table: "individuals",
+        key: id,
+        kind: "update",
+        data: { name: "Weaker isolation" },
+      },
+    ],
   };
-  const { error } = await _applyDirectly("owner", operation, { isolation: "isolation level read committed" });
+  const { error } = await _applyDirectly("owner", operation, {
+    isolation: "isolation level read committed",
+  });
   assert.equal(error?.code, "25000");
-  assert.deepEqual(await _storedBy(operation), { receipts: 0, writers: 0, replacements: 0 });
-  const strictest = await _applyDirectly("owner", operation, { isolation: "isolation level serializable" });
-  assert.equal(strictest.reply?.status, "accepted", "stronger isolation is allowed");
+  assert.deepEqual(await _storedBy(operation), {
+    receipts: 0,
+    writers: 0,
+    replacements: 0,
+  });
+  const strictest = await _applyDirectly("owner", operation, {
+    isolation: "isolation level serializable",
+  });
+  assert.equal(
+    strictest.reply?.status,
+    "accepted",
+    "stronger isolation is allowed",
+  );
 });
 
 for (const onlyIfUnchanged of [true, false]) {
@@ -1407,33 +2234,67 @@ for (const onlyIfUnchanged of [true, false]) {
     const [key, later] = [randomUUID(), randomUUID()].sort();
     const record = await _seedApplyCase(later);
     const inserted = {
-      id: key, workspace_id: workspaceId, concept_id: record.concept,
-      status_id: record.status, external_id: key, name: "Late insert",
-      created_at: "2026-01-02T03:04:05Z", updated_at: "2026-01-02T03:04:05Z",
-      assigned_to: null, missing_from_source_at: null,
+      id: key,
+      workspace_id: workspaceId,
+      concept_id: record.concept,
+      status_id: record.status,
+      external_id: key,
+      name: "Late insert",
+      created_at: "2026-01-02T03:04:05Z",
+      updated_at: "2026-01-02T03:04:05Z",
+      assigned_to: null,
+      missing_from_source_at: null,
     };
     const operation = {
-      contract: 1, workspaceId, operationId: randomUUID(),
-      changes: [{ table: "individuals", key, kind: "update", onlyIfUnchanged,
-        from: inserted, data: { name: "Offline change" } }],
+      contract: 1,
+      workspaceId,
+      operationId: randomUUID(),
+      changes: [
+        {
+          table: "individuals",
+          key,
+          kind: "update",
+          onlyIfUnchanged,
+          from: inserted,
+          data: { name: "Offline change" },
+        },
+      ],
     };
     const caller = postgres(settings.DB_URL, { max: 1 });
     try {
-      await _asCaller("owner", async (sql) => {
-        // The first statement fixes the moment this whole save works from.
-        await sql`select count(*) from public.individuals where id=${key}`;
-        await _asCaller("editor", (other) => other`insert into public.individuals ${other(inserted)}`);
-        await _asCaller("editor", (other) => other`update public.individuals set name='Concurrent edit' where id=${key}`);
-        const [{ reply }] = await sql`select public.sync_apply(${sql.json(operation)}) as reply`;
-        assert.deepEqual(reply, {
-          operationId: operation.operationId, status: "refused", reason: "unavailable",
-        });
-      }, { connection: caller, isolation: REPEATABLE_READ });
+      await _asCaller(
+        "owner",
+        async (sql) => {
+          // The first statement fixes the moment this whole save works from.
+          await sql`select count(*) from public.individuals where id=${key}`;
+          await _asCaller(
+            "editor",
+            (other) => other`insert into public.individuals ${other(inserted)}`,
+          );
+          await _asCaller(
+            "editor",
+            (other) =>
+              other`update public.individuals set name='Concurrent edit' where id=${key}`,
+          );
+          const [{ reply }] =
+            await sql`select public.sync_apply(${sql.json(operation)}) as reply`;
+          assert.deepEqual(reply, {
+            operationId: operation.operationId,
+            status: "refused",
+            reason: "unavailable",
+          });
+        },
+        { connection: caller, isolation: REPEATABLE_READ },
+      );
     } finally {
       await caller.end();
     }
     const [row] = await db`select name from public.individuals where id=${key}`;
     assert.equal(row.name, "Concurrent edit");
-    assert.deepEqual(await _storedBy(operation), { receipts: 1, writers: 0, replacements: 0 });
+    assert.deepEqual(await _storedBy(operation), {
+      receipts: 1,
+      writers: 0,
+      replacements: 0,
+    });
   });
 }
