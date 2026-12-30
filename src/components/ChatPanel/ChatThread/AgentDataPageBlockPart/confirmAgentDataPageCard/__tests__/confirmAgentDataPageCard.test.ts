@@ -1,14 +1,15 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAgentDataPageCardStatus } from "@/components/ChatPanel/AgentDataPageCardStore/AgentDataPageCardStore";
 import { confirmAgentDataPageCard } from "@/components/ChatPanel/ChatThread/AgentDataPageBlockPart/confirmAgentDataPageCard/confirmAgentDataPageCard";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { renderHook } from "@/test-utils";
 import type { DataPageEditorAppState } from "@/views/DataPagesApp/DataPageEditorStateManager/DataPageEditorStateManager";
 
-const { appendMock, canEditWorkspaceDataPageMock, readChatMapMock } =
+const { appendMock, canEditWorkspaceDataPageMock, readChatMapMock, getByIdMock } =
   vi.hoisted(() => {
     return {
+      getByIdMock: vi.fn(),
       appendMock: vi.fn(),
       canEditWorkspaceDataPageMock: vi.fn(),
       readChatMapMock: vi.fn(),
@@ -23,6 +24,10 @@ vi.mock("@/clients/dataPages/AgentDataPages/AgentDataPages", () => {
     },
   };
 });
+
+vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => ({
+  DataPageClient: { getById: getByIdMock },
+}));
 
 vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
   return { readChatMap: readChatMapMock };
@@ -72,6 +77,42 @@ afterEach(() => {
 });
 
 describe("confirmAgentDataPageCard", () => {
+  beforeEach(() => {
+    getByIdMock.mockResolvedValue({ id: "d-1", workspaceId: "ws-1", config: { content: [] } });
+  });
+
+  it("marks a stored card unavailable when its target now uses a draft", async () => {
+    getByIdMock.mockResolvedValueOnce({ id: "d-1", workspaceId: "ws-1", config: {} });
+    appendMock.mockResolvedValueOnce({ kind: "saved" });
+
+    const result = await confirmAgentDataPageCard({
+      card: CARD,
+      dataPage: CARD.candidates[0]!,
+      identity: IDENTITY,
+      editor: _closedEditor(),
+    });
+
+    expect(result).toEqual({ status: "failed", reason: "unavailable" });
+    expect(_statusOf(CARD.cardId)).toEqual(result);
+    expect(appendMock).not.toHaveBeenCalled();
+    expect(AnalyticsClient.logEvent).not.toHaveBeenCalled();
+  });
+
+  it("keeps a stored card retryable if its page format cannot be checked", async () => {
+    getByIdMock.mockRejectedValueOnce(new TypeError("No connection"));
+    appendMock.mockResolvedValueOnce({ kind: "saved" });
+
+    const result = await confirmAgentDataPageCard({
+      card: CARD,
+      dataPage: CARD.candidates[0]!,
+      identity: IDENTITY,
+      editor: _closedEditor(),
+    });
+
+    expect(result).toEqual({ status: "failed", reason: "network" });
+    expect(appendMock).not.toHaveBeenCalled();
+  });
+
   it("saves to the dashboard and records it confirmed", async () => {
     appendMock.mockResolvedValue({ kind: "saved" });
 

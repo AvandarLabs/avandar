@@ -5,12 +5,14 @@ import type { AgentDataPageBlockData } from "@/components/ChatPanel/ChatThread/A
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentConversation.types";
 
 const {
+  getByIdMock,
   loadCandidatesMock,
   canEditMock,
   canEditWorkspaceDataPageMock,
   readChatMapMock,
 } = vi.hoisted(() => {
   return {
+    getByIdMock: vi.fn(),
     loadCandidatesMock: vi.fn(),
     canEditMock: vi.fn(),
     canEditWorkspaceDataPageMock: vi.fn(),
@@ -27,6 +29,10 @@ vi.mock("@/clients/dataPages/AgentDataPages/AgentDataPages", () => {
     },
   };
 });
+
+vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => ({
+  DataPageClient: { getById: getByIdMock },
+}));
 
 vi.mock("@/clients/maps/readChatMap/readChatMap", () => {
   return { readChatMap: readChatMapMock };
@@ -67,7 +73,75 @@ function _turn(overrides: Partial<DataAgentTurnOptions>): DataAgentTurnOptions {
   } as DataAgentTurnOptions;
 }
 
+function _turnWithMention(): DataAgentTurnOptions {
+  return _turn({
+    gadgetContext: {
+      attachedRefs: [],
+      contexts: new Map([
+        [
+          "data_page:d-mention",
+          {
+            kind: "data_page",
+            ref: {
+              gadgetType: "data_page",
+              gadgetId: "d-mention",
+              subId: null,
+            },
+            name: "Mortality",
+            tiles: [],
+          },
+        ],
+      ]),
+    },
+  });
+}
+
 describe("addAgentDataPageBlock", () => {
+  beforeEach(() => {
+    getByIdMock.mockReset().mockImplementation(async ({ id }) => ({
+      id, workspaceId: "ws-1", config: { content: [] },
+    }));
+  });
+
+  it.each([
+    { config: {}, kind: "no_current", ids: [] },
+    { config: { content: [] }, kind: "card_shown", ids: ["d-open"] },
+  ])("offers only a legacy current page for editing through a card ($kind)", async ({ config, kind, ids }) => {
+    canEditMock.mockResolvedValue(true);
+    getByIdMock.mockResolvedValue({ id: "d-open", workspaceId: "ws-1", config });
+    const cards: AgentDataPageBlockData[] = [];
+
+    const result = await addAgentDataPageBlock({
+      turn: _turn({ dataPageEditor: undefined }),
+      cards,
+      request: { dataPage: "current", block: HEADING },
+    });
+
+    expect(result).toEqual({ kind });
+    expect(cards.flatMap((card) => card.candidates.map((page) => page.id))).toEqual(ids);
+  });
+
+  it.each([
+    HEADING,
+    { kind: "Map", mapId: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" } as const,
+  ])("skips a new-format mention for a same-named legacy $kind destination", async (block) => {
+    canEditMock.mockResolvedValue(true);
+    canEditWorkspaceDataPageMock.mockResolvedValue(true);
+    readChatMapMock.mockResolvedValue({ kind: "ready", map: { id: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", name: "Origins" } });
+    getByIdMock.mockResolvedValue({ id: "d-mention", workspaceId: "ws-1", config: "{}" });
+    loadCandidatesMock.mockResolvedValue([{ id: "d-legacy", name: "Mortality" }]);
+    const cards: AgentDataPageBlockData[] = [];
+
+    const result = await addAgentDataPageBlock({
+      turn: _turnWithMention(),
+      cards,
+      request: { dataPage: "Mortality", block },
+    });
+
+    expect(result).toEqual({ kind: "card_shown" });
+    expect(cards[0]?.candidates).toEqual([{ id: "d-legacy", name: "Mortality" }]);
+  });
+
   it("queues a block for the open editor unsaved", async () => {
     canEditMock.mockResolvedValue(true);
     const turn = _turn({});
@@ -135,26 +209,7 @@ describe("addAgentDataPageBlock", () => {
   it("matches a mentioned dashboard before the workspace", async () => {
     canEditMock.mockResolvedValue(true);
     loadCandidatesMock.mockClear();
-    const turn = _turn({
-      gadgetContext: {
-        attachedRefs: [],
-        contexts: new Map([
-          [
-            "data_page:d-mention",
-            {
-              kind: "data_page",
-              ref: {
-                gadgetType: "data_page",
-                gadgetId: "d-mention",
-                subId: null,
-              },
-              name: "Mortality",
-              tiles: [],
-            },
-          ],
-        ]),
-      },
-    });
+    const turn = _turnWithMention();
     const cards: AgentDataPageBlockData[] = [];
 
     await addAgentDataPageBlock({

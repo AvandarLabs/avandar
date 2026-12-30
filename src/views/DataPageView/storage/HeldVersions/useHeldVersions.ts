@@ -1,6 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
+import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { makeCopyTitle } from "@/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
@@ -33,6 +36,7 @@ export function useHeldVersions(options: Readonly<{
   const { page, onLoadAgain } = options;
   const { i18n } = useLingui();
   const user = useCurrentUser();
+  const queryClient = useQueryClient();
   const platform = usePlatformInfo();
   const [accountId] = useState(user?.id);
   const currentAccountId = useRef(user?.id);
@@ -79,13 +83,27 @@ export function useHeldVersions(options: Readonly<{
           throw new Error("The page's account is no longer signed in");
         }
         const { name, title } = makeCopyTitle({ translate: (message) => i18n._(message), title: version.document.header.title });
-        const dataPageId = await DataPageDraftClient.createPageCopy({
-          sourceDataPageId: page.dataPageId,
-          expectedAccountId: accountId,
-          name,
-          document: { ...version.document, header: { ...version.document.header, title } },
-        });
-        if (!mounted.current || currentAccountId.current !== accountId || (await AuthClient.getCurrentSession())?.user.id !== accountId) {
+        let dataPageId: DataPage.Id;
+        let sameAccount: boolean;
+        try {
+          dataPageId = await DataPageDraftClient.createPageCopy({
+            sourceDataPageId: page.dataPageId,
+            expectedAccountId: accountId,
+            name,
+            document: { ...version.document, header: { ...version.document.header, title } },
+          });
+        } finally {
+          // A lost reply can hide a stored copy. Refresh only for its author.
+          const current = await AuthClient.getCurrentSession().catch(() => undefined);
+          sameAccount = current?.user.id === accountId && currentAccountId.current === accountId;
+          if (sameAccount) {
+            void queryClient.invalidateQueries({ queryKey: DataPageClient.QueryKeys.getAll() });
+            void queryClient.invalidateQueries({
+              queryKey: [...dataPageDraftKeys.summaries(page.workspaceId), accountId],
+            });
+          }
+        }
+        if (!mounted.current || !sameAccount) {
           throw new Error("The page's account changed while its copy was stored");
         }
         dispatch({ type: "letGo", id });

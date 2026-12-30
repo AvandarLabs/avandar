@@ -1,6 +1,7 @@
 import { AgentDataPages } from "@/clients/dataPages/AgentDataPages/AgentDataPages";
 import { readChatMap } from "@/clients/maps/readChatMap/readChatMap";
 import { AgentDataPageCardStore } from "@/components/ChatPanel/AgentDataPageCardStore/AgentDataPageCardStore";
+import { isLegacyAgentDataPage } from "@/components/ChatPanel/isLegacyAgentDataPage";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { buildPendingDataPageBlock } from "@/views/DataPagesApp/AvaPage/pblocks/buildPendingDataPageBlock/buildPendingDataPageBlock";
@@ -242,6 +243,21 @@ export async function confirmAgentDataPageCard(
   }
   if (editor.activeDataPageId === dataPage.id) {
     return _confirmMapIntoOpenEditor(options);
+  }
+  // A saved card can outlive the page format it was offered for.
+  const legacy = await isLegacyAgentDataPage({
+    workspaceId: identity.workspaceId,
+    dataPageId: dataPage.id,
+  }).catch(() => undefined);
+  if (isCurrent && !isCurrent()) {
+    return _recordFailure({ identity, cardId: card.cardId, reason: "stale" });
+  }
+  if (!legacy) {
+    return _recordFailure({
+      identity,
+      cardId: card.cardId,
+      reason: legacy === undefined ? "network" : "unavailable",
+    });
   }
   const result = await AgentDataPages.appendBlockToDataPage({
     workspaceId: identity.workspaceId as Workspace.Id,

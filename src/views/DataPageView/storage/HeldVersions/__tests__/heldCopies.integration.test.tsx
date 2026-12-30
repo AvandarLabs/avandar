@@ -1,5 +1,6 @@
 /** Held documents remain available after refusal and never cross accounts. */
 import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
@@ -17,8 +18,13 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); auth.id = "account-a"; });
 
 function _setUp() {
   const onLoadAgain = vi.fn();
+  const queryClient = new QueryClient();
   const hook = renderHook(() => useHeldVersions({ page: { dataPageId: "page", workspaceId: "workspace", name: "Meals" } as DataPageIdentity, onLoadAgain }), {
-    wrapper: ({ children }: { children: ReactNode }) => <I18nProvider i18n={i18n}>{children}</I18nProvider>,
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <I18nProvider i18n={i18n}>
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      </I18nProvider>
+    ),
   });
   act(() => hook.result.current.hold(DataPageDocument.makeEmpty()));
   return { ...hook, onLoadAgain };

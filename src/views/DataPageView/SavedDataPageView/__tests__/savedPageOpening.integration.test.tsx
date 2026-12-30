@@ -7,6 +7,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
+import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { createTestClient, makeSession, DATA_PAGE_ID, WORKSPACE_ID, USER_ID } from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
 import { TestProviders } from "@/test-utils";
@@ -38,6 +40,7 @@ vi.mock("@/clients/dataPages/DataPageRouteResolver/DataPageRouteResolver", () =>
 const PAGE = createPartialDoubleForTest<DataPage.T>({ id: DATA_PAGE_ID, workspaceId: WORKSPACE_ID, name: "Meals", config: {} });
 const OLD_CONFIG = { root: { props: { title: "Meals" } }, content: [] };
 const COPY_ID = "34000000-0000-4000-8000-000000000005" as DataPage.Id;
+const OTHER_ACCOUNT_ID = "34000000-0000-4000-8000-000000000006";
 let documentJson: unknown;
 let hasDraft: boolean;
 let offline: boolean;
@@ -67,6 +70,21 @@ async function _open(options: { startInTitle?: true; publicViewer?: boolean } = 
   render(<TestProviders><QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider></TestProviders>);
   await act(async () => { await router.navigate({ to: options.publicViewer ? "/d/$slugOrId" : "/$workspaceSlug/dashboards/edit/$dataPageId", params: { workspaceSlug: "acme", dataPageId: DATA_PAGE_ID, slugOrId: DATA_PAGE_ID }, state: { startInTitle: options.startInTitle } }); });
   return { router, queryClient };
+}
+
+function _preloadPageLists(queryClient: QueryClient) {
+  const pages = [...DataPageClient.QueryKeys.getAll(), { where: { workspace_id: { eq: WORKSPACE_ID } } }];
+  const workspace = dataPageDraftKeys.summaries(WORKSPACE_ID);
+  const summaries = [...workspace, USER_ID];
+  const otherAccount = [...workspace, OTHER_ACCOUNT_ID];
+  queryClient.setQueryData(pages, [PAGE]);
+  queryClient.setQueryData(summaries, []);
+  queryClient.setQueryData(otherAccount, []);
+  return () => ({
+    pages: queryClient.getQueryState(pages)?.isInvalidated,
+    summaries: queryClient.getQueryState(summaries)?.isInvalidated,
+    otherAccount: queryClient.getQueryState(otherAccount)?.isInvalidated,
+  });
 }
 
 async function _conflict(text: string): Promise<void> {
@@ -250,10 +268,9 @@ it("does not announce another account's copy when the account changes during nav
   const { router } = await _open();
   await screen.findByRole("textbox", { name: "Page title" });
   await _conflict("My edits");
-  const otherId = "34000000-0000-4000-8000-000000000006";
-  router.update({ context: { ...router.options.context, user: { ..._user(), id: otherId as User.Id } } });
+  router.update({ context: { ...router.options.context, user: { ..._user(), id: OTHER_ACCOUNT_ID as User.Id } } });
   mocks.canAccess.mockImplementationOnce(async () => {
-    mocks.accountId = otherId;
+    mocks.accountId = OTHER_ACCOUNT_ID;
     announceAccount();
     return true;
   });
@@ -263,9 +280,39 @@ it("does not announce another account's copy when the account changes during nav
   expect(router.state.location.pathname).toBe(`/acme/dashboards/edit/${COPY_ID}`);
   expect(screen.queryByText("This is your copy")).toBeNull();
 });
-it("opens the stored conflict copy with title focus and a working original link", async () => {
-  const { router } = await _open(); await screen.findByRole("textbox", { name: "Page title" });
+it("refreshes the page list and my summaries when a copy's reply is lost", async () => {
+  const { queryClient } = await _open();
+  await screen.findByRole("textbox", { name: "Page title" });
   await _conflict("My edits");
+  const invalidated = _preloadPageLists(queryClient);
+  vi.mocked(DataPageDraftClient.createPageCopy).mockRejectedValueOnce(new TypeError("Response lost"));
+
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+
+  await screen.findByText(/We couldn't make a copy/);
+  expect(screen.getByRole("button", { name: "Keep mine as a copy" })).toBeEnabled();
+  expect(invalidated()).toEqual({ pages: true, summaries: true, otherAccount: false });
+});
+it("leaves the new account's lists untouched when a pending copy settles", async () => {
+  const { queryClient } = await _open();
+  await screen.findByRole("textbox", { name: "Page title" });
+  await _conflict("My edits");
+  const invalidated = _preloadPageLists(queryClient);
+  vi.mocked(DataPageDraftClient.createPageCopy).mockImplementationOnce(async () => {
+    mocks.accountId = OTHER_ACCOUNT_ID;
+    announceAccount();
+    return COPY_ID;
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+
+  await screen.findByText(/We couldn't make a copy/);
+  expect(invalidated()).toEqual({ pages: false, summaries: false, otherAccount: false });
+});
+it("opens the stored conflict copy with title focus and a working original link", async () => {
+  const { router, queryClient } = await _open(); await screen.findByRole("textbox", { name: "Page title" });
+  await _conflict("My edits");
+  const invalidated = _preloadPageLists(queryClient);
   const ready = Promise.withResolvers<void>();
   copyDraftRead = ready.promise;
   documentJson = { ...(documentJson as object), header: { title: "Meals (copy)" } };
@@ -276,6 +323,7 @@ it("opens the stored conflict copy with title focus and a working original link"
     url.searchParams.get("select")?.includes("document"),
   )).toBe(true));
   expect(screen.queryByText("This is your copy")).toBeNull();
+  expect(invalidated()).toEqual({ pages: true, summaries: true, otherAccount: false });
   ready.resolve();
   const field = await screen.findByDisplayValue("Meals (copy)");
   expect(document.activeElement).toBe(field);
@@ -295,14 +343,14 @@ it("opens the stored conflict copy with title focus and a working original link"
   expect(screen.queryByText("This is your copy")).toBeNull();
 });
 it("keeps the requested destination after a guarded copy and links the saved version", async () => {
-  const { router } = await _open(); await screen.findByRole("textbox", { name: "Page title" });
-  saveResult = "stale";
-  act(() => { mocks.session!.editor.commands.insertContent("My edits"); });
-  await act(async () => { await mocks.session!.saving.saveNow(); });
+  const { router, queryClient } = await _open(); await screen.findByRole("textbox", { name: "Page title" });
+  await _conflict("My edits");
+  const invalidated = _preloadPageLists(queryClient);
   act(() => { void router.navigate({ to: "/$workspaceSlug/dashboards", params: { workspaceSlug: "acme" } }); });
   const dialog = await screen.findByRole("dialog");
   fireEvent.click(within(dialog).getByRole("button", { name: "Keep mine as a copy" }));
   await screen.findByText("Dashboard list");
+  expect(invalidated()).toEqual({ pages: true, summaries: true, otherAccount: false });
   expect(await screen.findByText("Your version is saved as Meals (copy)")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Meals (copy)" })).toHaveAttribute("href", `/acme/dashboards/edit/${COPY_ID}`);
   expect(router.state.location.pathname).toBe("/acme/dashboards");
@@ -311,7 +359,7 @@ it("reloads the same page for a different account without saving old-account edi
   const { router } = await _open(); await screen.findByRole("textbox", { name: "Page title" });
   const oldEditor = mocks.session!.editor;
   act(() => { oldEditor.commands.insertContent("Private to first account"); });
-  mocks.accountId = "34000000-0000-4000-8000-000000000006";
+  mocks.accountId = OTHER_ACCOUNT_ID;
   documentJson = { ...DataPageDocument.makeEmpty(), header: { title: "Second account page" } };
   announceAccount();
   await act(async () => { router.update({ context: { ...router.options.context, user: _user() } }); await router.invalidate(); });
