@@ -2,14 +2,14 @@
 /** Tests for sharing and withdrawing agreements when storage fails. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  ColumnSharingStore,
-  useSharedDatasets,
-} from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
-import {
   ESTADO,
   IDENTITY,
   shareTestColumns,
 } from "@/components/ChatPanel/ColumnSharingStore/__tests__/ColumnSharingStore.fixtures";
+import {
+  ColumnSharingStore,
+  useSharedDatasets,
+} from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
 import { act, renderHook } from "@/test-utils";
 
 const AGREEMENTS_KEY = "ava.chat.sharedColumns.ws-1.user-1";
@@ -47,7 +47,10 @@ describe("ColumnSharingStore storage failures", () => {
     shareTestColumns({ columnNames: ["Estado"] });
     shareTestColumns({ columnNames: ["Zona"], datasetId: "visits" });
     _limitAgreementStorage();
-    shareTestColumns({ columnNames: [LONG_COLUMN_NAME], datasetId: "oversized" });
+    shareTestColumns({
+      columnNames: [LONG_COLUMN_NAME],
+      datasetId: "oversized",
+    });
 
     ColumnSharingStore.stopSharing({
       identity: IDENTITY,
@@ -79,7 +82,10 @@ describe("ColumnSharingStore storage failures", () => {
   it("persists an independent agreement while an earlier one exceeds quota", () => {
     shareTestColumns({ columnNames: ["Estado"] });
     _limitAgreementStorage();
-    shareTestColumns({ columnNames: [LONG_COLUMN_NAME], datasetId: "oversized" });
+    shareTestColumns({
+      columnNames: [LONG_COLUMN_NAME],
+      datasetId: "oversized",
+    });
 
     shareTestColumns({ columnNames: ["Zona"], datasetId: "visits" });
 
@@ -109,7 +115,10 @@ describe("ColumnSharingStore storage failures", () => {
     shareTestColumns({ columnNames: ["Estado"] });
     shareTestColumns({ columnNames: ["Zona"], datasetId: "visits" });
     _limitAgreementStorage();
-    shareTestColumns({ columnNames: [LONG_COLUMN_NAME], datasetId: "oversized" });
+    shareTestColumns({
+      columnNames: [LONG_COLUMN_NAME],
+      datasetId: "oversized",
+    });
     window.localStorage.setItem(
       AGREEMENTS_KEY,
       JSON.stringify([
@@ -226,7 +235,10 @@ describe("ColumnSharingStore storage failures", () => {
     });
 
     act(() => {
-      shareTestColumns({ columnNames: [LONG_COLUMN_NAME], datasetId: "oversized" });
+      shareTestColumns({
+        columnNames: [LONG_COLUMN_NAME],
+        datasetId: "oversized",
+      });
     });
 
     expect(result.current).toEqual([

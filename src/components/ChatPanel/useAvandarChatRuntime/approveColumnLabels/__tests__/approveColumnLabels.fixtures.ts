@@ -2,11 +2,26 @@ import { approveColumnLabels } from "@/components/ChatPanel/useAvandarChatRuntim
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ApproveColumnLabelsRequest } from "@/lib/agent/dataAgent/DataAgentHost";
 
-export const IDENTITY = { workspaceId: "workspace-1", userId: "user-1" };
+/** Default workspace and user identity for approval tests. */
+export const IDENTITY = {
+  /** Workspace the approval runs in. */
+  workspaceId: "workspace-1",
+  /** User who approves the labels. */
+  userId: "user-1",
+};
 
-export const STATUS = { columnName: "Estado", labels: ["Cerrada", "Recibida"] };
+/** A status column with its label list. */
+export const STATUS = {
+  /** Column name shown to the user. */
+  columnName: "Estado",
+  /** Labels offered for this column. */
+  labels: ["Cerrada", "Recibida"],
+};
+/** A type column with its label list. */
 export const TYPE = {
+  /** Column name shown to the user. */
   columnName: "Tipo",
+  /** Labels offered for this column. */
   labels: ["Consulta", "Queja", "Sugerencia"],
 };
 

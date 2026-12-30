@@ -201,9 +201,11 @@ function _writeRefusal(options: {
   refusal: ConversationRefusal;
 }): void {
   const { identity, conversationId, refusal } = options;
-  const others = ColumnSharingStorage.readRefusals(identity).filter((stored) => {
-    return stored.conversationId !== conversationId;
-  });
+  const others = ColumnSharingStorage.readRefusals(identity).filter(
+    (stored) => {
+      return stored.conversationId !== conversationId;
+    },
+  );
   ColumnSharingStorage.writeRefusals({
     identity,
     refusals: [...others, { ...refusal, conversationId }].slice(

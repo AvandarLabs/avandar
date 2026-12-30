@@ -2,14 +2,14 @@
 /** Behavioral tests for the record of shared and refused columns. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  ColumnSharingStore,
-  useSharedDatasets,
-} from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
-import {
   ESTADO,
   IDENTITY,
   shareTestColumns,
 } from "@/components/ChatPanel/ColumnSharingStore/__tests__/ColumnSharingStore.fixtures";
+import {
+  ColumnSharingStore,
+  useSharedDatasets,
+} from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
 import { act, renderHook } from "@/test-utils";
 
 const TIPO = { datasetId: "requests", columnName: "Tipo" };
