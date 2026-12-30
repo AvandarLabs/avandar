@@ -1,5 +1,19 @@
 import { HttpClientError } from "$/utils/HttpClientFactory/HttpClientError";
+import {
+  getHttpAuthDeniedStatusFromError,
+  getVettedErrorCodeFromError,
+  LocationAuthDeniedError,
+} from "./LocationAuthDeniedError";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
+
+export {
+  awaitPostgrestPageRequest,
+  getHttpAuthDeniedStatusFromError,
+  getVettedErrorCodeFromError,
+  isLocationAuthDeniedError,
+  LocationAuthDeniedError,
+} from "./LocationAuthDeniedError";
+export type { LocationAuthDeniedStatus } from "./LocationAuthDeniedError";
 
 const MAX_CAUSE_DEPTH = 4;
 
@@ -204,6 +218,18 @@ function _rethrowSanitizedWebError(
   options: Readonly<{ error: unknown; fallbackMessage: string }>,
 ): never {
   const { error, fallbackMessage } = options;
+  const authStatus = getHttpAuthDeniedStatusFromError(error);
+  if (authStatus !== undefined) {
+    const code = getVettedErrorCodeFromError({
+      error,
+      safeCodes: SAFE_WEB_ERROR_CODES,
+    });
+    throw new LocationAuthDeniedError({
+      message: fallbackMessage,
+      status: authStatus,
+      ...(code !== undefined ? { code } : {}),
+    });
+  }
   const safeError = new Error(fallbackMessage);
   if (typeof error === "object" && error !== null) {
     if (

@@ -38,6 +38,12 @@ import type {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots.types";
 
 export {
+  getHttpAuthDeniedStatusFromError,
+  isLocationAuthDeniedError,
+  LocationAuthDeniedError,
+} from "@/clients/datasets/GeocodedAddressClient/awaitSanitizedFoundLocationWebCall";
+export type { LocationAuthDeniedStatus } from "@/clients/datasets/GeocodedAddressClient/awaitSanitizedFoundLocationWebCall";
+export {
   EMPTY_FOUND_LOCATIONS,
   getGeocodingBindingRevision,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/locationSnapshotValidation";

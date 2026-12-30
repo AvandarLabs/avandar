@@ -7,6 +7,12 @@ import {
   MAX_ADDRESS_COLUMNS,
   MAX_ADDRESS_KEY_BYTES,
 } from "$/utils/geocoding/geocoding.constants";
+import {
+  getHttpAuthDeniedStatusFromError,
+  getVettedErrorCodeFromError,
+  isLocationAuthDeniedError,
+  LocationAuthDeniedError,
+} from "@/clients/datasets/GeocodedAddressClient/awaitSanitizedFoundLocationWebCall";
 import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { LocationReadScopeError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
@@ -40,6 +46,19 @@ const SAFE_LOCATION_ERROR_CODES: ReadonlySet<string> = new Set([
   "PGRST302",
   "PGRST303",
 ]);
+
+function _getDirectSafeLocationErrorCode(error: unknown): string | undefined {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string" &&
+    SAFE_LOCATION_ERROR_CODES.has(error.code)
+  ) {
+    return error.code;
+  }
+  return undefined;
+}
 
 /** Shared frozen empty array returned for unbound or zero-row datasets. */
 export const EMPTY_FOUND_LOCATIONS: GeocodedAddress.T[] = [];
@@ -300,8 +319,8 @@ export function validateAndFreezeFoundLocations(
 
 /**
  * Normalizes a location catalog failure into a fixed, PII-free error without
- * raw causes while preserving scope/authorization denial instances and vetted
- * machine-readable error codes.
+ * raw causes while preserving scope/authorization denial instances, HTTP
+ * 401/403 denials, and vetted machine-readable error codes.
  */
 export function normalizeLocationCatalogError(
   options: Readonly<{ error: unknown; kind: LocationSnapshotKind }>,
@@ -314,6 +333,22 @@ export function normalizeLocationCatalogError(
   ) {
     return error;
   }
+  const message =
+    kind === "binding" ? BINDING_ERROR_MESSAGE : FOUND_ERROR_MESSAGE;
+  const authStatus = isLocationAuthDeniedError(error)
+    ? error.status
+    : getHttpAuthDeniedStatusFromError(error);
+  if (authStatus !== undefined) {
+    const code = getVettedErrorCodeFromError({
+      error,
+      safeCodes: SAFE_LOCATION_ERROR_CODES,
+    });
+    return new LocationAuthDeniedError({
+      message,
+      status: authStatus,
+      ...(code !== undefined ? { code } : {}),
+    });
+  }
   if (
     kind === "found" &&
     error instanceof Error &&
@@ -321,17 +356,10 @@ export function normalizeLocationCatalogError(
   ) {
     return new Error(DUPLICATE_KEY_MESSAGE);
   }
-  const message =
-    kind === "binding" ? BINDING_ERROR_MESSAGE : FOUND_ERROR_MESSAGE;
   const safeError = new Error(message);
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    typeof error.code === "string" &&
-    SAFE_LOCATION_ERROR_CODES.has(error.code)
-  ) {
-    Object.assign(safeError, { code: error.code });
+  const directCode = _getDirectSafeLocationErrorCode(error);
+  if (directCode !== undefined) {
+    Object.assign(safeError, { code: directCode });
   }
   return safeError;
 }

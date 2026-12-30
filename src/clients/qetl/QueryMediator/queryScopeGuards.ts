@@ -11,6 +11,7 @@ import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { isLocationAuthDeniedError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { Logger } from "@/utils/Logger";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -239,7 +240,7 @@ export async function runWithLeasedScopeGuard<Result>(
     const scopeError = getQueryScopeErrorIfObsolete(options);
     if (scopeError !== undefined) {
       await retireObsoleteDatasetsUnderLease(options);
-      throw scopeError;
+      throw isLocationAuthDeniedError(error) ? error : scopeError;
     }
     throw error;
   }

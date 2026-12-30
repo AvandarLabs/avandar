@@ -85,7 +85,6 @@ describe.each([
           ["eq", "dataset_id", DATASET_ID],
           ["order", "id", { ascending: true }],
           ["limit", 500],
-          ["throwOnError"],
         ],
       ]);
     }

@@ -1,6 +1,9 @@
 import { GeocodedAddressParsers } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import { MAX_ADDRESS_KEY_BYTES } from "$/utils/geocoding/geocoding.constants";
-import { awaitSanitizedFoundLocationWebCall } from "./awaitSanitizedFoundLocationWebCall";
+import {
+  awaitPostgrestPageRequest,
+  awaitSanitizedFoundLocationWebCall,
+} from "./awaitSanitizedFoundLocationWebCall";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { Platform } from "$/platform/types/Platform.types";
@@ -271,7 +274,7 @@ async function _readWebFoundLocationPage(
       ? baseQuery
       : baseQuery.gt("id", options.lastId);
   const response = await awaitSanitizedFoundLocationWebCall({
-    request: pageQuery.limit(options.pageSize).throwOnError(),
+    request: awaitPostgrestPageRequest(pageQuery.limit(options.pageSize)),
     fallbackMessage: "Failed to read found locations",
     allowTransientTransportClassification: options.lastId === undefined,
     isOnline: options.isOnline,

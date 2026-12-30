@@ -20,8 +20,11 @@ import {
   csvSourceGetAllMock,
   datasetColumnGetAllMock,
   datasetGetAllMock,
+  dropTableViewAndFileMock,
   EXTRA_LEASE_DATASET_ID,
   foundLocationsGetAllByDatasetIdMock,
+  getTableOrViewNamesMock,
+  installTimedLocationQueryClient,
   loadCsvMock,
   loadParquetMock,
   locationSettingsGetByDatasetIdMock,
@@ -30,9 +33,11 @@ import {
   runRawQueryMock,
   VIRTUAL_LOCATED_DATASET_ID,
   virtualSourceGetAllMock,
+  writeCachedLocatedBlob,
 } from "@/clients/qetl/QueryMediator/__tests__/locationColumnsOnLoad.coverage.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { isLocationAuthDeniedError } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -56,6 +61,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   LocationReadScope.resetForTest();
   CatalogReads.resetForTest();
 });
@@ -167,29 +173,16 @@ describe("QueryMediator located scoping and mode isolation", () => {
   });
 
   it("touches neither catalog nor workspace storage bytes in public stored mode", async () => {
-    await relationCache.write({
-      identity: {
-        principal: LOCATED_PRINCIPAL_KEY,
-        relation: { kind: "dataset", id: LOCATED_DATASET_ID },
-        definition: undefined,
-        sourceVersion: undefined,
-      },
-      columns: "all",
+    await writeCachedLocatedBlob({
+      cache: relationCache,
+      principal: LOCATED_PRINCIPAL_KEY,
       payload: new Blob(["workspace-secret-bytes"]),
-      staleAt: undefined,
     });
     const publicCache = createInMemoryRelationCache();
-    const publicBlob = new Blob(["public-snapshot-bytes"]);
-    await publicCache.write({
-      identity: {
-        principal: PUBLIC_PRINCIPAL_KEY,
-        relation: { kind: "dataset", id: LOCATED_DATASET_ID },
-        definition: undefined,
-        sourceVersion: undefined,
-      },
-      columns: "all",
-      payload: publicBlob,
-      staleAt: undefined,
+    await writeCachedLocatedBlob({
+      cache: publicCache,
+      principal: PUBLIC_PRINCIPAL_KEY,
+      payload: new Blob(["public-snapshot-bytes"]),
     });
     const workspaceReadSpy = vi.spyOn(relationCache, "readPayload");
     const mediator = await createLocatedWorkspaceMediator({
@@ -321,4 +314,64 @@ describe("QueryMediator located scoping and mode isolation", () => {
       text: virtualSql,
     });
   });
+
+  it.each([
+    ["binding", 401, "cold"],
+    ["binding", 403, "cold"],
+    ["found", 401, "cold"],
+    ["found", 403, "cold"],
+    ["binding", 401, "warm"],
+    ["binding", 403, "warm"],
+    ["found", 401, "warm"],
+    ["found", 403, "warm"],
+  ] as const)(
+    "aborts query without reading cached Parquet bytes on %s HTTP %d (%s)",
+    async (target, status, path) => {
+      const queryClient = installTimedLocationQueryClient();
+      const mediator = await createLocatedWorkspaceMediator({
+        relationCache,
+        getQueryDependencies: async () => {
+          return [LOCATED_DATASET_ID];
+        },
+      });
+      const sql = `SELECT "latitude" FROM "${LOCATED_DATASET_ID}"`;
+      if (path === "warm") {
+        await mediator.runQuery({ rawSql: sql });
+        getTableOrViewNamesMock.mockResolvedValue([LOCATED_DATASET_ID]);
+        vi.spyOn(Date, "now").mockReturnValue(Date.now() + 7 * 60 * 1000);
+      } else {
+        await writeCachedLocatedBlob({
+          cache: relationCache,
+          principal: LOCATED_PRINCIPAL_KEY,
+          payload: ACQUIRED_PARQUET_BLOB,
+        });
+      }
+      const readPayloadSpy = vi.spyOn(relationCache, "readPayload");
+      loadParquetMock.mockClear();
+      runRawQueryMock.mockClear();
+      dropTableViewAndFileMock.mockClear();
+      const statusError = Object.assign(new Error(`HTTP ${status}`), {
+        status,
+      });
+      if (target === "binding") {
+        locationSettingsGetByDatasetIdMock.mockRejectedValue(statusError);
+      } else {
+        foundLocationsGetAllByDatasetIdMock.mockRejectedValue(statusError);
+      }
+      const thrown = await mediator.runQuery({ rawSql: sql }).catch((err) => {
+        return err as unknown;
+      });
+      expect(isLocationAuthDeniedError(thrown)).toBe(true);
+      expect(thrown).toMatchObject({ status });
+      expect(readPayloadSpy).not.toHaveBeenCalled();
+      expect(loadParquetMock).not.toHaveBeenCalled();
+      expect(runRawQueryMock).not.toHaveBeenCalled();
+      if (path === "warm") {
+        expect(dropTableViewAndFileMock).toHaveBeenCalledWith(
+          expect.objectContaining({ tableOrViewName: LOCATED_DATASET_ID }),
+        );
+      }
+      queryClient.clear();
+    },
+  );
 });

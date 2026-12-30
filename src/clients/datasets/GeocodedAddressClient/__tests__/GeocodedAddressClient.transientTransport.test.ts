@@ -11,37 +11,42 @@ import {
   spyConsole,
 } from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.fixtures";
 import {
+  makeCodedError,
+  makeNodeNetworkError,
+  makeTimeoutError,
+  NON_TRANSIENT_TRANSPORT_CASES,
+  TRANSIENT_TRANSPORT_CASES,
+} from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.transientTransport.cases";
+import {
+  getHttpAuthDeniedStatusFromError,
   getTransientWebTransportReasonFromError,
+  isLocationAuthDeniedError,
   isTransientFoundLocationTransportError,
+  LocationAuthDeniedError,
 } from "@/clients/datasets/GeocodedAddressClient/awaitSanitizedFoundLocationWebCall";
+import type { LocationAuthDeniedStatus } from "@/clients/datasets/GeocodedAddressClient/awaitSanitizedFoundLocationWebCall";
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function _makeTimeoutError(message: string): DOMException {
-  return new DOMException(message, "TimeoutError");
-}
-
-function _makeAbortError(message: string): DOMException {
-  return new DOMException(message, "AbortError");
-}
-
-function _makeNodeNetworkError(code: string): TypeError {
-  const cause = Object.assign(
-    new Error(`connect ${code} ${FICTION.addressText}`),
-    { code },
-  );
-  return new TypeError(`fetch failed ${FICTION.matchedLabel}`, { cause });
-}
-
-function _makeCodedError(
-  options: Readonly<{ message: string; code?: string; status?: number }>,
-): Error {
-  return Object.assign(new Error(options.message), {
-    ...(options.code !== undefined ? { code: options.code } : {}),
-    ...(options.status !== undefined ? { status: options.status } : {}),
+function _makeStatusDeniedError(status: LocationAuthDeniedStatus): Error {
+  return Object.assign(new Error(`HTTP ${status} ${FICTION.addressText}`), {
+    status,
+    details: FICTION.matchedLabel,
+    hint: "secret",
   });
+}
+
+function _makePostgrestAuthResponse(status: LocationAuthDeniedStatus) {
+  return {
+    data: null,
+    error: {
+      message: `HTTP ${status} ${FICTION.addressText}`,
+      details: FICTION.matchedLabel,
+    },
+    status,
+  };
 }
 
 function _catchRejection(promise: Promise<unknown>): Promise<unknown> {
@@ -51,73 +56,9 @@ function _catchRejection(promise: Promise<unknown>): Promise<unknown> {
 }
 
 describe("GeocodedAddressClient transient transport classification", () => {
-  it.each([
-    {
-      label: "DOMException TimeoutError",
-      error: _makeTimeoutError(`Timed out reading ${FICTION.addressText}`),
-      isOnline: true,
-      expectedReason: "timeout",
-    },
-    {
-      label: "ETIMEDOUT error code",
-      error: _makeCodedError({
-        message: `ETIMEDOUT ${FICTION.addressText}`,
-        code: "ETIMEDOUT",
-      }),
-      isOnline: true,
-      expectedReason: "timeout",
-    },
-    {
-      label: "UND_ERR_CONNECT_TIMEOUT cause code",
-      error: _makeNodeNetworkError("UND_ERR_CONNECT_TIMEOUT"),
-      isOnline: true,
-      expectedReason: "timeout",
-    },
-    {
-      label: "HttpClientError network kind",
-      error: new HttpClientError({ kind: "network", method: "GET" }),
-      isOnline: true,
-      expectedReason: "network",
-    },
-    {
-      label: "TypeError fetch failed with ECONNREFUSED cause",
-      error: _makeNodeNetworkError("ECONNREFUSED"),
-      isOnline: true,
-      expectedReason: "network",
-    },
-    {
-      label: "TypeError fetch failed with ENETUNREACH cause",
-      error: _makeNodeNetworkError("ENETUNREACH"),
-      isOnline: true,
-      expectedReason: "network",
-    },
-    {
-      label: "Chrome Failed to fetch TypeError while offline",
-      error: new TypeError(`Failed to fetch: ${FICTION.addressText}`),
-      isOnline: false,
-      expectedReason: "offline",
-    },
-    {
-      label: "Safari Load failed TypeError while offline",
-      error: new TypeError("Load failed"),
-      isOnline: false,
-      expectedReason: "offline",
-    },
-    {
-      label: "Firefox NetworkError TypeError while offline",
-      error: new TypeError("NetworkError when attempting to fetch resource."),
-      isOnline: false,
-      expectedReason: "offline",
-    },
-    {
-      label: "Node fetch failed TypeError while offline",
-      error: new TypeError("fetch failed"),
-      isOnline: false,
-      expectedReason: "offline",
-    },
-  ])(
-    "tags initial web read $label as transient without retaining cause or PII",
-    async ({ error, isOnline, expectedReason }) => {
+  it.each(TRANSIENT_TRANSPORT_CASES)(
+    "tags initial web read %s as transient without retaining cause or PII",
+    async (_label, error, isOnline, expectedReason) => {
       const spies = spyConsole();
       const { client } = createTestClient({
         desktop: false,
@@ -129,7 +70,6 @@ describe("GeocodedAddressClient transient transport classification", () => {
       const thrown = await _catchRejection(
         client.withLogger().getAllByDatasetId({ datasetId: DATASET_ID }),
       );
-
       expect(isTransientFoundLocationTransportError(thrown)).toBe(true);
       expect(thrown).toMatchObject({
         name: "FoundLocationTransientTransportError",
@@ -144,108 +84,9 @@ describe("GeocodedAddressClient transient transport classification", () => {
     },
   );
 
-  it.each([
-    {
-      label: "unknown generic Error while offline",
-      error: new Error(`Unknown failure ${FICTION.addressText}`),
-      isOnline: false,
-      expectedCode: undefined,
-    },
-    {
-      label: "plain Error mimicking fetch message while offline",
-      error: new Error("Failed to fetch"),
-      isOnline: false,
-      expectedCode: undefined,
-    },
-    {
-      label: "online TypeError Failed to fetch without offline signal or code",
-      error: new TypeError("Failed to fetch"),
-      isOnline: true,
-      expectedCode: undefined,
-    },
-    {
-      label: "programming TypeError while offline",
-      error: new TypeError("Cannot read properties of undefined"),
-      isOnline: false,
-      expectedCode: undefined,
-    },
-    {
-      label: "AbortError DOMException while offline",
-      error: _makeAbortError(`Aborted ${FICTION.addressText}`),
-      isOnline: false,
-      expectedCode: undefined,
-    },
-    {
-      label: "fetch TypeError caused by AbortError while offline",
-      error: new TypeError("Failed to fetch", {
-        cause: _makeAbortError("cancelled"),
-      }),
-      isOnline: false,
-      expectedCode: undefined,
-    },
-    {
-      label: "ABORT_ERR coded error while offline",
-      error: _makeCodedError({ message: "aborted", code: "ABORT_ERR" }),
-      isOnline: false,
-      expectedCode: undefined,
-    },
-    {
-      label: "Postgres 42501 permission denied while offline",
-      error: _makeCodedError({
-        message: `denied ${FICTION.addressText}`,
-        code: "42501",
-      }),
-      isOnline: false,
-      expectedCode: "42501",
-    },
-    {
-      label: "PostgREST PGRST301 JWT error while offline",
-      error: _makeCodedError({ message: "JWT expired", code: "PGRST301" }),
-      isOnline: false,
-      expectedCode: "PGRST301",
-    },
-    {
-      label: "PostgREST PGRST302 JWT error while offline",
-      error: _makeCodedError({ message: "JWT missing", code: "PGRST302" }),
-      isOnline: false,
-      expectedCode: "PGRST302",
-    },
-    {
-      label: "PostgREST PGRST303 JWT error while offline",
-      error: _makeCodedError({ message: "JWT invalid", code: "PGRST303" }),
-      isOnline: false,
-      expectedCode: "PGRST303",
-    },
-    {
-      label: "HTTP 401 unauthorized response while offline",
-      error: _makeCodedError({ message: "Unauthorized", status: 401 }),
-      isOnline: false,
-      expectedCode: undefined,
-    },
-    {
-      label: "HTTP 403 forbidden response while offline",
-      error: _makeCodedError({ message: "Forbidden", status: 403 }),
-      isOnline: false,
-      expectedCode: undefined,
-    },
-    {
-      label: "Postgres 57014 statement timeout",
-      error: _makeCodedError({ message: "statement timeout", code: "57014" }),
-      isOnline: true,
-      expectedCode: undefined,
-    },
-    {
-      label: "PostgrestError carrying Failed to fetch text while offline",
-      error: Object.assign(new Error("Failed to fetch"), {
-        name: "PostgrestError",
-        code: "",
-      }),
-      isOnline: false,
-      expectedCode: undefined,
-    },
-  ])(
-    "does not tag initial web read $label as transient",
-    async ({ error, isOnline, expectedCode }) => {
+  it.each(NON_TRANSIENT_TRANSPORT_CASES)(
+    "does not tag initial web read %s as transient",
+    async (_label, error, isOnline, expectedCode) => {
       const spies = spyConsole();
       const { client } = createTestClient({
         desktop: false,
@@ -257,7 +98,6 @@ describe("GeocodedAddressClient transient transport classification", () => {
       const thrown = await _catchRejection(
         client.withLogger().getAllByDatasetId({ datasetId: DATASET_ID }),
       );
-
       expect(isTransientFoundLocationTransportError(thrown)).toBe(false);
       expect(thrown).toBeInstanceOf(Error);
       expect((thrown as Error).name).toBe("Error");
@@ -270,34 +110,67 @@ describe("GeocodedAddressClient transient transport classification", () => {
   );
 
   it.each([
-    {
-      label: "TimeoutError on page 2",
-      error: _makeTimeoutError(`Page 2 timed out ${FICTION.addressText}`),
-      isOnline: true,
+    ["rejected HTTP 401", "error", 401],
+    ["rejected HTTP 403", "error", 403],
+    ["PostgREST HTTP 401 without code", "response", 401],
+    ["PostgREST HTTP 403 without code", "response", 403],
+  ] as const)(
+    "throws PII-free LocationAuthDeniedError on %s",
+    async (_label, kind, status) => {
+      const spies = spyConsole();
+      const { client } = createTestClient({
+        desktop: false,
+        ...(kind === "error"
+          ? { webError: _makeStatusDeniedError(status) }
+          : { webResponse: _makePostgrestAuthResponse(status) }),
+        isOnline: () => {
+          return false;
+        },
+      });
+      const thrown = await _catchRejection(
+        client.withLogger().getAllByDatasetId({ datasetId: DATASET_ID }),
+      );
+      expect(isTransientFoundLocationTransportError(thrown)).toBe(false);
+      expect(isLocationAuthDeniedError(thrown)).toBe(true);
+      expect(thrown).toBeInstanceOf(LocationAuthDeniedError);
+      expect(thrown).toMatchObject({
+        name: "LocationAuthDeniedError",
+        message: "Failed to read found locations",
+        status,
+      });
+      expect(thrown).not.toHaveProperty("cause");
+      expect(thrown).not.toHaveProperty("details");
+      expect(thrown).not.toHaveProperty("hint");
+      expect(thrown).not.toHaveProperty("code");
+      spies.assertNoMarkers(`${String(thrown)}\n${JSON.stringify(thrown)}`);
     },
-    {
-      label: "offline fetch TypeError on page 2",
-      error: new TypeError(`Failed to fetch: ${FICTION.addressText}`),
-      isOnline: false,
-    },
-    {
-      label: "ETIMEDOUT on page 2",
-      error: _makeCodedError({ message: "timed out", code: "ETIMEDOUT" }),
-      isOnline: true,
-    },
-    {
-      label: "ECONNREFUSED on page 2",
-      error: _makeNodeNetworkError("ECONNREFUSED"),
-      isOnline: true,
-    },
-    {
-      label: "HttpClientError network on page 2",
-      error: new HttpClientError({ kind: "network", method: "GET" }),
-      isOnline: true,
-    },
-  ])(
-    "never tags $label as transient after page 1 has been read",
-    async ({ error, isOnline }) => {
+  );
+
+  it.each([
+    [
+      "TimeoutError on page 2",
+      makeTimeoutError(`Page 2 timed out ${FICTION.addressText}`),
+      true,
+    ],
+    [
+      "offline fetch TypeError on page 2",
+      new TypeError(`Failed to fetch: ${FICTION.addressText}`),
+      false,
+    ],
+    [
+      "ETIMEDOUT on page 2",
+      makeCodedError({ message: "timed out", code: "ETIMEDOUT" }),
+      true,
+    ],
+    ["ECONNREFUSED on page 2", makeNodeNetworkError("ECONNREFUSED"), true],
+    [
+      "HttpClientError network on page 2",
+      new HttpClientError({ kind: "network", method: "GET" }),
+      true,
+    ],
+  ] as const)(
+    "never tags %s as transient after page 1 has been read",
+    async (_label, error, isOnline) => {
       const spies = spyConsole();
       const { client } = createTestClient({
         desktop: false,
@@ -315,7 +188,6 @@ describe("GeocodedAddressClient transient transport classification", () => {
       const thrown = await _catchRejection(
         client.withLogger().getAllByDatasetId({ datasetId: DATASET_ID }),
       );
-
       expect(isTransientFoundLocationTransportError(thrown)).toBe(false);
       expect(thrown).toBeInstanceOf(Error);
       expect((thrown as Error).name).toBe("Error");
@@ -342,12 +214,12 @@ describe("GeocodedAddressClient transient transport classification", () => {
     );
     const setThrown = await _catchRejection(
       createTestClient({
-        rpcError: _makeTimeoutError("Timed out"),
+        rpcError: makeTimeoutError("Timed out"),
       }).client.setManualLocation(MANUAL_PARAMS),
     );
     const clearThrown = await _catchRejection(
       createTestClient({
-        rpcError: _makeTimeoutError("Timed out"),
+        rpcError: makeTimeoutError("Timed out"),
       }).client.clearManualLocation({
         datasetId: DATASET_ID,
         addressKey: FICTION.addressKey,
@@ -357,17 +229,15 @@ describe("GeocodedAddressClient transient transport classification", () => {
       name: "FoundLocationTransientTransportError",
       reason: "offline",
     });
-
     expect(sqliteThrown).toBe(sqliteError);
-    const unsafeErrors = [
+    [
       malformed,
       parseFailure,
       sqliteThrown,
       setThrown,
       clearThrown,
       forged,
-    ];
-    unsafeErrors.forEach((candidate) => {
+    ].forEach((candidate) => {
       expect(isTransientFoundLocationTransportError(candidate)).toBe(false);
     });
   });
@@ -381,5 +251,6 @@ describe("GeocodedAddressClient transient transport classification", () => {
         isOnline: false,
       }),
     ).toBeUndefined();
+    expect(getHttpAuthDeniedStatusFromError(cyclic)).toBeUndefined();
   });
 });

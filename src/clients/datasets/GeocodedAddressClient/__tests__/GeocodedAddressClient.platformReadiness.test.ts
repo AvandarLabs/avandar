@@ -21,6 +21,49 @@ import type { SqliteTransport } from "@avandar/clients";
 
 const FAKE_IPC_BRIDGE = { send: vi.fn(), once: vi.fn() };
 
+function _createWebDbBuilder(
+  options: Readonly<{
+    ops: WebQueryOps;
+    queue: unknown[];
+    webError?: unknown;
+  }>,
+) {
+  const pushOp = (methodName: string) => {
+    return (...args: unknown[]) => {
+      options.ops.push([methodName, ...args]);
+      return builder;
+    };
+  };
+  const execute = (): Promise<unknown> => {
+    if (options.webError !== undefined) {
+      return Promise.reject(options.webError);
+    }
+    return Promise.resolve({ data: options.queue.shift() ?? [] });
+  };
+  const builder = {
+    select: pushOp("select"),
+    eq: pushOp("eq"),
+    order: pushOp("order"),
+    gt: pushOp("gt"),
+    limit: pushOp("limit"),
+    throwOnError: () => {
+      options.ops.push(["throwOnError"]);
+      return execute();
+    },
+    then: <TResult1 = unknown, TResult2 = never>(
+      onFulfilled?:
+        | ((value: unknown) => TResult1 | PromiseLike<TResult1>)
+        | null,
+      onRejected?:
+        | ((reason: unknown) => TResult2 | PromiseLike<TResult2>)
+        | null,
+    ): Promise<TResult1 | TResult2> => {
+      return execute().then(onFulfilled, onRejected);
+    },
+  };
+  return builder;
+}
+
 function _createWebDbDouble(
   options: Readonly<{
     queue: unknown[];
@@ -31,27 +74,11 @@ function _createWebDbDouble(
   const from = vi.fn((table: string) => {
     const ops: WebQueryOps = [["from", table]];
     options.webQueries.push(ops);
-    const pushOp = (methodName: string) => {
-      return (...args: unknown[]) => {
-        ops.push([methodName, ...args]);
-        return builder;
-      };
-    };
-    const builder = {
-      select: pushOp("select"),
-      eq: pushOp("eq"),
-      order: pushOp("order"),
-      gt: pushOp("gt"),
-      limit: pushOp("limit"),
-      throwOnError: () => {
-        ops.push(["throwOnError"]);
-        if (options.webError !== undefined) {
-          return Promise.reject(options.webError);
-        }
-        return Promise.resolve({ data: options.queue.shift() ?? [] });
-      },
-    };
-    return builder;
+    return _createWebDbBuilder({
+      ops,
+      queue: options.queue,
+      webError: options.webError,
+    });
   });
   return createPartialDoubleForTest<AvaSupabaseDBClient>({ from });
 }

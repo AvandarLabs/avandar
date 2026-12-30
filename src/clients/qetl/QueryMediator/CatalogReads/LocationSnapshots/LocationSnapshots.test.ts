@@ -25,6 +25,8 @@ import {
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import {
   getGeocodingBindingRevision,
+  isLocationAuthDeniedError,
+  LocationAuthDeniedError,
   LocationSnapshots,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
@@ -312,5 +314,73 @@ describe("LocationSnapshots QueryCache invalidation observation", () => {
     expect(QueryableRelationColumns.isReloadRequired(LOCATED_DATASET_ID)).toBe(
       false,
     );
+  });
+
+  it("normalizes status-only HTTP 401 and 403 errors into PII-free LocationAuthDeniedError for both binding and found kinds", () => {
+    const cases = [
+      {
+        kind: "binding" as const,
+        status: 401 as const,
+        expectedMessage: "Failed to read location settings",
+        raw: Object.assign(new Error("Unauthorized 221B Baker St"), {
+          status: 401,
+          details: "secret-detail",
+          hint: "secret-hint",
+        }),
+      },
+      {
+        kind: "binding" as const,
+        status: 403 as const,
+        expectedMessage: "Failed to read location settings",
+        raw: new Error("outer wrapper", {
+          cause: { statusCode: 403, details: "secret-detail" },
+        }),
+      },
+      {
+        kind: "found" as const,
+        status: 401 as const,
+        expectedMessage: "Failed to read found locations",
+        raw: Object.assign(new Error("Unauthorized 221B Baker St"), {
+          status: 401,
+          code: "PGRST301",
+          details: "secret-detail",
+        }),
+        expectedCode: "PGRST301",
+      },
+      {
+        kind: "found" as const,
+        status: 403 as const,
+        expectedMessage: "Failed to read found locations",
+        raw: Object.assign(new Error("Forbidden 221B Baker St"), {
+          status: 403,
+          hint: "secret-hint",
+        }),
+      },
+    ];
+
+    cases.forEach(({ kind, status, expectedMessage, raw, expectedCode }) => {
+      const normalized = LocationSnapshots.normalizeError({ error: raw, kind });
+      expect(isLocationAuthDeniedError(normalized)).toBe(true);
+      expect(normalized).toBeInstanceOf(LocationAuthDeniedError);
+      expect(normalized).toMatchObject({
+        name: "LocationAuthDeniedError",
+        message: expectedMessage,
+        status,
+      });
+      expect((normalized as { code?: string }).code).toBe(expectedCode);
+      expect(normalized).not.toHaveProperty("cause");
+      expect(normalized).not.toHaveProperty("details");
+      expect(normalized).not.toHaveProperty("hint");
+      expect(JSON.stringify(normalized)).not.toContain("221B");
+      expect(JSON.stringify(normalized)).not.toContain("secret");
+    });
+
+    const serverError = LocationSnapshots.normalizeError({
+      error: Object.assign(new Error("Server error"), { status: 500 }),
+      kind: "found",
+    });
+    expect(serverError.name).toBe("Error");
+    expect(serverError.message).toBe("Failed to read found locations");
+    expect(serverError).not.toHaveProperty("status");
   });
 });

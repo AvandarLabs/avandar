@@ -72,6 +72,11 @@ export type TestClientOptions = {
   pages?: readonly unknown[];
   onPage?: (lastId: string | undefined) => unknown;
   webError?: unknown;
+  webResponse?: Readonly<{
+    data: unknown;
+    error: unknown;
+    status?: number;
+  }>;
   sqliteError?: unknown;
   rpcResult?: unknown;
   rpcError?: unknown;
@@ -157,10 +162,46 @@ export const MANUAL_ROW: GeocodedAddress.T<"DBRead"> = {
 
 type PageProvider = (lastId: string | undefined) => unknown;
 
+type ExecuteWebBuilderOptions = {
+  ops: WebQueryOps;
+  nextPage: PageProvider;
+  webError: unknown;
+  webResponse: TestClientOptions["webResponse"];
+  throwOnError: boolean;
+};
+
+function _executeWebBuilder(
+  options: Readonly<ExecuteWebBuilderOptions>,
+): Promise<unknown> {
+  if (options.webError !== undefined) {
+    return Promise.reject(options.webError);
+  }
+  if (options.webResponse !== undefined) {
+    const hasError =
+      options.webResponse.error !== null &&
+      options.webResponse.error !== undefined;
+    if (options.throwOnError && hasError) {
+      return Promise.reject(options.webResponse.error);
+    }
+    return Promise.resolve(options.webResponse);
+  }
+  const gtOp = options.ops.find((op) => {
+    return op[0] === "gt";
+  });
+  try {
+    return Promise.resolve({
+      data: options.nextPage(gtOp?.[2] as string | undefined),
+    });
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
+
 function _createWebBuilder(options: {
   ops: WebQueryOps;
   nextPage: PageProvider;
   webError: unknown;
+  webResponse: TestClientOptions["webResponse"];
 }) {
   const pushOp = (methodName: string) => {
     return (...args: unknown[]) => {
@@ -176,30 +217,34 @@ function _createWebBuilder(options: {
     limit: pushOp("limit"),
     throwOnError: () => {
       options.ops.push(["throwOnError"]);
-      if (options.webError !== undefined) {
-        return Promise.reject(options.webError);
-      }
-      const gtOp = options.ops.find((op) => {
-        return op[0] === "gt";
-      });
-      try {
-        return Promise.resolve({
-          data: options.nextPage(gtOp?.[2] as string | undefined),
-        });
-      } catch (error) {
-        return Promise.reject(error);
-      }
+      return _executeWebBuilder({ ...options, throwOnError: true });
+    },
+    then: <TResult1 = unknown, TResult2 = never>(
+      onFulfilled?:
+        | ((value: unknown) => TResult1 | PromiseLike<TResult1>)
+        | null,
+      onRejected?:
+        | ((reason: unknown) => TResult2 | PromiseLike<TResult2>)
+        | null,
+    ): Promise<TResult1 | TResult2> => {
+      return _executeWebBuilder({ ...options, throwOnError: false }).then(
+        onFulfilled,
+        onRejected,
+      );
     },
   };
   return builder;
 }
 
-function _createWebDb(options: {
+type CreateWebDbOptions = {
   nextPage: PageProvider;
   webError: unknown;
+  webResponse: TestClientOptions["webResponse"];
   rpcResult: unknown;
   rpcError: unknown;
-}) {
+};
+
+function _createWebDb(options: Readonly<CreateWebDbOptions>) {
   const webQueries: WebQueryOps[] = [];
   const rpc = vi.fn(() => {
     return {
@@ -218,6 +263,7 @@ function _createWebDb(options: {
       ops,
       nextPage: options.nextPage,
       webError: options.webError,
+      webResponse: options.webResponse,
     });
   });
   return {
@@ -279,6 +325,7 @@ export function createTestClient(
   const web = _createWebDb({
     nextPage,
     webError: options.webError,
+    webResponse: options.webResponse,
     rpcResult: options.rpcResult ?? null,
     rpcError: options.rpcError,
   });

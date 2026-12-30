@@ -1,12 +1,14 @@
 import { LocationJoinSql } from "@/clients/DuckDbClient/LocationJoinSql/LocationJoinSql";
-import { WorkspaceMembershipDeniedError } from "@/clients/qetl/assertWorkspaceMembership/WorkspaceMembershipDeniedError";
-import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import {
   LocationReadScope,
   LocationReadScopeError,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { getDatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
+import {
+  createBatchAbortGuard,
+  rethrowIfLocationLoadAborted,
+} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationLoadAbortGuard";
 import {
   LocationLookup,
   UNREAD_LOCATIONS_STAMP,
@@ -18,6 +20,10 @@ import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/Geocoded
 import type { DuckDbLocationJoin } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { DatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
+import type {
+  BatchAbortGuard,
+  LocationLoadTicketEntry,
+} from "@/clients/qetl/QueryMediator/datasetLocations/loadDatasetLocations/locationLoadAbortGuard";
 
 /**
  * Per-dataset status of location catalog resolution for one workspace query.
@@ -64,8 +70,6 @@ export const NO_DATASET_LOCATIONS: DatasetLocationsCatalog = Object.freeze({
   stateByDatasetId: Object.freeze({}),
 });
 
-type TicketEntry = readonly [string, LocationReadScopeTicket];
-
 type DatasetLocationEntry = Readonly<{
   datasetId: string;
   state: DatasetLocationState;
@@ -77,18 +81,6 @@ type DatasetLocationEntry = Readonly<{
 
 type DegradedLocationState = "unread-settings" | "broken" | "unread-rows";
 
-const FATAL_AUTH_ERROR_CODES: ReadonlySet<string> = new Set([
-  "42501",
-  "PGRST301",
-  "PGRST302",
-  "PGRST303",
-]);
-
-type BatchAbortGuard = Readonly<{
-  recordFatalError: (error: unknown) => void;
-  assertCurrent: () => void;
-}>;
-
 type LoadBoundDatasetLocationOptions = Readonly<{
   datasetId: string;
   ticket: LocationReadScopeTicket;
@@ -96,55 +88,6 @@ type LoadBoundDatasetLocationOptions = Readonly<{
   columns: ReadonlyArray<Readonly<DatasetColumn.T>> | undefined;
   batchGuard: BatchAbortGuard;
 }>;
-
-function _createBatchAbortGuard(
-  ticketEntries: readonly TicketEntry[],
-): BatchAbortGuard {
-  let fatalError: unknown;
-  return {
-    recordFatalError: (error) => {
-      if (fatalError === undefined) {
-        fatalError = error;
-      }
-    },
-    assertCurrent: () => {
-      if (fatalError !== undefined) {
-        throw fatalError;
-      }
-      ticketEntries.forEach(([, ticket]) => {
-        LocationReadScope.assertCurrent(ticket);
-      });
-    },
-  };
-}
-
-function _isFatalLocationError(error: unknown): boolean {
-  if (
-    error instanceof LocationReadScopeError ||
-    error instanceof WorkspaceMembershipDeniedError ||
-    error instanceof WorkspaceRelationsDeniedError
-  ) {
-    return true;
-  }
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    typeof error.code === "string" &&
-    FATAL_AUTH_ERROR_CODES.has(error.code)
-  );
-}
-
-function _rethrowIfAborted(
-  options: Readonly<{ error: unknown; batchGuard: BatchAbortGuard }>,
-): void {
-  const { error, batchGuard } = options;
-  if (_isFatalLocationError(error)) {
-    batchGuard.recordFatalError(error);
-    throw error;
-  }
-  batchGuard.assertCurrent();
-}
 
 function _logSkippedJoin(
   options: Readonly<{ datasetId: string; state: DegradedLocationState }>,
@@ -157,7 +100,7 @@ function _logSkippedJoin(
 
 function _validateTicketEntries(
   tickets: Readonly<Record<string, LocationReadScopeTicket>>,
-): readonly TicketEntry[] {
+): readonly LocationLoadTicketEntry[] {
   const entries = Object.entries(tickets);
   let expectedUserId: string | undefined;
   let expectedWorkspaceId: string | undefined;
@@ -254,7 +197,11 @@ async function _loadBoundDatasetLocation(
   try {
     addresses = await CatalogReads.readFoundLocations(ticket, binding);
   } catch (error) {
-    _rethrowIfAborted({ error, batchGuard });
+    rethrowIfLocationLoadAborted({
+      error,
+      datasetId: ticket.datasetId,
+      batchGuard,
+    });
     _logSkippedJoin({ datasetId, state: "unread-rows" });
     return {
       datasetId,
@@ -282,7 +229,11 @@ async function _loadSingleDatasetLocation(
   try {
     binding = await CatalogReads.readGeocodingBinding(ticket);
   } catch (error) {
-    _rethrowIfAborted({ error, batchGuard });
+    rethrowIfLocationLoadAborted({
+      error,
+      datasetId: ticket.datasetId,
+      batchGuard,
+    });
     _logSkippedJoin({ datasetId, state: "unread-settings" });
     return { datasetId, state: "unread-settings" };
   }
@@ -380,7 +331,7 @@ export async function loadDatasetLocations(
   if (ticketEntries.length === 0) {
     return NO_DATASET_LOCATIONS;
   }
-  const batchGuard = _createBatchAbortGuard(ticketEntries);
+  const batchGuard = createBatchAbortGuard(ticketEntries);
   const entries = await Promise.all(
     ticketEntries.map(([datasetId, ticket]) => {
       return _loadSingleDatasetLocation({

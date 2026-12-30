@@ -4,6 +4,7 @@
  */
 
 import { MIMEType } from "@avandar/utils";
+import { QueryClient } from "@tanstack/react-query";
 import { vi } from "vitest";
 import {
   LOCATED_DATASET_ID,
@@ -316,6 +317,45 @@ export function resetLocatedCoverageTestState(): InMemoryRelationCache {
   });
   runRawQueryMock.mockResolvedValue({ data: [] });
   return relationCache;
+}
+
+/** Installs a 6-minute online `QueryClient` on location scope and reads. */
+export function installTimedLocationQueryClient(): QueryClient {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { staleTime: 6 * 60 * 1000, retry: false } },
+  });
+  LocationReadScope.setDependenciesForTest({
+    queryClient,
+    duckDbClient: { dropTableViewAndFile: dropTableViewAndFileMock },
+  });
+  CatalogReads.setDependenciesForTest({
+    queryClient,
+    isOnline: () => {
+      return true;
+    },
+  });
+  return queryClient;
+}
+
+/** Writes one dataset Parquet payload into `options.cache` for tests. */
+export async function writeCachedLocatedBlob(
+  options: Readonly<{
+    cache: InMemoryRelationCache;
+    principal: PrincipalKey;
+    payload: Blob;
+  }>,
+): Promise<void> {
+  await options.cache.write({
+    identity: {
+      principal: options.principal,
+      relation: { kind: "dataset", id: LOCATED_DATASET_ID },
+      definition: undefined,
+      sourceVersion: undefined,
+    },
+    columns: "all",
+    payload: options.payload,
+    staleAt: undefined,
+  });
 }
 
 export {
