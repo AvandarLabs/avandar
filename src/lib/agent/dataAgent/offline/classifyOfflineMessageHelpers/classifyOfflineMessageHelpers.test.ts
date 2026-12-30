@@ -86,6 +86,23 @@ describe("dashboard edits that only mention a map", () => {
     ["Agrega un mapa debajo de la tabla", false],
     ["Add a chart of cases on a map", false],
     ["Pin the map to this dashboard", false],
+    ["Add a card above the map", true],
+    ["Add a KPI above the map", true],
+    ["Add a block below the map", true],
+    ["Add a summary above the map", true],
+    ["Agrega una tarjeta debajo del mapa", true],
+    ["Agrega un bloque arriba del mapa", true],
+    ["Agrega un resumen debajo del mapa", true],
+    ["Add a map card to the dashboard", false],
+    ["Add the KPI map to the dashboard", false],
+    ["Put the map inside a card", false],
+    ["Add the block group map to this dashboard", false],
+    ["Add the summary statistics map to this dashboard", false],
+    ["Add the metric comparison map to this dashboard", false],
+    ["Add the code enforcement map to this dashboard", false],
+    ["Add a card titled Coverage above the map", true],
+    ["Agrega un divisor debajo del mapa", true],
+    ["Add a heading County map", true],
   ])("for %s, isNonMapDashboardEdit returns %s", (message, expected) => {
     expect(isNonMapDashboardEdit(message)).toBe(expected);
   });

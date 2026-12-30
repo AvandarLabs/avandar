@@ -48,7 +48,7 @@ const DASHBOARD_LAYOUT_PATTERN =
  * message also names a map ("add a heading above the map").
  */
 const ADD_NON_MAP_BLOCK_PATTERN =
-  /(?<![\p{L}\p{N}_])(?:add|put|place|insert|pin|agr[eé]g\p{L}*|a[nñ][aá]d\p{L}*|coloc\p{L}*|pon\p{L}*|ins[eé]rt\p{L}*|f[ií]j\p{L}*)\s+(?:(?!(?:maps?|mapas?)(?!\p{L}))[\p{L}\p{N}_'-]+\s+){0,3}?(?:heading|callout|note|paragraph|text|quote|divider|list|code|chart|graph|table|encabezad\p{L}*|nota|p[aá]rrafo|texto|cita|lista|tabla|gr[aá]fic\p{L}*)(?![\p{L}\p{N}_])/iu;
+  /(?<![\p{L}\p{N}_])(?:add|put|place|insert|pin|agr[eé]g\p{L}*|a[nñ][aá]d\p{L}*|coloc\p{L}*|pon\p{L}*|ins[eé]rt\p{L}*|f[ií]j\p{L}*)\s+(?:(?!(?:maps?|mapas?)(?!\p{L}))[\p{L}\p{N}_'-]+\s+){0,3}?(?:heading|callout|note|paragraph|text|quote|divider|list|chart|graph|table|encabezad\p{L}*|nota|p[aá]rrafo|texto|cita|lista|tabla|gr[aá]fic\p{L}*|(?:code|card|block|summary|kpi|metric|bloque|tarjet\p{L}*|divisor|c[oó]digo|resumen|total)(?![\p{L}\p{N}_])(?!\s+(?:(?!(?:above|below|before|after|titled|named|arriba|debajo)(?!\p{L}))[\p{L}\p{N}_'-]+\s+){0,2}(?:maps?|mapas?)(?!\p{L})))(?![\p{L}\p{N}_])/iu;
 
 /** A standalone map word in English or Spanish (never `map_type`). */
 const MAP_WORD_PATTERN = /(?<![\p{L}\p{N}_])(maps?|mapas?)(?![\p{L}\p{N}_])/iu;

@@ -12,6 +12,53 @@ import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOffl
 describe("offline map requests", () => {
   const MODELS = { answer: "answer-model", router: "router-model" };
 
+  it.each([
+    ["Add a card above the map", true],
+    ["Add a KPI above the map", true],
+    ["Add a block below the map", true],
+    ["Add a summary above the map", true],
+    ["Agrega una tarjeta debajo del mapa", true],
+    ["Agrega un bloque arriba del mapa", true],
+    ["Agrega un resumen debajo del mapa", true],
+    ["Add a heading County map", true],
+    ["Add a map card to the dashboard", false],
+    ["Add the KPI map to the dashboard", false],
+    ["Put the map inside a card", false],
+    ["Add the block group map to this dashboard", false],
+  ])("routes %j to block tools: %s", async (message, isBlock) => {
+    const addDashboardBlock = vi
+      .fn()
+      .mockResolvedValue({ kind: "added_to_editor" });
+    const { llm, requests } = createLlm(
+      isBlock
+        ? [
+            '{"action":"add_dashboard_block","args":{"dashboard":"current","block":{"kind":"HeadingBlock","text":"Summary","level":2},"summary":"Added heading."}}',
+          ]
+        : ['{"action":"reply","text":"Reconnect to add saved maps."}'],
+    );
+    const agent = createOfflineDataAgent({
+      datasets: [US],
+      host: createHost({ addDashboardBlock, checkQuery: vi.fn() }),
+      llm,
+      models: MODELS,
+      contextWindow: 8192,
+      today: "2026-11-07",
+      workspaceSlug: "acme",
+    });
+    const result = await agent.ask({
+      message: buildTurnTexts([{ message, page: DASHBOARD_PAGE }])[0]!,
+      askOptions: { latestUserText: message },
+    });
+    expect(
+      JSON.stringify(requests[0]?.jsonSchema).includes("add_dashboard_block"),
+    ).toBe(isBlock);
+    expect(addDashboardBlock).toHaveBeenCalledTimes(isBlock ? 1 : 0);
+    if (!isBlock) {
+      expect(result.text).toContain("Reconnect");
+      expect(requests[0]?.messages[0]?.content).toMatch(/reconnect/i);
+    }
+  });
+
   it("answers an offline Spanish map request with reconnect guidance and a dataset link", async () => {
     const host = createHost({ addDashboardBlock: vi.fn() });
     const { llm, requests } = createLlm([
