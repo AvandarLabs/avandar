@@ -1,9 +1,9 @@
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import ts from "typescript";
-import { AccessTables } from "$/sync/accessTables.ts";
+import { CoverageIdentity } from "$/sync/CoverageIdentity.ts";
+import { CoverageSyntax } from "$/sync/CoverageSyntax.ts";
 import type {
   CallAccess,
-  CallSite,
   CoverageContext,
 } from "$/sync/CoverageSource.types.ts";
 
@@ -13,43 +13,15 @@ export type {
   CoverageContext,
 } from "$/sync/CoverageSource.types.ts";
 
+const {
+  name: _name,
+  property: _property,
+  unwrap: _unwrap,
+  importedName: _importedName,
+  isMember: _isMember,
+} = CoverageSyntax;
+const { symbol: _symbol, site: _site, key: _key } = CoverageIdentity;
 const UNRESOLVED = ["dynamic:unresolved"] as const;
-
-function _name(node: ts.Node | undefined): string | undefined {
-  return node && (ts.isIdentifier(node) || ts.isStringLiteralLike(node))
-    ? node.text
-    : undefined;
-}
-
-function _property(
-  node: ts.Node | undefined,
-  name: string,
-): ts.Expression | undefined {
-  if (!node || !ts.isObjectLiteralExpression(node)) {
-    return undefined;
-  }
-  const property = node.properties.find((entry) => {
-    return _name(entry.name) === name;
-  });
-  if (property && ts.isPropertyAssignment(property)) {
-    return property.initializer;
-  }
-  return property && ts.isShorthandPropertyAssignment(property)
-    ? property.name
-    : undefined;
-}
-
-function _unwrap(node: ts.Expression): ts.Expression {
-  if (
-    ts.isAsExpression(node) ||
-    ts.isSatisfiesExpression(node) ||
-    ts.isParenthesizedExpression(node) ||
-    ts.isNonNullExpression(node)
-  ) {
-    return _unwrap(node.expression);
-  }
-  return node;
-}
 
 function _importSource(options: {
   context: Readonly<CoverageContext>;
@@ -200,79 +172,6 @@ function _values(
       });
 }
 
-function _symbol(node: ts.Node): string {
-  if (ts.isFunctionDeclaration(node) && node.name) {
-    return node.name.text;
-  }
-  if (ts.isMethodDeclaration(node)) {
-    return _name(node.name) ?? "method";
-  }
-  if (
-    (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
-    (ts.isPropertyAssignment(node.parent) ||
-      ts.isVariableDeclaration(node.parent))
-  ) {
-    return _name(node.parent.name) ?? "callback";
-  }
-  return node.parent ? _symbol(node.parent) : "module";
-}
-
-function _owner(file: string): string {
-  return /Chat|\/chat\/|privacy/.test(file)
-    ? "chat"
-    : (file.split("/").at(-2) ?? "application");
-}
-
-function _site(
-  context: Readonly<CoverageContext>,
-  node: ts.Node,
-  data: Readonly<
-    Omit<CallSite, "file" | "symbol" | "owner"> &
-      Partial<Pick<CallSite, "symbol" | "owner">>
-  >,
-): CallSite {
-  const source = node.getSourceFile();
-  const file = relative(context.root, source.fileName);
-  const position = source.getLineAndCharacterOfPosition(node.getStart(source));
-  const site: CallSite = {
-    file,
-    symbol: _symbol(node),
-    owner: _owner(file),
-    line: position.line + 1,
-    column: position.character + 1,
-    ...data,
-  };
-  const command =
-    site.kind === "mutation" ? AccessTables.commandFor(site) : undefined;
-  return command ? { ...site, command } : site;
-}
-
-function _importedName(node: ts.Identifier): string {
-  const imports = node
-    .getSourceFile()
-    .statements.filter(ts.isImportDeclaration);
-  return (
-    imports.flatMap((entry) => {
-      const bindings = entry.importClause?.namedBindings;
-      return bindings && ts.isNamedImports(bindings)
-        ? bindings.elements
-            .filter((binding) => {
-              return binding.name.text === node.text;
-            })
-            .map((binding) => {
-              return (binding.propertyName ?? binding.name).text;
-            })
-        : [];
-    })[0] ?? node.text
-  );
-}
-
-function _isMember(node: ts.Node): node is ts.AccessExpression {
-  return (
-    ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)
-  );
-}
-
 function _memberName(
   options: Readonly<{ context: CoverageContext; node: ts.AccessExpression }>,
 ): string | undefined {
@@ -320,6 +219,16 @@ function _access(
   };
 }
 
+function _bindingParents(entry: ts.Node | undefined): ts.Node[] {
+  return entry &&
+    ts.isBindingElement(entry) &&
+    ts.isObjectBindingPattern(entry.parent)
+    ? [..._bindingParents(entry.parent.parent), entry]
+    : entry
+      ? [entry]
+      : [];
+}
+
 function _binding(
   context: Readonly<CoverageContext>,
   expression: ts.Expression,
@@ -330,16 +239,7 @@ function _binding(
     ts.isIdentifier(node) && !bindings.has(node)
       ? context.checker.getSymbolAtLocation(node)?.valueDeclaration
       : undefined;
-  const parents = (entry: ts.Node | undefined): ts.Node[] => {
-    return entry &&
-      ts.isBindingElement(entry) &&
-      ts.isObjectBindingPattern(entry.parent)
-      ? [...parents(entry.parent.parent), entry]
-      : entry
-        ? [entry]
-        : [];
-  };
-  const declarations = parents(binding);
+  const declarations = _bindingParents(binding);
   const declaration = declarations[0];
   if (
     !declaration ||
@@ -371,6 +271,27 @@ function _binding(
       : node;
   bindings.set(node, bound);
   return bound;
+}
+
+function _expressionTokens(options: {
+  context: Readonly<CoverageContext>;
+  node: ts.Expression;
+}): string {
+  const { context, node } = options;
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.Latest,
+    true,
+    ts.LanguageVariant.Standard,
+    ts
+      .createPrinter({ removeComments: true })
+      .printNode(ts.EmitHint.Expression, node, context.source),
+  );
+  const tokens = (): string[] => {
+    return scanner.scan() === ts.SyntaxKind.EndOfFileToken
+      ? []
+      : [scanner.getTokenText(), ...tokens()];
+  };
+  return tokens().join(" ");
 }
 
 function _path(
@@ -415,37 +336,7 @@ function _path(
       ? (declaration.propertyName ?? declaration.name).text
       : node.text;
   }
-  const scanner = ts.createScanner(
-    ts.ScriptTarget.Latest,
-    true,
-    ts.LanguageVariant.Standard,
-    ts
-      .createPrinter({ removeComments: true })
-      .printNode(ts.EmitHint.Expression, node, context.source),
-  );
-  const tokens = (): string[] => {
-    return scanner.scan() === ts.SyntaxKind.EndOfFileToken
-      ? []
-      : [scanner.getTokenText(), ...tokens()];
-  };
-  return tokens().join(" ");
-}
-
-function _key(site: Readonly<CallSite>): string {
-  return JSON.stringify([
-    site.file,
-    site.symbol,
-    site.method,
-    site.target,
-    site.kind,
-    site.owner,
-    site.transport,
-    site.command,
-    site.nativeOnly,
-    site.accessHelper,
-    site.result,
-    site.requires,
-  ]);
+  return _expressionTokens({ context, node });
 }
 
 /** AST accessors that resolve only checked-in sources, never app imports. */

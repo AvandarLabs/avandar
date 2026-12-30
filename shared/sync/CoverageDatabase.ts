@@ -95,6 +95,25 @@ function _recordDatabaseSites(options: {
   });
 }
 
+function _databaseChain(options: {
+  context: Readonly<CoverageContext>;
+  chain: readonly ts.CallExpression[];
+  storage: boolean;
+}): readonly ts.CallExpression[] {
+  const { context, chain, storage } = options;
+  return storage
+    ? chain.slice(0, 1)
+    : chain.filter((call) => {
+        const { method } = _access(context, call);
+        return (
+          WRITES.has(method) ||
+          method === "select" ||
+          (storage && method === "list") ||
+          /download|createSigned|getPublicUrl/.test(method)
+        );
+      });
+}
+
 function _database(options: {
   context: Readonly<CoverageContext>;
   node: ts.CallExpression;
@@ -128,19 +147,7 @@ function _database(options: {
   ) {
     return;
   }
-  const operations =
-    selected ??
-    (storage
-      ? chain.slice(0, 1)
-      : chain.filter((call) => {
-          const { method } = _access(context, call);
-          return (
-            WRITES.has(method) ||
-            method === "select" ||
-            (storage && method === "list") ||
-            /download|createSigned|getPublicUrl/.test(method)
-          );
-        }));
+  const operations = selected ?? _databaseChain({ context, chain, storage });
   _recordDatabaseSites({
     context,
     node,

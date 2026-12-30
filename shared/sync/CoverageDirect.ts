@@ -44,6 +44,21 @@ function _sqlite(options: {
   });
 }
 
+function _recordCrosswalk(options: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+}): void {
+  const { context, node } = options;
+  context.calls.push(
+    _site(context, node, {
+      method: "getAll",
+      target: "crosswalks__mappings",
+      kind: "query",
+      transport: "client",
+    }),
+  );
+}
+
 function _recordLocalOrClientCall(options: {
   context: Readonly<CoverageContext>;
   node: ts.CallExpression;
@@ -82,15 +97,35 @@ function _recordLocalOrClientCall(options: {
       }),
     );
   } else if (/CrosswalkMappingClient\.getAll$/.test(expression)) {
-    context.calls.push(
-      _site(context, node, {
-        method: "getAll",
-        target: "crosswalks__mappings",
-        kind: "query",
-        transport: "client",
-      }),
-    );
+    _recordCrosswalk({ context, node });
   }
+}
+
+function _isNativeFetchShadow(options: {
+  context: Readonly<CoverageContext>;
+  expression: string;
+}): boolean {
+  const { context, expression } = options;
+  return (
+    expression === "local:fetch" &&
+    context.source.statements.some((statement) => {
+      if (
+        !ts.isImportDeclaration(statement) ||
+        !ts.isStringLiteral(statement.moduleSpecifier) ||
+        !statement.moduleSpecifier.text.startsWith("@tauri-apps/")
+      ) {
+        return false;
+      }
+      const bindings = statement.importClause?.namedBindings;
+      return (
+        bindings &&
+        ts.isNamedImports(bindings) &&
+        bindings.elements.some((binding) => {
+          return binding.name.text === "fetch";
+        })
+      );
+    })
+  );
 }
 
 function _directCall(options: {
@@ -113,25 +148,7 @@ function _directCall(options: {
     );
     return;
   }
-  const nativeFetchShadow =
-    expression === "local:fetch" &&
-    context.source.statements.some((statement) => {
-      if (
-        !ts.isImportDeclaration(statement) ||
-        !ts.isStringLiteral(statement.moduleSpecifier) ||
-        !statement.moduleSpecifier.text.startsWith("@tauri-apps/")
-      ) {
-        return false;
-      }
-      const bindings = statement.importClause?.namedBindings;
-      return (
-        bindings &&
-        ts.isNamedImports(bindings) &&
-        bindings.elements.some((binding) => {
-          return binding.name.text === "fetch";
-        })
-      );
-    });
+  const nativeFetchShadow = _isNativeFetchShadow({ context, expression });
   if (
     /(?:^|\.)fetch$|^(?:local:)?doFetch$/.test(expression) ||
     nativeFetchShadow
