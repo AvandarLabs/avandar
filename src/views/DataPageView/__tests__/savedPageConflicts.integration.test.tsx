@@ -1,0 +1,297 @@
+/** An author can keep every stopped version while loading and editing again. */
+import { I18nProvider } from "@lingui/react";
+import { MantineProvider } from "@mantine/core";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createBrowserHistory, createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { i18n } from "@/i18n/i18n";
+import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { DataPageView } from "@/views/DataPageView/DataPageView";
+import { AddLine } from "@/views/DataPageView/editor/SlashMenu/AddLine/AddLine";
+import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
+import type { DataPageStore, SaveDataPageResult } from "@/views/DataPageView/storage/DataPageStore.types";
+import type { User } from "$/models/User/User";
+import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
+import type { ReactNode } from "react";
+
+const state = vi.hoisted(() => ({ session: undefined as DataPageEditorSession | undefined, accountId: "account-a" }));
+vi.mock("@/hooks/users/useCurrentUser", () => ({ useCurrentUser: () => ({ id: state.accountId }) }));
+vi.mock("@/clients/AuthClient/AuthClient", () => ({ AuthClient: { getCurrentSession: async () => ({ user: { id: state.accountId } }) } }));
+vi.mock("@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient", () => ({ DataPageDraftClient: { createPageCopy: vi.fn() } }));
+vi.mock("@/components/layouts/AppSlate/AppSlate", () => ({ AppSlate: ({ children, toolbarButtonSection }: { children: ReactNode; toolbarButtonSection: ReactNode }) => <div>{toolbarButtonSection}<div data-testid="scroll-area">{children}</div></div> }));
+vi.mock("@/views/DataPageView/page/PageSheet/PageSheet", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/views/DataPageView/page/PageSheet/PageSheet")>();
+  const { useDataPageEditorSession } = await import("@/views/DataPageView/page/DataPageEditorSession");
+  return { PageSheet: () => { state.session = useDataPageEditorSession(); return <original.PageSheet />; } };
+});
+const PAGE = { dataPageId: "page", workspaceId: "workspace", name: "Meals" } as DataPageIdentity;
+
+beforeEach(() => { state.accountId = "account-a"; });
+afterEach(() => { cleanup(); state.session = undefined; vi.clearAllMocks(); vi.useRealTimers(); });
+
+async function _open(options: { dev?: boolean; save?: DataPageStore["save"]; browser?: boolean } = {}) {
+  const document = DataPageDocument.makeEmpty();
+  document.header.title = "Meals";
+  const store = {
+    load: vi.fn<DataPageStore["load"]>(async () => ({ status: "ready" as const, document, revision: 1 })),
+    save: options.save ?? vi.fn(async () => ({ status: "stale" as const })),
+  };
+  const onOpenCopy = vi.fn();
+  const onCopiesSaved = vi.fn();
+  const root = createRootRoute();
+  const editor = createRoute({ getParentRoute: () => root, path: "/", component: () => <DataPageView store={store} page={options.dev ? undefined : PAGE} onOpenCopy={onOpenCopy} onCopiesSaved={onCopiesSaved} /> });
+  const destination = createRoute({ getParentRoute: () => root, path: "/next", component: () => <p>Destination</p> });
+  const history = options.browser ? createBrowserHistory() : createMemoryHistory({ initialEntries: ["/"] });
+  const router = createRouter({ routeTree: root.addChildren([editor, destination]), history });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<I18nProvider i18n={i18n}><MantineProvider env="test"><QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider></MantineProvider></I18nProvider>);
+  await waitFor(() => expect(state.session?.editor).toBeTruthy());
+  return { store, router, onOpenCopy, onCopiesSaved };
+}
+async function _conflict(text = "My sentence") {
+  act(() => { state.session!.editor.commands.insertContent(text); });
+  await act(async () => { await state.session!.saving.saveNow(); });
+  await screen.findByText("Someone else changed this page");
+}
+
+it("focuses the conflict band, freezes every editor control, and clears its sticky offset on reload", async () => {
+  await _open();
+  await _conflict();
+  const band = screen.getByRole("alert");
+  expect(band).toBe(document.activeElement);
+  expect(state.session!.isReadOnly).toBe(true);
+  expect(state.session!.editor.isEditable).toBe(false);
+  expect(screen.getByRole("textbox", { name: "Page title" }).hasAttribute("readonly")).toBe(true);
+  expect(screen.getByRole("button", { name: "Undo" }).hasAttribute("disabled")).toBe(true);
+  expect(screen.getByTestId("scroll-area").style.getPropertyValue("--data-page-sticky-offset")).not.toBe("");
+  expect(within(band).getByRole("button", { name: "Keep mine as a copy" })).toBeTruthy();
+  fireEvent.click(within(band).getByRole("button", { name: "Show their version" }));
+  await screen.findByText("This is the newer version. Yours is still here.");
+  expect(screen.getByTestId("scroll-area").style.getPropertyValue("--data-page-sticky-offset")).toBe("");
+  expect(state.session!.editor.can().undo()).toBe(false);
+  expect(state.session!.isReadOnly).toBe(false);
+});
+
+it("keeps two conflict snapshots independently and copies the cleaned author document", async () => {
+  const { onOpenCopy } = await _open();
+  act(() => { state.session!.editor.commands.insertContent("First sentence"); AddLine.open(state.session!.editor.view, 0); });
+  await act(async () => { await state.session!.saving.saveNow(); });
+  fireEvent.click(await screen.findByRole("button", { name: "Show their version" }));
+  await screen.findByText("This is the newer version. Yours is still here.");
+  await _conflict("Second sentence");
+  expect(screen.getAllByRole("button", { name: "Keep mine as a copy" })).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await waitFor(() => expect(screen.getAllByText(/Your version from/)).toHaveLength(2));
+  vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValueOnce("copy" as DataPageIdentity["dataPageId"]);
+  fireEvent.click(screen.getAllByRole("button", { name: "Keep mine as a copy" })[1]!);
+  await waitFor(() => expect(onOpenCopy).toHaveBeenCalledWith("copy"));
+  const copy = vi.mocked(DataPageDraftClient.createPageCopy).mock.calls[0]![0];
+  expect(copy.name).toBe("Meals (copy)");
+  expect(copy.document?.header.title).toBe("Meals (copy)");
+  expect(JSON.stringify(copy.document)).toContain("First sentence");
+  expect(JSON.stringify(copy.document)).not.toContain('"/"');
+  expect(screen.getAllByRole("button", { name: "Keep mine as a copy" })).toHaveLength(1);
+});
+
+it("keeps a failed copy in the band with a recoverable reason", async () => {
+  await _open();
+  await _conflict();
+  vi.mocked(DataPageDraftClient.createPageCopy).mockRejectedValueOnce({ code: "42501" });
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+  await screen.findByText(/Ask your workspace admin for access/);
+  expect(screen.getByRole("button", { name: "Show their version" })).toBeTruthy();
+  expect(state.session!.heldVersions.versions).toHaveLength(1);
+});
+
+it("asks before closing a held line and Escape keeps it", async () => {
+  await _open();
+  await _conflict();
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  const close = await screen.findByRole("button", { name: "Close my version" });
+  close.focus();
+  fireEvent.click(close);
+  const dialog = await screen.findByRole("dialog");
+  await waitFor(() => expect(within(dialog).getByRole("button", { name: "Keep mine as a copy" })).toBe(document.activeElement));
+  fireEvent.keyDown(document.activeElement!, { key: "Escape", code: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(close));
+  fireEvent.click(screen.getByRole("button", { name: "Close my version" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete my version" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Close my version" })).toBeNull());
+});
+
+it("copies every held version before completing navigation", async () => {
+  const { router, onCopiesSaved } = await _open();
+  await _conflict("First");
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await screen.findByText("This is the newer version. Yours is still here.");
+  await _conflict("Second");
+  vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValue("copy" as DataPageIdentity["dataPageId"]);
+  act(() => { void router.navigate({ to: "/next" }); });
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("Keep your 2 versions?")).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Keep them as copies" }));
+  await screen.findByText("Destination");
+  expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
+  expect(onCopiesSaved).toHaveBeenCalledWith([
+    { dataPageId: "copy", name: "Meals (copy)" },
+    { dataPageId: "copy", name: "Meals (copy)" },
+  ]);
+});
+
+it("stays with only the failed version when copying several before navigation", async () => {
+  const { router } = await _open();
+  await _conflict("First");
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await screen.findByText("This is the newer version. Yours is still here.");
+  await _conflict("Second");
+  vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValueOnce("copy" as DataPageIdentity["dataPageId"]).mockRejectedValueOnce(new Error("offline"));
+  act(() => { void router.navigate({ to: "/next" }); });
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Keep them as copies" }));
+  await screen.findByText(/We couldn't make a copy/);
+  expect(screen.queryByText("Destination")).toBeNull();
+  expect(state.session!.heldVersions.versions).toHaveLength(1);
+});
+
+it("has no copy action at the development address and protects held versions on tab close", async () => {
+  const { router } = await _open({ dev: true, browser: true });
+  await _conflict();
+  expect(screen.queryByRole("button", { name: "Keep mine as a copy" })).toBeNull();
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(true);
+  act(() => { void router.navigate({ to: "/next" }); });
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).queryByRole("button", { name: "Keep mine as a copy" })).toBeNull();
+  expect(within(dialog).getByRole("button", { name: "Delete my version" })).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await screen.findByText("This is the newer version. Yours is still here.");
+  expect(screen.queryByRole("button", { name: "Keep mine as a copy" })).toBeNull();
+  const heldEvent = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(heldEvent);
+  expect(heldEvent.defaultPrevented).toBe(true);
+});
+
+it("saves ordinary edits before leaving without a question", async () => {
+  const save = vi.fn(async () => ({ status: "saved" as const, revision: 2 }));
+  const { router } = await _open({ save });
+  act(() => { state.session!.editor.commands.insertContent("My edit"); void router.navigate({ to: "/next" }); });
+  await screen.findByText("Destination");
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("lets the author stay after a failed ordinary save or explicitly leave anyway", async () => {
+  const { router } = await _open({ save: async () => ({ status: "failed" }) });
+  act(() => { state.session!.editor.commands.insertContent("My edit"); void router.navigate({ to: "/next" }); });
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Stay" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.queryByText("Destination")).toBeNull();
+  act(() => { void router.navigate({ to: "/next" }); });
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Leave anyway" }));
+  await screen.findByText("Destination");
+});
+
+it("waits two seconds for an ordinary save before asking to leave", async () => {
+  const pending = Promise.withResolvers<SaveDataPageResult>();
+  const { router } = await _open({ save: () => pending.promise });
+  vi.useFakeTimers();
+  act(() => { state.session!.editor.commands.insertContent("My edit"); void router.navigate({ to: "/next" }); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(1999); });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Stay" }));
+  pending.resolve({ status: "saved", revision: 2 });
+  await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+  expect(screen.queryByText("Destination")).toBeNull();
+});
+
+
+it("keeps the leave guard active while the newer page is still loading", async () => {
+  const { store, router } = await _open();
+  await _conflict();
+  const pending = Promise.withResolvers<Awaited<ReturnType<DataPageStore["load"]>>>();
+  store.load.mockReturnValueOnce(pending.promise);
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  act(() => { void router.navigate({ to: "/next" }); });
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("Keep your version?")).toBeTruthy();
+  expect(screen.queryByText("Destination")).toBeNull();
+});
+
+
+it("names another tab or device when this account saved the conflicting revision", async () => {
+  await _open({ save: async () => ({ status: "stale", updatedBy: "account-a" as User.Id }) });
+  act(() => { state.session!.editor.commands.insertContent("My edit"); });
+  await act(async () => { await state.session!.saving.saveNow(); });
+  expect(await screen.findByText("This page was changed in another tab or on another device.")).toBeTruthy();
+  expect(screen.queryByText("Someone else changed this page")).toBeNull();
+});
+
+it("keeps the generic conflict wording for a different author", async () => {
+  await _open({ save: async () => ({ status: "stale", updatedBy: "account-b" as User.Id }) });
+  await _conflict();
+  expect(screen.queryByText("This page was changed in another tab or on another device.")).toBeNull();
+});
+
+it("continues to protect a held version after a failed reload", async () => {
+  const { store, router } = await _open();
+  await _conflict();
+  store.load.mockRejectedValueOnce(new Error("offline"));
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await screen.findByRole("button", { name: "Try again" });
+  act(() => { void router.navigate({ to: "/next" }); });
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  expect(screen.queryByText("Destination")).toBeNull();
+});
+
+
+it("Escape stays while a copy is still being stored", async () => {
+  const { router } = await _open();
+  await _conflict();
+  const pending = Promise.withResolvers<DataPageIdentity["dataPageId"]>();
+  vi.mocked(DataPageDraftClient.createPageCopy).mockReturnValueOnce(pending.promise);
+  act(() => { void router.navigate({ to: "/next" }); });
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Keep mine as a copy" }));
+  fireEvent.keyDown(dialog, { key: "Escape", code: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  pending.resolve("copy" as DataPageIdentity["dataPageId"]);
+  await act(async () => { await pending.promise; });
+  expect(screen.queryByText("Destination")).toBeNull();
+});
+
+
+it("disposes the editor and its pending leave question when the originating account changes", async () => {
+  const { router } = await _open();
+  await _conflict();
+  const editor = state.session!.editor;
+  act(() => { void router.navigate({ to: "/next" }); });
+  await screen.findByRole("dialog");
+  state.accountId = "account-b";
+  act(() => { state.session!.heldVersions.hold(DataPageDocument.makeEmpty()); });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.queryByRole("textbox", { name: "Page title" })).toBeNull();
+  expect(screen.queryByText("Destination")).toBeNull();
+  await waitFor(() => expect(editor.isDestroyed).toBe(true));
+  expect(DataPageDraftClient.createPageCopy).not.toHaveBeenCalled();
+});
+
+it("does not open a late copy in another account's editor", async () => {
+  const { onOpenCopy } = await _open();
+  await _conflict();
+  const pending = Promise.withResolvers<DataPageIdentity["dataPageId"]>();
+  vi.mocked(DataPageDraftClient.createPageCopy).mockReturnValueOnce(pending.promise);
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+  await waitFor(() => expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(1));
+  state.accountId = "account-b";
+  act(() => { state.session!.heldVersions.hold(DataPageDocument.makeEmpty()); });
+  pending.resolve("copy" as DataPageIdentity["dataPageId"]);
+  await act(async () => { await pending.promise; });
+  expect(onOpenCopy).not.toHaveBeenCalled();
+  expect(screen.queryByRole("textbox", { name: "Page title" })).toBeNull();
+});

@@ -115,11 +115,11 @@ export function createWorkspaceDataPageStore(
       stored.revision !== expectedRevision + 1 ||
       stored.updatedBy !== accountId
     ) {
-      return { status: "stale" };
+      return { status: "stale", updatedBy: stored.updatedBy };
     }
     const storedHash = hashKey([stored.document]);
     if (!unconfirmed.has(storedHash)) {
-      return { status: "stale" };
+      return { status: "stale", updatedBy: stored.updatedBy };
     }
     refreshLists();
     if (storedHash === sent) {

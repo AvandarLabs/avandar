@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { createDataPageSaver } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver/createDataPageSaver";
+import type { User } from "$/models/User/User";
 import type {
   DataPageStore,
   SaveDataPageResult,
@@ -34,6 +35,15 @@ function _setUp(results: SaveDataPageResult[]) {
 }
 
 describe("createDataPageSaver", () => {
+  it("keeps the conflicting author available after saving stops", async () => {
+    const authorId = "account-a" as User.Id;
+    const { saver } = _setUp([{ status: "stale", updatedBy: authorId }]);
+    saver.markChanged();
+    await saver.saveNow();
+    expect(saver.getSnapshot()).toMatchObject({ status: "stale", conflictingAuthorId: authorId });
+    await expect(saver.saveNow()).resolves.toEqual({ status: "stale", updatedBy: authorId });
+  });
+
   it("backs off failed saves at two, five, fifteen and then thirty seconds", async () => {
     const { save, saver } = _setUp([]);
     saver.markChanged();

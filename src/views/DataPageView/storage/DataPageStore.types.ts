@@ -1,10 +1,11 @@
+import type { User } from "$/models/User/User";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 
 /** What storing a page came to. */
 export type SaveDataPageResult =
   | { status: "saved"; revision: number }
   /** Someone else stored a newer version. Nothing was written. */
-  | { status: "stale" }
+  | { status: "stale"; updatedBy?: User.Id }
   | { status: "failed" };
 
 /** Where one page is kept. The editor knows nothing else about storage. */

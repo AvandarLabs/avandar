@@ -1,0 +1,82 @@
+import { useLingui } from "@lingui/react/macro";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { makeCopyTitle } from "@/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle";
+import { useCurrentUser } from "@/hooks/users/useCurrentUser";
+import { reduceHeldVersions } from "./HeldVersions";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
+import type { HeldVersion } from "./HeldVersions";
+
+/** The author's stopped versions, shared by the notice and navigation guard. */
+export type HeldVersions = {
+  versions: readonly HeldVersion[];
+  hold: (document: DataPageDocument.T) => void;
+  /** Loads the newer page while keeping the held versions. */
+  showTheirs: () => void;
+  /** Releases a version only after its copy is stored. Failures reject. */
+  keepAsCopy: (id: string) => Promise<DataPage.Id>;
+  /** Called only after the author explicitly chooses to delete this version. */
+  drop: (id: string) => void;
+};
+
+/** Keeps conflict snapshots above editor remounts, bound to the opening account. */
+export function useHeldVersions(options: Readonly<{
+  page: DataPageIdentity | undefined;
+  onLoadAgain: () => void;
+}>): HeldVersions {
+  const { page, onLoadAgain } = options;
+  const { i18n } = useLingui();
+  const user = useCurrentUser();
+  const [accountId] = useState(user?.id);
+  const currentAccountId = useRef(user?.id);
+  currentAccountId.current = user?.id;
+  const mounted = useRef(true);
+  const versions = useRef<HeldVersion[]>([]);
+  const [, redraw] = useState(0);
+  const dispatch = useCallback((action: Parameters<typeof reduceHeldVersions>[1]) => {
+    versions.current = reduceHeldVersions(versions.current, action);
+    if (mounted.current) {
+      redraw((value) => value + 1);
+    }
+  }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  return {
+    // Guards also read synchronously after holding a newly refused save.
+    get versions() { return versions.current; },
+    hold: (document) => {
+      dispatch({ type: "hold", id: crypto.randomUUID(), document, heldAt: Date.now() });
+    },
+    showTheirs: () => {
+      dispatch({ type: "leaveScreen" });
+      onLoadAgain();
+    },
+    keepAsCopy: async (id) => {
+      const version = versions.current.find((item) => item.id === id);
+      if (!page || !version || !accountId || !mounted.current || currentAccountId.current !== accountId) {
+        throw new Error("This held version is not available to the current account");
+      }
+      const session = await AuthClient.getCurrentSession();
+      if (!mounted.current || session?.user.id !== accountId || currentAccountId.current !== accountId) {
+        throw new Error("The page's account is no longer signed in");
+      }
+      const { name, title } = makeCopyTitle({ translate: (message) => i18n._(message), title: version.document.header.title });
+      const dataPageId = await DataPageDraftClient.createPageCopy({
+        sourceDataPageId: page.dataPageId,
+        name,
+        document: { ...version.document, header: { ...version.document.header, title } },
+      });
+      if (!mounted.current || currentAccountId.current !== accountId || (await AuthClient.getCurrentSession())?.user.id !== accountId) {
+        throw new Error("The page's account changed while its copy was stored");
+      }
+      dispatch({ type: "letGo", id });
+      return dataPageId;
+    },
+    drop: (id) => { dispatch({ type: "letGo", id }); },
+  };
+}

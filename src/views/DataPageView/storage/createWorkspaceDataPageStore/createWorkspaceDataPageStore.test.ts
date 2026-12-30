@@ -42,6 +42,17 @@ function _setUp() {
 }
 
 describe("createWorkspaceDataPageStore", () => {
+  it.each([ACCOUNT_ID, "another-account" as User.Id, undefined])("returns the author of the conflicting revision: %s", async (updatedBy) => {
+    const { store, client } = _setUp();
+    client.saveDraft.mockResolvedValueOnce({ status: "stale" });
+    client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5, updatedBy });
+    const result = await store.save(PAGE, 4);
+    expect(result).toMatchObject({ status: "stale" });
+    if (result.status === "stale") {
+      expect(result.updatedBy).toBe(updatedBy);
+    }
+  });
+
   it("loads the draft directly without retaining a page-only query cache", async () => {
     const { store, queryClient } = _setUp();
     queryClient.setQueryData(dataPageDraftKeys.draft(DATA_PAGE_ID), { ...DRAFT, revision: 99 });
@@ -105,7 +116,7 @@ describe("createWorkspaceDataPageStore", () => {
       .mockResolvedValueOnce({ status: "saved", revision: 6 });
 
     const changed = { ...PAGE, header: { title: "More cases" } };
-    await expect(store.save(changed, 4)).resolves.toEqual({ status: "stale" });
+    await expect(store.save(changed, 4)).resolves.toMatchObject({ status: "stale" });
     expect(client.saveDraft.mock.calls.map(([request]) => request.expectedRevision))
       .toEqual([4, 4]);
   });
@@ -144,7 +155,7 @@ describe("createWorkspaceDataPageStore", () => {
           : { status: "stale" },
       );
       await expect(store.save(changed, 4)).resolves.toEqual(
-        outcome === "conflict" ? { status: "stale" } : { status: "saved", revision: 6 },
+        outcome === "conflict" ? { status: "stale", updatedBy: "another-editor" } : { status: "saved", revision: 6 },
       );
       expect(client.saveDraft.mock.calls.map(([request]) => request.expectedRevision))
         .toEqual([4, 4, 5, 5]);
@@ -157,7 +168,7 @@ describe("createWorkspaceDataPageStore", () => {
     client.getDraft.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "failed" });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "stale" });
+    await expect(store.save(PAGE, 4)).resolves.toMatchObject({ status: "stale" });
   });
 
   it.each([
@@ -169,7 +180,7 @@ describe("createWorkspaceDataPageStore", () => {
     await store.save(PAGE, 4);
     client.saveDraft.mockResolvedValueOnce({ status: "stale" });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, ...stored });
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "stale" });
+    await expect(store.save(PAGE, 4)).resolves.toMatchObject({ status: "stale" });
     expect(client.saveDraft).toHaveBeenCalledTimes(2);
   });
 
@@ -197,15 +208,15 @@ describe("createWorkspaceDataPageStore", () => {
     expect(store.saveWhileClosing?.(PAGE, 4)).toBe(false);
     client.saveDraft.mockResolvedValueOnce({ status: "stale" });
     client.getDraft.mockResolvedValueOnce({ ...DRAFT, revision: 5 });
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "stale" });
+    await expect(store.save(PAGE, 4)).resolves.toMatchObject({ status: "stale" });
   });
 
   it("expires an old store before any ordinary save or later handoff", async () => {
     const { store, client, getCurrentAccountId } = _setUp();
     getCurrentAccountId.mockResolvedValue("account-b" as User.Id);
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "stale" });
+    await expect(store.save(PAGE, 4)).resolves.toMatchObject({ status: "stale" });
     getCurrentAccountId.mockResolvedValue(ACCOUNT_ID);
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "stale" });
+    await expect(store.save(PAGE, 4)).resolves.toMatchObject({ status: "stale" });
     expect(store.saveWhileClosing?.(PAGE, 4)).toBe(false);
     expect(client.saveDraft).not.toHaveBeenCalled();
     expect(client.saveDraftWhileClosing).not.toHaveBeenCalled();
@@ -238,8 +249,8 @@ describe("createWorkspaceDataPageStore", () => {
     const { store, client, getCurrentAccountId } = _setUp();
     getCurrentAccountId.mockResolvedValueOnce(undefined).mockResolvedValueOnce("account-b" as User.Id);
     await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "failed" });
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "stale" });
-    await expect(store.save(PAGE, 4)).resolves.toEqual({ status: "stale" });
+    await expect(store.save(PAGE, 4)).resolves.toMatchObject({ status: "stale" });
+    await expect(store.save(PAGE, 4)).resolves.toMatchObject({ status: "stale" });
     expect(store.saveWhileClosing?.(PAGE, 4)).toBe(false);
     expect(client.saveDraft).not.toHaveBeenCalled();
     expect(client.saveDraftWhileClosing).not.toHaveBeenCalled();

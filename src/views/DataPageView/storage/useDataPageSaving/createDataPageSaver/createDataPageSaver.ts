@@ -1,6 +1,7 @@
 import { match } from "ts-pattern";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { Logger } from "@/utils/Logger";
+import type { User } from "$/models/User/User";
 import type {
   DataPageStore,
   SaveDataPageResult,
@@ -22,6 +23,9 @@ export type DataPageSavingState = {
 
   /** The last revision this editor saved or loaded. */
   revision: number;
+
+  /** The author of the revision that stopped this editor, when known. */
+  conflictingAuthorId?: User.Id;
 };
 
 /** Stores one open page as it changes. */
@@ -154,8 +158,8 @@ async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
       const status = state.hasChanges ? "saving" : "saved";
       _setSnapshot({ state, changes: { status, revision } });
     })
-    .with({ status: "stale" }, () => {
-      _setSnapshot({ state, changes: { status: "stale" } });
+    .with({ status: "stale" }, ({ updatedBy }) => {
+      _setSnapshot({ state, changes: { status: "stale", conflictingAuthorId: updatedBy } });
     })
     .with({ status: "failed" }, () => {
       state.hasChanges = true;
@@ -181,7 +185,7 @@ async function _saveNow(state: SaverState): Promise<SaveDataPageResult> {
   }
   const { status, revision } = state.snapshot;
   if (status === "stale") {
-    return { status: "stale" };
+    return { status: "stale", updatedBy: state.snapshot.conflictingAuthorId };
   }
   if (!state.hasChanges) {
     return { status: "saved", revision };

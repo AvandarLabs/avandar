@@ -1,0 +1,54 @@
+/** Held documents remain available after refusal and never cross accounts. */
+import { I18nProvider } from "@lingui/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
+import { i18n } from "@/i18n/i18n";
+import { useHeldVersions } from "../useHeldVersions";
+import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
+import type { ReactNode } from "react";
+
+const auth = vi.hoisted(() => ({ id: "account-a" }));
+vi.mock("@/hooks/users/useCurrentUser", () => ({ useCurrentUser: () => ({ id: auth.id }) }));
+vi.mock("@/clients/AuthClient/AuthClient", () => ({ AuthClient: { getCurrentSession: async () => ({ user: { id: auth.id } }) } }));
+vi.mock("@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient", () => ({ DataPageDraftClient: { createPageCopy: vi.fn() } }));
+afterEach(() => { cleanup(); vi.clearAllMocks(); auth.id = "account-a"; });
+
+function _setUp() {
+  const onLoadAgain = vi.fn();
+  const hook = renderHook(() => useHeldVersions({ page: { dataPageId: "page", workspaceId: "workspace", name: "Meals" } as DataPageIdentity, onLoadAgain }), {
+    wrapper: ({ children }: { children: ReactNode }) => <I18nProvider i18n={i18n}>{children}</I18nProvider>,
+  });
+  act(() => hook.result.current.hold(DataPageDocument.makeEmpty()));
+  return { ...hook, onLoadAgain };
+}
+
+it("keeps the snapshot until the copy was stored, including rejected copies", async () => {
+  const { result } = _setUp();
+  const id = result.current.versions[0]!.id;
+  vi.mocked(DataPageDraftClient.createPageCopy).mockRejectedValueOnce({ code: "42501" });
+  await act(async () => { await expect(result.current.keepAsCopy(id)).rejects.toEqual({ code: "42501" }); });
+  expect(result.current.versions).toHaveLength(1);
+  vi.mocked(DataPageDraftClient.createPageCopy).mockResolvedValueOnce("copy" as DataPageIdentity["dataPageId"]);
+  await act(async () => { await expect(result.current.keepAsCopy(id)).resolves.toBe("copy"); });
+  expect(result.current.versions).toHaveLength(0);
+});
+
+it("leaves the held snapshot off screen when loading the other version", () => {
+  const { result, onLoadAgain } = _setUp();
+  act(() => result.current.showTheirs());
+  expect(result.current.versions).toHaveLength(1);
+  expect(result.current.versions[0]?.isOnScreen).toBe(false);
+  expect(onLoadAgain).toHaveBeenCalledTimes(1);
+});
+
+it("refuses an old account's pending copy before the client is called", async () => {
+  const { result, rerender } = _setUp();
+  const old = result.current;
+  const id = old.versions[0]!.id;
+  auth.id = "account-b";
+  rerender();
+  await expect(old.keepAsCopy(id)).rejects.toThrow();
+  expect(DataPageDraftClient.createPageCopy).not.toHaveBeenCalled();
+});

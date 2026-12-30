@@ -5,12 +5,25 @@ import type { DataPageAttributes } from "@/views/DataPageView/editor/dataPageAtt
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { WidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
 import type { Editor } from "@tiptap/react";
+import type { DataPage } from "$/models/DataPage/DataPage";
+import type { DataPageIdentity } from "@/views/DataPageView/DataPageView";
+import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
+
+/** The loaded editor's save controls, kept by DataPageView across reloads. */
+export type DataPageEditorGuardControls = {
+  saving: DataPageSaving;
+  holdCurrentVersion: () => void;
+};
 
 /** What every part of an open page shares. */
 export type DataPageEditorSession = {
   editor: Editor;
   widgetHosts: WidgetHostRegistry;
   saving: DataPageSaving;
+  page: DataPageIdentity | undefined;
+  heldVersions: HeldVersions;
+  onOpenCopy: ((dataPageId: DataPage.Id) => void | Promise<void>) | undefined;
+  askToDropHeldVersion: (id: string) => void;
 
   /** The page is shown and cannot be changed or saved. */
   isReadOnly: boolean;
