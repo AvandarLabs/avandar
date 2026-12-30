@@ -1,7 +1,14 @@
+import { ChartGadgetDescriptor } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor.ts";
+import { MapGadgetDescriptor } from "$/models/DataPage/gadgets/MapGadgetDescriptor/MapGadgetDescriptor.ts";
+import { NumberGadgetDescriptor } from "$/models/DataPage/gadgets/NumberGadgetDescriptor/NumberGadgetDescriptor.ts";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import type { AnyGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor.ts";
 
-const GADGET_DESCRIPTORS: readonly AnyGadgetDescriptor[] = [];
+const GADGET_DESCRIPTORS: readonly AnyGadgetDescriptor[] = [
+  ChartGadgetDescriptor,
+  NumberGadgetDescriptor,
+  MapGadgetDescriptor,
+];
 
 /** Finds gadget descriptors for opening stored blocks, such as when publishing. */
 export const GadgetDescriptors = {
