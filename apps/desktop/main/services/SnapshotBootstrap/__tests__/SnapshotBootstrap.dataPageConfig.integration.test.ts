@@ -1,6 +1,6 @@
 /*
- * Round trips Supabase page configs through the snapshot writer, SQLite, and
- * the page parser so JSON scalar values keep the same shape as web reads.
+ * Round trips Supabase page configs and draft originals through the snapshot
+ * writer and SQLite so JSON scalar values retain their types.
  */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -43,6 +43,13 @@ const CONFIG_CASES: Array<[string, Json]> = [
   ["true", true],
   ["false", false],
   ["number", 42],
+  ["null", null],
+];
+
+const ORIGINAL_CONFIG_CASES: Array<[string, Json]> = [
+  ["numeric-looking string", "001"],
+  ["true", true],
+  ["false", false],
   ["null", null],
 ];
 
@@ -103,16 +110,69 @@ describe("page config snapshot round trips", () => {
     },
   );
 
+  it.each(ORIGINAL_CONFIG_CASES)(
+    "keeps a draft's original config (%s) intact through a snapshot",
+    async (_label, originalConfig) => {
+      db.run(`
+        create table data_pages__drafts (
+          data_page_id text primary key,
+          document jsonb not null,
+          revision integer not null,
+          original_config jsonb
+        );
+      `);
+      const { rest } = makeRest({
+        data_pages__drafts: [
+          {
+            data_page_id: WEB_ROW.id,
+            document: { title: "Meals" },
+            revision: 1,
+            original_config: originalConfig,
+          },
+        ],
+      });
+
+      await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
+        db,
+        rest,
+        accessToken: "token-a",
+        accountId: "account-a",
+        tables: ["data_pages__drafts"],
+      });
+
+      const desktopRow = db
+        .query<{ original_config: string | number | null }, []>(
+          "select original_config from data_pages__drafts;",
+        )
+        .get();
+      if (originalConfig === null) {
+        expect(desktopRow?.original_config).toBeNull();
+      } else {
+        expect(JSON.parse(String(desktopRow?.original_config))).toEqual(
+          originalConfig,
+        );
+      }
+    },
+  );
+
   it("leaves another table's config text and boolean fields unchanged", async () => {
     db.run(`
       create table notes (
         id text primary key,
         config text not null,
+        original_config text not null,
         enabled integer not null
       );
     `);
     const { rest } = makeRest({
-      notes: [{ id: "note-a", config: "{}", enabled: true }],
+      notes: [
+        {
+          id: "note-a",
+          config: "{}",
+          original_config: "001",
+          enabled: true,
+        },
+      ],
     });
 
     await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
@@ -123,7 +183,7 @@ describe("page config snapshot round trips", () => {
     });
 
     expect(db.query("select * from notes;").all()).toEqual([
-      { id: "note-a", config: "{}", enabled: 1 },
+      { id: "note-a", config: "{}", original_config: "001", enabled: 1 },
     ]);
   });
 });

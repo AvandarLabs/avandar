@@ -119,9 +119,15 @@ function _insertRowsInActiveTransaction(
       ..._bindValues(
         columnNames.map((columnName) => {
           const value = row[columnName] ?? null;
-          return table === "data_pages" && columnName === "config"
-            ? JSON.stringify(value)
-            : value;
+          if (
+            (table === "data_pages" && columnName === "config") ||
+            (table === "data_pages__drafts" &&
+              columnName === "original_config" &&
+              value !== null)
+          ) {
+            return JSON.stringify(value);
+          }
+          return value;
         }),
       ),
     );
@@ -177,10 +183,10 @@ export const SnapshotBootstrapSqliteHelpers = {
   runWithSqliteForeignKeysSuspended: _runWithSqliteForeignKeysSuspended,
 
   /**
-   * Inserts dense Supabase REST rows into a local SQLite table inside the
-   * caller's active transaction, omitting generated columns and coercing
-   * JSON objects and booleans for `bun:sqlite`. Every `data_pages.config`
-   * value is JSON encoded, including strings, booleans, and null.
+   * Inserts dense Supabase rows into SQLite in the caller's transaction.
+   * Omits generated columns and converts JSON and booleans for `bun:sqlite`.
+   * Page configs and non-null draft original configs keep their JSON types.
+   * Null draft original configs remain SQL NULL.
    *
    * Called by `SnapshotBootstrap` for one-shot table fills and by
    * `SnapshotBootstrapLocationMirror` for atomic location-mirror
