@@ -48,11 +48,16 @@ function SqlField({ sql, workspaceId, onChange }: Readonly<{ sql: string; worksp
 }
 
 /** Opens a SQL editor that validates the author's statement before saving it. */
-export function AdvancedSql(props: Readonly<{ sql: string; onChange: (query: { sql: string }) => void }>): ReactNode {
+export function AdvancedSql({ sql, baseQueryKey, onChange }: Readonly<{
+  sql: string;
+  /** Identifies the full saved question when its metadata can change independently of the SQL. */
+  baseQueryKey?: string;
+  onChange: (query: { sql: string }) => void;
+}>): ReactNode {
   const { id: workspaceId } = useCurrentWorkspace();
   const [open, setOpen] = useState(false);
   return <Stack gap="xs">
     <Button variant="subtle" color="gray" aria-expanded={open} onClick={() => setOpen(!open)}><Trans>Advanced</Trans></Button>
-    {open ? <SqlField key={JSON.stringify([workspaceId, props.sql])} workspaceId={workspaceId} {...props} /> : null}
+    {open ? <SqlField key={JSON.stringify([workspaceId, sql, baseQueryKey])} workspaceId={workspaceId} sql={sql} onChange={onChange} /> : null}
   </Stack>;
 }

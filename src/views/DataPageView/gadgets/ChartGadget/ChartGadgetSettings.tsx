@@ -1,6 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Input, SimpleGrid, Stack, Text, UnstyledButton } from "@mantine/core";
 import { IconChartArea, IconChartBar, IconChartLine, IconChartPie, IconDots, IconTable } from "@tabler/icons-react";
+import { hashKey } from "@tanstack/react-query";
 import { useContext, useMemo, useState } from "react";
 import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestion";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
@@ -31,6 +32,9 @@ export function ChartGadgetSettings({ settings, onChange }: Readonly<{
     const registry = settings.columns.keyedBy === "columnId" ? settings.columns.registry : undefined;
     return bindChartColumns({ blockId: blockId ?? registry?.scopeKey ?? "", settings, columns: result?.columns ?? registry?.columns ?? [] });
   }, [settings, result, blockId]);
+  // A new question can produce the identical SQL. Discard pending answers
+  // whenever their base question changes, including after undo or a restore.
+  const baseQueryKey = hashKey([blockId, settings.query]);
   const form = settings.query.form;
   const dataset = datasets.find(item => item.id === form?.datasetId);
   const [chooseData, setChooseData] = useState(false);
@@ -81,9 +85,9 @@ export function ChartGadgetSettings({ settings, onChange }: Readonly<{
         label={t`More chart types`} onChange={target => writeConfig(typeof target === "string" ? AvaVizConfigs.convertVizConfig(bound.vizConfig, target) : target, true)} /> : null}
     </Stack>
     {showTitleControl}
-    <AskInWords key={JSON.stringify([blockId, settings.query.sql])} question={settings.query.question} onChange={writeQuery} />
+    <AskInWords key={baseQueryKey} question={settings.query.question} onChange={writeQuery} />
     <Button variant="subtle" color="gray" aria-expanded={colors} onClick={() => setColors(!colors)}><Trans>Colors and labels</Trans></Button>
     {colors ? <VizSettingsFormBody columns={bound.columns} data={result?.data ?? []} vizConfig={bound.vizConfig} onVizConfigChange={writeConfig} /> : null}
-    <AdvancedSql key={blockId} sql={settings.query.sql} onChange={writeQuery} />
+    <AdvancedSql key={blockId} baseQueryKey={baseQueryKey} sql={settings.query.sql} onChange={writeQuery} />
   </Stack>;
 }

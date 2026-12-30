@@ -261,3 +261,37 @@ it("makes a total with one answer when the selected data has only a measure", ()
     query: { form: { datasetId: "b", show: { type: "sum", columnName: "beds" } }, sql: 'SELECT sum("beds") AS "beds" FROM "b"' },
   });
 });
+
+it.each(["Advanced", "Ask in your own words"] as const)("discards pending %s when another edit replaces the query metadata but keeps its SQL", async mode => {
+  const changed = vi.fn();
+  const pending = Promise.withResolvers<{ sql: string }>();
+  (mode === "Advanced" ? mock.run : mock.generate).mockReturnValueOnce(pending.promise);
+  draw(<ControlledChart onChange={changed} />);
+  await startPendingQuery(mode);
+  if (mode === "Advanced") {
+    mock.generate.mockResolvedValueOnce({ sql: initial.query.sql });
+    await startPendingQuery("Ask in your own words");
+  } else {
+    mock.run.mockResolvedValueOnce({});
+    fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run" }));
+  }
+  await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+  expect(changed.mock.lastCall?.[0].query).toEqual(mode === "Advanced" ? { sql: initial.query.sql, question: "How many?" } : { sql: initial.query.sql });
+  await act(async () => { pending.resolve({ sql: "SELECT 2" }); await pending.promise; });
+  expect(changed).toHaveBeenCalledTimes(1);
+});
+
+it("keeps validation active across equivalent restored query metadata", async () => {
+  const changed = vi.fn();
+  const pending = Promise.withResolvers<void>();
+  mock.run.mockReturnValueOnce(pending.promise);
+  const view = draw(<ChartGadgetSettings settings={initial} onChange={changed} />);
+  await startPendingQuery("Advanced");
+  view.rerender(<ChartGadgetSettings settings={{ ...initial, query: {
+    form: { order: "largest", by: { columnName: "county" }, show: { type: "rows" }, datasetId: "a" },
+    sql: initial.query.sql,
+  } }} onChange={changed} />);
+  await act(async () => { pending.resolve(); await pending.promise; });
+  expect(changed.mock.lastCall?.[0].query).toEqual({ sql: "SELECT 2" });
+});
