@@ -67,11 +67,12 @@ test("composition categories filter the cards and count their entries", async ({
   );
 });
 
-for (const [section, id] of [
+const scenes = [
   ["compositions", "brand-lockup"],
   ["films", "shot-vocabulary"],
-]) {
-  for (const theme of ["avandar-daylight", "avandar-night"]) {
+];
+scenes.forEach(([section, id]) => {
+  ["avandar-daylight", "avandar-night"].forEach((theme) => {
     test(`scene export matches the acknowledged ${theme} preview for ${id}`, async ({ page }) => {
       await page.route("**/api/exports", (route) => {
         return route.fulfill({
@@ -97,36 +98,52 @@ for (const [section, id] of [
       expect(body.id).toBe(id);
       expect(body.options).toEqual({ captions: true, theme: { id: theme } });
     });
+  });
+});
+
+declare global {
+  interface Window {
+    heldThemeReply?: MessageEvent;
   }
 }
 
 test("scene download waits for the current acknowledgement after a stale reply", async ({ page }) => {
   await page.addInitScript(() => {
-    if (window !== window.top) return;
+    if (window !== window.top) {return;}
     window.addEventListener("message", (event) => {
       if (event.isTrusted && event.data?.type === "film-theme" && event.data.fitOk && event.data.fontsReady) {
         event.stopImmediatePropagation();
-        (window as unknown as { heldThemeReply: MessageEvent }).heldThemeReply = event;
+        window.heldThemeReply = event;
       }
     }, true);
   });
-  await page.route("**/api/exports", (route) => route.fulfill({ status: 409, json: { message: "Captured export options" } }));
+  await page.route("**/api/exports", (route) => {return route.fulfill({ status: 409, json: { message: "Captured export options" } })});
   await page.goto("/motion.html?section=compositions&film=brand-lockup&theme=avandar-night");
   const download = page.getByRole("dialog").getByRole("button", { name: /Applying design tokens|Download MP4/ });
   await expect(download).toBeDisabled();
-  await page.waitForFunction(() => Boolean((window as unknown as { heldThemeReply?: MessageEvent }).heldThemeReply));
+  await page.waitForFunction(() => {
+    return Boolean(window.heldThemeReply);
+  });
   await page.evaluate(() => {
-    const event = (window as unknown as { heldThemeReply: MessageEvent }).heldThemeReply;
+    const event = window.heldThemeReply!;
     window.dispatchEvent(new MessageEvent("message", { data: { ...event.data, requestKey: `${event.data.requestKey}-stale` }, origin: event.origin, source: event.source }));
   });
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.evaluate(() => {
+    return new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          resolve();
+        });
+      });
+    });
+  });
   await expect(download).toBeDisabled();
   await page.evaluate(() => {
-    const event = (window as unknown as { heldThemeReply: MessageEvent }).heldThemeReply;
+    const event = window.heldThemeReply!;
     window.dispatchEvent(new MessageEvent("message", { data: event.data, origin: event.origin, source: event.source }));
   });
   await expect(download).toBeEnabled();
-  const exporting = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/exports");
+  const exporting = page.waitForRequest((request) => {return request.method() === "POST" && new URL(request.url()).pathname === "/api/exports"});
   await download.click();
   const body = (await exporting).postDataJSON();
   expect(body.id).toBe("brand-lockup");

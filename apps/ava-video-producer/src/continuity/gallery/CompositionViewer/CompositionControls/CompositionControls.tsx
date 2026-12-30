@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   appearance: ReturnType<typeof useCompositionAppearance>;
-  /** A scene study plays plain storyboard scenes with authored shot overrides. */
+  /** A scene study plays storyboard scenes with authored shot overrides. */
   isScene: boolean;
 };
 

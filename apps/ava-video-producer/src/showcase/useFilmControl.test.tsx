@@ -25,7 +25,10 @@ test("parent theme and appearance messages follow the film's capabilities", asyn
   const root = createRoot(window.document.getElementById("root")!);
   const onAppearance = t.mock.fn();
   const applied: AppliedThemeRequest[] = [];
-  function Player({ id, isContinuity }: Readonly<{ id: string; isContinuity: boolean }>) {
+  function Player({
+    id,
+    isContinuity,
+  }: Readonly<{ id: string; isContinuity: boolean }>) {
     useFilmControl({
       id,
       isContinuity,
@@ -57,16 +60,17 @@ test("parent theme and appearance messages follow the film's capabilities", asyn
       applied.length = 0;
       onAppearance.mock.resetCalls();
       parent.postMessage.mock.resetCalls();
-      for (const [action, value] of [
+      const messages = [
         ["appearance", { cameraMotion: false }],
         ["theme", { themeId: "avandar-night", documents: [], patches: [] }],
-      ]) {
+      ];
+      messages.forEach(([action, value]) => {
         window.dispatchEvent(new window.MessageEvent("message", {
-          source: parent as unknown as Window,
+          source: window.parent,
           origin: window.location.origin,
           data: { type: "film-control", id, action, value, requestKey: "current" },
         }));
-      }
+      });
       assert.equal(onAppearance.mock.callCount(), Number(isContinuity));
       assert.equal(applied.length, Number(acceptsTheme));
       if (acceptsTheme) {
@@ -84,7 +88,10 @@ test("parent theme and appearance messages follow the film's capabilities", asyn
     await act(async () => {
       root.unmount();
     });
-    Object.assign(globalThis, { ...previous, IS_REACT_ACT_ENVIRONMENT: undefined });
+    Object.assign(globalThis, {
+      ...previous,
+      IS_REACT_ACT_ENVIRONMENT: undefined,
+    });
     window.close();
   }
 });
