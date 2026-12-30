@@ -1,3 +1,4 @@
+import { promiseMap } from "@avandar/utils";
 import { DatasetQueryClient } from "@/clients/datasets/DatasetQueryClient";
 import { ConceptRecordValuesClient } from "@/clients/ontology/ConceptRecordValuesClient/ConceptRecordValuesClient";
 import {
@@ -37,19 +38,6 @@ function _isRestartableDataQueryKey(queryKey: QueryKey): boolean {
 }
 
 /**
- * Re-runs one family of row queries. The cancel comes first because
- * invalidating alone lets a request already in flight finish, and then keeps
- * the rows it read before the refresh as fresh data.
- */
-async function _restartRowQueries(
-  options: Readonly<{ queryClient: QueryClient; filters: QueryFilters }>,
-): Promise<void> {
-  const { queryClient, filters } = options;
-  await queryClient.cancelQueries(filters);
-  await queryClient.invalidateQueries(filters);
-}
-
-/**
  * Cancels and marks stale every query that shows a dataset's rows, so the ones
  * on screen re-run against the rows a refresh just acquired: the dataset
  * page's preview, metadata and column summaries, every data query, every
@@ -61,7 +49,7 @@ async function _restartRowQueries(
 export async function invalidateDatasetRowQueries(
   queryClient: QueryClient,
 ): Promise<void> {
-  const rowQueryFilters: readonly QueryFilters[] = [
+  const rowQueryFilters: QueryFilters[] = [
     { queryKey: [DatasetQueryClient.getClientName()] },
     {
       predicate: (query) => {
@@ -72,9 +60,10 @@ export async function invalidateDatasetRowQueries(
     { queryKey: [COLUMN_CARDINALITIES_QUERY_KEY] },
     { queryKey: [ConceptRecordValuesClient.getClientName()] },
   ];
-  await Promise.all(
-    rowQueryFilters.map((filters) => {
-      return _restartRowQueries({ queryClient, filters });
-    }),
-  );
+  await promiseMap(rowQueryFilters, async (filters) => {
+    // Cancel before invalidating: invalidating alone lets an in-flight request
+    // finish and keep the rows it read before the refresh as fresh data.
+    await queryClient.cancelQueries(filters);
+    await queryClient.invalidateQueries(filters);
+  });
 }

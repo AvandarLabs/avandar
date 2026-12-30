@@ -28,8 +28,7 @@ const STATIC_QUERY_ERROR_MESSAGES: Readonly<
 
 /**
  * The plain-language sentence for a classified query failure, in the active
- * locale. Called by `useQueryErrorExplanation`. The names are destructured
- * because Lingui builds each message ID from the interpolated variable's name.
+ * locale. Called by `useQueryErrorExplanation`.
  */
 function _explainQueryErrorKind(
   options: Readonly<{
@@ -38,6 +37,7 @@ function _explainQueryErrorKind(
   }>,
 ): string {
   const { i18n, errorKind } = options;
+  // Destructure the interpolated names so Lingui derives the same message IDs.
   if (errorKind.kind === "missing_column") {
     const { columnName } = errorKind;
     return i18n._(

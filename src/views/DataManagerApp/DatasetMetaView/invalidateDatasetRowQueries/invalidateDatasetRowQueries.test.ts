@@ -14,7 +14,7 @@ import type { Workspace } from "$/models/Workspace/Workspace";
 const WORKSPACE_ID = "eeeeeeee-5555-4555-8555-eeeeeeeeeeee" as Workspace.Id;
 
 /** The key of a data query that runs `rawSql`, or a structured query. */
-function _makeDataQueryKey(rawSql: string | undefined): readonly unknown[] {
+function _makeDataQueryKey(rawSql: string | undefined): unknown[] {
   return [
     { auth: "workspace", workspaceId: WORKSPACE_ID },
     { dataSource: undefined },
@@ -27,7 +27,6 @@ const DATA_QUERY_KEY = _makeDataQueryKey('SELECT * FROM "x"');
 const WRITE_QUERY_KEY = _makeDataQueryKey(
   "INSERT INTO scratch VALUES (1) RETURNING *",
 );
-const PREVIEW_KEY = [DatasetQueryClient.getClientName(), "getPreviewData", {}];
 const RECORD_VALUES_KEY =
   ConceptRecordValuesClient.QueryKeys.getConceptRecordValues({
     workspaceId: WORKSPACE_ID,
@@ -95,7 +94,10 @@ describe("invalidateDatasetRowQueries", () => {
 
   it.each([
     ["data query", DATA_QUERY_KEY],
-    ["dataset preview", PREVIEW_KEY],
+    [
+      "dataset preview",
+      [DatasetQueryClient.getClientName(), "getPreviewData", {}],
+    ],
     ["record values", RECORD_VALUES_KEY],
     ["distinct values", [COLUMN_DISTINCT_VALUES_QUERY_KEY, "ds-1"]],
     ["cardinalities", [COLUMN_CARDINALITIES_QUERY_KEY, "ds-1"]],

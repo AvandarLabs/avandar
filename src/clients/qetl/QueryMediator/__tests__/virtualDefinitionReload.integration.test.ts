@@ -4,7 +4,7 @@
  * and SQL that ends up reading its own dataset fails the query.
  */
 
-import { MIMEType } from "@avandar/utils";
+import { makeObject, MIMEType } from "@avandar/utils";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { makeVirtualRelationDefinition } from "@/clients/qetl/QueryMediator/relationLoading/getVirtualRelationDefinitions/getVirtualRelationDefinitions";
@@ -17,7 +17,6 @@ const VIRTUAL_B_ID = "66666666-6666-4666-8666-666666666666" as Dataset.Id;
 const VIRTUAL_C_ID = "77777777-7777-4777-8777-777777777777" as Dataset.Id;
 const PRINCIPAL_KEY = "w:11111111-1111-4111-8111-111111111111:user";
 const OUTER_SQL = `SELECT * FROM "${VIRTUAL_ID}"`;
-const READ_B_SQL = `SELECT * FROM "${VIRTUAL_B_ID}"`;
 const SQL_BEFORE_EDIT = "SELECT 1 AS edition";
 const SQL_AFTER_EDIT = "SELECT 2 AS edition";
 const CYCLE_ERROR = `Cyclic virtual dataset definition: dataset '${VIRTUAL_ID}'`;
@@ -177,12 +176,12 @@ function _mockVirtualRecords(): void {
       ) {
         throw new Error("Too many definition reads");
       }
-      return Object.fromEntries(
-        datasetIds.map((datasetId) => {
+      return makeObject(datasetIds, {
+        valueFn: (datasetId) => {
           const rawSql = virtualSqlByDatasetId[datasetId] ?? "";
-          return [datasetId, makeVirtualRelationDefinition(rawSql)];
-        }),
-      );
+          return makeVirtualRelationDefinition(rawSql);
+        },
+      });
     },
   );
 }
@@ -320,7 +319,10 @@ describe("QueryMediator virtual dataset definition", () => {
   });
 
   it("fails instead of recursing when two virtual datasets read each other", async () => {
-    _editVirtualSql({ rawSql: READ_B_SQL, reads: [VIRTUAL_B_ID] });
+    _editVirtualSql({
+      rawSql: `SELECT * FROM "${VIRTUAL_B_ID}"`,
+      reads: [VIRTUAL_B_ID],
+    });
     _editVirtualSql({
       datasetId: VIRTUAL_B_ID,
       rawSql: OUTER_SQL,

@@ -32,15 +32,11 @@ vi.mock("@/views/GisApp/useDuckDbSpatialAvailability", () => {
 });
 
 const { useGeometryBindingGuess } =
-  await import("@/views/GisApp/panels/LayerInspector/DataSection/useGeometryBindingGuess");
+  await import("@/views/GisApp/panels/LayerInspector/DataSection/useGeometryBindingGuess/useGeometryBindingGuess");
 
 const NOW = "2026-01-01T00:00:00.000Z";
 
 const POINT_ROWS: UnknownRow[] = [{ geom: "POINT (-73.98 40.75)" }];
-
-const POLYGON_ROWS: UnknownRow[] = [
-  { geom: '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}' },
-];
 
 function _createDataset(): Dataset.T {
   return Model.make("Dataset", {
@@ -137,7 +133,13 @@ describe("useGeometryBindingGuess", () => {
       rows: undefined,
     });
 
-    refetch.resolve({ data: POLYGON_ROWS });
+    refetch.resolve({
+      data: [
+        {
+          geom: '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}',
+        },
+      ],
+    });
     await waitFor(() => {
       expect(result.current.isSettled).toBe(true);
     });
