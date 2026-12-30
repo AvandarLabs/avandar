@@ -5,6 +5,7 @@ import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCa
 import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
 import { ARCHIVE_LIMIT } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import { ColumnSharingStore } from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
 import {
   archiveStoredChatSession,
   deleteStoredChatSession,
@@ -244,5 +245,35 @@ describe("deleteStoredChatSession", () => {
     deleteStoredChatSession(IDENTITY, withArchived, closedId);
 
     expect(AgentDashboardCardStore.listUnreported(cardIdentity)).toEqual([]);
+  });
+
+  it("forgets what the session turned down, and keeps what is shared", () => {
+    const index = loadChatSessions(IDENTITY);
+    const closedId = "closed-session";
+    const withArchived = {
+      ...index,
+      archivedIds: [closedId, ...index.archivedIds],
+      sessions: {
+        ...index.sessions,
+        [closedId]: {
+          id: closedId,
+          kind: "data" as const,
+          titleIsPlaceholder: true,
+        },
+      },
+    };
+    ColumnSharingStore.refuse(IDENTITY, closedId);
+    ColumnSharingStore.share(IDENTITY, {
+      datasetId: "requests",
+      datasetName: "Requests",
+      columnNames: ["Status"],
+    });
+
+    deleteStoredChatSession(IDENTITY, withArchived, closedId);
+
+    expect(ColumnSharingStore.getRefusal(IDENTITY, closedId).hasRefused).toBe(
+      false,
+    );
+    expect(ColumnSharingStore.listSharedDatasets(IDENTITY)).toHaveLength(1);
   });
 });
