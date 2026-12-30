@@ -3,6 +3,7 @@ import { EditorView } from "@codemirror/view";
 import { AvaQueryProvider } from "@avandar/query-hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
+import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
@@ -48,7 +49,7 @@ function _draw(element: ReactElement): ReturnType<typeof render> {
   });
 }
 
-function _saved(query: string = sql): Settings {
+function _saved(query: string = sql, resultColumns = columns): Settings {
   const first = bindChartColumns({
     blockId: "b",
     settings: {
@@ -59,12 +60,12 @@ function _saved(query: string = sql): Settings {
           vizType: "bar",
           layout: "group",
           withLegend: false,
-          xAxisKey: "county",
-          series: [{ key: "cases", renderAs: "bar" }],
+          xAxisKey: resultColumns[0]!.name,
+          series: [{ key: resultColumns[1]!.name, renderAs: "bar" }],
         },
       },
     },
-    columns,
+    columns: resultColumns,
   });
   return {
     query: { sql: query },
@@ -162,13 +163,20 @@ it("saves a drawing against the current question registry while the context show
   expect(AvaVizConfigs.toUiVizConfig({ config: bound.vizConfig, columns: bound.columns }).config).toMatchObject({ vizType: "line", xAxisKey: "district" });
 });
 
-it("preserves the old stamp after an unexecuted query replacement with stale rows", () => {
-  const settings = _saved('SELECT county, sum(cases) AS cases FROM a GROUP BY ALL');
-  const next = { ...settings, query: { sql: "SELECT 'current' AS district, sum(2) AS cases GROUP BY ALL" } };
+it("projects a drawing saved while the context shows old rows", () => {
+  const oldSql = 'SELECT county AS obsolete_county, sum(cases) AS cases FROM a GROUP BY ALL';
+  const oldColumns: QueryResult.Column[] = [{ name: "obsolete_county", dataType: "varchar" }, columns[1]!];
+  const settings = _saved(oldSql, oldColumns);
+  const next = { ...settings, query: { sql: "SELECT 'current' AS district, sum(2) AS cases GROUP BY ALL", question: "made-up name" } };
   const changed = vi.fn();
-  _draw(<GadgetSettingsContext.Provider value={{ blockId: "b", result: { ...QueryResult.makeEmpty(), columns }, isPlaceholderData: true }}><ChartGadgetSettings settings={next} onChange={changed} /></GadgetSettingsContext.Provider>);
+  _draw(<GadgetSettingsContext.Provider value={{ blockId: "b", result: { ...QueryResult.makeEmpty(), columns: oldColumns }, isPlaceholderData: true }}><ChartGadgetSettings settings={next} onChange={changed} /></GadgetSettingsContext.Provider>);
   fireEvent.click(screen.getByRole("button", { name: "Line", exact: true }));
-  expect(changed.mock.lastCall![0].columns.registry.sqlKey).toBe(settings.query.sql);
+  const saved = changed.mock.lastCall![0] as Settings;
+  expect(saved.columns.keyedBy === "columnId" && saved.columns.registry.sqlKey).toBe(oldSql);
+  const serialized = JSON.stringify(GadgetDescriptors.openBlock({ kind: "chart", settings: saved })?.toPublished());
+  expect(serialized).not.toContain(oldSql);
+  expect(serialized).not.toContain("obsolete_county");
+  expect(serialized).not.toContain("made-up name");
 });
 
 it("saves only executed columns after a successful SQL replacement", async () => {

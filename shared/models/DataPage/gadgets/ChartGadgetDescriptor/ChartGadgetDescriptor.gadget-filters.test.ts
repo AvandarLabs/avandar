@@ -9,6 +9,44 @@ import type { Json } from "$/types/database.types.ts";
 
 const A = "11111111-1111-4111-8111-111111111111";
 describe("ChartGadgetDescriptor", () => {
+  it("clears a registry stamped for different SQL when publishing", () => {
+    const oldSql = "SELECT obsolete_county FROM old_table";
+    const settings = {
+      query: { sql: "SELECT district FROM current_table", question: "made-up name" },
+      columns: {
+        keyedBy: "columnId" as const,
+        vizConfig: { vizType: "table" },
+        registry: {
+          version: 1,
+          scopeKey: "chart",
+          sqlKey: oldSql,
+          columns: [{ id: "one", name: "obsolete_county", dataType: "varchar" }],
+        },
+      },
+    };
+    const published = GadgetDescriptors.openBlock({ kind: "chart", settings })?.toPublished();
+    expect(published).toMatchObject({ columns: { registry: { sqlKey: "", columns: [] } } });
+    const serialized = JSON.stringify(published);
+    expect(serialized).not.toContain(oldSql);
+    expect(serialized).not.toContain("obsolete_county");
+    expect(serialized).not.toContain("made-up name");
+  });
+
+  it("retains a registry matching normalized current SQL when publishing", () => {
+    const settings = {
+      query: { sql: "  SELECT one;  " },
+      columns: {
+        keyedBy: "columnId" as const,
+        vizConfig: { vizType: "table" },
+        registry: {
+          version: 1, scopeKey: "chart", sqlKey: "SELECT one",
+          columns: [{ id: "one", name: "one", dataType: "varchar" }],
+        },
+      },
+    };
+    expect(GadgetDescriptors.openBlock({ kind: "chart", settings })?.toPublished()).toEqual(settings);
+  });
+
   it.each(ConceptAttribute.BUCKET_GRAINS)(
     "preserves valid optional column metadata for %s buckets",
     (bucketGrain) => {

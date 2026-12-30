@@ -150,6 +150,15 @@ export const ChartGadgetDescriptor =
       };
     },
     toPublished: (settings) => {
-      return { ...settings, query: { sql: settings.query.sql } };
+      const { columns, query } = settings;
+      const sqlKey = query.sql.trim().replace(/;$/, "").trimEnd();
+      const publishedColumns =
+        columns.keyedBy === "columnId" && columns.registry.sqlKey !== sqlKey
+          ? {
+              ...columns,
+              registry: { ...columns.registry, sqlKey: "", columns: [] },
+            }
+          : columns;
+      return { ...settings, columns: publishedColumns, query: { sql: query.sql } };
     },
   });
