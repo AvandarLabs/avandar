@@ -31,18 +31,30 @@ export type GetParquetColumnNamesFromNeededOptions = Readonly<{
   locationState?: DatasetLocationState;
 }>;
 
-function _getOutputNameSet(
+function _foldAsciiLower(value: string): string {
+  return value.replace(/[A-Z]/g, (ch) => {
+    return ch.toLowerCase();
+  });
+}
+
+function _getOutputNameSets(
   locationColumns: DatasetLocationColumns | undefined,
-): ReadonlySet<string> {
+): Readonly<{
+  exact: ReadonlySet<string>;
+  folded: ReadonlySet<string>;
+}> {
   if (locationColumns === undefined) {
-    return new Set();
+    return { exact: new Set(), folded: new Set() };
   }
-  const { outputColumnNames } = locationColumns;
-  return new Set([
-    outputColumnNames.latitude,
-    outputColumnNames.longitude,
-    outputColumnNames.locationMatch,
-  ]);
+  const names = [
+    locationColumns.outputColumnNames.latitude,
+    locationColumns.outputColumnNames.longitude,
+    locationColumns.outputColumnNames.locationMatch,
+  ];
+  return {
+    exact: new Set(names),
+    folded: new Set(names.map(_foldAsciiLower)),
+  };
 }
 
 function _getOrdinaryColumns(
@@ -53,23 +65,32 @@ function _getOrdinaryColumns(
   }>,
 ): readonly DatasetColumnNames[] {
   const { datasetColumns, locationBinding, outputNames } = options;
-  const withoutBoundById =
-    locationBinding === undefined || locationBinding === null
-      ? datasetColumns
-      : getStoredDatasetColumns({
-          columns: datasetColumns.map((column) => {
-            return { id: column.id ?? "", column };
-          }),
-          binding: locationBinding,
-        }).map((entry) => {
-          return entry.column;
-        });
-  if (outputNames.size === 0) {
-    return withoutBoundById;
+  if (locationBinding !== undefined && locationBinding !== null) {
+    return getStoredDatasetColumns({
+      columns: datasetColumns.map((column) => {
+        return { id: column.id ?? "", column };
+      }),
+      binding: locationBinding,
+    }).map((entry) => {
+      return entry.column;
+    });
   }
-  return withoutBoundById.filter((column) => {
+  if (outputNames.size === 0) {
+    return datasetColumns;
+  }
+  return datasetColumns.filter((column) => {
     return !outputNames.has(column.name);
   });
+}
+
+function _columnMatchesFoldedName(
+  options: Readonly<{ column: DatasetColumnNames; foldedNeeded: string }>,
+): boolean {
+  const { column, foldedNeeded } = options;
+  return (
+    _foldAsciiLower(column.name) === foldedNeeded ||
+    _foldAsciiLower(column.originalName) === foldedNeeded
+  );
 }
 
 function _isBrokenOutputRequested(
@@ -97,8 +118,9 @@ function _isBrokenOutputRequested(
   });
   const hasMissingOutputColumn = boundOutputs.length < outputIds.size;
   return needed.some((neededName) => {
+    const foldedNeeded = _foldAsciiLower(neededName);
     const matchesBoundOutput = boundOutputs.some((column) => {
-      return column.name === neededName || column.originalName === neededName;
+      return _columnMatchesFoldedName({ column, foldedNeeded });
     });
     if (matchesBoundOutput) {
       return true;
@@ -107,28 +129,65 @@ function _isBrokenOutputRequested(
       return false;
     }
     return !nonOutputs.some((column) => {
-      return column.name === neededName || column.originalName === neededName;
+      return _columnMatchesFoldedName({ column, foldedNeeded });
     });
   });
 }
 
-function _getOriginalNameFromNeededName(
+function _getDistinctOriginalNames(
+  columns: readonly DatasetColumnNames[],
+): readonly string[] {
+  return [
+    ...new Set(
+      columns.map((column) => {
+        return column.originalName;
+      }),
+    ),
+  ];
+}
+
+function _getOrdinaryMatchForNeededName(
   options: Readonly<{
     neededName: string;
     ordinaryColumns: readonly DatasetColumnNames[];
   }>,
-): string {
+):
+  | { kind: "none" }
+  | { kind: "ambiguous" }
+  | { kind: "unique"; originalName: string } {
   const { neededName, ordinaryColumns } = options;
-  const byName = ordinaryColumns.find((column) => {
-    return column.name === neededName;
+  const foldedNeeded = _foldAsciiLower(neededName);
+  const byName = ordinaryColumns.filter((column) => {
+    return _foldAsciiLower(column.name) === foldedNeeded;
   });
-  if (byName !== undefined) {
-    return byName.originalName;
+  if (byName.length > 0) {
+    if (_getDistinctOriginalNames(byName).length > 1) {
+      return { kind: "ambiguous" };
+    }
+    const exact = byName.find((column) => {
+      return column.name === neededName;
+    });
+    return {
+      kind: "unique",
+      originalName: (exact ?? byName[0]!).originalName,
+    };
   }
-  const byOriginalName = ordinaryColumns.find((column) => {
+  const byOriginal = ordinaryColumns.filter((column) => {
+    return _foldAsciiLower(column.originalName) === foldedNeeded;
+  });
+  if (byOriginal.length === 0) {
+    return { kind: "none" };
+  }
+  if (_getDistinctOriginalNames(byOriginal).length > 1) {
+    return { kind: "ambiguous" };
+  }
+  const exact = byOriginal.find((column) => {
     return column.originalName === neededName;
   });
-  return byOriginalName?.originalName ?? neededName;
+  return {
+    kind: "unique",
+    originalName: (exact ?? byOriginal[0]!).originalName,
+  };
 }
 
 function _expandNeededToParquetNames(
@@ -136,16 +195,38 @@ function _expandNeededToParquetNames(
     needed: readonly string[];
     ordinaryColumns: readonly DatasetColumnNames[];
     locationColumns?: DatasetLocationColumns;
-    outputNames: ReadonlySet<string>;
+    foldedOutputNames: ReadonlySet<string>;
   }>,
 ): readonly string[] | "all" {
-  const { needed, ordinaryColumns, locationColumns, outputNames } = options;
+  const { needed, ordinaryColumns, locationColumns, foldedOutputNames } =
+    options;
+  const expanded = needed.map((neededName): readonly string[] | "all" => {
+    const matchesOutput =
+      locationColumns !== undefined &&
+      foldedOutputNames.has(_foldAsciiLower(neededName));
+    const ordinaryMatch = _getOrdinaryMatchForNeededName({
+      neededName,
+      ordinaryColumns,
+    });
+    if (ordinaryMatch.kind === "ambiguous") {
+      return "all";
+    }
+    if (matchesOutput && ordinaryMatch.kind === "unique") {
+      return "all";
+    }
+    if (matchesOutput && locationColumns !== undefined) {
+      return locationColumns.addressColumnOriginalNames;
+    }
+    return ordinaryMatch.kind === "unique"
+      ? [ordinaryMatch.originalName]
+      : [neededName];
+  });
+  if (expanded.includes("all")) {
+    return "all";
+  }
   return normalizeColumns(
-    needed.flatMap((neededName) => {
-      if (locationColumns !== undefined && outputNames.has(neededName)) {
-        return locationColumns.addressColumnOriginalNames;
-      }
-      return [_getOriginalNameFromNeededName({ neededName, ordinaryColumns })];
+    expanded.flatMap((entry) => {
+      return entry === "all" ? [] : entry;
     }),
   );
 }
@@ -176,8 +257,8 @@ function _coversAllPhysicalHeaders(
  * bound location output columns expand to their ordered stored address input
  * headers without reinterpreting stored names as aliases. A finite set that
  * already covers every physical header (excluding bound location outputs and
- * dictionary copies) is `"all"`. Broken bindings with a requested output and
- * unread location settings force `"all"`.
+ * dictionary copies) is `"all"`. Broken bindings with a requested output,
+ * ASCII case-folded ambiguity, and unread location settings force `"all"`.
  */
 export function getParquetColumnNamesFromNeeded(
   options: GetParquetColumnNamesFromNeededOptions,
@@ -196,17 +277,17 @@ export function getParquetColumnNamesFromNeeded(
   ) {
     return "all";
   }
-  const outputNames = _getOutputNameSet(options.locationColumns);
+  const outputNameSets = _getOutputNameSets(options.locationColumns);
   const ordinaryColumns = _getOrdinaryColumns({
     datasetColumns: options.datasetColumns,
     locationBinding: options.locationBinding,
-    outputNames,
+    outputNames: outputNameSets.exact,
   });
   const parquetNames = _expandNeededToParquetNames({
     needed: options.needed,
     ordinaryColumns,
     locationColumns: options.locationColumns,
-    outputNames,
+    foldedOutputNames: outputNameSets.folded,
   });
   if (
     parquetNames === "all" ||

@@ -21,6 +21,26 @@ function _getNormalizedColumns(columns: readonly string[]): readonly string[] {
   return normalized;
 }
 
+function _foldAsciiLower(value: string): string {
+  return value.replace(/[A-Z]/g, (ch) => {
+    return ch.toLowerCase();
+  });
+}
+
+function _groupFileColumnsByFoldedName(
+  fileColumns: readonly string[],
+): ReadonlyMap<string, readonly string[]> {
+  return fileColumns.reduce<Map<string, string[]>>((grouped, columnName) => {
+    const foldedName = _foldAsciiLower(columnName);
+    const existing = grouped.get(foldedName);
+    grouped.set(
+      foldedName,
+      existing === undefined ? [columnName] : [...existing, columnName],
+    );
+    return grouped;
+  }, new Map());
+}
+
 /**
  * The requested names that are real columns of the file, spelled as the file
  * spells them.
@@ -28,8 +48,8 @@ function _getNormalizedColumns(columns: readonly string[]): readonly string[] {
  * The requested names come from reading the query's tokens, which also
  * collects CTE names, aliases used outside their scope, and keywords such as
  * `QUALIFY`. Projecting a name the file lacks fails the whole query with a
- * binder error, so only the file's own columns are kept. DuckDB matches
- * identifiers without regard to case, so the match here does too.
+ * binder error, so only the file's own columns are kept. Exact physical names
+ * win first; otherwise ASCII case-folded lookup keeps all colliding headers.
  */
 async function _getColumnsInFile(
   options: Readonly<{
@@ -48,14 +68,17 @@ async function _getColumnsInFile(
       [TRUSTED_INTERNAL_SQL]: true,
     },
   );
-  const fileColumnByLowerName = new Map(
-    schema.data.map((row) => {
-      return [row.column_name.toLowerCase(), row.column_name];
-    }),
-  );
+  const fileColumnNames = schema.data.map((row) => {
+    return row.column_name;
+  });
+  const exactFileColumns = new Set(fileColumnNames);
+  const fileColumnsByFoldedName =
+    _groupFileColumnsByFoldedName(fileColumnNames);
   const columnsInFile = options.columns.flatMap((columnName) => {
-    const fileColumn = fileColumnByLowerName.get(columnName.toLowerCase());
-    return fileColumn === undefined ? [] : [fileColumn];
+    if (exactFileColumns.has(columnName)) {
+      return [columnName];
+    }
+    return fileColumnsByFoldedName.get(_foldAsciiLower(columnName)) ?? [];
   });
   return [...new Set(columnsInFile)].sort();
 }

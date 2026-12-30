@@ -199,4 +199,90 @@ describe("getParquetColumnNamesFromNeeded", () => {
 
     expect(needed).toBe("all");
   });
+
+  it("expands uppercase and mixed-case location outputs to exact physical address headers", () => {
+    const needed = getParquetColumnNamesFromNeeded({
+      needed: ["id", "LATITUDE", "Match_Quality"],
+      datasetColumns: [
+        { id: ID_COL_ID, name: "id", originalName: "id" },
+        { id: STREET_ID, name: "street_addr", originalName: "Street_Name" },
+        { id: NOTES_ID, name: "notes", originalName: "notes" },
+        { id: LAT_ID, name: "latitude", originalName: "latitude" },
+        { id: LNG_ID, name: "longitude", originalName: "longitude" },
+        { id: MATCH_ID, name: "match_quality", originalName: "location_match" },
+      ],
+      locationColumns: {
+        addressColumnOriginalNames: ["Street_Name"],
+        outputColumnNames: {
+          latitude: "latitude",
+          longitude: "longitude",
+          locationMatch: "match_quality",
+        },
+      },
+      locationBinding: LOCATION_BINDING,
+    });
+
+    expect(needed).toEqual(["Street_Name", "id"]);
+  });
+
+  it("maps an uppercase ordinary renamed alias to its exact physical originalName", () => {
+    const needed = getParquetColumnNamesFromNeeded({
+      needed: ["DISPLAY_STATUS"],
+      datasetColumns: [
+        { name: "display_status", originalName: "Raw_Status" },
+        { name: "id", originalName: "id" },
+      ],
+    });
+
+    expect(needed).toEqual(["Raw_Status"]);
+  });
+
+  it("widens to 'all' on ASCII case-folded ambiguity between two ordinary columns", () => {
+    const needed = getParquetColumnNamesFromNeeded({
+      needed: ["STATUS"],
+      datasetColumns: [
+        { name: "status", originalName: "status_a" },
+        { name: "Status", originalName: "status_b" },
+        { name: "id", originalName: "id" },
+      ],
+    });
+
+    expect(needed).toBe("all");
+  });
+
+  it("widens to 'all' on ASCII case-folded ambiguity between an ordinary column and a bound location output", () => {
+    const needed = getParquetColumnNamesFromNeeded({
+      needed: ["LATITUDE"],
+      datasetColumns: [
+        { id: ID_COL_ID, name: "Latitude", originalName: "raw_lat" },
+        { id: STREET_ID, name: "street", originalName: "street" },
+        { id: NOTES_ID, name: "notes", originalName: "notes" },
+        { id: LAT_ID, name: "latitude", originalName: "latitude" },
+        { id: LNG_ID, name: "longitude", originalName: "longitude" },
+        { id: MATCH_ID, name: "location_match", originalName: "location_match" },
+      ],
+      locationColumns: {
+        addressColumnOriginalNames: ["street"],
+        outputColumnNames: {
+          latitude: "latitude",
+          longitude: "longitude",
+          locationMatch: "location_match",
+        },
+      },
+      locationBinding: LOCATION_BINDING,
+    });
+
+    expect(needed).toBe("all");
+  });
+
+  it("widens to 'all' when a broken binding has an uppercase requested output name", () => {
+    const needed = getParquetColumnNamesFromNeeded({
+      needed: ["LAT_RENAMED"],
+      datasetColumns: LOCATED_DATASET_COLUMNS,
+      locationBinding: LOCATION_BINDING,
+      locationState: "broken",
+    });
+
+    expect(needed).toBe("all");
+  });
 });

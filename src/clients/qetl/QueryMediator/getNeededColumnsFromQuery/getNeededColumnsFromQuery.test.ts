@@ -181,6 +181,36 @@ describe("getNeededColumnsFromQuery", () => {
     ).toEqual({ [DATASET_ID]: ["id", "name", "pid"] });
   });
 
+  it("matches SELECT alias case-insensitively in ORDER BY", () => {
+    expect(
+      getNeededColumnsFromQuery({
+        rawSql:
+          `SELECT "Admin2", SUM("cases") AS Total FROM "${DATASET_ID}" ` +
+          `GROUP BY "Admin2" ORDER BY total DESC`,
+        datasetIds: [DATASET_ID],
+        conceptRelations: [],
+      }),
+    ).toEqual({ [DATASET_ID]: ["Admin2", "cases"] });
+  });
+
+  it("matches uppercase UUID table qualifiers for single and multi-dataset queries", () => {
+    const upperA = `"${DATASET_ID.toUpperCase()}"`;
+    const upperB = `"${B_DATASET_ID.toUpperCase()}"`;
+    expect(
+      getNeededColumnsFromQuery({
+        rawSql: `SELECT ${upperA}."status" FROM ${upperA}`,
+        datasetIds: [DATASET_ID],
+        conceptRelations: [],
+      }),
+    ).toEqual({ [DATASET_ID]: ["status"] });
+    expect(
+      _getTwoDatasetNeededColumns(
+        `SELECT ${upperA}."id", ${upperB}."name" FROM ${upperA} ` +
+          `JOIN ${upperB} ON ${upperA}."id" = ${upperB}."id"`,
+      ),
+    ).toEqual({ [DATASET_ID]: ["id"], [B_DATASET_ID]: ["id", "name"] });
+  });
+
   describe("NATURAL joins", () => {
     it("widens both datasets joined by NATURAL JOIN", () => {
       expect(

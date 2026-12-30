@@ -26,15 +26,18 @@ import {
   googleSheetsSourceGetAllMock,
   loadParquetMock,
   LOCATED_NOTES_COLUMN_ID,
+  makeLocatedColumnsWithNotes,
   postgresSourceGetAllMock,
   projectParquetBlobMock,
   resetLocatedCoverageTestState,
   runRawQueryMock,
+  writeCachedLocatedBlob,
 } from "@/clients/qetl/QueryMediator/__tests__/locationColumnsOnLoad.coverage.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/QueryableRelationColumns/QueryableRelationColumns";
 import { getProjectionKey } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   DuckDbClientOperations,
@@ -56,6 +59,12 @@ vi.mock("@/clients/DuckDbClient/duckDbFileRegistry", () => {
 
 let relationCache: InMemoryRelationCache;
 
+const SOURCE_MOCK_BY_TYPE = {
+  csv_file: csvSourceGetAllMock,
+  google_sheets: googleSheetsSourceGetAllMock,
+  postgres_table: postgresSourceGetAllMock,
+} as const;
+
 function _mockSourceRecord(
   sourceType: "csv_file" | "google_sheets" | "postgres_table",
 ): void {
@@ -67,19 +76,9 @@ function _mockSourceRecord(
       workspaceId: LOCATED_WORKSPACE_ID,
     },
   ]);
-  if (sourceType === "csv_file") {
-    csvSourceGetAllMock.mockResolvedValue([{ datasetId: LOCATED_DATASET_ID }]);
-  }
-  if (sourceType === "google_sheets") {
-    googleSheetsSourceGetAllMock.mockResolvedValue([
-      { datasetId: LOCATED_DATASET_ID },
-    ]);
-  }
-  if (sourceType === "postgres_table") {
-    postgresSourceGetAllMock.mockResolvedValue([
-      { datasetId: LOCATED_DATASET_ID },
-    ]);
-  }
+  SOURCE_MOCK_BY_TYPE[sourceType].mockResolvedValue([
+    { datasetId: LOCATED_DATASET_ID },
+  ]);
 }
 
 async function _readStoredCoverage(): Promise<
@@ -201,6 +200,43 @@ function _makeRenamedLocatedColumnsWithNotes() {
   ];
 }
 
+async function _expectCoverage(
+  expected: readonly string[] | "all",
+): Promise<void> {
+  expect(await _readStoredCoverage()).toEqual(expected);
+  expect(QueryableRelationColumns.getColumns(LOCATED_DATASET_ID)).toEqual(
+    expected,
+  );
+}
+
+function _expectJoinedLoad(columns?: readonly string[]): void {
+  if (columns !== undefined) {
+    expect(acquireMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ columns }),
+      expect.anything(),
+    );
+  }
+  expect(loadParquetMock).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      locationJoin: expect.objectContaining({ lookupRowCount: 1 }),
+    }),
+  );
+}
+
+async function _setupLocatedWithIdAndNotes() {
+  _mockSourceRecord("csv_file");
+  datasetColumnGetAllMock.mockResolvedValue([
+    ...makeLocatedColumnsWithNotes(),
+    makeLocatedColumnForTest({
+      id: "33333333-3333-4333-8333-333333333307" as DatasetColumn.Id,
+      originalName: "id",
+      name: "id",
+      columnIdx: 6,
+    }),
+  ]);
+  return await _createSingleDatasetMediator();
+}
+
 describe("QueryMediator located view loads and physical coverage", () => {
   it.each(["csv_file", "google_sheets", "postgres_table"] as const)(
     "loads a joined select-star view with one column read and no virtual output replacements for %s sources",
@@ -218,42 +254,23 @@ describe("QueryMediator located view loads and physical coverage", () => {
       expect(datasetColumnGetAllMock).toHaveBeenCalledTimes(1);
       expect(loadParquetMock).toHaveBeenCalledTimes(1);
       _assertRenamedLocationLoad();
-      expect(await _readStoredCoverage()).toBe("all");
-      expect(QueryableRelationColumns.getColumns(LOCATED_DATASET_ID)).toBe(
-        "all",
-      );
+      await _expectCoverage("all");
     },
   );
 
   it("expands latitude to stored address inputs with no physical lookup outputs", async () => {
     _mockSourceRecord("csv_file");
     const mediator = await _createSingleDatasetMediator();
-
     await mediator.runQuery({
       rawSql: `SELECT "latitude" FROM "${LOCATED_DATASET_ID}"`,
     });
-
-    const needed = acquireMock.mock.calls[0]?.[0]?.columns as
-      | readonly string[]
-      | "all";
-    expect(needed).toContain("street");
-    expect(needed).toContain("city");
-    expect(needed).not.toContain("latitude");
-    expect(needed).not.toContain("longitude");
-    expect(needed).not.toContain("location_match");
+    const needed = acquireMock.mock.calls[0]?.[0]?.columns;
+    expect(needed).toEqual(["city", "street"]);
     expect(projectParquetBlobMock).toHaveBeenCalledWith(
       expect.objectContaining({ columns: ["city", "street"] }),
     );
-    expect(await _readStoredCoverage()).toEqual(["city", "street"]);
-    expect(QueryableRelationColumns.getColumns(LOCATED_DATASET_ID)).toEqual([
-      "city",
-      "street",
-    ]);
-    expect(loadParquetMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        locationJoin: expect.objectContaining({ lookupRowCount: 1 }),
-      }),
-    );
+    await _expectCoverage(["city", "street"]);
+    _expectJoinedLoad();
   });
 
   it("narrows acquisition to stored address inputs for explicit neededColumnsByDatasetId overrides", async () => {
@@ -262,7 +279,6 @@ describe("QueryMediator located view loads and physical coverage", () => {
       _makeRenamedLocatedColumnsWithNotes(),
     );
     const mediator = await _createSingleDatasetMediator();
-
     await mediator.runQuery({
       rawSql: [
         'CREATE TABLE "staging" AS SELECT "lat_display"',
@@ -270,20 +286,14 @@ describe("QueryMediator located view loads and physical coverage", () => {
       ].join(" "),
       neededColumnsByDatasetId: { [LOCATED_DATASET_ID]: ["lat_display"] },
     });
-
-    const acquiredColumns = acquireMock.mock.calls[0]?.[0]?.columns;
-    expect(acquiredColumns).toEqual(["city", "street"]);
-    expect(acquiredColumns).not.toContain("notes");
-    expect(acquiredColumns).not.toContain("lat_display");
-    expect(acquiredColumns).not.toContain("latitude");
-    expect(projectParquetBlobMock).toHaveBeenCalledWith(
-      expect.objectContaining({ columns: ["city", "street"] }),
-    );
-    expect(await _readStoredCoverage()).toEqual(["city", "street"]);
-    expect(QueryableRelationColumns.getColumns(LOCATED_DATASET_ID)).toEqual([
+    expect(acquireMock.mock.calls[0]?.[0]?.columns).toEqual([
       "city",
       "street",
     ]);
+    expect(projectParquetBlobMock).toHaveBeenCalledWith(
+      expect.objectContaining({ columns: ["city", "street"] }),
+    );
+    await _expectCoverage(["city", "street"]);
     _assertRenamedLocationLoad();
   });
 
@@ -314,47 +324,30 @@ describe("QueryMediator located view loads and physical coverage", () => {
     });
 
     expect(loadParquetMock).toHaveBeenCalledTimes(2);
-    expect(acquireMock).toHaveBeenLastCalledWith(
-      expect.objectContaining({ columns: ["city", "notes", "street"] }),
-      expect.anything(),
-    );
+    _expectJoinedLoad(["city", "notes", "street"]);
     expect(loadParquetMock.mock.calls[1]?.[0]).toEqual(
       expect.objectContaining({
         locationJoin: expect.objectContaining({
-          lookupRowCount: 1,
           lookupCsvText: expect.stringContaining(
             makeFoundLocationForTest().addressKey,
           ),
         }),
       }),
     );
-    expect(await _readStoredCoverage()).toEqual(["city", "notes", "street"]);
-    expect(QueryableRelationColumns.getColumns(LOCATED_DATASET_ID)).toEqual([
-      "city",
-      "notes",
-      "street",
-    ]);
+    await _expectCoverage(["city", "notes", "street"]);
   });
 
   it("skips the join on all-column physical drift while letting an ordinary query still run", async () => {
-    await relationCache.write({
-      identity: {
-        principal: LOCATED_PRINCIPAL_KEY,
-        relation: { kind: "dataset", id: LOCATED_DATASET_ID },
-        definition: undefined,
-        sourceVersion: undefined,
-      },
-      columns: "all",
+    await writeCachedLocatedBlob({
+      cache: relationCache,
+      principal: LOCATED_PRINCIPAL_KEY,
       payload: ACQUIRED_PARQUET_BLOB,
-      staleAt: undefined,
     });
     const innerRunRawQuery = _installRealDriftedParquetLoader([
       "street",
       "notes",
     ]);
-    runRawQueryMock.mockResolvedValue({
-      data: [{ street: "221B Baker St" }],
-    });
+    runRawQueryMock.mockResolvedValue({ data: [{ street: "221B Baker St" }] });
     const mediator = await _createSingleDatasetMediator();
 
     const result = await mediator.runQuery({
@@ -379,5 +372,24 @@ describe("QueryMediator located view loads and physical coverage", () => {
         projectionKey: getProjectionKey([]),
       }),
     ).toBe(false);
+  });
+
+  it("covers location joins for cold narrow and widened public and row-numbered queries naming uppercase location outputs", async () => {
+    const mediator = await _setupLocatedWithIdAndNotes();
+    await mediator.runQuery({
+      rawSql: `SELECT id, LATITUDE FROM "${LOCATED_DATASET_ID}"`,
+    });
+    _expectJoinedLoad(["city", "id", "street"]);
+
+    relationCache = resetLocatedCoverageTestState();
+    const widenedMediator = await _setupLocatedWithIdAndNotes();
+    await widenedMediator.runQuery({
+      rawSql: `SELECT notes FROM "${LOCATED_DATASET_ID}"`,
+    });
+    getTableOrViewNamesMock.mockResolvedValue([LOCATED_DATASET_ID]);
+    await widenedMediator.runQuery({
+      rawSql: `SELECT ROW_NUMBER() OVER () AS rn, LATITUDE FROM "${LOCATED_DATASET_ID}"`,
+    });
+    _expectJoinedLoad(["city", "notes", "street"]);
   });
 });

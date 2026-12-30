@@ -90,6 +90,24 @@ function _selectListHasStar(tokens: readonly SqlToken[]): boolean {
   });
 }
 
+function _foldAsciiLower(value: string): string {
+  return value.replace(/[A-Z]/g, (ch) => {
+    return ch.toLowerCase();
+  });
+}
+
+function _findSqlDatasetId(
+  options: Readonly<{
+    name: string;
+    sqlDatasetIds: readonly string[];
+  }>,
+): string | undefined {
+  const foldedName = _foldAsciiLower(options.name);
+  return options.sqlDatasetIds.find((datasetId) => {
+    return _foldAsciiLower(datasetId) === foldedName;
+  });
+}
+
 function _getColumnRefAtIndex(
   options: Readonly<{
     index: number;
@@ -97,33 +115,29 @@ function _getColumnRefAtIndex(
     tokens: readonly SqlToken[];
   }>,
 ): { columnName: string; datasetId: string; endIndex: number } | undefined {
-  const identifier = getIdentifierParts({
-    startIndex: options.index,
-    tokens: options.tokens,
-  });
-  if (identifier === undefined) {
-    return undefined;
-  }
-  const columnName = identifier.parts.at(-1);
-  if (columnName === undefined) {
+  const { index, sqlDatasetIds, tokens } = options;
+  const identifier = getIdentifierParts({ startIndex: index, tokens });
+  const columnName = identifier?.parts.at(-1);
+  if (identifier === undefined || columnName === undefined) {
     return undefined;
   }
   const tableName =
     identifier.parts.length >= 2 ? identifier.parts[0] : undefined;
   if (tableName !== undefined) {
-    return options.sqlDatasetIds.includes(tableName)
-      ? { columnName, datasetId: tableName, endIndex: identifier.endIndex }
+    const datasetId = _findSqlDatasetId({ name: tableName, sqlDatasetIds });
+    return datasetId !== undefined
+      ? { columnName, datasetId, endIndex: identifier.endIndex }
       : undefined;
   }
   if (
-    options.sqlDatasetIds.includes(columnName) ||
-    options.sqlDatasetIds.length !== 1
+    _findSqlDatasetId({ name: columnName, sqlDatasetIds }) !== undefined ||
+    sqlDatasetIds.length !== 1
   ) {
     return undefined;
   }
   return {
     columnName,
-    datasetId: options.sqlDatasetIds[0]!,
+    datasetId: sqlDatasetIds[0]!,
     endIndex: identifier.endIndex,
   };
 }
@@ -154,7 +168,7 @@ function _collectSingleDatasetColumns(
       if (columnRef === undefined) {
         return columnsByDatasetId;
       }
-      const contributed = aliasNames.has(columnRef.columnName)
+      const contributed = aliasNames.has(_foldAsciiLower(columnRef.columnName))
         ? getColumnSetFromAliasReference({
             aliasScopeIndex,
             columnName: columnRef.columnName,
