@@ -108,10 +108,7 @@ function _runMenuSyncAttempt(options: MenuSyncAttemptOptions): void {
       return syncMenu(labels);
     })
     .catch((error: unknown) => {
-      if (
-        !refs.isMountedRef.current ||
-        refs.activeKeyRef.current !== menuKey
-      ) {
+      if (!refs.isMountedRef.current || refs.activeKeyRef.current !== menuKey) {
         return undefined;
       }
       const failure = getMenuSyncFailureFromError(error);
@@ -120,22 +117,25 @@ function _runMenuSyncAttempt(options: MenuSyncAttemptOptions): void {
         return undefined;
       }
       _clearMenuSyncRetryTimer(refs.retryTimerRef);
-      refs.retryTimerRef.current = setTimeout(() => {
-        refs.retryTimerRef.current = undefined;
-        if (
-          !refs.isMountedRef.current ||
-          refs.activeKeyRef.current !== menuKey
-        ) {
-          return;
-        }
-        _runMenuSyncAttempt({
-          syncMenu,
-          labels,
-          menuKey,
-          attempt: attempt + 1,
-          refs,
-        });
-      }, MENU_SYNC_RETRY_BACKOFF_MS * (attempt + 1));
+      refs.retryTimerRef.current = setTimeout(
+        () => {
+          refs.retryTimerRef.current = undefined;
+          if (
+            !refs.isMountedRef.current ||
+            refs.activeKeyRef.current !== menuKey
+          ) {
+            return;
+          }
+          _runMenuSyncAttempt({
+            syncMenu,
+            labels,
+            menuKey,
+            attempt: attempt + 1,
+            refs,
+          });
+        },
+        MENU_SYNC_RETRY_BACKOFF_MS * (attempt + 1),
+      );
       return undefined;
     });
 }
@@ -307,11 +307,7 @@ export function DesktopStart({
 }: Props): ReactNode {
   useMenuSync(syncMenu);
   const { isAboutOpen, onDismissAbout } = useAboutNotice();
-  const {
-    retryingParts,
-    onRetryPart,
-    onRefreshPartStatus: onRefreshStatus,
-  } = usePartRetry({ retry, onRefreshPartStatus });
+  const partRetryControls = usePartRetry({ retry, onRefreshPartStatus });
   const { submittingCloseId, onStay, onConfirmClose } = useCloseReply({
     pendingClose,
     onReplyClose,
@@ -338,9 +334,7 @@ export function DesktopStart({
       <DesktopFailedPartsList
         snapshot={snapshot}
         partRetryStates={partRetryStates}
-        retryingParts={retryingParts}
-        onRetryPart={onRetryPart}
-        onRefreshPartStatus={onRefreshStatus}
+        {...partRetryControls}
       />
       <DesktopStatusList parts={snapshot.parts} />
     </DesktopShellLayout>

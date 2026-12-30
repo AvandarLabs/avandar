@@ -150,7 +150,7 @@ export async function expectStartingThenFailedShowsFollowUpCopy(
   await _expectFollowUpCopyWithRetryButton();
 }
 
-/** Verifies recovery clears retry attempt so a later failure shows first copy. */
+/** Verifies recovery clears retries so a later failure shows first copy. */
 export async function expectRecoveryResetsToFirstFailureCopy(
   hostController: MockDesktopHost,
 ): Promise<void> {
@@ -211,7 +211,7 @@ export async function expectLostRetryEventReconcilesReady(
   expect(hostController.snapshotCalls).toBe(2);
 }
 
-/** Verifies lost retry event reconciles to manual copy on non-retryable snap. */
+/** Verifies lost retry event shows manual copy after a non-retryable snap. */
 export async function expectLostRetryEventReconcilesNonRetryable(
   hostController: MockDesktopHost,
 ): Promise<void> {
@@ -305,7 +305,7 @@ export async function expectNewerEventBeatsSlowRetrySnapshot(
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 }
 
-/** Verifies failed follow-up snapshot shows Check status and never re-retries. */
+/** Verifies failed follow-up snapshot offers Check status, never re-retries. */
 export async function expectUnconfirmedRetryUsesCheckStatus(
   hostController: MockDesktopHost,
 ): Promise<void> {
@@ -338,6 +338,15 @@ export async function expectUnconfirmedRetryUsesCheckStatus(
   });
   expect(hostController.retried).toEqual(["database"]);
   expect(hostController.snapshotCalls).toBe(3);
+}
+
+function _expectDbRetryStillHidden(): void {
+  expect(
+    within(findAlertForPart("database")).queryByRole("button", {
+      name: "Retry",
+    }),
+  ).toBeNull();
+  expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
 }
 
 /** Verifies hidden Retry persists across cross-part events and gap resnaps. */
@@ -375,12 +384,7 @@ export async function expectHiddenRetryAcrossCrossPartAndGap(
     parts: FAILED_DB_PARTS,
     partErrors: { database: makeRetryablePartError() },
   });
-  expect(
-    within(findAlertForPart("database")).queryByRole("button", {
-      name: "Retry",
-    }),
-  ).toBeNull();
-  expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
+  _expectDbRetryStillHidden();
 
   await emitHostEventInAct({
     hostController,
@@ -389,10 +393,5 @@ export async function expectHiddenRetryAcrossCrossPartAndGap(
   await waitFor(() => {
     expect(hostController.snapshotCalls).toBe(2);
   });
-  expect(
-    within(findAlertForPart("database")).queryByRole("button", {
-      name: "Retry",
-    }),
-  ).toBeNull();
-  expect(getDesktopDiagnostics().parts.database).toBe("part_not_retryable");
+  _expectDbRetryStillHidden();
 }

@@ -12,7 +12,9 @@ import { isPartRetryable } from "./hostEventReconciler";
 import type { Part } from "$/platform/ipc/contracts/HostContracts";
 import type { DesktopResnapshotSession } from "./desktopResnapshot";
 
-/** Session slice needed to run serialized per-part retries and status checks. */
+/**
+ * Session slice needed to run serialized per-part retries and status checks.
+ */
 export type DesktopPartRetrySession = DesktopResnapshotSession & {
   retryingParts: Set<Part>;
 };

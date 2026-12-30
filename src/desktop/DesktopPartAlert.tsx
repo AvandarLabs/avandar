@@ -108,9 +108,7 @@ export function DesktopPartAlert({
     <DesktopAlertCard
       title={i18n._(copy.title)}
       description={i18n._(description)}
-      actionLabel={
-        isStatusUnconfirmed ? i18n._(CHECK_STATUS_LABEL) : undefined
-      }
+      actionLabel={isStatusUnconfirmed ? i18n._(CHECK_STATUS_LABEL) : undefined}
       isRetrying={isRetrying}
       onRetry={onAction}
     />

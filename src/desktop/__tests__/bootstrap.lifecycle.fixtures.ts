@@ -259,7 +259,8 @@ async function _expectMissedCloseEventBeforeSnapshotOrder(
     expect(hostController.snapshotCalls).toBe(2);
   });
 
-  // Re-emitted close(4) arrives before snap2(3) resolves, then snap3(4) settles.
+  // Re-emitted close(4) arrives before snap2(3) resolves, then snap3(4)
+  // settles.
   await emitCloseEventInAct({ hostController, seq: 4, id: 1, reason: "quit" });
   await _settleReadySnapshot({ deferred: snap2, seq: 3 });
   await waitFor(() => {

@@ -17,20 +17,22 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateLocale } from "@/i18n/i18n";
 import { startDesktop, stopDesktop } from "../bootstrap";
-import css from "../DesktopStart.module.css";
 import {
   dispatchDesktopAboutEvent,
   getPendingDesktopAboutCount,
   subscribeDesktopAboutEvents,
 } from "../desktopAboutEvents";
+import css from "../DesktopStart.module.css";
 import { windowMenu } from "../windowMenu";
+import {
+  expectAccessibleCloseDialog,
+  expectDismissedCloseRestoresFocus,
+  expectInFlightCloseGuarded,
+} from "./bootstrap.closeDialog.fixtures";
 import {
   makeDeferred,
   makeHostSnapshot,
   makeMockDesktopHost,
-  makeRetryablePartError,
-  makeSinglePartState,
-  mountStyleNonceElement,
   startUnhandledRejectionCapture,
 } from "./bootstrap.fixtures";
 import {
@@ -45,7 +47,6 @@ import {
   expectMenuSyncDiagnosticsAndBoundedRetry,
   expectMissedCloseRecoversAfterResnapshot,
 } from "./bootstrap.lifecycle.fixtures";
-import { expectAllRenderedStylesHaveNonce } from "./bootstrap.scenarios.fixtures";
 import type {
   CloseReason,
   HostSnapshot,
@@ -126,161 +127,21 @@ describe("desktop lifecycle menus, close confirmation, and About events", () => 
       expectedTitle: string,
       expectedConfirm: string,
     ) => {
-      mountStyleNonceElement("tauri-close-nonce-99");
-      await _bootDesktop();
-      const main = document.querySelector("main");
-      expect(main).not.toBeNull();
-
-      await emitCloseEventInAct({ hostController, seq: 2, id: 17, reason });
-
-      const dialog = await screen.findByRole("alertdialog");
-      expect(dialog).toHaveAttribute("aria-modal", "true");
-      expect(dialog).toHaveAttribute("tabindex", "-1");
-      expect(dialog).toHaveTextContent(expectedTitle);
-      expect(main?.contains(dialog)).toBe(false);
-      expect(main).toHaveAttribute("inert");
-      expect(main).toHaveAttribute("aria-hidden", "true");
-
-      const stayButton = within(dialog).getByRole("button", { name: "Stay" });
-      const confirmButton = within(dialog).getByRole("button", {
-        name: expectedConfirm,
+      await expectAccessibleCloseDialog({
+        hostController,
+        reason,
+        expectedTitle,
+        expectedConfirm,
       });
-      expect(stayButton).toHaveFocus();
-      expectAllRenderedStylesHaveNonce("tauri-close-nonce-99");
-
-      // Mac drag region stays outside main and free of controls.
-      const dragRegion = document.querySelector("[data-tauri-drag-region]");
-      expect(dragRegion).not.toBeNull();
-      expect(main?.contains(dragRegion)).toBe(false);
-      expect(dragRegion?.querySelector("button, a, input")).toBeNull();
-
-      // Backdrop click + Tab/Shift+Tab keeps focus trapped inside dialog.
-      const backdrop = dialog.parentElement;
-      if (!backdrop) {
-        throw new Error("Expected backdrop element");
-      }
-      fireEvent.mouseDown(backdrop);
-      stayButton.blur();
-      fireEvent.keyDown(window, { key: "Tab", shiftKey: false });
-      expect(stayButton).toHaveFocus();
-      fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
-      expect(confirmButton).toHaveFocus();
-      fireEvent.keyDown(window, { key: "Tab", shiftKey: false });
-      expect(stayButton).toHaveFocus();
-
-      fireEvent.click(confirmButton);
-      await waitFor(() => {
-        expect(hostController.closeReplies).toEqual([{ id: 17, allow: true }]);
-        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-      });
-      expect(main).not.toHaveAttribute("inert");
-      expect(main).not.toHaveAttribute("aria-hidden");
     },
   );
 
   it("restores focus and preserves alerts and notes on Stay click and Escape", async () => {
-    const failedParts = makeSinglePartState({
-      part: "database",
-      state: "failed",
-    });
-    await _bootDesktop(
-      makeHostSnapshot({
-        seq: 1,
-        parts: failedParts,
-        partErrors: { database: makeRetryablePartError() },
-      }),
-    );
-
-    const browserButton = screen.getByRole("button", {
-      name: "Continue in your browser",
-    });
-    fireEvent.click(browserButton);
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toBeInTheDocument();
-    });
-
-    // Escape closes dialog and restores focus to previously focused control.
-    browserButton.focus();
-    await emitCloseEventInAct({
-      hostController,
-      seq: 2,
-      id: 5,
-      reason: "quit",
-    });
-    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: "Escape" });
-    await waitFor(() => {
-      expect(hostController.closeReplies).toEqual([{ id: 5, allow: false }]);
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    });
-    expect(browserButton).toHaveFocus();
-
-    // Stay click also preserves state and restores focus.
-    const retryButton = screen.getByRole("button", { name: "Retry" });
-    retryButton.focus();
-    await emitCloseEventInAct({
-      hostController,
-      seq: 3,
-      id: 6,
-      reason: "window",
-    });
-    const dialog = await screen.findByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
-    await waitFor(() => {
-      expect(hostController.closeReplies).toEqual([
-        { id: 5, allow: false },
-        { id: 6, allow: false },
-      ]);
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    });
-    expect(retryButton).toHaveFocus();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Could not open local storage",
-    );
+    await expectDismissedCloseRestoresFocus(hostController);
   });
 
   it("guards in-flight close submission and traps Tab on alertdialog while disabled", async () => {
-    const pendingReply = makeDeferred<undefined>();
-    hostController.setCloseReplyHandler(() => {
-      return pendingReply.promise;
-    });
-    await _bootDesktop();
-    await emitCloseEventInAct({
-      hostController,
-      seq: 2,
-      id: 21,
-      reason: "quit",
-    });
-
-    const dialog = await screen.findByRole("alertdialog");
-    const stayButton = within(dialog).getByRole("button", { name: "Stay" });
-    const quitButton = within(dialog).getByRole("button", {
-      name: "Quit Avandar",
-    });
-
-    fireEvent.click(quitButton);
-    await waitFor(() => {
-      expect(stayButton).toBeDisabled();
-      expect(quitButton).toBeDisabled();
-    });
-
-    // Escape and duplicate clicks do nothing while reply is in flight.
-    fireEvent.keyDown(window, { key: "Escape" });
-    fireEvent.click(stayButton);
-    fireEvent.click(quitButton);
-    expect(hostController.closeReplies).toEqual([{ id: 21, allow: true }]);
-
-    // Tab while both buttons are disabled keeps focus on dialog container.
-    fireEvent.keyDown(window, { key: "Tab" });
-    expect(dialog).toHaveFocus();
-
-    await act(async () => {
-      pendingReply.resolve(undefined);
-      await pendingReply.promise;
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    });
+    await expectInFlightCloseGuarded(hostController);
   });
 
   it("retains gapped close and About events until resnapshot catches up", async () => {

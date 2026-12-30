@@ -50,7 +50,10 @@ import type {
   HostSnapshot,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
-import type { StartDesktopOptions } from "./desktopHostRuntime";
+import type {
+  DesktopFrameRuntime,
+  StartDesktopOptions,
+} from "./desktopHostRuntime";
 import type { DesktopResnapshotSession } from "./desktopResnapshot";
 import type { Root } from "react-dom/client";
 
@@ -182,6 +185,37 @@ async function _replyClose(options: {
   }
 }
 
+function _renderDesktopRoot(options: {
+  session: DesktopSession;
+  runtime: DesktopFrameRuntime;
+  DesktopRoot: (typeof import("./DesktopRoot"))["DesktopRoot"];
+}): void {
+  const { session, runtime, DesktopRoot } = options;
+  if (session.disposed || !session.reconciler) {
+    return;
+  }
+  session.reactRoot = renderDesktopFrameChild({
+    existingRoot: session.reactRoot,
+    runtime,
+    child: runtime.createElement(DesktopRoot, {
+      snapshot: session.reconciler.snapshot,
+      retry: (part: Part) => {
+        return retryDesktopPart({ session, part });
+      },
+      onRefreshPartStatus: (part: Part) => {
+        return refreshDesktopPartStatus({ session, part });
+      },
+      partRetryStates: session.partRetryStates,
+      pendingClose: session.pendingClose,
+      hasCloseReplyError: session.hasCloseReplyError,
+      onReplyClose: (reply: HostCloseReplyRequest) => {
+        return _replyClose({ session, reply });
+      },
+      syncMenu: invokeHostSetMenu,
+    }),
+  });
+}
+
 async function _mountDesktopStart(options: {
   session: DesktopSession;
   initialSnapshot: HostSnapshot;
@@ -199,29 +233,7 @@ async function _mountDesktopStart(options: {
   syncDesktopPartDiagnosticsFromSnapshot(initialSnapshot);
   session.reconciler = makeReconcilerFromSnapshot(initialSnapshot);
   const renderRoot = (): void => {
-    if (session.disposed || !session.reconciler) {
-      return;
-    }
-    session.reactRoot = renderDesktopFrameChild({
-      existingRoot: session.reactRoot,
-      runtime,
-      child: runtime.createElement(DesktopRoot, {
-        snapshot: session.reconciler.snapshot,
-        retry: (part: Part) => {
-          return retryDesktopPart({ session, part });
-        },
-        onRefreshPartStatus: (part: Part) => {
-          return refreshDesktopPartStatus({ session, part });
-        },
-        partRetryStates: session.partRetryStates,
-        pendingClose: session.pendingClose,
-        hasCloseReplyError: session.hasCloseReplyError,
-        onReplyClose: (reply: HostCloseReplyRequest) => {
-          return _replyClose({ session, reply });
-        },
-        syncMenu: invokeHostSetMenu,
-      }),
-    });
+    _renderDesktopRoot({ session, runtime, DesktopRoot });
   };
   session.pendingEvents.splice(0).forEach((event) => {
     _processHostEvent({ session, event });

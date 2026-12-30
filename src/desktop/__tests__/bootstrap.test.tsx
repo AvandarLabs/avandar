@@ -65,6 +65,11 @@ import {
   triggerRejectingComponentRetries,
 } from "./bootstrap.scenarios.fixtures";
 import {
+  expectSignedOutNoteAndKeyboardFocus,
+  expectSignedOutNoteKeptAfterSessionRecovers,
+  expectSignedOutNoteKeptWithReadySession,
+} from "./bootstrap.signedOut.fixtures";
+import {
   expectOrderedDesktopStartup,
   expectRtlPreservedAcrossHandshakeRetry,
 } from "./bootstrap.startup.fixtures";
@@ -305,57 +310,12 @@ describe("desktop bootstrap", () => {
   });
 
   it("reveals signed-out note on click and supports keyboard focus without web auth", async () => {
-    await _startWithFailure("database", { retryable: true });
-    const browserButton = screen.getByRole("button", {
-      name: "Continue in your browser",
-    });
-    expect(browserButton).toBeVisible();
-    expect(browserButton).toHaveAttribute("aria-expanded", "false");
-    browserButton.focus();
-    expect(browserButton).toHaveFocus();
-    fireEvent.click(browserButton);
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
-        /not available in this desktop build yet/i,
-      );
-    });
-    expect(browserButton).toHaveAttribute("aria-expanded", "true");
-    screen.getByRole("button", { name: "Retry" }).focus();
-    expect(screen.getByRole("button", { name: "Retry" })).toHaveFocus();
+    await expectSignedOutNoteAndKeyboardFocus(hostController);
     _expectNoWebServicesInitialized();
   });
 
   it("keeps Continue in your browser mounted and preserves its note when session is ready", async () => {
-    await _startWithSnapshot(
-      makeHostSnapshot({
-        seq: 1,
-        parts: { session: "ready", database: "failed", query: "ready" },
-        partErrors: { database: makeRetryablePartError() },
-      }),
-    );
-    const readySessionButton = screen.getByRole("button", {
-      name: "Continue in your browser",
-    });
-    expect(readySessionButton).toBeVisible();
-    fireEvent.click(readySessionButton);
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
-        /not available in this desktop build yet/i,
-      );
-    });
-    await _emitParts({
-      seq: 2,
-      parts: { session: "ready", database: "ready", query: "ready" },
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    });
-    expect(
-      screen.getByRole("button", { name: "Continue in your browser" }),
-    ).toBeVisible();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      /not available in this desktop build yet/i,
-    );
+    await expectSignedOutNoteKeptWithReadySession(hostController);
     _expectNoWebServicesInitialized();
 
     await act(async () => {
@@ -363,35 +323,7 @@ describe("desktop bootstrap", () => {
     });
     resetBootstrapHarness({ hostController, mockHost, webCounts });
 
-    await _startWithSnapshot(
-      makeHostSnapshot({
-        seq: 1,
-        parts: { session: "failed", database: "ready", query: "ready" },
-        partErrors: { session: makeRetryablePartError() },
-      }),
-    );
-    const failedSessionButton = screen.getByRole("button", {
-      name: "Continue in your browser",
-    });
-    fireEvent.click(failedSessionButton);
-    await waitFor(() => {
-      expect(screen.getByRole("status")).toHaveTextContent(
-        /not available in this desktop build yet/i,
-      );
-    });
-    await _emitParts({
-      seq: 2,
-      parts: { session: "ready", database: "ready", query: "ready" },
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    });
-    expect(
-      screen.getByRole("button", { name: "Continue in your browser" }),
-    ).toBeVisible();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      /not available in this desktop build yet/i,
-    );
+    await expectSignedOutNoteKeptAfterSessionRecovers(hostController);
     _expectNoWebServicesInitialized();
   });
 

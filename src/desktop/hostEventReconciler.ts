@@ -123,6 +123,39 @@ function _reconcileDuringGap(options: {
   };
 }
 
+function _applyInOrderEvent(options: {
+  state: HostReconcilerState;
+  event: HostEvent;
+}): HostReconcilerState {
+  const { state, event } = options;
+  const updatedSnapshot: HostSnapshot =
+    event.kind === "parts"
+      ? _makeSnapshotFromPartsPayload({
+          snapshot: state.snapshot,
+          seq: event.seq,
+          payload: event.payload,
+        })
+      : { ...state.snapshot, seq: event.seq };
+  const partVersions =
+    event.kind === "parts"
+      ? _advancePartVersions({
+          previousVersions: state.partVersions,
+          previousSnapshot: state.snapshot,
+          nextSnapshot: updatedSnapshot,
+        })
+      : state.partVersions;
+  return {
+    snapshot: updatedSnapshot,
+    lastSeq: event.seq,
+    resnapshotTargetSeq: null,
+    partVersions,
+    partsReceiptCount:
+      event.kind === "parts"
+        ? state.partsReceiptCount + 1
+        : state.partsReceiptCount,
+  };
+}
+
 /**
  * Anchors host event reconciliation at an already-validated initial snapshot.
  * Used by `startDesktop` right after the initial `host_snapshot` succeeds.
@@ -161,35 +194,7 @@ export function reconcileHostEvent(options: {
   if (action === "resnapshot") {
     return { state: { ...state, resnapshotTargetSeq: event.seq }, action };
   }
-  const updatedSnapshot: HostSnapshot =
-    event.kind === "parts"
-      ? _makeSnapshotFromPartsPayload({
-          snapshot: state.snapshot,
-          seq: event.seq,
-          payload: event.payload,
-        })
-      : { ...state.snapshot, seq: event.seq };
-  const partVersions =
-    event.kind === "parts"
-      ? _advancePartVersions({
-          previousVersions: state.partVersions,
-          previousSnapshot: state.snapshot,
-          nextSnapshot: updatedSnapshot,
-        })
-      : state.partVersions;
-  return {
-    state: {
-      snapshot: updatedSnapshot,
-      lastSeq: event.seq,
-      resnapshotTargetSeq: null,
-      partVersions,
-      partsReceiptCount:
-        event.kind === "parts"
-          ? state.partsReceiptCount + 1
-          : state.partsReceiptCount,
-    },
-    action: "apply",
-  };
+  return { state: _applyInOrderEvent({ state, event }), action: "apply" };
 }
 
 /**
