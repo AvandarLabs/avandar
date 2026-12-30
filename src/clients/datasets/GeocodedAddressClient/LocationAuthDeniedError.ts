@@ -66,7 +66,14 @@ function _walkHttpAuthDeniedStatus(
   if (candidate.status === 401 || candidate.status === 403) {
     return candidate.status;
   }
-  if (candidate.statusCode === 401 || candidate.statusCode === 403) {
+  const hasDefinitiveHttpStatus =
+    typeof candidate.status === "number" &&
+    Number.isFinite(candidate.status) &&
+    candidate.status > 0;
+  if (
+    !hasDefinitiveHttpStatus &&
+    (candidate.statusCode === 401 || candidate.statusCode === 403)
+  ) {
     return candidate.statusCode;
   }
   if (candidate.cause === undefined) {

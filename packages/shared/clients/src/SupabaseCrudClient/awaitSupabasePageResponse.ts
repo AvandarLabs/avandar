@@ -89,14 +89,15 @@ function _reconstructFetchRejection(fields: PostgrestErrorFields): Error {
   if (message.startsWith("TypeError: ")) {
     const suffix = message.slice("TypeError: ".length).trim();
     const fetchMatch = FETCH_NETWORK_TYPE_ERROR_PATTERN.exec(suffix);
-    if (fetchMatch?.[1] !== undefined) {
-      return new TypeError(fetchMatch[1]);
+    const matchedMessage = fetchMatch?.[1];
+    if (matchedMessage !== undefined) {
+      return new TypeError(matchedMessage);
     }
   }
   return new Error(message.length > 0 ? message : "PostgREST transport error");
 }
 
-function _resolvePageQuery<Data>(
+function _getPageQueryPromise<Data>(
   pageQuery: SupabasePageQuery<Data>,
 ): PromiseLike<RawPostgrestResponse<Data>> {
   const candidate = pageQuery as {
@@ -121,7 +122,7 @@ function _resolvePageQuery<Data>(
 export async function awaitSupabasePageResponse<Data>(
   pageQuery: SupabasePageQuery<Data>,
 ): Promise<Data> {
-  const response = await _resolvePageQuery(pageQuery);
+  const response = await _getPageQueryPromise(pageQuery);
   if (typeof response !== "object" || response === null) {
     return response as Data;
   }

@@ -16,6 +16,7 @@ import {
   spyConsole,
 } from "@/clients/datasets/GeocodedAddressClient/__tests__/GeocodedAddressClient.fixtures";
 import {
+  getHttpAuthDeniedStatusFromError,
   isLocationAuthDeniedError,
   isTransientFoundLocationTransportError,
   LocationAuthDeniedError,
@@ -328,4 +329,47 @@ describe("GeocodedAddressClient real PostgrestClient behavior", () => {
     expect(second).toEqual(first);
     queryClient.clear();
   });
+
+  it.each([500, 503] as const)(
+    "does not classify HTTP %d JSON payload carrying statusCode or cause as LocationAuthDeniedError",
+    async (status) => {
+      vi.useFakeTimers();
+      const client = _createRealWebClient({
+        fetchStub: async () => {
+          return new Response(
+            JSON.stringify({
+              message: "upstream failed",
+              statusCode: 401,
+              cause: { status: 403 },
+            }),
+            { status, headers: { "content-type": "application/json" } },
+          );
+        },
+        isOnline: () => {
+          return true;
+        },
+      });
+      const pending = client
+        .getAllByDatasetId({ datasetId: DATASET_ID })
+        .catch((error: unknown) => {
+          return error;
+        });
+      await vi.runAllTimersAsync();
+      const thrown = await pending;
+
+      expect(isLocationAuthDeniedError(thrown)).toBe(false);
+      expect(isTransientFoundLocationTransportError(thrown)).toBe(false);
+      expect(thrown).toBeInstanceOf(Error);
+      expect((thrown as Error).name).toBe("Error");
+      expect((thrown as Error).message).toBe("Failed to read found locations");
+      expect(thrown).not.toHaveProperty("status");
+      expect(thrown).not.toHaveProperty("statusCode");
+      expect(thrown).not.toHaveProperty("cause");
+      expect(
+        getHttpAuthDeniedStatusFromError(
+          Object.assign(new Error("server error"), { status, statusCode: 401 }),
+        ),
+      ).toBeUndefined();
+    },
+  );
 });

@@ -113,82 +113,84 @@ export const TRANSIENT_TRANSPORT_CASES: readonly TransientTransportCase[] = [
   ],
 ];
 
+/** List of non-transient error classification cases. */
+export type NonTransientTransportCases = readonly NonTransientTransportCase[];
+
 /** Negative cases that must never be classified as transient transport loss. */
-export const NON_TRANSIENT_TRANSPORT_CASES: readonly NonTransientTransportCase[] =
+export const NON_TRANSIENT_TRANSPORT_CASES: NonTransientTransportCases = [
   [
-    [
-      "unknown generic Error while offline",
-      new Error(`Unknown failure ${FICTION.addressText}`),
-      false,
-    ],
-    [
-      "plain Error mimicking fetch message while offline",
-      new Error("Failed to fetch"),
-      false,
-    ],
-    [
-      "online TypeError Failed to fetch without offline signal or code",
-      new TypeError("Failed to fetch"),
-      true,
-    ],
-    [
-      "programming TypeError while offline",
-      new TypeError("Cannot read properties of undefined"),
-      false,
-    ],
-    [
-      "AbortError DOMException while offline",
-      makeAbortError(`Aborted ${FICTION.addressText}`),
-      false,
-    ],
-    [
-      "fetch TypeError caused by AbortError while offline",
-      new TypeError("Failed to fetch", { cause: makeAbortError("cancelled") }),
-      false,
-    ],
-    [
-      "ABORT_ERR coded error while offline",
-      makeCodedError({ message: "aborted", code: "ABORT_ERR" }),
-      false,
-    ],
-    [
-      "Postgres 42501 permission denied while offline",
-      makeCodedError({
-        message: `denied ${FICTION.addressText}`,
-        code: "42501",
-      }),
-      false,
-      "42501",
-    ],
-    [
-      "PostgREST PGRST301 JWT error while offline",
-      makeCodedError({ message: "JWT expired", code: "PGRST301" }),
-      false,
-      "PGRST301",
-    ],
-    [
-      "PostgREST PGRST302 JWT error while offline",
-      makeCodedError({ message: "JWT missing", code: "PGRST302" }),
-      false,
-      "PGRST302",
-    ],
-    [
-      "PostgREST PGRST303 JWT error while offline",
-      makeCodedError({ message: "JWT invalid", code: "PGRST303" }),
-      false,
-      "PGRST303",
-    ],
-    [
-      "Postgres 57014 statement timeout",
-      makeCodedError({ message: "statement timeout", code: "57014" }),
-      true,
-    ],
-    [
-      "PostgrestError carrying Failed to fetch text while offline",
-      Object.assign(new Error("Failed to fetch"), {
-        name: "PostgrestError",
-        code: "",
-      }),
-      false,
-    ],
-  ];
+    "unknown generic Error while offline",
+    new Error(`Unknown failure ${FICTION.addressText}`),
+    false,
+  ],
+  [
+    "plain Error mimicking fetch message while offline",
+    new Error("Failed to fetch"),
+    false,
+  ],
+  [
+    "online TypeError Failed to fetch without offline signal or code",
+    new TypeError("Failed to fetch"),
+    true,
+  ],
+  [
+    "programming TypeError while offline",
+    new TypeError("Cannot read properties of undefined"),
+    false,
+  ],
+  [
+    "AbortError DOMException while offline",
+    makeAbortError(`Aborted ${FICTION.addressText}`),
+    false,
+  ],
+  [
+    "fetch TypeError caused by AbortError while offline",
+    new TypeError("Failed to fetch", { cause: makeAbortError("cancelled") }),
+    false,
+  ],
+  [
+    "ABORT_ERR coded error while offline",
+    makeCodedError({ message: "aborted", code: "ABORT_ERR" }),
+    false,
+  ],
+  [
+    "Postgres 42501 permission denied while offline",
+    makeCodedError({
+      message: `denied ${FICTION.addressText}`,
+      code: "42501",
+    }),
+    false,
+    "42501",
+  ],
+  [
+    "PostgREST PGRST301 JWT error while offline",
+    makeCodedError({ message: "JWT expired", code: "PGRST301" }),
+    false,
+    "PGRST301",
+  ],
+  [
+    "PostgREST PGRST302 JWT error while offline",
+    makeCodedError({ message: "JWT missing", code: "PGRST302" }),
+    false,
+    "PGRST302",
+  ],
+  [
+    "PostgREST PGRST303 JWT error while offline",
+    makeCodedError({ message: "JWT invalid", code: "PGRST303" }),
+    false,
+    "PGRST303",
+  ],
+  [
+    "Postgres 57014 statement timeout",
+    makeCodedError({ message: "statement timeout", code: "57014" }),
+    true,
+  ],
+  [
+    "PostgrestError carrying Failed to fetch text while offline",
+    Object.assign(new Error("Failed to fetch"), {
+      name: "PostgrestError",
+      code: "",
+    }),
+    false,
+  ],
+];

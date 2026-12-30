@@ -21,6 +21,7 @@ import {
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import {
   BOUND_DATASET_ID,
+  createDeferred,
   createLocationCatalogTestHarness,
   makeSecondBoundDatasetFixture,
   SECOND_BOUND_DATASET_ID,
@@ -91,6 +92,12 @@ function _extractDatasetIdFromUrl(url: string): string | undefined {
   return match?.[1];
 }
 
+function _flushMacrotask(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
 describe("loadDatasetLocations real PostgrestClient binding reads", () => {
   it.each([
     [
@@ -137,6 +144,8 @@ describe("loadDatasetLocations real PostgrestClient binding reads", () => {
       ];
       const rowOne = makeFoundLocationForTest({ datasetId: BOUND_DATASET_ID });
       let denyPrimary = path === "cold";
+      let siblingBindingRequested = false;
+      const deferredSiblingResponse = createDeferred<Response>();
 
       const readBinding = _createRealBindingReader(async (input) => {
         const requestedId = _extractDatasetIdFromUrl(String(input));
@@ -152,15 +161,16 @@ describe("loadDatasetLocations real PostgrestClient binding reads", () => {
             headers: { "content-type": "application/json" },
           });
         }
-        return new Response(
-          JSON.stringify([_toBindingDbRow(secondFixture.binding)]),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
+        siblingBindingRequested = true;
+        return await deferredSiblingResponse.promise;
       });
       CatalogReads.setDependenciesForTest({
         getGeocodingBindingByDatasetId: readBinding,
       });
-      harness.getFoundMock.mockResolvedValue([rowOne]);
+      harness.getFoundMock.mockImplementation(async ({ datasetId }) => {
+        harness.foundCalls.push(datasetId);
+        return [rowOne];
+      });
 
       if (path === "warm") {
         const warm = await loadDatasetLocations({
@@ -171,6 +181,7 @@ describe("loadDatasetLocations real PostgrestClient binding reads", () => {
         });
         expect(warm.stateByDatasetId[BOUND_DATASET_ID]).toBe("ready");
         harness.foundCalls.length = 0;
+        harness.getFoundMock.mockClear();
         denyPrimary = true;
         vi.spyOn(Date, "now").mockReturnValue(Date.now() + 7 * 60 * 1000);
       }
@@ -183,13 +194,23 @@ describe("loadDatasetLocations real PostgrestClient binding reads", () => {
         SECOND_BOUND_DATASET_ID,
       );
 
-      const thrown = await loadDatasetLocations({
+      const pending = loadDatasetLocations({
         tickets: {
           [BOUND_DATASET_ID]: primaryTicket,
           [SECOND_BOUND_DATASET_ID]: siblingTicket,
         },
         columns,
-      }).catch((error: unknown) => {
+      });
+      pending.catch(() => {});
+      await _flushMacrotask();
+      deferredSiblingResponse.resolve(
+        new Response(JSON.stringify([_toBindingDbRow(secondFixture.binding)]), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+      await _flushMacrotask();
+      const thrown = await pending.catch((error: unknown) => {
         return error;
       });
 
@@ -203,6 +224,9 @@ describe("loadDatasetLocations real PostgrestClient binding reads", () => {
       expect(thrown).not.toHaveProperty("details");
       expect(thrown).not.toHaveProperty("hint");
       expect(JSON.stringify(thrown)).not.toContain("221B");
+      expect(siblingBindingRequested).toBe(true);
+      expect(harness.foundCalls).toEqual([]);
+      expect(harness.getFoundMock).not.toHaveBeenCalled();
       expect(LocationReadScope.isCurrent(primaryTicket)).toBe(false);
       expect(logSpy.getRecordedText()).toBe("");
       if (status === 401) {

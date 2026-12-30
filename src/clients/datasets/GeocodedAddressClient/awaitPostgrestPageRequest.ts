@@ -35,17 +35,19 @@ type PostgrestErrorFields = Readonly<{
   message: string;
   details: string;
   hint: string;
+  code: string;
 }>;
 
 function _extractErrorFields(error: unknown): PostgrestErrorFields {
   if (typeof error !== "object" || error === null) {
-    return { message: "", details: "", hint: "" };
+    return { message: "", details: "", hint: "", code: "" };
   }
   const record = error as Record<string, unknown>;
   return {
     message: typeof record.message === "string" ? record.message : "",
     details: typeof record.details === "string" ? record.details : "",
     hint: typeof record.hint === "string" ? record.hint : "",
+    code: typeof record.code === "string" ? record.code : "",
   };
 }
 
@@ -77,8 +79,9 @@ function _reconstructPostgrestFetchRejection(
   if (message.startsWith("TypeError: ")) {
     const suffix = message.slice("TypeError: ".length).trim();
     const fetchMatch = FETCH_NETWORK_TYPE_ERROR_PATTERN.exec(suffix);
-    if (fetchMatch?.[1] !== undefined) {
-      return new TypeError(fetchMatch[1]);
+    const matchedMessage = fetchMatch?.[1];
+    if (matchedMessage !== undefined) {
+      return new TypeError(matchedMessage);
     }
   }
   return new Error("PostgREST transport error");
@@ -87,10 +90,11 @@ function _reconstructPostgrestFetchRejection(
 /**
  * Internal helper for `readAllFoundLocations` that awaits a PostgREST query
  * without `.throwOnError()`. Reconstructs `status: 0` `fetch` rejections so
- * transient transport classification stays intact, and throws an unsanitized
- * error carrying `response.error` fields and numeric `response.status` on
- * server errors. Callers must wrap this promise in
- * `awaitSanitizedFoundLocationWebCall` before exposing any rejection.
+ * transient transport classification stays intact, and throws an error
+ * carrying only allowlisted `response.error` string fields (`message`,
+ * `details`, `hint`, `code`) plus numeric `response.status` on server errors.
+ * Callers must wrap this promise in `awaitSanitizedFoundLocationWebCall`
+ * before exposing any rejection.
  */
 export async function awaitPostgrestPageRequest<
   Response extends Readonly<{
@@ -109,14 +113,19 @@ export async function awaitPostgrestPageRequest<
   if (!hasError && !hasAuthDeniedStatus) {
     return response;
   }
+  const fields = _extractErrorFields(response.error);
   if (response.status === 0) {
-    throw _reconstructPostgrestFetchRejection(
-      _extractErrorFields(response.error),
-    );
+    throw _reconstructPostgrestFetchRejection(fields);
   }
-  const errorFields =
-    hasError && typeof response.error === "object" ? response.error : {};
   const statusField =
     typeof response.status === "number" ? { status: response.status } : {};
-  throw Object.assign(new Error("PostgREST error"), errorFields, statusField);
+  throw Object.assign(
+    new Error(fields.message.length > 0 ? fields.message : "PostgREST error"),
+    {
+      details: fields.details,
+      hint: fields.hint,
+      code: fields.code,
+    },
+    statusField,
+  );
 }
