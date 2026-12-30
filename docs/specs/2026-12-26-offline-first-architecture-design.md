@@ -693,7 +693,7 @@ S06 and S07 both touch shared clients. S06 changes how records are edited, S07 h
 - **Out of scope:** Moving those exceptions.
 - **Package.** Use `@avandar/sync` at the public boundary. Keep dynamic defaults in the catalog as expressions evaluated on insert.
 - **Done when:**
-  1. A test adds a made-up model with a client only. It appears in the catalog and passes the standard tests on the test host.
+  1. A test adds a made-up model with a client only. It appears in the catalog and passes the standard tests on the test host. The tests for deletes and conflicts join in S06 and the test for lost access in S13. Until then they are listed as pending.
   2. Removing a parser field, adding an unlisted table, calling an unknown route or importing Supabase in a feature each fail a named check with a message that says how to fix it.
   3. The same input always gives the same generated files, and a stale file fails.
   4. The 23 clients with no custom methods are in the catalog.
