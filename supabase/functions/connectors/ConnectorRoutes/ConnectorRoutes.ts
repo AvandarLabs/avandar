@@ -224,23 +224,23 @@ export const ConnectorRoutes = defineRoutes<ConnectorsApi>("connectors", {
         supabaseClient,
         datasetId: pathParams.datasetId,
       });
-      const relation = await connector.getDatasetRelation({
-        supabaseAdminClient,
-        datasetId: pathParams.datasetId,
-      });
-      if (!relation) {
-        throw new AvaHTTPError(
-          `No dataset '${pathParams.datasetId}' found`,
-          FORBIDDEN,
-        );
-      }
-      const context: ConnectorContext = {
-        workspaceId: relation.workspaceId,
-        supabaseClient,
-        supabaseAdminClient,
-      };
 
       try {
+        const relation = await connector.getDatasetRelation({
+          supabaseAdminClient,
+          datasetId: pathParams.datasetId,
+        });
+        if (!relation) {
+          throw new AvaHTTPError(
+            `No dataset '${pathParams.datasetId}' found`,
+            FORBIDDEN,
+          );
+        }
+        const context: ConnectorContext = {
+          workspaceId: relation.workspaceId,
+          supabaseClient,
+          supabaseAdminClient,
+        };
         const csvBytes = await connector.getRelationRows(context, relation);
         return new Response(csvBytes, {
           headers: { ...corsHeaders, "Content-Type": "text/csv" },

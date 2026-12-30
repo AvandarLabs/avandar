@@ -6,8 +6,10 @@ import {
 } from "@sbfn/connectors/Connector.ts";
 import { PostgresRelationId } from "$/connectors/postgres/PostgresRelationId/PostgresRelationId.ts";
 
+const DATASET_SOURCE_READ_ERROR = "Failed to read dataset source";
 const LOCATION_SETTINGS_READ_ERROR =
   "Failed to read dataset location settings";
+const DATASET_COLUMNS_READ_ERROR = "Failed to read dataset columns";
 
 type DatasetScope = {
   supabaseAdminClient: ConnectorContext["supabaseAdminClient"];
@@ -20,6 +22,41 @@ type StoredColumnRow = {
   original_name: string;
   dictionary_binding_id: string | null | undefined;
 };
+
+/**
+ * Reads a Postgres dataset's saved source row, or `undefined` when none
+ * exists. Fails closed with a safe `ConnectorError` if the lookup errors or
+ * rejects.
+ */
+async function _readDatasetSource(
+  options: Readonly<{
+    supabaseAdminClient: ConnectorContext["supabaseAdminClient"];
+    datasetId: string;
+  }>,
+): Promise<
+  | {
+      workspace_id: string;
+      connection_id: string;
+      schema_name: string;
+      table_name: string;
+    }
+  | undefined
+> {
+  try {
+    const { data: source, error: sourceError } =
+      await options.supabaseAdminClient
+        .from("datasets__postgres_table")
+        .select("workspace_id, connection_id, schema_name, table_name")
+        .eq("dataset_id", options.datasetId)
+        .maybeSingle();
+    if (!sourceError) {
+      return source ?? undefined;
+    }
+  } catch {
+    // Normalized into the fixed safe error below.
+  }
+  throw new ConnectorError("unknown", DATASET_SOURCE_READ_ERROR);
+}
 
 /**
  * Reads the three bound location output column IDs for a dataset, or an empty
@@ -37,41 +74,48 @@ async function _readLocationOutputColumnIds(
       .eq("dataset_id", datasetId)
       .eq("workspace_id", workspaceId)
       .maybeSingle();
-    if (bindingError) {
-      throw new ConnectorError("unknown", LOCATION_SETTINGS_READ_ERROR);
+    if (!bindingError) {
+      if (!binding) {
+        return new Set();
+      }
+      const { latitude_column_id, longitude_column_id, match_column_id } =
+        binding;
+      if (latitude_column_id && longitude_column_id && match_column_id) {
+        return new Set([
+          latitude_column_id,
+          longitude_column_id,
+          match_column_id,
+        ]);
+      }
     }
-    if (!binding) {
-      return new Set();
-    }
-    const { latitude_column_id, longitude_column_id, match_column_id } =
-      binding;
-    if (!latitude_column_id || !longitude_column_id || !match_column_id) {
-      throw new ConnectorError("unknown", LOCATION_SETTINGS_READ_ERROR);
-    }
-    return new Set([latitude_column_id, longitude_column_id, match_column_id]);
-  } catch (error) {
-    if (error instanceof ConnectorError) {
-      throw error;
-    }
-    throw new ConnectorError("unknown", LOCATION_SETTINGS_READ_ERROR);
+  } catch {
+    // Normalized into the fixed safe error below.
   }
+  throw new ConnectorError("unknown", LOCATION_SETTINGS_READ_ERROR);
 }
 
-/** Reads a dataset's catalog columns in stored `column_idx` order. */
+/**
+ * Reads a dataset's catalog columns in stored `column_idx` order. Fails closed
+ * with a safe `ConnectorError` if the lookup errors or rejects.
+ */
 async function _readStoredColumns(
   options: Readonly<DatasetScope>,
 ): Promise<StoredColumnRow[]> {
-  const { data: columns, error: columnsError } =
-    await options.supabaseAdminClient
-      .from("dataset_columns")
-      .select("id, original_name, dictionary_binding_id")
-      .eq("dataset_id", options.datasetId)
-      .eq("workspace_id", options.workspaceId)
-      .order("column_idx");
-  if (columnsError) {
-    throw new ConnectorError("unknown", columnsError.message);
+  try {
+    const { data: columns, error: columnsError } =
+      await options.supabaseAdminClient
+        .from("dataset_columns")
+        .select("id, original_name, dictionary_binding_id")
+        .eq("dataset_id", options.datasetId)
+        .eq("workspace_id", options.workspaceId)
+        .order("column_idx");
+    if (!columnsError && columns) {
+      return columns;
+    }
+  } catch {
+    // Normalized into the fixed safe error below.
   }
-  return columns;
+  throw new ConnectorError("unknown", DATASET_COLUMNS_READ_ERROR);
 }
 
 /**
@@ -110,14 +154,7 @@ export async function getPostgresDatasetRelation(
   }>,
 ): Promise<ConnectorDatasetRelation | undefined> {
   const { supabaseAdminClient, datasetId } = options;
-  const { data: source, error: sourceError } = await supabaseAdminClient
-    .from("datasets__postgres_table")
-    .select("workspace_id, connection_id, schema_name, table_name")
-    .eq("dataset_id", datasetId)
-    .maybeSingle();
-  if (sourceError) {
-    throw new ConnectorError("unknown", sourceError.message);
-  }
+  const source = await _readDatasetSource({ supabaseAdminClient, datasetId });
   if (!source) {
     return undefined;
   }

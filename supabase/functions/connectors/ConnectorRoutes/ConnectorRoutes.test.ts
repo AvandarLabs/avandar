@@ -1,9 +1,10 @@
 import { AvaHTTPError } from "@sbfn/_shared/AvaHTTPError.ts";
-import { describe, expect, it, vi } from "vitest";
-import type {
-  Connector,
-  ConnectorDatasetRelation,
+import {
+  ConnectorError,
+  type Connector,
+  type ConnectorDatasetRelation,
 } from "@sbfn/connectors/Connector.ts";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@sbfn/_shared/MiniServer/MiniServer.ts", () => {
   const makeHandler = () => {
@@ -56,16 +57,21 @@ type DatasetRowsRequest = {
 
 /**
  * Calls the dataset rows route for a caller whose access check answers
- * `maySelect`, against a connector backing `relation`.
+ * `maySelect`, against a connector backing `relation` or rejecting with
+ * `relationError`.
  */
 async function _requestDatasetRows(
   options: Readonly<{
     maySelect: boolean;
-    relation: ConnectorDatasetRelation | undefined;
+    relation?: ConnectorDatasetRelation;
+    relationError?: Error;
   }>,
 ): Promise<DatasetRowsRequest> {
   const connector = {
     getDatasetRelation: vi.fn(async () => {
+      if (options.relationError) {
+        throw options.relationError;
+      }
       return options.relation;
     }),
     getRelationRows: vi.fn(async () => {
@@ -136,12 +142,32 @@ describe("ConnectorRoutes - dataset rows", () => {
   });
 
   it("refuses a dataset no connector backs the same way as one the caller may not see", async () => {
-    const { result } = await _requestDatasetRows({
+    const { result, connector } = await _requestDatasetRows({
       maySelect: true,
       relation: undefined,
     });
 
     await expect(result).rejects.toBeInstanceOf(AvaHTTPError);
     await expect(result).rejects.toHaveProperty("httpCode", 403);
+    expect(connector.getRelationRows).not.toHaveBeenCalled();
+  });
+
+  it("returns the structured error body without reading rows when dataset relation lookup throws a ConnectorError", async () => {
+    const settingsError = new ConnectorError(
+      "unknown",
+      "Failed to read dataset location settings",
+    );
+    const { result, connector } = await _requestDatasetRows({
+      maySelect: true,
+      relationError: settingsError,
+    });
+
+    await expect(result).resolves.toEqual({
+      error: {
+        code: "unknown",
+        message: "Failed to read dataset location settings",
+      },
+    });
+    expect(connector.getRelationRows).not.toHaveBeenCalled();
   });
 });

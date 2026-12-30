@@ -237,6 +237,9 @@ async function _expectSafeSettingsFailure(
 
   expect(caughtError).toBeInstanceOf(ConnectorError);
   expect((caughtError as ConnectorError).code).toBe("unknown");
+  expect((caughtError as ConnectorError).message).toBe(
+    "Failed to read dataset location settings",
+  );
   options.leakedFragments.forEach((fragment) => {
     expect((caughtError as ConnectorError).message).not.toContain(fragment);
   });
