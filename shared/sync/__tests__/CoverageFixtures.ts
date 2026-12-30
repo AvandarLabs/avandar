@@ -1,5 +1,12 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,22 +30,34 @@ function _removeAll(): void {
   });
 }
 
-function _lintImports(): string {
+function _importOverrides(): unknown[] {
   const config = JSON.parse(readFileSync(join(ROOT, ".oxlintrc.json"), "utf8"));
-  const overrides = config.overrides.flatMap((entry: {
-    files: string[];
-    excludeFiles?: string[];
-    rules?: Record<string, unknown>;
-  }) => {
-    const rule = entry.rules?.["no-restricted-imports"];
-    return rule ? [{
-      files: entry.files,
-      excludeFiles: entry.excludeFiles,
-      rules: { "no-restricted-imports": rule },
-    }] : [];
-  });
-  const root = _create({
-    ".oxlintrc.json": JSON.stringify({ rules: { "no-unused-vars": "off" }, overrides }),
+  return config.overrides.flatMap(
+    (entry: {
+      files: string[];
+      excludeFiles?: string[];
+      rules?: Record<string, unknown>;
+    }) => {
+      const rule = entry.rules?.["no-restricted-imports"];
+      return rule
+        ? [
+            {
+              files: entry.files,
+              excludeFiles: entry.excludeFiles,
+              rules: { "no-restricted-imports": rule },
+            },
+          ]
+        : [];
+    },
+  );
+}
+
+function _probeRoot(): string {
+  return _create({
+    ".oxlintrc.json": JSON.stringify({
+      rules: { "no-unused-vars": "off" },
+      overrides: _importOverrides(),
+    }),
     "src/components/Probe.ts": `
 import { issueAckToken } from "@/lib/privacy/sessionSecret";
 import { registerAck } from "@/lib/privacy/pendingAcks";
@@ -47,32 +66,65 @@ import Dexie from "dexie";
 import { invoke } from "@tauri-apps/api/core";
 `,
   });
-  const result = spawnSync(join(ROOT, "node_modules/.bin/oxlint"), [
-    "--format", "json", "--config", join(root, ".oxlintrc.json"), "src/components/Probe.ts",
-  ], { cwd: root, encoding: "utf8" });
+}
+
+function _probeOutput(root: string): string {
+  const result = spawnSync(
+    join(ROOT, "node_modules/.bin/oxlint"),
+    [
+      "--format",
+      "json",
+      "--config",
+      join(root, ".oxlintrc.json"),
+      "src/components/Probe.ts",
+    ],
+    { cwd: root, encoding: "utf8" },
+  );
   if (result.error) {
     throw result.error;
   }
   if (result.status !== 0 && result.status !== 1) {
-    throw new Error(`Import probe failed: status ${result.status}, signal ${result.signal}. ${result.stderr}`);
+    throw new Error(
+      `Import probe failed: status ${result.status}, signal ${result.signal}. ${result.stderr}`,
+    );
   }
-  const output = JSON.parse(result.stdout) as { diagnostics: { message: string; help?: string }[] };
-  return output.diagnostics.map((diagnostic) => {
-    return `${diagnostic.message} ${diagnostic.help ?? ""}`;
-  }).join("\n");
+  const output = JSON.parse(result.stdout) as {
+    diagnostics: Array<{ message: string; help?: string }>;
+  };
+  return output.diagnostics
+    .map((diagnostic) => {
+      return `${diagnostic.message} ${diagnostic.help ?? ""}`;
+    })
+    .join("\n");
+}
+
+function _lintImports(): string {
+  return _probeOutput(_probeRoot());
 }
 
 function _git(root: string, args: readonly string[]): string {
-  return execFileSync("git", [...args], { cwd: root, encoding: "utf8", stdio: "pipe" }).trim();
+  return execFileSync("git", [...args], {
+    cwd: root,
+    encoding: "utf8",
+    stdio: "pipe",
+  }).trim();
 }
 
 function _commit(root: string, message: string): string {
   _git(root, ["add", "."]);
-  _git(root, ["-c", "user.name=Coverage fixture", "-c", "user.email=coverage@example.invalid", "commit", "-qm", message]);
+  _git(root, [
+    "-c",
+    "user.name=Coverage fixture",
+    "-c",
+    "user.email=coverage@example.invalid",
+    "commit",
+    "-qm",
+    message,
+  ]);
   return _git(root, ["rev-parse", "HEAD"]);
 }
 
-/** Isolated sources and repositories for coverage checks without app execution. */
+/** Isolated sources and repos for coverage checks without running the app. */
 export const CoverageFixtures = {
   /** The application source root used by real-inventory assertions. */
   ROOT,
@@ -84,7 +136,7 @@ export const CoverageFixtures = {
   lintImports: _lintImports,
   /** Runs a local Git command inside a synthetic repository. */
   git: _git,
-  /** Records a fixture revision without relying on repository hooks or config. */
+  /** Records a fixture revision without repository hooks or config. */
   commit: _commit,
   /** Server routes used to resolve typed client paths in synthetic sources. */
   routes: `export const ChatRoutes = defineRoutes("chat", {

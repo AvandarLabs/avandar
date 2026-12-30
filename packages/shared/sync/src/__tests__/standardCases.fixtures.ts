@@ -52,12 +52,12 @@ export function discoverStandardClients(includeLabel: boolean = true): Catalog {
           return row;
         },
       });
-      createRdbCrudClient<StandardModel>({
+      createRdbCrudClient({
         modelName: tableName,
         tableName,
         dbTablePrimaryKey: "id",
         parsers,
-      });
+      } as never);
     },
   );
   const catalog = collect(readSchemaFacts(standardSchema));

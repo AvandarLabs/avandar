@@ -3,14 +3,46 @@ import type { Catalog } from "@avandar/sync";
 type AccessTable = { name: string; owner: string; reason: string };
 
 const TABLES: AccessTable[] = [
-  { name: "resource_shares", owner: "sharing", reason: "Shares change who can reach a resource." },
-  { name: "workspace_memberships", owner: "memberships", reason: "Memberships change workspace access." },
-  { name: "role_groups", owner: "permissions", reason: "Role presets determine application access." },
-  { name: "role_group_app_roles", owner: "permissions", reason: "Role matrices determine application access." },
-  { name: "user_groups", owner: "permissions", reason: "Groups are resource-share principals." },
-  { name: "user_group_memberships", owner: "permissions", reason: "Group memberships change inherited access." },
-  { name: "subscriptions", owner: "subscriptions", reason: "Subscription changes require server confirmation." },
-  { name: "workspace_invites", owner: "invitations", reason: "Invitations grant membership and roles." },
+  {
+    name: "resource_shares",
+    owner: "sharing",
+    reason: "Shares change who can reach a resource.",
+  },
+  {
+    name: "workspace_memberships",
+    owner: "memberships",
+    reason: "Memberships change workspace access.",
+  },
+  {
+    name: "role_groups",
+    owner: "permissions",
+    reason: "Role presets determine application access.",
+  },
+  {
+    name: "role_group_app_roles",
+    owner: "permissions",
+    reason: "Role matrices determine application access.",
+  },
+  {
+    name: "user_groups",
+    owner: "permissions",
+    reason: "Groups are resource-share principals.",
+  },
+  {
+    name: "user_group_memberships",
+    owner: "permissions",
+    reason: "Group memberships change inherited access.",
+  },
+  {
+    name: "subscriptions",
+    owner: "subscriptions",
+    reason: "Subscription changes require server confirmation.",
+  },
+  {
+    name: "workspace_invites",
+    owner: "invitations",
+    reason: "Invitations grant membership and roles.",
+  },
 ];
 
 const COMMANDS: Record<string, Record<string, string>> = {
@@ -32,44 +64,68 @@ const COMMANDS: Record<string, Record<string, string>> = {
     _insertShare: "sharing.upsert",
     _deleteResourceShare: "sharing.delete",
   },
-  "src/clients/WorkspaceClient.ts": { _removeWorkspaceMember: "workspaces.remove-member" },
-  "src/clients/SubscriptionClient.ts": { createFreeSubscription: "subscriptions.create-free" },
-  "shared/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts": { _deleteSubscription: "workspaces.delete" },
+  "src/clients/WorkspaceClient.ts": {
+    _removeWorkspaceMember: "workspaces.remove-member",
+  },
+  "src/clients/SubscriptionClient.ts": {
+    createFreeSubscription: "subscriptions.create-free",
+  },
+  "shared/workspaces/WorkspaceDeletion/WorkspaceDeletion.ts": {
+    _deleteSubscription: "workspaces.delete",
+  },
 };
 
 /**
- * App-specific command policy for coverage and catalog generation. Row grants
- * remain server facts; these tables cannot be written through generic sync CRUD.
+ * App-specific command policy for coverage and catalog generation.
+ * Row grants remain server facts. These tables cannot use generic sync CRUD.
  */
 export const AccessTables = {
+  /** Protected tables that generic sync CRUD cannot write. */
   definitions: TABLES,
 
   /** Finds the command policy for an application table. */
   get: (name: string): AccessTable | undefined => {
-    return TABLES.find((table) => { return table.name === name; });
+    return TABLES.find((table) => {
+      return table.name === name;
+    });
   },
 
   /** Names the existing command that owns a protected write at this helper. */
-  commandFor: (site: Readonly<{ file: string; symbol: string; target: string }>): string | undefined => {
-    return TABLES.some((table) => { return table.name === site.target; })
-      ? COMMANDS[site.file]?.[site.symbol] : undefined;
+  commandFor: (
+    site: Readonly<{ file: string; symbol: string; target: string }>,
+  ): string | undefined => {
+    return TABLES.some((table) => {
+      return table.name === site.target;
+    })
+      ? COMMANDS[site.file]?.[site.symbol]
+      : undefined;
   },
 
-  /** Rejects missing schema facts or a permission helper's unclassified table. */
-  check: (options: Readonly<{
-    schemaTables: readonly string[];
-    helperTables: readonly { table: string; evidence: string }[];
-    definitions?: readonly AccessTable[];
-  }>): void => {
+  /** Rejects missing schema facts or an unclassified helper table. */
+  check: (
+    options: Readonly<{
+      schemaTables: readonly string[];
+      helperTables: ReadonlyArray<{ table: string; evidence: string }>;
+      definitions?: readonly AccessTable[];
+    }>,
+  ): void => {
     const definitions = options.definitions ?? TABLES;
     definitions.forEach((table) => {
       if (!options.schemaTables.includes(table.name)) {
-        throw new Error(`Protected table ${table.name} is missing from the checked-in schema. Restore its schema or remove its command policy deliberately.`);
+        throw new Error(
+          `Protected table ${table.name} is missing from the checked-in schema. Restore its schema or remove its command policy deliberately.`,
+        );
       }
     });
     options.helperTables.forEach(({ table, evidence }) => {
-      if (!definitions.some((entry) => { return entry.name === table; })) {
-        throw new Error(`Missing helper table ${table} at ${evidence}. Classify it in AccessTables before using it for access decisions.`);
+      if (
+        !definitions.some((entry) => {
+          return entry.name === table;
+        })
+      ) {
+        throw new Error(
+          `Missing helper table ${table} at ${evidence}. Classify it in AccessTables before using it for access decisions.`,
+        );
       }
     });
   },
@@ -77,11 +133,17 @@ export const AccessTables = {
   /** Applies command-only policy after collect validates the row grants. */
   apply: (catalog: Readonly<Catalog>): Catalog => {
     const applyTable = (table: Catalog["tables"][number]) => {
-      if (!TABLES.some((policy) => { return policy.name === table.name; })) {
+      if (
+        !TABLES.some((policy) => {
+          return policy.name === table.name;
+        })
+      ) {
         return table;
       }
       return {
-        ...table, writable: false, deletable: false,
+        ...table,
+        writable: false,
+        deletable: false,
         columns: table.columns.map((column) => {
           return { ...column, writePolicy: "read_only" as const };
         }),
@@ -91,9 +153,17 @@ export const AccessTables = {
       ...catalog,
       tables: catalog.tables.map(applyTable),
       views: catalog.views.map(applyTable),
-      commands: [...catalog.commands, ...TABLES.map((table) => {
-        return { table: table.name, kind: "command-only", owner: table.owner, reason: table.reason };
-      })],
+      commands: [
+        ...catalog.commands,
+        ...TABLES.map((table) => {
+          return {
+            table: table.name,
+            kind: "command-only",
+            owner: table.owner,
+            reason: table.reason,
+          };
+        }),
+      ],
     };
   },
 };

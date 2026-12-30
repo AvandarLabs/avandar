@@ -9,6 +9,7 @@ import {
 } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 import { bindCrud } from "@sync/src/bindCrud/bindCrud.ts";
 import { expect } from "vitest";
+import type { HostChild } from "@sync/src/__tests__/openStandardHostChannel/openStandardHostChannel.ts";
 import type { StandardModel } from "@sync/src/__tests__/standardCases.fixtures.ts";
 import type { SyncRow } from "@sync/src/bindCrud/bindCrud.ts";
 import type { Catalog, CatalogTable } from "@sync/src/register.types.ts";
@@ -67,7 +68,9 @@ type CaseContext = {
   field: string;
   api: ReturnType<Controls["client"]>;
 };
-function _spawn() {
+function _spawn(): HostChild {
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     Deno child-process types omit EventEmitter methods */
   return spawn(
     join(
       targetDirectory,
@@ -76,7 +79,7 @@ function _spawn() {
     ),
     ["--standard-cases-stdio"],
     { stdio: ["pipe", "pipe", "pipe"] },
-  );
+  ) as unknown as HostChild;
 }
 
 /** Opens a Rust host with line-delimited requests and scripted replies. */

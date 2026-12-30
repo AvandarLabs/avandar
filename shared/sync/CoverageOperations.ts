@@ -1,19 +1,86 @@
 import { relative } from "node:path";
 import ts from "typescript";
-import { CoverageSource } from "./CoverageSource.ts";
-import type { CoverageContext } from "./CoverageSource.ts";
+import { CoverageDatabase } from "$/sync/CoverageDatabase.ts";
+import { CoverageSource } from "$/sync/CoverageSource.ts";
+import type { CoverageContext } from "$/sync/CoverageSource.ts";
 
-const WRITES = new Set(["insert", "update", "upsert", "delete", "remove", "upload", "put", "add", "bulkAdd", "bulkPut", "bulkDelete", "clear"]);
+const { WRITES } = CoverageDatabase;
 const {
-  values: _values, property: _property, site: _site, symbol: _symbol,
-  access: _access, name: _name, unwrap: _unwrap,
+  values: _values,
+  property: _property,
+  site: _site,
+  symbol: _symbol,
+  access: _access,
+  name: _name,
+  unwrap: _unwrap,
 } = CoverageSource;
 
-function _routeMatch(pattern: string, target: string): boolean {
+function _routeMatch(options: { pattern: string; target: string }): boolean {
+  const { pattern, target } = options;
   const left = pattern.replace(/^\//, "").split("/");
   const right = target.replace(/^\*\//, "").replace(/^\//, "").split("/");
-  return left.length === right.length && left.every((part, index) => {
-    return part.startsWith(":") || part === right[index];
+  return (
+    left.length === right.length &&
+    left.every((part, index) => {
+      return part.startsWith(":") || part === right[index];
+    })
+  );
+}
+
+function _recordDynamicRoute(options: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  method: string;
+  transport: "api" | "stream";
+}): void {
+  const { context, node, method, transport } = options;
+  const requestedMethod = _property(node.arguments[0], "method");
+  context.calls.push(
+    _site(context, node, {
+      method:
+        requestedMethod && !_values(context, requestedMethod).length
+          ? "request.method"
+          : method,
+      target: "request.route",
+      kind: "live",
+      transport,
+    }),
+  );
+}
+
+type RecordRouteMatchesOptions = {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  method: string;
+  target: string;
+  transport: "api" | "stream";
+  file: string;
+};
+
+function _recordRouteMatches(options: RecordRouteMatchesOptions): void {
+  const { context, node, method, target, transport, file } = options;
+  const matches = context.routes.filter((route) => {
+    return (
+      route.method === method && _routeMatch({ pattern: route.target, target })
+    );
+  });
+  if (!matches.length) {
+    throw new Error(
+      `Unknown route ${method} ${target} at ${file} ${_symbol(node)}. Declare the server route and use its typed path.`,
+    );
+  }
+  matches.forEach((match) => {
+    context.calls.push(
+      _site(context, node, {
+        method,
+        target: match.target,
+        kind: "live",
+        transport,
+        ...(match.target === "chat/:workspaceId/session-secret"
+          ? { nativeOnly: true }
+          : {}),
+      }),
+    );
   });
 }
 
@@ -28,37 +95,30 @@ function _route(
     return transport === "stream" ? `${value}/api/stream` : value;
   });
   const file = relative(context.root, context.source.fileName);
-  if (!targets.length && /^(?:shared\/ServerApiClient\/|src\/clients\/(?:APIClient|fetchEdgeFunctionRoute))/.test(file)) {
-    const requestedMethod = _property(node.arguments[0], "method");
-    context.calls.push(_site(context, node, {
-      method: requestedMethod && !_values(context, requestedMethod).length ? "request.method" : method,
-      target: "request.route", kind: "live", transport,
-    }));
+  if (
+    !targets.length &&
+    /^(?:shared\/ServerApiClient\/|src\/clients\/(?:APIClient|fetchEdgeFunctionRoute))/.test(
+      file,
+    )
+  ) {
+    _recordDynamicRoute({ context, node, method, transport });
     return;
   }
   if (!targets.length) {
-    throw new Error(`Unknown route at ${file}:${context.source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${_symbol(node)}. Use a declared route or a typed literal union.`);
+    throw new Error(
+      `Unknown route at ${file}:${context.source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${_symbol(node)}. Use a declared route or a typed literal union.`,
+    );
   }
   targets.forEach((target) => {
-    const matches = context.routes.filter((route) => {
-      return route.method === method && _routeMatch(route.target, target);
-    });
-    if (!matches.length) {
-      throw new Error(`Unknown route ${method} ${target} at ${file} ${_symbol(node)}. Declare the server route and use its typed path.`);
-    }
-    matches.forEach((match) => {
-      context.calls.push(_site(context, node, {
-        method, target: match.target, kind: "live", transport,
-        ...(match.target === "chat/:workspaceId/session-secret" ? { nativeOnly: true } : {}),
-      }));
-    });
+    _recordRouteMatches({ context, node, method, target, transport, file });
   });
 }
 
 function _outerExpression(node: ts.Expression): ts.Expression {
   const parent = node.parent;
   return ts.isExpression(parent) && _unwrap(parent) === _unwrap(node)
-    ? _outerExpression(parent) : node;
+    ? _outerExpression(parent)
+    : node;
 }
 
 function _chain(node: ts.CallExpression): ts.CallExpression[] {
@@ -69,7 +129,9 @@ function _chain(node: ts.CallExpression): ts.CallExpression[] {
   }
   const callee = _outerExpression(member);
   const call = callee.parent;
-  return ts.isCallExpression(call) && call.expression === callee ? [node, ..._chain(call)] : [node];
+  return ts.isCallExpression(call) && call.expression === callee
+    ? [node, ..._chain(call)]
+    : [node];
 }
 
 function _from(
@@ -80,17 +142,21 @@ function _from(
   if (seen.has(node)) {
     return undefined;
   }
-  const next = new Set(seen).add(node);
+  const nextSeen = new Set(seen).add(node);
   if (ts.isCallExpression(node)) {
     const { method, receiver } = _access(context, node);
     if (method === "from") {
       return node;
     }
-    return receiver ? _from(context, receiver, next) : undefined;
+    return receiver ? _from(context, receiver, nextSeen) : undefined;
   }
-  const declaration = context.checker.getSymbolAtLocation(node)?.valueDeclaration;
-  return declaration && ts.isVariableDeclaration(declaration) && declaration.initializer
-    ? _from(context, _unwrap(declaration.initializer), next) : undefined;
+  const declaration =
+    context.checker.getSymbolAtLocation(node)?.valueDeclaration;
+  return declaration &&
+    ts.isVariableDeclaration(declaration) &&
+    declaration.initializer
+    ? _from(context, _unwrap(declaration.initializer), nextSeen)
+    : undefined;
 }
 
 function _objectValues(
@@ -103,23 +169,37 @@ function _objectValues(
   }
   const expression = _unwrap(node);
   if (ts.isConditionalExpression(expression)) {
-    return [..._objectValues(context, expression.whenTrue, property), ..._objectValues(context, expression.whenFalse, property)];
+    return [
+      ..._objectValues(context, expression.whenTrue, property),
+      ..._objectValues(context, expression.whenFalse, property),
+    ];
   }
   if (ts.isIdentifier(expression)) {
-    const declaration = context.checker.getSymbolAtLocation(expression)?.valueDeclaration;
-    return declaration && ts.isVariableDeclaration(declaration) && declaration.initializer !== node ? _objectValues(context, declaration.initializer, property) : [];
+    const declaration =
+      context.checker.getSymbolAtLocation(expression)?.valueDeclaration;
+    return declaration &&
+      ts.isVariableDeclaration(declaration) &&
+      declaration.initializer !== node
+      ? _objectValues(context, declaration.initializer, property)
+      : [];
   }
   return _values(context, _property(expression, property));
 }
 
 function _isNativeModuleImport(node: ts.Node): boolean {
-  return ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) &&
-    node.moduleSpecifier.text.startsWith("@tauri-apps/");
+  return (
+    ts.isImportDeclaration(node) &&
+    ts.isStringLiteral(node.moduleSpecifier) &&
+    node.moduleSpecifier.text.startsWith("@tauri-apps/")
+  );
 }
 
 function _isNativeImport(declaration: ts.Declaration): boolean {
-  const statement = ts.isImportSpecifier(declaration) ? declaration.parent.parent.parent
-    : ts.isNamespaceImport(declaration) ? declaration.parent.parent : undefined;
+  const statement = ts.isImportSpecifier(declaration)
+    ? declaration.parent.parent.parent
+    : ts.isNamespaceImport(declaration)
+      ? declaration.parent.parent
+      : undefined;
   return statement !== undefined && _isNativeModuleImport(statement);
 }
 
@@ -129,7 +209,10 @@ function _nativeInvoke(
   expression = CoverageSource.path(context, node.expression),
 ): boolean {
   const explicitGlobal = /\b__TAURI__\b/.test(expression);
-  if (!explicitGlobal && !node.getSourceFile().statements.some(_isNativeModuleImport)) {
+  if (
+    !explicitGlobal &&
+    !node.getSourceFile().statements.some(_isNativeModuleImport)
+  ) {
     return false;
   }
   const receiver = _access(context, node).receiver ?? _unwrap(node.expression);
@@ -154,41 +237,54 @@ function _isTransport(
   seen.add(node);
   if (ts.isCallExpression(node)) {
     const { method, receiver } = _access(context, node);
-    return method === "createClient" || (!!receiver && _isTransport(context, receiver, seen));
+    return (
+      method === "createClient" ||
+      (!!receiver && _isTransport(context, receiver, seen))
+    );
   }
-  const declaration = ts.isIdentifier(node) ? context.checker.getSymbolAtLocation(node)?.declarations?.[0] : undefined;
-  const name = declaration && ts.isImportSpecifier(declaration)
-    ? (declaration.propertyName ?? declaration.name).text : CoverageSource.path(context, node);
-  if (/(?:^|\.)(?:APIClient|[Ss]erverApiClient|AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?|CrosswalkMappingClient|sqliteTransport)$|\.(?:auth|functions|storage)$/.test(name)) {
+  const declaration = ts.isIdentifier(node)
+    ? context.checker.getSymbolAtLocation(node)?.declarations?.[0]
+    : undefined;
+  const name =
+    declaration && ts.isImportSpecifier(declaration)
+      ? (declaration.propertyName ?? declaration.name).text
+      : CoverageSource.path(context, node);
+  if (
+    /(?:^|\.)(?:APIClient|[Ss]erverApiClient|AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?|CrosswalkMappingClient|sqliteTransport)$|\.(?:auth|functions|storage)$/.test(
+      name,
+    )
+  ) {
     return true;
   }
-  if (!declaration || !(ts.isVariableDeclaration(declaration) || ts.isParameter(declaration))) {
+  return _declarationIsTransport({ context, declaration, seen });
+}
+
+function _declarationIsTransport(options: {
+  context: Readonly<CoverageContext>;
+  declaration: ts.Declaration | undefined;
+  seen: Set<ts.Node>;
+}): boolean {
+  const { context, declaration, seen } = options;
+  if (
+    !declaration ||
+    !(ts.isVariableDeclaration(declaration) || ts.isParameter(declaration))
+  ) {
     return false;
   }
   const type = declaration.type;
-  const reference = type && ts.isTypeReferenceNode(type) ? type.typeName
-    : type && ts.isTypeQueryNode(type) ? type.exprName : undefined;
-  return (!!reference && ts.isIdentifier(reference) && _isTransport(context, reference, seen)) ||
-    (!!declaration.initializer && _isTransport(context, declaration.initializer, seen));
-}
-
-function _isAccessHelper(file: string, target: string): boolean {
-  return /src\/clients\/(?:permissions\/|WorkspaceClient|WorkspaceInviteClient|SubscriptionClient)/.test(file) &&
-    !["datasets", "dashboards", "maps", "workspaces", "user_profiles"].includes(target);
-}
-
-function _includes(context: Readonly<CoverageContext>, operation: ts.CallExpression): void {
-  const file = relative(context.root, context.source.fileName);
-  _values(context, operation.arguments[0]).forEach((projection) => {
-    const tables = [...projection.matchAll(/(?:\b\w+\s*:\s*)?\b(\w+)(?:!\w+)?\s*\(/g)];
-    tables.forEach((match) => {
-      const target = match[1]!;
-      context.calls.push(_site(context, operation, {
-        method: "include", target, kind: "query", transport: "supabase",
-        ...(_isAccessHelper(file, target) ? { accessHelper: true } : {}),
-      }));
-    });
-  });
+  const reference =
+    type && ts.isTypeReferenceNode(type)
+      ? type.typeName
+      : type && ts.isTypeQueryNode(type)
+        ? type.exprName
+        : undefined;
+  return (
+    (!!reference &&
+      ts.isIdentifier(reference) &&
+      _isTransport(context, reference, seen)) ||
+    (!!declaration.initializer &&
+      _isTransport(context, declaration.initializer, seen))
+  );
 }
 
 function _database(
@@ -196,44 +292,15 @@ function _database(
   node: ts.CallExpression,
   selected?: readonly ts.CallExpression[],
 ): void {
-  const chain = _chain(node).slice(1);
-  const source = _access(context, node).receiver;
-  const receiver = source ? CoverageSource.path(context, source) : "";
-  const storage = /\.storage$/.test(receiver);
-  const dataChain = chain.some((call) => {
-    const { method } = _access(context, call);
-    return WRITES.has(method) || method === "select";
-  });
-  if (!selected && !storage && !/(?:[Dd]b|[Ss]upabase|[Cc]lient)/.test(receiver) && !dataChain) {
-    return;
-  }
-  const operations = selected ?? chain.filter((call) => {
-    const { method } = _access(context, call);
-    return WRITES.has(method) || method === "select" || (storage && method === "list") ||
-      /download|createSigned|getPublicUrl/.test(method);
-  });
-  const targets = _values(context, node.arguments[0]);
-  const fallback = `dynamic:${node.arguments[0]?.getText(context.source) ?? "table"}`;
-  (operations.length ? operations : [node]).forEach((operation) => {
-    const { method } = _access(context, operation);
-    const kind = storage ? "live" : WRITES.has(method) ? "mutation" : "query";
-    (targets.length ? targets : [fallback]).forEach((target) => {
-      const site = _site(context, operation, {
-        method, target, kind, transport: storage ? "storage" : "supabase",
-      });
-      if (_isAccessHelper(site.file, target) && !target.startsWith("dynamic:") &&
-        _name(node.arguments[0]) !== "resourceTable") {
-        site.accessHelper = true;
-      }
-      context.calls.push(site);
-    });
-    if (method === "select") {
-      _includes(context, operation);
-    }
+  CoverageDatabase.database({
+    context,
+    node,
+    selected,
+    chain: _chain(node).slice(1),
   });
 }
 
-/** Collects transport operations while retaining route and database evidence. */
+/** Collects transport operations and keeps route and database evidence. */
 export const CoverageOperations = {
   /** Methods that mutate rows, storage objects or local records. */
   WRITES,

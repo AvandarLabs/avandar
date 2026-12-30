@@ -1,3 +1,4 @@
+import type {} from "$/types/env.d.ts";
 import {
   createModelCrudClient,
   createSqliteCrudClient,

@@ -6,7 +6,8 @@ import { z } from "zod";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import type { EventEmitter } from "node:events";
 
-type HostChild = EventEmitter &
+/** Child process surface the standard host channel reads and writes. */
+export type HostChild = EventEmitter &
   Pick<
     ChildProcessWithoutNullStreams,
     "stdin" | "stdout" | "stderr" | "kill" | "unref"
@@ -150,7 +151,13 @@ function _listen(options: {
 }): () => void {
   const { state, stop, onClose } = options;
   const { child } = state;
-  const lines = createInterface({ input: child.stdout });
+  /* oxlint-disable-next-line avandar/no-double-assertion --
+     Deno types readline Interface without EventEmitter methods */
+  const lines = createInterface({
+    input: child.stdout,
+  }) as unknown as EventEmitter & {
+    close: () => void;
+  };
   const onLine = (line: string) => {
     _receive({ state, stop, line });
   };
@@ -174,18 +181,39 @@ function _listen(options: {
   child.stderr.resume();
 
   return () => {
-    child.off("error", stop);
-    child.off("exit", onExit);
-    child.off("close", onClose);
-    lines.off("line", onLine);
-    lines.off("error", stop);
-    lines.off("close", onOutputClosed);
-    lines.close();
-    [child.stdin, child.stdout, child.stderr].forEach((stream) => {
-      stream.off("error", stop);
-      stream.destroy();
-    });
+    _detach({ child, lines, stop, onLine, onOutputClosed, onExit, onClose });
   };
+}
+
+type DetachOptions = {
+  child: HostChild;
+  lines: EventEmitter & { close: () => void };
+  stop: Stop;
+  onLine: (line: string) => void;
+  onOutputClosed: () => void;
+  onExit: () => void;
+  onClose: () => void;
+};
+
+function _detach(options: DetachOptions): void {
+  const { child, lines, stop, onLine, onOutputClosed, onExit, onClose } =
+    options;
+  child.off("error", stop);
+  child.off("exit", onExit);
+  child.off("close", onClose);
+  lines.off("line", onLine);
+  lines.off("error", stop);
+  lines.off("close", onOutputClosed);
+  lines.close();
+  [child.stdin, child.stdout, child.stderr].forEach((stream) => {
+    /* oxlint-disable-next-line avandar/no-double-assertion --
+       Deno stream unions do not share a callable off method */
+    const events = stream as unknown as EventEmitter & {
+      destroy: () => void;
+    };
+    events.off("error", stop);
+    events.destroy();
+  });
 }
 
 function _start(start: () => HostChild): {

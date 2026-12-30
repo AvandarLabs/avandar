@@ -439,6 +439,24 @@
     },
     {
       "files": [
+        "apps/desktop/scripts/gen-sqlite-migrations/readSchemaFacts/readSchemaFacts.ts"
+      ],
+      "rules": {
+        "import/extensions": [
+          "error",
+          "ignorePackages",
+          {
+            "js": "always",
+            "jsx": "always",
+            "ts": "always",
+            "tsx": "always",
+            "checkTypeImports": true
+          }
+        ]
+      }
+    },
+    {
+      "files": [
         "supabase/**/*.{js,jsx,ts,tsx}",
         "shared/**/*.{js,jsx,ts,tsx}",
         "packages/shared/**/*.{js,jsx,ts,tsx}"
@@ -650,16 +668,12 @@
             "paths": [
               {
                 "name": "@/lib/privacy/sessionSecret",
-                "importNames": [
-                  "issueAckToken"
-                ],
+                "importNames": ["issueAckToken"],
                 "message": "Privacy chokepoint: ack tokens must only be minted inside decideIfDataCanCrossBoundary.tsx. Route your call through decideIfDataCanCrossBoundary() instead."
               },
               {
                 "name": "@/lib/privacy/pendingAcks",
-                "importNames": [
-                  "registerAck"
-                ],
+                "importNames": ["registerAck"],
                 "message": "Privacy chokepoint: pending acks must only be registered inside decideIfDataCanCrossBoundary.tsx. Route your call through decideIfDataCanCrossBoundary() instead."
               },
               {
@@ -675,9 +689,7 @@
             ],
             "patterns": [
               {
-                "group": [
-                  "@tauri-apps/**"
-                ],
+                "group": ["@tauri-apps/**"],
                 "message": "Use the platform adapter. New native imports fail sync coverage."
               }
             ]
@@ -686,12 +698,8 @@
       }
     },
     {
-      "files": [
-        "packages/shared/sync/src/**/*.{ts,tsx}"
-      ],
-      "excludeFiles": [
-        "packages/shared/sync/src/hooks/**"
-      ],
+      "files": ["packages/shared/sync/src/**/*.{ts,tsx}"],
+      "excludeFiles": ["packages/shared/sync/src/hooks/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -740,10 +748,7 @@
                 "message": "Deno-allowable code: this file may run under Deno; use absolute path-alias imports instead of relative imports (no ./ or ../)."
               },
               {
-                "group": [
-                  "@/*",
-                  "$/*"
-                ],
+                "group": ["@/*", "$/*"],
                 "message": "Publishable packages cannot import app code. `@/*` (src) and `$/*` (shared) resolve here but would be bundled into the published tarball. Move what you need into a package, or take it as a parameter."
               }
             ]

@@ -1,0 +1,132 @@
+import { relative } from "node:path";
+import { CoverageOperations } from "$/sync/CoverageOperations.ts";
+import { CoverageSource } from "$/sync/CoverageSource.ts";
+import type { CoverageContext } from "$/sync/CoverageSource.ts";
+import type ts from "typescript";
+
+const {
+  values: _values,
+  property: _property,
+  site: _site,
+  access: _access,
+} = CoverageSource;
+
+function _isNativeAdapter(file: string): boolean {
+  return /^(?:src\/desktop|shared\/platform)\//.test(file);
+}
+
+function _sqlite(options: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+}): void {
+  const { context, node } = options;
+  const tables = CoverageOperations.objectValues(
+    context,
+    node.arguments[0],
+    "sql",
+  ).flatMap((sql) => {
+    return [...sql.matchAll(/\bfrom\s+"?(\w+)/gi)].map((match) => {
+      return match[1]!;
+    });
+  });
+  (tables.length
+    ? tables
+    : [CoverageSource.path(context, node.expression)]
+  ).forEach((target) => {
+    context.calls.push(
+      _site(context, node, {
+        method: _access(context, node).method,
+        target,
+        kind: "query",
+        transport: "sqlite",
+      }),
+    );
+  });
+}
+
+function _recordLocalOrClientCall(options: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  method: string;
+  expression: string;
+}): void {
+  const { context, node, method, expression } = options;
+  if (
+    /AvaDexie|dexie|Dexie|localStorage|sessionStorage|indexedDB/.test(
+      expression,
+    )
+  ) {
+    context.calls.push(
+      _site(context, node, {
+        method,
+        target: expression.replace(/\([^)]*\)/g, "()"),
+        kind: "local",
+        transport: "dexie",
+      }),
+    );
+  } else if (/sqliteTransport\.query$/.test(expression)) {
+    _sqlite({ context, node });
+  } else if (/\.auth\.|\.channel$|\.functions\./.test(expression)) {
+    context.calls.push(
+      _site(context, node, {
+        method,
+        target: expression.replace(/\([^)]*\)/g, "()"),
+        kind: "live",
+        transport: "supabase",
+      }),
+    );
+  } else if (/CrosswalkMappingClient\.getAll$/.test(expression)) {
+    context.calls.push(
+      _site(context, node, {
+        method: "getAll",
+        target: "crosswalks__mappings",
+        kind: "query",
+        transport: "client",
+      }),
+    );
+  }
+}
+
+function _directCall(options: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  method: string;
+}): void {
+  const { context, node, method } = options;
+  const expression = CoverageSource.path(context, node.expression);
+  if (CoverageOperations.nativeInvoke(context, node, expression)) {
+    context.calls.push(
+      _site(context, node, {
+        method,
+        target: _values(context, node.arguments[0]).join(" | ") || expression,
+        kind: _isNativeAdapter(relative(context.root, context.source.fileName))
+          ? "registered"
+          : "live",
+        transport: "tauri",
+      }),
+    );
+    return;
+  }
+  if (/(?:^|\.)fetch$|^doFetch$/.test(expression)) {
+    const targets = _values(context, node.arguments[0]);
+    context.calls.push(
+      _site(context, node, {
+        method:
+          _values(context, _property(node.arguments[1], "method"))[0] ?? "GET",
+        target:
+          targets.join(" | ") ||
+          `dynamic:${node.arguments[0]?.getText() ?? "url"}`,
+        kind: "live",
+        transport: "fetch",
+      }),
+    );
+    return;
+  }
+  _recordLocalOrClientCall({ context, node, method, expression });
+}
+
+/** Records direct fetch, native, local and client operations. */
+export const CoverageDirect = {
+  /** Classifies a call that is not a remote transport operation. */
+  call: _directCall,
+};

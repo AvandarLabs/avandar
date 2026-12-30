@@ -1,7 +1,7 @@
-import { maskSql } from "../makeBaselineSql/maskSql";
-import { splitSqlStatements } from "../splitSqlStatements/splitSqlStatements";
-import { applySchemaGrant } from "./readSchemaGrants";
-import type { Grants, RelationGrants } from "./readSchemaGrants";
+import { maskSql } from "../makeBaselineSql/maskSql.ts";
+import { splitSqlStatements } from "../splitSqlStatements/splitSqlStatements.ts";
+import { applySchemaGrant } from "./readSchemaGrants.ts";
+import type { Grants, RelationGrants } from "./readSchemaGrants.ts";
 import type {
   SchemaColumn,
   SchemaFacts,

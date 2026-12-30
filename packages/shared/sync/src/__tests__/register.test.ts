@@ -9,7 +9,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
 import { createRdbCrudClient } from "$/RdbCrudClient/createRdbCrudClient.ts";
 import type { ClientSpec } from "@avandar/sync";
-import type { ChartLabel } from "@sync/src/__tests__/register.fixtures.ts";
 
 vi.mock("$/db/supabase/AvaSupabase.ts", async (importOriginal) => {
   const actual =
@@ -21,7 +20,7 @@ vi.mock("$/db/supabase/AvaSupabase.ts", async (importOriginal) => {
 
 const dbSpy = vi
   .spyOn(AvaSupabase, "db")
-  .mockReturnValue({ from: vi.fn() } as ReturnType<typeof AvaSupabase.db>);
+  .mockReturnValue({ from: vi.fn() } as never);
 
 beforeEach(() => {
   resetRegistrations();
@@ -34,24 +33,24 @@ afterEach(() => {
 });
 
 it("A new client registers without another list", () => {
-  createRdbCrudClient<ChartLabel>({
+  createRdbCrudClient({
     modelName: "ChartLabel",
     tableName: "chart_labels",
     dbTablePrimaryKey: "id",
     parsers,
-  });
+  } as never);
   expect(collect(facts).tables).toContainEqual(
     expect.objectContaining({ name: "chart_labels" }),
   );
 });
 
 it("A field missing from a parser fails generation", () => {
-  createRdbCrudClient<ChartLabel>({
+  createRdbCrudClient({
     modelName: "ChartLabel",
     tableName: "chart_labels",
     dbTablePrimaryKey: "id",
     parsers: { ...parsers, dbKeys: ["id", "workspace_id"] },
-  });
+  } as never);
   expect(() => {
     return collect(facts);
   }).toThrow(/parser/);
@@ -66,7 +65,7 @@ it("collects a client with custom queries without constructing a session", () =>
     queries: () => {
       throw new Error("collection must not execute custom queries");
     },
-  });
+  } as never);
   collect(facts);
   expect(AvaSupabase.db).not.toHaveBeenCalled();
 });
@@ -83,28 +82,30 @@ it("uses the ordinary web factory when collection mode is off", async () => {
   const custom = vi.fn(async () => {
     return "web-result";
   });
-  const client = createRdbCrudClient({
+  const client: object = createRdbCrudClient({
     modelName: "ChartLabel",
     tableName: "chart_labels",
     dbTablePrimaryKey: "id",
     parsers,
-    queries: ({ dbClient }) => {
+    queries: ({ dbClient }: { dbClient: unknown }) => {
       expect(dbClient).toBe(dbSpy.mock.results[0]?.value);
       return { custom };
     },
-  });
-  expect(await client.custom()).toBe("web-result");
+  } as never);
+  expect(await (client as { custom: () => Promise<string> }).custom()).toBe(
+    "web-result",
+  );
   expect(dbSpy).toHaveBeenCalledTimes(2);
   expect(collect(facts).tables).toEqual([]);
 });
 
 it("collects standard clients without either eager session access", () => {
-  createRdbCrudClient<ChartLabel>({
+  createRdbCrudClient({
     modelName: "ChartLabel",
     tableName: "chart_labels",
     dbTablePrimaryKey: "id",
     parsers,
-  });
+  } as never);
   expect(collect(facts).tables[0]?.scope).toEqual({ column: "workspace_id" });
   expect(dbSpy).not.toHaveBeenCalled();
 });

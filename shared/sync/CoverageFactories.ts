@@ -1,6 +1,12 @@
 import ts from "typescript";
-import { CoverageSource } from "./CoverageSource.ts";
-import type { CoverageContext } from "./CoverageSource.ts";
+import { CoverageSource } from "$/sync/CoverageSource.ts";
+import type { CoverageContext } from "$/sync/CoverageSource.ts";
+
+type ReturnedMethodsOptions = {
+  context: Readonly<CoverageContext>;
+  expression: ts.Node;
+  seen?: ReadonlySet<ts.Node>;
+};
 
 function _returns(body: ts.ConciseBody): ts.Expression[] {
   if (!ts.isBlock(body)) {
@@ -18,78 +24,186 @@ function _returns(body: ts.ConciseBody): ts.Expression[] {
   return expressions;
 }
 
-function _returnedMethods(
-  context: Readonly<CoverageContext>,
-  expression: ts.Node,
-  seen: ReadonlySet<ts.Node> = new Set(),
+function _fromFunction(
+  options: ReturnedMethodsOptions & {
+    expression: ts.FunctionLikeDeclaration;
+    nextSeen: ReadonlySet<ts.Node>;
+  },
 ): ts.ObjectLiteralElementLike[] {
+  const { context, expression, nextSeen } = options;
+  return expression.body
+    ? _returns(expression.body).flatMap((value) => {
+        return _returnedMethods({
+          context,
+          expression: value,
+          seen: nextSeen,
+        });
+      })
+    : [];
+}
+
+function _fromDeclarations(
+  options: ReturnedMethodsOptions & { nextSeen: ReadonlySet<ts.Node> },
+): ts.ObjectLiteralElementLike[] {
+  const { context, expression, nextSeen } = options;
+  return CoverageSource.declarations(context, expression).flatMap(
+    (declaration) => {
+      return _returnedMethods({
+        context,
+        expression: declaration,
+        seen: nextSeen,
+      });
+    },
+  );
+}
+
+function _returnedMethods(
+  options: ReturnedMethodsOptions,
+): ts.ObjectLiteralElementLike[] {
+  const { context, expression, seen = new Set() } = options;
   if (seen.has(expression)) {
     return [];
   }
-  const next = new Set(seen).add(expression);
-  if (ts.isFunctionDeclaration(expression) || ts.isFunctionExpression(expression) || ts.isArrowFunction(expression)) {
-    return expression.body ? _returns(expression.body).flatMap((value) => {
-      return _returnedMethods(context, value, next);
-    }) : [];
+  const nextSeen = new Set(seen).add(expression);
+  if (
+    ts.isFunctionDeclaration(expression) ||
+    ts.isFunctionExpression(expression) ||
+    ts.isArrowFunction(expression)
+  ) {
+    return _fromFunction({ context, expression, nextSeen });
   }
   if (ts.isVariableDeclaration(expression)) {
-    return expression.initializer ? _returnedMethods(context, expression.initializer, next) : [];
+    return expression.initializer
+      ? _returnedMethods({
+          context,
+          expression: expression.initializer,
+          seen: nextSeen,
+        })
+      : [];
   }
+  return _fromValue({ context, expression, nextSeen });
+}
+
+function _fromValue(
+  options: ReturnedMethodsOptions & { nextSeen: ReadonlySet<ts.Node> },
+): ts.ObjectLiteralElementLike[] {
+  const { context, expression, nextSeen } = options;
   if (ts.isObjectLiteralExpression(expression)) {
     return expression.properties.flatMap((property) => {
-      return ts.isSpreadAssignment(property) ? _returnedMethods(context, property.expression, next) : [property];
+      return ts.isSpreadAssignment(property)
+        ? _returnedMethods({
+            context,
+            expression: property.expression,
+            seen: nextSeen,
+          })
+        : [property];
     });
   }
   if (ts.isConditionalExpression(expression)) {
     return [expression.whenTrue, expression.whenFalse].flatMap((value) => {
-      return _returnedMethods(context, value, next);
+      return _returnedMethods({
+        context,
+        expression: value,
+        seen: nextSeen,
+      });
     });
   }
+  return _fromReference({ context, expression, nextSeen });
+}
+
+function _fromReference(
+  options: ReturnedMethodsOptions & { nextSeen: ReadonlySet<ts.Node> },
+): ts.ObjectLiteralElementLike[] {
+  const { context, expression, nextSeen } = options;
   if (ts.isCallExpression(expression)) {
-    return _returnedMethods(context, expression.expression, next);
-  }
-  if (ts.isIdentifier(expression) || ts.isPropertyAccessExpression(expression)) {
-    return CoverageSource.declarations(context, expression).flatMap((declaration) => {
-      return _returnedMethods(context, declaration, next);
+    return _returnedMethods({
+      context,
+      expression: expression.expression,
+      seen: nextSeen,
     });
   }
-  if (ts.isAsExpression(expression) || ts.isSatisfiesExpression(expression) ||
-    ts.isParenthesizedExpression(expression) || ts.isNonNullExpression(expression)) {
-    return _returnedMethods(context, expression.expression, next);
+  if (
+    ts.isIdentifier(expression) ||
+    ts.isPropertyAccessExpression(expression)
+  ) {
+    return _fromDeclarations({ context, expression, nextSeen });
+  }
+  if (
+    ts.isAsExpression(expression) ||
+    ts.isSatisfiesExpression(expression) ||
+    ts.isParenthesizedExpression(expression) ||
+    ts.isNonNullExpression(expression)
+  ) {
+    return _returnedMethods({
+      context,
+      expression: expression.expression,
+      seen: nextSeen,
+    });
   }
   return [];
 }
 
-function _collect(context: Readonly<CoverageContext>, node: ts.CallExpression): void {
-  const table = CoverageSource.values(context, CoverageSource.property(node.arguments[0], "tableName"))[0];
-  if (!table) {
-    return;
-  }
-  context.calls.push(CoverageSource.site(context, node, {
-    method: "crud", target: table, kind: "registered", transport: "client",
-  }));
+function _recordCustomMethods(options: {
+  context: Readonly<CoverageContext>;
+  node: ts.CallExpression;
+  table: string;
+}): void {
+  const { context, node, table } = options;
   (["queries", "mutations"] as const).forEach((section) => {
     const factory = CoverageSource.property(node.arguments[0], section);
-    const methods = factory ? _returnedMethods(context, factory) : [];
+    const methods = factory
+      ? _returnedMethods({ context, expression: factory })
+      : [];
     methods.forEach((property) => {
       const method = CoverageSource.name(property.name);
       if (!method) {
         return;
       }
-      context.calls.push(CoverageSource.site(context, property, {
-        symbol: method,
-        method: section === "queries" ? "custom-query" : "custom-write",
-        target: table,
-        kind: method === "countHiddenLayouts" ? "live" : section === "queries" ? "query" : "mutation",
-        transport: "client",
-        ...(["hasUnreadableDatasets", "countHiddenLayouts"].includes(method) ? { requires: "editor" } : {}),
-      }));
+      context.calls.push(
+        CoverageSource.site(context, property, {
+          symbol: method,
+          method: section === "queries" ? "custom-query" : "custom-write",
+          target: table,
+          kind:
+            method === "countHiddenLayouts"
+              ? "live"
+              : section === "queries"
+                ? "query"
+                : "mutation",
+          transport: "client",
+          ...(["hasUnreadableDatasets", "countHiddenLayouts"].includes(method)
+            ? { requires: "editor" }
+            : {}),
+        }),
+      );
     });
   });
 }
 
-/** Finds custom operation maps returned by inline, named and delegated factories. */
+function _collect(
+  context: Readonly<CoverageContext>,
+  node: ts.CallExpression,
+): void {
+  const table = CoverageSource.values(
+    context,
+    CoverageSource.property(node.arguments[0], "tableName"),
+  )[0];
+  if (!table) {
+    return;
+  }
+  context.calls.push(
+    CoverageSource.site(context, node, {
+      method: "crud",
+      target: table,
+      kind: "registered",
+      transport: "client",
+    }),
+  );
+  _recordCustomMethods({ context, node, table });
+}
+
+/** Finds custom operation maps from inline, named and delegated factories. */
 export const CoverageFactories = {
-  /** Records the CRUD registration and each returned custom method definition. */
+  /** Records the CRUD registration and each returned custom method. */
   collect: _collect,
 };
