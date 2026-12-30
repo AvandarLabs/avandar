@@ -325,6 +325,21 @@ function _makeConnectionTracker({
   };
 }
 
+async function _ensureSpatial(options: {
+  extensions: ReturnType<typeof _makeExtensionLoader>;
+  getDb: () => Promise<duckdb.AsyncDuckDB>;
+  spatialAvailability: DuckDbSpatialAvailabilityStore;
+}): Promise<boolean> {
+  await options.getDb();
+  const generation = options.extensions.getGeneration();
+  const isAvailable = await options.extensions.ensureExtension("spatial");
+  if (options.extensions.getGeneration() !== generation) {
+    return _ensureSpatial(options);
+  }
+  options.spatialAvailability.set(isAvailable ? "available" : "unavailable");
+  return isAvailable;
+}
+
 /** Creates the lazily started DuckDB instance and its connection tracker. */
 export function makeDuckDbConnectionManager(options: {
   logger: ILogger;
@@ -361,13 +376,8 @@ export function makeDuckDbConnectionManager(options: {
     ensureExcel: () => {
       return extensions.ensureExtension("excel");
     },
-    ensureSpatial: async () => {
-      const generation = extensions.getGeneration();
-      const isAvailable = await extensions.ensureExtension("spatial");
-      if (extensions.getGeneration() === generation) {
-        spatialAvailability.set(isAvailable ? "available" : "unavailable");
-      }
-      return isAvailable;
+    ensureSpatial: () => {
+      return _ensureSpatial({ extensions, getDb, spatialAvailability });
     },
     getDb,
     openConnections,

@@ -148,7 +148,7 @@ describe("DuckDbClient invalidation recovery", () => {
     expect(spatialAvailability.getSnapshot()).toBe("available");
   });
 
-  it("ignores a pre-reset ensureSpatial failure that settles after recovery resets spatial availability", async () => {
+  it("retries an in-flight ensureSpatial after recovery and settles spatial availability to available", async () => {
     const { manager, spatialAvailability } = await _makeManager();
     await manager.getDb();
 
@@ -176,10 +176,56 @@ describe("DuckDbClient invalidation recovery", () => {
     expect(spatialAvailability.getSnapshot()).toBe("loading");
 
     releaseSpatial.resolve();
-    expect(await staleEnsureSpatial).toBe(false);
-    expect(spatialAvailability.getSnapshot()).toBe("loading");
-
-    expect(await manager.ensureSpatial()).toBe(true);
+    expect(await staleEnsureSpatial).toBe(true);
     expect(spatialAvailability.getSnapshot()).toBe("available");
+
+    queryMock.mockClear();
+    expect(await manager.ensureSpatial()).toBe(true);
+    expect(queryMock).not.toHaveBeenCalled();
+  });
+
+  it("waits behind an in-flight recovery probe, loads spatial once after reset, and settles availability", async () => {
+    const { manager, spatialAvailability } = await _makeManager();
+    await manager.getDb();
+
+    const probeStarted = createDeferred();
+    const releaseProbe = createDeferred();
+    let isInvalidated = true;
+    queryMock.mockImplementation(async (sql: string) => {
+      if (isInvalidated && sql === "SELECT 1") {
+        probeStarted.resolve();
+        await releaseProbe.promise;
+        throw new Error("FATAL Error: database has been invalidated");
+      }
+      if (isInvalidated && sql === "LOAD spatial;") {
+        throw new Error("FATAL Error: database has been invalidated");
+      }
+    });
+    resetMock.mockImplementation(async () => {
+      isInvalidated = false;
+    });
+
+    const recovering = manager.recoverDb();
+    await probeStarted.promise;
+
+    queryMock.mockClear();
+    const racingEnsureSpatial = manager.ensureSpatial();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(queryMock).not.toHaveBeenCalledWith("LOAD spatial;");
+
+    releaseProbe.resolve();
+    expect(await recovering).toBe(true);
+    expect(await racingEnsureSpatial).toBe(true);
+    expect(spatialAvailability.getSnapshot()).toBe("available");
+
+    const spatialLoadCalls = queryMock.mock.calls.filter(([sql]) => {
+      return sql === "LOAD spatial;";
+    });
+    expect(spatialLoadCalls).toHaveLength(1);
+
+    queryMock.mockClear();
+    expect(await manager.ensureSpatial()).toBe(true);
+    expect(queryMock).not.toHaveBeenCalled();
   });
 });
