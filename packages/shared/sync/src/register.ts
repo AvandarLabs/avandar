@@ -203,7 +203,7 @@ function _checkExclusions({ spec, relation }: TableContext): void {
     }
   });
   relation.columns.forEach(({ name }) => {
-    if (!spec.parsers.dbKeys.includes(name) && !(name in excluded)) {
+    if (!spec.parsers.dbKeys.includes(name) && !Object.hasOwn(excluded, name)) {
       throw new Error(
         `Unclassified column ${spec.tableName}.${name}. Add it to the parser or mark it serverOnly with a reason.`,
       );

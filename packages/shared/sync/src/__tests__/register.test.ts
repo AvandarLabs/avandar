@@ -148,6 +148,34 @@ it("excludes a reasoned server-only table and column", () => {
   ).toEqual(["id", "workspace_id"]);
 });
 
+it.each(["constructor", "ordinary"])(
+  "rejects an omitted %s column without its own exclusion",
+  (name) => {
+    const schema = structuredClone(facts);
+    schema.tables[0]!.columns.push({ name, type: "text", nullable: true });
+    register(spec);
+    expect(() => {
+      collect(schema);
+    }).toThrow(`Unclassified column chart_labels.${name}`);
+  },
+);
+
+it("accepts an explicit reason for excluding the constructor column", () => {
+  const schema = structuredClone(facts);
+  schema.tables[0]!.columns.push({
+    name: "constructor",
+    type: "text",
+    nullable: true,
+  });
+  register({
+    ...spec,
+    serverOnly: { columns: { constructor: "Provider metadata" } },
+  });
+  expect(collect(schema).tables[0]?.columns.map(({ name }) => {
+    return name;
+  })).toEqual(["id", "label", "workspace_id"]);
+});
+
 it("rejects unknown parser keys and unreadable columns", () => {
   register({ ...spec, parsers: { dbKeys: [...parsers.dbKeys, "missing"] } });
   expect(() => {
