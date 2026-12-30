@@ -138,7 +138,7 @@ await ChartLabelClient.update({ from: label, data: { text: "South" } });
 await ChartLabelClient.delete({ from: label });
 ```
 
-**One change to the CRUD calls: an edit names the record it changes.** `update({ id, data })` becomes `update({ from: record, data })`, and delete works the same way. The compiler requires it. The binding takes the changed fields from `from`, runs them through the same update parser as `data`, and sends both. Plain values survive a copy, a cache refresh, a saved draft and a restart. For a save that must fail if anything changed, pass `onlyIfUnchanged: true`. This keeps the [dashboard](../../src/clients/dashboards/updateDashboardRowIfUnchanged.ts) and [map](../../src/clients/maps/AvaMapClient/AvaMapClient.ts) rules.
+**One change to the CRUD calls: an edit names the record it changes.** `update({ id, data })` becomes `update({ from: record, data })`, and delete works the same way. The compiler requires it. The binding takes the changed fields from `from`, runs them through the same update parser as `data`, and sends both. Plain values survive a copy, a cache refresh, a saved draft and a restart. For a save that must fail if anything changed, pass `onlyIfUnchanged: true`. It sends every field this version of the app knows, and the server compares exactly those. A column added later does not refuse a save that was already waiting. This keeps the [dashboard](../../src/clients/dashboards/updateDashboardRowIfUnchanged.ts) and [map](../../src/clients/maps/AvaMapClient/AvaMapClient.ts) rules.
 
 Return types stay as they are today. A read that cannot be answered throws a typed reason: not downloaded yet, needs a connection, or locked. One boundary around the [signed-in routes](../../src/routes/_auth/route.tsx) shows it, so a missing answer never looks like an empty list.
 
@@ -299,7 +299,7 @@ Transaction numbers are 32 bits. A wrong match needs a row to be rewritten exact
 | The same, but the offline edit changed another field | Both apply. No conflict. |
 | Offline: rename, then a new description. Meanwhile the web changed the description | The web description is kept, even though the rename was accepted in between, because values are compared and not versions. |
 | Two people edit offline and reconnect | The second to arrive wins. If both changed the same field, the first value is kept. |
-| A delete arrives after someone else's newer edit | The delete wins. The record and the rows deleted with it are kept together. The delete request carries a digest for each child table, so a new child counts as a change. |
+| A delete arrives after someone else's newer edit | The delete wins. The record and the rows deleted with it are kept together. The delete request carries a digest for each child table and names the columns it covers, so a new child counts as a change and a new column does not. |
 | An edit arrives for a record that was deleted | Refused. With proof of deletion, the text is kept with **Save as a copy**. The copy gets a new id and no old shares, links or publication. |
 | Prices, seats, permissions, uniqueness, `onlyIfUnchanged` | The rule wins. The edit is refused and kept on the computer. |
 
