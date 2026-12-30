@@ -33,7 +33,7 @@ pub use shutdown::{
     run_bounded_cleanup,
 };
 pub use startup::{
-    DefaultPartLauncher, FocusableWindow, PartLaunchOutcome, PartLauncher, bootstrap_host_parts,
-    bootstrap_host_parts_with_errors, build_host_state, focus_main_window, part_error_from_outcome,
-    part_state_from_outcome, part_transition_from_outcome, restore_and_focus_window,
+    DefaultPartLauncher, FocusableWindow, PartLauncher, bootstrap_host_parts,
+    bootstrap_host_parts_with_errors, build_host_state, focus_main_window,
+    restore_and_focus_window,
 };

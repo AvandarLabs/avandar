@@ -9,21 +9,21 @@ use avandar_desktop::host::{
     CallerContext, CloseReason, HostCloseReplyRequest, HostError, HostErrorCode, HostErrorDetail,
     HostEvent, HostEventPayload, HostParts, HostRequest, HostResponse, HostRetryRequest,
     HostSetMenuRequest, HostState, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, ManagedHost, MenuAction,
-    MenuLabels, Part, PartState, TrustedOriginPolicy,
+    MenuLabels, Part, PartState, PartTransition, TrustedOriginPolicy,
 };
 use avandar_desktop::window::{
     APP_IDENTIFIER, AboutDeliveryState, CleanupOutcome, CloseAction, CloseExitMode,
     DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DebouncedGeometryWriter, EditAction,
     FocusableWindow, GEOMETRY_FILENAME, ManagedWindowState, MenuDispatch, MenuItemId, MenuPlatform,
-    PartLaunchOutcome, PartLauncher, Rect, ShutdownCoordinator, WindowAction, WindowWorkState,
-    bootstrap_host_parts, build_host_state, build_menu_spec, content_area_within,
-    default_bootstrap_menu_labels, default_bounds, deliver_close_request_with, dispatch_menu_id,
-    dispatch_menu_item, exit_mode_for_reason, flush_deferred_about_with, geometry_file_path,
-    load_saved_geometry, outer_bounds_from_content, rect_from_physical,
-    rect_from_virtual_desktop_physical, reemit_pending_close_after_snapshot_with,
-    restore_and_focus_window, restore_bounds, restore_framed_bounds, run_bounded_cleanup,
-    save_geometry, scaled_default_bounds, scaled_default_framed_bounds,
-    should_capture_window_geometry, should_flush_geometry_on_run_event,
+    PartLauncher, Rect, ShutdownCoordinator, WindowAction, WindowWorkState, bootstrap_host_parts,
+    build_host_state, build_menu_spec, content_area_within, default_bootstrap_menu_labels,
+    default_bounds, deliver_close_request_with, dispatch_menu_id, dispatch_menu_item,
+    exit_mode_for_reason, flush_deferred_about_with, geometry_file_path, load_saved_geometry,
+    outer_bounds_from_content, rect_from_physical, rect_from_virtual_desktop_physical,
+    reemit_pending_close_after_snapshot_with, restore_and_focus_window, restore_bounds,
+    restore_framed_bounds, run_bounded_cleanup, save_geometry, scaled_default_bounds,
+    scaled_default_framed_bounds, should_capture_window_geometry,
+    should_flush_geometry_on_run_event,
 };
 use tauri::menu::{HELP_SUBMENU_ID, WINDOW_SUBMENU_ID};
 use tempfile::TempDir;
@@ -560,11 +560,11 @@ fn native_menu_dispatch_maps_every_item_and_rejects_unknown_ids() {
 
 struct InjectedPartLauncher {
     failing_part: Part,
-    retry_results: Mutex<Vec<PartLaunchOutcome>>,
+    retry_results: Mutex<Vec<PartTransition>>,
 }
 
 impl InjectedPartLauncher {
-    const fn new(failing_part: Part, retry_results: Vec<PartLaunchOutcome>) -> Self {
+    const fn new(failing_part: Part, retry_results: Vec<PartTransition>) -> Self {
         Self {
             failing_part,
             retry_results: Mutex::new(retry_results),
@@ -573,24 +573,24 @@ impl InjectedPartLauncher {
 }
 
 impl PartLauncher for InjectedPartLauncher {
-    fn launch(&self, part: Part) -> PartLaunchOutcome {
+    fn launch(&self, part: Part) -> PartTransition {
         if part == self.failing_part {
-            PartLaunchOutcome::RetryableFailure
+            PartTransition::failed(HostError::simple(HostErrorCode::InternalError, true))
         } else {
-            PartLaunchOutcome::Ready
+            PartTransition::from_state(PartState::Ready)
         }
     }
 
-    fn retry(&self, part: Part) -> PartLaunchOutcome {
+    fn retry(&self, part: Part) -> PartTransition {
         if part != self.failing_part {
-            return PartLaunchOutcome::Ready;
+            return PartTransition::from_state(PartState::Ready);
         }
         let mut queue = self
             .retry_results
             .lock()
             .expect("retry queue lock must succeed");
         if queue.is_empty() {
-            PartLaunchOutcome::Ready
+            PartTransition::from_state(PartState::Ready)
         } else {
             queue.remove(0)
         }
@@ -603,7 +603,7 @@ fn forced_part_launch_failure_via_injected_doubles_recovers_independently() {
         // Temporary failure recovers on first retry while other parts remain ready.
         let temporary_double = Arc::new(InjectedPartLauncher::new(
             failing_part,
-            vec![PartLaunchOutcome::Ready],
+            vec![PartTransition::from_state(PartState::Ready)],
         ));
         let initial_parts = bootstrap_host_parts(temporary_double.as_ref());
         let expected_initial = HostParts {
@@ -652,7 +652,10 @@ fn forced_part_launch_failure_via_injected_doubles_recovers_independently() {
         // and rejects any further host_retry until external recovery clears the part.
         let escalating_double = Arc::new(InjectedPartLauncher::new(
             failing_part,
-            vec![PartLaunchOutcome::ActionRequiredFailure],
+            vec![PartTransition::failed(HostError::simple(
+                HostErrorCode::InternalError,
+                false,
+            ))],
         ));
         let mut action_host = build_host_state(escalating_double, policy);
         action_host
@@ -1031,11 +1034,11 @@ struct ActionRequiredPartLauncher {
 }
 
 impl PartLauncher for ActionRequiredPartLauncher {
-    fn launch(&self, part: Part) -> PartLaunchOutcome {
+    fn launch(&self, part: Part) -> PartTransition {
         if part == self.failing_part {
-            PartLaunchOutcome::ActionRequiredFailure
+            PartTransition::failed(HostError::simple(HostErrorCode::InternalError, false))
         } else {
-            PartLaunchOutcome::Ready
+            PartTransition::from_state(PartState::Ready)
         }
     }
 }
@@ -1485,4 +1488,42 @@ fn failed_menu_sync_does_not_block_about_or_guarded_close() {
     assert!(next_id > close_id);
 
     assert_commands_readiness_decoupled_from_menu();
+}
+
+struct CustomTransitionPartLauncher {
+    database_error: HostError,
+}
+
+impl PartLauncher for CustomTransitionPartLauncher {
+    fn launch(&self, part: Part) -> PartTransition {
+        match part {
+            Part::Session => PartTransition::from_state(PartState::Ready),
+            Part::Database => PartTransition::failed(self.database_error.clone()),
+            Part::Query => PartTransition::from_state(PartState::Starting),
+        }
+    }
+}
+
+#[test]
+fn part_launcher_preserves_custom_error_code_details_and_starting_state() {
+    let custom_error = HostError {
+        code: HostErrorCode::PayloadTooLarge,
+        retryable: false,
+        details: BTreeMap::from([("bytes".to_owned(), HostErrorDetail::Integer(4096))]),
+    };
+    let launcher = Arc::new(CustomTransitionPartLauncher {
+        database_error: custom_error.clone(),
+    });
+    let policy = TrustedOriginPolicy::for_runtime(None, false, true);
+    let host = build_host_state(launcher, policy);
+    let snapshot = host.snapshot();
+
+    assert_eq!(snapshot.parts.session, PartState::Ready);
+    assert_eq!(snapshot.parts.database, PartState::Failed);
+    assert_eq!(snapshot.parts.query, PartState::Starting);
+    assert_eq!(
+        snapshot.part_errors.get(&Part::Database),
+        Some(&custom_error)
+    );
+    assert_eq!(snapshot.part_errors.len(), 1);
 }
