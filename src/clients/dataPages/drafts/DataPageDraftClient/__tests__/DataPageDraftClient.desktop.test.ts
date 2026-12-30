@@ -32,6 +32,7 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     db.exec(`
       create table user_profiles (id text primary key, workspace_id text, user_id text);
       create table _data_page_drafts_owner (singleton integer primary key check (singleton = 1), account_id text not null);
+      create table _data_pages_local (data_page_id text primary key, account_id text not null);
       create table data_pages (
         id text primary key, workspace_id text not null, owner_id text not null,
         owner_profile_id text not null, name text not null, config text not null default '{}',
@@ -174,12 +175,40 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     expect(db.prepare("select document, revision from data_pages__drafts where data_page_id = ?").get(id))
       .toEqual({ document: JSON.stringify(DataPageDocument.toJson(DOCUMENT)), revision: 1 });
     expect(transaction).toHaveBeenCalledTimes(1);
+    expect(db.prepare("select data_page_id, account_id from _data_pages_local").all())
+      .toEqual([{ data_page_id: id, account_id: USER_ID }]);
+  });
+
+  it("does not mistake an owned mirrored page for one created locally", async () => {
+    db.prepare("insert into data_pages__drafts values (?, ?, 1, null, 'today', ?)").run(DATA_PAGE_ID, JSON.stringify(STORED), USER_ID);
+    await expect(harness.client.isCreatedLocally({ dataPageId: DATA_PAGE_ID, expectedAccountId: USER_ID as User.Id })).resolves.toBe(false);
+  });
+
+  it("does not authorize a local creation record belonging to another account", async () => {
+    const id = await harness.client.createPage({ workspaceId: WORKSPACE_ID, name: "A page", document: DOCUMENT });
+    await expect(harness.client.isCreatedLocally({ dataPageId: id, expectedAccountId: USER_ID as User.Id })).resolves.toBe(true);
+    sessionUserId = "account-b";
+    db.prepare("update _data_page_drafts_owner set account_id = ?").run(sessionUserId);
+    const session = makeSession();
+    harness.authChanged("SIGNED_IN", { ...session, user: { ...session.user, id: sessionUserId } });
+    await expect(harness.client.isCreatedLocally({ dataPageId: id, expectedAccountId: sessionUserId as User.Id })).resolves.toBe(false);
+    await expect(harness.client.isCreatedLocally({ dataPageId: id, expectedAccountId: USER_ID as User.Id })).rejects.toThrow("account");
+    expect(db.prepare("select document from data_pages__drafts where data_page_id = ?").get(id))
+      .toEqual({ document: JSON.stringify(DataPageDocument.toJson(DOCUMENT)) });
   });
 
   it("rolls back the page when inserting its draft fails", async () => {
     db.exec("create trigger reject_draft before insert on data_pages__drafts begin select raise(abort, 'draft rejected'); end;");
     await expect(harness.client.createPage({ workspaceId: WORKSPACE_ID, name: "New", document: DOCUMENT })).rejects.toThrow("draft rejected");
     expect(db.prepare("select count(*) as count from data_pages").get()).toEqual({ count: 1 });
+  });
+
+  it("rolls back both page rows when the local creation record cannot be written", async () => {
+    db.exec("create trigger reject_local_page before insert on _data_pages_local begin select raise(abort, 'local record rejected'); end;");
+    await expect(harness.client.createPage({ workspaceId: WORKSPACE_ID, name: "New", document: DOCUMENT })).rejects.toThrow("local record rejected");
+    expect(db.prepare("select count(*) as count from data_pages").get()).toEqual({ count: 1 });
+    expect(db.prepare("select * from data_pages__drafts").all()).toEqual([]);
+    expect(db.prepare("select * from _data_pages_local").all()).toEqual([]);
   });
 
   it("does not create anything without the caller's workspace profile", async () => {
@@ -224,7 +253,7 @@ describe("DataPageDraftClient on desktop SQLite", () => {
   });
 
   it.each(
-    ["save", "create", "draft", "presence", "summaries"].flatMap((operation) => [
+    ["save", "create", "draft", "presence", "local-creation", "summaries"].flatMap((operation) => [
       { operation, firstRequest: true },
       { operation, firstRequest: false },
     ]),
@@ -241,6 +270,7 @@ describe("DataPageDraftClient on desktop SQLite", () => {
       : operation === "create" ? harness.client.createPage({ workspaceId: WORKSPACE_ID, name: "A page", document: DOCUMENT })
       : operation === "draft" ? harness.client.getDraft({ dataPageId: DATA_PAGE_ID })
       : operation === "presence" ? harness.client.hasDraft({ dataPageId: DATA_PAGE_ID })
+      : operation === "local-creation" ? harness.client.isCreatedLocally({ dataPageId: DATA_PAGE_ID, expectedAccountId: USER_ID as User.Id })
       : harness.client.getDraftSummaries({ workspaceId: WORKSPACE_ID });
     const rejected = expect(result).rejects.toThrow("account");
     await vi.waitFor(() => expect(getCurrentSession).toHaveBeenCalledOnce());
@@ -471,7 +501,7 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     expect(db.prepare("select * from data_pages__drafts").all()).toEqual([]);
   });
 
-  it.each(["draft", "presence", "summaries"])("does not return B's %s to a read queued by A", async (kind) => {
+  it.each(["draft", "presence", "local-creation", "summaries"])("does not return B's %s to a read queued by A", async (kind) => {
     const execute = query.getMockImplementation()!;
     const gate = Promise.withResolvers<void>();
     query.mockImplementationOnce(async (request) => {
@@ -480,6 +510,7 @@ describe("DataPageDraftClient on desktop SQLite", () => {
     });
     const reading = kind === "draft" ? harness.client.getDraft({ dataPageId: DATA_PAGE_ID })
       : kind === "presence" ? harness.client.hasDraft({ dataPageId: DATA_PAGE_ID })
+      : kind === "local-creation" ? harness.client.isCreatedLocally({ dataPageId: DATA_PAGE_ID, expectedAccountId: USER_ID as User.Id })
       : harness.client.getDraftSummaries({ workspaceId: WORKSPACE_ID });
     const rejected = expect(reading).rejects.toThrow("account");
     await vi.waitFor(() => expect(query).toHaveBeenCalled());

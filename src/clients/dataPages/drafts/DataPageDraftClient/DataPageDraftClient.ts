@@ -38,6 +38,7 @@ export function createDataPageDraftClient(
   };
   return {
     getDraft: async (options) => (await getTransport()).getDraft(options),
+    isCreatedLocally: async (options) => (await getTransport()).isCreatedLocally(options),
     hasDraft: async (options) => (await getTransport()).hasDraft(options),
     getDraftSummaries: async (options) => (await getTransport()).getDraftSummaries(options),
     saveDraft: async (options) => (await getTransport()).saveDraft(options),

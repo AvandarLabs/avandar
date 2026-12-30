@@ -173,6 +173,7 @@ export function createWebDrafts(
         updatedBy: (data.updated_by ?? undefined) as User.Id | undefined,
       };
     },
+    isCreatedLocally: async () => false,
     hasDraft: async ({ dataPageId }) => {
       const request = await getRequest();
       assertRequestAccount(request);

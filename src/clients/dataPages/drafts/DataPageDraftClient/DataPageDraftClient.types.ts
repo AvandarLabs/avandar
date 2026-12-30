@@ -42,6 +42,8 @@ export type SaveDraftOptions = {
 export type DataPageDraftClientApi = {
   /** Undefined means no readable row. Request failures reject. */
   getDraft: (options: Readonly<{ dataPageId: DataPage.Id }>) => Promise<DataPageDraft | undefined>;
+  /** Confirms this account created the page locally, rather than mirroring it. */
+  isCreatedLocally: (options: Readonly<{ dataPageId: DataPage.Id; expectedAccountId: User.Id }>) => Promise<boolean>;
   /** Checks for a readable draft without loading its document. */
   hasDraft: (options: Readonly<{ dataPageId: DataPage.Id }>) => Promise<boolean>;
   /** Reads the titles and dates of drafts editable in this workspace. */

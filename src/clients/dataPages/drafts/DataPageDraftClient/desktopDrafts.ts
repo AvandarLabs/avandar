@@ -194,6 +194,22 @@ export function createDesktopDrafts(
         updatedBy: (row.updated_by ?? undefined) as User.Id | undefined,
       };
     },
+    isCreatedLocally: async ({ dataPageId, expectedAccountId }) => {
+      const accountId = await getUserId(scope);
+      if (accountId !== expectedAccountId) {
+        throw new Error("The editor's account is no longer signed in");
+      }
+      const rows = await readOwnedRows({
+        account: { accountId, generation: scope.generation },
+        sql: `select o."account_id" as "draft_account_id", p."data_page_id"
+          from "_data_page_drafts_owner" o left join "_data_pages_local" p
+            on p."data_page_id" = ? and p."account_id" = o."account_id"
+          where o."singleton" = 1`,
+        params: [dataPageId],
+      });
+      assertRequestAccount(scope);
+      return rows.length > 0;
+    },
     hasDraft: async ({ dataPageId }) => {
       const accountId = await getUserId(scope);
       const rows = await readOwnedRows({
@@ -246,6 +262,11 @@ export function createDesktopDrafts(
             sql: `insert into "data_pages__drafts" ("data_page_id", "document", "revision", "original_config", "updated_at", "updated_by")
               select ?, ?, 1, null, ?, ? where changes() = 1`,
             params: [dataPageId, JSON.stringify(DataPageDocument.toJson(options.document)), now, userId],
+          },
+          {
+            sql: `insert into "_data_pages_local" ("data_page_id", "account_id")
+              select ?, ? where changes() = 1`,
+            params: [dataPageId, userId],
           },
         ],
       });
