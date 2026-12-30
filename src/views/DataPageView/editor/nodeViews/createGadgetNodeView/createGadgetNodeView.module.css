@@ -1,0 +1,51 @@
+/* A height belongs to one block. It must not reach the blocks inside it. */
+@property --block-height {
+  inherits: false;
+  syntax: "*";
+}
+
+.gadget {
+  block-size: var(--block-height, auto);
+  position: relative;
+}
+
+.gadgetSlot,
+.gadgetSlot > * {
+  block-size: 100%;
+}
+
+.gadgetSlot {
+  position: relative;
+}
+
+.gadgetSlot > *:focus {
+  outline: none;
+}
+
+/*
+ * The edge people grab, around the content and never over it. It is wider than
+ * its line, so that it can be hit.
+ */
+.gadgetBorder {
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-sm);
+  cursor: default;
+  inset: -6px;
+  outline: 6px solid transparent;
+  position: absolute;
+  transition: var(--ava-transition-colors);
+}
+
+.gadget:hover > .gadgetBorder {
+  border-color: var(--ava-border-default);
+}
+
+.gadget[class~="ProseMirror-selectednode"] > .gadgetBorder {
+  border-color: var(--selected-border, var(--ava-border-focus));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gadgetBorder {
+    transition: none;
+  }
+}

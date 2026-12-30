@@ -1,0 +1,13 @@
+.slashMenuAnchor {
+  pointer-events: none;
+  position: fixed;
+}
+
+.slashMenuTarget {
+  block-size: 100%;
+}
+
+.slashMenuDropdown {
+  display: flex;
+  flex-direction: column;
+}

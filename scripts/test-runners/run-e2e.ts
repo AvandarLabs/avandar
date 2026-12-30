@@ -1,7 +1,7 @@
 /**
  * Runs `playwright test`, after taking the arguments Playwright does not have.
  *
- * Only `--no-third-party` so far: it drops the `@third-party` specs from the
+ * `--no-third-party` drops the `@third-party` specs from the
  * run instead of letting each decide by whether its credentials are present.
  * Playwright's CLI rejects options it does not define, so the flag is consumed
  * here and handed to `playwright.config.ts` as an environment variable. Every
@@ -19,11 +19,22 @@ const playwrightArgs = args.filter((arg) => {
   return arg !== E2E_NO_THIRD_PARTY_FLAG;
 });
 
+const isOtherBrowser = args.some((arg, index) => {
+  return (
+    arg === "--project=firefox" ||
+    arg === "--project=webkit" ||
+    (arg === "--project" &&
+      ["firefox", "webkit"].includes(args[index + 1] ?? ""))
+  );
+});
+
 const child = spawn("playwright", ["test", ...playwrightArgs], {
   stdio: "inherit",
-  env: isNoThirdParty
-    ? { ...process.env, PLAYWRIGHT_E2E_NO_THIRD_PARTY: "1" }
-    : process.env,
+  env: {
+    ...process.env,
+    ...(isNoThirdParty ? { PLAYWRIGHT_E2E_NO_THIRD_PARTY: "1" } : {}),
+    ...(isOtherBrowser ? { PLAYWRIGHT_E2E_ALL_BROWSERS: "1" } : {}),
+  },
 });
 
 child.on("exit", (code: number | null, signal: NodeJS.Signals | null) => {
