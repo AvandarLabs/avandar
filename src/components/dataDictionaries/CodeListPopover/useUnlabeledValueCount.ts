@@ -157,6 +157,7 @@ export function useUnlabeledValueCount(
       workspace.id,
       datasetId,
       scopedKey,
+      rawSql,
     ],
     meta: { persist: false },
     enabled: isQueryEnabled,
@@ -165,7 +166,9 @@ export function useUnlabeledValueCount(
         workspaceId: workspace.id,
         rawSql: rawSql ?? "",
         signal,
-        isScopeCurrent,
+        isScopeCurrent: () => {
+          return isScopeCurrent();
+        },
       });
     },
   });

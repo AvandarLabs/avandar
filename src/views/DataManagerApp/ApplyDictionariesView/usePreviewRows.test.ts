@@ -156,40 +156,43 @@ describe("usePreviewRows", () => {
       const logErrorSpy = vi
         .spyOn(Logger, "error")
         .mockImplementation(() => {});
-      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-      let rejectFirst: (reason?: unknown) => void = () => {};
-      mocks.runQueryMock.mockReturnValueOnce(
-        new Promise((_resolve, reject) => {
-          rejectFirst = reject;
-        }),
-      );
-      const { result } = renderHook(() => {
-        return usePreviewRows({
-          dataset: DATASET,
-          columns: COLUMNS,
-          isEnabled: true,
+      try {
+        LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+        let rejectFirst: (reason?: unknown) => void = () => {};
+        mocks.runQueryMock.mockReturnValueOnce(
+          new Promise((_resolve, reject) => {
+            rejectFirst = reject;
+          }),
+        );
+        const { result } = renderHook(() => {
+          return usePreviewRows({
+            dataset: DATASET,
+            columns: COLUMNS,
+            isEnabled: true,
+          });
         });
-      });
-      await waitFor(() => {
+        await waitFor(() => {
+          expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+        });
+        const capturedSignal = mocks.runQueryMock.mock.calls[0]?.[0]
+          ?.signal as AbortSignal;
+        expect(capturedSignal).toBeInstanceOf(AbortSignal);
+        expect(capturedSignal.aborted).toBe(false);
+
+        act(() => {
+          _triggerAccessChange(transition);
+        });
+        expect(capturedSignal.aborted).toBe(true);
+        await act(async () => {
+          rejectFirst(new Error("aborted after access loss"));
+        });
+
+        expect(result.current).toEqual({ status: "reading" });
         expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
-      });
-      const capturedSignal = mocks.runQueryMock.mock.calls[0]?.[0]
-        ?.signal as AbortSignal;
-      expect(capturedSignal).toBeInstanceOf(AbortSignal);
-      expect(capturedSignal.aborted).toBe(false);
-
-      act(() => {
-        _triggerAccessChange(transition);
-      });
-      expect(capturedSignal.aborted).toBe(true);
-      await act(async () => {
-        rejectFirst(new Error("aborted after access loss"));
-      });
-
-      expect(result.current).toEqual({ status: "reading" });
-      expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
-      expect(logErrorSpy).not.toHaveBeenCalled();
-      logErrorSpy.mockRestore();
+        expect(logErrorSpy).not.toHaveBeenCalled();
+      } finally {
+        logErrorSpy.mockRestore();
+      }
     },
   );
 

@@ -50,8 +50,8 @@ function _createAbortGuard(
   };
   const dispose = (): void => {
     isActive = false;
-    controller.abort();
     stopListening();
+    controller.abort();
   };
   unsubscribe = LocationReadScope.subscribe(() => {
     if (!isCurrent()) {

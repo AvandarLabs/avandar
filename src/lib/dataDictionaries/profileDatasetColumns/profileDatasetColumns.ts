@@ -77,7 +77,11 @@ export type ProfileDatasetColumnsOptions = Readonly<{
    * rather than as its conversions show them.
    */
   readsRawValues?: boolean;
-  /** Stops before the summary or values query starts once aborted. */
+  /**
+   * Stops before the summary or values query starts once aborted and is
+   * forwarded to both `WorkspaceQuerySession.runQuery` calls. Returns `[]` if
+   * aborted during the values read.
+   */
   signal?: AbortSignal;
 }>;
 

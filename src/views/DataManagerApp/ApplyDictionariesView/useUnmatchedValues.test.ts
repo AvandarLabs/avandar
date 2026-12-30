@@ -150,11 +150,57 @@ describe("useUnmatchedValues", () => {
       const logErrorSpy = vi
         .spyOn(Logger, "error")
         .mockImplementation(() => {});
+      try {
+        LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+        let rejectFirst: (reason?: unknown) => void = () => {};
+        mocks.runQueryMock.mockReturnValueOnce(
+          new Promise((_resolve, reject) => {
+            rejectFirst = reject;
+          }),
+        );
+        const { result } = renderHook(() => {
+          return useUnmatchedValues({
+            dataset: DATASET,
+            columns: [GENDER, COUNTY],
+            picks: { [GENDER.id]: SEX_PICK },
+            codeLists: CODE_LISTS,
+          });
+        });
+        await waitFor(() => {
+          expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+        });
+        const capturedSignal = mocks.runQueryMock.mock.calls[0]?.[0]
+          ?.signal as AbortSignal;
+        expect(capturedSignal).toBeInstanceOf(AbortSignal);
+        expect(capturedSignal.aborted).toBe(false);
+
+        act(() => {
+          _triggerAccessChange(transition);
+        });
+        expect(capturedSignal.aborted).toBe(true);
+        await act(async () => {
+          rejectFirst(new Error("aborted after access loss"));
+        });
+
+        expect(result.current).toEqual({ status: "reading" });
+        expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+        expect(logErrorSpy).not.toHaveBeenCalled();
+      } finally {
+        logErrorSpy.mockRestore();
+      }
+    },
+  );
+
+  it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
+    "discards a delayed unmatched read resolution after %s",
+    async (transition) => {
       LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
-      let rejectFirst: (reason?: unknown) => void = () => {};
+      let finishFirst: (value: {
+        data: ReadonlyArray<{ value: string; rows: bigint }>;
+      }) => void = () => {};
       mocks.runQueryMock.mockReturnValueOnce(
-        new Promise((_resolve, reject) => {
-          rejectFirst = reject;
+        new Promise((resolve) => {
+          finishFirst = resolve;
         }),
       );
       const { result } = renderHook(() => {
@@ -168,23 +214,16 @@ describe("useUnmatchedValues", () => {
       await waitFor(() => {
         expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
       });
-      const capturedSignal = mocks.runQueryMock.mock.calls[0]?.[0]
-        ?.signal as AbortSignal;
-      expect(capturedSignal).toBeInstanceOf(AbortSignal);
-      expect(capturedSignal.aborted).toBe(false);
 
       act(() => {
         _triggerAccessChange(transition);
       });
-      expect(capturedSignal.aborted).toBe(true);
       await act(async () => {
-        rejectFirst(new Error("aborted after access loss"));
+        finishFirst({ data: [{ value: "7", rows: 3n }] });
       });
 
       expect(result.current).toEqual({ status: "reading" });
       expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
-      expect(logErrorSpy).not.toHaveBeenCalled();
-      logErrorSpy.mockRestore();
     },
   );
 
