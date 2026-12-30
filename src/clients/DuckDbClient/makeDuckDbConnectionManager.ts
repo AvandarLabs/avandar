@@ -191,6 +191,27 @@ async function _loadOptionalDuckDbExtension(
   }
 }
 
+function _forgetFailedExtensionLoad({
+  extensionPromises,
+  loading,
+  name,
+}: {
+  extensionPromises: Map<DuckDbNetworkExtension, Promise<boolean>>;
+  loading: Promise<boolean>;
+  name: DuckDbNetworkExtension;
+}): void {
+  const forget = () => {
+    if (extensionPromises.get(name) === loading) {
+      extensionPromises.delete(name);
+    }
+  };
+  void loading.then((isLoaded) => {
+    if (!isLoaded) {
+      forget();
+    }
+  }, forget);
+}
+
 /**
  * Builds a memoized loader for optional extensions (once per page load).
  *
@@ -207,13 +228,16 @@ function _makeExtensionLoader(
     logger: ILogger;
   }>,
 ): {
-  ensureExtension: (name: DuckDbNetworkExtension) => Promise<boolean>;
   clearExtensions: () => void;
+  ensureExtension: (name: DuckDbNetworkExtension) => Promise<boolean>;
+  getGeneration: () => number;
 } {
   const extensionPromises = new Map<DuckDbNetworkExtension, Promise<boolean>>();
+  let generation = 0;
 
   return {
     clearExtensions: () => {
+      generation += 1;
       extensionPromises.clear();
     },
     ensureExtension: (name): Promise<boolean> => {
@@ -224,18 +248,12 @@ function _makeExtensionLoader(
       const loading = _loadOptionalDuckDbExtension({ ...options, name });
       extensionPromises.set(name, loading);
       if (name === "excel") {
-        const forget = () => {
-          if (extensionPromises.get(name) === loading) {
-            extensionPromises.delete(name);
-          }
-        };
-        void loading.then((isLoaded) => {
-          if (!isLoaded) {
-            forget();
-          }
-        }, forget);
+        _forgetFailedExtensionLoad({ extensionPromises, loading, name });
       }
       return loading;
+    },
+    getGeneration: () => {
+      return generation;
     },
   };
 }
@@ -344,8 +362,11 @@ export function makeDuckDbConnectionManager(options: {
       return extensions.ensureExtension("excel");
     },
     ensureSpatial: async () => {
+      const generation = extensions.getGeneration();
       const isAvailable = await extensions.ensureExtension("spatial");
-      spatialAvailability.set(isAvailable ? "available" : "unavailable");
+      if (extensions.getGeneration() === generation) {
+        spatialAvailability.set(isAvailable ? "available" : "unavailable");
+      }
       return isAvailable;
     },
     getDb,

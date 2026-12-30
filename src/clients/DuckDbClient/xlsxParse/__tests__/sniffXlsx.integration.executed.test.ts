@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { prop } from "@avandar/utils";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { startDuckDbWasm } from "../../../../../tests/integration/queries/startDuckDbWasm";
 import { sniffXlsx } from "../sniffXlsx";
 import {
@@ -25,6 +25,17 @@ function _sniff(
 
 function _sheet(rows: string): File {
   return makeWorkbookFile({ sheets: { Data: rows } });
+}
+
+function _makeDamagedSharedStringFile(): File {
+  return makeWorkbookFile({
+    sheets: {
+      Data:
+        '<row r="1"><c r="A1" t="s"><v>0</v></c></row>' +
+        '<row r="2"><c r="A2" t="s"><v>99</v></c></row>',
+    },
+    sharedStrings: ["only"],
+  });
 }
 
 async function _readTestFile(path: string): Promise<File> {
@@ -320,18 +331,9 @@ describe("sniffXlsx worksheets", () => {
   });
 
   it("recovers from DuckDB invalidation on an out-of-bounds shared string index", async () => {
-    const damaged = makeWorkbookFile({
-      sheets: {
-        Data: [
-          '<row r="1"><c r="A1" t="s"><v>0</v></c></row>',
-          '<row r="2"><c r="A2" t="s"><v>99</v></c></row>',
-        ].join(""),
-      },
-      sharedStrings: ["only"],
-    });
-    await expect(_sniff({ file: damaged })).rejects.toMatchObject({
-      code: "not-a-workbook",
-    });
+    await expect(
+      _sniff({ file: _makeDamagedSharedStringFile() }),
+    ).rejects.toMatchObject({ code: "not-a-workbook" });
     expect(wasm.query("SELECT 1 AS ok")).toEqual([{ ok: 1 }]);
 
     const valid = _sheet(`${makeRow(text("a"))}${makeRow(num(7))}`);
@@ -359,5 +361,31 @@ describe("sniffXlsx worksheets", () => {
     const result = await _sniff({ file });
     expect(result.previewRows).toEqual([{ ok: 42 }]);
     expect(wasm.query("SELECT 1 AS ok")).toEqual([{ ok: 1 }]);
+  });
+
+  it("recovers DuckDB when a damaged workbook is cancelled as its query fails", async () => {
+    const controller = new AbortController();
+    const connection = await wasm.client.connect();
+    vi.spyOn(wasm.client, "connect").mockResolvedValueOnce(connection);
+    const { send } = connection;
+    const abortAndRethrow = (error: unknown): never => {
+      controller.abort();
+      throw error;
+    };
+    vi.spyOn(connection, "send").mockImplementation(async (sql) => {
+      const reader = await send(sql).catch(abortAndRethrow);
+      const { readAll } = reader;
+      vi.spyOn(reader, "readAll").mockImplementation(() => {
+        return readAll().catch(abortAndRethrow);
+      });
+      return reader;
+    });
+    const damaged = _makeDamagedSharedStringFile();
+    await expect(
+      _sniff({ file: damaged, signal: controller.signal }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(wasm.query("SELECT 1 AS ok")).toEqual([{ ok: 1 }]);
+    const valid = _sheet(`${makeRow(text("a"))}${makeRow(num(7))}`);
+    expect((await _sniff({ file: valid })).previewRows).toEqual([{ a: 7 }]);
   });
 });

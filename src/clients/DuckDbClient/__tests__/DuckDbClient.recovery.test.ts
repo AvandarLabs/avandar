@@ -121,4 +121,65 @@ describe("DuckDbClient invalidation recovery", () => {
     expect(queryMock).toHaveBeenCalledWith("LOAD spatial;");
     expect(spatialAvailability.getSnapshot()).toBe("available");
   });
+
+  it("resets spatial availability from unavailable to loading on recovery so spatial can reload", async () => {
+    const { manager, spatialAvailability } = await _makeManager();
+    await manager.getDb();
+
+    let isInvalidated = true;
+    queryMock.mockImplementation(async (sql: string) => {
+      if (isInvalidated && (sql === "LOAD spatial;" || sql === "SELECT 1")) {
+        throw new Error("FATAL Error: database has been invalidated");
+      }
+    });
+    resetMock.mockImplementation(async () => {
+      isInvalidated = false;
+    });
+
+    expect(await manager.ensureSpatial()).toBe(false);
+    expect(spatialAvailability.getSnapshot()).toBe("unavailable");
+
+    expect(await manager.recoverDb()).toBe(true);
+    expect(spatialAvailability.getSnapshot()).toBe("loading");
+
+    queryMock.mockClear();
+    expect(await manager.ensureSpatial()).toBe(true);
+    expect(queryMock).toHaveBeenCalledWith("LOAD spatial;");
+    expect(spatialAvailability.getSnapshot()).toBe("available");
+  });
+
+  it("ignores a pre-reset ensureSpatial failure that settles after recovery resets spatial availability", async () => {
+    const { manager, spatialAvailability } = await _makeManager();
+    await manager.getDb();
+
+    const spatialStarted = createDeferred();
+    const releaseSpatial = createDeferred();
+    let isInvalidated = true;
+    queryMock.mockImplementation(async (sql: string) => {
+      if (isInvalidated && sql === "LOAD spatial;") {
+        spatialStarted.resolve();
+        await releaseSpatial.promise;
+        throw new Error("FATAL Error: database has been invalidated");
+      }
+      if (isInvalidated && sql === "SELECT 1") {
+        throw new Error("FATAL Error: database has been invalidated");
+      }
+    });
+    resetMock.mockImplementation(async () => {
+      isInvalidated = false;
+    });
+
+    const staleEnsureSpatial = manager.ensureSpatial();
+    await spatialStarted.promise;
+
+    expect(await manager.recoverDb()).toBe(true);
+    expect(spatialAvailability.getSnapshot()).toBe("loading");
+
+    releaseSpatial.resolve();
+    expect(await staleEnsureSpatial).toBe(false);
+    expect(spatialAvailability.getSnapshot()).toBe("loading");
+
+    expect(await manager.ensureSpatial()).toBe(true);
+    expect(spatialAvailability.getSnapshot()).toBe("available");
+  });
 });

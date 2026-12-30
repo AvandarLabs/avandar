@@ -276,11 +276,12 @@ async function _convertTableWithRecovery({
   try {
     return await _convertTable({ options, bytes, source });
   } catch (error) {
-    if (
-      !(error instanceof XlsxImportError) &&
-      !options.signal?.aborted &&
-      (await options.client.recoverDb())
-    ) {
+    if (error instanceof XlsxImportError) {
+      throw error;
+    }
+    const isReset = await options.client.recoverDb();
+    options.signal?.throwIfAborted();
+    if (isReset) {
       throw new XlsxImportError({ code: "not-a-workbook", cause: error });
     }
     throw error;

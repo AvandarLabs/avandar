@@ -44,9 +44,7 @@ async function _resetInvalidatedDb(
   );
   openConnections.clear();
   clearExtensions();
-  if (spatialAvailability.getSnapshot() === "available") {
-    spatialAvailability.set("loading");
-  }
+  spatialAvailability.set("loading");
   await db.reset();
   const conn = await db.connect();
   try {

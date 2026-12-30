@@ -46,11 +46,11 @@ function _sniff(options: Partial<SniffXlsxOptions>) {
 
 beforeEach(() => {
   closeConnection.mockReset().mockResolvedValue(undefined);
-  connect
-    .mockReset()
-    .mockResolvedValue(
-      createPartialDoubleForTest<duckdb.AsyncDuckDBConnection>({}),
-    );
+  connect.mockReset().mockResolvedValue(
+    createPartialDoubleForTest<duckdb.AsyncDuckDBConnection>({
+      query: vi.fn().mockResolvedValue(undefined),
+    }),
+  );
   ensureExcel.mockReset().mockResolvedValue(true);
   getDb.mockReset().mockResolvedValue(
     createPartialDoubleForTest<duckdb.AsyncDuckDB>({
@@ -176,6 +176,20 @@ describe("sniffXlsx refusals", () => {
     recoverDb.mockResolvedValueOnce(false);
 
     await expect(_sniff({})).rejects.toBe(conversionError);
+    expect(recoverDb).toHaveBeenCalledOnce();
+  });
+
+  it("still runs recoverDb when a failing conversion is cancelled, then rejects with AbortError", async () => {
+    const controller = new AbortController();
+    runRawQuery.mockImplementationOnce(async () => {
+      controller.abort();
+      throw new DOMException("Aborted", "AbortError");
+    });
+    recoverDb.mockResolvedValueOnce(true);
+
+    await expect(_sniff({ signal: controller.signal })).rejects.toMatchObject({
+      name: "AbortError",
+    });
     expect(recoverDb).toHaveBeenCalledOnce();
   });
 });
