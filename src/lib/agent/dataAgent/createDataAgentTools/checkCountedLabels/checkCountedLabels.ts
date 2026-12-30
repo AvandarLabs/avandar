@@ -1,3 +1,4 @@
+import { SqlLiterals } from "$/agent/pageContext/SqlLiterals";
 import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
 import {
   getCountedLabels,
@@ -113,7 +114,9 @@ export function checkCountedLabels(
     unreadLabels: _getWrittenLabels({
       columnNames: counted.columnNames,
       lists: getUsedLabelLists({ sql, lists }),
-      literals,
+      literals: SqlLiterals.list(sql).flatMap((literal) => {
+        return literal.kind === "number" ? [] : [literal.value];
+      }),
     }),
     unsharedValues,
   };

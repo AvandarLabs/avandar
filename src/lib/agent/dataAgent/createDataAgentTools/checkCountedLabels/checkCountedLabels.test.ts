@@ -127,6 +127,19 @@ describe("checkCountedLabels", () => {
     });
   });
 
+  it.each(["/* don't merge */", "/* 'Cerrada' */", `"don't",`])(
+    "ignores quoted text outside literals in %s",
+    (comment) => {
+      const state = _createState();
+      const sql = `SELECT ${comment} CASE WHEN "Estado" = 'Recibida' THEN 'Pending' ELSE 'Other' END, count(*) FROM "requests" GROUP BY 1`;
+      _check({ sql, state });
+      expect(_check({ sql, state })).toMatchObject({
+        kind: "ready",
+        unreadLabels: [{ columnName: "Estado", labels: ["Recibida"] }],
+      });
+    },
+  );
+
   it("asks nothing of a query that does not use a shared column", () => {
     expect(
       _check({
