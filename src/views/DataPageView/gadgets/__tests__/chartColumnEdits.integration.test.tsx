@@ -250,11 +250,14 @@ it("saves a drawing against the current question registry while the context show
 });
 
 it("projects a drawing saved while the context shows old rows", () => {
-  const oldSql =
-    "SELECT county AS obsolete_county, sum(cases) AS cases FROM a GROUP BY ALL";
+  const patient = "Zelda Quimby";
+  const oldSql = [
+    "SELECT county AS obsolete_county, sum(cases) AS obsolete_cases FROM a",
+    `WHERE patient = '${patient}' GROUP BY ALL`,
+  ].join(" ");
   const oldColumns: QueryResult.Column[] = [
     { name: "obsolete_county", dataType: "varchar" },
-    columns[1]!,
+    { name: "obsolete_cases", dataType: "double" },
   ];
   const settings = makeSavedChartSettings({
     query: oldSql,
@@ -264,7 +267,6 @@ it("projects a drawing saved while the context shows old rows", () => {
     ...settings,
     query: {
       sql: "SELECT 'current' AS district, sum(2) AS cases GROUP BY ALL",
-      question: "made-up name",
     },
   };
   const changed = vi.fn();
@@ -284,15 +286,18 @@ it("projects a drawing saved while the context shows old rows", () => {
   expect(
     saved.columns.keyedBy === "columnId" && saved.columns.registry.sqlKey,
   ).toBe(oldSql);
-  const serialized = JSON.stringify(
-    GadgetDescriptors.openBlock({
-      kind: "chart",
-      settings: saved,
-    })?.toPublished(),
-  );
+  const published = GadgetDescriptors.openBlock({
+    kind: "chart",
+    settings: saved,
+  })?.toPublished();
+  const serialized = JSON.stringify(published);
+  expect(serialized).not.toContain(patient);
   expect(serialized).not.toContain(oldSql);
   expect(serialized).not.toContain("obsolete_county");
-  expect(serialized).not.toContain("made-up name");
+  expect(serialized).not.toContain("obsolete_cases");
+  expect(published).toMatchObject({
+    query: { sql: editedSettings.query.sql },
+  });
 });
 
 it("saves only executed columns after a successful SQL replacement", async () => {
