@@ -1,7 +1,10 @@
 import { createClient, PostgrestError } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** Creates a Supabase client whose requests go through the supplied test double. */
-export function createSupabaseClientForTest(fetchImpl: typeof fetch) {
+/** Sends Supabase requests through the supplied test fetch. */
+export function createSupabaseClientForTest(
+  fetchImpl: typeof fetch,
+): SupabaseClient {
   return createClient("https://api.example.test", "test-key", {
     global: { fetch: fetchImpl },
     auth: { persistSession: false, autoRefreshToken: false },
