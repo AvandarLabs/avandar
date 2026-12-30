@@ -1,6 +1,7 @@
 //! Pure desktop host state machine, request dispatcher, and redacted diagnostic log.
 
 mod dispatch;
+mod releases;
 #[cfg(test)]
 mod tests;
 mod types;
@@ -17,6 +18,8 @@ use super::protocol::{
     MenuAction, MenuLabels, Part, PartState,
 };
 use super::sequencing::HostEventQueue;
+
+pub(super) use releases::{GuardRelease, GuardReleases};
 
 pub use types::{HostDiagnosticEntry, HostRequest, HostResponse, PartTransition};
 
@@ -41,6 +44,8 @@ pub struct HostState {
     pending_launches: Vec<PartLaunchWork>,
     generations: BTreeMap<Part, u64>,
     resources: BTreeMap<Part, Box<dyn Send>>,
+    pending_releases: Vec<GuardRelease>,
+    guard_releases: Arc<GuardReleases>,
     closed: bool,
     pub(super) part_errors: BTreeMap<Part, HostError>,
     pub(super) queue: HostEventQueue,
@@ -92,6 +97,8 @@ impl HostState {
             pending_launches: Vec::new(),
             generations: BTreeMap::new(),
             resources: BTreeMap::new(),
+            pending_releases: Vec::new(),
+            guard_releases: Arc::default(),
             closed: false,
             part_errors: filtered_errors,
             queue: HostEventQueue::with_capacity(HOST_EVENT_QUEUE_CAPACITY),
@@ -141,7 +148,7 @@ impl HostState {
             .clone()
             .ok_or_else(HostError::internal)?;
         let event = self.set_part_state(part, PartState::Starting)?;
-        self.resources.remove(&part);
+        self.retire_guard(part);
         let generation = self.generations[&part];
         self.pending_launches.push(PartLaunchWork {
             part,
@@ -155,6 +162,28 @@ impl HostState {
         std::mem::take(&mut self.pending_launches)
     }
 
+    /// Takes the retired guards. Drop them only after freeing the host lock.
+    pub(super) fn take_releases(&mut self) -> Vec<GuardRelease> {
+        std::mem::take(&mut self.pending_releases)
+    }
+
+    /// Shares the progress of guard releases, so that callers can wait for it
+    /// without the host lock.
+    pub(super) fn guard_releases(&self) -> Arc<GuardReleases> {
+        Arc::clone(&self.guard_releases)
+    }
+
+    fn retire_guard(&mut self, part: Part) {
+        let guard = self.resources.remove(&part);
+        self.queue_release(part, guard);
+    }
+
+    /// Only queues the guard, because dropping it may block.
+    fn queue_release(&mut self, part: Part, guard: Option<Box<dyn Send>>) {
+        self.pending_releases
+            .extend(guard.map(|guard| self.guard_releases.begin(part, guard)));
+    }
+
     pub(super) fn accepts_launch(&self, part: Part, generation: u64) -> bool {
         !self.closed && self.generations.get(&part) == Some(&generation)
     }
@@ -165,27 +194,31 @@ impl HostState {
         generation: u64,
         outcome: LaunchedPart,
     ) -> Result<(), HostError> {
-        if !self.accepts_launch(part, generation) {
-            return Ok(());
-        }
         let LaunchedPart {
             transition,
             resource,
         } = outcome;
-        if let Some(error) = transition
+        if !self.accepts_launch(part, generation) {
+            self.queue_release(part, resource);
+            return Ok(());
+        }
+        let settled = if let Some(error) = transition
             .error
             .filter(|_| transition.state == PartState::Failed)
         {
-            self.set_part_failed(part, error)?;
+            self.set_part_failed(part, error)
         } else {
-            self.set_part_state(part, transition.state)?;
-        }
-        if transition.state != PartState::Failed && transition.state != PartState::Inactive {
-            if let Some(resource) = resource {
-                self.resources.insert(part, resource);
-            }
-        }
-        Ok(())
+            self.set_part_state(part, transition.state)
+        };
+        let is_retained =
+            settled.is_ok() && !matches!(transition.state, PartState::Failed | PartState::Inactive);
+        let unused = if is_retained {
+            resource.and_then(|resource| self.resources.insert(part, resource))
+        } else {
+            resource
+        };
+        self.queue_release(part, unused);
+        settled.map(|_| ())
     }
 
     /// Reject new and unfinished work while active services keep their guards.
@@ -194,17 +227,21 @@ impl HostState {
         self.pending_launches.clear();
     }
 
-    /// Invalidates every outstanding attempt and releases current native
+    /// Invalidates every outstanding attempt and retires current native
     /// resource guards.
-    /// This never waits for a launcher that is still running.
+    /// This never waits for a launcher that is still running. `ManagedHost`
+    /// releases the guards on workers after it frees its state lock.
     ///
     /// # Errors
     /// Returns a redacted sequence-overflow error after ownership is
     /// invalidated.
     pub fn close_parts(&mut self) -> Result<(), HostError> {
         self.stop_launches();
-        self.resources.clear();
-        for part in [Part::Session, Part::Database, Part::Query] {
+        let parts = [Part::Session, Part::Database, Part::Query];
+        for part in parts {
+            self.retire_guard(part);
+        }
+        for part in parts {
             self.set_part_state(part, PartState::Inactive)?;
         }
         Ok(())
@@ -305,7 +342,7 @@ impl HostState {
         let event = self.queue.push(HostEventPayload::Parts(payload))?;
         self.invalidate_part(part);
         if matches!(state, PartState::Failed | PartState::Inactive) {
-            self.resources.remove(&part);
+            self.retire_guard(part);
         }
         self.parts = candidate_parts;
         self.part_errors = candidate_errors;
@@ -332,7 +369,7 @@ impl HostState {
         let payload = HostPartsPayload::new(candidate_parts, candidate_errors.clone());
         let event = self.queue.push(HostEventPayload::Parts(payload))?;
         self.invalidate_part(part);
-        self.resources.remove(&part);
+        self.retire_guard(part);
         self.parts = candidate_parts;
         self.part_errors = candidate_errors;
         self.record_diagnostic("part_failed", Some(error_code), Some(event.seq), None);

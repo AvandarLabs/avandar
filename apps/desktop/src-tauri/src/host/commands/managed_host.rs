@@ -1,29 +1,33 @@
-//! Managed host state and native background launches.
+//! Managed host state, native background launches, and guard releases.
 
 use std::io;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
+use super::super::state::{GuardRelease, GuardReleases};
 use super::super::{CallerContext, HostError, HostErrorCode, HostEvent, HostState};
 
 #[cfg(test)]
 mod tests;
 
 type EventSink = Arc<dyn Fn(&HostEvent) -> Result<(), HostError> + Send + Sync>;
-type LaunchTask = Box<dyn FnOnce() + Send>;
-type LaunchSpawner = fn(LaunchTask) -> io::Result<()>;
+type WorkerTask = Box<dyn FnOnce() + Send>;
+type WorkerSpawner = fn(WorkerTask) -> io::Result<()>;
 
-fn spawn_part_launch(task: LaunchTask) -> io::Result<()> {
+fn spawn_part_worker(task: WorkerTask) -> io::Result<()> {
     std::thread::Builder::new()
-        .name("avandar-part-launch".into())
+        .name("avandar-part-worker".into())
         .spawn(task)
         .map(|_| ())
 }
 
-/// Thread-safe host state that executes native launches outside its state lock.
+/// Thread-safe host state that executes native launches and releases their
+/// guards outside its state lock.
 pub struct ManagedHost {
     state: Arc<Mutex<HostState>>,
+    guard_releases: Arc<GuardReleases>,
     sink: Option<EventSink>,
-    spawn: LaunchSpawner,
+    spawn: WorkerSpawner,
 }
 
 impl ManagedHost {
@@ -42,21 +46,37 @@ impl ManagedHost {
     }
 
     fn from_state(state: HostState, sink: Option<EventSink>) -> Self {
-        Self::from_state_with_spawner(state, sink, spawn_part_launch)
+        Self::from_state_with_spawner(state, sink, spawn_part_worker)
     }
 
     fn from_state_with_spawner(
         state: HostState,
         sink: Option<EventSink>,
-        spawn: LaunchSpawner,
+        spawn: WorkerSpawner,
     ) -> Self {
         let host = Self {
+            guard_releases: state.guard_releases(),
             state: Arc::new(Mutex::new(state)),
             sink,
             spawn,
         };
         let _ = host.with_state(|_| Ok(()));
         host
+    }
+
+    /// Releases each guard on its own worker, so that a slow one delays only
+    /// the next launch of its own part.
+    fn spawn_releases(&self, releases: Vec<GuardRelease>) {
+        for release in releases {
+            // A task that gets no worker is dropped here, which still releases
+            // its guard.
+            let _ = (self.spawn)(Box::new(move || drop(release)));
+        }
+    }
+
+    /// Waits until every retired guard is released or `deadline` passes.
+    pub(crate) fn wait_for_guard_releases(&self, deadline: Instant) {
+        self.guard_releases.wait_until(deadline);
     }
 
     fn spawn_launches(
@@ -68,10 +88,14 @@ impl ManagedHost {
             let (completed, completion) = tokio::sync::oneshot::channel();
             completions.push(completion);
             let state = Arc::downgrade(&self.state);
+            let guard_releases = Arc::clone(&self.guard_releases);
             let sink = self.sink.clone();
             let part = work.part;
             let generation = work.generation;
             let result = (self.spawn)(Box::new(move || {
+                // The part's previous guard may still own what this attempt
+                // opens, such as a profile lock.
+                guard_releases.wait_for_part(part);
                 // Dispatch releases the state lock before spawning. Close or
                 // replacement may have won the race to start this attempt.
                 let admitted = state.upgrade().is_some_and(|state| {
@@ -91,13 +115,17 @@ impl ManagedHost {
                 let Some(state) = state.upgrade() else {
                     return;
                 };
-                let Ok(mut state) = state.lock() else {
-                    return;
+                let releases = {
+                    let Ok(mut state) = state.lock() else {
+                        return;
+                    };
+                    let _ = state.finish_launch(part, generation, outcome);
+                    if let Some(sink) = sink {
+                        Self::emit_queued(&mut state, |event| sink(event));
+                    }
+                    state.take_releases()
                 };
-                let _ = state.finish_launch(part, generation, outcome);
-                if let Some(sink) = sink {
-                    Self::emit_queued(&mut state, |event| sink(event));
-                }
+                drop(releases);
                 let _ = completed.send(());
             }));
             if let Err(error) = result {
@@ -154,6 +182,9 @@ impl ManagedHost {
 
     /// Executes `operation` against the locked [`HostState`].
     ///
+    /// Launches and guard releases that `operation` queues run on workers. They
+    /// can still be in progress when this returns.
+    ///
     /// # Errors
     ///
     /// Returns [`crate::host::HostErrorCode::InternalError`] if the mutex is poisoned.
@@ -175,7 +206,9 @@ impl ManagedHost {
         let mut guard = self.state.lock().map_err(|_| HostError::internal())?;
         let result = operation(&mut guard);
         let launches = guard.take_launches();
+        let releases = guard.take_releases();
         drop(guard);
+        self.spawn_releases(releases);
         let completions = self.spawn_launches(launches);
         result.map(|value| (value, completions))
     }

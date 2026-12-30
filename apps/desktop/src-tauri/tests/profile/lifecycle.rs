@@ -42,7 +42,11 @@ fn ready_transitions_keep_a_starting_launchs_profile_lease() {
             HostErrorCode::ProfileInUse
         );
     }
-    host.with_state(HostState::close_parts).expect("close");
+    avandar_desktop::window::ManagedWindowState::new(None).finish_native_close(
+        &host,
+        &avandar_desktop::signals::SignalBus::default(),
+        CloseReason::Quit,
+    );
     Profile::open(&root, project, person)
         .expect("close releases ownership")
         .close();
