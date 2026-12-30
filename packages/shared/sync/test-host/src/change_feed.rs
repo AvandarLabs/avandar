@@ -6,7 +6,7 @@ use sync_core::ChangeEvent;
 
 const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
 
-pub(crate) struct ChangeFeed {
+pub struct ChangeFeed {
     pub(crate) change_seq: u64,
     evicted_through_seq: u64,
     events: VecDeque<ChangeEvent>,

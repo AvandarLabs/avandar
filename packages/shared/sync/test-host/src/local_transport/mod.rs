@@ -36,14 +36,14 @@ pub enum TransportError {
     /// Connecting to local `PostgreSQL` failed while verifying caller identity.
     #[error("could not connect to local Supabase database{}", sqlstate_suffix(.sqlstate.as_deref()))]
     ConnectionFailed {
-        /// The validated PostgreSQL SQLSTATE, when available.
+        /// The validated `PostgreSQL` SQLSTATE, when available.
         sqlstate: Option<String>,
     },
     /// The caller verification query failed after connecting to local
     /// `PostgreSQL`.
     #[error("caller identity verification query failed{}", sqlstate_suffix(.sqlstate.as_deref()))]
     CallerVerificationQueryFailed {
-        /// The validated PostgreSQL SQLSTATE, when available.
+        /// The validated `PostgreSQL` SQLSTATE, when available.
         sqlstate: Option<String>,
     },
     /// The configured caller UUID was not found in local `auth.users`.

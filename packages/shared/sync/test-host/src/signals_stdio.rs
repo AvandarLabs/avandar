@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use sync_core::{SignalControl, SignalKind, observe_signals};
 
-pub(crate) fn run_signals_stdio() -> ExitCode {
+pub fn run_signals_stdio() -> ExitCode {
     let mut input = Vec::new();
     if let Err(err) = io::stdin().read_to_end(&mut input) {
         eprintln!("failed reading signals from stdin ({:?})", err.kind());

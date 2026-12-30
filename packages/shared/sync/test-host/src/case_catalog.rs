@@ -155,7 +155,7 @@ fn activity_events_table_spec() -> TableSpec {
     }
 }
 
-pub(crate) fn build_case_comment_catalog(workspace_id: Uuid, person_id: Uuid) -> Catalog {
+pub fn build_case_comment_catalog(workspace_id: Uuid, person_id: Uuid) -> Catalog {
     Catalog::new(
         workspace_id,
         person_id,

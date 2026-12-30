@@ -6,14 +6,12 @@ use super::{LocalPostgresTransport, TransportError, validated_sqlstate};
 
 #[test]
 fn sqlstate_validation_accepts_only_five_ascii_uppercase_letters_or_digits() {
-    ["23505", "42P01", "ABCDE"]
-        .into_iter()
-        .for_each(|code| assert_eq!(validated_sqlstate(code).as_deref(), Some(code)));
-    ["", "1234", "123456", "42p01", "42-01", "42É0"]
-        .into_iter()
-        .for_each(|code| {
-            assert_eq!(validated_sqlstate(code), None, "invalid SQLSTATE {code:?}");
-        });
+    for code in ["23505", "42P01", "ABCDE"] {
+        assert_eq!(validated_sqlstate(code).as_deref(), Some(code));
+    }
+    for code in ["", "1234", "123456", "42p01", "42-01", "42É0"] {
+        assert_eq!(validated_sqlstate(code), None, "invalid SQLSTATE {code:?}");
+    }
 }
 
 #[test]

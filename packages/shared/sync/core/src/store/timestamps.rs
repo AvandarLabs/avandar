@@ -1,4 +1,4 @@
-//! Timestamp validation, formatting, and ordering for the SQLite store.
+//! Timestamp validation, formatting, and ordering for the `SQLite` store.
 
 use std::cmp::Ordering;
 
