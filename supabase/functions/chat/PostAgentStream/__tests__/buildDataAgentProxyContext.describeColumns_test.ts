@@ -38,17 +38,29 @@ Deno.test("v8 serves describe_columns and accepts its conversation call", () => 
   }
 });
 
-Deno.test("v7 refuses a describe_columns conversation call", () => {
-  let error: unknown;
-  try {
-    _build("data-agent-v7");
-  } catch (caught) {
-    error = caught;
-  }
-  if (
-    !(error instanceof Error) ||
-    !error.message.includes('no tool "describe_columns"')
-  ) {
-    throw new Error("v7 did not reject the unknown tool call");
-  }
+const PRIOR_PROMPT_IDS = [
+  "data-agent-v1",
+  "data-agent-v2",
+  "data-agent-v3",
+  "data-agent-v4",
+  "data-agent-v5",
+  "data-agent-v6",
+  "data-agent-v7",
+] as const satisfies readonly DataAgentPromptId[];
+
+PRIOR_PROMPT_IDS.forEach((promptId) => {
+  Deno.test(`${promptId} refuses a describe_columns conversation call`, () => {
+    let error: unknown;
+    try {
+      _build(promptId);
+    } catch (caught) {
+      error = caught;
+    }
+    if (
+      !(error instanceof Error) ||
+      !error.message.includes('no tool "describe_columns"')
+    ) {
+      throw new Error(`${promptId} did not reject the unknown tool call`);
+    }
+  });
 });
