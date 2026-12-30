@@ -1,7 +1,7 @@
 import { relative } from "node:path";
 import { CoverageSource } from "$/sync/CoverageSource.ts";
 import type { CoverageContext } from "$/sync/CoverageSource.ts";
-import type ts from "typescript";
+import ts from "typescript";
 
 const WRITES = new Set([
   "insert",
@@ -102,6 +102,10 @@ function _database(options: {
   chain: readonly ts.CallExpression[];
 }): void {
   const { context, node, selected, chain } = options;
+  if (!selected && !chain.length &&
+    (ts.isVariableDeclaration(node.parent) || CoverageSource.isMember(node.parent))) {
+    return;
+  }
   const source = _access(context, node).receiver;
   const receiver = source ? CoverageSource.path(context, source) : "";
   const storage = /\.storage$/.test(receiver);

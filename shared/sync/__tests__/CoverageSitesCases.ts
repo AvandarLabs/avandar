@@ -157,7 +157,7 @@ export function load() {
         ["supabase", "select", "datasets"],
         ["supabase", "update", "maps"],
         ["storage", "upload", "avatars"],
-        ["supabase", "getUser", "db.auth.getUser"],
+        ["supabase", "getUser", "AvaSupabase.db().auth.getUser"],
         ["supabase", "rpc", "rpc_probe"],
         ["fetch", "GET", "https://fixture.invalid/rows"],
       ]),

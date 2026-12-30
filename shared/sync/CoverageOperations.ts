@@ -139,6 +139,7 @@ function _from(
   node: ts.Expression,
   seen = new Set<ts.Node>(),
 ): ts.CallExpression | undefined {
+  node = CoverageSource.binding(context, node);
   if (seen.has(node)) {
     return undefined;
   }

@@ -52,25 +52,25 @@ function _recordLocalOrClientCall(options: {
 }): void {
   const { context, node, method, expression } = options;
   if (
-    /AvaDexie|dexie|Dexie|localStorage|sessionStorage|indexedDB/.test(
+    /^(?:(?:AvaDexie|Dexie|AvaDexieVersionManager|DexieDBVersionManager|(?:window\.)?(?:localStorage|sessionStorage|indexedDB))\.|getFilteredDexieCollection\(\)\.)/.test(
       expression,
-    )
+    ) && method !== "some" && method !== "syncDBVersion"
   ) {
     context.calls.push(
       _site(context, node, {
         method,
-        target: expression.replace(/\([^)]*\)/g, "()"),
+        target: expression,
         kind: "local",
         transport: "dexie",
       }),
     );
   } else if (/sqliteTransport\.query$/.test(expression)) {
     _sqlite({ context, node });
-  } else if (/\.auth\.|\.channel$|\.functions\./.test(expression)) {
+  } else if (/^(?:AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?)(?=[.(]).*(?:\.auth\.|\.channel$|\.functions\.)/.test(expression)) {
     context.calls.push(
       _site(context, node, {
         method,
-        target: expression.replace(/\([^)]*\)/g, "()"),
+        target: expression,
         kind: "live",
         transport: "supabase",
       }),
@@ -115,7 +115,7 @@ function _directCall(options: {
           _values(context, _property(node.arguments[1], "method"))[0] ?? "GET",
         target:
           targets.join(" | ") ||
-          `dynamic:${node.arguments[0]?.getText() ?? "url"}`,
+          `dynamic:${node.arguments[0] ? CoverageSource.path(context, node.arguments[0]) : "url"}`,
         kind: "live",
         transport: "fetch",
       }),

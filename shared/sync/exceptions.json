@@ -112,7 +112,7 @@
     "symbol": "sendOnce",
     "owner": "ServerApiClient",
     "method": "invoke",
-    "target": "client.functions.invoke",
+    "target": "AvaSupabase.db().functions.invoke",
     "kind": "live",
     "transport": "supabase"
   },
@@ -1161,15 +1161,6 @@
     "file": "src/clients/datasets/LocalDatasetClient/localDatasetSourceCache.ts",
     "symbol": "evictSourceCache",
     "owner": "LocalDatasetClient",
-    "method": "filter",
-    "target": "()).filter",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/datasets/LocalDatasetClient/localDatasetSourceCache.ts",
-    "symbol": "evictSourceCache",
-    "owner": "LocalDatasetClient",
     "method": "toArray",
     "target": "AvaDexie.DB.LocalDataset.toArray",
     "kind": "local",
@@ -1284,164 +1275,11 @@
     "target": "LocalPublicDataset"
   },
   {
-    "file": "src/clients/dexie/createDexieCrudClient/createDexieCrudClient.ts",
-    "symbol": "_createDexieCrudOperations",
-    "owner": "createDexieCrudClient",
-    "method": "createDexieCrudReadOperations",
-    "target": "createDexieCrudReadOperations",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/createDexieCrudClient/createDexieCrudClient.ts",
-    "symbol": "_createDexieCrudOperations",
-    "owner": "createDexieCrudClient",
-    "method": "createDexieCrudMutationOperations",
-    "target": "createDexieCrudMutationOperations",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/createDexieCrudClient/createDexieCrudClient.ts",
-    "symbol": "_createConfiguredDexieCrudClient",
-    "owner": "createDexieCrudClient",
-    "method": "_createDexieCrudOperations",
-    "target": "_createDexieCrudOperations",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/createDexieCrudClient/createDexieCrudClient.ts",
-    "symbol": "_createConfiguredDexieCrudClient",
-    "owner": "createDexieCrudClient",
-    "method": "_getDexieCrudClientExtensions",
-    "target": "_getDexieCrudClientExtensions",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/createDexieCrudClient/createDexieCrudClient.ts",
-    "symbol": "createDexieCrudClient",
-    "owner": "createDexieCrudClient",
-    "method": "_createConfiguredDexieCrudClient",
-    "target": "_createConfiguredDexieCrudClient",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/createDexieCrudClient/createDexieCrudMutationOperations.ts",
-    "symbol": "_createInsertOperation",
-    "owner": "createDexieCrudClient",
-    "method": "assertDexieColumnsAreIndexed",
-    "target": "assertDexieColumnsAreIndexed",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/createDexieCrudClient/createDexieCrudMutationOperations.ts",
-    "symbol": "_createBulkInsertOperation",
-    "owner": "createDexieCrudClient",
-    "method": "assertDexieColumnsAreIndexed",
-    "target": "assertDexieColumnsAreIndexed",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/createDexieCrudClient/createDexieCrudReadOperations.ts",
-    "symbol": "_createGetCountOperation",
-    "owner": "createDexieCrudClient",
-    "method": "getFilteredDexieCollection",
-    "target": "getFilteredDexieCollection",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
     "file": "src/clients/dexie/createDexieCrudClient/createDexieCrudReadOperations.ts",
     "symbol": "_createGetCountOperation",
     "owner": "createDexieCrudClient",
     "method": "count",
     "target": "getFilteredDexieCollection().count",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/createDexieCrudClient/createDexieCrudReadOperations.ts",
-    "symbol": "_createGetPageOperation",
-    "owner": "createDexieCrudClient",
-    "method": "getFilteredDexieCollection",
-    "target": "getFilteredDexieCollection",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/createDexieCrudClient/dexieCrudRowAccess.ts",
-    "symbol": "getFilteredDexieCollection",
-    "owner": "createDexieCrudClient",
-    "method": "buildFilteredDexieCollection",
-    "target": "buildFilteredDexieCollection",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/dexieColumnIsIndexed.ts",
-    "symbol": "assertDexieColumnsAreIndexed",
-    "owner": "dexie",
-    "method": "dexieColumnIsIndexed",
-    "target": "dexieColumnIsIndexed",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/DexieDBVersionManager.ts",
-    "symbol": "_registerDexieVersion",
-    "owner": "dexie",
-    "method": "_getDexieTableDefinition",
-    "target": "_getDexieTableDefinition",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/DexieDBVersionManager.ts",
-    "symbol": "_registerDexieVersion",
-    "owner": "dexie",
-    "method": "_runDexieUpgrade",
-    "target": "_runDexieUpgrade",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/DexieDBVersionManager.ts",
-    "symbol": "registerVersions",
-    "owner": "dexie",
-    "method": "_registerDexieVersion",
-    "target": "_registerDexieVersion",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/DexieDBVersionManager.ts",
-    "symbol": "make",
-    "owner": "dexie",
-    "method": "_createDexieDbVersionManager",
-    "target": "_createDexieDbVersionManager",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/dexieFilteredCollection.ts",
-    "symbol": "buildFilteredDexieCollection",
-    "owner": "dexie",
-    "method": "assertDexieColumnsAreIndexed",
-    "target": "assertDexieColumnsAreIndexed",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/dexie/dexieFilteredCollection.ts",
-    "symbol": "findFirstConflictingRowByIndexedColumns",
-    "owner": "dexie",
-    "method": "assertDexieColumnsAreIndexed",
-    "target": "assertDexieColumnsAreIndexed",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2336,7 +2174,7 @@
     "symbol": "_probe",
     "owner": "DexieRelationCache",
     "method": "anyOf",
-    "target": "AvaDexie.DB.RelationCacheEntry.where()\n        .anyOf",
+    "target": "AvaDexie.DB.RelationCacheEntry.where().anyOf",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2345,7 +2183,7 @@
     "symbol": "_probe",
     "owner": "DexieRelationCache",
     "method": "toArray",
-    "target": "AvaDexie.DB.RelationCacheEntry.where()\n        .anyOf()\n        .toArray",
+    "target": "AvaDexie.DB.RelationCacheEntry.where().anyOf().toArray",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2363,7 +2201,7 @@
     "symbol": "_probe",
     "owner": "DexieRelationCache",
     "method": "anyOf",
-    "target": "AvaDexie.DB.RelationCacheEntry.where()\n          .anyOf",
+    "target": "AvaDexie.DB.RelationCacheEntry.where().anyOf",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2372,7 +2210,7 @@
     "symbol": "_probe",
     "owner": "DexieRelationCache",
     "method": "modify",
-    "target": "AvaDexie.DB.RelationCacheEntry.where()\n          .anyOf()\n          .modify",
+    "target": "AvaDexie.DB.RelationCacheEntry.where().anyOf().modify",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2399,7 +2237,7 @@
     "symbol": "_getSupersededIdentityKeys",
     "owner": "DexieRelationCache",
     "method": "equals",
-    "target": "AvaDexie.DB.RelationCacheEntry.where()\n    .equals",
+    "target": "AvaDexie.DB.RelationCacheEntry.where().equals",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2408,7 +2246,7 @@
     "symbol": "_getSupersededIdentityKeys",
     "owner": "DexieRelationCache",
     "method": "toArray",
-    "target": "AvaDexie.DB.RelationCacheEntry.where()\n    .equals()\n    .toArray",
+    "target": "AvaDexie.DB.RelationCacheEntry.where().equals().toArray",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2418,15 +2256,6 @@
     "owner": "DexieRelationCache",
     "method": "transaction",
     "target": "AvaDexie.DB.transaction",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache.ts",
-    "symbol": "_writeOnce",
-    "owner": "DexieRelationCache",
-    "method": "bulkDeleteEntriesAndPayloads",
-    "target": "DexieRelationCacheEviction.bulkDeleteEntriesAndPayloads",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2445,15 +2274,6 @@
     "owner": "DexieRelationCache",
     "method": "put",
     "target": "AvaDexie.DB.RelationCachePayload.put",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/clients/qetl/RelationCache/DexieRelationCache/DexieRelationCache.ts",
-    "symbol": "_write",
-    "owner": "DexieRelationCache",
-    "method": "evictToMakeRoomFor",
-    "target": "DexieRelationCacheEviction.evictToMakeRoomFor",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2516,7 +2336,7 @@
     "symbol": "_evict",
     "owner": "DexieRelationCacheEviction",
     "method": "equals",
-    "target": "AvaDexie.DB.RelationCacheEntry.where()\n        .equals",
+    "target": "AvaDexie.DB.RelationCacheEntry.where().equals",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2525,7 +2345,7 @@
     "symbol": "_evict",
     "owner": "DexieRelationCacheEviction",
     "method": "toArray",
-    "target": "AvaDexie.DB.RelationCacheEntry.where()\n        .equals()\n        .toArray",
+    "target": "AvaDexie.DB.RelationCacheEntry.where().equals().toArray",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2642,7 +2462,7 @@
     "symbol": "_evict",
     "owner": "LocalPublicDatasetRelationCache",
     "method": "equals",
-    "target": "AvaDexie.DB.LocalPublicDataset.where()\n    .equals",
+    "target": "AvaDexie.DB.LocalPublicDataset.where().equals",
     "kind": "local",
     "transport": "dexie"
   },
@@ -2651,7 +2471,7 @@
     "symbol": "_evict",
     "owner": "LocalPublicDatasetRelationCache",
     "method": "toArray",
-    "target": "AvaDexie.DB.LocalPublicDataset.where()\n    .equals()\n    .toArray",
+    "target": "AvaDexie.DB.LocalPublicDataset.where().equals().toArray",
     "kind": "local",
     "transport": "dexie"
   },
@@ -3393,24 +3213,6 @@
     "file": "src/components/AppErrorBoundary/SessionRecovery/SessionRecovery.ts",
     "symbol": "_recover",
     "owner": "SessionRecovery",
-    "method": "filter",
-    "target": "Object.keys()\n      .filter",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/components/AppErrorBoundary/SessionRecovery/SessionRecovery.ts",
-    "symbol": "_recover",
-    "owner": "SessionRecovery",
-    "method": "forEach",
-    "target": "Object.keys()\n      .filter() => {\n        return key.startsWith() && key.endsWith();\n      })\n      .forEach",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/components/AppErrorBoundary/SessionRecovery/SessionRecovery.ts",
-    "symbol": "_recover",
-    "owner": "SessionRecovery",
     "method": "removeItem",
     "target": "localStorage.removeItem",
     "kind": "local",
@@ -3817,17 +3619,8 @@
     "file": "src/db/dexie/AvaDexie.ts",
     "symbol": "_ensureMetaTableSynced",
     "owner": "dexie",
-    "method": "some",
-    "target": "currentDexieDBVersion.tables.some",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/db/dexie/AvaDexie.ts",
-    "symbol": "_ensureMetaTableSynced",
-    "owner": "dexie",
     "method": "delete",
-    "target": "currentDexieDBVersion.delete",
+    "target": "AvaDexieVersionManager.getVersion().delete",
     "kind": "local",
     "transport": "dexie"
   },
@@ -3836,7 +3629,7 @@
     "symbol": "_ensureMetaTableSynced",
     "owner": "dexie",
     "method": "get",
-    "target": "currentDexieDBVersion.meta.get",
+    "target": "AvaDexieVersionManager.getVersion().meta.get",
     "kind": "local",
     "transport": "dexie"
   },
@@ -3845,7 +3638,7 @@
     "symbol": "_ensureMetaTableSynced",
     "owner": "dexie",
     "method": "put",
-    "target": "currentDexieDBVersion.meta.put",
+    "target": "AvaDexieVersionManager.getVersion().meta.put",
     "kind": "local",
     "transport": "dexie"
   },
@@ -3854,7 +3647,7 @@
     "symbol": "_ensureMetaTableSynced",
     "owner": "dexie",
     "method": "get",
-    "target": "currentDexieDBVersion.meta.get",
+    "target": "AvaDexieVersionManager.getVersion().meta.get",
     "kind": "local",
     "transport": "dexie"
   },
@@ -3863,7 +3656,7 @@
     "symbol": "_ensureMetaTableSynced",
     "owner": "dexie",
     "method": "put",
-    "target": "currentDexieDBVersion.meta.put",
+    "target": "AvaDexieVersionManager.getVersion().meta.put",
     "kind": "local",
     "transport": "dexie"
   },
@@ -3872,7 +3665,7 @@
     "symbol": "deleteDatabase",
     "owner": "dexie",
     "method": "delete",
-    "target": "currentDexieDBVersion.delete",
+    "target": "AvaDexieVersionManager.getVersion().delete",
     "kind": "local",
     "transport": "dexie"
   },
@@ -3881,25 +3674,7 @@
     "symbol": "syncDBVersion",
     "owner": "dexie",
     "method": "get",
-    "target": "currentDexieDBVersion.meta.get",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/db/dexie/AvaDexie.ts",
-    "symbol": "syncDBVersion",
-    "owner": "dexie",
-    "method": "upsert",
-    "target": "AvaSupabase.db()\n        .from()\n        .upsert",
-    "kind": "local",
-    "transport": "dexie"
-  },
-  {
-    "file": "src/db/dexie/AvaDexie.ts",
-    "symbol": "syncDBVersion",
-    "owner": "dexie",
-    "method": "throwOnError",
-    "target": "AvaSupabase.db()\n        .from()\n        .upsert().toISOString(),\n          },\n          {\n            onConflict: \"db_id,user_id\",\n            ignoreDuplicates: false,\n          },\n        )\n        .throwOnError",
+    "target": "AvaDexieVersionManager.getVersion().meta.get",
     "kind": "local",
     "transport": "dexie"
   },
@@ -3962,7 +3737,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "defineVersion",
-    "target": "AvaDexieVersionManager.defineVersion",
+    "target": "DexieDBVersionManager.make().defineVersion",
     "kind": "local",
     "transport": "dexie"
   },
@@ -3971,7 +3746,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "defineVersion",
-    "target": "AvaDexieVersionManager.defineVersion",
+    "target": "DexieDBVersionManager.make().defineVersion",
     "kind": "local",
     "transport": "dexie"
   },
@@ -3998,7 +3773,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "defineVersion",
-    "target": "AvaDexieVersionManager.defineVersion",
+    "target": "DexieDBVersionManager.make().defineVersion",
     "kind": "local",
     "transport": "dexie"
   },
@@ -4007,7 +3782,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "defineVersion",
-    "target": "AvaDexieVersionManager.defineVersion",
+    "target": "DexieDBVersionManager.make().defineVersion",
     "kind": "local",
     "transport": "dexie"
   },
@@ -4016,7 +3791,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "defineVersion",
-    "target": "AvaDexieVersionManager.defineVersion",
+    "target": "DexieDBVersionManager.make().defineVersion",
     "kind": "local",
     "transport": "dexie"
   },
@@ -4025,7 +3800,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "defineVersion",
-    "target": "AvaDexieVersionManager.defineVersion",
+    "target": "DexieDBVersionManager.make().defineVersion",
     "kind": "local",
     "transport": "dexie"
   },
@@ -4034,7 +3809,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "defineVersion",
-    "target": "AvaDexieVersionManager.defineVersion",
+    "target": "DexieDBVersionManager.make().defineVersion",
     "kind": "local",
     "transport": "dexie"
   },
@@ -4043,7 +3818,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "defineVersion",
-    "target": "AvaDexieVersionManager.defineVersion",
+    "target": "DexieDBVersionManager.make().defineVersion",
     "kind": "local",
     "transport": "dexie"
   },
@@ -4052,7 +3827,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "defineVersion",
-    "target": "AvaDexieVersionManager.defineVersion",
+    "target": "DexieDBVersionManager.make().defineVersion",
     "kind": "local",
     "transport": "dexie"
   },
@@ -4061,7 +3836,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "defineVersion",
-    "target": "AvaDexieVersionManager.defineVersion",
+    "target": "DexieDBVersionManager.make().defineVersion",
     "kind": "local",
     "transport": "dexie"
   },
@@ -4070,7 +3845,7 @@
     "symbol": "module",
     "owner": "dexieVersions",
     "method": "registerVersions",
-    "target": "AvaDexieVersionManager.registerVersions",
+    "target": "DexieDBVersionManager.make().registerVersions",
     "kind": "local",
     "transport": "dexie"
   },
@@ -4142,7 +3917,7 @@
     "symbol": "_logAnalyticsEvent",
     "owner": "analytics",
     "method": "getSession",
-    "target": "db.auth.getSession",
+    "target": "AvaSupabase.db().auth.getSession",
     "kind": "live",
     "transport": "supabase"
   },
@@ -4232,7 +4007,7 @@
     "symbol": "downloadOpenDataParquetPart",
     "owner": "fetchOpenDataParquetCopy",
     "method": "GET",
-    "target": "dynamic:publicUrl",
+    "target": "dynamic:AvaSupabase.db().storage.from().getPublicUrl().data.publicUrl",
     "kind": "live",
     "transport": "fetch"
   },
@@ -4271,15 +4046,6 @@
     "target": "@/db/dexie/AvaDexie",
     "transport": "module",
     "kind": "import"
-  },
-  {
-    "file": "src/main.tsx",
-    "symbol": "MainWrapper",
-    "owner": "src",
-    "method": "syncDBVersion",
-    "target": "AvaDexie.syncDBVersion",
-    "kind": "local",
-    "transport": "dexie"
   },
   {
     "file": "src/routes/_auth/(no-workspace)/invites/$inviteId.tsx",
@@ -4514,15 +4280,6 @@
     "target": "connectors/:connectorType/connections/test-and-save",
     "kind": "live",
     "transport": "api"
-  },
-  {
-    "file": "src/views/DataManagerApp/DatasetMetaView/clearCachedDatasetRows.ts",
-    "symbol": "clearCachedDatasetRows",
-    "owner": "DatasetMetaView",
-    "method": "evict",
-    "target": "DexieRelationCache.evict",
-    "kind": "local",
-    "transport": "dexie"
   },
   {
     "file": "src/views/DataManagerApp/NewDictionaryFromDatasetsView/useDictionarySuggestions/useDictionarySuggestions.ts",

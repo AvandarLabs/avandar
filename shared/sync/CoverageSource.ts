@@ -301,7 +301,8 @@ function _access(
   context: Readonly<CoverageContext>,
   node: ts.CallExpression,
 ): CallAccess {
-  const callee = _unwrap(node.expression);
+  const bound = _binding(context, node.expression);
+  const callee = ts.isCallExpression(bound) ? _unwrap(node.expression) : bound;
   if (!_isMember(callee)) {
     return { method: ts.isIdentifier(callee) ? _importedName(callee) : "call" };
   }
@@ -313,25 +314,67 @@ function _access(
   };
 }
 
+function _binding(
+  context: Readonly<CoverageContext>,
+  expression: ts.Expression,
+  seen = new Set<ts.Node>(),
+): ts.Expression {
+  const node = _unwrap(expression);
+  const binding = ts.isIdentifier(node)
+    ? context.checker.getSymbolAtLocation(node)?.valueDeclaration
+    : undefined;
+  const declaration = binding && ts.isBindingElement(binding)
+    ? binding.parent.parent : binding;
+  if (!declaration || !ts.isVariableDeclaration(declaration) ||
+    !declaration.initializer || !(declaration.parent.flags & ts.NodeFlags.Const) ||
+    declaration.getSourceFile() !== context.source || seen.has(declaration) ||
+    (binding && ts.isBindingElement(binding) && binding.dotDotDotToken)) {
+    return node;
+  }
+  const value = binding && ts.isBindingElement(binding) && !binding.dotDotDotToken
+    ? ts.factory.createPropertyAccessExpression(
+        declaration.initializer, _name(binding.propertyName ?? binding.name) ?? "",
+      ) : declaration.initializer;
+  const nextSeen = new Set(seen).add(declaration);
+  return /^(?:(?:APIClient|AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?|AvaDexie|Dexie|AvaDexieVersionManager|DexieDBVersionManager|localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$)|window\.(?:localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$))/.test(_path(context, value, nextSeen))
+    ? _binding(context, value, nextSeen) : node;
+}
+
 function _path(
   context: Readonly<CoverageContext>,
   expression: ts.Expression,
+  seen = new Set<ts.Node>(),
 ): string {
-  const node = _unwrap(expression);
-  const text = node.getText();
-  if (!text.includes("[")) {
-    return text;
-  }
+  const node = _binding(context, expression, seen);
   if (_isMember(node)) {
     const name = _memberName({ context, node });
     return name === undefined
-      ? text
-      : `${_path(context, node.expression)}.${name}`;
+      ? `${_path(context, node.expression, seen)}[?]`
+      : `${_path(context, node.expression, seen)}.${name}`;
   }
   if (ts.isCallExpression(node)) {
-    return `${_path(context, node.expression)}${text.slice(node.expression.getWidth())}`;
+    return `${_path(context, node.expression, seen)}()`;
   }
-  return text;
+  if (ts.isBinaryExpression(node)) {
+    return `${_path(context, node.left, seen)} ${ts.tokenToString(node.operatorToken.kind)} ${_path(context, node.right, seen)}`;
+  }
+  if (ts.isIdentifier(node)) {
+    const declaration = context.checker.getSymbolAtLocation(node)?.declarations?.[0];
+    if (declaration && (ts.isBindingElement(declaration) && declaration.dotDotDotToken ||
+      ts.isVariableDeclaration(declaration) && declaration.initializer &&
+      ts.isObjectLiteralExpression(_unwrap(declaration.initializer)))) {
+      return `local:${node.text}`;
+    }
+    return declaration && ts.isImportSpecifier(declaration)
+      ? (declaration.propertyName ?? declaration.name).text : node.text;
+  }
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard,
+    ts.createPrinter({ removeComments: true }).printNode(ts.EmitHint.Expression, node, context.source));
+  const tokens = (): string[] => {
+    return scanner.scan() === ts.SyntaxKind.EndOfFileToken
+      ? [] : [scanner.getTokenText(), ...tokens()];
+  };
+  return tokens().join(" ");
 }
 
 function _key(site: Readonly<CallSite>): string {
@@ -373,6 +416,8 @@ export const CoverageSource = {
   isMember: _isMember,
   /** Finds the invoked method and receiver, including named import aliases. */
   access: _access,
+  /** Follows same-file const transport receivers and method references. */
+  binding: _binding,
   /** Gives equivalent dotted and statically indexed paths the same identity. */
   path: _path,
   /** Finds the exported name of a named import. */

@@ -161,8 +161,8 @@ function _recordRemoteCall(options: {
       : /\.APIClient$/.test(CoverageSource.path(context, receiver)));
   const builder =
     receiver &&
-    ts.isIdentifier(receiver) &&
-    (CoverageOperations.WRITES.has(method) || method === "select")
+    (ts.isIdentifier(receiver) || ts.isIdentifier(CoverageSource.unwrap(node.expression))) &&
+    (CoverageOperations.WRITES.has(method) || /^(?:select|list|download|createSigned.*|getPublicUrl)$/.test(method))
       ? CoverageOperations.from(context, receiver)
       : undefined;
   if (builder) {
