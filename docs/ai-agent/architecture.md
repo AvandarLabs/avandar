@@ -200,8 +200,9 @@ what the model sees.
 - Query errors are passed through `sanitizeQueryError`, which keeps the
   error kind and identifiers and replaces quoted literals (which can hold row
   values) with `<value>`.
-- A query or chart that counts only some labels of a shared column says
-  which ones: the app adds the ones the reply leaves out.
+- After a readable filter narrows a shared column, the app names omitted
+  counted labels. On the second unreadable filter, it instead names the
+  shared values the SQL references, which may be excluded rather than counted.
 - A declined consent returns a tool result telling the model to explain how
   to do the step in the UI instead.
 - Local models are the planned answer for steps that must read rows without

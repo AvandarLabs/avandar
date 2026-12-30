@@ -987,9 +987,11 @@ needs Pablo's review), **Proposed** (designed, not built), or **Open**
     section 5.
 
   With the full list, the agent chooses the labels an ordinary word means
-  and does not ask. The app names every label a query counted that the
-  reply left out. Rows, samples, lowest and highest values, and how many
-  rows have each label never reach the model. Spec:
+  and does not ask. After a readable filter, the app names omitted counted
+  labels. On the second unreadable filter, it instead names the shared values
+  the SQL references, which may be excluded rather than counted. Rows,
+  samples, lowest and highest values, and how many rows have each label never
+  reach the model. Spec:
   [2026-12-29-chat-column-profiles-design.md](../specs/2026-12-29-chat-column-profiles-design.md).
 - **Amends.** D05 still holds for query results. D26 gains one exception:
   these facts and labels are no longer help that only the offline agent
