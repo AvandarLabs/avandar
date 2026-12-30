@@ -76,6 +76,56 @@ describe("renameTypeScript", () => {
     );
   });
 
+  it("renames a comment wherever it stands", () => {
+    expect(
+      renameTypeScript(
+        "example.tsx",
+        [
+          "function open() {",
+          "  run();",
+          "  // Closes the dashboard.",
+          "}",
+          "type Failure =",
+          "  | { taken: true }",
+          "  // Another dashboard has it.",
+          "  | { reserved: true };",
+          "const list = [",
+          "  1,",
+          "  /* one per dashboard */",
+          "];",
+          "const view = (",
+          "  <div>",
+          "    {/* The dashboard title */}",
+          "    // Your dashboard",
+          "  </div>",
+          ");",
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        "function open() {",
+        "  run();",
+        "  // Closes the data page.",
+        "}",
+        "type Failure =",
+        "  | { taken: true }",
+        "  // Another data page has it.",
+        "  | { reserved: true };",
+        "const list = [",
+        "  1,",
+        "  /* one per data page */",
+        "];",
+        "const view = (",
+        "  <div>",
+        "    {/* The data page title */}",
+        // Text on the screen, although it looks like a comment
+        "    // Your dashboard",
+        "  </div>",
+        ");",
+      ].join("\n"),
+    );
+  });
+
   it("renames import paths, tables in queries, model names and comments", () => {
     expect(
       renameTypeScript(
@@ -123,6 +173,12 @@ describe("renameSql", () => {
 });
 
 describe("renameMarkdown", () => {
+  it("renames a folder in storage that a sentence names", () => {
+    expect(renameMarkdown("Files go to published/dashboards/<id>.")).toBe(
+      "Files go to published/data-pages/<id>.",
+    );
+  });
+
   it("renames names and code, and keeps the word in sentences", () => {
     expect(
       renameMarkdown(

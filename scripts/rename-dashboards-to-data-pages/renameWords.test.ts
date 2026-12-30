@@ -60,6 +60,10 @@ describe("renameValue", () => {
     // Addresses in the app
     ["/$workspaceSlug/dashboards/$dashboardId", "/$workspaceSlug/dashboards/$dataPageId"],
     ["/public/dashboards/abc", "/public/dashboards/abc"],
+    // A folder inside a storage bucket
+    ["/storage/v1/object/published/dashboards/${id}/revisions/", "/storage/v1/object/published/data-pages/${id}/revisions/"],
+    ["published-private/dashboards", "published-private/data-pages"],
+    ["published\\/dashboards\\/", "published\\/data-pages\\/"],
     ["^/([^/]+)/dashboards${END}", "^/([^/]+)/dashboards${END}"],
     ["tabler-icon-layout-dashboard", "tabler-icon-layout-dashboard"],
     ["20260816020300_STORAGE-dashboard-snapshot-buckets.sql", "20260816020300_STORAGE-dashboard-snapshot-buckets.sql"],
@@ -96,8 +100,42 @@ describe("renameComment", () => {
     ["See `DashboardClient`", "See `DataPageClient`"],
     // No "data page page"
     ["The dashboard page", "The data page"],
+    // A stored value inside an expression, and an address in the app
+    ['`app === "dashboards"`', '`app === "data_pages"`'],
+    ["`kind !== 'dashboard'`", "`kind !== 'data_page'`"],
+    ['`navigate("/dashboards")`', '`navigate("/dashboards")`'],
+    // Backticks that nothing closes
+    ["Write ``` before a dashboard", "Write ``` before a data page"],
   ])("writes %s as %s", (before, after) => {
     expect(renameComment(before)).toBe(after);
+  });
+
+  it("renames a code example, and the words after it", () => {
+    expect(
+      renameComment(
+        [
+          "/**",
+          " * ```ts",
+          ' * { dashboards: "admin" }',
+          ' * { app: "dashboards" }',
+          " * const id = dashboard.id;",
+          " * ```",
+          " * Opens the dashboard.",
+          " */",
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        "/**",
+        " * ```ts",
+        ' * { data_pages: "admin" }',
+        ' * { app: "data_pages" }',
+        " * const id = dataPage.id;",
+        " * ```",
+        " * Opens the data page.",
+        " */",
+      ].join("\n"),
+    );
   });
 });
 

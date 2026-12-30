@@ -37,6 +37,20 @@ const KEPT_NAMES: ReadonlySet<string> = new Set([
 /** `dashboards/...` with nothing before it. */
 const STORAGE_FOLDER_REGEX = /(?<![\w/-])dashboards(?=\\?\/)/gu;
 
+/** A folder inside a bucket of published files: `published/dashboards/<id>`. */
+const PUBLISHED_FOLDER_REGEX =
+  /(?<=(?<![\w-])published(?:-private)?\\?\/)dashboards(?![\w-])/gu;
+
+/** A block of code, or a name or an expression between backticks. */
+const CODE_IN_COMMENT_REGEX = /(```[\s\S]*?```|`[^`\n]*`)/u;
+
+/** A value between quotes that holds no space. */
+const QUOTED_VALUE_REGEX = /("[^"\s]*"|'[^'\s]*')/u;
+
+/** In a block of code: a quoted value, a key of an object, or a path. */
+const EXAMPLE_VALUE_REGEX =
+  /("[^"\s]*"|'[^'\s]*'|\bdashboards?(?=\??:)|[^\s"'`]*\/[^\s"'`]*)/u;
+
 /**
  * Class names of the icon package, such as `tabler-icon-layout-dashboard`,
  * files of migrations, the one that renames everything included, and a kept tag
@@ -120,25 +134,55 @@ export function renameWords(text: string, context: WordContext): string {
  * "dashboard" itself alone.
  */
 export function renameNamesInSentence(text: string): string {
-  return text.replace(STORAGE_FOLDER_REGEX, "data-pages").replace(NAME_REGEX, (name) => {
-    return /^dashboards?$/iu.test(name) || /^dashboards?-/iu.test(name)
-      ? name
-      : _renameName(name, "value");
-  });
+  return text
+    .replace(PUBLISHED_FOLDER_REGEX, "data-pages")
+    .replace(STORAGE_FOLDER_REGEX, "data-pages")
+    .replace(NAME_REGEX, (name) => {
+      return /^dashboards?$/iu.test(name) || /^dashboards?-/iu.test(name)
+        ? name
+        : _renameName(name, "value");
+    });
 }
 
 /**
- * Renames a sentence in a comment. Text in backticks is a name or a value, and
- * an address in the app stays.
+ * Renames text in which some parts are stored values. `valueRegex` captures
+ * those parts, and `renameRest` renames everything between them.
+ */
+function _renameAroundValues(
+  text: string,
+  valueRegex: RegExp,
+  renameRest: (part: string) => string,
+): string {
+  return text
+    .split(valueRegex)
+    .map((part, index) => {
+      return index % 2 === 1 ? renameValue(part) : renameRest(part);
+    })
+    .join("");
+}
+
+/** Renames a block of code, or a name or an expression between backticks. */
+function _renameCodeInComment(code: string): string {
+  if (code.startsWith("```")) {
+    return _renameAroundValues(code, EXAMPLE_VALUE_REGEX, (part) => {
+      return renameWords(part, "code");
+    });
+  }
+  return /\s/u.test(code)
+    ? _renameAroundValues(code, QUOTED_VALUE_REGEX, renameNamesInSentence)
+    : renameValue(code);
+}
+
+/**
+ * Renames a sentence in a comment. Text in backticks is code, a name or a value,
+ * and an address in the app stays.
  */
 export function renameComment(text: string): string {
   return text
-    .split(/(`[^`\n]*`)/u)
-    .map((part) => {
-      return part.startsWith("`")
-        ? /\s/u.test(part)
-          ? renameNamesInSentence(part)
-          : renameValue(part)
+    .split(CODE_IN_COMMENT_REGEX)
+    .map((part, index) => {
+      return index % 2 === 1
+        ? _renameCodeInComment(part)
         : part.replace(/\S*dashboard\S*/giu, (chunk) => {
             return /[/]|::|\.(?:ts|tsx|sql)\b/u.test(chunk)
               ? renameValue(chunk)
@@ -158,6 +202,7 @@ export function renameComment(text: string): string {
  */
 export function renameValue(text: string): string {
   return text
+    .replace(PUBLISHED_FOLDER_REGEX, "data-pages")
     .replace(/(?<=functions\/)dashboards(?=$|[/`"'])/gu, "data-pages")
     .replace(/(?<=tests\/database\/)dashboards(?=\/)/gu, "data_pages")
     .replace(/(?<=\b(?:clients|dataAgent)\/)dashboards(?=$|[/`"'])/gu, "dataPages")

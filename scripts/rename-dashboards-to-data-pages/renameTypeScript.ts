@@ -182,6 +182,7 @@ export function renameTypeScript(fileName: string, source: string): string {
   );
   const edits: Edit[] = [];
   const comments = new Map<number, number>();
+  const screenTexts: ts.JsxText[] = [];
 
   function _edit(start: number, end: number, rename: (text: string) => string) {
     const before = source.slice(start, end);
@@ -191,19 +192,31 @@ export function renameTypeScript(fileName: string, source: string): string {
     }
   }
 
+  /**
+   * Walks every token, braces and bars included, because a comment may stand
+   * before any of them.
+   */
   function _collectComments(node: ts.Node): void {
+    // Text on the screen holds no comments, whatever it looks like.
+    if (ts.isJsxText(node)) {
+      screenTexts.push(node);
+      return;
+    }
     [
       ...(ts.getLeadingCommentRanges(source, node.getFullStart()) ?? []),
       ...(ts.getTrailingCommentRanges(source, node.getEnd()) ?? []),
     ].forEach(({ pos, end }) => {
       comments.set(pos, end);
     });
+    node.getChildren(file).forEach((child) => {
+      // What looks like a comment inside a doc comment is a part of it.
+      if (!ts.isJSDoc(child)) {
+        _collectComments(child);
+      }
+    });
   }
 
   function _visit(node: ts.Node, isTranslated: boolean): void {
-    if (!ts.isJsxText(node)) {
-      _collectComments(node);
-    }
     if (_isToolParameter(node)) {
       return;
     }
@@ -251,9 +264,14 @@ export function renameTypeScript(fileName: string, source: string): string {
   }
 
   _visit(file, false);
-  _collectComments(file.endOfFileToken);
+  _collectComments(file);
   comments.forEach((end, start) => {
-    _edit(start, end, renameComment);
+    const isOnScreen = screenTexts.some((node) => {
+      return start >= node.pos && start < node.end;
+    });
+    if (!isOnScreen) {
+      _edit(start, end, renameComment);
+    }
   });
   return edits
     .toSorted((a, b) => {
