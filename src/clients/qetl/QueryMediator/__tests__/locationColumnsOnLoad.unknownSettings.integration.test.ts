@@ -11,12 +11,16 @@ import { ParquetLoadContext } from "@/clients/DuckDbClient/ParquetLoadContext/Pa
 import {
   LOCATED_DATASET_ID,
   LOCATED_PRINCIPAL_KEY,
+  makeFoundLocationForTest,
+  makeLocatedColumnForTest,
   makeLocatedColumnsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import {
   ACQUIRED_PARQUET_BLOB,
   createLocatedWorkspaceMediator,
   datasetColumnGetAllMock,
+  foundLocationsGetAllByDatasetIdMock,
+  getTableOrViewNamesMock,
   loadParquetMock,
   locationSettingsGetByDatasetIdMock,
   resetLocatedCoverageTestState,
@@ -24,6 +28,8 @@ import {
 } from "@/clients/qetl/QueryMediator/__tests__/locationColumnsOnLoad.coverage.fixtures";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   DuckDbClientOperations,
@@ -212,5 +218,75 @@ describe("QueryMediator cold unknown settings vs confirmed unbound loads", () =>
         );
       }),
     ).toBe(false);
+  });
+
+  it("narrows absent drifted renamed columns on wide loads when found rows fail with unread-rows and recovers when found rows succeed", async () => {
+    foundLocationsGetAllByDatasetIdMock.mockRejectedValueOnce(
+      new Error("found rows outage"),
+    );
+    datasetColumnGetAllMock.mockResolvedValue([
+      ...makeLocatedColumnsForTest({
+        street: { originalName: "street", name: "street_name" },
+      }),
+      makeLocatedColumnForTest({
+        id: "33333333-3333-4333-8333-333333333308" as DatasetColumn.Id,
+        originalName: "missing_original",
+        name: "drifted_alias",
+        columnIdx: 5,
+      }),
+    ]);
+    const { innerRunRawQuery, observedContexts } = _installRealParquetLoader([
+      "street",
+      "city",
+    ]);
+    runRawQueryMock.mockResolvedValue({
+      data: [{ street_name: "221B Baker St" }],
+    });
+    const mediator = await createLocatedWorkspaceMediator({
+      relationCache,
+      getQueryDependencies: async () => {
+        return [LOCATED_DATASET_ID];
+      },
+    });
+
+    const firstResult = await mediator.runQuery({
+      rawSql: `SELECT * FROM "${LOCATED_DATASET_ID}"`,
+    });
+
+    expect(firstResult).toEqual({ data: [{ street_name: "221B Baker St" }] });
+    expect(observedContexts).toEqual([{ checkStoredHeaders: true }]);
+    expect(
+      innerRunRawQuery.mock.calls.some((call) => {
+        return String(call[0]).startsWith(
+          `DESCRIBE SELECT * FROM read_parquet('${LOCATED_DATASET_ID}')`,
+        );
+      }),
+    ).toBe(true);
+    const renderedSql = innerRunRawQuery.mock.calls
+      .map((call) => {
+        return JSON.stringify(call);
+      })
+      .join("\n");
+    expect(renderedSql).not.toContain("missing_original");
+    expect(renderedSql).not.toContain("drifted_alias");
+    expect(loadParquetMock.mock.calls[0]?.[0]).not.toHaveProperty(
+      "locationJoin",
+    );
+
+    foundLocationsGetAllByDatasetIdMock.mockResolvedValue([
+      makeFoundLocationForTest(),
+    ]);
+    await AvaQueryClient.invalidateQueries();
+    getTableOrViewNamesMock.mockResolvedValue([LOCATED_DATASET_ID]);
+    await mediator.runQuery({
+      rawSql: `SELECT * FROM "${LOCATED_DATASET_ID}"`,
+    });
+
+    expect(loadParquetMock).toHaveBeenCalledTimes(2);
+    expect(loadParquetMock.mock.calls[1]?.[0]).toEqual(
+      expect.objectContaining({
+        locationJoin: expect.objectContaining({ lookupRowCount: 1 }),
+      }),
+    );
   });
 });

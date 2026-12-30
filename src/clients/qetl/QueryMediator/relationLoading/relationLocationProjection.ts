@@ -176,6 +176,7 @@ export function getParquetLoadCheckContext(
   }
   if (
     options.locationState === "unread-settings" ||
+    options.locationState === "unread-rows" ||
     options.locationState === "broken"
   ) {
     return { checkStoredHeaders: true };
