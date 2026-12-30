@@ -2,7 +2,7 @@ import { I18nProvider } from "@lingui/react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useConversationI18n } from "@/components/ChatPanel/conversationLanguage/useConversationI18n";
+import { useConversationI18n } from "@/components/ChatPanel/conversationLanguage/useConversationI18n/useConversationI18n";
 import { activateLocale, i18n } from "@/i18n/i18n";
 import type { ReactNode } from "react";
 

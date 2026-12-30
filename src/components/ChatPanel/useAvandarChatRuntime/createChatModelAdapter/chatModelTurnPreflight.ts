@@ -281,8 +281,8 @@ type StartTurnConsentTrackerOptions = {
 };
 
 /**
- * Creates a hosted-consent tracker for one turn and prunes stale pending
- * entries for messages no longer in the thread.
+ * Gives `_runChatModelTurn` a hosted-consent tracker scoped to the current
+ * turn and drops pending entries for messages removed from the thread.
  */
 export function startTurnConsentTracker(
   params: Readonly<StartTurnConsentTrackerOptions>,
@@ -309,8 +309,8 @@ export function startTurnConsentTracker(
 }
 
 /**
- * Loads the conversation-language copy for one turn under `abortSignal`,
- * returning immediately if the turn is aborted mid-flight.
+ * Loads the conversation-language copy for `_executeTrackedChatModelTurn`.
+ * The load stops blocking the turn if `abortSignal` fires.
  */
 export function loadTurnConversationCopy(
   options: Readonly<{

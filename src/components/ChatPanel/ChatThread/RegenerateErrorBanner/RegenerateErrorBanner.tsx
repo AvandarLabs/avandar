@@ -4,7 +4,7 @@ import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Button, Group, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
-import { useConversationI18n } from "@/components/ChatPanel/conversationLanguage/useConversationI18n";
+import { useConversationI18n } from "@/components/ChatPanel/conversationLanguage/useConversationI18n/useConversationI18n";
 import { DataExplorerStateManager } from "@/views/DataExplorerApp/DataExplorerStateManager/DataExplorerStateManager";
 import { useQueryErrorExplanation } from "@/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation";
 import css from "./RegenerateErrorBanner.module.css";

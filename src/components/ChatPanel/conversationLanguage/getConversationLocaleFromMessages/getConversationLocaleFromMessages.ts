@@ -10,13 +10,13 @@ import type { SupportedLocale } from "@/i18n/locales";
  * A thread and, when the model wrote words for the reply being finished,
  * those words.
  */
-export type ConversationLanguageSource = Readonly<{
+export type ConversationLanguageSource = {
   messages: ReadonlyArray<{
     role: string;
     content: string | ReadonlyArray<{ type: string }>;
   }>;
   replyText?: string;
-}>;
+};
 
 // Text that can be in another language than the sentence around it: code,
 // quoted names, and the progress labels an offline reply starts with.
@@ -48,7 +48,7 @@ function _keepProse(text: string): string {
  * for example a chat's title.
  */
 export function getConversationLocaleFromMessages(
-  source: ConversationLanguageSource,
+  source: Readonly<ConversationLanguageSource>,
 ): SupportedLocale | undefined {
   const typedTexts = source.messages
     .filter(propEq("role", "user"))

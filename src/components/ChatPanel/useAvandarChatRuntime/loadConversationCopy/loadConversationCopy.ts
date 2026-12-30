@@ -14,7 +14,7 @@ import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRunti
  * `loadLocalizedReply` once the model's own words are known.
  */
 export async function loadConversationCopy(
-  options: ConversationLanguageSource & Readonly<{ appCopy: ChatRuntimeCopy }>,
+  options: Readonly<ConversationLanguageSource & { appCopy: ChatRuntimeCopy }>,
 ): Promise<ChatRuntimeCopy> {
   const { appCopy, ...source } = options;
   const conversationI18n = await loadConversationI18n(

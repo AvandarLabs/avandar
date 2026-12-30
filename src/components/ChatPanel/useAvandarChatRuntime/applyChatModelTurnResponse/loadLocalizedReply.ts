@@ -6,16 +6,16 @@ import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 
 /** A reply and the copy to finish it with, both in one language. */
-type LocalizedReply = Readonly<{
+type LocalizedReply = {
   copy: ChatRuntimeCopy;
   response: ChatResponse.T;
-}>;
+};
 
 /**
- * The reply's own text. A fixed sentence the server wrote is swapped for the
- * copy's, unless this build does not know it.
+ * Gives `loadLocalizedReply` the translated text for known fixed replies and
+ * the server's original text otherwise.
  */
-function _getReplyText({ response, copy }: LocalizedReply): string {
+function _getReplyText({ response, copy }: Readonly<LocalizedReply>): string {
   return match(response)
     .with({ fixedReply: "query_not_generated" }, () => {
       return copy.queryNotGenerated;

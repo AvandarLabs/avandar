@@ -3,7 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { useCallback } from "react";
 import { ClarificationAuditEntryClient } from "@/clients/privacy/ClarificationAuditEntryClient/ClarificationAuditEntryClient";
 import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
-import { useConversationI18n } from "@/components/ChatPanel/conversationLanguage/useConversationI18n";
+import { useConversationI18n } from "@/components/ChatPanel/conversationLanguage/useConversationI18n/useConversationI18n";
 import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatClarify.types";
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
 

@@ -11,7 +11,6 @@ import {
   markOfflineBundleDownloaded,
   setNavigatorOnLine,
 } from "./createChatModelAdapter.fixtures";
-import type { CreateChatModelAdapterOptions } from "../createChatModelAdapter";
 import type { ChatModelAdapter } from "@assistant-ui/react";
 import type { I18n } from "@lingui/core";
 
@@ -80,7 +79,7 @@ vi.mock(
 function _createWizardAdapter(): ChatModelAdapter {
   return createTestAdapter("data-explorer", {
     sessionKindRef: { current: "case-design" },
-  } as Partial<CreateChatModelAdapterOptions>);
+  });
 }
 
 describe("createChatModelAdapter language", () => {

@@ -27,9 +27,9 @@ const SHORT_NAME_OR_CODE =
  * - `unknown`: too short or ambiguous to tell.
  */
 export type TextLanguageDetection =
-  | Readonly<{ kind: "supported"; locale: SupportedLocale }>
-  | Readonly<{ kind: "unsupported" }>
-  | Readonly<{ kind: "unknown" }>;
+  | { kind: "supported"; locale: SupportedLocale }
+  | { kind: "unsupported" }
+  | { kind: "unknown" };
 
 function _getChineseDetection(text: string): TextLanguageDetection {
   const traditionalCount = [...text.matchAll(TRADITIONAL_ONLY_CHARACTERS)]
@@ -44,12 +44,14 @@ function _getChineseDetection(text: string): TextLanguageDetection {
   };
 }
 
-function _scoreLanguage(options: {
-  text: string;
-  words: readonly string[];
-  language: ScoredLanguage;
-  languageWords: ReadonlySet<string>;
-}): number {
+function _scoreLanguage(
+  options: Readonly<{
+    text: string;
+    words: readonly string[];
+    language: ScoredLanguage;
+    languageWords: ReadonlySet<string>;
+  }>,
+): number {
   const { text, words, language, languageWords } = options;
   const matchedWordCount = words.filter((word) => {
     return languageWords.has(word);
