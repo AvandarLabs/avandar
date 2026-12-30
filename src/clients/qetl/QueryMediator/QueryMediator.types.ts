@@ -8,6 +8,7 @@ import type { PdfFileDataset } from "$/models/datasets/PdfFileDataset/PdfFileDat
 import type { PostgresTableDataset } from "$/models/datasets/PostgresTableDataset/PostgresTableDataset";
 import type { VirtualDataset } from "$/models/datasets/VirtualDataset/VirtualDataset";
 import type { XlsxFileDataset } from "$/models/datasets/XlsxFileDataset/XlsxFileDataset";
+import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type {
   LogicalDefinition,
@@ -20,6 +21,7 @@ import type {
 } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient";
 import type {
+  QueryRelationAssertion,
   ConceptRelationPlan,
   ConceptSpineRestriction,
 } from "@/clients/qetl/QueryMediator/conceptRelation/conceptRelation.types";
@@ -145,6 +147,10 @@ export type QetlRunnerOptions = {
   getDuckDbLeaseDatasetIds?: (
     queryDependencies: readonly Dataset.Id[],
   ) => Promise<Dataset.Id[]>;
+  /** Concept spines covered while a guarded query acquires virtual datasets. */
+  getDuckDbLeaseConceptIds?: (
+    queryDependencies: readonly Dataset.Id[],
+  ) => Promise<readonly Concept.Id[]>;
   duckDbReadMode?: "public" | "workspace";
   publicSnapshotDuckDbOwner?: PublicSnapshotDuckDbOwner;
   /**
@@ -229,6 +235,10 @@ export type RunQetlQueryOptions = {
    * data to the concept planner, never into the SQL.
    */
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
+  /** Checks this query's resolved plans and those of its nested queries. */
+  assertQueryRelations?: QueryRelationAssertion;
+  derivedDatasetId?: Dataset.Id;
+  isNestedQuery?: boolean;
   /** Reports each dataset as its relation is in hand. */
   onRelationFetched?: RelationFetchedListener;
 };
@@ -254,6 +264,10 @@ export type RunLeasedQueryOptions = {
   signal?: AbortSignal;
   /** The caller's stated column sets, overriding inference per dataset. */
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
+  /** Requires virtual sources to execute under this query's assertion. */
+  assertQueryRelations?: QueryRelationAssertion;
+  derivedDatasetId?: Dataset.Id;
+  isNestedQuery?: boolean;
   /** The caller's progress callback, passed down to relation loading. */
   onRelationFetched?: RelationFetchedListener;
 };
