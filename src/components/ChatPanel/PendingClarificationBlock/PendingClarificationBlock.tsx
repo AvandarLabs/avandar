@@ -20,10 +20,8 @@ export function PendingClarificationBlock(): React.ReactNode {
     userId: user?.id,
     workspaceId: workspace.id,
   });
-  const {
-    onRequestDifferentDiscovery,
-    isPending: isDiscoveryRecoveryPending,
-  } = useDiscoveryRecovery(pendingClarification);
+  const { onRequestDifferentDiscovery, isPending: isDiscoveryRecoveryPending } =
+    useDiscoveryRecovery(pendingClarification);
 
   return pendingClarification ? (
     <Box px="md" pb="xs">

@@ -118,7 +118,8 @@ function _classifyByScript(
     return _getChineseDetection(normalized);
   }
   if (
-    otherScriptWordCount > Math.max(latinWordCount, arabicWordCount, hanCount) &&
+    otherScriptWordCount >
+      Math.max(latinWordCount, arabicWordCount, hanCount) &&
     otherScriptLetterCount >= 2
   ) {
     return { kind: "unsupported" };
@@ -130,9 +131,9 @@ function _classifyByScript(
  * Classifies one text as a supported app language, an unsupported language, or
  * unknown when the text is too short or ambiguous to tell.
  *
- * Called by `getSupportedLocaleFromText` and `getConversationLocaleFromMessages`
- * so thread fallback stops on unsupported languages while continuing past
- * inconclusive messages.
+ * Called by `getSupportedLocaleFromText` and
+ * `getConversationLocaleFromMessages` so thread fallback stops on unsupported
+ * languages while continuing past inconclusive messages.
  */
 export function getLanguageDetectionFromText(
   text: string,

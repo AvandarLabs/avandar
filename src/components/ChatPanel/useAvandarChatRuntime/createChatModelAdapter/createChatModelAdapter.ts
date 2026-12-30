@@ -8,16 +8,12 @@ import {
   type DispatchTurnArgs,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnExecutors";
 import {
+  loadTurnConversationCopy,
   prepareAndConsentTurn,
   resolveModeAndLogTurn,
+  startTurnConsentTracker,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnPreflight";
-import { loadConversationCopy } from "@/components/ChatPanel/useAvandarChatRuntime/loadConversationCopy/loadConversationCopy";
-import {
-  PendingHostedConsent,
-  type PendingHostedConsentEntry,
-} from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
-import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -29,6 +25,7 @@ import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/Ch
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import type { PendingHostedConsentEntry } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type {
   DashboardEditorAppState,
@@ -278,32 +275,47 @@ async function _dispatchConsentedTurn(
   }
 }
 
-function _startTurnTracker(
-  params: Readonly<{
-    turn: RunChatModelTurnParams;
-    snapshot: TurnContextSnapshot;
-  }>,
-) {
-  const { turn, snapshot } = params;
-  const tracker = PendingHostedConsent.createTurnTracker({
-    pending: turn.pendingHostedConsent,
-    scope: {
-      workspaceId: snapshot.workspaceId,
-      userId: snapshot.currentUser?.id,
-      sessionId: snapshot.sessionId,
-      generation: snapshot.generation,
-    },
-    assistantMessageId: turn.assistantMessageId,
-    userMessageId: turn.userMessageId,
-    isGenerationStale: snapshot.isGenerationStale,
-    isTurnAbandoned: snapshot.isTurnAbandoned,
+async function _executeTrackedChatModelTurn({
+  params,
+  snapshot,
+  tracker,
+}: Readonly<{
+  params: RunChatModelTurnParams;
+  snapshot: TurnContextSnapshot;
+  tracker: ReturnType<typeof startTurnConsentTracker>;
+}>): Promise<ChatModelRunResult> {
+  const copy = await loadTurnConversationCopy({
+    abortSignal: params.abortSignal,
+    appCopy: params.options.copyRef.current,
+    messages: params.messages,
   });
-  PendingHostedConsent.prune({
-    pending: turn.pendingHostedConsent,
-    messages: turn.messages,
-    scope: tracker.scope,
+  if (snapshot.isTurnAbandoned()) {
+    return tracker.wrap({ content: [] });
+  }
+  const consent = await prepareAndConsentTurn({
+    ...snapshot,
+    ...params,
+    pendingScope: tracker.scope,
+    messageNotSentText: copy.messageNotSent,
+    onHostedDecision: tracker.record,
   });
-  return tracker;
+  if (snapshot.isTurnAbandoned() || consent.status === "stop") {
+    return tracker.wrap(
+      consent.status === "stop" && !snapshot.isTurnAbandoned()
+        ? consent.result
+        : { content: [] },
+    );
+  }
+  const dispatched = await _dispatchConsentedTurn({
+    turn: params,
+    snapshot,
+    consent,
+    copy,
+  });
+  if (dispatched.isLocalMode) {
+    tracker.clear();
+  }
+  return tracker.wrap(snapshot.finishIfCurrent(dispatched.result));
 }
 
 async function _runChatModelTurn(
@@ -316,44 +328,20 @@ async function _runChatModelTurn(
   if (params.options.titleMaskRef) {
     params.options.titleMaskRef.current = undefined;
   }
-  const tracker = _startTurnTracker({ turn: params, snapshot });
+  const tracker = startTurnConsentTracker({
+    pendingHostedConsent: params.pendingHostedConsent,
+    messages: params.messages,
+    assistantMessageId: params.assistantMessageId,
+    userMessageId: params.userMessageId,
+    workspaceId: snapshot.workspaceId,
+    userId: snapshot.currentUser?.id,
+    sessionId: snapshot.sessionId,
+    generation: snapshot.generation,
+    isGenerationStale: snapshot.isGenerationStale,
+    isTurnAbandoned: snapshot.isTurnAbandoned,
+  });
   try {
-    const copy = await runUntilAborted({
-      signal: params.abortSignal,
-      operation: () => {
-        return loadConversationCopy({
-          appCopy: params.options.copyRef.current,
-          messages: params.messages,
-        });
-      },
-    });
-    if (snapshot.isTurnAbandoned()) {
-      return tracker.wrap({ content: [] });
-    }
-    const consent = await prepareAndConsentTurn({
-      ...snapshot,
-      ...params,
-      pendingScope: tracker.scope,
-      messageNotSentText: copy.messageNotSent,
-      onHostedDecision: tracker.record,
-    });
-    if (snapshot.isTurnAbandoned() || consent.status === "stop") {
-      return tracker.wrap(
-        consent.status === "stop" && !snapshot.isTurnAbandoned()
-          ? consent.result
-          : { content: [] },
-      );
-    }
-    const dispatched = await _dispatchConsentedTurn({
-      turn: params,
-      snapshot,
-      consent,
-      copy,
-    });
-    if (dispatched.isLocalMode) {
-      tracker.clear();
-    }
-    return tracker.wrap(snapshot.finishIfCurrent(dispatched.result));
+    return await _executeTrackedChatModelTurn({ params, snapshot, tracker });
   } catch (error) {
     if (snapshot.isTurnAbandoned()) {
       return tracker.wrap({ content: [] });

@@ -69,8 +69,6 @@ describe("getOfflineLanguageInstructionFromMessages", () => {
     expect(
       _instruction("How many cases were opened in 'الرياض'?"),
     ).toBeUndefined();
-    expect(
-      _instruction("Show me '北京市朝阳区建国门外大街'."),
-    ).toBeUndefined();
+    expect(_instruction("Show me '北京市朝阳区建国门外大街'.")).toBeUndefined();
   });
 });

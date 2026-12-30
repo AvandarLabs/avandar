@@ -15,6 +15,7 @@ import {
   type ThreadMessages,
   type TurnMessages,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
+import { loadConversationCopy } from "@/components/ChatPanel/useAvandarChatRuntime/loadConversationCopy/loadConversationCopy";
 import {
   PendingHostedConsent,
   type PendingHostedConsentEntry,
@@ -34,6 +35,7 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ConsentAck } from "$/types/chat.types";
 import type { ChatRuntimeMode } from "$/types/offlineChat.types";
+import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Returns the initial cloud vs local runtime mode without side effects. */
@@ -262,6 +264,69 @@ export async function prepareTurnConsent(
     latestUser,
     decision: consentCheck.decision,
     ackToken: consentCheck.ackToken,
+  });
+}
+
+type StartTurnConsentTrackerOptions = {
+  pendingHostedConsent: Map<string, PendingHostedConsentEntry>;
+  messages: ThreadMessages;
+  assistantMessageId: string | undefined;
+  userMessageId: string | undefined;
+  workspaceId: Workspace.Id;
+  userId: User.Id | undefined;
+  sessionId: string | undefined;
+  generation: number;
+  isGenerationStale: () => boolean;
+  isTurnAbandoned: () => boolean;
+};
+
+/**
+ * Creates a hosted-consent tracker for one turn and prunes stale pending
+ * entries for messages no longer in the thread.
+ */
+export function startTurnConsentTracker(
+  params: Readonly<StartTurnConsentTrackerOptions>,
+): ReturnType<typeof PendingHostedConsent.createTurnTracker> {
+  const tracker = PendingHostedConsent.createTurnTracker({
+    pending: params.pendingHostedConsent,
+    scope: {
+      workspaceId: params.workspaceId,
+      userId: params.userId,
+      sessionId: params.sessionId,
+      generation: params.generation,
+    },
+    assistantMessageId: params.assistantMessageId,
+    userMessageId: params.userMessageId,
+    isGenerationStale: params.isGenerationStale,
+    isTurnAbandoned: params.isTurnAbandoned,
+  });
+  PendingHostedConsent.prune({
+    pending: params.pendingHostedConsent,
+    messages: params.messages,
+    scope: tracker.scope,
+  });
+  return tracker;
+}
+
+/**
+ * Loads the conversation-language copy for one turn under `abortSignal`,
+ * returning immediately if the turn is aborted mid-flight.
+ */
+export function loadTurnConversationCopy(
+  options: Readonly<{
+    abortSignal: AbortSignal;
+    appCopy: ChatRuntimeCopy;
+    messages: ThreadMessages;
+  }>,
+): Promise<ChatRuntimeCopy> {
+  return runUntilAborted({
+    signal: options.abortSignal,
+    operation: () => {
+      return loadConversationCopy({
+        appCopy: options.appCopy,
+        messages: options.messages,
+      });
+    },
   });
 }
 

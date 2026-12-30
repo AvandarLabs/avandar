@@ -152,8 +152,7 @@ function _buildAssistantReply(options: {
         fixedReply: "case_types_not_created",
       }
     : {
-        assistantText:
-          "I could not generate a query for that. Try rephrasing.",
+        assistantText: "I could not generate a query for that. Try rephrasing.",
         fixedReply: "query_not_generated",
       };
 }

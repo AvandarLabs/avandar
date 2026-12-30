@@ -49,15 +49,17 @@ function _createDispatchDoubles() {
   };
 }
 
+type GetReplyTextOptions = {
+  question?: string;
+  questions?: readonly string[];
+  response: Omit<ChatResponse.T, "__type">;
+  app?: "data-explorer" | "dashboards" | "case-manager";
+  dashboardId?: string;
+};
+
 /** Applies a response in an English app and returns the reply's text. */
 async function _getReplyText(
-  options: Readonly<{
-    question?: string;
-    questions?: ReadonlyArray<string>;
-    response: Omit<ChatResponse.T, "__type">;
-    app?: "data-explorer" | "dashboards" | "case-manager";
-    dashboardId?: string;
-  }>,
+  options: Readonly<GetReplyTextOptions>,
 ): Promise<string> {
   const userQuestions = options.questions ?? [options.question ?? ""];
   const result = await applyChatModelTurnResponse(

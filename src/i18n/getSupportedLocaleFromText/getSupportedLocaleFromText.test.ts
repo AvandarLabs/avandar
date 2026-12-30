@@ -97,7 +97,9 @@ describe("getSupportedLocaleFromText", () => {
       ),
     ).toBe("en");
     expect(
-      getSupportedLocaleFromText("How many visits did 田中さん have last month?"),
+      getSupportedLocaleFromText(
+        "How many visits did 田中さん have last month?",
+      ),
     ).toBe("en");
     expect(getSupportedLocaleFromText("显示 sales dashboard 的数据")).toBe(
       "zh-Hans",
@@ -130,9 +132,9 @@ describe("getSupportedLocaleFromText", () => {
     expect(getLanguageDetectionFromText("매주 신청이 몇 건이었나요?")).toEqual({
       kind: "unsupported",
     });
-    expect(getLanguageDetectionFromText("ہر ہفتے کتنی درخواستیں آئیں؟")).toEqual(
-      { kind: "unsupported" },
-    );
+    expect(
+      getLanguageDetectionFromText("ہر ہفتے کتنی درخواستیں آئیں؟"),
+    ).toEqual({ kind: "unsupported" });
     expect(getLanguageDetectionFromText("сколько заявок за неделю?")).toEqual({
       kind: "unsupported",
     });
