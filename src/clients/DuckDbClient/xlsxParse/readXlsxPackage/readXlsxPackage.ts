@@ -70,16 +70,24 @@ function _readAttributes({
 }
 
 function _readStyleKinds(stylesXml: string): XlsxNumberFormatKind[] {
+  const [customFormatsXml = ""] =
+    /<(?:\w+:)?numFmts(?:\s(?:[^>"'/]|"[^"]*"|'[^']*')*)?>[\s\S]*?<\/(?:\w+:)?numFmts>/.exec(
+      stylesXml,
+    ) ?? [];
   const customKinds = new Map(
-    _readAttributes({ xml: stylesXml, tagName: "numFmt" }).map((format) => {
-      return [
-        Number(format.get("numFmtId")),
-        XlsxNumberFormat.fromFormatCode(format.get("formatCode") ?? ""),
-      ];
-    }),
+    _readAttributes({ xml: customFormatsXml, tagName: "numFmt" }).map(
+      (format) => {
+        return [
+          Number(format.get("numFmtId")),
+          XlsxNumberFormat.fromFormatCode(format.get("formatCode") ?? ""),
+        ];
+      },
+    ),
   );
   const [cellStylesXml = ""] =
-    /<(?:\w+:)?cellXfs[\s\S]*?<\/(?:\w+:)?cellXfs>/.exec(stylesXml) ?? [];
+    /<(?:\w+:)?cellXfs(?:\s(?:[^>"'/]|"[^"]*"|'[^']*')*)?>[\s\S]*?<\/(?:\w+:)?cellXfs>/.exec(
+      stylesXml,
+    ) ?? [];
   return _readAttributes({ xml: cellStylesXml, tagName: "xf" }).map((style) => {
     const formatId = Number(style.get("numFmtId") ?? 0);
     return (

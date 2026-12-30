@@ -102,4 +102,72 @@ describe("readXlsxPackage", () => {
       },
     ]);
   });
+
+  it("ignores numFmt entries inside dxfs conditional formatting", () => {
+    const bytes = zipSync({
+      "xl/workbook.xml": strToU8(
+        '<workbook><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      ),
+      "xl/_rels/workbook.xml.rels": strToU8(
+        `<Relationships><Relationship Id="rId1" Type="${WORKSHEET_TYPE}" Target="worksheets/sheet1.xml"/></Relationships>`,
+      ),
+      "xl/styles.xml": strToU8(
+        [
+          "<styleSheet>",
+          '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>',
+          '<cellXfs count="3"><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="164"/></cellXfs>',
+          '<dxfs count="3">',
+          '<dxf><numFmt numFmtId="0" formatCode="yyyy-mm-dd"/></dxf>',
+          '<dxf><numFmt numFmtId="14" formatCode="0.00"/></dxf>',
+          '<dxf><numFmt numFmtId="164" formatCode="0.00"/></dxf>',
+          "</dxfs>",
+          "</styleSheet>",
+        ].join(""),
+      ),
+    });
+
+    expect(readXlsxPackage(bytes).styleKinds).toEqual([
+      "general",
+      "date",
+      "date",
+    ]);
+  });
+
+  it("keeps built-in formats when numFmts is self-closing and dxfs defines numFmt", () => {
+    const bytes = zipSync({
+      "xl/workbook.xml": strToU8(
+        '<workbook><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      ),
+      "xl/_rels/workbook.xml.rels": strToU8(
+        `<Relationships><Relationship Id="rId1" Type="${WORKSHEET_TYPE}" Target="worksheets/sheet1.xml"/></Relationships>`,
+      ),
+      "xl/styles.xml": strToU8(
+        '<styleSheet><x:numFmts/><x:cellXfs><x:xf numFmtId="14"/></x:cellXfs><x:dxfs><x:dxf><x:numFmt numFmtId="14" formatCode="0.00"/></x:dxf></x:dxfs></styleSheet>',
+      ),
+    });
+
+    expect(readXlsxPackage(bytes).styleKinds).toEqual(["date"]);
+  });
+
+  it("isolates prefixed numFmts from prefixed dxfs", () => {
+    const bytes = zipSync({
+      "xl/workbook.xml": strToU8(
+        '<workbook><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      ),
+      "xl/_rels/workbook.xml.rels": strToU8(
+        `<Relationships><Relationship Id="rId1" Type="${WORKSHEET_TYPE}" Target="worksheets/sheet1.xml"/></Relationships>`,
+      ),
+      "xl/styles.xml": strToU8(
+        [
+          "<x:styleSheet>",
+          '<x:numFmts count="1"><x:numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></x:numFmts>',
+          '<x:cellXfs count="2"><x:xf numFmtId="14"/><x:xf numFmtId="164"/></x:cellXfs>',
+          '<x:dxfs count="2"><x:dxf><x:numFmt numFmtId="14" formatCode="0.00"/></x:dxf><x:dxf><x:numFmt numFmtId="164" formatCode="0.00"/></x:dxf></x:dxfs>',
+          "</x:styleSheet>",
+        ].join(""),
+      ),
+    });
+
+    expect(readXlsxPackage(bytes).styleKinds).toEqual(["date", "date"]);
+  });
 });
