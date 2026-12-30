@@ -22,12 +22,17 @@ const DATA_QUERY_KEY = [
   `SELECT * FROM "${DATASET_ID}"`,
 ];
 
+const MAP_LAYER_KEY = ["workspace-1", "mapLayerData", "layer-1"];
+const MAP_FEATURE_LIST_KEY = ["mapLayerFeatureList", "workspace-1", "layer-1"];
+
 const UNRELATED_KEY = ["DashboardClient", "getAll"];
 
 function _seedQueryClient(): QueryClient {
   const queryClient = new QueryClient();
   queryClient.setQueryData(VIRTUAL_RECORDS_KEY, [{ rawSql: "SELECT 1" }]);
   queryClient.setQueryData(DATA_QUERY_KEY, { data: [] });
+  queryClient.setQueryData(MAP_LAYER_KEY, { type: "rows" });
+  queryClient.setQueryData(MAP_FEATURE_LIST_KEY, { rows: [] });
   queryClient.setQueryData(UNRELATED_KEY, []);
   return queryClient;
 }
@@ -51,6 +56,17 @@ describe("refreshQueriesAfterVirtualDatasetSave", () => {
     await refreshQueriesAfterVirtualDatasetSave(queryClient);
 
     expect(queryClient.getQueryState(DATA_QUERY_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it("marks map queries that show dataset rows stale after a save", async () => {
+    const queryClient = _seedQueryClient();
+
+    await refreshQueriesAfterVirtualDatasetSave(queryClient);
+
+    expect(queryClient.getQueryState(MAP_LAYER_KEY)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(MAP_FEATURE_LIST_KEY)?.isInvalidated).toBe(
+      true,
+    );
   });
 
   it("leaves unrelated queries cached", async () => {
