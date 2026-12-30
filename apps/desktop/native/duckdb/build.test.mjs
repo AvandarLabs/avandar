@@ -1967,7 +1967,10 @@ describe("native DuckDB kit builder and validator", () => {
         throw new Error("warm cache hit must not invoke buildRunner");
       },
     });
-    assert.equal(warmKit.library, path.join(finalKitDir, "lib", "libduckdb_static.a"));
+    assert.equal(
+      warmKit.library,
+      path.join(finalKitDir, "lib", "libduckdb_static.a"),
+    );
     assert.equal(fs.existsSync(capturedWorkDir), false);
 
     fs.rmSync(finalKitDir, { recursive: true, force: true });
