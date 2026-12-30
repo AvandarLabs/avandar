@@ -349,8 +349,8 @@ Grouped into three editor categories.
 
 - **`NLQueryPField`** — a three-tab query editor for a `DataViz` block:
   - **Prompt** — natural-language prompt, submitted through `useNLPQuery`
-    (workspace-scoped LLM SQL generation); each success appends to a
-    `generations[]` history (`{prompt, rawSql}` or `{prompt, error}`)
+    (workspace-scoped LLM SQL generation). A chart's settings keep only its
+    current query.
   - **Manual** — the Data Explorer's structured `ManualQueryForm`, wired via
     `useDashboardManualQueryState` (waits for the dataset parser to be ready)
   - **SQL** — raw SQL editing plus `isStructuredQueryInSync` /
@@ -507,9 +507,8 @@ SELECT * FROM (<original sql>) AS _ava_filtered WHERE <clauses AND …>
   restricted to `table` | `bar` | `line` | `area` | `scatter` | `pie` — a
   narrower set than the 9 the product supports.
 - `buildPendingDashboardBlock` converts a `ChatGeneratedDashboardBlock` into
-  a Puck content item, minting a `{type}-{uuid}` id, seeding a `generations`
-  history entry for DataViz, and defaulting the viz config via
-  `AvaVizConfigs.makeEmptyConfig`.
+  a Puck content item, minting a `{type}-{uuid}` id and defaulting the viz
+  config via `AvaVizConfigs.makeEmptyConfig`.
 - Appended blocks emit `dashboard.block_added_via_chat`.
 - `buildPendingDataVizBlock` remains as a deprecated shim over
   `buildPendingDashboardBlock`.
