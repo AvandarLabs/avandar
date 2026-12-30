@@ -1,3 +1,6 @@
+import type { ColumnLabelList } from "@/lib/agent/dataAgent/columnLabels/ColumnLabelList";
+import type { CountedColumn } from "@/lib/agent/dataAgent/columnLabels/getCountedLabels/getCountedLabels";
+import type { ColumnDescription } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/makeColumnDescriptionText/makeColumnDescriptionText";
 import type { DataAgentQueryOutcome } from "@/lib/agent/dataAgent/DataAgentHost";
 
 /** One question card the agent showed, or a lookup it answered on its own. */
@@ -7,6 +10,16 @@ export type DataAgentQuestionRecord = {
   answer: string;
   /** Answered on the device without showing the user a card. */
   isAutomatic: boolean;
+};
+
+/** The columns one `describe_columns` call told the model about. */
+export type DescribedColumns = {
+  /** The tool call whose result carries the description. */
+  toolCallId: string;
+  datasetId: string;
+  /** The dataset's table name in the SQL that runs. */
+  tableName: string;
+  description: ColumnDescription;
 };
 
 /**
@@ -23,6 +36,8 @@ export type DataAgentRunState = {
     summary: string;
     chart?: string;
     outcome: DataAgentQueryOutcome;
+    /** Shared columns the query narrows, which the reply must name. */
+    countedColumns?: readonly CountedColumn[];
   };
   /**
    * The block this answer added or proposed. Set once: an answer adds one
@@ -31,8 +46,23 @@ export type DataAgentRunState = {
    */
   dashboardBlock?: {
     summary: string;
+    /** Shared columns the chart narrows, which the reply must name. */
+    countedColumns?: readonly CountedColumn[];
     mapPlacement?: "added_to_editor" | "card_shown";
   };
+  /**
+   * Everything `describe_columns` told the model in this conversation, so
+   * later answers know which labels it has read, and a list the user stops
+   * sharing can be taken out of the messages.
+   */
+  describedColumns?: readonly DescribedColumns[];
+  /** Set once this answer has asked the model for a filter the app can read. */
+  hasAskedForPlainFilter?: true;
+  /**
+   * Shared labels written in a query the app ran but could not read, per
+   * column. The reply says the answer uses them.
+   */
+  unreadLabelUse?: readonly ColumnLabelList[];
   /** Set when a Map placement was invalid, refused, or unavailable. */
   mapUnavailable?: true;
   /** Set when a Map or dashboard check hit a connection error. */
@@ -71,7 +101,7 @@ export function createDataAgentRunState(): DataAgentRunState {
  * undefined so that merging this into the live state clears the earlier
  * answer's values: an optional field left out of the result would survive
  * the merge. Earlier user texts stay, so a retry of a column question is
- * still one.
+ * still one. Described columns stay too, because the model still has them.
  */
 export function beginDataAgentRun(
   previous: DataAgentRunState,
@@ -79,6 +109,9 @@ export function beginDataAgentRun(
 ): DataAgentRunState {
   return {
     ...createDataAgentRunState(),
+    describedColumns: previous.describedColumns,
+    hasAskedForPlainFilter: undefined,
+    unreadLabelUse: undefined,
     lastQuery: undefined,
     dashboardBlock: undefined,
     mapUnavailable: undefined,
