@@ -418,6 +418,10 @@ msgstr "MAIÚSCULAS"
 msgid "Skip to map tools"
 msgstr "Ir para as ferramentas do mapa"
 
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
+msgid "Redo {redoKeys}"
+msgstr "Refazer {redoKeys}"
+
 #: src/routes/_auth/$workspaceSlug/data-manager/$datasetId.tsx
 msgid "The dataset failed to load. Please try again later or reach out to "
 "support."
@@ -459,6 +463,10 @@ msgstr "mais recente"
 msgid "PII detected:"
 msgstr "PII detectado:"
 
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Mixed"
+msgstr "Misto"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/useRunUninstall/useRunUninstall.ts
 msgid "Something went wrong while uninstalling. Try again."
 msgstr "Algo deu errado ao desinstalar. Tente novamente."
@@ -482,6 +490,10 @@ msgstr "Pergunte ao Avandar"
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose an X axis and at least one series to draw it."
 msgstr "Escolha um eixo X e pelo menos uma série para desenhar o gráfico."
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "steps order"
+msgstr "etapas ordem"
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/publishPlanMessageHelpers.ts
 msgid "Let the map use a dataset that holds only what may be public, take it "
@@ -580,6 +592,10 @@ msgstr "Você precisa de acesso ao editor de Tipos de caso para alterar estes "
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Identifier: unique to each row, such as a case number"
 msgstr "Identificador: exclusivo para cada linha, como um número de caso"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Saved in this browser"
+msgstr "Salvo neste navegador"
 
 #: src/components/caseStatuses/StatusSetEditor/StatusDragHandle.tsx
 msgid "Reorder {statusName}"
@@ -960,6 +976,7 @@ msgstr "Rejeitar"
 
 #: src/components/RichText/Gadget/GadgetCard/GadgetCardHeader.tsx
 #: src/views/DataExplorerApp/DataExplorerResetAndOpenButtons.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard.tsx
 msgid "Open"
 msgstr "Abrir"
@@ -1427,6 +1444,11 @@ msgstr "Mostrar atividades anteriores"
 msgid "Choose a default status from this list."
 msgstr "Escolha um status padrão desta lista."
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Large heading"
+msgstr "Cabeçalho grande"
+
 #: src/views/GisApp/useGisAppLayerActions.tsx
 msgid "Layer name"
 msgstr "Nome da camada"
@@ -1538,6 +1560,10 @@ msgstr "Selecione uma coluna de latitude e uma de longitude. Usar apenas uma "
 msgid "Open data"
 msgstr "Dados abertos"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "title section h2"
+msgstr "título seção h2"
+
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupSection.tsx
 msgid "All fields"
 msgstr "Todos os campos"
@@ -1600,6 +1626,10 @@ msgstr "Qual dashboard?"
 #: src/components/RichText/MentionMenu/MentionMenuList/MentionMenuGroupTitle.tsx
 msgid "Cases"
 msgstr "Casos"
+
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
+msgid "Remove link"
+msgstr "Remover link"
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/VisibilityAlert.tsx
 msgid "This dashboard is <0>public</0>. Anyone with the link can view it."
@@ -2408,6 +2438,12 @@ msgstr "Copiar link para o comentário"
 msgid "Measure distance and area"
 msgstr "Medir distância e área"
 
+#: src/views/DataPageView/page/DataPageEditor.tsx
+#: src/views/DataPageView/page/DataPageMessage.tsx
+#: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
+msgid "Page"
+msgstr "Página"
+
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbar.tsx
 msgid "Filter data"
 msgstr "Filtrar dados"
@@ -2563,6 +2599,10 @@ msgstr "Visualização da exportação"
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Hide title"
 msgstr "Ocultar título"
+
+#: src/views/DataPageView/page/TextToolbar/useLinkField.ts
+msgid "Use a web address or an email address"
+msgstr "Use um endereço da web ou de e-mail"
 
 #. placeholder {0}: vizTypeLabel(vizType)
 #: src/components/VisualizationContainer/useVizDataLimit/useVizDataLimit.ts
@@ -2912,6 +2952,7 @@ msgstr "Somente algumas pessoas podem abrir este bloco do dashboard. Os colegas 
 "de equipe neste caso sem acesso verão \"Indisponível\"."
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
 msgid "Link address"
 msgstr "Endereço do link"
 
@@ -3072,6 +3113,10 @@ msgstr "{0, plural, one {Mostrar o # valor} other {Mostrar os # valores}}"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SourceColumnSelect.tsx
 msgid "For example: {example}"
 msgstr "Por exemplo: {example}"
+
+#: src/views/DataPageView/page/DataPageEditor.tsx
+msgid "Page content"
+msgstr "Conteúdo da página"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove member"
@@ -3272,6 +3317,7 @@ msgstr "Aviso sobre limites (Sempre incluído)"
 
 #: src/views/DataExplorerApp/notifyDerivedColumnsAdded/notifyDerivedColumnsAdded.tsx
 #: src/views/DataPagesApp/DataPageEditorView/ExportPdfModal/PdfAnnotationToolbar.tsx
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Undo"
 msgstr "Desfazer"
 
@@ -4464,6 +4510,13 @@ msgstr "Use o Data Explorer para analisar seus conjuntos de dados, criar "
 msgid "Case"
 msgstr "Caso"
 
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+msgid "This page can't be opened because its saved copy can't be read. Nothing "
+"in it was changed. Email {SUPPORT_EMAIL} for help with it."
+msgstr "Esta página não pode ser aberta porque não é possível ler a cópia "
+"salva. Nada nela foi alterado. Envie um e-mail para {SUPPORT_EMAIL} "
+"para obter ajuda com ela."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -5409,6 +5462,7 @@ msgstr "Escolha um conjunto de dados"
 #: src/components/Nux/NuxTour/NuxTooltip/NuxTooltipFooter.tsx
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 #: src/components/permissions/ShareResourceModal/ShareResourceModalFooter.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferFilterDoneButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginInstallWizard/InstallWizardPrimaryButton.tsx
 msgid "Done"
@@ -6108,6 +6162,7 @@ msgstr "{0, plural, one {# coluna} other {# colunas}}"
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createCodeBlockConfig.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 msgid "Code"
 msgstr "Código"
 
@@ -6161,6 +6216,10 @@ msgstr "{0} conjuntos de dados associados"
 #: src/views/WorkspaceSettingsPage/PrivacyLogTab/PrivateResourcesPanel/useReassignOwnerModal.ts
 msgid "Ownership reassigned."
 msgstr "Propriedade reatribuída."
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "title section h1"
+msgstr "título seção h1"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "Google authentication error"
@@ -7084,6 +7143,10 @@ msgstr "Nenhum plano disponível."
 msgid "Dataset not deleted"
 msgstr "Conjunto de dados não excluído"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "program monospace"
+msgstr "programa monoespaçado"
+
 #: src/views/DataExplorerApp/copy/queryFilterOperatorLabel/queryFilterOperatorLabel.ts
 msgid "is on or after"
 msgstr "é igual ou posterior a"
@@ -7142,6 +7205,10 @@ msgstr "Este membro é proprietário de {privateTotal} recursos privados. Eles "
 "não poderão ser removidos até que outra pessoa seja proprietária deles. "
 "O conteúdo privado não é visível para administradores do workspace, "
 "portanto, reatribua a propriedade no registro de privacidade."
+
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
+msgid "Redo"
+msgstr "Refazer"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Only you can access this {resource}. Everyone else loses access, "
@@ -7374,6 +7441,10 @@ msgstr "Resultado indisponível"
 msgid "We could not check whether this plugin imported datasets."
 msgstr "Não foi possível verificar se este plugin importou conjuntos de dados."
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "line rule separator"
+msgstr "linha traço separador"
+
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/SuggestionActions.tsx
 msgid "Reject the suggestion for {columnName}"
 msgstr "Rejeitar a sugestão para {columnName}"
@@ -7395,6 +7466,7 @@ msgid "Next: map values"
 msgstr "Próximo: mapear valores"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/DataSection.tsx
 msgid "Data"
 msgstr "Dados"
@@ -7495,6 +7567,7 @@ msgstr "Tipo de rótulo"
 msgid "Displace within"
 msgstr "Deslocar dentro de"
 
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Recarregar"
@@ -7646,6 +7719,10 @@ msgstr "Uma linha por número"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Number: a measurement or a count"
 msgstr "Número: uma medida ou uma contagem"
+
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+msgid "Pictures"
+msgstr "Imagens"
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/NothingToDescribe.tsx
 msgid "Nothing to describe"
@@ -7933,6 +8010,11 @@ msgstr "A URL personalizada não pode conter espaços"
 #: src/components/ChatPanel/ChatThread/ChatContextTray/ChatContextPickerTrigger.tsx
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "Você pode anexar até {MAX_ATTACHED_GADGETS} itens."
+
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+msgid "This page was made with a newer version of Avandar. Reload to edit it."
+msgstr "Esta página foi criada com uma versão mais recente do Avandar. "
+"Recarregue para editá-la."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "{convertedCount, plural, one {Change # column} other {Change # columns}}"
@@ -8478,6 +8560,10 @@ msgstr "Não foi possível carregar o painel"
 msgid "Connectors"
 msgstr "Conectores"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "paragraph write plain"
+msgstr "parágrafo escrever texto"
+
 #: src/views/DataManagerApp/DataImportView/DatasetImportForm/PdfParseControls/getOutputModeCopy/getOutputModeCopy.ts
 msgid "Rows from this graphic"
 msgstr "Linhas deste gráfico"
@@ -8919,6 +9005,7 @@ msgstr "Criar Espaço de Trabalho"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9044,6 +9131,7 @@ msgstr "De {dictionaryName} › {entryName}. Anexada como referência. Os valore
 "nos dados permanecem inalterados."
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Bold"
 msgstr "Negrito"
 
@@ -9235,6 +9323,10 @@ msgstr "O layout de referência contém apenas conjuntos de dados que você não
 msgid " Not published yet."
 msgstr " Ainda não publicado."
 
+#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
+msgid "Add below"
+msgstr "Adicionar abaixo"
+
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/useCrosswalkFacts.ts
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryRail/DataDictionaryRail.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
@@ -9245,6 +9337,11 @@ msgstr "{datasetCount, plural, one {# conjunto de dados} other {# conjuntos de "
 #: src/views/DataPagesApp/DataPageShareModal/PublishDataPageStatus/PublishedUrlEditorActions.tsx
 msgid "Cancel URL change"
 msgstr "Cancelar alteração da URL"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Small heading"
+msgstr "Cabeçalho pequeno"
 
 #: src/views/GisApp/shell/MapToolCluster/AreaMapTool.tsx
 msgid "Draw an area to filter by"
@@ -9297,6 +9394,10 @@ msgstr "Limpar coluna de status Contestado"
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 msgid "Yes"
 msgstr "Sim"
+
+#: src/views/DataPageView/editor/BlockGuards/BlockGuards.ts
+msgid "Copied. It stays here until you delete it."
+msgstr "Copiado. Permanece aqui até você excluí-lo."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{columns} in {originDatasetName} became {entries}."
@@ -9541,6 +9642,10 @@ msgstr "Qualquer valor"
 msgid "Passwords do not match"
 msgstr "As senhas não coincidem"
 
+#: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
+msgid "Undo {undoKeys}"
+msgstr "Desfazer {undoKeys}"
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 msgid "Each series is a numeric column plotted on the radial value. Values are "
 "grouped by the category axis (\"{axisKeyValue}\")."
@@ -9735,6 +9840,8 @@ msgstr "Responder a perguntas sobre dados requer acesso ao Data Explorer neste "
 "workspace."
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Numbered list"
 msgstr "Lista numerada"
 
@@ -9783,6 +9890,10 @@ msgstr "{periodCount, plural, one {Mostrar # trimestre} other {Mostrar todos os 
 #: src/views/GisApp/shell/MapToolCluster/EraseMapTool.tsx
 msgid "Erase annotations"
 msgstr "Apagar anotações"
+
+#: src/views/DataPageView/page/TextToolbar/TextToolbarPanel/TextToolbarPanel.tsx
+msgid "Text formatting"
+msgstr "Formatação de texto"
 
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/FileUrlChoice/FileUrlChoice.tsx
 msgid "Use a different link"
@@ -9919,6 +10030,10 @@ msgstr "O que esse tipo de caso representa?"
 msgid "{publisher} · version {version}"
 msgstr "{publisher} · versão {version}"
 
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+msgid "Nothing called \"{query}\""
+msgstr "Nenhum resultado para \"{query}\""
+
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarEmpty.tsx
 msgid "Nothing matches your filter"
 msgstr "Nada corresponde ao seu filtro"
@@ -10004,6 +10119,10 @@ msgstr "Selecione uma coluna para classificar as categorias."
 msgid "{pluginName} reads these records when someone runs one of its tools."
 msgstr "{pluginName} lê estes registros quando alguém executa uma de suas "
 "ferramentas."
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "title section h3"
+msgstr "título seção h3"
 
 #: src/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CommentReactions/useToggleReaction.ts
 msgid "Your reaction could not be saved. Try again."
@@ -10228,6 +10347,10 @@ msgstr "Virar"
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label"
 msgstr "Rótulo do eixo X"
+
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+msgid "Add to the page"
+msgstr "Adicionar à página"
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSyncStatusPill/DatasetSyncStatusPill.tsx
 msgid "Offline-only"
@@ -10576,6 +10699,10 @@ msgstr "Não vinculado"
 msgid "Running offline"
 msgstr "Executando offline"
 
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+msgid "This page couldn't be loaded."
+msgstr "Não foi possível carregar esta página."
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ManualEntryAttributesBlock/ManualEntryAttributeRow.tsx
 msgid "Field name"
 msgstr "Nome do campo"
@@ -10733,6 +10860,7 @@ msgstr "Ocultar autor"
 msgid "Welcome back, {0}"
 msgstr "Bem-vindo de volta, {0}"
 
+#: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/ProfileView/EmailSection.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/PluginDataSlotRowActions.tsx
 msgid "Change"
@@ -10889,6 +11017,10 @@ msgstr "Nível"
 msgid "Manage offline models"
 msgstr "Gerenciar modelos offline"
 
+#: src/views/DataPageView/page/TextToolbar/LinkField.tsx
+msgid "Paste or type a link"
+msgstr "Cole ou digite um link"
+
 #: src/views/DataExplorerApp/copy/queryFilterValidationLabel.ts
 msgid "\"{operator}\" is not an operator this form understands."
 msgstr "\"{operator}\" não é um operador compatível com este formulário."
@@ -10984,6 +11116,11 @@ msgid "Avandar could not reach that host and port. Check the address and that "
 "the server allows connections from Avandar."
 msgstr "O Avandar não conseguiu acessar esse host e essa porta. Verifique o "
 "endereço e se o servidor permite conexões do Avandar."
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Medium heading"
+msgstr "Cabeçalho médio"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/DatasetColumnAttributesBlock/DatasetColumnTransferButtons.tsx
 msgid "Add column as a field"
@@ -11729,6 +11866,7 @@ msgid "Production date (Always included)"
 msgstr "Data de produção (Sempre incluída)"
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Italic"
 msgstr "Itálico"
 
@@ -11758,6 +11896,10 @@ msgstr "Atualizar agora"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberRangeBar/NumberRangeBar.tsx
 msgid "Mean"
 msgstr "Média"
+
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
+msgid "Write, or press / to add something"
+msgstr "Escreva ou pressione / para adicionar algo"
 
 #: src/views/DataExplorerApp/SaveToDataPageModal/useSaveToDataPageModal.tsx
 msgid "Created \"{dataPageName}\""
@@ -12195,6 +12337,13 @@ msgstr "Amarelo"
 msgid "You can't edit any dataset in this workspace"
 msgstr "Você não pode editar nenhum conjunto de dados neste espaço de trabalho"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+"to keep, then reload. Reloading loses your unsaved changes."
+msgstr "Não salvo. Esta página foi alterada em outro local. Copie tudo o que "
+"deseja manter e recarregue a página. Ao recarregar, suas alterações não "
+"salvas serão perdidas."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "Qualquer pessoa com o link"
@@ -12284,6 +12433,7 @@ msgstr "Quando ativado, os membros deste grupo só têm acesso se já tiverem "
 
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDividerBlockConfig.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
 msgid "Divider"
 msgstr "Divisor"
 
@@ -12362,6 +12512,7 @@ msgstr "Não foi possível carregar os conjuntos de dados importados por este "
 #: src/views/DataManagerApp/CrosswalkView/ChooseDatasetsStep/LayoutsTable.tsx
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/useDataPagePuckConfig.tsx
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
 msgid "Layout"
 msgstr "Layout"
 
@@ -12437,6 +12588,10 @@ msgstr "Redefinir senha"
 #: src/views/GisApp/panels/LayerInspector/MatchReport/MatchReport.tsx
 msgid "Boundary match report"
 msgstr "Relatório de correspondência de limites"
+
+#: src/views/DataPageView/page/BlockHandles/BlockHandles.tsx
+msgid "Select"
+msgstr "Selecionar"
 
 #: src/views/DataExplorerApp/SaveAsNewDatasetForm/SaveAsNewDatasetForm.tsx
 msgid "Dataset Name"
@@ -12657,6 +12812,10 @@ msgstr "Conjunto de dados de limites"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingTable/useFillSummary.ts
 msgid "Padded with zeros to {length}"
 msgstr "Preenchido com zeros até {length}"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved. Trying again"
+msgstr "Não salvo. Tentando novamente"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/OpenCrosswalkLink.tsx
 msgid "Open crosswalk {crosswalkName}"
@@ -13298,6 +13457,7 @@ msgid "First"
 msgstr "Primeiro"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
+#: src/views/DataPageView/page/TextToolbar/LinkCard.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDataSlotsSection/RemoveDataSlotBindingButton.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersTab/WorkspaceMemberActionsCell.tsx
 msgid "Remove"
@@ -13357,6 +13517,10 @@ msgstr "Faça uma pergunta sobre seus dados. Digite @ para me indicar um painel,
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 msgid "Original kept"
 msgstr "Original mantido"
+
+#: src/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView.tsx
+msgid "This part can't be changed here. It's kept as it is."
+msgstr "Esta parte não pode ser alterada aqui. Ela será mantida como está."
 
 #: src/views/GisApp/shell/MapToolCluster/MeasureReadout.tsx
 msgid "{lengthValue} km"
@@ -14040,6 +14204,10 @@ msgstr "Dados não prontos"
 msgid "The map's saved view"
 msgstr "A visualização salva do mapa"
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "points bullets"
+msgstr "pontos marcadores"
+
 #: src/views/DataPagesApp/AvaPage/pfields/LocalFiltersPField/LocalFilterModeAndValues.tsx
 msgid "Text contains"
 msgstr "Texto contém"
@@ -14126,6 +14294,10 @@ msgstr "Salve esse gráfico em um lugar ao qual você possa voltar."
 #: src/components/DataManagerEmptyState.tsx
 msgid "Bring in your first dataset"
 msgstr "Adicione seu primeiro conjunto de dados"
+
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+msgid "said citation"
+msgstr "dito citação"
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
@@ -14529,6 +14701,10 @@ msgstr "O que este status significa"
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/PublishWarningCallouts.tsx
 msgid "Every column will be published"
 msgstr "Todas as colunas serão publicadas"
+
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
+msgid "Smallest heading"
+msgstr "Cabeçalho menor"
 
 #: src/components/RichText/Gadget/useGadgetSummaries/useGadgetSummaries.ts
 #: src/views/GisApp/panels/LayerInspector/PopupSection/PopupFieldSelect.tsx
@@ -15763,6 +15939,9 @@ msgstr "Espaçamento entre barras"
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createListBlockConfig.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createParagraphBlockConfig.tsx
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/CategoricalControls/CategoricalColumnSelect.tsx
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "Text"
@@ -16042,6 +16221,10 @@ msgstr "Reaplicar"
 #: src/views/DataManagerApp/DataDictionaryView/DataDictionaryEditor/DataDictionaryEditorTabs.tsx
 msgid "Used by"
 msgstr "Usado por"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Saving..."
+msgstr "Salvando..."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a value column to draw this chart."
@@ -16452,6 +16635,11 @@ msgstr "Todas as colunas de \"{datasetName}\" serão publicadas, não apenas as 
 "exibidas pelos gráficos. Para publicar menos colunas, escolha-as em "
 "\"Opções avançadas\"."
 
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
+msgid "Bulleted list"
+msgstr "Lista com marcadores"
+
 #: src/components/DataManagerEmptyState.tsx
 msgid "Upload a CSV, Excel, or PDF file, connect a Google Sheet, or browse the "
 "open data catalog. Everything else in Avandar builds on what you import "
@@ -16491,6 +16679,10 @@ msgstr "{0} (limite)"
 msgid "Choose a name column and at least one series to draw it."
 msgstr "Escolha uma coluna de nome e pelo menos uma série para desenhar o "
 "gráfico."
+
+#: src/views/DataPageView/page/BlankPageChoices/BlankPageChoices.tsx
+msgid "Start with"
+msgstr "Começar com"
 
 #: src/views/GisApp/panels/LayerInspector/LayerLeadStatus/LayerLeadStatus.tsx
 #: src/views/GisApp/panels/LayerPanel/LayerRow/LayerStatusBadge/LayerLoadStatus.tsx
@@ -16544,6 +16736,10 @@ msgid "This dashboard changed after you opened this window. Close this window, "
 "open it again, and review what will be published."
 msgstr "Este painel foi alterado depois que você abriu esta janela. Feche-a, "
 "abra-a novamente e revise o que será publicado."
+
+#: src/views/DataPageView/page/DataPageSkeleton/DataPageSkeleton.tsx
+msgid "Loading the page"
+msgstr "Carregando a página"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/DataSlotBinding/useDataSlotAttributeTypeLabels.ts
 msgid "District, name or code"
@@ -16645,6 +16841,10 @@ msgstr "Limpar tudo"
 msgid "is greater than"
 msgstr "é maior que"
 
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
+msgid "Underline"
+msgstr "Sublinhado"
+
 #: src/components/Nux/NuxTour/NuxTooltip/NuxTooltipFooter.tsx
 #: src/components/Nux/NuxTour/NuxTourJoyride.tsx
 #: src/lib/plugins/makePluginApi/makePluginApi.tsx
@@ -16659,6 +16859,7 @@ msgid "Close"
 msgstr "Fechar"
 
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
+#: src/views/DataPageView/page/TextToolbar/FormatButtons.tsx
 msgid "Link"
 msgstr "Link"
 
@@ -16825,6 +17026,7 @@ msgid "Bottom left"
 msgstr "Inferior esquerdo"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
+#: src/views/DataPageView/page/PageHeader/PageTitle/PageTitle.tsx
 msgid "Page title"
 msgstr "Título da página"
 
@@ -16867,6 +17069,7 @@ msgstr "Valores, separados por vírgula"
 
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createHeadingBlockConfig.tsx
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
 msgid "Heading"
 msgstr "Cabeçalho"
 
@@ -16878,6 +17081,9 @@ msgstr "Adicione pelo menos uma série com uma coluna X e uma coluna Y para "
 #: src/components/ChatPanel/ChatThread/AgentDataPageBlockPart/AgentDataPageTextPreview.tsx
 #: src/components/RichText/RichTextComposer/RichTextComposer.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createQuoteBlockConfig.tsx
+#: src/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions.ts
+#: src/views/DataPageView/editor/InsertItems/TextInsertItems.ts
+#: src/views/DataPageView/page/TextToolbar/TextKindMenu.tsx
 msgid "Quote"
 msgstr "Citação"
 

@@ -1,0 +1,19 @@
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
+
+/** What storing a page came to. */
+export type SaveDataPageResult =
+  | { status: "saved"; revision: number }
+  /** Someone else stored a newer version. Nothing was written. */
+  | { status: "stale" }
+  | { status: "failed" };
+
+/** Where one page is kept. The editor knows nothing else about storage. */
+export type DataPageStore = {
+  load: () => Promise<DataPageDocument.ReadResult & { revision: number }>;
+
+  /** Stores the page if `revision` is still the latest one. */
+  save: (
+    document: DataPageDocument.T,
+    revision: number,
+  ) => Promise<SaveDataPageResult>;
+};

@@ -12,7 +12,7 @@ const COMBOBOX_ARIA_ATTRIBUTES = [
  * Turns the editor's editing area into an ARIA combobox that controls the
  * `@` menu's listbox and points at its highlighted option, for as long as
  * `MentionMenuList` is mounted. On unmount the editing area gets its own
- * role back and loses the combobox attributes.
+ * role and multiline state back and loses the combobox attributes.
  */
 export function useEditingAreaComboboxAria(
   editingArea: HTMLElement | undefined,
@@ -24,7 +24,9 @@ export function useEditingAreaComboboxAria(
       return undefined;
     }
     const originalRole = editingArea.getAttribute("role");
+    const originalMultiline = editingArea.getAttribute("aria-multiline");
     editingArea.setAttribute("role", "combobox");
+    editingArea.removeAttribute("aria-multiline");
     editingArea.setAttribute("aria-expanded", "true");
     editingArea.setAttribute("aria-autocomplete", "list");
     editingArea.setAttribute("aria-controls", listboxId);
@@ -36,6 +38,9 @@ export function useEditingAreaComboboxAria(
         editingArea.removeAttribute("role");
       } else {
         editingArea.setAttribute("role", originalRole);
+      }
+      if (originalMultiline !== null) {
+        editingArea.setAttribute("aria-multiline", originalMultiline);
       }
     };
   }, [editingArea, listboxId]);

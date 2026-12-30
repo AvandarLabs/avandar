@@ -1,0 +1,17 @@
+.slashMenuOption {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-block-size: 36px;
+}
+
+.slashMenuOptionTyped {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  margin-inline-start: auto;
+}
+
+.slashMenuOption[data-combobox-selected] {
+  background-color: var(--mantine-color-primary-0);
+  color: var(--mantine-color-neutral-palette-9);
+}

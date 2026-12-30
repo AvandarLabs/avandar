@@ -1,0 +1,80 @@
+.pageBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.pageBodyEditorBox {
+  position: relative;
+}
+
+.pageBodyEditor [class~="ProseMirror"] {
+  outline: none;
+}
+
+/* Blank lines and lines made up of a slash search follow the app direction. */
+.pageBodyEditor
+  [class~="ProseMirror"]
+  :is([class~="is-empty"], [data-slash-search-line]) {
+  unicode-bidi: normal;
+}
+
+.pageBodyEditor [class~="is-empty"]:not([data-placeholder=""])::before {
+  block-size: 0;
+  color: var(--mantine-color-neutral-palette-7);
+  content: attr(data-placeholder);
+  float: inline-start;
+  pointer-events: none;
+}
+
+.pageBodyEditor
+  [class~="ProseMirror-selectednode"]:not(
+    [data-page-gadget],
+    [class~="react-renderer"]
+  ) {
+  border-radius: var(--mantine-radius-xs);
+  outline: 1px solid var(--ava-border-focus);
+  outline-offset: 4px;
+}
+
+/* A page nobody is in has a selection, but should not show it. */
+.pageBody:not(:focus-within)
+  .pageBodyEditor
+  [class~="ProseMirror-selectednode"] {
+  --selected-border: transparent;
+
+  outline-color: transparent;
+}
+
+/* The words a link is being typed for, while the field has the focus. */
+.pageBodyEditorBox:has([data-text-toolbar]:focus-within)
+  .pageBodyEditor
+  [data-kept-selection] {
+  background: Highlight;
+}
+
+.pageBodyEditor [class~="ProseMirror-gapcursor"] {
+  display: none;
+  position: relative;
+}
+
+.pageBodyEditor
+  [class~="ProseMirror-focused"]
+  [class~="ProseMirror-gapcursor"] {
+  display: block;
+}
+
+.pageBodyEditor [class~="ProseMirror-gapcursor"]::after {
+  border-block-start: 1px solid var(--mantine-color-text);
+  content: "";
+  inline-size: 20px;
+  inset-block-start: -6px;
+  position: absolute;
+}
+
+/* Clicking below the last block starts a new line there. */
+.pageBodyEnd {
+  cursor: text;
+  flex: 1;
+  min-block-size: 160px;
+}
