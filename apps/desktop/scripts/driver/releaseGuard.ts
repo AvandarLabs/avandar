@@ -16,18 +16,18 @@ import {
   makeIsolatedUserHomeEnv,
   provisionIsolatedUserHome,
 } from "./driverIsolationHelpers";
-import { makeStandinProcessEnv } from "./driverStageHelpers";
-import {
-  inspectCargoGraph,
-  RELEASE_FRONTEND_STANDIN_ENV,
-} from "./releaseGraphHelpers";
+import { makeStandinProcessEnv } from "./makeStandinProcessEnv";
+import { RELEASE_FRONTEND_STANDIN_ENV } from "./releaseAudit.constants";
+import { inspectCargoGraph } from "./releaseGraphHelpers";
 import {
   inspectBundleFiles,
   inspectExternalReleaseInputs,
   inspectReleaseEvidence,
-  parseAndInspectInfoPlist,
 } from "./releaseInspectHelpers";
-import { getConfinedBundleExecutablePath } from "./releasePlistHelpers";
+import {
+  getConfinedBundleExecutablePath,
+  parseAndInspectInfoPlist,
+} from "./releasePlistHelpers";
 import {
   getHostFrontendDistDir,
   preparePristineReleaseStage,
@@ -58,17 +58,6 @@ export type BuildAndVerifyReleaseOptions = {
 const DEFAULT_LISTENER_OBSERVATION_MS = 2500;
 const LISTENER_POLL_INTERVAL_MS = 100;
 const execFileAsync = promisify(execFile);
-
-function _getDefaultRepoRoot(): string {
-  const currentFileDir = dirname(fileURLToPath(import.meta.url));
-  return resolve(currentFileDir, "../../../..");
-}
-
-async function _delay(milliseconds: number): Promise<void> {
-  await new Promise<void>((resolvePromise) => {
-    setTimeout(resolvePromise, milliseconds);
-  });
-}
 
 async function _assertPortCheckStep(
   options: Readonly<{
@@ -106,7 +95,9 @@ async function _assertPortStaysClosed(
   const deadline = Date.now() + options.observationMs;
   while (Date.now() < deadline) {
     await _assertPortCheckStep(options);
-    await _delay(LISTENER_POLL_INTERVAL_MS);
+    await new Promise<void>((resolvePromise) => {
+      setTimeout(resolvePromise, LISTENER_POLL_INTERVAL_MS);
+    });
   }
   await _assertPortCheckStep(options);
 }
@@ -210,30 +201,32 @@ async function _inspectReleaseBundleDirectory(
   const plistResult = await parseAndInspectInfoPlist(
     join(bundle, "Contents/Info.plist"),
   );
-  const violations = [...plistResult.violations];
-  let primaryExecutablePath: string | undefined;
-  if (plistResult.metadata !== undefined) {
-    primaryExecutablePath = getConfinedBundleExecutablePath({
-      bundlePath: bundle,
-      executableName: plistResult.metadata.executableName,
-    });
-    violations.push(
-      ...(await inspectBundleFiles({
-        bundlePath: bundle,
-        executableName: plistResult.metadata.executableName,
-        bundleIdentifier: plistResult.metadata.bundleIdentifier,
-      })),
-    );
-  }
-  violations.push(
-    ...(await inspectReleaseEvidence({
-      bundlePath: bundle,
-      primaryExecutablePath,
-      capabilitiesDir: verifyOptions.capabilitiesDir,
-      frontendDistDir: verifyOptions.frontendDistDir,
-    })),
-  );
-  return violations;
+  const primaryExecutablePath =
+    plistResult.metadata !== undefined
+      ? getConfinedBundleExecutablePath({
+          bundlePath: bundle,
+          executableName: plistResult.metadata.executableName,
+        })
+      : undefined;
+  const bundleFileViolations =
+    plistResult.metadata !== undefined
+      ? await inspectBundleFiles({
+          bundlePath: bundle,
+          executableName: plistResult.metadata.executableName,
+          bundleIdentifier: plistResult.metadata.bundleIdentifier,
+        })
+      : [];
+  const evidenceViolations = await inspectReleaseEvidence({
+    bundlePath: bundle,
+    primaryExecutablePath,
+    capabilitiesDir: verifyOptions.capabilitiesDir,
+    frontendDistDir: verifyOptions.frontendDistDir,
+  });
+  return [
+    ...plistResult.violations,
+    ...bundleFileViolations,
+    ...evidenceViolations,
+  ];
 }
 
 /**
@@ -249,26 +242,25 @@ export async function verifyRelease(
   graph: string,
   options: Readonly<VerifyReleaseOptions> = {},
 ): Promise<void> {
-  const violations: string[] = [];
-  violations.push(...(await inspectCargoGraph(graph)));
-
-  let isBundleDirectory = false;
-  try {
-    isBundleDirectory = (await stat(bundle)).isDirectory();
-  } catch {
-    isBundleDirectory = false;
-  }
-  if (!isBundleDirectory) {
-    violations.push(`missing release .app bundle directory: ${bundle}`);
-    violations.push(...(await inspectExternalReleaseInputs(options)));
-  } else {
-    violations.push(
-      ...(await _inspectReleaseBundleDirectory({
+  const graphViolations = await inspectCargoGraph(graph);
+  const isBundleDirectory = await stat(bundle).then(
+    (bundleStats) => {
+      return bundleStats.isDirectory();
+    },
+    () => {
+      return false;
+    },
+  );
+  const bundleViolations = isBundleDirectory
+    ? await _inspectReleaseBundleDirectory({
         bundle,
         verifyOptions: options,
-      })),
-    );
-  }
+      })
+    : [
+        `missing release .app bundle directory: ${bundle}`,
+        ...(await inspectExternalReleaseInputs(options)),
+      ];
+  const violations = [...graphViolations, ...bundleViolations];
 
   if (violations.length > 0) {
     throw new Error(
@@ -281,6 +273,9 @@ export async function verifyRelease(
  * Launches a release executable with `TAURI_WEBDRIVER_PORT` requested in an
  * isolated environment and verifies no listener binds that port before
  * terminating only that spawned process.
+ *
+ * Called by `buildAndVerifyRelease` (and release-guard tests) after static
+ * bundle verification succeeds.
  */
 export async function probeNoDriverListener(
   options: Readonly<{
@@ -331,12 +326,17 @@ export async function probeNoDriverListener(
  * Builds an unmodified release `.app` from `apps/desktop/src-tauri` using
  * non-routable RFC 2606 stand-in Vite URLs, runs `verifyRelease` against the
  * pristine bundle and Cargo graph, and verifies no driver port opens on launch.
+ *
+ * Called by `checkDesktop`'s `release-guard` stage;
+ * returns `{ bundlePath, executablePath }`.
  */
 export async function buildAndVerifyRelease(
   options: Readonly<BuildAndVerifyReleaseOptions>,
 ): Promise<{ bundlePath: string; executablePath: string }> {
   getMacArchFromTarget(options.target);
-  const repoRoot = options.repoRoot ?? _getDefaultRepoRoot();
+  const repoRoot =
+    options.repoRoot ??
+    resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
   const desktopDir = resolve(repoRoot, "apps/desktop");
   const { bundlePath, stage } = await _buildPristineReleaseBundle({
     desktopDir,

@@ -82,10 +82,7 @@ function _parseEnvPositiveInt(
   options: Readonly<{ rawValue: string | undefined; fallback: number }>,
 ): number {
   const parsed = Number(options.rawValue);
-  if (Number.isInteger(parsed) && parsed > 0) {
-    return parsed;
-  }
-  return options.fallback;
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : options.fallback;
 }
 
 function _readWdioRunEnv(env: Readonly<NodeJS.ProcessEnv>): ParsedWdioRunEnv {
@@ -303,7 +300,11 @@ function _makeWdioHooks(
   };
 }
 
-/** Builds a per-run WDIO configuration from isolated runner env variables. */
+/**
+ * Builds a per-run WDIO configuration from isolated runner env variables.
+ * Called by the exported `config` at module load and by unit tests injecting
+ * a mock `sessionBrowser`.
+ */
 export function makeWdioConfig(
   env: Readonly<NodeJS.ProcessEnv>,
   options: Readonly<{ sessionBrowser?: Readonly<WdioHookBrowser> }> = {},

@@ -1,4 +1,3 @@
-import { realpathSync } from "node:fs";
 import {
   access,
   readdir,
@@ -7,7 +6,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import {
   assertLipoArchsMatchTarget,
   cacheKey,
@@ -19,6 +18,7 @@ import {
 import {
   copyHostTreeForStage,
   getDriverStagePaths,
+  isDirectCliExecution,
   isPathWithinDirectory,
   runCheckedCommand,
 } from "./driverFileHelpers";
@@ -31,13 +31,16 @@ import {
 import {
   DRIVER_CRATE_NAME,
   DRIVER_CRATE_VERSION,
-  DRIVER_FRONTEND_STANDIN_ENV,
-  makeStandinProcessEnv,
+  parseDriverTargetTriple,
   patchCapabilityForDriver,
   patchCargoManifestForDriver,
   patchLibRsForDriver,
   patchTauriConfigForDriver,
 } from "./driverStageHelpers";
+import {
+  DRIVER_FRONTEND_STANDIN_ENV,
+  makeStandinProcessEnv,
+} from "./makeStandinProcessEnv";
 import { readConfinedBundleExecutable } from "./releasePlistHelpers";
 import type {
   CollectCacheInputsOptions,
@@ -77,20 +80,6 @@ type CachedDriverMetadata = {
   target: DriverTargetTriple;
   flavor: DriverBuildFlavor;
 };
-
-function _isDirectCliExecution(): boolean {
-  const invokedPath = process.argv[1];
-  if (invokedPath === undefined || invokedPath.length === 0) {
-    return false;
-  }
-  try {
-    return (
-      realpathSync(fileURLToPath(import.meta.url)) === realpathSync(invokedPath)
-    );
-  } catch {
-    return import.meta.url === pathToFileURL(resolve(invokedPath)).href;
-  }
-}
 
 async function _findBuiltAppExecutable(
   options: Readonly<{
@@ -341,8 +330,7 @@ export async function buildDriver(
   target: string,
   options: Readonly<BuildDriverOptions> = {},
 ): Promise<string> {
-  getMacArchFromTarget(target);
-  const typedTarget = target as DriverTargetTriple;
+  const typedTarget = parseDriverTargetTriple(target);
   const flavor = options.flavor ?? "driver";
   const repoRoot =
     options.repoRoot ??
@@ -374,7 +362,7 @@ export async function buildDriver(
   });
 }
 
-if (_isDirectCliExecution()) {
+if (isDirectCliExecution(import.meta.url)) {
   Promise.resolve()
     .then(async () => {
       const parsed = parseBuildDriverCliArgs(process.argv.slice(2));

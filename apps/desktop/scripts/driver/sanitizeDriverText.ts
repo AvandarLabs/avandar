@@ -1,12 +1,7 @@
-/*
- * Secret, credential, SQL, and private filesystem path sanitization helpers
- * shared across driver logs, evidence reports, and WDIO specs.
- */
-
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { redactSqlStatements } from "./driverSqlSanitizeHelpers";
+import { redactSqlStatements } from "./redactSqlStatements";
 
 const DEFAULT_REPO_ROOT = resolve(
   fileURLToPath(new URL("../../../..", import.meta.url)),
@@ -158,7 +153,7 @@ function _redactActiveHomePath(
     return options.text;
   }
   const escaped = _escapeRegExp(normalizedHome);
-  const patterns: ReadonlyArray<readonly [RegExp, string | undefined]> = [
+  const patterns: Array<[RegExp, string | undefined]> = [
     [new RegExp(`"${escaped}(?:([\\\\/][^"\\r\\n]*))?"`, "g"), '"'],
     [new RegExp(`'${escaped}(?:([\\\\/][^'\\r\\n]*))?'`, "g"), "'"],
     [
@@ -209,9 +204,11 @@ function _redactNonRepoPrivatePaths(
 }
 
 /**
- * Strips credentials, tokens, headers, multiline and literal SQL statements,
- * and private home or mounted paths from driver diagnostics while preserving
- * repo-relative paths and readable crash or UI messages.
+ * Strips secrets, credentials, tokens, headers, multiline and literal SQL
+ * statements, and private home or mounted paths from driver diagnostics while
+ * preserving repo-relative paths and readable crash or UI messages.
+ *
+ * Shared across driver logs, evidence reports, and WDIO specs.
  *
  * Defaults `repoRoot` to the repository root so callers omitting `repoRoot`
  * retain `<repo>/...` paths in errors and evidence logs.

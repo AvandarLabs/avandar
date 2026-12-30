@@ -190,7 +190,7 @@ export async function createHiddenMachOBundle(
 function _makeTwoNodeCargoGraph(
   options: Readonly<{
     rootDeps: readonly string[];
-    root: string | null;
+    root?: string;
     workspaceMembers?: readonly string[];
   }>,
 ): string {
@@ -205,7 +205,7 @@ function _makeTwoNodeCargoGraph(
         { id: "avandar-desktop 0.0.0", dependencies: [...options.rootDeps] },
         { id: "tauri 2.11.5", dependencies: [] },
       ],
-      root: options.root,
+      root: options.root ?? null,
     },
   });
 }
@@ -228,7 +228,6 @@ export function makeInvalidCargoGraphCases(): Array<{
       name: "missing root and workspace members",
       graphJson: _makeTwoNodeCargoGraph({
         rootDeps: ["tauri 2.11.5"],
-        root: null,
       }),
     },
     {

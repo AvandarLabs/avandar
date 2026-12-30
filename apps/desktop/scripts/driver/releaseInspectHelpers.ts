@@ -5,48 +5,59 @@
 
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
+import { inspectSiblingCargoBuildEvidence } from "./inspectSiblingCargoBuildEvidence";
 import {
-  inspectSiblingCargoBuildEvidence,
   isBinaryCandidateFile,
   mapWithConcurrency,
   validateHtmlAndLocalScripts,
-} from "./releaseBuildEvidenceHelpers";
-import { inspectTextForForbiddenPatterns } from "./releaseGraphHelpers";
+} from "./releaseAssetValidationHelpers";
 import {
   BUNDLED_SCRIPT_EXTENSIONS,
   FORBIDDEN_BINARY_DEV_ADDRESS_MARKERS,
   FORBIDDEN_BINARY_DRIVER_MARKERS,
   INSPECTABLE_TEXT_EXTENSIONS,
-} from "./releaseGuard.constants";
-import {
-  getConfinedBundleExecutablePath,
-  parseAndInspectInfoPlist,
-} from "./releasePlistHelpers";
+} from "./releaseAudit.constants";
+import { inspectTextForForbiddenPatterns } from "./releaseGraphHelpers";
+import { getConfinedBundleExecutablePath } from "./releasePlistHelpers";
 import {
   collectAllFilesFailClosed,
   inspectCapabilitiesDir,
   inspectFrontendDistDir,
+  isExistingDirectory,
 } from "./releaseTreeWalkHelpers";
-import type { ParsedPlistMetadata } from "./releasePlistHelpers";
-
-export { parseAndInspectInfoPlist };
-export type { ParsedPlistMetadata };
 
 const FILE_SCAN_CONCURRENCY = 8;
-
-async function _isExistingDirectory(dirPath: string): Promise<boolean> {
-  try {
-    return (await stat(dirPath)).isDirectory();
-  } catch {
-    return false;
-  }
-}
 
 async function _isExistingFile(filePath: string): Promise<boolean> {
   try {
     return (await stat(filePath)).isFile();
   } catch {
     return false;
+  }
+}
+
+async function _validatePrimaryExecutable(
+  options: Readonly<{ bundlePath: string; executableName: string }>,
+): Promise<{
+  primaryExecutable: string | undefined;
+  violation: string | undefined;
+}> {
+  try {
+    const candidate = getConfinedBundleExecutablePath(options);
+    const primaryStats = await stat(candidate);
+    if (!primaryStats.isFile() || primaryStats.size === 0) {
+      return {
+        primaryExecutable: undefined,
+        violation: `missing or empty primary executable: ${candidate}`,
+      };
+    }
+    return { primaryExecutable: candidate, violation: undefined };
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : String(error);
+    return {
+      primaryExecutable: undefined,
+      violation: `invalid or missing primary executable: ${detail}`,
+    };
   }
 }
 
@@ -57,36 +68,27 @@ async function _validateBundleStructure(
   hasResourcesDir: boolean;
   violations: string[];
 }> {
-  const violations: string[] = [];
   const [hasMacOsDir, hasResourcesDir] = await Promise.all([
-    _isExistingDirectory(join(options.bundlePath, "Contents/MacOS")),
-    _isExistingDirectory(join(options.bundlePath, "Contents/Resources")),
+    isExistingDirectory(join(options.bundlePath, "Contents/MacOS")),
+    isExistingDirectory(join(options.bundlePath, "Contents/Resources")),
   ]);
-  if (!hasMacOsDir) {
-    violations.push(
-      `missing Contents/MacOS directory in ${options.bundlePath}`,
-    );
-  }
-  if (!hasResourcesDir) {
-    violations.push(
-      `missing Contents/Resources directory in ${options.bundlePath}`,
-    );
-  }
-  let primaryExecutable: string | undefined;
-  try {
-    primaryExecutable = getConfinedBundleExecutablePath(options);
-    const primaryStats = await stat(primaryExecutable);
-    if (!primaryStats.isFile() || primaryStats.size === 0) {
-      violations.push(
-        `missing or empty primary executable: ${primaryExecutable}`,
-      );
-      primaryExecutable = undefined;
-    }
-  } catch (error: unknown) {
-    const detail = error instanceof Error ? error.message : String(error);
-    violations.push(`invalid or missing primary executable: ${detail}`);
-  }
-  return { primaryExecutable, hasResourcesDir, violations };
+  const primaryResult = await _validatePrimaryExecutable(options);
+  const violations = [
+    hasMacOsDir
+      ? undefined
+      : `missing Contents/MacOS directory in ${options.bundlePath}`,
+    hasResourcesDir
+      ? undefined
+      : `missing Contents/Resources directory in ${options.bundlePath}`,
+    primaryResult.violation,
+  ].filter((violation): violation is string => {
+    return violation !== undefined;
+  });
+  return {
+    primaryExecutable: primaryResult.primaryExecutable,
+    hasResourcesDir,
+    violations,
+  };
 }
 
 async function _inspectBundleFileBinary(
@@ -167,7 +169,7 @@ async function _checkAclEvidence(
     options.bundlePath,
     "Contents/Resources/capabilities",
   );
-  if (await _isExistingDirectory(inBundleCapsDir)) {
+  if (await isExistingDirectory(inBundleCapsDir)) {
     return inspectCapabilitiesDir(inBundleCapsDir);
   }
   return ["missing release capability/ACL evidence"];

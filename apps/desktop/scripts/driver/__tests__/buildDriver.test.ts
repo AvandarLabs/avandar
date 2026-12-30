@@ -19,12 +19,12 @@ import {
   DRIVER_ACL_PERMISSION,
   DRIVER_CRATE_NAME,
   DRIVER_CRATE_VERSION,
-  makeStandinProcessEnv,
   patchCapabilityForDriver,
   patchCargoManifestForDriver,
   patchLibRsForDriver,
   patchTauriConfigForDriver,
 } from "../driverStageHelpers";
+import { makeStandinProcessEnv } from "../makeStandinProcessEnv";
 import {
   makeCacheInputs,
   makeHostTauriConfigJson,
@@ -105,7 +105,7 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     ).toThrow(/x86_64/i);
   });
 
-  it("parses driver:build CLI args and strips ambient Vite/Tauri env vars", () => {
+  it("accepts valid macOS driver:build CLI flags and rejects missing or unsupported targets", () => {
     expect(
       parseBuildDriverCliArgs(["--target", "x86_64-apple-darwin"]),
     ).toEqual({
@@ -131,7 +131,9 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     expect(() => {
       parseBuildDriverCliArgs(["--target", "x86_64-pc-windows-msvc"]);
     }).toThrow(/unsupported/i);
+  });
 
+  it("strips ambient Vite and Tauri env vars from stand-in process env", () => {
     const sanitized = makeStandinProcessEnv(
       { VITE_APP_URL: "http://127.0.0.1:1/" },
       AMBIENT_ENV_WITH_DRIVER_KEYS,
@@ -142,7 +144,7 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     });
   });
 
-  it("patches staged Cargo.toml, lib.rs anchor, ACL, and config failing closed", async () => {
+  it("adds the driver crate to staged Cargo.toml and rejects manifests that already contain it", () => {
     const patchedToml = patchCargoManifestForDriver(
       '[package]\nname = "avandar-desktop"\n\n[dependencies]\ntauri = "=2.11.5"\n',
     );
@@ -152,7 +154,9 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     expect(() => {
       patchCargoManifestForDriver(patchedToml);
     }).toThrow(/must not already contain/i);
+  });
 
+  it("injects driver or crash hooks at the single lib.rs builder anchor and fails closed otherwise", () => {
     const sampleLib =
       "// Keep tauri::Builder::default() ignored\npub fn run() -> tauri::Result<()> {\n    tauri::Builder::default().run(tauri::generate_context!())\n}";
     const patchLib = ({
@@ -180,7 +184,9 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
         flavor: "driver",
       });
     }).toThrow(/found 2/i);
+  });
 
+  it("appends the driver ACL permission to staged capabilities and rejects duplicates", () => {
     const scopedPerm = {
       identifier: "fs:allow-read",
       allow: [{ path: "$APPDATA/*" }],
@@ -204,7 +210,9 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
         }),
       );
     }).toThrow(/must not already grant/i);
+  });
 
+  it("rewrites staged Tauri config paths and copies host sources without target or gen dirs", async () => {
     const dir = await _makeWorkspace();
     const hostDir = join(dir, "apps/desktop/src-tauri");
     const stageDir = join(dir, "apps/desktop/build/stage/src-tauri");

@@ -79,11 +79,6 @@ const COMMAND_TO_STAGE_ID: Readonly<Record<string, string>> = {
     "windows-check",
 };
 
-function _identifyCommandStage(command: Readonly<DesktopCheckCommand>): string {
-  const joined = `${command.command} ${command.args.join(" ")}`;
-  return COMMAND_TO_STAGE_ID[joined] ?? `unknown:${joined}`;
-}
-
 function _evalStageFault(
   options: Readonly<{
     harness: Readonly<CheckDesktopHarnessOptions>;
@@ -163,7 +158,8 @@ function _makeStageStubs(
   const { harness, invocations } = options;
   return {
     runCommand: async (command) => {
-      const stageId = _identifyCommandStage(command);
+      const joined = `${command.command} ${command.args.join(" ")}`;
+      const stageId = COMMAND_TO_STAGE_ID[joined] ?? `unknown:${joined}`;
       invocations.push({ stageId, command: { ...command } });
       return _evalStageFault({ harness, stageId });
     },

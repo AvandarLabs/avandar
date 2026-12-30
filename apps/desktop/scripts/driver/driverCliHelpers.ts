@@ -5,9 +5,12 @@
 
 import { realpath, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { getMacArchFromTarget } from "./driverCacheHelpers";
 import { sanitizeDriverText } from "./driverEvidenceHelpers";
 import { isPathWithinDirectory } from "./driverFileHelpers";
+import {
+  isDriverBuildFlavor,
+  parseDriverTargetTriple,
+} from "./driverStageHelpers";
 import type { DriverRunEvidence } from "./driverEvidenceHelpers";
 import type {
   DriverBuildFlavor,
@@ -50,10 +53,6 @@ type CliParseState = {
 type FlagHandler = (
   options: Readonly<{ state: CliParseState; value: string }>,
 ) => void;
-
-function _isDriverBuildFlavor(value: string): value is DriverBuildFlavor {
-  return value === "driver" || value === "driver-crash";
-}
 
 function _parsePositiveIntArg(
   options: Readonly<{ flag: string; rawValue: string }>,
@@ -251,10 +250,9 @@ function _formatDisplayPath(
   options: Readonly<{ targetPath: string; repoRoot: string }>,
 ): string {
   const rel = relative(resolve(options.repoRoot), resolve(options.targetPath));
-  if (rel.length > 0 && !rel.startsWith("..") && !isAbsolute(rel)) {
-    return rel.split(sep).join("/");
-  }
-  return sanitizeDriverText(options.targetPath);
+  return rel.length > 0 && !rel.startsWith("..") && !isAbsolute(rel)
+    ? rel.split(sep).join("/")
+    : sanitizeDriverText(options.targetPath);
 }
 
 type CliRunSummaryOptions = {
@@ -267,20 +265,20 @@ type CliRunSummaryOptions = {
 function _getScreenshotSummaryLine(
   options: Readonly<CliRunSummaryOptions>,
 ): string | undefined {
-  const ev = options.evidence;
+  const { evidence } = options;
   if (
-    ev !== undefined &&
-    ev.screenshotBytes > 0 &&
-    ev.screenshotFile !== undefined
+    evidence !== undefined &&
+    evidence.screenshotBytes > 0 &&
+    evidence.screenshotFile !== undefined
   ) {
     const shotPath = _formatDisplayPath({
-      targetPath: join(options.evidenceDir, ev.screenshotFile),
+      targetPath: join(options.evidenceDir, evidence.screenshotFile),
       repoRoot: options.repoRoot,
     });
-    return `screenshot: ${shotPath} (${ev.screenshotBytes} bytes)`;
+    return `screenshot: ${shotPath} (${evidence.screenshotBytes} bytes)`;
   }
-  return ev?.screenshotReason !== undefined
-    ? `screenshot: none (${ev.screenshotReason})`
+  return evidence?.screenshotReason !== undefined
+    ? `screenshot: none (${evidence.screenshotReason})`
     : undefined;
 }
 
@@ -292,38 +290,35 @@ export function formatCliRunSummary(
     targetPath: options.evidenceDir,
     repoRoot: options.repoRoot,
   });
-  const ev = options.evidence;
+  const { evidence } = options;
   const status = options.exitCode === 0 ? "passed" : "failed";
+  const failureLogLines =
+    options.exitCode !== 0 && evidence !== undefined && evidence.logs.length > 0
+      ? ["logs (tail):", ...evidence.logs.slice(-CLI_FAILURE_LOG_TAIL_LINES)]
+      : [];
   const lines = [
     `desktop-driver ${status} (exit=${options.exitCode})`,
-    `target: ${ev?.target ?? "unknown"} | spec: ${ev?.spec ?? "unknown"} | phase: ${ev?.finalPhase ?? "launch"}`,
+    `target: ${evidence?.target ?? "unknown"} | spec: ${evidence?.spec ?? "unknown"} | phase: ${evidence?.finalPhase ?? "launch"}`,
     `evidence: ${displayEvidenceDir}`,
-  ];
-  if (ev?.activeState !== undefined) {
-    lines.push(`state: ${ev.activeState}`);
-  }
-  if (
-    ev?.observedTextBefore !== undefined &&
-    ev.observedTextBefore.length > 0
-  ) {
-    lines.push(`text-before: ${ev.observedTextBefore}`);
-  }
-  if (ev?.observedText !== undefined && ev.observedText.length > 0) {
-    lines.push(`text: ${ev.observedText}`);
-  }
-  if (ev?.didTextChange !== undefined) {
-    lines.push(`text-changed: ${String(ev.didTextChange)}`);
-  }
-  const screenshotLine = _getScreenshotSummaryLine(options);
-  if (screenshotLine !== undefined) {
-    lines.push(screenshotLine);
-  }
-  if (ev?.error !== undefined) {
-    lines.push(`error: ${ev.error}`);
-  }
-  if (options.exitCode !== 0 && ev !== undefined && ev.logs.length > 0) {
-    lines.push("logs (tail):", ...ev.logs.slice(-CLI_FAILURE_LOG_TAIL_LINES));
-  }
+    evidence?.activeState !== undefined
+      ? `state: ${evidence.activeState}`
+      : undefined,
+    evidence?.observedTextBefore !== undefined &&
+    evidence.observedTextBefore.length > 0
+      ? `text-before: ${evidence.observedTextBefore}`
+      : undefined,
+    evidence?.observedText !== undefined && evidence.observedText.length > 0
+      ? `text: ${evidence.observedText}`
+      : undefined,
+    evidence?.didTextChange !== undefined
+      ? `text-changed: ${String(evidence.didTextChange)}`
+      : undefined,
+    _getScreenshotSummaryLine(options),
+    evidence?.error !== undefined ? `error: ${evidence.error}` : undefined,
+    ...failureLogLines,
+  ].filter((line): line is string => {
+    return line !== undefined;
+  });
   return `${sanitizeDriverText(lines.join("\n"))}\n`;
 }
 
@@ -357,21 +352,21 @@ export function parseRunAppCliArgs(
   if (targetValue === undefined || targetValue.length === 0) {
     throw new Error("Missing required --target <triple> argument");
   }
-  getMacArchFromTarget(targetValue);
+  const target = parseDriverTargetTriple(targetValue);
   const specValue =
     state.spec ??
     (state.mode === "inspect" ? "tests/inspect.spec.ts" : undefined);
   if (specValue === undefined || specValue.length === 0) {
     throw new Error("Missing required --spec <tests/name.spec.ts> argument");
   }
-  if (!_isDriverBuildFlavor(state.flavor)) {
+  if (!isDriverBuildFlavor(state.flavor)) {
     throw new Error(
       `Unsupported driver flavor "${state.flavor}". Expected driver or driver-crash`,
     );
   }
   return {
     mode: state.mode,
-    target: targetValue as DriverTargetTriple,
+    target,
     spec: specValue,
     flavor: state.flavor,
     evidenceDir: state.evidenceDir,

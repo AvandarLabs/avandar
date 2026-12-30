@@ -1,8 +1,3 @@
-/*
- * Bounded, deterministic line-oriented SQL redaction for driver logs and
- * diagnostics. Preserves stack traces, crash reasons, and ordinary UI prose.
- */
-
 import { TRUNCATED_LOG_HEADER } from "./driverLogCaptureHelpers";
 
 type SqlScanMode = "none" | "sql" | "await-from" | "after-truncation";
@@ -182,8 +177,9 @@ function _consumeActiveSqlLine(
 
 /**
  * Redacts single-line, multiline, log-prefixed, and front-truncated SQL
- * statements from driver logs in linear time while preserving stack traces,
- * crash reasons, and ordinary UI prose.
+ * statements from driver logs and diagnostics in bounded, deterministic,
+ * line-oriented linear time while preserving stack traces, crash reasons, and
+ * ordinary UI prose.
  *
  * Called by `sanitizeDriverText` after repo-root normalization and credential
  * redaction, before private path redaction.

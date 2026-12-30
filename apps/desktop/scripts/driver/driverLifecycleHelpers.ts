@@ -23,7 +23,7 @@ import {
 import {
   DRIVER_FRONTEND_STANDIN_ENV,
   makeStandinProcessEnv,
-} from "./driverStageHelpers";
+} from "./makeStandinProcessEnv";
 import type { DriverInspectOptions } from "./driverCliHelpers";
 import type {
   DriverRunEvidence,
@@ -76,7 +76,7 @@ function _buildInspectEnvEntries(
   if (inspect === undefined) {
     return {};
   }
-  const pairs: ReadonlyArray<[string, string | undefined]> = [
+  const pairs: Array<[string, string | undefined]> = [
     [DRIVER_RUN_ENV.inspectReadSelector, inspect.readSelector],
     [DRIVER_RUN_ENV.inspectClickSelector, inspect.clickSelector],
     [DRIVER_RUN_ENV.inspectTypeSelector, inspect.typeSelector],
@@ -248,16 +248,15 @@ function _selectFinalScreenshot(
   }>,
 ): Pick<DriverRunEvidence, "screenshotFile" | "screenshotBytes"> {
   const { existing, fallbackShot } = options;
-  if (existing.screenshotBytes > 0) {
-    return {
-      screenshotFile: existing.screenshotFile,
-      screenshotBytes: existing.screenshotBytes,
-    };
-  }
-  return {
-    screenshotFile: fallbackShot?.screenshotFile,
-    screenshotBytes: fallbackShot?.screenshotBytes ?? 0,
-  };
+  return existing.screenshotBytes > 0
+    ? {
+        screenshotFile: existing.screenshotFile,
+        screenshotBytes: existing.screenshotBytes,
+      }
+    : {
+        screenshotFile: fallbackShot?.screenshotFile,
+        screenshotBytes: fallbackShot?.screenshotBytes ?? 0,
+      };
 }
 
 function _buildFinalEvidenceRecord(

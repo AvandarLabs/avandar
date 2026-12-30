@@ -82,10 +82,13 @@ async function _waitForGroupExit(
 }
 
 function _normalizeExitCode(
-  options: Readonly<{ code: number | null; signal: NodeJS.Signals | null }>,
+  options: Readonly<{
+    code: number | undefined;
+    signal: NodeJS.Signals | undefined;
+  }>,
 ): number {
-  const normalized = options.code === null ? 1 : options.code;
-  return options.signal !== null && normalized === 0 ? 1 : normalized;
+  const normalized = options.code ?? 1;
+  return options.signal !== undefined && normalized === 0 ? 1 : normalized;
 }
 
 function _attachOutputStreams(child: ChildProcess): {
@@ -120,6 +123,30 @@ function _buildRunnerOutcome(
   };
 }
 
+function _watchChildSettlement(
+  options: Readonly<{
+    child: ChildProcess;
+    onSettled: (result: Readonly<RunnerExitResult>) => void;
+  }>,
+): void {
+  options.child.once("error", (error) => {
+    options.onSettled({
+      exitCode: 1,
+      timedOut: false,
+      spawnError: error.message,
+    });
+  });
+  options.child.once("close", (code, signal) => {
+    options.onSettled({
+      exitCode: _normalizeExitCode({
+        code: code ?? undefined,
+        signal: signal ?? undefined,
+      }),
+      timedOut: false,
+    });
+  });
+}
+
 function _awaitRunnerOutcome(
   options: Readonly<AwaitRunnerOutcomeOptions>,
 ): Promise<RunnerOutcome> {
@@ -140,22 +167,17 @@ function _awaitRunnerOutcome(
     const timeoutId = setTimeout(() => {
       finish({ exitCode: TIMEOUT_EXIT_CODE, timedOut: true });
     }, options.runTimeoutMs);
-    options.child.once("error", (error) => {
-      finish({ exitCode: 1, timedOut: false, spawnError: error.message });
-    });
-    options.child.once("close", (code, signal) => {
-      finish({
-        exitCode: _normalizeExitCode({ code, signal }),
-        timedOut: false,
-      });
-    });
+    _watchChildSettlement({ child: options.child, onSettled: finish });
     options.child.once("exit", (code, signal) => {
       if (settled || drainTimer !== undefined) {
         return;
       }
       drainTimer = setTimeout(() => {
         finish({
-          exitCode: _normalizeExitCode({ code, signal }),
+          exitCode: _normalizeExitCode({
+            code: code ?? undefined,
+            signal: signal ?? undefined,
+          }),
           timedOut: false,
         });
       }, EXIT_STDIO_DRAIN_MS);

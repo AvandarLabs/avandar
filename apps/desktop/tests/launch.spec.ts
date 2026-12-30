@@ -87,14 +87,11 @@ async function _clickCancelAndVerifySettled(
         (await _findDisplayedCancelButton()) !== undefined;
       const continueVisible =
         (await _findDisplayedContinueButton()) !== undefined;
-      if (
-        !cancelStillVisible ||
+      return !cancelStillVisible ||
         continueVisible ||
         currentText !== beforeCancelText
-      ) {
-        return currentText;
-      }
-      return undefined;
+        ? currentText
+        : undefined;
     },
     {
       timeout: timeoutMs,
@@ -186,7 +183,7 @@ async function _runStateAction(
 }
 
 describe("packaged desktop launch", () => {
-  it("opens the anonymous app, exercises a reachable control without credentials, and captures a screenshot", async () => {
+  it("renders an interactive anonymous control, responds to interaction without credentials, and saves a non-empty launch screenshot", async () => {
     const timeoutMs = getSessionWaitforTimeoutMs();
     const state = await browser.waitUntil(
       async () => {

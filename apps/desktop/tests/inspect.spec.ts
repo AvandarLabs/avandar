@@ -99,7 +99,7 @@ async function _waitForObservedTextChange(
 }
 
 describe("packaged desktop inspect", () => {
-  it("opens the app, reads visible text, runs safe interactive checks, and saves a screenshot", async () => {
+  it("renders non-empty visible text, preserves typed input when typing runs, and saves a non-empty inspect screenshot", async () => {
     const timeoutMs = getSessionWaitforTimeoutMs();
     const inspectConfig = getInspectConfigFromEnv();
     await browser.waitUntil(

@@ -34,12 +34,6 @@ type ProbeEnvSnapshot = {
 const execFileAsync = promisify(execFile);
 const tempDirs: string[] = [];
 
-async function _makeTempDir(prefix: string): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), prefix));
-  tempDirs.push(dir);
-  return dir;
-}
-
 afterEach(async () => {
   const dirs = tempDirs.splice(0, tempDirs.length);
   await Promise.all(
@@ -67,7 +61,10 @@ describe("macOS user home and WebKit storage isolation", () => {
   });
 
   it("spawns release listener probes with CFFIXED_USER_HOME and pre-created macOS Library subdirs", async () => {
-    const workspaceDir = await _makeTempDir("avandar-probe-isolation-");
+    const workspaceDir = await mkdtemp(
+      join(tmpdir(), "avandar-probe-isolation-"),
+    );
+    tempDirs.push(workspaceDir);
     const snapshotPath = join(workspaceDir, "probe-env.json");
     const probeScriptPath = join(workspaceDir, "capture-env-probe.mjs");
     const scriptSource = [

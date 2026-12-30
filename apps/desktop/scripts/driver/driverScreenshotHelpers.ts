@@ -23,15 +23,15 @@ type ReadSessionScreenshotOptions = {
 const PNG_MAGIC_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
 const DEFAULT_FALLBACK_TIMEOUT_MS = 2500;
 
+function _isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function _extractWebDriverErrorMessage(payload: unknown): string | undefined {
-  if (typeof payload !== "object" || payload === null) {
+  if (!_isRecord(payload) || !_isRecord(payload.value)) {
     return undefined;
   }
-  const value = (payload as Record<string, unknown>).value;
-  if (typeof value !== "object" || value === null) {
-    return undefined;
-  }
-  const record = value as Record<string, unknown>;
+  const record = payload.value;
   const message =
     typeof record.message === "string" ? record.message : undefined;
   const errorCode = typeof record.error === "string" ? record.error : undefined;
@@ -58,10 +58,20 @@ async function _fetchJson(
     body: options.body,
     signal: AbortSignal.timeout(options.timeoutMs),
   });
-  const payload = (await response.json().catch(() => {
+  const payload: unknown = await response.json().catch(() => {
     return undefined;
-  })) as unknown;
+  });
   return { ok: response.ok, status: response.status, payload };
+}
+
+function _extractSessionId(payload: unknown): unknown {
+  if (!_isRecord(payload)) {
+    return undefined;
+  }
+  const nestedSessionId = _isRecord(payload.value)
+    ? payload.value.sessionId
+    : undefined;
+  return nestedSessionId ?? payload.sessionId;
 }
 
 async function _openFallbackSession(
@@ -72,8 +82,10 @@ async function _openFallbackSession(
     method: "GET",
     timeoutMs: options.timeoutMs,
   });
-  const ready = (statusRes.payload as { value?: { ready?: boolean } })?.value
-    ?.ready;
+  const ready =
+    _isRecord(statusRes.payload) && _isRecord(statusRes.payload.value)
+      ? statusRes.payload.value.ready
+      : undefined;
   if (!statusRes.ok || ready !== true) {
     return {
       reason:
@@ -86,11 +98,7 @@ async function _openFallbackSession(
     body: JSON.stringify({ capabilities: { alwaysMatch: {} } }),
     timeoutMs: options.timeoutMs,
   });
-  const record = sessionRes.payload as {
-    sessionId?: string;
-    value?: { sessionId?: string };
-  };
-  const sessionId = record?.value?.sessionId ?? record?.sessionId;
+  const sessionId = _extractSessionId(sessionRes.payload);
   if (
     !sessionRes.ok ||
     typeof sessionId !== "string" ||
@@ -116,7 +124,9 @@ async function _readSessionScreenshot(
     method: "GET",
     timeoutMs: options.timeoutMs,
   });
-  const base64Value = (shotRes.payload as { value?: unknown })?.value;
+  const base64Value = _isRecord(shotRes.payload)
+    ? shotRes.payload.value
+    : undefined;
   if (
     !shotRes.ok ||
     typeof base64Value !== "string" ||
@@ -146,10 +156,7 @@ export function sanitizeScreenshotFilename(
 ): string {
   const base = basename(filename ?? "").trim();
   const stem = base.replace(/\.png$/i, "").trim();
-  if (stem.length === 0 || /^\.+$/.test(stem)) {
-    return fallback;
-  }
-  return `${stem}.png`;
+  return stem.length === 0 || /^\.+$/.test(stem) ? fallback : `${stem}.png`;
 }
 
 /** Decodes base64 PNG data, validates the PNG header, and saves when valid. */

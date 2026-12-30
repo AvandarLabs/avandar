@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { sanitizeDriverText } from "./driverSanitizeHelpers";
+import { sanitizeDriverText } from "./sanitizeDriverText";
 
 export { sanitizeDriverText };
 
@@ -54,13 +54,17 @@ export const DEFAULT_SCREENSHOT_FILENAME = "screenshot.png";
 /** Filename for screenshots captured on test failure in WDIO hooks. */
 export const FAILURE_SCREENSHOT_FILENAME = "failure.png";
 
-/** Lifecycle phases recorded in order during a desktop driver run. */
-export type DriverRunPhase =
-  | "launch"
-  | "connect"
-  | "ready"
-  | "interact"
-  | "complete";
+/** Ordered lifecycle phases recorded during a desktop driver run. */
+export const DRIVER_RUN_PHASES = [
+  "launch",
+  "connect",
+  "ready",
+  "interact",
+  "complete",
+] as const;
+
+/** Lifecycle phase recorded in order during a desktop driver run. */
+export type DriverRunPhase = (typeof DRIVER_RUN_PHASES)[number];
 
 /** Terminal or active status for a desktop driver run report. */
 export type DriverRunStatus = "running" | "passed" | "failed";
@@ -112,14 +116,6 @@ export const BUILT_IN_DRIVER_SPECS: ReadonlySet<string> = new Set([
   "tests/inspect.spec.ts",
 ]);
 
-const BUILT_IN_PHASES: readonly DriverRunPhase[] = [
-  "launch",
-  "connect",
-  "ready",
-  "interact",
-  "complete",
-];
-
 function _sanitizeOptionalText(
   options: Readonly<{
     value: string | undefined;
@@ -127,13 +123,12 @@ function _sanitizeOptionalText(
     repoRoot?: string;
   }>,
 ): string | undefined {
-  if (options.value === undefined) {
-    return undefined;
-  }
-  return sanitizeDriverText(options.value, {
-    homeDir: options.homeDir,
-    repoRoot: options.repoRoot,
-  });
+  return options.value === undefined
+    ? undefined
+    : sanitizeDriverText(options.value, {
+        homeDir: options.homeDir,
+        repoRoot: options.repoRoot,
+      });
 }
 
 function _sanitizeEvidenceRecord(
@@ -179,18 +174,21 @@ function _sanitizeEvidenceRecord(
   };
 }
 
-/** Returns whether `inspect.spec.ts` should run its typing step. */
+/**
+ * Returns whether an interactive desktop inspection run should execute its
+ * typing step.
+ */
 export function shouldRunInspectTypeStep(
-  inspect: Readonly<{
+  options: Readonly<{
     clickSelector?: string;
     typeSelector?: string;
     typeText?: string;
   }>,
 ): boolean {
   return !(
-    inspect.clickSelector !== undefined &&
-    inspect.typeSelector === undefined &&
-    inspect.typeText === undefined
+    options.clickSelector !== undefined &&
+    options.typeSelector === undefined &&
+    options.typeText === undefined
   );
 }
 
@@ -199,7 +197,7 @@ export function hasOrderedBuiltInPhases(
   phases: readonly DriverRunPhase[],
 ): boolean {
   return (
-    BUILT_IN_PHASES.reduce((lastIdx, phase) => {
+    DRIVER_RUN_PHASES.reduce((lastIdx, phase) => {
       if (lastIdx === -2) {
         return -2;
       }
@@ -214,10 +212,7 @@ export function appendEvidencePhase(
   phases: readonly DriverRunPhase[],
   phase: DriverRunPhase,
 ): DriverRunPhase[] {
-  if (phases.includes(phase)) {
-    return [...phases];
-  }
-  return [...phases, phase];
+  return phases.includes(phase) ? [...phases] : [...phases, phase];
 }
 
 /** Creates the initial launch-phase evidence record before spawning a run. */

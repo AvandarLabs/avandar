@@ -15,6 +15,8 @@ import {
   hashFileContents,
 } from "./driverFileHelpers";
 import {
+  isDriverBuildFlavor,
+  parseDriverTargetTriple,
   patchCapabilityForDriver,
   patchCargoManifestForDriver,
   patchLibRsForDriver,
@@ -66,14 +68,6 @@ const TARGET_MAC_ARCH: Readonly<
 
 const DRIVER_CACHE_SCHEMA_VERSION = "driver-cache-v1";
 const execFileAsync = promisify(execFile);
-
-function _isDriverTargetTriple(value: string): value is DriverTargetTriple {
-  return value === "aarch64-apple-darwin" || value === "x86_64-apple-darwin";
-}
-
-function _isDriverBuildFlavor(value: string): value is DriverBuildFlavor {
-  return value === "driver" || value === "driver-crash";
-}
 
 async function _readRustToolchainVersion(): Promise<string> {
   const { stdout } = await execFileAsync("rustc", ["--version"]);
@@ -127,12 +121,7 @@ function _applyCliToken(
 
 /** Returns the expected macOS `lipo` architecture for a Rust target triple. */
 export function getMacArchFromTarget(target: string): "arm64" | "x86_64" {
-  if (!_isDriverTargetTriple(target)) {
-    throw new Error(
-      `Unsupported macOS driver target "${target}". Expected aarch64-apple-darwin or x86_64-apple-darwin`,
-    );
-  }
-  return TARGET_MAC_ARCH[target];
+  return TARGET_MAC_ARCH[parseDriverTargetTriple(target)];
 }
 
 /** Verifies that `lipo -archs` output strictly matches the requested target. */
@@ -179,10 +168,9 @@ async function _hashVersionInput(
   options: Readonly<{ hostSrcTauriDir: string; hostConfigJson: string }>,
 ): Promise<string> {
   const parsed = JSON.parse(options.hostConfigJson) as { version?: unknown };
-  if (typeof parsed.version === "string" && parsed.version.endsWith(".json")) {
-    return hashFileContents(resolve(options.hostSrcTauriDir, parsed.version));
-  }
-  return createHash("sha256").update("inline-version").digest("hex");
+  return typeof parsed.version === "string" && parsed.version.endsWith(".json")
+    ? hashFileContents(resolve(options.hostSrcTauriDir, parsed.version))
+    : createHash("sha256").update("inline-version").digest("hex");
 }
 
 async function _readPatchedCapabilities(
@@ -371,14 +359,14 @@ export function parseBuildDriverCliArgs(argv: readonly string[]): {
   if (state.target === undefined || state.target.length === 0) {
     throw new Error("Missing required --target <triple> argument");
   }
-  getMacArchFromTarget(state.target);
-  if (!_isDriverBuildFlavor(state.flavor)) {
+  const target = parseDriverTargetTriple(state.target);
+  if (!isDriverBuildFlavor(state.flavor)) {
     throw new Error(
       `Unsupported driver flavor "${state.flavor}". Expected driver or driver-crash`,
     );
   }
   return {
-    target: state.target as DriverTargetTriple,
+    target,
     flavor: state.flavor,
     forceRebuild: state.forceRebuild,
   };

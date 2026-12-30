@@ -1,6 +1,5 @@
-import { realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import {
   formatDesktopCheckDuration,
   makeStagesFromDesktopCheckMode,
@@ -8,6 +7,7 @@ import {
   spawnDesktopCheckCommand,
 } from "./checkDesktopHelpers";
 import { sanitizeDriverText } from "./driver/driverEvidenceHelpers";
+import { isDirectCliExecution } from "./driver/driverFileHelpers";
 import { buildAndVerifyRelease } from "./driver/releaseGuard";
 import {
   formatCliRunSummary,
@@ -41,20 +41,6 @@ type StageCallOptions = {
   stage: DesktopCheckStage;
   context: Readonly<StageExecutionContext>;
 };
-
-function _isDirectCliExecution(): boolean {
-  const invokedPath = process.argv[1];
-  if (invokedPath === undefined || invokedPath.length === 0) {
-    return false;
-  }
-  try {
-    return (
-      realpathSync(fileURLToPath(import.meta.url)) === realpathSync(invokedPath)
-    );
-  } catch {
-    return import.meta.url === pathToFileURL(resolve(invokedPath)).href;
-  }
-}
 
 function _writeLine(
   options: Readonly<{ write: (text: string) => void; line: string }>,
@@ -231,7 +217,7 @@ export async function checkDesktop(
   return exitCode;
 }
 
-if (_isDirectCliExecution()) {
+if (isDirectCliExecution(import.meta.url)) {
   checkDesktop(process.argv.slice(2))
     .then((exitCode) => {
       process.exitCode = exitCode;

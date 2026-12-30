@@ -10,11 +10,7 @@ import {
   FORBIDDEN_CRATE_PATTERNS,
   FORBIDDEN_DEV_ADDRESS_PATTERNS,
   FORBIDDEN_TEXT_DRIVER_PATTERNS,
-  RELEASE_FRONTEND_STANDIN_ENV,
-  TEST_IDENTIFIER_PATTERN,
-} from "./releaseGuard.constants";
-
-export { RELEASE_FRONTEND_STANDIN_ENV, TEST_IDENTIFIER_PATTERN };
+} from "./releaseAudit.constants";
 
 type NodeRecordEntry = {
   id: string;
@@ -27,12 +23,6 @@ function _isPlainRecord(value: unknown): value is Record<string, unknown> {
 
 function _isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
-}
-
-function _stripAllowedBundledScriptLiterals(content: string): string {
-  return ALLOWED_BUNDLED_SCRIPT_PATTERNS.reduce((sanitized, pattern) => {
-    return sanitized.replace(pattern, "");
-  }, content);
 }
 
 function _isForbiddenCrateName(crateName: string): boolean {
@@ -333,10 +323,9 @@ export async function inspectCargoGraph(graph: string): Promise<string[]> {
   if ("violation" in loaded) {
     return [loaded.violation];
   }
-  if (loaded.content.startsWith("{")) {
-    return _inspectCargoMetadataJson(loaded.content);
-  }
-  return _inspectCargoTreeText(loaded.content);
+  return loaded.content.startsWith("{")
+    ? _inspectCargoMetadataJson(loaded.content)
+    : _inspectCargoTreeText(loaded.content);
 }
 
 /** Scans text content for driver markers, ACL leaks, and dev addresses. */
@@ -355,7 +344,9 @@ export function inspectTextForForbiddenPatterns(
   });
   const devAddressContent =
     options.isBundledScriptFile === true && !options.isAclFile
-      ? _stripAllowedBundledScriptLiterals(options.content)
+      ? ALLOWED_BUNDLED_SCRIPT_PATTERNS.reduce((sanitized, pattern) => {
+          return sanitized.replace(pattern, "");
+        }, options.content)
       : options.content;
   const devAddressViolations = FORBIDDEN_DEV_ADDRESS_PATTERNS.filter(
     (pattern) => {

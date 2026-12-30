@@ -122,12 +122,14 @@ describe("full-bundle release scanning and fail-closed evidence verification", (
     const cleanGraph = makeCargoMetadataJson([]);
     const iconOnlyApp = await createIconOnlyBundle(dir);
 
-    let capturedError = "";
-    try {
-      await verifyRelease(iconOnlyApp, cleanGraph);
-    } catch (error: unknown) {
-      capturedError = error instanceof Error ? error.message : String(error);
-    }
+    const capturedError = await verifyRelease(iconOnlyApp, cleanGraph).then(
+      () => {
+        return "";
+      },
+      (error: unknown) => {
+        return error instanceof Error ? error.message : String(error);
+      },
+    );
 
     expect(capturedError).toMatch(/missing.*(?:capability|ACL)/i);
     expect(capturedError).toMatch(/missing.*frontend/i);

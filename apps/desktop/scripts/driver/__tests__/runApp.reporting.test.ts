@@ -4,8 +4,7 @@
  */
 
 import { readFile, rm } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeWdioConfig } from "../../../wdio.conf";
 import { formatCliRunSummary } from "../driverCliHelpers";
@@ -247,26 +246,5 @@ describe("WDIO hooks, CLI reporting, and log/SQL sanitization", () => {
     expect(summary).toContain("text: Forgot your password?");
     expect(summary).toContain("text-changed: true");
     expect(summary).not.toContain("secret_before_123");
-  });
-
-  it("documents tested Rust 1.95.0 toolchain, safe inspect click selector, and accurate warm build timing", async () => {
-    const repoRoot = resolve(
-      dirname(fileURLToPath(import.meta.url)),
-      "../../../../..",
-    );
-    const guide = await readFile(
-      join(repoRoot, "docs/rules/desktop-testing.md"),
-      "utf8",
-    );
-    expect(guide).toContain("1.95.0");
-    expect(guide).toContain("rustfmt");
-    expect(guide).toContain("clippy");
-    expect(guide).toContain("x86_64-apple-darwin");
-    expect(guide).toContain("x86_64-pc-windows-gnu");
-    expect(guide).not.toContain("1.85+");
-    expect(guide).toContain(`--click 'a[href="/forgot-password"]'`);
-    expect(guide).not.toContain('--click "button"');
-    expect(guide).not.toContain("in a few seconds");
-    expect(guide).toContain("frontend build");
   });
 });

@@ -1,14 +1,12 @@
 /*
  * Hardened `Info.plist` parser and `CFBundleExecutable` path-confinement
- * helpers shared by `buildDriver` and `releaseInspectHelpers`.
+ * helpers shared by `buildDriver`, `releaseGuard`, and `releaseInspectHelpers`.
  */
 
 import { readFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import {
-  inspectTextForForbiddenPatterns,
-  TEST_IDENTIFIER_PATTERN,
-} from "./releaseGraphHelpers";
+import { TEST_IDENTIFIER_PATTERN } from "./releaseAudit.constants";
+import { inspectTextForForbiddenPatterns } from "./releaseGraphHelpers";
 
 /** Parsed bundle metadata extracted from a macOS `.app/Contents/Info.plist`. */
 export type ParsedPlistMetadata = {

@@ -35,14 +35,11 @@ function _getHostBuildObject(
   hostConfig: Readonly<Record<string, unknown>>,
 ): Record<string, unknown> {
   const rawBuild = hostConfig.build;
-  if (
-    typeof rawBuild !== "object" ||
+  return typeof rawBuild !== "object" ||
     rawBuild === null ||
     Array.isArray(rawBuild)
-  ) {
-    return {};
-  }
-  return rawBuild as Record<string, unknown>;
+    ? {}
+    : (rawBuild as Record<string, unknown>);
 }
 
 function _getReleaseStagePaths(

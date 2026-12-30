@@ -13,9 +13,9 @@ export type DesktopCheckMode = "all" | "behavior-only" | "mechanical-only";
 /** Subprocess invocation descriptor for a shell-free command stage. */
 export type DesktopCheckCommand = {
   command: string;
-  args: readonly string[];
+  args: string[];
   cwd: string;
-  env?: Readonly<Record<string, string>>;
+  env?: Record<string, string>;
 };
 
 /** One serial check stage executed by `checkDesktop`. */
@@ -123,9 +123,9 @@ function _buildBehaviorStages(repoRoot: string): DesktopCheckStage[] {
       kind: "command",
       command: {
         command: "cargo",
-        args: WINDOWS_CHECK_ARGS,
+        args: [...WINDOWS_CHECK_ARGS],
         cwd: resolve(repoRoot, "apps/desktop"),
-        env: WINDOWS_MINGW_ENV,
+        env: { ...WINDOWS_MINGW_ENV },
       },
     },
     ...MAC_BUNDLE_STAGES,
@@ -135,8 +135,8 @@ function _buildBehaviorStages(repoRoot: string): DesktopCheckStage[] {
 function _getSignalExitCode(
   options: Readonly<{
     forwardedSignal: NodeJS.Signals | undefined;
-    exitSignal: NodeJS.Signals | null;
-    exitCode: number | null;
+    exitSignal: NodeJS.Signals | undefined;
+    exitCode: number | undefined;
   }>,
 ): number {
   const active = options.forwardedSignal ?? options.exitSignal;
@@ -146,7 +146,7 @@ function _getSignalExitCode(
   if (active === "SIGTERM") {
     return 143;
   }
-  return options.exitSignal !== null ? 1 : (options.exitCode ?? 1);
+  return options.exitSignal !== undefined ? 1 : (options.exitCode ?? 1);
 }
 
 /** Parses CLI flags accepted by `desktop:check` into a validated mode. */
@@ -262,7 +262,11 @@ export function spawnDesktopCheckCommand(
     child.once("exit", (exitCode, exitSignal) => {
       cleanup();
       resolvePromise(
-        _getSignalExitCode({ forwardedSignal, exitSignal, exitCode }),
+        _getSignalExitCode({
+          forwardedSignal,
+          exitSignal: exitSignal ?? undefined,
+          exitCode: exitCode ?? undefined,
+        }),
       );
     });
   });

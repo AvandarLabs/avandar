@@ -1,15 +1,48 @@
 /*
- * Pure staging transforms and safe stand-in environment helpers for isolated
- * desktop driver builds.
+ * Pure staging transforms for isolated desktop driver builds.
  */
 
 import { relative, resolve } from "node:path";
 
 /** Supported macOS Rust target triples for the desktop driver build. */
-export type DriverTargetTriple = "aarch64-apple-darwin" | "x86_64-apple-darwin";
+export const DRIVER_TARGET_TRIPLES = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+] as const;
+
+/** Supported macOS Rust target triple for the desktop driver build. */
+export type DriverTargetTriple = (typeof DRIVER_TARGET_TRIPLES)[number];
 
 /** Supported staged build flavors for the desktop test driver. */
-export type DriverBuildFlavor = "driver" | "driver-crash";
+export const DRIVER_BUILD_FLAVORS = ["driver", "driver-crash"] as const;
+
+/** Supported staged build flavor for the desktop test driver. */
+export type DriverBuildFlavor = (typeof DRIVER_BUILD_FLAVORS)[number];
+
+/** Returns true when `value` is a supported macOS driver Rust target triple. */
+export function isDriverTargetTriple(
+  value: string,
+): value is DriverTargetTriple {
+  return (DRIVER_TARGET_TRIPLES as readonly string[]).includes(value);
+}
+
+/** Returns true when `value` is a supported desktop driver build flavor. */
+export function isDriverBuildFlavor(value: string): value is DriverBuildFlavor {
+  return (DRIVER_BUILD_FLAVORS as readonly string[]).includes(value);
+}
+
+/**
+ * Validates and returns a typed macOS driver target triple; throws on
+ * unsupported targets.
+ */
+export function parseDriverTargetTriple(target: string): DriverTargetTriple {
+  if (!isDriverTargetTriple(target)) {
+    throw new Error(
+      `Unsupported macOS driver target "${target}". Expected aarch64-apple-darwin or x86_64-apple-darwin`,
+    );
+  }
+  return target;
+}
 
 /** Result of transforming the host Tauri config for a staged driver build. */
 export type StagedTauriConfigResult = {
@@ -32,26 +65,6 @@ export const DRIVER_ACL_PERMISSION = "wdio-webdriver:default";
 /** Single builder expression replaced in the staged `src/lib.rs` copy. */
 export const DRIVER_BUILDER_ANCHOR = "tauri::Builder::default()";
 
-/** Loopback stand-in Vite env preventing driver builds from reaching prod. */
-export const DRIVER_FRONTEND_STANDIN_ENV: Readonly<Record<string, string>> = {
-  VITE_SUPABASE_API_URL: "http://127.0.0.1:1",
-  VITE_APP_URL: "http://127.0.0.1:1/",
-  VITE_SUPABASE_ANON_KEY: "standin-local-test-key",
-  VITE_TURNSTILE_SITE_KEY: "",
-  VITE_GOOGLE_PICKER_API_KEY: "",
-  VITE_GOOGLE_PICKER_APP_ID: "",
-  VITE_OFFLINE_CHAT_MOCK: "true",
-  VITE_AVA_DATA_AGENT: "",
-  VITE_FEATURE_FLAGS: "",
-  VITE_HIDE_DEV_TOOLS: "true",
-};
-
-const STRIPPED_AMBIENT_ENV_KEYS = new Set([
-  "TAURI_CONFIG",
-  "TAURI_WEBDRIVER_PORT",
-  "WDIO_EMBEDDED_SERVER",
-]);
-
 const RUST_TOKEN_PATTERN =
   /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|tauri::Builder::default\(\)/g;
 
@@ -69,10 +82,9 @@ function _toRecord(
 }
 
 function _toOptionalRecord(value: unknown): Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return {};
-  }
-  return value as Record<string, unknown>;
+  return typeof value !== "object" || value === null || Array.isArray(value)
+    ? {}
+    : (value as Record<string, unknown>);
 }
 
 function _buildDriverAnchorSnippet(flavor: DriverBuildFlavor): string {
@@ -122,16 +134,13 @@ export function getStagedVersionFromHostConfig(
     stagedSrcTauriDir: string;
   }>,
 ): unknown {
-  if (
-    typeof options.version === "string" &&
+  return typeof options.version === "string" &&
     options.version.endsWith(".json")
-  ) {
-    return relative(
-      options.stagedSrcTauriDir,
-      resolve(options.hostSrcTauriDir, options.version),
-    );
-  }
-  return options.version;
+    ? relative(
+        options.stagedSrcTauriDir,
+        resolve(options.hostSrcTauriDir, options.version),
+      )
+    : options.version;
 }
 
 /** Extracts Tauri v2 `build.beforeBuildCommand` and its host working dir. */
@@ -184,24 +193,9 @@ function _getPermissionIdentifier(entry: unknown): string | undefined {
     return undefined;
   }
   const identifier = (entry as Record<string, unknown>).identifier;
-  if (typeof identifier === "string" && identifier.trim().length > 0) {
-    return identifier;
-  }
-  return undefined;
-}
-
-/** Builds a child env stripping Vite and Tauri driver ambient keys. */
-export function makeStandinProcessEnv(
-  overrides: Readonly<Record<string, string>>,
-  baseEnv: Readonly<NodeJS.ProcessEnv> = process.env,
-): NodeJS.ProcessEnv {
-  const sanitizedEntries = Object.entries(baseEnv).filter(([key]) => {
-    return !key.startsWith("VITE_") && !STRIPPED_AMBIENT_ENV_KEYS.has(key);
-  });
-  return {
-    ...Object.fromEntries(sanitizedEntries),
-    ...overrides,
-  };
+  return typeof identifier === "string" && identifier.trim().length > 0
+    ? identifier
+    : undefined;
 }
 
 /** Derives a staged `Cargo.toml` pinning the embedded WebDriver plugin. */

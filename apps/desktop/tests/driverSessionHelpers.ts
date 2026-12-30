@@ -36,7 +36,10 @@ export type ReachableLaunchState =
   | { kind: "desktop-signed-out"; buttonText: string }
   | { kind: "desktop-browser-handoff"; buttonText: string };
 
-/** Resolved interactive parameters passed to `inspect.spec.ts`. */
+/**
+ * Resolved interactive parameters read from env by the interactive desktop
+ * inspection spec.
+ */
 export type SessionInspectConfig = {
   readSelector: string;
   clickSelector: string | undefined;
@@ -82,10 +85,9 @@ async function _findFirstMatchingElement(
 /** Returns the bounded interaction timeout configured for this driver run. */
 export function getSessionWaitforTimeoutMs(): number {
   const parsed = Number(process.env[DRIVER_RUN_ENV.waitforTimeoutMs]);
-  if (Number.isInteger(parsed) && parsed > 0) {
-    return parsed;
-  }
-  return DEFAULT_WAITFOR_TIMEOUT_MS;
+  return Number.isInteger(parsed) && parsed > 0
+    ? parsed
+    : DEFAULT_WAITFOR_TIMEOUT_MS;
 }
 
 /** Records a phase transition and optional metadata into `evidence.json`. */
@@ -178,13 +180,9 @@ export async function findDisplayedElementBySelector(
 ): Promise<WebdriverIO.Element | undefined> {
   try {
     const element = await $(selector).getElement();
-    if (!(await element.isExisting())) {
-      return undefined;
-    }
-    if (!(await element.isDisplayed())) {
-      return undefined;
-    }
-    return element;
+    return (await element.isExisting()) && (await element.isDisplayed())
+      ? element
+      : undefined;
   } catch {
     return undefined;
   }

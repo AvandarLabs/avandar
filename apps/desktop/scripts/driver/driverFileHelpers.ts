@@ -5,9 +5,11 @@
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { realpathSync } from "node:fs";
 import { copyFile, mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import { createConnection, createServer } from "node:net";
 import { isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type {
   DriverBuildFlavor,
   DriverTargetTriple,
@@ -329,4 +331,22 @@ export async function runCheckedCommand(
       );
     });
   });
+}
+
+/**
+ * Returns true when `moduleUrl` is the directly invoked CLI entrypoint in
+ * `process.argv[1]`. Used by desktop CLI scripts (`checkDesktop`,
+ * `buildDriver`, `runApp`) so importing them in tests does not auto-run their
+ * CLI mains.
+ */
+export function isDirectCliExecution(moduleUrl: string): boolean {
+  const entry = process.argv[1];
+  if (entry === undefined || entry.length === 0) {
+    return false;
+  }
+  try {
+    return realpathSync(fileURLToPath(moduleUrl)) === realpathSync(entry);
+  } catch {
+    return moduleUrl === pathToFileURL(resolve(entry)).href;
+  }
 }

@@ -1,6 +1,6 @@
 /*
  * Fail-closed directory walking and capability/frontend directory scanners
- * shared by `releaseInspectHelpers` and `releaseBuildEvidenceHelpers`.
+ * used by `releaseInspectHelpers`.
  */
 
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
@@ -10,11 +10,11 @@ import {
   validateAclJsonContent,
   validateHtmlAndLocalScripts,
 } from "./releaseAssetValidationHelpers";
-import { inspectTextForForbiddenPatterns } from "./releaseGraphHelpers";
 import {
   BUNDLED_SCRIPT_EXTENSIONS,
   INSPECTABLE_TEXT_EXTENSIONS,
-} from "./releaseGuard.constants";
+} from "./releaseAudit.constants";
+import { inspectTextForForbiddenPatterns } from "./releaseGraphHelpers";
 import type { Dirent } from "node:fs";
 
 /** Files and traversal errors collected by a fail-closed directory walk. */
@@ -25,7 +25,11 @@ export type TreeCollection = {
 
 const DIR_SCAN_CONCURRENCY = 8;
 
-async function _isExistingDirectory(dirPath: string): Promise<boolean> {
+/**
+ * Returns true when `dirPath` exists and is a directory; used by release tree
+ * and bundle inspectors.
+ */
+export async function isExistingDirectory(dirPath: string): Promise<boolean> {
   try {
     return (await stat(dirPath)).isDirectory();
   } catch {
@@ -187,7 +191,7 @@ async function _inspectCapabilityJsonFile(
 export async function inspectCapabilitiesDir(
   capabilitiesDir: string,
 ): Promise<string[]> {
-  if (!(await _isExistingDirectory(capabilitiesDir))) {
+  if (!(await isExistingDirectory(capabilitiesDir))) {
     return [`missing capabilities directory: ${capabilitiesDir}`];
   }
   const collected = await collectAllFilesFailClosed(capabilitiesDir);
@@ -225,7 +229,7 @@ export async function inspectCapabilitiesDir(
 export async function inspectFrontendDistDir(
   frontendDistDir: string,
 ): Promise<string[]> {
-  if (!(await _isExistingDirectory(frontendDistDir))) {
+  if (!(await isExistingDirectory(frontendDistDir))) {
     return [`missing built frontend directory: ${frontendDistDir}`];
   }
   const htmlPath = join(frontendDistDir, "index.html");

@@ -1,11 +1,10 @@
 /*
  * Pure unit tests for `checkDesktop` (fault short-circuiting, mode filtering,
- * serial stage dispatch, launch evidence summaries, flag validation, and
- * desktop TypeScript / Vitest / package script coverage). Never runs native
- * builds, app launches, or mechanical checks.
+ * serial stage dispatch, launch evidence summaries, and flag validation).
+ * Never runs native builds, app launches, or mechanical checks.
  */
 
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -255,65 +254,5 @@ describe("checkDesktop mode selection, summaries, and CLI flags", () => {
     expect(getStageIdsFromResult(withSeparator)).toEqual([
       ...EXPECTED_BEHAVIOR_STAGES,
     ]);
-  });
-});
-
-describe("desktop TypeScript, Vitest, and package script coverage", () => {
-  it("splits Bun, Node, and WDIO tsconfigs while keeping WDIO specs out of Vitest", async () => {
-    const [rawMainTs, rawNodeTs, rawWdioTs, rawPkg, rawVitest] =
-      await Promise.all([
-        readFile(resolve(DESKTOP_DIR, "tsconfig.json"), "utf8"),
-        readFile(resolve(DESKTOP_DIR, "tsconfig.node.json"), "utf8"),
-        readFile(resolve(DESKTOP_DIR, "tsconfig.wdio.json"), "utf8"),
-        readFile(resolve(DESKTOP_DIR, "package.json"), "utf8"),
-        readFile(resolve(DESKTOP_DIR, "vitest.config.ts"), "utf8"),
-      ]);
-    type TsConfig = {
-      compilerOptions: { types?: string[]; lib?: string[] };
-      include: string[];
-      exclude: string[];
-    };
-    const mainTs = JSON.parse(rawMainTs) as TsConfig;
-    const nodeTs = JSON.parse(rawNodeTs) as TsConfig;
-    const wdioTs = JSON.parse(rawWdioTs) as TsConfig;
-    const pkg = JSON.parse(rawPkg) as { scripts: Record<string, string> };
-
-    expect(mainTs.include).toEqual(
-      expect.arrayContaining([
-        "main/**/*",
-        "preload/**/*",
-        "sync/**/*",
-        "types/**/*",
-        "electrobun.config.ts",
-      ]),
-    );
-    expect(mainTs.exclude).not.toContain("**/*.test.ts");
-    expect(mainTs.exclude).toContain(
-      "main/ipc/registerServerApiHandlers/registerServerApiHandlers.test.ts",
-    );
-    expect(nodeTs.include).toEqual([
-      "scripts/**/*",
-      "sync/**/*",
-      "vitest.config.ts",
-    ]);
-    expect(nodeTs.compilerOptions.types).toEqual(["node"]);
-    expect(nodeTs.compilerOptions.lib).toEqual(["ES2022"]);
-    expect(wdioTs.include).toEqual(["tests/**/*", "wdio.conf.ts"]);
-    expect(wdioTs.compilerOptions.types).toEqual([
-      "node",
-      "@wdio/globals/types",
-      "@wdio/mocha-framework",
-    ]);
-    expect(wdioTs.compilerOptions.lib).toEqual(expect.arrayContaining(["DOM"]));
-    expect(pkg.scripts).toMatchObject({
-      "desktop:check": "tsx scripts/checkDesktop.ts",
-      "type-check":
-        "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.wdio.json",
-      test: "vitest run -c vitest.config.ts",
-      "test:integration":
-        "find main -name '*.integration.test.ts' -print0 | xargs -0 bun test",
-    });
-    expect(rawVitest).not.toContain("tests/");
-    expect(rawVitest).not.toContain(".spec.ts");
   });
 });

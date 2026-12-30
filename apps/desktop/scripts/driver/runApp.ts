@@ -1,8 +1,7 @@
-import { realpathSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildDriver, getMacArchFromTarget } from "./buildDriver";
+import { fileURLToPath } from "node:url";
+import { buildDriver } from "./buildDriver";
 import {
   formatCliRunSummary,
   getHostDriverTarget,
@@ -15,11 +14,15 @@ import {
   sanitizeDriverText,
   writeEvidenceReport,
 } from "./driverEvidenceHelpers";
-import { allocateFreeLoopbackPort } from "./driverFileHelpers";
+import {
+  allocateFreeLoopbackPort,
+  isDirectCliExecution,
+} from "./driverFileHelpers";
 import {
   createIsolatedRunDirs,
   makeRunnerEnvFromOptions,
 } from "./driverLifecycleHelpers";
+import { parseDriverTargetTriple } from "./driverStageHelpers";
 import { executeDriverSession } from "./executeDriverSession";
 import type { BuildDriverOptions } from "./buildDriver";
 import type {
@@ -114,20 +117,6 @@ function _makeDefaultEvidenceDir(
 ): string {
   const runId = `${options.target}-${options.flavor}-${Date.now()}-${process.pid}`;
   return resolve(options.repoRoot, ".temp/desktop-driver", runId);
-}
-
-function _isDirectCliExecution(): boolean {
-  const invokedPath = process.argv[1];
-  if (invokedPath === undefined || invokedPath.length === 0) {
-    return false;
-  }
-  try {
-    return (
-      realpathSync(fileURLToPath(import.meta.url)) === realpathSync(invokedPath)
-    );
-  } catch {
-    return import.meta.url === pathToFileURL(resolve(invokedPath)).href;
-  }
 }
 
 async function _startDriverSession(
@@ -230,20 +219,20 @@ export async function runAppCli(
 }
 
 /**
- * Builds or reuses the staged desktop driver executable and runs a validated
- * WebdriverIO spec against it on an isolated loopback port and user directory.
+ * Builds or reuses the staged desktop driver executable, runs a validated
+ * WebdriverIO spec against it in an isolated environment, and saves sanitized
+ * logs and screenshots to the evidence directory.
  *
- * Races readiness against process exit and a bounded timeout, preserves
- * redacted logs and screenshots in the evidence directory, cleans up the
- * isolated user directory, and terminates only this run's child process.
+ * Called by `runAppCli`, `checkDesktop`, and driver tests; returns a process
+ * exit code (`0` when the session connects and all tests pass, non-zero
+ * otherwise).
  */
 export async function runApp(
   target: string,
   spec: string,
   options: Readonly<RunAppOptions> = {},
 ): Promise<number> {
-  getMacArchFromTarget(target);
-  const typedTarget = target as DriverTargetTriple;
+  const typedTarget = parseDriverTargetTriple(target);
   const repoRoot = options.repoRoot ?? _getDefaultRepoRoot();
   const desktopDir = resolve(repoRoot, "apps/desktop");
   const validatedSpec = await validateDriverSpecPath({ spec, desktopDir });
@@ -281,7 +270,7 @@ export async function runApp(
   }
 }
 
-if (_isDirectCliExecution()) {
+if (isDirectCliExecution(import.meta.url)) {
   runAppCli(process.argv.slice(2))
     .then((exitCode) => {
       process.exitCode = exitCode;

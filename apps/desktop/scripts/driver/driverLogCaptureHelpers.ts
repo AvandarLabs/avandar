@@ -133,8 +133,7 @@ export function stripLeadingTruncatedFragment(
     return options.text;
   }
   const newlineIndex = options.text.indexOf("\n");
-  if (newlineIndex === -1) {
-    return "";
-  }
-  return `${TRUNCATED_LOG_HEADER}\n${options.text.slice(newlineIndex + 1)}`;
+  return newlineIndex === -1
+    ? ""
+    : `${TRUNCATED_LOG_HEADER}\n${options.text.slice(newlineIndex + 1)}`;
 }

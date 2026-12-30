@@ -90,7 +90,11 @@ export function runDeduplicatedFrontendBuild(
   return trackedPromise;
 }
 
-/** Clears the cached frontend build entry for a specific output directory. */
+/**
+ * Clears the cached frontend build entry for a specific output directory.
+ * Called by `releaseGuard` around pristine release frontend builds so release
+ * stand-in URLs do not poison driver builds.
+ */
 export function invalidateFrontendBuildCache(frontendDistDir: string): void {
   frontendBuildCache.delete(resolve(frontendDistDir));
 }

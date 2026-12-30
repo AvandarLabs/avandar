@@ -1,30 +1,16 @@
-/*
- * Build-bound sibling Cargo `out/` verification matching embedded Brotli
- * frontend assets and compiled capability ACLs against the release binary.
- */
-
 import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import {
   extractLocalScriptSrcs,
-  isBinaryCandidateFile,
   mapWithConcurrency,
   validateAclJsonContent,
-  validateHtmlAndLocalScripts,
 } from "./releaseAssetValidationHelpers";
-import { inspectTextForForbiddenPatterns } from "./releaseGraphHelpers";
 import {
   BUNDLED_SCRIPT_EXTENSIONS,
   INSPECTABLE_TEXT_EXTENSIONS,
-} from "./releaseGuard.constants";
-
-export {
-  isBinaryCandidateFile,
-  mapWithConcurrency,
-  validateAclJsonContent,
-  validateHtmlAndLocalScripts,
-};
+} from "./releaseAudit.constants";
+import { inspectTextForForbiddenPatterns } from "./releaseGraphHelpers";
 
 const ASSET_SCAN_CONCURRENCY = 8;
 const HTML_EXTENSIONS = new Set([".html", ".htm"]);
@@ -131,7 +117,12 @@ async function _readOptionalUtf8(
   try {
     return { content: await readFile(options.filePath, "utf8") };
   } catch (error: unknown) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "ENOENT"
+    ) {
       return {};
     }
     const detail = error instanceof Error ? error.message : String(error);
@@ -342,6 +333,9 @@ async function _auditMatchingCargoOutDirs(
  * Audits every sibling Cargo `out/` directory whose embedded Brotli HTML
  * matches `primaryExecutablePath` verbatim, requiring complete clean ACL and
  * frontend evidence across all matches.
+ *
+ * This build-bound verification matches the embedded Brotli frontend assets and
+ * compiled capability ACLs against the release binary.
  */
 export async function inspectSiblingCargoBuildEvidence(
   options: Readonly<{ bundlePath: string; primaryExecutablePath: string }>,
