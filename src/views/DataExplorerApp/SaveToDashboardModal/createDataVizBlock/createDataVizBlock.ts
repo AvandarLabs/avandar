@@ -19,7 +19,7 @@ type DataVizDashboardBlockProps = {
   nlQuery: {
     prompt: string;
     rawSql: string;
-    generations: ReadonlyArray<{ prompt: string; rawSql: string }>;
+    generations: readonly never[];
   };
   vizType: VizType;
   vizConfig: AvaVizConfig;
@@ -64,9 +64,7 @@ export type DataVizDashboardBlock = {
  * visualization state.
  *
  * Stamps a fresh `props.id` per call so the block has a stable identifier
- * inside the dashboard's Puck data. The prompt and rawSql are also pushed
- * into `generations` as the initial generation so the block behaves like one
- * created from the dashboard editor's NL query field.
+ * inside the dashboard's Puck data.
  */
 export function createDataVizBlock(
   args: CreateDataVizBlockOptions,
@@ -85,12 +83,7 @@ export function createDataVizBlock(
       nlQuery: {
         prompt: normalizedPrompt,
         rawSql: args.rawSql,
-        generations: [
-          {
-            prompt: normalizedPrompt,
-            rawSql: args.rawSql,
-          },
-        ],
+        generations: [],
       },
       vizType: args.vizType,
       vizConfig: args.vizConfig,

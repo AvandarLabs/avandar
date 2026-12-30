@@ -22,7 +22,7 @@ describe("buildPendingDataVizBlock", () => {
     expect(nlQuery.rawSql).toBe(
       'SELECT month, sum(amount) FROM "sales" GROUP BY 1',
     );
-    expect(nlQuery.generations).toHaveLength(1);
+    expect(nlQuery.generations).toEqual([]);
     expect(props.vizType).toBe("bar");
     const vizConfig = props.vizConfig as { vizType: string };
     expect(vizConfig.vizType).toBe("bar");

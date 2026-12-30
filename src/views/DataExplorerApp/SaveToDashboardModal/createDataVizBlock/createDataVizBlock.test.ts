@@ -25,9 +25,7 @@ describe("createDataVizBlock", () => {
     expect(block.type).toBe("DataViz");
     expect(block.props.nlQuery.prompt).toBe("Show one");
     expect(block.props.nlQuery.rawSql).toBe("SELECT 1");
-    expect(block.props.nlQuery.generations).toEqual([
-      { prompt: "Show one", rawSql: "SELECT 1" },
-    ]);
+    expect(block.props.nlQuery.generations).toEqual([]);
     expect(block.props.vizType).toBe("table");
     expect(block.props.vizConfig).toEqual(vizConfig);
     expect(block.props.globalFilterSubscription).toEqual({
@@ -90,12 +88,7 @@ describe("createDataVizBlock", () => {
     });
 
     expect(block.props.nlQuery.prompt).toBe(DATA_EXPLORER_FALLBACK_PROMPT);
-    expect(block.props.nlQuery.generations).toEqual([
-      {
-        prompt: DATA_EXPLORER_FALLBACK_PROMPT,
-        rawSql: "SELECT a, b FROM t",
-      },
-    ]);
+    expect(block.props.nlQuery.generations).toEqual([]);
   });
 
   it("falls back to the default prompt when the supplied prompt is just whitespace", () => {

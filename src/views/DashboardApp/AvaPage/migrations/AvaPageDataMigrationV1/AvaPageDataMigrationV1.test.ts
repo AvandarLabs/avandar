@@ -114,12 +114,7 @@ describe("AvaPageConfigMigration - v1", () => {
         nlQuery: {
           prompt: TEST_PROMPT,
           rawSql: TEST_SQL,
-          generations: [
-            {
-              prompt: TEST_PROMPT,
-              rawSql: TEST_SQL,
-            },
-          ],
+          generations: [],
         },
       },
     });

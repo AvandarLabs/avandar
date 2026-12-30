@@ -41,12 +41,7 @@ export const AvaPageDataMigrationV1 = {
           nlQuery: {
             prompt: String(prompt),
             rawSql: String(sql),
-            generations: [
-              {
-                prompt: String(prompt),
-                rawSql: String(sql),
-              },
-            ],
+            generations: [],
           },
         };
       },
