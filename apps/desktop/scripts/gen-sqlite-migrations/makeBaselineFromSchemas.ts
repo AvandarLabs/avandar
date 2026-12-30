@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EXCLUDED_TABLES, SYNCABLE_TABLES } from "../../sync/syncable-tables";
+import { SYNCABLE_TABLES } from "../../sync/syncable-tables";
 import { makeBaselineSql } from "./makeBaselineSql/makeBaselineSql";
+import { readSchemaFacts } from "./readSchemaFacts/readSchemaFacts";
 
 const _SCHEMAS_DIRECTORY = fileURLToPath(
   new URL("../../../../supabase/schemas", import.meta.url),
@@ -13,13 +14,8 @@ export const BASELINE_PATH = fileURLToPath(
   new URL("../../migrations/00000000000000_baseline.gen.sql", import.meta.url),
 );
 
-/**
- * Builds the SQLite baseline from the repository's schema files and table
- * manifest. The gen script writes the result and the check script compares it
- * with the committed file.
- */
-export function makeBaselineFromSchemas(): string {
-  const schemaFiles = readdirSync(_SCHEMAS_DIRECTORY)
+function _readSchemas(): string[] {
+  return readdirSync(_SCHEMAS_DIRECTORY)
     .filter((name) => {
       return name.endsWith(".sql");
     })
@@ -27,9 +23,21 @@ export function makeBaselineFromSchemas(): string {
     .map((name) => {
       return readFileSync(join(_SCHEMAS_DIRECTORY, name), "utf8");
     });
+}
+
+/** Builds the frozen legacy schema from checked-in SQL or source fixtures. */
+export function makeBaselineFromSchemas(
+  schemaFiles: readonly string[] = _readSchemas(),
+): string {
   return makeBaselineSql({
     schemaFiles,
     syncableTables: SYNCABLE_TABLES,
-    excludedTables: EXCLUDED_TABLES,
+    excludedTables: readSchemaFacts(schemaFiles)
+      .tables.map(({ name }) => {
+        return name;
+      })
+      .filter((name) => {
+        return !(SYNCABLE_TABLES as readonly string[]).includes(name);
+      }),
   });
 }

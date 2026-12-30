@@ -19,7 +19,8 @@ use sync_core::{
     ColumnWritePolicy, Core, DeliveryError, Files, Filter, FilterOp, Host, LocalDataEngine,
     Operation, OperationState, Profile, PullRequest, PullResponse, Read, Receipt, Route, Session,
     SessionState, SignalControl, SignalKind, SortDirection, StubFiles, StubLocalDataEngine,
-    StubProfile, StubSession, SyncError, TableSpec, Transport, observe_signals, pull, send_next,
+    StubProfile, StubSession, SyncError, TableScope, TableSpec, Transport, observe_signals, pull,
+    send_next,
 };
 use tempfile::TempDir;
 use uuid::Uuid;
@@ -43,6 +44,7 @@ fn parse_uuid(s: &str) -> Uuid {
 
 fn col(name: &str, column_type: ColumnType, nullable: bool) -> ColumnSpec {
     ColumnSpec {
+        enum_values: None,
         name: name.to_owned(),
         column_type,
         nullable,
@@ -59,6 +61,7 @@ fn writable_col(
     default_value: Option<ColumnDefault>,
 ) -> ColumnSpec {
     ColumnSpec {
+        enum_values: None,
         name: name.to_owned(),
         column_type,
         nullable,
@@ -72,6 +75,10 @@ fn records_table_spec() -> TableSpec {
         name: "records".to_owned(),
         primary_key: "id".to_owned(),
         workspace_column: Some("workspace_id".to_owned()),
+        scope: TableScope::Workspace {
+            column: "workspace_id".to_owned(),
+        },
+        deletable: false,
         writable: false,
         columns: vec![
             col("id", ColumnType::Uuid, false),
@@ -88,6 +95,10 @@ fn notes_table_spec() -> TableSpec {
         name: "notes".to_owned(),
         primary_key: "id".to_owned(),
         workspace_column: Some("workspace_id".to_owned()),
+        scope: TableScope::Workspace {
+            column: "workspace_id".to_owned(),
+        },
+        deletable: false,
         writable: true,
         columns: vec![
             writable_col(
@@ -165,6 +176,10 @@ fn events_table_spec() -> TableSpec {
         name: "events".to_owned(),
         primary_key: "id".to_owned(),
         workspace_column: Some("workspace_id".to_owned()),
+        scope: TableScope::Workspace {
+            column: "workspace_id".to_owned(),
+        },
+        deletable: false,
         writable: false,
         columns: vec![
             col("id", ColumnType::Uuid, false),
