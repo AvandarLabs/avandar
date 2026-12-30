@@ -1,7 +1,9 @@
 MapInfo TAB Read/Write library (MITAB, bundled in GDAL 3.8.5)
 
-Copyright (c) 1999-2002, Daniel Morissette
-Copyright (c) 2014, Even Rouault <even.rouault at spatialys.com>
+Copyright (c) 1999-2008, Daniel Morissette
+Copyright (c) 1999-2003, Stephane Villeneuve
+Copyright (c) 1999-2001, Frank Warmerdam
+Copyright (c) 2011-2014, Even Rouault <even.rouault at spatialys.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a
 copy of this software and associated documentation files (the "Software"),

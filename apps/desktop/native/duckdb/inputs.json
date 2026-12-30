@@ -196,6 +196,12 @@
           "version": "1.5.6",
           "license": "BSD-3-Clause",
           "sourceRelativePath": "third_party/zstd/LICENSE"
+        },
+        {
+          "id": "embedded-code",
+          "version": "vendored@duckdb/d8cdaa33fda8",
+          "license": "PostgreSQL AND BSD-3-Clause AND MIT AND Apache-2.0 AND LicenseRef-Lucent",
+          "repoLicenseFile": "licenses/duckdb-embedded.txt"
         }
       ]
     },
@@ -371,7 +377,7 @@
         {
           "id": "libtiff",
           "version": "4.6.0",
-          "license": "libtiff",
+          "license": "libtiff AND BSD-4-Clause AND MIT",
           "repoLicenseFile": "licenses/libtiff.txt"
         },
         {
@@ -421,6 +427,12 @@
           "version": "vendored@gdal/v3.8.5",
           "license": "ISC",
           "repoLicenseFile": "licenses/gdal-cpl-recode.txt"
+        },
+        {
+          "id": "embedded-code",
+          "version": "vendored@gdal/v3.8.5",
+          "license": "MIT AND LicenseRef-3i",
+          "repoLicenseFile": "licenses/gdal-embedded.txt"
         }
       ]
     }

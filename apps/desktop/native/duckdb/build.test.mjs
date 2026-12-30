@@ -2260,6 +2260,96 @@ describe("native DuckDB kit builder and validator", () => {
         member: "ub_duckdb_storage_compression_alp.cpp.o",
         notice: "duckdb/alp",
       },
+      {
+        archive: "libgdal.a",
+        member: "tif_lzw.c.o",
+        notice: "gdal/libtiff",
+        phrase: "duplicated in all such forms",
+      },
+      {
+        archive: "libgdal.a",
+        member: "tif_pixarlog.c.o",
+        notice: "gdal/libtiff",
+        phrase: "Pixar",
+      },
+      {
+        archive: "libgdal.a",
+        member: "tif_luv.c.o",
+        notice: "gdal/libtiff",
+        phrase: "Greg Ward Larson",
+      },
+      {
+        archive: "libgdal.a",
+        member: "tif_fax3.c.o",
+        notice: "gdal/libtiff",
+        phrase: "Frank D. Cringle",
+      },
+      {
+        archive: "libgdal.a",
+        member: "tif_hash_set.c.o",
+        notice: "gdal/libtiff",
+        phrase: "Even Rouault",
+      },
+      {
+        archive: "libgdal.a",
+        member: "mitab_miffile.cpp.o",
+        notice: "gdal/mitab",
+        phrase: "Stephane Villeneuve",
+      },
+      {
+        archive: "libgdal.a",
+        member: "swq.cpp.o",
+        notice: "gdal/embedded-code",
+        phrase: "name of 3i",
+      },
+      {
+        archive: "libgdal.a",
+        member: "wrapper.cpp.o",
+        notice: "gdal/embedded-code",
+        phrase: "Joshua J Baker",
+      },
+      {
+        archive: "libduckdb_static.a",
+        member: "src_backend_parser_scan.cpp.o",
+        notice: "duckdb/embedded-code",
+        phrase: "PostgreSQL Global Development Group",
+      },
+      {
+        archive: "libduckdb_static.a",
+        member: "sds.cpp.o",
+        notice: "duckdb/embedded-code",
+        phrase: "Salvatore Sanfilippo",
+      },
+      {
+        archive: "libduckdb_static.a",
+        member: "rune.cc.o",
+        notice: "duckdb/embedded-code",
+        phrase: "Lucent Technologies",
+      },
+      {
+        archive: "libduckdb_static.a",
+        member: "ub_duckdb_func_window.cpp.o",
+        notice: "duckdb/embedded-code",
+        phrase: "salesforce.com, inc.",
+      },
+      {
+        archive: "libduckdb_static.a",
+        member: "ub_duckdb_common.cpp.o",
+        notice: "duckdb/embedded-code",
+        phrase: "Martin Ankerl",
+      },
+      {
+        archive: "libduckdb_static.a",
+        member: "divsufsort.cpp.o",
+        notice: "duckdb/embedded-code",
+        phrase: "Yuta Mori",
+      },
+      {
+        archive: "libduckdb_static.a",
+        member: "ub_duckdb_adbc_nanoarrow.cpp.o",
+        notice: "duckdb/embedded-code",
+        phrase: "Apache Software Foundation",
+      },
     ];
 
     const membersByArchive = new Map();
@@ -2279,7 +2369,7 @@ describe("native DuckDB kit builder and validator", () => {
       return membersByArchive.get(archiveName);
     };
 
-    memberMappings.forEach(({ archive, member, notice }) => {
+    memberMappings.forEach(({ archive, member, notice, phrase }) => {
       assert.ok(
         getMembers(archive).has(member),
         `Expected compiled member '${member}' in ${archive}`,
@@ -2294,6 +2384,12 @@ describe("native DuckDB kit builder and validator", () => {
         fs.statSync(staged.path).size > 0,
         `Staged notice file must not be empty: ${staged.path}`,
       );
+      if (phrase) {
+        assert.ok(
+          fs.readFileSync(staged.path, "utf8").includes(phrase),
+          `Expected phrase '${phrase}' in staged notice '${notice}'`,
+        );
+      }
     });
 
     const dropboxNotice = licenseByName.get("proj/dropbox-nn");

@@ -454,7 +454,7 @@ describe("native DuckDB recipe and toolchain helpers", () => {
     assert.equal(geos.portVersion, "3.14.1");
 
     const expectedLicenses = getExpectedLicenseEntriesFromInputs(inputs);
-    assert.equal(expectedLicenses.length, 60);
+    assert.equal(expectedLicenses.length, 62);
     const names = expectedLicenses.map((entry) => entry.name);
     [
       "duckdb",
@@ -480,6 +480,7 @@ describe("native DuckDB recipe and toolchain helpers", () => {
       "duckdb/utf8proc",
       "duckdb/tdigest",
       "duckdb/tdigest-notices",
+      "duckdb/embedded-code",
       "duckdb-spatial/yyjson",
       "duckdb-spatial/shapelib",
       "duckdb-spatial/protozero",
@@ -503,6 +504,7 @@ describe("native DuckDB recipe and toolchain helpers", () => {
       "gdal/libjpeg12",
       "gdal/avce00",
       "gdal/cpl-recode",
+      "gdal/embedded-code",
     ].forEach((requiredName) => {
       assert.ok(
         names.includes(requiredName),
@@ -513,6 +515,81 @@ describe("native DuckDB recipe and toolchain helpers", () => {
     const entryByName = new Map(
       expectedLicenses.map((entry) => [entry.name, entry]),
     );
+    assert.equal(
+      entryByName.get("gdal/libtiff")?.license,
+      "libtiff AND BSD-4-Clause AND MIT",
+    );
+    assert.equal(
+      entryByName.get("duckdb/embedded-code")?.license,
+      "PostgreSQL AND BSD-3-Clause AND MIT AND Apache-2.0 AND LicenseRef-Lucent",
+    );
+    assert.equal(
+      entryByName.get("duckdb/embedded-code")?.version,
+      "vendored@duckdb/d8cdaa33fda8",
+    );
+    assert.equal(
+      entryByName.get("gdal/embedded-code")?.license,
+      "MIT AND LicenseRef-3i",
+    );
+    assert.equal(
+      entryByName.get("gdal/embedded-code")?.version,
+      "vendored@gdal/v3.8.5",
+    );
+
+    const committedNoticePhrases = [
+      {
+        relPath: "licenses/libtiff.txt",
+        phrases: [
+          "duplicated in all such forms",
+          "Pixar",
+          "Greg Ward Larson",
+          "Frank D. Cringle",
+          "Even Rouault",
+          "Permission is hereby granted",
+        ],
+      },
+      {
+        relPath: "licenses/mitab.txt",
+        phrases: [
+          "Daniel Morissette",
+          "Stephane Villeneuve",
+          "Frank Warmerdam",
+          "Even Rouault",
+        ],
+      },
+      {
+        relPath: "licenses/gdal-embedded.txt",
+        phrases: ["name of 3i", "Joshua J Baker"],
+      },
+      {
+        relPath: "licenses/duckdb-embedded.txt",
+        phrases: [
+          "PostgreSQL Global Development Group",
+          "Regents of the University of California",
+          "Salvatore Sanfilippo",
+          "Redis Labs",
+          "Lucent Technologies",
+          "salesforce.com, inc.",
+          "Martin Ankerl",
+          "Yuta Mori",
+          "Apache Software Foundation",
+        ],
+      },
+    ];
+    committedNoticePhrases.forEach(({ relPath, phrases }) => {
+      const fullPath = path.join(MODULE_DIR, relPath);
+      assert.ok(
+        fs.existsSync(fullPath),
+        `Committed notice file missing: ${relPath}`,
+      );
+      const content = fs.readFileSync(fullPath, "utf8");
+      phrases.forEach((phrase) => {
+        assert.ok(
+          content.includes(phrase),
+          `Expected phrase '${phrase}' in ${relPath}`,
+        );
+      });
+    });
     const expectedUpstreamVersions = {
       "duckdb/icu": "66.1",
       "duckdb/fmt": "6.1.2",

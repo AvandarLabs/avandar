@@ -8,13 +8,27 @@ relinking notices for the static DuckDB and spatial native kit built by
 
 Every built kit stages the verbatim upstream license file for each top-level
 component into `<kit>/licenses/<component>.txt` and for each linked vendored
-third-party library into `<kit>/licenses/vendored/<source>/<id>.txt` (60 total
-notice files: 8 top-level and 52 vendored), recording every path in
-`<kit>/kit.json`. Release packaging must ship this notice file alongside all
-verbatim notice files listed in `kit.licenses`.
+or embedded third-party component into
+`<kit>/licenses/vendored/<source>/<id>.txt` (62 total notice files: 8
+top-level and 54 vendored), recording every path in `<kit>/kit.json`. Release
+packaging must ship this notice file alongside all verbatim notice files
+listed in `kit.licenses`.
+
+Scope criterion: staged notices cover all 8 pinned top-level components, every
+compiled vendored third-party library whose object code is present in the 14
+static archives and not already carried verbatim by its parent license file,
+and every compiled embedded third-party code block with distinct binary or
+documentation notice obligations, license terms, non-endorsement disclaimers,
+or separate upstream project origin. Individual file-level contributor credits
+under a parent component's own uniform license terms, source-only notices
+without binary redistribution requirements, Bison parser exceptions,
+public-domain files (noted below), and uncompiled optional codecs or drivers
+are covered by the parent component's notice or excluded from separate staged
+files.
 
 This software is based in part on the work of the Independent JPEG Group
 (bundled 12-bit JPEG support in GDAL `libgdal.a`).
+This product includes software developed by the University of California, Berkeley.
 
 ## Component Inventory and Source Provenance
 
@@ -77,8 +91,9 @@ Avandar desktop query helper and standalone verification probe:
 
 ## Vendored Third-Party Component Notices
 
-Every linked third-party library vendored inside `duckdb`, `duckdb-spatial`,
-`geos`, `proj`, and `gdal` is staged verbatim under
+Every linked vendored third-party library and qualifying embedded third-party
+code block compiled into `duckdb`, `duckdb-spatial`, `geos`, `proj`, and
+`gdal` under the scope criterion above is staged verbatim under
 `<kit>/licenses/vendored/<source>/` and listed in `<kit>/kit.json`
 (`kit.licenses`) with its explicit upstream version or
 `vendored@<source>/<ref>` snapshot identifier. Dual-licensed components carry
@@ -113,7 +128,7 @@ Rogers), and `port/cpl_float.cpp` (Industrial Light & Magic).
 | `duckdb/fmt` | {fmt} | `6.1.2` | `MIT` | `licenses/vendored/duckdb/fmt.txt` | `duckdb`: `third_party/fmt/LICENSE` |
 | `duckdb/fsst` | FSST | `20190218` | `MIT` | `licenses/vendored/duckdb/fsst.txt` | `duckdb`: `third_party/fsst/LICENSE` |
 | `duckdb/httplib` | cpp-httplib | `0.27.0` | `MIT` | `licenses/vendored/duckdb/httplib.txt` | `duckdb`: `third_party/httplib/LICENSE` |
-| `duckdb/hyperloglog` | HyperLogLog | `vendored@duckdb/d8cdaa33fda8` | `MIT` | `licenses/vendored/duckdb/hyperloglog.txt` | `duckdb`: `third_party/hyperloglog/LICENSE` |
+| `duckdb/hyperloglog` | HyperLogLog (Art.sy wrapper `LICENSE`; compiled Redis HyperLogLog and SDSLib BSD-3-Clause notices are in `duckdb/embedded-code`) | `vendored@duckdb/d8cdaa33fda8` | `MIT` | `licenses/vendored/duckdb/hyperloglog.txt` | `duckdb`: `third_party/hyperloglog/LICENSE` |
 | `duckdb/jaro_winkler` | jaro_winkler | `vendored@duckdb/d8cdaa33fda8` | `MIT` | `licenses/vendored/duckdb/jaro_winkler.txt` | `duckdb`: `third_party/jaro_winkler/LICENSE` |
 | `duckdb/libpg_query` | libpg_query | `vendored@duckdb/d8cdaa33fda8` | `BSD-3-Clause` | `licenses/vendored/duckdb/libpg_query.txt` | `duckdb`: `third_party/libpg_query/LICENSE` |
 | `duckdb/lz4` | LZ4 | `1.9.4` | `BSD-2-Clause` | `licenses/vendored/duckdb/lz4.txt` | `duckdb`: `third_party/lz4/LICENSE` |
@@ -133,6 +148,7 @@ Rogers), and `port/cpl_float.cpp` (Industrial Light & Magic).
 | `duckdb/vergesort` | vergesort | `vendored@duckdb/d8cdaa33fda8` | `MIT` | `licenses/vendored/duckdb/vergesort.txt` | `duckdb`: `third_party/vergesort/LICENSE` |
 | `duckdb/yyjson` | yyjson | `0.9.0` | `MIT` | `licenses/vendored/duckdb/yyjson.txt` | `duckdb`: `third_party/yyjson/LICENSE` |
 | `duckdb/zstd` | Zstandard | `1.5.6` | `BSD-3-Clause` | `licenses/vendored/duckdb/zstd.txt` | `duckdb`: `third_party/zstd/LICENSE` |
+| `duckdb/embedded-code` | Embedded third-party code (PostgreSQL parser, Redis HyperLogLog & SDSLib, Lucent `rune.cc`, Salesforce merge-sort-tree, `robin-hood-hashing` `3.11.5`, `libdivsufsort-lite`, Apache Arrow `nanoarrow`) | `vendored@duckdb/d8cdaa33fda8` | `PostgreSQL AND BSD-3-Clause AND MIT AND Apache-2.0 AND LicenseRef-Lucent` | `licenses/vendored/duckdb/embedded-code.txt` | `apps/desktop/native/duckdb/licenses/duckdb-embedded.txt` |
 | `duckdb-spatial/yyjson` | yyjson (spatial) | `0.6.0` | `MIT` | `licenses/vendored/duckdb-spatial/yyjson.txt` | `duckdb-spatial`: `src/third_party/yyjson/LICENSE` |
 | `duckdb-spatial/shapelib` | Shapelib | `vendored@duckdb-spatial/eb1e57c9d92c` | `MIT` (selected from `MIT OR LGPL-2.0-or-later`) | `licenses/vendored/duckdb-spatial/shapelib.txt` | `duckdb-spatial`: `src/third_party/shapelib/LICENSE-MIT` |
 | `duckdb-spatial/protozero` | protozero | `1.7.1` | `BSD-2-Clause` | `licenses/vendored/duckdb-spatial/protozero.txt` | `apps/desktop/native/duckdb/licenses/protozero.txt` |
@@ -147,7 +163,7 @@ Rogers), and `port/cpl_float.cpp` (Industrial Light & Magic).
 | `gdal/json-c` | json-c | `0.15.0` | `MIT` | `licenses/vendored/gdal/json-c.txt` | `gdal`: `ogr/ogrsf_frmts/geojson/libjson/COPYING` |
 | `gdal/pmtiles` | PMTiles | `vendored@gdal/v3.8.5` | `BSD-3-Clause` | `licenses/vendored/gdal/pmtiles.txt` | `gdal`: `ogr/ogrsf_frmts/pmtiles/pmtiles/LICENSE` |
 | `gdal/fast_float` | fast_float (GDAL) | `fe571b1da7f9` | `MIT` | `licenses/vendored/gdal/fast_float.txt` | `gdal`: `third_party/fast_float/LICENSE-MIT` |
-| `gdal/libtiff` | libtiff | `4.6.0` | `libtiff` | `licenses/vendored/gdal/libtiff.txt` | `apps/desktop/native/duckdb/licenses/libtiff.txt` |
+| `gdal/libtiff` | libtiff | `4.6.0` | `libtiff AND BSD-4-Clause AND MIT` | `licenses/vendored/gdal/libtiff.txt` | `apps/desktop/native/duckdb/licenses/libtiff.txt` |
 | `gdal/libgeotiff` | libgeotiff | `1.7.1` | `MIT AND libgeotiff` | `licenses/vendored/gdal/libgeotiff.txt` | `apps/desktop/native/duckdb/licenses/libgeotiff.txt` |
 | `gdal/libopencad` | libOpenCAD | `0.3.4` | `MIT` | `licenses/vendored/gdal/libopencad.txt` | `apps/desktop/native/duckdb/licenses/libopencad.txt` |
 | `gdal/mitab` | MITAB | `vendored@gdal/v3.8.5` | `MIT` | `licenses/vendored/gdal/mitab.txt` | `apps/desktop/native/duckdb/licenses/mitab.txt` |
@@ -156,6 +172,7 @@ Rogers), and `port/cpl_float.cpp` (Industrial Light & Magic).
 | `gdal/libjpeg12` | Independent JPEG Group libjpeg (12-bit) | `6b` | `IJG` | `licenses/vendored/gdal/libjpeg12.txt` | `gdal`: `frmts/jpeg/libjpeg/README` |
 | `gdal/avce00` | AVCE00 | `vendored@gdal/v3.8.5` | `MIT` | `licenses/vendored/gdal/avce00.txt` | `apps/desktop/native/duckdb/licenses/gdal-avce00.txt` |
 | `gdal/cpl-recode` | CPL Recode (FLTK UTF-8 / iconv) | `vendored@gdal/v3.8.5` | `ISC` | `licenses/vendored/gdal/cpl-recode.txt` | `apps/desktop/native/duckdb/licenses/gdal-cpl-recode.txt` |
+| `gdal/embedded-code` | Embedded third-party code (3i `swq.cpp`, Joshua J Baker `sqlite_rtree_bulk_load.c`) | `vendored@gdal/v3.8.5` | `MIT AND LicenseRef-3i` | `licenses/vendored/gdal/embedded-code.txt` | `apps/desktop/native/duckdb/licenses/gdal-embedded.txt` |
 
 ## Component Licenses
 
@@ -165,9 +182,10 @@ Rogers), and `port/cpl_float.cpp` (Industrial Light & Magic).
 - Upstream license file: `LICENSE` (staged at `<kit>/licenses/duckdb.txt`)
 - Built-in extensions compiled from this tree: `core_functions`, `icu`,
   `json`, `parquet`.
-- Linked vendored dependencies staged verbatim under
-  `<kit>/licenses/vendored/duckdb/` (29 notice files covering the 28 linked
-  third-party libraries listed in the table above, including `alp`).
+- Linked vendored and embedded dependencies staged verbatim under
+  `<kit>/licenses/vendored/duckdb/` (30 notice files covering the linked
+  third-party libraries and embedded code listed in the table above, including
+  `alp` and `embedded-code`).
 
 ```text
 Copyright 2018-2025 Stichting DuckDB Foundation
@@ -259,11 +277,11 @@ complete license terms.
   `<kit>/licenses/gdal.txt`, covering GDAL core plus `minizip`, `flatgeobuf`,
   `Flatbush`, `flatbuffers`, `intronurbs`, and `cpl_float`).
 - Linked third-party subcomponents omitted from `LICENSE.TXT` are staged
-  verbatim under `<kit>/licenses/vendored/gdal/` (12 notice files): `json-c`
+  verbatim under `<kit>/licenses/vendored/gdal/` (13 notice files): `json-c`
   `0.15.0`, `pmtiles`, `fast_float` `fe571b1da7f9`, `libtiff` `4.6.0`,
   `libgeotiff` `1.7.1`, `libopencad` `0.3.4`, `mitab`, `cpl-sha256`,
-  `shapelib` (MIT selected), `libjpeg12` `6b` (IJG), `avce00`, and
-  `cpl-recode` (ISC).
+  `shapelib` (MIT selected), `libjpeg12` `6b` (IJG), `avce00`, `cpl-recode`
+  (ISC), and `embedded-code` (3i, Joshua J Baker).
 
 ```text
 GDAL/OGR General (MIT)

@@ -108,9 +108,19 @@ describe("Windows recipe patch and desktop DuckDB documentation accuracy", () =>
     assert.match(notice, /nlohmann/i);
     assert.match(
       notice,
-      /60 total\s+notice files: 8 top-level and 52 vendored/,
+      /62 total\s+notice files: 8\s+top-level and 54 vendored/,
     );
-    assert.match(doc, /52 vendored/);
+    assert.match(doc, /54 vendored/);
+    assert.ok(
+      notice.includes(
+        "This product includes software developed by the University of California, Berkeley.",
+      ),
+      "NOTICE.md must include UC Berkeley documentation credit",
+    );
+    assert.match(
+      notice,
+      /individual file-level contributor credits\s+under a parent/i,
+    );
     assert.doesNotMatch(
       notice,
       /including all per-driver and third-party\s+subcomponent attributions/,
@@ -131,6 +141,8 @@ describe("Windows recipe patch and desktop DuckDB documentation accuracy", () =>
       "patterson",
       "avce00",
       "cpl-recode",
+      "duckdb/embedded-code",
+      "gdal/embedded-code",
     ].forEach((requiredNotice) => {
       assert.ok(
         notice.includes(requiredNotice),
