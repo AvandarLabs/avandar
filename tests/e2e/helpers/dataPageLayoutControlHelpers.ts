@@ -1,7 +1,6 @@
-import type { Locator, Page } from "@playwright/test";
-
 import { expect } from "../fixtures/e2e.fixture";
 import type { createLayoutPage } from "./createLayoutPage";
+import type { Locator, Page } from "@playwright/test";
 
 const paragraph = (options: { id: string; text?: string }) => {
   const { id, text = id } = options;
@@ -71,7 +70,11 @@ export const CALLOUT_SPACING_BLOCKS = [
     type: "row" as const,
     id: "row",
     columns: [
-      { id: "one", width: 600, blocks: [paragraph({ id: "left", text: "Left" })] },
+      {
+        id: "one",
+        width: 600,
+        blocks: [paragraph({ id: "left", text: "Left" })],
+      },
       {
         id: "two",
         width: 600,
@@ -127,9 +130,7 @@ const relativeLuminance = (rgb: number[]): number => {
   return rgb.reduce((sum, value, index) => {
     const channel = value / 255;
     const linear =
-      channel <= 0.04045
-        ? channel / 12.92
-        : ((channel + 0.055) / 1.055) ** 2.4;
+      channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
     return sum + linear * [0.2126, 0.7152, 0.0722][index]!;
   }, 0);
 };
