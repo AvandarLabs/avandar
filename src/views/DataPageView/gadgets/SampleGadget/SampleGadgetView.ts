@@ -12,5 +12,5 @@ export const SampleGadgetView: AnyGadgetView = {
   defaultHeight: 200,
   minHeight: 80,
   canAdd: false,
-  Body: SampleGadget,
+  drawing: { type: "plain", Body: SampleGadget },
 };

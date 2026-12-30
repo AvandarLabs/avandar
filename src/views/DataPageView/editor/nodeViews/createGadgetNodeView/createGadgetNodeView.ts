@@ -1,7 +1,7 @@
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import css from "@/views/DataPageView/editor/nodeViews/createGadgetNodeView/createGadgetNodeView.module.css";
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
-import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews";
+import { GadgetViews } from "@/views/DataPageView/gadgets/GadgetViews/GadgetViews";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
 import type { NodeViewRenderer } from "@tiptap/core";
