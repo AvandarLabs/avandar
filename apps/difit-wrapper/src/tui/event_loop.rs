@@ -47,17 +47,31 @@ pub fn run_event_loop(
         let now = Instant::now();
         let poll = input_wait(now, app.mouse.next_deadline());
         if event::poll(poll)? {
-            let event = event::read()?;
-            app.route_mouse(&event, Instant::now(), &mut crate::clipboard::copy);
-            if let Event::Key(k) = event
-                && matches!(k.kind, KeyEventKind::Press | KeyEventKind::Repeat)
-            {
-                handle_key(app, &k);
-            }
+            dispatch_input(
+                app,
+                &event::read()?,
+                Instant::now(),
+                &mut crate::clipboard::copy,
+            );
         }
         app.tick_mouse(Instant::now());
     }
     Ok(())
+}
+
+/// Give selection first use of input, then run dif’s normal key bindings.
+pub(super) fn dispatch_input(
+    app: &mut App,
+    event: &Event,
+    now: Instant,
+    copy: &mut impl FnMut(&str) -> Result<()>,
+) {
+    if !app.route_mouse(event, now, copy)
+        && let Event::Key(key) = event
+        && matches!(key.kind, KeyEventKind::Press | KeyEventKind::Repeat)
+    {
+        handle_key(app, key);
+    }
 }
 
 fn input_wait(now: Instant, deadline: Option<Instant>) -> Duration {

@@ -13,7 +13,7 @@ use crate::tui::{guide::Guide, main_diff_view::MainDiffView, mouse::Target};
 pub(super) struct PaneSurfaces<'a> {
     pub(super) view: MainDiffView,
     pub(super) agent: Option<Vt100Surface<'a>>,
-    pub(super) log: Option<Vt100Surface<'a>>,
+    pub(super) log: Option<LogSurface<'a>>,
     pub(super) markdown: Option<MarkdownSurface<'a>>,
 }
 
@@ -34,6 +34,43 @@ impl SurfaceSet<Target> for PaneSurfaces<'_> {
                 .map(|surface| surface as &mut dyn SelectableSurface),
             _ => None,
         }
+    }
+}
+
+/// The log shares PTY selection behavior and leaves input routing to dif.
+pub(super) struct LogSurface<'a>(pub(super) Vt100Surface<'a>);
+
+impl SelectableSurface for LogSurface<'_> {
+    fn origin(&self) -> ContentPoint {
+        self.0.origin()
+    }
+
+    fn line_bounds(&self) -> RangeInclusive<i64> {
+        self.0.line_bounds()
+    }
+
+    fn character_at(&mut self, point: ContentPoint) -> ContentRange {
+        self.0.character_at(point)
+    }
+
+    fn word_at(
+        &mut self,
+        point: ContentPoint,
+        word_characters: &WordCharacters,
+    ) -> Option<ContentRange> {
+        self.0.word_at(point, word_characters)
+    }
+
+    fn line_at(&mut self, line: i64) -> ContentRange {
+        self.0.line_at(line)
+    }
+
+    fn text(&mut self, range: ContentRange) -> String {
+        self.0.text(range)
+    }
+
+    fn scroll_by(&mut self, rows: i32) -> i32 {
+        self.0.scroll_by(rows)
     }
 }
 

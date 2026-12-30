@@ -3,6 +3,7 @@
 use std::time::Instant;
 
 use crossterm::event::{Event, MouseButton};
+use ratatui::layout::Position;
 use ratatui_mouse::{
     HighlightRects, HitAreas, MouseController, MouseOutcome, MouseReport, SurfaceSet, Vt100Surface,
 };
@@ -12,7 +13,7 @@ use crate::tui::{main_diff_view::MainDiffView, mouse::Target};
 use super::{App, Panel};
 
 mod surfaces;
-use surfaces::{MarkdownSurface, PaneSurfaces};
+use surfaces::{LogSurface, MarkdownSurface, PaneSurfaces};
 
 impl App {
     /// Whether a keyboard-driven modal (start-review, help, palette) is open.
@@ -38,15 +39,41 @@ impl App {
         event: &Event,
         now: Instant,
         copy: &mut impl FnMut(&str) -> anyhow::Result<()>,
-    ) {
+    ) -> bool {
         if self.modal_open() {
             self.mouse.cancel_gesture();
-            return;
+            return false;
         }
         let report = self.with_surfaces(|mouse, areas, surfaces| {
             mouse.handle_event(event, now, areas, surfaces)
         });
+        let consumed = !matches!(report.outcome, MouseOutcome::Ignored);
         self.apply_mouse_report(report, now, copy);
+        consumed
+    }
+
+    /// Start keyboard selection in the focused pane.
+    pub(super) fn select_text(&mut self) {
+        let target = match self.focus {
+            Panel::Difit => Target::Main(self.active_diff_view),
+            Panel::Llm => Target::Agent,
+        };
+        self.with_surfaces(|mouse, areas, surfaces| {
+            let _ = mouse.enter_select_mode(target, None, areas, surfaces);
+        });
+    }
+
+    /// Where to draw the keyboard selection cursor in the current frame.
+    pub(in crate::tui) fn select_mode_position(&mut self) -> Option<Position> {
+        if self.modal_open() || self.mouse.select_mode_target().is_none() {
+            return None;
+        }
+        self.with_surfaces(|mouse, areas, surfaces| {
+            let target = mouse.select_mode_target()?;
+            let area = areas.area_of(target)?;
+            let origin = surfaces.surface_mut(target)?.origin();
+            mouse.select_mode_cursor()?.to_screen_position(area, origin)
+        })
     }
 
     fn apply_mouse_report(
@@ -78,6 +105,14 @@ impl App {
                     self.scroll_panel_up(panel, count);
                 } else if rows > 0 {
                     self.scroll_panel_down(panel, count);
+                }
+            }
+            MouseOutcome::Forward {
+                target: Target::Agent,
+                bytes,
+            } => {
+                if let Some(pane) = &self.llm {
+                    pane.send(bytes);
                 }
             }
             MouseOutcome::Copy { text, .. } => {
@@ -126,7 +161,7 @@ impl App {
                 .map(|parser| Vt100Surface::new(parser.screen_mut())),
             log: log
                 .as_mut()
-                .map(|parser| Vt100Surface::new(parser.screen_mut())),
+                .map(|parser| LogSurface(Vt100Surface::new(parser.screen_mut()))),
             markdown: guide
                 .zip(main_area)
                 .map(|(guide, area)| MarkdownSurface { guide, area }),

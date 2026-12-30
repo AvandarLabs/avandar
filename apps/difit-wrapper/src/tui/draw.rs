@@ -38,12 +38,16 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     if let Some(highlight) = app.selection_highlight() {
         highlight.render(f.buffer_mut(), Style::new().bg(Color::Rgb(62, 88, 140)));
     }
-    let notice = app
-        .notice
-        .as_ref()
-        .filter(|(_, at)| at.elapsed() < NOTICE_TTL)
-        .map(|(text, _)| text.as_str());
-    draw_statusline(f, root[1], notice);
+    let status = if let Some(position) = app.select_mode_position() {
+        f.set_cursor_position(position);
+        Some("Select text   v cells · W word · V line · y copy · Esc cancel")
+    } else {
+        app.notice
+            .as_ref()
+            .filter(|(_, at)| at.elapsed() < NOTICE_TTL)
+            .map(|(text, _)| text.as_str())
+    };
+    draw_statusline(f, root[1], status);
     // The command palette and help modal overlay both panes when open; drawn
     // last so their borders and cursor sit on top. Only one is ever open.
     if let Some(palette) = app.palette.as_ref() {

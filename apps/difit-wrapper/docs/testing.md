@@ -127,7 +127,10 @@ checks that all appends survive.
 - `tui::main_diff_view`: `Tab` / `Shift+Tab` cycle wrapping and the view labels.
 - `tui::app::select`: pane focus, copy notices, wheel cursor movement, modal
   blocking, edge scrolling on idle ticks, view-specific highlights, and
-  copying from scrolled markdown and the history of both PTY panes.
+  copying from scrolled markdown and the history of both PTY panes. A real
+  recording agent PTY verifies exact SGR mouse and alternate-screen cursor
+  bytes, local modifier overrides, modal blocking, the read-only log, and
+  keyboard selection through the command palette without leaking keys.
 - `tui::terminal_tests`: a real PTY checks the full mouse reset sequence,
   alternate-screen exit, cursor restore, and raw-mode restore on success, an
   input error, and a panic. The tagged mouse crate covers the underlying

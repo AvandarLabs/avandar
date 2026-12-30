@@ -283,3 +283,6 @@ fn copying_agent_and_log_history_preserves_each_viewport() {
         assert_eq!(app.pane_for(panel).unwrap().scrollback_offset(), offset);
     }
 }
+
+#[path = "forward_tests.rs"]
+mod forwarding;

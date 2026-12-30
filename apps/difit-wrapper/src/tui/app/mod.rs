@@ -220,6 +220,7 @@ impl App {
             PaletteAction::OpenInBrowser => self.open_in_browser(),
             PaletteAction::NewLlmSession => self.new_llm_session(),
             PaletteAction::ResyncGithub => self.resync_with_github(),
+            PaletteAction::SelectText => self.select_text(),
         }
         self.close_palette();
     }

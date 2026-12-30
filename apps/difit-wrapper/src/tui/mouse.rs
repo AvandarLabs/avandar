@@ -15,8 +15,5 @@ pub enum Target {
 }
 
 pub(super) fn controller() -> MouseController<Target> {
-    let mut settings = MouseSettings::default();
-    settings.is_passthrough_enabled = false;
-    settings.is_wheel_to_arrows_enabled = false;
-    MouseController::new(settings)
+    MouseController::new(MouseSettings::default())
 }

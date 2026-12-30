@@ -150,8 +150,10 @@ edge-scroll timing. dif registers the drawn panes and tabs as hit areas and
 owns the focus, clipboard, and notices. The main pane's target includes its
 view so a selection only paints over the content it belongs to.
 
-- **Wheel** scrolls the pane under the pointer (vt100 history for a PTY,
-  the cursor for a markdown view).
+- **Wheel** scrolls the pane under the pointer (vt100 history for a PTY or
+  the cursor for a markdown view). In the agent pane, a mouse request takes
+  precedence. An alternate-screen agent without a mouse request receives
+  arrow keys in its current cursor mode.
 - **Click** focuses a pane or opens a main-view tab.
 - **Drag** selects across rows within one pane. Holding the pointer past an
   edge keeps scrolling, and release copies the selection. PTY copies join
@@ -159,6 +161,13 @@ view so a selection only paints over the content it belongs to.
 - **Double-click** selects a word and **triple-click** selects a logical line.
   The presses can land on adjacent cells, and dragging extends the selection
   by its starting unit.
+- **Forward** sends pane-relative mouse bytes only to the agent's existing
+  PTY input writer. Shift or Alt selects locally when that modifier reaches
+  dif. The log uses the same vt100 selection adapter and stays read-only.
+- **Select text** starts keyboard selection at the bottom of the focused
+  pane's viewport. The draw pass shows the selection cursor. The controller
+  consumes selection keys before the regular keyboard handler can send them
+  to the agent. Mouse input stays local while a modal is open.
 
 On Unix, dif asks for presses, button drags, and SGR coordinates. iTerm2
 uses a single tracking slot, so startup enables those modes in order.
