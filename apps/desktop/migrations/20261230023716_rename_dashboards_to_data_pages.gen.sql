@@ -2,7 +2,7 @@
 -- apps/desktop/scripts/gen-sqlite-migrations/. Do not edit by hand
 -- unless the matching `needs hand-edit` warning calls for it.
 -- Schema-shape statements emitted: 9
--- Statements dropped (RLS/funcs/triggers/data/etc.): 128
+-- Statements dropped (RLS/funcs/triggers/data/etc.): 129
 -- FK constraints dropped (target not synced to SQLite): 0
 -- Statements needing hand-edit (ADD CONSTRAINT, ALTER COLUMN): 0
 ALTER TABLE dashboards RENAME TO data_pages;

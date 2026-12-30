@@ -12,3 +12,8 @@ end;
 $$;
 
 select pg_temp.check_folders ('dashboards');
+
+-- A website from after the rename that is still served while going back does
+-- the same under the new name. Renaming again has to get past it.
+insert into public.user_nux_progress (user_id, tutorial_key)
+values ('d3000001-0000-4000-8000-000000000001', 'first_data_page');

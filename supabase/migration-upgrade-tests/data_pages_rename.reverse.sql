@@ -2809,6 +2809,22 @@ alter table public.user_nux_progress
 alter column tutorial_key
 set default 'first_dashboard';
 
+-- A website from the other side of the rename can still be open, and on load it
+-- adds a row under its own tutorial name. The row that holds the progress is
+-- the one renamed below, so the added one goes first.
+delete from public.user_nux_progress as stray
+where
+  stray.tutorial_key = 'first_dashboard' and
+  exists (
+    select
+      1
+    from
+      public.user_nux_progress as kept
+    where
+      kept.user_id = stray.user_id and
+      kept.tutorial_key = 'first_data_page'
+  );
+
 update public.user_nux_progress
 set
   tutorial_key = replace(tutorial_key, 'first_data_page', 'first_dashboard'),

@@ -61,3 +61,8 @@ end;
 $$;
 
 select pg_temp.check_folders ('data-pages');
+
+-- A website from before the rename that is still open adds its own tutorial
+-- row on load. Going back has to get past it.
+insert into public.user_nux_progress (user_id, tutorial_key)
+values ('d3000001-0000-4000-8000-000000000001', 'first_dashboard');
