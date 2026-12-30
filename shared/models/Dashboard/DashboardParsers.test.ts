@@ -79,6 +79,15 @@ describe("DashboardParsers", () => {
     expect(inserted.config).toEqual(_makePageData(_makeStoredChart));
   });
 
+  it("retains other dashboard settings", () => {
+    const config = JSON.parse(
+      '{"settings":{"__proto__":"custom value"}}',
+    ) as Dashboard.T["config"];
+    expect(DashboardParsers.fromModelUpdateToDBUpdate({ config })).toEqual({
+      config: { settings: { proto: "custom value" } },
+    });
+  });
+
   it("leaves the config out of an update that does not change it", () => {
     expect(
       DashboardParsers.fromModelUpdateToDBUpdate({ name: "Renamed" }),

@@ -5,7 +5,6 @@ import {
   excludeNullsExceptInProps,
   isPlainObject,
   nullsToUndefinedDeep,
-  objectValuesMap,
   pipe,
   snakeCaseKeysDeep,
   undefinedsToNullsDeep,
@@ -61,7 +60,12 @@ function _keepCurrentChartQueries(node: unknown): unknown {
   if (!isPlainObject(node)) {
     return node;
   }
-  const block = objectValuesMap(node, _keepCurrentChartQueries);
+  const block = Object.fromEntries(
+    Object.entries(node).map(([key, value]) => [
+      key,
+      _keepCurrentChartQueries(value),
+    ]),
+  );
   const { type, props } = block;
   if (type !== "DataViz" || !isPlainObject(props)) {
     return block;
