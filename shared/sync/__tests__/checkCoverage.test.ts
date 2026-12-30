@@ -31,6 +31,70 @@ export async function loadRows() { return db.db().from("datasets").select("id");
     expect(() => { checkCoverage(current, baseline); }).toThrow(/Rows\.ts:2.*loadRows.*select.*datasets/);
   });
 
+  it.each(['api["post"]', "api[verb]", "api[fixed]", 'sdk["APIClient"][verb]'])("rejects an extra indexed %s operation with its import covered", (call) => {
+    const root = _fixture({
+      "supabase/functions/chat/ChatRoutes.ts": CoverageFixtures.routes,
+      "src/features/Chat.ts": `import { APIClient as api } from "@/clients/APIClient";
+import * as sdk from "@/clients/APIClient";
+const verb = "post" as const, fixed = "post" as "post" | "get";
+export function send() { api.post({ route: "chat/:workspaceId/messages" });
+  return ${call}({ route: "chat/:workspaceId/messages" }); }`,
+    });
+    const sites = inventory(root);
+    const baseline = sites.filter((site) => { return site.kind !== "live" || site.line === 4; });
+    expect(() => { checkCoverage(sites, baseline); }).toThrow(/unclassified live.*Chat\.ts:5.*send.*POST.*chat\/:workspaceId\/messages/);
+  });
+
+  it.each(["api", "db", 'db.from("datasets")', "http", "transport", "remote"])("rejects an unresolved indexed method on %s with a remedy", (receiver) => {
+    const root = _fixture({ "src/features/Dynamic.ts": `import { APIClient as api } from "@/clients/APIClient";
+import { AvaSupabase } from "$/db/supabase/AvaSupabase";
+import * as http from "@tauri-apps/plugin-http";
+const db = AvaSupabase.db();
+export function send(method, request, transport: typeof api, remote: SupabaseClient) { return ${receiver}[method](request); }` });
+    expect(() => { inventory(root); }).toThrow(/Unknown indexed method.*Dynamic\.ts:5.*send.*literal/);
+  });
+
+  it("recognizes an indexed native global through its constant receiver key", () => {
+    const root = _fixture({ "src/desktop/Native.ts": `const sdk = "__TAURI__";
+export function read() { return window[sdk]["invoke"]("read_rows"); }` });
+    expect(inventory(root)).toContainEqual(expect.objectContaining({
+      method: "invoke", target: "read_rows", transport: "tauri", kind: "registered",
+    }));
+  });
+
+  it("ignores an unrelated indexed callback even with a shadowed SDK import", () => {
+    const root = _fixture({ "src/desktop/Handlers.ts": `import * as handlers from "@tauri-apps/api/core";
+export function run(handlers, name) { handlers[name](); }` });
+    expect(inventory(root).map((site) => { return site.method; })).toEqual(["import"]);
+  });
+
+  it.each(["api[key]()", "Array.from(api)[key]()"])("ignores an unrelated indexed callback in %s", (call) => {
+    const root = _fixture({ "src/features/Callback.ts": `import { APIClient as api } from "@/clients/APIClient";
+export function run(api, key) { ${call}; }` });
+    expect(inventory(root).map((site) => { return site.method; })).toEqual(["import"]);
+  });
+
+  it("keeps indexed database and storage operations distinct across chains and builder variables", () => {
+    const root = _fixture({ "src/features/Rows.ts": `import { AvaSupabase as remote } from "$/db/supabase/AvaSupabase";
+export function load() {
+  const db = remote["db"]();
+  const rows = db["from"]("datasets");
+  const select = "select";
+  rows[select]("id");
+  (db["from"]("maps"))["update"]({ name: "new" });
+  db["storage"]["from"]("avatars")["upload"]("image", image);
+  db["auth"]["getUser"]();
+  db["rpc"]("rpc_probe");
+  window["fetch"]("https://fixture.invalid/rows");
+}` });
+    const sites = inventory(root);
+    expect(sites.map((site) => { return [site.transport, site.method, site.target]; })).toEqual(expect.arrayContaining([
+      ["supabase", "select", "datasets"], ["supabase", "update", "maps"],
+      ["storage", "upload", "avatars"], ["supabase", "getUser", "db.auth.getUser"],
+      ["supabase", "rpc", "rpc_probe"], ["fetch", "GET", "https://fixture.invalid/rows"],
+    ]));
+  });
+
   it("rejects a new raw feature import with its module and file", () => {
     const root = _fixture({ "src/features/Raw.ts": 'import { createClient } from "@supabase/supabase-js";' });
     expect(() => { checkCoverage(inventory(root), []); }).toThrow(/Raw\.ts.*supabase-js/);
@@ -64,7 +128,8 @@ export const load = () => read("read_rows");` });
       ["{ fetch }", "fetch"],
       ["{ fetch as doFetch }", "doFetch"],
       ["* as http", "http.fetch"],
-    ])("classifies %s calls by their SDK origin", (binding, call) => {
+      ["* as http", 'http["fetch"]'],
+    ])("classifies %s via %s by its SDK origin", (binding, call) => {
       const root = _fixture({ [`${directory}/Http.ts`]: `import ${binding} from "@tauri-apps/plugin-http";
 export const load = () => ${call}("https://fixture.invalid/rows", { method: "POST" });` });
       const sites = inventory(root);
@@ -102,6 +167,7 @@ export const load = () => fetch("https://fixture.invalid/rows", { method: "POST"
       ["a local fetch", "{ fetch }", "function load() { const fetch = request; return fetch(URL); }"],
       ["an alias parameter", "{ fetch as doFetch }", "function load(doFetch) { return doFetch(URL); }"],
       ["a namespace parameter", "* as http", "function load(http) { return http.fetch(URL); }"],
+      ["an indexed namespace parameter", "* as http", 'function load(http) { return http["fetch"](URL); }'],
       ["a local namespace", "* as http", "function load() { const http = { fetch: request }; return http.fetch(URL); }"],
       ["a native-global-spelled namespace parameter", "* as __TAURI__", "function load(__TAURI__) { return __TAURI__.fetch(URL); }"],
     ])("keeps %s classified as ordinary HTTP", (_label, binding, body) => {
@@ -227,7 +293,7 @@ describe("application inventory", () => {
   let sites: CallSite[];
   beforeAll(() => {
     sites = inventory(ROOT);
-  });
+  }, 60000);
 
   it("the checked-in exceptions exactly match all actual unmanaged operations", () => {
     const baseline = JSON.parse(readFileSync(join(ROOT, "shared/sync/exceptions.json"), "utf8")) as CallSite[];

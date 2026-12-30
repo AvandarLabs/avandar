@@ -6,7 +6,7 @@ import type { CoverageContext } from "./CoverageSource.ts";
 const WRITES = new Set(["insert", "update", "upsert", "delete", "remove", "upload", "put", "add", "bulkAdd", "bulkPut", "bulkDelete", "clear"]);
 const {
   values: _values, property: _property, site: _site, symbol: _symbol,
-  method: _method, name: _name, unwrap: _unwrap,
+  access: _access, name: _name, unwrap: _unwrap,
 } = CoverageSource;
 
 function _routeMatch(pattern: string, target: string): boolean {
@@ -55,14 +55,21 @@ function _route(
   });
 }
 
+function _outerExpression(node: ts.Expression): ts.Expression {
+  const parent = node.parent;
+  return ts.isExpression(parent) && _unwrap(parent) === _unwrap(node)
+    ? _outerExpression(parent) : node;
+}
+
 function _chain(node: ts.CallExpression): ts.CallExpression[] {
-  const result = [node];
-  let parent = node.parent;
-  while (parent && ts.isPropertyAccessExpression(parent) && ts.isCallExpression(parent.parent)) {
-    result.push(parent.parent);
-    parent = parent.parent.parent;
+  const source = _outerExpression(node);
+  const member = source.parent;
+  if (!CoverageSource.isMember(member) || member.expression !== source) {
+    return [node];
   }
-  return result;
+  const callee = _outerExpression(member);
+  const call = callee.parent;
+  return ts.isCallExpression(call) && call.expression === callee ? [node, ..._chain(call)] : [node];
 }
 
 function _from(
@@ -74,15 +81,16 @@ function _from(
     return undefined;
   }
   const next = new Set(seen).add(node);
-  if (ts.isCallExpression(node) && _method(node) === "from") {
-    return node;
-  }
-  if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
-    return _from(context, node.expression.expression, next);
+  if (ts.isCallExpression(node)) {
+    const { method, receiver } = _access(context, node);
+    if (method === "from") {
+      return node;
+    }
+    return receiver ? _from(context, receiver, next) : undefined;
   }
   const declaration = context.checker.getSymbolAtLocation(node)?.valueDeclaration;
   return declaration && ts.isVariableDeclaration(declaration) && declaration.initializer
-    ? _from(context, declaration.initializer, next) : undefined;
+    ? _from(context, _unwrap(declaration.initializer), next) : undefined;
 }
 
 function _objectValues(
@@ -115,13 +123,16 @@ function _isNativeImport(declaration: ts.Declaration): boolean {
   return statement !== undefined && _isNativeModuleImport(statement);
 }
 
-function _nativeInvoke(context: Readonly<CoverageContext>, node: ts.CallExpression): boolean {
-  const explicitGlobal = /\b__TAURI__\b/.test(node.expression.getText());
+function _nativeInvoke(
+  context: Readonly<CoverageContext>,
+  node: ts.CallExpression,
+  expression = CoverageSource.path(context, node.expression),
+): boolean {
+  const explicitGlobal = /\b__TAURI__\b/.test(expression);
   if (!explicitGlobal && !node.getSourceFile().statements.some(_isNativeModuleImport)) {
     return false;
   }
-  const receiver = ts.isPropertyAccessExpression(node.expression)
-    ? node.expression.expression : node.expression;
+  const receiver = _access(context, node).receiver ?? _unwrap(node.expression);
   if (ts.isIdentifier(receiver)) {
     const symbol = context.checker.getSymbolAtLocation(receiver);
     if (symbol) {
@@ -129,6 +140,36 @@ function _nativeInvoke(context: Readonly<CoverageContext>, node: ts.CallExpressi
     }
   }
   return explicitGlobal;
+}
+
+function _isTransport(
+  context: Readonly<CoverageContext>,
+  expression: ts.Expression,
+  seen = new Set<ts.Node>(),
+): boolean {
+  const node = _unwrap(expression);
+  if (seen.has(node)) {
+    return false;
+  }
+  seen.add(node);
+  if (ts.isCallExpression(node)) {
+    const { method, receiver } = _access(context, node);
+    return method === "createClient" || (!!receiver && _isTransport(context, receiver, seen));
+  }
+  const declaration = ts.isIdentifier(node) ? context.checker.getSymbolAtLocation(node)?.declarations?.[0] : undefined;
+  const name = declaration && ts.isImportSpecifier(declaration)
+    ? (declaration.propertyName ?? declaration.name).text : CoverageSource.path(context, node);
+  if (/(?:^|\.)(?:APIClient|[Ss]erverApiClient|AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?|CrosswalkMappingClient|sqliteTransport)$|\.(?:auth|functions|storage)$/.test(name)) {
+    return true;
+  }
+  if (!declaration || !(ts.isVariableDeclaration(declaration) || ts.isParameter(declaration))) {
+    return false;
+  }
+  const type = declaration.type;
+  const reference = type && ts.isTypeReferenceNode(type) ? type.typeName
+    : type && ts.isTypeQueryNode(type) ? type.exprName : undefined;
+  return (!!reference && ts.isIdentifier(reference) && _isTransport(context, reference, seen)) ||
+    (!!declaration.initializer && _isTransport(context, declaration.initializer, seen));
 }
 
 function _isAccessHelper(file: string, target: string): boolean {
@@ -156,24 +197,25 @@ function _database(
   selected?: readonly ts.CallExpression[],
 ): void {
   const chain = _chain(node).slice(1);
-  const receiver = ts.isPropertyAccessExpression(node.expression)
-    ? node.expression.expression.getText(context.source) : "";
+  const source = _access(context, node).receiver;
+  const receiver = source ? CoverageSource.path(context, source) : "";
   const storage = /\.storage$/.test(receiver);
   const dataChain = chain.some((call) => {
-    return WRITES.has(_method(call)) || _method(call) === "select";
+    const { method } = _access(context, call);
+    return WRITES.has(method) || method === "select";
   });
   if (!selected && !storage && !/(?:[Dd]b|[Ss]upabase|[Cc]lient)/.test(receiver) && !dataChain) {
     return;
   }
   const operations = selected ?? chain.filter((call) => {
-    const method = _method(call);
+    const { method } = _access(context, call);
     return WRITES.has(method) || method === "select" || (storage && method === "list") ||
       /download|createSigned|getPublicUrl/.test(method);
   });
   const targets = _values(context, node.arguments[0]);
   const fallback = `dynamic:${node.arguments[0]?.getText(context.source) ?? "table"}`;
   (operations.length ? operations : [node]).forEach((operation) => {
-    const method = _method(operation);
+    const { method } = _access(context, operation);
     const kind = storage ? "live" : WRITES.has(method) ? "mutation" : "query";
     (targets.length ? targets : [fallback]).forEach((target) => {
       const site = _site(context, operation, {
@@ -203,6 +245,8 @@ export const CoverageOperations = {
   objectValues: _objectValues,
   /** Recognizes native SDK calls from their resolved import bindings. */
   nativeInvoke: _nativeInvoke,
+  /** Identifies transport receivers whose indexed methods must be known. */
+  isTransport: _isTransport,
   /** Records database queries, writes, projections and access helpers. */
   database: _database,
 };

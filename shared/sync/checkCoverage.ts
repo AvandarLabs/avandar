@@ -5,7 +5,7 @@ import { AccessTables } from "./accessTables.ts";
 import { CoverageFactories } from "./CoverageFactories.ts";
 import { CoverageOperations } from "./CoverageOperations.ts";
 import { CoverageSource } from "./CoverageSource.ts";
-import type { CallSite, CoverageContext } from "./CoverageSource.ts";
+import type { CallAccess, CallSite, CoverageContext } from "./CoverageSource.ts";
 
 export type { CallSite } from "./CoverageSource.ts";
 
@@ -13,7 +13,7 @@ const HTTP_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "
 const RAW_MODULE = /(?:supabase-js|\/AvaSupabase(?:\.ts)?$|\/APIClient(?:\.ts)?$|\/ServerApiClient(?:\/|$)|\/AvaDexie(?:\.ts)?$|^dexie$|^@tauri-apps\/|\/ipcSqliteTransport(?:\.ts)?$)/;
 const {
   values: _values, property: _property, site: _site, name: _name,
-  method: _method, importedName: _importedName, key: _key,
+  access: _access, importedName: _importedName, key: _key,
 } = CoverageSource;
 
 function _files(root: string, directory: string): string[] {
@@ -62,17 +62,24 @@ function _rpc(context: Readonly<CoverageContext>, node: ts.CallExpression): void
   });
 }
 
-function _remoteCall(context: Readonly<CoverageContext>, node: ts.CallExpression): boolean {
-  const method = _method(node);
-  const route = CoverageSource.argumentProperty(context, node.arguments[0], "route");
-  const receiver = ts.isPropertyAccessExpression(node.expression) ? node.expression.expression : undefined;
-  const api = receiver && ts.isIdentifier(receiver) && _importedName(receiver) === "APIClient";
+function _remoteCall(context: Readonly<CoverageContext>, node: ts.CallExpression, access: Readonly<CallAccess>): boolean {
+  const { method, receiver, unresolved } = access;
+  const routeMethod = HTTP_METHODS.has(method.toUpperCase()) || method === "invokeFunction";
+  const route = routeMethod || unresolved ? CoverageSource.argumentProperty(context, node.arguments[0], "route") : undefined;
+  if (unresolved && receiver && (route || CoverageOperations.nativeInvoke(context, node) ||
+    CoverageOperations.isTransport(context, receiver))) {
+    const file = relative(context.root, context.source.fileName);
+    const line = context.source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    throw new Error(`Unknown indexed method at ${file}:${line} ${CoverageSource.symbol(node)} ${node.expression.getText()}. Use a string literal or a constant with a single literal type.`);
+  }
+  const api = routeMethod && receiver && (ts.isIdentifier(receiver) ? _importedName(receiver) === "APIClient"
+    : /\.APIClient$/.test(CoverageSource.path(context, receiver)));
   const builder = receiver && ts.isIdentifier(receiver) &&
     (CoverageOperations.WRITES.has(method) || method === "select")
     ? CoverageOperations.from(context, receiver) : undefined;
   if (builder) {
     CoverageOperations.database(context, builder, [node]);
-  } else if ((route || api) && (HTTP_METHODS.has(method.toUpperCase()) || method === "invokeFunction")) {
+  } else if (routeMethod && (route || api)) {
     const verb = method === "invokeFunction"
       ? _values(context, _property(node.arguments[0], "method"))[0] ?? "POST"
       : method.toUpperCase();
@@ -96,17 +103,16 @@ function _sqlite(context: Readonly<CoverageContext>, node: ts.CallExpression): v
   const tables = CoverageOperations.objectValues(context, node.arguments[0], "sql").flatMap((sql) => {
     return [...sql.matchAll(/\bfrom\s+"?(\w+)/gi)].map((match) => { return match[1]!; });
   });
-  (tables.length ? tables : [node.expression.getText()]).forEach((target) => {
+  (tables.length ? tables : [CoverageSource.path(context, node.expression)]).forEach((target) => {
     context.calls.push(_site(context, node, {
-      method: _method(node), target, kind: "query", transport: "sqlite",
+      method: _access(context, node).method, target, kind: "query", transport: "sqlite",
     }));
   });
 }
 
-function _directCall(context: Readonly<CoverageContext>, node: ts.CallExpression): void {
-  const method = _method(node);
-  const expression = node.expression.getText();
-  if (CoverageOperations.nativeInvoke(context, node)) {
+function _directCall(context: Readonly<CoverageContext>, node: ts.CallExpression, method: string): void {
+  const expression = CoverageSource.path(context, node.expression);
+  if (CoverageOperations.nativeInvoke(context, node, expression)) {
     context.calls.push(_site(context, node, {
       method, target: _values(context, node.arguments[0]).join(" | ") || expression,
       kind: _isNativeAdapter(relative(context.root, context.source.fileName)) ? "registered" : "live",
@@ -137,20 +143,20 @@ function _directCall(context: Readonly<CoverageContext>, node: ts.CallExpression
 }
 
 function _visitCall(context: Readonly<CoverageContext>, node: ts.CallExpression): void {
-  const method = _method(node);
+  const access = _access(context, node);
   if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
     _values(context, node.arguments[0]).forEach((module) => {
       _import(context, node, module, true);
     });
-  } else if (method === "createRdbCrudClient") {
+  } else if (access.method === "createRdbCrudClient") {
     CoverageFactories.collect(context, node);
-  } else if (method === "createDexieCrudClient") {
+  } else if (access.method === "createDexieCrudClient") {
     context.calls.push(_site(context, node, {
       method: "crud", kind: "local", transport: "dexie",
       target: _values(context, _property(node.arguments[0], "modelName"))[0] ?? "dynamic:modelName",
     }));
-  } else if (!_remoteCall(context, node)) {
-    _directCall(context, node);
+  } else if (!_remoteCall(context, node, access)) {
+    _directCall(context, node, access.method);
   }
 }
 
@@ -171,7 +177,7 @@ function _visit(context: Readonly<CoverageContext>, node: ts.Node): void {
 }
 
 function _routes(context: Readonly<CoverageContext>, node: ts.Node): void {
-  if (ts.isCallExpression(node) && _method(node) === "defineRoutes") {
+  if (ts.isCallExpression(node) && _access(context, node).method === "defineRoutes") {
     const prefix = _values(context, node.arguments[0])[0];
     const definitions = node.arguments[1];
     if (prefix && definitions && ts.isObjectLiteralExpression(definitions)) {

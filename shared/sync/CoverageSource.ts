@@ -30,6 +30,13 @@ export type CoverageContext = {
   calls: CallSite[];
 };
 
+/** The invoked member and its binding for the transport visitors. */
+export type CallAccess = {
+  method: string;
+  receiver?: ts.Expression;
+  unresolved?: boolean;
+};
+
 function _name(node: ts.Node | undefined): string | undefined {
   return node && (ts.isIdentifier(node) || ts.isStringLiteralLike(node))
     ? node.text : undefined;
@@ -162,7 +169,7 @@ function _values(
   if (ts.isTemplateExpression(node)) {
     return _templateValues(context, node, next);
   }
-  if (ts.isCallExpression(node) && _method(node) === "matchLiteral" && node.arguments[1]) {
+  if (ts.isCallExpression(node) && _access(context, node).method === "matchLiteral" && node.arguments[1]) {
     const cases = _unwrap(node.arguments[1]);
     if (ts.isObjectLiteralExpression(cases)) {
       return cases.properties.flatMap((property) => {
@@ -220,9 +227,55 @@ function _importedName(node: ts.Identifier): string {
   })[0] ?? node.text;
 }
 
-function _method(node: ts.CallExpression): string {
-  return ts.isPropertyAccessExpression(node.expression) ? node.expression.name.text
-    : ts.isIdentifier(node.expression) ? _importedName(node.expression) : "call";
+function _isMember(node: ts.Node): node is ts.AccessExpression {
+  return ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node);
+}
+
+function _memberName(options: Readonly<{ context: CoverageContext; node: ts.AccessExpression }>): string | undefined {
+  const { context, node } = options;
+  if (ts.isPropertyAccessExpression(node)) {
+    return node.name.text;
+  }
+  const key = _unwrap(node.argumentExpression);
+  if (ts.isStringLiteralLike(key)) {
+    return key.text;
+  }
+  const type = context.checker.getTypeAtLocation(node.argumentExpression);
+  if (type.isStringLiteral()) {
+    return type.value;
+  }
+  const declaration = ts.isIdentifier(key) ? _declarations(context, key)[0] : undefined;
+  if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer &&
+    (declaration.parent.flags & ts.NodeFlags.Const)) {
+    const value = _unwrap(declaration.initializer);
+    return ts.isStringLiteralLike(value) ? value.text : undefined;
+  }
+  return undefined;
+}
+
+function _access(context: Readonly<CoverageContext>, node: ts.CallExpression): CallAccess {
+  const callee = _unwrap(node.expression);
+  if (!_isMember(callee)) {
+    return { method: ts.isIdentifier(callee) ? _importedName(callee) : "call" };
+  }
+  const method = _memberName({ context, node: callee });
+  return { method: method ?? "call", receiver: _unwrap(callee.expression), unresolved: method === undefined };
+}
+
+function _path(context: Readonly<CoverageContext>, expression: ts.Expression): string {
+  const node = _unwrap(expression);
+  const text = node.getText();
+  if (!text.includes("[")) {
+    return text;
+  }
+  if (_isMember(node)) {
+    const name = _memberName({ context, node });
+    return name === undefined ? text : `${_path(context, node.expression)}.${name}`;
+  }
+  if (ts.isCallExpression(node)) {
+    return `${_path(context, node.expression)}${text.slice(node.expression.getWidth())}`;
+  }
+  return text;
 }
 
 function _key(site: Readonly<CallSite>): string {
@@ -250,8 +303,12 @@ export const CoverageSource = {
   symbol: _symbol,
   /** Builds a classified site using the defining source's real position. */
   site: _site,
-  /** Finds a call's method, including a named import alias. */
-  method: _method,
+  /** Matches both dotted and indexed member expressions in a call chain. */
+  isMember: _isMember,
+  /** Finds the invoked method and receiver, including named import aliases. */
+  access: _access,
+  /** Gives equivalent dotted and statically indexed paths the same identity. */
+  path: _path,
   /** Finds the exported name of a named import. */
   importedName: _importedName,
   /** Stable site identity, excluding source line and column. */
