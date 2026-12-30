@@ -463,13 +463,15 @@ A rule nobody checks will be forgotten, so a missing piece must fail the build.
 | Catalog test | A table, procedure or server route that a client uses and the catalog does not describe. A synced column that is marked `serverOnly`. An access table used outside commands. A stale generated file. |
 | Standard tests | Every client in the catalog gets the same generated tests: create, edit, delete, restart, repeat, refuse, conflict, lost access. A new client is included automatically. |
 | Rust core | Any operation, table or field that is not in the catalog |
-| List of exceptions | Any growth. The target is zero before release. |
+| List of exceptions | A call that is not on the list, or an entry whose call is gone. A separate check compares the list with the base of the change, before review and before publishing, and fails if it grew. The target is zero before release. |
 
 The tests also prove that the checks work: they add a client with no offline code and expect it to sync, then break one rule at a time and expect a failure.
 
 **During development (D1).** These checks cannot stop a change on `develop`.
-Each time `develop` is brought into `feat/tauri`, the catalog test lists what is
-new. Cover it as part of the update. The checks protect changes on `develop`
+Each time `develop` is brought into `feat/tauri`, the catalog test and the list
+of exceptions show what is new. Cover it as part of the update. A call that the
+layer cannot carry yet joins the list, and the update names the milestone that
+moves it. The checks protect changes on `develop`
 after the owner's merge in U2.
 
 ## Testing
@@ -587,7 +589,7 @@ and checks for its part of the offline core.
   [translated message](../rules/i18n.md) names the action, explains the
   cause when known and offers the right next step. Include an unknown reason
   and an uncertain result where applicable. Keep internal errors private.
-- **The list of exceptions may only get shorter.** It starts in S03.
+- **The list of exceptions may only get shorter.** It starts in S03. A milestone never adds a call of its own. Only code that was written without the list, such as an update from `develop`, may bring new entries, and S21 removes the last one.
 - **The test host.** Until the desktop shell is ready, the core runs in a small test program. It gives the web page in a headless browser the same typed calls the shell will give, over a local connection, with a local test user's session. It is never part of a release. This lets most of the work start before the shell and lets a browser test drive it.
 
 ### What they need from the desktop shell
