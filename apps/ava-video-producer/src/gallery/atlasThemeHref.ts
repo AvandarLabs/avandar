@@ -16,8 +16,12 @@ function subscribe(listener: () => void): () => void {
 
 /** Carries only the explicit theme to the destination's own selectors. */
 export function atlasThemeHref(target: string, theme = readTheme()): string {
-  if (theme === null) return target;
-  return target + (target.includes("?") ? "&" : "?") + new URLSearchParams({ theme });
+  if (theme === null) {
+    return target;
+  }
+  return (
+    target + (target.includes("?") ? "&" : "?") + new URLSearchParams({ theme })
+  );
 }
 
 /** Updates real anchors even when a pick matches the displayed fallback. */

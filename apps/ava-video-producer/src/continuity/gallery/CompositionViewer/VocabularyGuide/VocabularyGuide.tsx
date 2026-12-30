@@ -1,4 +1,7 @@
-import { atlasThemeHref, useAtlasTheme } from "../../../../gallery/atlasThemeHref";
+import {
+  atlasThemeHref,
+  useAtlasTheme,
+} from "../../../../gallery/atlasThemeHref";
 import { CONTINUITY_CATALOG, isSceneEntry } from "../../../isSceneEntry";
 import { VocabularyControl } from "./VocabularyControl";
 import css from "./VocabularyGuide.module.css";
@@ -53,8 +56,7 @@ export function VocabularyGuide({ entry }: Props): ReactNode {
       </ul>
       {source && (
         <p className={css.vocabularyGuideSource}>
-          {"See it in a full film:"}{" "}
-          <a href={href}>{source.title}</a>
+          {"See it in a full film:"} <a href={href}>{source.title}</a>
         </p>
       )}
     </section>

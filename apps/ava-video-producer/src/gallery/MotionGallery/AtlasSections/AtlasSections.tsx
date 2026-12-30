@@ -1,5 +1,5 @@
-import { atlasThemeHref, useAtlasTheme } from "../../atlasThemeHref";
 import { clsx } from "clsx";
+import { atlasThemeHref, useAtlasTheme } from "../../atlasThemeHref";
 import { AtlasSectionNames, type AtlasSectionName } from "./AtlasSectionNames";
 import css from "./AtlasSections.module.css";
 import type { ReactNode } from "react";

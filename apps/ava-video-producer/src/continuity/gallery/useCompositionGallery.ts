@@ -1,7 +1,7 @@
-import { atlasThemeHref } from "../../gallery/atlasThemeHref";
 import { propEq } from "@avandar/utils";
 import { useCallback, useReducer } from "react";
 import { ALL_ATLAS_CATEGORIES } from "../../gallery/AtlasLayout/AtlasCategoryNav/AtlasCategoryNav";
+import { atlasThemeHref } from "../../gallery/atlasThemeHref";
 import { CONTINUITY_CATALOG, resolveContinuityId } from "../isSceneEntry";
 import { CompositionSelection } from "./CompositionSelection/CompositionSelection";
 import type { ContinuityCatalogEntry, ContinuityFamily } from "../isSceneEntry";

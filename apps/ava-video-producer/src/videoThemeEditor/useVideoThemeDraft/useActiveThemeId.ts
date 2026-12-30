@@ -1,6 +1,9 @@
-import { ATLAS_THEME_CHANGE } from "../../gallery/atlasThemeHref";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ATLAS_PRESET_THEME_IDS, BUILT_IN_VIDEO_THEMES } from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
+import { ATLAS_THEME_CHANGE } from "../../gallery/atlasThemeHref";
+import {
+  ATLAS_PRESET_THEME_IDS,
+  BUILT_IN_VIDEO_THEMES,
+} from "../../videoTheme/makeVideoThemeLibraryFromDocuments/makeVideoThemeLibraryFromDocuments";
 import { ThemeDraftStorage } from "../ThemeDraftStorage/ThemeDraftStorage";
 import type { VideoThemeLibrary } from "../../videoTheme/videoTheme.types";
 import type { BrowserStorage } from "./getBrowserStorage";
@@ -31,10 +34,14 @@ function useChosenTheme() {
   const chosen = useRef<string | null>(null);
   useEffect(() => {
     const restorePick = () => {
-      if (chosen.current !== null) writePickedTheme(chosen.current);
+      if (chosen.current !== null) {
+        writePickedTheme(chosen.current);
+      }
     };
     window.addEventListener("popstate", restorePick);
-    return () => window.removeEventListener("popstate", restorePick);
+    return () => {
+      return window.removeEventListener("popstate", restorePick);
+    };
   }, []);
   return chosen;
 }
