@@ -28,10 +28,11 @@ const MIN_GROUPED_DIGITS = 7;
 const PERIOD_PATTERN =
   /^(?:(?:19|20)\d{2}\s*[-/]\s*(?:19|20)\d{2}|(?:19|20)\d{2}-\d{2}(?:-\d{2})?|\d{1,2}[-/]\d{1,2}[-/](?:19|20)\d{2})$/;
 
+/** Withholds domain-like text without relying on a fixed suffix list. */
 const WEB_ADDRESS_PATTERN =
-  /https?:|www\.|\b[\w-]+\.(?:com|org|net|edu|gov|gob|info|io|app)\b/i;
+  /https?:|www\.|[\p{L}\p{M}\p{N}_-]+\.[\p{L}\p{M}]{2,}/iu;
 
-const CONTROL_CHARACTER_PATTERN = /\p{Cc}/u;
+const CONTROL_OR_LINE_BREAK_PATTERN = /[\p{Cc}\p{Zl}\p{Zp}]/u;
 
 const PRIVATE_TERMS: readonly string[] = PRIVATE_COLUMN_TERMS.map((term) => {
   return getColumnNameWords(term).join("");
@@ -70,7 +71,7 @@ function _hasIdentifyingDigits(label: string): boolean {
 function _isSafeLabel(label: string): boolean {
   return (
     label.length <= MAX_LABEL_LENGTH &&
-    !CONTROL_CHARACTER_PATTERN.test(label) &&
+    !CONTROL_OR_LINE_BREAK_PATTERN.test(label) &&
     !label.includes("@") &&
     !WEB_ADDRESS_PATTERN.test(label) &&
     !_hasIdentifyingDigits(label) &&
