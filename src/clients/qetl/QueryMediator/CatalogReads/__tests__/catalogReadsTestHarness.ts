@@ -16,7 +16,7 @@ import {
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
-import type { Profile } from "$/models/Profile/Profile";
+import type { UserProfile } from "$/models/User/UserProfile";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 
@@ -37,7 +37,8 @@ export type CatalogReadsTestHarness = Readonly<{
   assertRelationsMock: ReturnType<typeof vi.fn>;
 }>;
 
-const FIXTURE_PROFILE_ID = "00000000-0000-4000-8000-000000000010" as Profile.Id;
+const FIXTURE_PROFILE_ID =
+  "00000000-0000-4000-8000-000000000010" as UserProfile.Id;
 const FIXTURE_TIMESTAMP = "2026-12-20T10:00:00.000Z";
 
 /** Creates a manually resolvable/rejectable promise pair. */

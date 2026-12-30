@@ -17,15 +17,14 @@ import {
 import {
   LOCATED_DATASET_ID,
   LOCATED_USER_ID,
-  LOCATED_WORKSPACE_ID,
   makeLocationSettingsForTest,
 } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
 import {
   captureLocatedDatasetTicket,
-  createSameSessionCatalogAuthDeps,
+  createCatalogAuthDeps,
   createSameSessionWorkspaceMediator,
-  createSeededUnconfiguredRelationCache,
   JOINED_DATASET_ID,
+  seedRelationCache,
   STREET_QUERY_RESULT,
   STREET_QUERY_SQL,
   suspendNextRawQuery,
@@ -252,11 +251,11 @@ beforeEach(async () => {
   QueryableRelationColumns.clear();
   LocationReadScope.resetForTest();
   CatalogReads.resetForTest();
-  CatalogReads.setDependenciesForTest(createSameSessionCatalogAuthDeps());
+  CatalogReads.setDependenciesForTest(createCatalogAuthDeps());
   LocationReadScope.onAuthChange("INITIAL_SESSION", LOCATED_USER_ID, {
     sessionId: "sess-1",
   });
-  relationCache = await createSeededUnconfiguredRelationCache();
+  relationCache = await seedRelationCache();
   bindingGetByDatasetIdMock.mockResolvedValue(undefined);
   dropTableViewAndFileMock.mockResolvedValue(undefined);
   getTableOrViewNamesMock.mockResolvedValue([]);
@@ -325,14 +324,9 @@ describe("QueryMediator same-session auth and reconnect stability", () => {
     await mediator.runQuery({ rawSql: STREET_QUERY_SQL });
     expect(loadParquetMock).toHaveBeenCalledTimes(1);
 
-    const joinedTicket = LocationReadScope.capture({
-      userId: LOCATED_USER_ID,
-      workspaceId: LOCATED_WORKSPACE_ID,
-      datasetId: JOINED_DATASET_ID,
-    });
     LocationReadScope.trackJoinedDataset({
       datasetId: JOINED_DATASET_ID,
-      ticket: joinedTicket,
+      ticket: captureLocatedDatasetTicket(JOINED_DATASET_ID),
     });
 
     LocationReadScope.onAuthChange("TOKEN_REFRESHED", LOCATED_USER_ID, {

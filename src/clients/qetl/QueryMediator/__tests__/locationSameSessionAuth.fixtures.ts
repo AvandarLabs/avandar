@@ -18,11 +18,13 @@ import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/Loc
 import { createInMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
-import type { Profile } from "$/models/Profile/Profile";
+import type { UserProfile } from "$/models/User/UserProfile";
 import type { CatalogReadsTestDependencies } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads.types";
 import type { LocationReadScopeTicket } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
-import type { QueryMediatorFactory as QueryMediatorFactoryType } from "@/clients/qetl/QueryMediator/QueryMediator";
-import type { IQueryMediator } from "@/clients/qetl/QueryMediator/QueryMediator.types";
+import type {
+  IQueryMediator,
+  QueryMediatorFactory as QueryMediatorFactoryType,
+} from "@/clients/qetl/QueryMediator/QueryMediator";
 import type { InMemoryRelationCache } from "@/clients/qetl/RelationCache/__tests__/createInMemoryRelationCache";
 
 /** Deferred promise handle pair for deterministic concurrency tests. */
@@ -71,7 +73,8 @@ export const UNCONFIGURED_COLUMNS: readonly DatasetColumn.T[] = [
   }),
 ];
 
-const FIXTURE_PROFILE_ID = "00000000-0000-4000-8000-000000000010" as Profile.Id;
+const FIXTURE_PROFILE_ID =
+  "00000000-0000-4000-8000-000000000010" as UserProfile.Id;
 const FIXTURE_TIMESTAMP = "2026-12-20T10:00:00.000Z";
 const SEEDED_PARQUET_BLOB = new Blob(["seeded-physical-parquet"], {
   type: MIMEType.APPLICATION_PARQUET,
@@ -88,19 +91,19 @@ export function createDeferred<T>(): SameSessionDeferred<T> {
   return { promise, resolve, reject };
 }
 
-/** Captures a `LocationReadScope` ticket for the unconfigured dataset. */
-export function captureLocatedDatasetTicket(): LocationReadScopeTicket {
+/** Captures a `LocationReadScope` ticket for the test workspace dataset. */
+export function captureLocatedDatasetTicket(
+  datasetId: Dataset.Id = LOCATED_DATASET_ID,
+): LocationReadScopeTicket {
   return LocationReadScope.capture({
     userId: LOCATED_USER_ID,
     workspaceId: LOCATED_WORKSPACE_ID,
-    datasetId: LOCATED_DATASET_ID,
+    datasetId,
   });
 }
 
 /** Seeds an in-memory relation cache with the default unconfigured dataset. */
-export async function createSeededUnconfiguredRelationCache(): Promise<
-  InMemoryRelationCache
-> {
+export async function seedRelationCache(): Promise<InMemoryRelationCache> {
   const relationCache = createInMemoryRelationCache();
   await relationCache.write({
     identity: {
@@ -162,8 +165,7 @@ export function createSameSessionWorkspaceMediator(
 }
 
 /** Returns dataset-only authorization overrides for `CatalogReads` builders. */
-export function createSameSessionCatalogAuthDeps():
-  CatalogReadsTestDependencies {
+export function createCatalogAuthDeps(): CatalogReadsTestDependencies {
   return {
     waitForPlatform: async (): Promise<"web"> => {
       return "web";
