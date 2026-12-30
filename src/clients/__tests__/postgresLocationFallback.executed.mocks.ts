@@ -118,6 +118,7 @@ const POSTGRES_SOURCE_RECORD: PostgresTableDataset.T = Model.make(
   },
 );
 
+/** Hoisted mocks and harness handle for executed Postgres fallback tests. */
 const {
   datasetColumnGetAllMock,
   datasetGetAllMock,
@@ -308,7 +309,9 @@ export async function createExecutedPostgresMediator(
 
 /** Stubs global `fetch` to return an authenticated Postgres edge response. */
 export function stubAuthenticatedPostgresEdgeCsv(csvText: string): {
-  requests: Array<Readonly<{ url: string; authorization: string | undefined }>>;
+  requests: ReadonlyArray<
+    Readonly<{ url: string; authorization: string | undefined }>
+  >;
 } {
   const requests: Array<
     Readonly<{ url: string; authorization: string | undefined }>
@@ -316,7 +319,7 @@ export function stubAuthenticatedPostgresEdgeCsv(csvText: string): {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-      const url = typeof input === "string" ? input : input.toString();
+      const url = input instanceof Request ? input.url : input.toString();
       const authorization = new Headers(init?.headers).get("Authorization");
       requests.push({ url, authorization: authorization ?? undefined });
       return new Response(csvText, {

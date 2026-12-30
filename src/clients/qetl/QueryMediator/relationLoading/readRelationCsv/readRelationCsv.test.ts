@@ -4,6 +4,7 @@
  * headers, zero-row policy delegation, and Sheets inferred typing.
  */
 
+import Papa from "papaparse";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { makeLocatedColumnForTest } from "@/clients/qetl/QueryMediator/__tests__/datasetLocations.fixtures";
@@ -314,6 +315,33 @@ describe("readRelationCsv", () => {
         '\uFEFF"city, state","col ""quoted""",id\r\n"Boston, MA",1,2\r\n',
       ),
     ).toEqual(["city, state", 'col "quoted"', "id"]);
+  });
+
+  it("disables Papa Parse fastMode so unquoted multi-line CSV halts after the header record", () => {
+    const parseSpy = vi.spyOn(Papa, "parse");
+    const csvText = "id,zip_code,latitude\r\n1,02134,real\r\n2,10001,other\r\n";
+    try {
+      expect(readPostgresCsvHeader(csvText)).toEqual([
+        "id",
+        "zip_code",
+        "latitude",
+      ]);
+      expect(parseSpy).toHaveBeenCalledWith(
+        csvText,
+        expect.objectContaining({
+          header: false,
+          preview: 1,
+          delimiter: ",",
+          quoteChar: '"',
+          escapeChar: '"',
+          dynamicTyping: false,
+          skipEmptyLines: false,
+          fastMode: false,
+        }),
+      );
+    } finally {
+      parseSpy.mockRestore();
+    }
   });
 
   it("lets DuckDB infer an inferred relation's column types without forcing columns or reading the catalog", async () => {

@@ -46,6 +46,7 @@ export function readPostgresCsvHeader(csvText: string): string[] {
     escapeChar: '"',
     dynamicTyping: false,
     skipEmptyLines: false,
+    fastMode: false,
   });
   if (parsed.errors.length > 0) {
     throw new Error(INVALID_POSTGRES_CSV_HEADER_ERROR);

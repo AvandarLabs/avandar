@@ -16,21 +16,15 @@ import { loadCsvIntoDuckDb } from "@/clients/DuckDbClient/duckDbCsvLoad";
 import { loadParquetIntoDuckDb } from "@/clients/DuckDbClient/duckDbParquetLoad";
 import { getQueryStringFromParams } from "@/clients/DuckDbClient/duckDbSqlText";
 import { dropDuckDbTableViewAndFile } from "@/clients/DuckDbClient/duckDbTableIntrospection";
-import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
   DuckDbClientOperations,
+  DuckDbDropTableViewAndFileOptions,
   DuckDbLoadParquetOptions,
   RawQueryOptions,
 } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { DuckDbLoadCsvOptions } from "@/clients/DuckDbClient/duckDbCsvLoad";
 import type { ILogger } from "@avandar/logger";
 import type { DuckDBConnection } from "@duckdb/node-api";
-
-type DropTableOptions = Readonly<{
-  tableOrViewName: string;
-  datasetDuckDbLease?: DatasetDuckDbLease;
-  [PRESERVE_LOCATION_LOOKUP_FOR_RELOAD]?: true;
-}>;
 
 type InspectorContext = Readonly<{
   connection: DuckDBConnection;
@@ -58,7 +52,9 @@ export type PostgresNodeDuckDbHarness = Readonly<{
   loadParquet: (
     options: Readonly<DuckDbLoadParquetOptions>,
   ) => Promise<unknown>;
-  dropTableViewAndFile: (options: DropTableOptions) => Promise<void>;
+  dropTableViewAndFile: (
+    options: Readonly<DuckDbDropTableViewAndFileOptions>,
+  ) => Promise<void>;
   projectParquetBlob: (
     options: Readonly<{ columns: readonly string[]; parquetBlob: Blob }>,
   ) => Promise<Blob>;
@@ -79,7 +75,11 @@ function _toJsValue(value: unknown): unknown {
   if ("items" in value && Array.isArray(value.items)) {
     return value.items.map(_toJsValue);
   }
-  if ("entries" in value && typeof value.entries === "object") {
+  if (
+    "entries" in value &&
+    value.entries !== null &&
+    typeof value.entries === "object"
+  ) {
     return Object.fromEntries(
       Object.entries(value.entries as Record<string, unknown>).map(
         ([key, itemValue]) => {
