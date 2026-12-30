@@ -1,4 +1,5 @@
 import { MIMEType } from "@avandar/utils";
+import { DuckDbStatementErrors } from "./DuckDbStatementErrors";
 import { Table } from "apache-arrow";
 import { uuid } from "$/lib/uuid";
 import { abortDuckDbQuery } from "@/clients/DuckDbClient/abortDuckDbQuery/abortDuckDbQuery";
@@ -137,7 +138,12 @@ async function _queryArrowTable(
 ): Promise<arrow.Table<Record<string, arrow.DataType>>> {
   const { conn, sql, signal } = options;
   if (!signal) {
-    return conn.query<Record<string, arrow.DataType>>(sql);
+    try {
+      return await conn.query<Record<string, arrow.DataType>>(sql);
+    } catch (error) {
+      DuckDbStatementErrors.record(error, sql);
+      throw error;
+    }
   }
   const reader = await conn.send<Record<string, arrow.DataType>>(sql);
   const batches = await reader.readAll();

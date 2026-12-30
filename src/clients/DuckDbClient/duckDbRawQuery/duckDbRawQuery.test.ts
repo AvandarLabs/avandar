@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { DuckDbStatementErrors } from "./DuckDbStatementErrors";
 import { runDuckDbRawQuery } from "@/clients/DuckDbClient/duckDbRawQuery/duckDbRawQuery";
 import { Logger } from "@/utils/Logger";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
@@ -99,4 +100,20 @@ it("cancels a pending SQL query before releasing its connection", async () => {
   }
   expect(await outcome).toMatchObject({ name: "AbortError" });
   expect(closeConnection).toHaveBeenCalledOnce();
+});
+
+it("identifies an execution error only for the SQL that produced it", async () => {
+  const cause = new Error("Binder Error: missing");
+  const client = createPartialDoubleForTest<DuckDbClientOperations>({
+    connect: async () => createPartialDoubleForTest<AsyncDuckDBConnection>({
+      query: vi.fn().mockRejectedValue(cause),
+    }),
+    closeConnection: vi.fn(),
+    logger: Logger,
+  });
+  const sql = "SELECT missing";
+  await expect(runDuckDbRawQuery({ client, queryString: sql, options: {} })).rejects.toBe(cause);
+  expect(DuckDbStatementErrors.getMessage(cause, sql)).toBe(cause.message);
+  expect(DuckDbStatementErrors.getMessage(cause, "SELECT 1")).toBeUndefined();
+  expect(DuckDbStatementErrors.getMessage(new Error("transport"), sql)).toBeUndefined();
 });

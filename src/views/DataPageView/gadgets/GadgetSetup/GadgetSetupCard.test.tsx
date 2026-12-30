@@ -1,0 +1,191 @@
+/** Exercises chart authoring with the workspace data and language service replaced at their boundaries. */
+import { AvaQueryProvider } from "@avandar/query-hooks";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { DuckDbStatementErrors } from "@/clients/DuckDbClient/duckDbRawQuery/DuckDbStatementErrors";
+import { beforeEach, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
+import { getMantineSelectDropdown, pickMantineSelectOption } from "@/test-utils/pickMantineSelectOption";
+import { ChartGadgetSettings } from "../ChartGadget/ChartGadgetSettings";
+import { GadgetPageContext } from "../GadgetPageContext";
+import { useNLPQuery } from "@/views/DataExplorerApp/QueryForm/useNLPQuery";
+import { GadgetSetupCard } from "./GadgetSetupCard";
+import type { ChartGadgetSettings as Settings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
+import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ReactElement, ReactNode } from "react";
+
+const mock = vi.hoisted(() => ({ generate: vi.fn(), run: vi.fn(), notice: vi.fn(), log: vi.fn() }));
+const datasets = [{ id: "b", name: "Beds", columns: [] }, { id: "a", name: "California COVID cases", columns: [{ name: "date", dataType: "date" }, { name: "cases", dataType: "bigint" }, { name: "county", dataType: "varchar" }] }];
+vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => ({ DatasetClient: { useGetAllDatasetsWithColumns: () => [datasets], getAll: async () => datasets } }));
+vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => ({ useCurrentWorkspace: () => ({ id: "workspace" }) }));
+vi.mock("@/clients/APIClient", () => ({ APIClient: { get: mock.generate } }));
+vi.mock("@/utils/Logger", () => ({ Logger: { error: mock.log } }));
+vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => ({ WorkspaceQuerySession: { runQuery: mock.run } }));
+vi.mock("@/components/sql/sql-helpers/useSqlDisplayCatalog", () => ({ useSqlDisplayCatalog: () => ({ catalog: { datasets: [] } }) }));
+vi.mock("@/components/sql/SqlEditor/SqlEditor", () => ({ SqlEditor: ({ value, onChange }: { value: string; onChange: (sql: string) => void }) => <textarea aria-label="SQL" value={value} onChange={event => onChange(event.currentTarget.value)} /> }));
+vi.mock("@/components/VisualizationContainer/VizSettingsForm/VizSettingsFormBody/VizSettingsFormBody", () => ({ VizSettingsFormBody: () => null }));
+const initial: Settings = { query: { sql: "SELECT 1", form: { datasetId: "a", show: { type: "rows" }, by: { columnName: "county" }, order: "largest" } }, columns: { keyedBy: "columnId", vizConfig: { vizType: "table" }, registry: { version: 1, scopeKey: "", sqlKey: "", columns: [] } }, topGroups: 12 };
+
+function draw(element: ReactElement, pageData: string[] = []): void {
+  const client = new QueryClient();
+  render(element, { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><AvaQueryProvider onError={mock.notice}><GadgetPageContext.Provider value={{ getDatasetIds: () => pageData }}>{children}</GadgetPageContext.Provider></AvaQueryProvider></QueryClientProvider> });
+}
+beforeEach(() => { vi.clearAllMocks(); });
+
+it("makes a chart from two choices, without typing", () => {
+  const onChange = vi.fn();
+  draw(<GadgetSetupCard kind="chart" onChange={onChange} />);
+  pickMantineSelectOption("From", "California COVID cases");
+  fireEvent.click(screen.getByRole("button", { name: "cases by month" }));
+  expect(onChange.mock.lastCall?.[0]).toMatchObject({ columns: { vizConfig: { vizType: "line" } }, query: { sql: expect.stringContaining("date_trunc('month'") } });
+});
+
+it("lists page data first and preselects the single dataset", () => {
+  draw(<GadgetSetupCard kind="chart" onChange={vi.fn()} />, ["a"]);
+  expect(screen.getByRole("button", { name: "cases by month" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("combobox", { name: "From" }));
+  const dropdown = within(getMantineSelectDropdown("From"));
+  expect(dropdown.getAllByRole("option", { hidden: true }).map(option => option.textContent)).toEqual(["California COVID cases", "Beds"]);
+  expect(dropdown.getByText("On this page")).toBeTruthy();
+  expect(dropdown.getByText("Other data")).toBeTruthy();
+});
+
+it("keeps the failed question and reports inline, then replaces the plain choices on success", async () => {
+  const onChange = vi.fn();
+  draw(<ChartGadgetSettings settings={initial} onChange={onChange} />);
+  mock.generate.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ sql: "SELECT 2" });
+  fireEvent.click(screen.getByRole("button", { name: "Ask in your own words" }));
+  const input = screen.getByRole("textbox", { name: "Your question" });
+  fireEvent.change(input, { target: { value: "Which counties?" } });
+  fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("We couldn't turn this into a chart. Try other words, or choose data instead.");
+  expect(input).toHaveValue("Which counties?");
+  expect(mock.notice).not.toHaveBeenCalled();
+  expect(mock.log).toHaveBeenCalled();
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+  await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+  expect(onChange.mock.lastCall?.[0]).toEqual({ columns: initial.columns, query: { sql: "SELECT 2", question: "Which counties?" } });
+});
+
+it("shows the engine error under author-written SQL and writes only a successful run", async () => {
+  const onChange = vi.fn();
+  draw(<ChartGadgetSettings settings={initial} onChange={onChange} />);
+  fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "SQL" }), { target: { value: "SELECT missing" } });
+  const engineError = new Error("Binder Error: missing");
+  DuckDbStatementErrors.record(engineError, "SELECT missing");
+  mock.run.mockRejectedValueOnce(engineError).mockResolvedValueOnce({});
+  fireEvent.click(screen.getByRole("button", { name: "Run" }));
+  expect((await screen.findByRole("alert")).textContent).toContain("Binder Error: missing");
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole("textbox", { name: "SQL" }), { target: { value: "SELECT 3" } });
+  fireEvent.click(screen.getByRole("button", { name: "Run" }));
+  await waitFor(() => expect(onChange.mock.lastCall?.[0]).toEqual({ columns: initial.columns, query: { sql: "SELECT 3" } }));
+  expect(mock.run).toHaveBeenLastCalledWith({ rawSql: "SELECT 3", workspaceId: "workspace" });
+});
+
+it("offers to replace hand-written SQL with data choices", () => {
+  draw(<ChartGadgetSettings settings={{ ...initial, query: { sql: "SELECT 1" } }} onChange={vi.fn()} />);
+  expect(screen.queryByRole("combobox", { name: "Show" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Choose data instead" }));
+  expect(screen.getByRole("combobox", { name: "Data" })).toBeTruthy();
+});
+
+it("keeps the general notice for authors in the existing editor", async () => {
+  function EditorButton(): ReactElement {
+    const [ask] = useNLPQuery({ workspaceId: "workspace" as Workspace.Id, onSuccess: vi.fn() });
+    return <button onClick={() => ask({ prompt: "question" })}>Ask</button>;
+  }
+  mock.generate.mockRejectedValueOnce(new Error("offline"));
+  draw(<EditorButton />);
+  fireEvent.click(screen.getByText("Ask"));
+  await waitFor(() => expect(mock.notice).toHaveBeenCalledTimes(1));
+});
+
+it("keeps relation setup errors out of the SQL field", async () => {
+  const onChange = vi.fn();
+  draw(<ChartGadgetSettings settings={initial} onChange={onChange} />);
+  fireEvent.click(screen.getByText("Advanced"));
+  const nested = new Error("private relation details");
+  DuckDbStatementErrors.record(nested, "SELECT internal");
+  mock.run.mockRejectedValueOnce(nested);
+  fireEvent.click(screen.getByText("Run"));
+  expect((await screen.findByRole("alert")).textContent).toBe("This couldn't run. Check your SQL and try again.");
+  expect(screen.queryByText(nested.message)).toBeNull();
+  expect(mock.log).toHaveBeenCalledWith(nested, expect.anything());
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("runs only one read statement for a chart", async () => {
+  const onChange = vi.fn();
+  draw(<ChartGadgetSettings settings={initial} onChange={onChange} />);
+  fireEvent.click(screen.getByText("Advanced"));
+  fireEvent.change(screen.getByRole("textbox", { name: "SQL" }), { target: { value: "SELECT 1; DELETE FROM t" } });
+  fireEvent.click(screen.getByText("Run"));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(mock.run).not.toHaveBeenCalled();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("updates the visible group limit when the author changes the drawing", () => {
+  const onChange = vi.fn();
+  draw(<ChartGadgetSettings settings={initial} onChange={onChange} />);
+  fireEvent.click(screen.getByRole("button", { name: "Pie" }));
+  expect(onChange.mock.lastCall?.[0]).toMatchObject({ topGroups: 8, query: initial.query, columns: { vizConfig: { vizType: "pie" } } });
+});
+
+it("can stop a pending question without a late answer changing the chart", async () => {
+  const deferred = Promise.withResolvers<{ sql: string }>();
+  mock.generate.mockReturnValueOnce(deferred.promise);
+  const onChange = vi.fn();
+  draw(<GadgetSetupCard kind="chart" onChange={onChange} />);
+  fireEvent.click(screen.getByText("Ask in your own words"));
+  const field = screen.getByRole("textbox", { name: "Your question" });
+  fireEvent.change(field, { target: { value: "How many?" } });
+  fireEvent.click(screen.getByText("Ask"));
+  await waitFor(() => expect(mock.generate).toHaveBeenCalled());
+  expect(field).toHaveAttribute("readonly");
+  fireEvent.click(screen.getByText("Stop"));
+  expect(mock.generate.mock.lastCall?.[0].signal.aborted).toBe(true);
+  deferred.resolve({ sql: "SELECT 2" });
+  await act(async () => { await deferred.promise; });
+  expect(onChange).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "Ask" })).toBeEnabled();
+});
+
+it("hides asking in words while offline", () => {
+  draw(<GadgetSetupCard kind="chart" onChange={vi.fn()} />);
+  fireEvent(window, new Event("offline"));
+  try {
+    expect(screen.queryByRole("button", { name: "Ask in your own words" })).toBeNull();
+  } finally {
+    fireEvent(window, new Event("online"));
+  }
+});
+
+it("keeps the question when the language service returns no answer", async () => {
+  const onChange = vi.fn();
+  mock.generate.mockResolvedValueOnce({ sql: "  " });
+  draw(<GadgetSetupCard kind="chart" onChange={onChange} />);
+  fireEvent.click(screen.getByText("Ask in your own words"));
+  fireEvent.change(screen.getByRole("textbox", { name: "Your question" }), { target: { value: "Which counties?" } });
+  fireEvent.click(screen.getByText("Ask"));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("accepts a DuckDB GROUP BY ALL statement", async () => {
+  const onChange = vi.fn();
+  const sql = 'SELECT county, count(*) FROM "a" GROUP BY ALL';
+  draw(<ChartGadgetSettings settings={initial} onChange={onChange} />);
+  fireEvent.click(screen.getByText("Advanced"));
+  fireEvent.change(screen.getByRole("textbox", { name: "SQL" }), { target: { value: sql } });
+  mock.run.mockResolvedValueOnce({});
+  fireEvent.click(screen.getByText("Run"));
+  await waitFor(() => expect(onChange.mock.lastCall?.[0].query).toEqual({ sql }));
+});
+
+it("shows the author's original question above the way back", () => {
+  draw(<ChartGadgetSettings settings={{ ...initial, query: { sql: "SELECT 1", question: "cases by age" } }} onChange={vi.fn()} />);
+  expect(screen.getByText("Set by your question: 'cases by age'")).toBeTruthy();
+});
