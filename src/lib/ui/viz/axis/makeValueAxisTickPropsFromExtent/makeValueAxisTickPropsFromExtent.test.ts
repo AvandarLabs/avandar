@@ -314,4 +314,89 @@ describe("makeValueAxisTickPropsFromExtent: typed bounds and raw data starts", (
     });
     expect(pct.axisProps.tickFormatter(-0.0001)).toBe("0%");
   });
+
+  it("preserves a short fractional data start for a typed tick interval", () => {
+    const half = _makeTicks({
+      extent: { min: -0.5, max: 199.5 },
+      axisStyle: { tickInterval: 100 },
+    });
+    expect(half.axisProps.ticks?.map(half.axisProps.tickFormatter)).toEqual([
+      "-0.5",
+      "99.5",
+      "199.5",
+    ]);
+    expect(half.sampleLabels).toEqual(["-0.5", "99.5", "199.5"]);
+
+    const eighth = _makeTicks({
+      extent: { min: -0.125, max: 199.875 },
+      axisStyle: { tickInterval: 100 },
+    });
+    expect(
+      eighth.axisProps.ticks?.map(eighth.axisProps.tickFormatter),
+    ).toEqual(["-0.125", "99.875", "199.875"]);
+  });
+
+  it("still caps a four-decimal data start on a wide typed tick interval", () => {
+    const result = _makeTicks({
+      extent: { min: -0.0001, max: 99.9999 },
+      axisStyle: { tickInterval: 100 },
+    });
+    expect(
+      result.axisProps.ticks?.map(result.axisProps.tickFormatter),
+    ).toEqual(["0", "100"]);
+  });
+
+  it("keeps compact labels consistent across thousands and millions with a typed minimum", () => {
+    expect(
+      _formatAll({
+        extent: { min: 0, max: 1_234_567 },
+        axisStyle: { min: 0 },
+        values: [0, 350_000, 700_000, 1_050_000, 1_234_567],
+      }),
+    ).toEqual(["0", "350K", "700K", "1.05M", "1.235M"]);
+
+    expect(
+      _formatAll({
+        extent: { min: 0, max: 1_234_567_000 },
+        axisStyle: { min: 0 },
+        values: [0, 350_000_000, 700_000_000, 1_050_000_000, 1_234_567_000],
+      }),
+    ).toEqual(["0", "350M", "700M", "1.05B", "1.235B"]);
+  });
+
+  it("keeps compact labels distinct when a derived million-scale max sits near a step", () => {
+    expect(
+      _formatAll({
+        extent: { min: 600_000, max: 1_053_000 },
+        axisStyle: { min: 600_000 },
+        values: [600_000, 750_000, 900_000, 1_050_000, 1_053_000],
+      }),
+    ).toEqual(["600K", "750K", "900K", "1.05M", "1.053M"]);
+  });
+
+  it("keeps a typed million-scale maximum compact and exact", () => {
+    expect(
+      _formatAll({
+        extent: { min: 0, max: 1_234_000 },
+        axisStyle: { max: 1_234_000 },
+        values: [0, 350_000, 700_000, 1_050_000, 1_234_000],
+      }),
+    ).toEqual(["0", "350K", "700K", "1.05M", "1.234M"]);
+  });
+
+  it("still uses full numbers for a narrow range at one million", () => {
+    expect(
+      _formatAll({
+        extent: { min: 1_000_000, max: 1_000_010 },
+        axisStyle: { min: 1_000_000 },
+        values: [1_000_000, 1_000_003, 1_000_006, 1_000_009, 1_000_010],
+      }),
+    ).toEqual([
+      "1,000,000",
+      "1,000,003",
+      "1,000,006",
+      "1,000,009",
+      "1,000,010",
+    ]);
+  });
 });

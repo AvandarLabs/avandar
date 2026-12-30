@@ -10,8 +10,14 @@ const DEFAULT_TICK_GAPS = 4;
 /** Largest count that gets one tick per whole number. */
 const MAX_COUNT_WITH_EVERY_TICK = 3;
 
-/** Most decimals a shortened tick such as `1.25K` may show. */
-const MAX_SHORT_FORM_DECIMALS = 2;
+/** Most decimals a shortened tick in thousands such as `1.25K` may show. */
+const MAX_THOUSANDS_SHORT_DECIMALS = 2;
+
+/** Most decimals a shortened tick from a million up such as `1.235M` shows. */
+const MAX_LARGE_SHORT_DECIMALS = 3;
+
+/** Most exact decimals kept verbatim for a data-derived explicit-tick start. */
+const MAX_EXACT_DERIVED_START_DECIMALS = 3;
 
 /** Largest power of 1,000 with a short form: `T`, for a trillion. */
 const MAX_THOUSANDS_POWER = 4;
@@ -96,16 +102,24 @@ function _getBoundDecimals({
   value,
   isExplicit,
   derivedCap,
+  maxExactDerivedDecimals,
 }: Readonly<{
   value: number | undefined;
   isExplicit: boolean;
   derivedCap: number;
+  maxExactDerivedDecimals?: number;
 }>): number {
   if (value === undefined) {
     return Number.NEGATIVE_INFINITY;
   }
   const exact = _getExactDecimals(value);
-  return isExplicit ? exact : Math.min(exact, derivedCap);
+  if (
+    isExplicit ||
+    (maxExactDerivedDecimals !== undefined && exact <= maxExactDerivedDecimals)
+  ) {
+    return exact;
+  }
+  return Math.min(exact, derivedCap);
 }
 
 function _getStepDecimalsFromRange(
@@ -147,12 +161,12 @@ function _getTickDecimals({
       value: ticks[0],
       isExplicit: explicitMin !== undefined,
       derivedCap: _getStepDecimals(explicitInterval) + 1,
+      maxExactDerivedDecimals: MAX_EXACT_DERIVED_START_DECIMALS,
     });
     return Math.max(_getExactDecimals(explicitInterval), startDecimals);
   }
 
   const stepDecimals = _getStepDecimalsFromRange(range);
-
   if (domain === undefined) {
     return stepDecimals;
   }
@@ -184,8 +198,12 @@ function _formatNumberTick({
       ? 0
       : Math.min(Math.floor(Math.log10(abs) / 3), MAX_THOUSANDS_POWER);
   const shortFormDecimals = decimals + thousandsPower * 3;
+  const maxShortDecimals =
+    thousandsPower > 1
+      ? MAX_LARGE_SHORT_DECIMALS
+      : MAX_THOUSANDS_SHORT_DECIMALS;
   const isShort =
-    thousandsPower > 0 && shortFormDecimals <= MAX_SHORT_FORM_DECIMALS;
+    thousandsPower > 0 && shortFormDecimals <= maxShortDecimals;
   return formatNumber(value, {
     ...(isShort ? { notation: "compact", compactDisplay: "short" } : {}),
     signDisplay: "negative",
