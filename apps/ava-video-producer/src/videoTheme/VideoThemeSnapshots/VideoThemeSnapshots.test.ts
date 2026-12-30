@@ -80,7 +80,7 @@ ATLAS_THEMES.forEach(([themeId, preset]) => {
   });
 });
 
-[...ATLAS_THEMES.map(([themeId]) => { return themeId; }), "figtree-studio"].forEach((themeId) => {
+ATLAS_THEMES.map(([themeId]) => { return themeId; }).forEach((themeId) => {
   test(`Atlas presets: embedded authored ${themeId} values survive protection and re-snapshot transport`, () => {
     const authored = { ...WARM, id: themeId, label: "Authored theme", extends: "classic" };
     const child = { schemaVersion: 1, id: "authored-child", label: "Authored child", extends: themeId } as const;
@@ -96,6 +96,55 @@ ATLAS_THEMES.forEach(([themeId, preset]) => {
       const resnapshot = VideoThemeSnapshots.fromLibrary(restored);
       assert.deepEqual(resnapshot.documents, snapshot.documents);
       assert.deepEqual(VideoThemeSnapshots.toResolvedTheme({ snapshot: JSON.parse(JSON.stringify(resnapshot)), overrideIds: ["shared-object-handoff"] }), resolved);
+    });
+  });
+});
+
+["classic", "avandar", "starter", "figtree-studio", "inter-studio"].forEach((themeId) => {
+  test(`Atlas presets: legacy ${themeId} embedded documents resolve canonically and are omitted`, () => {
+    const authored = { ...WARM, id: themeId, extends: "classic" };
+    const child = { schemaVersion: 1, id: "legacy-child", label: "Child", extends: themeId } as const;
+    [themeId, child.id].forEach((selectedId) => {
+      const snapshot = {
+        themeId: selectedId,
+        documents: [authored, ...(selectedId === child.id ? [child] : [])],
+        patches: [],
+      };
+      const source = VideoThemeSnapshots.toSource({
+        snapshot,
+        overrideIds: [],
+      });
+      assert.equal(
+        source.library.get(themeId),
+        BUILT_IN_VIDEO_THEMES.get(themeId),
+      );
+      assert.deepEqual(
+        VideoThemeSnapshots.fromLibrary(source).documents,
+        selectedId === child.id ? [child] : [],
+      );
+    });
+  });
+});
+
+["classic", "folio"].forEach((themeId) => {
+  test(`canonical embedded ${themeId} stays omitted directly and when inherited`, () => {
+    const canonical = BUILT_IN_VIDEO_THEMES.get(themeId);
+    assert.ok(canonical);
+    const child = { schemaVersion: 1, id: "canonical-child", label: "Child", extends: themeId } as const;
+    [themeId, child.id].forEach((selectedId) => {
+      const snapshot = {
+        themeId: selectedId,
+        documents: [canonical, ...(selectedId === child.id ? [child] : [])],
+        patches: [],
+      };
+      const source = VideoThemeSnapshots.toSource({
+        snapshot,
+        overrideIds: [],
+      });
+      assert.deepEqual(
+        VideoThemeSnapshots.fromLibrary(source).documents,
+        selectedId === child.id ? [child] : [],
+      );
     });
   });
 });

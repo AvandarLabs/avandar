@@ -30,6 +30,14 @@ export const CLASSIC_VIDEO_THEME_SNAPSHOT: VideoThemeSnapshot = {
   patches: [],
 };
 
+// These IDs were previously authored themes and may appear in older snapshots.
+const PROMOTED_ATLAS_IDS = new Set(["avandar-daylight", "avandar-night", "folio", "soundings", "meridian"]);
+
+const EMBEDDED_DOCUMENTS = new WeakMap<
+  VideoThemeLibrary,
+  ReadonlySet<VideoThemeDocument>
+>();
+
 function _fromLibrary({
   library,
   themeId,
@@ -43,7 +51,8 @@ function _fromLibrary({
     library,
     themeId,
   }).filter((document) => {
-    return document !== BUILT_IN_VIDEO_THEMES.get(document.id);
+    return !BUILT_IN_VIDEO_THEMES.has(document.id) ||
+      EMBEDDED_DOCUMENTS.get(library)?.has(document) === true;
   });
   return { themeId, documents, patches };
 }
@@ -85,17 +94,34 @@ function _toSource({
   if (cached) {
     return cached;
   }
+  const acceptedDocuments = value.documents.filter((document) => {
+    return (
+      !BUILT_IN_VIDEO_THEMES.has(document.id) ||
+      PROMOTED_ATLAS_IDS.has(document.id)
+    );
+  });
   const source: VideoThemeSource = {
     // Embedded documents are authored render inputs, even under a bundled id.
     library: new Map([
       ...BUILT_IN_VIDEO_THEMES,
-      ...value.documents.map((document) => {
+      ...acceptedDocuments.map((document) => {
         return [document.id, document] as const;
       }),
     ]),
     themeId: value.themeId,
     scope: { overrideIds: [...overrideIds], patches: value.patches },
   };
+  EMBEDDED_DOCUMENTS.set(
+    source.library,
+    new Set(
+      acceptedDocuments.filter((document) => {
+        return (
+          PROMOTED_ATLAS_IDS.has(document.id) &&
+          BUILT_IN_VIDEO_THEMES.get(document.id) !== document
+        );
+      }),
+    ),
+  );
   byIds.set(key, source);
   return source;
 }
