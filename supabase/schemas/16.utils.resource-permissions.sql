@@ -512,7 +512,7 @@ begin
     p_workspace_id = any (
       array(
         select
-          public.util__get_auth_user_workspaces ()
+          unnest(public.util__get_auth_user_workspaces ())
       )
     )
   ) then
@@ -806,7 +806,7 @@ begin
     v_ws = any (
       array(
         select
-          public.util__get_auth_user_workspaces ()
+          unnest(public.util__get_auth_user_workspaces ())
       )
     )
   ) then
@@ -989,7 +989,7 @@ set
   select
     p_workspace_id = any (
       array(
-        select public.util__get_auth_user_workspaces ()
+        select unnest(public.util__get_auth_user_workspaces ())
       )
     ) and
     public.util__auth_user_can_access_resource (

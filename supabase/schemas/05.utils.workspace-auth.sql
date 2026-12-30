@@ -7,6 +7,11 @@
 /**
  * Gets every workspace the auth user is a member of.
  *
+ * Inside `array(select ...)`, unnest the result first:
+ * `array(select unnest(public.util__get_auth_user_workspaces ()))`. Postgres
+ * cannot collect an empty array into another one, so without `unnest` a
+ * person who belongs to no workspace gets an error instead of no rows.
+ *
  * @returns Array of workspace ids.
  */
 create or replace function public.util__get_auth_user_workspaces () returns uuid[] as $$

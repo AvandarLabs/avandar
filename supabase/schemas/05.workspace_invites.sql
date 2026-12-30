@@ -60,7 +60,7 @@ select
     public.workspace_invites.workspace_id = any (
       array(
         select
-          public.util__get_auth_user_workspaces ()
+          unnest(public.util__get_auth_user_workspaces ())
       )
     )
   );
@@ -90,7 +90,7 @@ with
     public.workspace_invites.workspace_id = any (
       array(
         select
-          public.util__get_auth_user_workspaces ()
+          unnest(public.util__get_auth_user_workspaces ())
       )
     ) and
     public.workspace_invites.invited_by = (
@@ -109,7 +109,7 @@ with
     public.workspace_invites.workspace_id = any (
       array(
         select
-          public.util__get_auth_user_workspaces ()
+          unnest(public.util__get_auth_user_workspaces ())
       )
     ) and
     public.workspace_invites.invited_by = (
@@ -156,7 +156,7 @@ create policy "
   public.workspace_invites.workspace_id = any (
     array(
       select
-        public.util__get_auth_user_workspaces ()
+        unnest(public.util__get_auth_user_workspaces ())
     )
   ) and
   public.workspace_invites.invited_by = (

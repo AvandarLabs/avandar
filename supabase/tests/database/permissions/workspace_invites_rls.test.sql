@@ -403,8 +403,17 @@ select throws_ok(
   '42501'
 );
 
--- 12 Non-member INSERT fails (workspace not in auth workspace list)
+-- 12 Non-member INSERT fails (workspace not in auth workspace list).
+-- The outsider cannot read the role group, so look it up as postgres.
 set local role postgres;
+
+select set_config('test.viewer_role_group_id', rg.id::text, true)
+from
+  public.role_groups rg
+where
+  rg.workspace_id = 'f9001001-0000-4000-8000-000000000001'::uuid and
+  rg.is_builtin and
+  rg.name = 'Global Viewer';
 
 set local role authenticated;
 
@@ -425,23 +434,17 @@ select throws_ok(
     role_group_id,
     invite_status
   )
-  select
+  values (
     'f9005004-0000-4000-8000-000000000004'::uuid,
     'f9001001-0000-4000-8000-000000000001'::uuid,
     'f9000004-0000-4000-8000-000000000004'::uuid,
     'outsider-invite@test.dev',
     'member',
-    rg.id,
+    current_setting('test.viewer_role_group_id')::uuid,
     'pending'::public.workspace_invites__status
-  from
-    public.role_groups rg
-  where
-    rg.workspace_id = 'f9001001-0000-4000-8000-000000000001'::uuid and
-    rg.is_builtin and
-    rg.name = 'Global Viewer'
-  limit 1;
+  );
   $wi_ins_out$,
-  '2202E'
+  '42501'
 );
 
 select * from finish();

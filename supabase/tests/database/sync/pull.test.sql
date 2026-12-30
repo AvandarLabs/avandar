@@ -230,6 +230,11 @@ begin
 end;
 $$;
 
+-- This person belongs to no workspace.
+insert into auth.users (id, email, aud, role)
+values ('c2000008-0000-4000-8000-000000000008', 'sync_no_workspace@test.dev', 'authenticated', 'authenticated')
+on conflict (id) do nothing;
+
 insert into auth.users (id, email, aud, role)
 values
   ('d6000001-0000-4000-8000-000000000001'::uuid, 'linked_lists_owner@test.dev', 'authenticated', 'authenticated'),
@@ -437,7 +442,8 @@ from (values
  ('editor','c2000003-0000-4000-8000-000000000003'::uuid),
  ('viewer','c2000002-0000-4000-8000-000000000002'::uuid),
  ('single-share','c2000007-0000-4000-8000-000000000007'::uuid),
- ('stranger','c2000004-0000-4000-8000-000000000004'::uuid)
+ ('stranger','c2000004-0000-4000-8000-000000000004'::uuid),
+ ('no workspace','c2000008-0000-4000-8000-000000000008'::uuid)
 ) people(role_name,person)
 cross join pull_inventory
 order by role_name, relation;

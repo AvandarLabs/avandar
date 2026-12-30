@@ -38,7 +38,7 @@ set
       select
         -- Null when the caller is not a member, which empties every branch.
         case
-          when p_workspace_id = any (array(select public.util__get_auth_user_workspaces ()))
+          when p_workspace_id = any (array(select unnest(public.util__get_auth_user_workspaces ())))
             then p_workspace_id
         end as workspace_id,
         lower(nullif(btrim(p_query), '')) as q,

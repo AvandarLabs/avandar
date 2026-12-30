@@ -26,7 +26,15 @@ for (const [raw, protocols] of [
   );
 }
 const db = postgres(settings.DB_URL, { max: 1 });
-const roles = { owner: 1, viewer: 2, editor: 3, stranger: 4, admin: 6, singleShare: 7 };
+const roles = {
+  owner: 1,
+  viewer: 2,
+  editor: 3,
+  stranger: 4,
+  admin: 6,
+  singleShare: 7,
+  noWorkspace: 8,
+};
 const tokens = {};
 const ids = new Map();
 const scopes = new Map();
@@ -946,7 +954,7 @@ test("apply inventory matches ordinary writes for every eligible table and role"
           where id=${row.id}`;
       }
       if (grants.can_delete) {
-        // Ordinary DELETE reaches no workspace for these six identities,
+        // Ordinary DELETE reaches no workspace for these identities,
         // including the member who owns the newly created workspace.
         await compare([{ table, key: row.id, kind: "delete", from: row }],
           table === "workspaces" ? "no rows" : undefined);
@@ -968,7 +976,7 @@ test("apply inventory matches ordinary writes for every eligible table and role"
       data: { status_id: fixtures.get("concept_statuses").row.id },
     }]);
     assert.deepEqual(statusEdit, { accepted: false, code: "42501" });
-    t.diagnostic(`${fixtures.size} tables × 6 roles, ${comparisons} writes, ${successes} accepted`);
+    t.diagnostic(`${fixtures.size} tables × ${Object.keys(roles).length} roles, ${comparisons} writes, ${successes} accepted`);
     throw done;
   }), (error) => {
     if (error !== done) throw error;
