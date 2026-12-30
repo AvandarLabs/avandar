@@ -81,6 +81,14 @@ describe("QueryErrorKind.fromMessage", () => {
     );
   });
 
+  it("reads a virtual dataset that is built from itself as a cyclic dataset", () => {
+    expect(
+      QueryErrorKind.fromMessage(
+        `Cyclic virtual dataset definition: dataset '${DATASET_ID}' cannot be loaded while it is already being loaded`,
+      ),
+    ).toEqual({ kind: "cyclic_dataset" });
+  });
+
   it("falls back to unknown for anything else", () => {
     expect(QueryErrorKind.fromMessage("Something odd happened")).toEqual({
       kind: "unknown",

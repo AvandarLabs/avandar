@@ -9850,6 +9850,12 @@ msgstr "المقاطعة أو المنطقة، الاسم أو الرمز"
 msgid "Created {0}"
 msgstr "تم الإنشاء {0}"
 
+#: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
+msgid "This query reads a dataset that is built from itself. Change that "
+"dataset's SQL so it no longer reads its own rows."
+msgstr "يقرأ هذا الاستعلام مجموعة بيانات مبنية من نفسها. غيّر SQL لمجموعة "
+"البيانات هذه بحيث لا يعود يقرأ صفوفها."
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesFieldsetControls.tsx
 msgid "Add series"

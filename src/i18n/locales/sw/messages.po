@@ -9976,6 +9976,12 @@ msgstr "Mkoa au eneo, jina au msimbo"
 msgid "Created {0}"
 msgstr "Imeundwa {0}"
 
+#: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
+msgid "This query reads a dataset that is built from itself. Change that "
+"dataset's SQL so it no longer reads its own rows."
+msgstr "Hoja hii inasoma dataset iliyojengwa kutokana nayo yenyewe. Badilisha "
+"SQL ya dataset hiyo ili isiendelee kusoma safu zake yenyewe."
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesFieldsetControls.tsx
 msgid "Add series"

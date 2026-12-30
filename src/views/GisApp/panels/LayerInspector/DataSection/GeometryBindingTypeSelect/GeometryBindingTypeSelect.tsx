@@ -4,7 +4,7 @@ import { Select } from "@mantine/core";
 import { QueryColumn } from "$/models/queries/QueryColumn/QueryColumn";
 import { applyDetectedGeometryBinding } from "@/views/GisApp/layers/getGeoBindingGuessFromColumns/applyDetectedGeometryBinding";
 import { MapLayerUpdates } from "@/views/GisApp/layers/MapLayerUpdates/MapLayerUpdates";
-import { useGeometryBindingGuess } from "@/views/GisApp/panels/LayerInspector/DataSection/useGeometryBindingGuess";
+import { useGeometryBindingGuess } from "@/views/GisApp/panels/LayerInspector/DataSection/useGeometryBindingGuess/useGeometryBindingGuess";
 import { useDuckDbSpatialAvailability } from "@/views/GisApp/useDuckDbSpatialAvailability";
 import type { MapLayer } from "$/models/AvaMap/MapLayer/MapLayer";
 import type { QueryColumn as QueryColumnModel } from "$/models/queries/QueryColumn/QueryColumn";

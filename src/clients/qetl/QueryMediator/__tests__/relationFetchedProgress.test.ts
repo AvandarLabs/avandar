@@ -160,15 +160,21 @@ vi.mock(
 vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
   return {
     createDefaultRegistry: (options: {
-      runParquetQuery: (query: { rawSql: string }) => Promise<unknown>;
+      runParquetQuery: (query: {
+        rawSql: string;
+        datasetId: Dataset.Id;
+      }) => Promise<unknown>;
     }) => {
       return {
-        resolve: (ref: { id: string }) => {
+        resolve: (ref: { id: Dataset.Id }) => {
           return {
             acquire: async () => {
               const nested =
                 ref.id === VIRTUAL_ID
-                  ? await options.runParquetQuery({ rawSql: NESTED_SQL })
+                  ? await options.runParquetQuery({
+                      rawSql: NESTED_SQL,
+                      datasetId: ref.id,
+                    })
                   : undefined;
               return {
                 parquetBlob:

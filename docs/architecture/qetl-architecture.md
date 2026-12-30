@@ -165,7 +165,9 @@ run before any lock; steps 4 to 14 run inside one coordinated operation.
    (`getNeededColumnsFromQuery`), applies caller overrides
    (`neededColumnsByDatasetId`), and maps names to Parquet headers
    (`getParquetColumnNamesFromNeeded`).
-7. **`_readQueryCatalog`** (`queryRunner.ts`). In a `catalog` session that
+7. **`_readQueryCatalog`**
+   ([queryRunnerRelationLoading.ts](../../src/clients/qetl/QueryMediator/queryRunnerRelationLoading.ts)).
+   In a `catalog` session that
    names a dataset, reads each dataset's replacements and projection key with
    `loadColumnReplacements`: every column, the convert bindings, and the live
    code lists they use. A failed columns read is logged and leaves those
@@ -173,17 +175,22 @@ run before any lock; steps 4 to 14 run inside one coordinated operation.
    loaded view keeps being served; a view loaded then is recorded with the
    `UNREAD_PROJECTION_KEY` sentinel, so the first successful read rebuilds it.
    It also reads each virtual dataset's definition
-   (`getVirtualRelationDefinitions`), which step 9 probes the storage tier
-   under. A `stored` session, and a query that names no dataset, read nothing.
+   (`getVirtualRelationDefinitions`), which step 8 checks loaded tables
+   against and step 9 probes the storage tier under. A `stored` session, and a
+   query that names no dataset, read nothing.
 8. **`probeRelationCache`**. Datasets DuckDB cannot serve: absent, present
-   with a sidecar set that does not cover the need, stale, or built with
-   another projection key than step 7 read
+   with a sidecar set that does not cover the need, stale, built with another
+   projection key than step 7 read, or, for a virtual dataset, built from
+   another definition than step 7 read
    ([getRelationSources.ts](../../src/clients/qetl/QueryMediator/getRelationSources.ts)).
 9. **`probeStorageRelationCache`**. Probes the session's port for the rest,
    reads hit payloads, and returns `growFrom` for misses
-   ([relationLoading.ts](../src/clients/qetl/QueryMediator/relationLoading.ts)).
+   ([storageRelationCacheOps.ts](../../src/clients/qetl/QueryMediator/relationLoading/storageRelationCacheOps.ts)).
 10. **`getRelationSources`**. Reads `datasets` rows and per-type source rows
-    for uncached ids. Skipped when nothing is uncached.
+    for uncached ids. Skipped when nothing is uncached. A virtual source then
+    gets the SQL of the definition step 7 read
+    (`alignVirtualSourcesWithDefinitions`), so the rows step 11 acquires match
+    what steps 8 and 9 compared against.
 11. **`fetchRelationBytes`** (`relationLoading.ts`). Builds a registry, then for
     each source in order calls `acquire` with the needed set plus `growFrom`,
     and, when that set is a finite column list, projects the result with
@@ -192,7 +199,8 @@ run before any lock; steps 4 to 14 run inside one coordinated operation.
     storage tier (failures are logged and ignored), then `loadParquet` for every
     relation with the replacements step 7 read (renames, casts, and dictionary
     conversions), narrowed to the loaded columns, and records the sidecar with
-    the projection key. It reads no catalog itself.
+    the projection key and the relation's definition. It reads no catalog
+    itself.
 13. **`loadConceptRelations`**. Builds each concept's spine, then its view.
 14. **`DuckDbClient.runRawQuery`**. Re-analyzes the caller's SQL, proves the
     lease covers it, asserts workspace validity or snapshot ownership, poisons
@@ -203,7 +211,11 @@ A virtual dataset is acquired at step 11 by running its defining SQL through the
 same `runQuery` with the outer lease (`runParquetQuery` in
 `_createRegistryForFetch`). The nested query repeats steps 1 to 14 without
 taking locks, and without the outer statement's `conceptSpineRestrictions`,
-because its parquet bytes are cached without them.
+because its parquet bytes are cached without them. The nested query also
+carries the chain of virtual datasets already being acquired
+(`acquiringDatasetIds`): a dataset that is still uncached after step 9 while
+already in that chain fails the query with a cyclic-definition error instead of
+recursing, while one the queryable or storage tier can serve reads normally.
 
 **Progress.** A caller may pass `onRelationFetched` to `runQuery`. It is
 called at least once for each dataset the query loads, as soon as its
@@ -261,8 +273,8 @@ flowchart TD
   H["Acquire through<br/>the registry"]
   A -->|"no"| D
   A -->|"yes"| B
-  B -->|"no entry, dataset needs<br/>no replacements: counts as all"| HIT1
-  B -->|"no entry, dataset<br/>needs replacements"| D
+  B -->|"no entry, not virtual, needs<br/>no replacements: counts as all"| HIT1
+  B -->|"no entry, virtual or<br/>needs replacements"| D
   B -->|"entry"| C
   C -->|"yes"| HIT1
   C -->|"no"| D
@@ -288,7 +300,13 @@ rebuilt: a relabeled code list reaches the next query without a cache clear.
 A table the sidecar never recorded, such as one an upload's transcode loaded,
 holds the dataset as stored, so it is current only while the key asks for no
 renames, casts, or conversions.
-A `stored` session passes no keys and never reads the catalog.
+The sidecar also records the definition a virtual dataset's table was built
+from. A workspace query that reads another definition for the dataset treats
+the table as a miss, so edited SQL reaches the next query without a cache
+clear. A virtual dataset's table recorded without a definition, or not
+recorded at all, is a miss too.
+A `stored` session passes no keys and no definitions, and never reads the
+catalog.
 
 **Max age for live sources.** A wrapper whose rows can change without a
 re-import (Google Sheets, Postgres tables) returns `maxAgeMs` from `acquire`
@@ -313,9 +331,8 @@ rows are. A source's Refresh also evicts the linked datasets that read it.
 | columns | sorted, de-duplicated names, or `"all"` | coverage (`coversColumns`) |
 
 A virtual dataset is probed and stored under the definition `virtual_sql`
-with its defining SQL, read from the same cached virtual record acquisition
-reads, so an edited definition is a miss. Every other dataset has no
-definition.
+with its defining SQL, and acquired by running that same SQL, so an edited
+definition is a miss. Every other dataset has no definition.
 
 The identity key is `principal|tableName|versionToken|definitionToken`. The
 reuse predicate is `serves`. Column names compare case-sensitively.
@@ -681,6 +698,8 @@ pnpm vitest run src/clients/qetl src/clients/DuckDbClient src/lib/sql src/client
 | --- | --- |
 | Storage probe precedes dataset reads; cached Sheets are not re-acquired | `QueryMediator/__tests__/relationCacheOrdering.test.ts` |
 | Subset hits, wider misses, `growFrom`, `CREATE TABLE AS` overrides | `QueryMediator/__tests__/relationCacheProjection.test.ts` |
+| A loaded virtual dataset is reloaded when its SQL changes, and only then | `QueryMediator/__tests__/virtualDefinitionReload.integration.test.ts` |
+| A virtual dataset whose SQL reads itself, directly or through another virtual dataset, fails with a cyclic-definition error | `QueryMediator/__tests__/virtualDefinitionReload.integration.test.ts` |
 | Source-row reads per source type | `QueryMediator/__tests__/getRelationSources.test.ts` |
 | Lease reuse for nested virtual queries | `QueryMediator/QueryMediator.coordination.test.ts` |
 | Concepts load after their datasets | `QueryMediator/__tests__/QueryMediator.concepts.test.ts` |

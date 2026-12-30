@@ -102,13 +102,17 @@ export function useGeometryBindingGuess(
       return await _runGeometrySample({ dataSource, columnNames, signal });
     },
   });
-  const rows = result?.data;
+  // A cached sample is not an answer while it refetches: after the rows
+  // behind it changed, the cached rows are the old ones, and a binding
+  // guessed from them is kept even once the new rows arrive.
+  const isIdle = query.fetchStatus === "idle";
+  const rows = isIdle && query.isSuccess ? result?.data : undefined;
   const guess = useMemo(() => {
     return _guessFromRows({ columnNames, rows });
   }, [columnNames, rows]);
   return {
     guess,
-    isSettled: !shouldSample || query.isSuccess || query.isError,
+    isSettled: !shouldSample || (isIdle && (query.isSuccess || query.isError)),
     rows,
     isSpatialUnavailable: spatial === "unavailable",
   };

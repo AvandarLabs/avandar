@@ -12,10 +12,10 @@ import type { QueryClient } from "@tanstack/react-query";
 
 /**
  * Drops every copy of a combined dataset's rows this tab holds after its
- * SQL, columns, or bindings were written: the cached rows and loaded table
- * (a virtual dataset's loaded view is not keyed by its SQL), the virtual
- * dataset records QETL reads the SQL from, and the queries that show the
- * dataset, its columns, its bindings, or any rows. It also marks every
+ * SQL, columns, or bindings were written: the cached rows and loaded tables
+ * of the dataset and of the linked and combined datasets that read it, the
+ * virtual dataset records QETL reads the SQL from, and the queries that show
+ * the dataset, its columns, its bindings, or any rows. It also marks every
  * crosswalk query stale through `invalidateCrosswalkQueries`, so the
  * crosswalk's new `output_dataset_id` turns the step label into Update
  * combined dataset.

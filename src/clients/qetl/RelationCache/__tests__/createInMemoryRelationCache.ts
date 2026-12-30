@@ -4,7 +4,10 @@ import {
   normalizeColumns,
 } from "$/models/relations/RelationCacheKey/RelationCacheKey";
 import { getRelationFreshnessNow } from "@/clients/qetl/RelationCache/getRelationFreshnessNow/getRelationFreshnessNow";
-import type { RelationCacheKey } from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
+import type {
+  LogicalDefinition,
+  RelationCacheKey,
+} from "$/models/relations/RelationCacheKey/RelationCacheKey.types";
 import type {
   RelationCacheEntry,
   RelationCachePort,
@@ -14,6 +17,7 @@ import type {
 
 type StoredCacheRecord = {
   entry: RelationCacheEntry;
+  definition: LogicalDefinition | undefined;
   payload: Blob | undefined;
 };
 
@@ -51,9 +55,13 @@ function _probeStoredEntries({
       relationId: key.relation.id,
     });
     const stored = entriesByKey.get(cacheKey);
-    // A stale entry is neither served nor grown, same as the Dexie port.
+    // A stale entry, or one stored under another definition, is neither
+    // served nor grown, same as the Dexie port. Definitions match when their
+    // kind and text do, as the Dexie port's token compares them.
     if (
       stored === undefined ||
+      stored.definition?.kind !== key.definition?.kind ||
+      stored.definition?.text !== key.definition?.text ||
       !isFreshAt({
         staleAt: stored.entry.staleAt,
         now: getRelationFreshnessNow(),
@@ -98,6 +106,7 @@ function _buildStoredRecord(write: RelationCacheWrite): {
         columns: normalizeColumns(write.columns),
         staleAt: write.staleAt,
       },
+      definition: write.identity.definition,
       payload: write.payload,
     },
   };

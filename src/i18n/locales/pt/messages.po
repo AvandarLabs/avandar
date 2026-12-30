@@ -10008,6 +10008,13 @@ msgstr "Província ou região, nome ou código"
 msgid "Created {0}"
 msgstr "Criado em {0}"
 
+#: src/views/DataExplorerApp/useQueryErrorExplanation/useQueryErrorExplanation.ts
+msgid "This query reads a dataset that is built from itself. Change that "
+"dataset's SQL so it no longer reads its own rows."
+msgstr "Esta consulta lê um conjunto de dados criado a partir de si mesmo. "
+"Altere o SQL desse conjunto de dados para que ele não leia mais as "
+"próprias linhas."
+
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesAwareSeriesHeader.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesFieldsetControls.tsx
 msgid "Add series"

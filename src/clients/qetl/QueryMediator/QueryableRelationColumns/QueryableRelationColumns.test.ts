@@ -114,6 +114,74 @@ describe("QueryableRelationColumns", () => {
     ).toBe(false);
   });
 
+  it("judges a loaded view current only for the definition it was built from", () => {
+    QueryableRelationColumns.remember({
+      datasetId: DATASET_ID,
+      columns: "all",
+      staleAt: undefined,
+      definition: { kind: "virtual_sql", text: "SELECT 1" },
+    });
+
+    expect(
+      QueryableRelationColumns.isDefinitionCurrent({
+        datasetId: DATASET_ID,
+        definition: { kind: "virtual_sql", text: "SELECT 1" },
+      }),
+    ).toBe(true);
+    expect(
+      QueryableRelationColumns.isDefinitionCurrent({
+        datasetId: DATASET_ID,
+        definition: { kind: "virtual_sql", text: "SELECT 2" },
+      }),
+    ).toBe(false);
+    expect(
+      QueryableRelationColumns.isDefinitionCurrent({
+        datasetId: DATASET_ID,
+        definition: { kind: "another_kind", text: "SELECT 1" },
+      }),
+    ).toBe(false);
+  });
+
+  it("never judges a view out of date when no definition is expected", () => {
+    QueryableRelationColumns.remember({
+      datasetId: DATASET_ID,
+      columns: "all",
+      staleAt: undefined,
+      definition: { kind: "virtual_sql", text: "SELECT 1" },
+    });
+
+    expect(
+      QueryableRelationColumns.isDefinitionCurrent({
+        datasetId: DATASET_ID,
+        definition: undefined,
+      }),
+    ).toBe(true);
+  });
+
+  it("judges a view recorded without a definition out of date once one is expected", () => {
+    QueryableRelationColumns.remember({
+      datasetId: DATASET_ID,
+      columns: "all",
+      staleAt: undefined,
+    });
+
+    expect(
+      QueryableRelationColumns.isDefinitionCurrent({
+        datasetId: DATASET_ID,
+        definition: { kind: "virtual_sql", text: "SELECT 1" },
+      }),
+    ).toBe(false);
+  });
+
+  it("judges a view loaded outside the recorder out of date once a definition is expected", () => {
+    expect(
+      QueryableRelationColumns.isDefinitionCurrent({
+        datasetId: DATASET_ID,
+        definition: { kind: "virtual_sql", text: "SELECT 1" },
+      }),
+    ).toBe(false);
+  });
+
   it("names the earliest stale-at time among the datasets it is asked about", () => {
     const otherId = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb" as Dataset.Id;
     QueryableRelationColumns.remember({

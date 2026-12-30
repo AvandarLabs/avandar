@@ -42,6 +42,8 @@ type FetchRelationSourceOptions = {
 
 /** Input to {@link RelationLoading.fetchRelationBytes}. */
 type FetchRelationBytesOptions = {
+  /** The virtual datasets already being acquired around this fetch. */
+  acquiringDatasetIds?: readonly Dataset.Id[];
   datasetDuckDbLease: DatasetDuckDbLease;
   growFromColumnsByDatasetId: NeededColumnsByDatasetId;
   neededByDatasetId: NeededColumnsByDatasetId;
@@ -203,7 +205,8 @@ function _getRecordedProjectionKey({
 /**
  * Writes newly acquired relations to the storage tier and loads every relation
  * into the queryable tier, each with its own replacements narrowed to the
- * columns it holds.
+ * columns it holds. Records the projection key each view was built with and
+ * the definition its rows were built from.
  */
 async function _loadRelationBytes(
   options: Readonly<LoadRelationBytesOptions>,
@@ -235,6 +238,7 @@ async function _loadRelationBytes(
         columnReplacements: options.columnReplacements,
         datasetId: relation.datasetId,
       }),
+      definition: relation.definition,
     });
   });
 }
