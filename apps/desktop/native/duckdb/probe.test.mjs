@@ -10,7 +10,7 @@
  */
 
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,6 +18,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildKit, DEFAULT_CACHE_DIR } from "./build.mjs";
 import { verifyExternalProjDatabase } from "./probeRunnerHelpers.mjs";
+import { buildUnsignedDylibProbe } from "./probeTest/unsignedDylibHelper.mjs";
 import { classifyProbeFailure, compileProbe, verifyKit } from "./verify.mjs";
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -43,72 +44,6 @@ function _loadCachedKit(target) {
     offline: true,
     cacheOnly: true,
   });
-}
-
-function _buildUnsignedDylibProbe(workDir) {
-  fs.mkdirSync(workDir, { recursive: true });
-  const dylibSource = path.join(workDir, "unsigned_dep.c");
-  const dylibPath = path.join(workDir, "libunsigned_dep.dylib");
-  const mainSource = path.join(workDir, "unsigned_consumer.c");
-  const binaryPath = path.join(workDir, "unsigned_consumer");
-
-  fs.writeFileSync(
-    dylibSource,
-    "int unsigned_dep_value(void) { return 42; }\n",
-    "utf8",
-  );
-  fs.writeFileSync(
-    mainSource,
-    [
-      "#include <stdio.h>",
-      "extern int unsigned_dep_value(void);",
-      "int main(void) {",
-      '  printf("%d\\n", unsigned_dep_value());',
-      "  return 0;",
-      "}",
-      "",
-    ].join("\n"),
-    "utf8",
-  );
-
-  const clangPath = execFileSync("xcrun", ["--find", "clang"], {
-    encoding: "utf8",
-  }).trim();
-  const sdkPath = execFileSync("xcrun", ["--show-sdk-path"], {
-    encoding: "utf8",
-  }).trim();
-  const arch = process.arch === "arm64" ? "arm64" : "x86_64";
-
-  execFileSync(clangPath, [
-    "-shared",
-    "-arch",
-    arch,
-    "-mmacosx-version-min=15.0",
-    "-isysroot",
-    sdkPath,
-    "-install_name",
-    dylibPath,
-    dylibSource,
-    "-o",
-    dylibPath,
-  ]);
-
-  // Strip the linker-inserted ad-hoc signature so the dylib is unsigned.
-  execFileSync("codesign", ["--remove-signature", dylibPath]);
-
-  execFileSync(clangPath, [
-    "-arch",
-    arch,
-    "-mmacosx-version-min=15.0",
-    "-isysroot",
-    sdkPath,
-    mainSource,
-    dylibPath,
-    "-o",
-    binaryPath,
-  ]);
-
-  return { binaryPath, dylibPath };
 }
 
 describe("offline hardened DuckDB spatial verification", () => {
@@ -284,7 +219,7 @@ describe("offline hardened DuckDB spatial verification", () => {
     });
 
     const kit = await _loadCachedKit("aarch64-apple-darwin");
-    const { binaryPath: unsignedProbeBinary } = _buildUnsignedDylibProbe(
+    const { binaryPath: unsignedProbeBinary } = buildUnsignedDylibProbe(
       path.join(tempDir, "unsigned"),
     );
 

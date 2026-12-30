@@ -212,7 +212,7 @@ describe("native DuckDB GEOS relinking and build comparison", () => {
     await assert.rejects(linkedGeos(relinkedPath), /signature|codesign/i);
   });
 
-  it("compares clean builds by component inventory, archive members, and embedded versions", (t) => {
+  it("matches identical clean builds and flags version, extension, archive, and member mismatches", (t) => {
     const workDir = _makeTempDir("duckdb-relink-compare-");
     t.after(() => {
       fs.rmSync(workDir, { recursive: true, force: true });

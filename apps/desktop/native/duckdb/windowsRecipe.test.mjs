@@ -29,9 +29,9 @@ const NOTICE_PATH = path.join(MODULE_DIR, "NOTICE.md");
 describe("Windows recipe patch and desktop DuckDB documentation accuracy", () => {
   it("applies duckdb-msvc-runtime-library.patch cleanly to DuckDB 1.5.5 CMakeLists.txt", (t) => {
     assert.ok(fs.existsSync(PATCH_PATH), "Missing Windows CRT patch file");
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-win-patch-"));
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "duckdb-win-patch-"));
     t.after(() => {
-      fs.rmSync(tmp, { recursive: true, force: true });
+      fs.rmSync(tempDir, { recursive: true, force: true });
     });
 
     const duckdbTar = path.join(
@@ -53,12 +53,12 @@ describe("Windows recipe patch and desktop DuckDB documentation accuracy", () =>
         "-xzf",
         duckdbTar,
         "-C",
-        tmp,
+        tempDir,
         `${topDir}/CMakeLists.txt`,
       ]);
-      cmakePath = path.join(tmp, topDir, "CMakeLists.txt");
+      cmakePath = path.join(tempDir, topDir, "CMakeLists.txt");
     } else {
-      cmakePath = path.join(tmp, "CMakeLists.txt");
+      cmakePath = path.join(tempDir, "CMakeLists.txt");
       fs.writeFileSync(
         cmakePath,
         [

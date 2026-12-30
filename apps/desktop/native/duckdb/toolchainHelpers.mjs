@@ -60,6 +60,27 @@ export function getTargetConfigFromTarget(target) {
 }
 
 /**
+ * Rounds a millisecond duration to three decimal places for timing reports.
+ * Use it whenever recording build, verification, or probe elapsed times.
+ */
+export function roundMs(durationMs) {
+  return Math.round(durationMs * 1000) / 1000;
+}
+
+/**
+ * Returns whether two arrays contain strictly equal elements in the same
+ * order. Use it when comparing ordered link flags, extensions, or inventories.
+ */
+export function arraysEqual(left, right) {
+  return (
+    Array.isArray(left) &&
+    Array.isArray(right) &&
+    left.length === right.length &&
+    left.every((item, idx) => item === right[idx])
+  );
+}
+
+/**
  * Computes the lowercase hex SHA-256 digest of a buffer. Use it when hashing
  * canonical JSON inputs, archive inventories, or in-memory file contents.
  */
@@ -119,7 +140,7 @@ export function runProcess(command, args, options = {}) {
         signal,
         stdout: Buffer.concat(stdoutChunks).toString("utf8"),
         stderr: Buffer.concat(stderrChunks).toString("utf8"),
-        durationMs: Math.round((performance.now() - start) * 1000) / 1000,
+        durationMs: roundMs(performance.now() - start),
       });
     });
   });
