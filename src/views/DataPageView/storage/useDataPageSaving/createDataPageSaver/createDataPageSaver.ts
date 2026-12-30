@@ -136,6 +136,9 @@ async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
     .with({ status: "saved" }, ({ revision }) => {
       // Something may have changed while the save was on its way.
       state.failures = 0;
+      if (revision > state.snapshot.revision) {
+        state.handedOverGeneration = undefined;
+      }
       const status = state.hasChanges ? "saving" : "saved";
       _setSnapshot({ state, changes: { status, revision } });
     })
@@ -205,6 +208,14 @@ function _holdSaves(state: SaverState): () => void {
 }
 
 function _canSaveWhileClosing(state: SaverState): boolean {
+  // A queued edit may already have advanced the stored revision. A different
+  // edit must wait for an ordinary save to confirm its starting revision.
+  if (
+    state.handedOverGeneration !== undefined &&
+    state.handedOverGeneration !== state.generation
+  ) {
+    return false;
+  }
   return (
     state.hasChanges &&
     state.running === undefined &&

@@ -176,6 +176,54 @@ describe("useDataPageSaving", () => {
     expect(result.current).toMatchObject({ status: "saved", revision: 5 });
   });
 
+  it("warns on a newer edit until an ordinary save recovers the canceled handoff", async () => {
+    const accountId = "34000000-0000-4000-8000-000000000003" as User.Id;
+    const dataPageId = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
+    const client = {
+      getDraft: vi.fn<DataPageDraftClientApi["getDraft"]>(),
+      saveDraft: vi.fn<DataPageDraftClientApi["saveDraft"]>()
+        .mockResolvedValueOnce({ status: "stale" })
+        .mockResolvedValueOnce({ status: "saved", revision: 6 }),
+      saveDraftWhileClosing: vi.fn<DataPageDraftClientApi["saveDraftWhileClosing"]>().mockReturnValue(true),
+    };
+    const store = createWorkspaceDataPageStore({
+      accountId,
+      dataPageId,
+      workspaceId: "34000000-0000-4000-8000-000000000002" as Workspace.Id,
+      queryClient: new QueryClient(),
+      client,
+      getCurrentAccountId: async () => accountId,
+    });
+    const { change, result } = _setUp({ store });
+    change();
+    window.addEventListener("beforeunload", (event) => event.preventDefault(), { once: true });
+    expect(_dispatchBrowserUnload().defaultPrevented).toBe(true);
+    const [first] = client.saveDraftWhileClosing.mock.calls[0]!;
+    expect(first.expectedRevision).toBe(4);
+    client.getDraft.mockResolvedValueOnce({
+      dataPageId,
+      document: DataPageDocument.toJson(first.document),
+      revision: 5,
+      updatedAt: "2026-12-30T00:00:00Z",
+      updatedBy: accountId,
+    });
+
+    change();
+    expect(_dispatchBrowserUnload().defaultPrevented).toBe(true);
+    expect(client.saveDraftWhileClosing).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(client.saveDraft.mock.calls.map(([request]) => request.expectedRevision)).toEqual([4, 5]);
+    expect(client.saveDraft.mock.calls[1]?.[0].document).not.toEqual(first.document);
+    expect(result.current).toMatchObject({ status: "saved", revision: 6 });
+
+    change();
+    expect(_dispatchBrowserUnload().defaultPrevented).toBe(false);
+    expect(client.saveDraftWhileClosing).toHaveBeenCalledTimes(2);
+    expect(client.saveDraftWhileClosing.mock.calls[1]?.[0].expectedRevision).toBe(6);
+    window.dispatchEvent(new Event("pagehide"));
+    expect(client.saveDraftWhileClosing).toHaveBeenCalledTimes(2);
+  });
+
   it("warns when the transport refuses a closing save and keeps the edit pending", async () => {
     const { change, save, saveWhileClosing } = _setUp();
     saveWhileClosing.mockReturnValue(false);
