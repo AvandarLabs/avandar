@@ -8320,10 +8320,6 @@ msgid "The plugin behind this chart is not available, so its settings cannot be 
 "shown."
 msgstr "此圖表所使用的外掛無法使用，因此無法顯示其設定。"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
-#~ msgid "Fixture number"
-#~ msgstr ""
-
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "The original values are kept beside it, in a column ending in _original."
 msgstr "原始值會保留在旁邊的欄位中，欄位名稱以 _original 結尾。"
@@ -15349,10 +15345,6 @@ msgstr "讀取為"
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeEmpty.tsx
 msgid "Nothing is assigned to you."
 msgstr "沒有指派給您的項目。"
-
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
-#~ msgid "Edit fixture number"
-#~ msgstr ""
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/DataPageConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"

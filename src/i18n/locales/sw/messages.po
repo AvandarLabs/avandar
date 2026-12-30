@@ -8699,10 +8699,6 @@ msgid "The plugin behind this chart is not available, so its settings cannot be 
 msgstr "Plugin iliyo nyuma ya chati hii haipatikani, kwa hiyo mipangilio yake "
 "haiwezi kuonyeshwa."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
-#~ msgid "Fixture number"
-#~ msgstr ""
-
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "The original values are kept beside it, in a column ending in _original."
 msgstr "Thamani asili huhifadhiwa kando yake, katika safu inayoishia kwa "
@@ -16021,10 +16017,6 @@ msgstr "Soma kama"
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeEmpty.tsx
 msgid "Nothing is assigned to you."
 msgstr "Hujakabidhiwa chochote."
-
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
-#~ msgid "Edit fixture number"
-#~ msgstr ""
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/DataPageConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"

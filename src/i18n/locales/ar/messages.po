@@ -8585,10 +8585,6 @@ msgid "The plugin behind this chart is not available, so its settings cannot be 
 msgstr "المكوّن الإضافي الذي يعتمد عليه هذا المخطط غير متاح، لذا لا يمكن عرض "
 "إعداداته."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
-#~ msgid "Fixture number"
-#~ msgstr ""
-
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "The original values are kept beside it, in a column ending in _original."
 msgstr "يتم الاحتفاظ بالقيم الأصلية بجانبها، في عمود ينتهي بـ _original."
@@ -15816,10 +15812,6 @@ msgstr "يُقرأ كـ"
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeEmpty.tsx
 msgid "Nothing is assigned to you."
 msgstr "لا يوجد شيء مُسنَد إليك."
-
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
-#~ msgid "Edit fixture number"
-#~ msgstr ""
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/DataPageConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"

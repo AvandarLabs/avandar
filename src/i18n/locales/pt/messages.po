@@ -8724,10 +8724,6 @@ msgid "The plugin behind this chart is not available, so its settings cannot be 
 msgstr "O plugin associado a este gráfico não está disponível, portanto suas "
 "configurações não podem ser exibidas."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
-#~ msgid "Fixture number"
-#~ msgstr ""
-
 #: src/components/dataDictionaries/CodeListPopover/CodeListPopoverFooter.tsx
 msgid "The original values are kept beside it, in a column ending in _original."
 msgstr "Os valores originais são mantidos ao lado, em uma coluna que termina em "
@@ -16072,10 +16068,6 @@ msgstr "Ler como"
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeEmpty.tsx
 msgid "Nothing is assigned to you."
 msgstr "Nada foi atribuído a você."
-
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.extensibility.test.tsx
-#~ msgid "Edit fixture number"
-#~ msgstr ""
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/DataPageConfigHelpers.tsx
 msgid "Row {rowNum} / Col {colNum}"
