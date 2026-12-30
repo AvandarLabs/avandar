@@ -54,6 +54,8 @@ pub struct Lease {
     lock_path: PathBuf,
     lock: ProfileLock,
     root_identity: Option<Handle>,
+    #[cfg(unix)]
+    directory_lock: ProfileLock,
 }
 
 struct ProfileLock(File);
@@ -63,6 +65,33 @@ impl Drop for ProfileLock {
         // Explicit unlock also releases ownership during an unrelated child fork.
         let _ = FileExt::unlock(&self.0);
     }
+}
+
+fn acquire_lock(file: File) -> Result<ProfileLock, HostError> {
+    FileExt::try_lock_exclusive(&file).map_err(|error| {
+        if error.raw_os_error() == fs2::lock_contended_error().raw_os_error() {
+            HostError::simple(HostErrorCode::ProfileInUse, true)
+        } else {
+            storage_error(error)
+        }
+    })?;
+    Ok(ProfileLock(file))
+}
+
+#[cfg(unix)]
+fn lock_directory(path: &Path) -> Result<ProfileLock, HostError> {
+    use rustix::fs::{Mode, OFlags, open};
+    validate_path(path)?;
+    let file = File::from(
+        open(
+            path,
+            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::empty(),
+        )
+        .map_err(io::Error::from)
+        .map_err(storage_error)?,
+    );
+    acquire_lock(file)
 }
 
 impl Profile {
@@ -86,21 +115,24 @@ impl Profile {
         let project_root = root.join(project.to_string());
         ensure_private_directory(&project_root)?;
         let lock_path = project_root.join(format!(".{person}.lock"));
-        let lock = private_file(&lock_path, false)?;
-        FileExt::try_lock_exclusive(&lock).map_err(|error| {
-            if error.raw_os_error() == fs2::lock_contended_error().raw_os_error() {
-                HostError::simple(HostErrorCode::ProfileInUse, true)
-            } else {
-                storage_error(error)
-            }
-        })?;
-        let lock = ProfileLock(lock);
+        let lock = acquire_lock(private_file(&lock_path, false)?)?;
         let profile_root = project_root.join(person.to_string());
         let marker = project_root.join(format!(".{person}.delete"));
-        if checked_metadata(&marker)?.is_some() {
+        #[cfg(unix)]
+        let mut directory_lock = checked_metadata(&profile_root)?
+            .map(|_| lock_directory(&profile_root))
+            .transpose()?;
+        if has_deletion_marker(&marker)? {
             finish_deletion(&profile_root, &marker, &project_root)?;
+            #[cfg(unix)]
+            drop(directory_lock.take());
         }
         ensure_private_directory(&profile_root)?;
+        #[cfg(unix)]
+        let directory_lock = match directory_lock {
+            Some(lock) => lock,
+            None => lock_directory(&profile_root)?,
+        };
         ensure_private_directory(&profile_root.join("workspaces"))?;
         exclude_from_search_and_backups(&profile_root)?;
         let root_identity = Handle::from_path(&profile_root).map_err(storage_error)?;
@@ -111,6 +143,8 @@ impl Profile {
             lock_path,
             lock,
             root_identity: Some(root_identity),
+            #[cfg(unix)]
+            directory_lock,
         })
     }
 }
@@ -159,6 +193,13 @@ impl Lease {
             checked_metadata(&self.lock_path)?;
             let lock = Handle::from_file(self.lock.0.try_clone().map_err(storage_error)?)
                 .map_err(storage_error)?;
+            #[cfg(unix)]
+            if Handle::from_file(self.directory_lock.0.try_clone().map_err(storage_error)?)
+                .map_err(storage_error)?
+                != Handle::from_path(&self.root).map_err(storage_error)?
+            {
+                return Ok(false);
+            }
             Ok(
                 lock == Handle::from_path(&self.lock_path).map_err(storage_error)?
                     && self.root_identity.as_ref()
@@ -206,7 +247,20 @@ pub(crate) fn storage_error(error: io::Error) -> HostError {
     )
 }
 
+fn has_deletion_marker(marker: &Path) -> Result<bool, HostError> {
+    match checked_metadata(marker)? {
+        Some(metadata) if !metadata.is_file() || metadata.len() != 0 => {
+            Err(HostError::invalid_payload())
+        }
+        Some(_) => Ok(true),
+        None => Ok(false),
+    }
+}
+
 fn finish_deletion(root: &Path, marker: &Path, parent: &Path) -> Result<(), HostError> {
+    if !has_deletion_marker(marker)? {
+        return Err(HostError::invalid_payload());
+    }
     if checked_metadata(root)?.is_some() {
         fs::remove_dir_all(root).map_err(storage_error)?;
         sync_directory(parent)?;
@@ -347,6 +401,8 @@ pub(crate) fn private_file(path: &Path, create_new: bool) -> Result<File, HostEr
             .write(true)
             .create(!create_new)
             .create_new(create_new)
+            // Deny replacement of private files while a native owner holds the handle.
+            .share_mode(0x1 | 0x2)
             .custom_flags(0x0020_0000)
             .open(path)
             .map_err(storage_error)

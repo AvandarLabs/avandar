@@ -80,6 +80,143 @@ fn interrupted_deletion_finishes_before_reuse() {
 }
 
 #[test]
+fn directory_deletion_marker_preserves_existing_data() {
+    assert_malformed_marker_preserves_data(true);
+}
+
+#[test]
+fn nonempty_deletion_marker_preserves_existing_data() {
+    assert_malformed_marker_preserves_data(false);
+}
+
+fn assert_malformed_marker_preserves_data(directory_marker: bool) {
+    let temp = TempDir::new().expect("fixture");
+    let root = temp.path().canonicalize().expect("canonical root");
+    let (project, person) = ids();
+    let lease = Profile::open(&root, project, person).expect("open profile");
+    let saved = lease.root().join("keep");
+    fs::write(&saved, b"saved profile").expect("saved bytes");
+    lease.close();
+    let marker = root
+        .join(project.to_string())
+        .join(format!(".{person}.delete"));
+    if directory_marker {
+        fs::create_dir(&marker).expect("malformed directory marker");
+    } else {
+        fs::write(&marker, b"not a deletion request").expect("malformed marker contents");
+    }
+    let result = Profile::open(&root, project, person);
+    assert_eq!(fs::read(&saved).ok(), Some(b"saved profile".to_vec()));
+    let error = result.err().expect("malformed intent must be rejected");
+    assert_eq!(error.code, HostErrorCode::InvalidPayload);
+    assert!(!error.retryable);
+    assert_eq!(
+        serde_json::to_value(error).expect("safe error")["details"],
+        serde_json::json!({})
+    );
+    assert!(
+        marker.exists(),
+        "invalid intent is preserved for explicit repair"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn lost_lock_name_cannot_allow_another_process_to_open_live_data() {
+    assert_lost_lock_preserves_child_contention(false);
+}
+
+#[cfg(unix)]
+#[test]
+fn lost_lock_name_cannot_allow_another_process_to_recover_live_data() {
+    assert_lost_lock_preserves_child_contention(true);
+}
+
+#[cfg(unix)]
+fn assert_lost_lock_preserves_child_contention(recovery: bool) {
+    let temp = TempDir::new().expect("fixture");
+    let root = temp.path().canonicalize().expect("canonical root");
+    let (project, person) = ids();
+    let lease = Profile::open(&root, project, person).expect("first owner");
+    let saved = lease.root().join("keep");
+    fs::write(&saved, b"live profile").expect("live bytes");
+    let project_root = root.join(project.to_string());
+    fs::remove_file(project_root.join(format!(".{person}.lock"))).expect("lost lock name");
+    if recovery {
+        fs::write(project_root.join(format!(".{person}.delete")), b"").expect("pending removal");
+    }
+    let child = Command::new(std::env::current_exe().expect("test executable"))
+        .args(["--ignored", "--exact", "profile_child", "--nocapture"])
+        .env("AVANDAR_PROFILE_TEST_ROOT", &root)
+        .output()
+        .expect("competing process");
+    assert!(child.status.success());
+    assert!(
+        String::from_utf8_lossy(&child.stdout).contains("profile_in_use"),
+        "the live directory remains exclusively owned after lock-name loss"
+    );
+    assert_eq!(
+        fs::read(&saved).expect("retained live data"),
+        b"live profile"
+    );
+    let error = lease
+        .account_path()
+        .expect_err("lost lock refuses continued use");
+    assert_eq!(error.code, HostErrorCode::ProfileLeaseLost);
+    assert!(!error.retryable);
+    assert!(error.details.is_empty());
+    lease.close();
+    let reopened = Profile::open(&root, project, person).expect("released owner can recover");
+    assert_eq!(reopened.root().join("keep").exists(), !recovery);
+}
+
+#[test]
+fn ready_transitions_keep_a_starting_launchs_profile_lease() {
+    use avandar_desktop::host::HostState;
+    use avandar_desktop::window::startup::LaunchedPart;
+    let temp = TempDir::new().expect("fixture");
+    let root = temp.path().canonicalize().expect("canonical root");
+    let launch_root = root.clone();
+    let (project, person) = ids();
+    let mut state = HostState::default();
+    state.set_background_launcher(move |part, _| {
+        if part == Part::Database {
+            LaunchedPart::with_resource(
+                PartTransition::from_state(PartState::Starting),
+                Profile::open(&launch_root, project, person).expect("launch owns profile"),
+            )
+        } else {
+            LaunchedPart::new(PartTransition::from_state(PartState::Inactive))
+        }
+    });
+    state.start_parts();
+    let (tx, rx) = mpsc::channel();
+    let host = ManagedHost::with_event_sink(state, move |event| {
+        if event.seq == 6 {
+            tx.send(()).expect("observe settled startup");
+        }
+        Ok(())
+    });
+    rx.recv_timeout(Duration::from_secs(2))
+        .expect("startup settles");
+    for _ in 0..2 {
+        host.with_state(|state| state.set_part_state(Part::Database, PartState::Ready))
+            .expect("ready transition");
+        assert_eq!(
+            Profile::open(&root, project, person)
+                .err()
+                .expect("ready part retains its lease")
+                .code,
+            HostErrorCode::ProfileInUse
+        );
+    }
+    host.with_state(HostState::close_parts).expect("close");
+    Profile::open(&root, project, person)
+        .expect("close releases ownership")
+        .close();
+}
+
+#[test]
 fn a_live_profile_cannot_be_deleted_by_another_open() {
     let temp = TempDir::new().expect("create fixture");
     let root = temp.path().canonicalize().expect("canonical fixture");
@@ -201,7 +338,12 @@ fn caller() -> CallerContext {
     CallerContext {
         window_label: "main".into(),
         webview_label: "main".into(),
-        origin_url: "tauri://localhost".into(),
+        origin_url: if cfg!(windows) {
+            "https://tauri.localhost/"
+        } else {
+            "tauri://localhost/"
+        }
+        .into(),
         is_main_frame: true,
     }
 }
@@ -235,7 +377,7 @@ fn delayed_startup_returns_content_state_before_two_seconds() {
 }
 
 #[test]
-fn real_retry_dispatch_releases_host_lock_during_a_delayed_launch() {
+fn scheduling_retry_releases_host_lock_during_a_delayed_launch() {
     let launcher = Arc::new(DelayedLauncher {
         startup: false,
         gate: (Mutex::new(false), Condvar::new()),
@@ -268,7 +410,7 @@ fn real_retry_dispatch_releases_host_lock_during_a_delayed_launch() {
     }
     worker.join().expect("retry worker");
     result
-        .expect("host_retry must acknowledge without waiting for native work")
+        .expect("dispatch must schedule without waiting for native work")
         .expect("retry accepted");
     assert_responsive_while_waiting(&host, &launcher);
     launcher.release();
@@ -321,18 +463,37 @@ fn preferences_keep_only_locale_and_panel_sizes_and_refuse_lost_ownership() {
         )
         .is_err()
     );
-    fs::remove_file(
-        root.join(project.to_string())
-            .join(format!(".{person}.lock")),
-    )
-    .expect("simulate lost lock identity");
-    assert_eq!(
+    let lock_path = root
+        .join(project.to_string())
+        .join(format!(".{person}.lock"));
+    #[cfg(unix)]
+    {
+        fs::remove_file(&lock_path).expect("simulate lost lock identity");
+        assert_eq!(
+            lease
+                .request_delete()
+                .expect_err("lost ownership cannot delete")
+                .code,
+            HostErrorCode::ProfileLeaseLost
+        );
+    }
+    #[cfg(windows)]
+    {
+        assert!(
+            fs::remove_file(&lock_path).is_err(),
+            "live lock name cannot be replaced"
+        );
         lease
-            .request_delete()
-            .expect_err("lost ownership cannot delete")
-            .code,
-        HostErrorCode::ProfileLeaseLost
-    );
+            .ensure_active()
+            .expect("protected lock remains active");
+        let child = Command::new(std::env::current_exe().expect("test executable"))
+            .args(["--ignored", "--exact", "profile_child", "--nocapture"])
+            .env("AVANDAR_PROFILE_TEST_ROOT", &root)
+            .output()
+            .expect("competing process");
+        assert!(child.status.success());
+        assert!(String::from_utf8_lossy(&child.stdout).contains("profile_in_use"));
+    }
     assert!(
         root.join(project.to_string())
             .join(person.to_string())

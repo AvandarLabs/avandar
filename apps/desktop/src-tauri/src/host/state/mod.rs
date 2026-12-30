@@ -124,7 +124,6 @@ impl HostState {
     fn invalidate_part(&mut self, part: Part) {
         let generation = self.generations.entry(part).or_default();
         *generation = generation.saturating_add(1);
-        self.resources.remove(&part);
     }
 
     pub(super) fn begin_part_launch(
@@ -140,6 +139,7 @@ impl HostState {
             .clone()
             .ok_or_else(HostError::internal)?;
         let event = self.set_part_state(part, PartState::Starting)?;
+        self.resources.remove(&part);
         let generation = self.generations[&part];
         self.pending_launches.push(PartLaunchWork {
             part,
@@ -291,6 +291,9 @@ impl HostState {
         let payload = HostPartsPayload::new(candidate_parts, candidate_errors.clone());
         let event = self.queue.push(HostEventPayload::Parts(payload))?;
         self.invalidate_part(part);
+        if matches!(state, PartState::Failed | PartState::Inactive) {
+            self.resources.remove(&part);
+        }
         self.parts = candidate_parts;
         self.part_errors = candidate_errors;
         self.record_diagnostic("part_state_changed", None, Some(event.seq), None);
@@ -316,6 +319,7 @@ impl HostState {
         let payload = HostPartsPayload::new(candidate_parts, candidate_errors.clone());
         let event = self.queue.push(HostEventPayload::Parts(payload))?;
         self.invalidate_part(part);
+        self.resources.remove(&part);
         self.parts = candidate_parts;
         self.part_errors = candidate_errors;
         self.record_diagnostic("part_failed", Some(error_code), Some(event.seq), None);

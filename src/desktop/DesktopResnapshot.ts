@@ -114,7 +114,9 @@ function _collectSnapshotConfirmableParts(options: AppliedSnapshotContext): {
     }
   });
   session.pendingRetryConfirmations.forEach((confirmation, part) => {
-    if (nextSnapshot.parts[part] !== "failed") {
+    if (nextSnapshot.parts[part] === "starting") {
+      confirmableParts.delete(part);
+    } else if (nextSnapshot.parts[part] !== "failed") {
       session.pendingRetryConfirmations.delete(part);
     } else if (
       fetchGeneration > confirmation.ackSnapshotGeneration &&

@@ -56,6 +56,8 @@ import {
   expectChangedDetailsPreRetrySnapshotKeepsCheckStatus,
   expectNotRetryableHealthyPartReconciles,
   expectOvertakenPostAckSnapshotConfirmsFollowUpCopy,
+  expectStartingBeforeAckReconcilesLostCompletion,
+  expectStartingBeforeAckKeepsCheckStatus,
 } from "./bootstrap.races.ordering.fixtures";
 import {
   expectOverlappingRetriesReconcileLostResult,
@@ -103,6 +105,12 @@ beforeEach(() => {
 afterEach(tearDownBootstrapHarness);
 
 describe("desktop retryability races and diagnostic integrity", () => {
+  it("reconciles one lost completion after Starting arrives before retry ACK", async () => {
+    await expectStartingBeforeAckReconcilesLostCompletion(hostController);
+  });
+  it("offers Check status without polling when Starting remains unconfirmed after ACK", async () => {
+    await expectStartingBeforeAckKeepsCheckStatus(hostController);
+  });
   it("applies non-retryable rejection even when menu or close arrives mid-retry", async () => {
     const pendingRetry = makeDeferred<undefined>();
     hostController.setSnapshotHandler(async () => {

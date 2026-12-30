@@ -39,13 +39,17 @@ function _markPartStatusUnconfirmed(options: {
 function _confirmSoleNoOpPartsEvent(options: {
   session: DesktopResnapshotSession;
   confirmableParts: Set<Part>;
+  nextSnapshot: HostSnapshot;
 }): void {
-  const { session, confirmableParts } = options;
+  const { session, confirmableParts, nextSnapshot } = options;
   if (
     session.pendingRetryAttempts.size === 1 &&
     session.pendingRetryConfirmations.size === 0
   ) {
     session.pendingRetryAttempts.forEach((attempt, onlyPart) => {
+      if (nextSnapshot.parts[onlyPart] === "starting") {
+        return;
+      }
       if (!attempt.hadOverlap && !attempt.hadConcurrentResnapshot) {
         attempt.confirmedByUnambiguousEvent = true;
         confirmableParts.add(onlyPart);
@@ -58,6 +62,9 @@ function _confirmSoleNoOpPartsEvent(options: {
     session.pendingRetryConfirmations.size === 1
   ) {
     session.pendingRetryConfirmations.forEach((confirmation, onlyPart) => {
+      if (nextSnapshot.parts[onlyPart] === "starting") {
+        return;
+      }
       if (!confirmation.hadOverlap) {
         session.pendingRetryConfirmations.delete(onlyPart);
         confirmableParts.add(onlyPart);
@@ -115,7 +122,8 @@ async function _reconcileAfterRetrySettlement(options: {
   if (
     !session.disposed &&
     session.reconciler &&
-    session.reconciler.snapshot.parts[part] === "failed" &&
+    (session.reconciler.snapshot.parts[part] === "failed" ||
+      session.reconciler.snapshot.parts[part] === "starting") &&
     session.pendingRetryConfirmations.has(part)
   ) {
     _markPartStatusUnconfirmed({ session, part });
@@ -188,12 +196,15 @@ function _collectPartsEventConfirmableParts(options: {
     }
   });
   session.pendingRetryConfirmations.forEach((_, part) => {
-    if (nextSnapshot.parts[part] !== "failed" || changedParts.includes(part)) {
+    if (
+      nextSnapshot.parts[part] !== "starting" &&
+      (nextSnapshot.parts[part] !== "failed" || changedParts.includes(part))
+    ) {
       session.pendingRetryConfirmations.delete(part);
     }
   });
   if (changedParts.length === 0) {
-    _confirmSoleNoOpPartsEvent({ session, confirmableParts });
+    _confirmSoleNoOpPartsEvent({ session, confirmableParts, nextSnapshot });
   }
   return confirmableParts;
 }
@@ -205,8 +216,9 @@ function _wasResolvedDuringRetry(options: {
 }): boolean {
   const { snapshot, part, attempt } = options;
   return (
-    snapshot.parts[part] !== "failed" ||
-    attempt.confirmedByUnambiguousEvent
+    snapshot.parts[part] === "ready" ||
+    snapshot.parts[part] === "inactive" ||
+    (snapshot.parts[part] === "failed" && attempt.confirmedByUnambiguousEvent)
   );
 }
 

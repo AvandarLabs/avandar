@@ -277,6 +277,12 @@ function _reconcilePartRetryStates(options: {
   return PARTS.reduce<Partial<Record<Part, PartRetryUiState>>>(
     (retained, part) => {
       const state = partRetryStates[part];
+      if (
+        nextSnapshot.parts[part] === "starting" &&
+        state?.isStatusUnconfirmed
+      ) {
+        return { ...retained, [part]: state };
+      }
       if (!state || nextSnapshot.parts[part] !== "failed") {
         return retained;
       }
@@ -358,8 +364,9 @@ export const HostEventReconciler = {
    */
   isPartRetryable: _isPartRetryable,
   /**
-   * Reconciles per-part retry UI states across snapshot transitions, clearing a
-   * part only when it leaves `"failed"` or its typed error entry changes.
+   * Reconciles per-part retry UI states across snapshot transitions, clearing
+   * failure copy when its state or error changes. Unconfirmed Starting
+   * status remains until an explicit status check or event confirms a result.
    */
   reconcilePartRetryStates: _reconcilePartRetryStates,
   /**

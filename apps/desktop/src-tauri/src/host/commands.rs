@@ -3,22 +3,34 @@
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
 
-use tauri::{Emitter, EventTarget, Manager, Url};
+use tauri::{Manager, Url};
 
 use super::error::HostError;
 use super::policy::{CallerContext, OriginTuple, TrustedOriginPolicy};
 use super::protocol::{
-    HOST_EVENT_CHANNEL, HostEvent, HostSnapshot, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL,
-    MAX_PAYLOAD_BYTES,
+    HostEvent, HostSnapshot, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, MAX_PAYLOAD_BYTES,
 };
 use super::state::{HostResponse, HostState};
 
+#[cfg(test)]
+mod tests;
+
 type EventSink = Arc<dyn Fn(&HostEvent) -> Result<(), HostError> + Send + Sync>;
+type LaunchTask = Box<dyn FnOnce() + Send>;
+type LaunchSpawner = fn(LaunchTask) -> io::Result<()>;
+
+fn spawn_part_launch(task: LaunchTask) -> io::Result<()> {
+    std::thread::Builder::new()
+        .name("avandar-part-launch".into())
+        .spawn(task)
+        .map(|_| ())
+}
 
 /// Thread-safe host state that executes native launches outside its state lock.
 pub struct ManagedHost {
     state: Arc<Mutex<HostState>>,
     sink: Option<EventSink>,
+    spawn: LaunchSpawner,
 }
 
 impl ManagedHost {
@@ -37,44 +49,58 @@ impl ManagedHost {
     }
 
     fn from_state(state: HostState, sink: Option<EventSink>) -> Self {
+        Self::from_state_with_spawner(state, sink, spawn_part_launch)
+    }
+
+    fn from_state_with_spawner(
+        state: HostState,
+        sink: Option<EventSink>,
+        spawn: LaunchSpawner,
+    ) -> Self {
         let host = Self {
             state: Arc::new(Mutex::new(state)),
             sink,
+            spawn,
         };
         let _ = host.with_state(|_| Ok(()));
         host
     }
 
-    fn spawn_launches(&self, launches: Vec<super::state::PartLaunchWork>) {
+    fn spawn_launches(
+        &self,
+        launches: Vec<super::state::PartLaunchWork>,
+    ) -> Vec<tokio::sync::oneshot::Receiver<()>> {
+        let mut completions = Vec::with_capacity(launches.len());
         for work in launches {
+            let (completed, completion) = tokio::sync::oneshot::channel();
+            completions.push(completion);
             let state = Arc::downgrade(&self.state);
             let sink = self.sink.clone();
             let part = work.part;
             let generation = work.generation;
-            let result = std::thread::Builder::new()
-                .name("avandar-part-launch".into())
-                .spawn(move || {
-                    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work.run))
-                        .unwrap_or_else(|_| {
-                            crate::window::startup::LaunchedPart::new(
-                                super::state::PartTransition::failed(HostError::internal()),
-                            )
-                        });
-                    let Some(state) = state.upgrade() else {
-                        return;
-                    };
-                    let Ok(mut state) = state.lock() else {
-                        return;
-                    };
-                    let _ = state.finish_launch(part, generation, outcome);
-                    if let Some(sink) = sink {
-                        for event in state.drain_events() {
-                            if sink(&event).is_err() {
-                                state.record_emit_failure(event.seq);
-                            }
+            let result = (self.spawn)(Box::new(move || {
+                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work.run))
+                    .unwrap_or_else(|_| {
+                        crate::window::startup::LaunchedPart::new(
+                            super::state::PartTransition::failed(HostError::internal()),
+                        )
+                    });
+                let Some(state) = state.upgrade() else {
+                    return;
+                };
+                let Ok(mut state) = state.lock() else {
+                    return;
+                };
+                let _ = state.finish_launch(part, generation, outcome);
+                if let Some(sink) = sink {
+                    for event in state.drain_events() {
+                        if sink(&event).is_err() {
+                            state.record_emit_failure(event.seq);
                         }
                     }
-                });
+                }
+                let _ = completed.send(());
+            }));
             if result.is_err() {
                 let _ = self.with_state(|state| {
                     state.finish_launch(
@@ -83,10 +109,46 @@ impl ManagedHost {
                         crate::window::startup::LaunchedPart::new(
                             super::state::PartTransition::failed(HostError::internal()),
                         ),
-                    )
+                    )?;
+                    if let Some(sink) = &self.sink {
+                        for event in state.drain_events() {
+                            if sink(&event).is_err() {
+                                state.record_emit_failure(event.seq);
+                            }
+                        }
+                    }
+                    Ok(())
                 });
             }
         }
+        completions
+    }
+
+    /// Retries one native part and acknowledges after its background attempt settles.
+    /// The state mutex is released before waiting, so other IPC and close remain independent.
+    ///
+    /// # Errors
+    /// Returns typed caller, payload, state, or internal failures.
+    pub async fn retry(
+        &self,
+        caller: &CallerContext,
+        body: &tauri::ipc::InvokeBody,
+    ) -> Result<(), HostError> {
+        let ((), completions) = self.with_state_and_completions(|state| {
+            state.dispatch_invoke_body(caller, "host_retry", body)?;
+            if let Some(sink) = &self.sink {
+                for event in state.drain_events() {
+                    if sink(&event).is_err() {
+                        state.record_emit_failure(event.seq);
+                    }
+                }
+            }
+            Ok(())
+        })?;
+        for completion in completions {
+            let _ = completion.await;
+        }
+        Ok(())
     }
 
     /// Executes `operation` against the locked [`HostState`].
@@ -98,12 +160,23 @@ impl ManagedHost {
     where
         F: FnOnce(&mut HostState) -> Result<T, HostError>,
     {
+        self.with_state_and_completions(operation)
+            .map(|(result, _)| result)
+    }
+
+    fn with_state_and_completions<T, F>(
+        &self,
+        operation: F,
+    ) -> Result<(T, Vec<tokio::sync::oneshot::Receiver<()>>), HostError>
+    where
+        F: FnOnce(&mut HostState) -> Result<T, HostError>,
+    {
         let mut guard = self.state.lock().map_err(|_| HostError::internal())?;
         let result = operation(&mut guard);
         let launches = guard.take_launches();
         drop(guard);
-        self.spawn_launches(launches);
-        result
+        let completions = self.spawn_launches(launches);
+        result.map(|value| (value, completions))
     }
 
     /// Drains queued events and emits them synchronously in strict monotonic order while serialized.
@@ -327,35 +400,23 @@ pub fn host_snapshot(input: HostCommandInput) -> Result<HostSnapshot, HostError>
     Ok(snapshot)
 }
 
-/// Tauri command retrying one failed native subsystem and emitting an ordered `parts` event.
+/// Retries one failed subsystem, emitting ordered events and acknowledging after settlement.
+/// Waiting for native work does not retain the host mutex or delay other IPC and close.
 ///
 /// # Errors
 ///
 /// Returns a redacted [`HostError`] when caller verification, payload validation, or part state fails.
 #[tauri::command]
-pub fn host_retry(input: HostCommandInput) -> Result<(), HostError> {
+pub async fn host_retry(input: HostCommandInput) -> Result<(), HostError> {
     let HostCommandInput {
         caller,
         body,
         app_handle,
     } = input;
-    app_handle.state::<ManagedHost>().with_state(|state| {
-        let _ = state.dispatch_invoke_body(&caller, "host_retry", &body)?;
-        let events = state.drain_events();
-        for event in &events {
-            if app_handle
-                .emit_to(
-                    EventTarget::webview(MAIN_WEBVIEW_LABEL),
-                    HOST_EVENT_CHANNEL,
-                    event,
-                )
-                .is_err()
-            {
-                state.record_emit_failure(event.seq);
-            }
-        }
-        Ok(())
-    })
+    app_handle
+        .state::<ManagedHost>()
+        .retry(&caller, &body)
+        .await
 }
 
 /// Tauri command updating localized native menu labels.

@@ -377,3 +377,81 @@ export async function expectBackgroundChangeRequiresRetrySnapshot(
   await waitFor(() => { expect(screen.queryByRole("alert")).not.toBeInTheDocument(); });
   expect(hostController.snapshotCalls).toBe(2);
 }
+
+/** Verifies a Starting event before ACK cannot hide a lost terminal event. */
+export async function expectStartingBeforeAckReconcilesLostCompletion(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  const pendingRetry = makeDeferred<undefined>();
+  let snapshots = 0;
+  hostController.setSnapshotHandler(() => {
+    snapshots += 1;
+    return Promise.resolve(snapshots === 1
+      ? _makeRetryableDbSnapshot({ seq: 1 })
+      : makeHostSnapshot({ seq: 3, parts: READY_HOST_PARTS }));
+  });
+  hostController.setRetryHandler(() => pendingRetry.promise);
+  await startDesktopInAct();
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  await waitFor(() => { expect(hostController.retried).toEqual(["database"]); });
+  await emitPartsEventInAct({
+    hostController,
+    seq: 2,
+    parts: { ...READY_HOST_PARTS, database: "starting" },
+  });
+  expect(hostController.snapshotCalls).toBe(1);
+  await act(async () => { pendingRetry.resolve(undefined); await pendingRetry.promise; });
+  await waitFor(() => { expect(hostController.snapshotCalls).toBe(2); });
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(hostController.retried).toEqual(["database"]);
+}
+
+/** Verifies inconclusive Starting status offers bounded, explicit recovery. */
+export async function expectStartingBeforeAckKeepsCheckStatus(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  const pendingRetry = makeDeferred<undefined>();
+  let snapshots = 0;
+  hostController.setSnapshotHandler(() => {
+    snapshots += 1;
+    if (snapshots === 1) {
+      return Promise.resolve(_makeRetryableDbSnapshot({ seq: 1 }));
+    }
+    if (snapshots === 2) {
+      return Promise.reject(new Error("PRIVATE_STATUS_FAILURE"));
+    }
+    return Promise.resolve(makeHostSnapshot({
+      seq: snapshots === 3 ? 3 : 4,
+      parts: snapshots === 3
+        ? { ...READY_HOST_PARTS, database: "starting" }
+        : READY_HOST_PARTS,
+    }));
+  });
+  hostController.setRetryHandler(() => pendingRetry.promise);
+  await startDesktopInAct();
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  await waitFor(() => { expect(hostController.retried).toEqual(["database"]); });
+  await emitPartsEventInAct({
+    hostController,
+    seq: 2,
+    parts: { ...READY_HOST_PARTS, database: "starting" },
+  });
+  await act(async () => { pendingRetry.resolve(undefined); await pendingRetry.promise; });
+  const check = await screen.findByRole("button", { name: "Check status" });
+  const alert = findAlertForPart("database");
+  expect(alert).not.toHaveTextContent("PRIVATE_STATUS_FAILURE");
+  expectNoVisibleErrorCodes(alert);
+  expect(hostController.snapshotCalls).toBe(2);
+  await emitPartsEventInAct({
+    hostController,
+    seq: 3,
+    parts: { ...READY_HOST_PARTS, database: "starting" },
+  });
+  expect(screen.getByRole("button", { name: "Check status" })).toBeInTheDocument();
+  fireEvent.click(check);
+  await waitFor(() => { expect(hostController.snapshotCalls).toBe(3); });
+  fireEvent.click(await screen.findByRole("button", { name: "Check status" }));
+  await waitFor(() => { expect(screen.queryByRole("alert")).not.toBeInTheDocument(); });
+  expect(hostController.snapshotCalls).toBe(4);
+  expect(hostController.retried).toEqual(["database"]);
+}
