@@ -177,30 +177,31 @@ describe("getSupportedLocaleFromText", () => {
     expect(getSupportedLocaleFromText("Los casos de Los Ángeles")).toBe("es");
     expect(getSupportedLocaleFromText("y por region?")).toBe("es");
     expect(getSupportedLocaleFromText("Envoyer à l'IA ?")).toBe("fr");
-    expect(
-      getSupportedLocaleFromText("Annuler la modification de l’URL"),
-    ).toBe("fr");
+    expect(getSupportedLocaleFromText("Annuler la modification de l’URL")).toBe(
+      "fr",
+    );
   });
 
   it("treats shared English words per, non, die and ER codes without classifying them as unsupported", () => {
-    expect(getLanguageDetectionFromText("visits per patient per month")).toEqual(
-      { kind: "unknown" },
-    );
+    expect(
+      getLanguageDetectionFromText("visits per patient per month"),
+    ).toEqual({ kind: "unknown" });
     expect(getLanguageDetectionFromText("ER visits per month")).toEqual({
       kind: "unknown",
     });
-    expect(
-      getLanguageDetectionFromText("cases per month per clinic"),
-    ).toEqual({ kind: "unknown" });
+    expect(getLanguageDetectionFromText("cases per month per clinic")).toEqual({
+      kind: "unknown",
+    });
     expect(
       getLanguageDetectionFromText("non-emergency visits per week"),
     ).toEqual({ kind: "unknown" });
     expect(
       getLanguageDetectionFromText("what about ER visits per month?"),
     ).toEqual({ kind: "supported", locale: "en" });
-    expect(
-      getLanguageDetectionFromText("patients who die per month"),
-    ).toEqual({ kind: "supported", locale: "en" });
+    expect(getLanguageDetectionFromText("patients who die per month")).toEqual({
+      kind: "supported",
+      locale: "en",
+    });
     expect(
       getLanguageDetectionFromText("quante richieste per settimana?"),
     ).toEqual({ kind: "unsupported" });

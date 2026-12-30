@@ -68,7 +68,10 @@ function _scoreLanguage(options: {
 
 function _classifyWords(text: string): TextLanguageDetection {
   const words =
-    text.replace(SHORT_NAME_OR_CODE, " ").toLowerCase().match(/\p{L}+/gu) ?? [];
+    text
+      .replace(SHORT_NAME_OR_CODE, " ")
+      .toLowerCase()
+      .match(/\p{L}+/gu) ?? [];
   const [best, runnerUp] = objectEntries(LANGUAGE_WORDS)
     .map(([language, languageWords]) => {
       return {
@@ -122,16 +125,14 @@ function _classifyByScript(
     return { kind: "unsupported" };
   }
   if (
-    arabicWordCount >
-    Math.max(latinWordCount, hanCount, otherScriptWordCount)
+    arabicWordCount > Math.max(latinWordCount, hanCount, otherScriptWordCount)
   ) {
     return NON_ARABIC_LETTERS.test(normalized)
       ? { kind: "unsupported" }
       : { kind: "supported", locale: "ar" };
   }
   if (
-    hanCount >
-    Math.max(latinWordCount, arabicWordCount, otherScriptWordCount)
+    hanCount > Math.max(latinWordCount, arabicWordCount, otherScriptWordCount)
   ) {
     return _getChineseDetection(normalized);
   }
