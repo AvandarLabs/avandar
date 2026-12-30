@@ -203,7 +203,7 @@ msgstr "单元格大小（米）"
 msgid "Could not remove the records for {slotTitle}"
 msgstr "无法移除 {slotTitle} 的记录"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AdvancedSql.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlFieldError.tsx
 msgid "This couldn't run. Check your SQL and try again."
 msgstr "无法执行。请检查 SQL 后重试。"
 
@@ -482,7 +482,7 @@ msgstr "什么是源值？"
 msgid "An error occurred while loading the file"
 msgstr "加载文件时发生错误"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "Choose other data"
 msgstr "选择其他数据"
 
@@ -1099,7 +1099,7 @@ msgstr "导出带注释的 PDF"
 msgid "+ Group"
 msgstr "+ 分组"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/MoreChartTypesButton.tsx
 msgid "More"
 msgstr "更多"
 
@@ -1107,7 +1107,7 @@ msgstr "更多"
 msgid "The column that names each case in the UI"
 msgstr "在界面中标识每个案例名称的列"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionSplit.tsx
 msgid "Split into colors by"
 msgstr "按以下字段区分颜色"
 
@@ -1254,7 +1254,7 @@ msgid "Only show features inside"
 msgstr "仅显示内部的要素"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Quarter"
 msgstr "季度"
 
@@ -1391,7 +1391,7 @@ msgstr "显示更早的活动记录"
 msgid "Choose a default status from this list."
 msgstr "从此列表中选择默认状态。"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AdvancedSql.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlField.tsx
 msgid "Run"
 msgstr "运行"
 
@@ -1422,7 +1422,7 @@ msgid "{otherCount, plural, one {# other match} other {# other matches}}"
 msgstr "{otherCount, plural, one {# 个其他匹配项} other {# 个其他匹配项}}"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Year"
 msgstr "年"
 
@@ -1661,7 +1661,7 @@ msgstr "地图"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionShapeSelect.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Table"
 msgstr "表格"
 
@@ -1685,11 +1685,11 @@ msgstr "覆盖范围"
 msgid "{shareClause} will lose access."
 msgstr "{shareClause} 将失去访问权限。"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleSwitch.tsx
 msgid "Show title"
 msgstr "显示标题"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "This couldn't load."
 msgstr "无法加载。"
 
@@ -1843,8 +1843,7 @@ msgstr "正在更新 {0} 的密码"
 msgid "is after"
 msgstr "晚于"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
 msgid "Choose data instead"
 msgstr "改为选择数据"
 
@@ -1877,7 +1876,7 @@ msgid "Choose how much of each dataset to publish. The default: \"Only what's "
 msgstr "选择要发布的每个数据集的数量。默认选项：\"仅查询到的内容\"：仅上传可视化读取的列。如果您添加了可供查看者编辑的过滤器，并希望查看者能够超出"
 "默认值进行过滤，请扩大范围。"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AskInWords.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionInputForm.tsx
 msgid "Your question"
 msgstr "你的问题"
 
@@ -2783,7 +2782,7 @@ msgstr "Liberty"
 msgid "Nothing picked yet"
 msgstr "尚未选择任何内容"
 
-#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 msgid "Readers can move it"
 msgstr "读者可以移动地图"
 
@@ -2836,7 +2835,7 @@ msgstr "指北针"
 msgid "Converted as it loads · follows the dictionary"
 msgstr "加载时转换 · 遵循字典"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "You don't have access to this map. Ask its owner to share it with you."
 msgstr "你无权访问此地图。请联系所有者与你共享。"
 
@@ -2926,7 +2925,7 @@ msgstr "Y 轴刻度间隔"
 msgid "No records have these statuses"
 msgstr "没有记录处于这些状态"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow.tsx
 msgid "Show"
 msgstr "显示"
@@ -3599,7 +3598,7 @@ msgid "What are source and target values?"
 msgstr "什么是源值和目标值？"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferDistanceFields.tsx
 msgid "Unit"
 msgstr "单位"
@@ -3790,7 +3789,7 @@ msgstr "您确定要继续此操作吗？此操作无法撤销。"
 msgid "No datasets left"
 msgstr "没有剩余数据集"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/MoreChartTypesSelect.tsx
 msgid "More chart types"
 msgstr "更多图表类型"
 
@@ -3992,8 +3991,7 @@ msgstr "值 {rowNumber}"
 msgid "Scale"
 msgstr "比例尺"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSuggestions.tsx
 msgid "Suggested answers"
 msgstr "建议答案"
 
@@ -4435,7 +4433,7 @@ msgid "Dictionary failed to load"
 msgstr "字典加载失败"
 
 #. placeholder {0}: map.name
-#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupChoices.tsx
 msgid "{0} added"
 msgstr "已添加{0}"
 
@@ -4563,7 +4561,7 @@ msgstr "交叉映射已删除"
 msgid "Step"
 msgstr "阶梯"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
 msgid "Block"
 msgstr "区块"
 
@@ -4748,7 +4746,7 @@ msgstr "生成查询以配置此可视化。"
 msgid "Select a column"
 msgstr "选择一列"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Every"
 msgstr "每"
 
@@ -5145,7 +5143,7 @@ msgstr "在表格、图表、地图或文本块周围框选，以提取其中的
 msgid "Listing tables..."
 msgstr "正在列出表..."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Total {name}"
 msgstr "{name}总计"
@@ -5336,8 +5334,7 @@ msgstr "与其他数据集中的 {percent} 列匹配。"
 msgid "Annotation text:"
 msgstr "注释文本："
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSuggestions.tsx
 msgid "{label} added"
 msgstr "已添加{label}"
 
@@ -5630,9 +5627,8 @@ msgstr "此数据集已在 {serviceName} 中建立索引，但无法加载。"
 msgid "You'll be asked to confirm your current password."
 msgstr "系统将要求您确认当前密码。"
 
-#. placeholder {0}: settings.query.question
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#. placeholder {0}: props.question
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
 msgid "Set by your question: ''{0}''"
 msgstr "由你的问题设置：“{0}”"
 
@@ -5795,12 +5791,12 @@ msgstr "输入值"
 msgid "Opens on"
 msgstr "打开于"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Every row, as a table"
 msgstr "以表格显示所有行"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
 msgid "Before"
 msgstr "之前"
 
@@ -5909,7 +5905,7 @@ msgstr "恒等"
 msgid "Installed"
 msgstr "已安装"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AskInWords.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionInputForm.tsx
 msgid "We couldn't turn this into a chart. Try other words, or choose data "
 "instead."
 msgstr "无法根据这个问题生成图表。请换个说法，或改为选择数据。"
@@ -6063,11 +6059,11 @@ msgstr "不匹配模式（旧版）"
 msgid "Derived"
 msgstr "派生的"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AskInWords.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionSubmitButton.tsx
 msgid "Ask"
 msgstr "提问"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "How many rows"
 msgstr "行数"
@@ -6512,7 +6508,7 @@ msgstr "正在查找含义相同的列"
 msgid "The exposure must end after it starts."
 msgstr "暴露结束时间必须晚于开始时间。"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionBy.tsx
 msgid "By"
 msgstr "分组依据"
 
@@ -6563,7 +6559,7 @@ msgstr "WHERE 子句对“{columnName}”使用了“{operator}”，但列表�
 msgid "Preparing offline models"
 msgstr "正在准备离线模型"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 msgid "Lowest {name}"
 msgstr "{name}的最小值"
 
@@ -7045,7 +7041,7 @@ msgid "Re-apply {dictionaryName}?"
 msgstr "重新应用 {dictionaryName}？"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Day"
 msgstr "日"
 
@@ -7072,7 +7068,7 @@ msgid "Unavailable layer"
 msgstr "图层不可用"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Month"
 msgstr "月"
 
@@ -7109,7 +7105,7 @@ msgstr "到最近 {sourceName} 的距离"
 msgid "is any of"
 msgstr "是以下任一项"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
 msgid "Smallest first"
 msgstr "从小到大"
 
@@ -7270,8 +7266,7 @@ msgstr "下一步：映射值"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 #: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSettingsData.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/DataSection.tsx
 msgid "Data"
 msgstr "数据"
@@ -7350,7 +7345,7 @@ msgstr "{0, plural, one {# 个 Ask Avandar 可使用的工具} other {# 个 Ask 
 msgid "Sized"
 msgstr "大小"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AskInWords.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionField.tsx
 msgid "Ask in your own words"
 msgstr "用自己的话提问"
 
@@ -8129,7 +8124,7 @@ msgstr "已是最新"
 msgid "A column"
 msgstr "一列"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionBy.tsx
 msgid "Nothing, one total"
 msgstr "不分组，显示总计"
 
@@ -8570,7 +8565,7 @@ msgstr "已关联"
 msgid "Make dataset offline-only?"
 msgstr "将数据集设置为离线专用？"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AdvancedSql.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlField.tsx
 msgid "Use a single statement that reads data, then try again."
 msgstr "请使用一条读取数据的语句，然后重试。"
 
@@ -8689,8 +8684,7 @@ msgstr "已发送密码重置电子邮件"
 msgid "Aggregation"
 msgstr "聚合"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
 msgid "Set in Advanced"
 msgstr "已在高级选项中设置"
 
@@ -8766,7 +8760,7 @@ msgstr "创建工作区"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -9058,7 +9052,7 @@ msgstr "CSV、Excel 或 PDF。一次只能上传一个文件。"
 msgid "Delete workspace"
 msgstr "删除工作区"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Draw as"
 msgstr "显示为"
 
@@ -9182,7 +9176,7 @@ msgid "The source value {code} is added twice to {listName}. Change one of them 
 "on Unmatched values."
 msgstr "源值 {code} 在 {listName} 中添加了两次。请在“未匹配的值”中修改其中一个。"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
 msgid "Unit position"
 msgstr "单位位置"
 
@@ -9793,7 +9787,7 @@ msgstr "接收到非字符串值的选择字段"
 msgid "Left span"
 msgstr "左侧跨度"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "You don't have access to this data. Ask its owner to share it with you."
 msgstr "你无权访问这些数据。请联系所有者与你共享。"
 
@@ -9813,7 +9807,7 @@ msgstr "创建关联数据集"
 msgid "Edit map"
 msgstr "编辑地图"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 msgid "Highest {name}"
 msgstr "{name}的最大值"
 
@@ -9827,7 +9821,7 @@ msgid "Maximum"
 msgstr "最大值"
 
 #: shared/copy/vizSettingGroupLabel.ts
-#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/MapLegendGroup.tsx
@@ -10051,7 +10045,7 @@ msgid "No members or user groups yet. Invite members or create user groups in "
 msgstr "尚无成员或用户组。请在工作区设置中邀请成员或创建用户组。"
 
 #: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/AdvancedSql.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlField.tsx
 msgid "SQL"
 msgstr "SQL"
 
@@ -10194,7 +10188,7 @@ msgstr "我们无法确定图表需要此数据集中的哪些列，因此将发
 msgid "Class {0}: {1} values"
 msgstr "第 {0} 类：{1} 个值"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
 msgid "After"
 msgstr "之后"
 
@@ -10780,7 +10774,7 @@ msgid "Reset"
 msgstr "重置"
 
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCardRenderAsControl.tsx
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Area"
 msgstr "区域"
 
@@ -10788,7 +10782,7 @@ msgstr "区域"
 msgid "Search is taking longer than usual…"
 msgstr "搜索时间比平时长…"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
 msgid "A to Z"
 msgstr "从 A 到 Z"
 
@@ -10845,8 +10839,8 @@ msgid "Avandar could not reach that host and port. Check the address and that "
 "the server allows connections from Avandar."
 msgstr "Avandar 无法访问该主机和端口。请检查地址，并确认服务器允许来自 Avandar 的连接。"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.tsx
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/PrivateGadgetMessage.tsx
 msgid "Not available"
 msgstr "不可用"
 
@@ -12319,7 +12313,7 @@ msgid "Manual breaks"
 msgstr "手动断点"
 
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCardRenderAsControl.tsx
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryColumnControls/GeometryFamilySelect.tsx
 msgid "Line"
 msgstr "行"
@@ -12687,7 +12681,7 @@ msgstr "当…时，我们应该将数据连接到同一个 {conceptName}"
 msgid "Pay What You Want"
 msgstr "随意支付"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetWidget.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod.tsx
 msgid "{first} to {last}"
 msgstr "{first} 至 {last}"
 
@@ -13038,7 +13032,7 @@ msgid "For data that writes the same values another way, such as M and F "
 "instead of 1 and 2."
 msgstr "适用于以其他方式写入相同值的数据，例如用 M 和 F 代替 1 和 2。"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "The data behind this was deleted."
 msgstr "源数据已被删除。"
 
@@ -13146,7 +13140,7 @@ msgid "Original kept"
 msgstr "已保留原始内容"
 
 #: src/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView.tsx
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrameBody.tsx
 msgid "This part can't be changed here. It's kept as it is."
 msgstr "此部分无法在此处更改。它将保持原样。"
 
@@ -13830,7 +13824,7 @@ msgstr "正在保存"
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "有序：具有顺序的级别，例如从低到高"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartExtraSettings.tsx
 msgid "Colors and labels"
 msgstr "颜色和标签"
 
@@ -13869,7 +13863,7 @@ msgstr "读取为日期（{format}）"
 msgid "Loading dataset"
 msgstr "正在加载数据集"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
 msgid "Largest first"
 msgstr "从大到小"
 
@@ -14145,7 +14139,7 @@ msgid "No boundary layer on this map to look up a P-code."
 msgstr "此地图上没有可用于查询 P-code 的边界图层。"
 
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
 msgid "Order"
 msgstr "顺序"
 
@@ -15738,7 +15732,7 @@ msgid "Your changes may not have been saved. Try choosing {saveMenuItem} from "
 "will not create a copy."
 msgstr "您的更改可能尚未保存。请稍后再从“保存”菜单中选择 {saveMenuItem}。这会更新同一数据集，因此不会创建副本。"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberQueryOptions.tsx
 #: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
 msgid "We couldn't turn this into a number. Try other words, or choose data "
 "instead."
@@ -16019,7 +16013,7 @@ msgstr "您添加的值已在其代码列表中，可能只是大小写不同。
 msgid "Search failed. Try again."
 msgstr "搜索失败。请重试。"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AskInWords.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionSubmitButton.tsx
 msgid "Stop"
 msgstr "停止"
 
@@ -16062,7 +16056,7 @@ msgid "Please take a look at the data and make sure it is correct. Once you "
 "confirm, the dataset will be synced with this data."
 msgstr "请查看数据并确保其正确。一旦确认，数据集将与此数据同步。"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Bars"
 msgstr "条形图"
 
@@ -16238,7 +16232,7 @@ msgstr "限制"
 msgid "Fix these issues before saving"
 msgstr "在保存之前修复这些问题"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Average {name}"
 msgstr "{name}的平均值"
@@ -16633,7 +16627,7 @@ msgid "Only the first {MAX_DESCRIBED_MENTIONS} mentions are described to the "
 "assistant."
 msgstr "只有前 {MAX_DESCRIBED_MENTIONS} 个提及会描述给助手。"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Pie"
 msgstr "饼图"
 
@@ -16829,7 +16823,7 @@ msgid "Past year"
 msgstr "过去一年"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Week"
 msgstr "周"
 

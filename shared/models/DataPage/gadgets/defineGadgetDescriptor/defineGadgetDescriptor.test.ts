@@ -1,7 +1,11 @@
+import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineGadgetDescriptor } from "$/models/DataPage/gadgets/defineGadgetDescriptor/defineGadgetDescriptor.ts";
 
-const Descriptor = defineGadgetDescriptor<{ datasetId: string; secret?: string }>({
+const Descriptor = defineGadgetDescriptor<{
+  datasetId: string;
+  secret?: string;
+}>({
   kind: "example",
   settingsSchema: z.strictObject({
     datasetId: z.string(),

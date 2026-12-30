@@ -21,42 +21,43 @@ export type NumberGadgetSettings = z.infer<typeof Schema>;
  * Opens number blocks for page readers and publishing, including their source
  * fields and the query settings safe to share with readers.
  */
-export const NumberGadgetDescriptor = defineGadgetDescriptor<NumberGadgetSettings>({
-  kind: "number",
-  settingsSchema: Schema,
-  isReady: ({ query }) => {
-    return query.sql.trim() !== "";
-  },
-  getSources: ({ query }) => {
-    return { ...GadgetSql.getSources(query.sql), mapIds: [] };
-  },
-  getFilterFields: ({ query, valueColumn }, fields) => {
-    const canFilterSourceRows = GadgetSql.canFilterSourceRows(query.sql);
-    return GadgetSql.getSources(query.sql).datasetIds.flatMap((datasetId) => {
-      return (fields.datasets[datasetId] ?? [])
-        .filter((columnName) => {
-          return canFilterSourceRows || columnName === valueColumn;
-        })
-        .map((columnName) => {
-          return { datasetId, columnName };
-        });
-    });
-  },
-  getSelectFields: () => {
-    return [];
-  },
-  getPublishNeeds: ({ query }, fields) => {
-    if (GadgetSql.getSources(query.sql).caseTypeIds.length > 0) {
-      return { type: "refused", reason: "reads_cases" };
-    }
-    return {
-      type: "data",
-      datasets: GadgetSql.getDatasetNeeds({ sql: query.sql, fields }),
-      mapIds: [],
-      caseTypes: [],
-    };
-  },
-  toPublished: (settings) => {
-    return { ...settings, query: { sql: settings.query.sql } };
-  },
-});
+export const NumberGadgetDescriptor =
+  defineGadgetDescriptor<NumberGadgetSettings>({
+    kind: "number",
+    settingsSchema: Schema,
+    isReady: ({ query }) => {
+      return query.sql.trim() !== "";
+    },
+    getSources: ({ query }) => {
+      return { ...GadgetSql.getSources(query.sql), mapIds: [] };
+    },
+    getFilterFields: ({ query, valueColumn }, fields) => {
+      const canFilterSourceRows = GadgetSql.canFilterSourceRows(query.sql);
+      return GadgetSql.getSources(query.sql).datasetIds.flatMap((datasetId) => {
+        return (fields.datasets[datasetId] ?? [])
+          .filter((columnName) => {
+            return canFilterSourceRows || columnName === valueColumn;
+          })
+          .map((columnName) => {
+            return { datasetId, columnName };
+          });
+      });
+    },
+    getSelectFields: () => {
+      return [];
+    },
+    getPublishNeeds: ({ query }, fields) => {
+      if (GadgetSql.getSources(query.sql).caseTypeIds.length > 0) {
+        return { type: "refused", reason: "reads_cases" };
+      }
+      return {
+        type: "data",
+        datasets: GadgetSql.getDatasetNeeds({ sql: query.sql, fields }),
+        mapIds: [],
+        caseTypes: [],
+      };
+    },
+    toPublished: (settings) => {
+      return { ...settings, query: { sql: settings.query.sql } };
+    },
+  });

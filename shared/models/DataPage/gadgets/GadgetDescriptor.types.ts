@@ -1,5 +1,5 @@
-import type { ZodType } from "zod";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
+import type { ZodType } from "zod";
 
 /** Fields available to a gadget, indexed by dataset and case type. */
 export type SourceFields = Readonly<{
@@ -7,12 +7,14 @@ export type SourceFields = Readonly<{
   caseTypes: Readonly<Record<string, readonly string[]>>;
 }>;
 
+/** Identifies the data sources a gadget needs. */
 export type GadgetSources = {
   datasetIds: string[];
   caseTypeIds: string[];
   mapIds: string[];
 };
 
+/** Identifies the data fields needed to publish a gadget. */
 export type PublishNeeds =
   | {
       type: "data";
@@ -22,7 +24,9 @@ export type PublishNeeds =
     }
   | { type: "refused"; reason: "reads_cases" };
 
-/** Describes how a gadget interprets its settings for reading and publishing. */
+/**
+ * Describes how a gadget interprets its settings for reading and publishing.
+ */
 export type GadgetDescriptor<Settings> = {
   kind: string;
   settingsSchema: ZodType<Settings>;

@@ -28,7 +28,9 @@ describe("InsertItems", () => {
   });
 
   it("offers a chart with storable default settings", () => {
-    const chart = InsertItems.all.find((item) => item.id === "chart");
+    const chart = InsertItems.all.find((item) => {
+      return item.id === "chart";
+    });
     expect(chart).toBeDefined();
     expect(chart?.makeBlock()).toMatchObject({ type: "gadget", kind: "chart" });
     expect(_find("chart")).toContain("chart");

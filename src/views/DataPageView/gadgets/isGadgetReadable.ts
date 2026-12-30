@@ -5,5 +5,8 @@ import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPa
 export function isGadgetReadable(
   gadget: Readonly<DataPageDocument.GadgetBlock>,
 ): boolean {
-  return (import.meta.env.DEV && gadget.kind === "sample") || GadgetDescriptors.openBlock(gadget) !== undefined;
+  return (
+    (import.meta.env.DEV && gadget.kind === "sample") ||
+    GadgetDescriptors.openBlock(gadget) !== undefined
+  );
 }

@@ -6,7 +6,12 @@ import type { AvaMapConfig } from "$/models/AvaMap/AvaMapConfig/AvaMapConfig";
 import type { MapViewerCamera } from "@/views/GisApp/MapViewer/MapViewer.types";
 import type { ReactElement } from "react";
 
-type Props = { mapId: AvaMap.Id | undefined; value: MapViewerCamera; onChange: (value: MapViewerCamera) => void; readOnly?: boolean };
+type Props = {
+  mapId: AvaMap.Id | undefined;
+  value: MapViewerCamera;
+  onChange: (value: MapViewerCamera) => void;
+  readOnly?: boolean;
+};
 
 /** Select value standing for the map's saved view. */
 const SAVED_VIEW_VALUE = "saved";

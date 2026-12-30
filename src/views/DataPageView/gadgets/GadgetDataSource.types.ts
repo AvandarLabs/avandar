@@ -1,25 +1,41 @@
-import type { MapSnapshotLayer } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
-import type { MapViewerSource } from "@/views/GisApp/MapViewer/MapViewer.types";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { AppliedFilter } from "$/models/DataPage/filters/AppliedFilter.types";
-import type { GadgetSources, SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
+import type {
+  GadgetSources,
+  SourceFields,
+} from "$/models/DataPage/gadgets/GadgetDescriptor.types";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
+import type { MapSnapshotLayer } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
+import type { MapViewerSource } from "@/views/GisApp/MapViewer/MapViewer.types";
 
+/** Carries loaded rows or map layers and any visibility restrictions. */
 export type GadgetResult = (
   | { type: "rows"; rows: QueryResult.T }
   | { type: "map"; layers?: MapSnapshotLayer[] }
-) & { hidden?: Array<{ row: number; columnName?: string; reads: "fewer" | "hidden" }> };
+) & {
+  hidden?: Array<{
+    row: number;
+    columnName?: string;
+    reads: "fewer" | "hidden";
+  }>;
+};
 
+/** Reports the outcome of loading data for a gadget. */
 export type GadgetLoad =
   | { status: "ready"; result: GadgetResult }
   | { status: "empty" }
   | { status: "paused"; result?: GadgetResult; reason: "limit" | "unavailable" }
   | { status: "unavailable"; reason: "deleted" | "restricted" | "failed" };
 
-/** Supplies gadget data and fields, for example from a live or published page. */
+/**
+ * Supplies gadget data and fields, for example from a live or published page.
+ */
 export type GadgetDataSource = {
   key: string;
-  load: (block: DataPageDocument.GadgetBlock, filters: readonly AppliedFilter[]) => Promise<GadgetLoad>;
+  load: (
+    block: Pick<DataPageDocument.GadgetBlock, "kind" | "settings">,
+    filters: readonly AppliedFilter[],
+  ) => Promise<GadgetLoad>;
   getFields: (sources: GadgetSources) => Promise<SourceFields>;
   getFieldValues: (options: {
     targets: readonly DataPageDocument.FieldTarget[];

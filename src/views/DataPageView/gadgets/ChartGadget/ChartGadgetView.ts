@@ -1,9 +1,9 @@
 import { msg } from "@lingui/core/macro";
 import { IconChartBar } from "@tabler/icons-react";
 import { lazy } from "react";
-import { emptyChartSettings } from "./applyDataQuestion/applyDataQuestion";
 import { ChartGadgetWidget } from "@/views/DataPageView/gadgets/ChartGadget/ChartGadgetWidget";
 import { defineGadgetView } from "@/views/DataPageView/gadgets/defineGadgetView/defineGadgetView";
+import { emptyChartSettings } from "./applyDataQuestion/applyDataQuestion";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 
 const SettingsForm = lazy(async () => {

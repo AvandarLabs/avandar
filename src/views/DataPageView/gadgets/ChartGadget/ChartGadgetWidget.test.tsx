@@ -5,71 +5,228 @@ import { ChartGadgetWidget } from "./ChartGadgetWidget";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 
-const mock = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], date: false, pivot: false, paused: false }));
-vi.mock("@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult", () => ({ useGadgetResult: () => ({ load: { status: mock.paused ? "paused" : "ready", result: { type: "rows", rows: { columns: [{ name: "county", dataType: mock.date ? "date" : "varchar" }, { name: "cases", dataType: "bigint" }], data: mock.rows } } } }) }));
-vi.mock("@/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput", () => ({ useCategorySplitChartInput: (input: { data: Record<string, unknown>[] }) => mock.pivot ? { ...input, data: [...new Map(input.data.map((row) => [row.county, row])).values()], splitColumnName: "sex" } : { ...input, splitColumnName: undefined } }));
-vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => ({ VisualizationContainer: ({ data }: { data: unknown[] }) => <div data-testid="rows" data-values={JSON.stringify(data)}>{data.length}</div> }));
+const mock = vi.hoisted(() => {
+  return {
+    rows: [] as Array<Record<string, unknown>>,
+    date: false,
+    pivot: false,
+    paused: false,
+  };
+});
+vi.mock(
+  "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult",
+  () => {
+    return {
+      useGadgetResult: () => {
+        return {
+          load: {
+            status: mock.paused ? "paused" : "ready",
+            result: {
+              type: "rows",
+              rows: {
+                columns: [
+                  { name: "county", dataType: mock.date ? "date" : "varchar" },
+                  { name: "cases", dataType: "bigint" },
+                ],
+                data: mock.rows,
+              },
+            },
+          },
+        };
+      },
+    };
+  },
+);
+vi.mock(
+  "@/components/VisualizationContainer/useCategorySplitChartInput/useCategorySplitChartInput",
+  () => {
+    return {
+      useCategorySplitChartInput: (input: {
+        data: Array<Record<string, unknown>>;
+      }) => {
+        return mock.pivot
+          ? {
+              ...input,
+              data: [
+                ...new Map(
+                  input.data.map((row) => {
+                    return [row.county, row];
+                  }),
+                ).values(),
+              ],
+              splitColumnName: "sex",
+            }
+          : { ...input, splitColumnName: undefined };
+      },
+    };
+  },
+);
+vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
+  return {
+    VisualizationContainer: ({ data }: { data: unknown[] }) => {
+      return (
+        <div data-testid="rows" data-values={JSON.stringify(data)}>
+          {data.length}
+        </div>
+      );
+    },
+  };
+});
 
-const rows = [{ county: "Kern", cases: 5 }, { county: "Kern", cases: 1 }, { county: "Alpine", cases: 4 }, { county: "Yolo", cases: 3 }];
-const base: ChartGadgetSettings = { query: { sql: 'SELECT "county", "cases" FROM "a"', form: { datasetId: "a", show: { type: "rows" }, by: { columnName: "county" }, order: "largest" } }, columns: { keyedBy: "columnName", vizConfig: { vizType: "bar", xAxisKey: "county", series: [{ key: "cases", renderAs: "bar" }] } }, topGroups: 2 };
+const rows = [
+  { county: "Kern", cases: 5 },
+  { county: "Kern", cases: 1 },
+  { county: "Alpine", cases: 4 },
+  { county: "Yolo", cases: 3 },
+];
+const base: ChartGadgetSettings = {
+  query: {
+    sql: 'SELECT "county", "cases" FROM "a"',
+    form: {
+      datasetId: "a",
+      show: { type: "rows" },
+      by: { columnName: "county" },
+      order: "largest",
+    },
+  },
+  columns: {
+    keyedBy: "columnName",
+    vizConfig: {
+      vizType: "bar",
+      layout: "group",
+      withLegend: false,
+      xAxisKey: "county",
+      series: [{ key: "cases", renderAs: "bar" }],
+    },
+  },
+  topGroups: 2,
+};
 function draw(settings: ChartGadgetSettings): void {
-  render(<ChartGadgetWidget block={{ id: "b", type: "gadget", kind: "chart", settings: {} }} settings={settings} data={{} as GadgetDataSource} filters={[]} mode="read" />);
+  render(
+    <ChartGadgetWidget
+      block={{ id: "b", type: "gadget", kind: "chart", settings: {} }}
+      settings={settings}
+      data={{} as GadgetDataSource}
+      filters={[]}
+      mode="read"
+    />,
+  );
 }
 describe("ChartGadgetWidget group cut", () => {
   it("cuts an explicit size-ranked selection without dropping rows of a group", () => {
-    mock.rows = rows; mock.date = false;
+    mock.rows = rows;
+    mock.date = false;
     draw(base);
     expect(screen.getByTestId("rows").textContent).toBe("3");
     expect(screen.getByText("Showing the top 2 of 3")).toBeTruthy();
   });
-  it.each(["name", undefined] as const)("does not cut groups ordered by %s", (order) => {
-    mock.rows = rows; mock.date = false;
-    draw({ ...base, query: { ...base.query, form: { ...base.query.form!, order } } });
-    expect(screen.getByTestId("rows").textContent).toBe("4");
-    expect(screen.queryByText(/Showing the top/)).toBeNull();
-  });
+  it.each(["name", undefined] as const)(
+    "does not cut groups ordered by %s",
+    (order) => {
+      mock.rows = rows;
+      mock.date = false;
+      draw({
+        ...base,
+        query: { ...base.query, form: { ...base.query.form!, order } },
+      });
+      expect(screen.getByTestId("rows").textContent).toBe("4");
+      expect(screen.queryByText(/Showing the top/)).toBeNull();
+    },
+  );
   it("does not cut a date grouping even if it has a size order", () => {
-    mock.rows = [{ county: "2020-01-01", cases: 1 }, { county: "2020-02-01", cases: 2 }, { county: "2020-03-01", cases: 3 }]; mock.date = true;
+    mock.rows = [
+      { county: "2020-01-01", cases: 1 },
+      { county: "2020-02-01", cases: 2 },
+      { county: "2020-03-01", cases: 3 },
+    ];
+    mock.date = true;
     draw(base);
     expect(screen.getByTestId("rows").textContent).toBe("3");
     expect(screen.queryByText(/Showing the top/)).toBeNull();
   });
   it("caps an explicit count at the renderer limit while keeping every row of each group", () => {
     const limit = VIZ_RENDER_LIMITS.bar.max;
-    mock.rows = Array.from({ length: limit + 1 }, (_, i) => ({ county: `group ${i}`, cases: i })); mock.date = false; mock.pivot = false;
+    mock.rows = Array.from({ length: limit + 1 }, (_, i) => {
+      return {
+        county: `group ${i}`,
+        cases: i,
+      };
+    });
+    mock.date = false;
+    mock.pivot = false;
     draw({ ...base, topGroups: limit + 50 });
     expect(screen.getByTestId("rows").textContent).toBe(String(limit));
-    expect(screen.getByText(`Showing the top ${limit} of ${limit + 1}`)).toBeTruthy();
+    expect(
+      screen.getByText(`Showing the top ${limit} of ${limit + 1}`),
+    ).toBeTruthy();
   });
   it("budgets complete unpivoted groups by rows", () => {
     const limit = VIZ_RENDER_LIMITS.pie.max;
-    mock.rows = Array.from({ length: limit + 1 }, (_, i) => [{ county: `group ${i}`, cases: i }, { county: `group ${i}`, cases: i + 1 }]).flat(); mock.date = false; mock.pivot = false;
-    draw({ ...base, columns: { keyedBy: "columnName", vizConfig: { vizType: "pie", nameKey: "county", valueKey: "cases" } }, topGroups: limit + 1 });
+    mock.rows = Array.from({ length: limit + 1 }, (_, i) => {
+      return [
+        { county: `group ${i}`, cases: i },
+        { county: `group ${i}`, cases: i + 1 },
+      ];
+    }).flat();
+    mock.date = false;
+    mock.pivot = false;
+    draw({
+      ...base,
+      columns: {
+        keyedBy: "columnName",
+        vizConfig: {
+          vizType: "pie",
+          nameKey: "county",
+          valueKey: "cases",
+          isDonut: false,
+          withLabels: false,
+          labelsType: "value",
+        },
+      },
+      topGroups: limit + 1,
+    });
     expect(screen.getByTestId("rows").textContent).toBe(String(limit));
-    expect(screen.getByText(`Showing the top ${limit / 2} of ${limit + 1}`)).toBeTruthy();
+    expect(
+      screen.getByText(`Showing the top ${limit / 2} of ${limit + 1}`),
+    ).toBeTruthy();
   });
   it("keeps all groups that fit after a category pivot", () => {
     const limit = VIZ_RENDER_LIMITS.bar.max;
-    mock.rows = Array.from({ length: limit + 1 }, (_, i) => [{ county: `group ${i}`, cases: i }, { county: `group ${i}`, cases: i + 1 }]).flat(); mock.date = false; mock.pivot = true;
+    mock.rows = Array.from({ length: limit + 1 }, (_, i) => {
+      return [
+        { county: `group ${i}`, cases: i },
+        { county: `group ${i}`, cases: i + 1 },
+      ];
+    }).flat();
+    mock.date = false;
+    mock.pivot = true;
     draw({ ...base, topGroups: limit });
     expect(screen.getByTestId("rows").textContent).toBe(String(limit));
-    expect(screen.getByText(`Showing the top ${limit} of ${limit + 1}`)).toBeTruthy();
+    expect(
+      screen.getByText(`Showing the top ${limit} of ${limit + 1}`),
+    ).toBeTruthy();
     mock.pivot = false;
   });
   it("keeps complete ranked groups when a pivot on the question's split column exceeds the row limit", () => {
     const limit = VIZ_RENDER_LIMITS.bar.max;
-    mock.rows = Array.from({ length: limit + 1 }, (_, i) => ({
-      county: `county ${i}`,
-      district: i < limit - 1 ? "first" : "second",
-      cases: 1,
-    }));
+    mock.rows = Array.from({ length: limit + 1 }, (_, i) => {
+      return {
+        county: `county ${i}`,
+        district: i < limit - 1 ? "first" : "second",
+        cases: 1,
+      };
+    });
     mock.date = false;
     mock.pivot = true;
     draw({
       ...base,
       query: {
         ...base.query,
-        form: { ...base.query.form!, by: { columnName: "district" }, splitBy: "county" },
+        form: {
+          ...base.query.form!,
+          by: { columnName: "district" },
+          splitBy: "county",
+        },
       },
     });
     expect(screen.getByTestId("rows").textContent).toBe(String(limit - 1));
@@ -78,30 +235,76 @@ describe("ChartGadgetWidget group cut", () => {
   });
   it("leaves an oversized first group to the renderer without a cut note", () => {
     const limit = VIZ_RENDER_LIMITS.pie.max;
-    mock.rows = Array.from({ length: limit + 1 }, (_, i) => [{ county: "first", cases: i }, ...(i === 1 ? [{ county: "second", cases: 1 }] : [])]).flat(); mock.date = false; mock.pivot = false;
-    draw({ ...base, columns: { keyedBy: "columnName", vizConfig: { vizType: "pie", nameKey: "county", valueKey: "cases" } }, topGroups: 1 });
+    mock.rows = Array.from({ length: limit + 1 }, (_, i) => {
+      return [
+        { county: "first", cases: i },
+        ...(i === 1 ? [{ county: "second", cases: 1 }] : []),
+      ];
+    }).flat();
+    mock.date = false;
+    mock.pivot = false;
+    draw({
+      ...base,
+      columns: {
+        keyedBy: "columnName",
+        vizConfig: {
+          vizType: "pie",
+          nameKey: "county",
+          valueKey: "cases",
+          isDonut: false,
+          withLabels: false,
+          labelsType: "value",
+        },
+      },
+      topGroups: 1,
+    });
     expect(screen.getByTestId("rows").textContent).toBe(String(limit + 1));
-    expect(screen.getByTestId("rows").getAttribute("data-values")).not.toContain("second");
+    expect(
+      screen.getByTestId("rows").getAttribute("data-values"),
+    ).not.toContain("second");
     expect(screen.queryByText(/Showing the top/)).toBeNull();
   });
   it("does not cut date buckets even when result metadata is text", () => {
-    mock.rows = rows; mock.date = false;
-    draw({ ...base, query: { ...base.query, form: { ...base.query.form!, by: { columnName: "county", every: "month" } } } });
+    mock.rows = rows;
+    mock.date = false;
+    draw({
+      ...base,
+      query: {
+        ...base.query,
+        form: {
+          ...base.query.form!,
+          by: { columnName: "county", every: "month" },
+        },
+      },
+    });
     expect(screen.getByTestId("rows").textContent).toBe("4");
     expect(screen.queryByText(/Showing the top/)).toBeNull();
   });
   it("leaves results without an explicit count to the renderer", () => {
-    mock.rows = Array.from({ length: 201 }, (_, i) => ({ county: `group ${i}`, cases: i })); mock.date = false;
+    mock.rows = Array.from({ length: 201 }, (_, i) => {
+      return {
+        county: `group ${i}`,
+        cases: i,
+      };
+    });
+    mock.date = false;
     draw({ ...base, topGroups: undefined });
     expect(screen.getByTestId("rows").textContent).toBe("201");
     expect(screen.queryByText(/Showing the top/)).toBeNull();
   });
   it("does not cut a legacy question without structured grouping", () => {
-    mock.rows = rows; mock.date = false;
+    mock.rows = rows;
+    mock.date = false;
     draw({ ...base, query: { sql: base.query.sql } });
     expect(screen.getByTestId("rows").textContent).toBe("4");
     expect(screen.queryByText(/Showing the top/)).toBeNull();
   });
 });
 
-it("keeps retained rows when loading is paused", () => { mock.rows = rows; mock.paused = true; draw(base); expect(screen.getByTestId("rows")).toBeTruthy(); mock.paused = false; });
+it("keeps retained rows when loading is paused", () => {
+  mock.rows = rows;
+  mock.paused = true;
+  draw(base);
+  expect(screen.getByTestId("rows")).toBeTruthy();
+  mock.paused = false;
+});

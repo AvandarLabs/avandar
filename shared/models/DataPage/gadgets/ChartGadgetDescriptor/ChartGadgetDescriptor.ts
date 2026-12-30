@@ -24,7 +24,10 @@ export type ChartGadgetSettings = {
     | {
         keyedBy: "columnId";
         vizConfig: AvaVizConfig.T & {
-          /** Keep the explicitly selected drawing across compatible changes of grouping. */
+          /**
+           * Keep the explicitly selected drawing across compatible changes of
+           * grouping.
+           */
           vizTypeChosenByAuthor?: true;
         };
         registry: Omit<QueryResultColumnBindings.Registry, "columns"> & {
@@ -35,7 +38,9 @@ export type ChartGadgetSettings = {
   topGroups?: number;
 };
 
-const VizConfigSchema = z.looseObject({ vizType: z.enum([...VizTypes, "plugin"]) });
+const VizConfigSchema = z.looseObject({
+  vizType: z.enum([...VizTypes, "plugin"]),
+});
 const Schema: z.ZodType<ChartGadgetSettings> = z.strictObject({
   query: z.strictObject({
     sql: z.string(),
@@ -52,15 +57,17 @@ const Schema: z.ZodType<ChartGadgetSettings> = z.strictObject({
         version: z.literal(1),
         scopeKey: z.string(),
         sqlKey: z.string(),
-        columns: z.array(z.looseObject({
-          id: brandedStringType<QueryColumn.Id>(),
-          name: z.string(),
-          dataType: z.enum(AvaDataType.Types),
-          isArray: z.boolean().optional(),
-          bucketGrain: z.enum(ConceptAttribute.BUCKET_GRAINS).optional(),
-          expressionKey: z.string().optional(),
-          sqlExpressionKey: z.string().optional(),
-        })),
+        columns: z.array(
+          z.looseObject({
+            id: brandedStringType<QueryColumn.Id>(),
+            name: z.string(),
+            dataType: z.enum(AvaDataType.Types),
+            isArray: z.boolean().optional(),
+            bucketGrain: z.enum(ConceptAttribute.BUCKET_GRAINS).optional(),
+            expressionKey: z.string().optional(),
+            sqlExpressionKey: z.string().optional(),
+          }),
+        ),
       }),
     }),
     z.strictObject({
@@ -72,16 +79,26 @@ const Schema: z.ZodType<ChartGadgetSettings> = z.strictObject({
   topGroups: z.number().optional(),
 });
 
-function _getFilterableResultColumnNames(columns: Readonly<ChartGadgetSettings["columns"]>): string[] {
+function _getFilterableResultColumnNames(
+  columns: Readonly<ChartGadgetSettings["columns"]>,
+): string[] {
   if (columns.keyedBy === "columnId") {
     return columns.registry.columns
-      .filter((column) => !QueryResult.isListColumn(column))
-      .map((column) => column.name);
+      .filter((column) => {
+        return !QueryResult.isListColumn(column);
+      })
+      .map((column) => {
+        return column.name;
+      });
   }
   try {
     return makeColumnSlotsFromAvaVizConfig(columns.vizConfig)
-      .map((slot) => slot.key)
-      .filter((key): key is string => typeof key === "string");
+      .map((slot) => {
+        return slot.key;
+      })
+      .filter((key): key is string => {
+        return typeof key === "string";
+      });
   } catch {
     // A partial stored config can lack the slots its renderer requires.
     return [];
@@ -92,43 +109,46 @@ function _getFilterableResultColumnNames(columns: Readonly<ChartGadgetSettings["
  * Opens chart blocks for page readers and publishing, including their source
  * fields and the query settings safe to share with readers.
  */
-export const ChartGadgetDescriptor = defineGadgetDescriptor<ChartGadgetSettings>({
-  kind: "chart",
-  settingsSchema: Schema,
-  isReady: ({ query }) => {
-    return query.sql.trim() !== "";
-  },
-  getSources: ({ query }) => {
-    return { ...GadgetSql.getSources(query.sql), mapIds: [] };
-  },
-  getFilterFields: ({ query, columns }, fields) => {
-    const canFilterSourceRows = GadgetSql.canFilterSourceRows(query.sql);
-    const resultNames = canFilterSourceRows ? undefined : new Set(_getFilterableResultColumnNames(columns));
-    return GadgetSql.getSources(query.sql).datasetIds.flatMap((datasetId) => {
-      return (fields.datasets[datasetId] ?? [])
-        .filter((columnName) => {
-          return resultNames === undefined || resultNames.has(columnName);
-        })
-        .map((columnName) => {
-          return { datasetId, columnName };
-        });
-    });
-  },
-  getSelectFields: () => {
-    return [];
-  },
-  getPublishNeeds: ({ query }, fields) => {
-    if (GadgetSql.getSources(query.sql).caseTypeIds.length > 0) {
-      return { type: "refused", reason: "reads_cases" };
-    }
-    return {
-      type: "data",
-      datasets: GadgetSql.getDatasetNeeds({ sql: query.sql, fields }),
-      mapIds: [],
-      caseTypes: [],
-    };
-  },
-  toPublished: (settings) => {
-    return { ...settings, query: { sql: settings.query.sql } };
-  },
-});
+export const ChartGadgetDescriptor =
+  defineGadgetDescriptor<ChartGadgetSettings>({
+    kind: "chart",
+    settingsSchema: Schema,
+    isReady: ({ query }) => {
+      return query.sql.trim() !== "";
+    },
+    getSources: ({ query }) => {
+      return { ...GadgetSql.getSources(query.sql), mapIds: [] };
+    },
+    getFilterFields: ({ query, columns }, fields) => {
+      const canFilterSourceRows = GadgetSql.canFilterSourceRows(query.sql);
+      const resultNames = canFilterSourceRows
+        ? undefined
+        : new Set(_getFilterableResultColumnNames(columns));
+      return GadgetSql.getSources(query.sql).datasetIds.flatMap((datasetId) => {
+        return (fields.datasets[datasetId] ?? [])
+          .filter((columnName) => {
+            return resultNames === undefined || resultNames.has(columnName);
+          })
+          .map((columnName) => {
+            return { datasetId, columnName };
+          });
+      });
+    },
+    getSelectFields: () => {
+      return [];
+    },
+    getPublishNeeds: ({ query }, fields) => {
+      if (GadgetSql.getSources(query.sql).caseTypeIds.length > 0) {
+        return { type: "refused", reason: "reads_cases" };
+      }
+      return {
+        type: "data",
+        datasets: GadgetSql.getDatasetNeeds({ sql: query.sql, fields }),
+        mapIds: [],
+        caseTypes: [],
+      };
+    },
+    toPublished: (settings) => {
+      return { ...settings, query: { sql: settings.query.sql } };
+    },
+  });

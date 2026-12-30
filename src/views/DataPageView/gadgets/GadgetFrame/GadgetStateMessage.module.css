@@ -1,3 +1,19 @@
-.message { block-size: 100%; display: flex; justify-content: center; align-items: center; text-align: center; color: var(--mantine-color-dimmed); font-size: 14px; }
-.message > * { max-inline-size: 44ch; }
-.skeleton { block-size: 100%; background: var(--ava-surface-sunken); border-radius: var(--mantine-radius-sm); }
+.message {
+  align-items: center;
+  block-size: 100%;
+  color: var(--mantine-color-dimmed);
+  display: flex;
+  font-size: 14px;
+  justify-content: center;
+  text-align: center;
+}
+
+.message > * {
+  max-inline-size: 44ch;
+}
+
+.skeleton {
+  background: var(--ava-surface-sunken);
+  block-size: 100%;
+  border-radius: var(--mantine-radius-sm);
+}

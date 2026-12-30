@@ -7,9 +7,24 @@ import type { MapViewerCamera } from "@/views/GisApp/MapViewer/MapViewer.types";
 import type { ReactNode } from "react";
 
 /** Shows the selected map at the height allocated to its block. */
-export function MapGadgetWidget({ settings, data }: GadgetWidgetProps<MapGadgetSettings>): ReactNode {
+export function MapGadgetWidget({
+  settings,
+  data,
+}: GadgetWidgetProps<MapGadgetSettings>): ReactNode {
   const { ref, height } = useElementSize();
-  return <Box ref={ref} h="100%">
-    {settings.mapId ? <MapViewer source={data.getMapSource(settings.mapId)} display={{ camera: settings.view as MapViewerCamera, heightPx: height, showLegend: settings.showLegend, isInteractive: settings.isInteractive }} /> : null}
-  </Box>;
+  return (
+    <Box ref={ref} h="100%">
+      {settings.mapId ? (
+        <MapViewer
+          source={data.getMapSource(settings.mapId)}
+          display={{
+            camera: settings.view as MapViewerCamera,
+            heightPx: height,
+            showLegend: settings.showLegend,
+            isInteractive: settings.isInteractive,
+          }}
+        />
+      ) : null}
+    </Box>
+  );
 }

@@ -34,7 +34,8 @@ export function defineGadgetDescriptor<Settings extends Json>(
   return {
     kind: descriptor.kind,
     open: (json) => {
-      const { success, data: settings } = descriptor.settingsSchema.safeParse(json);
+      const { success, data: settings } =
+        descriptor.settingsSchema.safeParse(json);
       if (!success) {
         return undefined;
       }

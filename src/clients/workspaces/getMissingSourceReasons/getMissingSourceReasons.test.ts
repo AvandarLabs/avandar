@@ -109,23 +109,26 @@ describe("getMissingSourceReasons", () => {
         { source_id: "map-1", reason: null },
       ],
     },
-  ])("returns restricted for all IDs when response data is invalid: %j", async ({ data }) => {
-    throwOnErrorMock.mockResolvedValue({ data });
+  ])(
+    "returns restricted for all IDs when response data is invalid: %j",
+    async ({ data }) => {
+      throwOnErrorMock.mockResolvedValue({ data });
 
-    expect(
-      await getMissingSourceReasons({
-        workspaceId: "workspace",
-        datasetIds: ["dataset-1"],
-        mapIds: ["map-1"],
-      }),
-    ).toEqual(
-      new Map([
-        ["dataset-1", "restricted"],
-        ["map-1", "restricted"],
-      ]),
-    );
-    expect(logErrorMock).toHaveBeenCalledOnce();
-  });
+      expect(
+        await getMissingSourceReasons({
+          workspaceId: "workspace",
+          datasetIds: ["dataset-1"],
+          mapIds: ["map-1"],
+        }),
+      ).toEqual(
+        new Map([
+          ["dataset-1", "restricted"],
+          ["map-1", "restricted"],
+        ]),
+      );
+      expect(logErrorMock).toHaveBeenCalledOnce();
+    },
+  );
 
   it("keeps omitted IDs restricted and ignores unrequested response IDs", async () => {
     throwOnErrorMock.mockResolvedValue({

@@ -1,10 +1,10 @@
-import { expect, it, vi } from "vitest";
 import { AsyncDuckDBConnection, VoidLogger } from "@duckdb/duckdb-wasm";
 import { tableFromArrays, tableToIPC } from "apache-arrow";
+import { expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { DuckDbStatementErrors } from "./DuckDbStatementErrors";
 import { runDuckDbRawQuery } from "@/clients/DuckDbClient/duckDbRawQuery/duckDbRawQuery";
 import { Logger } from "@/utils/Logger";
+import { DuckDbStatementErrors } from "./DuckDbStatementErrors";
 import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
 import type { AsyncDuckDB } from "@duckdb/duckdb-wasm";
 
@@ -105,123 +105,234 @@ it("cancels a pending SQL query before releasing its connection", async () => {
 });
 
 it("identifies a native statement diagnostic only for its exact SQL", async () => {
-  const cause = new Error(JSON.stringify({
-    exception_type: "Binder",
-    exception_message: "missing",
-  }));
-  const runQuery = vi.fn()
+  const cause = new Error(
+    JSON.stringify({
+      exception_type: "Binder",
+      exception_message: "missing",
+    }),
+  );
+  const runQuery = vi
+    .fn()
     .mockResolvedValueOnce(tableToIPC(tableFromArrays({}), "file"))
     .mockRejectedValueOnce(cause);
   const connection = new AsyncDuckDBConnection(
-    createPartialDoubleForTest<AsyncDuckDB>({ runQuery, logger: new VoidLogger() }),
+    createPartialDoubleForTest<AsyncDuckDB>({
+      runQuery,
+      logger: new VoidLogger(),
+    }),
     17,
   );
   const client = createPartialDoubleForTest<DuckDbClientOperations>({
-    connect: async () => connection,
+    connect: async () => {
+      return connection;
+    },
     closeConnection: vi.fn(),
     logger: Logger,
   });
   const sql = "SELECT missing";
-  await expect(runDuckDbRawQuery({ client, queryString: sql, options: { includeStatementDiagnostics: true } })).rejects.toBe(cause);
-  expect(DuckDbStatementErrors.getMessage(cause, sql)).toBe("Binder Error: missing");
+  await expect(
+    runDuckDbRawQuery({
+      client,
+      queryString: sql,
+      options: { includeStatementDiagnostics: true },
+    }),
+  ).rejects.toBe(cause);
+  expect(DuckDbStatementErrors.getMessage(cause, sql)).toBe(
+    "Binder Error: missing",
+  );
   expect(DuckDbStatementErrors.getMessage(cause, "SELECT 1")).toBeUndefined();
   expect(DuckDbStatementErrors.getMessage(cause, `${sql} `)).toBeUndefined();
-  expect(DuckDbStatementErrors.getMessage(new Error("transport"), sql)).toBeUndefined();
-  expect(runQuery.mock.calls).toEqual([[17, "SET errors_as_json = true"], [17, sql]]);
+  expect(
+    DuckDbStatementErrors.getMessage(new Error("transport"), sql),
+  ).toBeUndefined();
+  expect(runQuery.mock.calls).toEqual([
+    [17, "SET errors_as_json = true"],
+    [17, sql],
+  ]);
   expect(client.closeConnection).toHaveBeenCalledExactlyOnceWith(connection);
 });
 
 it.each([
   ["transport", new Error("Binder Error: worker transport failed")],
-  ["native-looking transport envelope", new TypeError(JSON.stringify({ exception_type: "Binder", exception_message: "private worker details" }))],
+  [
+    "native-looking transport envelope",
+    new TypeError(
+      JSON.stringify({
+        exception_type: "Binder",
+        exception_message: "private worker details",
+      }),
+    ),
+  ],
   ["malformed native envelope", new Error('{"exception_type":"Binder"}')],
-  ["native IO", new Error(JSON.stringify({ exception_type: "IO", exception_message: "private transport details" }))],
+  [
+    "native IO",
+    new Error(
+      JSON.stringify({
+        exception_type: "IO",
+        exception_message: "private transport details",
+      }),
+    ),
+  ],
   ["Arrow decode", new TextEncoder().encode("ARROW1 broken IPC footer ARROW1")],
-] as const)("does not identify a %s failure as a statement diagnostic", async (_kind, outcome) => {
-  const runQuery = vi.fn(async (_connectionId: number, sql: string) => {
-    if (sql === "SET errors_as_json = true") {
-      return tableToIPC(tableFromArrays({}), "file");
-    }
+] as const)(
+  "does not identify a %s failure as a statement diagnostic",
+  async (_kind, outcome) => {
+    const runQuery = vi.fn(async (_connectionId: number, sql: string) => {
+      if (sql === "SET errors_as_json = true") {
+        return tableToIPC(tableFromArrays({}), "file");
+      }
+      if (outcome instanceof Error) {
+        throw outcome;
+      }
+      return outcome;
+    });
+    const connection = new AsyncDuckDBConnection(
+      createPartialDoubleForTest<AsyncDuckDB>({
+        runQuery,
+        logger: new VoidLogger(),
+      }),
+      17,
+    );
+    const client = createPartialDoubleForTest<DuckDbClientOperations>({
+      connect: async () => {
+        return connection;
+      },
+      closeConnection: vi.fn(),
+      logger: Logger,
+    });
+    const error = await runDuckDbRawQuery({
+      client,
+      queryString: "SELECT missing",
+      options: { includeStatementDiagnostics: true },
+    }).catch((cause: unknown) => {
+      return cause;
+    });
+    expect(error).toBeInstanceOf(Error);
     if (outcome instanceof Error) {
-      throw outcome;
+      expect(error).toBe(outcome);
     }
-    return outcome;
-  });
-  const connection = new AsyncDuckDBConnection(
-    createPartialDoubleForTest<AsyncDuckDB>({ runQuery, logger: new VoidLogger() }),
-    17,
-  );
-  const client = createPartialDoubleForTest<DuckDbClientOperations>({
-    connect: async () => connection,
-    closeConnection: vi.fn(),
-    logger: Logger,
-  });
-  const error = await runDuckDbRawQuery({
-    client,
-    queryString: "SELECT missing",
-    options: { includeStatementDiagnostics: true },
-  }).catch((cause: unknown) => cause);
-  expect(error).toBeInstanceOf(Error);
-  if (outcome instanceof Error) {
-    expect(error).toBe(outcome);
-  }
-  expect(DuckDbStatementErrors.getMessage(error, "SELECT missing")).toBeUndefined();
-  expect(client.closeConnection).toHaveBeenCalledExactlyOnceWith(connection);
-});
+    expect(
+      DuckDbStatementErrors.getMessage(error, "SELECT missing"),
+    ).toBeUndefined();
+    expect(client.closeConnection).toHaveBeenCalledExactlyOnceWith(connection);
+  },
+);
 
 it("does not expose an error from configuring native diagnostics", async () => {
-  const cause = new Error(JSON.stringify({ exception_type: "Catalog", exception_message: "private setting" }));
+  const cause = new Error(
+    JSON.stringify({
+      exception_type: "Catalog",
+      exception_message: "private setting",
+    }),
+  );
   const runQuery = vi.fn().mockRejectedValue(cause);
   const connection = new AsyncDuckDBConnection(
-    createPartialDoubleForTest<AsyncDuckDB>({ runQuery, logger: new VoidLogger() }),
+    createPartialDoubleForTest<AsyncDuckDB>({
+      runQuery,
+      logger: new VoidLogger(),
+    }),
     17,
   );
   const client = createPartialDoubleForTest<DuckDbClientOperations>({
-    connect: async () => connection,
+    connect: async () => {
+      return connection;
+    },
     closeConnection: vi.fn(),
     logger: Logger,
   });
-  await expect(runDuckDbRawQuery({ client, queryString: "SELECT missing", options: { includeStatementDiagnostics: true } })).rejects.toBe(cause);
-  expect(DuckDbStatementErrors.getMessage(cause, "SELECT missing")).toBeUndefined();
+  await expect(
+    runDuckDbRawQuery({
+      client,
+      queryString: "SELECT missing",
+      options: { includeStatementDiagnostics: true },
+    }),
+  ).rejects.toBe(cause);
+  expect(
+    DuckDbStatementErrors.getMessage(cause, "SELECT missing"),
+  ).toBeUndefined();
   expect(runQuery.mock.calls).toEqual([[17, "SET errors_as_json = true"]]);
 });
 
-it.each([false, true])("keeps GROUP BY ALL results with statement diagnostics set to %s", async (includeStatementDiagnostics) => {
-  const sql = "SELECT 'county' AS county, count(*) AS n GROUP BY ALL";
-  const runQuery = vi.fn(async (_connectionId: number, text: string) => {
-    return tableToIPC(tableFromArrays(text === sql ? { county: ["county"], n: [1] } : {}), "file");
-  });
-  const connection = new AsyncDuckDBConnection(
-    createPartialDoubleForTest<AsyncDuckDB>({ runQuery, logger: new VoidLogger() }),
-    17,
-  );
-  const client = createPartialDoubleForTest<DuckDbClientOperations>({
-    connect: async () => connection,
-    closeConnection: vi.fn(),
-    logger: Logger,
-  });
-  await expect(runDuckDbRawQuery({ client, queryString: sql, options: { includeStatementDiagnostics } })).resolves.toMatchObject({ data: [{ county: "county", n: 1 }], numRows: 1 });
-  expect(runQuery.mock.calls).toEqual(includeStatementDiagnostics ? [[17, "SET errors_as_json = true"], [17, sql]] : [[17, sql]]);
-});
+it.each([false, true])(
+  "keeps GROUP BY ALL results with statement diagnostics set to %s",
+  async (includeStatementDiagnostics) => {
+    const sql = "SELECT 'county' AS county, count(*) AS n GROUP BY ALL";
+    const runQuery = vi.fn(async (_connectionId: number, text: string) => {
+      return tableToIPC(
+        tableFromArrays(text === sql ? { county: ["county"], n: [1] } : {}),
+        "file",
+      );
+    });
+    const connection = new AsyncDuckDBConnection(
+      createPartialDoubleForTest<AsyncDuckDB>({
+        runQuery,
+        logger: new VoidLogger(),
+      }),
+      17,
+    );
+    const client = createPartialDoubleForTest<DuckDbClientOperations>({
+      connect: async () => {
+        return connection;
+      },
+      closeConnection: vi.fn(),
+      logger: Logger,
+    });
+    await expect(
+      runDuckDbRawQuery({
+        client,
+        queryString: sql,
+        options: { includeStatementDiagnostics },
+      }),
+    ).resolves.toMatchObject({
+      data: [{ county: "county", n: 1 }],
+      numRows: 1,
+    });
+    expect(runQuery.mock.calls).toEqual(
+      includeStatementDiagnostics
+        ? [
+            [17, "SET errors_as_json = true"],
+            [17, sql],
+          ]
+        : [[17, sql]],
+    );
+  },
+);
 
-it.each(["default", "borrowed"] as const)("leaves %s connection errors unchanged without granting diagnostic provenance", async (kind) => {
-  const cause = new Error("Binder Error: missing");
-  const runQuery = vi.fn().mockRejectedValue(cause);
-  const connection = new AsyncDuckDBConnection(
-    createPartialDoubleForTest<AsyncDuckDB>({ runQuery, logger: new VoidLogger() }),
-    17,
-  );
-  const client = createPartialDoubleForTest<DuckDbClientOperations>({
-    connect: async () => connection,
-    closeConnection: vi.fn(),
-    logger: Logger,
-  });
-  await expect(runDuckDbRawQuery({
-    client,
-    queryString: "SELECT missing",
-    options: kind === "borrowed" ? { conn: connection, includeStatementDiagnostics: true } : {},
-  })).rejects.toBe(cause);
-  expect(DuckDbStatementErrors.getMessage(cause, "SELECT missing")).toBeUndefined();
-  expect(runQuery.mock.calls).toEqual([[17, "SELECT missing"]]);
-  expect(client.closeConnection).toHaveBeenCalledTimes(kind === "borrowed" ? 0 : 1);
-});
+it.each(["default", "borrowed"] as const)(
+  "leaves %s connection errors unchanged without granting diagnostic provenance",
+  async (kind) => {
+    const cause = new Error("Binder Error: missing");
+    const runQuery = vi.fn().mockRejectedValue(cause);
+    const connection = new AsyncDuckDBConnection(
+      createPartialDoubleForTest<AsyncDuckDB>({
+        runQuery,
+        logger: new VoidLogger(),
+      }),
+      17,
+    );
+    const client = createPartialDoubleForTest<DuckDbClientOperations>({
+      connect: async () => {
+        return connection;
+      },
+      closeConnection: vi.fn(),
+      logger: Logger,
+    });
+    await expect(
+      runDuckDbRawQuery({
+        client,
+        queryString: "SELECT missing",
+        options:
+          kind === "borrowed"
+            ? { conn: connection, includeStatementDiagnostics: true }
+            : {},
+      }),
+    ).rejects.toBe(cause);
+    expect(
+      DuckDbStatementErrors.getMessage(cause, "SELECT missing"),
+    ).toBeUndefined();
+    expect(runQuery.mock.calls).toEqual([[17, "SELECT missing"]]);
+    expect(client.closeConnection).toHaveBeenCalledTimes(
+      kind === "borrowed" ? 0 : 1,
+    );
+  },
+);

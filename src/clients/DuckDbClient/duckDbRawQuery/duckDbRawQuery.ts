@@ -1,5 +1,4 @@
 import { MIMEType } from "@avandar/utils";
-import { DuckDbStatementErrors } from "./DuckDbStatementErrors";
 import { Table, tableFromIPC } from "apache-arrow";
 import { uuid } from "$/lib/uuid";
 import { abortDuckDbQuery } from "@/clients/DuckDbClient/abortDuckDbQuery/abortDuckDbQuery";
@@ -11,6 +10,7 @@ import {
   mergeDuckDbDatasetIds,
 } from "@/clients/DuckDbClient/duckDbSqlText";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
+import { DuckDbStatementErrors } from "./DuckDbStatementErrors";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import type { PublicSnapshotDuckDbOwner } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type { UnknownRow } from "@/clients/DuckDbClient/DuckDbClient.types";

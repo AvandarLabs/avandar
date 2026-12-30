@@ -1,6 +1,6 @@
 import { propEq } from "@avandar/utils";
-import { BarChart as MantineBarChart } from "@mantine/charts";
 import { useLingui } from "@lingui/react/macro";
+import { BarChart as MantineBarChart } from "@mantine/charts";
 import { Rectangle } from "recharts";
 import { buildMantineAxisLabelProps } from "@/lib/ui/viz/axis/buildMantineAxisLabelProps";
 import { useBarChartStyleProps } from "@/lib/ui/viz/axis/useBarChartStyleProps";
@@ -81,11 +81,42 @@ function useBarChartSetup(props: Props): {
   return { allBars, tooltipProps, styleProps };
 }
 
+function useBarShapeProps({
+  props,
+  tooltipProps,
+}: {
+  props: Props;
+  tooltipProps: ReturnType<typeof useBarChartSetup>["tooltipProps"];
+}): (seriesItem: { name: string; label?: string }) => BarProps {
+  const { t } = useLingui();
+  const barSeries = props.series as readonly BarSeries[];
+  return (seriesItem) => {
+    return {
+      ..._getBarProps({ barSeries, seriesName: seriesItem.name }),
+      shape: (bar: BarShapeProps) => {
+        const row = props.data[bar.index];
+        const x = row?.[props.xAxisKey];
+        const category = tooltipProps?.labelFormatter(x) ?? String(x ?? "");
+        const series = seriesItem.label ?? seriesItem.name;
+        const value = String(row?.[seriesItem.name] ?? "");
+        return (
+          <Rectangle
+            {...bar}
+            role="img"
+            aria-label={t`${category}, ${series}: ${value}`}
+          />
+        );
+      },
+    };
+  };
+}
+
 /** Renders bar chart. */
 export function BarChart(props: Props): JSX.Element {
-  const { t } = useLingui();
   const { height = 500, withLegend = false, layout = "group", barGap } = props;
   const { allBars, tooltipProps, styleProps } = useBarChartSetup(props);
+
+  const barProps = useBarShapeProps({ props, tooltipProps });
 
   if (!allBars) {
     return renderXYComposite({
@@ -114,25 +145,7 @@ export function BarChart(props: Props): JSX.Element {
       series={barSeries.map((s) => {
         return { name: s.key, label: s.label, color: s.color };
       })}
-      barProps={(s) => {
-        return {
-          ..._getBarProps({ barSeries, seriesName: s.name }),
-          shape: (bar: BarShapeProps) => {
-            const row = props.data[bar.index];
-            const x = row?.[props.xAxisKey];
-            const category = tooltipProps?.labelFormatter(x) ?? String(x ?? "");
-            const series = s.label ?? s.name;
-            const value = String(row?.[s.name] ?? "");
-            return (
-              <Rectangle
-                {...bar}
-                role="img"
-                aria-label={t`${category}, ${series}: ${value}`}
-              />
-            );
-          },
-        };
-      }}
+      barProps={barProps}
       barChartProps={{
         margin: chartMargin,
         ...(barGap === "none" ? { barCategoryGap: 0 } : {}),

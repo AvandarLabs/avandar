@@ -57,6 +57,27 @@ async function _store(
   }, items);
 }
 
+async function _readDevDataPage({
+  page,
+  key,
+}: {
+  page: Page;
+  key: string;
+}): ReturnType<DevDataPage["read"]> {
+  const value = await page.evaluate(async (storageKey) => {
+    // The page stores what is waiting when it is about to be closed.
+    window.dispatchEvent(new Event("pagehide"));
+    await new Promise((resolve) => {
+      setTimeout(resolve);
+    });
+    return localStorage.getItem(storageKey);
+  }, key);
+  if (value === null) {
+    throw new Error(`No stored data page found for key "${key}"`);
+  }
+  return JSON.parse(value).document;
+}
+
 /**
  * Signs in and opens the page editor on its development address, with `blocks`
  * already on the page, in the form they are stored in. Without blocks it opens
@@ -68,7 +89,10 @@ export async function openDevDataPage(
     e2eWorkerDb: E2EWorkerDb;
     blocks?: readonly object[];
     language?: "ar" | "fr" | "sw";
-    /** An authenticated tab in the same context when opening a fresh editor tab. */
+    /**
+     * An authenticated tab in the same context when opening a fresh editor
+     * tab.
+     */
     authenticatedTab?: Page;
   }>,
 ): Promise<DevDataPage> {
@@ -98,18 +122,7 @@ export async function openDevDataPage(
   await dismissBillingModalIfVisible(page);
   return {
     read: async () => {
-      const value = await page.evaluate(async (storageKey) => {
-        // The page stores what is waiting when it is about to be closed.
-        window.dispatchEvent(new Event("pagehide"));
-        await new Promise((resolve) => {
-          setTimeout(resolve);
-        });
-        return localStorage.getItem(storageKey);
-      }, key);
-      if (value === null) {
-        throw new Error(`No stored data page found for key "${key}"`);
-      }
-      return JSON.parse(value).document;
+      return _readDevDataPage({ page, key });
     },
   };
 }

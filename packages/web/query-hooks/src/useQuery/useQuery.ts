@@ -87,11 +87,13 @@ export function useQuery<
         throw error;
       }
     },
-    placeholderData: options.placeholderData ?? (options.usePreviousDataAsPlaceholder
-      ? (prevValue) => {
-          return prevValue;
-        }
-      : undefined),
+    placeholderData:
+      options.placeholderData ??
+      (options.usePreviousDataAsPlaceholder
+        ? (prevValue) => {
+            return prevValue;
+          }
+        : undefined),
   });
 
   return [

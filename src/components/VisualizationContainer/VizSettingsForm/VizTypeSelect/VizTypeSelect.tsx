@@ -54,22 +54,28 @@ function _getSelectedValueFromVizConfig(
     : vizConfig.vizType;
 }
 
-function _makeSelectDataFromPluginVizOptions(options: {
+type MakeSelectDataFromPluginVizOptionsOptions = {
   selectedValue: string;
   builtInTypes: readonly AvaVizConfig.BuiltInType[];
   pluginVizOptions: readonly PluginVizOption[];
   pluginsGroupLabel: string;
   unlistedPluginChartLabel: string;
-}): SelectData<string> {
+};
+
+function _makeSelectDataFromPluginVizOptions(
+  options: MakeSelectDataFromPluginVizOptionsOptions,
+): SelectData<string> {
   const {
     selectedValue,
     pluginVizOptions,
     pluginsGroupLabel,
     unlistedPluginChartLabel,
   } = options;
-  const builtInOptions = options.builtInTypes.map((vizType): SelectOption<string> => {
-    return { label: vizTypeLabel(vizType), value: vizType };
-  });
+  const builtInOptions = options.builtInTypes.map(
+    (vizType): SelectOption<string> => {
+      return { label: vizTypeLabel(vizType), value: vizType };
+    },
+  );
   const pluginOptions = pluginVizOptions.map((option): SelectOption<string> => {
     return { label: option.label, value: option.value };
   });

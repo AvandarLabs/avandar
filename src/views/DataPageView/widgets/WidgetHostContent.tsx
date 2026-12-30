@@ -14,7 +14,32 @@ type Props = { block: DataPageDocument.GadgetBlock };
 export function WidgetHostContent({ block }: Props): ReactNode {
   const { editor } = useDataPageEditorSession();
   const { id } = block;
-  const onChange = useCallback((changes: GadgetBlockChanges, burst?: string) => updateGadgetBlock(editor, { id, changes, burst }), [editor, id]);
-  const gadgetPage = useMemo(() => ({ getDatasetIds: () => Array.from(new Set(DataPageDocument.getGadgetBlocks(DataPageEditorAdapter.fromEditor(editor.getJSON())).flatMap(item => GadgetDescriptors.openBlock(item)?.sources.datasetIds ?? []))) }), [editor]);
-  return <GadgetPageContext.Provider value={gadgetPage}><EditorGadget block={block} onChange={onChange} /></GadgetPageContext.Provider>;
+  const onChange = useCallback(
+    (changes: GadgetBlockChanges, burst?: string) => {
+      return updateGadgetBlock(editor, { id, changes, burst });
+    },
+    [editor, id],
+  );
+  const gadgetPage = useMemo(() => {
+    return {
+      getDatasetIds: () => {
+        return Array.from(
+          new Set(
+            DataPageDocument.getGadgetBlocks(
+              DataPageEditorAdapter.fromEditor(editor.getJSON()),
+            ).flatMap((item) => {
+              return (
+                GadgetDescriptors.openBlock(item)?.sources.datasetIds ?? []
+              );
+            }),
+          ),
+        );
+      },
+    };
+  }, [editor]);
+  return (
+    <GadgetPageContext.Provider value={gadgetPage}>
+      <EditorGadget block={block} onChange={onChange} />
+    </GadgetPageContext.Provider>
+  );
 }

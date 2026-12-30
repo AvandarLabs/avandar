@@ -217,7 +217,7 @@ msgstr "Tamaño de celda (metros)"
 msgid "Could not remove the records for {slotTitle}"
 msgstr "No se pudieron eliminar los registros de {slotTitle}"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AdvancedSql.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlFieldError.tsx
 msgid "This couldn't run. Check your SQL and try again."
 msgstr "No se pudo ejecutar. Revisa el SQL e inténtalo de nuevo."
 
@@ -518,7 +518,7 @@ msgstr "¿Qué es un valor de origen?"
 msgid "An error occurred while loading the file"
 msgstr "Ocurrió un error al cargar el archivo"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "Choose other data"
 msgstr "Elegir otros datos"
 
@@ -1158,7 +1158,7 @@ msgstr "Exportar PDF anotado"
 msgid "+ Group"
 msgstr "+ Grupo"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/MoreChartTypesButton.tsx
 msgid "More"
 msgstr "Más"
 
@@ -1166,7 +1166,7 @@ msgstr "Más"
 msgid "The column that names each case in the UI"
 msgstr "La columna que asigna el nombre de cada caso en la interfaz"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionSplit.tsx
 msgid "Split into colors by"
 msgstr "Separar en colores por"
 
@@ -1319,7 +1319,7 @@ msgid "Only show features inside"
 msgstr "Mostrar solo las entidades dentro de"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Quarter"
 msgstr "Trimestre"
 
@@ -1464,7 +1464,7 @@ msgstr "Mostrar actividad anterior"
 msgid "Choose a default status from this list."
 msgstr "Elija un estado predeterminado de esta lista."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AdvancedSql.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlField.tsx
 msgid "Run"
 msgstr "Ejecutar"
 
@@ -1497,7 +1497,7 @@ msgstr "{otherCount, plural, one {# coincidencia más} other {# coincidencias "
 "más}}"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Year"
 msgstr "Año"
 
@@ -1750,7 +1750,7 @@ msgstr "Mapa"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfRegionShapeSelect.tsx
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSourceRail.tsx
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Table"
 msgstr "Tabla"
 
@@ -1774,11 +1774,11 @@ msgstr "Cobertura"
 msgid "{shareClause} will lose access."
 msgstr "{shareClause} perderá el acceso."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/GadgetTitleSwitch.tsx
 msgid "Show title"
 msgstr "Mostrar título"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "This couldn't load."
 msgstr "No se pudo cargar."
 
@@ -1938,8 +1938,7 @@ msgstr "Actualizando la contraseña para {0}"
 msgid "is after"
 msgstr "es posterior a"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
 msgid "Choose data instead"
 msgstr "Elegir datos en su lugar"
 
@@ -1976,7 +1975,7 @@ msgstr "Elija cuánto de cada conjunto de datos publicar. La opción "
 "editables por el espectador y desea que los espectadores puedan filtrar "
 "más allá de sus valores predeterminados."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AskInWords.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionInputForm.tsx
 msgid "Your question"
 msgstr "Tu pregunta"
 
@@ -2923,7 +2922,7 @@ msgstr "Liberty"
 msgid "Nothing picked yet"
 msgstr "Aún no se ha seleccionado nada"
 
-#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 msgid "Readers can move it"
 msgstr "Los lectores pueden moverlo"
 
@@ -2977,9 +2976,10 @@ msgstr "Flecha de norte"
 msgid "Converted as it loads · follows the dictionary"
 msgstr "Convertido al cargarse · sigue el diccionario"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "You don't have access to this map. Ask its owner to share it with you."
-msgstr "No tienes acceso a este mapa. Pide a su propietario que lo comparta contigo."
+msgstr "No tienes acceso a este mapa. Pide a su propietario que lo comparta "
+"contigo."
 
 #: src/components/ChatPanel/OfflineModeControl/useOfflineModelActions.ts
 msgid "The offline models did not download"
@@ -3074,7 +3074,7 @@ msgstr "Intervalo de marcas del eje Y"
 msgid "No records have these statuses"
 msgstr "No hay registros con estos estados"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/GisApp/panels/FeatureListDrawer/FeatureListTableRow.tsx
 msgid "Show"
 msgstr "Mostrar"
@@ -3777,7 +3777,7 @@ msgid "What are source and target values?"
 msgstr "¿Qué son los valores de origen y de destino?"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
 #: src/views/GisApp/shell/MapToolCluster/BufferMapTool/BufferDistanceFields.tsx
 msgid "Unit"
 msgstr "Unidad"
@@ -3977,7 +3977,7 @@ msgstr "¿Estás seguro de que deseas continuar con esta acción? Esto no se pue
 msgid "No datasets left"
 msgstr "No quedan conjuntos de datos"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/MoreChartTypesSelect.tsx
 msgid "More chart types"
 msgstr "Más tipos de gráficos"
 
@@ -4190,8 +4190,7 @@ msgstr "valor {rowNumber}"
 msgid "Scale"
 msgstr "Escala"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSuggestions.tsx
 msgid "Suggested answers"
 msgstr "Respuestas sugeridas"
 
@@ -4657,7 +4656,7 @@ msgid "Dictionary failed to load"
 msgstr "No se pudo cargar el diccionario"
 
 #. placeholder {0}: map.name
-#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupChoices.tsx
 msgid "{0} added"
 msgstr "Se añadió {0}"
 
@@ -4794,7 +4793,7 @@ msgstr "Tabla de correspondencias eliminada"
 msgid "Step"
 msgstr "Paso"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
 msgid "Block"
 msgstr "Bloque"
 
@@ -4984,7 +4983,7 @@ msgstr "Generar una consulta para configurar esta visualización."
 msgid "Select a column"
 msgstr "Selecciona una columna"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Every"
 msgstr "Cada"
 
@@ -5398,7 +5397,7 @@ msgstr "Dibuja un cuadro alrededor de una tabla, gráfico, mapa o bloque de "
 msgid "Listing tables..."
 msgstr "Enumerando tablas..."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Total {name}"
 msgstr "Total de {name}"
@@ -5599,8 +5598,7 @@ msgstr "Coincide con {percent} de las columnas de los otros conjuntos de datos."
 msgid "Annotation text:"
 msgstr "Texto de anotación:"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSuggestions.tsx
 msgid "{label} added"
 msgstr "Se añadió {label}"
 
@@ -5915,9 +5913,8 @@ msgstr "Este conjunto de datos está indexado en {serviceName}, pero no se puede
 msgid "You'll be asked to confirm your current password."
 msgstr "Se te pedirá que confirmes tu contraseña actual."
 
-#. placeholder {0}: settings.query.question
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#. placeholder {0}: props.question
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
 msgid "Set by your question: ''{0}''"
 msgstr "Definido por tu pregunta: «{0}»"
 
@@ -6088,12 +6085,12 @@ msgstr "Ingrese un valor"
 msgid "Opens on"
 msgstr "Se abre en"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Every row, as a table"
 msgstr "Todas las filas en una tabla"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
 msgid "Before"
 msgstr "Antes"
 
@@ -6210,10 +6207,11 @@ msgstr "Identidad"
 msgid "Installed"
 msgstr "Instalado"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AskInWords.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionInputForm.tsx
 msgid "We couldn't turn this into a chart. Try other words, or choose data "
 "instead."
-msgstr "No se pudo crear un gráfico con esta pregunta. Prueba con otras palabras o elige los datos."
+msgstr "No se pudo crear un gráfico con esta pregunta. Prueba con otras "
+"palabras o elige los datos."
 
 #: src/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers.ts
 #: src/components/ChatPanel/useAvandarChatRuntime/dataPageBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse.ts
@@ -6369,11 +6367,11 @@ msgstr "no coincide con el patrón (heredado)"
 msgid "Derived"
 msgstr "Derivado"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AskInWords.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionSubmitButton.tsx
 msgid "Ask"
 msgstr "Preguntar"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "How many rows"
 msgstr "Número de filas"
@@ -6838,7 +6836,7 @@ msgstr "Buscando columnas que significan lo mismo"
 msgid "The exposure must end after it starts."
 msgstr "La exposición debe terminar después de comenzar."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionBy.tsx
 msgid "By"
 msgstr "Por"
 
@@ -6893,7 +6891,7 @@ msgstr "La cláusula WHERE usa \"{operator}\" en \"{columnName}\" con una lista 
 msgid "Preparing offline models"
 msgstr "Preparando modelos sin conexión"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 msgid "Lowest {name}"
 msgstr "Mínimo de {name}"
 
@@ -7401,7 +7399,7 @@ msgid "Re-apply {dictionaryName}?"
 msgstr "¿Volver a aplicar {dictionaryName}?"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Day"
 msgstr "Día"
 
@@ -7428,7 +7426,7 @@ msgid "Unavailable layer"
 msgstr "Capa no disponible"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Month"
 msgstr "Mes"
 
@@ -7465,7 +7463,7 @@ msgstr "Distancia hasta el elemento más cercano a {sourceName}"
 msgid "is any of"
 msgstr "es cualquiera de"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
 msgid "Smallest first"
 msgstr "De menor a mayor"
 
@@ -7631,8 +7629,7 @@ msgstr "Siguiente: asignar valores"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createTableBlockConfig.tsx
 #: src/views/DataPageView/editor/SlashMenu/SlashMenuOptions/SlashMenuOptions.tsx
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSettingsData.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/DataSection.tsx
 msgid "Data"
 msgstr "Datos"
@@ -7712,7 +7709,7 @@ msgstr "{0, plural, one {# herramienta que Ask Avandar puede usar} other {# "
 msgid "Sized"
 msgstr "Dimensionado"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AskInWords.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionField.tsx
 msgid "Ask in your own words"
 msgstr "Pregunta con tus propias palabras"
 
@@ -8532,7 +8529,7 @@ msgstr "Actualizado"
 msgid "A column"
 msgstr "Una columna"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionBy.tsx
 msgid "Nothing, one total"
 msgstr "Sin agrupar, un solo total"
 
@@ -8999,7 +8996,7 @@ msgstr "Vinculado"
 msgid "Make dataset offline-only?"
 msgstr "¿Hacer que el conjunto de datos sea solo para uso offline?"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AdvancedSql.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlField.tsx
 msgid "Use a single statement that reads data, then try again."
 msgstr "Usa una sola instrucción que lea datos y vuelve a intentarlo."
 
@@ -9121,8 +9118,7 @@ msgstr "Correo electrónico de restablecimiento de contraseña enviado"
 msgid "Aggregation"
 msgstr "Agregación"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
 msgid "Set in Advanced"
 msgstr "Definido en las opciones avanzadas"
 
@@ -9202,7 +9198,7 @@ msgstr "Crear espacio de trabajo"
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
@@ -9508,7 +9504,7 @@ msgstr "CSV, Excel o PDF. Un archivo a la vez."
 msgid "Delete workspace"
 msgstr "Eliminar espacio de trabajo"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Draw as"
 msgstr "Mostrar como"
 
@@ -9638,7 +9634,7 @@ msgid "The source value {code} is added twice to {listName}. Change one of them 
 msgstr "El valor de origen {code} se agregó dos veces a {listName}. Cambie uno "
 "de ellos en Valores no coincidentes."
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
 msgid "Unit position"
 msgstr "Posición de la unidad"
 
@@ -10272,9 +10268,10 @@ msgstr "Se recibió un valor no string para un campo de selección"
 msgid "Left span"
 msgstr "Extensión izquierda"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "You don't have access to this data. Ask its owner to share it with you."
-msgstr "No tienes acceso a estos datos. Pide a su propietario que los comparta contigo."
+msgstr "No tienes acceso a estos datos. Pide a su propietario que los comparta "
+"contigo."
 
 #: src/views/GisApp/panels/LayerInspector/FilterSection/FilterSection.tsx
 msgid "{filterCount} filters"
@@ -10292,7 +10289,7 @@ msgstr "Crear conjunto de datos vinculado"
 msgid "Edit map"
 msgstr "Editar mapa"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 msgid "Highest {name}"
 msgstr "Máximo de {name}"
 
@@ -10306,7 +10303,7 @@ msgid "Maximum"
 msgstr "Máximo"
 
 #: shared/copy/vizSettingGroupLabel.ts
-#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapDisplaySwitches.tsx
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendSection.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegend.tsx
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/MapLegendGroup.tsx
@@ -10542,7 +10539,7 @@ msgstr "No hay miembros ni grupos de usuarios aún. Invita a miembros o crea "
 "grupos de usuarios en la configuración del espacio de trabajo."
 
 #: src/views/DataPagesApp/AvaPage/pfields/NLQueryPField/NLQueryPField.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/AdvancedSql.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/SqlField.tsx
 msgid "SQL"
 msgstr "SQL"
 
@@ -10695,7 +10692,7 @@ msgstr "No podemos determinar qué columnas necesitan los gráficos de este "
 msgid "Class {0}: {1} values"
 msgstr "Clase {0}: {1} valores"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberUnitSettings.tsx
 msgid "After"
 msgstr "Después"
 
@@ -11298,7 +11295,7 @@ msgid "Reset"
 msgstr "Restablecer"
 
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCardRenderAsControl.tsx
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Area"
 msgstr "Área"
 
@@ -11306,7 +11303,7 @@ msgstr "Área"
 msgid "Search is taking longer than usual…"
 msgstr "La búsqueda está tardando más de lo habitual…"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
 msgid "A to Z"
 msgstr "De la A a la Z"
 
@@ -11365,8 +11362,8 @@ msgid "Avandar could not reach that host and port. Check the address and that "
 msgstr "Avandar no pudo conectarse a ese host y puerto. Verifique la dirección "
 "y que el servidor permita conexiones desde Avandar."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.tsx
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/PrivateGadgetMessage.tsx
 msgid "Not available"
 msgstr "No disponible"
 
@@ -12922,7 +12919,7 @@ msgid "Manual breaks"
 msgstr "Intervalos manuales"
 
 #: src/components/VisualizationContainer/VizSettingsForm/SeriesAwareVizForm/SeriesCardRenderAsControl.tsx
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/GeometryColumnControls/GeometryFamilySelect.tsx
 msgid "Line"
 msgstr "Línea"
@@ -13316,7 +13313,7 @@ msgstr "Debemos unir datos en el mismo {conceptName} cuando…"
 msgid "Pay What You Want"
 msgstr "Paga lo que quieras"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetWidget.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartResultPeriod.tsx
 msgid "{first} to {last}"
 msgstr "De {first} a {last}"
 
@@ -13678,7 +13675,7 @@ msgid "For data that writes the same values another way, such as M and F "
 msgstr "Para datos que escriben los mismos valores de otra manera, como M y F "
 "en lugar de 1 y 2."
 
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetStateMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
 msgid "The data behind this was deleted."
 msgstr "Se eliminaron los datos de origen."
 
@@ -13792,7 +13789,7 @@ msgid "Original kept"
 msgstr "Original conservado"
 
 #: src/views/DataPageView/editor/nodeViews/LockedBlockView/LockedBlockView.tsx
-#: src/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/DataFrameBody.tsx
 msgid "This part can't be changed here. It's kept as it is."
 msgstr "Esta parte no se puede cambiar aquí. Se conserva tal como está."
 
@@ -14507,7 +14504,7 @@ msgstr "Guardando"
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "Ordenada: niveles con un orden, como de bajo a alto"
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartExtraSettings.tsx
 msgid "Colors and labels"
 msgstr "Colores y etiquetas"
 
@@ -14547,7 +14544,7 @@ msgstr "Leer como fecha ({format})"
 msgid "Loading dataset"
 msgstr "Cargando el conjunto de datos"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
 msgid "Largest first"
 msgstr "De mayor a menor"
 
@@ -14839,7 +14836,7 @@ msgid "No boundary layer on this map to look up a P-code."
 msgstr "No hay una capa de límites en este mapa para consultar un código P."
 
 #: src/views/DataManagerApp/DataDictionaryView/CodeListEditor/CodeListEditorHeader.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionOrder.tsx
 msgid "Order"
 msgstr "Orden"
 
@@ -16526,11 +16523,12 @@ msgstr "Es posible que sus cambios no se hayan guardado. Espere un momento y "
 "vuelva a seleccionar {saveMenuItem} en el menú Guardar. Esto actualiza "
 "el mismo conjunto de datos, por lo que no creará una copia."
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberQueryOptions.tsx
 #: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
 msgid "We couldn't turn this into a number. Try other words, or choose data "
 "instead."
-msgstr "No se pudo obtener un número con esta pregunta. Prueba con otras palabras o elige los datos."
+msgstr "No se pudo obtener un número con esta pregunta. Prueba con otras "
+"palabras o elige los datos."
 
 #: src/components/dataDictionaries/ReapplyButton/ReapplyButton.tsx
 msgid "Re-apply"
@@ -16814,7 +16812,7 @@ msgstr "Un valor que agregó ya está en su lista de códigos, quizás con "
 msgid "Search failed. Try again."
 msgstr "La búsqueda falló. Inténtalo de nuevo."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/AskInWords.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/QuestionSubmitButton.tsx
 msgid "Stop"
 msgstr "Detener"
 
@@ -16860,7 +16858,7 @@ msgid "Please take a look at the data and make sure it is correct. Once you "
 msgstr "Por favor, revise los datos y asegúrese de que sean correctos. Una vez "
 "que confirme, el conjunto de datos se sincronizará con estos datos."
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Bars"
 msgstr "Barras"
 
@@ -17047,7 +17045,7 @@ msgstr "Límite"
 msgid "Fix these issues before saving"
 msgstr "Corrija estos problemas antes de guardar"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
 #: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Average {name}"
 msgstr "Promedio de {name}"
@@ -17459,7 +17457,7 @@ msgid "Only the first {MAX_DESCRIBED_MENTIONS} mentions are described to the "
 msgstr "Solo las primeras {MAX_DESCRIBED_MENTIONS} menciones se describen al "
 "asistente."
 
-#: src/views/DataPageView/gadgets/ChartGadget/ChartGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/ChartGadget/ChartDrawingSettings.tsx
 msgid "Pie"
 msgstr "Circular"
 
@@ -17663,7 +17661,7 @@ msgid "Past year"
 msgstr "Último año"
 
 #: src/components/caseFields/useBucketGrainLabels/useBucketGrainLabels.ts
-#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionFields.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionInterval.tsx
 msgid "Week"
 msgstr "Semana"
 

@@ -15,7 +15,9 @@ export async function getMissingSourceReasons(
   }>,
 ): Promise<ReadonlyMap<string, "deleted" | "restricted">> {
   const reasons = new Map<string, "deleted" | "restricted">(
-    [...options.datasetIds, ...options.mapIds].map((id) => [id, "restricted"]),
+    [...options.datasetIds, ...options.mapIds].map((id) => {
+      return [id, "restricted"];
+    }),
   );
   if (reasons.size === 0) {
     return reasons;

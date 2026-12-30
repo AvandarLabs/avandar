@@ -1,13 +1,18 @@
-import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { AppliedFilter, Selection } from "$/models/DataPage/filters/AppliedFilter.types";
+import type {
+  AppliedFilter,
+  Selection,
+} from "$/models/DataPage/filters/AppliedFilter.types";
 import type { Json } from "$/types/database.types";
+import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { MessageDescriptor } from "@lingui/core";
 import type { Icon } from "@tabler/icons-react";
 import type { ComponentType, ReactNode } from "react";
 
+/** Passes the stored block to a gadget with a plain body. */
 export type GadgetBodyProps = { block: DataPageDocument.GadgetBlock };
 
+/** Passes the settings and data context to a gadget widget. */
 export type GadgetWidgetProps<Settings> = {
   block: DataPageDocument.GadgetBlock;
   settings: Settings;
@@ -18,6 +23,7 @@ export type GadgetWidgetProps<Settings> = {
   onSelect?: (selection: Selection | undefined) => void;
 };
 
+/** Defines how the editor offers, sizes, and renders a gadget kind. */
 export type GadgetView<Settings> = {
   kind: string;
   label: MessageDescriptor;
@@ -26,7 +32,10 @@ export type GadgetView<Settings> = {
   defaultHeight: number;
   minHeight: number;
   Widget: ComponentType<GadgetWidgetProps<Settings>>;
-  Settings: ComponentType<{ settings: Settings; onChange: (next: Settings) => void }>;
+  Settings: ComponentType<{
+    settings: Settings;
+    onChange: (nextSettings: Settings) => void;
+  }>;
   keywords?: MessageDescriptor;
   canAdd?: false;
   keepsHeight?: true;
@@ -46,8 +55,13 @@ export type AnyGadgetView = {
   drawing:
     | {
         type: "data";
-        renderWidget: (props: Omit<GadgetWidgetProps<never>, "settings">) => ReactNode;
-        renderSettings: (props: { settings: Json; onChange: (next: Json) => void }) => ReactNode;
+        renderWidget: (
+          props: Omit<GadgetWidgetProps<never>, "settings">,
+        ) => ReactNode;
+        renderSettings: (props: {
+          settings: Json;
+          onChange: (nextSettings: Json) => void;
+        }) => ReactNode;
       }
     | { type: "plain"; Body: ComponentType<GadgetBodyProps> };
 };

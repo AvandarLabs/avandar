@@ -1,18 +1,23 @@
 import { isPlainObject, traverse } from "@avandar/utils";
 import { Parser } from "node-sql-parser";
-import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types.ts";
 import { getQueryReads } from "$/models/DataPage/publishing/getQueryReads/getQueryReads.ts";
-import { getReadColumns, hasColumn } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers.ts";
+import {
+  getReadColumns,
+  hasColumn,
+} from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers.ts";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef.ts";
+import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types.ts";
 
 const PARSER = new Parser();
-const SQL_TOKENS = /(\$(?:[a-zA-Z_][a-zA-Z_0-9]*)?\$)[\s\S]*?\1|'(?:''|[^'])*'|--[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:[^"]|"")*"/g;
+const SQL_TOKENS =
+  /(\$(?:[a-zA-Z_][a-zA-Z_0-9]*)?\$)[\s\S]*?\1|'(?:''|[^'])*'|--[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:[^"]|"")*"/g;
 
 /**
  * Inspects chart SQL for source relations and publishing needs. This lets
  * gadget publishing select the datasets and columns a chart requires.
  */
 export const GadgetSql = {
+  /** Finds the sources named by a gadget query. */
   getSources(sql: string): { datasetIds: string[]; caseTypeIds: string[] } {
     const datasetIds = new Set<string>();
     const caseTypeIds = new Set<string>();
@@ -33,6 +38,7 @@ export const GadgetSql = {
     return { datasetIds: [...datasetIds], caseTypeIds: [...caseTypeIds] };
   },
 
+  /** Finds the dataset fields needed to publish a gadget query. */
   getDatasetNeeds({
     sql,
     fields,
@@ -56,6 +62,7 @@ export const GadgetSql = {
     });
   },
 
+  /** Checks whether filters can be applied to the source rows. */
   canFilterSourceRows(sql: string): boolean {
     try {
       const ast = PARSER.astify(sql, { database: "PostgresQL" });

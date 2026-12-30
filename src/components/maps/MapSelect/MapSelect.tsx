@@ -6,14 +6,14 @@ import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import type { AvaMap } from "$/models/AvaMap/AvaMap";
 import type { ReactElement } from "react";
 
-type Props = { value: AvaMap.Id | undefined; onChange: (value: AvaMap.Id | undefined) => void; readOnly?: boolean };
+type Props = {
+  value: AvaMap.Id | undefined;
+  onChange: (value: AvaMap.Id | undefined) => void;
+  readOnly?: boolean;
+};
 
 /** Picks which of the workspace's maps a Map block shows. */
-export function MapSelect({
-  value,
-  onChange,
-  readOnly,
-}: Props): ReactElement {
+export function MapSelect({ value, onChange, readOnly }: Props): ReactElement {
   const { t } = useLingui();
   const workspace = useCurrentWorkspace();
   const [avaMaps = [], isLoading] = AvaMapClient.useGetAll(

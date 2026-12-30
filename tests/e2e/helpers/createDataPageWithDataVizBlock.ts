@@ -11,7 +11,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 export type SeededVizConfig =
   | { vizType: "table" }
-  | { vizType: "plugin"; pluginId: string; pluginVizId: string; columnSettings: Record<string, string>; settings: Record<string, string> }
+  | {
+      vizType: "plugin";
+      pluginId: string;
+      pluginVizId: string;
+      columnSettings: Record<string, string>;
+      settings: Record<string, string>;
+    }
   | {
       vizType: "bar";
       xAxisKey: string;
@@ -91,10 +97,45 @@ function _makeDataVizContent(
         },
         vizType: options.vizConfig.vizType,
         vizConfig: options.vizConfig,
-        ...(options.vizConfig.vizType === "plugin" ? { columnBindingVersion: 0, globalFilterSubscription: { mode: "all", subscribedFilterIds: [] }, localFilters: [] } : {}),
+        ...(options.vizConfig.vizType === "plugin"
+          ? {
+              columnBindingVersion: 0,
+              globalFilterSubscription: {
+                mode: "all",
+                subscribedFilterIds: [],
+              },
+              localFilters: [],
+            }
+          : {}),
       },
     },
   ];
+}
+
+function _makeSeedConfig({
+  options,
+  dataPageName,
+  blockId,
+}: {
+  options: CreateDataPageWithDataVizBlockOptions;
+  dataPageName: string;
+  blockId: string;
+}): ReturnType<typeof DataPageSeedHelpers.makeDataPageConfigFromContent> {
+  const { rawSql, vizConfig } = options;
+  const config = DataPageSeedHelpers.makeDataPageConfigFromContent({
+    title: dataPageName,
+    content: [
+      ..._makeDataVizContent({ blockId, rawSql, vizConfig }),
+      ...(options.additionalBlocks ?? []).flatMap((block) => {
+        return _makeDataVizContent({ ...block, blockId: crypto.randomUUID() });
+      }),
+    ],
+  });
+  if (vizConfig.vizType === "plugin") {
+    const root = config.root as { props: Record<string, unknown> };
+    root.props.schemaVersion = 5;
+  }
+  return config;
 }
 
 /**
@@ -105,7 +146,7 @@ function _makeDataVizContent(
 export async function createDataPageWithDataVizBlock(
   options: CreateDataPageWithDataVizBlockOptions,
 ): Promise<string> {
-  const { admin, workspaceId, ownerEmail, rawSql, vizConfig } = options;
+  const { admin, workspaceId, ownerEmail, vizConfig } = options;
   const dataPageName = options.name ?? `E2E DataViz ${vizConfig.vizType}`;
   const blockId = crypto.randomUUID();
   const owner = await DataPageSeedHelpers.getOwner({
@@ -113,19 +154,7 @@ export async function createDataPageWithDataVizBlock(
     ownerEmail,
     workspaceId,
   });
-  const config = DataPageSeedHelpers.makeDataPageConfigFromContent({
-    title: dataPageName,
-    content: [
-      ..._makeDataVizContent({ blockId, rawSql, vizConfig }),
-      ...(options.additionalBlocks ?? []).flatMap((block) =>
-        _makeDataVizContent({ ...block, blockId: crypto.randomUUID() }),
-      ),
-    ],
-  });
-  if (vizConfig.vizType === "plugin") {
-    const root = config.root as { props: Record<string, unknown> };
-    root.props.schemaVersion = 5;
-  }
+  const config = _makeSeedConfig({ options, dataPageName, blockId });
   const dataPageSeed = {
     admin,
     config,
