@@ -1,0 +1,181 @@
+/* The gap above a block. It must not reach the blocks inside one. */
+@property --block-gap {
+  inherits: false;
+  initial-value: 10px;
+  syntax: "<length>";
+}
+
+/* More room above one block, which its author added. */
+@property --block-space-above {
+  inherits: false;
+  initial-value: 0;
+  syntax: "<length>";
+}
+
+/* Computed once for the page, so that all its text starts on one line. */
+@property --page-text-width {
+  inherits: true;
+  initial-value: 0;
+  syntax: "<length>";
+}
+
+/*
+ * How the text of a page looks, for the element around its blocks. The editor
+ * and published pages both use it, so it styles plain tags and knows nothing
+ * about editing. The page around it sets the size of the text.
+ */
+.textBlocks {
+  --page-text-width: 38em;
+
+  color: var(--mantine-color-text);
+  overflow-wrap: anywhere;
+
+  /* Tabs and line breaks stay as written, such as in a pasted table. */
+  tab-size: 8;
+  white-space: break-spaces;
+}
+
+/* `:where` lets the rules of any kind of block come before this one. */
+.textBlocks :where([data-tile-id]) {
+  margin-block: calc(var(--block-gap) + var(--block-space-above)) 0;
+}
+
+.textBlocks > :first-child {
+  margin-block-start: var(--block-space-above);
+}
+
+/* A line reads in the direction of its own language. */
+.textBlocks :is(p, blockquote, [data-heading]) {
+  max-inline-size: var(--page-text-width);
+  unicode-bidi: plaintext;
+}
+
+.textBlocks [data-page-align='"center"'] {
+  text-align: center;
+}
+
+.textBlocks [data-page-align='"end"'] {
+  text-align: end;
+}
+
+.textBlocks [data-heading] {
+  --block-gap: 28px;
+
+  font-weight: 650;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.textBlocks [data-heading="1"] {
+  font-size: 1.5em;
+}
+
+.textBlocks [data-heading="2"] {
+  font-size: 1.25em;
+}
+
+.textBlocks [data-heading="3"] {
+  --block-gap: 20px;
+
+  font-size: 1.1em;
+}
+
+.textBlocks [data-heading="4"] {
+  --block-gap: 20px;
+
+  font-size: 1em;
+}
+
+.textBlocks :is(ul, ol) {
+  padding-inline-start: 24px;
+}
+
+.textBlocks ul {
+  list-style: disc;
+}
+
+.textBlocks ol {
+  list-style: decimal;
+}
+
+.textBlocks li :is(p, ul, ol) {
+  margin-block: 0;
+}
+
+/* Beside its own number, whatever language it is in. */
+.textBlocks li p {
+  text-align: left;
+}
+
+.textBlocks li p:dir(rtl) {
+  text-align: right;
+}
+
+.textBlocks
+  :is(ul, ol):is([data-page-align='"center"'], [data-page-align='"end"'])
+  li
+  p {
+  text-align: inherit;
+}
+
+.textBlocks li + li {
+  margin-block-start: 4px;
+}
+
+.textBlocks blockquote {
+  --block-gap: 20px;
+
+  color: var(--mantine-color-neutral-palette-8);
+  font-size: 1.125em;
+  margin-inline: 0;
+}
+
+/* Who said it. */
+.textBlocks blockquote[data-cite]::after {
+  color: var(--mantine-color-neutral-palette-7);
+  content: attr(data-cite);
+  display: block;
+  font-size: var(--mantine-font-size-sm);
+  margin-block-start: 4px;
+}
+
+.textBlocks pre {
+  --block-gap: 16px;
+
+  background: var(--ava-surface-body);
+  border: 1px solid var(--ava-border-default);
+  border-radius: var(--mantine-radius-sm);
+  font-size: var(--mantine-font-size-sm);
+  overflow-x: auto;
+  padding: var(--mantine-spacing-sm);
+  white-space: pre;
+}
+
+.textBlocks :not(pre) > code {
+  background: var(--ava-surface-sunken);
+  border-radius: var(--mantine-radius-xs);
+  font-size: 0.9em;
+  padding: 1px 4px;
+}
+
+.textBlocks hr {
+  --block-gap: 24px;
+
+  border: 0;
+  border-block-start: 1px solid var(--ava-border-default);
+}
+
+.textBlocks a {
+  color: var(--mantine-color-primary-7);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.textBlocks [data-page-gadget] {
+  --block-gap: 24px;
+}
+
+/* Data sits closer to the heading that introduces it. */
+.textBlocks [data-heading] + [data-page-gadget] {
+  --block-gap: 14px;
+}

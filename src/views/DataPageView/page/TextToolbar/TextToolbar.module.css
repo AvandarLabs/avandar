@@ -1,0 +1,5 @@
+/* Where the selected words are, for the toolbar to stand over. */
+.textToolbarAnchor {
+  pointer-events: none;
+  position: absolute;
+}

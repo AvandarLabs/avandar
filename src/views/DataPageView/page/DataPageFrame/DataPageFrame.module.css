@@ -1,0 +1,40 @@
+.dataPageFrame {
+  --page-column: 880px;
+  --page-margin: 72px;
+  --page-title-line-height: 1.2;
+  --page-title-size: 32px;
+
+  box-sizing: border-box;
+  container: page / inline-size;
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  line-height: 1.6;
+  margin-inline: auto;
+  max-inline-size: calc(var(--page-column) + 2 * var(--page-margin));
+  min-block-size: 100%;
+}
+
+.dataPageFrame[data-page-width="narrow"] {
+  --page-column: 680px;
+
+  font-size: 18px;
+  line-height: 1.65;
+}
+
+.dataPageFrame[data-page-width="full"] {
+  --page-title-line-height: 1.25;
+  --page-title-size: 26px;
+
+  max-inline-size: none;
+}
+
+.dataPageFrame > * {
+  padding-inline: var(--page-margin);
+}
+
+@container page (max-width: 720px) {
+  .dataPageFrame > * {
+    padding-inline: 40px;
+  }
+}
