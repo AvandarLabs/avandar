@@ -24,7 +24,12 @@ export function NumberGadgetWidget({
   data,
   filters,
 }: GadgetWidgetProps<NumberGadgetSettings>): ReactNode {
-  const { load } = useGadgetResult({ block, data, filters, isReady: true });
+  const { load, isPlaceholderData } = useGadgetResult({
+    block,
+    data,
+    filters,
+    isReady: true,
+  });
   if (
     (load?.status !== "ready" && load?.status !== "paused") ||
     load.result?.type !== "rows"
@@ -32,6 +37,9 @@ export function NumberGadgetWidget({
     return null;
   }
   const value = getNumberFromResult(load.result.rows, settings.valueColumn);
+  if (value === undefined && isPlaceholderData) {
+    return null;
+  }
   if (value === undefined) {
     return (
       <Text c="dimmed" size="sm">

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
-import { fireEvent, render, renderHook, screen, waitFor } from "@/test-utils";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@/test-utils";
 import { useGadgetResult } from "../data/useGadgetResult/useGadgetResult";
 import { NumberGadgetWidget } from "../NumberGadget/NumberGadgetWidget";
 import { NumberUnitSettings } from "../NumberGadget/NumberUnitSettings";
@@ -152,4 +152,37 @@ it("loads a newly selected map while retaining the old result as a placeholder",
   expect(load).toHaveBeenCalledTimes(2);
   expect(hook.result.current.load).toEqual(ready);
   expect(hook.result.current.isPlaceholderData).toBe(true);
+});
+
+it.each([
+  { outcome: "a value", sql: "SELECT 7 AS new_value", row: { new_value: 7 }, text: "7" },
+  { outcome: "no value", sql: "SELECT CAST(NULL AS DOUBLE) AS new_value", row: { new_value: null }, text: "No value" },
+])("waits for the new value column before reporting $outcome", async ({ sql, row, text }) => {
+  const pending = Promise.withResolvers<GadgetLoad>();
+  const load = vi.fn<GadgetDataSource["load"]>()
+    .mockResolvedValueOnce(ready)
+    .mockReturnValueOnce(pending.promise);
+  const data = _source(load);
+  const view = render(<NumberEditor sql="SELECT 42 AS value" data={data} valueColumn="value" />, { wrapper: _wrapper });
+  await screen.findByText("42");
+  view.rerender(<NumberEditor sql={sql} data={data} valueColumn="new_value" />);
+  await waitFor(() => {
+    return expect(load).toHaveBeenCalledTimes(2);
+  });
+  expect(screen.queryByText("No value")).toBeNull();
+  await act(async () => {
+    pending.resolve({
+      status: "ready",
+      result: {
+        type: "rows",
+        rows: {
+          ...QueryResult.makeEmpty(),
+          columns: Object.keys(row).map((name) => ({ name, dataType: "double" })),
+          data: [row],
+          numRows: 1,
+        },
+      },
+    });
+  });
+  expect(await screen.findByText(text)).toBeTruthy();
 });

@@ -1,11 +1,11 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { render, screen } from "@/test-utils";
 import { NumberGadgetWidget } from "./NumberGadgetWidget";
 import type { NumberGadgetSettings } from "$/models/DataPage/gadgets/NumberGadgetDescriptor/NumberGadgetDescriptor";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 
 const mock = vi.hoisted(() => {
-  return { value: null as unknown, paused: false };
+  return { value: null as unknown, paused: false, isLoading: false, isPlaceholderData: false };
 });
 vi.mock(
   "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult",
@@ -13,6 +13,8 @@ vi.mock(
     return {
       useGadgetResult: () => {
         return {
+          isLoading: mock.isLoading,
+          isPlaceholderData: mock.isPlaceholderData,
           load: {
             status: mock.paused ? "paused" : "ready",
             result: {
@@ -36,6 +38,12 @@ function draw(settings: NumberGadgetSettings): void {
     />,
   );
 }
+beforeEach(() => {
+  mock.value = null;
+  mock.paused = false;
+  mock.isLoading = false;
+  mock.isPlaceholderData = false;
+});
 it("shows an empty value", () => {
   mock.value = null;
   draw({ query: { sql: "select 1" } });
@@ -65,4 +73,11 @@ it("keeps a retained value when loading is paused", () => {
   draw({ query: { sql: "select 1" } });
   expect(screen.getByText("42")).toBeTruthy();
   mock.paused = false;
+});
+
+it.each([false, true])("shows an absent current value during refetch when paused is %s", (paused) => {
+  mock.paused = paused;
+  mock.isLoading = true;
+  draw({ query: { sql: "select 1" }, valueColumn: "missing" });
+  expect(screen.getByText("No value")).toBeTruthy();
 });
