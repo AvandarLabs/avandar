@@ -151,8 +151,173 @@ from
   anon,
   authenticated;
 
+/** App catalog entry for a resource type. */
+create or replace function public.util__resource_type_to_app_type (p_resource_type public.resource_type) returns public.app_type language sql immutable
+set
+  search_path = public as $$
+  select case p_resource_type
+    when 'dashboard'::public.resource_type then 'dashboards'::public.app_type
+    when 'dataset'::public.resource_type then 'data_sources'::public.app_type
+    when 'map'::public.resource_type then 'gis'::public.app_type
+  end;
+$$;
+
+-- Reached only from inside SECURITY DEFINER bodies, which run as this
+-- function's owner, so no Data API role needs EXECUTE.
+revoke
+execute on function public.util__resource_type_to_app_type (public.resource_type)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
 /**
- * Effective role for auth.uid() on a resource row.
+ * Everything about a dataset, dashboard or map that decides who may read it.
+ *
+ * Returns ids, roles and flags only, never a name or content. The rules below
+ * take these facts as an argument, so they give the same answer for a live
+ * resource and for the stored facts of one that was deleted.
+ *
+ * @returns JSONB object `{workspace_id, owner_id, is_restricted, is_public,
+ *   is_draft, shares}`, or null when the resource does not exist.
+ */
+create or replace function private.util__resource_access_facts (
+  p_resource_type public.resource_type,
+  p_resource_id uuid
+) returns jsonb language plpgsql stable
+set
+  search_path = '' as $$
+declare
+  v_facts jsonb;
+begin
+  if p_resource_type = 'dashboard' then
+    select jsonb_build_object(
+      'workspace_id', d.workspace_id,
+      'owner_id', d.owner_id,
+      'is_restricted', coalesce(d.is_restricted, false),
+      'is_public', coalesce(d.is_public, false),
+      'is_draft', d.visibility = 'draft'
+    )
+    into v_facts
+    from public.dashboards d
+    where d.id = p_resource_id;
+  elsif p_resource_type = 'dataset' then
+    select jsonb_build_object(
+      'workspace_id', ds.workspace_id,
+      'owner_id', ds.owner_id,
+      'is_restricted', coalesce(ds.is_restricted, false),
+      'is_public', false,
+      'is_draft', false
+    )
+    into v_facts
+    from public.datasets ds
+    where ds.id = p_resource_id;
+  elsif p_resource_type = 'map' then
+    select jsonb_build_object(
+      'workspace_id', m.workspace_id,
+      'owner_id', m.owner_id,
+      'is_restricted', coalesce(m.is_restricted, false),
+      'is_public', false,
+      'is_draft', false
+    )
+    into v_facts
+    from public.maps m
+    where m.id = p_resource_id;
+  end if;
+
+  if v_facts is null then
+    return null;
+  end if;
+
+  return v_facts || jsonb_build_object('shares', (
+    select coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'principal_type', rs.principal_type,
+          'principal_id', rs.principal_id,
+          'role', rs.role,
+          'requires_app_access', rs.requires_app_access
+        )
+      ),
+      '[]'::jsonb
+    )
+    from public.resource_shares rs
+    where
+      rs.resource_type = p_resource_type and
+      rs.resource_id = p_resource_id and
+      rs.workspace_id = (v_facts ->> 'workspace_id')::uuid
+  ));
+end;
+$$;
+
+revoke
+execute on function private.util__resource_access_facts (public.resource_type, uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * The highest rank any share gives a person on a resource, or 0 for none.
+ *
+ * A share reaches the person directly, through the whole workspace, or
+ * through one of their groups in that workspace. A group share carrying
+ * `requires_app_access` also needs any role on the resource's app.
+ *
+ * @param p_facts Facts from `private.util__resource_access_facts`.
+ */
+create or replace function private.util__person_share_rank (
+  p_user_id uuid,
+  p_resource_type public.resource_type,
+  p_facts jsonb
+) returns int language sql stable
+set
+  search_path = '' as $$
+  select coalesce(
+    max(public.util__role_level_rank ((share ->> 'role')::public.role_level)),
+    0
+  )
+  from jsonb_array_elements(p_facts -> 'shares') share
+  where
+    share ->> 'principal_type' = 'workspace' or
+    (
+      share ->> 'principal_type' = 'user' and
+      (share ->> 'principal_id')::uuid = p_user_id
+    ) or
+    (
+      share ->> 'principal_type' = 'user_group' and
+      exists (
+        select 1
+        from public.user_group_memberships ugm
+        inner join public.user_groups ug on ug.id = ugm.user_group_id
+        where
+          ugm.user_group_id = (share ->> 'principal_id')::uuid and
+          ugm.user_id = p_user_id and
+          ug.workspace_id = (p_facts ->> 'workspace_id')::uuid
+      ) and
+      (
+        not (share ->> 'requires_app_access')::boolean or
+        private.util__person_app_role (
+          p_user_id,
+          (p_facts ->> 'workspace_id')::uuid,
+          public.util__resource_type_to_app_type (p_resource_type)
+        ) is not null
+      )
+    );
+$$;
+
+revoke
+execute on function private.util__person_share_rank (uuid, public.resource_type, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * A person's effective role on a resource.
  *
  * Most paths merge several independent grants (direct/group/workspace shares,
  * and optionally the user's app role on this resource's app). Each grant is
@@ -180,69 +345,27 @@ from
  * shares and app roles cannot expose workspace data to unrelated users.
  * Public dashboard read remains handled in RLS (`is_public`), not here.
  *
+ * @param p_facts Facts from `private.util__resource_access_facts`.
  * @returns Merged role_level, or null when no candidate grants access.
  */
-create or replace function public.util__resource_effective_role (
+create or replace function private.util__person_resource_role (
+  p_user_id uuid,
   p_resource_type public.resource_type,
-  p_resource_id uuid
-) returns public.role_level language plpgsql security definer stable
+  p_facts jsonb
+) returns public.role_level language plpgsql stable
 set
-  search_path = public as $$
+  search_path = '' as $$
 declare
-  v_workspace_id uuid;
-  v_owner_id uuid;
-  v_is_restricted boolean;
-  v_is_public boolean := false;
-  v_app public.app_type;
-  v_uid uuid := auth.uid ();
-  v_max_rank int := 0;
-  v_share_rank int;
-  v_user_app_role public.role_level;
+  v_workspace_id uuid := p_facts ->> 'workspace_id';
+  v_owner_id uuid := p_facts ->> 'owner_id';
+  v_is_restricted boolean := p_facts ->> 'is_restricted';
+  v_max_rank int;
 begin
-  if v_uid is null then
+  if p_user_id is null or v_workspace_id is null then
     return null;
   end if;
 
-  if p_resource_type = 'dashboard' then
-    select
-      d.workspace_id,
-      d.owner_id,
-      coalesce(d.is_restricted, false),
-      coalesce(d.is_public, false)
-    into v_workspace_id, v_owner_id, v_is_restricted, v_is_public
-    from public.dashboards d
-    where
-      d.id = p_resource_id;
-    v_app := 'dashboards';
-  elsif p_resource_type = 'dataset' then
-    select
-      ds.workspace_id,
-      ds.owner_id,
-      coalesce(ds.is_restricted, false)
-    into v_workspace_id, v_owner_id, v_is_restricted
-    from public.datasets ds
-    where
-      ds.id = p_resource_id;
-    v_app := 'data_sources';
-  elsif p_resource_type = 'map' then
-    select
-      m.workspace_id,
-      m.owner_id,
-      coalesce(m.is_restricted, false)
-    into v_workspace_id, v_owner_id, v_is_restricted
-    from public.maps m
-    where
-      m.id = p_resource_id;
-    v_app := 'gis';
-  else
-    return null;
-  end if;
-
-  if v_workspace_id is null then
-    return null;
-  end if;
-
-  if v_owner_id = v_uid then
+  if v_owner_id = p_user_id then
     return 'admin';
   end if;
 
@@ -254,19 +377,17 @@ begin
   -- the anon policy already exposes them; excluding them here keeps an admin's
   -- edit rights on a dashboard the whole internet can read.
   --
-  -- Composed inline from values already in scope rather than calling
-  -- util__is_resource_private_to_owner, which would re-fetch the row. RLS calls
-  -- this function per row.
-  if public.util__is_settings_admin (v_workspace_id) and (
-    v_is_public or
-    not (
-      v_is_restricted and
-      not public.util__has_non_owner_share (
-        p_resource_type,
-        p_resource_id,
-        v_workspace_id,
-        v_owner_id
-      )
+  -- Repeats the predicate of util__has_non_owner_share over shares already in
+  -- scope, because RLS calls this function per row.
+  if private.util__person_is_settings_admin (p_user_id, v_workspace_id) and (
+    (p_facts ->> 'is_public')::boolean or
+    not v_is_restricted or
+    exists (
+      select 1
+      from jsonb_array_elements(p_facts -> 'shares') share
+      where
+        share ->> 'principal_type' <> 'user' or
+        (share ->> 'principal_id')::uuid is distinct from v_owner_id
     )
   ) then
     return 'admin';
@@ -276,71 +397,185 @@ begin
   -- members (prevents workspace-wide or direct shares from opening rows to
   -- arbitrary authenticated users). Owner and settings-admin paths above
   -- already returned.
-  if not exists (
-    select 1
-    from public.workspace_memberships wm
-    where
-      wm.workspace_id = v_workspace_id and
-      wm.user_id = v_uid
-  ) then
+  if not public.util__is_workspace_member (v_workspace_id, p_user_id) then
     return null;
   end if;
 
-  select coalesce(max(public.util__role_level_rank (rs.role)), 0)
-  into v_share_rank
-  from public.resource_shares rs
-  where
-    rs.workspace_id = v_workspace_id and
-    rs.resource_type = p_resource_type and
-    rs.resource_id = p_resource_id and
-    (
-      (
-        rs.principal_type = 'user' and
-        rs.principal_id = v_uid
-      ) or
-      (
-        rs.principal_type = 'workspace' and
-        rs.principal_id is null
-      ) or
-      (
-        rs.principal_type = 'user_group' and
-        rs.principal_id is not null and
-        exists (
-          select 1
-          from public.user_group_memberships ugm
-          inner join public.user_groups ug on ug.id = ugm.user_group_id
-          where
-            ugm.user_group_id = rs.principal_id and
-            ugm.user_id = v_uid and
-            ug.workspace_id = v_workspace_id
-        ) and
-        (
-          rs.requires_app_access = false or
-          public.util__get_auth_user_app_role (v_workspace_id, v_app) is not null
+  v_max_rank := private.util__person_share_rank (
+    p_user_id, p_resource_type, p_facts
+  );
+
+  if not v_is_restricted then
+    v_max_rank := greatest(
+      v_max_rank,
+      public.util__role_level_rank (
+        private.util__person_app_role (
+          p_user_id,
+          v_workspace_id,
+          public.util__resource_type_to_app_type (p_resource_type)
         )
       )
     );
-
-  v_max_rank := greatest(v_max_rank, coalesce(v_share_rank, 0));
-
-  if not v_is_restricted then
-    select public.util__get_auth_user_app_role (v_workspace_id, v_app)
-    into v_user_app_role;
-
-    if v_user_app_role is not null then
-      v_max_rank := greatest(
-        v_max_rank,
-        public.util__role_level_rank (v_user_app_role)
-      );
-    end if;
-  end if;
-
-  if v_max_rank = 0 then
-    return null;
   end if;
 
   return public.util__rank_to_role_level (v_max_rank);
 end;
+$$;
+
+revoke
+execute on function private.util__person_resource_role (uuid, public.resource_type, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Whether a person who may already open a resource also sees its row.
+ *
+ * `private.util__person_may_select_resource` calls this after workspace
+ * membership and viewer-level access have passed.
+ *
+ * A restricted resource ignores workspace app roles and needs a share. On an
+ * unrestricted one an app role of `editor` or above is deliberately NOT
+ * sufficient on its own, while a role below `editor` is. The editor role
+ * exists so a member can create their own, and without this rule granting it
+ * would also hand them read access to every colleague's. Such a member needs a
+ * share like anyone else. A viewer-tier role is the read-only consumption
+ * grant, so reading the workspace's unrestricted resources is what it is for.
+ *
+ * @param p_facts Facts from `private.util__resource_access_facts`.
+ */
+create or replace function private.util__person_may_select_grant (
+  p_user_id uuid,
+  p_resource_type public.resource_type,
+  p_facts jsonb
+) returns boolean language plpgsql stable
+set
+  search_path = '' as $$
+declare
+  v_workspace_id uuid := p_facts ->> 'workspace_id';
+begin
+  if (p_facts ->> 'owner_id')::uuid = p_user_id or
+    private.util__person_can_manage_workspace_settings (
+      p_user_id, v_workspace_id
+    ) or
+    private.util__person_share_rank (p_user_id, p_resource_type, p_facts) > 0
+  then
+    return true;
+  end if;
+
+  if (p_facts ->> 'is_restricted')::boolean then
+    return false;
+  end if;
+
+  -- A member with neither an app role nor a share has no effective role, so
+  -- the viewer-level check has already refused them.
+  return coalesce(
+    public.util__role_level_rank (
+      private.util__person_app_role (
+        p_user_id,
+        v_workspace_id,
+        public.util__resource_type_to_app_type (p_resource_type)
+      )
+    ), 0
+  ) < public.util__role_level_rank ('editor');
+end;
+$$;
+
+revoke
+execute on function private.util__person_may_select_grant (uuid, public.resource_type, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Whether a person may SELECT a dataset, dashboard or map row.
+ *
+ * Public dashboards are readable by any signed-in person. Everything else
+ * needs workspace membership, at least viewer access and a grant that
+ * `private.util__person_may_select_grant` accepts.
+ *
+ * A `draft` dashboard is visible only to those who could edit it: the owner,
+ * whoever manages the workspace settings, and any grant worth `editor` or
+ * better. A viewer-level grant, whether a share or a workspace app role, does
+ * NOT open a draft. That is what gives `draft` its product meaning, that the
+ * owner decides when the dashboard is ready for others to see, and it keeps
+ * the `config` jsonb off the wire for readers the UI would refuse anyway.
+ *
+ * @param p_facts Facts from `private.util__resource_access_facts`.
+ */
+create or replace function private.util__person_may_select_resource (
+  p_user_id uuid,
+  p_resource_type public.resource_type,
+  p_facts jsonb
+) returns boolean language plpgsql stable
+set
+  search_path = '' as $$
+declare
+  v_workspace_id uuid := p_facts ->> 'workspace_id';
+  v_role public.role_level;
+begin
+  if p_user_id is null or v_workspace_id is null then
+    return false;
+  end if;
+
+  if (p_facts ->> 'is_public')::boolean then
+    return true;
+  end if;
+
+  if not public.util__is_workspace_member (v_workspace_id, p_user_id) then
+    return false;
+  end if;
+
+  v_role := private.util__person_resource_role (
+    p_user_id, p_resource_type, p_facts
+  );
+
+  if v_role is null then
+    return false;
+  end if;
+
+  if (p_facts ->> 'is_draft')::boolean and
+    v_role = 'viewer' and
+    not private.util__person_can_manage_workspace_settings (
+      p_user_id, v_workspace_id
+    )
+  then
+    return false;
+  end if;
+
+  return private.util__person_may_select_grant (
+    p_user_id, p_resource_type, p_facts
+  );
+end;
+$$;
+
+revoke
+execute on function private.util__person_may_select_resource (uuid, public.resource_type, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * The auth user's effective role on a resource, from
+ * `private.util__person_resource_role`.
+ */
+create or replace function public.util__resource_effective_role (
+  p_resource_type public.resource_type,
+  p_resource_id uuid
+) returns public.role_level language sql security definer stable
+set
+  search_path = '' as $$
+  select private.util__person_resource_role (
+    auth.uid (),
+    p_resource_type,
+    private.util__resource_access_facts (p_resource_type, p_resource_id)
+  );
 $$;
 
 -- `authenticated` only, the one role that calls this as an rpc.
@@ -468,27 +703,6 @@ execute on function public.util__auth_user_can_access_resource_in_workspace (
   public.role_level
 ) to authenticated;
 
-/** App catalog entry for a resource type. */
-create or replace function public.util__resource_type_to_app_type (p_resource_type public.resource_type) returns public.app_type language sql immutable
-set
-  search_path = public as $$
-  select case p_resource_type
-    when 'dashboard'::public.resource_type then 'dashboards'::public.app_type
-    when 'dataset'::public.resource_type then 'data_sources'::public.app_type
-    when 'map'::public.resource_type then 'gis'::public.app_type
-  end;
-$$;
-
--- Reached only from inside SECURITY DEFINER bodies, which run as this
--- function's owner, so no Data API role needs EXECUTE.
-revoke
-execute on function public.util__resource_type_to_app_type (public.resource_type)
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
-
 /**
  * INSERT on `dashboards` / `datasets`: editor+ app role in workspace, caller
  * owns the row, workspace is a member workspace.
@@ -609,124 +823,14 @@ execute on function public.util__auth_user_can_delete_resource (public.resource_
  * @param p_dataset_id Primary key of `public.datasets`.
  * @returns True when the row should be visible to `auth.uid()`.
  */
-create or replace function public.util__auth_user_may_select_dataset (p_dataset_id uuid) returns boolean language plpgsql security definer stable
+create or replace function public.util__auth_user_may_select_dataset (p_dataset_id uuid) returns boolean language sql security definer stable
 set
-  search_path = public as $$
-declare
-  v_uid uuid := auth.uid ();
-  v_ws uuid;
-  v_owner uuid;
-  v_restricted boolean;
-  v_app_role public.role_level;
-  v_editor_rank int := public.util__role_level_rank ('editor'::public.role_level);
-  v_user_rank int;
-  v_has_share boolean;
-begin
-  if v_uid is null then
-    return false;
-  end if;
-
-  select
-    ds.workspace_id,
-    ds.owner_id,
-    coalesce(ds.is_restricted, false)
-  into v_ws, v_owner, v_restricted
-  from
-    public.datasets ds
-  where
-    ds.id = p_dataset_id;
-
-  if v_ws is null then
-    return false;
-  end if;
-
-  if not exists (
-    select
-      1
-    from
-      public.workspace_memberships wm
-    where
-      wm.workspace_id = v_ws and
-      wm.user_id = v_uid
-  ) then
-    return false;
-  end if;
-
-  if not public.util__auth_user_can_access_resource (
-    'dataset'::public.resource_type,
-    p_dataset_id,
-    'viewer'::public.role_level
-  ) then
-    return false;
-  end if;
-
-  if public.util__can_manage_workspace_settings (v_ws) then
-    return true;
-  end if;
-
-  if v_owner = v_uid then
-    return true;
-  end if;
-
-  select exists (
-    select
-      1
-    from
-      public.resource_shares rs
-    where
-      rs.workspace_id = v_ws and
-      rs.resource_type = 'dataset'::public.resource_type and
-      rs.resource_id = p_dataset_id and
-      (
-        rs.principal_type = 'workspace'::public.share_principal_type or
-        (
-          rs.principal_type = 'user'::public.share_principal_type and
-          rs.principal_id = v_uid
-        ) or
-        (
-          rs.principal_type = 'user_group'::public.share_principal_type and
-          exists (
-            select
-              1
-            from
-              public.user_group_memberships ugm
-            where
-              ugm.user_group_id = rs.principal_id and
-              ugm.user_id = v_uid
-          ) and
-          (
-            rs.requires_app_access = false or
-            public.util__get_auth_user_app_role (
-              v_ws,
-              'data_sources'::public.app_type
-            ) is not null
-          )
-        )
-      )
-  )
-  into v_has_share;
-
-  -- Restricted rows never inherit workspace app roles; require a share grant.
-  if v_restricted then
-    return coalesce(v_has_share, false);
-  end if;
-
-  v_app_role := public.util__get_auth_user_app_role (
-    v_ws,
-    'data_sources'::public.app_type
+  search_path = '' as $$
+  select private.util__person_may_select_resource (
+    auth.uid (),
+    'dataset',
+    private.util__resource_access_facts ('dataset', p_dataset_id)
   );
-  v_user_rank := coalesce(public.util__role_level_rank (v_app_role), 0);
-
-  if v_user_rank < v_editor_rank then
-    return true;
-  end if;
-
-  if v_has_share then
-    return true;
-  end if;
-
-  return false;
-end;
 $$;
 
 -- `authenticated` only, because a policy expression is evaluated as the
@@ -762,154 +866,14 @@ execute on function public.util__auth_user_may_select_dataset (uuid) to authenti
  * @param p_dashboard_id Primary key of `public.dashboards`.
  * @returns True when the row should be visible to `auth.uid()`.
  */
-create or replace function public.util__auth_user_may_select_dashboard (p_dashboard_id uuid) returns boolean language plpgsql security definer stable
+create or replace function public.util__auth_user_may_select_dashboard (p_dashboard_id uuid) returns boolean language sql security definer stable
 set
-  search_path = public as $$
-declare
-  v_uid uuid := auth.uid ();
-  v_ws uuid;
-  v_owner uuid;
-  v_restricted boolean;
-  v_public boolean;
-  v_visibility public.dashboard_visibility;
-  v_app_role public.role_level;
-  v_editor_rank int := public.util__role_level_rank ('editor'::public.role_level);
-  v_user_rank int;
-  v_eff_rank int;
-  v_has_share boolean;
-begin
-  if v_uid is null then
-    return false;
-  end if;
-
-  select
-    d.workspace_id,
-    d.owner_id,
-    coalesce(d.is_restricted, false),
-    coalesce(d.is_public, false),
-    d.visibility
-  into v_ws, v_owner, v_restricted, v_public, v_visibility
-  from
-    public.dashboards d
-  where
-    d.id = p_dashboard_id;
-
-  if v_ws is null then
-    return false;
-  end if;
-
-  if v_public then
-    return true;
-  end if;
-
-  if not (
-    v_ws = any (
-      array(
-        select
-          unnest(public.util__get_auth_user_workspaces ())
-      )
-    )
-  ) then
-    return false;
-  end if;
-
-  -- The effective role is resolved ONCE and reused by both the viewer gate
-  -- below and the `draft` gate further down. `util__auth_user_can_access_resource`
-  -- is exactly `rank(effective_role) >= rank(min_role)` with a null effective
-  -- role meaning "no access", so ranking it here is behaviour-identical to two
-  -- calls, but it avoids re-entering `util__resource_effective_role` (a second
-  -- dashboards fetch, settings-admin join, share aggregate and app-role probe)
-  -- for every draft row the caller does not own. `stable` does not memoize
-  -- across rows, so the duplicate call would double per-row cost on the whole
-  -- dashboards index.
-  v_eff_rank := coalesce(
-    public.util__role_level_rank (
-      public.util__resource_effective_role (
-        'dashboard'::public.resource_type,
-        p_dashboard_id
-      )
-    ), 0);
-
-  if v_eff_rank < public.util__role_level_rank ('viewer'::public.role_level) then
-    return false;
-  end if;
-
-  if public.util__can_manage_workspace_settings (v_ws) then
-    return true;
-  end if;
-
-  if v_owner = v_uid then
-    return true;
-  end if;
-
-  -- `draft` means the owner has not decided this dashboard is ready for anyone
-  -- else. Owners and settings admins short-circuit above; what remains here is
-  -- share holders and workspace app roles, and for a draft those need edit
-  -- rights rather than mere read access.
-  if v_visibility = 'draft'::public.dashboard_visibility
-    and v_eff_rank < v_editor_rank then
-    return false;
-  end if;
-
-  select exists (
-    select
-      1
-    from
-      public.resource_shares rs
-    where
-      rs.workspace_id = v_ws and
-      rs.resource_type = 'dashboard'::public.resource_type and
-      rs.resource_id = p_dashboard_id and
-      (
-        rs.principal_type = 'workspace'::public.share_principal_type or
-        (
-          rs.principal_type = 'user'::public.share_principal_type and
-          rs.principal_id = v_uid
-        ) or
-        (
-          rs.principal_type = 'user_group'::public.share_principal_type and
-          exists (
-            select
-              1
-            from
-              public.user_group_memberships ugm
-            where
-              ugm.user_group_id = rs.principal_id and
-              ugm.user_id = v_uid
-          ) and
-          (
-            rs.requires_app_access = false or
-            public.util__get_auth_user_app_role (
-              v_ws,
-              'dashboards'::public.app_type
-            ) is not null
-          )
-        )
-      )
-  )
-  into v_has_share;
-
-  -- Restricted rows never inherit workspace app roles; require a share grant.
-  if v_restricted then
-    return coalesce(v_has_share, false);
-  end if;
-
-  v_app_role := public.util__get_auth_user_app_role (
-    v_ws,
-    'dashboards'::public.app_type
+  search_path = '' as $$
+  select private.util__person_may_select_resource (
+    auth.uid (),
+    'dashboard',
+    private.util__resource_access_facts ('dashboard', p_dashboard_id)
   );
-  v_user_rank := coalesce(public.util__role_level_rank (v_app_role), 0);
-
-  if v_user_rank < v_editor_rank then
-    return true;
-  end if;
-
-  if v_has_share then
-    return true;
-  end if;
-
-  return false;
-end;
 $$;
 
 -- `authenticated` only, because a policy expression is evaluated as the
@@ -924,59 +888,6 @@ from
 
 grant
 execute on function public.util__auth_user_may_select_dashboard (uuid) to authenticated;
-
-/** Whether the auth user has a share that applies to a resource row. */
-create or replace function public.util__auth_user_has_resource_share (
-  p_resource_type public.resource_type,
-  p_resource_id uuid,
-  p_workspace_id uuid,
-  p_app public.app_type
-) returns boolean language sql security definer stable
-set
-  search_path = '' as $$
-  select exists (
-    select 1
-    from public.resource_shares rs
-    where
-      rs.workspace_id = p_workspace_id and
-      rs.resource_type = p_resource_type and
-      rs.resource_id = p_resource_id and
-      (
-        rs.principal_type = 'workspace'::public.share_principal_type or
-        (
-          rs.principal_type = 'user'::public.share_principal_type and
-          rs.principal_id = (select auth.uid ())
-        ) or
-        (
-          rs.principal_type = 'user_group'::public.share_principal_type and
-          exists (
-            select 1
-            from public.user_group_memberships ugm
-            where
-              ugm.user_group_id = rs.principal_id and
-              ugm.user_id = (select auth.uid ())
-          ) and
-          (
-            rs.requires_app_access = false or
-            public.util__get_auth_user_app_role (p_workspace_id, p_app) is not null
-          )
-        )
-      )
-  );
-$$;
-
-revoke
-execute on function public.util__auth_user_has_resource_share (
-  public.resource_type,
-  uuid,
-  uuid,
-  public.app_type
-)
-from
-  public,
-  anon,
-  authenticated,
-  service_role;
 
 /** Checks membership and viewer access before map row visibility checks. */
 create or replace function public.util__auth_user_may_select_resource_base (
@@ -1012,60 +923,28 @@ from
  *
  * `maps__auth_user_may_select` calls this after workspace membership and
  * viewer-level access have already passed, so this decides the grant
- * question alone. It takes the row's fields as arguments because that
- * caller has already fetched them.
- *
- * A restricted map ignores workspace app roles and needs a share. On an
- * unrestricted map a GIS app role of `editor` or above is deliberately
- * NOT sufficient on its own, while a role below `editor` is. The editor
- * role exists so a member can create their own maps, and without this
- * rule granting it would also hand them read access to every
- * colleague's map; such a member needs a share like anyone else. A
- * viewer-tier role is the read-only consumption grant, so reading the
- * workspace's unrestricted maps is what it is for.
- * `util__auth_user_may_select_dataset` and
- * `util__auth_user_may_select_dashboard` apply the same rule.
- *
- * A group share carrying `requires_app_access` additionally requires
- * some GIS app role, which `util__auth_user_has_resource_share`
- * enforces.
- *
- * The `coalesce` around the rank is defensive rather than a case that
- * reaches here: a member with no GIS app role and no share has no
- * effective role at all, so the caller's viewer-level check has already
- * refused them.
+ * question alone, by the rule in `private.util__person_may_select_grant`.
+ * It takes the row's fields as arguments because that caller has already
+ * fetched them.
  */
 create or replace function public.maps__auth_user_may_select_grant (
   p_map_id uuid,
   p_workspace_id uuid,
   p_owner_id uuid,
   p_is_restricted boolean
-) returns boolean language plpgsql security definer stable
+) returns boolean language sql security definer stable
 set
   search_path = '' as $$
-declare
-  v_app_role public.role_level;
-  v_has_share boolean;
-begin
-  if public.util__can_manage_workspace_settings (p_workspace_id) or
-    p_owner_id = auth.uid () then
-    return true;
-  end if;
-
-  v_has_share := public.util__auth_user_has_resource_share (
-    'map'::public.resource_type, p_map_id, p_workspace_id,
-    'gis'::public.app_type
+  select private.util__person_may_select_grant (
+    auth.uid (),
+    'map',
+    private.util__resource_access_facts ('map', p_map_id) ||
+      jsonb_build_object(
+        'workspace_id', p_workspace_id,
+        'owner_id', p_owner_id,
+        'is_restricted', p_is_restricted
+      )
   );
-  if p_is_restricted then
-    return coalesce(v_has_share, false);
-  end if;
-
-  v_app_role := public.util__get_auth_user_app_role (
-    p_workspace_id, 'gis'::public.app_type
-  );
-  return coalesce(public.util__role_level_rank (v_app_role), 0) <
-    public.util__role_level_rank ('editor'::public.role_level) or v_has_share;
-end;
 $$;
 
 revoke

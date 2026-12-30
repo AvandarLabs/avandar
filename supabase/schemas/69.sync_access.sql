@@ -1,0 +1,771 @@
+/**
+ * Avandar's side of sync: who may read each synced record, and the two hooks
+ * `public.sync_apply` calls when a record is deleted or missing. The sync
+ * functions themselves name no Avandar table, role or rule.
+ *
+ * The rules repeat what the SELECT policies decide, for any person rather than
+ * only the signed-in one. `deletion.test.sql` compares the two for every table
+ * and role, and fails for a synced table without a rule.
+ */
+/**
+ * Names the read rule of a synced table, or null when it has none. A table
+ * without a rule gives nobody access and leaves no proof of deletion.
+ *
+ * Rules:
+ *
+ * - `anyone`: any signed-in person.
+ * - `member`: a member of the workspace.
+ * - `member_or_owner`: a member, or the owner of the workspace.
+ * - `own`: only the person the record belongs to.
+ * - `own_or_member`: that person or a member.
+ * - `invite`: the member who sent it, or a Settings admin.
+ * - `data_editor`, `data_viewer`: at least that Data Sources role.
+ * - `resource`: a dataset, dashboard or map itself.
+ * - `dataset`: any role on the record's dataset.
+ * - `dataset_row`: may open the record's dataset row.
+ * - `job`: a member who started the job or may open its dataset row.
+ * - `code_list`: a Data Sources viewer, or any role on a dataset that
+ *   converts through the list.
+ * - `membership`: a Data Sources viewer with any role on the dataset.
+ * - `layout`: a Data Sources viewer with any role on one of the layout's
+ *   datasets, or any such viewer when the layout has none.
+ */
+create or replace function private.sync_access__rule (p_table_id text) returns text language sql immutable
+set
+  search_path = '' as $$
+  select case
+    when p_table_id in (
+      'data_catalog_drives', 'data_catalog_facet_counts',
+      'data_catalog_listings', 'data_catalog_listings__relation_columns'
+    ) then 'anyone'
+    when p_table_id in (
+      'activity_events', 'attribute_mappings__dataset_column',
+      'attribute_mappings__manual_entry', 'comment_gadget_refs',
+      'comment_mentions', 'comment_reactions', 'comments',
+      'concept_attributes', 'concept_statuses', 'concepts', 'individuals',
+      'plugin_content_imports', 'plugin_data_slot_bindings',
+      'plugin_installations', 'resource_shares', 'role_group_app_roles',
+      'user_group_memberships', 'user_groups', 'workspaces__geocoding_usage'
+    ) then 'member'
+    when p_table_id = 'role_groups' then 'member_or_owner'
+    when p_table_id = 'user_nux_progress' then 'own'
+    when p_table_id in (
+      'subscriptions', 'user_profiles', 'workspace_memberships', 'workspaces'
+    ) then 'own_or_member'
+    when p_table_id = 'workspace_invites' then 'invite'
+    when p_table_id in ('connections', 'connections__postgres')
+      then 'data_editor'
+    when p_table_id in (
+      'crosswalks', 'crosswalks__columns', 'data_dictionaries',
+      'data_dictionaries__entries', 'data_dictionaries__entry_codings'
+    ) then 'data_viewer'
+    when p_table_id in ('dashboards', 'datasets', 'maps') then 'resource'
+    when p_table_id in (
+      'dataset_columns', 'dataset_columns__dictionary_bindings',
+      'datasets__csv_file', 'datasets__google_sheets', 'datasets__open_data',
+      'datasets__pdf_file', 'datasets__postgres_table', 'datasets__virtual',
+      'datasets__xlsx_file'
+    ) then 'dataset'
+    when p_table_id in (
+      'datasets__geocoded_addresses', 'datasets__geocoding_bindings'
+    ) then 'dataset_row'
+    when p_table_id = 'background_jobs' then 'job'
+    when p_table_id = 'data_dictionaries__code_lists' then 'code_list'
+    when p_table_id = 'crosswalks__datasets' then 'membership'
+    when p_table_id in ('crosswalks__layouts', 'crosswalks__mappings')
+      then 'layout'
+  end;
+$$;
+
+revoke
+execute on function private.sync_access__rule (text)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/** The resource type of a table whose rule is `resource`. */
+create or replace function private.sync_access__resource_type (p_table_id text) returns public.resource_type language sql immutable
+set
+  search_path = '' as $$
+  select case p_table_id
+    when 'dashboards' then 'dashboard'::public.resource_type
+    when 'datasets' then 'dataset'::public.resource_type
+    when 'maps' then 'map'::public.resource_type
+  end;
+$$;
+
+revoke
+execute on function private.sync_access__resource_type (text)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/** The workspace of a synced record, from the record or its parent. */
+create or replace function private.sync_access__workspace_id (p_table_id text, p_row jsonb) returns uuid language plpgsql stable
+set
+  search_path = '' as $$
+begin
+  if p_table_id = 'workspaces' then
+    return p_row ->> 'id';
+  elsif p_table_id = 'role_group_app_roles' then
+    return (
+      select rg.workspace_id
+      from public.role_groups rg
+      where rg.id = (p_row ->> 'role_group_id')::uuid
+    );
+  elsif p_table_id = 'user_group_memberships' then
+    return (
+      select ug.workspace_id
+      from public.user_groups ug
+      where ug.id = (p_row ->> 'user_group_id')::uuid
+    );
+  end if;
+  return p_row ->> 'workspace_id';
+end;
+$$;
+
+revoke
+execute on function private.sync_access__workspace_id (text, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * The person a synced record belongs to, or null when it names none.
+ *
+ * An invite belongs to its sender, although it also names the invited person.
+ */
+create or replace function private.sync_access__owner_id (p_row jsonb) returns uuid language sql immutable
+set
+  search_path = '' as $$
+  select coalesce(
+    p_row ->> 'invited_by',
+    p_row ->> 'owner_id',
+    p_row ->> 'subscription_owner_id',
+    p_row ->> 'author_user_id',
+    p_row ->> 'created_by',
+    p_row ->> 'user_id'
+  )::uuid;
+$$;
+
+revoke
+execute on function private.sync_access__owner_id (jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * The datasets that decide who may read a record that is not itself a
+ * resource. A mapping follows its layout, and a layout its datasets.
+ */
+create or replace function private.sync_access__dataset_ids (p_table_id text, p_row jsonb) returns uuid[] language plpgsql stable
+set
+  search_path = '' as $$
+declare
+  v_rule text := private.sync_access__rule (p_table_id);
+begin
+  if v_rule in ('dataset', 'dataset_row', 'job', 'membership') then
+    return array_remove(array[(p_row ->> 'dataset_id')::uuid], null);
+  elsif v_rule = 'layout' then
+    return array(
+      select cd.dataset_id
+      from public.crosswalks__datasets cd
+      where cd.layout_id = (
+        case p_table_id
+          when 'crosswalks__layouts' then p_row ->> 'id'
+          else p_row ->> 'layout_id'
+        end
+      )::uuid
+    );
+  elsif v_rule = 'code_list' then
+    return array(
+      select distinct b.dataset_id
+      from public.dataset_columns__dictionary_bindings b
+      where
+        b.code_list_id = (p_row ->> 'id')::uuid and
+        b.mode = 'convert' and
+        b.pinned_pairs is null
+    );
+  end if;
+  return '{}'::uuid[];
+end;
+$$;
+
+revoke
+execute on function private.sync_access__dataset_ids (text, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Whether a dataset opens the records that follow it to a person.
+ *
+ * @param p_facts Facts from `private.util__resource_access_facts`.
+ */
+create or replace function private.sync_access__dataset_allows (
+  p_user_id uuid,
+  p_table_id text,
+  p_facts jsonb
+) returns boolean language sql stable
+set
+  search_path = '' as $$
+  select case
+    when private.sync_access__rule (p_table_id) in ('dataset_row', 'job')
+      then private.util__person_may_select_resource (
+        p_user_id, 'dataset', p_facts
+      )
+    else private.util__person_resource_role (
+      p_user_id, 'dataset', p_facts
+    ) is not null
+  end;
+$$;
+
+revoke
+execute on function private.sync_access__dataset_allows (uuid, text, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Applies a table's read rule once its datasets or resource have been judged.
+ * Live records and proof of deletion both end here, so they follow one rule.
+ *
+ * @param p_has_datasets Whether any dataset decides who reads the record.
+ * @param p_is_open Whether the person may open the resource itself, or one of
+ *   the datasets the record follows.
+ */
+create or replace function private.sync_access__allows (
+  p_user_id uuid,
+  p_table_id text,
+  p_workspace_id uuid,
+  p_owner_id uuid,
+  p_has_datasets boolean,
+  p_is_open boolean
+) returns boolean language plpgsql stable
+set
+  search_path = '' as $$
+declare
+  v_rule text := private.sync_access__rule (p_table_id);
+  v_is_own boolean := coalesce(p_owner_id = p_user_id, false);
+  v_is_member boolean;
+begin
+  if p_user_id is null or v_rule is null then
+    return false;
+  end if;
+
+  if v_rule in ('member', 'member_or_owner', 'own_or_member', 'invite', 'job') then
+    v_is_member := public.util__is_workspace_member (
+      p_workspace_id, p_user_id
+    );
+  elsif v_rule in ('data_viewer', 'code_list', 'membership', 'layout') then
+    v_is_member := private.util__person_meets_min_app_role (
+      p_user_id, p_workspace_id, 'data_sources', 'viewer'
+    );
+  end if;
+
+  return case v_rule
+    when 'anyone' then true
+    when 'member' then v_is_member
+    when 'member_or_owner' then v_is_member or exists (
+      select 1
+      from public.workspaces w
+      where w.id = p_workspace_id and w.owner_id = p_user_id
+    )
+    when 'own' then v_is_own
+    when 'own_or_member' then v_is_own or v_is_member
+    when 'invite' then
+      (v_is_own and v_is_member) or
+      private.util__person_is_settings_admin (p_user_id, p_workspace_id)
+    when 'data_editor' then private.util__person_meets_min_app_role (
+      p_user_id, p_workspace_id, 'data_sources', 'editor'
+    )
+    when 'data_viewer' then v_is_member
+    when 'resource' then v_is_own or p_is_open
+    when 'dataset' then p_is_open
+    when 'dataset_row' then p_is_open
+    when 'job' then v_is_member and (v_is_own or p_is_open)
+    when 'code_list' then v_is_member or p_is_open
+    when 'membership' then v_is_member and p_is_open
+    when 'layout' then v_is_member and (not p_has_datasets or p_is_open)
+  end;
+end;
+$$;
+
+revoke
+execute on function private.sync_access__allows (uuid, text, uuid, uuid, boolean, boolean)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Whether a person may read a live synced record.
+ *
+ * @param p_row The whole record as JSONB.
+ */
+create or replace function private.sync_access__may_read (
+  p_user_id uuid,
+  p_table_id text,
+  p_row jsonb
+) returns boolean language plpgsql stable
+set
+  search_path = '' as $$
+declare
+  v_dataset_ids uuid[] := private.sync_access__dataset_ids (p_table_id, p_row);
+  v_type public.resource_type := private.sync_access__resource_type (p_table_id);
+begin
+  return private.sync_access__allows (
+    p_user_id,
+    p_table_id,
+    private.sync_access__workspace_id (p_table_id, p_row),
+    private.sync_access__owner_id (p_row),
+    cardinality(v_dataset_ids) > 0,
+    case
+      when v_type is not null then private.util__person_may_select_resource (
+        p_user_id,
+        v_type,
+        private.util__resource_access_facts (v_type, (p_row ->> 'id')::uuid)
+      )
+      else exists (
+        select 1
+        from unnest(v_dataset_ids) d (id)
+        where private.sync_access__dataset_allows (
+          p_user_id,
+          p_table_id,
+          private.util__resource_access_facts ('dataset', d.id)
+        )
+      )
+    end
+  );
+end;
+$$;
+
+revoke
+execute on function private.sync_access__may_read (uuid, text, jsonb)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Stored access facts as they applied to one person at the deletion. Someone
+ * who joined a group later could not read the record through it, so the share
+ * stays in place but names no group they are in.
+ */
+create or replace function private.sync_deletion_evidence__facts_for (
+  p_user_id uuid,
+  p_facts jsonb,
+  p_deleted_at timestamptz
+) returns jsonb language sql stable
+set
+  search_path = '' as $$
+  select p_facts || jsonb_build_object('shares', (
+    select coalesce(
+      jsonb_agg(
+        case
+          when share ->> 'principal_type' = 'user_group' and not exists (
+            select 1
+            from public.user_group_memberships ugm
+            where
+              ugm.user_group_id = (share ->> 'principal_id')::uuid and
+              ugm.user_id = p_user_id and
+              ugm.created_at <= p_deleted_at
+          ) then share || '{"principal_id": null}'::jsonb
+          else share
+        end
+      ),
+      '[]'::jsonb
+    )
+    from jsonb_array_elements(p_facts -> 'shares') share
+  ));
+$$;
+
+revoke
+execute on function private.sync_deletion_evidence__facts_for (uuid, jsonb, timestamptz)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Whether stored proof shows that a person could read a deleted record, and
+ * their access has not ended since.
+ *
+ * They must belong to the workspace now and have joined before the deletion.
+ * Today's roles and groups apply to the stored facts. A record that followed a
+ * dataset also needs that dataset to be open to them now, or at its own
+ * deletion.
+ */
+create or replace function private.sync_deletion_evidence__allows (
+  p_user_id uuid,
+  p_table_id text,
+  p_row_id uuid
+) returns boolean language plpgsql stable
+set
+  search_path = '' as $$
+declare
+  v_proof private.sync_deletion_evidence;
+  v_type public.resource_type := private.sync_access__resource_type (p_table_id);
+begin
+  select e.*
+  into v_proof
+  from private.sync_deletion_evidence e
+  where e.table_id = p_table_id and e.row_id = p_row_id;
+
+  if not found or (
+    v_proof.workspace_id is not null and
+    not exists (
+      select 1
+      from public.workspace_memberships wm
+      where
+        wm.workspace_id = v_proof.workspace_id and
+        wm.user_id = p_user_id and
+        wm.created_at <= v_proof.deleted_at
+    )
+  ) then
+    return false;
+  end if;
+
+  return private.sync_access__allows (
+    p_user_id,
+    p_table_id,
+    v_proof.workspace_id,
+    v_proof.owner_id,
+    jsonb_array_length(coalesce(v_proof.facts -> 'datasets', '[]'::jsonb)) > 0,
+    case
+      when v_type is not null then private.util__person_may_select_resource (
+        p_user_id,
+        v_type,
+        private.sync_deletion_evidence__facts_for (
+          p_user_id, v_proof.facts -> 'resource', v_proof.deleted_at
+        )
+      )
+      else exists (
+        select 1
+        from jsonb_array_elements(v_proof.facts -> 'datasets') d
+        left join private.sync_deletion_evidence gone on
+          gone.table_id = 'datasets' and
+          gone.row_id = (d ->> 'id')::uuid
+        where
+          private.sync_access__dataset_allows (
+            p_user_id,
+            p_table_id,
+            private.sync_deletion_evidence__facts_for (
+              p_user_id,
+              coalesce(d -> 'facts', gone.facts -> 'resource'),
+              v_proof.deleted_at
+            )
+          ) and
+          private.sync_access__dataset_allows (
+            p_user_id,
+            p_table_id,
+            coalesce(
+              private.util__resource_access_facts (
+                'dataset', (d ->> 'id')::uuid
+              ),
+              private.sync_deletion_evidence__facts_for (
+                p_user_id, gone.facts -> 'resource', gone.deleted_at
+              )
+            )
+          )
+      )
+    end
+  );
+end;
+$$;
+
+revoke
+execute on function private.sync_deletion_evidence__allows (uuid, text, uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/** The single uuid primary key column of a public table, or null. */
+create or replace function private.sync_access__key_column (p_table_id text) returns name language sql stable
+set
+  search_path = '' as $$
+  select a.attname
+  from pg_catalog.pg_class c
+  inner join pg_catalog.pg_index i on
+    i.indrelid = c.oid and
+    i.indisprimary and
+    i.indnkeyatts = 1
+  inner join pg_catalog.pg_attribute a on
+    a.attrelid = c.oid and
+    a.attnum = i.indkey[0]
+  where
+    c.relnamespace = 'public'::regnamespace and
+    c.relname = p_table_id and
+    c.relkind in ('r', 'p') and
+    a.atttypid = 'uuid'::regtype;
+$$;
+
+revoke
+execute on function private.sync_access__key_column (text)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Stores proof for records about to be deleted and for every record their
+ * foreign keys delete with them. Call it before the delete, in the same
+ * transaction. If the delete fails, the proof rolls back with it.
+ *
+ * A function that deletes synced records for a person calls this directly. A
+ * step that deletes and rewrites records internally should not.
+ *
+ * Deleting a workspace removes all its proof, so that stores nothing.
+ */
+create or replace function private.sync_deletion_evidence__capture (p_table_id text, p_row_ids uuid[]) returns void language plpgsql
+set
+  search_path = '' as $$
+declare
+  v_key name := private.sync_access__key_column (p_table_id);
+  v_type public.resource_type := private.sync_access__resource_type (p_table_id);
+  v_captured uuid[];
+  v_child record;
+  v_child_ids uuid[];
+begin
+  if v_key is null or p_table_id = 'workspaces' or
+    private.sync_access__rule (p_table_id) is null then
+    return;
+  end if;
+
+  -- A record already captured in this transaction is not returned, which ends
+  -- the walk where foreign keys form a cycle.
+  execute format(
+    $query$
+      with removed as materialized (
+        select
+          t.%1$I as id,
+          to_jsonb(t) as body,
+          private.sync_access__dataset_ids ($1, to_jsonb(t)) as dataset_ids
+        from public.%2$I t
+        where t.%1$I = any ($2)
+      ), deciding as materialized (
+        select
+          d.id,
+          jsonb_build_object('id', d.id) || case
+            when exists (
+              select 1
+              from private.sync_deletion_evidence e
+              where
+                e.table_id = 'datasets' and
+                e.row_id = d.id and
+                e.deleted_at = now()
+            ) then '{}'::jsonb
+            else jsonb_build_object(
+              'facts', private.util__resource_access_facts ('dataset', d.id)
+            )
+          end as dataset
+        from (select distinct unnest(dataset_ids) as id from removed) d
+      ), captured as (
+        insert into private.sync_deletion_evidence as e (
+          table_id, row_id, workspace_id, owner_id, deleted_at, facts,
+          previous_writer_ids
+        )
+        select
+          $1,
+          r.id,
+          private.sync_access__workspace_id ($1, r.body),
+          private.sync_access__owner_id (r.body),
+          now(),
+          case
+            when $3 is not null then jsonb_build_object(
+              'resource', private.util__resource_access_facts ($3, r.id)
+            )
+            when cardinality(r.dataset_ids) > 0 then jsonb_build_object(
+              'datasets', (
+                select jsonb_agg(deciding.dataset)
+                from deciding
+                where deciding.id = any (r.dataset_ids)
+              )
+            )
+            else '{}'::jsonb
+          end,
+          array(
+            select distinct v.previous_user_id
+            from public.sync_replaced_versions v
+            where
+              v.table_id = $1 and
+              v.row_id = r.id and
+              v.previous_user_id is not null and
+              private.sync_access__may_read (v.previous_user_id, $1, r.body)
+          )
+        from removed r
+        on conflict (table_id, row_id) do update
+        set
+          workspace_id = excluded.workspace_id,
+          owner_id = excluded.owner_id,
+          deleted_at = excluded.deleted_at,
+          facts = excluded.facts,
+          previous_writer_ids = excluded.previous_writer_ids
+        where e.deleted_at <> excluded.deleted_at
+        returning e.row_id
+      )
+      select array_agg(row_id) from captured
+    $query$,
+    v_key,
+    p_table_id
+  )
+  into v_captured
+  using p_table_id, p_row_ids, v_type;
+
+  if v_captured is null then
+    return;
+  end if;
+
+  for v_child in
+    select
+      child.relname as table_id,
+      private.sync_access__key_column (child.relname) as key,
+      string_agg(
+        format('c.%I = p.%I', ca.attname, pa.attname),
+        ' and '
+      ) as condition
+    from pg_catalog.pg_constraint fk
+    inner join pg_catalog.pg_class child on child.oid = fk.conrelid
+    cross join lateral unnest(fk.conkey, fk.confkey) k (child_no, parent_no)
+    inner join pg_catalog.pg_attribute ca on
+      ca.attrelid = fk.conrelid and
+      ca.attnum = k.child_no
+    inner join pg_catalog.pg_attribute pa on
+      pa.attrelid = fk.confrelid and
+      pa.attnum = k.parent_no
+    where
+      fk.contype = 'f' and
+      fk.confdeltype = 'c' and
+      fk.confrelid = format('public.%I', p_table_id)::regclass and
+      child.relnamespace = 'public'::regnamespace and
+      private.sync_access__rule (child.relname) is not null
+    group by fk.oid, child.relname
+    order by child.relname, fk.oid
+  loop
+    if v_child.key is not null then
+      execute format(
+        'select array_agg(c.%I) from public.%I c inner join public.%I p on %s where p.%I = any ($1)',
+        v_child.key, v_child.table_id, p_table_id, v_child.condition, v_key
+      )
+      into v_child_ids
+      using v_captured;
+      if v_child_ids is not null then
+        perform private.sync_deletion_evidence__capture (
+          v_child.table_id, v_child_ids
+        );
+      end if;
+    end if;
+  end loop;
+end;
+$$;
+
+revoke
+execute on function private.sync_deletion_evidence__capture (text, uuid[])
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+/**
+ * Stores proof just before `public.sync_apply` deletes a record.
+ *
+ * The caller learns nothing from it. `sync_apply` then deletes with their own
+ * rights, so a person who may not delete the record is refused and the proof,
+ * including the check of its previous writers, rolls back.
+ */
+create or replace function private.sync_before_delete (table_id text, row_id uuid) returns void language plpgsql security definer
+set
+  search_path = '' as $$
+declare
+  v_stack text;
+begin
+  get diagnostics v_stack = pg_context;
+  if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+  then
+    raise exception 'Direct sync metadata access is not permitted'
+      using errcode = '42501';
+  end if;
+  perform private.sync_deletion_evidence__capture (table_id, array[row_id]);
+end;
+$$;
+
+revoke
+execute on function private.sync_before_delete (text, uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function private.sync_before_delete (text, uuid) to authenticated;
+
+/**
+ * Explains why a record is missing from the signed-in person's view.
+ *
+ * @returns `deleted` only when it no longer exists, they could read it when it
+ *   was deleted and their access has not ended since. Otherwise `unavailable`,
+ *   also for a record that still exists.
+ */
+create or replace function private.sync_missing_reason (table_id text, row_id uuid) returns text language plpgsql stable security definer
+set
+  search_path = '' as $$
+declare
+  v_stack text;
+  v_key name := private.sync_access__key_column (table_id);
+  v_exists boolean;
+begin
+  get diagnostics v_stack = pg_context;
+  if auth.uid () is null or split_part(v_stack, E'\n', 2) !~
+    '^PL/pgSQL function public\.sync_apply\(jsonb\) line [0-9]+ at assignment$'
+  then
+    raise exception 'Direct sync metadata access is not permitted'
+      using errcode = '42501';
+  end if;
+  if v_key is null or private.sync_access__rule (table_id) is null then
+    return 'unavailable';
+  end if;
+  execute format(
+    'select exists (select 1 from public.%I where %I = $1)', table_id, v_key
+  )
+  into v_exists
+  using row_id;
+  if not v_exists and private.sync_deletion_evidence__allows (
+    auth.uid (), table_id, row_id
+  ) then
+    return 'deleted';
+  end if;
+  return 'unavailable';
+end;
+$$;
+
+revoke
+execute on function private.sync_missing_reason (text, uuid)
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+grant
+execute on function private.sync_missing_reason (text, uuid) to authenticated;

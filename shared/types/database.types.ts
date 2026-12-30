@@ -5386,15 +5386,6 @@ export type Database = {
         }
         Returns: boolean
       }
-      util__auth_user_has_resource_share: {
-        Args: {
-          p_app: Database["public"]["Enums"]["app_type"]
-          p_resource_id: string
-          p_resource_type: Database["public"]["Enums"]["resource_type"]
-          p_workspace_id: string
-        }
-        Returns: boolean
-      }
       util__auth_user_may_select_dashboard: {
         Args: { p_dashboard_id: string }
         Returns: boolean

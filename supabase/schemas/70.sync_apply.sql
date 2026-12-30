@@ -60,6 +60,9 @@ declare
   v_child_digest text;
   v_child_changed boolean;
   v_child_snapshots jsonb;
+  -- Only receives the empty reply of the deletion hook, whose caller check
+  -- requires a direct assignment.
+  v_hook_result text;
 begin
   if auth.uid() is null then
     raise exception 'Authentication required' using errcode='42501';
@@ -349,7 +352,7 @@ begin
           v_done := private.sync_replaced_versions__record(v_workspace,v_table,v_key,'$row',v_current,v_previous,v_operation);
         end if;
         if to_regprocedure('private.sync_before_delete(text,uuid)') is not null then
-          perform private.sync_before_delete(v_table,v_key);
+          v_hook_result := private.sync_before_delete(v_table,v_key);
         end if;
         -- A caller may delete rows that FOR UPDATE cannot lock. The snapshot
         -- protects those from other writers. This predicate refuses a row that
