@@ -188,7 +188,10 @@ function _buildPwaRuntimeCaching(
             urlPattern: supabaseRestUrlPattern,
             handler: "NetworkFirst" as const,
             options: {
-              cacheName: "supabase-rest",
+              // Replies are kept by address and hold stored names. Change
+              // this cache name when the database renames one, so that a
+              // reply with the previous name is never served.
+              cacheName: "supabase-rest-v2",
               networkTimeoutSeconds: 4,
               expiration: {
                 maxEntries: 500,

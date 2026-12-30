@@ -15,9 +15,11 @@ export const OLD_SNAPSHOT_FOLDER = "dashboards";
 export const OLD_PAGE_CARDS_KEY = "ava.chat.dashboardCards";
 
 /**
- * What the browser stored under the old names, and what it is now. A key or
- * a value that a person typed is stored with escaped quotes, so it never
- * matches.
+ * What the browser stored under the old names, and what it is now. A quote
+ * that a person typed is stored with a backslash before it, so the patterns
+ * with quotes never match typed text. The mention pattern has no quotes: a
+ * whole mention token with an id that a person typed or pasted is also read
+ * under today's name.
  */
 const RENAMED_TEXTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/"gadgetType":"dashboard(_tile)?"/g, '"gadgetType":"data_page$1"'],

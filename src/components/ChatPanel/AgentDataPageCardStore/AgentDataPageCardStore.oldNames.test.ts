@@ -61,5 +61,6 @@ describe("AgentDataPageCardStore, a record from an older version", () => {
     AgentDataPageCardStore.clear(IDENTITY);
 
     expect(AgentDataPageCardStore.listUnreported(IDENTITY)).toEqual([]);
+    expect(window.localStorage.getItem(OLD_KEY)).toBeNull();
   });
 });
