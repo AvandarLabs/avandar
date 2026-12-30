@@ -1587,3 +1587,142 @@ fn nul_comment_is_rejected_locally_and_subsequent_valid_comment_syncs() {
 
     host.shutdown();
 }
+
+fn seed_comments_for_ordering(fixture: &LocalDbFixture) {
+    let mut client = Client::connect(&fixture.db_url, NoTls).expect("connect for ordering seed");
+    let rows: &[(Uuid, &str, Option<&str>)] = &[
+        (Uuid::new_v4(), "unedited one", None),
+        (
+            Uuid::new_v4(),
+            "edited earlier",
+            Some("2026-12-29T12:00:00Z"),
+        ),
+        (Uuid::new_v4(), "edited later", Some("2026-12-29T12:30:00Z")),
+        (Uuid::new_v4(), "unedited two", None),
+    ];
+
+    for (comment_id, text, edited_at) in rows {
+        let body = json!({
+            "type": "doc",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "content": [{ "type": "text", "text": text }]
+                }
+            ]
+        });
+        client
+            .execute(
+                "INSERT INTO public.comments (
+                   id, workspace_id, individual_id, author_user_id, body, body_text, body_schema_version, edited_at
+                 )
+                 VALUES ($1, $2, $3, $4, $5::text::jsonb, $6, 1, $7::text::timestamptz)",
+                &[
+                    comment_id,
+                    &fixture.workspace_id,
+                    &fixture.individual_id,
+                    &fixture.author_id,
+                    &body.to_string(),
+                    text,
+                    edited_at,
+                ],
+            )
+            .expect("seed comment row for ordering parity");
+    }
+}
+
+#[test]
+fn nullable_edited_at_ordering_and_paging_matches_postgres() {
+    let fixture = LocalDbFixture::create();
+    seed_comments_for_ordering(&fixture);
+
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("nullable-order-parity.sqlite");
+    let dispatch_log = dir.path().join("dispatch-order-parity.jsonl");
+    let page_token = format!("page-{}", Uuid::new_v4().simple());
+    let control_token = format!("ctrl-{}", Uuid::new_v4().simple());
+
+    let host = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &db_path,
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &page_token,
+        control_token: &control_token,
+        port: 0,
+        dispatch_log: &dispatch_log,
+        barrier: None,
+        start_disconnected: false,
+    });
+
+    let (pull_status, pull_body) = host.control_post("/control/pull");
+    assert_eq!(pull_status, 200, "initial pull must succeed: {pull_body}");
+
+    let mut client = Client::connect(&fixture.db_url, NoTls).expect("connect for parity queries");
+    let pages: &[(Option<i64>, Option<i64>)] = &[
+        (None, None),
+        (Some(2), Some(0)),
+        (Some(2), Some(1)),
+        (Some(2), Some(2)),
+    ];
+
+    for direction in ["asc", "desc"] {
+        let pg_dir = if direction == "asc" { "ASC" } else { "DESC" };
+        for &(limit, offset) in pages {
+            let mut req = json!({
+                "table": "comments",
+                "orderBy": [
+                    { "column": "edited_at", "direction": direction },
+                    { "column": "id", "direction": "asc" }
+                ]
+            });
+            if let Some(lim) = limit {
+                req["limit"] = json!(lim);
+            }
+            if let Some(off) = offset {
+                req["offset"] = json!(off);
+            }
+
+            let (status, body) = host.page_request(&req);
+            assert_eq!(
+                status, 200,
+                "local read failed for direction={direction}, limit={limit:?}, offset={offset:?}: {body}"
+            );
+            let local_ids: Vec<String> = body
+                .as_array()
+                .expect("read response must be an array")
+                .iter()
+                .map(|row| {
+                    row.get("id")
+                        .and_then(Value::as_str)
+                        .expect("comment id must be string")
+                        .to_owned()
+                })
+                .collect();
+
+            let pg_rows = if let (Some(lim), Some(off)) = (limit, offset) {
+                let sql = format!(
+                    "SELECT id::text FROM public.comments WHERE workspace_id = $1 ORDER BY edited_at {pg_dir}, id ASC LIMIT $2 OFFSET $3"
+                );
+                client
+                    .query(&sql, &[&fixture.workspace_id, &lim, &off])
+                    .expect("query paged postgres order")
+            } else {
+                let sql = format!(
+                    "SELECT id::text FROM public.comments WHERE workspace_id = $1 ORDER BY edited_at {pg_dir}, id ASC"
+                );
+                client
+                    .query(&sql, &[&fixture.workspace_id])
+                    .expect("query full postgres order")
+            };
+            let pg_ids: Vec<String> = pg_rows.into_iter().map(|r| r.get(0)).collect();
+
+            assert_eq!(
+                local_ids, pg_ids,
+                "ordering mismatch for direction={direction}, limit={limit:?}, offset={offset:?}"
+            );
+        }
+    }
+
+    host.shutdown();
+}

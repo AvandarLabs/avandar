@@ -859,8 +859,8 @@ impl Core {
                             column: order.column.clone(),
                         })?;
                 let dir = match order.direction {
-                    SortDirection::Asc => "ASC",
-                    SortDirection::Desc => "DESC",
+                    SortDirection::Asc => "ASC NULLS LAST",
+                    SortDirection::Desc => "DESC NULLS FIRST",
                 };
                 if col_spec.column_type == ColumnType::Timestamp {
                     orders.push(format!(

@@ -1631,3 +1631,91 @@ fn submit_rejects_nul_character_in_text_json_values_and_keys_but_allows_literal_
     assert_invalid_value(reopened.submit(bad_update), "body_text");
     assert_eq!(reopened.operations().expect("read ops").len(), 1);
 }
+
+#[test]
+fn nullable_timestamp_order_by_matches_postgres_nulls_semantics_with_limit_and_offset() {
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("nullable-order.sqlite");
+    let mut core = Core::open(&db_path, fixture_catalog()).expect("open core");
+
+    let id1 = "33333333-3333-4333-8333-333333333331";
+    let id2 = "33333333-3333-4333-8333-333333333332";
+    let id3 = "33333333-3333-4333-8333-333333333333";
+    let id4 = "33333333-3333-4333-8333-333333333334";
+
+    let seed_pull = RecordingTransport::new(vec![Ok(pull_response_bytes(
+        &[server_record_row()],
+        &[
+            server_note_row(id1, "unedited one", "2026-12-29T11:00:00Z", None),
+            server_note_row(
+                id2,
+                "edited earlier",
+                "2026-12-29T11:01:00Z",
+                Some("2026-12-29T12:00:00Z"),
+            ),
+            server_note_row(
+                id3,
+                "edited later offset",
+                "2026-12-29T11:02:00Z",
+                Some("2026-12-29T07:30:00-05:00"),
+            ),
+            server_note_row(id4, "unedited two", "2026-12-29T11:03:00Z", None),
+        ],
+        &[],
+        true,
+    ))]);
+    pull(&mut core, &seed_pull).expect("seed pull");
+
+    let read_ids = |query: Read| -> Vec<String> {
+        core.read(query)
+            .expect("read ordered notes")
+            .into_iter()
+            .map(|row| {
+                row.get("id")
+                    .and_then(Value::as_str)
+                    .expect("note id must be a string")
+                    .to_owned()
+            })
+            .collect()
+    };
+
+    assert_eq!(
+        read_ids(
+            Read::table("notes")
+                .order_by("edited_at", SortDirection::Asc)
+                .order_by("id", SortDirection::Asc)
+        ),
+        vec![id2, id3, id1, id4]
+    );
+
+    assert_eq!(
+        read_ids(
+            Read::table("notes")
+                .order_by("edited_at", SortDirection::Desc)
+                .order_by("id", SortDirection::Asc)
+        ),
+        vec![id1, id4, id3, id2]
+    );
+
+    assert_eq!(
+        read_ids(
+            Read::table("notes")
+                .order_by("edited_at", SortDirection::Asc)
+                .order_by("id", SortDirection::Asc)
+                .limit(2)
+                .offset(1)
+        ),
+        vec![id3, id1]
+    );
+
+    assert_eq!(
+        read_ids(
+            Read::table("notes")
+                .order_by("edited_at", SortDirection::Desc)
+                .order_by("id", SortDirection::Asc)
+                .limit(2)
+                .offset(1)
+        ),
+        vec![id4, id3]
+    );
+}
