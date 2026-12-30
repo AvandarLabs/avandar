@@ -4,11 +4,11 @@ import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/G
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { fireEvent, screen, waitFor } from "@/test-utils";
+import { bindChartColumns } from "../ChartGadget/bindChartColumns/bindChartColumns";
 import {
   applyDataQuestion,
   emptyChartSettings,
-} from "../ChartGadget/applyDataQuestion/applyDataQuestion";
-import { bindChartColumns } from "../ChartGadget/bindChartColumns/bindChartColumns";
+} from "../ChartGadget/chartQuestionHelpers/chartQuestionHelpers";
 import { GadgetSettingsContext } from "../GadgetSettingsContext";
 import {
   columns,

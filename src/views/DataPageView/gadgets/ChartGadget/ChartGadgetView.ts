@@ -3,8 +3,8 @@ import { IconChartBar } from "@tabler/icons-react";
 import { lazy, createElement } from "react";
 import { ChartGadgetWidget } from "@/views/DataPageView/gadgets/ChartGadget/ChartGadgetWidget";
 import { defineGadgetView } from "@/views/DataPageView/gadgets/defineGadgetView/defineGadgetView";
-import { GadgetSetupCard } from "../GadgetSetup/GadgetSetupCard";
-import { emptyChartSettings } from "./applyDataQuestion/applyDataQuestion";
+import { GadgetSetupCard } from "../GadgetSetup/GadgetSetupCard/GadgetSetupCard";
+import { emptyChartSettings } from "./chartQuestionHelpers/chartQuestionHelpers";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 
 const SettingsForm = lazy(async () => {

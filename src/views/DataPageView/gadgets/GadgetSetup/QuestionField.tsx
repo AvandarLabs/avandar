@@ -70,10 +70,13 @@ function useQuestionRequest(props: QuestionFieldProps) {
 }
 
 /** Edits and submits the prompt in AskInWords. */
-export function QuestionField(props: Readonly<QuestionFieldProps>): ReactNode {
+export function QuestionField({
+  errorMessage,
+  ...requestProps
+}: Readonly<QuestionFieldProps>): ReactNode {
   const { online } = useNetwork();
   const [open, setOpen] = useState(false);
-  const controls = useQuestionRequest(props);
+  const controls = useQuestionRequest(requestProps);
   if (!online && !open) {
     return null;
   }
@@ -95,7 +98,7 @@ export function QuestionField(props: Readonly<QuestionFieldProps>): ReactNode {
         <QuestionInputForm
           {...controls}
           online={online}
-          errorMessage={props.errorMessage}
+          errorMessage={errorMessage}
         />
       ) : null}
     </Stack>

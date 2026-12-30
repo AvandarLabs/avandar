@@ -3,8 +3,8 @@ import { expect, it, vi } from "vitest";
 import { QueryResult } from "$/models/queries/QueryResult/QueryResult";
 import { AvaVizConfigs } from "$/models/vizs/AvaVizConfig/AvaVizConfigs/AvaVizConfigs";
 import { fireEvent, screen, waitFor } from "@/test-utils";
-import { emptyChartSettings } from "../ChartGadget/applyDataQuestion/applyDataQuestion";
 import { bindChartColumns } from "../ChartGadget/bindChartColumns/bindChartColumns";
+import { emptyChartSettings } from "../ChartGadget/chartQuestionHelpers/chartQuestionHelpers";
 import {
   columns,
   makeSavedChartSettings,

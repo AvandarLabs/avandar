@@ -9,9 +9,17 @@ type Props = {
 };
 
 /** Lets an author ask a question, cancel it, or correct and retry it inline. */
-export function AskInWords(props: Readonly<Props>): ReactNode {
+export function AskInWords({
+  onChange,
+  ...questionProps
+}: Readonly<Props>): ReactNode {
   const { id: workspaceId } = useCurrentWorkspace();
   return (
-    <QuestionField key={workspaceId} workspaceId={workspaceId} {...props} />
+    <QuestionField
+      key={workspaceId}
+      workspaceId={workspaceId}
+      onChange={onChange}
+      {...questionProps}
+    />
   );
 }

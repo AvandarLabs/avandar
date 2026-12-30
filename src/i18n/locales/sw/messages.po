@@ -2451,7 +2451,7 @@ msgstr "Usemi wa kawaida"
 msgid "edited {editedDate}"
 msgstr "imehaririwa {editedDate}"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by quarter"
 msgstr "{name} kwa robo mwaka"
 
@@ -2505,7 +2505,7 @@ msgstr "Jina la Eneo la Kazi"
 msgid "Your dashboard is published at:"
 msgstr "Dashibodi yako imechapishwa kwenye:"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by {field}"
 msgstr "{name} kwa {field}"
 
@@ -2967,7 +2967,7 @@ msgstr "Mshale wa kaskazini"
 msgid "Converted as it loads · follows the dictionary"
 msgstr "Inabadilishwa inapopakiwa · inafuata kamusi"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/RestrictedDataMessage.tsx
 msgid "You don't have access to this map. Ask its owner to share it with you."
 msgstr "Huna ruhusa ya kufikia ramani hii. Mwombe mmiliki akushirikishe."
 
@@ -3407,7 +3407,7 @@ msgstr "Hakuna sehemu za aina hii"
 msgid "Multiply by"
 msgstr "Zidisha kwa"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "How many rows, by {field}"
 msgstr "Idadi ya safu mlalo kwa {field}"
 
@@ -4254,7 +4254,7 @@ msgstr "Hakuna thamani zilizorejeshwa kutoka {column}. Eleza unachohitaji "
 "badala yake."
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
-#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings/MapGadgetSettings.tsx
 msgid "Open map"
 msgstr "Fungua ramani"
 
@@ -4708,7 +4708,7 @@ msgstr "Haikuweza kuunda mkusanyiko wa data wa maeneo."
 msgid "Info"
 msgstr "Maelezo"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by {field}, largest first"
 msgstr "{name} kwa {field}, kuanzia kubwa zaidi"
 
@@ -5149,7 +5149,7 @@ msgstr "{convertedCount, plural, one {# imebadilishwa} other {# "
 msgid "No change"
 msgstr "Hakuna mabadiliko"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by week"
 msgstr "{name} kwa wiki"
 
@@ -5385,8 +5385,8 @@ msgstr "Chora kisanduku kuzunguka jedwali, chati, ramani au kipande cha "
 msgid "Listing tables..."
 msgstr "Inaorodhesha majedwali..."
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Total {name}"
 msgstr "Jumla ya {name}"
 
@@ -5902,7 +5902,7 @@ msgstr "Mkusanyiko huu wa data umewekewa faharasa katika {serviceName}, lakini "
 msgid "You'll be asked to confirm your current password."
 msgstr "Utatazamiwa kuthibitisha nenosiri lako la sasa."
 
-#. placeholder {0}: props.question
+#. placeholder {0}: query.question
 #: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
 msgid "Set by your question: ''{0}''"
 msgstr "Imewekwa na swali lako: “{0}”"
@@ -6074,8 +6074,8 @@ msgstr "Andika thamani"
 msgid "Opens on"
 msgstr "Hufunguka"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Every row, as a table"
 msgstr "Safu mlalo zote katika jedwali"
 
@@ -6356,8 +6356,8 @@ msgstr "Imepatikana"
 msgid "Ask"
 msgstr "Uliza"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "How many rows"
 msgstr "Idadi ya safu mlalo"
 
@@ -6536,7 +6536,7 @@ msgstr "Viunganishi vipya huongezwa kila mwezi. Ikiwa kuna hifadhidata au "
 msgid "Global Admin"
 msgstr "Msimamizi wa Kimataifa"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "Which number?"
 msgstr "Namba gani?"
 
@@ -6872,8 +6872,8 @@ msgstr "Kifungu cha WHERE kinatumia \"{operator}\" kwenye \"{columnName}\" "
 msgid "Preparing offline models"
 msgstr "Inaandaa modeli za nje ya mtandao"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Lowest {name}"
 msgstr "Thamani ya chini zaidi ya {name}"
 
@@ -7618,7 +7618,7 @@ msgstr "Data"
 msgid "You can restart it anytime from Profile."
 msgstr "Unaweza kuyaanzisha upya wakati wowote kutoka kwenye Wasifu."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard/GadgetSetupCard.tsx
 msgid "Chart added"
 msgstr "Chati imeongezwa"
 
@@ -8019,7 +8019,7 @@ msgstr "db.example.org"
 msgid "Add the datasets to combine first."
 msgstr "Ongeza kwanza seti za data za kuunganisha."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard/GadgetSetupCard.tsx
 msgid "What should this chart show?"
 msgstr "Chati hii ionyeshe nini?"
 
@@ -9895,7 +9895,7 @@ msgstr "Ufikiaji"
 msgid "Number of rows to skip"
 msgstr "Idadi ya safu za kupuuzia"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by day"
 msgstr "{name} kwa siku"
 
@@ -10225,7 +10225,7 @@ msgstr "Hakuna kinacholingana na kichujio chako"
 msgid "Column 4"
 msgstr "Safu wima ya 4"
 
-#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard/MapSetupCard.tsx
 msgid "Which map?"
 msgstr "Ramani gani?"
 
@@ -10245,7 +10245,7 @@ msgstr "Imepokea thamani isiyo ya maandiko kwa uwanja wa kuchagua"
 msgid "Left span"
 msgstr "Upana wa kushoto"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/RestrictedDataMessage.tsx
 msgid "You don't have access to this data. Ask its owner to share it with you."
 msgstr "Huna ruhusa ya kufikia data hii. Mwombe mmiliki akushirikishe."
 
@@ -10265,8 +10265,8 @@ msgstr "Unda seti ya data iliyounganishwa"
 msgid "Edit map"
 msgstr "Hariri ramani"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Highest {name}"
 msgstr "Thamani ya juu zaidi ya {name}"
 
@@ -11003,7 +11003,7 @@ msgstr "Baadhi ya seti za data bado hazijasawazishwa mtandaoni au zimeshindwa "
 msgid "Rows from this chart"
 msgstr "Mistari kutoka kwenye chati hii"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by year"
 msgstr "{name} kwa mwaka"
 
@@ -14427,7 +14427,7 @@ msgstr "Tarehe"
 msgid "Column 2"
 msgstr "Safu wima ya 2"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by month"
 msgstr "{name} kwa mwezi"
 
@@ -14817,7 +14817,7 @@ msgstr "Kichupo hicho hakipo tena kwenye lahajedwali hili. Huenda kimepewa jina 
 msgid "See more"
 msgstr "Onyesha zaidi"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "Number added"
 msgstr "Namba imeongezwa"
 
@@ -15728,7 +15728,7 @@ msgid "Details:"
 msgstr "Maelezo:"
 
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetWidget.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetWidget/NumberGadgetWidget.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/RecordFieldPeriodTable.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldValue.tsx
 msgid "No value"
@@ -16469,7 +16469,7 @@ msgstr "Huenda mabadiliko yako hayajahifadhiwa. Baada ya muda mfupi, jaribu "
 "husasisha mkusanyiko huo huo wa data, kwa hivyo haitaunda nakala."
 
 #: src/views/DataPageView/gadgets/NumberGadget/NumberQueryOptions.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "We couldn't turn this into a number. Try other words, or choose data "
 "instead."
 msgstr "Imeshindikana kupata namba kutokana na swali hili. Tumia maneno mengine "
@@ -16986,8 +16986,8 @@ msgstr "Kikomo"
 msgid "Fix these issues before saving"
 msgstr "Tengeneza masuala haya kabla ya kuhifadhi"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Average {name}"
 msgstr "Wastani wa {name}"
 

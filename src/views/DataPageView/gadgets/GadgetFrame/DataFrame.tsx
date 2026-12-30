@@ -2,14 +2,14 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
+import { dataQuestionLabel } from "@/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel";
 import { useGadgetResult } from "@/views/DataPageView/gadgets/data/useGadgetResult/useGadgetResult";
-import { describeDataQuestion } from "@/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion";
 import { DataFrameContent } from "./DataFrameContent";
 import { DataFrameTitle } from "./DataFrameTitle";
 import { GadgetFilterLine } from "./GadgetFilterLine";
 import css from "./GadgetFrame.module.css";
-import { getGadgetFrameState } from "./getGadgetFrameState/getGadgetFrameState";
 import { getSettingsBurst } from "./getSettingsBurst";
+import { makeGadgetFrameStateFromLoad } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { NumberGadgetSettings } from "$/models/DataPage/gadgets/NumberGadgetDescriptor/NumberGadgetDescriptor";
 import type { Json } from "$/types/database.types";
@@ -40,7 +40,7 @@ function _getAutomaticTitle({
       : undefined;
   const form = numberSettings?.query.form ?? chartSettings?.query.form;
   return form
-    ? describeDataQuestion(form)
+    ? dataQuestionLabel(form)
     : view
       ? i18n._(view.label)
       : i18n._(msg`Block`);
@@ -89,7 +89,7 @@ function useDataFrame({
     filters: scope.applied,
     isReady: opened?.isReady ?? false,
   });
-  const state = getGadgetFrameState({
+  const state = makeGadgetFrameStateFromLoad({
     opened,
     load,
     isLoading,
@@ -120,8 +120,8 @@ function useDataFrame({
 }
 
 /** Draws an interactive gadget and its data state. */
-export function DataFrame(props: DataFrameProps): ReactNode {
-  const frame = useDataFrame(props);
+export function DataFrame({ mode, ...gadgetProps }: DataFrameProps): ReactNode {
+  const frame = useDataFrame({ mode, ...gadgetProps });
   const {
     state,
     privateUnavailable,
@@ -132,7 +132,7 @@ export function DataFrame(props: DataFrameProps): ReactNode {
   } = frame;
   if (
     (state.kind === "locked" || state.kind === "not_set_up") &&
-    props.mode !== "edit"
+    mode !== "edit"
   ) {
     return null;
   }
@@ -146,10 +146,13 @@ export function DataFrame(props: DataFrameProps): ReactNode {
       }
       className={css.gadgetFrame}
     >
-      {privateUnavailable ? null : <DataFrameTitle {...props} {...frame} />}
+      {privateUnavailable ? null : (
+        <DataFrameTitle mode={mode} {...gadgetProps} {...frame} />
+      )}
       <GadgetFilterLine />
       <DataFrameContent
-        {...props}
+        mode={mode}
+        {...gadgetProps}
         {...frame}
         chooseSettings={() => {
           setSettingsOpen(true);

@@ -24,9 +24,15 @@ type ChartExtraSettingsProps = Readonly<{
 }>;
 
 /** Shows the optional prompt, formatting, and SQL fields for chart settings. */
-export function ChartExtraSettings(props: ChartExtraSettingsProps): ReactNode {
-  const { blockId, baseQueryKey, query, writeQuery, bound, rows, writeConfig } =
-    props;
+export function ChartExtraSettings({
+  blockId,
+  baseQueryKey,
+  query,
+  writeQuery,
+  bound,
+  rows,
+  writeConfig,
+}: ChartExtraSettingsProps): ReactNode {
   const [colors, setColors] = useState(false);
   return (
     <>

@@ -110,7 +110,7 @@ describe("DataQuestion", () => {
     ).toBe(false);
   });
 
-  it("validates choices and reports output column names", () => {
+  it("names the group, split, and measure output columns", () => {
     const question = DataQuestion.Schema.parse({
       datasetId: A,
       show: { type: "avg", columnName: "cases" },
@@ -122,12 +122,18 @@ describe("DataQuestion", () => {
       split: "district",
       value: "cases",
     });
+  });
+
+  it("returns no designated output names for an every-row question", () => {
     expect(
       DataQuestion.getResultColumnNames({
         datasetId: A,
         show: { type: "every_row" },
       }),
     ).toEqual({});
+  });
+
+  it("rejects median as a measure", () => {
     expect(
       DataQuestion.Schema.safeParse({
         datasetId: A,

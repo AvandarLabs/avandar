@@ -1,14 +1,14 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Text } from "@mantine/core";
 import { formatQueryResultDate } from "@/lib/ui/viz/formatQueryResultDate/formatQueryResultDate";
-import type { getResultPeriod } from "./getResultPeriod/getResultPeriod";
+import type { getResultPeriodFromRows } from "./getResultPeriodFromRows/getResultPeriodFromRows";
 import type { ReactNode } from "react";
 
 /** Shows the date span above the ChartResult visualization. */
 export function ChartResultPeriod({
   period,
 }: Readonly<{
-  period: ReturnType<typeof getResultPeriod>;
+  period: ReturnType<typeof getResultPeriodFromRows>;
 }>): ReactNode {
   const { i18n } = useLingui();
   const formatter = new Intl.DateTimeFormat(i18n.locale, {

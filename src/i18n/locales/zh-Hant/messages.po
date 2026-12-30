@@ -2337,7 +2337,7 @@ msgstr "正規表示式"
 msgid "edited {editedDate}"
 msgstr "編輯於 {editedDate}"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by quarter"
 msgstr "{name}（按季度）"
 
@@ -2391,7 +2391,7 @@ msgstr "工作區名稱"
 msgid "Your dashboard is published at:"
 msgstr "您的儀表板已發布於："
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by {field}"
 msgstr "依{field}分組的{name}"
 
@@ -2838,7 +2838,7 @@ msgstr "指北針"
 msgid "Converted as it loads · follows the dictionary"
 msgstr "載入時轉換 · 遵循字典"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/RestrictedDataMessage.tsx
 msgid "You don't have access to this map. Ask its owner to share it with you."
 msgstr "你沒有權限存取這張地圖。請聯絡擁有者與你共用。"
 
@@ -3254,7 +3254,7 @@ msgstr "沒有此類型的欄位"
 msgid "Multiply by"
 msgstr "乘以"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "How many rows, by {field}"
 msgstr "依{field}統計資料列數"
 
@@ -4066,7 +4066,7 @@ msgid "No values were returned from {column}. Describe what you need instead."
 msgstr "從 {column} 返回的值為空。請描述您需要的內容。"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
-#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings/MapGadgetSettings.tsx
 msgid "Open map"
 msgstr "開啟地圖"
 
@@ -4497,7 +4497,7 @@ msgstr "無法建立地點資料集。"
 msgid "Info"
 msgstr "資訊"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by {field}, largest first"
 msgstr "依{field}分組的{name}，由大到小"
 
@@ -4923,7 +4923,7 @@ msgstr "{convertedCount, plural, one {已轉換 # 個} other {已轉換 # 個}}"
 msgid "No change"
 msgstr "沒有變更"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by week"
 msgstr "{name}（按週）"
 
@@ -5150,8 +5150,8 @@ msgstr "在表格、圖表、地圖或文字區塊周圍框選，以擷取內容
 msgid "Listing tables..."
 msgstr "正在列出資料表…"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Total {name}"
 msgstr "{name}總計"
 
@@ -5638,7 +5638,7 @@ msgstr "此資料集已在 {serviceName} 中建立索引，但無法載入。"
 msgid "You'll be asked to confirm your current password."
 msgstr "系統將要求您確認當前密碼。"
 
-#. placeholder {0}: props.question
+#. placeholder {0}: query.question
 #: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
 msgid "Set by your question: ''{0}''"
 msgstr "依你的問題設定：「{0}」"
@@ -5802,8 +5802,8 @@ msgstr "輸入值"
 msgid "Opens on"
 msgstr "開啟於"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Every row, as a table"
 msgstr "以表格顯示所有資料列"
 
@@ -6074,8 +6074,8 @@ msgstr "衍生"
 msgid "Ask"
 msgstr "提問"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "How many rows"
 msgstr "資料列數"
 
@@ -6246,7 +6246,7 @@ msgstr "每月都會新增連接器。如果您需要某個資料庫或服務，
 msgid "Global Admin"
 msgstr "全域管理員"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "Which number?"
 msgstr "哪個數值？"
 
@@ -6569,8 +6569,8 @@ msgstr "WHERE 子句對「{columnName}」使用「{operator}」，但右側為�
 msgid "Preparing offline models"
 msgstr "正在準備離線模型"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Lowest {name}"
 msgstr "{name}的最小值"
 
@@ -7286,7 +7286,7 @@ msgstr "數據"
 msgid "You can restart it anytime from Profile."
 msgstr "您隨時可以從個人檔案重新開始。"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard/GadgetSetupCard.tsx
 msgid "Chart added"
 msgstr "已新增圖表"
 
@@ -7675,7 +7675,7 @@ msgstr "db.example.org"
 msgid "Add the datasets to combine first."
 msgstr "請先新增要合併的資料集。"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard/GadgetSetupCard.tsx
 msgid "What should this chart show?"
 msgstr "這張圖表應顯示什麼？"
 
@@ -9471,7 +9471,7 @@ msgstr "存取權限"
 msgid "Number of rows to skip"
 msgstr "要跳過的行數"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by day"
 msgstr "{name}（按日）"
 
@@ -9790,7 +9790,7 @@ msgstr "沒有符合篩選條件的項目"
 msgid "Column 4"
 msgstr "第 4 欄"
 
-#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard/MapSetupCard.tsx
 msgid "Which map?"
 msgstr "哪張地圖？"
 
@@ -9810,7 +9810,7 @@ msgstr "接收到非字串值的選擇欄位"
 msgid "Left span"
 msgstr "左側跨度"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/RestrictedDataMessage.tsx
 msgid "You don't have access to this data. Ask its owner to share it with you."
 msgstr "你沒有權限存取這些資料。請聯絡擁有者與你共用。"
 
@@ -9830,8 +9830,8 @@ msgstr "建立連結資料集"
 msgid "Edit map"
 msgstr "編輯地圖"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Highest {name}"
 msgstr "{name}的最大值"
 
@@ -10538,7 +10538,7 @@ msgstr "部分資料集尚未同步至線上，或發布失敗。{errorMessage}"
 msgid "Rows from this chart"
 msgstr "來自這張圖表的列"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by year"
 msgstr "{name}（按年）"
 
@@ -13819,7 +13819,7 @@ msgstr "日期"
 msgid "Column 2"
 msgstr "第 2 欄"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by month"
 msgstr "每月的{name}"
 
@@ -14193,7 +14193,7 @@ msgstr "該分頁已不在此試算表中，可能已重新命名或刪除。請
 msgid "See more"
 msgstr "顯示更多"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "Number added"
 msgstr "已新增數值"
 
@@ -15070,7 +15070,7 @@ msgid "Details:"
 msgstr "詳細資料："
 
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetWidget.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetWidget/NumberGadgetWidget.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/RecordFieldPeriodTable.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldValue.tsx
 msgid "No value"
@@ -15765,7 +15765,7 @@ msgid "Your changes may not have been saved. Try choosing {saveMenuItem} from "
 msgstr "您的變更可能尚未儲存。請稍候片刻，再次從「儲存」選單選取 {saveMenuItem}。這會更新相同的資料集，因此不會建立副本。"
 
 #: src/views/DataPageView/gadgets/NumberGadget/NumberQueryOptions.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "We couldn't turn this into a number. Try other words, or choose data "
 "instead."
 msgstr "無法根據這個問題得出數值。請換個說法，或改為選擇資料。"
@@ -16264,8 +16264,8 @@ msgstr "限制"
 msgid "Fix these issues before saving"
 msgstr "在保存之前修正這些問題"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Average {name}"
 msgstr "{name}的平均值"
 

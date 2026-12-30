@@ -70,10 +70,12 @@ function _getReplacementColumnId(
     return column.name.toLowerCase() === prior[0]?.name.toLowerCase();
   };
   const matches = columns.filter(matchesName);
-  const count = rawColumns.filter(matchesName).length;
+  const numMatchingRawColumns = rawColumns.filter(matchesName).length;
   // The saved ID holds an unresolved choice against automatic hydration.
-  const unique = count === 1 && matches.length === 1;
-  return prior.length === 1 && (count === 0 || unique) ? matches[0]?.id : key;
+  const unique = numMatchingRawColumns === 1 && matches.length === 1;
+  return prior.length === 1 && (numMatchingRawColumns === 0 || unique)
+    ? matches[0]?.id
+    : key;
 }
 
 function _refitInvalidColumnIds({

@@ -2,7 +2,8 @@ import { Trans } from "@lingui/react/macro";
 import { Button, Stack, Text } from "@mantine/core";
 import css from "./GadgetStateMessage.module.css";
 import { PrivateGadgetMessage } from "./PrivateGadgetMessage";
-import type { GadgetFrameState } from "./getGadgetFrameState/getGadgetFrameState";
+import { RestrictedDataMessage } from "./RestrictedDataMessage";
+import type { GadgetFrameState } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
 import type { ReactNode } from "react";
 
 type UnavailableGadgetMessageProps = {
@@ -14,10 +15,13 @@ type UnavailableGadgetMessageProps = {
 };
 
 /** Explains why gadget data is unavailable and offers authorized actions. */
-export function UnavailableGadgetMessage(
-  props: Readonly<UnavailableGadgetMessageProps>,
-): ReactNode {
-  const { reason, mode, isMap, retry, choose } = props;
+export function UnavailableGadgetMessage({
+  reason,
+  mode,
+  isMap,
+  retry,
+  choose,
+}: Readonly<UnavailableGadgetMessageProps>): ReactNode {
   if (mode !== "edit" && reason !== "failed") {
     return <PrivateGadgetMessage />;
   }
@@ -33,19 +37,7 @@ export function UnavailableGadgetMessage(
           </Button>
         </>
       ) : reason === "restricted" ? (
-        <Text>
-          {isMap ? (
-            <Trans>
-              You don't have access to this map. Ask its owner to share it with
-              you.
-            </Trans>
-          ) : (
-            <Trans>
-              You don't have access to this data. Ask its owner to share it with
-              you.
-            </Trans>
-          )}
-        </Text>
+        <RestrictedDataMessage isMap={isMap} />
       ) : (
         <>
           <Text>

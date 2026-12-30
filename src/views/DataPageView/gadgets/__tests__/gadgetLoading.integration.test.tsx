@@ -12,7 +12,7 @@ import {
   waitFor,
 } from "@/test-utils";
 import { useGadgetResult } from "../data/useGadgetResult/useGadgetResult";
-import { NumberGadgetWidget } from "../NumberGadget/NumberGadgetWidget";
+import { NumberGadgetWidget } from "../NumberGadget/NumberGadgetWidget/NumberGadgetWidget";
 import { NumberUnitSettings } from "../NumberGadget/NumberUnitSettings";
 import { QueryWrapper } from "./QueryWrapper";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";

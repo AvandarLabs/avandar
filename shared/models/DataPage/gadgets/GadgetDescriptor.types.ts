@@ -2,10 +2,17 @@ import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPa
 import type { ZodType } from "zod";
 
 /** Fields available to a gadget, indexed by dataset and case type. */
-export type SourceFields = Readonly<{
-  datasets: Readonly<Record<string, readonly string[]>>;
-  caseTypes: Readonly<Record<string, readonly string[]>>;
-}>;
+export type SourceFields = {
+  datasets: Record<string, string[]>;
+  caseTypes: Record<string, string[]>;
+};
+
+/** Read-only view of the source fields passed to gadget descriptors. */
+export type ReadonlySourceFields = {
+  readonly [Source in keyof SourceFields]: Readonly<
+    Record<string, readonly string[]>
+  >;
+};
 
 /** Identifies the data sources a gadget needs. */
 export type GadgetSources = {
@@ -41,9 +48,12 @@ export type GadgetDescriptor<Settings> = {
   getLoadRequest: (settings: Settings) => GadgetLoadRequest;
   getFilterFields: (
     settings: Settings,
-    fields: SourceFields,
+    fields: ReadonlySourceFields,
   ) => DataPageDocument.FieldTarget[];
   getSelectFields: (settings: Settings) => DataPageDocument.FieldTarget[];
-  getPublishNeeds: (settings: Settings, fields: SourceFields) => PublishNeeds;
+  getPublishNeeds: (
+    settings: Settings,
+    fields: ReadonlySourceFields,
+  ) => PublishNeeds;
   toPublished: (settings: Settings) => Settings;
 };

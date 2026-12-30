@@ -4,7 +4,7 @@ import type {
   GadgetLoadRequest,
   GadgetSources,
   PublishNeeds,
-  SourceFields,
+  ReadonlySourceFields,
 } from "$/models/DataPage/gadgets/GadgetDescriptor.types.ts";
 import type { Json } from "$/types/database.types.ts";
 
@@ -20,9 +20,11 @@ export type OpenedGadgetDescriptor = {
   isReady: boolean;
   sources: GadgetSources;
   loadRequest: GadgetLoadRequest;
-  getFilterFields: (fields: SourceFields) => DataPageDocument.FieldTarget[];
+  getFilterFields: (
+    fields: ReadonlySourceFields,
+  ) => DataPageDocument.FieldTarget[];
   selectFields: DataPageDocument.FieldTarget[];
-  getPublishNeeds: (fields: SourceFields) => PublishNeeds;
+  getPublishNeeds: (fields: ReadonlySourceFields) => PublishNeeds;
   toPublished: () => Json;
 };
 

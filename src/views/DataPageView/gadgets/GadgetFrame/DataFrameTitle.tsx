@@ -5,13 +5,18 @@ import type { GadgetFrameProps } from "./GadgetFrame.types";
 import type { ReactNode } from "react";
 
 /** Draws the data gadget's visible title and editing toolbar. */
-export function DataFrameTitle(
-  props: DataFrameToolbarProps & {
+export function DataFrameTitle({
+  block,
+  mode,
+  onChange,
+  automatic,
+  ...toolbarProps
+}: Readonly<
+  DataFrameToolbarProps & {
     automatic: string;
     mode: GadgetFrameProps["mode"];
-  },
-): ReactNode {
-  const { block, mode, onChange, automatic } = props;
+  }
+>): ReactNode {
   return (
     <GadgetTitleLine
       title={automatic}
@@ -23,7 +28,12 @@ export function DataFrameTitle(
         return onChange?.({ name: name || undefined }, "name");
       }}
     >
-      <DataFrameToolbar {...props} />
+      <DataFrameToolbar
+        block={block}
+        mode={mode}
+        onChange={onChange}
+        {...toolbarProps}
+      />
     </GadgetTitleLine>
   );
 }

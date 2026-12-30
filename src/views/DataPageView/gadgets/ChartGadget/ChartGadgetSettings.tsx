@@ -5,13 +5,13 @@ import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestio
 import { makeColumnSlotsFromAvaVizConfig } from "$/models/vizs/AvaVizConfig/makeColumnSlotsFromAvaVizConfig";
 import { GadgetSettingsContext } from "../GadgetSettingsContext";
 import { GadgetSettingsData } from "../GadgetSetup/GadgetSettingsData";
-import {
-  applyDataQuestion,
-  withChartGroupLimit,
-} from "./applyDataQuestion/applyDataQuestion";
 import { bindChartColumns } from "./bindChartColumns/bindChartColumns";
 import { ChartDrawingSettings } from "./ChartDrawingSettings";
 import { ChartExtraSettings } from "./ChartExtraSettings";
+import {
+  applyDataQuestion,
+  withChartGroupLimit,
+} from "./chartQuestionHelpers/chartQuestionHelpers";
 import type { ChartGadgetSettings as Settings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";

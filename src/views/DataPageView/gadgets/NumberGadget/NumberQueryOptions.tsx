@@ -12,8 +12,12 @@ type NumberQueryOptionsProps = Readonly<{
 }>;
 
 /** Offers question and SQL entry in NumberGadgetSettings. */
-export function NumberQueryOptions(props: NumberQueryOptionsProps): ReactNode {
-  const { blockId, baseQueryKey, query, writeQuery } = props;
+export function NumberQueryOptions({
+  blockId,
+  baseQueryKey,
+  query,
+  writeQuery,
+}: NumberQueryOptionsProps): ReactNode {
   const { t } = useLingui();
   return (
     <>

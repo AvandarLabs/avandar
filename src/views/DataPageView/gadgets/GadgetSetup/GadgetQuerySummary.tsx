@@ -3,20 +3,23 @@ import { Button, Text } from "@mantine/core";
 import type { ReactNode } from "react";
 
 /** Summarizes the active SQL source and offers a return to the data picker. */
-export function GadgetQuerySummary(props: {
+export function GadgetQuerySummary({
+  onChoose,
+  ...query
+}: Readonly<{
   question?: string;
   onChoose: () => void;
-}): ReactNode {
+}>): ReactNode {
   return (
     <>
       <Text size="sm">
-        {props.question ? (
-          <Trans>Set by your question: ''{props.question}''</Trans>
+        {query.question ? (
+          <Trans>Set by your question: ''{query.question}''</Trans>
         ) : (
           <Trans>Set in Advanced</Trans>
         )}
       </Text>
-      <Button variant="default" onClick={props.onChoose}>
+      <Button variant="default" onClick={onChoose}>
         <Trans>Choose data instead</Trans>
       </Button>
     </>

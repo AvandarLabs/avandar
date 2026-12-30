@@ -2411,7 +2411,7 @@ msgstr "تعبير نمطي"
 msgid "edited {editedDate}"
 msgstr "تم التعديل في {editedDate}"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by quarter"
 msgstr "{name} حسب الربع"
 
@@ -2465,7 +2465,7 @@ msgstr "اسم مساحة العمل"
 msgid "Your dashboard is published at:"
 msgstr "تم نشر لوحة المعلومات الخاصة بك في:"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by {field}"
 msgstr "{name} حسب {field}"
 
@@ -2926,7 +2926,7 @@ msgstr "سهم الشمال"
 msgid "Converted as it loads · follows the dictionary"
 msgstr "تم التحويل أثناء التحميل · يتبع القاموس"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/RestrictedDataMessage.tsx
 msgid "You don't have access to this map. Ask its owner to share it with you."
 msgstr "ليس لديك إذن للوصول إلى هذه الخريطة. اطلب من مالكها مشاركتها معك."
 
@@ -3358,7 +3358,7 @@ msgstr "لا توجد حقول من هذا النوع"
 msgid "Multiply by"
 msgstr "الضرب في"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "How many rows, by {field}"
 msgstr "عدد الصفوف حسب {field}"
 
@@ -4191,7 +4191,7 @@ msgid "No values were returned from {column}. Describe what you need instead."
 msgstr "لم يتم إرجاع أي قيم من {column}. وصف ما تحتاجه بدلاً من ذلك."
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
-#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings/MapGadgetSettings.tsx
 msgid "Open map"
 msgstr "فتح الخريطة"
 
@@ -4638,7 +4638,7 @@ msgstr "تعذّر إنشاء مجموعة بيانات الأماكن."
 msgid "Info"
 msgstr "معلومات"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by {field}, largest first"
 msgstr "{name} حسب {field}، من الأكبر إلى الأصغر"
 
@@ -5075,7 +5075,7 @@ msgstr "{convertedCount, plural, one {تم تحويل #} other {تم تحويل 
 msgid "No change"
 msgstr "لا تغيير"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by week"
 msgstr "{name} حسب الأسبوع"
 
@@ -5308,8 +5308,8 @@ msgstr "ارسم مربعًا حول جدول أو مخطط أو خريطة أو
 msgid "Listing tables..."
 msgstr "جارٍ إدراج الجداول..."
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Total {name}"
 msgstr "إجمالي {name}"
 
@@ -5815,7 +5815,7 @@ msgstr "تمت فهرسة مجموعة البيانات هذه في {serviceName
 msgid "You'll be asked to confirm your current password."
 msgstr "سيُطلب منك تأكيد كلمة المرور الحالية."
 
-#. placeholder {0}: props.question
+#. placeholder {0}: query.question
 #: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
 msgid "Set by your question: ''{0}''"
 msgstr "حدّده سؤالك: «{0}»"
@@ -5985,8 +5985,8 @@ msgstr "اكتب قيمة"
 msgid "Opens on"
 msgstr "تُفتح في"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Every row, as a table"
 msgstr "كل الصفوف في جدول"
 
@@ -6266,8 +6266,8 @@ msgstr "مشتق"
 msgid "Ask"
 msgstr "اسأل"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "How many rows"
 msgstr "عدد الصفوف"
 
@@ -6443,7 +6443,7 @@ msgstr "تُضاف موصلات جديدة كل شهر. إذا كانت هناك
 msgid "Global Admin"
 msgstr "مدير عالمي"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "Which number?"
 msgstr "أي رقم؟"
 
@@ -6775,8 +6775,8 @@ msgstr "تستخدم عبارة WHERE العامل \"{operator}\" على \"{colu
 msgid "Preparing offline models"
 msgstr "جارٍ إعداد النماذج غير المتصلة"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Lowest {name}"
 msgstr "أدنى قيمة لـ {name}"
 
@@ -7511,7 +7511,7 @@ msgstr "البيانات"
 msgid "You can restart it anytime from Profile."
 msgstr "يمكنك إعادة تشغيلها في أي وقت من الملف الشخصي."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard/GadgetSetupCard.tsx
 msgid "Chart added"
 msgstr "تمت إضافة الرسم البياني"
 
@@ -7913,7 +7913,7 @@ msgstr "db.example.org"
 msgid "Add the datasets to combine first."
 msgstr "أضف مجموعات البيانات المراد دمجها أولًا."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard/GadgetSetupCard.tsx
 msgid "What should this chart show?"
 msgstr "ماذا تريد أن يعرض هذا الرسم البياني؟"
 
@@ -9766,7 +9766,7 @@ msgstr "الوصول"
 msgid "Number of rows to skip"
 msgstr "عدد الصفوف التي سيتم تخطيها"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by day"
 msgstr "{name} حسب اليوم"
 
@@ -10093,7 +10093,7 @@ msgstr "لا شيء يطابق عامل التصفية"
 msgid "Column 4"
 msgstr "العمود 4"
 
-#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard/MapSetupCard.tsx
 msgid "Which map?"
 msgstr "أي خريطة؟"
 
@@ -10113,7 +10113,7 @@ msgstr "تم استلام قيمة غير نصية لحقل تحديد"
 msgid "Left span"
 msgstr "امتداد إلى اليسار"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/RestrictedDataMessage.tsx
 msgid "You don't have access to this data. Ask its owner to share it with you."
 msgstr "ليس لديك إذن للوصول إلى هذه البيانات. اطلب من مالكها مشاركتها معك."
 
@@ -10133,8 +10133,8 @@ msgstr "إنشاء مجموعة بيانات مرتبطة"
 msgid "Edit map"
 msgstr "تعديل الخريطة"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Highest {name}"
 msgstr "أعلى قيمة لـ {name}"
 
@@ -10860,7 +10860,7 @@ msgstr "لم تتم مزامنة بعض مجموعات البيانات عبر �
 msgid "Rows from this chart"
 msgstr "الصفوف من هذا المخطط"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by year"
 msgstr "{name} حسب السنة"
 
@@ -14236,7 +14236,7 @@ msgstr "التواريخ"
 msgid "Column 2"
 msgstr "العمود 2"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by month"
 msgstr "{name} حسب الشهر"
 
@@ -14622,7 +14622,7 @@ msgstr "لم تعد علامة التبويب هذه موجودة في جدول 
 msgid "See more"
 msgstr "عرض المزيد"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "Number added"
 msgstr "تمت إضافة الرقم"
 
@@ -15523,7 +15523,7 @@ msgid "Details:"
 msgstr "التفاصيل:"
 
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetWidget.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetWidget/NumberGadgetWidget.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/RecordFieldPeriodTable.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldValue.tsx
 msgid "No value"
@@ -16254,7 +16254,7 @@ msgstr "ربما لم تُحفَظ تغييراتك. حاول اختيار {save
 "إنشاء نسخة منها."
 
 #: src/views/DataPageView/gadgets/NumberGadget/NumberQueryOptions.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "We couldn't turn this into a number. Try other words, or choose data "
 "instead."
 msgstr "تعذّر تحويل سؤالك إلى رقم. جرّب صياغة أخرى أو اختر البيانات."
@@ -16765,8 +16765,8 @@ msgstr "حد"
 msgid "Fix these issues before saving"
 msgstr "قم بإصلاح هذه المشكلات قبل الحفظ"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Average {name}"
 msgstr "متوسط {name}"
 

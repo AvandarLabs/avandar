@@ -13,10 +13,15 @@ type QuestionSubmitButtonProps = Readonly<{
 }>;
 
 /** Starts a question request or cancels the request currently in progress. */
-export function QuestionSubmitButton(
-  props: QuestionSubmitButtonProps,
-): ReactNode {
-  const { pending, online, draft, request, setPending, setError, ask } = props;
+export function QuestionSubmitButton({
+  pending,
+  online,
+  draft,
+  request,
+  setPending,
+  setError,
+  ask,
+}: QuestionSubmitButtonProps): ReactNode {
   return pending ? (
     <Button
       variant="default"

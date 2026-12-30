@@ -1,16 +1,19 @@
 import { Select } from "@avandar/ui";
+import { isDefined } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
 import type { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestion";
 import type { ReactNode } from "react";
 
 type Column = { name: string; dataType: AvaDataType.T };
-type QuestionFieldProps = Readonly<{
+type Props = {
   question: DataQuestion.T;
   columns: readonly Column[];
   onChange: (nextQuestion: DataQuestion.T) => void;
   numberOnly?: boolean;
-}>;
+};
+
+type ShowOption = { label: string; show: DataQuestion.T["show"] };
 
 function _showKey(show: DataQuestion.T["show"]): string {
   return JSON.stringify([
@@ -27,41 +30,46 @@ function _withoutGrouping(question: DataQuestion.T): DataQuestion.T {
 function useShowOptions({
   columns,
   numberOnly,
-}: Pick<QuestionFieldProps, "columns" | "numberOnly">) {
+}: Readonly<Pick<Props, "columns" | "numberOnly">>): ShowOption[] {
   const { t } = useLingui();
   const numeric = columns.filter((column) => {
     return AvaDataType.isNumeric(column.dataType);
   });
-  const shows: Array<{ label: string; show: DataQuestion.T["show"] }> = [
+  const shows: Array<ShowOption | undefined> = [
     { label: t`How many rows`, show: { type: "rows" } },
+    ...numeric.flatMap<ShowOption>(({ name }) => {
+      return [
+        { label: t`Total ${name}`, show: { type: "sum", columnName: name } },
+        { label: t`Average ${name}`, show: { type: "avg", columnName: name } },
+        ...(!numberOnly
+          ? ([
+              {
+                label: t`Highest ${name}`,
+                show: { type: "max", columnName: name },
+              },
+              {
+                label: t`Lowest ${name}`,
+                show: { type: "min", columnName: name },
+              },
+            ] satisfies ShowOption[])
+          : []),
+      ];
+    }),
+    numberOnly
+      ? undefined
+      : { label: t`Every row, as a table`, show: { type: "every_row" } },
   ];
-  numeric.forEach(({ name }) => {
-    shows.push(
-      { label: t`Total ${name}`, show: { type: "sum", columnName: name } },
-      { label: t`Average ${name}`, show: { type: "avg", columnName: name } },
-    );
-    if (!numberOnly) {
-      shows.push(
-        { label: t`Highest ${name}`, show: { type: "max", columnName: name } },
-        { label: t`Lowest ${name}`, show: { type: "min", columnName: name } },
-      );
-    }
-  });
-  if (!numberOnly) {
-    shows.push({
-      label: t`Every row, as a table`,
-      show: { type: "every_row" },
-    });
-  }
-
-  return shows;
+  return shows.filter(isDefined);
 }
 
 /** Chooses the rows or aggregate shown by the gadget query. */
-export function DataQuestionShow(props: QuestionFieldProps): ReactNode {
-  const { question, onChange } = props;
+export function DataQuestionShow({
+  question,
+  onChange,
+  ...showOptions
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
-  const shows = useShowOptions(props);
+  const shows = useShowOptions(showOptions);
   return (
     <Select
       label={t`Show`}

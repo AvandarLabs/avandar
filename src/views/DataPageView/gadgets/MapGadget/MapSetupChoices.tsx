@@ -13,8 +13,12 @@ type MapSetupChoicesProps = Readonly<{
 }>;
 
 /** Lists the saved maps that can initialize MapSetupCard. */
-export function MapSetupChoices(props: MapSetupChoicesProps): ReactNode {
-  const { maps, settings, onChange, onAdded } = props;
+export function MapSetupChoices({
+  maps,
+  settings,
+  onChange,
+  onAdded,
+}: MapSetupChoicesProps): ReactNode {
   const { t } = useLingui();
   return [...maps]
     .sort((a, b) => {

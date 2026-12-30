@@ -6,7 +6,7 @@ import {
   hasColumn,
 } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasetsHelpers.ts";
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef.ts";
-import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types.ts";
+import type { ReadonlySourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types.ts";
 
 const PARSER = new Parser();
 const SQL_TOKENS =
@@ -42,7 +42,7 @@ export const GadgetSql = {
   getDatasetNeeds({
     sql,
     fields,
-  }: Readonly<{ sql: string; fields: SourceFields }>): Array<{
+  }: Readonly<{ sql: string; fields: ReadonlySourceFields }>): Array<{
     datasetId: string;
     columns: string[] | "all";
   }> {

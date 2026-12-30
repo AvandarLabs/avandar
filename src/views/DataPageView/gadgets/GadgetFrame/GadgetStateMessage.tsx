@@ -1,7 +1,7 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import css from "./GadgetStateMessage.module.css";
 import { UnavailableGadgetMessage } from "./UnavailableGadgetMessage";
-import type { GadgetFrameState } from "./getGadgetFrameState/getGadgetFrameState";
+import type { GadgetFrameState } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
 import type { ReactNode } from "react";
 
 type Props = {

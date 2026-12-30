@@ -10,13 +10,6 @@ import type {
 
 const ROOT_ROUTE = getRouteApi("__root__");
 
-type GadgetResultOptions = Readonly<{
-  block: DataPageDocument.GadgetBlock;
-  data: GadgetDataSource;
-  filters: readonly AppliedFilter[];
-  isReady: boolean;
-}>;
-
 function _retryFailedMount(cached: {
   state: { data?: GadgetLoad };
 }): "always" | true {
@@ -26,13 +19,42 @@ function _retryFailedMount(cached: {
     : true;
 }
 
+function _makePlaceholderLoad({
+  dataKey,
+  actorId,
+}: Readonly<{
+  dataKey: GadgetDataSource["key"];
+  actorId: string | undefined;
+}>) {
+  return (
+    previous: GadgetLoad | undefined,
+    previousQuery?: {
+      queryKey: readonly unknown[];
+    },
+  ): GadgetLoad | undefined => {
+    if (
+      previousQuery?.queryKey[1] !== dataKey ||
+      previousQuery.queryKey[2] !== actorId ||
+      (previous?.status === "unavailable" && previous.reason === "failed")
+    ) {
+      return undefined;
+    }
+    return previous;
+  };
+}
+
 /** Loads a gadget's requested data and retains its result during refresh. */
 export function useGadgetResult({
   block,
   data,
   filters,
   isReady,
-}: GadgetResultOptions): {
+}: Readonly<{
+  block: DataPageDocument.GadgetBlock;
+  data: GadgetDataSource;
+  filters: readonly AppliedFilter[];
+  isReady: boolean;
+}>): {
   load: GadgetLoad | undefined;
   isLoading: boolean;
   isPlaceholderData: boolean;
@@ -47,16 +69,7 @@ export function useGadgetResult({
     queryFn: () => {
       return data.load(request, filters);
     },
-    placeholderData: (previous, previousQuery) => {
-      if (
-        previousQuery?.queryKey[1] !== data.key ||
-        previousQuery.queryKey[2] !== actorId ||
-        (previous?.status === "unavailable" && previous.reason === "failed")
-      ) {
-        return undefined;
-      }
-      return previous;
-    },
+    placeholderData: _makePlaceholderLoad({ dataKey: data.key, actorId }),
     gcTime: 0,
     refetchOnMount: _retryFailedMount,
     meta: { persist: false },

@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { GadgetSettingsContext } from "@/views/DataPageView/gadgets/GadgetSettingsContext";
+import { GadgetSettingsContent } from "./GadgetSettingsContent";
 import { GadgetTitleSwitch } from "./GadgetTitleSwitch";
 import { GadgetToolbar } from "./GadgetToolbar";
 import { ResettableGadgetBoundary } from "./ResettableGadgetBoundary";
 import type { Json } from "$/types/database.types";
 import type { GadgetFrameProps } from "./GadgetFrame.types";
-import type { GadgetFrameState } from "./getGadgetFrameState/getGadgetFrameState";
+import type { GadgetFrameState } from "./makeGadgetFrameStateFromLoad/makeGadgetFrameStateFromLoad";
 import type { AnyGadgetView } from "@/views/DataPageView/gadgets/GadgetView.types";
 import type { ReactNode } from "react";
 
@@ -21,28 +22,28 @@ export type DataFrameToolbarProps = Pick<
   saveSettings: (settings: Json) => void;
 };
 
-function SettingsContent({
-  drawing,
-  settings,
-  onChange,
-}: {
-  drawing: Extract<AnyGadgetView["drawing"], { type: "data" }>;
-  settings: Json;
-  onChange: (settings: Json) => void;
-}): ReactNode {
-  return drawing.renderSettings({ settings, onChange });
+function _canEditSettings(state: GadgetFrameState): boolean {
+  return state.kind !== "not_set_up" && state.kind !== "locked";
+}
+
+function _getSettingsRows(state: GadgetFrameState) {
+  return state.kind === "ready" && state.result.type === "rows"
+    ? state.result.rows
+    : undefined;
 }
 
 /** Provides the editable settings popover for a ready data gadget. */
-export function DataFrameToolbar(props: DataFrameToolbarProps): ReactNode {
-  const { block, onChange, mode, drawing, state } = props;
-  const { settingsOpen, setSettingsOpen, saveSettings } = props;
-  if (
-    mode !== "edit" ||
-    !drawing ||
-    state.kind === "not_set_up" ||
-    state.kind === "locked"
-  ) {
+export function DataFrameToolbar({
+  block,
+  onChange,
+  mode,
+  drawing,
+  state,
+  settingsOpen,
+  setSettingsOpen,
+  saveSettings,
+}: Readonly<DataFrameToolbarProps>): ReactNode {
+  if (mode !== "edit" || !drawing || !_canEditSettings(state)) {
     return null;
   }
   return (
@@ -55,10 +56,7 @@ export function DataFrameToolbar(props: DataFrameToolbarProps): ReactNode {
         value={{
           blockId: block.id,
           isPlaceholderData: state.kind === "ready" && state.isPlaceholderData,
-          result:
-            state.kind === "ready" && state.result.type === "rows"
-              ? state.result.rows
-              : undefined,
+          result: _getSettingsRows(state),
           showTitleControl: <GadgetTitleSwitch {...{ block, onChange }} />,
         }}
       >
@@ -68,7 +66,7 @@ export function DataFrameToolbar(props: DataFrameToolbarProps): ReactNode {
           retry={() => {}}
         >
           <Suspense fallback={null}>
-            <SettingsContent
+            <GadgetSettingsContent
               drawing={drawing}
               settings={block.settings}
               onChange={saveSettings}

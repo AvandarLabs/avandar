@@ -4,7 +4,10 @@ import { useContext, useState } from "react";
 import { GadgetSettingsContext } from "../GadgetSettingsContext";
 import { GadgetSettingsData } from "../GadgetSetup/GadgetSettingsData";
 import { NumberQueryOptions } from "./NumberQueryOptions";
-import { applyNumberQuestion, numberSuggestions } from "./numberQuestion";
+import {
+  applyNumberQuestion,
+  numberSuggestions,
+} from "./numberQuestionHelpers/numberQuestionHelpers";
 import { NumberUnitSettings } from "./NumberUnitSettings";
 import type { NumberGadgetSettings as Settings } from "$/models/DataPage/gadgets/NumberGadgetDescriptor/NumberGadgetDescriptor";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";

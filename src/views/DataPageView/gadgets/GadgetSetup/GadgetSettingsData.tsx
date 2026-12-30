@@ -1,5 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { DataQuestionFields } from "./DataQuestionFields";
+import { DataQuestionFields } from "./DataQuestionFields/DataQuestionFields";
 import { DatasetSelect } from "./DatasetSelect";
 import { GadgetQuerySummary } from "./GadgetQuerySummary";
 import { usePageDatasetIds } from "./usePageDatasetIds";
@@ -17,10 +17,23 @@ type GadgetSettingsDataProps = Readonly<{
   onQuestion: (question: DataQuestion.T) => void;
 }>;
 
+function _getQuestionColumns(dataset: Dataset.WithColumns | undefined) {
+  return (
+    dataset?.columns.filter((column) => {
+      return column.detectedDataType !== "LIST";
+    }) ?? []
+  );
+}
+
 /** Edits the dataset and query choices shared by chart and number settings. */
-export function GadgetSettingsData(props: GadgetSettingsDataProps): ReactNode {
-  const { query, chooseData, numberOnly, onChoose, onDataset, onQuestion } =
-    props;
+export function GadgetSettingsData({
+  query,
+  chooseData,
+  numberOnly,
+  onChoose,
+  onDataset,
+  onQuestion,
+}: GadgetSettingsDataProps): ReactNode {
   const { t } = useLingui();
   const datasets = useSetupDatasets();
   const usedDatasetIds = usePageDatasetIds();
@@ -28,10 +41,7 @@ export function GadgetSettingsData(props: GadgetSettingsDataProps): ReactNode {
   const dataset = datasets.find((item) => {
     return item.id === form?.datasetId;
   });
-  const columns =
-    dataset?.columns.filter((column) => {
-      return column.detectedDataType !== "LIST";
-    }) ?? [];
+  const columns = _getQuestionColumns(dataset);
   if (!form && !chooseData && sql.trim()) {
     return <GadgetQuerySummary question={question} onChoose={onChoose} />;
   }

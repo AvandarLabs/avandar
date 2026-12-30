@@ -7,7 +7,7 @@ import { VisualizationContainer } from "@/components/VisualizationContainer/Visu
 import { bindChartColumns } from "@/views/DataPageView/gadgets/ChartGadget/bindChartColumns/bindChartColumns";
 import { ChartCutNote } from "@/views/DataPageView/gadgets/ChartGadget/ChartCutNote";
 import { cutToTopGroups } from "@/views/DataPageView/gadgets/ChartGadget/cutToTopGroups/cutToTopGroups";
-import { getResultPeriod } from "@/views/DataPageView/gadgets/ChartGadget/getResultPeriod/getResultPeriod";
+import { getResultPeriodFromRows } from "@/views/DataPageView/gadgets/ChartGadget/getResultPeriodFromRows/getResultPeriodFromRows";
 import { ChartResultPeriod } from "./ChartResultPeriod";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { QueryResult } from "$/models/queries/QueryResult/QueryResult";
@@ -81,11 +81,11 @@ function _getChartCutPlan({
   const limit =
     vizType === "plugin" ? undefined : VIZ_RENDER_LIMITS[vizType]?.max;
   const requested = ranked && !isDateGroup ? settings.topGroups : undefined;
-  const count =
+  const numTopGroups =
     requested === undefined
       ? undefined
       : Math.min(requested, limit ?? requested);
-  return { groupColumn, dateColumns, limit, count };
+  return { groupColumn, dateColumns, limit, numTopGroups };
 }
 
 function useChartResult({ blockId, settings, result }: ChartResultProps) {
@@ -94,12 +94,16 @@ function useChartResult({ blockId, settings, result }: ChartResultProps) {
     settings,
     columns: result.columns,
   });
-  const { groupColumn, dateColumns, limit, count } = _getChartCutPlan({
+  const { groupColumn, dateColumns, limit, numTopGroups } = _getChartCutPlan({
     settings,
     result,
     vizType: bound.vizConfig.vizType,
   });
-  const candidate = cutToTopGroups({ rows: result.data, groupColumn, count });
+  const candidate = cutToTopGroups({
+    rows: result.data,
+    groupColumn,
+    count: numTopGroups,
+  });
   const candidateInput = useCategorySplitChartInput({
     columns: bound.columns,
     data: [...candidate.rows],
@@ -107,17 +111,17 @@ function useChartResult({ blockId, settings, result }: ChartResultProps) {
     vizConfig: bound.vizConfig,
   });
   const { finalCount, oversizedFirstGroup } = _limitPivotGroups({
-    count,
+    count: numTopGroups,
     groupColumn,
     limit,
     candidate,
     inputLength: candidateInput.data.length,
   });
   const cut =
-    finalCount === count
+    finalCount === numTopGroups
       ? candidate
       : cutToTopGroups({ rows: result.data, groupColumn, count: finalCount });
-  const period = getResultPeriod(result.data, dateColumns);
+  const period = getResultPeriodFromRows({ rows: result.data, dateColumns });
   const input = useCategorySplitChartInput({
     columns: bound.columns,
     data: [...cut.rows],

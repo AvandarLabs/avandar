@@ -2,8 +2,8 @@ import { msg } from "@lingui/core/macro";
 import { IconNumber } from "@tabler/icons-react";
 import { lazy } from "react";
 import { defineGadgetView } from "@/views/DataPageView/gadgets/defineGadgetView/defineGadgetView";
-import { NumberGadgetWidget } from "./NumberGadgetWidget";
-import { NumberSetupCard } from "./NumberSetupCard";
+import { NumberGadgetWidget } from "./NumberGadgetWidget/NumberGadgetWidget";
+import { NumberSetupCard } from "./NumberSetupCard/NumberSetupCard";
 import type { NumberGadgetSettings } from "$/models/DataPage/gadgets/NumberGadgetDescriptor/NumberGadgetDescriptor";
 
 const Settings = lazy(async () => {

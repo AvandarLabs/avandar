@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Button, Group } from "@mantine/core";
 import { DataQuestion } from "$/models/DataPage/gadgets/DataQuestion/DataQuestion";
-import { describeDataQuestion } from "./describeDataQuestion";
+import { dataQuestionLabel } from "../copy/dataQuestionLabel/dataQuestionLabel";
 import css from "./GadgetSetup.module.css";
 import type { ReactNode } from "react";
 
@@ -19,7 +19,7 @@ export function GadgetSuggestions({
   return suggestions.length ? (
     <Group gap="xs" role="group" aria-label={t`Suggested answers`}>
       {suggestions.map((question) => {
-        const label = describeDataQuestion(question);
+        const label = dataQuestionLabel(question);
         return (
           <Button
             variant="default"

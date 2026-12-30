@@ -2482,7 +2482,7 @@ msgstr "Expression régulière"
 msgid "edited {editedDate}"
 msgstr "modifié le {editedDate}"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by quarter"
 msgstr "{name} par trimestre"
 
@@ -2536,7 +2536,7 @@ msgstr "Nom de l'espace de travail"
 msgid "Your dashboard is published at:"
 msgstr "Votre tableau de bord est publié à l'adresse :"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by {field}"
 msgstr "{name} par {field}"
 
@@ -3003,7 +3003,7 @@ msgstr "Flèche indiquant le nord"
 msgid "Converted as it loads · follows the dictionary"
 msgstr "Converti lors du chargement · suit le dictionnaire"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/RestrictedDataMessage.tsx
 msgid "You don't have access to this map. Ask its owner to share it with you."
 msgstr "Vous n’avez pas accès à cette carte. Demandez à son propriétaire de la "
 "partager avec vous."
@@ -3446,7 +3446,7 @@ msgstr "Aucun champ de ce type"
 msgid "Multiply by"
 msgstr "Multiplier par"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "How many rows, by {field}"
 msgstr "Nombre de lignes par {field}"
 
@@ -4309,7 +4309,7 @@ msgstr "Aucune valeur n'a été retournée depuis {column}. Décrivez ce dont vo
 "avez besoin à la place."
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
-#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapGadgetSettings/MapGadgetSettings.tsx
 msgid "Open map"
 msgstr "Ouvrir la carte"
 
@@ -4768,7 +4768,7 @@ msgstr "Impossible de créer le jeu de données des lieux."
 msgid "Info"
 msgstr "Informations"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by {field}, largest first"
 msgstr "{name} par {field}, par ordre décroissant"
 
@@ -5213,7 +5213,7 @@ msgstr "{convertedCount, plural, one {# converti} other {# convertis}}"
 msgid "No change"
 msgstr "Aucune modification"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by week"
 msgstr "{name} par semaine"
 
@@ -5452,8 +5452,8 @@ msgstr "Tracez un cadre autour d’un tableau, d’un graphique, d’une carte o
 msgid "Listing tables..."
 msgstr "Liste des tables…"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Total {name}"
 msgstr "Total de {name}"
 
@@ -5976,7 +5976,7 @@ msgstr "Ce jeu de données est indexé dans {serviceName}, mais il ne peut pas "
 msgid "You'll be asked to confirm your current password."
 msgstr "Vous serez invité à confirmer votre mot de passe actuel."
 
-#. placeholder {0}: props.question
+#. placeholder {0}: query.question
 #: src/views/DataPageView/gadgets/GadgetSetup/GadgetQuerySummary.tsx
 msgid "Set by your question: ''{0}''"
 msgstr "Défini par votre question : « {0} »"
@@ -6150,8 +6150,8 @@ msgstr "Saisissez une valeur"
 msgid "Opens on"
 msgstr "S’ouvre le"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Every row, as a table"
 msgstr "Toutes les lignes sous forme de tableau"
 
@@ -6437,8 +6437,8 @@ msgstr "Dérivé"
 msgid "Ask"
 msgstr "Demander"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "How many rows"
 msgstr "Nombre de lignes"
 
@@ -6622,7 +6622,7 @@ msgstr "De nouveaux connecteurs sont ajoutés chaque mois. Si vous avez besoin "
 msgid "Global Admin"
 msgstr "Administrateur global"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "Which number?"
 msgstr "Quel nombre ?"
 
@@ -6962,8 +6962,8 @@ msgstr "La clause WHERE utilise « {operator} » sur « {columnName} » avec
 msgid "Preparing offline models"
 msgstr "Préparation des modèles hors ligne"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Lowest {name}"
 msgstr "Minimum de {name}"
 
@@ -7720,7 +7720,7 @@ msgstr "Données"
 msgid "You can restart it anytime from Profile."
 msgstr "Vous pouvez la redémarrer à tout moment depuis le profil."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard/GadgetSetupCard.tsx
 msgid "Chart added"
 msgstr "Graphique ajouté"
 
@@ -8125,7 +8125,7 @@ msgstr "db.example.org"
 msgid "Add the datasets to combine first."
 msgstr "Ajoutez d’abord les jeux de données à combiner."
 
-#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard.tsx
+#: src/views/DataPageView/gadgets/GadgetSetup/GadgetSetupCard/GadgetSetupCard.tsx
 msgid "What should this chart show?"
 msgstr "Que doit montrer ce graphique ?"
 
@@ -10028,7 +10028,7 @@ msgstr "Accès"
 msgid "Number of rows to skip"
 msgstr "Nombre de lignes à ignorer"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by day"
 msgstr "{name} par jour"
 
@@ -10364,7 +10364,7 @@ msgstr "Aucun élément ne correspond à votre filtre"
 msgid "Column 4"
 msgstr "Colonne 4"
 
-#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard.tsx
+#: src/views/DataPageView/gadgets/MapGadget/MapSetupCard/MapSetupCard.tsx
 msgid "Which map?"
 msgstr "Quelle carte ?"
 
@@ -10384,7 +10384,7 @@ msgstr "Valeur non chaîne reçue pour un champ de sélection"
 msgid "Left span"
 msgstr "Étendue gauche"
 
-#: src/views/DataPageView/gadgets/GadgetFrame/UnavailableGadgetMessage.tsx
+#: src/views/DataPageView/gadgets/GadgetFrame/RestrictedDataMessage.tsx
 msgid "You don't have access to this data. Ask its owner to share it with you."
 msgstr "Vous n’avez pas accès à ces données. Demandez à leur propriétaire de "
 "les partager avec vous."
@@ -10405,8 +10405,8 @@ msgstr "Créer un jeu de données associé"
 msgid "Edit map"
 msgstr "Modifier la carte"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Highest {name}"
 msgstr "Maximum de {name}"
 
@@ -11150,7 +11150,7 @@ msgstr "Certains jeux de données ne sont pas encore synchronisés en ligne ou "
 msgid "Rows from this chart"
 msgstr "Lignes de ce graphique"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by year"
 msgstr "{name} par année"
 
@@ -14621,7 +14621,7 @@ msgstr "Dates"
 msgid "Column 2"
 msgstr "Colonne 2"
 
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 msgid "{name} by month"
 msgstr "{name} par mois"
 
@@ -15016,7 +15016,7 @@ msgstr "Cet onglet ne se trouve plus dans cette feuille de calcul. Il a "
 msgid "See more"
 msgstr "Voir plus"
 
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "Number added"
 msgstr "Nombre ajouté"
 
@@ -15943,7 +15943,7 @@ msgid "Details:"
 msgstr "Détails :"
 
 #: src/components/providers/AvandarAppProvider.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetWidget.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberGadgetWidget/NumberGadgetWidget.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldPeriodTable/RecordFieldPeriodTable.tsx
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFieldValue/RecordFieldValue.tsx
 msgid "No value"
@@ -16692,7 +16692,7 @@ msgstr "Vos modifications n’ont peut-être pas été enregistrées. Réessayez
 "donc pas de copie."
 
 #: src/views/DataPageView/gadgets/NumberGadget/NumberQueryOptions.tsx
-#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard.tsx
+#: src/views/DataPageView/gadgets/NumberGadget/NumberSetupCard/NumberSetupCard.tsx
 msgid "We couldn't turn this into a number. Try other words, or choose data "
 "instead."
 msgstr "Impossible de créer un nombre à partir de cette question. Reformulez-la "
@@ -17218,8 +17218,8 @@ msgstr "Limite"
 msgid "Fix these issues before saving"
 msgstr "Corrigez ces problèmes avant de sauvegarder"
 
+#: src/views/DataPageView/gadgets/copy/dataQuestionLabel/dataQuestionLabel.ts
 #: src/views/DataPageView/gadgets/GadgetSetup/DataQuestionShow.tsx
-#: src/views/DataPageView/gadgets/GadgetSetup/describeDataQuestion.ts
 msgid "Average {name}"
 msgstr "Moyenne de {name}"
 

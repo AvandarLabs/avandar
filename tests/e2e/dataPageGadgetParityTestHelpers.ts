@@ -21,7 +21,9 @@ function _lineOrAreaConfig(
   };
 }
 /** Converts fixture settings into the current chart config format. */
-export function toCurrentGadgetConfig(config: SeededVizConfig): object {
+export function makeCurrentGadgetConfigFromSeededVizConfig(
+  config: SeededVizConfig,
+): object {
   switch (config.vizType) {
     case "bar":
       return {

@@ -17,20 +17,19 @@ type QuestionInputFormProps = Readonly<{
 }>;
 
 /** Shows the editable prompt and question service errors. */
-export function QuestionInputForm(props: QuestionInputFormProps): ReactNode {
+export function QuestionInputForm({
+  draft,
+  setDraft,
+  error,
+  setError,
+  pending,
+  setPending,
+  request,
+  ask,
+  online,
+  errorMessage,
+}: QuestionInputFormProps): ReactNode {
   const { t } = useLingui();
-  const {
-    draft,
-    setDraft,
-    error,
-    setError,
-    pending,
-    setPending,
-    request,
-    ask,
-    online,
-    errorMessage,
-  } = props;
   return (
     <>
       <Textarea

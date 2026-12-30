@@ -2,14 +2,13 @@ import { chromium } from "@playwright/test";
 import {
   getGadgetLabels,
   getGadgetMarkValues,
-  toCurrentGadgetConfig,
+  makeCurrentGadgetConfigFromSeededVizConfig,
 } from "./dataPageGadgetParityTestHelpers";
-import { exerciseGadgetChartSetup } from "./dataPageGadgetSetupTestHelpers";
 import {
   signInAtPath,
   withDataPageContext,
 } from "./dataPagePublicLinkTestHelpers";
-/** Checks live page gadgets against their existing dashboard renderers. */
+import { exerciseGadgetChartSetup } from "./exerciseGadgetChartSetup";
 import { expect, test } from "./fixtures/e2eWithGlobalViewerMembership.fixture";
 import { createDataPageWithDataVizBlock } from "./helpers/createDataPageWithDataVizBlock";
 import { VIZ_TYPE_CASES } from "./helpers/dataVizTypeCases";
@@ -47,7 +46,9 @@ test("charts show the same numbers as the dashboard", async ({
         query: { sql: vizCase.sql },
         columns: {
           keyedBy: "columnName",
-          vizConfig: toCurrentGadgetConfig(vizCase.vizConfig),
+          vizConfig: makeCurrentGadgetConfigFromSeededVizConfig(
+            vizCase.vizConfig,
+          ),
         },
       },
     };

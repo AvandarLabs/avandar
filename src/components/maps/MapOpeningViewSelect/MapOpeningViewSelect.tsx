@@ -18,7 +18,7 @@ const SAVED_VIEW_VALUE = "saved";
 
 function _selectValueToCamera(
   options: Readonly<{
-    selectedValue: string | null;
+    selectedValue: string | undefined;
     bookmarks: readonly AvaMapConfig.Bookmark[];
   }>,
 ): MapViewerCamera {
@@ -56,7 +56,12 @@ export function MapOpeningViewSelect({
       allowDeselect={false}
       disabled={readOnly || mapId === undefined}
       onChange={(selectedValue) => {
-        onChange(_selectValueToCamera({ selectedValue, bookmarks }));
+        onChange(
+          _selectValueToCamera({
+            selectedValue: selectedValue ?? undefined,
+            bookmarks,
+          }),
+        );
       }}
     />
   );
