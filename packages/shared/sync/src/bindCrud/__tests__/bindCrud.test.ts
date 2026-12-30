@@ -5,6 +5,8 @@
  */
 import { describe, expect, it } from "vitest";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
+import { BindCrudHelpers } from "../BindCrudHelpers.ts";
+// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   getSyncPendingOutcomesFromStatusPayload,
   isSyncBindError,
@@ -16,6 +18,7 @@ import { BindCrudTestHarness } from "./BindCrudTestHarness.ts";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   BindCrudWireFixture,
+  TEST_AUTHOR_ID,
   TEST_INDIVIDUAL_ID,
   TEST_WORKSPACE_ID,
 } from "./BindCrudWireFixture.ts";
@@ -68,6 +71,108 @@ describe("bindCrud", () => {
     expect(read).toThrow(
       expect.objectContaining({ code: "host_protocol_error" }),
     );
+  });
+
+  describe.each([
+    { name: "a Date row", rows: [new Date()] },
+    { name: "a Map row", rows: [new Map()] },
+    { name: "a Set row", rows: [new Set()] },
+    { name: "a RegExp row", rows: [/re/] },
+    { name: "a Uint8Array row", rows: [new Uint8Array(1)] },
+    { name: "a sparse row array", rows: Array<unknown>(1) },
+  ])("when the host returns $name", ({ rows }) => {
+    it.each(["getPage", "getById", "getCount", "insert", "update"] as const)(
+      "%s rejects with a host protocol error",
+      async (method) => {
+        const { host } = BindCrudTestHarness.createInMemorySyncHost();
+        const crud = BindCrudWireFixture.bindNoteCrud({
+          ...host,
+          request: async (request) => {
+            return BindCrudTestHarness.isSyncOperation(request) ? { rows } : rows;
+          },
+        });
+        const call = {
+          getPage: () => crud.getPage({ pageSize: 10, pageNum: 0 }),
+          getById: () => crud.getById({ id: TEST_INDIVIDUAL_ID }),
+          getCount: () => crud.getCount({}),
+          insert: () =>
+            crud.insert({
+              data: {
+                workspace_id: TEST_WORKSPACE_ID,
+                parent_id: TEST_INDIVIDUAL_ID,
+                author_id: TEST_AUTHOR_ID,
+                body: null,
+                body_text: "ok",
+                body_schema_version: 1,
+                deleted_at: null,
+              },
+            }),
+          update: () =>
+            crud.update({ id: TEST_INDIVIDUAL_ID, data: { body_text: "ok" } }),
+        }[method];
+
+        const result = call();
+        await expect(result).rejects.toBeInstanceOf(SyncBindError);
+        await expect(result).rejects.toMatchObject({
+          code: "host_protocol_error",
+        });
+      },
+    );
+  });
+
+  it.each([
+    { name: "a Date", row: new Date() },
+    { name: "a Map", row: new Map() },
+  ])("rejects $name as input with an invalid input error", ({ row }) => {
+    const clean = () => {
+      return BindCrudHelpers.makeCleanSyncRowFromInput({ row, table: "notes" });
+    };
+
+    expect(clean).toThrow(SyncBindError);
+    expect(clean).toThrow(expect.objectContaining({ code: "invalid_input" }));
+  });
+
+  it("keeps __proto__ as an own enumerable input field", () => {
+    const row: unknown = JSON.parse(
+      '{"__proto__":{"polluted":true},"body_text":"ok"}',
+    );
+
+    const clean = BindCrudHelpers.makeCleanSyncRowFromInput({
+      row,
+      table: "notes",
+    });
+
+    expect(Object.getPrototypeOf(clean)).toBe(Object.prototype);
+    expect(Object.hasOwn(clean, "__proto__")).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(clean, "__proto__")?.value).toEqual({
+      polluted: true,
+    });
+    expect(Object.keys(clean)).toEqual(["__proto__", "body_text"]);
+  });
+
+  it("sends __proto__ as an own field in an update change", async () => {
+    const harness = BindCrudTestHarness.createInMemorySyncHost();
+    const requests: Operation[] = [];
+    const crud = BindCrudWireFixture.bindNoteCrud({
+      ...harness.host,
+      request: async (request) => {
+        if (BindCrudTestHarness.isSyncOperation(request)) {
+          requests.push(request);
+        }
+        return { rows: [{ id: TEST_INDIVIDUAL_ID, body_text: "ok" }] };
+      },
+    });
+    const data = JSON.parse(
+      '{"__proto__":{"polluted":true},"body_text":"ok"}',
+    ) as { body_text: string };
+
+    await crud.update({ id: TEST_INDIVIDUAL_ID, data });
+
+    const changeData = requests[0]?.changes[0]?.data ?? {};
+    expect(Object.hasOwn(changeData, "__proto__")).toBe(true);
+    expect(
+      Object.getOwnPropertyDescriptor(changeData, "__proto__")?.value,
+    ).toEqual({ polluted: true });
   });
 
   it("routes CRUD insert, update, getById, getPage, and getCount through SyncHost", async () => {

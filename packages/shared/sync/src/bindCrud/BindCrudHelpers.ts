@@ -32,7 +32,11 @@ export const SYNC_OPERATION_OUTCOME_BY_STATE: Readonly<
 } as const;
 
 function _isPlainObject(value: unknown): value is SyncRow {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const proto: unknown = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
 }
 
 function _buildFilterOp(options: {
@@ -175,7 +179,12 @@ function _makeCleanSyncRowFromInput(options: {
   }
   return Object.entries(options.row).reduce<SyncRow>((acc, [key, value]) => {
     if (value !== undefined) {
-      acc[key] = value;
+      Object.defineProperty(acc, key, {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
     return acc;
   }, {});
@@ -227,7 +236,7 @@ function _validateSyncRows<DBRead extends SyncRow>(options: {
       table,
     });
   }
-  return rows.map((row) => {
+  return Array.from(rows, (row: unknown) => {
     if (!_isPlainObject(row)) {
       failSyncBind({
         code: "host_protocol_error",
