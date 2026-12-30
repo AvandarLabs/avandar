@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { AuthClient } from "@/clients/AuthClient/AuthClient";
-import { DataPageAccessDenials } from "@/clients/dataPages/drafts/DataPageAccessDenials/DataPageAccessDenials";
+import { canEditSavedDataPage } from "@/clients/dataPages/drafts/canEditSavedDataPage";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/isNewFormatConfig";
 import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
@@ -34,15 +33,13 @@ async function _canEditPage(options: Readonly<{
   accountId: User.Id | undefined;
 }>): Promise<boolean> {
   const { dataPageId, accountId } = options;
-  const accountPage = accountId === undefined ? undefined : { accountId, dataPageId };
-  const rememberDenials = isFlagEnabled(FeatureFlag.EnableDataPages);
+  if (isFlagEnabled(FeatureFlag.EnableDataPages)) {
+    return canEditSavedDataPage(dataPageId);
+  }
   let canEdit: boolean;
   try {
     canEdit = await UserClient.canAccessResource({ resourceType: "data_page", resourceId: dataPageId, minRole: "editor" });
   } catch (error) {
-    if (rememberDenials && accountPage !== undefined && DataPageAccessDenials.has(accountPage)) {
-      return false;
-    }
     // Only editors can read a draft. The account's cached GET can answer
     // while access cannot be checked online. Saves still check permission.
     const hasDraft = await DataPageDraftClient.hasDraft({ dataPageId }).catch(() => false);
@@ -51,31 +48,14 @@ async function _canEditPage(options: Readonly<{
     }
     throw error;
   }
-  if (accountPage !== undefined) {
-    if (canEdit) {
-      if (rememberDenials) {
-        const session = await AuthClient.getCurrentSession().catch(() => undefined);
-        // A newer account's allowance cannot clear the previous account's
-        // denial while route context is catching up with an auth change.
-        if (session?.user.id === accountPage.accountId) {
-          DataPageAccessDenials.clear(accountPage);
-        }
-      }
-    } else {
-      // Locally created pages have no server row. A mirrored row alone
-      // cannot distinguish that absence from revoked editor permission.
-      const createdLocally = await DataPageDraftClient.isCreatedLocally({
-        dataPageId, expectedAccountId: accountPage.accountId,
-      }).catch(() => false);
-      if (createdLocally) {
-        return true;
-      }
-      if (rememberDenials) {
-        DataPageAccessDenials.record(accountPage);
-      }
-    }
+  if (canEdit || accountId === undefined) {
+    return canEdit;
   }
-  return canEdit;
+  // A local creation record lets this account reach the reload notice even
+  // though the page has no server row. A mirrored row cannot supply proof.
+  return DataPageDraftClient.isCreatedLocally({
+    dataPageId, expectedAccountId: accountId,
+  }).catch(() => false);
 }
 
 /** Renders the data page editor for users with at least editor access. */

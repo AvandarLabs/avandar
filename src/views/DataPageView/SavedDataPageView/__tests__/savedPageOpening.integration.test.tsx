@@ -22,13 +22,22 @@ import type { User } from "$/models/User/User";
 import type { Database } from "$/types/database.types";
 import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 import type { ReactNode } from "react";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 const mocks = vi.hoisted(() => ({
   canAccess: vi.fn(), getById: vi.fn(), accountId: "", session: undefined as DataPageEditorSession | undefined,
+  getCurrentSession: vi.fn<() => Promise<Session | undefined>>(),
+  authListeners: new Set<(event: AuthChangeEvent, session: Session | null) => void>(),
 }));
 vi.mock("@/clients/UserClient", () => ({ UserClient: { canAccessResource: mocks.canAccess } }));
 vi.mock("@/clients/dataPages/DataPageClient/DataPageClient", () => ({ DataPageClient: { getById: mocks.getById, QueryKeys: { getAll: () => ["data-pages"] } } }));
-vi.mock("@/clients/AuthClient/AuthClient", () => ({ AuthClient: { getCurrentSession: async () => ({ user: { id: mocks.accountId } }) } }));
+vi.mock("@/clients/AuthClient/AuthClient", () => ({ AuthClient: {
+  getCurrentSession: mocks.getCurrentSession,
+  onAuthStateChange: (callback: (event: AuthChangeEvent, session: Session | null) => void) => {
+    mocks.authListeners.add(callback);
+    return { id: "access-test", callback, unsubscribe: () => { mocks.authListeners.delete(callback); } };
+  },
+} }));
 vi.mock("@/components/layouts/AppSlate/AppSlate", () => ({ AppSlate: ({ children, toolbarButtonSection }: { children: ReactNode; toolbarButtonSection?: ReactNode }) => <div>{toolbarButtonSection}{children}</div> }));
 vi.mock("@/views/DataPagesApp/DataPageEditorView/DataPageEditorView", () => ({ DataPageEditorView: () => <p>Legacy editor</p> }));
 vi.mock("@/views/DataPageView/page/PageSheet/PageSheet", async (importOriginal) => {
@@ -116,6 +125,10 @@ async function _stayAfterCopyingOneVersion() {
 
 beforeEach(() => {
   mocks.accountId = USER_ID;
+  mocks.authListeners.clear();
+  mocks.getCurrentSession.mockReset().mockImplementation(async () => ({
+    ...makeSession(), user: { ...makeSession().user, id: mocks.accountId },
+  }));
   mocks.canAccess.mockReset().mockResolvedValue(true);
   mocks.getById.mockReset().mockImplementation(async ({ id }) => ({ ...PAGE, id }));
   mocks.session = undefined;
@@ -159,7 +172,11 @@ beforeEach(() => {
   const db = createClient<Database>("https://drafts.example.test", "test-key", { global: { fetch: fetchDraft }, auth: { persistSession: false, autoRefreshToken: false } });
   vi.spyOn(db.auth, "getSession").mockImplementation(async () => ({ data: { session: { ...makeSession(`token-${mocks.accountId}`), user: { ...makeSession().user, id: mocks.accountId } } }, error: null }));
   vi.spyOn(db.auth, "onAuthStateChange").mockImplementation((callback) => {
-    announceAccount = () => { void callback("SIGNED_IN", { ...makeSession(`token-${mocks.accountId}`), user: { ...makeSession().user, id: mocks.accountId } }); };
+    announceAccount = () => {
+      const session = { ...makeSession(`token-${mocks.accountId}`), user: { ...makeSession().user, id: mocks.accountId } };
+      void callback("SIGNED_IN", session);
+      mocks.authListeners.forEach((listener) => { listener("SIGNED_IN", session); });
+    };
     return { data: { subscription: { id: "test", callback, unsubscribe: () => {} } } };
   });
   const transport = createTestClient({ getDbClient: () => db });
@@ -267,7 +284,7 @@ it("does not announce a blocked copy when a later navigation opens the list", as
   expect(screen.queryByText("This is your copy")).toBeNull();
   expect(screen.queryByRole("link", { name: "Open the original" })).toBeNull();
 });
-it("does not announce another account's copy when the account changes during navigation", async () => {
+it("does not announce another account's copy after a changed-account navigation is retried", async () => {
   const { router } = await _open();
   await screen.findByRole("textbox", { name: "Page title" });
   await _conflict("My edits");
@@ -279,6 +296,11 @@ it("does not announce another account's copy when the account changes during nav
   });
   documentJson = { ...DataPageDocument.makeEmpty(), header: { title: "Second account page" } };
   fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+  await screen.findByText("The account changed during the draft request");
+  expect(screen.queryByText("This is your copy")).toBeNull();
+  expect(screen.queryByRole("link", { name: "Open the original" })).toBeNull();
+  // The auth owner invalidates routes for the newly signed-in account.
+  await act(async () => { await router.invalidate(); });
   await screen.findByDisplayValue("Second account page");
   expect(router.state.location.pathname).toBe(`/acme/dashboards/edit/${COPY_ID}`);
   expect(screen.queryByText("This is your copy")).toBeNull();
@@ -576,4 +598,200 @@ it("keeps the previous account's denial when a new account passes a stale route'
   mocks.canAccess.mockResolvedValue(true);
   await act(async () => { await router.navigate({ to: "/$workspaceSlug/dashboards/edit/$dataPageId", params: { workspaceSlug: "acme", dataPageId: DATA_PAGE_ID } }); });
   expect(localStorage.getItem(key)).toBe("1");
+});
+
+
+async function _checkAccess(routeAccountId: string | undefined): Promise<void> {
+  const beforeLoad = Route.options.beforeLoad;
+  if (beforeLoad === undefined) {
+    throw new Error("The editor route must define beforeLoad");
+  }
+  await beforeLoad({
+    params: { dataPageId: DATA_PAGE_ID, workspaceSlug: "acme" },
+    context: {
+      queryClient: new QueryClient(),
+      user: routeAccountId === undefined ? undefined : createPartialDoubleForTest<User.T>({ id: routeAccountId }),
+    },
+  } as Parameters<typeof beforeLoad>[0]);
+}
+
+function _emitAccessAuth(event: AuthChangeEvent, accountId: string | undefined): void {
+  mocks.accountId = accountId ?? "";
+  const session = accountId === undefined ? null : { ...makeSession(), user: { ...makeSession().user, id: accountId } };
+  mocks.authListeners.forEach((listener) => { listener(event, session); });
+}
+
+it.each([USER_ID, undefined])("records the active account's denial despite route account %s", async (routeAccountId) => {
+  mocks.accountId = OTHER_ACCOUNT_ID;
+  await DataPageDraftClient.hasDraft({ dataPageId: DATA_PAGE_ID });
+  await DataPageDraftClient.getDraft({ dataPageId: DATA_PAGE_ID });
+  mocks.canAccess.mockResolvedValue(false);
+  await expect(_checkAccess(routeAccountId)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  expect(localStorage.getItem(`avandar:data-page-access-denied:${OTHER_ACCOUNT_ID}:${DATA_PAGE_ID}`)).toBe("1");
+  expect(localStorage.getItem(`avandar:data-page-access-denied:${USER_ID}:${DATA_PAGE_ID}`)).toBeNull();
+  offline = true;
+  mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
+  const reads = requests.length;
+  await expect(_checkAccess(OTHER_ACCOUNT_ID)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  expect(requests).toHaveLength(reads);
+});
+
+it.each([USER_ID, undefined])("checks the active account's offline denial despite route account %s", async (routeAccountId) => {
+  mocks.accountId = OTHER_ACCOUNT_ID;
+  await DataPageDraftClient.hasDraft({ dataPageId: DATA_PAGE_ID });
+  await DataPageDraftClient.getDraft({ dataPageId: DATA_PAGE_ID });
+  mocks.canAccess.mockResolvedValue(false);
+  await expect(_checkAccess(OTHER_ACCOUNT_ID)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  offline = true;
+  mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
+  const reads = requests.length;
+  await expect(_checkAccess(routeAccountId)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  expect(requests).toHaveLength(reads);
+});
+
+it("does not use a stale route account's denial for the active account's offline cache", async () => {
+  mocks.canAccess.mockResolvedValue(false);
+  await expect(_checkAccess(USER_ID)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  mocks.accountId = OTHER_ACCOUNT_ID;
+  announceAccount();
+  await DataPageDraftClient.hasDraft({ dataPageId: DATA_PAGE_ID });
+  await DataPageDraftClient.getDraft({ dataPageId: DATA_PAGE_ID });
+  offline = true;
+  mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
+  await expect(_checkAccess(USER_ID)).resolves.toBeUndefined();
+  expect(localStorage.getItem(`avandar:data-page-access-denied:${USER_ID}:${DATA_PAGE_ID}`)).toBe("1");
+});
+
+it("refuses an unbound access check before reading any cached draft", async () => {
+  mocks.getCurrentSession.mockResolvedValue(undefined);
+  mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
+  vi.mocked(DataPageDraftClient.hasDraft).mockResolvedValue(true);
+  await expect(_checkAccess(undefined)).rejects.toThrow("account");
+  expect(mocks.canAccess).not.toHaveBeenCalled();
+  expect(DataPageDraftClient.hasDraft).not.toHaveBeenCalled();
+});
+
+it.each(["allow", "deny", "unavailable"].flatMap((outcome) => [
+  { outcome, notify: true }, { outcome, notify: false },
+]))("rejects an account change during the live $outcome without cached fallback (notification: $notify)", async ({ outcome, notify }) => {
+  const pending = Promise.withResolvers<boolean>();
+  mocks.canAccess.mockReturnValueOnce(pending.promise);
+  const checking = _checkAccess(USER_ID);
+  const rejected = expect(checking).rejects.toThrow("account changed");
+  await waitFor(() => expect(mocks.canAccess).toHaveBeenCalledOnce());
+  if (notify) { _emitAccessAuth("SIGNED_IN", OTHER_ACCOUNT_ID); }
+  else { mocks.accountId = OTHER_ACCOUNT_ID; }
+  if (outcome === "unavailable") { pending.reject(new Error("Access unavailable")); }
+  else { pending.resolve(outcome === "allow"); }
+  await rejected;
+  expect(DataPageDraftClient.hasDraft).not.toHaveBeenCalled();
+  expect(localStorage.length).toBe(0);
+  expect(mocks.authListeners.size).toBe(0);
+});
+
+it("rejects account changes while its initial access session is being read", async () => {
+  const pending = Promise.withResolvers<Session | undefined>();
+  mocks.getCurrentSession.mockReturnValueOnce(pending.promise);
+  const checking = _checkAccess(USER_ID);
+  const rejected = expect(checking).rejects.toThrow("account changed");
+  await waitFor(() => expect(mocks.getCurrentSession).toHaveBeenCalledOnce());
+  _emitAccessAuth("SIGNED_IN", OTHER_ACCOUNT_ID);
+  pending.resolve({ ...makeSession(), user: { ...makeSession().user, id: OTHER_ACCOUNT_ID } });
+  await rejected;
+  expect(DataPageDraftClient.hasDraft).not.toHaveBeenCalled();
+  expect(mocks.authListeners.size).toBe(0);
+});
+
+it("rejects a cached access proof completed after its account changed", async () => {
+  const pending = Promise.withResolvers<boolean>();
+  mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
+  vi.mocked(DataPageDraftClient.hasDraft).mockReturnValueOnce(pending.promise);
+  const checking = _checkAccess(USER_ID);
+  const rejected = expect(checking).rejects.toThrow("account changed");
+  await waitFor(() => expect(DataPageDraftClient.hasDraft).toHaveBeenCalledOnce());
+  _emitAccessAuth("SIGNED_IN", OTHER_ACCOUNT_ID);
+  pending.resolve(true);
+  await rejected;
+  expect(mocks.authListeners.size).toBe(0);
+});
+
+it("rejects a pending access proof after sign-out and sign-in by the same account", async () => {
+  const pending = Promise.withResolvers<boolean>();
+  mocks.canAccess.mockReturnValueOnce(pending.promise);
+  const checking = _checkAccess(USER_ID);
+  const rejected = expect(checking).rejects.toThrow("account changed");
+  await waitFor(() => expect(mocks.canAccess).toHaveBeenCalledOnce());
+  _emitAccessAuth("SIGNED_OUT", undefined);
+  _emitAccessAuth("SIGNED_IN", USER_ID);
+  pending.resolve(true);
+  await rejected;
+  expect(DataPageDraftClient.hasDraft).not.toHaveBeenCalled();
+  expect(mocks.authListeners.size).toBe(0);
+});
+
+it.each(["session", "permission", "cache"])("keeps same-account token refresh valid during the %s access check", async (boundary) => {
+  const pending = Promise.withResolvers<boolean>();
+  const sessionRead = Promise.withResolvers<Session | undefined>();
+  if (boundary === "session") { mocks.getCurrentSession.mockReturnValueOnce(sessionRead.promise); }
+  else if (boundary === "permission") { mocks.canAccess.mockReturnValueOnce(pending.promise); }
+  else {
+    mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
+    vi.mocked(DataPageDraftClient.hasDraft).mockReturnValueOnce(pending.promise);
+  }
+  const checking = _checkAccess(USER_ID);
+  await waitFor(() => {
+    if (boundary === "session") { expect(mocks.getCurrentSession).toHaveBeenCalledOnce(); }
+    else if (boundary === "permission") { expect(mocks.canAccess).toHaveBeenCalledOnce(); }
+    else { expect(DataPageDraftClient.hasDraft).toHaveBeenCalledOnce(); }
+  });
+  _emitAccessAuth("TOKEN_REFRESHED", USER_ID);
+  sessionRead.resolve(makeSession("refreshed-token"));
+  pending.resolve(true);
+  await expect(checking).resolves.toBeUndefined();
+  expect(mocks.authListeners.size).toBe(0);
+});
+
+
+it("clears the active account's denial after live allowance despite stale route context", async () => {
+  mocks.accountId = OTHER_ACCOUNT_ID;
+  await DataPageDraftClient.hasDraft({ dataPageId: DATA_PAGE_ID });
+  await DataPageDraftClient.getDraft({ dataPageId: DATA_PAGE_ID });
+  mocks.canAccess.mockResolvedValue(false);
+  await expect(_checkAccess(OTHER_ACCOUNT_ID)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  mocks.canAccess.mockResolvedValue(true);
+  await expect(_checkAccess(USER_ID)).resolves.toBeUndefined();
+  expect(localStorage.getItem(`avandar:data-page-access-denied:${OTHER_ACCOUNT_ID}:${DATA_PAGE_ID}`)).toBeNull();
+  offline = true;
+  mocks.canAccess.mockRejectedValue(new Error("Access unavailable"));
+  await expect(_checkAccess(USER_ID)).resolves.toBeUndefined();
+});
+
+it("rejects local creation proof completed after the authenticated account changes", async () => {
+  const pending = Promise.withResolvers<boolean>();
+  mocks.canAccess.mockResolvedValue(false);
+  vi.mocked(DataPageDraftClient.isCreatedLocally).mockReturnValueOnce(pending.promise);
+  const checking = _checkAccess(USER_ID);
+  const rejected = expect(checking).rejects.toThrow("account changed");
+  await waitFor(() => expect(DataPageDraftClient.isCreatedLocally).toHaveBeenCalledOnce());
+  _emitAccessAuth("SIGNED_IN", OTHER_ACCOUNT_ID);
+  pending.resolve(true);
+  await rejected;
+  expect(DataPageDraftClient.hasDraft).not.toHaveBeenCalled();
+  expect(localStorage.length).toBe(0);
+  expect(mocks.authListeners.size).toBe(0);
+});
+
+it("keeps a newer live denial ahead of an already pending cached access proof", async () => {
+  const pending = Promise.withResolvers<boolean>();
+  mocks.canAccess.mockRejectedValueOnce(new Error("Access unavailable"));
+  vi.mocked(DataPageDraftClient.hasDraft).mockReturnValueOnce(pending.promise);
+  const checking = _checkAccess(USER_ID);
+  const rejected = expect(checking).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  await waitFor(() => expect(DataPageDraftClient.hasDraft).toHaveBeenCalledOnce());
+  mocks.canAccess.mockResolvedValue(false);
+  await expect(_checkAccess(USER_ID)).rejects.toMatchObject({ options: { to: "/$workspaceSlug/dashboards/preview/$dataPageId" } });
+  pending.resolve(true);
+  await rejected;
+  expect(localStorage.getItem(`avandar:data-page-access-denied:${USER_ID}:${DATA_PAGE_ID}`)).toBe("1");
+  expect(mocks.authListeners.size).toBe(0);
 });
