@@ -259,4 +259,21 @@ describe("scanXlsxSheet edge cases", () => {
       }),
     ).toEqual(["A", "B", "C", "D"]);
   });
+
+  it("rejects long digit runs ending in text in linear time while keeping decimal variants numeric", async () => {
+    const longBadNumber = `${"1".repeat(32_767)}x`;
+    const bytes = _zip(
+      `<row r="1"><c r="A1"><v>${longBadNumber}</v></c><c r="B1"><v>5.</v></c><c r="C1"><v>.5</v></c><c r="D1"><v>5.25</v></c><c r="E1"><v>-1.5E+2</v></c></row>`,
+    );
+    const start = performance.now();
+    const table = await _scan({ bytes });
+    const elapsedMs = performance.now() - start;
+
+    expect(elapsedMs).toBeLessThan(100);
+    expect(
+      table?.columns.map((column) => {
+        return `${column.letters}:${column.type}`;
+      }),
+    ).toEqual(["A:VARCHAR", "B:BIGINT", "C:DOUBLE", "D:DOUBLE", "E:BIGINT"]);
+  });
 });
