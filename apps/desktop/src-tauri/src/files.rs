@@ -1,18 +1,36 @@
 //! Lease-confined immutable file publication.
 
 use crate::host::HostError;
-use crate::profile::{Lease, checked_metadata, storage_error, sync_directory, validate_path};
+#[cfg(unix)]
+use crate::profile::open_directory;
+use crate::profile::{
+    Lease, checked_metadata, file_identity, storage_error, sync_directory, validate_path,
+};
 use same_file::Handle;
 use sha2::{Digest as _, Sha256};
 #[cfg(windows)]
 use std::fs;
 use std::fs::File;
 use std::io::{self, Read, Seek, Write};
-use std::path::{Path, PathBuf};
+#[cfg(any(windows, test))]
+use std::path::Path;
+use std::path::PathBuf;
 use uuid::Uuid;
 
-/// Verified workspace identifier.
-pub type WorkspaceId = Uuid;
+/// Non-nil workspace identifier used to scope native publication.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WorkspaceId(Uuid);
+
+impl TryFrom<Uuid> for WorkspaceId {
+    type Error = HostError;
+
+    fn try_from(id: Uuid) -> Result<Self, Self::Error> {
+        if id.is_nil() {
+            return Err(HostError::invalid_payload());
+        }
+        Ok(Self(id))
+    }
+}
 
 /// SHA-256 content digest supplied independently of staged storage.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -28,7 +46,7 @@ impl Digest {
 /// An opaque file name scoped to its workspace.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FileId {
-    workspace: Uuid,
+    workspace: WorkspaceId,
     id: Uuid,
 }
 impl FileId {
@@ -36,9 +54,9 @@ impl FileId {
     ///
     /// # Errors
     /// Rejects paths, noncanonical spellings and nil identifiers.
-    pub fn parse(workspace: Uuid, text: &str) -> Result<Self, HostError> {
+    pub fn parse(workspace: WorkspaceId, text: &str) -> Result<Self, HostError> {
         let id = Uuid::parse_str(text).map_err(|_| HostError::invalid_payload())?;
-        if id.is_nil() || workspace.is_nil() || id.to_string() != text {
+        if id.is_nil() || id.to_string() != text {
             return Err(HostError::invalid_payload());
         }
         Ok(Self { workspace, id })
@@ -67,7 +85,8 @@ impl TempFile<'_> {
         self.id
     }
 
-    /// Writes staged bytes with the host's redacted storage error classification.
+    /// Writes staged bytes with the host's redacted storage error
+    /// classification.
     ///
     /// # Errors
     /// Returns typed storage errors, including insufficient space.
@@ -100,7 +119,7 @@ impl TempFile<'_> {
         }
         let reader = options.open(&source).map_err(storage_error)?;
         let writer = self.file.as_ref().ok_or_else(HostError::internal)?;
-        if identity(&reader)? != identity(writer)? {
+        if file_identity(&reader)? != file_identity(writer)? {
             return Err(HostError::invalid_payload());
         }
         self.file = Some(reader);
@@ -111,13 +130,15 @@ impl TempFile<'_> {
     fn ensure_owned(&self) -> Result<(), HostError> {
         self.lease.ensure_active()?;
         validate_path(&self.parent)?;
-        if identity(&self.directory)? != Handle::from_path(&self.parent).map_err(storage_error)? {
+        if file_identity(&self.directory)?
+            != Handle::from_path(&self.parent).map_err(storage_error)?
+        {
             return Err(HostError::invalid_payload());
         }
         let path = self.parent.join(&self.temporary_name);
         checked_metadata(&path)?;
         let file = self.file.as_ref().ok_or_else(HostError::internal)?;
-        if identity(file)? != Handle::from_path(path).map_err(storage_error)? {
+        if file_identity(file)? != Handle::from_path(path).map_err(storage_error)? {
             return Err(HostError::invalid_payload());
         }
         Ok(())
@@ -125,8 +146,7 @@ impl TempFile<'_> {
 }
 impl Write for TempFile<'_> {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.ensure_owned()
-            .map_err(|_| io::Error::other("storage ownership unavailable"))?;
+        self.ensure_owned().map_err(io::Error::other)?;
         self.file
             .as_mut()
             .ok_or_else(|| io::Error::other("staging is closed"))?
@@ -155,34 +175,16 @@ impl Drop for TempFile<'_> {
     }
 }
 
-fn identity(file: &File) -> Result<Handle, HostError> {
-    Handle::from_file(file.try_clone().map_err(storage_error)?).map_err(storage_error)
-}
-
+#[cfg(windows)]
 fn open_directory(path: &Path) -> Result<File, HostError> {
     validate_path(path)?;
-    #[cfg(unix)]
-    {
-        use rustix::fs::{Mode, OFlags, open};
-        open(
-            path,
-            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
-            Mode::empty(),
-        )
-        .map(File::from)
-        .map_err(io::Error::from)
+    use std::os::windows::fs::OpenOptionsExt;
+    fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0x1 | 0x2)
+        .custom_flags(0x0200_0000 | 0x0020_0000)
+        .open(path)
         .map_err(storage_error)
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        fs::OpenOptions::new()
-            .read(true)
-            .share_mode(0x1 | 0x2)
-            .custom_flags(0x0200_0000 | 0x0020_0000)
-            .open(path)
-            .map_err(storage_error)
-    }
 }
 
 /// Creates private staging storage beside the eventual immutable file.
@@ -191,7 +193,7 @@ fn open_directory(path: &Path) -> Result<File, HostError> {
 /// Returns a typed ownership, invalid-identifier or storage error.
 pub fn stage(lease: &Lease, workspace: WorkspaceId) -> Result<TempFile<'_>, HostError> {
     let parent = lease
-        .workspace_path(workspace)?
+        .workspace_path(workspace.0)?
         .parent()
         .ok_or_else(HostError::internal)?
         .to_owned();
@@ -233,10 +235,15 @@ pub fn stage(lease: &Lease, workspace: WorkspaceId) -> Result<TempFile<'_>, Host
 /// Publication durability boundaries observed by native fault tests.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PublishBoundary {
+    /// Before length and digest verification.
     BeforeVerify,
+    /// After verification but before flushing file data.
     Verified,
+    /// After flushing file data but before publication.
     FileSynced,
+    /// After the permanent name appears but before directory sync.
     Renamed,
+    /// After the publication directory sync completes.
     DirectorySynced,
 }
 
@@ -283,7 +290,8 @@ fn publish_observed(
     }
     #[cfg(windows)]
     {
-        // The safe wrapper uses same-volume MoveFileExW with WRITE_THROUGH only.
+        // The safe wrapper uses same-volume MoveFileExW with WRITE_THROUGH
+        // only.
         temp.move_staged(|source, target| atomicwrites::move_atomic(source, target))?;
     }
     temp.published = true;
@@ -336,10 +344,11 @@ pub fn free_bytes(lease: &Lease) -> Result<u64, HostError> {
 /// Removes a complete file, permitting safe repeated removal.
 ///
 /// # Errors
-/// Returns typed ownership or storage errors. Missing files are already removed.
+/// Returns typed ownership or storage errors. Missing files are already
+/// removed.
 pub fn remove(lease: &Lease, id: FileId) -> Result<(), HostError> {
     let parent = lease
-        .workspace_path(id.workspace)?
+        .workspace_path(id.workspace.0)?
         .parent()
         .ok_or_else(HostError::internal)?
         .to_owned();
@@ -371,7 +380,11 @@ mod tests {
         let temp = tempfile::tempdir().expect("private fixture");
         let root = temp.path().canonicalize().expect("fixture path");
         let lease = Profile::open(&root, Uuid::new_v4(), Uuid::new_v4()).expect("profile");
-        let mut staged = stage(&lease, Uuid::new_v4()).expect("stage");
+        let mut staged = stage(
+            &lease,
+            WorkspaceId::try_from(Uuid::new_v4()).expect("workspace"),
+        )
+        .expect("stage");
         let partial = staged.parent.join(&staged.temporary_name);
         let destination = staged.parent.join(staged.id.name());
         std::fs::write(&destination, b"old").expect("existing name");
@@ -391,7 +404,11 @@ mod tests {
         let temp = tempfile::tempdir().expect("private fixture");
         let root = temp.path().canonicalize().expect("fixture path");
         let lease = Profile::open(&root, Uuid::new_v4(), Uuid::new_v4()).expect("profile");
-        let mut staged = stage(&lease, Uuid::new_v4()).expect("stage");
+        let mut staged = stage(
+            &lease,
+            WorkspaceId::try_from(Uuid::new_v4()).expect("workspace"),
+        )
+        .expect("stage");
         let partial = staged.parent.join(&staged.temporary_name);
         let result = staged.move_staged(|source, _| {
             std::fs::rename(source, source.with_extension("displaced")).expect("displace");

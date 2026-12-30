@@ -18,6 +18,7 @@ export default defineConfig({
       "preload/**/*.test.ts",
       "sync/**/*.test.ts",
       "scripts/**/*.test.ts",
+      "tests/driverSessionHelpers/driverSessionHelpers.test.ts",
     ],
     // Integration tests use `bun:sqlite`, native subprocess spawns, and
     // other Bun-only primitives, so they run under `bun test` (see

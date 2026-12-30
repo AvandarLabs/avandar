@@ -86,7 +86,8 @@ impl SignalBus {
         }
         receiver
     }
-    /// Receives lifecycle events only while the lease remains live and owned.
+    /// Queues new events while the lease remains live and owned.
+    /// The receiver can drain messages that were queued before ownership ends.
     #[must_use]
     pub fn subscribe_for_lease(&self, lease: &Arc<Lease>) -> Receiver<Signal> {
         self.add_subscriber(Some(Arc::downgrade(lease)))
@@ -122,7 +123,8 @@ impl SignalBus {
     }
 
     /// Records a native event at a monotonic millisecond timestamp.
-    /// Duplicate system notifications within 250 ms coalesce without hiding gaps.
+    /// Duplicate system notifications within 250 ms coalesce without hiding
+    /// gaps.
     pub fn record(&self, kind: SignalKind, millis: u64) {
         let Ok(mut state) = self.state.lock() else {
             return;
@@ -183,7 +185,8 @@ impl BusState {
     }
 }
 
-/// Application-owned native source shared by OS adapters and resource consumers.
+/// Application-owned native source shared by OS adapters and resource
+/// consumers.
 #[must_use]
 pub fn app_signals() -> &'static Arc<SignalBus> {
     static BUS: OnceLock<Arc<SignalBus>> = OnceLock::new();
@@ -230,7 +233,8 @@ pub struct SystemSignals {
     stopped: Arc<std::sync::atomic::AtomicBool>,
 }
 impl SystemSignals {
-    /// Starts OS-backed network and power observation without network requests.
+    /// Watches local interface addresses and starts the Windows wake observer.
+    /// On macOS, attach wake observation with [`attach_wake_monitor`].
     #[must_use]
     pub fn start() -> Self {
         let stopped = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -349,7 +353,8 @@ mod tests {
         observe_network(
             watcher,
             |_| {
-                // Windows fills the full address set on the first poll and queues each Up.
+                // Windows fills the full address set on the first poll and
+                // queues each Up.
                 if polls.get() == 0 {
                     HashSet::new()
                 } else {

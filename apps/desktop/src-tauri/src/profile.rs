@@ -1,8 +1,8 @@
 //! Native, per-person storage ownership and interrupted-removal recovery.
 
-use std::fs::{self, File};
+use std::fs::File;
 use std::io;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use fs2::FileExt;
 use same_file::Handle;
@@ -10,6 +10,18 @@ use tauri::Manager;
 use uuid::Uuid;
 
 use crate::host::{HostError, HostErrorCode};
+
+#[cfg(unix)]
+pub(crate) use filesystem::open_directory;
+pub(crate) use filesystem::{
+    checked_metadata, file_identity, open_existing_private_file, private_file, sync_directory,
+    validate_path,
+};
+use filesystem::{ensure_private_directory, exclude_from_backups};
+use recovery::{finish_deletion, has_deletion_marker};
+
+mod filesystem;
+mod recovery;
 
 #[cfg(all(test, unix))]
 mod recovery_tests;
@@ -26,8 +38,10 @@ pub struct ProfileRoot {
 }
 
 impl ProfileRoot {
-    /// Resolves the configured application's profile parent beneath OS local app data.
-    /// Startup retains resolution failures for the storage owner to report later.
+    /// Resolves the configured application's profile parent beneath OS local
+    /// app data.
+    /// Startup retains resolution failures for the storage owner to report
+    /// later.
     #[must_use]
     pub fn from_app<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Self {
         Self {
@@ -42,7 +56,8 @@ impl ProfileRoot {
     /// Native-only root to pass to `Profile::open` after identity verification.
     ///
     /// # Errors
-    /// Returns a typed storage error when the OS local data directory is unavailable.
+    /// Returns a typed storage error when the OS local data directory is
+    /// unavailable.
     pub fn path(&self) -> Result<&Path, HostError> {
         self.path.as_deref().map_err(Clone::clone)
     }
@@ -50,7 +65,8 @@ impl ProfileRoot {
 
 /// Exclusive lifetime of one person's local storage.
 ///
-/// Native storage services must drop their open files before consuming the lease.
+/// Native storage services must drop their open files before consuming the
+/// lease.
 /// Paths are deliberately excluded from Debug and all IPC errors.
 pub struct Lease {
     root: PathBuf,
@@ -69,7 +85,7 @@ struct ProfileLock(File);
 
 impl ProfileLock {
     fn identity(&self) -> Result<Handle, HostError> {
-        Handle::from_file(self.0.try_clone().map_err(storage_error)?).map_err(storage_error)
+        file_identity(&self.0)
     }
 
     fn ensure_owned(&self, path: &Path) -> Result<(), HostError> {
@@ -87,7 +103,8 @@ impl ProfileLock {
 
 impl Drop for ProfileLock {
     fn drop(&mut self) {
-        // Explicit unlock also releases ownership during an unrelated child fork.
+        // Explicit unlock also releases ownership during an unrelated child
+        // fork.
         let _ = FileExt::unlock(&self.0);
     }
 }
@@ -105,23 +122,13 @@ fn acquire_lock(file: File) -> Result<ProfileLock, HostError> {
 
 #[cfg(unix)]
 fn lock_directory(path: &Path) -> Result<ProfileLock, HostError> {
-    use rustix::fs::{Mode, OFlags, open};
-    validate_path(path)?;
-    let file = File::from(
-        open(
-            path,
-            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
-            Mode::empty(),
-        )
-        .map_err(io::Error::from)
-        .map_err(storage_error)?,
-    );
-    acquire_lock(file)
+    acquire_lock(open_directory(path)?)
 }
 
 impl Profile {
     /// Selects the profile parent under the configured app-local identity.
-    /// Storage fixtures may supply their own local-data base without opening a profile.
+    /// Storage fixtures may supply their own local-data base without opening a
+    /// profile.
     #[must_use]
     pub fn app_root(local_data: &Path, config: &tauri::Config) -> PathBuf {
         let root = local_data.join(&config.identifier);
@@ -132,7 +139,8 @@ impl Profile {
         root
     }
 
-    /// Opens storage after taking its process lock and finishing any pending removal.
+    /// Opens storage after taking its process lock and finishing any pending
+    /// removal.
     /// Only validated UUIDs can select a project or person directory.
     ///
     /// # Errors
@@ -167,9 +175,12 @@ impl Profile {
         if pending_deletion {
             after_marker_validated();
         }
-        // Unix allows both unlinking a locked file and moving a locked data directory.
-        // This private sibling stays in place across deletion and recreation. Every
-        // opener must own it from target verification through release of the lease.
+        // Unix allows both unlinking a locked file and moving a locked data
+        // directory.
+        // This private sibling stays in place across deletion and recreation.
+        // Every
+        // opener must own it from target verification through release of the
+        // lease.
         #[cfg(unix)]
         let control_lock = {
             let control = project_root.join(format!(".{person}.control"));
@@ -232,7 +243,8 @@ impl Lease {
         &self.root
     }
 
-    /// Canonical account database location. The core owns its contents and schema.
+    /// Canonical account database location. The core owns its contents and
+    /// schema.
     ///
     /// # Errors
     /// Returns an error if ownership was lost or the location is a link.
@@ -243,10 +255,12 @@ impl Lease {
         Ok(path)
     }
 
-    /// Prepares a private workspace directory and returns its database location.
+    /// Prepares a private workspace directory and returns its database
+    /// location.
     ///
     /// # Errors
-    /// Returns an error if ownership was lost, the id is invalid, or storage is unavailable.
+    /// Returns an error if ownership was lost, the id is invalid, or storage is
+    /// unavailable.
     pub fn workspace_path(&self, workspace: Uuid) -> Result<PathBuf, HostError> {
         self.ensure_active()?;
         if workspace.is_nil() {
@@ -262,7 +276,8 @@ impl Lease {
     /// Refuses operations if the locked file or profile directory was replaced.
     ///
     /// # Errors
-    /// Returns non-retryable `ProfileLeaseLost` without changing any stored data.
+    /// Returns non-retryable `ProfileLeaseLost` without changing any stored
+    /// data.
     pub fn ensure_active(&self) -> Result<(), HostError> {
         self.lock.ensure_owned(&self.lock_path)?;
         let matches = || -> Result<bool, HostError> {
@@ -288,10 +303,12 @@ impl Lease {
         drop(self);
     }
 
-    /// Durably records removal intent outside the profile before deleting any bytes.
+    /// Durably records removal intent outside the profile before deleting any
+    /// bytes.
     ///
     /// # Errors
-    /// Returns an ownership or storage error. Interrupted deletion retains its marker.
+    /// Returns an ownership or storage error. Interrupted deletion retains its
+    /// marker.
     pub fn request_delete(mut self) -> Result<(), HostError> {
         self.ensure_active()?;
         let marker = private_file(&self.marker, false)?;
@@ -321,217 +338,6 @@ pub(crate) fn storage_error(error: io::Error) -> HostError {
         },
         true,
     )
-}
-
-fn has_deletion_marker(marker: &Path) -> Result<bool, HostError> {
-    match checked_metadata(marker)? {
-        Some(metadata) if !metadata.is_file() || metadata.len() != 0 => {
-            Err(HostError::invalid_payload())
-        }
-        Some(_) => Ok(true),
-        None => Ok(false),
-    }
-}
-
-fn finish_deletion(
-    root: &Path,
-    marker: &Path,
-    parent: &Path,
-    deletion_target: Option<Handle>,
-    verify_ownership: impl FnOnce() -> Result<(), HostError>,
-) -> Result<(), HostError> {
-    if !has_deletion_marker(marker)? {
-        return Err(HostError::invalid_payload());
-    }
-    // An absent target permits only marker cleanup, even if a new directory now exists.
-    if let Some(expected) = deletion_target {
-        validate_path(root)?;
-        let current = checked_metadata(root)?
-            .map(|_| Handle::from_path(root))
-            .transpose()
-            .map_err(storage_error)?;
-        verify_ownership()?;
-        if current.as_ref() != Some(&expected) {
-            return Err(HostError::simple(HostErrorCode::ProfileLeaseLost, false));
-        }
-        drop(current);
-        drop(expected);
-        fs::remove_dir_all(root).map_err(storage_error)?;
-        sync_directory(parent)?;
-    }
-    fs::remove_file(marker).map_err(storage_error)?;
-    sync_directory(parent)
-}
-
-pub(crate) fn validate_path(path: &Path) -> Result<(), HostError> {
-    if !path.is_absolute()
-        || path
-            .components()
-            .any(|part| matches!(part, Component::ParentDir | Component::CurDir))
-    {
-        return Err(HostError::invalid_payload());
-    }
-    let mut current = PathBuf::new();
-    for component in path.components() {
-        current.push(component);
-        checked_metadata(&current)?;
-    }
-    Ok(())
-}
-
-pub(crate) fn checked_metadata(path: &Path) -> Result<Option<fs::Metadata>, HostError> {
-    match fs::symlink_metadata(path) {
-        Ok(metadata) => {
-            if metadata.file_type().is_symlink() || is_reparse_point(&metadata) {
-                return Err(HostError::invalid_payload());
-            }
-            Ok(Some(metadata))
-        }
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(storage_error(error)),
-    }
-}
-
-#[cfg(windows)]
-fn is_reparse_point(metadata: &fs::Metadata) -> bool {
-    use std::os::windows::fs::MetadataExt;
-    metadata.file_attributes() & 0x400 != 0
-}
-#[cfg(not(windows))]
-const fn is_reparse_point(_: &fs::Metadata) -> bool {
-    false
-}
-
-fn ensure_private_directory(path: &Path) -> Result<(), HostError> {
-    validate_path(path)?;
-    if checked_metadata(path)?.is_none() {
-        if let Some(parent) = path.parent() {
-            if !parent.exists() {
-                ensure_private_directory(parent)?;
-            }
-        }
-        #[cfg(unix)]
-        let mut builder = fs::DirBuilder::new();
-        #[cfg(windows)]
-        let builder = fs::DirBuilder::new();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            builder.mode(0o700);
-        }
-        match builder.create(path) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
-            Err(error) => return Err(storage_error(error)),
-        }
-    }
-    let metadata = checked_metadata(path)?
-        .ok_or_else(|| HostError::simple(HostErrorCode::StorageUnavailable, true))?;
-    if !metadata.is_dir() {
-        return Err(HostError::invalid_payload());
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::{MetadataExt, PermissionsExt};
-        if metadata.uid() != rustix::process::geteuid().as_raw() {
-            return Err(HostError::simple(HostErrorCode::StorageUnavailable, false));
-        }
-        #[cfg(target_os = "macos")]
-        {
-            use std::process::{Command, Stdio};
-            if !Command::new("/bin/chmod")
-                .arg("-N")
-                .arg(path)
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .map_err(storage_error)?
-                .success()
-            {
-                return Err(HostError::simple(HostErrorCode::StorageUnavailable, false));
-            }
-        }
-        fs::set_permissions(path, fs::Permissions::from_mode(0o700)).map_err(storage_error)?;
-    }
-    #[cfg(windows)]
-    windows::restrict_directory(path)?;
-    Ok(())
-}
-
-pub(crate) fn private_file(path: &Path, create_new: bool) -> Result<File, HostError> {
-    validate_path(path)?;
-    if let Some(metadata) = checked_metadata(path)? {
-        if !metadata.is_file() {
-            return Err(HostError::invalid_payload());
-        }
-    }
-    #[cfg(unix)]
-    {
-        use rustix::fs::{Mode, OFlags, open};
-        use std::os::unix::fs::PermissionsExt;
-        let flags = OFlags::RDWR
-            | OFlags::CREATE
-            | OFlags::NOFOLLOW
-            | OFlags::CLOEXEC
-            | if create_new {
-                OFlags::EXCL
-            } else {
-                OFlags::empty()
-            };
-        let file = File::from(
-            open(path, flags, Mode::RUSR | Mode::WUSR)
-                .map_err(io::Error::from)
-                .map_err(storage_error)?,
-        );
-        file.set_permissions(fs::Permissions::from_mode(0o600))
-            .map_err(storage_error)?;
-        Ok(file)
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(!create_new)
-            .create_new(create_new)
-            // Deny replacement of private files while a native owner holds the handle.
-            .share_mode(0x1 | 0x2)
-            .custom_flags(0x0020_0000)
-            .open(path)
-            .map_err(storage_error)
-    }
-}
-
-pub(crate) fn sync_directory(path: &Path) -> Result<(), HostError> {
-    #[cfg(unix)]
-    {
-        File::open(path)
-            .and_then(|file| file.sync_all())
-            .map_err(storage_error)?;
-    }
-    #[cfg(windows)]
-    {
-        let _ = path;
-    }
-    Ok(())
-}
-
-#[cfg(target_os = "macos")]
-fn exclude_from_backups(root: &Path) -> Result<(), HostError> {
-    // The Time Machine exclusion value is a binary plist containing one string.
-    let value = b"bplist00_\x10\x11com.apple.backupd\x08\0\0\0\0\0\0\x01\x01\0\0\0\0\0\0\0\x01\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x1c";
-    xattr::set(
-        root,
-        "com.apple.metadata:com_apple_backup_excludeItem",
-        value,
-    )
-    .map_err(storage_error)?;
-    sync_directory(root)
-}
-#[cfg(not(target_os = "macos"))]
-fn exclude_from_backups(_: &Path) -> Result<(), HostError> {
-    Ok(())
 }
 
 #[cfg(test)]

@@ -50,20 +50,22 @@ import {
   expectUnconfirmedRetryUsesCheckStatus,
 } from "./bootstrap.races.fixtures";
 import {
-  expectBackgroundChangeRequiresRetrySnapshot,
   expectChangedDetailsRetryFailureReconciles,
   expectChangedDetailsPreRetrySnapshotDoesNotBlockHealthyRejection,
   expectChangedDetailsPreRetrySnapshotKeepsCheckStatus,
   expectNotRetryableHealthyPartReconciles,
   expectOvertakenPostAckSnapshotConfirmsFollowUpCopy,
-  expectStartingBeforeAckReconcilesLostCompletion,
-  expectStartingBeforeAckKeepsCheckStatus,
 } from "./bootstrap.races.ordering.fixtures";
 import {
   expectOverlappingRetriesReconcileLostResult,
   expectPreRetryGapSnapshotDoesNotMaskLostRetry,
   expectStaleThenAdvancingPostAckSnapshot,
 } from "./bootstrap.races.overlap.fixtures";
+import {
+  expectBackgroundChangeRequiresRetrySnapshot,
+  expectStartingBeforeAckKeepsCheckStatus,
+  expectStartingBeforeAckReconcilesLostCompletion,
+} from "./bootstrap.races.starting.fixtures";
 
 const mockHost = vi.hoisted(() => {
   return { invoke: vi.fn(), listen: vi.fn() };
@@ -384,7 +386,6 @@ describe("desktop retryability races and diagnostic integrity", () => {
       hostController,
     );
   });
-
   it("reconciles a rejected retry after a changed pre-retry snapshot", async () => {
     await expectChangedDetailsRetryFailureReconciles(hostController);
   });

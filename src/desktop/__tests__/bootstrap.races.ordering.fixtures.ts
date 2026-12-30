@@ -354,9 +354,3 @@ export async function expectChangedDetailsRetryFailureReconciles(
   expect(hostController.snapshotCalls).toBe(3);
   expectNoVisibleErrorCodes(findAlertForPart("database"));
 }
-
-export {
-  expectBackgroundChangeRequiresRetrySnapshot,
-  expectStartingBeforeAckReconcilesLostCompletion,
-  expectStartingBeforeAckKeepsCheckStatus,
-} from "./bootstrap.races.starting.fixtures";

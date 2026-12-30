@@ -1,8 +1,5 @@
-/*
- * Staged `src/lib.rs` transforms for isolated desktop driver builds.
- */
-
 import { readFileSync } from "node:fs";
+import { match } from "ts-pattern";
 import type { DriverBuildFlavor } from "./driverStageHelpers";
 
 /** Single builder expression replaced in the staged `src/lib.rs` copy. */
@@ -42,7 +39,7 @@ function _buildDriverAnchorSnippet(
   ].join("\n");
 }
 
-function _getSingleInstanceEnd(
+function _getSingleInstanceRegistrationEndFromLibRsSource(
   options: Readonly<{
     source: string;
     builderEnd: number;
@@ -81,7 +78,7 @@ function _getSingleInstanceEnd(
   throw new Error("Unclosed single-instance registration in staged src/lib.rs");
 }
 
-function _findDriverBuilderStart(libRsSource: string): number {
+function _getBuilderStartIndexFromLibRsSource(libRsSource: string): number {
   const matches = Array.from(libRsSource.matchAll(RUST_TOKEN_PATTERN)).filter(
     (tokenMatch) => {
       return tokenMatch[0] === DRIVER_BUILDER_ANCHOR;
@@ -113,7 +110,7 @@ function _stageDriverLibRs(
     startIndex: number;
   }>,
 ): string {
-  const endIndex = _getSingleInstanceEnd({
+  const endIndex = _getSingleInstanceRegistrationEndFromLibRsSource({
     source: options.libRsSource,
     builderEnd: options.startIndex + DRIVER_BUILDER_ANCHOR.length,
   });
@@ -142,21 +139,29 @@ function _inlineProfileDriverFixture(staged: string): string {
   )}\n${fixture}`;
 }
 
-/** Injects WebDriver after the host's single-instance registration. */
-export function patchLibRsForDriver(
+/**
+ * Returns flavor-specific staged Rust with single-instance registered before
+ * WebDriver. The normal flavor includes the profile fixture.
+ * Used by _applyStagedPatches to write and makeStagingOverlayHash to hash it.
+ */
+export function makeDriverLibRsFromSource(
   options: Readonly<{
     libRsSource: string;
     flavor: DriverBuildFlavor;
   }>,
 ): string {
-  const startIndex = _findDriverBuilderStart(options.libRsSource);
+  const startIndex = _getBuilderStartIndexFromLibRsSource(options.libRsSource);
   const staged = _stageDriverLibRs({
     libRsSource: options.libRsSource,
     flavor: options.flavor,
     startIndex,
   });
-  if (options.flavor === "driver-crash") {
-    return staged;
-  }
-  return _inlineProfileDriverFixture(staged);
+  return match(options.flavor)
+    .with("driver", () => {
+      return _inlineProfileDriverFixture(staged);
+    })
+    .with("driver-crash", () => {
+      return staged;
+    })
+    .exhaustive();
 }

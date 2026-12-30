@@ -7,7 +7,7 @@ use atomic_write_file::AtomicWriteFile;
 use serde::{Deserialize, Serialize};
 
 use crate::host::HostError;
-use crate::profile::{Lease, checked_metadata, private_file, storage_error};
+use crate::profile::{Lease, checked_metadata, open_existing_private_file, storage_error};
 
 const MAX_PREFERENCES_BYTES: u64 = 16_384;
 
@@ -15,7 +15,9 @@ const MAX_PREFERENCES_BYTES: u64 = 16_384;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Preferences {
+    /// Language selected for the desktop interface.
     pub locale: String,
+    /// Widths of named desktop panels.
     pub panel_sizes: BTreeMap<String, u16>,
 }
 
@@ -67,19 +69,19 @@ pub fn save_preferences(lease: &Lease, preferences: &Preferences) -> Result<(), 
     file.commit().map_err(storage_error)
 }
 
-/// Loads bounded, validated choices. Missing preferences use the caller's defaults.
+/// Loads bounded, validated choices. Missing preferences use the caller's
+/// defaults.
 ///
 /// # Errors
 /// Returns invalid-preference, lost-ownership, or redacted storage failures.
 pub fn load_preferences(lease: &Lease) -> Result<Option<Preferences>, HostError> {
     lease.ensure_active()?;
     let path = lease.root().join("preferences.json");
-    if checked_metadata(&path)?.is_none() {
+    let Some(file) = open_existing_private_file(&path)? else {
         return Ok(None);
-    }
+    };
     let mut bytes = Vec::new();
-    private_file(&path, false)?
-        .take(MAX_PREFERENCES_BYTES + 1)
+    file.take(MAX_PREFERENCES_BYTES + 1)
         .read_to_end(&mut bytes)
         .map_err(storage_error)?;
     if bytes.len() as u64 > MAX_PREFERENCES_BYTES {

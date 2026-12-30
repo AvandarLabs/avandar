@@ -7,6 +7,7 @@ import { getMacArchFromTarget } from "./buildDriver";
 import { runCheckedCommand } from "./driverFileHelpers";
 import { invalidateFrontendBuildCache } from "./driverFrontendBuildHelpers";
 import { makeStandinProcessEnv } from "./makeStandinProcessEnv";
+import { probeNoDriverListener } from "./probeNoDriverListener";
 import { RELEASE_FRONTEND_STANDIN_ENV } from "./releaseAudit.constants";
 import { inspectCargoGraph } from "./releaseGraphHelpers";
 import {
@@ -18,7 +19,6 @@ import {
   getConfinedBundleExecutablePath,
   parseAndInspectInfoPlist,
 } from "./releasePlistHelpers";
-import { probeNoDriverListener } from "./releaseProbeHelpers";
 import {
   getHostFrontendDistDir,
   preparePristineReleaseStage,

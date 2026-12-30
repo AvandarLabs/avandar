@@ -14,7 +14,6 @@ import {
 } from "./bootstrap.fixtures";
 import {
   emitPartsEventInAct,
-  findAlertForPart,
   startDesktopInAct,
 } from "./bootstrap.harness.fixtures";
 import type {
@@ -69,7 +68,8 @@ async function _recoverStartingStatusWithCheck(
   hostController: MockDesktopHost,
 ): Promise<void> {
   const check = await screen.findByRole("button", { name: "Check status" });
-  const alert = findAlertForPart("database");
+  const alert = screen.getByRole("alert");
+  expect(alert).toHaveTextContent("Local storage status is unconfirmed");
   expect(alert).not.toHaveTextContent("PRIVATE_STATUS_FAILURE");
   expectNoVisibleErrorCodes(alert);
   expect(hostController.snapshotCalls).toBe(2);
@@ -107,7 +107,9 @@ export async function expectBackgroundChangeRequiresRetrySnapshot(
         : makeHostSnapshot({ seq: 3, parts: READY_HOST_PARTS }),
     );
   });
-  hostController.setRetryHandler(() => {return pendingRetry.promise});
+  hostController.setRetryHandler(() => {
+    return pendingRetry.promise;
+  });
   await startDesktopInAct();
   fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
   await waitFor(() => {
@@ -145,7 +147,9 @@ export async function expectStartingBeforeAckReconcilesLostCompletion(
         : makeHostSnapshot({ seq: 3, parts: READY_HOST_PARTS }),
     );
   });
-  hostController.setRetryHandler(() => {return pendingRetry.promise});
+  hostController.setRetryHandler(() => {
+    return pendingRetry.promise;
+  });
   await startDesktopInAct();
   fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
   await waitFor(() => {
@@ -174,7 +178,9 @@ export async function expectStartingBeforeAckKeepsCheckStatus(
 ): Promise<void> {
   const pendingRetry = makeDeferred<undefined>();
   _installStartingStatusSnapshots(hostController);
-  hostController.setRetryHandler(() => {return pendingRetry.promise});
+  hostController.setRetryHandler(() => {
+    return pendingRetry.promise;
+  });
   await startDesktopInAct();
   fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
   await waitFor(() => {
@@ -191,3 +197,19 @@ export async function expectStartingBeforeAckKeepsCheckStatus(
   });
   await _recoverStartingStatusWithCheck(hostController);
 }
+
+/** Drives the deferred database retries in the desktop startup race spec. */
+export const StartingRetryFixtures = {
+  /**
+   * Verifies a background error change cannot confirm a missing retry
+   * result.
+   */
+  expectBackgroundChangeRequiresRetrySnapshot,
+  /** Verifies a Starting event before ACK cannot hide a lost terminal event. */
+  expectStartingBeforeAckReconcilesLostCompletion,
+  /**
+   * Verifies inconclusive Starting status offers bounded, explicit
+   * recovery.
+   */
+  expectStartingBeforeAckKeepsCheckStatus,
+};

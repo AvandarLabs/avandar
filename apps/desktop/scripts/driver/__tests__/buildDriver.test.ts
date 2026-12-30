@@ -182,7 +182,7 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     }).toThrow(/must not already contain/i);
   });
 
-  it("stages a profile launcher and an observer before startup only in the driver", async () => {
+  it("adds the profile launcher and observer to the normal driver", async () => {
     const libRsSource = await readFile(
       fileURLToPath(new URL("../../../src-tauri/src/lib.rs", import.meta.url)),
       "utf8",

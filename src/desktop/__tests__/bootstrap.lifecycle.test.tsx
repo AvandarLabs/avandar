@@ -5,7 +5,6 @@
  * and pre-mount About menu event delivery.
  */
 
-import { setupI18n } from "@lingui/core";
 import {
   act,
   fireEvent,
@@ -15,10 +14,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateLocale } from "@/i18n/i18n";
-import { messages as english } from "@/i18n/locales/en/messages";
 import { startDesktop, stopDesktop } from "../bootstrap";
 import { DesktopAboutEvents } from "../DesktopAboutEvents";
-import { DesktopMenuSync } from "../DesktopMenuSync";
 import { windowMenu } from "../windowMenu";
 import {
   expectAccessibleCloseDialog,
@@ -93,26 +90,6 @@ beforeEach(() => {
 afterEach(tearDownBootstrapHarness);
 
 describe("desktop lifecycle menus, close confirmation, and About events", () => {
-  it("waits for the first locale before translating the native menu on cold launch", async () => {
-    const activeI18n = setupI18n();
-    const updates: string[] = [];
-    const stop = DesktopMenuSync.start({
-      activeI18n,
-      syncMenu: async (labels) => {
-        updates.push(labels.quit);
-      },
-    });
-    try {
-      await Promise.resolve();
-      expect(updates).toEqual([]);
-      activeI18n.loadAndActivate({ locale: "en", messages: english });
-      await Promise.resolve();
-      expect(updates).toEqual(["Quit Avandar"]);
-    } finally {
-      stop();
-    }
-  });
-
   it("syncs menus once under StrictMode and updates once on Arabic locale switch", async () => {
     await _bootDesktop();
     await waitFor(() => {

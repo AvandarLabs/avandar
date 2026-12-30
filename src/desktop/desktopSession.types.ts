@@ -17,7 +17,6 @@ export type PendingRetryAttempt = {
   hadOverlap: boolean;
   hadConcurrentResnapshot: boolean;
   confirmedByUnambiguousEvent: boolean;
-  changedTargetPart: boolean;
 };
 
 /** Post-acknowledgement confirmation barrier for one settled retry. */

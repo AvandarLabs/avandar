@@ -1,7 +1,7 @@
 //! Native command settlement and background execution failure behavior.
 
 use super::*;
-use crate::host::{HostErrorCode, HostEventPayload, Part, PartState, PartTransition};
+use crate::host::{HostEventPayload, Part, PartState, PartTransition};
 use crate::window::startup::LaunchedPart;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -66,6 +66,15 @@ async fn failed_spawn_emits_a_redacted_terminal_event_to_the_attached_sink() {
         .with_state(|state| Ok(state.snapshot()))
         .expect("snapshot");
     assert_eq!(snapshot.part_errors[&Part::Database], HostError::internal());
+    let diagnostics = host
+        .with_state(|state| Ok(state.diagnostics()))
+        .expect("diagnostics");
+    assert!(
+        diagnostics
+            .iter()
+            .any(|entry| entry.event == "part_launch_spawn_failed"
+                && entry.code == Some(HostErrorCode::InternalError))
+    );
     assert!(
         !serde_json::to_string(&events[..])
             .expect("event json")

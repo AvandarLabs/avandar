@@ -1,222 +1,23 @@
 //! Thin Tauri command handlers, managed host state, and navigation/window guard plugin.
 
 use std::io::{self, Write};
-use std::sync::{Arc, Mutex};
 
 use tauri::{Manager, Url};
 
 use super::error::HostError;
 use super::policy::{CallerContext, OriginTuple, TrustedOriginPolicy};
-use super::protocol::{
-    HostEvent, HostSnapshot, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, MAX_PAYLOAD_BYTES,
-};
-use super::state::{HostResponse, HostState};
+use super::protocol::{HostSnapshot, MAIN_WEBVIEW_LABEL, MAIN_WINDOW_LABEL, MAX_PAYLOAD_BYTES};
+use super::state::HostResponse;
 
-#[cfg(test)]
-mod tests;
+mod managed_host;
 
-type EventSink = Arc<dyn Fn(&HostEvent) -> Result<(), HostError> + Send + Sync>;
-type LaunchTask = Box<dyn FnOnce() + Send>;
-type LaunchSpawner = fn(LaunchTask) -> io::Result<()>;
-
-fn spawn_part_launch(task: LaunchTask) -> io::Result<()> {
-    std::thread::Builder::new()
-        .name("avandar-part-launch".into())
-        .spawn(task)
-        .map(|_| ())
-}
-
-/// Thread-safe host state that executes native launches outside its state lock.
-pub struct ManagedHost {
-    state: Arc<Mutex<HostState>>,
-    sink: Option<EventSink>,
-    spawn: LaunchSpawner,
-}
-
-impl ManagedHost {
-    /// Creates a managed host instance wrapping `state`.
-    #[must_use]
-    pub fn new(state: HostState) -> Self {
-        Self::from_state(state, None)
-    }
-
-    /// Connects background completions to the ordered renderer event stream.
-    pub fn with_event_sink<F>(state: HostState, sink: F) -> Self
-    where
-        F: Fn(&HostEvent) -> Result<(), HostError> + Send + Sync + 'static,
-    {
-        Self::from_state(state, Some(Arc::new(sink)))
-    }
-
-    fn from_state(state: HostState, sink: Option<EventSink>) -> Self {
-        Self::from_state_with_spawner(state, sink, spawn_part_launch)
-    }
-
-    fn from_state_with_spawner(
-        state: HostState,
-        sink: Option<EventSink>,
-        spawn: LaunchSpawner,
-    ) -> Self {
-        let host = Self {
-            state: Arc::new(Mutex::new(state)),
-            sink,
-            spawn,
-        };
-        let _ = host.with_state(|_| Ok(()));
-        host
-    }
-
-    fn spawn_launches(
-        &self,
-        launches: Vec<super::state::PartLaunchWork>,
-    ) -> Vec<tokio::sync::oneshot::Receiver<()>> {
-        let mut completions = Vec::with_capacity(launches.len());
-        for work in launches {
-            let (completed, completion) = tokio::sync::oneshot::channel();
-            completions.push(completion);
-            let state = Arc::downgrade(&self.state);
-            let sink = self.sink.clone();
-            let part = work.part;
-            let generation = work.generation;
-            let result = (self.spawn)(Box::new(move || {
-                // Dispatch releases the state lock before spawning. Close or
-                // replacement may have won the race to start this attempt.
-                let admitted = state.upgrade().is_some_and(|state| {
-                    state
-                        .lock()
-                        .is_ok_and(|guard| guard.accepts_launch(part, generation))
-                });
-                if !admitted {
-                    return;
-                }
-                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work.run))
-                    .unwrap_or_else(|_| {
-                        crate::window::startup::LaunchedPart::new(
-                            super::state::PartTransition::failed(HostError::internal()),
-                        )
-                    });
-                let Some(state) = state.upgrade() else {
-                    return;
-                };
-                let Ok(mut state) = state.lock() else {
-                    return;
-                };
-                let _ = state.finish_launch(part, generation, outcome);
-                if let Some(sink) = sink {
-                    for event in state.drain_events() {
-                        if sink(&event).is_err() {
-                            state.record_emit_failure(event.seq);
-                        }
-                    }
-                }
-                let _ = completed.send(());
-            }));
-            if result.is_err() {
-                let _ = self.with_state(|state| {
-                    state.finish_launch(
-                        part,
-                        generation,
-                        crate::window::startup::LaunchedPart::new(
-                            super::state::PartTransition::failed(HostError::internal()),
-                        ),
-                    )?;
-                    if let Some(sink) = &self.sink {
-                        for event in state.drain_events() {
-                            if sink(&event).is_err() {
-                                state.record_emit_failure(event.seq);
-                            }
-                        }
-                    }
-                    Ok(())
-                });
-            }
-        }
-        completions
-    }
-
-    /// Retries one native part and acknowledges after its background attempt settles.
-    /// The state mutex is released before waiting, so other IPC and close remain independent.
-    ///
-    /// # Errors
-    /// Returns typed caller, payload, state, or internal failures.
-    pub async fn retry(
-        &self,
-        caller: &CallerContext,
-        body: &tauri::ipc::InvokeBody,
-    ) -> Result<(), HostError> {
-        let ((), completions) = self.with_state_and_completions(|state| {
-            state.dispatch_invoke_body(caller, "host_retry", body)?;
-            if let Some(sink) = &self.sink {
-                for event in state.drain_events() {
-                    if sink(&event).is_err() {
-                        state.record_emit_failure(event.seq);
-                    }
-                }
-            }
-            Ok(())
-        })?;
-        for completion in completions {
-            let _ = completion.await;
-        }
-        Ok(())
-    }
-
-    /// Executes `operation` against the locked [`HostState`].
-    ///
-    /// # Errors
-    ///
-    /// Returns [`super::HostErrorCode::InternalError`] if the mutex is poisoned.
-    pub fn with_state<T, F>(&self, operation: F) -> Result<T, HostError>
-    where
-        F: FnOnce(&mut HostState) -> Result<T, HostError>,
-    {
-        self.with_state_and_completions(operation)
-            .map(|(result, _)| result)
-    }
-
-    fn with_state_and_completions<T, F>(
-        &self,
-        operation: F,
-    ) -> Result<(T, Vec<tokio::sync::oneshot::Receiver<()>>), HostError>
-    where
-        F: FnOnce(&mut HostState) -> Result<T, HostError>,
-    {
-        let mut guard = self.state.lock().map_err(|_| HostError::internal())?;
-        let result = operation(&mut guard);
-        let launches = guard.take_launches();
-        drop(guard);
-        let completions = self.spawn_launches(launches);
-        result.map(|value| (value, completions))
-    }
-
-    /// Drains queued events and emits them synchronously in strict monotonic order while serialized.
-    ///
-    /// Records a redacted diagnostic entry on [`HostState`] for each emission error without
-    /// releasing the lock across `.await` points.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`super::HostErrorCode::InternalError`] if the mutex is poisoned.
-    pub fn flush_events_with<E, F>(&self, mut emit: F) -> Result<(), HostError>
-    where
-        F: FnMut(&HostEvent) -> Result<(), E>,
-    {
-        self.with_state(|state| {
-            let events = state.drain_events();
-            for event in &events {
-                if emit(event).is_err() {
-                    state.record_emit_failure(event.seq);
-                }
-            }
-            Ok(())
-        })
-    }
-}
+pub use managed_host::ManagedHost;
 
 /// Native caller identity and unparsed IPC body extracted from a Tauri command invocation.
 ///
 /// Body validation and bounded serialization happen only after caller authorization inside
-/// [`HostState::dispatch_invoke_body`], so unauthorized callers always receive caller-denial errors.
+/// [`crate::host::HostState::dispatch_invoke_body`], so unauthorized callers
+/// always receive caller-denial errors.
 pub struct HostCommandInput {
     caller: CallerContext,
     body: tauri::ipc::InvokeBody,
@@ -410,8 +211,10 @@ pub fn host_snapshot(input: HostCommandInput) -> Result<HostSnapshot, HostError>
     Ok(snapshot)
 }
 
-/// Retries one failed subsystem, emitting ordered events and acknowledging after settlement.
-/// Waiting for native work does not retain the host mutex or delay other IPC and close.
+/// Retries one failed subsystem, emitting ordered events and acknowledging
+/// after settlement.
+/// Waiting for native work does not retain the host mutex or delay other IPC
+/// and close.
 ///
 /// # Errors
 ///
@@ -449,7 +252,7 @@ pub fn host_set_menu(input: HostCommandInput) -> Result<(), HostError> {
 
 /// Tauri command answering an active close confirmation request.
 ///
-/// Starts bounded shutdown only after [`HostState`] clears `pending_close_id` and
+/// Starts bounded shutdown after [`crate::host::HostState`] clears `pending_close_id` and
 /// releases the [`ManagedHost`] lock.
 ///
 /// # Errors

@@ -5,8 +5,8 @@
 import { relative, resolve } from "node:path";
 import {
   DRIVER_BUILDER_ANCHOR,
-  patchLibRsForDriver,
-} from "./driverLibRsHelpers";
+  makeDriverLibRsFromSource as patchLibRsForDriver,
+} from "./makeDriverLibRsFromSource";
 
 /** Supported macOS Rust target triples for the desktop driver build. */
 export const DRIVER_TARGET_TRIPLES = [

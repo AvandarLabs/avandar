@@ -123,8 +123,10 @@ function _loadDefaultDesktopStart(): Promise<typeof import("./DesktopStart")> {
   return import("./DesktopStart");
 }
 
-function _loadDefaultMenuSync(): Promise<typeof import("./DesktopMenuSync")> {
-  return import("./DesktopMenuSync");
+function _loadDefaultMenuSync(): Promise<
+  typeof import("./DesktopMenuSync/DesktopMenuSync")
+> {
+  return import("./DesktopMenuSync/DesktopMenuSync");
 }
 
 function _loadDefaultHandshakeRecovery(): Promise<

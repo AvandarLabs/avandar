@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { waitForDesktopStart } from "../../../tests/driverSessionHelpers";
+import { DesktopStartupChecks } from "./driverSessionHelpers";
 
 const { execute, waitUntil } = vi.hoisted(() => {
   return { execute: vi.fn(), waitUntil: vi.fn() };
@@ -8,10 +8,12 @@ const { execute, waitUntil } = vi.hoisted(() => {
 vi.mock("@wdio/globals", () => {
   return {
     browser: { execute, waitUntil },
-    $: () => ({
-      waitForDisplayed: async () => {},
-      waitForExist: async () => {},
-    }),
+    $: () => {
+      return {
+        waitForDisplayed: async () => {},
+        waitForExist: async () => {},
+      };
+    },
   };
 });
 
@@ -41,7 +43,7 @@ it("reports the last hidden sample when the first frame never appears", async ()
   _mockFrameSampling("hidden");
   vi.stubGlobal("document", { visibilityState: "visible" });
 
-  await expect(waitForDesktopStart()).rejects.toThrow(
+  await expect(DesktopStartupChecks.waitForDesktopStart()).rejects.toThrow(
     "Missing first rendered desktop frame (last document visibility: hidden)",
   );
 });
@@ -51,9 +53,8 @@ it("reports visible with the original elapsed time when the first frame is late"
   const frames = [{ state: "signedOut", elapsedMs: 2000 }];
   vi.stubGlobal("window", { __desktopFrames: frames });
 
-  await expect(waitForDesktopStart()).rejects.toThrow(
-    "First visible desktop content exceeded two seconds " +
-      `(last document visibility: visible): ${JSON.stringify(frames)}`,
+  await expect(DesktopStartupChecks.waitForDesktopStart()).rejects.toThrow(
+    `First visible desktop content exceeded two seconds (last document visibility: visible): ${JSON.stringify(frames)}`,
   );
 });
 
@@ -62,5 +63,7 @@ it("returns the original trace when the first frame arrives within two seconds",
   const frames = [{ state: "signedOut", elapsedMs: 1999 }];
   vi.stubGlobal("window", { __desktopFrames: frames });
 
-  await expect(waitForDesktopStart()).resolves.toBe(JSON.stringify(frames));
+  await expect(DesktopStartupChecks.waitForDesktopStart()).resolves.toBe(
+    JSON.stringify(frames),
+  );
 });

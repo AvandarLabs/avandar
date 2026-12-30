@@ -314,23 +314,23 @@ export async function terminateProcessTree(
 const execFileAsync = promisify(execFile);
 
 /** Identifies a packaged executable for the passive single-instance check. */
-async function _readApplicationId(
+async function _getBundleIdentifierFromExecutablePath(
   executable: string,
 ): Promise<string | undefined> {
-  const macOS = dirname(executable);
-  if (basename(macOS) !== "MacOS" || basename(dirname(macOS)) !== "Contents") {
-    return undefined;
-  }
-  const { metadata } = await parseAndInspectInfoPlist(
-    join(macOS, "../Info.plist"),
-  );
+  const macOsDirectory = dirname(executable);
   if (
-    metadata?.executableName !== basename(executable) ||
-    !/^[a-zA-Z0-9.-]+$/.test(metadata.bundleIdentifier)
+    basename(macOsDirectory) !== "MacOS" ||
+    basename(dirname(macOsDirectory)) !== "Contents"
   ) {
     return undefined;
   }
-  return metadata.bundleIdentifier;
+  const { metadata } = await parseAndInspectInfoPlist(
+    join(macOsDirectory, "../Info.plist"),
+  );
+  return metadata?.executableName === basename(executable) &&
+    /^[a-zA-Z0-9.-]+$/.test(metadata.bundleIdentifier)
+    ? metadata.bundleIdentifier
+    : undefined;
 }
 
 /**
@@ -338,14 +338,14 @@ async function _readApplicationId(
  * single-instance socket, without opening a connection or focusing the app.
  * Missing or ambiguous OS evidence leaves the early exit unattributed.
  */
-export async function readIncumbentPid(
+export async function getIncumbentPidFromExecutablePath(
   executable: string,
 ): Promise<number | undefined> {
   if (process.platform !== "darwin") {
     return undefined;
   }
   try {
-    const identifier = await _readApplicationId(executable);
+    const identifier = await _getBundleIdentifierFromExecutablePath(executable);
     if (!identifier) {
       return undefined;
     }
@@ -374,7 +374,7 @@ export async function readIncumbentPid(
     );
     const running = owner.stdout.trim();
     return basename(running) === basename(executable) &&
-      (await _readApplicationId(running)) === identifier
+      (await _getBundleIdentifierFromExecutablePath(running)) === identifier
       ? pid
       : undefined;
   } catch {

@@ -11,17 +11,16 @@ import {
   shouldRunInspectTypeStep,
 } from "../scripts/driver/driverEvidenceHelpers";
 import {
+  DesktopStartupChecks,
   captureSessionScreenshot,
   CONTINUE_SELECTOR,
-  verifySignedOutAction,
-  waitForDesktopStart,
   DISPOSABLE_INSPECT_EMAIL,
   getInspectConfigFromEnv,
   getSessionWaitforTimeoutMs,
   readVisibleText,
   recordSessionPhase,
-} from "./driverSessionHelpers";
-import type { SessionInspectConfig } from "./driverSessionHelpers";
+} from "./driverSessionHelpers/driverSessionHelpers";
+import type { SessionInspectConfig } from "./driverSessionHelpers/driverSessionHelpers";
 
 async function _runClickStep(
   options: Readonly<{
@@ -38,7 +37,7 @@ async function _runClickStep(
     await target.click();
     return `clicked:${options.config.clickSelector}`;
   }
-  await verifySignedOutAction();
+  await DesktopStartupChecks.verifySignedOutAction();
   return "clicked:desktop-continue-browser";
 }
 
@@ -88,7 +87,7 @@ describe("packaged desktop inspect", () => {
   it("renders non-empty visible text, preserves typed input when typing runs, and saves a non-empty inspect screenshot", async () => {
     const timeoutMs = getSessionWaitforTimeoutMs();
     const inspectConfig = getInspectConfigFromEnv();
-    await waitForDesktopStart();
+    await DesktopStartupChecks.waitForDesktopStart();
     await recordSessionPhase({ phase: "ready" });
     const observedBefore = await readVisibleText(inspectConfig.readSelector);
     assert.ok(

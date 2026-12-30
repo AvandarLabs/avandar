@@ -1,6 +1,6 @@
 // This module is embedded only in a staged WebDriver build.
 mod profile_driver {
-    use crate::files::{self, Digest};
+    use crate::files::{self, Digest, WorkspaceId};
     use crate::host::{
         CloseReason, HostError, HostErrorCode, ManagedHost, Part, PartState, PartTransition,
     };
@@ -227,7 +227,7 @@ mod profile_driver {
         assert!(lease.root() != other.root());
         other.close();
         let bytes = b"synthetic profile";
-        let mut temp = files::stage(&lease, Uuid::from_u128(4))?;
+        let mut temp = files::stage(&lease, WorkspaceId::try_from(Uuid::from_u128(4))?)?;
         temp.write_bytes(bytes)?;
         files::publish(temp, bytes.len() as u64, Digest::of(bytes))?;
         Ok(lease)

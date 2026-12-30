@@ -8,11 +8,10 @@ import { $, browser } from "@wdio/globals";
 import { DRIVER_RUN_ENV } from "../scripts/driver/driverEvidenceHelpers";
 import { makeIsolatedUserHomeEnv } from "../scripts/driver/driverIsolationHelpers";
 import {
+  DesktopStartupChecks,
   captureSessionScreenshot,
   recordSessionPhase,
-  verifySignedOutAction,
-  waitForDesktopStart,
-} from "./driverSessionHelpers";
+} from "./driverSessionHelpers/driverSessionHelpers";
 
 async function _verifySecondLaunch(): Promise<void> {
   const userDir = process.env[DRIVER_RUN_ENV.userDir];
@@ -49,7 +48,7 @@ async function _verifySecondLaunch(): Promise<void> {
 
 describe("packaged desktop launch", () => {
   it("restores the original signed-out window and explains browser sign-in without a failed part", async () => {
-    const startup = await waitForDesktopStart();
+    const startup = await DesktopStartupChecks.waitForDesktopStart();
     await recordSessionPhase({
       phase: "ready",
       patch: { observedTextBefore: startup },
@@ -61,7 +60,7 @@ describe("packaged desktop launch", () => {
       "Unexpected failed-part alert",
     );
     await _verifySecondLaunch();
-    const explanation = await verifySignedOutAction();
+    const explanation = await DesktopStartupChecks.verifySignedOutAction();
     const screenshot = await captureSessionScreenshot("launch.png");
     assert.ok(screenshot.screenshotBytes > 0, screenshot.screenshotReason);
     await recordSessionPhase({

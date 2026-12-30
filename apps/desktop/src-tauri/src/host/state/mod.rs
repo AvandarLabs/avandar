@@ -106,7 +106,8 @@ impl HostState {
         }
     }
 
-    /// Configures native work that `ManagedHost` executes outside its state lock.
+    /// Configures native work that `ManagedHost` executes outside its state
+    /// lock.
     pub fn set_background_launcher<F>(&mut self, launcher: F)
     where
         F: Fn(Part, bool) -> LaunchedPart + Send + Sync + 'static,
@@ -114,7 +115,8 @@ impl HostState {
         self.background_launcher = Some(Arc::new(launcher));
     }
 
-    /// Enqueues initial independent native launches without performing their work.
+    /// Enqueues initial independent native launches without performing their
+    /// work.
     pub fn start_parts(&mut self) {
         for part in [Part::Session, Part::Database, Part::Query] {
             let _ = self.begin_part_launch(part, false);
@@ -192,11 +194,13 @@ impl HostState {
         self.pending_launches.clear();
     }
 
-    /// Invalidates every outstanding attempt and releases current native resource guards.
+    /// Invalidates every outstanding attempt and releases current native
+    /// resource guards.
     /// This never waits for a launcher that is still running.
     ///
     /// # Errors
-    /// Returns a redacted sequence-overflow error after ownership is invalidated.
+    /// Returns a redacted sequence-overflow error after ownership is
+    /// invalidated.
     pub fn close_parts(&mut self) -> Result<(), HostError> {
         self.stop_launches();
         self.resources.clear();

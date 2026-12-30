@@ -23,7 +23,7 @@ import {
   createIsolatedRunDirs,
   makeRunnerEnvFromOptions,
 } from "./driverLifecycleHelpers";
-import { readIncumbentPid } from "./driverRunHelpers";
+import { getIncumbentPidFromExecutablePath } from "./driverRunHelpers";
 import { parseDriverTargetTriple } from "./driverStageHelpers";
 import { executeDriverSession } from "./executeDriverSession";
 import type { BuildDriverOptions } from "./buildDriver";
@@ -70,7 +70,7 @@ export type RunAppOptions = {
     options?: Readonly<BuildDriverOptions>,
   ) => Promise<string>;
   allocatePort?: () => Promise<number>;
-  readIncumbent?: typeof readIncumbentPid;
+  readIncumbent?: typeof getIncumbentPidFromExecutablePath;
   runnerCommand?: string;
   runnerArgs?: readonly string[];
   env?: Readonly<NodeJS.ProcessEnv>;
@@ -159,13 +159,13 @@ async function _prepareDriverSession(
 async function _attributeIncumbentDriverExit(
   options: Readonly<{
     run: Readonly<PreparedRun>;
-    before: number | undefined;
+    incumbentPidBeforeLaunch: number | undefined;
     exitCode: number;
-    readOwner: typeof readIncumbentPid;
+    readOwner: typeof getIncumbentPidFromExecutablePath;
   }>,
 ): Promise<void> {
-  const { run, before, exitCode, readOwner } = options;
-  if (before === undefined || exitCode === 0) {
+  const { run, incumbentPidBeforeLaunch, exitCode, readOwner } = options;
+  if (incumbentPidBeforeLaunch === undefined || exitCode === 0) {
     return;
   }
   const report = await readEvidenceReport(run.evidenceDir);
@@ -177,7 +177,7 @@ async function _attributeIncumbentDriverExit(
         "Tauri app exited before the embedded WebDriver server became ready (code=0, signal=null)",
       );
     }) &&
-    (await readOwner(run.binaryPath)) === before
+    (await readOwner(run.binaryPath)) === incumbentPidBeforeLaunch
   ) {
     await updateEvidenceReport({
       evidenceDir: run.evidenceDir,
@@ -194,8 +194,9 @@ async function _startDriverSession(
 ): Promise<number> {
   const { run, dirs } = options;
   const prepared = await _prepareDriverSession({ run, dirs });
-  const readOwner = run.runOptions.readIncumbent ?? readIncumbentPid;
-  const before = await readOwner(run.binaryPath);
+  const { readIncumbent: readOwner = getIncumbentPidFromExecutablePath } =
+    run.runOptions;
+  const incumbentPidBeforeLaunch = await readOwner(run.binaryPath);
   const exitCode = await executeDriverSession({
     desktopDir: run.desktopDir,
     runnerEnv: prepared.runnerEnv,
@@ -208,7 +209,7 @@ async function _startDriverSession(
   });
   await _attributeIncumbentDriverExit({
     run,
-    before,
+    incumbentPidBeforeLaunch,
     exitCode,
     readOwner,
   });

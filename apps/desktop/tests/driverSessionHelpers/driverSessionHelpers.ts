@@ -10,13 +10,13 @@ import {
   DRIVER_RUN_ENV,
   sanitizeDriverText,
   updateEvidenceReport,
-} from "../scripts/driver/driverEvidenceHelpers";
-import { decodeAndSavePngScreenshot } from "../scripts/driver/driverScreenshotHelpers";
+} from "../../scripts/driver/driverEvidenceHelpers";
+import { decodeAndSavePngScreenshot } from "../../scripts/driver/driverScreenshotHelpers";
 import type {
   DriverRunEvidence,
   DriverRunPhase,
   SavedScreenshotResult,
-} from "../scripts/driver/driverEvidenceHelpers";
+} from "../../scripts/driver/driverEvidenceHelpers";
 
 /** Disposable non-credential email typed into anonymous sign-in inputs. */
 export const DISPOSABLE_CHECK_EMAIL = "driver-check@example.invalid";
@@ -28,8 +28,6 @@ export const DISPOSABLE_INSPECT_EMAIL = "driver-inspect@example.invalid";
 export const CONTINUE_SELECTOR = 'button[aria-expanded="false"]';
 
 const CONTINUE_LABEL = "Continue in your browser";
-const BROWSER_NOTE =
-  "Browser sign-in is not available in this desktop build yet. Local readiness checks remain available below.";
 
 /**
  * Resolved interactive parameters read from env by the interactive desktop
@@ -198,10 +196,10 @@ async function _waitForFirstFrame(timeout: number): Promise<void> {
 }
 
 /**
- * Reads the staged WebView's render trace captured from document creation,
- * including the frames that precede WebDriver attachment.
+ * Waits for the signed-out action and verifies the first content renders
+ * within two seconds. Returns the serialized original WebView render trace.
  */
-export async function waitForDesktopStart(): Promise<string> {
+async function _waitForDesktopStart(): Promise<string> {
   const timeout = getSessionWaitforTimeoutMs();
   await _waitForFirstFrame(timeout);
   await recordSessionPhase({
@@ -218,8 +216,7 @@ export async function waitForDesktopStart(): Promise<string> {
   const first = trace[0];
   assert.ok(
     first && first.elapsedMs >= 0 && first.elapsedMs < 2000,
-    `First visible desktop content exceeded two seconds (${visibilityDetail}): ` +
-      JSON.stringify(trace),
+    `First visible desktop content exceeded two seconds (${visibilityDetail}): ${JSON.stringify(trace)}`,
   );
   assert.ok(
     trace.some((frame) => {
@@ -231,10 +228,10 @@ export async function waitForDesktopStart(): Promise<string> {
 }
 
 /**
- * Checks the signed-out action and the exact safety explanation for launch,
- * inspect, and the packaged responsiveness checks.
+ * Opens the signed-out action, checks that no failure alert is present,
+ * and verifies and returns the visible browser sign-in explanation.
  */
-export async function verifySignedOutAction(): Promise<string> {
+async function _verifySignedOutAction(): Promise<string> {
   const button = await $(CONTINUE_SELECTOR);
   await button.waitForClickable({ timeout: getSessionWaitforTimeoutMs() });
   assert.equal(await readVisibleText(CONTINUE_SELECTOR), CONTINUE_LABEL);
@@ -254,7 +251,10 @@ export async function verifySignedOutAction(): Promise<string> {
   const note = '[role="status"]';
   await $(note).waitForDisplayed({ timeout: getSessionWaitforTimeoutMs() });
   const explanation = await readVisibleText(note);
-  assert.equal(explanation, BROWSER_NOTE);
+  assert.equal(
+    explanation,
+    "Browser sign-in is not available in this desktop build yet. Local readiness checks remain available below.",
+  );
   assert.equal(
     await $('[role="alert"]').isExisting(),
     false,
@@ -262,3 +262,20 @@ export async function verifySignedOutAction(): Promise<string> {
   );
   return explanation;
 }
+
+/**
+ * Startup checks for packaged specs, such as launch and interactive
+ * inspection.
+ */
+export const DesktopStartupChecks = {
+  /**
+   * Waits for the signed-out action and verifies the first content renders
+   * within two seconds. Returns the serialized original WebView render trace.
+   */
+  waitForDesktopStart: _waitForDesktopStart,
+  /**
+   * Opens the signed-out action, checks that no failure alert is present,
+   * and verifies and returns the visible browser sign-in explanation.
+   */
+  verifySignedOutAction: _verifySignedOutAction,
+};

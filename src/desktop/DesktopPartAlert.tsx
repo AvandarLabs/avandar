@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 type PartFailureCopy = {
   title: MessageDescriptor;
+  unconfirmedTitle: MessageDescriptor;
   retryableDescription: MessageDescriptor;
   retryAttemptFailedDescription: MessageDescriptor;
   unconfirmedDescription: MessageDescriptor;
@@ -18,6 +19,7 @@ type Props = {
   canRetry: boolean;
   hasFailedRetryAttempt?: boolean;
   isStatusUnconfirmed?: boolean;
+  isPartStarting?: boolean;
   isRetrying: boolean;
   onRetry: (part: Part) => void;
   onRefreshStatus?: (part: Part) => void;
@@ -26,6 +28,7 @@ type Props = {
 const PART_FAILURE_COPY: Record<Part, PartFailureCopy> = {
   session: {
     title: msg`Could not start your account session`,
+    unconfirmedTitle: msg`Account session status is unconfirmed`,
     retryableDescription: msg`You cannot sign in right now because your account session hit a temporary startup problem. Select Retry to try starting it again.`,
     retryAttemptFailedDescription: msg`Your account session still could not start on the last attempt. Select Retry again in a moment, or restart Avandar if this keeps happening.`,
     unconfirmedDescription: msg`Avandar retried starting your account session, but could not confirm whether it started. Select Check status to check again without starting another attempt, or restart Avandar if this keeps happening.`,
@@ -33,6 +36,7 @@ const PART_FAILURE_COPY: Record<Part, PartFailureCopy> = {
   },
   database: {
     title: msg`Could not open local storage`,
+    unconfirmedTitle: msg`Local storage status is unconfirmed`,
     retryableDescription: msg`You cannot open or save local workspace data right now because local storage hit a temporary startup problem. Select Retry to try opening it again.`,
     retryAttemptFailedDescription: msg`Local storage still could not open on the last attempt. Select Retry again in a moment, or restart Avandar if this keeps happening.`,
     unconfirmedDescription: msg`Avandar retried opening local storage, but could not confirm whether it opened. Select Check status to check again without starting another attempt, or restart Avandar if this keeps happening.`,
@@ -40,6 +44,7 @@ const PART_FAILURE_COPY: Record<Part, PartFailureCopy> = {
   },
   query: {
     title: msg`Could not start local queries`,
+    unconfirmedTitle: msg`Local query status is unconfirmed`,
     retryableDescription: msg`You cannot run local queries or analyze local data right now because the local query engine hit a temporary startup problem. Select Retry to try starting it again.`,
     retryAttemptFailedDescription: msg`The local query engine still could not start on the last attempt. Select Retry again in a moment, or restart Avandar if this keeps happening.`,
     unconfirmedDescription: msg`Avandar retried starting the local query engine, but could not confirm whether it started. Select Check status to check again without starting another attempt, or restart Avandar if this keeps happening.`,
@@ -76,12 +81,15 @@ export function DesktopPartAlert({
   canRetry,
   hasFailedRetryAttempt = false,
   isStatusUnconfirmed = false,
+  isPartStarting = false,
   isRetrying,
   onRetry,
   onRefreshStatus,
 }: Props): ReactNode {
   const { i18n } = useLingui();
   const copy = PART_FAILURE_COPY[part];
+  const title =
+    isStatusUnconfirmed && isPartStarting ? copy.unconfirmedTitle : copy.title;
   const description = _getPartFailureDescription({
     copy,
     canRetry,
@@ -104,7 +112,7 @@ export function DesktopPartAlert({
 
   return (
     <DesktopAlertCard
-      title={i18n._(copy.title)}
+      title={i18n._(title)}
       description={i18n._(description)}
       actionLabel={isStatusUnconfirmed ? i18n._(msg`Check status`) : undefined}
       isRetrying={isRetrying}

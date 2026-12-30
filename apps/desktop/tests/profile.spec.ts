@@ -8,16 +8,16 @@ import { existsSync } from "node:fs";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
+import { prop } from "@utils/objects/hofs/prop/prop";
 import { $, browser } from "@wdio/globals";
 import { DRIVER_RUN_ENV } from "../scripts/driver/driverEvidenceHelpers";
 import {
+  DesktopStartupChecks,
   captureSessionScreenshot,
   getSessionWaitforTimeoutMs,
   readVisibleText,
   recordSessionPhase,
-  waitForDesktopStart,
-  verifySignedOutAction,
-} from "./driverSessionHelpers";
+} from "./driverSessionHelpers/driverSessionHelpers";
 
 const SIGNALS = [
   "start",
@@ -28,21 +28,36 @@ const SIGNALS = [
   "beforeUpdate",
 ];
 const HOME_DIR = process.env[DRIVER_RUN_ENV.userDir] ?? "";
+const PROFILE_CASES = {
+  profile: "keeps profile files private and reports the S01 signals in order",
+  "slow-start":
+    "opens within two seconds and quits during a ten-second startup",
+  "slow-retry": "opens within two seconds and quits during a ten-second retry",
+  wake: "delivers one system wake to the active profile",
+} as const;
 const SCENARIO = process.env.AVANDAR_DRIVER_SCENARIO ?? "profile";
 
-async function _waitForFile(
-  options: Readonly<{ name: string; timeout?: number }>,
-): Promise<string> {
-  const timeout = options.timeout ?? 5000;
-  const path = join(HOME_DIR, options.name);
+function _isProfileScenario(
+  scenario: string,
+): scenario is keyof typeof PROFILE_CASES {
+  return Object.hasOwn(PROFILE_CASES, scenario);
+}
+
+assert.ok(
+  _isProfileScenario(SCENARIO),
+  `Unknown packaged profile scenario: ${SCENARIO}`,
+);
+
+async function _waitForFile({
+  name,
+  timeout = 5000,
+}: Readonly<{ name: string; timeout?: number }>): Promise<string> {
+  const path = join(HOME_DIR, name);
   const deadline = Date.now() + timeout;
   while (!existsSync(path) && Date.now() < deadline) {
     await wait(40);
   }
-  assert.ok(
-    existsSync(path),
-    `The native fixture did not report ${options.name}`,
-  );
+  assert.ok(existsSync(path), `The native fixture did not report ${name}`);
   return readFile(path, "utf8");
 }
 
@@ -53,10 +68,13 @@ async function _checkProfiles(): Promise<void> {
     "profiles.noindex",
     "00000000-0000-0000-0000-000000000001",
   );
-  const first = join(project, "00000000-0000-0000-0000-000000000002");
-  const second = join(project, "00000000-0000-0000-0000-000000000003");
+  const publishingProfileDir = join(
+    project,
+    "00000000-0000-0000-0000-000000000002",
+  );
+  const otherProfileDir = join(project, "00000000-0000-0000-0000-000000000003");
   assert.equal(await _waitForFile({ name: "profile-open" }), "exclusive");
-  for (const folder of [first, second]) {
+  for (const folder of [publishingProfileDir, otherProfileDir]) {
     const metadata = await stat(folder);
     assert.equal(metadata.uid, process.getuid?.());
     assert.equal(metadata.mode & 0o777, 0o700);
@@ -70,9 +88,9 @@ async function _checkProfiles(): Promise<void> {
       "Profile must be excluded from backup",
     );
   }
-  assert.deepEqual(await readdir(join(second, "workspaces")), []);
+  assert.deepEqual(await readdir(join(otherProfileDir, "workspaces")), []);
   const workspace = join(
-    first,
+    publishingProfileDir,
     "workspaces",
     "00000000-0000-0000-0000-000000000004",
   );
@@ -104,38 +122,57 @@ function _readIndependentSignals(): string[] {
   return independent;
 }
 
+function _parseObservedSignals(
+  observed: unknown,
+): Array<{ kind: string; seq: number }> {
+  assert.ok(
+    Array.isArray(observed),
+    "Expected an array of native signal events",
+  );
+  return observed.map((event: unknown) => {
+    assert.ok(
+      typeof event === "object" &&
+        event !== null &&
+        "kind" in event &&
+        "seq" in event,
+    );
+    const { kind, seq } = event;
+    assert.ok(
+      typeof kind === "string" &&
+        typeof seq === "number" &&
+        Number.isSafeInteger(seq) &&
+        seq > 0,
+    );
+    return { kind, seq };
+  });
+}
+
 async function _compareSignals(): Promise<string> {
   const independent = _readIndependentSignals();
   await writeFile(join(HOME_DIR, "sample-signals"), "");
-  const observed = JSON.parse(
+  const observed: unknown = JSON.parse(
     await _waitForFile({ name: "signals.json" }),
-  ) as Array<{
-    kind: string;
-    seq: number;
-  }>;
-  const app = observed.map((event) => {
-    return event.kind;
-  });
-  assert.deepEqual(app, independent);
-  const sequence = observed.map((event) => {
-    return event.seq;
-  });
+  );
+  const signals = _parseObservedSignals(observed);
+  const appSignalKinds = signals.map(prop("kind"));
+  assert.deepEqual(appSignalKinds, independent);
+  const sequence = signals.map(prop("seq"));
   assert.ok(
     sequence.every((value, index) => {
       return value > (sequence[index - 1] ?? 0);
     }),
   );
   assert.equal(
-    Number(sequence[3]) - Number(sequence[2]),
+    (sequence[3] ?? 0) - (sequence[2] ?? 0),
     2,
     "Wake duplicate coalesced",
   );
   assert.equal(
-    Number(sequence[4]) - Number(sequence[3]),
+    (sequence[4] ?? 0) - (sequence[3] ?? 0),
     2,
     "Network duplicate coalesced",
   );
-  return JSON.stringify({ app, sequence, independent });
+  return JSON.stringify({ app: appSignalKinds, sequence, independent });
 }
 
 async function _verifyDelay(): Promise<number> {
@@ -149,7 +186,7 @@ async function _verifyDelay(): Promise<number> {
   const body = await readVisibleText("body");
   assert.match(body, /Local storage\s*Ready/);
   assert.match(body, /Local query engine\s*Starting/);
-  await verifySignedOutAction();
+  await DesktopStartupChecks.verifySignedOutAction();
   return pid;
 }
 
@@ -159,13 +196,6 @@ type DeleteSessionOverwrite = {
     callback: (deleteSession: () => Promise<unknown>) => Promise<unknown>,
   ) => void;
 };
-
-function _overwriteDeleteSession(
-  callback: (deleteSession: () => Promise<unknown>) => Promise<unknown>,
-): void {
-  const sessionBrowser = browser as DeleteSessionOverwrite;
-  sessionBrowser.overwriteCommand("deleteSession", callback);
-}
 
 async function _quitDuringDelay(pid: number): Promise<string> {
   const start = Date.now();
@@ -198,9 +228,9 @@ async function _quitDuringDelay(pid: number): Promise<string> {
 }
 
 describe("packaged native profile", () => {
-  it("keeps private files and the active signal subscription on the native lease", async () => {
+  it(PROFILE_CASES[SCENARIO], async () => {
     assert.ok(HOME_DIR);
-    const startup = await waitForDesktopStart();
+    const startup = await DesktopStartupChecks.waitForDesktopStart();
     await recordSessionPhase({
       phase: "ready",
       patch: { observedTextBefore: startup },
@@ -219,15 +249,19 @@ describe("packaged native profile", () => {
       const pid = await _verifyDelay();
       // Quit terminates the embedded server. Let WDIO close its real session
       // first and require the process to exit before marking the run complete.
-      _overwriteDeleteSession(async (deleteSession) => {
-        const result = await deleteSession();
-        const observedText = await _quitDuringDelay(pid);
-        await recordSessionPhase({
-          phase: "complete",
-          patch: { status: "passed", activeState: SCENARIO, observedText },
-        });
-        return result;
-      });
+      const sessionBrowser = browser as DeleteSessionOverwrite;
+      sessionBrowser.overwriteCommand(
+        "deleteSession",
+        async (deleteSession) => {
+          const result = await deleteSession();
+          const observedText = await _quitDuringDelay(pid);
+          await recordSessionPhase({
+            phase: "complete",
+            patch: { status: "passed", activeState: SCENARIO, observedText },
+          });
+          return result;
+        },
+      );
       return;
     }
     const observedText =

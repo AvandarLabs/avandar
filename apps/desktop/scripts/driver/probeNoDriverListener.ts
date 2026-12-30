@@ -1,7 +1,3 @@
-/*
- * Release-executable driver-port probe used by the desktop release guard.
- */
-
 import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -15,7 +11,7 @@ import {
   makeIsolatedUserHomeEnv,
   provisionIsolatedUserHome,
 } from "./driverIsolationHelpers";
-import { readIncumbentPid } from "./driverRunHelpers";
+import { getIncumbentPidFromExecutablePath } from "./driverRunHelpers";
 import { makeStandinProcessEnv } from "./makeStandinProcessEnv";
 
 const DEFAULT_LISTENER_OBSERVATION_MS = 2500;
@@ -23,12 +19,16 @@ const LISTENER_POLL_INTERVAL_MS = 100;
 
 class EarlyReleaseExitError extends Error {}
 
+type PortCheckOptions = {
+  child: ReturnType<typeof spawn>;
+  driverPort: number;
+  getSpawnError: () => Error | undefined;
+};
+
+type PortObservationOptions = PortCheckOptions & { observationMs: number };
+
 async function _assertPortCheckStep(
-  options: Readonly<{
-    child: ReturnType<typeof spawn>;
-    driverPort: number;
-    getSpawnError: () => Error | undefined;
-  }>,
+  options: Readonly<PortCheckOptions>,
 ): Promise<void> {
   const spawnError = options.getSpawnError();
   if (spawnError !== undefined) {
@@ -49,12 +49,7 @@ async function _assertPortCheckStep(
 }
 
 async function _assertPortStaysClosed(
-  options: Readonly<{
-    child: ReturnType<typeof spawn>;
-    driverPort: number;
-    observationMs: number;
-    getSpawnError: () => Error | undefined;
-  }>,
+  options: Readonly<PortObservationOptions>,
 ): Promise<void> {
   const deadline = Date.now() + options.observationMs;
   while (Date.now() < deadline) {
@@ -64,18 +59,6 @@ async function _assertPortStaysClosed(
     });
   }
   await _assertPortCheckStep(options);
-}
-
-function _buildProbeEnv(
-  options: Readonly<{ isolatedHome: string; driverPort: number }>,
-): NodeJS.ProcessEnv {
-  const { isolatedHome, driverPort } = options;
-  return {
-    ...makeStandinProcessEnv({}),
-    ...makeIsolatedUserHomeEnv({ userDir: isolatedHome }),
-    TAURI_WEBDRIVER_PORT: String(driverPort),
-    WDIO_EMBEDDED_SERVER: "true",
-  };
 }
 
 function _spawnReleaseProbe(
@@ -89,11 +72,14 @@ function _spawnReleaseProbe(
   child: ReturnType<typeof spawn>;
   getSpawnError: () => Error | undefined;
 } {
-  const child = spawn(options.executablePath, [...(options.args ?? [])], {
-    env: _buildProbeEnv({
-      isolatedHome: options.isolatedHome,
-      driverPort: options.driverPort,
-    }),
+  const { args = [] } = options;
+  const child = spawn(options.executablePath, [...args], {
+    env: {
+      ...makeStandinProcessEnv({}),
+      ...makeIsolatedUserHomeEnv({ userDir: options.isolatedHome }),
+      TAURI_WEBDRIVER_PORT: String(options.driverPort),
+      WDIO_EMBEDDED_SERVER: "true",
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.stdout?.resume();
@@ -114,8 +100,8 @@ type RethrowReleaseProbeFailureOptions = {
   error: unknown;
   child: ReturnType<typeof spawn>;
   executablePath: string;
-  before: number | undefined;
-  readOwner: typeof readIncumbentPid;
+  incumbentPidBeforeLaunch: number | undefined;
+  readOwner: typeof getIncumbentPidFromExecutablePath;
 };
 
 async function _rethrowReleaseProbeFailure(
@@ -124,8 +110,9 @@ async function _rethrowReleaseProbeFailure(
   if (
     options.error instanceof EarlyReleaseExitError &&
     options.child.exitCode === 0 &&
-    options.before !== undefined &&
-    (await options.readOwner(options.executablePath)) === options.before
+    options.incumbentPidBeforeLaunch !== undefined &&
+    (await options.readOwner(options.executablePath)) ===
+      options.incumbentPidBeforeLaunch
   ) {
     throw new Error(
       "Avandar is already running. Close it before checking the release.",
@@ -134,14 +121,10 @@ async function _rethrowReleaseProbeFailure(
   throw options.error;
 }
 
-type ObserveReleaseProbeOptions = {
-  child: ReturnType<typeof spawn>;
-  driverPort: number;
-  observationMs: number;
-  getSpawnError: () => Error | undefined;
+type ObserveReleaseProbeOptions = PortObservationOptions & {
   executablePath: string;
-  before: number | undefined;
-  readOwner: typeof readIncumbentPid;
+  incumbentPidBeforeLaunch: number | undefined;
+  readOwner: typeof getIncumbentPidFromExecutablePath;
 };
 
 async function _observeReleaseProbe(
@@ -164,33 +147,31 @@ async function _observeReleaseProbe(
       error,
       child: options.child,
       executablePath: options.executablePath,
-      before: options.before,
+      incumbentPidBeforeLaunch: options.incumbentPidBeforeLaunch,
       readOwner: options.readOwner,
     });
   }
 }
 
 /**
- * Launches a release executable with `TAURI_WEBDRIVER_PORT` requested in an
- * isolated environment and verifies no listener binds that port before
- * terminating only that spawned process.
- *
- * Called by `buildAndVerifyRelease` (and release-guard tests) after static
- * bundle verification succeeds.
+ * Verifies the isolated release stays running and the requested driver port
+ * stays closed throughout the observation checks. Terminates the spawned
+ * process after the check.
  */
 export async function probeNoDriverListener(
   options: Readonly<{
     executablePath: string;
     args?: readonly string[];
-    readIncumbent?: typeof readIncumbentPid;
+    readIncumbent?: typeof getIncumbentPidFromExecutablePath;
     observationMs?: number;
   }>,
 ): Promise<void> {
   const driverPort = await allocateFreeLoopbackPort();
   const isolatedHome = await mkdtemp(join(tmpdir(), "avandar-release-probe-"));
   await provisionIsolatedUserHome(isolatedHome);
-  const readOwner = options.readIncumbent ?? readIncumbentPid;
-  const before = await readOwner(options.executablePath);
+  const { readIncumbent: readOwner = getIncumbentPidFromExecutablePath } =
+    options;
+  const incumbentPidBeforeLaunch = await readOwner(options.executablePath);
   const spawned = _spawnReleaseProbe({
     executablePath: options.executablePath,
     args: options.args,
@@ -199,13 +180,14 @@ export async function probeNoDriverListener(
   });
 
   try {
+    const { observationMs = DEFAULT_LISTENER_OBSERVATION_MS } = options;
     await _observeReleaseProbe({
       child: spawned.child,
       driverPort,
-      observationMs: options.observationMs ?? DEFAULT_LISTENER_OBSERVATION_MS,
+      observationMs,
       getSpawnError: spawned.getSpawnError,
       executablePath: options.executablePath,
-      before,
+      incumbentPidBeforeLaunch,
       readOwner,
     });
   } finally {

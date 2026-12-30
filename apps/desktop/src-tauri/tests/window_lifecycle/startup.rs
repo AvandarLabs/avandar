@@ -18,6 +18,10 @@ use tempfile::TempDir;
 
 use super::support::main_frame;
 
+mod settlement;
+
+use settlement::settled_host;
+
 struct InjectedPartLauncher {
     failing_part: Part,
     retry_results: Mutex<Vec<PartTransition>>,
@@ -66,27 +70,15 @@ fn forced_part_launch_failure_via_injected_doubles_recovers_independently() {
             vec![PartTransition::from_state(PartState::Ready)],
         ));
         let initial_parts = bootstrap_host_parts(temporary_double.as_ref());
-        let expected_initial = HostParts {
-            session: if failing_part == Part::Session {
-                PartState::Failed
-            } else {
-                PartState::Ready
-            },
-            database: if failing_part == Part::Database {
-                PartState::Failed
-            } else {
-                PartState::Ready
-            },
-            query: if failing_part == Part::Query {
-                PartState::Failed
-            } else {
-                PartState::Ready
-            },
-        };
+        let expected_initial = one_failed_part(failing_part);
         assert_eq!(initial_parts, expected_initial);
 
         let policy = TrustedOriginPolicy::for_runtime(None, false, true);
-        let host = settled_host(Arc::clone(&temporary_double), policy.clone());
+        let host = settled_host(
+            Arc::clone(&temporary_double),
+            policy.clone(),
+            expected_initial,
+        );
         assert_eq!(host.snapshot().parts, expected_initial);
         assert_eq!(
             host.snapshot().part_errors.get(&failing_part),
@@ -117,7 +109,7 @@ fn forced_part_launch_failure_via_injected_doubles_recovers_independently() {
                 false,
             ))],
         ));
-        let action_host = settled_host(escalating_double, policy);
+        let action_host = settled_host(escalating_double, policy, expected_initial);
         action_host
             .dispatch(
                 &main_frame(),
@@ -241,7 +233,7 @@ fn action_required_launch_failure_refuses_retry_and_keeps_other_parts_ready() {
     let expected_error = HostError::simple(HostErrorCode::InternalError, false);
     for failing_part in [Part::Session, Part::Database, Part::Query] {
         let launcher = Arc::new(ActionRequiredPartLauncher { failing_part });
-        let host = settled_host(launcher, policy.clone());
+        let host = settled_host(launcher, policy.clone(), one_failed_part(failing_part));
         let initial = host.snapshot();
         assert_eq!(
             initial.part_errors.get(&failing_part),
@@ -362,7 +354,15 @@ fn part_launcher_preserves_custom_error_code_details_and_starting_state() {
         database_error: custom_error.clone(),
     });
     let policy = TrustedOriginPolicy::for_runtime(None, false, true);
-    let host = settled_host(launcher, policy);
+    let host = settled_host(
+        launcher,
+        policy,
+        HostParts {
+            session: PartState::Ready,
+            database: PartState::Failed,
+            query: PartState::Starting,
+        },
+    );
     let snapshot = host.snapshot();
 
     assert_eq!(snapshot.parts.session, PartState::Ready);
@@ -440,56 +440,22 @@ fn page_load_reset_requires_main_webview_window_and_started_event() {
     }
 }
 
-struct SettledHost(avandar_desktop::host::ManagedHost);
-
-fn settled_host<L: PartLauncher>(launcher: Arc<L>, policy: TrustedOriginPolicy) -> SettledHost {
-    let host = SettledHost(avandar_desktop::host::ManagedHost::new(build_host_state(
-        launcher, policy,
-    )));
-    let deadline = std::time::Instant::now() + Duration::from_secs(2);
-    while host.snapshot().seq < 6 {
-        assert!(
-            std::time::Instant::now() < deadline,
-            "initial launches must complete"
-        );
-        std::thread::yield_now();
-    }
-    host
-}
-
-impl SettledHost {
-    fn snapshot(&self) -> avandar_desktop::host::HostSnapshot {
-        self.0
-            .with_state(|state| Ok(state.snapshot()))
-            .expect("snapshot")
-    }
-
-    fn dispatch(
-        &self,
-        caller: &avandar_desktop::host::CallerContext,
-        request: HostRequest,
-    ) -> Result<HostResponse, HostError> {
-        let part = match &request {
-            HostRequest::Retry(retry) => Some(retry.part),
-            _ => None,
-        };
-        let result = self.0.with_state(|state| state.dispatch(caller, request));
-        if result.is_ok() {
-            if let Some(part) = part {
-                let deadline = std::time::Instant::now() + Duration::from_secs(2);
-                while self.snapshot().parts.state_of(part) == PartState::Starting {
-                    assert!(std::time::Instant::now() < deadline, "retry must complete");
-                    std::thread::yield_now();
-                }
-            }
-        }
-        result
-    }
-
-    fn enqueue_menu_action(
-        &self,
-        action: MenuAction,
-    ) -> Result<avandar_desktop::host::HostEvent, HostError> {
-        self.0.with_state(|state| state.enqueue_menu_action(action))
+fn one_failed_part(failing_part: Part) -> HostParts {
+    HostParts {
+        session: if failing_part == Part::Session {
+            PartState::Failed
+        } else {
+            PartState::Ready
+        },
+        database: if failing_part == Part::Database {
+            PartState::Failed
+        } else {
+            PartState::Ready
+        },
+        query: if failing_part == Part::Query {
+            PartState::Failed
+        } else {
+            PartState::Ready
+        },
     }
 }

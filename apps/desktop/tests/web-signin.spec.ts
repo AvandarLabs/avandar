@@ -9,7 +9,7 @@ import {
   isSelectorFocused,
   readVisibleText,
   recordSessionPhase,
-} from "./driverSessionHelpers";
+} from "./driverSessionHelpers/driverSessionHelpers";
 
 async function _exerciseWebSignInRoute(
   options: Readonly<{ selector: string; timeoutMs: number }>,

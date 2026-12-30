@@ -364,9 +364,9 @@ export const HostEventReconciler = {
    */
   isPartRetryable: _isPartRetryable,
   /**
-   * Reconciles per-part retry UI states across snapshot transitions, clearing
-   * failure copy when its state or error changes. Unconfirmed Starting
-   * status remains until an explicit status check or event confirms a result.
+   * Returns the retry UI entries still relevant after a snapshot transition:
+   * unconfirmed starting entries and failed entries with no state or
+   * error change.
    */
   reconcilePartRetryStates: _reconcilePartRetryStates,
   /**

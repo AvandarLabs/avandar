@@ -67,12 +67,14 @@ function _copyTauriEntryFiles(directory: string): void {
   });
 }
 
+type ForwardedConfig = { args: string[]; identifier: string };
+
 function _readForwardedConfig(
   options: Readonly<{
     directory: string;
     stdout: string;
   }>,
-): { args: string[]; identifier: string } {
+): ForwardedConfig {
   const args = JSON.parse(options.stdout.trim()) as string[];
   let config = JSON.parse(
     readFileSync(join(options.directory, "src-tauri/tauri.conf.json"), "utf8"),
@@ -95,10 +97,7 @@ function _readForwardedConfig(
   return { args, identifier: config.identifier };
 }
 
-function _runEntry(command: string): {
-  args: string[];
-  identifier: string;
-} {
+function _runEntry(command: string): ForwardedConfig {
   const directory = mkdtempSync(join(tmpdir(), "avandar-tauri-entry-"));
   tempDirs.push(directory);
   const binDirectory = _writeStandinCli(directory);

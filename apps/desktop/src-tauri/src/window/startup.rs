@@ -34,9 +34,12 @@ pub trait PartLauncher: Send + Sync + 'static {
     }
 }
 
-/// Completed native launch with an optional resource guard, such as a profile lease.
-/// Stale outcomes drop only their own guard. Current guards live until close or replacement.
+/// Completed native launch with an optional resource guard, such as a profile
+/// lease.
+/// Stale outcomes drop only their own guard. Current guards live until close or
+/// replacement.
 pub struct LaunchedPart {
+    /// Readiness or failure reported when the attempt finishes.
     pub transition: PartTransition,
     pub(crate) resource: Option<Box<dyn Send>>,
 }

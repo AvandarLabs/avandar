@@ -1,3 +1,4 @@
+import { matchLiteral } from "@avandar/utils";
 import { DesktopDiagnostics } from "./DesktopDiagnostics";
 import { DesktopErrorClassification } from "./DesktopErrorClassification";
 import { DesktopHostRuntime } from "./DesktopHostRuntime";
@@ -7,7 +8,6 @@ import type {
   HostSnapshot,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
-import type { DesktopDiagnosticCode } from "./DesktopErrorClassification";
 import type {
   DesktopResnapshotSession,
   PendingRetryAttempt,
@@ -48,10 +48,11 @@ function _confirmSoleNoOpPartsEvent(options: {
     session.pendingRetryConfirmations.size === 0
   ) {
     session.pendingRetryAttempts.forEach((attempt, onlyPart) => {
-      if (nextSnapshot.parts[onlyPart] === "starting") {
-        return;
-      }
-      if (!attempt.hadOverlap && !attempt.hadConcurrentResnapshot) {
+      if (
+        nextSnapshot.parts[onlyPart] !== "starting" &&
+        !attempt.hadOverlap &&
+        !attempt.hadConcurrentResnapshot
+      ) {
         attempt.confirmedByUnambiguousEvent = true;
         confirmableParts.add(onlyPart);
       }
@@ -63,10 +64,10 @@ function _confirmSoleNoOpPartsEvent(options: {
     session.pendingRetryConfirmations.size === 1
   ) {
     session.pendingRetryConfirmations.forEach((confirmation, onlyPart) => {
-      if (nextSnapshot.parts[onlyPart] === "starting") {
-        return;
-      }
-      if (!confirmation.hadOverlap) {
+      if (
+        nextSnapshot.parts[onlyPart] !== "starting" &&
+        !confirmation.hadOverlap
+      ) {
         session.pendingRetryConfirmations.delete(onlyPart);
         confirmableParts.add(onlyPart);
       }
@@ -99,7 +100,6 @@ function _beginRetryAttempt(options: {
       session.resnapshotInFlight !== undefined ||
       reconciler.resnapshotTargetSeq !== undefined,
     confirmedByUnambiguousEvent: false,
-    changedTargetPart: false,
   };
   session.pendingRetryAttempts.set(part, attempt);
   session.retryingParts.add(part);
@@ -135,11 +135,7 @@ async function _reconcileRetryFailureAfterVersionChange(options: {
   session: DesktopPartRetrySession;
   part: Part;
   attempt: PendingRetryAttempt;
-  diagnostic: {
-    part: Part;
-    code: DesktopDiagnosticCode;
-    retryable: boolean;
-  };
+  diagnostic: Parameters<typeof DesktopDiagnostics.recordPartRetry>[0];
 }): Promise<void> {
   const { session, part, attempt, diagnostic } = options;
   if (session.partRetryStates[part] === undefined) {
@@ -210,16 +206,14 @@ function _collectPartsEventConfirmableParts(options: {
     nextSnapshot,
   });
   const confirmableParts = new Set<Part>(changedParts);
-  session.pendingRetryAttempts.forEach((attempt, part) => {
-    if (nextSnapshot.parts[part] !== "failed" || changedParts.includes(part)) {
-      attempt.changedTargetPart = true;
-    }
-  });
   session.pendingRetryConfirmations.forEach((_, part) => {
-    if (
-      nextSnapshot.parts[part] !== "starting" &&
-      (nextSnapshot.parts[part] !== "failed" || changedParts.includes(part))
-    ) {
+    const shouldClear = matchLiteral(nextSnapshot.parts[part], {
+      starting: false,
+      failed: changedParts.includes(part),
+      inactive: true,
+      ready: true,
+    });
+    if (shouldClear) {
       session.pendingRetryConfirmations.delete(part);
     }
   });
@@ -235,11 +229,12 @@ function _wasResolvedDuringRetry(options: {
   attempt: PendingRetryAttempt;
 }): boolean {
   const { snapshot, part, attempt } = options;
-  return (
-    snapshot.parts[part] === "ready" ||
-    snapshot.parts[part] === "inactive" ||
-    (snapshot.parts[part] === "failed" && attempt.confirmedByUnambiguousEvent)
-  );
+  return matchLiteral(snapshot.parts[part], {
+    starting: false,
+    failed: attempt.confirmedByUnambiguousEvent,
+    inactive: true,
+    ready: true,
+  });
 }
 
 async function _retryPart(options: {

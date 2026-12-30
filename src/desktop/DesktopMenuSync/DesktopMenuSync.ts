@@ -1,7 +1,7 @@
 import { i18n } from "@/i18n/i18n";
-import { DesktopDiagnostics } from "./DesktopDiagnostics";
-import { DesktopErrorClassification } from "./DesktopErrorClassification";
-import { windowMenu } from "./windowMenu";
+import { DesktopDiagnostics } from "../DesktopDiagnostics";
+import { DesktopErrorClassification } from "../DesktopErrorClassification";
+import { windowMenu } from "../windowMenu";
 import type { MenuLabels } from "$/platform/ipc/contracts/HostContracts";
 import type { I18n } from "@lingui/core";
 
