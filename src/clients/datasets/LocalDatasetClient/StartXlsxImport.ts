@@ -54,7 +54,7 @@ async function _prepareWorkbook(params: StartParams) {
     sheet: params.parseOptions.sheet,
     hasHeader: params.parseOptions.hasHeader,
     rowsToSkip: params.parseOptions.rowsToSkip,
-    maxPreviewRows: PREVIEW_ROW_COUNT,
+    maxPreviewRows: params.requireReady ? 0 : PREVIEW_ROW_COUNT,
     signal: params.signal,
     ...(savedColumns
       ? {

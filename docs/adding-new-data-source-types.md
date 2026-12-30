@@ -110,10 +110,13 @@ For each new source type, you typically add:
    `SourceDatasetClient` generically; ensure the per-type row supports
    `isInCloudStorage` (or equivalent) if users sync uploads.
 
-7. **Local / IndexedDB** — `src/clients/datasets/LocalDatasetClient.ts`:
-   - If the type stores raw bytes in the browser (CSV/XLSX pattern), add
-     load helpers (see `storeLocalCsv`, `storeLocalExcel`) and any new DuckDB
-     loaders in `DuckDbClient` if the file format is new.
+7. **Local storage and IndexedDB**
+   - For sources that store bytes in the browser, add an import mutation to
+     `LocalDatasetClient` following `startCsvImport` or `startXlsxImport`.
+     Add loaders for new formats to `DuckDbClient`.
+   - For XLSX, reuse `DuckDbClient.sniffXlsx` for type inference and pass its
+     prepared Parquet to `loadPreparedXlsx`. Request preview rows only for
+     the upload form. Resync reads its preview from the saved dataset.
 
 ---
 
@@ -151,7 +154,7 @@ the main touch points today; re-run the ripgrep commands in §1 to catch strays.
 | `src/views/DataManagerApp/DatasetMetaView/ToggleOfflineOnlyButton.tsx`                     | Uses `DatasetSource` helpers.                                         |
 | `src/views/DataManagerApp/DatasetMetaView/DatasetMetaView.tsx`                             | Conditions for local / upload-related UI.                             |
 | `src/components/layouts/RootLayout/useRootWorkspaceChecks/useSyncLocalDatasets/useSyncLocalDatasets.tsx` | `source_type in (...)` for datasets that **must** exist in IndexedDB. |
-| `src/clients/datasets/LocalDatasetClient.ts`                                               | Persist Parquet + DuckDB load for local-first types.                  |
+| `src/clients/datasets/LocalDatasetClient/LocalDatasetClient.ts`                                               | Persist Parquet + DuckDB load for local-first types.                  |
 
 ### Parquet → Supabase Storage (sync online)
 

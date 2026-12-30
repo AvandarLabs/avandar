@@ -242,13 +242,17 @@ async function _writeParquet({
     parquetPath,
   });
   signal?.throwIfAborted();
-  const parquetBuffer = await db.copyFileToBuffer(parquetPath);
+  // DuckDB returns a view over its own copy of the bytes. Blob takes a
+  // snapshot of that view, so another full-size copy here is redundant.
+  const parquetBuffer = (await db.copyFileToBuffer(
+    parquetPath,
+  )) as Uint8Array<ArrayBuffer>;
   signal?.throwIfAborted();
   return {
     columns,
     previewRows,
     rowCount: source.table.rowCount,
-    parquetData: new Blob([Uint8Array.from(parquetBuffer)], {
+    parquetData: new Blob([parquetBuffer], {
       type: MIMEType.APPLICATION_PARQUET,
     }),
   };

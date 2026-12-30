@@ -50,6 +50,26 @@ const CASES: Case[] = [
     values: ["5", "250.00", "0012", "7", "2.5"],
   },
   {
+    name: "a shared text code with a spaced type attribute",
+    cells: [num(5), '<c t = "s"><v>0</v></c>'],
+    sharedStrings: ["0012"],
+    type: "VARCHAR",
+    values: ["5", "0012"],
+  },
+  {
+    name: "a date with a spaced style attribute",
+    cells: ['<c s = "1"><v>46027</v></c>'],
+    formats: [ISO],
+    type: "DATE",
+    values: ["2026-01-05"],
+  },
+  {
+    name: "numbers with whitespace in closing tags",
+    cells: ["<c><v>45</v ></c >", num(2.5)],
+    type: "DOUBLE",
+    values: [45, 2.5],
+  },
+  {
     name: "booleans with a gap",
     cells: [bool("1"), "<c/>", bool("0"), bool("true"), bool("false")],
     type: "BOOLEAN",

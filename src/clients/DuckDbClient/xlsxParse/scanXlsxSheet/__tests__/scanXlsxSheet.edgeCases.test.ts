@@ -41,6 +41,28 @@ function _zip(sheetData: string): Uint8Array {
 }
 
 describe("scanXlsxSheet edge cases", () => {
+  it("includes the last row when the sheetData closing tag contains a space", async () => {
+    const bytes = zipSync({
+      [PATH]: strToU8("<sheetData><row><c><v>1</v></c></row></sheetData >"),
+    });
+    await expect(_scan({ bytes })).resolves.toMatchObject({ rowCount: 1 });
+  });
+
+  it("keeps offset rows and saved column bounds with spaced XML attributes", async () => {
+    const bytes = zipSync({
+      [PATH]: strToU8(
+        '<worksheet><dimension ref = "B4:D4"/><sheetData><row r = "4"><c r = "C4"><v>1</v></c></row></sheetData></worksheet>',
+      ),
+    });
+    const table = await _scan({ bytes, expectedColumnCount: 3 });
+    expect(table?.firstDataRow).toBe(4);
+    expect(table?.columns).toMatchObject([
+      { letters: "B", type: "VARCHAR" },
+      { letters: "C", type: "BIGINT" },
+      { letters: "D", type: "VARCHAR" },
+    ]);
+  });
+
   it.each([
     [
       "out-of-order rows",

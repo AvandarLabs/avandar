@@ -75,7 +75,7 @@ function _readAttributes({
 
 function _readStyleKinds(stylesXml: string): XlsxNumberFormatKind[] {
   const [customFormatsXml = ""] =
-    /<(?:\w+:)?numFmts(?:\s(?:[^>"'/]|"[^"]*"|'[^']*')*)?>[\s\S]*?<\/(?:\w+:)?numFmts>/.exec(
+    /<(?:\w+:)?numFmts(?:\s(?:[^>"'/]|"[^"]*"|'[^']*')*)?>[\s\S]*?<\/(?:\w+:)?numFmts\s*>/.exec(
       stylesXml,
     ) ?? [];
   const customKinds = new Map(
@@ -89,7 +89,7 @@ function _readStyleKinds(stylesXml: string): XlsxNumberFormatKind[] {
     ),
   );
   const [cellStylesXml = ""] =
-    /<(?:\w+:)?cellXfs(?:\s(?:[^>"'/]|"[^"]*"|'[^']*')*)?>[\s\S]*?<\/(?:\w+:)?cellXfs>/.exec(
+    /<(?:\w+:)?cellXfs(?:\s(?:[^>"'/]|"[^"]*"|'[^']*')*)?>[\s\S]*?<\/(?:\w+:)?cellXfs\s*>/.exec(
       stylesXml,
     ) ?? [];
   return _readAttributes({ xml: cellStylesXml, tagName: "xf" }).map((style) => {

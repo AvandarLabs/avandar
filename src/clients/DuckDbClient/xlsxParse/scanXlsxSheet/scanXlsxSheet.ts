@@ -26,19 +26,19 @@ const MAX_COLUMNS = 16_384;
  * cell content.
  */
 const NEXT_TAG =
-  /<(?:\w+:)?(?:dimension(\s[^>]*?)?\/?>|row(\s[^>]*?)?\/?>|c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)|sheetData(?:\s[^>]*)?\/>)|<\/(?:\w+:)?sheetData>/g;
+  /<(?:\w+:)?(?:dimension(\s[^>]*?)?\/?>|row(\s[^>]*?)?\/?>|c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c\s*>)|sheetData(?:\s[^>]*)?\/>)|<\/(?:\w+:)?sheetData\s*>/g;
 const DIMENSION_START = /^<(?:\w+:)?dimension/;
 const ROW_START = /^<(?:\w+:)?row/;
 const CELL_START = /^<(?:\w+:)?c/;
 const OPEN_CELL = /<(?:\w+:)?c[\s>]/;
-const DIMENSION_REFERENCE = /\sref=["']([A-Z]+)\d+(?::([A-Z]+)\d+)?["']/;
-const REFERENCE_ATTRIBUTE = /\sr=["']([^"']*)["']/;
+const DIMENSION_REFERENCE = /\sref\s*=\s*["']([A-Z]+)\d+(?::([A-Z]+)\d+)?["']/;
+const REFERENCE_ATTRIBUTE = /\sr\s*=\s*["']([^"']*)["']/;
 const ROW_DIGITS = /^\d+$/;
 const CELL_REFERENCE = /^([A-Z]+)(\d+)$/;
-const CELL_TYPE = /\st=["'](\w+)["']/;
-const CELL_STYLE = /\ss=["'](\d+)["']/;
+const CELL_TYPE = /\st\s*=\s*["'](\w+)["']/;
+const CELL_STYLE = /\ss\s*=\s*["'](\d+)["']/;
 const CELL_VALUE =
-  /<(?:\w+:)?v(?:\s(?:[^>"'/]|"[^"]*"|'[^']*')*)?>([^<]+)<\/(?:\w+:)?v>/;
+  /<(?:\w+:)?v(?:\s(?:[^>"'/]|"[^"]*"|'[^']*')*)?>([^<]+)<\/(?:\w+:)?v\s*>/;
 const INLINE_TEXT = /<(?:\w+:)?is[\s>/]/;
 
 function _assertBound({ value, max }: { value: number; max: number }): void {

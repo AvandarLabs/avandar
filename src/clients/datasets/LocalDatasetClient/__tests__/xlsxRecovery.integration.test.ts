@@ -34,7 +34,9 @@ describe("workbook recovery", () => {
         });
       });
       vi.mocked(DatasetColumnClient.getAll).mockResolvedValueOnce(saved);
-      mocks.loadPrepared.mockRejectedValueOnce(new Error("COPY failed"));
+      if (!empty) {
+        mocks.loadPrepared.mockRejectedValueOnce(new Error("COPY failed"));
+      }
       await expect(
         mutations.startXlsxImport({
           ...IDS,
@@ -49,6 +51,13 @@ describe("workbook recovery", () => {
       ).rejects.toMatchObject(
         empty ? { code: "no-data-rows" } : { message: "COPY failed" },
       );
+      // Resync reads its preview from the loaded dataset after publication.
+      expect(mocks.sniff).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          maxPreviewRows: 0,
+          expectedOriginalNames: names,
+        }),
+      );
       expect(mocks.markSucceeded).not.toHaveBeenCalled();
       expect(mocks.notifySuccess).not.toHaveBeenCalled();
       expect(mocks.notifyError).not.toHaveBeenCalled();
@@ -56,7 +65,6 @@ describe("workbook recovery", () => {
         expect(
           await AvaDexie.DB.LocalDataset.get(IDS.datasetId),
         ).toBeUndefined();
-        mocks.loadPrepared.mockReset();
       } else {
         expect(
           (await AvaDexie.DB.LocalDataset.get(IDS.datasetId))?.parseStatus,

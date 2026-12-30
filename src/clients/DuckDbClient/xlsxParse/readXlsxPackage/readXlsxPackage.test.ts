@@ -31,6 +31,17 @@ describe("readXlsxPackage", () => {
     });
   });
 
+  it("keeps date formats with whitespace in closing tags", () => {
+    const bytes = zipSync({
+      "xl/workbook.xml": strToU8("<workbook/>"),
+      "xl/_rels/workbook.xml.rels": strToU8("<Relationships/>"),
+      "xl/styles.xml": strToU8(
+        '<styleSheet><numFmts><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts ><cellXfs><xf numFmtId="164"/></cellXfs ></styleSheet>',
+      ),
+    });
+    expect(readXlsxPackage(bytes).styleKinds).toEqual(["date"]);
+  });
+
   it("refuses invalid ZIPs and packages missing workbook or relationships", () => {
     expect(() => {
       readXlsxPackage(strToU8("not a zip"));

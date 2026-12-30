@@ -26,7 +26,7 @@ const ROW = {
 };
 
 /**
- * Stands in for `sniffXlsxFile` in tests of what happens to its result: one
+ * Stands in for `DuckDbClient.sniffXlsx` in import lifecycle tests. One
  * sheet named `Todas`, with one row and a column of every type.
  */
 export async function sniffXlsxFixture(
