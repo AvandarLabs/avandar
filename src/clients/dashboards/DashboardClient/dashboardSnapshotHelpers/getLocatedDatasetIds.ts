@@ -17,14 +17,15 @@ export async function getLocatedDatasetIds(
     workspaceId: Workspace.Id;
   }>,
 ): Promise<Dataset.Id[]> {
-  if (options.datasetIds.length === 0) {
+  const uniqueDatasetIds = [...new Set(options.datasetIds)];
+  if (uniqueDatasetIds.length === 0) {
     return [];
   }
   const bindings = await DatasetGeocodingBindingClient.getAll({
     where: {
-      dataset_id: { in: [...options.datasetIds] },
+      dataset_id: { in: uniqueDatasetIds },
       workspace_id: { eq: options.workspaceId },
     },
   });
-  return bindings.map(prop("datasetId"));
+  return [...new Set(bindings.map(prop("datasetId")))];
 }

@@ -126,9 +126,10 @@ export type LocatedFixtureColumnOptions = {
   columnIdx: number;
   dataType?: DatasetColumn.T["dataType"];
   datasetId: Dataset.Id;
-  detectedDataType?: string;
+  detectedDataType?: DatasetColumn.T["detectedDataType"];
   id: string;
   name: string;
+  workspaceId?: Workspace.Id;
 };
 
 /** Resets every hoisted mock to its default unlocated publish baseline. */
@@ -186,20 +187,25 @@ export function makeSnapshotColumn(
     originalDataType: options.detectedDataType ?? "VARCHAR",
     originalName: options.name,
     updatedAt: "2026-08-14T00:00:00.000Z",
-    workspaceId: WORKSPACE_ID,
+    workspaceId: options.workspaceId ?? WORKSPACE_ID,
   });
 }
 
 /** Builds an address column plus its three bound location columns. */
 export function makeLocatedDatasetColumns(
-  datasetId: Dataset.Id,
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    workspaceId?: Workspace.Id;
+  }>,
 ): DatasetColumn.T[] {
+  const { datasetId, workspaceId } = options;
   return [
     makeSnapshotColumn({
       columnIdx: 0,
       datasetId,
       id: "70000000-0000-4000-8000-000000000001",
       name: "street",
+      workspaceId,
     }),
     makeSnapshotColumn({
       columnIdx: 1,
@@ -208,6 +214,7 @@ export function makeLocatedDatasetColumns(
       detectedDataType: "DOUBLE",
       id: "70000000-0000-4000-8000-000000000002",
       name: "latitude",
+      workspaceId,
     }),
     makeSnapshotColumn({
       columnIdx: 2,
@@ -216,12 +223,14 @@ export function makeLocatedDatasetColumns(
       detectedDataType: "DOUBLE",
       id: "70000000-0000-4000-8000-000000000003",
       name: "longitude",
+      workspaceId,
     }),
     makeSnapshotColumn({
       columnIdx: 3,
       datasetId,
       id: "70000000-0000-4000-8000-000000000004",
       name: "location_match",
+      workspaceId,
     }),
   ];
 }

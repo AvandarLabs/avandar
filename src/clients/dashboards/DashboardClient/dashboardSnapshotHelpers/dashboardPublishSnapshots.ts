@@ -116,8 +116,9 @@ async function _getVirtualDatasetSnapshotBlob(
 
 /**
  * Reads the slice's rows through the same workspace query a dashboard
- * widget runs, so they arrive in their query-facing shape: renamed and cast
- * columns, acquired from a live source when that is where they live.
+ * widget runs, so they arrive in their query-facing shape: renamed, cast,
+ * converted, and filled location columns, acquired from a live source when
+ * that is where they live.
  */
 async function _queryDatasetSnapshotBlob(
   options: Readonly<SnapshotDatasetOptions>,

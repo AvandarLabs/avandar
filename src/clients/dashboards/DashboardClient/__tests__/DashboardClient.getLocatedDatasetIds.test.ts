@@ -58,6 +58,26 @@ describe("getLocatedDatasetIds", () => {
     });
   });
 
+  it("deduplicates candidate dataset IDs before querying and in the result", async () => {
+    geocodingBindingGetAllMock.mockResolvedValueOnce([
+      { datasetId: DATASET_IDS[0] },
+      { datasetId: DATASET_IDS[0] },
+    ]);
+
+    const locatedIds = await getLocatedDatasetIds({
+      datasetIds: [DATASET_IDS[0], DATASET_IDS[1], DATASET_IDS[0]],
+      workspaceId: WORKSPACE_ID,
+    });
+
+    expect(geocodingBindingGetAllMock).toHaveBeenCalledWith({
+      where: {
+        dataset_id: { in: [DATASET_IDS[0], DATASET_IDS[1]] },
+        workspace_id: { eq: WORKSPACE_ID },
+      },
+    });
+    expect(locatedIds).toEqual([DATASET_IDS[0]]);
+  });
+
   it("propagates errors when location settings cannot be read", async () => {
     geocodingBindingGetAllMock.mockRejectedValueOnce(
       new Error("location settings lookup failed"),

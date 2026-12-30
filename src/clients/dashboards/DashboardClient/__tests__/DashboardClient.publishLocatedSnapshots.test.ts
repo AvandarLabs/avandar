@@ -38,7 +38,7 @@ describe("publishing located dashboard snapshots", () => {
         makeSnapshotDataset({ datasetId, sourceType }),
       ]);
       datasetColumnGetAllMock.mockResolvedValue(
-        makeLocatedDatasetColumns(datasetId),
+        makeLocatedDatasetColumns({ datasetId }),
       );
       geocodingBindingGetAllMock.mockResolvedValue([{ datasetId }]);
 
@@ -80,7 +80,7 @@ describe("publishing located dashboard snapshots", () => {
       makeSnapshotDataset({ datasetId, sourceType: "open_data" }),
     ]);
     datasetColumnGetAllMock.mockResolvedValue(
-      makeLocatedDatasetColumns(datasetId),
+      makeLocatedDatasetColumns({ datasetId }),
     );
     geocodingBindingGetAllMock.mockResolvedValue([{ datasetId }]);
 
@@ -103,6 +103,13 @@ describe("publishing located dashboard snapshots", () => {
     expect(openDatasetDownloadMock).not.toHaveBeenCalled();
     expect(localDatasetGetByIdMock).not.toHaveBeenCalled();
     expect(downloadDatasetMock).not.toHaveBeenCalled();
+    expect(runQueryMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        returnType: "parquet",
+        workspaceId: WORKSPACE_ID,
+        rawSql: expect.stringContaining(`"${datasetId}"`),
+      }),
+    );
     expect(uploadDatasetMock).toHaveBeenCalledWith(
       expect.objectContaining({ datasetId, parquetBlob: QUERY_BLOB }),
     );
@@ -155,7 +162,7 @@ describe("publishing located dashboard snapshots", () => {
       makeSnapshotDataset({ datasetId: retypedId, sourceType: "pdf_file" }),
     ]);
     datasetColumnGetAllMock.mockResolvedValue([
-      ...makeLocatedDatasetColumns(locatedId),
+      ...makeLocatedDatasetColumns({ datasetId: locatedId }),
       makeSnapshotColumn({
         columnIdx: 0,
         datasetId: ordinaryId,
@@ -208,7 +215,7 @@ describe("publishing located dashboard snapshots", () => {
     expect(runQueryMock).toHaveBeenCalledTimes(3);
   });
 
-  it("filters location settings by dashboard workspace and short-circuits empty dashboards", async () => {
+  it("filters location settings by dashboard workspace", async () => {
     const datasetId = DATASET_IDS[0];
     datasetGetAllMock.mockResolvedValueOnce([
       makeSnapshotDataset({
@@ -218,7 +225,10 @@ describe("publishing located dashboard snapshots", () => {
       }),
     ]);
     datasetColumnGetAllMock.mockResolvedValueOnce(
-      makeLocatedDatasetColumns(datasetId),
+      makeLocatedDatasetColumns({
+        datasetId,
+        workspaceId: OTHER_WORKSPACE_ID,
+      }),
     );
     geocodingBindingGetAllMock.mockResolvedValueOnce([{ datasetId }]);
 
@@ -236,8 +246,9 @@ describe("publishing located dashboard snapshots", () => {
         workspace_id: { eq: OTHER_WORKSPACE_ID },
       },
     });
+  });
 
-    geocodingBindingGetAllMock.mockClear();
+  it("short-circuits location settings reads for empty dashboards", async () => {
     const emptyPrepared = await preparePublishSnapshot({
       dashboard: makeDashboardForQueries({
         queries: [],
@@ -256,7 +267,7 @@ describe("publishing located dashboard snapshots", () => {
       makeSnapshotDataset({ datasetId, sourceType: "csv_file" }),
     ]);
     datasetColumnGetAllMock.mockResolvedValue(
-      makeLocatedDatasetColumns(datasetId),
+      makeLocatedDatasetColumns({ datasetId }),
     );
     geocodingBindingGetAllMock.mockRejectedValueOnce(
       new Error("location settings read failed"),
@@ -286,7 +297,7 @@ describe("publishing located dashboard snapshots", () => {
       makeSnapshotDataset({ datasetId, sourceType: "csv_file" }),
     ]);
     datasetColumnGetAllMock.mockResolvedValue(
-      makeLocatedDatasetColumns(datasetId),
+      makeLocatedDatasetColumns({ datasetId }),
     );
     geocodingBindingGetAllMock.mockResolvedValue([{ datasetId }]);
 

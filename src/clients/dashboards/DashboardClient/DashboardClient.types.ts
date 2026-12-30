@@ -55,9 +55,9 @@ export type PublishDatasets = {
 export type PreparedPublishSnapshot = PublishDatasets & {
   columnsByDataset: Record<string, string[]>;
   /**
-   * Datasets whose column catalog renames or casts a stored column. Their
-   * stored Parquet does not have the names and types queries use, so a
-   * whole-dataset slice of one cannot be copied as is.
+   * Datasets whose stored Parquet differs from what a workspace query reads:
+   * renamed, cast, or dictionary-converted columns, or filled location
+   * columns. A whole-dataset slice of one cannot be copied as is.
    */
   datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
   publishConfig: PublishSliceConfig.Dashboard;
