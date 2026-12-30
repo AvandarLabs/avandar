@@ -16,6 +16,25 @@ function _getComparableText(reply: TranscriptMessage): string {
   ).trim();
 }
 
+function _findNextNonViewMessage(
+  options: Readonly<{
+    messages: readonly TranscriptMessage[];
+    startIndex: number;
+  }>,
+): TranscriptMessage | undefined {
+  const { messages, startIndex } = options;
+  /* oxlint-disable-next-line avandar/require-imperative-reason --
+     Walks from a computed start and stops at the first match. `slice` would
+     copy the thread per reply, and `find` would start at the first message. */
+  for (let index = startIndex; index < messages.length; index += 1) {
+    const message = messages[index]!;
+    if (!ChatViewEvent.isViewChange(message)) {
+      return message;
+    }
+  }
+  return undefined;
+}
+
 /**
  * Whether the assistant message at `index` says nothing that the user's next
  * message does not already show. That message answers a question card, and
@@ -39,8 +58,9 @@ export function isReplyCoveredByAnswer(
   ) {
     return false;
   }
-  const nextMessage = messages.find((message, messageIndex) => {
-    return messageIndex >= index + 1 && !ChatViewEvent.isViewChange(message);
+  const nextMessage = _findNextNonViewMessage({
+    messages,
+    startIndex: index + 1,
   });
   if (nextMessage?.role === "user") {
     const text = _getComparableText(reply);
