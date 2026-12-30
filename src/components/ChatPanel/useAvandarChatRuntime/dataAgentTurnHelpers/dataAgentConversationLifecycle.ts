@@ -1,3 +1,4 @@
+import { createAgentStepListener } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/createAgentStepListener/createAgentStepListener";
 import {
   createAgentAskRecord,
   getAgentTurnKind,
@@ -175,7 +176,7 @@ async function _askAgent(
   text: string,
   askOptions?: DataAgentAskOptions,
 ): Promise<Awaited<ReturnType<DataAgentConversation["dataAgent"]["ask"]>>> {
-  const { abortSignal } = conversation.turnRef.current;
+  const { abortSignal, progress } = conversation.turnRef.current;
   abortSignal?.throwIfAborted();
   const controller = new AbortController();
   conversation.activeAskController = controller;
@@ -183,6 +184,11 @@ async function _askAgent(
     _abortCurrentTurn({ conversation, reason: abortSignal?.reason });
   };
   abortSignal?.addEventListener("abort", onAbort, { once: true });
+  const stopListening = progress
+    ? conversation.dataAgent.agent.subscribe(
+        createAgentStepListener(progress.report),
+      )
+    : undefined;
   try {
     return await conversation.dataAgent.ask({
       message: text,
@@ -190,6 +196,7 @@ async function _askAgent(
       signal: controller.signal,
     });
   } finally {
+    stopListening?.();
     abortSignal?.removeEventListener("abort", onAbort);
     if (conversation.activeAskController === controller) {
       conversation.activeAskController = undefined;

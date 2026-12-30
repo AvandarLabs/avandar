@@ -2,17 +2,20 @@ import { propEq } from "@avandar/utils";
 import { devLogOfflineChat } from "@/components/ChatPanel/offlineChatHelpers/devLogOfflineChat";
 import { ensureOfflineChatSchema } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/ensureOfflineChatSchema/ensureOfflineChatSchema";
 import { fetchOfflineChatSchema } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/fetchOfflineChatSchema/fetchOfflineChatSchema";
-import { formatOfflinePhaseAssistantText } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/formatOfflinePhaseAssistantText";
 import { runOfflineChatPipeline } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/runOfflineChatPipeline";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
+  OfflineChatEngine,
+  OfflineChatPhase,
   OfflineChatPipelineCopy,
   OfflineChatSchema,
   OfflineChatTurnResult,
 } from "$/types/offlineChat.types";
+import type { ChatTurnStep } from "@/components/ChatPanel/ChatTurnProgress/ChatTurnStep.types";
+import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 
 /** Public type for run offline chat turn args. */
 export type RunOfflineChatTurnArgs = {
@@ -24,8 +27,33 @@ export type RunOfflineChatTurnArgs = {
   executeSql?: (
     sql: string,
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
-  onPhase?: (label: string) => void;
+  /** Reports each part of the turn when its work starts. */
+  progress?: ChatTurnProgressReporter;
 };
+
+const STEP_BY_PHASE: Readonly<Record<OfflineChatPhase, ChatTurnStep>> = {
+  replying: "working-on-case-type",
+  "understanding-question": "working-on-case-type",
+  "writing-query": "deciding",
+  "running-query": "getting-results",
+  "fixing-query": "retrying-after-failure",
+};
+
+/** The engine, reporting when a completion has to load its model first. */
+async function _getReportingEngine(
+  progress: ChatTurnProgressReporter | undefined,
+): Promise<OfflineChatEngine> {
+  const engine = await OfflineChatEngineStore.ensureEngine();
+  return {
+    ...engine,
+    complete: (request) => {
+      return engine.complete({
+        ...request,
+        onLoadingChange: progress?.setLoadingOfflineAssistant,
+      });
+    },
+  };
+}
 
 async function _loadOfflineChatSchema(
   args: RunOfflineChatTurnArgs,
@@ -61,8 +89,9 @@ export async function runOfflineChatTurn(
 ): Promise<OfflineChatTurnResult> {
   const lastUserPrompt =
     [...args.messages].reverse().find(propEq("role", "user"))?.content ?? "";
+  args.progress?.report("reading-datasets");
   const schema = await _loadOfflineChatSchema(args);
-  const engine = await OfflineChatEngineStore.ensureEngine();
+  const engine = await _getReportingEngine(args.progress);
   const pipelineMessages = args.messages.map((message) => {
     return { role: message.role, content: message.content };
   });
@@ -77,14 +106,13 @@ export async function runOfflineChatTurn(
     lastError: args.pageContext.lastError,
     copy: args.copy,
     executeSql: args.executeSql,
-    onPhase: args.onPhase,
+    onPhase: (phase) => {
+      args.progress?.report(STEP_BY_PHASE[phase]);
+    },
   });
 
   return {
-    assistantText: formatOfflinePhaseAssistantText({
-      phaseLabels: result.phaseLabels,
-      body: result.assistantText,
-    }),
+    assistantText: result.assistantText,
     generatedSql: result.generatedSql,
     clarification: result.clarification,
   };

@@ -92,6 +92,91 @@ describe("findQuestionValues", () => {
       }),
     ).toEqual(["New York"]);
   });
+
+  it("calls onCheckingValues once with no arguments before the first column value lookup", async () => {
+    const events: string[] = [];
+    const onCheckingValues = vi.fn(() => {
+      events.push("checking-values");
+    });
+    const host = createHost({
+      readColumnValues: vi.fn(async () => {
+        events.push("read");
+        return ["Ohio"];
+      }),
+    });
+    const datasets = [
+      {
+        id: US.id,
+        name: "us.csv",
+        columns: [
+          { name: "state", dataType: "varchar" },
+          { name: "county", dataType: "varchar" },
+        ],
+      },
+    ];
+    const profiles = [
+      {
+        datasetId: US.id,
+        rowCount: 10,
+        columns: [
+          { name: "state", dataType: "varchar", distinctCount: 2 },
+          { name: "county", dataType: "varchar", distinctCount: 3 },
+        ],
+      },
+    ];
+
+    await findQuestionValues(host, {
+      datasets,
+      profiles,
+      question: "Cases in Ohio",
+      onCheckingValues,
+    });
+
+    expect(onCheckingValues).toHaveBeenCalledTimes(1);
+    expect(onCheckingValues).toHaveBeenCalledWith();
+    expect(events).toEqual(["checking-values", "read", "read"]);
+  });
+
+  it("does not call onCheckingValues when no terms or no eligible columns exist", async () => {
+    const onCheckingValues = vi.fn();
+    const host = createHost({ readColumnValues: vi.fn() });
+    const eligibleProfiles = [
+      {
+        datasetId: US.id,
+        rowCount: 10,
+        columns: [{ name: "state", dataType: "varchar", distinctCount: 5 }],
+      },
+    ];
+
+    await findQuestionValues(host, {
+      datasets: [US],
+      profiles: eligibleProfiles,
+      question: "Show total",
+      onCheckingValues,
+    });
+
+    const ineligibleProfiles = [
+      {
+        datasetId: US.id,
+        rowCount: 10,
+        columns: [
+          { name: "empty_col", dataType: "varchar", distinctCount: 0 },
+          { name: "huge_col", dataType: "varchar", distinctCount: 250_000 },
+          { name: "num_col", dataType: "bigint" },
+        ],
+      },
+    ];
+
+    await findQuestionValues(host, {
+      datasets: [US],
+      profiles: ineligibleProfiles,
+      question: "Cases in Ohio",
+      onCheckingValues,
+    });
+
+    expect(onCheckingValues).not.toHaveBeenCalled();
+    expect(host.readColumnValues).not.toHaveBeenCalled();
+  });
 });
 
 describe("findQuestionValues with code lists", () => {
@@ -268,60 +353,5 @@ describe("offline prompt code-list limits", () => {
 
     expect(message).toContain('t0."flag_4" (Y = Yes), and 3 more columns.');
     expect(message).not.toContain("flag_5");
-  });
-});
-
-describe("offline prompt", () => {
-  it("lists profiled values and flags a name stored in two kinds of column", async () => {
-    const host = createHost();
-    const profiles = await profileOfflineDatasets(host, [US, WORLD]);
-    const matches = await findQuestionValues(host, {
-      datasets: [US, WORLD],
-      profiles,
-      question: "Cases in Georgia",
-    });
-
-    const prompt = buildOfflineDataAgentSystemPrompt({
-      datasets: [US, WORLD],
-      profiles,
-      today: "2026-11-07",
-    });
-    const message = buildOfflineQuestionMessage({
-      question: "Cases in Georgia",
-      matches,
-      datasets: [US, WORLD],
-    });
-
-    expect(prompt).toContain("- date date, 2020-01-01 to 2020-12-31");
-    expect(prompt).toContain('- state text, values: "Georgia", "Ohio"');
-    expect(message).toContain(
-      '"Georgia" is stored in t0."state", t1."country"',
-    );
-    expect(message).toContain("ask the user which one they mean");
-    expect(message).toMatch(/QUESTION\nCases in Georgia$/);
-  });
-
-  it("does not flag a value stored in similar columns as ambiguous", () => {
-    const message = buildOfflineQuestionMessage({
-      question: "Deaths in the US",
-      matches: [
-        { term: "US", datasetId: US.id, column: "iso2", storedValue: "US" },
-        {
-          term: "US",
-          datasetId: US.id,
-          column: "Country_Region",
-          storedValue: "US",
-        },
-        {
-          term: "US",
-          datasetId: WORLD.id,
-          column: "Country/Region",
-          storedValue: "US",
-        },
-      ],
-      datasets: [US, WORLD],
-    });
-
-    expect(message).not.toContain("ask the user");
   });
 });

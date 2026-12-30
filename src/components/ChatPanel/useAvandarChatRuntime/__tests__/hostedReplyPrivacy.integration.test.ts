@@ -17,17 +17,17 @@ import {
   it,
   vi,
 } from "vitest";
-import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
+import { ChatActionRecord } from "@/components/ChatPanel/ChatActionRecord/ChatActionRecord";
+import { QuestionCardReplyMessage } from "@/components/ChatPanel/QuestionCardReplyMessage/QuestionCardReplyMessage";
+import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import {
-  DASHBOARD_ID,
+  makeDashboardPage,
   makeHostedReplyPrivacyFixture,
+  makeUserMessage,
+  requestTestSessionTitle,
+  makeStoredReplyFromRunResult,
 } from "./hostedReplyPrivacy.fixtures";
-import type {
-  AgentPageContext,
-  AgentPageTile,
-} from "$/agent/pageContext/AgentPageContext";
 import type { HostedReplyPrivacyFixture } from "./hostedReplyPrivacy.fixtures";
-import type { ChatSessionActions } from "@/components/ChatPanel/ChatSessionProvider/useChatSessions";
 import type {
   ChatModelAdapter,
   ChatModelRunResult,
@@ -111,47 +111,14 @@ const DATASET = {
 /** What the model writes: it only ever reads `<value 1>`. */
 const MODEL_REPLY = "<value 1> had 2 visits.";
 const SHOWN_REPLY = "Doe had 2 visits.";
+const PAGE_WITH_DOE = makeDashboardPage("Doe");
+const PAGE_WITH_SMITH = makeDashboardPage("Smith");
+const PAGE_WITHOUT_VALUES = makeDashboardPage();
 
-/** Builds a dashboard page fixture, optionally filtering on a value. */
-function _makeDashboardPage(lastNameValue?: string): AgentPageContext {
-  const tiles: AgentPageTile[] = lastNameValue
-    ? [
-        {
-          title: "Visits",
-          chartType: "table",
-          sql: `SELECT * FROM t WHERE "last_name" = '${lastNameValue}' AND (`,
-        },
-      ]
-    : [];
-  return {
-    app: "dashboard",
-    dashboard: { id: DASHBOARD_ID, name: "Outbreak", tiles },
-  };
-}
+/** What the browser stores with an answer and no model may read. */
+const HIDDEN_WORDS = /Doe|did you mean|Kings|actionRecord/;
 
-const PAGE_WITH_DOE = _makeDashboardPage("Doe");
-const PAGE_WITH_SMITH = _makeDashboardPage("Smith");
-const PAGE_WITHOUT_VALUES = _makeDashboardPage();
-
-function _userMessage(text: string): ThreadMessageLike {
-  return { role: "user", content: [{ type: "text", text }], metadata: {} };
-}
-
-const LAST_WEEK_QUESTION = _userMessage("And last week?");
-
-/**
- * The thread as the chat stores it after a reply: the result's content and
- * metadata, round-tripped through JSON as `ChatThreadStore` keeps them.
- */
-function _storedReply(result: ChatModelRunResult): ThreadMessageLike {
-  return JSON.parse(
-    JSON.stringify({
-      role: "assistant",
-      content: result.content,
-      metadata: { custom: result.metadata?.custom ?? {} },
-    }),
-  );
-}
+const LAST_WEEK_QUESTION = makeUserMessage("And last week?");
 
 async function _run(options: {
   fixture: HostedReplyPrivacyFixture;
@@ -174,27 +141,9 @@ async function _firstTurn(fixture: HostedReplyPrivacyFixture): Promise<{
 }> {
   createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
   askMock.mockResolvedValueOnce({ text: MODEL_REPLY });
-  const question = _userMessage("Who visited?");
+  const question = makeUserMessage("Who visited?");
   const result = await _run({ fixture, messages: [question] });
-  return { result, thread: [question, _storedReply(result)] };
-}
-
-function _sessions(): ChatSessionActions {
-  return {
-    index: {
-      selectedId: "s1",
-      openIds: ["s1"],
-      archivedIds: [],
-      sessions: { s1: { id: "s1", kind: "data", titleIsPlaceholder: true } },
-    },
-    startDataSession: vi.fn(),
-    startCaseDesignSession: vi.fn(),
-    selectSession: vi.fn(),
-    archiveSession: vi.fn(),
-    reopenSession: vi.fn(),
-    deleteArchivedSession: vi.fn(),
-    setSessionTitle: vi.fn(),
-  };
+  return { result, thread: [question, makeStoredReplyFromRunResult(result)] };
 }
 
 describe("hosted reply privacy", () => {
@@ -208,6 +157,7 @@ describe("hosted reply privacy", () => {
   beforeEach(() => {
     askMock.mockReset();
     apiPostMock.mockReset().mockResolvedValue({ title: "Visits" });
+    vi.mocked(AnalyticsClient.logEvent).mockReset();
     getAllDatasetsMock.mockReset().mockResolvedValue([DATASET]);
     createAgentPageContextMock.mockReset();
     createDataAgentMock.mockReset().mockImplementation(() => {
@@ -261,14 +211,9 @@ describe("hosted reply privacy", () => {
     const fixture = makeHostedReplyPrivacyFixture();
     const { thread } = await _firstTurn(fixture);
 
-    requestStoredSessionTitle({
+    requestTestSessionTitle({
       messages: thread,
       mask: fixture.titleMaskRef.current,
-      sessionId: "s1",
-      workspaceId: "ws-1",
-      sessions: _sessions(),
-      locale: "en",
-      placeholders: { data: "New chat", "case-design": "New case type" },
     });
 
     await vi.waitFor(() => {
@@ -279,33 +224,43 @@ describe("hosted reply privacy", () => {
     expect(excerpt).not.toContain("Doe");
   });
 
-  it("omits the clarification label from agent input and the hosted title request", async () => {
+  it("keeps an answer's question and labels out of every hosted request", async () => {
     const fixture = makeHostedReplyPrivacyFixture();
     const { thread } = await _firstTurn(fixture);
     const wireAnswer = "[Clarification answer: <value 1>]";
-    const label = "Kings";
     const messages = [
       ...thread,
       {
-        ..._userMessage(wireAnswer),
-        metadata: { custom: { clarificationPresetLabel: label } },
+        ...makeUserMessage(wireAnswer),
+        metadata: ChatActionRecord.toMetadata({
+          version: 1,
+          kind: "clarification-answer",
+          question: "Which Doe did you mean?",
+          answer: { kind: "picked", text: "Kings" },
+        }),
       },
     ];
-    createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
-    askMock.mockResolvedValueOnce({ text: "Ok." });
+    createAgentPageContextMock.mockResolvedValue(PAGE_WITHOUT_VALUES);
+    askMock.mockResolvedValue({ text: "Ok." });
 
     const reply = await _run({ fixture, messages });
     expect(_askedText(1)).toContain(wireAnswer);
-    expect(JSON.stringify(askMock.mock.calls[1])).not.toContain(label);
+    // The reload starts a new conversation, whose first ask is the recap.
+    fixture.chatGenerationRef.current += 1;
+    await _run({
+      fixture,
+      messages: [
+        ...messages,
+        makeStoredReplyFromRunResult(reply),
+        LAST_WEEK_QUESTION,
+      ],
+    });
+    expect(_askedText(2)).toContain("Clarification answer:");
+    expect(JSON.stringify(askMock.mock.calls)).not.toMatch(HIDDEN_WORDS);
 
-    requestStoredSessionTitle({
-      messages: [...messages, _storedReply(reply)],
+    requestTestSessionTitle({
+      messages: [...messages, makeStoredReplyFromRunResult(reply)],
       mask: fixture.titleMaskRef.current,
-      sessionId: "s1",
-      workspaceId: "ws-1",
-      sessions: _sessions(),
-      locale: "en",
-      placeholders: { data: "New chat", "case-design": "New case type" },
     });
 
     await vi.waitFor(() => {
@@ -313,7 +268,7 @@ describe("hosted reply privacy", () => {
     });
     const { excerpt } = apiPostMock.mock.calls[0]![0].body;
     expect(excerpt).toContain(`user: ${wireAnswer}`);
-    expect(JSON.stringify(apiPostMock.mock.calls[0])).not.toContain(label);
+    expect(JSON.stringify(apiPostMock.mock.calls)).not.toMatch(HIDDEN_WORDS);
   });
 
   it("gives the same number to a different value in a new conversation", async () => {
@@ -322,7 +277,7 @@ describe("hosted reply privacy", () => {
     fixture.chatGenerationRef.current += 1;
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_SMITH);
     askMock.mockResolvedValueOnce({ text: "<value 1> had 0 visits." });
-    const question = _userMessage("Who visited?");
+    const question = makeUserMessage("Who visited?");
 
     const result = await _run({ fixture, messages: [question] });
 
@@ -346,7 +301,7 @@ describe("hosted reply privacy", () => {
 
     const result = await _run({
       fixture,
-      messages: [...thread, _userMessage("What did you say before?")],
+      messages: [...thread, makeUserMessage("What did you say before?")],
     });
 
     expect(result.content?.[0]).toEqual({
@@ -378,7 +333,7 @@ describe("hosted reply privacy", () => {
     const fixture = makeHostedReplyPrivacyFixture();
     createAgentPageContextMock.mockResolvedValueOnce(PAGE_WITH_DOE);
     askMock.mockResolvedValueOnce({ text: "<value 9> had 2 visits." });
-    const question = _userMessage("Who visited?");
+    const question = makeUserMessage("Who visited?");
 
     const result = await _run({ fixture, messages: [question] });
 
@@ -387,5 +342,47 @@ describe("hosted reply privacy", () => {
       text: "<value 9> had 2 visits.",
     });
     expect(result.metadata?.custom).toBeUndefined();
+  });
+
+  it("keeps askedOnCard metadata out of hosted turns, reload recaps, title requests, and analytics", async () => {
+    const fixture = makeHostedReplyPrivacyFixture();
+    const skippedCardReply = makeStoredReplyFromRunResult(
+      QuestionCardReplyMessage.markIfBlank({
+        content: [{ type: "text", text: "" }],
+      }),
+    );
+    const messages = [
+      makeUserMessage("Show cases"),
+      skippedCardReply,
+      makeUserMessage("Show total visits"),
+    ];
+    createAgentPageContextMock.mockResolvedValue(PAGE_WITHOUT_VALUES);
+    askMock.mockResolvedValue({ text: "42 visits." });
+
+    const reply = await _run({ fixture, messages });
+    fixture.chatGenerationRef.current += 1;
+    await _run({
+      fixture,
+      messages: [
+        ...messages,
+        makeStoredReplyFromRunResult(reply),
+        LAST_WEEK_QUESTION,
+      ],
+    });
+
+    requestTestSessionTitle({
+      messages: [...messages, makeStoredReplyFromRunResult(reply)],
+      mask: fixture.titleMaskRef.current,
+    });
+
+    await vi.waitFor(() => {
+      expect(apiPostMock).toHaveBeenCalledOnce();
+    });
+    expect(askMock).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(askMock.mock.calls)).not.toContain("askedOnCard");
+    expect(JSON.stringify(apiPostMock.mock.calls)).not.toContain("askedOnCard");
+    expect(
+      JSON.stringify(vi.mocked(AnalyticsClient.logEvent).mock.calls),
+    ).not.toContain("askedOnCard");
   });
 });

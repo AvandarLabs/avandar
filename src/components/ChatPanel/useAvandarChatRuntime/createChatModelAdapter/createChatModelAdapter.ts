@@ -1,4 +1,4 @@
-import { PLUGIN_AI_TOOLS } from "$/agent/dataAgent/pluginAiTools.gen";
+import { QuestionCardReplyMessage } from "@/components/ChatPanel/QuestionCardReplyMessage/QuestionCardReplyMessage";
 import {
   createApplyResponseIfCurrent,
   makeDataAgentTurnOptionsFromDispatch,
@@ -12,10 +12,13 @@ import {
   resolveModeAndLogTurn,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/chatModelTurnPreflight";
 import {
+  captureTurnSnapshot,
+  makePluginAiToolsGetterFromActivePluginsRef,
+} from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapterHelpers";
+import {
   PendingHostedConsent,
   type PendingHostedConsentEntry,
 } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
-import { DataAgentFeature } from "@/lib/agent/dataAgent/browser/DataAgentFeature";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -24,9 +27,12 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import type { ChatSessionKind } from "@/components/ChatPanel/ChatSessionIndex/ChatSessionIndex";
+import type { StoredChatThread } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { ThreadMessages } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/prepareTurnMessages";
 import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
+import type { ActiveSessionSnapshot } from "@/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeRefs";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
 import type {
   DashboardEditorAppState,
@@ -67,6 +73,12 @@ export type CreateChatModelAdapterOptions = {
   sessionKindRef: MutableRefObject<ChatSessionKind>;
   /** The selected chat session, for the dashboard cards a turn reports. */
   activeSessionIdRef: MutableRefObject<string | undefined>;
+  /** Current pending clarification ref, synced before run-end persistence. */
+  pendingClarificationRef?: MutableRefObject<
+    StoredChatThread["pendingClarification"]
+  >;
+  /** Active session snapshot ref, checked before syncing card state. */
+  activeSessionSnapshotRef?: MutableRefObject<ActiveSessionSnapshot>;
   /** The hosted agent turn's mask, retained until its reply is persisted. */
   titleMaskRef?: MutableRefObject<((text: string) => string) | undefined>;
   /** Pending hosted consent decisions shared with session persistence. */
@@ -81,11 +93,17 @@ export type CreateChatModelAdapterOptions = {
   activePluginsRef?: MutableRefObject<readonly ActivePlugin[]>;
 };
 
-/** Snapshot of mutable runtime refs captured at the start of one turn. */
+/**
+ * Mutable runtime refs captured at the start of one turn, and the turn's way
+ * to report what it is doing. `captureTurnSnapshot` builds it.
+ * `createChatModelAdapter` reads one turn's refs and progress reporter.
+ */
 export type TurnContextSnapshot = {
   generation: number;
   isGenerationStale: () => boolean;
   isTurnAbandoned: () => boolean;
+  getAbandonedResult: () => ChatModelRunResult;
+  didShowQuestionCard: () => boolean;
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
   workspaceId: Workspace.Id;
   workspaceSlug: string;
@@ -97,58 +115,10 @@ export type TurnContextSnapshot = {
   sessionId: string | undefined;
   isAgentTurn: boolean;
   attachedRefs: readonly Gadget.Ref[];
+  chatPanelDispatch: CreateChatModelAdapterOptions["chatPanelDispatch"];
+  /** Absent when the runtime gives the reply no message id. */
+  progress: ChatTurnProgressReporter | undefined;
 };
-
-function _buildPluginAiToolsGetter(
-  activePluginsRef: MutableRefObject<readonly ActivePlugin[]> | undefined,
-): () => readonly PluginAiToolDeclaration[] {
-  return () => {
-    const activePluginIds = new Set(
-      (activePluginsRef?.current ?? []).map((plugin) => {
-        return plugin.entry.id;
-      }),
-    );
-    return PLUGIN_AI_TOOLS.filter((tool) => {
-      return activePluginIds.has(tool.pluginId);
-    });
-  };
-}
-
-function _captureTurnSnapshot(
-  params: Readonly<{
-    options: Readonly<CreateChatModelAdapterOptions>;
-    abortSignal: AbortSignal;
-  }>,
-): TurnContextSnapshot {
-  const { options, abortSignal } = params;
-  const generation = options.chatGenerationRef.current;
-  const isGenerationStale = (): boolean => {
-    return options.chatGenerationRef.current !== generation;
-  };
-  const isTurnAbandoned = (): boolean => {
-    return Boolean(abortSignal?.aborted) || isGenerationStale();
-  };
-  const sessionKind = options.sessionKindRef.current;
-  const isAgentTurn = sessionKind === "data" && DataAgentFeature.isEnabled();
-  return {
-    generation,
-    isGenerationStale,
-    isTurnAbandoned,
-    finishIfCurrent: (result) => {
-      return isTurnAbandoned() ? { content: [] } : result;
-    },
-    workspaceId: options.workspaceIdRef.current,
-    workspaceSlug: options.workspaceRef.current.slug,
-    currentUser: options.userRef.current,
-    currentPageContext: options.pageContextRef.current,
-    currentPathname: options.pathnameRef.current,
-    currentDashboardEditorState: options.dashboardEditorStateRef.current,
-    sessionKind,
-    sessionId: options.activeSessionIdRef.current,
-    isAgentTurn,
-    attachedRefs: isAgentTurn ? options.contextTrayRef.current : [],
-  };
-}
 
 function _createOfflineTurnRunner(params: {
   turnArgs: DispatchTurnArgs;
@@ -217,6 +187,7 @@ async function _dispatchTurnByMode(
     isGenerationStale: snapshot.isGenerationStale,
     applyResponseIfCurrent,
     runOfflineTurn,
+    progress: snapshot.progress,
   });
 }
 
@@ -267,7 +238,7 @@ async function _dispatchConsentedTurn(
     return { result, isLocalMode };
   } catch (error) {
     if (snapshot.isTurnAbandoned()) {
-      return { result: { content: [] }, isLocalMode };
+      return { result: snapshot.getAbandonedResult(), isLocalMode };
     }
     throw error;
   }
@@ -301,46 +272,71 @@ function _startTurnTracker(
   return tracker;
 }
 
+function _finalizeTurnResult(
+  params: Readonly<{
+    snapshot: Readonly<TurnContextSnapshot>;
+    result: ChatModelRunResult;
+  }>,
+): ChatModelRunResult {
+  const { snapshot, result } = params;
+  const finished = snapshot.finishIfCurrent(result);
+  return !snapshot.isTurnAbandoned() && snapshot.didShowQuestionCard()
+    ? QuestionCardReplyMessage.markIfBlank(finished)
+    : finished;
+}
+
+async function _executeChatModelTurn(
+  params: Readonly<{
+    turn: RunChatModelTurnParams;
+    snapshot: Readonly<TurnContextSnapshot>;
+    tracker: ReturnType<typeof _startTurnTracker>;
+  }>,
+): Promise<ChatModelRunResult> {
+  const { turn, snapshot, tracker } = params;
+  const consent = await prepareAndConsentTurn({
+    ...snapshot,
+    ...turn,
+    pendingScope: tracker.scope,
+    messageNotSentText: turn.options.copyRef.current.messageNotSent,
+    onHostedDecision: tracker.record,
+  });
+  if (snapshot.isTurnAbandoned() || consent.status === "stop") {
+    return tracker.wrap(
+      consent.status === "stop" && !snapshot.isTurnAbandoned()
+        ? consent.result
+        : snapshot.getAbandonedResult(),
+    );
+  }
+  const dispatched = await _dispatchConsentedTurn({ turn, snapshot, consent });
+  if (dispatched.isLocalMode) {
+    tracker.clear();
+  }
+  return tracker.wrap(
+    _finalizeTurnResult({ snapshot, result: dispatched.result }),
+  );
+}
+
 async function _runChatModelTurn(
   params: RunChatModelTurnParams,
 ): Promise<ChatModelRunResult> {
-  const snapshot = _captureTurnSnapshot(params);
+  const snapshot = captureTurnSnapshot(params);
   if (snapshot.isTurnAbandoned()) {
-    return { content: [] };
+    snapshot.progress?.finish();
+    return snapshot.getAbandonedResult();
   }
   if (params.options.titleMaskRef) {
     params.options.titleMaskRef.current = undefined;
   }
   const tracker = _startTurnTracker({ turn: params, snapshot });
   try {
-    const consent = await prepareAndConsentTurn({
-      ...snapshot,
-      ...params,
-      pendingScope: tracker.scope,
-      messageNotSentText: params.options.copyRef.current.messageNotSent,
-      onHostedDecision: tracker.record,
-    });
-    if (snapshot.isTurnAbandoned() || consent.status === "stop") {
-      return tracker.wrap(
-        consent.status === "stop" && !snapshot.isTurnAbandoned()
-          ? consent.result
-          : { content: [] },
-      );
-    }
-    const dispatched = await _dispatchConsentedTurn({
-      turn: params,
-      snapshot,
-      consent,
-    });
-    if (dispatched.isLocalMode) {
-      tracker.clear();
-    }
-    return tracker.wrap(snapshot.finishIfCurrent(dispatched.result));
+    return await _executeChatModelTurn({ turn: params, snapshot, tracker });
   } catch (error) {
     if (snapshot.isTurnAbandoned()) {
-      return tracker.wrap({ content: [] });
+      return tracker.wrap(snapshot.getAbandonedResult());
     }
     throw error;
+  } finally {
+    snapshot.progress?.finish();
   }
 }
 
@@ -351,7 +347,9 @@ async function _runChatModelTurn(
 export function createChatModelAdapter(
   options: Readonly<CreateChatModelAdapterOptions>,
 ): ChatModelAdapter {
-  const getPluginAiTools = _buildPluginAiToolsGetter(options.activePluginsRef);
+  const getPluginAiTools = makePluginAiToolsGetterFromActivePluginsRef(
+    options.activePluginsRef,
+  );
   const conversationScope = {};
   const fallbackPending = new Map<string, PendingHostedConsentEntry>();
   return {

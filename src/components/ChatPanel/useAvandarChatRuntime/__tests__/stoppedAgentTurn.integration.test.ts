@@ -252,7 +252,10 @@ describe("stopped agent turn", () => {
         });
         stop(new TypeError("Failed to fetch"));
         await vi.waitFor(() => {
-          expect(onSettled).toHaveBeenCalledWith({ content: [] });
+          expect(onSettled).toHaveBeenCalledWith({
+            content: [],
+            status: { type: "incomplete", reason: "cancelled" },
+          });
         });
         expect(offerFallback).not.toHaveBeenCalled();
         expect(streamProxyMock).not.toHaveBeenCalled();
@@ -308,6 +311,7 @@ describe("stopped agent turn", () => {
 
     await expect(run).resolves.toEqual({
       content: [],
+      status: { type: "incomplete", reason: "cancelled" },
       metadata: HostedUserMessage.toExcludedMetadata(),
     });
     expect(closeModalMock).toHaveBeenCalledWith("consent-modal");

@@ -199,6 +199,7 @@ async function _buildTurnMessageText(
     datasets: agentOptions.datasets,
     profiles,
     question: latestQuestion,
+    onCheckingValues: agentOptions.onCheckingValues,
   });
   const questionMessage = buildOfflineQuestionMessage({
     question: fullQuestion,

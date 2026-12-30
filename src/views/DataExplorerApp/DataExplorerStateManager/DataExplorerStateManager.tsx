@@ -270,7 +270,7 @@ export const DataExplorerStateManager = createAppStateManager({
     /**
      * Record the runtime error message from the most recent query attempt, or
      * clear it by passing `undefined`. The chat panel reads this so it can
-     * surface a one-click "Regenerate with the error" action when the
+     * surface a one-click "Fix the error" action when the
      * auto-applied SQL fails at runtime.
      */
     setLastQueryError: (

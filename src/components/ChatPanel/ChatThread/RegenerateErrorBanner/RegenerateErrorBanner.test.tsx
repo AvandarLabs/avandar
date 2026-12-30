@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { RegenerateErrorBanner } from "@/components/ChatPanel/ChatThread/RegenerateErrorBanner/RegenerateErrorBanner";
 import { AvandarAppProvider } from "@/components/providers/AvandarAppProvider";
-import { render, screen } from "@/test-utils";
+import { fireEvent, render, screen } from "@/test-utils";
 
 const explorerState = vi.hoisted(() => {
   return {
@@ -12,6 +12,9 @@ const explorerState = vi.hoisted(() => {
 const threadState = vi.hoisted(() => {
   return { isRunning: false };
 });
+const { appendMock } = vi.hoisted(() => {
+  return { appendMock: vi.fn() };
+});
 
 vi.mock("@assistant-ui/react", () => {
   return {
@@ -21,7 +24,7 @@ vi.mock("@assistant-ui/react", () => {
     useAui: () => {
       return {
         thread: () => {
-          return { append: vi.fn() };
+          return { append: appendMock };
         },
       };
     },
@@ -51,7 +54,9 @@ describe("RegenerateErrorBanner", () => {
         <RegenerateErrorBanner />
       </AvandarAppProvider>,
     );
-    expect(screen.getByText("That query failed")).toBeInTheDocument();
+    expect(
+      screen.getByText("Something went wrong with your results"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         "Avandar couldn't confirm that this query only reads your datasets, so it didn't run it.",
@@ -69,10 +74,33 @@ describe("RegenerateErrorBanner", () => {
         </AvandarAppProvider>,
       );
       expect(
-        screen.getByRole("button", { name: "Regenerate with the error" }),
+        screen.getByRole("button", { name: "Fix the error" }),
       ).toBeDisabled();
     } finally {
       threadState.isRunning = false;
     }
+  });
+
+  it("asks for a fix with a message the chat draws as a record", () => {
+    render(
+      <AvandarAppProvider>
+        <RegenerateErrorBanner />
+      </AvandarAppProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Fix the error" }));
+
+    expect(appendMock).toHaveBeenCalledWith({
+      role: "user",
+      content: [
+        {
+          type: "text",
+          text: "That query failed. Please fix the SQL and try again.",
+        },
+      ],
+      metadata: {
+        custom: { actionRecord: { version: 1, kind: "fix-failed-query" } },
+      },
+    });
   });
 });

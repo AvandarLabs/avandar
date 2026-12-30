@@ -34,6 +34,7 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ConsentAck } from "$/types/chat.types";
 import type { ChatRuntimeMode } from "$/types/offlineChat.types";
+import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import type { ChatModelRunResult } from "@assistant-ui/react";
 
 /** Returns the initial cloud vs local runtime mode without side effects. */
@@ -101,6 +102,7 @@ type PrepareTurnConsentOptions = {
   pendingHostedConsent?: ReadonlyMap<string, PendingHostedConsentEntry>;
   pendingScope: Readonly<PendingHostedConsentScope>;
   onHostedDecision: (decision: HostedUserMessageDecision | undefined) => void;
+  progress?: ChatTurnProgressReporter;
 };
 
 function _buildLatestHostedDecision(
@@ -251,6 +253,7 @@ export async function prepareTurnConsent(
     messageNotSentText: options.messageNotSentText,
     signal: options.abortSignal,
     onDecision: _buildDecisionForwarder({ turn: options, latestUser }),
+    onModalOpenChange: options.progress?.setWaitingForUser,
   });
   if (consentCheck.status === "stop" || options.isTurnAbandoned()) {
     return consentCheck.status === "stop"

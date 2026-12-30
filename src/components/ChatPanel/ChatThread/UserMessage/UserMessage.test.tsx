@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 const { messageState } = vi.hoisted(() => {
   return {
     messageState: {
+      content: [{ type: "text", text: "How many cases?" }],
       metadata: { custom: {} } as {
         custom: Record<string, unknown>;
       },

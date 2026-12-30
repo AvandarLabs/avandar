@@ -36,10 +36,18 @@ export type OpenChatAndSendMessageParameters = {
   message: string;
 };
 
-/** Intercepts the chat edge-function routes with a local responder. */
+/**
+ * Intercepts the chat edge-function routes with a local responder. A
+ * responder that returns a promise holds the reply back until it settles.
+ * For example, holding a chat reply until the spec asserts the progress
+ * line.
+ */
 export async function mountMockChat(options: {
   page: Page;
-  responder: (turnIndex: number, body: unknown) => MockChatResponse;
+  responder: (
+    turnIndex: number,
+    body: unknown,
+  ) => MockChatResponse | Promise<MockChatResponse>;
 }): Promise<void> {
   const { page, responder } = options;
   let turnIndex = 0;
@@ -65,8 +73,9 @@ export async function mountMockChat(options: {
       return;
     }
     const body = JSON.parse(route.request().postData() ?? "{}");
-    const response = responder(turnIndex, body);
+    const currentTurnIndex = turnIndex;
     turnIndex += 1;
+    const response = await responder(currentTurnIndex, body);
     await route.fulfill({
       contentType: "application/json",
       body: JSON.stringify(response),

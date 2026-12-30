@@ -7,6 +7,13 @@
   max-width: 85%;
 }
 
+/* A record sits on the assistant's side, full width, with no bubble. */
+.userMessageRecord {
+  align-self: stretch;
+  animation: user-message-in var(--ava-animation-duration-normal)
+    var(--ava-animation-easing-out);
+}
+
 /*
  * Pale Blue Wash with ink text: the user's own words are marked as theirs
  * without a solid blue block competing with the one filled action (Send).
@@ -36,6 +43,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .userMessageRecord,
   .userMessageRow {
     animation: none;
   }

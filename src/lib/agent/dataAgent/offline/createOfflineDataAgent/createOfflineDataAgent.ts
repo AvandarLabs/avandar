@@ -46,6 +46,8 @@ export type CreateOfflineDataAgentOptions = {
   queryStyle?: "sql" | "plan";
   /** Trusted workspace slug used for offline Maps creation links. */
   workspaceSlug?: string;
+  /** Called once before a turn searches stored column values on the device. */
+  onCheckingValues?: () => void;
 };
 
 /** True once a tool has answered since the user's latest message. */

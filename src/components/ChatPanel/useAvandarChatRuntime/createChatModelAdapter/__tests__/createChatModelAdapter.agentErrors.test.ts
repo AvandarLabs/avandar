@@ -218,7 +218,10 @@ describe("createChatModelAdapter agent fallbacks, resets, and analytics", () => 
         });
         acceptance.resolve(true);
         controller.abort();
-        await expect(run).resolves.toEqual({ content: [] });
+        await expect(run).resolves.toEqual({
+          content: [],
+          status: { type: "incomplete", reason: "cancelled" },
+        });
         expect(runOfflineDataAgentTurnMock).not.toHaveBeenCalled();
       } finally {
         controller.abort();

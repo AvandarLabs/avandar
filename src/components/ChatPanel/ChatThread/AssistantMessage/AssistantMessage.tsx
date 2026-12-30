@@ -2,16 +2,23 @@ import {
   ActionBarPrimitive,
   MessagePrimitive,
   useMessage,
+  useThread,
 } from "@assistant-ui/react";
+import { propEq } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
-import { Loader } from "@mantine/core";
 import { IconRefresh } from "@tabler/icons-react";
+import { ChatPanelStateManager } from "@/components/ChatPanel/ChatPanelStateManager/ChatPanelStateManager";
 import { AgentDashboardBlock } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlock";
 import { AgentDashboardBlockPartLazy } from "@/components/ChatPanel/ChatThread/AgentDashboardBlockPart/AgentDashboardBlockPartLazy";
 import { AgentQueryResult } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResult";
 import { AgentQueryResultPartLazy } from "@/components/ChatPanel/ChatThread/AgentQueryResultPart/AgentQueryResultPartLazy";
+import { EmptyReply } from "@/components/ChatPanel/ChatThread/AssistantMessage/EmptyReply";
 import { isHiddenChatThreadMessage } from "@/components/ChatPanel/ChatThread/isHiddenChatThreadMessage";
+import { isReplyCoveredByAnswer } from "@/components/ChatPanel/ChatThread/isReplyCoveredByAnswer/isReplyCoveredByAnswer";
 import { MarkdownTextPart } from "@/components/ChatPanel/ChatThread/MarkdownTextPart/MarkdownTextPart";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
+import { QuestionCardReplyMessage } from "@/components/ChatPanel/QuestionCardReplyMessage/QuestionCardReplyMessage";
+import { extractText } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import css from "./AssistantMessage.module.css";
 
 /**
@@ -30,30 +37,103 @@ const MESSAGE_PART_COMPONENTS = {
   },
 };
 
+/** Whether a message draws nothing: it has no parts, or only blank text. */
+function _isBlank(
+  message: Readonly<{ content: ReadonlyArray<{ type: string }> }>,
+): boolean {
+  return (
+    message.content.every(propEq("type", "text")) &&
+    extractText(message.content).trim() === ""
+  );
+}
+
+/** Whether a blank message has settled cleanly without running or failing. */
+function _isBlankSettled(
+  message: Readonly<{
+    content: ReadonlyArray<{ type: string }>;
+    status?: Readonly<{ type: string }>;
+  }>,
+): boolean {
+  return (
+    _isBlank(message) &&
+    message.status?.type !== "running" &&
+    message.status?.type !== "incomplete"
+  );
+}
+
+/** Whether the message says nothing the user's next message does not show. */
+function useIsCoveredByAnswer(): boolean {
+  const index = useMessage((message) => {
+    return message.index;
+  });
+  return useThread((thread) => {
+    return isReplyCoveredByAnswer({ messages: thread.messages, index });
+  });
+}
+
 /**
- * Renders a single assistant turn in the thread: the message row and its
- * bubble. Selected by `ThreadPrimitive.Messages` for messages with the
- * `assistant` role. Shows a typing loader while the turn has no content yet,
- * then delegates content rendering to `MessagePrimitive.Parts`.
+ * Whether a blank settled reply owns the active clarification card (or sits at
+ * the end of the thread above a card stored without an owner id), so it is
+ * hidden instead of rendering a failure notice.
+ */
+function useIsEmptyAbovePendingClarification(): boolean {
+  const { pendingClarification } = ChatPanelStateManager.useState();
+  const messageId = useMessage((message) => {
+    return message.id;
+  });
+  const isEmptySettled = useMessage(_isBlankSettled);
+  const index = useMessage((message) => {
+    return message.index;
+  });
+  const isLastNonViewChange = useThread((thread) => {
+    return (
+      thread.messages.findLastIndex((message) => {
+        return !ChatViewEvent.isViewChange(message);
+      }) === index
+    );
+  });
+  if (!isEmptySettled || pendingClarification === undefined) {
+    return false;
+  }
+  return pendingClarification.assistantMessageId !== undefined
+    ? pendingClarification.assistantMessageId === messageId
+    : isLastNonViewChange;
+}
+
+/**
+ * Draws one assistant turn, including a blank running or failed reply, and
+ * omits a reply the transcript already covers. Selected by
+ * `ThreadPrimitive.Messages` for messages with the `assistant` role.
  */
 export function AssistantMessage(): React.ReactNode {
   const { t } = useLingui();
   const isHidden = useMessage(isHiddenChatThreadMessage);
-  return isHidden ? null : (
+  const isEmpty = useMessage(_isBlank);
+  const isRunning = useMessage((message) => {
+    return message.status?.type === "running";
+  });
+  const isCovered = useIsCoveredByAnswer();
+  const isAbovePendingClarification = useIsEmptyAbovePendingClarification();
+  const isBlankAskedOnCard = useMessage((message) => {
+    return (
+      _isBlankSettled(message) &&
+      QuestionCardReplyMessage.isAskedOnCard(message.metadata)
+    );
+  });
+  return isHidden ||
+    isCovered ||
+    isAbovePendingClarification ||
+    isBlankAskedOnCard ? null : (
     <MessagePrimitive.Root className={css.assistantMessageRow}>
       <div className={css.assistantMessageStack}>
         <div className={css.assistantMessageBubble}>
-          <MessagePrimitive.If hasContent={false}>
-            <Loader
-              type="dots"
-              size="sm"
-              color="neutral.5"
-              aria-label={t`Assistant is typing`}
-            />
-          </MessagePrimitive.If>
-          <MessagePrimitive.Parts components={MESSAGE_PART_COMPONENTS} />
+          {isEmpty ? (
+            <EmptyReply isRunning={isRunning} />
+          ) : (
+            <MessagePrimitive.Parts components={MESSAGE_PART_COMPONENTS} />
+          )}
         </div>
-        <MessagePrimitive.If hasContent={true}>
+        {isEmpty && isRunning ? null : (
           <ActionBarPrimitive.Root className={css.assistantMessageActions}>
             <ActionBarPrimitive.Reload
               className={css.assistantMessageTryAgainButton}
@@ -64,7 +144,7 @@ export function AssistantMessage(): React.ReactNode {
               <span>{t`Try again`}</span>
             </ActionBarPrimitive.Reload>
           </ActionBarPrimitive.Root>
-        </MessagePrimitive.If>
+        )}
       </div>
     </MessagePrimitive.Root>
   );

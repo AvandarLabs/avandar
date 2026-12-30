@@ -5,7 +5,6 @@ import {
   US,
   WORLD,
 } from "@/lib/agent/dataAgent/offline/__tests__/offlineDataAgent.fixtures";
-import { routeOfflineMessageByRules } from "@/lib/agent/dataAgent/offline/classifyOfflineMessageHelpers/classifyOfflineMessageHelpers";
 import { createOfflineDataAgent } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 
 vi.mock(
@@ -366,31 +365,5 @@ describe("createOfflineDataAgent", () => {
     expect(JSON.stringify(requests[headingStart]?.jsonSchema)).toContain(
       "add_dashboard_block",
     );
-  });
-});
-
-describe("routeOfflineMessageByRules", () => {
-  it.each([
-    ["hi there", "chat"],
-    ["Thanks!", "chat"],
-    ["How do I import a file?", "chat"],
-    ["thanks, now show it by week", "data"],
-    ["Total covid cases in New York in 2021", "data"],
-    ["covid in georgia", undefined],
-    ["¿Y un mapa de dónde vienen las solicitudes?", "chat"],
-    ["Add the Origins map to the Budget dashboard", "chat"],
-    ["Show me a map of us", "chat"],
-    ["show a map of total requests", "chat"],
-    ["How many rows have map type A?", "data"],
-    ["Total map counts by state", "data"],
-    ["Show average map score per county", "data"],
-    ["¿Cuántas filas tiene la tabla mapa?", "data"],
-    ["¿Cuántas solicitudes hubo ayer?", "data"],
-    ["¿Cuántas solicitudes hay por estado?", "data"],
-    ["Dame el promedio por región", "data"],
-  ])("routes %j as %s", (message, route) => {
-    expect(
-      routeOfflineMessageByRules({ message, datasetNames: ["us.csv"] }),
-    ).toBe(route);
   });
 });

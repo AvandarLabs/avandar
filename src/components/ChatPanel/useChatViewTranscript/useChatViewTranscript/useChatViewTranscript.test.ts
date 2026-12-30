@@ -7,12 +7,12 @@ import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import { useChatPageContext } from "@/components/ChatPanel/useChatPageContext";
+import { makeLikesFromThreadMessages } from "@/components/ChatPanel/useChatViewTranscript/threadMessageHelpers/threadMessageHelpers";
 import { renderHook } from "@/test-utils";
 import {
   makeNewChatThreadMessagesFromPageContext,
   makeThreadMessagesFromSnapshot,
-} from "./makeThreadMessagesFromSnapshot";
-import { makeLikesFromThreadMessages } from "./threadMessageHelpers";
+} from "../makeThreadMessagesFromSnapshot";
 import { useChatViewTranscript } from "./useChatViewTranscript";
 
 const { getStateMock, resetMock } = vi.hoisted(() => {

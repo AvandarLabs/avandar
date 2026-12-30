@@ -4,6 +4,7 @@ import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import type { DataAgentDataset } from "$/agent/dataAgent/buildDataAgentSystemPrompt";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { ChatTurnProgressReporter } from "@/components/ChatPanel/ChatTurnProgress/createChatTurnProgressReporter/createChatTurnProgressReporter";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
 
 type ReadDataAgentTurnContextOptions = {
@@ -12,6 +13,7 @@ type ReadDataAgentTurnContextOptions = {
   existingDatasets: readonly DataAgentDataset[] | undefined;
   page: Readonly<AgentPageInputs> | undefined;
   signal: AbortSignal | undefined;
+  progress: ChatTurnProgressReporter | undefined;
 };
 
 /**
@@ -29,6 +31,9 @@ export async function readDataAgentTurnContext(
   return runUntilAborted({
     signal,
     operation: async () => {
+      if (existingDatasets === undefined) {
+        options.progress?.report("reading-datasets");
+      }
       const datasets =
         existingDatasets ?? (await loadDataAgentDatasets(workspaceId, userId));
       signal?.throwIfAborted();

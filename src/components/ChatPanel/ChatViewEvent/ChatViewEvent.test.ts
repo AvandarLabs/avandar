@@ -39,6 +39,25 @@ function _caseSnapshot({
 }
 
 describe("ChatViewEvent", () => {
+  it.each([
+    { source: "metadata", message: { metadata: ChatViewEvent.metadata } },
+    { source: "text", message: { content: "[View changed: app=other]" } },
+    {
+      source: "text part",
+      message: {
+        content: [{ type: "text" as const, text: "[View changed: app=other]" }],
+      },
+    },
+  ])("recognizes a view change by its $source", ({ message }) => {
+    expect(ChatViewEvent.isViewChange(message)).toBe(true);
+  });
+
+  it("does not take an ordinary message for a view change", () => {
+    expect(ChatViewEvent.isViewChange({ content: "How many cases?" })).toBe(
+      false,
+    );
+  });
+
   it("omits live SQL and errors from the snapshot", () => {
     expect(EXPLORER).toEqual({
       app: "data-explorer",

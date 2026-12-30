@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { CaseDesignKickoff } from "@/components/ChatPanel/CaseDesignKickoff/CaseDesignKickoff";
 import { ChatThreadStore } from "@/components/ChatPanel/ChatThreadStore/ChatThreadStore";
+import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
 import {
   detachActiveChatSession,
   EMPTY_ACTIVE_SESSION_SNAPSHOT,
@@ -11,6 +12,7 @@ import {
   writeSessionContextTray,
   type ChatSessionOwner,
 } from "@/components/ChatPanel/useAvandarChatRuntime/chatSessionLifecycleHelpers";
+import { getTriggeringActionKindFromMessages } from "@/components/ChatPanel/useAvandarChatRuntime/getTriggeringActionKindFromMessages";
 import { PendingHostedConsent } from "@/components/ChatPanel/useAvandarChatRuntime/PendingHostedConsent";
 import { requestStoredSessionTitle } from "@/components/ChatPanel/useAvandarChatRuntime/requestStoredSessionTitle";
 import { shouldPersistThreadOnRunEnd } from "@/components/ChatPanel/useAvandarChatRuntime/shouldPersistThreadOnRunEnd/shouldPersistThreadOnRunEnd";
@@ -117,6 +119,56 @@ function _loadAndApplySession(
   });
 }
 
+function _getCurrentMatchingOwner(
+  refs: ChatRuntimeRefs,
+): ChatSessionOwner | undefined {
+  const owner = getChatSessionOwner(refs.activeSessionSnapshotRef.current);
+  const matchesCurrentRefs =
+    owner !== undefined &&
+    owner.workspaceId === refs.workspaceIdRef.current &&
+    owner.userId === refs.userRef.current?.id &&
+    owner.sessionId === refs.activeSessionIdRef.current;
+  return matchesCurrentRefs ? owner : undefined;
+}
+
+/**
+ * Whether the running reply opens the case type wizard. Its hidden kickoff
+ * is not saved mid-run, because an empty saved chat starts the wizard again.
+ */
+function _isKickoffRun(runtime: LocalRuntime): boolean {
+  const trigger = runtime.thread.getState().messages.findLast((message) => {
+    return message.role === "user" && !ChatViewEvent.isViewChange(message);
+  });
+  return CaseDesignKickoff.isInternal(trigger?.metadata);
+}
+
+function _persistActionRunStart(
+  options: Readonly<{ refs: ChatRuntimeRefs; runtime: LocalRuntime }>,
+): void {
+  const { refs, runtime } = options;
+  const owner = _getCurrentMatchingOwner(refs);
+  if (owner) {
+    const actionKind = getTriggeringActionKindFromMessages(
+      runtime.thread.getState().messages,
+    );
+    if (actionKind) {
+      if (actionKind === "consumes-card") {
+        refs.pendingClarificationRef.current = undefined;
+        refs.activeSessionSnapshotRef.current = {
+          ...refs.activeSessionSnapshotRef.current,
+          pendingClarification: undefined,
+        };
+      }
+      ChatThreadStore.writeRecord({
+        ...owner,
+        messages: serializeOwnedSessionMessages({ refs, runtime, owner }),
+        pendingClarification: refs.pendingClarificationRef.current,
+        pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
+      });
+    }
+  }
+}
+
 function _persistCompletedRunThread(
   options: Readonly<{
     refs: ChatRuntimeRefs;
@@ -125,15 +177,9 @@ function _persistCompletedRunThread(
   }>,
 ): void {
   const { refs, runtime, runStartOwner } = options;
-  const owner = getChatSessionOwner(refs.activeSessionSnapshotRef.current);
-  const matchesCurrentRefs =
-    owner !== undefined &&
-    owner.workspaceId === refs.workspaceIdRef.current &&
-    owner.userId === refs.userRef.current?.id &&
-    owner.sessionId === refs.activeSessionIdRef.current;
+  const owner = _getCurrentMatchingOwner(refs);
   if (
     !owner ||
-    !matchesCurrentRefs ||
     !isSameChatSessionOwner({ left: owner, right: runStartOwner })
   ) {
     return;
@@ -253,6 +299,7 @@ function usePersistOnRunEndEffect(options: {
           runStartOwner = getChatSessionOwner(
             refs.activeSessionSnapshotRef.current,
           );
+          _persistActionRunStart({ refs, runtime });
         }
         if (
           shouldPersistThreadOnRunEnd({
@@ -266,6 +313,35 @@ function usePersistOnRunEndEffect(options: {
         }
         wasRunning = isRunning;
       });
+    },
+    [refs, runtime],
+  );
+}
+
+function usePersistRunningThreadOnPageHideEffect(options: {
+  runtime: LocalRuntime;
+  refs: ChatRuntimeRefs;
+}): void {
+  const { runtime, refs } = options;
+  useEffect(
+    function persistRunningThreadOnPageHide() {
+      const onPageHide = (): void => {
+        if (runtime.thread.getState().isRunning && !_isKickoffRun(runtime)) {
+          const owner = _getCurrentMatchingOwner(refs);
+          if (owner) {
+            ChatThreadStore.writeRecord({
+              ...owner,
+              messages: serializeOwnedSessionMessages({ refs, runtime, owner }),
+              pendingClarification: refs.pendingClarificationRef.current,
+              pendingCaseTypeDraft: refs.pendingCaseTypeDraftRef.current,
+            });
+          }
+        }
+      };
+      window.addEventListener("pagehide", onPageHide);
+      return () => {
+        window.removeEventListener("pagehide", onPageHide);
+      };
     },
     [refs, runtime],
   );
@@ -308,4 +384,5 @@ export function useChatSessionLifecycle(
     workspaceId,
   });
   usePersistOnRunEndEffect({ runtime, refs });
+  usePersistRunningThreadOnPageHideEffect({ runtime, refs });
 }

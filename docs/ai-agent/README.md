@@ -8,7 +8,7 @@ before it merges to `demo/measles`, and later `develop`.
 | Doc | What it holds |
 |---|---|
 | [architecture.md](architecture.md) | The target design: agent loop in the browser, metered proxy, tools, privacy boundary, model policy, cost model, and the path to the full agent. |
-| [decisions.md](decisions.md) | Every decision made (D01 to D45), with alternatives and costs. |
+| [decisions.md](decisions.md) | Every decision made (D01 to D47), with alternatives and costs. |
 | [eval.md](eval.md) | The eval: results, model sweeps (online and offline), the method in detail (data checksums, graders, metrics, versions), and the command behind every number. |
 | [eval-runs/](eval-runs/README.md) | Every eval run with all of its answers, for checking any number. |
 | [spike-findings.md](spike-findings.md) | Bundle size, Deno, prompt caching, the chat UI integration, and the browser run. |

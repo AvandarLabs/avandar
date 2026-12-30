@@ -1,13 +1,16 @@
 import "fake-indexeddb/auto";
-import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocalChatModel } from "$/models/chat/LocalChatModel/LocalChatModel";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
 import { OfflineChatEngineStore } from "@/stores/OfflineChatEngineStore/OfflineChatEngineStore";
-import { runOfflineDataAgentTurn } from "./runOfflineDataAgentTurn";
+import { runOfflineDataAgentTurn } from "../runOfflineDataAgentTurn";
+import {
+  createOfflineTurnTestOptions as _createTurnOptions,
+  makeOfflineTurnTestPage as _page,
+  makeOfflineTurnTestProgress as _makeProgress,
+} from "./runOfflineDataAgentTurn.testHelpers";
 import type { AgentPageContext } from "$/agent/pageContext/AgentPageContext";
 import type { AgentPageInputs } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/buildAgentTurnInputs";
-import type { DataAgentTurnOptions } from "@/components/ChatPanel/useAvandarChatRuntime/dataAgentTurnHelpers/dataAgentTurnHelpers/dataAgentTurnHelpers";
 import type { CreateOfflineDataAgentOptions } from "@/lib/agent/dataAgent/offline/createOfflineDataAgent/createOfflineDataAgent";
 
 const {
@@ -90,29 +93,6 @@ vi.mock("@/lib/dataDictionaries/loadColumnCodes/loadColumnCodes", () => {
   return { loadColumnCodes: vi.fn().mockResolvedValue(new Map()) };
 });
 
-function _createTurnOptions(
-  overrides: Partial<DataAgentTurnOptions> = {},
-): DataAgentTurnOptions {
-  return {
-    apiMessages: [{ role: "user", content: "How many cases?" }],
-    workspaceId: "workspace-1",
-    currentUser: { id: "user-1" },
-    chatGeneration: 0,
-    parseSqlRef: { current: vi.fn() },
-    dataExplorerDispatch: {},
-    chatPanelDispatch: { setPendingClarification: vi.fn() },
-    ...overrides,
-  } as DataAgentTurnOptions;
-}
-
-function _page(): AgentPageInputs {
-  return {
-    pathname: "/acme/page",
-    chatPageContext: Model.make("ChatPageContext", { app: "other" }),
-    dashboardEditorState: {} as never,
-  };
-}
-
 /** Makes the page read return `pageContext` for the next turn. */
 function _onPage(pageContext: AgentPageContext): AgentPageInputs {
   readAgentPageContextMock.mockResolvedValue(pageContext);
@@ -133,7 +113,13 @@ describe("runOfflineDataAgentTurn", () => {
       .mockResolvedValue({ kind: "empty", columns: [], rowCount: 0 });
     createOfflineDataAgentMock.mockReset().mockImplementation(() => {
       return {
-        agent: { abort: vi.fn(), state: { messages: [] } },
+        agent: {
+          abort: vi.fn(),
+          subscribe: vi.fn(() => {
+            return vi.fn();
+          }),
+          state: { messages: [] },
+        },
         ask: askMock,
       };
     });
@@ -148,20 +134,86 @@ describe("runOfflineDataAgentTurn", () => {
     expect(result.content).toEqual([{ type: "text", text: "42" }]);
   });
 
-  it("runs the agent on the offline bundle through the engine store", async () => {
+  it("runs the agent on the offline bundle", async () => {
     await runOfflineDataAgentTurn(
       _createTurnOptions({ chatGeneration: 2, workspaceSlug: "acme" }),
     );
 
     const options = _lastAgentOptions();
     expect(options.models).toEqual(LocalChatModel.OFFLINE_BUNDLE);
-    expect(options.llm).toBe(OfflineChatEngineStore);
     expect(options.workspaceSlug).toBe("acme");
     expect(
       options.datasets.map((dataset) => {
         return dataset.name;
       }),
     ).toEqual(["cases.csv"]);
+  });
+
+  it("answers with the engine store, reporting while a model loads", async () => {
+    const setLoadingOfflineAssistant = vi.fn();
+    const completeSpy = vi
+      .spyOn(OfflineChatEngineStore, "complete")
+      .mockResolvedValue({ text: "42", promptTokens: 1, completionTokens: 1 });
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 21,
+        progress: _makeProgress({ setLoadingOfflineAssistant }),
+      }),
+    );
+    const request = { modelId: "model-a", messages: [], maxTokens: 16 };
+
+    await _lastAgentOptions().llm.complete(request);
+
+    expect(completeSpy).toHaveBeenCalledWith({
+      ...request,
+      onLoadingChange: setLoadingOfflineAssistant,
+    });
+    completeSpy.mockRestore();
+  });
+
+  it("reports reading the datasets only on a conversation's first turn", async () => {
+    const firstReport = vi.fn();
+    const secondReport = vi.fn();
+
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 22,
+        progress: _makeProgress({ report: firstReport }),
+      }),
+    );
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 22,
+        progress: _makeProgress({ report: secondReport }),
+      }),
+    );
+
+    expect(firstReport).toHaveBeenCalledWith("reading-datasets");
+    expect(secondReport).not.toHaveBeenCalledWith("reading-datasets");
+  });
+
+  it("reports checking-values to the active turn's progress reporter across turns", async () => {
+    const firstReport = vi.fn();
+    const secondReport = vi.fn();
+
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 23,
+        progress: _makeProgress({ report: firstReport }),
+      }),
+    );
+    _lastAgentOptions().onCheckingValues?.();
+    expect(firstReport).toHaveBeenCalledWith("checking-values");
+    expect(secondReport).not.toHaveBeenCalled();
+
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 23,
+        progress: _makeProgress({ report: secondReport }),
+      }),
+    );
+    _lastAgentOptions().onCheckingValues?.();
+    expect(secondReport).toHaveBeenCalledWith("checking-values");
   });
 
   it("retains the offline conversation vault mask for its title", async () => {

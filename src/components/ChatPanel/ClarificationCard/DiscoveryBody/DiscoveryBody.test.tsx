@@ -187,13 +187,13 @@ describe("DiscoveryBody", () => {
     );
 
     fireEvent.click(
-      await screen.findByRole("button", { name: "Retry lookup" }),
+      await screen.findByRole("button", { name: "Search again" }),
     );
     await waitFor(() => {
       expect(resolveDiscovery).toHaveBeenCalledTimes(6);
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Try a different lookup" }),
+      screen.getByRole("button", { name: "Search a different way" }),
     );
     expect(onRequestDifferentDiscovery).toHaveBeenCalledOnce();
   });

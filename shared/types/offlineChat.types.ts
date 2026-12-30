@@ -65,16 +65,20 @@ export type OfflineChatCompletionRequest = {
   messages: readonly OfflineChatMessage[];
   maxTokens: number;
   onToken?: (delta: string) => void;
+  /** Called with true when a model starts to load, and false when it ends. */
+  onLoadingChange?: (isLoading: boolean) => void;
 };
+
+/** What the offline chat pipeline is doing, for the caller to word. */
+export type OfflineChatPhase =
+  | "replying"
+  | "understanding-question"
+  | "writing-query"
+  | "running-query"
+  | "fixing-query";
 
 /** Translated copy emitted by the offline chat pipeline. */
 export type OfflineChatPipelineCopy = {
-  replying: string;
-  understandingQuestion: string;
-  writingQuery: string;
-  generatingSql: string;
-  repairingQuery: string;
-  fixingQuery: string;
   noSql: string;
   metadataQuery: string;
 };
@@ -112,7 +116,8 @@ export type OfflineChatPipelineArgs = {
   executeSql?: (
     sql: string,
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
-  onPhase?: (label: string) => void;
+  /** Called when the work of each phase starts. */
+  onPhase?: (phase: OfflineChatPhase) => void;
 };
 
 /** Result returned by offline chat pipeline. */
@@ -120,7 +125,6 @@ export type OfflineChatPipelineResult = {
   assistantText: string;
   generatedSql?: ChatResponse.GeneratedSql;
   clarification?: ChatClarifyRequest;
-  phaseLabels: readonly string[];
 };
 
 /** Result returned by offline chat turn. */

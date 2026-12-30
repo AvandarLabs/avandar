@@ -36,14 +36,11 @@ export function isHiddenChatThreadMessage(
   if (DiscoveryContinuationMessage.isInternal(message.metadata)) {
     return true;
   }
-  if (ChatViewEvent.isInternal(message.metadata)) {
+  if (ChatViewEvent.isViewChange(message)) {
     return true;
   }
   if (CaseDesignKickoff.isInternal(message.metadata)) {
     return true;
   }
-  if (CaseDesignKickoff.isKickoffContent(_messageText(message))) {
-    return true;
-  }
-  return ChatViewEvent.isViewChangeContent(_messageText(message));
+  return CaseDesignKickoff.isKickoffContent(_messageText(message));
 }

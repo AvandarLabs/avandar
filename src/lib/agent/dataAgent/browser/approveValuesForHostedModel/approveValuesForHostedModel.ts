@@ -14,6 +14,8 @@ export async function approveValuesForHostedModel(
     request: Parameters<DataAgentHost["approveValuesForModel"]>[0];
     workspaceId: Workspace.Id;
     userId: string | undefined;
+    /** Told when the privacy question opens, and when it closes. */
+    onModalOpenChange?: (isOpen: boolean) => void;
   }>,
 ): Promise<boolean> {
   const { request, workspaceId, userId } = options;
@@ -27,6 +29,7 @@ export async function approveValuesForHostedModel(
     workspaceId,
     userId,
     signal: request.signal,
+    onModalOpenChange: options.onModalOpenChange,
   });
   return consent.approved;
 }

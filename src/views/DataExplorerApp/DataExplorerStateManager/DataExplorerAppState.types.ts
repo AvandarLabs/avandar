@@ -146,7 +146,7 @@ export type DataExplorerAppState = {
   /**
    * Runtime error message from the most recent query attempt, if any. Set by
    * `DataExplorerApp` after `useDataQuery` finishes; consumed by the chat
-   * panel to offer a one-click "Regenerate with the error" affordance when
+   * panel to offer a one-click "Fix the error" affordance when
    * the auto-applied SQL turned out to be invalid.
    */
   lastQueryError: string | undefined;
