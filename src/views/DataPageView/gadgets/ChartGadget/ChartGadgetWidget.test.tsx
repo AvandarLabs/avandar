@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { VIZ_RENDER_LIMITS } from "$/config/GlobalVizConfig";
 import { render, screen } from "@/test-utils";
+import { formatQueryResultDate } from "@/lib/ui/viz/formatQueryResultDate/formatQueryResultDate";
 import { ChartGadgetWidget } from "./ChartGadgetWidget";
 import type { ChartGadgetSettings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
@@ -307,4 +308,14 @@ it("keeps retained rows when loading is paused", () => {
   draw(base);
   expect(screen.getByTestId("rows")).toBeTruthy();
   mock.paused = false;
+});
+
+it("draws without a period when a valid date cannot be reparsed", () => {
+  expect(`${formatQueryResultDate("+020202-01-01T00:00:00Z", { format: "YYYY-MM-DD" })}T00:00:00Z`).toBe("20202-01-01T00:00:00Z");
+  mock.rows = [{ county: "+020202-01-01T00:00:00Z", cases: 1 }];
+  mock.date = true;
+  mock.pivot = false;
+  draw(base);
+  expect(screen.getByTestId("rows")).toBeTruthy();
+  expect(screen.queryByText(/20202/)).toBeNull();
 });

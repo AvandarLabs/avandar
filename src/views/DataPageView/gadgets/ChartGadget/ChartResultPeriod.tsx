@@ -15,20 +15,14 @@ export function ChartResultPeriod({
     dateStyle: "medium",
     timeZone: "UTC",
   });
-  const first =
-    period &&
-    formatter.format(
-      new Date(
-        `${formatQueryResultDate(period.first, { format: "YYYY-MM-DD" })}T00:00:00Z`,
-      ),
+  const format = (value: string) => {
+    const date = new Date(
+      `${formatQueryResultDate(value, { format: "YYYY-MM-DD" })}T00:00:00Z`,
     );
-  const last =
-    period &&
-    formatter.format(
-      new Date(
-        `${formatQueryResultDate(period.last, { format: "YYYY-MM-DD" })}T00:00:00Z`,
-      ),
-    );
+    return Number.isFinite(date.getTime()) ? formatter.format(date) : undefined;
+  };
+  const first = period && format(period.first);
+  const last = period && format(period.last);
   return first && last ? (
     <Text fz={13} c="dimmed">
       {first === last ? (
