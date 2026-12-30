@@ -84,62 +84,6 @@ function _recordRouteMatches(options: RecordRouteMatchesOptions): void {
   });
 }
 
-function _routeValues(
-  context: Readonly<CoverageContext>,
-  expression: ts.Expression | undefined,
-  seen = new Set<ts.Expression>(),
-): string[] {
-  if (!expression || seen.has(expression)) {
-    return [];
-  }
-  const node = _unwrap(expression);
-  const seenWithCurrent = new Set(seen).add(expression);
-  const alternatives = (arms: ReadonlyArray<ts.Expression | undefined>) => {
-    const values = arms.map((arm) => {
-      return _routeValues(context, arm, seenWithCurrent);
-    });
-    return values.every((arm) => {
-      return arm.length;
-    })
-      ? values.flat()
-      : [];
-  };
-  if (ts.isConditionalExpression(node)) {
-    return alternatives([node.whenTrue, node.whenFalse]);
-  }
-  if (
-    ts.isBinaryExpression(node) &&
-    node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken
-  ) {
-    return alternatives([node.left, node.right]);
-  }
-  if (
-    ts.isCallExpression(node) &&
-    _access(context, node).method === "matchLiteral"
-  ) {
-    const cases = node.arguments[1] && _unwrap(node.arguments[1]);
-    return cases && ts.isObjectLiteralExpression(cases)
-      ? alternatives(
-          cases.properties.map((entry) => {
-            return ts.isPropertyAssignment(entry)
-              ? entry.initializer
-              : undefined;
-          }),
-        )
-      : [];
-  }
-  const source = ts.isShorthandPropertyAssignment(node.parent)
-    ? context.checker.getShorthandAssignmentValueSymbol(node.parent)
-        ?.valueDeclaration
-    : CoverageSource.declarations(context, node)[0];
-  return source &&
-    ts.isVariableDeclaration(source) &&
-    source.initializer &&
-    source.parent.flags & ts.NodeFlags.Const
-    ? _routeValues(context, source.initializer, seenWithCurrent)
-    : _values(context, node);
-}
-
 function _route(
   context: Readonly<CoverageContext>,
   node: ts.CallExpression,
@@ -147,7 +91,7 @@ function _route(
   expression: ts.Expression | undefined,
   transport: "api" | "stream",
 ): void {
-  const targets = _routeValues(context, expression).map((value) => {
+  const targets = _values(context, expression).map((value) => {
     return transport === "stream" ? `${value}/api/stream` : value;
   });
   const file = relative(context.root, context.source.fileName);

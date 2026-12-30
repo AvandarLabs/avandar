@@ -13,6 +13,8 @@ export type {
   CoverageContext,
 } from "$/sync/CoverageSource.types.ts";
 
+const UNRESOLVED = ["dynamic:unresolved"] as const;
+
 function _name(node: ts.Node | undefined): string | undefined {
   return node && (ts.isIdentifier(node) || ts.isStringLiteralLike(node))
     ? node.text
@@ -148,6 +150,10 @@ function _templateValues(options: {
   );
 }
 
+function _branch(values: readonly string[]): readonly string[] {
+  return values.length ? values : UNRESOLVED;
+}
+
 function _values(
   context: Readonly<CoverageContext>,
   expression: ts.Expression | undefined,
@@ -163,8 +169,8 @@ function _values(
   }
   if (ts.isConditionalExpression(node)) {
     return [
-      ..._values(context, node.whenTrue, nextSeen),
-      ..._values(context, node.whenFalse, nextSeen),
+      ..._branch(_values(context, node.whenTrue, nextSeen)),
+      ..._branch(_values(context, node.whenFalse, nextSeen)),
     ];
   }
   if (ts.isTemplateExpression(node)) {
@@ -179,8 +185,8 @@ function _values(
     if (ts.isObjectLiteralExpression(cases)) {
       return cases.properties.flatMap((property) => {
         return ts.isPropertyAssignment(property)
-          ? _values(context, property.initializer, nextSeen)
-          : [];
+          ? _branch(_values(context, property.initializer, nextSeen))
+          : UNRESOLVED;
       });
     }
   }

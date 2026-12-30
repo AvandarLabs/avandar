@@ -132,10 +132,10 @@ const rows = remote.from("workspace_invites"); return rows.delete(); }`,
     "APIClient.post({ route: matchLiteral(kind, {read: 'chat/:workspaceId/messages', write: opaque()}) })",
     "const route = flag ? 'chat/:workspaceId/messages' : opaque(); APIClient.post({ route })",
     "const path = flag ? 'chat/:workspaceId/messages' : opaque(); APIClient.post({ route: path })",
-    "const nested = flag ? 'chat/:workspaceId/messages' : opaque(); const route = nested; APIClient.post({ route })",
+    "const nested = flag ? 'chat/:workspaceId/messages' : opaque(); const r = nested; APIClient.post({ route: r })",
+    "const route = 'chat/:workspaceId/messages'; APIClient.post({ route })",
     "APIClient.post({ route: opaque() })",
     "APIClient.post({ route: opaque() ?? 'chat/:workspaceId/messages' })",
-    "APIClient.post({ route: 'chat/:workspaceId/messages' ?? opaque() })",
     "APIClient.post({ route: typed })",
     "fetchEdgeFunctionRoute({method:'POST', path: flag ? 'chat/:workspaceId/messages' : opaque()})",
     "streamProxy(input, signal, {proxyUrl: flag ? 'chat' : opaque()})",
@@ -164,13 +164,40 @@ const rows = remote.from("workspace_invites"); return rows.delete(); }`,
   ] as const)("keeps known routes from %s", (expression, expected) => {
     const root = _fixture({
       "supabase/functions/chat/ChatRoutes.ts": CoverageFixtures.routes,
-      "src/features/Routes.ts": `export function send(id: string) { const route = ${expression}; APIClient.post({ route }); }`,
+      "src/features/Routes.ts": `export function send(id: string) { const r = ${expression}; APIClient.post({ route: r }); }`,
     });
     expect(
       inventory(root).flatMap((site) => {
         return site.transport === "api" ? [site.target] : [];
       }),
     ).toEqual(expected);
+  });
+
+  it("keeps a known route through a second const alias", () => {
+    const root = _fixture({
+      "supabase/functions/chat/ChatRoutes.ts": CoverageFixtures.routes,
+      "src/features/Routes.ts": `const first = 'chat/:workspaceId/messages';
+        const r = first; APIClient.post({ route: r });`,
+    });
+    expect(inventory(root)).toContainEqual(
+      expect.objectContaining({ transport: "api", target: "chat/:workspaceId/messages" }),
+    );
+  });
+
+  it.each([
+    "flag ? 'workspace_invites' : opaque()",
+    "matchLiteral(kind, {known: 'workspace_invites', other: opaque()})",
+  ])("keeps the protected table alternative beside an unresolved target in %s", (expression) => {
+    const root = _fixture({
+      "src/features/Rows.ts": `db.from(${expression}).delete();`,
+    });
+    const sites = inventory(root);
+    expect(sites.map(({ target }) => {
+      return target;
+    })).toEqual(["dynamic:unresolved", "workspace_invites"]);
+    expect(() => {
+      checkCoverage(sites, sites);
+    }).toThrow(/Commandless.*workspace_invites/);
   });
 
   it("preserves both dynamic typed routes and their HTTP operation", () => {
