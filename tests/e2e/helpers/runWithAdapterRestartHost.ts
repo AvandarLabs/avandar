@@ -8,11 +8,13 @@ import type { TestHost } from "./syncTestHostTypes";
 export async function runWithAdapterRestartHost<
   THost extends Pick<TestHost, "pull" | "dispose">,
   TResult,
->(options: Readonly<{
-  startHost: () => Promise<THost>;
-  run: (host: THost) => Promise<TResult>;
-  cleanup?: () => Promise<void>;
-}>): Promise<TResult> {
+>(
+  options: Readonly<{
+    startHost: () => Promise<THost>;
+    run: (host: THost) => Promise<TResult>;
+    cleanup?: () => Promise<void>;
+  }>,
+): Promise<TResult> {
   let host: THost | undefined;
   try {
     host = await options.startHost();

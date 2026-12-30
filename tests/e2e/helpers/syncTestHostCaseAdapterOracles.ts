@@ -255,7 +255,9 @@ async function _startAdapterRestartHost(options: {
   return startSyncHost({
     workspaceId: options.setup.workspaceId,
     personId: options.setup.ownerId,
-    allowedOrigin: options.baseURL ? new URL(options.baseURL).origin : undefined,
+    allowedOrigin: options.baseURL
+      ? new URL(options.baseURL).origin
+      : undefined,
     pollIntervalMs: 0,
   });
 }
