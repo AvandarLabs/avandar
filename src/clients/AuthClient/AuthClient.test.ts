@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { AuthClient } from "./AuthClient";
 import type {
+  AuthChangeReason,
   AuthProvider,
   Session as PlatformSession,
 } from "$/platform/types/AuthProvider.types";
@@ -43,13 +44,46 @@ vi.mock("$/platform/isDesktop", () => {
   };
 });
 
+type FakeAuthListener = (
+  authSession: PlatformSession | undefined,
+  reason?: AuthChangeReason,
+) => void;
+
+type FakeAuthProvider = AuthProvider & {
+  emitAuthChange: (
+    options: Readonly<{
+      session: PlatformSession | undefined;
+      reason?: AuthChangeReason;
+    }>,
+  ) => void;
+};
+
+function _makeFakeSignInSession(email: string): PlatformSession {
+  return {
+    userId: "user-1",
+    email,
+    accessToken: "access-1",
+    accessTokenExpiresAt: Date.now() + 3600_000,
+    mode: "online",
+  };
+}
+
 function createFakeAuthProvider(
   session: PlatformSession | undefined,
-): AuthProvider {
-  const listeners = new Set<
-    (authSession: PlatformSession | undefined) => void
-  >();
+): FakeAuthProvider {
+  const listeners = new Set<FakeAuthListener>();
   let current = session;
+  const emit = (
+    options: Readonly<{
+      session: PlatformSession | undefined;
+      reason?: AuthChangeReason;
+    }>,
+  ): void => {
+    current = options.session;
+    listeners.forEach((cb) => {
+      cb(options.session, options.reason);
+    });
+  };
   return {
     getSession: vi.fn(async () => {
       return current;
@@ -58,24 +92,12 @@ function createFakeAuthProvider(
       if (credentials.kind !== "password") {
         throw new Error("only password sign-in supported in test");
       }
-      const authSession: PlatformSession = {
-        userId: "user-1",
-        email: credentials.email,
-        accessToken: "access-1",
-        accessTokenExpiresAt: Date.now() + 3600_000,
-        mode: "online",
-      };
-      current = authSession;
-      listeners.forEach((cb) => {
-        cb(authSession);
-      });
+      const authSession = _makeFakeSignInSession(credentials.email);
+      emit({ session: authSession, reason: "signed-in" });
       return authSession;
     }),
     signOut: vi.fn(async () => {
-      current = undefined;
-      listeners.forEach((cb) => {
-        cb(undefined);
-      });
+      emit({ session: undefined, reason: "signed-out" });
     }),
     refreshIfNeeded: vi.fn(async () => {}),
     onAuthChange: (callback) => {
@@ -84,6 +106,7 @@ function createFakeAuthProvider(
         listeners.delete(callback);
       };
     },
+    emitAuthChange: emit,
   };
 }
 
@@ -152,11 +175,54 @@ describe("AuthClient (desktop polyfill)", () => {
     });
     installPlatformImpls(provider);
     const events: Array<{ event: string; signed: boolean }> = [];
-    AuthClient.onAuthStateChange((event, sess) => {
+    const sub = AuthClient.onAuthStateChange((event, sess) => {
       events.push({ event, signed: sess !== null });
     });
-    await AuthClient.signOut();
+    try {
+      await AuthClient.signOut();
+    } finally {
+      sub.unsubscribe();
+    }
     expect(provider.signOut).toHaveBeenCalled();
     expect(events.at(-1)).toEqual({ event: "SIGNED_OUT", signed: false });
+  });
+
+  it("emits TOKEN_REFRESHED when desktop authProvider signals token-refreshed", () => {
+    const platformSession: PlatformSession = {
+      userId: "user-42",
+      email: "pablo@avandarlabs.com",
+      accessToken: "refreshed-tok",
+      accessTokenExpiresAt: Date.now() + 60_000,
+      mode: "online",
+    };
+    const provider = createFakeAuthProvider(platformSession);
+    installPlatformImpls(provider);
+    const events: Array<{ event: string; accessToken: string | undefined }> =
+      [];
+    const sub = AuthClient.onAuthStateChange((event, sess) => {
+      events.push({ event, accessToken: sess?.access_token });
+    });
+
+    try {
+      provider.emitAuthChange({
+        session: platformSession,
+        reason: "signed-in",
+      });
+      provider.emitAuthChange({ session: platformSession });
+      provider.emitAuthChange({
+        session: platformSession,
+        reason: "token-refreshed",
+      });
+      provider.emitAuthChange({ session: undefined, reason: "signed-out" });
+    } finally {
+      sub.unsubscribe();
+    }
+
+    expect(events).toEqual([
+      { event: "SIGNED_IN", accessToken: "refreshed-tok" },
+      { event: "SIGNED_IN", accessToken: "refreshed-tok" },
+      { event: "TOKEN_REFRESHED", accessToken: "refreshed-tok" },
+      { event: "SIGNED_OUT", accessToken: undefined },
+    ]);
   });
 });

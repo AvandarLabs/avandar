@@ -7,6 +7,7 @@
 // a meaningful behavioral test.
 import { expectTypeOf, test } from "vitest";
 import type {
+  AuthChangeReason,
   AuthProvider,
   Session,
 } from "$/platform/types/AuthProvider.types.ts";
@@ -76,6 +77,15 @@ test("AuthProvider exposes required methods", () => {
   expectTypeOf<AuthProvider>().toHaveProperty("signOut");
   expectTypeOf<AuthProvider>().toHaveProperty("refreshIfNeeded");
   expectTypeOf<AuthProvider>().toHaveProperty("onAuthChange");
+});
+
+test("AuthChangeReason covers sign-in, sign-out, and token-refreshed", () => {
+  expectTypeOf<AuthChangeReason>().toEqualTypeOf<
+    "signed-in" | "signed-out" | "token-refreshed"
+  >();
+  expectTypeOf<Parameters<AuthProvider["onAuthChange"]>[0]>().toEqualTypeOf<
+    (session: Session | undefined, reason?: AuthChangeReason) => void
+  >();
 });
 
 test("Session.mode distinguishes online vs offline-cached", () => {

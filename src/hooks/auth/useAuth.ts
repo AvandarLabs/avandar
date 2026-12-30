@@ -1,5 +1,6 @@
 import { hasDefinedProps } from "@avandar/utils";
 import { useEffect, useRef, useState } from "react";
+import { isDesktop } from "$/platform/isDesktop";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
@@ -85,6 +86,17 @@ function _notifyLocationScopeAuthChange(
 ): void {
   const userId = options.session?.user?.id as User.Id | undefined;
   const sessionId = _getSessionIdFromSession(options);
+  if (options.event === "TOKEN_REFRESHED") {
+    const mirrorRefreshed = isDesktop();
+    LocationReadScope.onAuthChange(
+      options.event,
+      userId,
+      sessionId !== undefined
+        ? { sessionId, mirrorRefreshed }
+        : { mirrorRefreshed },
+    );
+    return;
+  }
   if (sessionId !== undefined) {
     LocationReadScope.onAuthChange(options.event, userId, { sessionId });
     return;

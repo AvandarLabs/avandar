@@ -1,26 +1,37 @@
 import { callIpc } from "$/platform/ipc/client.ts";
 import { AuthContracts } from "$/platform/ipc/contracts/AuthContracts.ts";
 import type {
+  AuthChangeReason,
   AuthCredentials,
   AuthProvider,
   Session,
   Unsubscribe,
 } from "$/platform/types/AuthProvider.types.ts";
 
-const listeners = new Set<(session: Session | undefined) => void>();
+type DesktopAuthListener = (
+  session: Session | undefined,
+  reason?: AuthChangeReason,
+) => void;
 
-function notify(session: Session | undefined): void {
+const listeners = new Set<DesktopAuthListener>();
+
+function _notify(
+  options: Readonly<{
+    session: Session | undefined;
+    reason: AuthChangeReason;
+  }>,
+): void {
   listeners.forEach((cb) => {
-    return cb(session);
+    cb(options.session, options.reason);
   });
 }
 
-async function getSession(): Promise<Session | undefined> {
+async function _getSession(): Promise<Session | undefined> {
   const reply = await callIpc(AuthContracts.getSession, {});
   return reply.session ?? undefined;
 }
 
-async function signIn(credentials: AuthCredentials): Promise<Session> {
+async function _signIn(credentials: AuthCredentials): Promise<Session> {
   if (credentials.kind !== "password") {
     throw new Error(
       "DesktopAuthProvider only supports password sign-in for now",
@@ -37,22 +48,27 @@ async function signIn(credentials: AuthCredentials): Promise<Session> {
     accessTokenExpiresAt: reply.accessTokenExpiresAt,
     mode: "online",
   };
-  notify(session);
+  _notify({ session, reason: "signed-in" });
   return session;
 }
 
-async function signOut(): Promise<void> {
+async function _signOut(): Promise<void> {
   await callIpc(AuthContracts.signOut, {});
-  notify(undefined);
+  _notify({ session: undefined, reason: "signed-out" });
 }
 
-async function refreshIfNeeded(): Promise<void> {
-  await callIpc(AuthContracts.refreshIfNeeded, {});
+async function _refreshIfNeeded(): Promise<void> {
+  const reply = await callIpc(AuthContracts.refreshIfNeeded, {});
+  if (!reply.refreshed) {
+    return;
+  }
+  const session = await _getSession();
+  if (session !== undefined) {
+    _notify({ session, reason: "token-refreshed" });
+  }
 }
 
-function onAuthChange(
-  callback: (session: Session | undefined) => void,
-): Unsubscribe {
+function _onAuthChange(callback: DesktopAuthListener): Unsubscribe {
   listeners.add(callback);
   return () => {
     listeners.delete(callback);
@@ -63,12 +79,13 @@ function onAuthChange(
  * Desktop {@link AuthProvider} implementation that routes through IPC to
  * the Bun-main process. The refresh token lives in the OS keychain; only
  * the short-lived access token crosses the IPC boundary. Auth-change
- * listeners observe sign-in and sign-out calls from this webview process.
+ * listeners observe sign-in, sign-out, and committed refresh calls from
+ * this webview process.
  */
 export const DesktopAuthProvider: AuthProvider = {
-  getSession,
-  signIn,
-  signOut,
-  refreshIfNeeded,
-  onAuthChange,
+  getSession: _getSession,
+  signIn: _signIn,
+  signOut: _signOut,
+  refreshIfNeeded: _refreshIfNeeded,
+  onAuthChange: _onAuthChange,
 };

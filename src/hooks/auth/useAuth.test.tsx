@@ -1,12 +1,22 @@
 /**
- * Tests `useAuth` integration with `waitForPlatform` and `LocationReadScope`:
- * hooking auth callbacks before offline early returns, ignoring late initial
- * session reads, and handling reconnect and unready desktop timeouts.
+ * Tests `useAuth` integration with `waitForPlatform`, `isDesktop`, and
+ * `LocationReadScope`: hooking auth callbacks before offline early returns,
+ * ignoring late initial session reads, JWT `session_id` tracking, and desktop
+ * vs web `TOKEN_REFRESHED` propagation.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import {
+  BINDING_KEY_A,
+  createDeferred,
+  DATASET_A,
+  USER_A,
+  USER_B,
+  WORKSPACE_ID,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/__tests__/LocationReadScope.fixtures";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { useAuth } from "@/hooks/auth/useAuth";
 import { act, renderHook } from "@/test-utils";
 import type { User } from "$/models/User/User";
@@ -14,29 +24,28 @@ import type { Platform } from "$/platform/types/Platform.types";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import type { AnyRouter } from "@tanstack/react-router";
 
-const USER_A = "11111111-1111-4111-8111-111111111111" as User.Id;
-const USER_B = "22222222-2222-4222-8222-222222222222" as User.Id;
-
 const {
   getCurrentSessionMock,
-  invalidateQueriesMock,
+  isDesktopMock,
   isManuallySignedOutMock,
   onAuthStateChangeMock,
   waitForPlatformMock,
 } = vi.hoisted(() => {
   return {
     getCurrentSessionMock: vi.fn(),
-    invalidateQueriesMock: vi.fn(),
+    isDesktopMock: vi.fn(),
     isManuallySignedOutMock: vi.fn(),
     onAuthStateChangeMock: vi.fn(),
     waitForPlatformMock: vi.fn(),
   };
 });
 
+vi.mock("$/platform/isDesktop", () => {
+  return { isDesktop: isDesktopMock };
+});
 vi.mock("$/platform/waitForPlatform/waitForPlatform", () => {
   return { waitForPlatform: waitForPlatformMock };
 });
-
 vi.mock("@/clients/AuthClient/AuthClient", () => {
   return {
     AuthClient: {
@@ -46,28 +55,15 @@ vi.mock("@/clients/AuthClient/AuthClient", () => {
     },
   };
 });
-
-vi.mock("@/config/AvaQueryClient", () => {
+vi.mock("@/config/AvaQueryClient", async () => {
+  const { QueryClient: TanstackQueryClient } =
+    await import("@tanstack/react-query");
   return {
-    AvaQueryClient: {
-      invalidateQueries: invalidateQueriesMock,
-      cancelQueries: vi.fn(async () => {}),
-      removeQueries: vi.fn(),
-      getQueryCache: () => {
-        return {
-          findAll: () => {
-            return [];
-          },
-          find: () => {
-            return undefined;
-          },
-          remove: vi.fn(),
-        };
-      },
-    },
+    AvaQueryClient: new TanstackQueryClient({
+      defaultOptions: { queries: { retry: false } },
+    }),
   };
 });
-
 vi.mock("@/clients/WorkspaceClient", () => {
   return {
     WorkspaceClient: {
@@ -78,39 +74,11 @@ vi.mock("@/clients/WorkspaceClient", () => {
   };
 });
 
-function _createDeferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
-
-function _makeRouter(): AnyRouter {
-  return createPartialDoubleForTest<AnyRouter>({
-    state: createPartialDoubleForTest<AnyRouter["state"]>({
-      location: createPartialDoubleForTest<AnyRouter["state"]["location"]>({
-        search: "",
-      }),
-    }),
-    invalidate: vi.fn(),
-    navigate: vi.fn(),
-  });
-}
-
 function _toBase64Url(value: unknown): string {
   return btoa(JSON.stringify(value))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/g, "");
-}
-
-function _makeJwtAccessToken(sessionId: string): string {
-  const header = _toBase64Url({ alg: "HS256", typ: "JWT" });
-  const payload = _toBase64Url({ sub: USER_A, session_id: sessionId });
-  return `${header}.${payload}.sig`;
 }
 
 function _makeSession(
@@ -136,26 +104,55 @@ function _makeSession(
   } as Session;
 }
 
-function _renderUseAuth() {
-  const router = _makeRouter();
-  return renderHook(() => {
+function _makeJwtSession(sessionId: string): Session {
+  const header = _toBase64Url({ alg: "HS256", typ: "JWT" });
+  const payload = _toBase64Url({ sub: USER_A, session_id: sessionId });
+  return _makeSession({
+    userId: USER_A,
+    accessToken: `${header}.${payload}.sig`,
+  });
+}
+
+const SESSION_A = _makeSession({ userId: USER_A });
+const SESSION_B = _makeSession({ userId: USER_B });
+
+function _setOnline(value: boolean): void {
+  Object.defineProperty(window.navigator, "onLine", {
+    configurable: true,
+    value,
+  });
+}
+
+async function _settleAndFlush(settle?: () => void): Promise<void> {
+  await act(async () => {
+    settle?.();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+async function _mountUseAuth() {
+  const router = createPartialDoubleForTest<AnyRouter>({
+    state: createPartialDoubleForTest<AnyRouter["state"]>({
+      location: createPartialDoubleForTest<AnyRouter["state"]["location"]>({
+        search: "",
+      }),
+    }),
+    invalidate: vi.fn(),
+    navigate: vi.fn(),
+  });
+  const hook = renderHook(() => {
     return useAuth(router);
   });
+  await _settleAndFlush();
+  return hook;
 }
 
-async function _flushMicrotasks(): Promise<void> {
-  await act(async () => {
-    await Promise.resolve();
-    await Promise.resolve();
-  });
-}
-
-async function _settleAndFlush(settle: () => void): Promise<void> {
-  await act(async () => {
-    settle();
-    await Promise.resolve();
-    await Promise.resolve();
-  });
+async function _mountWithPendingInitialSession() {
+  const initialSession = createDeferred<Session | undefined>();
+  getCurrentSessionMock.mockReturnValueOnce(initialSession.promise);
+  const hook = await _mountUseAuth();
+  return { initialSession, ...hook };
 }
 
 let authCallback:
@@ -163,21 +160,28 @@ let authCallback:
   | undefined;
 let originalOnLineDescriptor: PropertyDescriptor | undefined;
 
+function _emitAuth(
+  options: Readonly<{ event: AuthChangeEvent; session: Session | null }>,
+): void {
+  act(() => {
+    authCallback?.(options.event, options.session);
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  AvaQueryClient.clear();
   LocationReadScope.resetForTest();
   authCallback = undefined;
   originalOnLineDescriptor = Object.getOwnPropertyDescriptor(
     window.navigator,
     "onLine",
   );
-  Object.defineProperty(window.navigator, "onLine", {
-    configurable: true,
-    value: true,
-  });
+  _setOnline(true);
   waitForPlatformMock.mockResolvedValue("web" as Platform);
+  isDesktopMock.mockReturnValue(false);
   isManuallySignedOutMock.mockReturnValue(false);
-  getCurrentSessionMock.mockResolvedValue(_makeSession({ userId: USER_A }));
+  getCurrentSessionMock.mockResolvedValue(SESSION_A);
   onAuthStateChangeMock.mockImplementation(
     (cb: (event: AuthChangeEvent, session: Session | null) => void) => {
       authCallback = cb;
@@ -188,6 +192,7 @@ beforeEach(() => {
 
 afterEach(() => {
   LocationReadScope.resetForTest();
+  AvaQueryClient.clear();
   if (originalOnLineDescriptor) {
     Object.defineProperty(window.navigator, "onLine", originalOnLineDescriptor);
   }
@@ -196,46 +201,24 @@ afterEach(() => {
 describe("useAuth LocationReadScope integration", () => {
   it("notifies LocationReadScope on offline SIGNED_OUT before the UI-only offline early return", async () => {
     const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
-    const { result, unmount } = _renderUseAuth();
-
-    await _flushMicrotasks();
+    const { result, unmount } = await _mountUseAuth();
     expect(result.current.user?.id).toBe(USER_A);
-
-    Object.defineProperty(window.navigator, "onLine", {
-      configurable: true,
-      value: false,
-    });
+    _setOnline(false);
     isManuallySignedOutMock.mockReturnValue(false);
-
-    act(() => {
-      authCallback?.("SIGNED_OUT", null);
-    });
-
-    // UI keeps the offline user, yet LocationReadScope still received
-    // SIGNED_OUT.
+    _emitAuth({ event: "SIGNED_OUT", session: null });
     expect(result.current.user?.id).toBe(USER_A);
     expect(onAuthChangeSpy).toHaveBeenCalledWith("SIGNED_OUT", undefined);
     unmount();
   });
 
   it("ignores a late initial getCurrentSession result after a newer auth event", async () => {
-    const initialSession = _createDeferred<Session | undefined>();
-    getCurrentSessionMock.mockReturnValueOnce(initialSession.promise);
-    const { result, unmount } = _renderUseAuth();
-
-    await _flushMicrotasks();
+    const { initialSession, result, unmount } =
+      await _mountWithPendingInitialSession();
     expect(authCallback).toBeDefined();
-
-    // Newer auth event switches to USER_B while initial session is still
-    // pending.
-    act(() => {
-      authCallback?.("SIGNED_IN", _makeSession({ userId: USER_B }));
-    });
+    _emitAuth({ event: "SIGNED_IN", session: SESSION_B });
     expect(result.current.user?.id).toBe(USER_B);
-
-    // Late initial session for USER_A resolves and must be ignored.
     await _settleAndFlush(() => {
-      initialSession.resolve(_makeSession({ userId: USER_A }));
+      initialSession.resolve(SESSION_A);
     });
     expect(result.current.user?.id).toBe(USER_B);
     expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER_B);
@@ -243,20 +226,12 @@ describe("useAuth LocationReadScope integration", () => {
   });
 
   it("ignores a late initial getCurrentSession rejection after a newer auth event", async () => {
-    const initialSession = _createDeferred<Session | undefined>();
-    getCurrentSessionMock.mockReturnValueOnce(initialSession.promise);
-    const { result, unmount } = _renderUseAuth();
-
-    await _flushMicrotasks();
+    const { initialSession, result, unmount } =
+      await _mountWithPendingInitialSession();
     expect(authCallback).toBeDefined();
-
-    act(() => {
-      authCallback?.("SIGNED_IN", _makeSession({ userId: USER_B }));
-    });
+    _emitAuth({ event: "SIGNED_IN", session: SESSION_B });
     expect(result.current.user?.id).toBe(USER_B);
     const genAfterSignIn = LocationReadScope.getSessionGeneration();
-
-    // Late initial getCurrentSession rejection must not sign out USER_B.
     await _settleAndFlush(() => {
       initialSession.reject(new Error("transient session lookup failure"));
     });
@@ -268,15 +243,12 @@ describe("useAuth LocationReadScope integration", () => {
   });
 
   it("waits for platform readiness before subscribing or reading auth and revokes scope on readiness timeout", async () => {
-    const platformDeferred = _createDeferred<Platform>();
+    const platformDeferred = createDeferred<Platform>();
     waitForPlatformMock.mockReturnValueOnce(platformDeferred.promise);
     const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
-    const { unmount } = _renderUseAuth();
-
-    await _flushMicrotasks();
+    const { unmount } = await _mountUseAuth();
     expect(onAuthStateChangeMock).not.toHaveBeenCalled();
     expect(getCurrentSessionMock).not.toHaveBeenCalled();
-
     await _settleAndFlush(() => {
       platformDeferred.reject(new Error("desktop platform timeout"));
     });
@@ -288,35 +260,25 @@ describe("useAuth LocationReadScope integration", () => {
 
   it("notifies LocationReadScope on browser online reconnect", async () => {
     const onReconnectSpy = vi.spyOn(LocationReadScope, "onReconnect");
-    const { unmount } = _renderUseAuth();
-
-    await _flushMicrotasks();
+    const { unmount } = await _mountUseAuth();
     act(() => {
       window.dispatchEvent(new Event("online"));
     });
-
     expect(onReconnectSpy).toHaveBeenCalledTimes(1);
     unmount();
   });
 
   it("does not abort initial desktop session loading if a browser online event fires before any user is authenticated", async () => {
-    const initialSession = _createDeferred<Session | undefined>();
     waitForPlatformMock.mockResolvedValueOnce("desktop");
-    getCurrentSessionMock.mockReturnValueOnce(initialSession.promise);
-    const { result, unmount } = _renderUseAuth();
-
-    await _flushMicrotasks();
+    const { initialSession, result, unmount } =
+      await _mountWithPendingInitialSession();
     expect(getCurrentSessionMock).toHaveBeenCalledTimes(1);
-
-    // Browser online event fires while desktop initial session is in flight.
     act(() => {
       window.dispatchEvent(new Event("online"));
     });
-
     await _settleAndFlush(() => {
-      initialSession.resolve(_makeSession({ userId: USER_A }));
+      initialSession.resolve(SESSION_A);
     });
-
     expect(result.current.user?.id).toBe(USER_A);
     expect(LocationReadScope.getAuthenticatedUserId()).toBe(USER_A);
     unmount();
@@ -324,41 +286,24 @@ describe("useAuth LocationReadScope integration", () => {
 
   it("extracts JWT session_id to preserve same-session events and advance generation on session_id change", async () => {
     const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
-    const sess1 = _makeJwtAccessToken("jwt-sess-1");
-    getCurrentSessionMock.mockResolvedValueOnce(
-      _makeSession({ userId: USER_A, accessToken: sess1 }),
-    );
-    const { unmount } = _renderUseAuth();
-
-    await _flushMicrotasks();
+    const jwtSess1 = _makeJwtSession("jwt-sess-1");
+    getCurrentSessionMock.mockResolvedValueOnce(jwtSess1);
+    const { unmount } = await _mountUseAuth();
     const genAfterInit = LocationReadScope.getSessionGeneration();
     expect(onAuthChangeSpy).toHaveBeenCalledWith("INITIAL_SESSION", USER_A, {
       sessionId: "jwt-sess-1",
     });
 
-    act(() => {
-      authCallback?.(
-        "SIGNED_IN",
-        _makeSession({ userId: USER_A, accessToken: sess1 }),
-      );
-      authCallback?.(
-        "TOKEN_REFRESHED",
-        _makeSession({
-          userId: USER_A,
-          accessToken: sess1,
-          refreshToken: "rotated-refresh",
-        }),
-      );
+    _emitAuth({ event: "SIGNED_IN", session: jwtSess1 });
+    _emitAuth({
+      event: "TOKEN_REFRESHED",
+      session: { ...jwtSess1, refresh_token: "rotated-refresh" },
     });
     expect(LocationReadScope.getSessionGeneration()).toBe(genAfterInit);
 
-    // Genuine same-user re-authentication yields a new JWT session_id.
-    const sess2 = _makeJwtAccessToken("jwt-sess-2");
-    act(() => {
-      authCallback?.(
-        "TOKEN_REFRESHED",
-        _makeSession({ userId: USER_A, accessToken: sess2 }),
-      );
+    _emitAuth({
+      event: "TOKEN_REFRESHED",
+      session: _makeJwtSession("jwt-sess-2"),
     });
     expect(LocationReadScope.getSessionGeneration()).toBeGreaterThan(
       genAfterInit,
@@ -370,26 +315,79 @@ describe("useAuth LocationReadScope integration", () => {
     getCurrentSessionMock.mockResolvedValueOnce(
       _makeSession({
         userId: USER_A,
-        accessToken: "opaque-access-1",
-        refreshToken: "opaque-refresh-1",
+        accessToken: "opaque-a1",
+        refreshToken: "opaque-r1",
       }),
     );
-    const { unmount } = _renderUseAuth();
-
-    await _flushMicrotasks();
+    const { unmount } = await _mountUseAuth();
     const genAfterInit = LocationReadScope.getSessionGeneration();
-
-    act(() => {
-      authCallback?.(
-        "TOKEN_REFRESHED",
-        _makeSession({
-          userId: USER_A,
-          accessToken: "opaque-access-2",
-          refreshToken: "opaque-refresh-2",
-        }),
-      );
+    _emitAuth({
+      event: "TOKEN_REFRESHED",
+      session: _makeSession({
+        userId: USER_A,
+        accessToken: "opaque-a2",
+        refreshToken: "opaque-r2",
+      }),
     });
     expect(LocationReadScope.getSessionGeneration()).toBe(genAfterInit);
+    unmount();
+  });
+
+  it("passes mirrorRefreshed true to LocationReadScope on desktop TOKEN_REFRESHED and false on web TOKEN_REFRESHED", async () => {
+    const dropTableMock = vi.fn(async () => {});
+    const onAuthChangeSpy = vi.spyOn(LocationReadScope, "onAuthChange");
+    const jwtSess1 = _makeJwtSession("jwt-sess-1");
+    LocationReadScope.setDependenciesForTest({
+      queryClient: AvaQueryClient,
+      duckDbClient: { dropTableViewAndFile: dropTableMock },
+    });
+    getCurrentSessionMock.mockResolvedValueOnce(jwtSess1);
+    const { unmount } = await _mountUseAuth();
+    const ticket = LocationReadScope.capture({
+      userId: USER_A,
+      workspaceId: WORKSPACE_ID,
+      datasetId: DATASET_A,
+    });
+    AvaQueryClient.setQueryData(BINDING_KEY_A, { id: "binding-a" });
+    const query = AvaQueryClient.getQueryCache().find({
+      queryKey: BINDING_KEY_A,
+    });
+    if (query === undefined) {
+      throw new Error("Expected binding query in cache");
+    }
+    LocationReadScope.recordQueryScope({ query, ticket });
+    LocationReadScope.trackJoinedDataset({ datasetId: DATASET_A, ticket });
+
+    // Web TOKEN_REFRESHED passes mirrorRefreshed: false and preserves caches.
+    _emitAuth({ event: "TOKEN_REFRESHED", session: jwtSess1 });
+    expect(onAuthChangeSpy).toHaveBeenLastCalledWith(
+      "TOKEN_REFRESHED",
+      USER_A,
+      { sessionId: "jwt-sess-1", mirrorRefreshed: false },
+    );
+    expect(AvaQueryClient.getQueryData(BINDING_KEY_A)).toEqual({
+      id: "binding-a",
+    });
+    expect(LocationReadScope.getQueryScope(query)).toBeDefined();
+    expect(dropTableMock).not.toHaveBeenCalled();
+    // Failed offline refresh emits no event, preserving offline cached access.
+    expect(LocationReadScope.isCurrent(ticket)).toBe(true);
+
+    // Desktop TOKEN_REFRESHED passes mirrorRefreshed: true, clears proofs, and
+    // queues joined-view cleanup without advancing sessionGeneration.
+    isDesktopMock.mockReturnValue(true);
+    const genBeforeDesktop = LocationReadScope.getSessionGeneration();
+    _emitAuth({ event: "TOKEN_REFRESHED", session: jwtSess1 });
+    await LocationReadScope.flushPendingCleanups();
+    expect(onAuthChangeSpy).toHaveBeenLastCalledWith(
+      "TOKEN_REFRESHED",
+      USER_A,
+      { sessionId: "jwt-sess-1", mirrorRefreshed: true },
+    );
+    expect(LocationReadScope.getSessionGeneration()).toBe(genBeforeDesktop);
+    expect(AvaQueryClient.getQueryData(BINDING_KEY_A)).toBeUndefined();
+    expect(LocationReadScope.getQueryScope(query)).toBeUndefined();
+    expect(dropTableMock).toHaveBeenCalledTimes(1);
     unmount();
   });
 });

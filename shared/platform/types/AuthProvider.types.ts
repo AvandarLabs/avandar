@@ -1,3 +1,6 @@
+/** Reason an auth provider notified subscribers of a session change. */
+export type AuthChangeReason = "signed-in" | "signed-out" | "token-refreshed";
+
 /**
  * Platform-agnostic auth provider.
  *
@@ -11,12 +14,12 @@ export type AuthProvider = {
   signIn(credentials: AuthCredentials): Promise<Session>;
   signOut(): Promise<void>;
   refreshIfNeeded(): Promise<void>;
-  onAuthChange(callback: (session: Session | undefined) => void): Unsubscribe;
+  onAuthChange(
+    callback: (session: Session | undefined, reason?: AuthChangeReason) => void,
+  ): Unsubscribe;
 };
 
-/**
- * Credentials accepted by {@link AuthProvider.signIn}.
- */
+/** Credentials accepted by {@link AuthProvider.signIn}. */
 export type AuthCredentials =
   | { kind: "password"; email: string; password: string }
   | { kind: "magic-link"; email: string };

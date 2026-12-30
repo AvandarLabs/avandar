@@ -13,6 +13,7 @@ import {
 } from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
 import { PlatformRegistry } from "@/config/platform/PlatformRegistry/PlatformRegistry";
 import { notifyExpiredSession } from "@/utils/notifications/notifyExpiredSession";
+import type { AuthProvider } from "$/platform/types/AuthProvider.types";
 import type { AuthClientState } from "@/clients/AuthClient/authClientHelpers/authClientHelpers";
 import type {
   AuthChangeEvent,
@@ -78,22 +79,28 @@ function _createDesktopAuthSubscriptionFactory(): (
 ) => Subscription {
   const listeners = new Set<AuthChangeCallback>();
   let unsub: (() => void) | undefined;
+  let subscribedProvider: AuthProvider | undefined;
 
   return (callback: AuthChangeCallback): Subscription => {
-    if (unsub === undefined) {
-      unsub = PlatformRegistry.getImpls().authProvider.onAuthChange(
-        (platformSession) => {
-          const supabaseSession =
-            platformSession === undefined
-              ? null
-              : platformSessionToSupabaseSession(platformSession);
-          const event: AuthChangeEvent =
-            platformSession === undefined ? "SIGNED_OUT" : "SIGNED_IN";
-          listeners.forEach((cb) => {
-            cb(event, supabaseSession);
-          });
-        },
-      );
+    const activeProvider = PlatformRegistry.getImpls().authProvider;
+    if (unsub === undefined || subscribedProvider !== activeProvider) {
+      unsub?.();
+      subscribedProvider = activeProvider;
+      unsub = activeProvider.onAuthChange((platformSession, reason) => {
+        const supabaseSession =
+          platformSession === undefined
+            ? null
+            : platformSessionToSupabaseSession(platformSession);
+        const event: AuthChangeEvent =
+          platformSession === undefined
+            ? "SIGNED_OUT"
+            : reason === "token-refreshed"
+              ? "TOKEN_REFRESHED"
+              : "SIGNED_IN";
+        listeners.forEach((cb) => {
+          cb(event, supabaseSession);
+        });
+      });
     }
     listeners.add(callback);
     return {
