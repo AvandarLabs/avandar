@@ -296,21 +296,50 @@ function _fitCodeLines(
 }
 
 /**
+ * The aliases the prompt lists datasets under. With
+ * `conversationDatasetIds`, those ids are numbered whether or not each
+ * dataset still exists, so a dataset added or deleted later moves no alias.
+ */
+function _getAliases(
+  options: Readonly<{
+    datasets: readonly DataAgentDataset[];
+    conversationDatasetIds?: readonly string[];
+  }>,
+): SqlTableAlias.T[] {
+  return SqlTableAlias.fromSchema({
+    datasets:
+      options.conversationDatasetIds?.map((id) => {
+        return { id, name: "" };
+      }) ?? options.datasets,
+  });
+}
+
+type BuildDataAgentSystemPromptOptions = {
+  datasets: readonly DataAgentDataset[];
+  today: string;
+  promptId: DataAgentPromptId;
+  conversationDatasetIds?: readonly string[];
+  dashboardMaps?: DashboardMapContext;
+};
+
+/**
  * Builds the system prompt for one prompt version: that version's fixed
  * instructions, then the datasets (aliases in the app's `SqlTableAlias`
  * order), then today's date. Everything before the date stays the same
  * between turns, so providers can cache it. From v5, each dataset lists
  * its columns' code lists, within the prompt's code-list budget.
+ *
+ * `conversationDatasetIds` are the datasets the conversation started with.
+ * When set, aliases are numbered from them and only they are listed, so
+ * each alias names the same dataset on every turn.
  */
 export function buildDataAgentSystemPrompt(
-  options: Readonly<{
-    datasets: readonly DataAgentDataset[];
-    today: string;
-    promptId: DataAgentPromptId;
-    dashboardMaps?: DashboardMapContext;
-  }>,
+  options: Readonly<BuildDataAgentSystemPromptOptions>,
 ): string {
-  const aliases = SqlTableAlias.fromSchema({ datasets: options.datasets });
+  const aliases = _getAliases({
+    datasets: options.datasets,
+    conversationDatasetIds: options.conversationDatasetIds,
+  });
   const datasets = aliases.map((entry) => {
     return options.datasets.find((candidate) => {
       return entry.kind === "dataset" && candidate.id === entry.datasetId;
@@ -321,15 +350,17 @@ export function buildDataAgentSystemPrompt(
   ]
     ? _fitCodeLines(datasets)
     : { codeLinesByDataset: [], hiddenNote: undefined };
-  const datasetLines = aliases.map((entry, index) => {
+  const datasetLines = aliases.flatMap((entry, index) => {
     const dataset = datasets[index];
     return dataset
-      ? _formatDatasetLine({
-          alias: entry.alias,
-          dataset,
-          codeLines: codeLinesByDataset[index] ?? [],
-        })
-      : "";
+      ? [
+          _formatDatasetLine({
+            alias: entry.alias,
+            dataset,
+            codeLines: codeLinesByDataset[index] ?? [],
+          }),
+        ]
+      : [];
   });
   const mapsSection =
     options.promptId === "data-agent-v7"

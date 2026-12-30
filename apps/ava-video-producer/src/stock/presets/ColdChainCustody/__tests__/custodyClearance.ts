@@ -134,10 +134,9 @@ function _assertFactsStandFree({
   drawn.ink.forEach((piece) => {
     const least = _getLeastGap({ piece, crateId });
     const gap = getDistance(facts, piece);
-    assert.ok(
-      gap >= least - 1e-6,
-      `${place}: ${gap} to ${JSON.stringify(piece.data)}`,
-    );
+    if (!(gap >= least - 1e-6)) {
+      assert.fail(`${place}: ${gap} to ${JSON.stringify(piece.data)}`);
+    }
   });
   drawn.texts.forEach((text) => {
     const gap = getDistance(facts, text);
@@ -175,15 +174,15 @@ export function assertWordsStandFree({ drawn, name }: Readonly<Scene>): void {
     });
     drawn.ink.forEach((piece) => {
       const isGround = "data-row-band" in piece.data;
-      assert.ok(
-        isGround || !isOverlapping(text, piece),
-        `${name}: ${text.label} on ${JSON.stringify(piece.data)}`,
-      );
+      if (!isGround && isOverlapping(text, piece)) {
+        assert.fail(`${name}: ${text.label} on ${JSON.stringify(piece.data)}`);
+      }
     });
   });
   drawn.ink.forEach((piece) => {
-    const where = `${name}: ${JSON.stringify(piece)} off stage`;
-    assert.ok(isInside(piece, STAGE), where);
+    if (!isInside(piece, STAGE)) {
+      assert.fail(`${name}: ${JSON.stringify(piece)} off stage`);
+    }
   });
 }
 
@@ -346,11 +345,12 @@ export function assertOutlinesStandFree(scene: Readonly<Scene>): void {
     assert.ok(isInside(outline, band), `${name}: leaves row ${crateId}`);
     neighbors.forEach((piece) => {
       const gap = getDistance(outline, piece);
-      const what = "label" in piece ? piece.label : JSON.stringify(piece);
-      assert.ok(
-        gap >= LINE_CLEARANCE,
-        `${name}: ${gap} from the outline of ${crateId} to ${what}`,
-      );
+      if (!(gap >= LINE_CLEARANCE)) {
+        const what = "label" in piece ? piece.label : JSON.stringify(piece);
+        assert.fail(
+          `${name}: ${gap} from the outline of ${crateId} to ${what}`,
+        );
+      }
     });
   });
 }

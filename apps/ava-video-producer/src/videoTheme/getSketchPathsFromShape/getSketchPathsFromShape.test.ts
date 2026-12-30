@@ -24,43 +24,46 @@ const SHAPES: readonly SketchShape[] = [
  */
 const RECORDED = {
   "4": [
-    "955e73877d6844eb0973f8608b4b424d5d48d820",
-    "3aa843eef41b78189d1e2ccddfcf645eab6b315a",
-    "7a4b7615bfd952fd22a7457f24f1ffacbf5bbac5",
-    "8837323f457de5a5937c943b123eb311cb82f866",
-    "ebb23d434e463ee534f6b78a2db9c6033c7a0b3e",
+    "045b8964734cf797751b11059b257a9ef5b4dec5",
+    "74cafb7b2a8303bf0c65c5bbfa2c78935a37e385",
+    "e123793b9c3fc74fc346825f397fb0fac614a1e7",
+    "5b7e20b255fcb43369a384b2c4035640dfe7a80a",
+    "1643d965230c09c2adee1cb49b5c934acf79b2af",
   ],
   "5": [
-    "ff83f0f690fdf2cd85c7e70c63b38997102d1d29",
-    "b35bbabc1a715592a00e3db79834d7184fc3dcb3",
-    "8bcf092ca19e0d405b2e130ba513ea9cf13e0c2d",
-    "131f5641d66de712f3e5858e160a2d58a16e3731",
-    "44f8a01c9b6a57b73232ff1580e554518e0af04b",
+    "a8e842993a45e4dc23b12cd4ae044452d4abe211",
+    "62d1324062187c4c5c9a3f6c09820dada83a0c9d",
+    "bfa44bd7070d417624475b169aacb7e6b9061ccf",
+    "9d35510ccee6678380cdcb6fb0e7187230db3d77",
+    "ee209bb7b781052023674037b63bfdf5adcdfedc",
   ],
   "17": [
-    "f8789bcd7f40df5559294036af8d5e1e73ac9a03",
-    "30d34e90e33b45720e117e4b291a6c90c5acdb49",
-    "6fc5e0cf1fde48b6b7f48817624906a627db49b8",
-    "f9cf390b8e82078040d61204b571a713365cb348",
-    "cce511cb30943b6e3c3afe4802b65f727bb39568",
+    "f56e83a55b3fdcc0cd0c2d08e73ef74738674ddd",
+    "a359b44f578a89fa9ecc8597ffbeba94c522dea4",
+    "30bddbbbf3a9f6b76b8141a3ebd173c46c919ff8",
+    "c81917f86cd24f43f8cf036ca175fca7cbb1bd91",
+    "5f540ccf5f36025b253cc945ee8c489faa573080",
   ],
   "17.5": [
-    "f8789bcd7f40df5559294036af8d5e1e73ac9a03",
-    "30d34e90e33b45720e117e4b291a6c90c5acdb49",
-    "6fc5e0cf1fde48b6b7f48817624906a627db49b8",
-    "f9cf390b8e82078040d61204b571a713365cb348",
-    "cce511cb30943b6e3c3afe4802b65f727bb39568",
+    "f56e83a55b3fdcc0cd0c2d08e73ef74738674ddd",
+    "a359b44f578a89fa9ecc8597ffbeba94c522dea4",
+    "30bddbbbf3a9f6b76b8141a3ebd173c46c919ff8",
+    "c81917f86cd24f43f8cf036ca175fca7cbb1bd91",
+    "5f540ccf5f36025b253cc945ee8c489faa573080",
   ],
   "-3.5": [
-    "c604e42438426c3b2ae65df6886b5a14844e8d96",
-    "84b456804409f0ab2be9749f1521340f91252808",
-    "124cbbebad922467a18df904fefb982539cb9607",
-    "462f01306a998dfe27d76826df00c271520075c9",
-    "989fa80788571078701e6c21ec79a4abb2b913c6",
+    "53bc5b48e070e50d3454e554dba982aacfdfe0df",
+    "546e9b17da10681e6df291e675d8e5a1f9b138ba",
+    "d1e5297b5dbeb5847164de0f038fc76ae4e94522",
+    "db8afc50b9ce5711142c95a0761cc92b2db481e9",
+    "d72e2b022bc544aae739022c94c39674d04d8434",
   ],
 };
 
-/** A digest of every path drawn for one shape with one seed. */
+/**
+ * A digest of every path drawn for one shape with one seed. Coordinates are
+ * rounded first, because processors can differ in the last digits.
+ */
 function _getPathHash({
   shape,
   seed,
@@ -70,7 +73,13 @@ function _getPathHash({
     profile: { ...PROFILE, seed },
     paint: { ...PAINT, fill: "#65d6ad" },
   });
-  return createHash("sha1").update(JSON.stringify(paths)).digest("hex");
+  const rounded = JSON.stringify(paths).replace(
+    /-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/g,
+    (coordinate) => {
+      return Number(coordinate).toFixed(6);
+    },
+  );
+  return createHash("sha1").update(rounded).digest("hex");
 }
 
 test("a smooth profile draws no sketch paths", () => {

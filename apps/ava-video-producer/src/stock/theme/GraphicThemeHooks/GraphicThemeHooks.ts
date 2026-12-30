@@ -125,10 +125,7 @@ function useGraphicMotion(): VideoMotion {
  * See `VideoShapeScales`.
  */
 function useGraphicShapeScales(): VideoShapeScales {
-  const { stroke, corner, alpha } = useGraphicTokens();
-  return useMemo(() => {
-    return makeVideoShapeScalesFromSemanticTokens({ stroke, corner, alpha });
-  }, [stroke, corner, alpha]);
+  return makeVideoShapeScalesFromSemanticTokens(useGraphicTokens());
 }
 /**
  * `url(#…)` for a token's SVG filter in the current graphic, or undefined

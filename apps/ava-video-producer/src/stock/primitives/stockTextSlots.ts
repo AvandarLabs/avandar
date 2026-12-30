@@ -1,9 +1,13 @@
 import { getBoundsFromEdges } from "../../textMetrics/getBoundsFromEdges";
 import { getTextBoundsFromRun } from "../../textMetrics/getTextBoundsFromRun";
 import { getUnionFromBounds } from "../../textMetrics/getUnionFromBounds";
+import { cacheByOwnerAndContent } from "../caching/cacheByOwnerAndContent/cacheByOwnerAndContent";
 import { getStockTextLayoutFromSlot } from "../contracts/stockTextLayout/getStockTextLayoutFromSlot";
 import type { TextBounds } from "../../textMetrics/textMetrics.types";
-import type { ResolvedVideoTheme } from "../../videoTheme/videoTheme.types";
+import type {
+  ResolvedTypeStyle,
+  ResolvedVideoTheme,
+} from "../../videoTheme/videoTheme.types";
 import type {
   TextSlot,
   SingleLineTextSlot,
@@ -97,25 +101,6 @@ export function getStockRawSlot(
     availableBounds: slot.availableBounds ?? STOCK_TEXT_CANVAS,
   };
 }
-/**
- * Returns the union of anchored ink bounds across current and envelope texts.
- * These bounds support geometry such as rounded box insets.
- */
-export function getStockTextPaint(slot: TextSlot): TextBounds | undefined {
-  const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
-  return (
-    getUnionFromBounds(
-      texts.flatMap((text) => {
-        const paint = _getPaint({
-          ...slot,
-          text,
-          envelopeTexts: undefined,
-        });
-        return paint ? [paint] : [];
-      }),
-    ) ?? undefined
-  );
-}
 function _getPaint(slot: TextSlot): TextBounds | undefined {
   const measured = getStockTextLayoutFromSlot({
     ...slot,
@@ -151,4 +136,35 @@ function _getPaint(slot: TextSlot): TextBounds | undefined {
         }),
     ) ?? undefined
   );
+}
+
+/** Graphics ask for the ink of the same labels on every frame. */
+const getPaintedBounds = cacheByOwnerAndContent(
+  (role: ResolvedTypeStyle, unstyled: Omit<TextSlot, "role">) => {
+    const slot = { ...unstyled, role } as TextSlot;
+    const texts = [slot.text, ...(slot.envelopeTexts ?? [])];
+    return (
+      getUnionFromBounds(
+        texts.flatMap((text) => {
+          const paint = _getPaint({
+            ...slot,
+            text,
+            envelopeTexts: undefined,
+          });
+          return paint ? [paint] : [];
+        }),
+      ) ?? undefined
+    );
+  },
+);
+
+/**
+ * Returns the union of anchored ink bounds across current and envelope texts.
+ * These bounds support geometry such as rounded box insets.
+ */
+export function getStockTextPaint({
+  role,
+  ...slot
+}: TextSlot): TextBounds | undefined {
+  return getPaintedBounds(role, slot);
 }

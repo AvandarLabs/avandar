@@ -17,6 +17,8 @@ const SAVE_ERROR_HINTS = {
   mappings_not_unique: true,
   fill_invalid: true,
   output_dataset_in_crosswalk: true,
+  crosswalk_has_hidden_layouts: true,
+  layout_used_by_unreadable_dataset: true,
 } satisfies Record<CrosswalkSaveErrorHint, true>;
 
 const COMBINE_ERROR_HINTS = {

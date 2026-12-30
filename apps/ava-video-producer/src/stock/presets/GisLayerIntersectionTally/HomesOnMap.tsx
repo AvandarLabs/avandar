@@ -1,9 +1,9 @@
 import { useQuietLineColor } from "../../primitives/useQuietLineColor/useQuietLineColor";
+import { getHomePlaces } from "./getHomePlaces";
 import { HomeBadge } from "./HomeBadge";
 import { HomeDots } from "./HomeDots";
 import { HomeLine } from "./HomeLine";
 import { LAYER_CUES } from "./layerCues.constants";
-import { useHomePlaces } from "./useHomePlaces";
 import type { Home } from "./getHomesFromInput";
 import type { Input } from "./GisLayerIntersectionTally.schema";
 import type { ReactNode } from "react";
@@ -26,7 +26,7 @@ export function HomesOnMap({
   accent,
 }: Readonly<Props>): ReactNode {
   const quiet = useQuietLineColor({ accent, on: "ground" });
-  const { points, badges, leaders } = useHomePlaces({
+  const { points, badges, leaders } = getHomePlaces({
     households: [...homes],
     layers,
   });
