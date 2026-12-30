@@ -370,6 +370,7 @@ the new editor (PX6).
 | Supabase Auth accepts an app link as the exact return address and requires PKCE | No relay server is needed (T14) | Read from its source. T06 proves it |
 | A newly signed Windows app is flagged at first. Store apps are not | Decision D12 | [Microsoft](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) |
 | The Store accepts our own installer if it is signed, silent and downloads nothing | T29 builds that form too | [Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements) |
+| The production release refuses a database migration dated before the last one it applied. The staging release accepts it and runs it after the newer ones | Before the merge in U2, the owner compares the order of the migrations with both environments and chooses how to release them. The T32 guide has the steps | Read from the workflows |
 | Pushing to `develop` starts the staging release | In U2 the owner holds the new web pages until the database migration finishes | Read from the workflows |
 | GitHub ends Intel Mac runners in fall 2027 | Intel checks need another home after that | [GitHub notice](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/) |
 
@@ -1333,7 +1334,7 @@ has the exact clicks and commands for U1 through U3.
 
 | # | Step, done by the owner |
 | --- | --- |
-| 1 | After one final sync and passing desktop and web checks, **the owner approves the pull request from `feat/tauri` into `develop`**, arranges to hold the new staging web pages and **merges the pull request**. The merge starts the staging release at once |
+| 1 | After one final sync, [a settled migration order](#facts-that-shape-the-plan) and then passing desktop and web checks, **the owner approves the pull request from `feat/tauri` into `develop`**, arranges to hold the new staging web pages and **merges the pull request**. The merge starts the staging release at once |
 | 2 | On staging, wait for the database migration, including `usage_analytics_events.build_id`, to finish before promoting the new web pages. Confirm the hosted build succeeds and reports the released commit. Check saves, conflicts and versioned dataset files |
 | 3 | Release `develop` to production with the same hold. Finish the database migration, deploy the server functions and verify the hosted build before promoting the web pages. Check the released commit on the live site |
 | 4 | Supabase Auth: turn on the OAuth server, set the address of the sign-in page, and register the desktop app with its one exact return address. Captcha stays on |
