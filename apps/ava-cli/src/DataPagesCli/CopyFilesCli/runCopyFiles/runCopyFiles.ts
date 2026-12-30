@@ -1,4 +1,5 @@
-import { prop } from "@avandar/utils";
+import { isDefined, prop } from "@avandar/utils";
+import { MAX_PARALLEL_CALLS } from "@ava-cli/DataPagesCli/CopyFilesCli/limitParallel/limitParallel";
 import { PublishedPageFiles } from "@ava-cli/DataPagesCli/CopyFilesCli/PublishedPageFiles/PublishedPageFiles";
 import type {
   FilesFolder,
@@ -30,9 +31,15 @@ export type PublishedFilesStore = Readonly<{
   copyFile: (
     options: Readonly<{ bucket: Bucket; from: string; to: string }>,
   ) => Promise<void>;
+  /**
+   * Returns what storage says it removed, and why it stopped, if it did. A
+   * file that stays is not an error for storage.
+   */
   deleteFiles: (
     options: Readonly<{ bucket: Bucket; paths: readonly string[] }>,
-  ) => Promise<void>;
+  ) => Promise<
+    Readonly<{ removedPaths: readonly string[]; failure?: string }>
+  >;
   /** A fingerprint of the whole content. */
   readHash: (location: FileLocation) => Promise<string>;
   /** Tries to open the file with the public key, as a visitor. */
@@ -70,11 +77,12 @@ type PageFile = Readonly<{
   target: StoredFile | undefined;
 }>;
 
+type BucketFile = Readonly<{ bucket: Bucket; path: string }>;
+
 /** What went wrong with one file, and what the person running this can do. */
 type Problem = Readonly<{ line: string; nextStep: string }>;
 
 const BUCKETS = ["published", "published-private"] as const;
-const NUM_PARALLEL = 8;
 
 /** One next step per kind of problem. */
 const NEXT_STEPS = {
@@ -91,6 +99,15 @@ const NEXT_STEPS = {
     "rules, then run this again.",
   canOpenClosed:
     "check the storage rules in the database, then run this again.",
+  callFailed:
+    "fix what the line names, then run this again. It continues from what " +
+    "is already stored.",
+  // A wrong public key reads as a bucket that is not there
+  checkFailed:
+    "check the connection and VITE_SUPABASE_ANON_KEY in the env file, then " +
+    "run this again.",
+  notDeleted:
+    "run this again. If the file stays, delete it in the storage view.",
 } as const;
 
 /** Runs `run` for every item, a few at a time, and keeps the order. */
@@ -99,12 +116,19 @@ async function _mapInParallel<Item, Result>(
   run: (item: Item) => Promise<Result>,
 ): Promise<Result[]> {
   const results: Result[] = [];
-  for (let start = 0; start < items.length; start += NUM_PARALLEL) {
-    results.push(
-      ...(await Promise.all(items.slice(start, start + NUM_PARALLEL).map(run))),
-    );
+  for (let start = 0; start < items.length; start += MAX_PARALLEL_CALLS) {
+    const group = items.slice(start, start + MAX_PARALLEL_CALLS);
+    results.push(...(await Promise.all(group.map(run))));
   }
   return results;
+}
+
+/** Turns a call that failed into a problem, so the other files still run. */
+function _toProblem(error: unknown): Problem {
+  return {
+    line: error instanceof Error ? error.message : String(error),
+    nextStep: NEXT_STEPS.callFailed,
+  };
 }
 
 async function _listByPath(
@@ -175,28 +199,61 @@ function _flatten(
   });
 }
 
+/** Deletes the files of one folder, and says which of them really went. */
 async function _deleteAll(
   options: Readonly<{
     store: PublishedFilesStore;
     folder: FilesFolder;
-    files: ReadonlyArray<Readonly<{ bucket: Bucket; path: string }>>;
+    files: readonly BucketFile[];
   }>,
-): Promise<void> {
+): Promise<Readonly<{ deleted: BucketFile[]; problems: Problem[] }>> {
   const { files, folder, store } = options;
-  await Promise.all(
+  const results = await Promise.all(
     BUCKETS.map(async (bucket) => {
-      const paths = files
-        .filter((file) => {
-          return file.bucket === bucket;
-        })
-        .map((file) => {
-          return `${folder}/${file.path}`;
+      const inBucket = files.filter((file) => {
+        return file.bucket === bucket;
+      });
+      if (inBucket.length === 0) {
+        return { deleted: [], problems: [] };
+      }
+      try {
+        const { failure, removedPaths } = await store.deleteFiles({
+          bucket,
+          paths: inBucket.map((file) => {
+            return `${folder}/${file.path}`;
+          }),
         });
-      if (paths.length > 0) {
-        await store.deleteFiles({ bucket, paths });
+        const removed = new Set(removedPaths);
+        const wasRemoved = (file: BucketFile): boolean => {
+          return removed.has(`${folder}/${file.path}`);
+        };
+        return {
+          deleted: inBucket.filter(wasRemoved),
+          problems:
+            failure !== undefined
+              ? [_toProblem(new Error(failure))]
+              : inBucket
+                  .filter((file) => {
+                    return !wasRemoved(file);
+                  })
+                  .map((file) => {
+                    return {
+                      line:
+                        `Storage did not delete ${bucket}/${folder}/` +
+                        file.path,
+                      nextStep: NEXT_STEPS.notDeleted,
+                    };
+                  }),
+        };
+      } catch (error: unknown) {
+        return { deleted: [], problems: [_toProblem(error)] };
       }
     }),
   );
+  return {
+    deleted: results.flatMap(prop("deleted")),
+    problems: results.flatMap(prop("problems")),
+  };
 }
 
 async function _isSame(folders: Folders, file: PageFile): Promise<boolean> {
@@ -215,39 +272,90 @@ async function _isSame(folders: Folders, file: PageFile): Promise<boolean> {
   return sourceHash === targetHash;
 }
 
+/** Which files have a copy with other content, or none. */
+async function _compare(
+  folders: Folders,
+  files: readonly PageFile[],
+): Promise<
+  Readonly<{ same: PageFile[]; different: PageFile[]; problems: Problem[] }>
+> {
+  const results = await _mapInParallel(files, async (file) => {
+    try {
+      return { file, isSame: await _isSame(folders, file) };
+    } catch (error: unknown) {
+      return { file, problem: _toProblem(error) };
+    }
+  });
+  return {
+    same: results.flatMap(({ file, isSame }) => {
+      return isSame === true ? [file] : [];
+    }),
+    different: results.flatMap(({ file, isSame }) => {
+      return isSame === false ? [file] : [];
+    }),
+    problems: results.flatMap(({ problem }) => {
+      return problem ? [problem] : [];
+    }),
+  };
+}
+
+/** Copies one file over whatever is there. */
+async function _copy(
+  folders: Folders,
+  { bucket, path, target }: PageFile,
+): Promise<void> {
+  const { sourceFolder, store, targetFolder } = folders;
+  if (target) {
+    // Storage does not copy onto a file that is there
+    const { failure } = await store.deleteFiles({
+      bucket,
+      paths: [`${targetFolder}/${path}`],
+    });
+    if (failure !== undefined) {
+      throw new Error(failure);
+    }
+  }
+  await store.copyFile({
+    bucket,
+    from: `${sourceFolder}/${path}`,
+    to: `${targetFolder}/${path}`,
+  });
+}
+
 /** Copies the files, lists the folder again and returns what went wrong. */
 async function _copyAndCompare(
   folders: Folders,
   files: readonly PageFile[],
 ): Promise<Problem[]> {
-  const { sourceFolder, store, targetFolder } = folders;
-  await _mapInParallel(files, async ({ bucket, path, target }) => {
-    if (target) {
-      await store.deleteFiles({ bucket, paths: [`${targetFolder}/${path}`] });
+  const results = await _mapInParallel(files, async (file) => {
+    try {
+      await _copy(folders, file);
+      return { file };
+    } catch (error: unknown) {
+      return { file, problem: _toProblem(error) };
     }
-    await store.copyFile({
-      bucket,
-      from: `${sourceFolder}/${path}`,
-      to: `${targetFolder}/${path}`,
-    });
   });
-  const copies = await _listByPath(store, targetFolder);
-  const isCopied = await _mapInParallel(files, (file) => {
-    return _isSame(folders, {
-      ...file,
-      target: copies[file.bucket].get(file.path),
-    });
-  });
-  return files
-    .filter((_file, index) => {
-      return isCopied[index] === false;
-    })
-    .map((file) => {
+  const copies = await _listByPath(folders.store, folders.targetFolder);
+  const { different, problems } = await _compare(
+    folders,
+    results.flatMap(({ file, problem }) => {
+      return problem
+        ? []
+        : [{ ...file, target: copies[file.bucket].get(file.path) }];
+    }),
+  );
+  return [
+    ...results.flatMap(({ problem }) => {
+      return problem ? [problem] : [];
+    }),
+    ...problems,
+    ...different.map((file) => {
       return {
         line: `Copied, but not the same: ${_describe(file)}`,
         nextStep: NEXT_STEPS.copyDiffers,
       };
-    });
+    }),
+  ];
 }
 
 /** Opens every public file as a visitor, in both folders. */
@@ -257,36 +365,45 @@ async function _checkAsVisitor(
     openFolder: FilesFolder;
     files: readonly PageFile[];
   }>,
-): Promise<Problem[]> {
+): Promise<Readonly<{ numOpened: number; problems: Problem[] }>> {
   const { files, folders, openFolder } = options;
   const { sourceFolder, store, targetFolder } = folders;
   const closedFolder =
     openFolder === sourceFolder ? targetFolder : sourceFolder;
-  const problems = await _mapInParallel(files, async ({ bucket, path }) => {
-    const [canOpen, canOpenClosed] = await Promise.all([
-      store.canVisitorOpen({ bucket, folder: openFolder, path }),
-      store.canVisitorOpen({ bucket, folder: closedFolder, path }),
+  const results = await _mapInParallel(files, async ({ bucket, path }) => {
+    /** No problem when the folder answers as it must. */
+    const check = async (folder: FilesFolder): Promise<Problem | undefined> => {
+      const mustOpen = folder === openFolder;
+      try {
+        const canOpen = await store.canVisitorOpen({ bucket, folder, path });
+        if (canOpen === mustOpen) {
+          return undefined;
+        }
+      } catch (error: unknown) {
+        return { ..._toProblem(error), nextStep: NEXT_STEPS.checkFailed };
+      }
+      return {
+        line:
+          `A visitor ${mustOpen ? "cannot" : "can"} open ` +
+          `${folder}/${path}`,
+        nextStep: mustOpen
+          ? NEXT_STEPS.cannotOpen
+          : NEXT_STEPS.canOpenClosed,
+      };
+    };
+    const [open, closed] = await Promise.all([
+      check(openFolder),
+      check(closedFolder),
     ]);
-    return [
-      ...(canOpen
-        ? []
-        : [
-            {
-              line: `A visitor cannot open ${openFolder}/${path}`,
-              nextStep: NEXT_STEPS.cannotOpen,
-            },
-          ]),
-      ...(canOpenClosed
-        ? [
-            {
-              line: `A visitor can open ${closedFolder}/${path}`,
-              nextStep: NEXT_STEPS.canOpenClosed,
-            },
-          ]
-        : []),
-    ];
+    return {
+      isOpened: open === undefined,
+      problems: [open, closed].filter(isDefined),
+    };
   });
-  return problems.flat();
+  return {
+    numOpened: results.filter(prop("isOpened")).length,
+    problems: results.flatMap(prop("problems")),
+  };
 }
 
 /**
@@ -320,12 +437,8 @@ export async function runCopyFiles(options: CopyFilesOptions): Promise<0 | 1> {
   const inSource = files.filter((file) => {
     return file.source !== undefined;
   });
-  const isSame = await _mapInParallel(inSource, (file) => {
-    return _isSame(folders, file);
-  });
-  const different = inSource.filter((_file, index) => {
-    return isSame[index] === false;
-  });
+  const compared = await _compare(folders, inSource);
+  const { different } = compared;
   // Going back only adds files, because the old folder may be the only backup.
   const kept =
     mode === "reverse"
@@ -338,16 +451,19 @@ export async function runCopyFiles(options: CopyFilesOptions): Promise<0 | 1> {
   });
   writeLine(
     `${pages.length} published pages, ${files.length} files. ` +
-      `${inSource.length - different.length} are already the same in ` +
+      `${compared.same.length} are already the same in ` +
       `${targetFolder}/, ${toCopy.length} to copy.`,
   );
 
-  const problems: Problem[] = kept.map((file) => {
-    return {
-      line: `Not the same in ${targetFolder}/: ${_describe(file)}`,
-      nextStep: NEXT_STEPS.reverseDiffers,
-    };
-  });
+  const problems: Problem[] = [
+    ...compared.problems,
+    ...kept.map((file) => {
+      return {
+        line: `Not the same in ${targetFolder}/: ${_describe(file)}`,
+        nextStep: NEXT_STEPS.reverseDiffers,
+      };
+    }),
+  ];
   if (mode === "cleanUp") {
     toCopy.forEach((file) => {
       problems.push({
@@ -372,12 +488,28 @@ export async function runCopyFiles(options: CopyFilesOptions): Promise<0 | 1> {
         !busyPageIds.has(file.path.split("/")[0] ?? "")
       );
     });
-    outdated.forEach((file) => {
-      const verb = isDryRun ? "Would delete" : "Deleted";
-      writeLine(`${verb} an outdated copy: ${_describe(file)}`);
-    });
-    if (!isDryRun) {
-      await _deleteAll({ store, folder: targetFolder, files: outdated });
+    if (isDryRun) {
+      outdated.forEach((file) => {
+        writeLine(`Would delete an outdated copy: ${_describe(file)}`);
+      });
+    } else if (problems.length > 0) {
+      // So far every problem is a copy or a compare that did not work out
+      if (outdated.length > 0) {
+        writeLine(
+          `Outdated copies kept for now: ${outdated.length}. Not every file ` +
+            "is copied and compared.",
+        );
+      }
+    } else {
+      const result = await _deleteAll({
+        store,
+        folder: targetFolder,
+        files: outdated,
+      });
+      result.deleted.forEach((file) => {
+        writeLine(`Deleted an outdated copy: ${_describe(file)}`);
+      });
+      problems.push(...result.problems);
     }
   }
 
@@ -408,14 +540,37 @@ export async function runCopyFiles(options: CopyFilesOptions): Promise<0 | 1> {
     const publicFiles = files.filter((file) => {
       return file.bucket === "published" && !missing.includes(file);
     });
-    problems.push(
-      ...(await _checkAsVisitor({ folders, openFolder, files: publicFiles })),
-    );
+    const visitor = await _checkAsVisitor({
+      folders,
+      openFolder,
+      files: publicFiles,
+    });
+    problems.push(...visitor.problems);
     writeLine(
-      `Public files opened as a visitor: ${publicFiles.length}. ` +
+      `Public files opened as a visitor: ${visitor.numOpened}. ` +
         "Files for a workspace only, compared but not opened: " +
         `${files.length - missing.length - publicFiles.length}.`,
     );
+  }
+
+  // The only step that deletes originals, so nothing may stand in the way
+  if (mode === "cleanUp" && problems.length === 0) {
+    const oldFiles = _flatten(sources);
+    if (isDryRun) {
+      writeLine(
+        `Would delete ${oldFiles.length} files in ${sourceFolder}/.`,
+      );
+    } else {
+      const result = await _deleteAll({
+        store,
+        folder: sourceFolder,
+        files: oldFiles,
+      });
+      writeLine(
+        `Deleted ${result.deleted.length} files in ${sourceFolder}/.`,
+      );
+      problems.push(...result.problems);
+    }
   }
 
   problems.forEach(({ line }) => {
@@ -427,14 +582,6 @@ export async function runCopyFiles(options: CopyFilesOptions): Promise<0 | 1> {
   if (problems.length > 0) {
     writeLine(`Problems: ${problems.length}. Do not continue.`);
     return 1;
-  }
-  if (mode === "cleanUp") {
-    const oldFiles = _flatten(sources);
-    if (!isDryRun) {
-      await _deleteAll({ store, folder: sourceFolder, files: oldFiles });
-    }
-    const verb = isDryRun ? "Would delete" : "Deleted";
-    writeLine(`${verb} ${oldFiles.length} files in ${sourceFolder}/.`);
   }
   writeLine(isDryRun ? "Nothing was changed." : "Everything is in place.");
   return 0;
