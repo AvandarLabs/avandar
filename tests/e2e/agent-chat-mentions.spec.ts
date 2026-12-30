@@ -242,7 +242,13 @@ test.describe("agent context in the chat", () => {
       expect(attachedBlock?.[0]).toContain('Dashboard \\"[dashboard 1]\\"');
       expect(attachedBlock?.[0]).not.toContain(dashboardName);
       expect(body).not.toContain("@{");
-      expect(body).not.toContain(datasetId);
+      const request = JSON.parse(body);
+      const { conversationDatasetIds, ...remainingContext } = request.context;
+      expect(conversationDatasetIds).toContain(datasetId);
+      expect(conversationDatasetIds).not.toContain(dashboardId);
+      expect(
+        JSON.stringify({ ...request, context: remainingContext }),
+      ).not.toContain(datasetId);
       // The recap of earlier messages still carries the chat's view change
       // events, whose route holds the open dashboard's id. Everything else
       // in the request must be free of it.
