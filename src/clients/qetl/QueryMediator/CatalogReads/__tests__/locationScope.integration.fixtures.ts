@@ -129,12 +129,15 @@ export function makeCachedWorkspaceListClient(
           where?: { workspace_id?: { eq?: Workspace.Id } };
         }) => {
           const wsId = filter?.where?.workspace_id?.eq ?? WORKSPACE_1;
-          return await queryClient[method]({
+          const queryOptions = {
             queryKey: options.makeKey(wsId),
             queryFn: () => {
               return options.fetchFn(wsId);
             },
-          });
+          };
+          return method === "fetchQuery"
+            ? await queryClient.fetchQuery(queryOptions)
+            : await queryClient.ensureQueryData(queryOptions);
         };
       return {
         withFetchQuery: () => {

@@ -11,6 +11,7 @@ import {
 } from "@/clients/__tests__/locationCatalog.fixtures";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { Deferred } from "@/clients/__tests__/locationCatalog.fixtures";
 import type { QueryClient } from "@tanstack/react-query";
 
 /** Outcome of racing a promise against a short stall guard timer. */
@@ -47,8 +48,20 @@ export function raceWithStallGuard(
   ]);
 }
 
+/** Two-call async test handler backed by independent deferred promises. */
+export type TwoAttemptDeferred<Result> = Readonly<{
+  startedFirst: Deferred<void>;
+  first: Deferred<Result>;
+  startedSecond: Deferred<void>;
+  second: Deferred<Result>;
+  handler: () => Promise<Result>;
+  resolveBoth: (value: Result) => void;
+}>;
+
 /** Creates a two-call async handler backed by independent deferred promises. */
-export function createTwoAttemptDeferred<Result>() {
+export function createTwoAttemptDeferred<
+  Result,
+>(): TwoAttemptDeferred<Result> {
   const startedFirst = createDeferred<void>();
   const first = createDeferred<Result>();
   const startedSecond = createDeferred<void>();
@@ -98,7 +111,11 @@ export function mountDatasetObserver<Row>(
     workspaceId: Workspace.Id;
     queryFn: () => Promise<Row[]>;
   }>,
-) {
+): Readonly<{
+  queryKey: readonly ["DatasetClient", "getAll", Workspace.Id];
+  observer: QueryObserver<Row[]>;
+  unsub: () => void;
+}> {
   const queryKey = ["DatasetClient", "getAll", options.workspaceId] as const;
   const observer = new QueryObserver<Row[]>(options.queryClient, {
     queryKey,

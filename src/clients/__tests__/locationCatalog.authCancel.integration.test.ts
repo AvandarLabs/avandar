@@ -303,7 +303,7 @@ describe("auth and column query cancellation without silent chaining", () => {
     await membershipB;
   });
 
-  it.each(["TOKEN_REFRESHED", "onReconnect"] as const)(
+  it.each(["SIGNED_IN", "TOKEN_REFRESHED", "onReconnect"] as const)(
     "recovers actively fetching DatasetClient observers across %s without refetching idle ones",
     async (triggerKind) => {
       const idleFn = vi.fn(async () => {
@@ -330,10 +330,10 @@ describe("auth and column query cancellation without silent chaining", () => {
       });
       await active.startedFirst.promise;
 
-      if (triggerKind === "TOKEN_REFRESHED") {
-        LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_A);
-      } else {
+      if (triggerKind === "onReconnect") {
         LocationReadScope.onReconnect();
+      } else {
+        LocationReadScope.onAuthChange(triggerKind, CATALOG_USER_A);
       }
       await vi.waitFor(() => {
         expect(mounted.observer.getCurrentResult().fetchStatus).toBe("idle");

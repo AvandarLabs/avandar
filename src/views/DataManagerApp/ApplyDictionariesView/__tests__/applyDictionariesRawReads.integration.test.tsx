@@ -18,6 +18,7 @@ import {
   APPLY_COLUMN_IDS,
   APPLY_DATASET_ID,
   APPLY_LOCATED_COLUMNS,
+  APPLY_USER_A,
   APPLY_WORKSPACE_ID,
   makeApplyDataset,
   setupApplyCatalogHarness,
@@ -134,6 +135,23 @@ function _mockRawReadResults(): void {
     }
     return { data: [{ value: "Main St", rows: 2n }] };
   });
+}
+
+function _useApplyRawReads() {
+  const data = useApplyDictionariesData(APPLY_DATASET_ID);
+  const profiles = useDatasetProfiles({
+    dataset: data.dataset,
+    columns: data.columns,
+    bindings: data.existingBindings,
+  });
+  const preview = usePreviewRows({
+    dataset: data.dataset ?? makeApplyDataset(),
+    columns: (data.columns ?? []).map((column) => {
+      return { column, conversion: undefined };
+    }),
+    isEnabled: true,
+  });
+  return { data, profiles, preview };
 }
 
 let queryClient: QueryClient;
@@ -272,25 +290,7 @@ describe("ApplyDictionaries raw reads gating", () => {
           : pendingProfile.promise;
       });
 
-      const { result } = renderHook(
-        () => {
-          const data = useApplyDictionariesData(APPLY_DATASET_ID);
-          const profiles = useDatasetProfiles({
-            dataset: data.dataset,
-            columns: data.columns,
-            bindings: data.existingBindings,
-          });
-          const preview = usePreviewRows({
-            dataset: data.dataset ?? makeApplyDataset(),
-            columns: (data.columns ?? []).map((column) => {
-              return { column, conversion: undefined };
-            }),
-            isEnabled: true,
-          });
-          return { data, profiles, preview };
-        },
-        { wrapper },
-      );
+      const { result } = renderHook(_useApplyRawReads, { wrapper });
 
       await waitFor(() => {
         expect(result.current.data.columns).toHaveLength(2);
@@ -318,25 +318,7 @@ describe("ApplyDictionaries raw reads gating", () => {
     "drops prior ready targets, profiles, and preview on %s without starting new reads",
     async (transition) => {
       _mockRawReadResults();
-      const { result } = renderHook(
-        () => {
-          const data = useApplyDictionariesData(APPLY_DATASET_ID);
-          const profiles = useDatasetProfiles({
-            dataset: data.dataset,
-            columns: data.columns,
-            bindings: data.existingBindings,
-          });
-          const preview = usePreviewRows({
-            dataset: data.dataset ?? makeApplyDataset(),
-            columns: (data.columns ?? []).map((column) => {
-              return { column, conversion: undefined };
-            }),
-            isEnabled: true,
-          });
-          return { data, profiles, preview };
-        },
-        { wrapper },
-      );
+      const { result } = renderHook(_useApplyRawReads, { wrapper });
 
       await waitFor(() => {
         expect(result.current.profiles.status).toBe("ready");
@@ -352,6 +334,32 @@ describe("ApplyDictionaries raw reads gating", () => {
       expect(result.current.profiles).toEqual({ status: "reading" });
       expect(result.current.preview).toEqual({ status: "reading" });
       expect(mocks.runQuery).toHaveBeenCalledTimes(callCountBeforeLoss);
+    },
+  );
+
+  it.each(["SIGNED_IN", "TOKEN_REFRESHED", "onReconnect"] as const)(
+    "recovers targets, profiles, and preview cleanly after same-user %s",
+    async (trigger) => {
+      _mockRawReadResults();
+      const { result } = renderHook(_useApplyRawReads, { wrapper });
+      await waitFor(() => {
+        expect(result.current.profiles.status).toBe("ready");
+        expect(result.current.preview.status).toBe("ready");
+      });
+      const callsBefore = mocks.runQuery.mock.calls.length;
+      act(() => {
+        if (trigger === "onReconnect") {
+          LocationReadScope.onReconnect();
+        } else {
+          LocationReadScope.onAuthChange(trigger, APPLY_USER_A);
+        }
+      });
+      await waitFor(() => {
+        expect(mocks.runQuery.mock.calls.length).toBeGreaterThan(callsBefore);
+        expect(result.current.data.isLoading).toBe(false);
+        expect(result.current.profiles.status).toBe("ready");
+        expect(result.current.preview.status).toBe("ready");
+      });
     },
   );
 });

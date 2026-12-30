@@ -447,6 +447,12 @@ never in the persisted IndexedDB query cache:
   `ConceptClient`), clears affected `WorkspaceQuerySession` mediators, marks
   non-public DuckDB projections `reloadRequired` and tables invalid, and queues
   lease-first generation-guarded DuckDB drops (`locationPhysicalInvalidation.ts`).
+  On same-user live refreshes (`SIGNED_IN`, `TOKEN_REFRESHED`, and reconnect),
+  `LocationReadScope` restarts active fetching auth and column observers and,
+  strictly after emitting the session event, refetches active mounted location
+  observers (`DatasetGeocodingBindingClient` before `GeocodedAddressClient`)
+  under the new generation while leaving unobserved entries removed and
+  security revocations without automatic restarts.
   `LocationSnapshots` also evicts unverified entries before fetch, drops stale
   found queries on binding revision changes or unbound transitions, and
   discards stale data on unsafe failures. `AvaQueryClient` never auto-retries

@@ -321,21 +321,21 @@ describe("locationCatalog observer retention across scope revocations", () => {
     const liveQuery = observer.getCurrentQuery();
     await harness.readBinding("runner", CATALOG_DATASET_2);
 
+    _setBindingForDatasets({ harness, dataset1Binding: BINDING_US });
     LocationReadScope.onReconnect();
     expect(observer.getCurrentResult().data).toBeUndefined();
     expect(cache.find({ queryKey: BINDING_KEY_1 })).toBe(liveQuery);
     expect(cache.find({ queryKey: BINDING_KEY_2 })).toBeUndefined();
-    _setBindingForDatasets({ harness, dataset1Binding: BINDING_US });
-    expect(await harness.readBinding("runner")).toEqual(BINDING_US);
-    expect(observer.getCurrentResult().data).toEqual(BINDING_US);
+    await vi.waitFor(() => {
+      expect(observer.getCurrentResult().data).toEqual(BINDING_US);
+    });
 
     await harness.readBinding("runner", CATALOG_DATASET_2);
+    _setBindingForDatasets({ harness, dataset1Binding: BINDING_FR });
     LocationReadScope.onAuthChange("TOKEN_REFRESHED", CATALOG_USER_A);
     expect(observer.getCurrentResult().data).toBeUndefined();
     expect(cache.find({ queryKey: BINDING_KEY_1 })).toBe(liveQuery);
     expect(cache.find({ queryKey: BINDING_KEY_2 })).toBeUndefined();
-    _setBindingForDatasets({ harness, dataset1Binding: BINDING_FR });
-    await harness.queryClient.invalidateQueries({ queryKey: BINDING_KEY_1 });
     await vi.waitFor(() => {
       expect(observer.getCurrentResult().data).toEqual(BINDING_FR);
     });

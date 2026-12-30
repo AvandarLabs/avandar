@@ -31,7 +31,7 @@ import type {
   LocationReadScopeSessionReason,
   LocationReadScopeTestDependencies,
 } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope.types";
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 /** Runtime collaborator bundle used by `LocationReadScope`. */
 export type LocationScopeDependencies = {
@@ -161,6 +161,65 @@ function _emit(event: LocationReadScopeEvent): void {
   });
 }
 
+function _isSameUserLiveRefresh(
+  options: Readonly<{
+    reason: LocationReadScopeSessionReason;
+    invalidateAuthAndColumns: boolean;
+  }>,
+): boolean {
+  return (
+    options.invalidateAuthAndColumns &&
+    !scopeState.isSignedOut &&
+    scopeState.authenticatedUserId !== undefined &&
+    (options.reason === "signed-in" ||
+      options.reason === "token-refreshed" ||
+      options.reason === "reconnect")
+  );
+}
+
+function _cleanupSessionCaches(
+  options: Readonly<{
+    invalidateAuthAndColumns: boolean;
+    preserveAuthorizingDenial: boolean;
+    isSameUserRefresh: boolean;
+  }>,
+): QueryKey[] {
+  const activeLocationKeys = cancelResetAndRemoveLocationQueries({
+    queryClient: dependencies.queryClient,
+    preserveAuthorizingDenial: options.preserveAuthorizingDenial,
+  });
+  if (options.invalidateAuthAndColumns) {
+    cancelAndInvalidateAuthAndColumnQueries({
+      queryClient: dependencies.queryClient,
+      restartActiveFetching: options.isSameUserRefresh,
+    });
+  }
+  return activeLocationKeys;
+}
+
+function _restartActiveLocationQueries(
+  options: Readonly<{
+    isSameUserRefresh: boolean;
+    expectedGeneration: number;
+    queryKeys: readonly QueryKey[];
+  }>,
+): void {
+  if (
+    !options.isSameUserRefresh ||
+    scopeState.isSignedOut ||
+    scopeState.sessionGeneration !== options.expectedGeneration
+  ) {
+    return;
+  }
+  options.queryKeys.forEach((queryKey) => {
+    void dependencies.queryClient.refetchQueries({
+      queryKey,
+      exact: true,
+      type: "active",
+    });
+  });
+}
+
 /** Advances session generation and triggers cache and DuckDB cleanup. */
 export function advanceSessionGeneration(
   options: Readonly<{
@@ -171,24 +230,17 @@ export function advanceSessionGeneration(
   }>,
 ): number {
   const obsoleteGeneration = scopeState.sessionGeneration;
-  scopeState.sessionGeneration += 1;
+  const nextGeneration = obsoleteGeneration + 1;
+  scopeState.sessionGeneration = nextGeneration;
   if (options.preserveAdoptedSyncTransition !== true) {
     scopeState.lastAdoptedSyncTransition = undefined;
   }
-  cancelResetAndRemoveLocationQueries({
-    queryClient: dependencies.queryClient,
+  const isSameUserRefresh = _isSameUserLiveRefresh(options);
+  const activeLocationKeys = _cleanupSessionCaches({
+    invalidateAuthAndColumns: options.invalidateAuthAndColumns,
     preserveAuthorizingDenial: options.preserveAuthorizingDenial === true,
+    isSameUserRefresh,
   });
-  if (options.invalidateAuthAndColumns) {
-    cancelAndInvalidateAuthAndColumnQueries({
-      queryClient: dependencies.queryClient,
-      restartActiveFetching:
-        !scopeState.isSignedOut &&
-        scopeState.authenticatedUserId !== undefined &&
-        (options.reason === "token-refreshed" ||
-          options.reason === "reconnect"),
-    });
-  }
   invalidateAndQueueSessionCleanup({
     obsoleteGeneration,
     getDatasetEpoch,
@@ -198,8 +250,13 @@ export function advanceSessionGeneration(
   _emit({
     scope: "session",
     reason: options.reason,
-    sessionGeneration: scopeState.sessionGeneration,
+    sessionGeneration: nextGeneration,
     authenticatedUserId: scopeState.authenticatedUserId,
+  });
+  _restartActiveLocationQueries({
+    isSameUserRefresh,
+    expectedGeneration: nextGeneration,
+    queryKeys: activeLocationKeys,
   });
   return scopeState.sessionGeneration;
 }

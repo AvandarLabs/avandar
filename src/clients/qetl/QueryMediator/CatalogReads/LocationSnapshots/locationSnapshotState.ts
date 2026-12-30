@@ -112,9 +112,9 @@ export function getDatasetSnapshotEpoch(datasetId: Dataset.Id): number {
 
 /** Advances and returns the binding/settings snapshot epoch for `datasetId`. */
 export function advanceDatasetSnapshotEpoch(datasetId: Dataset.Id): number {
-  const next = getDatasetSnapshotEpoch(datasetId) + 1;
-  datasetSnapshotEpochById.set(datasetId, next);
-  return next;
+  const nextSnapshotEpoch = getDatasetSnapshotEpoch(datasetId) + 1;
+  datasetSnapshotEpochById.set(datasetId, nextSnapshotEpoch);
+  return nextSnapshotEpoch;
 }
 
 /** Returns the current found-locations snapshot epoch for `datasetId`. */
@@ -124,9 +124,9 @@ export function getDatasetFoundEpoch(datasetId: Dataset.Id): number {
 
 /** Advances and returns the found-locations snapshot epoch for `datasetId`. */
 export function advanceDatasetFoundEpoch(datasetId: Dataset.Id): number {
-  const next = getDatasetFoundEpoch(datasetId) + 1;
-  datasetFoundEpochById.set(datasetId, next);
-  return next;
+  const nextFoundEpoch = getDatasetFoundEpoch(datasetId) + 1;
+  datasetFoundEpochById.set(datasetId, nextFoundEpoch);
+  return nextFoundEpoch;
 }
 
 /** Advances all tracked dataset epochs and clears revisions on broad revokes. */

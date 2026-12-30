@@ -68,9 +68,9 @@ const failedDropDatasetIds = new Set<Dataset.Id>();
 const pendingCleanups = new Set<Promise<void>>();
 
 function _nextRevocationSeq(datasetId: Dataset.Id): number {
-  const next = (revocationSeqByDatasetId.get(datasetId) ?? 0) + 1;
-  revocationSeqByDatasetId.set(datasetId, next);
-  return next;
+  const nextSeq = (revocationSeqByDatasetId.get(datasetId) ?? 0) + 1;
+  revocationSeqByDatasetId.set(datasetId, nextSeq);
+  return nextSeq;
 }
 
 function _wasReloadedAfterRevocation(

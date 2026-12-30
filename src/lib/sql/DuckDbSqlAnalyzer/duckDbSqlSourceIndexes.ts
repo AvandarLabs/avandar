@@ -38,13 +38,6 @@ const TABLE_DECLARATION_KEYWORDS = new Set([
   "VIRTUAL",
 ]);
 
-/**
- * Keywords that can sit directly before a query starting with `SHOW` or `DESC`.
- * Statement boundaries, `(`, and `EXPLAIN (...)` targets are checked directly
- * in `_isSourceKeywordIndex`.
- */
-const QUERY_START_KEYWORDS = new Set(["AS", "ANALYZE", "EXPLAIN"]);
-
 /** Query-start-only keywords that introduce a catalog-introspection target. */
 const QUERY_START_SOURCE_KEYWORDS = new Set(["DESC", "SHOW"]);
 
@@ -156,8 +149,7 @@ function _isSourceKeywordIndex(
       previousToken === undefined ||
       isSymbolToken({ token: previousToken, value: ";" }) ||
       isSymbolToken({ token: previousToken, value: "(" }) ||
-      explainTargetIndexes.has(index) ||
-      isKeywordToken({ token: previousToken, keywords: QUERY_START_KEYWORDS })
+      explainTargetIndexes.has(index)
     );
   }
   return isKeywordToken({ token, keywords: DIRECT_SOURCE_KEYWORDS });

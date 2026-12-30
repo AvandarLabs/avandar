@@ -224,6 +224,19 @@ describe("DuckDbClient modifier, catalog-introspection, and EXPLAIN boundary", (
       "ORDER BY parenthesized expression DESC",
       `SELECT * FROM "${DATASET_ID}" ORDER BY (id + 1) DESC`,
     ],
+    [
+      "AS desc column alias",
+      `SELECT description AS desc, name FROM "${DATASET_ID}"`,
+    ],
+    [
+      "CTE with AS desc column alias",
+      "WITH t AS (SELECT 1 AS desc) SELECT * FROM t",
+    ],
+    ["AS show column alias", `SELECT 1 AS show, 2 FROM "${DATASET_ID}"`],
+    [
+      "ORDER BY explain DESC",
+      `SELECT * FROM "${DATASET_ID}" ORDER BY explain DESC`,
+    ],
   ])("executes positive control %s", (_description, sql) => {
     it("in workspace mode", async () => {
       vi.resetModules();

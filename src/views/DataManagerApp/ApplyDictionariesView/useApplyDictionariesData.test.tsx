@@ -13,6 +13,7 @@ import {
   APPLY_COLUMN_IDS,
   APPLY_DATASET_ID,
   APPLY_LOCATED_COLUMNS,
+  APPLY_USER_A,
   APPLY_WORKSPACE_ID,
   makeApplyDataset,
   makeApplyLocationBinding,
@@ -299,6 +300,41 @@ describe("useApplyDictionariesData", () => {
 
       expect(result.current.columns).toBeUndefined();
       expect(result.current.existingBindings).toEqual([]);
+    },
+  );
+
+  it.each(["SIGNED_IN", "TOKEN_REFRESHED", "onReconnect"] as const)(
+    "recovers columns and clears loading cleanly after same-user %s",
+    async (trigger) => {
+      const { result } = renderHook(
+        () => {
+          return useApplyDictionariesData(APPLY_DATASET_ID);
+        },
+        { wrapper },
+      );
+
+      await waitFor(() => {
+        expect(result.current.isLoading).toBe(false);
+      });
+      expect(getBindingMock).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        if (trigger === "onReconnect") {
+          LocationReadScope.onReconnect();
+        } else {
+          LocationReadScope.onAuthChange(trigger, APPLY_USER_A);
+        }
+      });
+
+      await waitFor(() => {
+        expect(getBindingMock).toHaveBeenCalledTimes(2);
+        expect(result.current.isLoading).toBe(false);
+      });
+      expect(
+        result.current.columns?.map((column) => {
+          return column.id;
+        }),
+      ).toEqual([APPLY_COLUMN_IDS.street, APPLY_COLUMN_IDS.realLat]);
     },
   );
 });

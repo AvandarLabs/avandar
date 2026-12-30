@@ -327,4 +327,36 @@ describe("CodeListPopover unlabeled value count scope isolation", () => {
       "values in the data have no target value",
     );
   });
+
+  it.each(["SIGNED_IN", "TOKEN_REFRESHED", "onReconnect"] as const)(
+    "recovers the unlabeled count cleanly after same-user %s",
+    async (trigger) => {
+      _renderPopover();
+      const dialog = await screen.findByRole("dialog");
+      await waitFor(() => {
+        expect(dialog).toHaveTextContent(
+          "3 values in the data have no target value.",
+        );
+      });
+      mocks.runQuery.mockResolvedValueOnce({
+        data: [{ unlabeled_count: 5n }],
+      });
+
+      act(() => {
+        if (trigger === "onReconnect") {
+          LocationReadScope.onReconnect();
+        } else {
+          LocationReadScope.onAuthChange(trigger, USER_A);
+        }
+      });
+
+      await waitFor(() => {
+        expect(dialog).toHaveTextContent(
+          "5 values in the data have no target value.",
+        );
+      });
+      expect(getBindingMock).toHaveBeenCalledTimes(2);
+      expect(mocks.runQuery).toHaveBeenCalledTimes(2);
+    },
+  );
 });

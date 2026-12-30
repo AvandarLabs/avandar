@@ -3,7 +3,10 @@ import { MAX_ADDRESS_COLUMNS } from "$/utils/geocoding/geocoding.constants";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { WorkspaceRelationsDeniedError } from "@/clients/qetl/assertWorkspaceRelations/WorkspaceRelationsDeniedError";
 import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
-import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import {
+  LocationReadScope,
+  LocationReadScopeError,
+} from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { LocationSnapshots } from "@/clients/qetl/QueryMediator/CatalogReads/LocationSnapshots/LocationSnapshots";
 import { assertCurrentPrincipalAndScope } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChainsPolicyHelpers";
 import { getDatasetLocationColumns } from "@/clients/qetl/QueryMediator/datasetLocations/getDatasetLocationColumns/getDatasetLocationColumns";
@@ -39,10 +42,18 @@ async function _readAuthorizedPhysicalDataset(
   }>,
 ): Promise<Dataset.T> {
   const { runnerOptions, auth, ticket } = options;
+  const workspaceAuthRevocationEpochBefore =
+    LocationReadScope.getWorkspaceAuthRevocationEpoch();
   const dataset = await DatasetClient.withCache(AvaQueryClient)
     .withFetchQuery()
     .getById({ id: ticket.datasetId });
   assertCurrentPrincipalAndScope({ runnerOptions, auth, ticket });
+  if (
+    LocationReadScope.getWorkspaceAuthRevocationEpoch() !==
+    workspaceAuthRevocationEpochBefore
+  ) {
+    throw new LocationReadScopeError("workspace-epoch-mismatch");
+  }
   if (
     dataset === undefined ||
     dataset.id !== ticket.datasetId ||

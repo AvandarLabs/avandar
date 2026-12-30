@@ -31,6 +31,7 @@ import {
   setupCollectorCatalogMocks,
 } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/__tests__/collectAddressChains.fixtures";
 import { collectAddressChains } from "@/clients/qetl/QueryMediator/datasetLocations/collectAddressChains/collectAddressChains";
+import { AvaQueryClient } from "@/config/AvaQueryClient";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { PublicSnapshotDuckDbOwner } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -309,5 +310,46 @@ describe("collectAddressChains policy and authorization guards", () => {
         },
       }),
     ).rejects.toBeInstanceOf(LocationReadScopeError);
+  });
+
+  it("rejects warm-invalidated DatasetClient.getById when another workspace revokes mid-flight", async () => {
+    const { runQuery, runQuerySpy } = createStubRunQueryForTest();
+    const runnerOptions = makeWorkspaceRunnerOptionsForTest();
+    const datasetKey = ["DatasetClient", "getById", { id: LOCATED_DATASET_ID }];
+    AvaQueryClient.setQueryData(datasetKey, makeCollectorDatasetForTest());
+    await AvaQueryClient.invalidateQueries({
+      queryKey: ["DatasetClient"],
+      refetchType: "none",
+    });
+    const getByIdStarted = createDeferred();
+    const getByIdResult = createDeferred<Dataset.T>();
+    datasetGetByIdMock.mockImplementationOnce(() => {
+      getByIdStarted.resolve();
+      return getByIdResult.promise;
+    });
+
+    const collectPromise = collectAddressChains({
+      runnerOptions,
+      runQuery,
+      collectOptions: {
+        datasetId: LOCATED_DATASET_ID,
+        addressColumnOriginalNames: ["street", "city"],
+        countryName: "United Kingdom",
+        onlyMissing: true,
+      },
+    });
+    await getByIdStarted.promise;
+
+    LocationReadScope.revokeWorkspace(OTHER_WORKSPACE_ID);
+
+    await expect(collectPromise).rejects.toMatchObject({
+      name: "LocationReadScopeError",
+      code: "workspace-epoch-mismatch",
+    });
+    expect(getColumnsMock).not.toHaveBeenCalled();
+    expect(getBindingMock).not.toHaveBeenCalled();
+    expect(getFoundMock).not.toHaveBeenCalled();
+    _assertZeroSqlAndStorage(runQuerySpy);
+    getByIdResult.resolve(makeCollectorDatasetForTest());
   });
 });

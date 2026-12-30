@@ -72,11 +72,13 @@ function _resetQueryObserverState(query: Query): void {
   });
 }
 
-function _removeLocationQuery(options: {
-  queryClient: QueryClient;
-  query: Query;
-  preserveAuthorizingDenial?: boolean;
-}): void {
+function _removeLocationQuery(
+  options: Readonly<{
+    queryClient: QueryClient;
+    query: Query;
+    preserveAuthorizingDenial?: boolean;
+  }>,
+): void {
   scopeRecordByQuery.delete(options.query);
   if (
     options.preserveAuthorizingDenial === true &&
@@ -225,7 +227,8 @@ export function hasMatchingLocationQueryScope(
 
 /**
  * Cancels, resets observer state, clears scope records, and removes unobserved
- * matching location queries from `queryClient`.
+ * matching location queries from `queryClient`. Returns active observed query
+ * keys in prefix order so callers can restart them after emitting scope events.
  */
 export function cancelResetAndRemoveLocationQueries(
   options: Readonly<{
@@ -234,22 +237,29 @@ export function cancelResetAndRemoveLocationQueries(
     predicate?: (query: Query) => boolean;
     preserveAuthorizingDenial?: boolean;
   }>,
-): void {
+): QueryKey[] {
   const { queryClient, datasetId, predicate, preserveAuthorizingDenial } =
     options;
-  _findLocationQueries(queryClient)
+  const matchingQueries = _findLocationQueries(queryClient).filter((query) => {
+    if (
+      datasetId !== undefined &&
+      !_queryMatchesDataset({ query, datasetId })
+    ) {
+      return false;
+    }
+    return predicate === undefined || predicate(query);
+  });
+  const activeObservedQueryKeys = matchingQueries
     .filter((query) => {
-      if (
-        datasetId !== undefined &&
-        !_queryMatchesDataset({ query, datasetId })
-      ) {
-        return false;
-      }
-      return predicate === undefined || predicate(query);
+      return query.isActive();
     })
-    .forEach((query) => {
-      _removeLocationQuery({ queryClient, query, preserveAuthorizingDenial });
+    .map((query) => {
+      return query.queryKey;
     });
+  matchingQueries.forEach((query) => {
+    _removeLocationQuery({ queryClient, query, preserveAuthorizingDenial });
+  });
+  return activeObservedQueryKeys;
 }
 
 function _findActiveFetchingQueries(

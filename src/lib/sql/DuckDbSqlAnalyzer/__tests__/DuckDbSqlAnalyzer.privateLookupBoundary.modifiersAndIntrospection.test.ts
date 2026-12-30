@@ -151,6 +151,36 @@ describe("DuckDbSqlAnalyzer: modifiers, catalog introspection, and EXPLAIN targe
         });
       });
     });
+
+    it.each([
+      [
+        "AS desc column alias",
+        `SELECT description AS desc, name FROM "${DATASET_ID}"`,
+        [{ kind: "dataset", id: DATASET_ID }],
+      ],
+      [
+        "CTE with AS desc column alias",
+        "WITH t AS (SELECT 1 AS desc) SELECT * FROM t",
+        [],
+      ],
+      [
+        "AS show column alias",
+        `SELECT 1 AS show, 2 FROM "${DATASET_ID}"`,
+        [{ kind: "dataset", id: DATASET_ID }],
+      ],
+      [
+        "ORDER BY explain DESC",
+        `SELECT * FROM "${DATASET_ID}" ORDER BY explain DESC`,
+        [{ kind: "dataset", id: DATASET_ID }],
+      ],
+    ])("allows %s as a plain read query", (_description, sql, relations) => {
+      expect(DuckDbSqlAnalyzer.getDuckDbSqlAnalysisFromSql(sql)).toEqual({
+        kind: "read",
+        relations,
+        internalTableNames: [],
+      });
+      expect(DuckDbSqlAnalyzer.isSinglePlainQuery(sql)).toBe(true);
+    });
   });
 
   describe("EXPLAIN-wrapped unsupported statements", () => {
