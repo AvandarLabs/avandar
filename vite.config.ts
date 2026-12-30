@@ -9,6 +9,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defaultExclude, defineConfig } from "vitest/config";
 import { classifyFrontendTestFiles } from "./scripts/vitest-test-classifier/vitestTestClassifier";
+import { createDraftRuntimeCaching } from "./scripts/pwa/createDraftRuntimeCaching/createDraftRuntimeCaching";
 import { VitestOptimizeBarrels } from "./tests/plugins/VitestOptimizeBarrels/VitestOptimizeBarrels";
 import type * as VitePluginAvaPluginsModule from "./scripts/vite-plugin-ava-plugins/vitePluginAvaPlugins";
 import type { PluginOption } from "vite";
@@ -184,6 +185,9 @@ function _buildPwaRuntimeCaching(
   return [
     ...(supabaseRestUrlPattern
       ? [
+          // A slow response must not open an older draft over a newer save.
+          // Only a failed network request may use the account's offline copy.
+          createDraftRuntimeCaching(supabaseApiUrl),
           {
             urlPattern: supabaseRestUrlPattern,
             handler: "NetworkFirst" as const,

@@ -196,4 +196,15 @@ export async function signOutUser(state: AuthClientState): Promise<void> {
     state.isManuallySignedOut = false;
     throw error;
   }
+  try {
+    if (typeof caches !== "undefined") {
+      const names = await caches.keys();
+      await Promise.allSettled(names.filter((name) => {
+        return name.startsWith("supabase-");
+      }).map((name) => caches.delete(name)));
+    }
+  } catch {
+    // CacheStorage can be unavailable even after authentication signs out.
+    // Draft cache keys also isolate accounts when cleanup cannot finish.
+  }
 }
