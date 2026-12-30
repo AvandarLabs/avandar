@@ -13,7 +13,11 @@ function _hasSameNames({
     names.every((name) => {
       return expected.has(name);
     }) &&
-    new Set(names).size === names.length
+    new Set(
+      names.map((name) => {
+        return name.toLowerCase();
+      }),
+    ).size === names.length
   );
 }
 
@@ -48,20 +52,22 @@ function _makeUniqueNames(headers: readonly string[]): string[] {
 
 /**
  * Names columns using the legacy `__EMPTY` / `_1` convention: `__EMPTY` for a
- * blank header, then `_1`, `_2` for repeats.
+ * blank header, then `_1`, `_2` for repeats. Case is ignored, matching DuckDB
+ * identifiers.
  */
 function _makeLegacyNames(headers: readonly string[]): string[] {
   const used = new Set<string>();
   const nextSuffixes = new Map<string, number>();
   return headers.map((header) => {
     const base = header || "__EMPTY";
-    let suffix = nextSuffixes.get(base) ?? 1;
+    const key = base.toLowerCase();
+    let suffix = nextSuffixes.get(key) ?? 1;
     let name = base;
-    while (used.has(name)) {
+    while (used.has(name.toLowerCase())) {
       name = `${base}_${suffix++}`;
     }
-    nextSuffixes.set(base, suffix);
-    used.add(name);
+    nextSuffixes.set(key, suffix);
+    used.add(name.toLowerCase());
     return name;
   });
 }

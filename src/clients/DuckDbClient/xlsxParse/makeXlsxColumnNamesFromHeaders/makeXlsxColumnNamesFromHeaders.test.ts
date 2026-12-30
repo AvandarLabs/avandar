@@ -50,6 +50,31 @@ describe("makeXlsxColumnNamesFromHeaders", () => {
     ).toEqual(expectedOriginalNames);
   });
 
+  it("numbers case-only repeats using the legacy _1 convention", () => {
+    expect(
+      makeXlsxColumnNamesFromHeaders({
+        headers: ["Status", "status", "STATUS"],
+        expectedOriginalNames: ["Status", "status_1", "STATUS_2"],
+      }),
+    ).toEqual(["Status", "status_1", "STATUS_2"]);
+
+    expect(
+      makeXlsxColumnNamesFromHeaders({
+        headers: ["a", "a_1", "A"],
+        expectedOriginalNames: ["a", "a_1", "A_2"],
+      }),
+    ).toEqual(["a", "a_1", "A_2"]);
+  });
+
+  it("refuses case-colliding legacy expectedOriginalNames", () => {
+    expect(() => {
+      return makeXlsxColumnNamesFromHeaders({
+        headers: ["Status", "status"],
+        expectedOriginalNames: ["Status", "status"],
+      });
+    }).toThrow(expect.objectContaining({ code: "columns-changed" }));
+  });
+
   it.each([
     ["a renamed column", ["town"]],
     ["a missing column", ["city", "cases"]],

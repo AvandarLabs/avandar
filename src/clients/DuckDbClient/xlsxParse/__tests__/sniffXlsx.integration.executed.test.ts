@@ -184,6 +184,23 @@ describe("sniffXlsx column names", () => {
       }),
     ).rejects.toMatchObject({ code: "columns-changed" });
   });
+
+  it("matches case-only legacy repeats and rejects case-colliding expected names", async () => {
+    const file = _sheet(
+      `${makeRow(text("Status"), text("status"))}${makeRow(num(1), num(2))}`,
+    );
+    const legacy = await _sniff({
+      file,
+      expectedOriginalNames: ["Status", "status_1"],
+    });
+    expect(legacy.previewRows).toEqual([{ Status: 1, status_1: 2 }]);
+    await expect(
+      _sniff({
+        file,
+        expectedOriginalNames: ["Status", "status"],
+      }),
+    ).rejects.toMatchObject({ code: "columns-changed" });
+  });
 });
 
 describe("sniffXlsx worksheets", () => {
