@@ -10,7 +10,6 @@ type Props = {
   onAnswer: ClarificationAnswerHandler;
   resolveDiscovery?: DiscoveryResolver;
   onRequestDifferentDiscovery?: () => void;
-  isRequestDifferentDiscoveryDisabled?: boolean;
   discoveryHeader?: React.ReactNode;
 };
 
@@ -49,9 +48,6 @@ export function ClarificationCardBody(props: Readonly<Props>): React.ReactNode {
           candidateGroups={responseShape.candidateGroups}
           resolveDiscovery={props.resolveDiscovery}
           onRequestDifferentDiscovery={props.onRequestDifferentDiscovery}
-          isRequestDifferentDiscoveryDisabled={
-            props.isRequestDifferentDiscoveryDisabled
-          }
           onSubmit={onAnswer}
         />
       );

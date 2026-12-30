@@ -24,39 +24,6 @@ function _submitRegeneratePrompt(options: {
   aui.thread().append({ role: "user", content: [{ type: "text", text }] });
 }
 
-function useRegenerateErrorBannerState():
-  | {
-      explanation: string | undefined;
-      isDisabled: boolean;
-      onRegenerate: () => void;
-    }
-  | undefined {
-  const { lastQueryError, rawSql } = DataExplorerStateManager.useState();
-  const dispatch = DataExplorerStateManager.useDispatch();
-  const aui = useAui();
-  const isRunning = useThread(prop("isRunning"));
-  const { i18n: conversationI18n, isPending: isLoadingLanguage } =
-    useConversationI18n();
-  const explanation = useQueryErrorExplanation(lastQueryError);
-
-  if (!lastQueryError || !rawSql) {
-    return undefined;
-  }
-
-  const isDisabled = isRunning || isLoadingLanguage;
-  const promptText = conversationI18n._(FIX_QUERY_PROMPT);
-  return {
-    explanation,
-    isDisabled,
-    onRegenerate: () => {
-      if (isDisabled) {
-        return;
-      }
-      _submitRegeneratePrompt({ dispatch, aui, text: promptText });
-    },
-  };
-}
-
 /**
  * Sits above the composer and only renders when the most recent SQL turn
  * failed at runtime. It explains the failure in plain language. One click
@@ -70,11 +37,18 @@ function useRegenerateErrorBannerState():
  * decision each time rather than an automatic retry.
  */
 export function RegenerateErrorBanner(): React.ReactNode {
-  const bannerState = useRegenerateErrorBannerState();
-  if (!bannerState) {
+  const { lastQueryError, rawSql } = DataExplorerStateManager.useState();
+  const dispatch = DataExplorerStateManager.useDispatch();
+  const aui = useAui();
+  const isRunning = useThread(prop("isRunning"));
+  const conversationI18n = useConversationI18n();
+  const explanation = useQueryErrorExplanation(lastQueryError);
+
+  if (!lastQueryError || !rawSql) {
     return null;
   }
 
+  const promptText = conversationI18n._(FIX_QUERY_PROMPT);
   return (
     <Stack gap="xs" px="md" py="sm" bg="danger.0" className={css.root}>
       <Group gap="xs" wrap="nowrap" align="flex-start">
@@ -88,7 +62,7 @@ export function RegenerateErrorBanner(): React.ReactNode {
             <Trans>That query failed</Trans>
           </Text>
           <Text size="xs" c="neutral.7" className={css.errorText}>
-            {bannerState.explanation}
+            {explanation}
           </Text>
         </Stack>
       </Group>
@@ -97,8 +71,10 @@ export function RegenerateErrorBanner(): React.ReactNode {
           size="compact-xs"
           variant="filled"
           color="danger"
-          disabled={bannerState.isDisabled}
-          onClick={bannerState.onRegenerate}
+          disabled={isRunning}
+          onClick={() => {
+            _submitRegeneratePrompt({ dispatch, aui, text: promptText });
+          }}
         >
           <Trans>Regenerate with the error</Trans>
         </Button>

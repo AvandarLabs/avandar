@@ -1,70 +1,36 @@
 import { useThread } from "@assistant-ui/react";
 import { useLingui } from "@lingui/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { getConversationLocaleFromMessages } from "@/components/ChatPanel/conversationLanguage/getConversationLocaleFromMessages/getConversationLocaleFromMessages";
 import { loadConversationI18n } from "@/components/ChatPanel/conversationLanguage/loadConversationI18n/loadConversationI18n";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
-import type { SupportedLocale } from "@/i18n/locales";
 import type { I18n } from "@lingui/core";
 
-type ConversationLocaleRequest = Readonly<{
-  locale: SupportedLocale;
-  appLocale: string;
-}>;
-
-type LoadedConversationI18n = Readonly<{
-  request: ConversationLocaleRequest;
-  i18n: I18n;
-}>;
-
 /**
- * The i18n instance for the open chat's language, paired with whether its
- * catalog is still loading. Callers disable or defer conversation-language
- * actions while `isPending` is true so a click never sends the wrong language.
+ * The i18n instance for the language the open chat is held in, and the app's
+ * own instance initially, retaining the previous one during later loads.
  *
- * Use it for a message a button sends in the person's name.
+ * Use it for a message a button sends in the person's name. The language is
+ * the last loaded one until the new catalog is ready.
  */
-export function useConversationI18n(): Readonly<{
-  i18n: I18n;
-  isPending: boolean;
-}> {
+export function useConversationI18n(): I18n {
   const { i18n: appI18n } = useLingui();
-  const appLocale = appI18n.locale || DEFAULT_LOCALE;
   const locale = useThread(({ messages }) => {
     return getConversationLocaleFromMessages({ messages });
   });
-  const request = useMemo<ConversationLocaleRequest | undefined>(() => {
-    return locale === undefined || locale === appLocale
-      ? undefined
-      : { locale, appLocale };
-  }, [locale, appLocale]);
-  const [loaded, setLoaded] = useState<LoadedConversationI18n | undefined>(
-    undefined,
-  );
-
+  const [conversationI18n, setConversationI18n] = useState(appI18n);
   useEffect(
     function loadConversationLanguage() {
-      if (!request) {
-        return undefined;
-      }
       let isCurrent = true;
-      void loadConversationI18n(request.locale).then((loadedI18n) => {
+      void loadConversationI18n(locale).then((loadedI18n) => {
         if (isCurrent) {
-          setLoaded({ request, i18n: loadedI18n });
+          setConversationI18n(loadedI18n);
         }
       });
       return () => {
         isCurrent = false;
       };
     },
-    [request],
+    [locale, appI18n.locale],
   );
-
-  if (!request) {
-    return { i18n: appI18n, isPending: false };
-  }
-  if (loaded?.request === request) {
-    return { i18n: loaded.i18n, isPending: false };
-  }
-  return { i18n: appI18n, isPending: true };
+  return conversationI18n;
 }

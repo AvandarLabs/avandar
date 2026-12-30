@@ -34,7 +34,6 @@ const {
     },
     clarificationCardHarness: {
       onRequestDifferentDiscovery: undefined as (() => void) | undefined,
-      isRequestDifferentDiscoveryDisabled: undefined as boolean | undefined,
     },
   };
 });
@@ -88,15 +87,11 @@ vi.mock("@/components/ChatPanel/ClarificationCard/ClarificationCard", () => {
   return {
     ClarificationCard: ({
       onRequestDifferentDiscovery,
-      isRequestDifferentDiscoveryDisabled,
     }: {
       onRequestDifferentDiscovery?: () => void;
-      isRequestDifferentDiscoveryDisabled?: boolean;
     }) => {
       clarificationCardHarness.onRequestDifferentDiscovery =
         onRequestDifferentDiscovery;
-      clarificationCardHarness.isRequestDifferentDiscoveryDisabled =
-        isRequestDifferentDiscoveryDisabled;
       return <div>Clarification card</div>;
     },
   };
@@ -134,7 +129,6 @@ describe("PendingClarificationBlock conversation language", () => {
       { role: "user", content: "cuantas solicitudes hubo?" },
     ];
     clarificationCardHarness.onRequestDifferentDiscovery = undefined;
-    clarificationCardHarness.isRequestDifferentDiscoveryDisabled = undefined;
     await activateLocale("en");
     getThreadStateMock.mockReturnValue({ isRunning: false });
     useStateMock.mockReturnValue({
@@ -173,31 +167,15 @@ describe("PendingClarificationBlock conversation language", () => {
     vi.restoreAllMocks();
   });
 
-  it("blocks discovery recovery until a restored thread's catalog loads, then appends once in Spanish", async () => {
+  it("sends discovery recovery in Spanish after the catalog loads", async () => {
     const spanishI18n = await loadLocaleI18n("es");
     vi.mocked(loadLocaleI18n).mockClear();
     const deferred = Promise.withResolvers<I18n>();
     vi.mocked(loadLocaleI18n).mockReturnValueOnce(deferred.promise);
 
     render(<PendingClarificationBlock />);
-
-    expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
-      true,
-    );
-
     await act(async () => {
-      await clarificationCardHarness.onRequestDifferentDiscovery?.();
-    });
-    expect(setPendingClarificationMock).not.toHaveBeenCalled();
-    expect(appendMock).not.toHaveBeenCalled();
-    expect(recordOutcomeMock).not.toHaveBeenCalled();
-
-    deferred.resolve(spanishI18n);
-
-    await waitFor(() => {
-      expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
-        false,
-      );
+      deferred.resolve(spanishI18n);
     });
 
     await act(async () => {
@@ -217,7 +195,7 @@ describe("PendingClarificationBlock conversation language", () => {
     );
   });
 
-  it("enables English fallback for discovery recovery when the catalog fails to load", async () => {
+  it("sends the app language after the conversation catalog fails", async () => {
     const deferred = Promise.withResolvers<I18n>();
     vi.mocked(loadLocaleI18n).mockReturnValueOnce(deferred.promise);
     vi.spyOn(Logger, "error").mockImplementation(() => {
@@ -225,93 +203,17 @@ describe("PendingClarificationBlock conversation language", () => {
     });
 
     render(<PendingClarificationBlock />);
-
-    expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
-      true,
-    );
-
-    deferred.reject(new Error("offline"));
-
-    await waitFor(() => {
-      expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
-        false,
-      );
+    await act(async () => {
+      deferred.reject(new Error("offline"));
     });
-
+    await waitFor(() => {
+      expect(Logger.error).toHaveBeenCalled();
+    });
     await act(async () => {
       await clarificationCardHarness.onRequestDifferentDiscovery?.();
     });
-
-    expect(appendMock).toHaveBeenCalledTimes(1);
     expect(appendMock).toHaveBeenCalledWith(
       "[The local discovery lookup failed. Try a different column or lookup query without asking me to select from the failed catalog.]",
-    );
-  });
-
-  it("keeps discovery recovery blocked while reloading a locale pair that previously failed, then appends once in Spanish", async () => {
-    const spanishI18n = await loadLocaleI18n("es");
-    vi.mocked(loadLocaleI18n).mockClear();
-    vi.spyOn(Logger, "error").mockImplementation(() => {
-      return undefined;
-    });
-    const deferred1 = Promise.withResolvers<I18n>();
-    const deferred2 = Promise.withResolvers<I18n>();
-    const deferred3 = Promise.withResolvers<I18n>();
-    vi.mocked(loadLocaleI18n)
-      .mockReturnValueOnce(deferred1.promise)
-      .mockReturnValueOnce(deferred2.promise)
-      .mockReturnValueOnce(deferred3.promise);
-
-    render(<PendingClarificationBlock />);
-
-    deferred1.reject(new Error("offline"));
-
-    await waitFor(() => {
-      expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
-        false,
-      );
-    });
-
-    await act(async () => {
-      await activateLocale("fr");
-    });
-    await act(async () => {
-      await activateLocale("en");
-    });
-
-    expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
-      true,
-    );
-
-    await act(async () => {
-      await clarificationCardHarness.onRequestDifferentDiscovery?.();
-    });
-    expect(setPendingClarificationMock).not.toHaveBeenCalled();
-    expect(appendMock).not.toHaveBeenCalled();
-    expect(recordOutcomeMock).not.toHaveBeenCalled();
-
-    deferred3.resolve(spanishI18n);
-
-    await waitFor(() => {
-      expect(clarificationCardHarness.isRequestDifferentDiscoveryDisabled).toBe(
-        false,
-      );
-    });
-
-    await act(async () => {
-      await clarificationCardHarness.onRequestDifferentDiscovery?.();
-    });
-
-    expect(setPendingClarificationMock).toHaveBeenCalledTimes(1);
-    expect(setPendingClarificationMock).toHaveBeenCalledWith(undefined);
-    expect(recordOutcomeMock).toHaveBeenCalledTimes(1);
-    expect(recordOutcomeMock).toHaveBeenCalledWith({
-      id: pendingDiscoveryClarification.auditId,
-      outcome: "cancelled",
-    });
-    expect(appendMock).toHaveBeenCalledTimes(1);
-    expect(appendMock).toHaveBeenCalledWith(
-      "[La búsqueda de descubrimiento local falló. Prueba con otra columna o consulta de búsqueda sin pedirme que seleccione del catálogo que falló.]",
     );
   });
 });

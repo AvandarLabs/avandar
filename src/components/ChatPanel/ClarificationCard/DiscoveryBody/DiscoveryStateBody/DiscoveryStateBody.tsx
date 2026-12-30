@@ -16,7 +16,6 @@ type Props = {
   multi: boolean;
   queryPreview: string;
   onRequestDifferentDiscovery?: () => void;
-  isRequestDifferentDiscoveryDisabled?: boolean;
   onSubmit: ClarificationAnswerHandler;
 };
 
@@ -47,9 +46,6 @@ function _buildBodyFromDiscoveryResolution(
           queryPreview={options.queryPreview}
           onRetry={retry}
           onRequestDifferentDiscovery={options.onRequestDifferentDiscovery}
-          isRequestDifferentDiscoveryDisabled={
-            options.isRequestDifferentDiscoveryDisabled
-          }
           onSubmit={onSubmitAnswer}
         />
       );
@@ -74,7 +70,6 @@ export function DiscoveryStateBody({
   multi,
   queryPreview,
   onRequestDifferentDiscovery,
-  isRequestDifferentDiscoveryDisabled,
   onSubmit,
 }: Readonly<Props>): React.ReactNode {
   const body = _buildBodyFromDiscoveryResolution({
@@ -83,7 +78,6 @@ export function DiscoveryStateBody({
     multi,
     queryPreview,
     onRequestDifferentDiscovery,
-    isRequestDifferentDiscoveryDisabled,
     onSubmit,
   });
 

@@ -13,7 +13,6 @@ type Props = {
   onAnswer: ClarificationAnswerHandler;
   resolveDiscovery?: DiscoveryResolver;
   onRequestDifferentDiscovery?: () => void;
-  isRequestDifferentDiscoveryDisabled?: boolean;
 };
 
 /** Renders an inline clarification request in the chat thread. */
@@ -22,7 +21,6 @@ export function ClarificationCard({
   onAnswer,
   resolveDiscovery,
   onRequestDifferentDiscovery,
-  isRequestDifferentDiscoveryDisabled,
 }: Readonly<Props>): React.ReactNode {
   const { question, rationale, responseShape, turnNumber } = request;
   const header = (
@@ -38,7 +36,6 @@ export function ClarificationCard({
       onAnswer={onAnswer}
       resolveDiscovery={resolveDiscovery}
       onRequestDifferentDiscovery={onRequestDifferentDiscovery}
-      isRequestDifferentDiscoveryDisabled={isRequestDifferentDiscoveryDisabled}
       discoveryHeader={header}
     />
   );

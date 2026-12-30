@@ -247,10 +247,10 @@ the app language (D6).
 
 "That query failed. Please fix the SQL and try again." and the message that
 restarts a failed value lookup are sent as if the person wrote them. They go
-out in the conversation language. `useConversationI18n` reports `isPending`
-while a different conversation catalog is loading, and both buttons stay
-disabled and guarded until the catalog settles (or falls back to the app
-language if the load fails).
+out in the conversation language after its catalog loads. Before the first load,
+`useConversationI18n` uses the app language; during a later transition it keeps
+the previously loaded language. A failed load falls back to the app language.
+Both actions do nothing while a turn is running.
 
 ### 4.10 Written rule
 
@@ -271,6 +271,7 @@ the next fixed sentence added to the chat goes into the reply copy.
 
 ## 6. Known limits
 
+- During a language transition, a button can send the previously loaded language.
 - In an unsupported language, a button sentence goes out in the app language.
   The model may then switch to the app language for the next answer.
 - In an English app, an offline model is not told to use an unsupported

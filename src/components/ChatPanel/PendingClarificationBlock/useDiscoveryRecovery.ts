@@ -8,21 +8,17 @@ import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatCla
 import type { ClarificationAuditEntry } from "@/models/privacy/ClarificationAuditEntry/ClarificationAuditEntry";
 
 /**
- * Builds an action that abandons a failed query and requests another lookup,
- * paired with whether the conversation's language catalog is still loading.
+ * Builds an action that abandons a failed query and requests another lookup.
  */
 export function useDiscoveryRecovery(
   request: Readonly<ChatClarifyRequestWithAudit> | undefined,
-): Readonly<{
-  onRequestDifferentDiscovery: () => Promise<void>;
-  isPending: boolean;
-}> {
+): () => Promise<void> {
   const dispatch = ChatPanelStateManager.useDispatch();
   const runtime = useThreadRuntime();
-  const { i18n: conversationI18n, isPending } = useConversationI18n();
+  const conversationI18n = useConversationI18n();
 
-  const onRequestDifferentDiscovery = useCallback(async () => {
-    if (!request || isPending || runtime.getState().isRunning) {
+  return useCallback(async () => {
+    if (!request || runtime.getState().isRunning) {
       return;
     }
     dispatch.setPendingClarification(undefined);
@@ -37,7 +33,5 @@ export function useDiscoveryRecovery(
         outcome: "cancelled",
       });
     }
-  }, [conversationI18n, dispatch, isPending, request, runtime]);
-
-  return { onRequestDifferentDiscovery, isPending };
+  }, [conversationI18n, dispatch, request, runtime]);
 }

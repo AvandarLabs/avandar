@@ -20,7 +20,7 @@ export function PendingClarificationBlock(): React.ReactNode {
     userId: user?.id,
     workspaceId: workspace.id,
   });
-  const { onRequestDifferentDiscovery, isPending: isDiscoveryRecoveryPending } =
+  const onRequestDifferentDiscovery =
     useDiscoveryRecovery(pendingClarification);
 
   return pendingClarification ? (
@@ -30,7 +30,6 @@ export function PendingClarificationBlock(): React.ReactNode {
         onAnswer={onSubmit}
         resolveDiscovery={resolveDiscovery}
         onRequestDifferentDiscovery={onRequestDifferentDiscovery}
-        isRequestDifferentDiscoveryDisabled={isDiscoveryRecoveryPending}
       />
     </Box>
   ) : null;
