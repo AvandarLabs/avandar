@@ -79,7 +79,7 @@ test("an offline edit can be saved after reconnecting", async ({ page, context, 
   }
 });
 
-for (const choice of ["copy", "show theirs", "keyboard"] as const) {
+for (const choice of ["copy", "show theirs", "keyboard", "Spanish locale", "Arabic locale"] as const) {
   test(`a conflicting edit survives the ${choice} flow`, async ({ page, context, browser, browserName, e2eWorkerDb }) => {
   const admin = createSupabaseAdminClient();
   const { workspaceSlug, primaryUser } = e2eWorkerDb;
@@ -105,6 +105,11 @@ for (const choice of ["copy", "show theirs", "keyboard"] as const) {
       const band = second.getByRole("alert");
       await expect(band).toBeVisible({ timeout: LONG_WAIT });
       await expect(second.getByLabel("Page content")).toContainText("Second version");
+      const locale = choice === "Spanish locale"
+        ? { code: "es", direction: "ltr", content: "Contenido de la página", copy: "Conservar la mía como copia" }
+        : choice === "Arabic locale"
+          ? { code: "ar", direction: "rtl", content: "محتوى الصفحة", copy: "الاحتفاظ بإصداري كنسخة" }
+          : undefined;
       if (choice === "show theirs") {
         await band.getByRole("button", { name: "Show their version" }).click();
         await expect(second.getByLabel("Page content")).toContainText("First version");
@@ -120,6 +125,23 @@ for (const choice of ["copy", "show theirs", "keyboard"] as const) {
         await second.keyboard.press(tab);
         await expect(band.getByRole("button", { name: "Keep mine as a copy" })).toBeFocused();
         await second.keyboard.press("Enter");
+      } else if (locale) {
+        await band.getByRole("button", { name: "Show their version" }).click();
+        await expect(second.getByLabel("Page content")).toContainText("First version");
+        // This tab shares localStorage with the editor. Choosing a language
+        // sends the browser's native storage event to the still-open page.
+        const settings = await other.newPage();
+        await settings.goto(`/${workspaceSlug}/settings/language`);
+        const language = settings.getByRole("radio", { name: locale.code === "es" ? /Spanish/ : /Arabic/ });
+        await language.check();
+        await expect(language).toBeChecked();
+        await expect(second.locator("html")).toHaveAttribute("lang", locale.code);
+        await expect(second.locator("html")).toHaveAttribute("dir", locale.direction);
+        await expect(second.getByLabel(locale.content)).toContainText("First version");
+        await expect(second.getByLabel(locale.content)).toHaveCSS("direction", locale.direction);
+        const keepCopy = second.getByRole("button", { name: locale.copy });
+        await expect(keepCopy).toBeVisible();
+        await keepCopy.click();
       } else {
         await band.getByRole("button", { name: "Keep mine as a copy" }).click();
       }
@@ -129,6 +151,11 @@ for (const choice of ["copy", "show theirs", "keyboard"] as const) {
       ids.push(copy);
       expect(JSON.stringify(await readDraft({ admin, dataPageId: original }))).toContain("First version");
       expect(JSON.stringify(await readDraft({ admin, dataPageId: copy }))).toContain("Second version");
+      if (locale) {
+        await expect(second.getByLabel(locale.content)).toContainText("Second version");
+        await second.reload();
+        await expect(second.getByLabel(locale.content)).toContainText("Second version");
+      }
       if (choice === "keyboard") {
         await expect(second.getByLabel("Page title")).toBeFocused();
         await second.keyboard.press("Enter");
