@@ -180,25 +180,33 @@ const rows = remote.from("workspace_invites"); return rows.delete(); }`,
         const r = first; APIClient.post({ route: r });`,
     });
     expect(inventory(root)).toContainEqual(
-      expect.objectContaining({ transport: "api", target: "chat/:workspaceId/messages" }),
+      expect.objectContaining({
+        transport: "api",
+        target: "chat/:workspaceId/messages",
+      }),
     );
   });
 
   it.each([
     "flag ? 'workspace_invites' : opaque()",
     "matchLiteral(kind, {known: 'workspace_invites', other: opaque()})",
-  ])("keeps the protected table alternative beside an unresolved target in %s", (expression) => {
-    const root = _fixture({
-      "src/features/Rows.ts": `db.from(${expression}).delete();`,
-    });
-    const sites = inventory(root);
-    expect(sites.map(({ target }) => {
-      return target;
-    })).toEqual(["dynamic:unresolved", "workspace_invites"]);
-    expect(() => {
-      checkCoverage(sites, sites);
-    }).toThrow(/Commandless.*workspace_invites/);
-  });
+  ])(
+    "keeps the protected table alternative beside an unresolved target in %s",
+    (expression) => {
+      const root = _fixture({
+        "src/features/Rows.ts": `db.from(${expression}).delete();`,
+      });
+      const sites = inventory(root);
+      expect(
+        sites.map(({ target }) => {
+          return target;
+        }),
+      ).toEqual(["dynamic:unresolved", "workspace_invites"]);
+      expect(() => {
+        checkCoverage(sites, sites);
+      }).toThrow(/Commandless.*workspace_invites/);
+    },
+  );
 
   it("preserves both dynamic typed routes and their HTTP operation", () => {
     const root = _fixture({
