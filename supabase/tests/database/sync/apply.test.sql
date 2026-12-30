@@ -276,5 +276,49 @@ select is(pg_temp.apply_probe('[{
 }]')->>'status','accepted','an ordinary overwrite also needs only readable columns');
 select is((select array_agg(label) from public.sync_delete_probe),array['keep'],
   'only the permitted rows were deleted');
+reset role;
+
+-- The conflict action must honor the same limited column grants and UPDATE
+-- policy as an ordinary upsert, including when the original row is hidden.
+create table public.sync_upsert_probe (
+  id uuid primary key,
+  label text not null,
+  internal_detail text not null default 'internal'
+);
+alter table public.sync_upsert_probe enable row level security;
+revoke all on public.sync_upsert_probe from public, authenticated;
+grant select(id,label,xmin), insert(id,label), update(label) on public.sync_upsert_probe to authenticated;
+create policy probe_select on public.sync_upsert_probe for select to authenticated using (label<>'hidden');
+create policy probe_insert on public.sync_upsert_probe for insert to authenticated with check (true);
+create policy probe_update on public.sync_upsert_probe for update to authenticated using (label<>'locked');
+insert into public.sync_upsert_probe(id,label) values
+  ('d2100061-0000-4000-8000-000000000061','locked'),
+  ('d2100062-0000-4000-8000-000000000062','hidden');
+set local role authenticated;
+select is(pg_temp.apply_probe('[{
+  "table":"sync_upsert_probe","key":"d2100063-0000-4000-8000-000000000063",
+  "kind":"upsert","data":{"label":"created"}
+}]')->>'status','accepted','a limited writer can upsert an absent row');
+select is(pg_temp.apply_probe('[{
+  "table":"sync_upsert_probe","key":"d2100063-0000-4000-8000-000000000063",
+  "kind":"upsert","from":{"label":"created"},"data":{"label":"updated"}
+}]')->>'status','accepted','a limited writer can upsert a visible row');
+select throws_ok($q$insert into public.sync_upsert_probe(id,label)
+  values('d2100061-0000-4000-8000-000000000061','denied') on conflict(id) do update set label=excluded.label$q$,
+  '42501',null,'ordinary upsert honors the UPDATE policy');
+select is(pg_temp.apply_probe('[{
+  "table":"sync_upsert_probe","key":"d2100061-0000-4000-8000-000000000061",
+  "kind":"upsert","data":{"label":"denied"}
+}]')->>'reason','forbidden','visible conflicting upsert honors the UPDATE policy');
+select throws_ok($q$insert into public.sync_upsert_probe(id,label)
+  values('d2100062-0000-4000-8000-000000000062','denied') on conflict(id) do update set label=excluded.label$q$,
+  '42501',null,'ordinary upsert cannot change a hidden row');
+select is(pg_temp.apply_probe('[{
+  "table":"sync_upsert_probe","key":"d2100062-0000-4000-8000-000000000062",
+  "kind":"upsert","data":{"label":"denied"}
+}]')->>'reason','unavailable','a hidden conflict is unavailable without requesting a retry');
+reset role;
+select is((select array_agg(label order by id) from public.sync_upsert_probe),array['locked','hidden','updated'],
+  'only the permitted conflict changed an existing row');
 select * from finish();
 rollback;

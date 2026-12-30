@@ -374,8 +374,8 @@ begin
       v_changes := v_changes || jsonb_build_array(v_change || jsonb_build_object('key',v_key,'data',v_data,'pk',v_pk,'rel',v_rel,'hasWorkspace',v_has_workspace));
     end loop;
 
-    -- Lock absent keys as well as present ones in canonical table/key order.
-    -- The transaction lock serializes inserts and upserts on the same key.
+    -- Serialize apply requests in canonical table/key order, including
+    -- absent keys. Ordinary writes do not take these advisory locks.
     if not v_replay then
       for v_requirement in
         select value from jsonb_array_elements(v_changes || coalesce(p_request->'requires','[]'))
@@ -427,14 +427,14 @@ begin
       v_table := v_change->>'table'; v_key := (v_change->>'key')::uuid;
       v_pk := v_change->>'pk'; v_rel := (v_change->>'rel')::oid;
       v_kind := v_change->>'kind'; v_data := v_change->'data';
-      select string_agg(format('%I',attname),',' order by attnum) into v_projection
+      select string_agg(format('t.%I',attname),',' order by attnum) into v_projection
         from pg_catalog.pg_attribute where attrelid=v_rel and attnum>0 and not attisdropped
           and has_column_privilege(v_rel,attnum,'SELECT');
       v_current := null;
       -- The ordered pass already locked all rows the caller can update.
       -- FOR UPDATE applies UPDATE policies as well as SELECT and would hide
       -- rows the caller can read and delete but cannot update.
-      v_read_sql := format('select to_jsonb(r) from (select %s from public.%I where %I=$1 %s) r',
+      v_read_sql := format('select to_jsonb(r) from (select %s from public.%I as t where %I=$1 %s) r',
         v_projection,v_table,v_pk,
         case when (v_change->>'hasWorkspace')::boolean and v_workspace is not null then 'and workspace_id=$2' else '' end);
       execute v_read_sql into v_current using v_key,v_workspace;
@@ -517,20 +517,10 @@ begin
         -- A caller may delete rows that FOR UPDATE cannot lock. PostgreSQL
         -- rechecks this predicate against the latest tuple after waiting for
         -- another writer. Compare only columns the caller can read.
-        execute format('delete from public.%I where %I=$1
+        execute format('delete from public.%I as t where %I=$1
           and (select to_jsonb(r) from (select %s) r)=$2',
           v_table,v_pk,v_projection) using v_key,v_current;
         get diagnostics v_count=row_count;
-        if v_count=0 then
-          -- Keep the ordinary refusal for rows that disappeared or were
-          -- filtered by policy. Retry an overwrite with fresh replacement
-          -- metadata only when a different readable row is now present.
-          execute v_read_sql into v_read using v_key,v_workspace;
-          if v_read is not null and v_read is distinct from v_current then
-            if v_strict then raise exception using errcode='AV001',message='changed'; end if;
-            raise exception using errcode='40001',message='Concurrent change';
-          end if;
-        end if;
       else
         v_columns := ''; v_values := ''; v_assignments := ''; v_upsert_assignments := '';
         for v_field in select k from jsonb_object_keys(v_data) k order by k collate "C" loop
@@ -556,22 +546,35 @@ begin
           select string_agg(format('%I',k),',' order by k collate "C"),
             string_agg(format('r.%I',k),',' order by k collate "C")
             into v_insert_columns,v_insert_values from jsonb_object_keys(v_change->'data') k;
-          -- The conflict action must respect the same workspace condition
-          -- as the initial read, even for a key inserted by a concurrent writer.
+          -- Only update the row observed while computing replacement values.
+          -- An ordinary insert can win the key after our read. In that case
+          -- the null snapshot prevents the conflict action from overwriting it.
           execute format('insert into public.%I as t (%s)
             select %s from jsonb_populate_record(null::public.%I,$1) r
-            on conflict(%I) do update set %s %s',
+            on conflict(%I) do update set %s
+            where (select to_jsonb(r) from (select %s) r)=$3 %s',
             v_table,v_insert_columns,v_insert_values,v_table,v_pk,
             coalesce(nullif(v_upsert_assignments,''),format('%I=excluded.%I',v_pk,v_pk)),
+            v_projection,
             case when (v_change->>'hasWorkspace')::boolean and v_workspace is not null
-              then 'where t.workspace_id=$2' else '' end)
-          using v_change->'data',v_workspace;
+              then 'and t.workspace_id=$2' else '' end)
+          using v_change->'data',v_workspace,v_current;
         elsif v_kind='insert' then
           execute format('insert into public.%I(%s) select %s from jsonb_populate_record(null::public.%I,$1) r',v_table,v_columns,v_values,v_table) using v_data;
         else
           execute format('update public.%I t set %s from jsonb_populate_record(null::public.%I,$1) r where t.%I=$2',v_table,v_assignments,v_table,v_pk) using v_data,v_key;
         end if;
         get diagnostics v_count=row_count;
+      end if;
+      if v_count=0 and v_change->>'kind' in ('delete','upsert') then
+        -- Keep the ordinary refusal for rows that disappeared or were
+        -- filtered by policy. Retry an overwrite with fresh replacement
+        -- metadata only when a different readable row is now present.
+        execute v_read_sql into v_read using v_key,v_workspace;
+        if v_read is not null and v_read is distinct from v_current then
+          if v_strict then raise exception using errcode='AV001',message='changed'; end if;
+          raise exception using errcode='40001',message='Concurrent change';
+        end if;
       end if;
       if v_count<>1 then raise exception using errcode='AV001',message='unavailable'; end if;
     end loop;

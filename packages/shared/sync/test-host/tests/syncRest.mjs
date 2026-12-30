@@ -1013,13 +1013,42 @@ test("assembled kit installs without app tables or deletion hooks and replays as
   }
 });
 
+/** Hold the ordinary write open until PostgreSQL confirms that apply is waiting on it. */
+async function _applyDuringWrite({ writeAs, write, applyAs, operation }) {
+  const observer = postgres(settings.DB_URL, { max: 1 });
+  let pending;
+  try {
+    await _asCaller(writeAs, async (sql) => {
+      const rows = await write(sql);
+      assert.equal(rows.length, 1, "ordinary write reaches the target");
+      pending = _apply(applyAs, operation).then(
+        (reply) => ({ reply }),
+        (error) => ({ error }),
+      );
+      for (let attempt = 0; attempt < 200; attempt++) {
+        const [state] = await observer`select exists(
+          select 1 from pg_stat_activity where datname=current_database()
+          and wait_event_type='Lock' and ${rows[0].writer} = any(pg_blocking_pids(pid))
+        ) as blocked`;
+        if (state.blocked) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      assert.fail("apply never reached the concurrent write");
+    });
+    const { reply, error } = await pending;
+    if (error) throw error;
+    return reply;
+  } finally {
+    await Promise.allSettled([pending]);
+    await observer.end();
+  }
+}
+
 async function _raceMembershipDelete(onlyIfUnchanged) {
   const workspace = randomUUID();
   const key = randomUUID();
   const admin = ids.get(_userId(roles.admin));
   const viewer = ids.get(_userId(roles.viewer));
-  const observer = postgres(settings.DB_URL, { max: 1 });
-  let pending;
   try {
     await db`insert into public.workspaces (id,owner_id,name,slug)
       values (${workspace},${admin},'Membership check',${workspace})`;
@@ -1057,28 +1086,13 @@ async function _raceMembershipDelete(onlyIfUnchanged) {
       throw rollback;
     }), (error) => error === rollback);
 
-    await _asCaller("admin", async (sql) => {
-      const edit = await sql`update public.workspace_memberships set role_group_id=${editorGroup}
-        where id=${key} returning pg_backend_pid() as writer`;
-      assert.equal(edit.length, 1, "ordinary admin edit reaches the membership");
-      pending = _apply("viewer", original).then(
-        (reply) => ({ reply }),
-        (error) => ({ error }),
-      );
-      // The edit is still uncommitted. Release it only once PostgreSQL
-      // confirms another session is waiting on this transaction.
-      for (let attempt = 0; attempt < 200; attempt++) {
-        const [state] = await observer`select exists(
-          select 1 from pg_stat_activity where datname=current_database()
-          and wait_event_type='Lock' and ${edit[0].writer} = any(pg_blocking_pids(pid))
-        ) as blocked`;
-        if (state.blocked) return;
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
-      assert.fail("the conditional delete never reached the concurrent edit");
+    const reply = await _applyDuringWrite({
+      writeAs: "admin",
+      write: (sql) => sql`update public.workspace_memberships set role_group_id=${editorGroup}
+        where id=${key} returning pg_backend_pid() as writer`,
+      applyAs: "viewer",
+      operation: original,
     });
-    const { reply, error } = await pending;
-    if (error) throw error;
     if (onlyIfUnchanged) {
       assert.equal(reply.status, 200);
       assert.deepEqual(reply.body, {
@@ -1105,8 +1119,6 @@ async function _raceMembershipDelete(onlyIfUnchanged) {
     }
     assert.equal(await read(), undefined);
   } finally {
-    await Promise.allSettled([pending]);
-    await observer.end();
     await db`delete from public.workspaces where id=${workspace}`;
   }
 }
@@ -1116,3 +1128,51 @@ test("apply: strict self-delete refuses an ordinary concurrent membership edit",
 
 test("apply: self-delete retries after a concurrent edit to retain the actual version", () =>
   _raceMembershipDelete(false));
+
+test("apply: upsert retries after an ordinary same-key insert and keeps the inserted value", async () => {
+  const record = await _seedApplyCase();
+  const key = randomUUID();
+  const data = {
+    id: key, workspace_id: workspaceId, concept_id: record.concept,
+    status_id: record.status, external_id: key, name: "Offline change",
+  };
+  const operation = {
+    contract: 1, workspaceId, operationId: randomUUID(),
+    changes: [
+      { table: "individuals", key: record.id, kind: "update",
+        from: { name: "Earlier value" }, data: { name: "Batch change" } },
+      { table: "individuals", key, kind: "upsert", from: { name: "Earlier value" }, data },
+    ],
+  };
+  const reply = await _applyDuringWrite({
+    writeAs: "editor",
+    write: (sql) => sql`insert into public.individuals ${sql({ ...data, name: "Ordinary insert" })}
+      returning pg_backend_pid() as writer`,
+    applyAs: "owner",
+    operation,
+  });
+  const readName = async (id) => {
+    const [row] = await _asCaller("owner", (sql) => sql`select name from public.individuals where id=${id}`);
+    return row?.name;
+  };
+  assert.equal(await readName(key), "Ordinary insert", "the unobserved insert survives the first attempt");
+  assert.deepEqual(reply.body, {
+    code: "40001", message: "Concurrent change", details: null, hint: null,
+  });
+  assert.equal(await readName(record.id), "Apply record", "the earlier write rolls back");
+  const [counts] = await db`select
+    (select count(*)::int from private.sync_receipts where operation_id=${operation.operationId}) as receipts,
+    (select count(*)::int from private.sync_last_writers where operation_id=${operation.operationId}) as writers,
+    (select count(*)::int from public.sync_replaced_versions where operation_id=${operation.operationId}) as replacements`;
+  assert.deepEqual(counts, { receipts: 0, writers: 0, replacements: 0 });
+
+  const retry = await _apply("owner", operation);
+  assert.equal(retry.status, 200);
+  assert.equal(retry.body.status, "accepted");
+  assert.equal(await readName(key), data.name);
+  assert.equal(await readName(record.id), "Batch change");
+  assert.deepEqual((await _apply("owner", operation)).body, retry.body, "the accepted batch replays");
+  const versions = await _asCaller("owner", (sql) => sql`select field_name, value
+    from public.sync_replaced_versions where operation_id=${operation.operationId} and row_id=${key}`);
+  assert.deepEqual([...versions], [{ field_name: "name", value: "Ordinary insert" }]);
+});
