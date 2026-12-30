@@ -4,8 +4,8 @@ import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForT
 import { ColumnSharingStore } from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
 import { runDataAgentTurn } from "../runDataAgentTurn";
 import { DATASET_A, makeDataAgentTurn } from "./runDataAgentTurn.fixtures";
-import type { CreateDataAgentOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 import type { User } from "$/models/User/User";
+import type { CreateDataAgentOptions } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent";
 
 const { createDataAgentMock, getAllDatasetsMock } = vi.hoisted(() => {
   return { createDataAgentMock: vi.fn(), getAllDatasetsMock: vi.fn() };
@@ -138,7 +138,10 @@ describe("the labels a hosted conversation may use", () => {
     const identity = { workspaceId: "workspace-approves", userId: "user-1" };
     const controller = new AbortController();
     getAllDatasetsMock.mockResolvedValue([DATASET_A]);
-    openPromptMock.mockResolvedValue({ kind: "shared", columnNames: ["state"] });
+    openPromptMock.mockResolvedValue({
+      kind: "shared",
+      columnNames: ["state"],
+    });
     await runDataAgentTurn({
       ...makeDataAgentTurn(identity.workspaceId, "How many?"),
       currentUser: createPartialDoubleForTest<User.T>({ id: identity.userId }),
@@ -167,14 +170,18 @@ describe("the labels a hosted conversation may use", () => {
       context: "column_labels",
       signal: controller.signal,
     });
-    expect(host.isColumnShared?.({
-      datasetId: DATASET_A.id,
-      columnName: "state",
-    })).toBe(true);
-    expect(ColumnSharingStore.isShared(
-      { ...identity, userId: "user-2" },
-      { datasetId: DATASET_A.id, columnName: "state" },
-    )).toBe(false);
+    expect(
+      host.isColumnShared?.({
+        datasetId: DATASET_A.id,
+        columnName: "state",
+      }),
+    ).toBe(true);
+    expect(
+      ColumnSharingStore.isShared(
+        { ...identity, userId: "user-2" },
+        { datasetId: DATASET_A.id, columnName: "state" },
+      ),
+    ).toBe(false);
   });
 
   it.each([undefined, "chat-refused"])(
@@ -199,7 +206,9 @@ describe("the labels a hosted conversation may use", () => {
       await runDataAgentTurn({
         ...turn,
         apiMessages: makeDataAgentTurn(turn.workspaceId, [
-          "How many?", "Done.", "And now?",
+          "How many?",
+          "Done.",
+          "And now?",
         ]).apiMessages,
       });
       expect(await host.approveColumnLabels?.(request)).toEqual([]);

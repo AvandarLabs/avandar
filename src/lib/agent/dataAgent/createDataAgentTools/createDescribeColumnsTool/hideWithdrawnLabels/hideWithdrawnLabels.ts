@@ -5,6 +5,65 @@ import type { DataAgentHost } from "@/lib/agent/dataAgent/DataAgentHost";
 import type { DescribedColumns } from "@/lib/agent/dataAgent/DataAgentRunState";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 
+type ToolResult = Extract<AgentMessage, { role: "toolResult" }>;
+
+function _replaceToolResultText({
+  message,
+  text,
+}: {
+  message: ToolResult;
+  text: string;
+}): ToolResult {
+  return {
+    ...message,
+    content: [{ type: "text", text }],
+    details: undefined,
+  };
+}
+
+function _hideWithdrawnToolResult({
+  message,
+  describedColumns,
+  isColumnShared,
+}: {
+  message: ToolResult;
+  describedColumns: readonly DescribedColumns[];
+  isColumnShared: DataAgentHost["isColumnShared"];
+}): ToolResult {
+  const block = message.content.length === 1 ? message.content[0] : undefined;
+  const originalText = block?.type === "text" ? block.text : undefined;
+  if (
+    originalText === DETAILS_UNAVAILABLE_TEXT &&
+    message.details === undefined
+  ) {
+    return message;
+  }
+
+  // Providers may reuse or omit IDs, so the whole result must match too.
+  const matches = describedColumns.filter((entry) => {
+    return (
+      entry.toolCallId === message.toolCallId &&
+      makeColumnDescriptionText(entry.description) === originalText
+    );
+  });
+  const described = matches.length === 1 ? matches[0] : undefined;
+  if (described === undefined) {
+    return _replaceToolResultText({ message, text: DETAILS_UNAVAILABLE_TEXT });
+  }
+  const { datasetId, description } = described;
+  const sharedLists = description.sharedLists.filter(({ columnName }) => {
+    return isColumnShared?.({ datasetId, columnName }) ?? false;
+  });
+  if (
+    sharedLists.length === description.sharedLists.length &&
+    message.details === undefined
+  ) {
+    return message;
+  }
+  const text = makeColumnDescriptionText({ ...description, sharedLists });
+  return _replaceToolResultText({ message, text });
+}
+
 /**
  * The conversation's messages with every label list the user has stopped
  * sharing taken out of earlier `describe_columns` results. A result that
@@ -30,41 +89,10 @@ export function hideWithdrawnLabels(
     ) {
       return message;
     }
-    const block = message.content.length === 1 ? message.content[0] : undefined;
-    const originalText = block?.type === "text" ? block.text : undefined;
-    if (
-      originalText === DETAILS_UNAVAILABLE_TEXT &&
-      message.details === undefined
-    ) {
-      return message;
-    }
-
-    // Providers may reuse or omit IDs, so the whole result must match too.
-    const matches = describedColumns.filter((entry) => {
-      return (
-        entry.toolCallId === message.toolCallId &&
-        makeColumnDescriptionText(entry.description) === originalText
-      );
+    return _hideWithdrawnToolResult({
+      message,
+      describedColumns,
+      isColumnShared,
     });
-    const described = matches.length === 1 ? matches[0] : undefined;
-    if (described === undefined) {
-      return {
-        ...message,
-        content: [{ type: "text", text: DETAILS_UNAVAILABLE_TEXT }],
-        details: undefined,
-      };
-    }
-    const { datasetId, description } = described;
-    const sharedLists = description.sharedLists.filter(({ columnName }) => {
-      return isColumnShared?.({ datasetId, columnName }) ?? false;
-    });
-    if (
-      sharedLists.length === description.sharedLists.length &&
-      message.details === undefined
-    ) {
-      return message;
-    }
-    const text = makeColumnDescriptionText({ ...description, sharedLists });
-    return { ...message, content: [{ type: "text", text }], details: undefined };
   });
 }

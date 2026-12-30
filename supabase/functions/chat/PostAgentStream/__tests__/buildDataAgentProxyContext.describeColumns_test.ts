@@ -30,7 +30,11 @@ function _build(promptId: DataAgentPromptId) {
 
 Deno.test("v8 serves describe_columns and accepts its conversation call", () => {
   const context = _build("data-agent-v8");
-  if (!context.tools?.some((tool) => tool.name === "describe_columns")) {
+  if (
+    !context.tools?.some((tool) => {
+      return tool.name === "describe_columns";
+    })
+  ) {
     throw new Error("v8 did not serve describe_columns");
   }
   if (context.messages.length !== MESSAGES.length) {

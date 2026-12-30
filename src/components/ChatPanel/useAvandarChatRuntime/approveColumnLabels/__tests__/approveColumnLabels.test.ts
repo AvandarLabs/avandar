@@ -1,17 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ColumnSharingStore } from "@/components/ChatPanel/ColumnSharingStore/ColumnSharingStore";
-import { approveColumnLabels } from "@/components/ChatPanel/useAvandarChatRuntime/approveColumnLabels/approveColumnLabels";
-import type { Workspace } from "$/models/Workspace/Workspace";
-import type { ApproveColumnLabelsRequest } from "@/lib/agent/dataAgent/DataAgentHost";
-
-const IDENTITY = { workspaceId: "workspace-1", userId: "user-1" };
-
-const STATUS = { columnName: "Estado", labels: ["Cerrada", "Recibida"] };
-const TYPE = {
-  columnName: "Tipo",
-  labels: ["Consulta", "Queja", "Sugerencia"],
-};
+import {
+  IDENTITY,
+  requestApproval,
+  STATUS,
+  TYPE,
+} from "@/components/ChatPanel/useAvandarChatRuntime/approveColumnLabels/__tests__/approveColumnLabels.fixtures";
 
 const { openPromptMock, recordDecisionMock, crossBoundaryMock } = vi.hoisted(
   () => {
@@ -46,26 +41,6 @@ vi.mock(
   },
 );
 
-function _approve(
-  overrides: Partial<{
-    request: Partial<ApproveColumnLabelsRequest>;
-    userId: string | undefined;
-    conversationId: string;
-  }> = {},
-): Promise<string[]> {
-  return approveColumnLabels({
-    workspaceId: IDENTITY.workspaceId as Workspace.Id,
-    userId: "userId" in overrides ? overrides.userId : IDENTITY.userId,
-    conversationId: overrides.conversationId ?? "chat-1",
-    request: {
-      datasetId: "requests",
-      datasetName: "Solicitudes",
-      lists: [STATUS, TYPE],
-      ...overrides.request,
-    },
-  });
-}
-
 beforeEach(() => {
   crossBoundaryMock.mockResolvedValue({ approved: true });
   recordDecisionMock.mockResolvedValue(undefined);
@@ -83,7 +58,7 @@ describe("approveColumnLabels", () => {
       columnNames: ["Estado"],
     });
 
-    expect(await _approve()).toEqual(["Estado"]);
+    expect(await requestApproval()).toEqual(["Estado"]);
     expect(ColumnSharingStore.listSharedDatasets(IDENTITY)).toEqual([
       {
         datasetId: "requests",
@@ -98,9 +73,9 @@ describe("approveColumnLabels", () => {
       kind: "shared",
       columnNames: ["Estado", "Tipo"],
     });
-    await _approve();
+    await requestApproval();
 
-    expect(await _approve({ conversationId: "chat-2" })).toEqual([
+    expect(await requestApproval({ conversationId: "chat-2" })).toEqual([
       "Estado",
       "Tipo",
     ]);
@@ -110,17 +85,20 @@ describe("approveColumnLabels", () => {
   it("still asks about an unseen column submitted with another dataset's choice", async () => {
     openPromptMock
       .mockResolvedValueOnce({ kind: "shared", columnNames: ["Estado"] })
-      .mockResolvedValueOnce({ kind: "shared", columnNames: ["Estado", "Tipo"] })
+      .mockResolvedValueOnce({
+        kind: "shared",
+        columnNames: ["Estado", "Tipo"],
+      })
       .mockResolvedValueOnce({ kind: "refused" });
-    await _approve({ request: { lists: [STATUS] } });
+    await requestApproval({ request: { lists: [STATUS] } });
 
     expect(
-      await _approve({
+      await requestApproval({
         request: { datasetId: "beds", datasetName: "Beds", lists: [TYPE] },
       }),
     ).toEqual(["Tipo"]);
     expect(
-      await _approve({
+      await requestApproval({
         request: { datasetId: "beds", datasetName: "Beds", lists: [STATUS] },
       }),
     ).toEqual([]);
@@ -131,7 +109,11 @@ describe("approveColumnLabels", () => {
       expect.objectContaining({ datasetName: "Beds", lists: [STATUS] }),
     );
     expect(ColumnSharingStore.listSharedDatasets(IDENTITY)).toEqual([
-      { datasetId: "requests", datasetName: "Solicitudes", columnNames: ["Estado"] },
+      {
+        datasetId: "requests",
+        datasetName: "Solicitudes",
+        columnNames: ["Estado"],
+      },
       { datasetId: "beds", datasetName: "Beds", columnNames: ["Tipo"] },
     ]);
   });
@@ -141,7 +123,7 @@ describe("approveColumnLabels", () => {
     async ({ columnNames }) => {
       openPromptMock.mockResolvedValue({ kind: "shared", columnNames });
 
-      expect(await _approve({ request: { lists: [TYPE] } })).toEqual([]);
+      expect(await requestApproval({ request: { lists: [TYPE] } })).toEqual([]);
       expect(ColumnSharingStore.listSharedDatasets(IDENTITY)).toEqual([]);
       expect(ColumnSharingStore.getRefusal(IDENTITY, "chat-1")).toEqual({
         hasRefused: false,
@@ -161,7 +143,7 @@ describe("approveColumnLabels", () => {
       });
       expect(crossBoundaryMock).not.toHaveBeenCalled();
 
-      await _approve({ request: { lists: [TYPE] } });
+      await requestApproval({ request: { lists: [TYPE] } });
 
       expect(openPromptMock).toHaveBeenCalledTimes(1);
       expect(recordDecisionMock).toHaveBeenCalledTimes(1);
@@ -180,12 +162,16 @@ describe("approveColumnLabels", () => {
       columnNames: ["Estado", "Tipo"],
     });
 
-    expect(await _approve()).toEqual(["Tipo"]);
+    expect(await requestApproval()).toEqual(["Tipo"]);
     expect(openPromptMock).toHaveBeenCalledWith(
       expect.objectContaining({ lists: [TYPE] }),
     );
     expect(ColumnSharingStore.listSharedDatasets(IDENTITY)).toEqual([
-      { datasetId: "requests", datasetName: "Solicitudes", columnNames: ["Tipo"] },
+      {
+        datasetId: "requests",
+        datasetName: "Solicitudes",
+        columnNames: ["Tipo"],
+      },
     ]);
     expect(ColumnSharingStore.getRefusal(IDENTITY, "chat-1")).toEqual({
       hasRefused: false,
@@ -202,7 +188,7 @@ describe("approveColumnLabels", () => {
     });
     openPromptMock.mockResolvedValue({ kind: "shared", columnNames: ["Tipo"] });
 
-    await _approve();
+    await requestApproval();
 
     expect(openPromptMock).toHaveBeenCalledWith(
       expect.objectContaining({ lists: [TYPE] }),
@@ -214,25 +200,27 @@ describe("approveColumnLabels", () => {
       kind: "shared",
       columnNames: ["Estado"],
     });
-    await _approve();
+    await requestApproval();
 
-    expect(await _approve()).toEqual(["Estado"]);
+    expect(await requestApproval()).toEqual(["Estado"]);
     expect(openPromptMock).toHaveBeenCalledTimes(1);
   });
 
   it("asks nothing more in a conversation after a refusal", async () => {
     openPromptMock.mockResolvedValue({ kind: "refused" });
 
-    expect(await _approve()).toEqual([]);
-    expect(await _approve({ request: { datasetId: "beds" } })).toEqual([]);
+    expect(await requestApproval()).toEqual([]);
+    expect(await requestApproval({ request: { datasetId: "beds" } })).toEqual(
+      [],
+    );
     expect(openPromptMock).toHaveBeenCalledTimes(1);
   });
 
   it("asks again in another conversation after a refusal", async () => {
     openPromptMock.mockResolvedValue({ kind: "refused" });
-    await _approve();
+    await requestApproval();
 
-    await _approve({ conversationId: "chat-2" });
+    await requestApproval({ conversationId: "chat-2" });
 
     expect(openPromptMock).toHaveBeenCalledTimes(2);
   });
@@ -243,7 +231,7 @@ describe("approveColumnLabels", () => {
       columnNames: ["Estado"],
     });
 
-    await _approve();
+    await requestApproval();
 
     expect(crossBoundaryMock.mock.calls).toEqual([
       [
@@ -268,13 +256,13 @@ describe("approveColumnLabels", () => {
       .mockResolvedValueOnce({ approved: false })
       .mockResolvedValueOnce({ approved: true });
 
-    expect(await _approve()).toEqual(["Tipo"]);
+    expect(await requestApproval()).toEqual(["Tipo"]);
   });
 
   it("logs what was not shared as counts, never as values", async () => {
     openPromptMock.mockResolvedValue({ kind: "refused" });
 
-    await _approve();
+    await requestApproval();
 
     expect(
       recordDecisionMock.mock.calls.map(([entry]) => {
@@ -302,7 +290,7 @@ describe("approveColumnLabels", () => {
     });
 
     await expect(
-      _approve({ request: { signal: controller.signal } }),
+      requestApproval({ request: { signal: controller.signal } }),
     ).rejects.toThrow();
 
     expect(ColumnSharingStore.getRefusal(IDENTITY, "chat-1").hasRefused).toBe(
@@ -325,7 +313,7 @@ describe("approveColumnLabels", () => {
     });
 
     await expect(
-      _approve({ request: { signal: controller.signal } }),
+      requestApproval({ request: { signal: controller.signal } }),
     ).rejects.toThrow();
 
     expect(openPromptMock).not.toHaveBeenCalled();
@@ -339,8 +327,8 @@ describe("approveColumnLabels", () => {
     });
     openPromptMock.mockResolvedValue({ kind: "refused" });
 
-    expect(await _approve()).toEqual(["Estado"]);
-    expect(await _approve()).toEqual(["Estado"]);
+    expect(await requestApproval()).toEqual(["Estado"]);
+    expect(await requestApproval()).toEqual(["Estado"]);
     expect(openPromptMock).toHaveBeenCalledTimes(1);
     expect(recordDecisionMock).toHaveBeenCalledTimes(1);
     expect(recordDecisionMock).toHaveBeenCalledWith(
@@ -358,7 +346,7 @@ describe("approveColumnLabels", () => {
       columnNames: ["Estado"],
     });
 
-    await _approve();
+    await requestApproval();
 
     expect(recordDecisionMock).toHaveBeenCalledTimes(1);
     expect(recordDecisionMock).toHaveBeenCalledWith(
@@ -385,7 +373,7 @@ describe("approveColumnLabels", () => {
   });
 
   it("shares nothing and asks nothing with no signed-in user", async () => {
-    expect(await _approve({ userId: undefined })).toEqual([]);
+    expect(await requestApproval({ userId: undefined })).toEqual([]);
     expect(openPromptMock).not.toHaveBeenCalled();
   });
 });

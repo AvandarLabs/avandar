@@ -67,6 +67,20 @@ function _getWrittenLabels(options: {
   });
 }
 
+function _getUnsharedValues({
+  sql,
+  lists,
+}: {
+  sql: string;
+  lists: readonly ColumnLabelList[];
+}): string[] {
+  return extractSingleQuotedSqlLiterals(sql).filter((literal) => {
+    return !lists.some((list) => {
+      return list.labels.includes(literal);
+    });
+  });
+}
+
 /**
  * Works out which shared labels a query counts, before it runs, so the
  * answer can name them. When the app cannot tell, the model is asked once
@@ -83,12 +97,7 @@ export function checkCountedLabels(
 ): CountedLabelsCheck {
   const { sql, host, state } = options;
   const lists = _getSharedLists({ state, host });
-  const literals = extractSingleQuotedSqlLiterals(sql);
-  const unsharedValues = literals.filter((literal) => {
-    return !lists.some((list) => {
-      return list.labels.includes(literal);
-    });
-  });
+  const unsharedValues = _getUnsharedValues({ sql, lists });
   const counted = getCountedLabels({ sql, lists });
   if (counted.kind === "read") {
     return {

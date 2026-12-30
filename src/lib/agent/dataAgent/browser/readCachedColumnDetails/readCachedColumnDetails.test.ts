@@ -28,8 +28,14 @@ const { readColumnDetailsMock, runQueryMock } = vi.hoisted(() => {
 });
 
 vi.mock("@avandar/browser-utils", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@avandar/browser-utils")>();
-  return { ...original, getIsOnline: () => true };
+  const original =
+    await importOriginal<typeof import("@avandar/browser-utils")>();
+  return {
+    ...original,
+    getIsOnline: () => {
+      return true;
+    },
+  };
 });
 
 vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {

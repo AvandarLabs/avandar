@@ -103,25 +103,41 @@ describe("SharedColumnsMenu", () => {
       [COLUMN_DETAILS_QUERY_KEY, "workspace-2", "user-1", "requests", true, []],
     ];
     const removedKey = [
-      COLUMN_DETAILS_QUERY_KEY, "workspace-1", "user-1", "requests", true, [],
+      COLUMN_DETAILS_QUERY_KEY,
+      "workspace-1",
+      "user-1",
+      "requests",
+      true,
+      [],
     ];
-    for (const key of [...retainedKeys, removedKey]) {
+    [...retainedKeys, removedKey].forEach((key) => {
       AvaQueryClient.setQueryData(key, { rowCount: 2, columns: [] });
-    }
+    });
     render(<SharedColumnsMenu conversationId="chat-1" />);
     fireEvent.click(screen.getByRole("button", { name: "Shared with the AI" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Stop sharing Solicitudes" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Stop sharing Solicitudes" }),
+    );
 
-    expect(ColumnSharingStore.listSharedDatasets(IDENTITY)).toEqual([otherDataset]);
-    expect(ColumnSharingStore.listSharedDatasets(otherUser)).toEqual([otherAgreement]);
-    expect(ColumnSharingStore.listSharedDatasets(otherWorkspace)).toEqual([otherAgreement]);
+    expect(ColumnSharingStore.listSharedDatasets(IDENTITY)).toEqual([
+      otherDataset,
+    ]);
+    expect(ColumnSharingStore.listSharedDatasets(otherUser)).toEqual([
+      otherAgreement,
+    ]);
+    expect(ColumnSharingStore.listSharedDatasets(otherWorkspace)).toEqual([
+      otherAgreement,
+    ]);
     expect(ColumnSharingStore.getRefusal(IDENTITY, "chat-2")).toEqual({
       hasRefused: false,
       heldBackColumns: {},
     });
     expect(AvaQueryClient.getQueryData(removedKey)).toBeUndefined();
-    for (const key of retainedKeys) {
-      expect(AvaQueryClient.getQueryData(key)).toEqual({ rowCount: 2, columns: [] });
-    }
+    retainedKeys.forEach((key) => {
+      expect(AvaQueryClient.getQueryData(key)).toEqual({
+        rowCount: 2,
+        columns: [],
+      });
+    });
   });
 });

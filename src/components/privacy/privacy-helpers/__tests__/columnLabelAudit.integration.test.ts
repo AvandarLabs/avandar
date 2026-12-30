@@ -113,7 +113,11 @@ describe("the privacy log entry of a label list", () => {
   );
 
   it.each([
-    { action: undefined, values: ["Cerrada", "Recibida"], decision: "approved" },
+    {
+      action: undefined,
+      values: ["Cerrada", "Recibida"],
+      decision: "approved",
+    },
     { action: "send", values: ["ana@example.com"], decision: "approved" },
     { action: "cancel", values: ["ana@example.com"], decision: "cancelled" },
   ] as const)(

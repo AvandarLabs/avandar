@@ -15,7 +15,5 @@
   "costPerQuestion": 0.00054844,
   "latencyMedianMs": 1864.5557500000004,
   "latencyP90Ms": 3765.552834,
-  "failedIds": [
-    "T02"
-  ]
+  "failedIds": ["T02"]
 }

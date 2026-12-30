@@ -68,25 +68,33 @@ describe("getCountedLabels", () => {
 
   it("counts all labels when COUNT receives zero for the other labels", () => {
     expect(
-      _groupsOf(`SELECT count(CASE WHEN "Estado" = 'Cerrada' THEN 1 ELSE 0 END) FROM t0`),
+      _groupsOf(
+        `SELECT count(CASE WHEN "Estado" = 'Cerrada' THEN 1 ELSE 0 END) FROM t0`,
+      ),
     ).toEqual([]);
   });
 
   it("excludes labels when COUNT receives NULL for them", () => {
     expect(
-      _groupsOf(`SELECT count(CASE WHEN "Estado" = 'Cerrada' THEN 1 ELSE NULL END) FROM t0`),
+      _groupsOf(
+        `SELECT count(CASE WHEN "Estado" = 'Cerrada' THEN 1 ELSE NULL END) FROM t0`,
+      ),
     ).toEqual([["Cerrada"]]);
   });
 
   it("returns unclear for a CASE nested inside another COUNT expression", () => {
     expect(
-      _count(`SELECT count(coalesce(CASE WHEN "Estado" = 'Cerrada' THEN 1 END, 0)) FROM t0`),
+      _count(
+        `SELECT count(coalesce(CASE WHEN "Estado" = 'Cerrada' THEN 1 END, 0)) FROM t0`,
+      ),
     ).toEqual({ kind: "unclear", columnNames: ["Estado"] });
   });
 
   it("excludes zero contributions to SUM", () => {
     expect(
-      _groupsOf(`SELECT sum(CASE WHEN "Estado" = 'Cerrada' THEN 1 ELSE 0 END) FROM t0`),
+      _groupsOf(
+        `SELECT sum(CASE WHEN "Estado" = 'Cerrada' THEN 1 ELSE 0 END) FROM t0`,
+      ),
     ).toEqual([["Cerrada"]]);
   });
 
@@ -137,43 +145,57 @@ describe("getCountedLabels", () => {
 
   it("does not attribute an unrelated nested source's qualified column", () => {
     expect(
-      _count(`SELECT count(*) FROM t0 a WHERE EXISTS (SELECT 1 FROM t1 b WHERE b."Estado" = 'Cerrada')`),
+      _count(
+        `SELECT count(*) FROM t0 a WHERE EXISTS (SELECT 1 FROM t1 b WHERE b."Estado" = 'Cerrada')`,
+      ),
     ).toEqual({ kind: "read", columns: [] });
   });
 
   it("reads the shared column inside an independent nested query", () => {
     expect(
-      _groupsOf(`SELECT count(*) FROM t1 b WHERE EXISTS (SELECT 1 FROM t0 a WHERE a."Estado" = 'Cerrada')`),
+      _groupsOf(
+        `SELECT count(*) FROM t1 b WHERE EXISTS (SELECT 1 FROM t0 a WHERE a."Estado" = 'Cerrada')`,
+      ),
     ).toEqual([["Cerrada"]]);
   });
 
   it("returns unclear when an unrelated nested source uses an unqualified column", () => {
     expect(
-      _count(`SELECT count(*) FROM t0 a WHERE EXISTS (SELECT 1 FROM t1 b WHERE "Estado" = 'Cerrada')`),
+      _count(
+        `SELECT count(*) FROM t0 a WHERE EXISTS (SELECT 1 FROM t1 b WHERE "Estado" = 'Cerrada')`,
+      ),
     ).toEqual({ kind: "unclear", columnNames: ["Estado"] });
   });
 
   it("does not attribute another joined table's qualified column to the shared table", () => {
     expect(
-      _count(`SELECT count(*) FROM t0 a JOIN t1 b ON a.id = b.id WHERE b."Estado" = 'Cerrada'`),
+      _count(
+        `SELECT count(*) FROM t0 a JOIN t1 b ON a.id = b.id WHERE b."Estado" = 'Cerrada'`,
+      ),
     ).toEqual({ kind: "read", columns: [] });
   });
 
   it("reads the shared table's qualified column in an inner join", () => {
     expect(
-      _groupsOf(`SELECT count(*) FROM t0 a JOIN t1 b ON a.id = b.id WHERE a."Estado" = 'Cerrada'`),
+      _groupsOf(
+        `SELECT count(*) FROM t0 a JOIN t1 b ON a.id = b.id WHERE a."Estado" = 'Cerrada'`,
+      ),
     ).toEqual([["Cerrada"]]);
   });
 
   it("returns unclear for an ambiguous unqualified column in a join", () => {
     expect(
-      _count(`SELECT count(*) FROM t0 a JOIN t1 b ON a.id = b.id WHERE "Estado" = 'Cerrada'`),
+      _count(
+        `SELECT count(*) FROM t0 a JOIN t1 b ON a.id = b.id WHERE "Estado" = 'Cerrada'`,
+      ),
     ).toEqual({ kind: "unclear", columnNames: ["Estado"] });
   });
 
   it("does not narrow preserved rows using a left join condition", () => {
     expect(
-      _count(`SELECT count(*) FROM t0 a LEFT JOIN t1 b ON a.id = b.id AND a."Estado" = 'Cerrada'`),
+      _count(
+        `SELECT count(*) FROM t0 a LEFT JOIN t1 b ON a.id = b.id AND a."Estado" = 'Cerrada'`,
+      ),
     ).toEqual({ kind: "unclear", columnNames: ["Estado"] });
   });
 

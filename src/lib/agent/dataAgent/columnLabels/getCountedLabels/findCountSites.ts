@@ -179,6 +179,38 @@ function _isShownCondition(node: AstNode): boolean {
   );
 }
 
+function _getAggregateSites({
+  node,
+  columnNames,
+}: {
+  node: AstNode;
+  columnNames: ColumnNames;
+}): CountSite[] {
+  const argument = isAstNode(node.args) ? node.args.expr : undefined;
+  if (String(node.name).toUpperCase() === "COUNT") {
+    if (isAstNode(argument) && argument.type === "case") {
+      return [
+        ..._getFilterSites({ node, columnNames }),
+        _createCaseSite({
+          caseNode: argument,
+          columnNames,
+          countNullOnly: true,
+        }),
+      ];
+    }
+    const hasNestedCase = getAstNodes(argument).some((child) => {
+      return child.type === "case" && usesLabelColumn(child, columnNames);
+    });
+    if (hasNestedCase) {
+      throw new UnreadableConditionError();
+    }
+  }
+  return [
+    ..._getFilterSites({ node, columnNames }),
+    ...findCountSites(node.args, columnNames),
+  ];
+}
+
 /**
  * Every place in an expression that counts rows by the label's column:
  * `FILTER`, `count_if`, and CASE with counting results. An expression that
@@ -212,25 +244,7 @@ export function findCountSites(
     ];
   }
   if (value.type === "aggr_func") {
-    const argument = isAstNode(value.args) ? value.args.expr : undefined;
-    if (String(value.name).toUpperCase() === "COUNT") {
-      if (isAstNode(argument) && argument.type === "case") {
-        return [
-          ..._getFilterSites({ node: value, columnNames }),
-          _createCaseSite({ caseNode: argument, columnNames, countNullOnly: true }),
-        ];
-      }
-      const hasNestedCase = getAstNodes(argument).some((node) => {
-        return node.type === "case" && usesLabelColumn(node, columnNames);
-      });
-      if (hasNestedCase) {
-        throw new UnreadableConditionError();
-      }
-    }
-    return [
-      ..._getFilterSites({ node: value, columnNames }),
-      ...findCountSites(value.args, columnNames),
-    ];
+    return _getAggregateSites({ node: value, columnNames });
   }
   if (_isShownCondition(value)) {
     throw new UnreadableConditionError();
