@@ -11,7 +11,9 @@ import {
   SNAPSHOT_REVISION,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
+import type { PublishMap } from "$/models/DataPage/publishing/planPublishDatasets/planPublishDatasets.types";
 import type { VisibilityState } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
+import type { SavedPublishSettings } from "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient";
 import type { MapSnapshot } from "@/clients/maps/MapSnapshot/MapSnapshot.types";
 
 type MockClientConfig = {
@@ -163,7 +165,66 @@ const { createDbMocks } = vi.hoisted(() => {
 });
 
 /** API post mock available to dashboard client tests. */
-const {
+const publishSettingsMocks = vi.hoisted(() => {
+  return {
+    getPublishSettingsMock: vi.fn(),
+    savePublishSettingsMock: vi.fn(),
+    persistedSettingsState: {
+      current: {
+        settings: { version: 1, slices: {} },
+        updatedAt: undefined,
+      } as SavedPublishSettings,
+    },
+    loadPublishMapsMock:
+      vi.fn<
+        (options: {
+          dashboard: Dashboard.T;
+          visibility: "public" | "workspace";
+        }) => Promise<PublishMap[]>
+      >(),
+  };
+});
+
+const transitionMocks = vi.hoisted(() => {
+  const operationHistory: string[] = [];
+  const visibilityState = {
+    current: "draft",
+    isDashboardDeleted: false,
+    shouldUpdateSnapshotRevision: false,
+    updatedAt: "2026-08-14T00:00:00.000Z",
+  } as VisibilityState;
+  return {
+    ...createDbMocks(operationHistory, visibilityState),
+    apiPostMock: vi.fn(),
+    bulkDeleteDashboardsMock: vi.fn(),
+    deleteDashboardMock: vi.fn(),
+    deleteSnapshotsMock: vi.fn(),
+    deleteSnapshotGenerationMock: vi.fn(),
+    downloadDatasetMock: vi.fn(),
+    getDashboardByIdMock: vi.fn(),
+    getDatasetsMock: vi.fn(),
+    getDatasetColumnsMock: vi.fn(),
+    ...publishSettingsMocks,
+    operationLog: operationHistory,
+    persistedVisibilityState: visibilityState,
+    prepareMapSnapshotsMock: vi.fn(async (): Promise<MapSnapshot[]> => {
+      return [];
+    }),
+    reconcileSnapshotsMock: vi.fn(),
+    uploadDatasetMock: vi.fn(),
+    uploadMapSnapshotsMock: vi.fn(async (): Promise<void> => {
+      return undefined;
+    }),
+    useBulkDeleteDashboardsMock: vi.fn(),
+    useDeleteDashboardMock: vi.fn(),
+    uuidMock: vi.fn(() => {
+      return SNAPSHOT_REVISION;
+    }),
+  };
+});
+
+/** Transport doubles available to dashboard transition tests. */
+export const {
   apiPostMock,
   bulkDeleteDashboardsMock,
   dbDeleteEqMock,
@@ -183,6 +244,11 @@ const {
   downloadDatasetMock,
   getDashboardByIdMock,
   getDatasetsMock,
+  getDatasetColumnsMock,
+  getPublishSettingsMock,
+  savePublishSettingsMock,
+  persistedSettingsState,
+  loadPublishMapsMock,
   operationLog,
   persistedVisibilityState,
   prepareMapSnapshotsMock,
@@ -192,49 +258,7 @@ const {
   useBulkDeleteDashboardsMock,
   useDeleteDashboardMock,
   uuidMock,
-} = vi.hoisted(() => {
-  const operationHistory: string[] = [];
-  const visibilityState: VisibilityState = {
-    current: "draft",
-    isDashboardDeleted: false,
-    pending: undefined,
-    snapshotRevision: undefined,
-    pendingSnapshotRevision: undefined,
-    shouldUpdateSnapshotRevision: false,
-    snapshotTransitionKind: undefined,
-    snapshotTransitionPriorRevision: undefined,
-    snapshotTransitionPriorVisibility: undefined,
-    snapshotTransitionRevision: undefined,
-    snapshotTransitionTargetVisibility: undefined,
-    updatedAt: "2026-08-14T00:00:00.000Z",
-  };
-  return {
-    ...createDbMocks(operationHistory, visibilityState),
-    apiPostMock: vi.fn(),
-    bulkDeleteDashboardsMock: vi.fn(),
-    deleteDashboardMock: vi.fn(),
-    deleteSnapshotsMock: vi.fn(),
-    deleteSnapshotGenerationMock: vi.fn(),
-    downloadDatasetMock: vi.fn(),
-    getDashboardByIdMock: vi.fn(),
-    getDatasetsMock: vi.fn(),
-    operationLog: operationHistory,
-    persistedVisibilityState: visibilityState,
-    prepareMapSnapshotsMock: vi.fn(async (): Promise<MapSnapshot[]> => {
-      return [];
-    }),
-    reconcileSnapshotsMock: vi.fn(),
-    uploadDatasetMock: vi.fn(),
-    uploadMapSnapshotsMock: vi.fn(async (): Promise<void> => {
-      return undefined;
-    }),
-    useBulkDeleteDashboardsMock: vi.fn(),
-    useDeleteDashboardMock: vi.fn(),
-    uuidMock: vi.fn(() => {
-      return SNAPSHOT_REVISION;
-    }),
-  };
-});
+} = transitionMocks;
 
 vi.mock("$/lib/uuid", () => {
   return { uuid: uuidMock };
@@ -294,6 +318,37 @@ vi.mock("@/utils/createUsableServiceClient", () => {
   };
 });
 
+vi.mock(
+  "@/clients/dashboards/PublishSettingsClient/PublishSettingsClient",
+  () => {
+    return {
+      PublishSettingsClient: {
+        getPublishSettings: getPublishSettingsMock,
+        savePublishSettings: savePublishSettingsMock,
+      },
+    };
+  },
+);
+
+vi.mock(
+  "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardMapReadHelpers",
+  () => {
+    return {
+      loadPublishDatasetInputs: async (
+        options: Parameters<typeof loadPublishMapsMock>[0],
+      ) => {
+        return {
+          maps: await loadPublishMapsMock(options),
+          derivedDatasets: [],
+          datasets: [],
+          datasetColumns: [],
+          inputsByMapId: new Map(),
+        };
+      },
+    };
+  },
+);
+
 vi.mock("@/clients/APIClient", () => {
   return { APIClient: { post: apiPostMock } };
 });
@@ -303,7 +358,7 @@ vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => {
 });
 
 vi.mock("@/clients/datasets/DatasetColumnClient", () => {
-  return { DatasetColumnClient: { getAll: vi.fn().mockResolvedValue([]) } };
+  return { DatasetColumnClient: { getAll: getDatasetColumnsMock } };
 });
 
 vi.mock(
@@ -342,34 +397,3 @@ vi.mock(
 /** Dashboard client available to dashboard client tests. */
 export const { DashboardClient } =
   await import("@/clients/dashboards/DashboardClient/DashboardClient");
-
-export {
-  apiPostMock,
-  bulkDeleteDashboardsMock,
-  dbDeleteEqMock,
-  dbDeleteMock,
-  dbDeleteSelectMock,
-  dbDeleteSingleMock,
-  dbDeleteThrowOnErrorMock,
-  dbEqMock,
-  dbFromMock,
-  dbIsMock,
-  dbSelectMock,
-  dbThrowOnErrorMock,
-  dbUpdateMock,
-  deleteDashboardMock,
-  deleteSnapshotGenerationMock,
-  deleteSnapshotsMock,
-  downloadDatasetMock,
-  getDashboardByIdMock,
-  getDatasetsMock,
-  operationLog,
-  persistedVisibilityState,
-  prepareMapSnapshotsMock,
-  reconcileSnapshotsMock,
-  uploadDatasetMock,
-  uploadMapSnapshotsMock,
-  useBulkDeleteDashboardsMock,
-  useDeleteDashboardMock,
-  uuidMock,
-};

@@ -78,6 +78,12 @@ export const SYNCABLE_TABLES = [
  * nobody has categorised" and hard-error on the latter.
  */
 export const EXCLUDED_TABLES = [
+  // Publishing needs a connection, so its settings are read online.
+  "data_pages__publish_settings",
+  // Work that runs on our servers.
+  "background_jobs",
+  "background_jobs__claims",
+  "background_jobs__payloads",
   "dexie_dbs",
   "subscriptions",
   "tokens__google",
@@ -126,11 +132,6 @@ export const EXCLUDED_TABLES = [
   // Address lookups spent per workspace per UTC day. The server writes it
   // and checks the monthly allowance against it, which needs a network.
   "workspaces__geocoding_usage",
-  // Jobs the job server runs outside a request, with their claims and
-  // inputs. Following their progress needs a network.
-  "background_jobs",
-  "background_jobs__claims",
-  "background_jobs__payloads",
 ] as const;
 
 /**
