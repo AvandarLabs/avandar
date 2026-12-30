@@ -4,9 +4,10 @@ import {
   ADD_DASHBOARD_BLOCK_TOOL,
   ADD_DASHBOARD_BLOCK_TOOL_V7,
   DATA_AGENT_PROMPT_ID,
+  SAVED_MAP_PROMPT_IDS,
 } from "$/agent/dataAgent/dataAgentTools";
 import { SqlTableAlias } from "$/models/chat/SqlTableAlias/SqlTableAlias";
-import { extractSingleQuotedSqlLiterals } from "@/components/privacy/privacy-helpers/generatedSqlAssumptions/generatedSqlAssumptions";
+import { approveQueryFilter } from "@/lib/agent/dataAgent/createDataAgentTools/checkCountedLabels/approveQueryFilter";
 import {
   MAX_QUERY_RUNS_PER_ANSWER,
   describeQueryShape,
@@ -15,6 +16,7 @@ import { createStoppableHost } from "@/lib/agent/dataAgent/createStoppableHost/c
 import { sanitizeQueryError } from "@/lib/agent/dataAgent/sanitizeQueryError/sanitizeQueryError";
 import type { DataAgentPromptId } from "$/agent/dataAgent/dataAgentTools";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
+import type { QueryLabelUse } from "@/lib/agent/dataAgent/createDataAgentTools/checkCountedLabels/approveQueryFilter";
 import type { QueryToolContext } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type {
   DataAgentDashboardBlockOutcome,
@@ -25,11 +27,14 @@ import type { AgentTool, AgentToolResult } from "@earendil-works/pi-agent-core";
 type DashboardToolResult = AgentToolResult<{ outcome: string }>;
 
 /**
- * The block to add, or the result that stops it. A chart that ran carries
- * its shape (row count and column names) for the model to read back.
+ * What running a chart's query showed: its shape (row count and column
+ * names) for the model to read back, and the shared labels it uses.
  */
+type ChartRun = { shape: string; labelUse: QueryLabelUse };
+
+/** The block to add, or the result that stops it. */
 type CheckedBlock =
-  | { block: ChatGeneratedDashboardBlock; shape?: string }
+  | { block: ChatGeneratedDashboardBlock; chartRun?: ChartRun }
   | { result: DashboardToolResult };
 
 function _reply({
@@ -49,9 +54,9 @@ function _reply({
 }
 
 /**
- * Resolves a chart's aliases to table names, asks consent for its filter
- * values as `run_query` does, and runs it on the device. A failed query
- * goes back to the model and asks for escalation.
+ * Resolves a chart's aliases to table names, checks its filter as `run_query`
+ * does, and runs it on the device. A failed query goes back to the model and
+ * asks for escalation.
  */
 async function _checkChart({
   context,
@@ -64,24 +69,25 @@ async function _checkChart({
 }>): Promise<CheckedBlock> {
   const { host, state } = context;
   const sql = SqlTableAlias.applyToSql(block.sql, context.aliases);
-  const isApproved = await host.approveValuesForModel({
-    values: extractSingleQuotedSqlLiterals(sql),
-    reason: "query_filter",
+  const approval = await approveQueryFilter({
+    sql,
+    host,
+    state,
+    declinedText:
+      "The user declined the filter values in this chart's query. Tell them they can add it from the Data Explorer instead.",
   });
-  if (!isApproved) {
-    return {
-      result: _reply({
-        text: "The user declined the filter values in this chart's query. Tell them they can add it from the Data Explorer instead.",
-        outcome: "declined",
-      }),
-    };
+  if (approval.kind === "stopped") {
+    return { result: _reply(approval) };
   }
   state.queryRuns += 1;
   const outcome = await checkQuery(sql);
   if (outcome.kind !== "failed") {
     return {
       block: { ...block, sql },
-      shape: describeQueryShape(outcome.columns, outcome.rowCount),
+      chartRun: {
+        shape: describeQueryShape(outcome.columns, outcome.rowCount),
+        labelUse: approval.labelUse,
+      },
     };
   }
   state.needsEscalation = true;
@@ -120,7 +126,7 @@ type ToToolResultOptions = {
   params: Readonly<{ dashboard: string; summary: string }>;
   blockKind: ChatGeneratedDashboardBlock["kind"];
   context: QueryToolContext;
-  shape?: string;
+  chartRun?: ChartRun;
 };
 
 function _toErrorOrStaleToolResult(options: {
@@ -159,15 +165,11 @@ function _toErrorOrStaleToolResult(options: {
   });
 }
 
-type ToPlacedToolResultOptions = {
+type ToPlacedToolResultOptions = Omit<ToToolResultOptions, "outcome"> & {
   placed: Extract<
     DataAgentDashboardBlockOutcome,
     { kind: "added_to_editor" | "card_shown" }
   >;
-  params: Readonly<{ dashboard: string; summary: string }>;
-  blockKind: ChatGeneratedDashboardBlock["kind"];
-  context: QueryToolContext;
-  shape?: string;
 };
 
 function _toPlacedToolResult({
@@ -175,15 +177,17 @@ function _toPlacedToolResult({
   params,
   blockKind,
   context,
-  shape,
+  chartRun,
 }: Readonly<ToPlacedToolResultOptions>): DashboardToolResult {
+  const labelUse = chartRun?.labelUse;
   context.state.shouldEndRun = true;
   context.state.dashboardBlock =
     blockKind === "Map"
       ? { summary: "", mapPlacement: placed.kind }
-      : { summary: params.summary };
+      : { summary: params.summary, countedColumns: labelUse?.countedColumns };
+  context.state.unreadLabelUse = labelUse?.unreadLabels;
   return _reply({
-    text: _describePlacement({ kind: placed.kind, shape }),
+    text: _describePlacement({ kind: placed.kind, shape: chartRun?.shape }),
     outcome: placed.kind,
     flags: { terminate: true },
   });
@@ -192,20 +196,12 @@ function _toPlacedToolResult({
 /** What the model reads once the host has placed the block, or could not. */
 function _toToolResult({
   outcome,
-  params,
-  blockKind,
-  context,
-  shape,
+  ...call
 }: Readonly<ToToolResultOptions>): DashboardToolResult {
+  const { params, blockKind, context } = call;
   return match(outcome)
     .with({ kind: "added_to_editor" }, { kind: "card_shown" }, (placed) => {
-      return _toPlacedToolResult({
-        placed,
-        params,
-        blockKind,
-        context,
-        shape,
-      });
+      return _toPlacedToolResult({ placed, ...call });
     })
     .with({ kind: "no_current" }, (missing) => {
       return _reply({
@@ -365,7 +361,7 @@ async function _executeAddDashboardBlock({
     params,
     blockKind: checked.block.kind,
     context,
-    shape: checked.shape,
+    chartRun: checked.chartRun,
   });
 }
 
@@ -380,7 +376,7 @@ export function createAddDashboardBlockTool(
   }>,
 ): AgentTool<AddDashboardBlockToolSpec["parameters"]> {
   const { context, promptId = DATA_AGENT_PROMPT_ID } = options;
-  const supportsMap = promptId === "data-agent-v7";
+  const supportsMap = SAVED_MAP_PROMPT_IDS.includes(promptId);
   const toolSpec: AddDashboardBlockToolSpec = supportsMap
     ? ADD_DASHBOARD_BLOCK_TOOL_V7
     : ADD_DASHBOARD_BLOCK_TOOL;

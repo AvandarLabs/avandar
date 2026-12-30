@@ -1,5 +1,6 @@
 import { DashboardBlockFields } from "$/agent/dashboardBlocks/DashboardBlockFields";
 import { ADD_DASHBOARD_BLOCK_TOOL } from "$/agent/dataAgent/dataAgentTools";
+import { nameCountedLabels } from "@/lib/agent/dataAgent/columnLabels/nameCountedLabels/nameCountedLabels";
 import { MAX_QUERY_RUNS_PER_ANSWER } from "@/lib/agent/dataAgent/createDataAgentTools/runQueryTool";
 import type { DataAgentReplyFailure } from "@/lib/agent/dataAgent/createDataAgent/createDataAgent.types";
 import type { DataAgentRunState } from "@/lib/agent/dataAgent/DataAgentRunState";
@@ -188,8 +189,9 @@ export function getDataAgentReplyFailureFromMessages(
 
 /**
  * The reply to show after one Pi agent ask. Suppresses pre-tool narration when
- * a query, chart, or Map tool call ended the turn or failed. Called by
- * `createDataAgent`.
+ * a query, chart, or Map tool call ended the turn or failed. When a query or
+ * chart counts only some labels of a shared column, the reply names them all,
+ * whether or not the model did. Called by `createDataAgent`.
  */
 export function getDataAgentReplyTextFromMessages(
   options: Readonly<{
@@ -204,15 +206,17 @@ export function getDataAgentReplyTextFromMessages(
     return "";
   }
   if (endedOnToolCall && state.dashboardBlock) {
-    return state.dashboardBlock.mapPlacement
+    const { mapPlacement, summary, countedColumns = [] } = state.dashboardBlock;
+    return mapPlacement
       ? ""
-      : state.dashboardBlock.summary;
+      : nameCountedLabels({ text: summary, columns: countedColumns });
   }
   if (_endedOnFailedChart({ lastToolNames, state })) {
     return "";
   }
-  if (endedOnToolCall && state.lastQuery?.outcome.kind === "rows") {
-    return state.lastQuery.summary;
+  const { summary = "", outcome, countedColumns = [] } = state.lastQuery ?? {};
+  if (endedOnToolCall && outcome?.kind === "rows") {
+    return nameCountedLabels({ text: summary, columns: countedColumns });
   }
   const text = (_findLastAssistant(messages)?.content ?? [])
     .flatMap((block) => {
@@ -220,5 +224,9 @@ export function getDataAgentReplyTextFromMessages(
     })
     .join("\n")
     .trim();
-  return text || state.lastQuery?.summary || "";
+  const reply = text || summary;
+  // "Nobody matches" also rests on which labels were counted.
+  return outcome?.kind === "empty"
+    ? nameCountedLabels({ text: reply, columns: countedColumns })
+    : reply;
 }

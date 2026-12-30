@@ -12,6 +12,8 @@ import {
 } from "@/lib/agent/dataAgent/createDataAgent/dataAgentReplyHelpers";
 import { createAskUserTool } from "@/lib/agent/dataAgent/createDataAgentTools/askUserTool";
 import { createAddDashboardBlockTool } from "@/lib/agent/dataAgent/createDataAgentTools/createAddDashboardBlockTool/createAddDashboardBlockTool";
+import { createOfferedDescribeColumnsTools } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/createDescribeColumnsTool";
+import { hideWithdrawnLabels } from "@/lib/agent/dataAgent/createDataAgentTools/createDescribeColumnsTool/hideWithdrawnLabels/hideWithdrawnLabels";
 import { createPluginAiTool } from "@/lib/agent/dataAgent/createDataAgentTools/createPluginAiTool";
 import { createLookupValuesTool } from "@/lib/agent/dataAgent/createDataAgentTools/lookupValuesTool";
 import { createPlanQueryTool } from "@/lib/agent/dataAgent/createDataAgentTools/planQueryTool";
@@ -127,6 +129,7 @@ type DataAgentTool =
   | ReturnType<typeof createLookupValuesTool>
   | ReturnType<typeof createAskUserTool>
   | ReturnType<typeof createAddDashboardBlockTool>
+  | ReturnType<typeof createOfferedDescribeColumnsTools>[number]
   | ReturnType<typeof createPluginAiTool>;
 
 /** Whether the agent's prompt version serves the dashboard tool. */
@@ -154,9 +157,9 @@ function _offersDashboardTool(
 
 /**
  * The built-in tools: the query tools for the query style, `ask_user`, and
- * `add_dashboard_block` when the prompt version serves it and the caller
- * offers it for this ask, so the browser never offers a tool the proxy
- * would refuse.
+ * `add_dashboard_block` and `describe_columns` when the prompt version
+ * serves them and this ask can use them, so the browser never offers a tool
+ * the proxy would refuse.
  */
 function _createBuiltInTools({
   options,
@@ -167,33 +170,29 @@ function _createBuiltInTools({
   aliases: readonly SqlTableAlias.T[];
   state: DataAgentRunState;
 }>): DataAgentTool[] {
-  const queryContext = {
-    host: options.host,
-    aliases,
-    state,
-    previewRowCount: options.previewRowCount,
-  };
+  const { host, datasets, previewRowCount } = options;
+  const queryContext = { host, aliases, state, previewRowCount };
   const promptId = options.promptId ?? DATA_AGENT_PROMPT_ID;
-  const askUser = createAskUserTool({ host: options.host, state });
+  const askUser = createAskUserTool({ host, state });
   const dashboardTools = _offersDashboardTool(options)
     ? [createAddDashboardBlockTool({ context: queryContext, promptId })]
     : [];
-  const queryTools =
-    options.queryTools === "plan"
-      ? [
-          createPlanQueryTool(queryContext, options.datasets),
-          createRunQueryTool(queryContext),
-        ]
-      : [
-          createRunQueryTool(queryContext),
-          createLookupValuesTool({
-            host: options.host,
-            aliases,
-            datasets: options.datasets,
-            state,
-          }),
-        ];
-  return [...queryTools, askUser, ...dashboardTools];
+  if (options.queryTools === "plan") {
+    return [
+      createPlanQueryTool(queryContext, datasets),
+      createRunQueryTool(queryContext),
+      askUser,
+      ...dashboardTools,
+    ];
+  }
+  const lookupContext = { host, aliases, datasets, state };
+  return [
+    createRunQueryTool(queryContext),
+    createLookupValuesTool(lookupContext),
+    askUser,
+    ...dashboardTools,
+    ...createOfferedDescribeColumnsTools({ ...lookupContext, promptId }),
+  ];
 }
 
 /**
@@ -241,6 +240,27 @@ function _blockAfterTerminalMapOutcome(
   return undefined;
 }
 
+/** Ends the answer once it is complete, stopped, or out of model calls. */
+function _finishTurn({
+  state,
+  turnCounter,
+  signal,
+}: Readonly<{
+  state: DataAgentRunState;
+  turnCounter: { turns: number; wasAborted: boolean };
+  signal: AbortSignal | undefined;
+}>): { action: "end" } | undefined {
+  turnCounter.turns += 1;
+  if (signal?.aborted) {
+    turnCounter.wasAborted = true;
+  }
+  const shouldEnd =
+    state.shouldEndRun || turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER;
+  // Pi asks the model again after a stopped tool call. A hosted request
+  // would fail at once, but a model on the device would answer in full.
+  return signal?.aborted || shouldEnd ? { action: "end" } : undefined;
+}
+
 function _createAgent({
   options,
   aliases,
@@ -266,6 +286,13 @@ function _createAgent({
     },
     streamFn: options.streamFn,
     sessionId: options.sessionId,
+    transformContext: async (messages) => {
+      return hideWithdrawnLabels({
+        messages,
+        describedColumns: state.describedColumns,
+        isColumnShared: options.host.isColumnShared,
+      });
+    },
     beforeToolCall: () => {
       return Promise.resolve(_blockAfterTerminalMapOutcome(state));
     },
@@ -275,15 +302,7 @@ function _createAgent({
         : undefined;
     },
     finishTurn: (_turn, signal) => {
-      turnCounter.turns += 1;
-      if (signal?.aborted) {
-        turnCounter.wasAborted = true;
-      }
-      const shouldEnd =
-        state.shouldEndRun || turnCounter.turns >= MAX_MODEL_TURNS_PER_ANSWER;
-      // Pi asks the model again after a stopped tool call. A hosted request
-      // would fail at once, but a model on the device would answer in full.
-      return signal?.aborted || shouldEnd ? { action: "end" } : undefined;
+      return _finishTurn({ state, turnCounter, signal });
     },
   });
 }
@@ -311,9 +330,11 @@ function _subscribeAgentUsage(agent: Agent): {
 /**
  * Creates the Pi-based data agent for one conversation: three tools (run a
  * query, look up stored values, ask the user), `add_dashboard_block` when
- * its prompt version serves it, and the installed plugin AI tools, rebuilt
- * on every `ask`, a cache-friendly system prompt, and a model policy that
- * escalates to a stronger model only when a query fails or comes back empty.
+ * its prompt version serves it, `describe_columns` when the host can also
+ * run it, and the installed plugin AI tools, rebuilt on every `ask`, a
+ * cache-friendly system prompt, and a model policy that escalates to a
+ * stronger model only when a query fails or comes back empty. A label list
+ * the user stops sharing is left out of every later model request.
  */
 export function createDataAgent(
   options: Readonly<CreateDataAgentOptions>,
