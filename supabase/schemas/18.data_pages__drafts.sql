@@ -62,10 +62,21 @@ begin
   end if;
 
   if tg_op = 'INSERT' then
+    -- Serialize the first draft with saves to the same page. At READ COMMITTED
+    -- a prior config write supplies the latest content. A later one waits for
+    -- the draft to commit before its trigger checks for the draft.
     select nullif(p.config, '{}'::jsonb)
     into new.original_config
     from public.data_pages p
-    where p.id = new.data_page_id;
+    where p.id = new.data_page_id
+    for no key update;
+
+    -- The page's update policy can hide a row during deletion. Do not mistake
+    -- an inaccessible config for an empty one.
+    if not found then
+      raise exception 'You cannot edit this page'
+        using errcode = 'insufficient_privilege', hint = 'data_page_not_editable';
+    end if;
   else
     new.original_config := old.original_config;
   end if;

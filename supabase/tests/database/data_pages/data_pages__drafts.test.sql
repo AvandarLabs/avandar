@@ -82,7 +82,7 @@ values
   ('dd005002-0000-4000-8000-000000000002', '{"version": 1}', 1),
   ('dd005005-0000-4000-8000-000000000005', '{"version": 1}', 1);
 
-select plan(46);
+select plan(49);
 
 -- What a change must carry. As the editor by share, on dd005002
 set local role authenticated;
@@ -480,10 +480,53 @@ select throws_ok(
   '22023', 'A page draft must be a JSON object',
   'a first draft must be an object'
 );
+
 select lives_ok(
   $$insert into public.data_pages__drafts (data_page_id, document, revision)
     values ('dd005002-0000-4000-8000-000000000002', '{"version": 1}', 1)$$,
   'an editor by share can add the shared page draft'
+);
+
+-- During deletion only someone who can delete the page may lock it.
+reset role;
+delete from public.data_pages__drafts where data_page_id = 'dd005002-0000-4000-8000-000000000002';
+update public.data_pages
+set config = '{"content": [], "root": {}}',
+    snapshot_transition_kind = 'delete',
+    snapshot_transition_revision = gen_random_uuid(),
+    snapshot_transition_prior_visibility = visibility
+where id = 'dd005002-0000-4000-8000-000000000002';
+set local role authenticated;
+select throws_ok(
+  $$insert into public.data_pages__drafts (data_page_id, document, revision)
+    values ('dd005002-0000-4000-8000-000000000002', '{"version": 1}', 1)$$,
+  '42501', null,
+  'a shared editor cannot create a draft without access to the config being deleted'
+);
+
+reset role;
+delete from public.data_pages__drafts where data_page_id = 'dd005002-0000-4000-8000-000000000002';
+update public.data_pages
+set snapshot_transition_kind = null,
+    snapshot_transition_revision = null,
+    snapshot_transition_prior_visibility = null
+where id = 'dd005002-0000-4000-8000-000000000002';
+update public.data_pages
+set snapshot_transition_kind = 'publish',
+    snapshot_transition_revision = gen_random_uuid(),
+    snapshot_transition_prior_visibility = visibility,
+    snapshot_transition_target_visibility = 'workspace'
+where id = 'dd005002-0000-4000-8000-000000000002';
+set local role authenticated;
+select lives_ok(
+  $$insert into public.data_pages__drafts (data_page_id, document, revision)
+    values ('dd005002-0000-4000-8000-000000000002', '{"version": 1}', 1)$$,
+  'an editor by share can add the shared page draft during publication'
+);
+select is(
+  (select original_config from public.data_pages__drafts where data_page_id = 'dd005002-0000-4000-8000-000000000002'),
+  '{"content": [], "root": {}}'::jsonb,
+  'the first save during publication keeps the original content'
 );
 select throws_ok(
   $$update public.data_pages__drafts set
