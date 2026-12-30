@@ -1406,6 +1406,38 @@ function _formatUsage() {
   ].join("\n");
 }
 
+function _makeSafeRelinkProvenance(provenance, absoluteRedactedPaths) {
+  if (!provenance || typeof provenance !== "object") {
+    return makeSafeDiagnosticValue(provenance, absoluteRedactedPaths);
+  }
+
+  const allowlisted = {};
+  [
+    "schemaVersion",
+    "target",
+    "arch",
+    "geosDigest",
+    "geosVersion",
+    "kitInputDigest",
+    "extensions",
+  ].forEach((key) => {
+    if (provenance[key] !== undefined) {
+      allowlisted[key] = provenance[key];
+    }
+  });
+
+  if (Array.isArray(provenance.archives)) {
+    allowlisted.archives = provenance.archives.map((entry) => ({
+      name: entry.name,
+      sha256: entry.sha256,
+      bytes: entry.bytes,
+      replaced: entry.replaced,
+    }));
+  }
+
+  return makeSafeDiagnosticValue(allowlisted, absoluteRedactedPaths);
+}
+
 /**
  * Runs the `relink.mjs` command-line workflow for inspecting, comparing, or
  * relinking a DuckDB kit, writing sanitized JSON output to stdout.
@@ -1473,19 +1505,19 @@ export async function runRelinkCli(argv, options = {}) {
   });
   const provenance = await inspectFn(rebuiltPath);
 
-  const safeOutput = makeSafeDiagnosticValue(
-    {
-      ok: true,
-      outputName: path.basename(rebuiltPath),
-      outputSpecified: Boolean(args.outPath),
-      provenance,
-    },
-    [
-      ...getCliPathsFromArgv(argv),
-      rebuiltPath,
-      path.dirname(path.resolve(rebuiltPath)),
-    ],
-  );
+  const resolvedRebuiltPath = path.resolve(rebuiltPath);
+  const absoluteRedactedPaths = [
+    ...getCliPathsFromArgv(argv),
+    resolvedRebuiltPath,
+    path.dirname(resolvedRebuiltPath),
+  ];
+
+  const safeOutput = {
+    ok: true,
+    outputName: path.basename(rebuiltPath),
+    outputSpecified: Boolean(args.outPath),
+    provenance: _makeSafeRelinkProvenance(provenance, absoluteRedactedPaths),
+  };
   writeStdout(`${JSON.stringify(safeOutput, null, 2)}\n`);
 }
 

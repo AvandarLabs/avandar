@@ -364,4 +364,56 @@ describe("shared sandboxed probe runner helpers", () => {
     assert.equal(result.requiredCrsPresent, false);
     assert.equal(result.errorCode, "invalid_sqlite_or_crs");
   });
+
+  it("emits only absolute paths from getCliPathsFromArgv for relative CLI flags", () => {
+    const paths = getCliPathsFromArgv([
+      "--geos",
+      ".",
+      "--out",
+      "probe",
+      "--kit",
+      "a",
+    ]);
+
+    assert.equal(
+      paths.every((entry) => path.isAbsolute(entry)),
+      true,
+      `Expected only absolute paths, got: ${JSON.stringify(paths)}`,
+    );
+    [path.resolve("."), path.resolve("probe"), path.resolve("a")].forEach(
+      (expected) => {
+        assert.ok(
+          paths.includes(expected),
+          `Expected resolved absolute path ${expected}`,
+        );
+      },
+    );
+    [".", "probe", "a"].forEach((relativeToken) => {
+      assert.equal(
+        paths.includes(relativeToken),
+        false,
+        `Relative token ${relativeToken} must not appear in redacted paths`,
+      );
+    });
+  });
+
+  it("preserves version and archive tokens when relative paths are passed to sanitizeDiagnosticText", () => {
+    const rawText = "GEOS 3.14.2dev-CAPI-1.20.5 libgeos_c.a dfa5714e";
+    assert.equal(
+      sanitizeDiagnosticText(rawText, [".", "lib", "probe", "a"]),
+      rawText,
+    );
+
+    const cwdText = `GEOS 3.14.2dev-CAPI-1.20.5 libgeos_c.a in ${process.cwd()} dfa5714e`;
+    const redacted = sanitizeDiagnosticText(cwdText, [
+      ".",
+      "lib",
+      "probe",
+      "a",
+    ]);
+    assert.equal(redacted.includes(process.cwd()), false);
+    assert.ok(redacted.includes("3.14.2dev-CAPI-1.20.5"));
+    assert.ok(redacted.includes("libgeos_c.a"));
+    assert.ok(redacted.includes("dfa5714e"));
+  });
 });

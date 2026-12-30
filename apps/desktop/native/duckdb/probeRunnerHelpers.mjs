@@ -102,7 +102,7 @@ function _collectRedactedPathVariants(redactedPaths) {
 
   const variants = seeds.flatMap((entry) => {
     const resolved = path.resolve(entry);
-    const items = [entry, resolved];
+    const items = path.isAbsolute(entry) ? [entry, resolved] : [resolved];
     if (fs.existsSync(resolved)) {
       try {
         items.push(fs.realpathSync(resolved));
@@ -592,7 +592,11 @@ export function getCliPathsFromArgv(argv) {
     .flatMap((token) => {
       const resolved = path.resolve(token);
       const parent = path.dirname(resolved);
-      return [token, resolved, ...(parent !== "/" ? [parent] : [])];
+      return [
+        ...(path.isAbsolute(token) ? [token] : []),
+        resolved,
+        ...(parent !== "/" ? [parent] : []),
+      ];
     });
 
   return [...new Set(expanded)];

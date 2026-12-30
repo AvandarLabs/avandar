@@ -1370,6 +1370,10 @@ export async function buildKit(options) {
         expectedKitDir: stagingDir,
       });
 
+      if (!keepWorkDir && fs.existsSync(workDir)) {
+        fs.rmSync(workDir, { recursive: true, force: true });
+      }
+
       const finalManifest = _makeKitManifest({
         version: inputs.duckdbVersion,
         target,

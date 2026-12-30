@@ -639,6 +639,91 @@ describe("relink safety guards, flag parity, validation, and artifact-backed cle
     assert.equal(capturedStdout.includes("Client Alpha"), false);
     assert.equal(capturedStdout.includes("/Volumes/"), false);
     assert.equal(capturedStdout.includes(os.homedir()), false);
+
+    const injectedProvenance = {
+      schemaVersion: 1,
+      target: "aarch64-apple-darwin",
+      arch: "arm64",
+      geosDigest: "c".repeat(64),
+      geosVersion: "3.14.2dev-CAPI-1.20.5",
+      archives: [
+        {
+          name: "libgeos.a",
+          sha256: "a".repeat(64),
+          bytes: 10,
+          replaced: true,
+        },
+        {
+          name: "libgeos_c.a",
+          sha256: "b".repeat(64),
+          bytes: 20,
+          replaced: true,
+        },
+      ],
+      kitInputDigest: `dfa5714e${"0".repeat(56)}`,
+      extensions: ["core_functions", "icu", "json", "parquet", "spatial"],
+    };
+
+    const relativeCases = [
+      {
+        argv: [
+          "--kit",
+          "kit.json",
+          "--geos",
+          ".",
+          "--out",
+          "probe",
+          "--no-verify",
+        ],
+        rebuiltPath: path.resolve("probe"),
+        expectedOutputName: "probe",
+      },
+      {
+        argv: [
+          "--kit",
+          "kit.json",
+          "--geos",
+          "lib",
+          "--out",
+          "probe",
+          "--no-verify",
+        ],
+        rebuiltPath: path.resolve("probe"),
+        expectedOutputName: "probe",
+      },
+      {
+        argv: [
+          "--kit",
+          "kit.json",
+          "--geos",
+          "geos",
+          "--out",
+          "a",
+          "--no-verify",
+        ],
+        rebuiltPath: path.resolve("a"),
+        expectedOutputName: "a",
+      },
+    ];
+
+    await relativeCases.reduce(async (previous, testCase) => {
+      await previous;
+      let relativeStdout = "";
+      await runRelinkCli(testCase.argv, {
+        loadKitFn: () => kit,
+        relinkFn: async () => testCase.rebuiltPath,
+        inspectFn: async () => injectedProvenance,
+        writeStdout: (chunk) => {
+          relativeStdout += chunk;
+        },
+      });
+      const relativeParsed = JSON.parse(relativeStdout);
+      assert.equal(relativeParsed.ok, true);
+      assert.equal(relativeParsed.outputName, testCase.expectedOutputName);
+      assert.equal(relativeParsed.outputSpecified, true);
+      assert.deepEqual(relativeParsed.provenance, injectedProvenance);
+      assert.equal(relativeStdout.includes(process.cwd()), false);
+    }, Promise.resolve());
   });
 
   it("enforces --target in relink.mjs --compare mode", (t) => {

@@ -1889,6 +1889,119 @@ describe("native DuckDB kit builder and validator", () => {
     assert.deepEqual(residualLocksB, []);
   });
 
+  it("removes workDir before publishing finalKitDir when keepWorkDir is false and preserves it when true", async (t) => {
+    const cacheDir = _makeTempDir("duckdb-kit-prepublish-");
+    t.after(() => {
+      fs.rmSync(cacheDir, { recursive: true, force: true });
+    });
+
+    const inputsOverride = _makeTestInputs(cacheDir, {
+      duckdb: {
+        version: "1.5.5",
+        bytes: Buffer.from("prepublish-cleanup-bytes"),
+      },
+    });
+
+    const { finalKitDir } = await _prepareCacheMissKey({
+      cacheDir,
+      inputsOverride,
+    });
+
+    let capturedWorkDir = "";
+    let sawPostPublishValidation = false;
+
+    await assert.rejects(
+      () =>
+        buildKit({
+          target: "aarch64-apple-darwin",
+          cacheDir,
+          offline: true,
+          keepWorkDir: false,
+          inputsOverride,
+          toolchainOverride: FAKE_TOOLCHAIN,
+          inspectArchs: _fakeInspectArchs,
+          inspectSymbols: (archivePath) => {
+            if (archivePath.startsWith(finalKitDir)) {
+              sawPostPublishValidation = true;
+              assert.ok(capturedWorkDir.length > 0);
+              assert.equal(
+                fs.existsSync(capturedWorkDir),
+                false,
+                "workDir must be deleted before finalKitDir is published",
+              );
+              throw new Error("simulated crash during post-publish validation");
+            }
+            return _fakeInspectSymbols(archivePath);
+          },
+          inspectGeosCapi: _fakeInspectGeosCapi,
+          buildRunner: _makeFakeBuildRunner({
+            onBuild: ({ workDir }) => {
+              capturedWorkDir = workDir;
+              fs.mkdirSync(workDir, { recursive: true });
+              fs.writeFileSync(
+                path.join(workDir, "build.tmp"),
+                "temp-work",
+                "utf8",
+              );
+            },
+          }),
+        }),
+      /simulated crash during post-publish validation/,
+    );
+
+    assert.equal(sawPostPublishValidation, true);
+    assert.equal(fs.existsSync(finalKitDir), true);
+    assert.equal(fs.existsSync(capturedWorkDir), false);
+
+    const warmKit = await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      keepWorkDir: false,
+      inputsOverride,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      inspectArchs: _fakeInspectArchs,
+      inspectSymbols: _fakeInspectSymbols,
+      inspectGeosCapi: _fakeInspectGeosCapi,
+      buildRunner: () => {
+        throw new Error("warm cache hit must not invoke buildRunner");
+      },
+    });
+    assert.equal(warmKit.library, path.join(finalKitDir, "lib", "libduckdb_static.a"));
+    assert.equal(fs.existsSync(capturedWorkDir), false);
+
+    fs.rmSync(finalKitDir, { recursive: true, force: true });
+    let keptWorkDir = "";
+    let keptWorkDirExistedAtPostPublish = false;
+
+    await buildKit({
+      target: "aarch64-apple-darwin",
+      cacheDir,
+      offline: true,
+      keepWorkDir: true,
+      inputsOverride,
+      toolchainOverride: FAKE_TOOLCHAIN,
+      inspectArchs: _fakeInspectArchs,
+      inspectSymbols: (archivePath) => {
+        if (archivePath.startsWith(finalKitDir)) {
+          keptWorkDirExistedAtPostPublish = fs.existsSync(keptWorkDir);
+        }
+        return _fakeInspectSymbols(archivePath);
+      },
+      inspectGeosCapi: _fakeInspectGeosCapi,
+      buildRunner: _makeFakeBuildRunner({
+        onBuild: ({ workDir }) => {
+          keptWorkDir = workDir;
+          fs.mkdirSync(workDir, { recursive: true });
+          fs.writeFileSync(path.join(workDir, "kept.tmp"), "kept", "utf8");
+        },
+      }),
+    });
+
+    assert.equal(keptWorkDirExistedAtPostPublish, true);
+    assert.equal(fs.existsSync(keptWorkDir), true);
+  });
+
   it("rejects damaged cached kit when a published archive is modified", async (t) => {
     const cacheDir = _makeTempDir("duckdb-kit-damaged-");
     t.after(() => {
