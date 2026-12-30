@@ -27,6 +27,13 @@ describe("InsertItems", () => {
     expect(DataPageDocument.getStorageProblems(document)).toEqual([]);
   });
 
+  it("offers a chart with storable default settings", () => {
+    const chart = InsertItems.all.find((item) => item.id === "chart");
+    expect(chart).toBeDefined();
+    expect(chart?.makeBlock()).toMatchObject({ type: "gadget", kind: "chart" });
+    expect(_find("chart")).toContain("chart");
+  });
+
   it("offers everything before someone types", () => {
     expect(_find("")).toHaveLength(InsertItems.all.length);
   });

@@ -14,6 +14,11 @@ describe("GadgetViews", () => {
     expect(isGadgetReadable({ ...block, kind: "sample" })).toBe(import.meta.env.DEV);
   });
 
+  it("registers the chart alongside the development sample", () => {
+    expect(GadgetViews.get("chart")?.kind).toBe("chart");
+    expect(GadgetViews.get("sample") !== undefined).toBe(import.meta.env.DEV);
+  });
+
   it.todo("has one view for every descriptor, and the other way around", () => {
     const kinds = GadgetViews.all.map(({ kind }) => kind).filter((kind) => kind !== "sample");
     expect(kinds.sort()).toEqual(GadgetDescriptors.all.map(({ kind }) => kind).sort());
