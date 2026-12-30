@@ -89,6 +89,14 @@ const db = AvaDexieVersionManager.getVersion(CURRENT_AVA_DEXIE_VERSION);
 const datasetId = "77777777-7777-4777-8777-777777777777" as DatasetId;
 const workspaceId = "22222222-2222-4222-8222-222222222222" as WorkspaceId;
 const userId = "33333333-3333-4333-8333-333333333333" as UserId;
+const preparedWorkbook = {
+  sheets: ["Todas"],
+  defaultSheet: "Todas",
+  columns: [],
+  previewRows: [],
+  rowCount: 1,
+  parquetData: new Blob(["parquet"]),
+};
 
 beforeEach(async () => {
   await db.open();
@@ -204,14 +212,7 @@ describe("runBackgroundParquetTranscoding toasts", () => {
           owner,
           file,
           options: { type: "xlsx", sheet: "Todas" },
-          prepared: {
-            sheets: ["Todas"],
-            defaultSheet: "Todas",
-            columns: [],
-            previewRows: [],
-            rowCount: 1,
-            parquetData: new Blob(["parquet"]),
-          },
+          prepared: preparedWorkbook,
         },
       }),
     ).rejects.toThrow();
@@ -227,7 +228,9 @@ describe("runBackgroundParquetTranscoding toasts", () => {
         signal: controller.signal,
       });
 
-      expect((await db.LocalDataset.get(datasetId))?.parseStatus).toBe("failed");
+      expect((await db.LocalDataset.get(datasetId))?.parseStatus).toBe(
+        "failed",
+      );
       expect(
         (await ImportJobsManager.waitForCompletion(datasetId))?.status,
       ).toBe("failed");
@@ -352,14 +355,7 @@ describe("runBackgroundParquetTranscoding toasts", () => {
         file,
         options: { type: "xlsx", sheet: "Todas" },
         savedColumns: columns,
-        prepared: {
-          sheets: ["Todas"],
-          defaultSheet: "Todas",
-          columns: [],
-          previewRows: [],
-          rowCount: 1,
-          parquetData: new Blob(["parquet"]),
-        },
+        prepared: preparedWorkbook,
       },
     });
     await vi.waitFor(() => {
