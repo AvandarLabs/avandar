@@ -209,7 +209,8 @@ mod profile_driver {
         assert!(
             root == home
                 .join("Library/Application Support")
-                .join(&app.config().identifier),
+                .join(&app.config().identifier)
+                .join("profiles.noindex"),
             "The native profile must use the provisioned driver home"
         );
         let project = Uuid::from_u128(1);

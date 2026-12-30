@@ -13,18 +13,20 @@ use crate::host::{HostError, HostErrorCode};
 
 #[cfg(all(test, unix))]
 mod recovery_tests;
+#[cfg(any(windows, test))]
+mod windows;
 
 /// Opens the local storage belonging to a verified project and person.
 pub struct Profile;
 
-/// Native application root retained by startup for later authenticated storage.
+/// Native profile parent retained by startup for later authenticated storage.
 /// Resolving this path does not create directories or open a person's profile.
 pub struct ProfileRoot {
     path: Result<PathBuf, HostError>,
 }
 
 impl ProfileRoot {
-    /// Resolves the application's configured identity beneath OS local app data.
+    /// Resolves the configured application's profile parent beneath OS local app data.
     /// Startup retains resolution failures for the storage owner to report later.
     #[must_use]
     pub fn from_app<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Self {
@@ -118,11 +120,16 @@ fn lock_directory(path: &Path) -> Result<ProfileLock, HostError> {
 }
 
 impl Profile {
-    /// Matches Tauri's app-local directory for the effective runtime configuration.
+    /// Selects the profile parent under the configured app-local identity.
     /// Storage fixtures may supply their own local-data base without opening a profile.
     #[must_use]
     pub fn app_root(local_data: &Path, config: &tauri::Config) -> PathBuf {
-        local_data.join(&config.identifier)
+        let root = local_data.join(&config.identifier);
+        // Spotlight excludes descendants of a .noindex directory. A marker file
+        // inside an ordinary subdirectory does not provide that exclusion.
+        #[cfg(target_os = "macos")]
+        let root = root.join("profiles.noindex");
+        root
     }
 
     /// Opens storage after taking its process lock and finishing any pending removal.
@@ -201,7 +208,7 @@ impl Profile {
             None => lock_directory(&profile_root)?,
         };
         ensure_private_directory(&profile_root.join("workspaces"))?;
-        exclude_from_search_and_backups(&profile_root)?;
+        exclude_from_backups(&profile_root)?;
         let root_identity = Handle::from_path(&profile_root).map_err(storage_error)?;
         Ok(Lease {
             root: profile_root,
@@ -447,7 +454,7 @@ fn ensure_private_directory(path: &Path) -> Result<(), HostError> {
         fs::set_permissions(path, fs::Permissions::from_mode(0o700)).map_err(storage_error)?;
     }
     #[cfg(windows)]
-    restrict_windows_directory(path)?;
+    windows::restrict_directory(path)?;
     Ok(())
 }
 
@@ -511,9 +518,7 @@ pub(crate) fn sync_directory(path: &Path) -> Result<(), HostError> {
 }
 
 #[cfg(target_os = "macos")]
-fn exclude_from_search_and_backups(root: &Path) -> Result<(), HostError> {
-    let marker = private_file(&root.join(".metadata_never_index"), false)?;
-    marker.sync_all().map_err(storage_error)?;
+fn exclude_from_backups(root: &Path) -> Result<(), HostError> {
     // The Time Machine exclusion value is a binary plist containing one string.
     let value = b"bplist00_\x10\x11com.apple.backupd\x08\0\0\0\0\0\0\x01\x01\0\0\0\0\0\0\0\x01\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x1c";
     xattr::set(
@@ -525,51 +530,8 @@ fn exclude_from_search_and_backups(root: &Path) -> Result<(), HostError> {
     sync_directory(root)
 }
 #[cfg(not(target_os = "macos"))]
-fn exclude_from_search_and_backups(_: &Path) -> Result<(), HostError> {
+fn exclude_from_backups(_: &Path) -> Result<(), HostError> {
     Ok(())
-}
-
-#[cfg(windows)]
-fn restrict_windows_directory(path: &Path) -> Result<(), HostError> {
-    use std::io::Write;
-    use std::os::windows::process::CommandExt;
-    use std::process::{Command, Stdio};
-    // A fixed script receives the path as data and creates a protected DACL
-    // containing only the current account. No localized account-name parsing.
-    let script = r#"try {
-$ErrorActionPreference = 'Stop'
-$p = $env:AVANDAR_PRIVATE_DIRECTORY
-$sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
-$acl = New-Object System.Security.AccessControl.DirectorySecurity
-$acl.SetOwner($sid)
-$acl.SetAccessRuleProtection($true, $false)
-$rule = New-Object System.Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
-$acl.AddAccessRule($rule)
-Set-Acl -LiteralPath $p -AclObject $acl
-[System.IO.File]::SetAttributes($p, ([System.IO.File]::GetAttributes($p) -bor [System.IO.FileAttributes]::NotContentIndexed))
-exit 0
-} catch { exit 1 }
-"#;
-    let mut child = Command::new("powershell.exe")
-        .creation_flags(0x0800_0000)
-        .args(["-NoProfile", "-NonInteractive", "-Command", "-"])
-        .env("AVANDAR_PRIVATE_DIRECTORY", path)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(storage_error)?;
-    child
-        .stdin
-        .take()
-        .ok_or_else(HostError::internal)?
-        .write_all(script.as_bytes())
-        .map_err(storage_error)?;
-    if child.wait().map_err(storage_error)?.success() {
-        Ok(())
-    } else {
-        Err(HostError::simple(HostErrorCode::StorageUnavailable, false))
-    }
 }
 
 #[cfg(test)]

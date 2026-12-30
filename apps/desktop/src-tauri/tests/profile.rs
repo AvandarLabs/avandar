@@ -521,6 +521,10 @@ fn storage_layout_is_isolated_by_application_project_person_and_workspace() {
     let (project, person) = ids();
     let lease = Profile::open(&test, project, person).expect("open test profile");
     assert_eq!(
+        lease.root(),
+        test.join(project.to_string()).join(person.to_string())
+    );
+    assert_eq!(
         lease.account_path().expect("account"),
         lease.root().join("account.sqlite")
     );
@@ -562,7 +566,10 @@ fn configured_app_roots_remain_distinct_without_opening_signed_out_profiles() {
     let mut roots = std::collections::HashSet::new();
     for (config, identifier) in application_configs() {
         let root = Profile::app_root(&base, &config);
-        assert_eq!(root, base.join(identifier));
+        let expected = base.join(identifier);
+        #[cfg(target_os = "macos")]
+        let expected = expected.join("profiles.noindex");
+        assert_eq!(root, expected);
         assert!(
             roots.insert(root.clone()),
             "each application has its own root"
@@ -579,17 +586,27 @@ fn configured_app_roots_remain_distinct_without_opening_signed_out_profiles() {
 #[test]
 fn profile_is_excluded_from_system_backup_and_search() {
     let temp = TempDir::new().expect("create fixture");
-    let root = temp.path().canonicalize().expect("canonical fixture");
+    let base = temp.path().canonicalize().expect("canonical fixture");
     let (project, person) = ids();
-    let lease = Profile::open(&root, project, person).expect("open");
-    let result = Command::new("/usr/bin/tmutil")
-        .arg("isexcluded")
-        .arg(lease.root())
-        .output()
-        .expect("query backup exclusion");
-    assert!(result.status.success());
-    assert!(String::from_utf8_lossy(&result.stdout).starts_with("[Excluded]"));
-    assert!(lease.root().join(".metadata_never_index").is_file());
+    for (config, identifier) in application_configs() {
+        let root = Profile::app_root(&base, &config);
+        let lease = Profile::open(&root, project, person).expect("open");
+        assert_eq!(
+            lease.root(),
+            base.join(identifier)
+                .join("profiles.noindex")
+                .join(project.to_string())
+                .join(person.to_string())
+        );
+        assert!(lease.root().is_dir());
+        let result = Command::new("/usr/bin/tmutil")
+            .arg("isexcluded")
+            .arg(lease.root())
+            .output()
+            .expect("query backup exclusion");
+        assert!(result.status.success());
+        assert!(String::from_utf8_lossy(&result.stdout).starts_with("[Excluded]"));
+    }
 }
 
 #[test]

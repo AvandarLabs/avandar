@@ -35,6 +35,7 @@ async function _waitForFile(name: string, timeout = 5000): Promise<string> {
 
 async function _checkProfiles(): Promise<void> {
   const project = join(HOME_DIR, "Library/Application Support/com.avandarlabs.desktop.test",
+    "profiles.noindex",
     "00000000-0000-0000-0000-000000000001");
   const first = join(project, "00000000-0000-0000-0000-000000000002");
   const second = join(project, "00000000-0000-0000-0000-000000000003");
@@ -43,7 +44,6 @@ async function _checkProfiles(): Promise<void> {
     const metadata = await stat(folder);
     assert.equal(metadata.uid, process.getuid?.());
     assert.equal(metadata.mode & 0o777, 0o700);
-    assert.ok(existsSync(join(folder, ".metadata_never_index")));
     const backup = spawnSync("/usr/bin/tmutil", ["isexcluded", folder], { encoding: "utf8", timeout: 5000 });
     assert.equal(backup.status, 0);
     assert.ok(backup.stdout.includes("[Excluded]"), "Profile must be excluded from backup");
