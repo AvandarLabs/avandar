@@ -14,6 +14,11 @@ describe("getNumberFromResult", () => {
     ["large integer text", [{ cases: "9007199254740993" }], undefined, "9007199254740993"],
     ["large decimal integer text", [{ cases: "9007199254740993.0" }], undefined, "9007199254740993.0"],
     ["large exponent integer text", [{ cases: "9.007199254740993e15" }], undefined, "9.007199254740993e15"],
+    ["overflowing exponent", [{ cases: "1e309" }], undefined, "1e309"],
+    ["overflowing integer", [{ cases: "9".repeat(310) }], undefined, "9".repeat(310)],
+    ["underflowing nonzero", [{ cases: "-1e-400" }], undefined, "-1e-400"],
+    ["exact zero", [{ cases: "0e-400" }], undefined, 0],
+    ["nonfinite number", [{ cases: Infinity }], undefined, undefined],
     ["nondecimal text", [{ cases: "0x10" }], undefined, undefined],
     ["blank", [{ cases: null }], undefined, undefined],
   ])("reads %s", (_name, data, column, expected) => { expect(read(data, column)).toBe(expected); });
