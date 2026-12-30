@@ -274,8 +274,10 @@ async function _fetchSyncHostJson<T>(
 ): Promise<T> {
   const label = `sync-test-host ${options.method} ${options.url}`;
   let response: Response;
+  let text: string;
   try {
     response = await fetch(options.url, _buildFetchInit(options));
+    text = await response.text();
   } catch (error) {
     throw new SyncTestHostRequestError({
       message: `${label}: transport error`,
@@ -284,7 +286,7 @@ async function _fetchSyncHostJson<T>(
     });
   }
   const parsed = _parseJsonResponseBody({
-    text: await response.text(),
+    text,
     label,
     status: response.status,
   });

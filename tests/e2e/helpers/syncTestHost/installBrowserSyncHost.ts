@@ -148,12 +148,14 @@ export function installBrowserSyncHost(config: BrowserSyncHostConfig): void {
   const host = {
     request: async (op: unknown): Promise<unknown> => {
       let res: Response;
+      let text: string;
       try {
         res = await fetch(`${config.url}/request`, {
           method: "POST",
           headers: { ...headers, "Content-Type": "application/json" },
           body: JSON.stringify(op),
         });
+        text = await res.text();
       } catch (error) {
         throw makeRequestError({
           message: "Sync host request failed due to transport error.",
@@ -161,7 +163,6 @@ export function installBrowserSyncHost(config: BrowserSyncHostConfig): void {
           cause: error,
         });
       }
-      const text = await res.text();
       const parsed = parseResponseBody({ text, status: res.status });
       if (!res.ok) {
         throw makeResponseError({ parsed, status: res.status });
