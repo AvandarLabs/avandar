@@ -32,11 +32,11 @@ export const DataQuestion = {
       : group;
     const split = splitBy ? quoteSqlIdentifier(splitBy) : undefined;
     const value = show.type === "rows" ? "count(*)" : `${show.type}(${quoteSqlIdentifier(show.columnName)})`;
-    const valueName = show.type === "rows" ? "rows" : show.columnName;
+    const names = DataQuestion.getResultColumnNames(question);
     const selections = [
-      ...(group && groupExpression ? [`${groupExpression} AS ${group}`] : []),
-      ...(split ? [`${split} AS ${split}`] : []),
-      `${value} AS ${quoteSqlIdentifier(valueName)}`,
+      ...(group && groupExpression ? [`${groupExpression} AS ${quoteSqlIdentifier(names.group!)}`] : []),
+      ...(split ? [`${split} AS ${quoteSqlIdentifier(names.split!)}`] : []),
+      `${value} AS ${quoteSqlIdentifier(names.value!)}`,
     ];
     const groupCount = Number(Boolean(group)) + Number(Boolean(split));
     const positions = Array.from({ length: groupCount }, (_, index) => index + 1);
@@ -71,10 +71,27 @@ export const DataQuestion = {
     if (question.show.type === "every_row") {
       return {};
     }
+    const value = question.show.type === "rows" ? "rows" : question.show.columnName;
+    const used = new Set([value.toLowerCase()]);
+    const reserved = new Set([value, question.by?.columnName, question.splitBy].filter((name): name is string => name !== undefined).map((name) => name.toLowerCase()));
+    const choose = (name: string, suffix: string): string => {
+      if (!used.has(name.toLowerCase())) {
+        used.add(name.toLowerCase());
+        return name;
+      }
+      let candidate = `${name}_${suffix}`;
+      let index = 2;
+      while (reserved.has(candidate.toLowerCase()) || used.has(candidate.toLowerCase())) {
+        candidate = `${name}_${suffix}_${index}`;
+        index += 1;
+      }
+      used.add(candidate.toLowerCase());
+      return candidate;
+    };
     return {
-      ...(question.by ? { group: question.by.columnName } : {}),
-      ...(question.splitBy ? { split: question.splitBy } : {}),
-      value: question.show.type === "rows" ? "rows" : question.show.columnName,
+      ...(question.by ? { group: choose(question.by.columnName, "group") } : {}),
+      ...(question.splitBy ? { split: choose(question.splitBy, "split") } : {}),
+      value,
     };
   },
 };
