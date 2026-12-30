@@ -25,14 +25,17 @@ const MAX_COLUMNS = 16_384;
 const BLANK_KIND_CODE = CELL_KIND.blank.charCodeAt(0);
 
 /**
- * The next cell, row start, or end of the sheet data, whatever the prefix.
- * Groups: row attributes, cell attributes, cell content.
+ * The next dimension, row start, cell, or end of the sheet data, whatever
+ * the prefix. Groups: dimension attributes, row attributes, cell attributes,
+ * cell content.
  */
 const NEXT_TAG =
-  /<(?:\w+:)?(?:row(\s[^>]*?)?\/?>|c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)|sheetData(?:\s[^>]*)?\/>)|<\/(?:\w+:)?sheetData>/g;
+  /<(?:\w+:)?(?:dimension(\s[^>]*?)?\/?>|row(\s[^>]*?)?\/?>|c(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)|sheetData(?:\s[^>]*)?\/>)|<\/(?:\w+:)?sheetData>/g;
+const DIMENSION_START = /^<(?:\w+:)?dimension/;
 const ROW_START = /^<(?:\w+:)?row/;
 const CELL_START = /^<(?:\w+:)?c/;
 const OPEN_CELL = /<(?:\w+:)?c[\s>]/;
+const DIMENSION_REFERENCE = /\sref=["']([A-Z]+)\d+(?::([A-Z]+)\d+)?["']/;
 const REFERENCE_ATTRIBUTE = /\sr=["']([^"']*)["']/;
 const ROW_DIGITS = /^\d+$/;
 const CELL_REFERENCE = /^([A-Z]+)(\d+)$/;
@@ -80,11 +83,13 @@ function _makeTableScan({
   workbook,
   hasHeader,
   rowsToSkip,
+  expectedColumnCount,
 }: Readonly<ScanOptions>): TableScan {
   return {
     workbook,
     hasHeader,
     rowsToSkip,
+    expectedColumnCount,
     unread: "",
     isDone: false,
     row: 0,
@@ -94,6 +99,7 @@ function _makeTableScan({
     lastDataRow: 0,
     firstColumn: Infinity,
     lastColumn: 0,
+    dimensionColumns: undefined,
     columns: new Map(),
     headerKinds: new Map(),
     misreadColumns: new Set(),
@@ -251,6 +257,21 @@ function _readRow({
   }
 }
 
+function _readDimension(
+  attributes: string,
+): { first: number; last: number } | undefined {
+  const match = DIMENSION_REFERENCE.exec(attributes);
+  if (!match) {
+    return undefined;
+  }
+  const first = _getColumnNumber(match[1]!);
+  const last = _getColumnNumber(match[2] ?? match[1]!);
+  if (first < 1 || last > MAX_COLUMNS || first > last) {
+    return undefined;
+  }
+  return { first, last };
+}
+
 /** Reads one more piece of the worksheet's XML. */
 function _readPiece({ scan, xml }: { scan: TableScan; xml: string }): void {
   const text = scan.unread + xml;
@@ -262,8 +283,16 @@ function _readPiece({ scan, xml }: { scan: TableScan; xml: string }): void {
     tag = NEXT_TAG.exec(text)
   ) {
     position = NEXT_TAG.lastIndex;
-    const [matched, rowAttributes = "", attributes = "", content = ""] = tag;
-    if (ROW_START.test(matched)) {
+    const [
+      matched,
+      dimensionAttributes = "",
+      rowAttributes = "",
+      attributes = "",
+      content = "",
+    ] = tag;
+    if (DIMENSION_START.test(matched)) {
+      scan.dimensionColumns ??= _readDimension(dimensionAttributes);
+    } else if (ROW_START.test(matched)) {
       _readRow({ scan, attributes: rowAttributes });
     } else if (CELL_START.test(matched)) {
       _readCell({ scan, attributes, content });
@@ -317,21 +346,52 @@ function _makeTableColumn({
   return { letters, type, headerKind, cellKinds };
 }
 
+function _getTableColumnBounds({
+  scan,
+  rowCount,
+}: {
+  scan: Readonly<TableScan>;
+  rowCount: number;
+}): { firstColumn: number; lastColumn: number } {
+  const { expectedColumnCount, dimensionColumns, firstColumn, lastColumn } =
+    scan;
+  if (
+    expectedColumnCount === undefined ||
+    lastColumn - firstColumn + 1 === expectedColumnCount ||
+    dimensionColumns === undefined
+  ) {
+    return { firstColumn, lastColumn };
+  }
+  const expandedFirst = Math.min(firstColumn, dimensionColumns.first);
+  const expandedLast = Math.max(lastColumn, dimensionColumns.last);
+  if (expandedLast - expandedFirst + 1 !== expectedColumnCount) {
+    return { firstColumn, lastColumn };
+  }
+  if (rowCount * expectedColumnCount > MAX_TABLE_CELLS) {
+    throw new XlsxImportError({ code: "table-too-large" });
+  }
+  return { firstColumn: expandedFirst, lastColumn: expandedLast };
+}
+
 function _makeTable(scan: Readonly<TableScan>): XlsxTable | undefined {
   if (scan.columns.size === 0) {
     return undefined;
   }
   const rowCount = scan.lastDataRow - scan.firstDataRow + 1;
+  const { firstColumn, lastColumn } = _getTableColumnBounds({
+    scan,
+    rowCount,
+  });
   return {
     headerRow: scan.hasHeader ? scan.tableRow : undefined,
     firstDataRow: scan.firstDataRow,
     rowCount,
     columns: Array.from(
-      { length: scan.lastColumn - scan.firstColumn + 1 },
+      { length: lastColumn - firstColumn + 1 },
       (_, index) => {
         return _makeTableColumn({
           scan,
-          columnNumber: scan.firstColumn + index,
+          columnNumber: firstColumn + index,
           rowCount,
         });
       },

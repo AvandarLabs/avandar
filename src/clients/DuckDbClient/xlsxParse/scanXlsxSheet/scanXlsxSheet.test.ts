@@ -11,6 +11,7 @@ type ScanTestOptions = {
   signal?: AbortSignal;
   hasHeader?: boolean;
   rowsToSkip?: number;
+  expectedColumnCount?: number;
   isDate1904?: boolean;
   styleKinds?: XlsxNumberFormatKind[];
 };
@@ -20,6 +21,7 @@ function _scan({
   signal,
   hasHeader = false,
   rowsToSkip = 0,
+  expectedColumnCount,
   isDate1904 = false,
   styleKinds = [],
 }: ScanTestOptions) {
@@ -29,6 +31,7 @@ function _scan({
     workbook: { isDate1904, styleKinds },
     hasHeader,
     rowsToSkip,
+    expectedColumnCount,
     signal,
   });
 }
@@ -486,5 +489,100 @@ describe("scanXlsxSheet", () => {
         },
       ],
     });
+  });
+
+  it("expands column bounds to worksheet dimension only when expectedColumnCount matches exactly", async () => {
+    const bytes = zipSync({
+      [PATH]: strToU8(
+        [
+          '<worksheet><dimension ref="A1:D2"/><sheetData>',
+          '<row r="1"><c r="A1" s="0"/><c r="B1" t="inlineStr"><is><t>count</t></is></c><c r="C1" s="1"><v>46027</v></c><c r="D1" s="0"/></row>',
+          '<row r="2"><c r="A2" s="0"/><c r="B2"><v>10</v></c><c r="C2" s="1"><v>46027</v></c><c r="D2" s="0"/></row>',
+          "</sheetData></worksheet>",
+        ].join(""),
+      ),
+    });
+
+    const newImport = await _scan({
+      bytes,
+      hasHeader: true,
+      styleKinds: ["general", "date"],
+    });
+    expect(
+      newImport?.columns.map((column) => {
+        return `${column.letters}:${column.type}:${column.headerKind}`;
+      }),
+    ).toEqual(["B:BIGINT:t", "C:DATE:d"]);
+
+    const resync = await _scan({
+      bytes,
+      hasHeader: true,
+      expectedColumnCount: 4,
+      styleKinds: ["general", "date"],
+    });
+    expect(
+      resync?.columns.map((column) => {
+        return `${column.letters}:${column.type}:${column.headerKind}`;
+      }),
+    ).toEqual(["A:VARCHAR:-", "B:BIGINT:t", "C:DATE:d", "D:VARCHAR:-"]);
+
+    const mismatched = await _scan({
+      bytes,
+      hasHeader: true,
+      expectedColumnCount: 3,
+      styleKinds: ["general", "date"],
+    });
+    expect(
+      mismatched?.columns.map((column) => {
+        return `${column.letters}:${column.type}:${column.headerKind}`;
+      }),
+    ).toEqual(["B:BIGINT:t", "C:DATE:d"]);
+  });
+
+  it.each([
+    ["out-of-range", "XFE1:XFF2"],
+    ["reversed", "D1:A2"],
+  ])("ignores %s dimension references during resync", async (_, ref) => {
+    const bytes = zipSync({
+      [PATH]: strToU8(
+        `<worksheet><dimension ref="${ref}"/><sheetData><row r="1"><c r="B1"><v>1</v></c><c r="C1"><v>2</v></c></row></sheetData></worksheet>`,
+      ),
+    });
+    const table = await _scan({ bytes, expectedColumnCount: 4 });
+    expect(
+      table?.columns.map((column) => {
+        return column.letters;
+      }),
+    ).toEqual(["B", "C"]);
+  });
+
+  it("refuses dimension expansion that exceeds the 20 million cell limit", async () => {
+    const rows = Array.from({ length: 1_221 }, (_, index) => {
+      const row = index + 1;
+      return `<row r="${row}"><c r="A${row}"><v>1</v></c></row>`;
+    }).join("");
+    const bytes = zipSync({
+      [PATH]: strToU8(
+        `<worksheet><dimension ref="A1:XFD1221"/><sheetData>${rows}</sheetData></worksheet>`,
+      ),
+    });
+    await expect(
+      _scan({ bytes, expectedColumnCount: 16_384 }),
+    ).rejects.toMatchObject({ code: "table-too-large" });
+  });
+
+  it("reads a prefixed dimension tag split across chunk boundaries", async () => {
+    const padding = " ".repeat(65_505);
+    const bytes = zipSync({
+      [PATH]: strToU8(
+        `<worksheet><sheetPr ${padding}/><x:dimension ref='A1:D2'/><sheetData><row r="1"><c r="B1"><v>1</v></c><c r="C1"><v>2</v></c></row></sheetData></worksheet>`,
+      ),
+    });
+    const table = await _scan({ bytes, expectedColumnCount: 4 });
+    expect(
+      table?.columns.map((column) => {
+        return column.letters;
+      }),
+    ).toEqual(["A", "B", "C", "D"]);
   });
 });

@@ -84,6 +84,40 @@ describe("sniffXlsx table bounds", () => {
     });
     expect(withoutHeader.previewRows).toEqual([{ A: 42 }, { A: 43 }]);
   });
+
+  it("widens resync bounds to worksheet dimension for formatted blank columns without changing new imports", async () => {
+    const sheetXml = [
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+      '<dimension ref="A1:D2"/>',
+      "<sheetData>",
+      '<row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c><c r="B1" t="inlineStr"><is><t>b</t></is></c><c r="C1" s="0"/><c r="D1" s="0"/></row>',
+      '<row r="2"><c r="A2"><v>1</v></c><c r="B2"><v>2</v></c><c r="C2" s="0"/><c r="D2" s="0"/></row>',
+      "</sheetData>",
+      "</worksheet>",
+    ].join("");
+    const file = makeWorkbookFile({
+      sheets: { Data: "" },
+      parts: { "xl/worksheets/sheet1.xml": sheetXml },
+    });
+
+    const fresh = await _sniff({ file });
+    expect(fresh.columns.map(prop("column_name"))).toEqual(["a", "b"]);
+
+    const resync = await _sniff({
+      file,
+      expectedOriginalNames: ["a", "b", "__EMPTY", "__EMPTY_1"],
+    });
+    expect(resync.previewRows).toEqual([
+      { a: 1, b: 2, __EMPTY: null, __EMPTY_1: null },
+    ]);
+
+    await expect(
+      _sniff({
+        file,
+        expectedOriginalNames: ["a", "other", "__EMPTY", "__EMPTY_1"],
+      }),
+    ).rejects.toMatchObject({ code: "columns-changed" });
+  });
 });
 
 describe("sniffXlsx column names", () => {

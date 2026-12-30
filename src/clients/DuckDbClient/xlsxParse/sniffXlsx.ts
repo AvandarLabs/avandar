@@ -282,6 +282,7 @@ async function _prepareTable({
     rowsToSkip: XlsxRowsToSkip.makeNormalizedXlsxRowsToSkipFromParseInput(
       options.rowsToSkip,
     ),
+    expectedColumnCount: options.expectedOriginalNames?.length,
     signal: options.signal,
   });
   if (!table) {

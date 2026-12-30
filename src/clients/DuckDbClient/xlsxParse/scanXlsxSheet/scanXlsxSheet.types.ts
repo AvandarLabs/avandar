@@ -33,6 +33,11 @@ export type ScanOptions = {
   workbook: Pick<XlsxPackage, "isDate1904" | "styleKinds">;
   hasHeader: boolean;
   rowsToSkip: number;
+  /**
+   * Column count of a saved dataset on resync or resume, allowing expansion
+   * to `<dimension>` when it matches exactly.
+   */
+  expectedColumnCount?: number;
   signal?: AbortSignal;
 };
 
@@ -48,7 +53,7 @@ export type ColumnScan = {
 /** What has been read of a worksheet so far. Updated in place per cell. */
 export type TableScan = Pick<
   ScanOptions,
-  "hasHeader" | "rowsToSkip" | "workbook"
+  "expectedColumnCount" | "hasHeader" | "rowsToSkip" | "workbook"
 > & {
   /** The end of the last piece, which may hold only part of a cell. */
   unread: string;
@@ -61,6 +66,8 @@ export type TableScan = Pick<
   lastDataRow: number;
   firstColumn: number;
   lastColumn: number;
+  /** Column span declared in `<dimension>`, if valid. */
+  dimensionColumns: { first: number; last: number } | undefined;
   columns: Map<number, ColumnScan>;
   headerKinds: Map<number, XlsxCellKind>;
   misreadColumns: Set<number>;

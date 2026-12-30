@@ -134,6 +134,10 @@ does not convert again.
   a value. DuckDB is always given an explicit range built from these bounds.
   A table that starts in `C4`, a blank first header, and a column wider than
   the header row therefore all work.
+- On resync and resume, valued column bounds widen to the worksheet's
+  `<dimension>` only when that produces the saved dataset's exact column
+  count (within the 20 million cell limit). New imports stay bounded to
+  valued columns.
 - The scan stops at the end of the table, so a footer or a formatted but empty
   region below it costs nothing. The 20 million cell limit is checked as rows
   arrive, against rows times width including gaps.
