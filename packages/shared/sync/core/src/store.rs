@@ -689,7 +689,8 @@ pub struct Core {
 impl Core {
     /// Opens or initializes the workspace `SQLite` database with the supplied catalog.
     ///
-    /// Enables WAL journaling, `FULL` synchronous commits, and foreign key enforcement.
+    /// Enables WAL journaling, `FULL` synchronous commits with `fullfsync`, and foreign key
+    /// enforcement.
     ///
     /// # Errors
     ///
@@ -1302,6 +1303,7 @@ fn configure_connection(conn: &Connection) -> Result<(), SyncError> {
         });
     }
     conn.pragma_update(None, "synchronous", "FULL")?;
+    conn.pragma_update(None, "fullfsync", "ON")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
     conn.create_collation(RFC3339_UTC_COLLATION, compare_rfc3339_utc)?;
     Ok(())
@@ -2532,4 +2534,75 @@ fn bump_state_change_seq(tx: &Transaction<'_>) -> Result<u64, SyncError> {
         [],
     )?;
     read_state_change_seq(tx)
+}
+
+#[cfg(test)]
+mod tests {
+    use tempfile::TempDir;
+    use uuid::Uuid;
+
+    use super::{Catalog, ColumnSpec, ColumnType, ColumnWritePolicy, Core, TableSpec};
+
+    fn minimal_catalog() -> Catalog {
+        Catalog::new(
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            vec![TableSpec {
+                name: "items".to_owned(),
+                primary_key: "id".to_owned(),
+                workspace_column: Some("workspace_id".to_owned()),
+                writable: true,
+                columns: vec![
+                    ColumnSpec {
+                        name: "id".to_owned(),
+                        column_type: ColumnType::Uuid,
+                        nullable: false,
+                        write_policy: ColumnWritePolicy::InsertOptional,
+                        default_value: None,
+                    },
+                    ColumnSpec {
+                        name: "workspace_id".to_owned(),
+                        column_type: ColumnType::Uuid,
+                        nullable: false,
+                        write_policy: ColumnWritePolicy::InsertOptional,
+                        default_value: None,
+                    },
+                ],
+            }],
+        )
+    }
+
+    #[test]
+    fn open_enables_wal_full_synchronous_fullfsync_foreign_keys_and_busy_timeout() {
+        let dir = TempDir::new().expect("create tempdir");
+        let db_path = dir.path().join("workspace.sqlite");
+        let core = Core::open(&db_path, minimal_catalog()).expect("open core");
+
+        let journal_mode: String = core
+            .conn
+            .pragma_query_value(None, "journal_mode", |row| row.get(0))
+            .expect("query journal_mode");
+        let synchronous: i64 = core
+            .conn
+            .pragma_query_value(None, "synchronous", |row| row.get(0))
+            .expect("query synchronous");
+        let fullfsync: i64 = core
+            .conn
+            .pragma_query_value(None, "fullfsync", |row| row.get(0))
+            .expect("query fullfsync");
+        let foreign_keys: i64 = core
+            .conn
+            .pragma_query_value(None, "foreign_keys", |row| row.get(0))
+            .expect("query foreign_keys");
+        let busy_timeout: i64 = core
+            .conn
+            .pragma_query_value(None, "busy_timeout", |row| row.get(0))
+            .expect("query busy_timeout");
+
+        assert_eq!(journal_mode, "wal");
+        assert_eq!(synchronous, 2);
+        assert_eq!(fullfsync, 1);
+        assert_eq!(foreign_keys, 1);
+        assert_eq!(busy_timeout, 5_000);
+    }
 }
