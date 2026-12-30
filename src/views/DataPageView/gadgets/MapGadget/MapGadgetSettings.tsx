@@ -21,8 +21,8 @@ export function MapGadgetSettings({ settings, onChange }: Readonly<{ settings: S
   return <Stack gap="sm">
     <MapSelect value={mapId} onChange={id => onChange({ ...settings, mapId: id, view: { type: "saved" } })} />
     <MapOpeningViewSelect mapId={mapId} value={settings.view as MapViewerCamera} onChange={view => onChange({ ...settings, view })} />
-    <Switch label={<Trans>Legend</Trans>} checked={settings.showLegend} onChange={event => onChange({ ...settings, showLegend: event.currentTarget.checked })} />
-    <Switch label={<Trans>Readers can move it</Trans>} checked={settings.isInteractive} onChange={event => onChange({ ...settings, isInteractive: event.currentTarget.checked })} />
+    <Switch color="neutral.6" label={<Trans>Legend</Trans>} checked={settings.showLegend} onChange={event => onChange({ ...settings, showLegend: event.currentTarget.checked })} />
+    <Switch color="neutral.6" label={<Trans>Readers can move it</Trans>} checked={settings.isInteractive} onChange={event => onChange({ ...settings, isInteractive: event.currentTarget.checked })} />
     {showTitleControl}
     {link ? <Link to={link.to} params={link.params} target="_blank" rel="noopener noreferrer"><Trans>Open map</Trans></Link> : null}
   </Stack>;

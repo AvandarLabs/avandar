@@ -1,4 +1,6 @@
 .value {
+  unicode-bidi: isolate;
+  text-align: start;
   font-size: 28px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;

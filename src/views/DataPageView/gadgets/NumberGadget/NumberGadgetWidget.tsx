@@ -19,5 +19,5 @@ export function NumberGadgetWidget({ block, settings, data, filters }: GadgetWid
   const unit = settings.unit ?? "";
   const before = settings.unitPosition === "before";
   const separator = before && unit === "$" ? "" : " ";
-  return <Text className={css.value}>{unit && before ? <><span className={css.unit}>{unit}</span>{separator}</> : null}{formatted}{unit && !before ? <> <span className={css.unit}>{unit}</span></> : null}</Text>;
+  return <Text component="div" className={css.value}>{unit && before ? <><span className={css.unit}>{unit}</span>{separator}</> : null}{formatted}{unit && !before ? <> <span className={css.unit}>{unit}</span></> : null}</Text>;
 }

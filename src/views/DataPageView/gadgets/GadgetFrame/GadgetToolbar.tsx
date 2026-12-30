@@ -7,5 +7,27 @@ import css from "./GadgetToolbar.module.css";
 export function GadgetToolbar({ kind, opened, setOpened, children }: Readonly<{ kind: string; opened: boolean; setOpened: (open: boolean) => void; children: ReactNode }>): ReactNode {
   const { t } = useLingui();
   const label = kind === "number" ? t`Edit number` : kind === "map" ? t`Edit map` : t`Edit chart`;
-  return <div className={css.toolbar} data-gadget-toolbar=""><Popover opened={opened} onChange={setOpened} position="bottom-end" width={340} shadow="md" returnFocus><Popover.Target><Button variant="default" size="compact-sm" onClick={() => setOpened(!opened)}>{label}</Button></Popover.Target><Popover.Dropdown>{children}</Popover.Dropdown></Popover></div>;
+  return (
+    <div className={css.toolbar} data-gadget-toolbar="">
+      <Popover opened={opened} onChange={setOpened} position="bottom-end" width={340} shadow="md" returnFocus>
+        <Popover.Target>
+          <Button
+            variant="default"
+            size="compact-sm"
+            onClick={() => setOpened(!opened)}
+            onKeyDownCapture={(event) => {
+              if (opened && event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                setOpened(false);
+              }
+            }}
+          >
+            {label}
+          </Button>
+        </Popover.Target>
+        <Popover.Dropdown>{children}</Popover.Dropdown>
+      </Popover>
+    </div>
+  );
 }

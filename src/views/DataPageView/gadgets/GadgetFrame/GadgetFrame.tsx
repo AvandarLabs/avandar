@@ -100,7 +100,7 @@ function DataFrame({ block, data, mode, scope, onChange, view }: Readonly<Props 
     onChange?.({ settings }, settingsBurst(block.settings, settings));
   };
   const added = (message: string) => { setAnnouncement(message); region.current?.focus(); };
-  const showTitle = <Switch label={t`Show title`} checked={!block.hideName} onChange={(event) => onChange?.({ hideName: event.currentTarget.checked ? undefined : true })} />;
+  const showTitle = <Switch color="neutral.6" label={t`Show title`} checked={!block.hideName} onChange={(event) => onChange?.({ hideName: event.currentTarget.checked ? undefined : true })} />;
   if (state.kind === "locked" && mode !== "edit") return null;
   if (state.kind === "not_set_up" && mode !== "edit") return null;
   return <section ref={region} tabIndex={-1} aria-label={title} aria-busy={state.kind === "ready" && state.isRefreshing ? true : undefined} className={css.gadgetFrame}>

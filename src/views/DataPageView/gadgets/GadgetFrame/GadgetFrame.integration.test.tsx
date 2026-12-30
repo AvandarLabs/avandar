@@ -68,3 +68,15 @@ it("keeps consecutive structured choices in separate undo steps", async () => {
   act(() => { editor.commands.undo(); });
   expect(get("one").settings).toMatchObject({ query: { sql: "SELECT 1" } });
 });
+
+it("closes settings with Escape while the edit button still has focus", async () => {
+  setup();
+  await screen.findByText("Drawing one");
+  const trigger = within(screen.getAllByRole("region")[0]!).getByRole("button", { name: "Edit number" });
+  trigger.focus();
+  fireEvent.click(trigger);
+  await screen.findByRole("button", { name: "First choice" });
+  fireEvent.keyDown(trigger, { key: "Escape" });
+  expect(trigger).toHaveAttribute("aria-expanded", "false");
+  expect(trigger).toHaveFocus();
+});
