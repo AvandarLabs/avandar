@@ -3,7 +3,10 @@ import {
   DATASET_IDS,
   WORKSPACE_ID,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
-import { getLocatedDatasetIds } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/getLocatedDatasetIds";
+import {
+  getLocatedDatasetBindings,
+  getLocatedDatasetIds,
+} from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/getLocatedDatasetIds";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 const OTHER_WORKSPACE_ID =
@@ -89,5 +92,35 @@ describe("getLocatedDatasetIds", () => {
         workspaceId: WORKSPACE_ID,
       }),
     ).rejects.toThrow("location settings lookup failed");
+  });
+});
+
+describe("getLocatedDatasetBindings", () => {
+  it("short-circuits without querying when datasetIds is empty", async () => {
+    const bindings = await getLocatedDatasetBindings({
+      datasetIds: [],
+      workspaceId: WORKSPACE_ID,
+    });
+
+    expect(bindings).toEqual([]);
+    expect(geocodingBindingGetAllMock).not.toHaveBeenCalled();
+  });
+
+  it("returns fresh binding rows scoped by workspace with deduplicated dataset IDs", async () => {
+    const binding = { datasetId: DATASET_IDS[0], id: "binding-1" };
+    geocodingBindingGetAllMock.mockResolvedValueOnce([binding]);
+
+    const bindings = await getLocatedDatasetBindings({
+      datasetIds: [DATASET_IDS[0], DATASET_IDS[1], DATASET_IDS[0]],
+      workspaceId: OTHER_WORKSPACE_ID,
+    });
+
+    expect(bindings).toEqual([binding]);
+    expect(geocodingBindingGetAllMock).toHaveBeenCalledWith({
+      where: {
+        dataset_id: { in: [DATASET_IDS[0], DATASET_IDS[1]] },
+        workspace_id: { eq: OTHER_WORKSPACE_ID },
+      },
+    });
   });
 });

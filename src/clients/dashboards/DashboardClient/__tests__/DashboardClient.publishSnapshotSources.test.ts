@@ -14,7 +14,9 @@ import {
 } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/dashboardPublishSnapshots";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
+import type { User } from "$/models/User/User";
 
 /** Where a published `all_columns` snapshot's rows come from. */
 type SnapshotRowsOrigin =
@@ -187,6 +189,7 @@ async function _publishWholeDataset({
       datasetIds: [DATASET_ID],
       publishConfig: { slices: { [DATASET_ID]: { mode: "all_columns" } } },
       referenced: { perDataset: {}, unparseable: new Set<Dataset.Id>() },
+      requiredLocationOutputsByDatasetId: {},
     },
     snapshotRevision: SNAPSHOT_REVISION,
     visibility: "public",
@@ -261,11 +264,11 @@ describe("publishing a whole-dataset slice of a renamed or retyped dataset", () 
 });
 
 describe("preparePublishSnapshot", () => {
-  async function _prepareWithColumn(
-    column: DatasetColumn.T,
+  async function _prepareWithColumns(
+    columns: readonly DatasetColumn.T[],
   ): Promise<ReadonlySet<Dataset.Id>> {
     datasetGetAllMock.mockResolvedValue([_makeDataset("csv_file")]);
-    datasetColumnGetAllMock.mockResolvedValue([column]);
+    datasetColumnGetAllMock.mockResolvedValue([...columns]);
     const prepared = await preparePublishSnapshot({
       dashboard: {
         ...DASHBOARD,
@@ -285,6 +288,12 @@ describe("preparePublishSnapshot", () => {
       incomingPublishConfig: undefined,
     });
     return prepared.datasetIdsWithColumnReplacements;
+  }
+
+  function _prepareWithColumn(
+    column: DatasetColumn.T,
+  ): Promise<ReadonlySet<Dataset.Id>> {
+    return _prepareWithColumns([column]);
   }
 
   it("marks a dataset whose catalog renames a column", async () => {
@@ -326,9 +335,39 @@ describe("preparePublishSnapshot", () => {
   });
 
   it("marks a located dataset even when its stored columns are unchanged", async () => {
-    geocodingBindingGetAllMock.mockResolvedValue([{ datasetId: DATASET_ID }]);
+    const bindingId =
+      "88888888-8888-4888-8888-888888888888" as DatasetGeocodingBinding.Id;
+    const latId = "77777777-7777-4777-8777-777777777701" as DatasetColumn.Id;
+    const lngId = "77777777-7777-4777-8777-777777777702" as DatasetColumn.Id;
+    const matchId = "77777777-7777-4777-8777-777777777703" as DatasetColumn.Id;
+    geocodingBindingGetAllMock.mockResolvedValue([
+      Model.make("DatasetGeocodingBinding", {
+        addressColumnIds: [_makeColumn("population").id],
+        consentedAt: "2026-08-14T00:00:00.000Z",
+        consentedBy: "55555555-5555-4555-8555-555555555555" as User.Id,
+        countryCode: "gb",
+        createdAt: "2026-08-14T00:00:00.000Z",
+        datasetId: DATASET_ID,
+        id: bindingId,
+        language: "en",
+        latitudeColumnId: latId,
+        longitudeColumnId: lngId,
+        matchColumnId: matchId,
+        updatedAt: "2026-08-14T00:00:00.000Z",
+        workspaceId: WORKSPACE_ID,
+      }),
+    ]);
 
-    const datasetIds = await _prepareWithColumn(_makeColumn("population"));
+    const datasetIds = await _prepareWithColumns([
+      _makeColumn("population"),
+      { ..._makeColumn("latitude"), id: latId, originalName: "latitude" },
+      { ..._makeColumn("longitude"), id: lngId, originalName: "longitude" },
+      {
+        ..._makeColumn("location_match"),
+        id: matchId,
+        originalName: "location_match",
+      },
+    ]);
 
     expect([...datasetIds]).toEqual([DATASET_ID]);
     expect(geocodingBindingGetAllMock).toHaveBeenCalledWith({

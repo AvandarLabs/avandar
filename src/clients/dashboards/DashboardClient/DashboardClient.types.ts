@@ -60,6 +60,13 @@ export type PreparedPublishSnapshot = PublishDatasets & {
    * columns. A whole-dataset slice of one cannot be copied as is.
    */
   datasetIdsWithColumnReplacements: ReadonlySet<Dataset.Id>;
+  /**
+   * Required location output column names per bound dataset, resolved strictly
+   * by column ID so star-projected slices fail closed when outputs are absent.
+   */
+  requiredLocationOutputsByDatasetId: Readonly<
+    Record<string, readonly string[]>
+  >;
   publishConfig: PublishSliceConfig.Dashboard;
   referenced: ReturnType<typeof DashboardSliceBuilder.extractReferencedColumns>;
 };

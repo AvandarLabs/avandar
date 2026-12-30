@@ -87,6 +87,84 @@ describe("buildSliceSql", () => {
     });
     expect(sql).not.toContain("WHERE");
   });
+
+  it("enforces requiredOutputColumns on star projections via EXCLUDE and explicit re-selection", () => {
+    const required = ["latitude", "longitude", "location_match"];
+    const expectedStar =
+      'SELECT * EXCLUDE ("latitude", "longitude", "location_match"), "latitude", "longitude", "location_match" FROM (SELECT * FROM "ds") AS _ava_slice';
+
+    expect(
+      DashboardSliceBuilder.buildSliceSql({
+        baseSelectExpr: 'SELECT * FROM "ds"',
+        sliceConfig: { mode: "all_columns" },
+        availableColumns: ["street", ...required],
+        queriedColumns: [],
+        treatAsAllColumns: false,
+        requiredOutputColumns: required,
+      }),
+    ).toBe(expectedStar);
+
+    expect(
+      DashboardSliceBuilder.buildSliceSql({
+        baseSelectExpr: 'SELECT * FROM "ds"',
+        sliceConfig: { mode: "custom", columns: ["street"], rowFilters: [] },
+        availableColumns: ["street", ...required],
+        queriedColumns: [],
+        treatAsAllColumns: true,
+        requiredOutputColumns: required,
+      }),
+    ).toBe(expectedStar);
+
+    expect(
+      DashboardSliceBuilder.buildSliceSql({
+        baseSelectExpr: 'SELECT * FROM "ds"',
+        sliceConfig: { mode: "queried" },
+        availableColumns: ["street", ...required],
+        queriedColumns: [],
+        treatAsAllColumns: false,
+        requiredOutputColumns: required,
+      }),
+    ).toBe(expectedStar);
+
+    // Deduplicates while preserving order and escaping embedded quotes.
+    expect(
+      DashboardSliceBuilder.buildSliceSql({
+        baseSelectExpr: 'SELECT * FROM "ds"',
+        sliceConfig: { mode: "all_columns" },
+        availableColumns: ["street", 'Lat "deg"', "Lng", "Match"],
+        queriedColumns: [],
+        treatAsAllColumns: false,
+        requiredOutputColumns: ['Lat "deg"', "Lng", 'Lat "deg"', "Match"],
+      }),
+    ).toBe(
+      'SELECT * EXCLUDE ("Lat ""deg""", "Lng", "Match"), "Lat ""deg""", "Lng", "Match" FROM (SELECT * FROM "ds") AS _ava_slice',
+    );
+
+    // Narrowed explicit column projections stay untouched.
+    expect(
+      DashboardSliceBuilder.buildSliceSql({
+        baseSelectExpr: 'SELECT * FROM "ds"',
+        sliceConfig: { mode: "queried" },
+        availableColumns: ["street", ...required],
+        queriedColumns: ["street", "latitude"],
+        treatAsAllColumns: false,
+        requiredOutputColumns: required,
+      }),
+    ).toBe(
+      'SELECT "street", "latitude" FROM (SELECT * FROM "ds") AS _ava_slice',
+    );
+
+    expect(
+      DashboardSliceBuilder.buildSliceSql({
+        baseSelectExpr: 'SELECT * FROM "ds"',
+        sliceConfig: { mode: "custom", columns: ["street"], rowFilters: [] },
+        availableColumns: ["street", ...required],
+        queriedColumns: [],
+        treatAsAllColumns: false,
+        requiredOutputColumns: required,
+      }),
+    ).toBe('SELECT "street" FROM (SELECT * FROM "ds") AS _ava_slice');
+  });
 });
 
 describe("extractReferencedColumns", () => {

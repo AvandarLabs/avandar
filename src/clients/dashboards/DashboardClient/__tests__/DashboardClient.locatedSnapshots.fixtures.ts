@@ -14,7 +14,9 @@ import {
 import type { Dashboard } from "$/models/Dashboard/Dashboard";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { DatasetSource } from "$/models/datasets/DatasetSource/DatasetSource";
+import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { PreparedPublishSnapshot } from "@/clients/dashboards/DashboardClient/DashboardClient.types";
 import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/PublishSliceConfig";
@@ -22,6 +24,18 @@ import type { PublishSliceConfig } from "@/models/Dashboard/PublishSliceConfig/P
 /** Secondary workspace ID used to verify workspace scoping in tests. */
 export const OTHER_WORKSPACE_ID =
   "99999999-9999-4999-8999-999999999991" as Workspace.Id;
+/** Default street column ID for located dataset snapshot fixtures. */
+export const LOCATED_STREET_COLUMN_ID =
+  "70000000-0000-4000-8000-000000000001" as DatasetColumn.Id;
+/** Default latitude column ID for located dataset snapshot fixtures. */
+export const LOCATED_LATITUDE_COLUMN_ID =
+  "70000000-0000-4000-8000-000000000002" as DatasetColumn.Id;
+/** Default longitude column ID for located dataset snapshot fixtures. */
+export const LOCATED_LONGITUDE_COLUMN_ID =
+  "70000000-0000-4000-8000-000000000003" as DatasetColumn.Id;
+/** Default location match column ID for located dataset snapshot fixtures. */
+export const LOCATED_MATCH_COLUMN_ID =
+  "70000000-0000-4000-8000-000000000004" as DatasetColumn.Id;
 /** Sentinel Parquet blob returned by the mocked workspace query session. */
 export const QUERY_BLOB = new Blob(["workspace-query"]);
 /** Sentinel Parquet blob returned by mocked upload storage downloads. */
@@ -191,19 +205,60 @@ export function makeSnapshotColumn(
   });
 }
 
+/** Optional display-name overrides for generated located output columns. */
+export type LocatedOutputNameOverrides = Readonly<{
+  latitude?: string;
+  longitude?: string;
+  locationMatch?: string;
+}>;
+
+/** Options for building a `DatasetGeocodingBinding.T` snapshot fixture. */
+export type SnapshotLocationBindingOptions = Readonly<{
+  datasetId: Dataset.Id;
+  id?: DatasetGeocodingBinding.Id;
+  latitudeColumnId?: DatasetColumn.Id;
+  longitudeColumnId?: DatasetColumn.Id;
+  matchColumnId?: DatasetColumn.Id;
+  workspaceId?: Workspace.Id;
+}>;
+
+/** Builds a valid `DatasetGeocodingBinding.T` model for publish tests. */
+export function makeSnapshotLocationBinding(
+  options: SnapshotLocationBindingOptions,
+): DatasetGeocodingBinding.T {
+  return Model.make("DatasetGeocodingBinding", {
+    addressColumnIds: [LOCATED_STREET_COLUMN_ID],
+    consentedAt: "2026-08-14T00:00:00.000Z",
+    consentedBy: "55555555-5555-4555-8555-555555555555" as User.Id,
+    countryCode: "gb",
+    createdAt: "2026-08-14T00:00:00.000Z",
+    datasetId: options.datasetId,
+    id:
+      options.id ??
+      ("80000000-0000-4000-8000-000000000001" as DatasetGeocodingBinding.Id),
+    language: "en",
+    latitudeColumnId: options.latitudeColumnId ?? LOCATED_LATITUDE_COLUMN_ID,
+    longitudeColumnId: options.longitudeColumnId ?? LOCATED_LONGITUDE_COLUMN_ID,
+    matchColumnId: options.matchColumnId ?? LOCATED_MATCH_COLUMN_ID,
+    updatedAt: "2026-08-14T00:00:00.000Z",
+    workspaceId: options.workspaceId ?? WORKSPACE_ID,
+  });
+}
+
 /** Builds an address column plus its three bound location columns. */
 export function makeLocatedDatasetColumns(
   options: Readonly<{
     datasetId: Dataset.Id;
+    outputNames?: LocatedOutputNameOverrides;
     workspaceId?: Workspace.Id;
   }>,
 ): DatasetColumn.T[] {
-  const { datasetId, workspaceId } = options;
+  const { datasetId, outputNames, workspaceId } = options;
   return [
     makeSnapshotColumn({
       columnIdx: 0,
       datasetId,
-      id: "70000000-0000-4000-8000-000000000001",
+      id: LOCATED_STREET_COLUMN_ID,
       name: "street",
       workspaceId,
     }),
@@ -212,8 +267,8 @@ export function makeLocatedDatasetColumns(
       dataType: "double",
       datasetId,
       detectedDataType: "DOUBLE",
-      id: "70000000-0000-4000-8000-000000000002",
-      name: "latitude",
+      id: LOCATED_LATITUDE_COLUMN_ID,
+      name: outputNames?.latitude ?? "latitude",
       workspaceId,
     }),
     makeSnapshotColumn({
@@ -221,15 +276,15 @@ export function makeLocatedDatasetColumns(
       dataType: "double",
       datasetId,
       detectedDataType: "DOUBLE",
-      id: "70000000-0000-4000-8000-000000000003",
-      name: "longitude",
+      id: LOCATED_LONGITUDE_COLUMN_ID,
+      name: outputNames?.longitude ?? "longitude",
       workspaceId,
     }),
     makeSnapshotColumn({
       columnIdx: 3,
       datasetId,
-      id: "70000000-0000-4000-8000-000000000004",
-      name: "location_match",
+      id: LOCATED_MATCH_COLUMN_ID,
+      name: outputNames?.locationMatch ?? "location_match",
       workspaceId,
     }),
   ];
@@ -274,6 +329,39 @@ export async function prepareAndUploadSnapshots(
     visibility: "public",
   });
   return prepared;
+}
+
+/** Seeds mocks for one located dataset with default columns and binding. */
+export function seedSingleLocatedDataset(
+  options: Readonly<{
+    datasetId: Dataset.Id;
+    sourceType?: DatasetSource.SourceType;
+  }>,
+): void {
+  const { datasetId, sourceType = "csv_file" } = options;
+  datasetGetAllMock.mockResolvedValue([
+    makeSnapshotDataset({ datasetId, sourceType }),
+  ]);
+  datasetColumnGetAllMock.mockResolvedValue(
+    makeLocatedDatasetColumns({ datasetId }),
+  );
+  geocodingBindingGetAllMock.mockResolvedValue([
+    makeSnapshotLocationBinding({ datasetId }),
+  ]);
+}
+
+/** Prepares and uploads an `all_columns` snapshot for one dataset. */
+export function publishAllColumnsDataset(
+  datasetId: Dataset.Id,
+): Promise<PreparedPublishSnapshot> {
+  return prepareAndUploadSnapshots({
+    dashboard: makeDashboardForQueries({
+      queries: [`SELECT * FROM "${datasetId}"`],
+    }),
+    incomingPublishConfig: {
+      slices: { [datasetId]: { mode: "all_columns" } },
+    },
+  });
 }
 
 export {

@@ -49,6 +49,7 @@ type BuildSliceSqlOptions = {
   availableColumns: readonly string[];
   queriedColumns: readonly string[];
   treatAsAllColumns: boolean;
+  requiredOutputColumns?: readonly string[];
 };
 
 function _extractDataVizSqlQueries(dashboardConfig: unknown): string[] {
@@ -200,11 +201,38 @@ function _buildColumnProjection(
     .exhaustive();
 }
 
+function _applyRequiredOutputColumns(
+  options: Readonly<{
+    projection: string;
+    requiredOutputColumns?: readonly string[];
+  }>,
+): string {
+  if (options.projection !== "*") {
+    return options.projection;
+  }
+  const uniqueRequired = Array.from(
+    new Set(
+      (options.requiredOutputColumns ?? []).filter((columnName) => {
+        return columnName.length > 0;
+      }),
+    ),
+  );
+  if (uniqueRequired.length === 0) {
+    return options.projection;
+  }
+  const quotedColumns = uniqueRequired.map(quoteSqlIdentifier).join(", ");
+  return `* EXCLUDE (${quotedColumns}), ${quotedColumns}`;
+}
+
 function _buildSliceSql(options: Readonly<BuildSliceSqlOptions>): string {
   const availableColumnNames = new Set(options.availableColumns);
-  const projection = _buildColumnProjection({
+  const baseProjection = _buildColumnProjection({
     ...options,
     availableColumnNames,
+  });
+  const projection = _applyRequiredOutputColumns({
+    projection: baseProjection,
+    requiredOutputColumns: options.requiredOutputColumns,
   });
   const whereClauses =
     options.sliceConfig.mode === "custom"

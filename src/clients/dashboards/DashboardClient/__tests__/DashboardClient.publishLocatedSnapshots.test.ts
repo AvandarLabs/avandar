@@ -1,3 +1,4 @@
+import { quoteSqlIdentifier } from "@avandar/utils/sql";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   bindingGetAllMock,
@@ -6,24 +7,47 @@ import {
   downloadDatasetMock,
   geocodingBindingGetAllMock,
   localDatasetGetByIdMock,
+  LOCATED_LATITUDE_COLUMN_ID,
   makeDashboardForQueries,
   makeLocatedDatasetColumns,
   makeSnapshotColumn,
   makeSnapshotDataset,
+  makeSnapshotLocationBinding,
   OPEN_DATA_STORAGE_BLOB,
   openDatasetDownloadMock,
   OTHER_WORKSPACE_ID,
   prepareAndUploadSnapshots,
   preparePublishSnapshot,
+  publishAllColumnsDataset,
   QUERY_BLOB,
   resetLocatedSnapshotMocks,
   runQueryMock,
+  seedSingleLocatedDataset,
   uploadDatasetMock,
 } from "@/clients/dashboards/DashboardClient/__tests__/DashboardClient.locatedSnapshots.fixtures";
 import {
   DATASET_IDS,
   WORKSPACE_ID,
 } from "@/clients/dashboards/DashboardClient/__tests__/dashboardTransitionConstants";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+
+const MISSING_COLUMN_ID =
+  "70000000-0000-4000-8000-000000000099" as DatasetColumn.Id;
+const DEFAULT_LOCATED_OUTPUTS = [
+  "latitude",
+  "longitude",
+  "location_match",
+] as const;
+
+function _expectedEnforcedStarSql(
+  options: Readonly<{ datasetId: Dataset.Id; outputs?: readonly string[] }>,
+): string {
+  const cols = (options.outputs ?? DEFAULT_LOCATED_OUTPUTS)
+    .map(quoteSqlIdentifier)
+    .join(", ");
+  return `SELECT * EXCLUDE (${cols}), ${cols} FROM (SELECT * FROM "${options.datasetId}") AS _ava_slice`;
+}
 
 beforeEach(() => {
   resetLocatedSnapshotMocks();
@@ -34,38 +58,23 @@ describe("publishing located dashboard snapshots", () => {
     "queries a located %s all_columns slice instead of copying storage",
     async (sourceType) => {
       const datasetId = DATASET_IDS[0];
-      datasetGetAllMock.mockResolvedValue([
-        makeSnapshotDataset({ datasetId, sourceType }),
-      ]);
-      datasetColumnGetAllMock.mockResolvedValue(
-        makeLocatedDatasetColumns({ datasetId }),
-      );
-      geocodingBindingGetAllMock.mockResolvedValue([{ datasetId }]);
+      seedSingleLocatedDataset({ datasetId, sourceType });
 
-      const prepared = await prepareAndUploadSnapshots({
-        dashboard: makeDashboardForQueries({
-          queries: [`SELECT * FROM "${datasetId}"`],
-        }),
-        incomingPublishConfig: {
-          slices: { [datasetId]: { mode: "all_columns" } },
-        },
-      });
+      const prepared = await publishAllColumnsDataset(datasetId);
 
       expect(prepared.datasetIdsWithColumnReplacements.has(datasetId)).toBe(
         true,
       );
       expect(prepared.columnsByDataset[datasetId]).toEqual([
         "street",
-        "latitude",
-        "longitude",
-        "location_match",
+        ...DEFAULT_LOCATED_OUTPUTS,
       ]);
       expect(downloadDatasetMock).not.toHaveBeenCalled();
       expect(runQueryMock).toHaveBeenCalledWith(
         expect.objectContaining({
           returnType: "parquet",
           workspaceId: WORKSPACE_ID,
-          rawSql: expect.stringContaining(`"${datasetId}"`),
+          rawSql: _expectedEnforcedStarSql({ datasetId }),
         }),
       );
       expect(uploadDatasetMock).toHaveBeenCalledWith(
@@ -76,29 +85,14 @@ describe("publishing located dashboard snapshots", () => {
 
   it("queries a located open_data all_columns slice without downloading storage", async () => {
     const datasetId = DATASET_IDS[0];
-    datasetGetAllMock.mockResolvedValue([
-      makeSnapshotDataset({ datasetId, sourceType: "open_data" }),
-    ]);
-    datasetColumnGetAllMock.mockResolvedValue(
-      makeLocatedDatasetColumns({ datasetId }),
-    );
-    geocodingBindingGetAllMock.mockResolvedValue([{ datasetId }]);
+    seedSingleLocatedDataset({ datasetId, sourceType: "open_data" });
 
-    const prepared = await prepareAndUploadSnapshots({
-      dashboard: makeDashboardForQueries({
-        queries: [`SELECT * FROM "${datasetId}"`],
-      }),
-      incomingPublishConfig: {
-        slices: { [datasetId]: { mode: "all_columns" } },
-      },
-    });
+    const prepared = await publishAllColumnsDataset(datasetId);
 
     expect(prepared.datasetIdsWithColumnReplacements.has(datasetId)).toBe(true);
     expect(prepared.columnsByDataset[datasetId]).toEqual([
       "street",
-      "latitude",
-      "longitude",
-      "location_match",
+      ...DEFAULT_LOCATED_OUTPUTS,
     ]);
     expect(openDatasetDownloadMock).not.toHaveBeenCalled();
     expect(localDatasetGetByIdMock).not.toHaveBeenCalled();
@@ -107,7 +101,7 @@ describe("publishing located dashboard snapshots", () => {
       expect.objectContaining({
         returnType: "parquet",
         workspaceId: WORKSPACE_ID,
-        rawSql: expect.stringContaining(`"${datasetId}"`),
+        rawSql: _expectedEnforcedStarSql({ datasetId }),
       }),
     );
     expect(uploadDatasetMock).toHaveBeenCalledWith(
@@ -129,14 +123,7 @@ describe("publishing located dashboard snapshots", () => {
       }),
     ]);
 
-    const prepared = await prepareAndUploadSnapshots({
-      dashboard: makeDashboardForQueries({
-        queries: [`SELECT * FROM "${datasetId}"`],
-      }),
-      incomingPublishConfig: {
-        slices: { [datasetId]: { mode: "all_columns" } },
-      },
-    });
+    const prepared = await publishAllColumnsDataset(datasetId);
 
     expect(prepared.datasetIdsWithColumnReplacements.has(datasetId)).toBe(
       false,
@@ -185,7 +172,9 @@ describe("publishing located dashboard snapshots", () => {
       }),
     ]);
     bindingGetAllMock.mockResolvedValue([{ datasetId: convertedId }]);
-    geocodingBindingGetAllMock.mockResolvedValue([{ datasetId: locatedId }]);
+    geocodingBindingGetAllMock.mockResolvedValue([
+      makeSnapshotLocationBinding({ datasetId: locatedId }),
+    ]);
 
     const prepared = await prepareAndUploadSnapshots({
       dashboard: makeDashboardForQueries({
@@ -194,12 +183,11 @@ describe("publishing located dashboard snapshots", () => {
         }),
       }),
       incomingPublishConfig: {
-        slices: {
-          [locatedId]: { mode: "all_columns" },
-          [ordinaryId]: { mode: "all_columns" },
-          [convertedId]: { mode: "all_columns" },
-          [retypedId]: { mode: "all_columns" },
-        },
+        slices: Object.fromEntries(
+          DATASET_IDS.map((datasetId) => {
+            return [datasetId, { mode: "all_columns" as const }];
+          }),
+        ),
       },
     });
 
@@ -215,7 +203,7 @@ describe("publishing located dashboard snapshots", () => {
     expect(runQueryMock).toHaveBeenCalledTimes(3);
   });
 
-  it("filters location settings by dashboard workspace", async () => {
+  it("filters location settings by dashboard workspace and short-circuits empty dashboards", async () => {
     const datasetId = DATASET_IDS[0];
     datasetGetAllMock.mockResolvedValueOnce([
       makeSnapshotDataset({
@@ -225,12 +213,14 @@ describe("publishing located dashboard snapshots", () => {
       }),
     ]);
     datasetColumnGetAllMock.mockResolvedValueOnce(
-      makeLocatedDatasetColumns({
+      makeLocatedDatasetColumns({ datasetId, workspaceId: OTHER_WORKSPACE_ID }),
+    );
+    geocodingBindingGetAllMock.mockResolvedValueOnce([
+      makeSnapshotLocationBinding({
         datasetId,
         workspaceId: OTHER_WORKSPACE_ID,
       }),
-    );
-    geocodingBindingGetAllMock.mockResolvedValueOnce([{ datasetId }]);
+    ]);
 
     await preparePublishSnapshot({
       dashboard: makeDashboardForQueries({
@@ -239,16 +229,14 @@ describe("publishing located dashboard snapshots", () => {
       }),
       incomingPublishConfig: undefined,
     });
-
     expect(geocodingBindingGetAllMock).toHaveBeenCalledWith({
       where: {
         dataset_id: { in: [datasetId] },
         workspace_id: { eq: OTHER_WORKSPACE_ID },
       },
     });
-  });
 
-  it("short-circuits location settings reads for empty dashboards", async () => {
+    geocodingBindingGetAllMock.mockClear();
     const emptyPrepared = await preparePublishSnapshot({
       dashboard: makeDashboardForQueries({
         queries: [],
@@ -256,34 +244,20 @@ describe("publishing located dashboard snapshots", () => {
       }),
       incomingPublishConfig: undefined,
     });
-
     expect(emptyPrepared.datasetIds).toEqual([]);
     expect(geocodingBindingGetAllMock).not.toHaveBeenCalled();
   });
 
   it("prevents a blind Parquet copy when location settings cannot be read", async () => {
     const datasetId = DATASET_IDS[0];
-    datasetGetAllMock.mockResolvedValue([
-      makeSnapshotDataset({ datasetId, sourceType: "csv_file" }),
-    ]);
-    datasetColumnGetAllMock.mockResolvedValue(
-      makeLocatedDatasetColumns({ datasetId }),
-    );
+    seedSingleLocatedDataset({ datasetId });
     geocodingBindingGetAllMock.mockRejectedValueOnce(
       new Error("location settings read failed"),
     );
 
-    await expect(
-      prepareAndUploadSnapshots({
-        dashboard: makeDashboardForQueries({
-          queries: [`SELECT * FROM "${datasetId}"`],
-        }),
-        incomingPublishConfig: {
-          slices: { [datasetId]: { mode: "all_columns" } },
-        },
-      }),
-    ).rejects.toThrow("location settings read failed");
-
+    await expect(publishAllColumnsDataset(datasetId)).rejects.toThrow(
+      "location settings read failed",
+    );
     expect(downloadDatasetMock).not.toHaveBeenCalled();
     expect(openDatasetDownloadMock).not.toHaveBeenCalled();
     expect(localDatasetGetByIdMock).not.toHaveBeenCalled();
@@ -293,28 +267,20 @@ describe("publishing located dashboard snapshots", () => {
 
   it("retains display location columns in narrowed queried and custom slices", async () => {
     const datasetId = DATASET_IDS[0];
-    datasetGetAllMock.mockResolvedValue([
-      makeSnapshotDataset({ datasetId, sourceType: "csv_file" }),
-    ]);
-    datasetColumnGetAllMock.mockResolvedValue(
-      makeLocatedDatasetColumns({ datasetId }),
-    );
-    geocodingBindingGetAllMock.mockResolvedValue([{ datasetId }]);
+    seedSingleLocatedDataset({ datasetId });
+    const sliceFrom = `FROM (SELECT * FROM "${datasetId}") AS _ava_slice`;
 
     await prepareAndUploadSnapshots({
       dashboard: makeDashboardForQueries({
         queries: [`SELECT street, latitude FROM "${datasetId}"`],
       }),
-      incomingPublishConfig: {
-        slices: { [datasetId]: { mode: "queried" } },
-      },
+      incomingPublishConfig: { slices: { [datasetId]: { mode: "queried" } } },
     });
-
     expect(downloadDatasetMock).not.toHaveBeenCalled();
     expect(runQueryMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         returnType: "parquet",
-        rawSql: `SELECT "street", "latitude" FROM (SELECT * FROM "${datasetId}") AS _ava_slice`,
+        rawSql: `SELECT "street", "latitude" ${sliceFrom}`,
       }),
     );
 
@@ -332,13 +298,98 @@ describe("publishing located dashboard snapshots", () => {
         },
       },
     });
-
-    expect(downloadDatasetMock).not.toHaveBeenCalled();
     expect(runQueryMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
         returnType: "parquet",
-        rawSql: `SELECT "street", "latitude", "location_match" FROM (SELECT * FROM "${datasetId}") AS _ava_slice`,
+        rawSql: `SELECT "street", "latitude", "location_match" ${sliceFrom}`,
       }),
     );
+  });
+
+  it("resolves required location output names strictly by column ID including renamed outputs and passes them to slice SQL", async () => {
+    const datasetId = DATASET_IDS[0];
+    const renamedOutputs = ["Lat (deg)", "Lng (deg)", "Match Quality"] as const;
+    datasetGetAllMock.mockResolvedValue([
+      makeSnapshotDataset({ datasetId, sourceType: "csv_file" }),
+    ]);
+    datasetColumnGetAllMock.mockResolvedValue([
+      ...makeLocatedDatasetColumns({
+        datasetId,
+        outputNames: {
+          latitude: renamedOutputs[0],
+          longitude: renamedOutputs[1],
+          locationMatch: renamedOutputs[2],
+        },
+      }),
+      makeSnapshotColumn({
+        columnIdx: 4,
+        datasetId,
+        id: "70000000-0000-4000-8000-000000000020",
+        name: "latitude",
+      }),
+    ]);
+    geocodingBindingGetAllMock.mockResolvedValue([
+      makeSnapshotLocationBinding({ datasetId }),
+    ]);
+
+    const prepared = await publishAllColumnsDataset(datasetId);
+
+    expect(prepared.requiredLocationOutputsByDatasetId).toEqual({
+      [datasetId]: [...renamedOutputs],
+    });
+    expect(runQueryMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rawSql: _expectedEnforcedStarSql({
+          datasetId,
+          outputs: renamedOutputs,
+        }),
+      }),
+    );
+  });
+
+  it("fails preparation with zero queries and zero uploads when a located dataset is missing a bound output column ID or has non-distinct IDs", async () => {
+    const datasetId = DATASET_IDS[0];
+    datasetGetAllMock.mockResolvedValue([
+      makeSnapshotDataset({ datasetId, sourceType: "csv_file" }),
+    ]);
+    datasetColumnGetAllMock.mockResolvedValue(
+      makeLocatedDatasetColumns({ datasetId }),
+    );
+    geocodingBindingGetAllMock.mockResolvedValueOnce([
+      makeSnapshotLocationBinding({
+        datasetId,
+        longitudeColumnId: MISSING_COLUMN_ID,
+      }),
+    ]);
+    await expect(publishAllColumnsDataset(datasetId)).rejects.toThrow(
+      "location",
+    );
+
+    geocodingBindingGetAllMock.mockResolvedValueOnce([
+      makeSnapshotLocationBinding({
+        datasetId,
+        longitudeColumnId: LOCATED_LATITUDE_COLUMN_ID,
+      }),
+    ]);
+    await expect(publishAllColumnsDataset(datasetId)).rejects.toThrow(
+      "location",
+    );
+
+    expect(runQueryMock).not.toHaveBeenCalled();
+    expect(downloadDatasetMock).not.toHaveBeenCalled();
+    expect(uploadDatasetMock).not.toHaveBeenCalled();
+  });
+
+  it("aborts with zero uploads when the workspace snapshot query rejects due to missing location outputs", async () => {
+    const datasetId = DATASET_IDS[0];
+    seedSingleLocatedDataset({ datasetId });
+    runQueryMock.mockRejectedValueOnce(
+      new Error('Binder Error: Referenced column "latitude" not found'),
+    );
+
+    await expect(publishAllColumnsDataset(datasetId)).rejects.toThrow(
+      'Referenced column "latitude" not found',
+    );
+    expect(uploadDatasetMock).not.toHaveBeenCalled();
   });
 });

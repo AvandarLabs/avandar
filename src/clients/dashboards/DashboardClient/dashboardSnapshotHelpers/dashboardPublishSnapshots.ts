@@ -8,16 +8,14 @@ import {
 import { i18n } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { match } from "ts-pattern";
-import { getLocatedDatasetIds } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/getLocatedDatasetIds";
+import { getSnapshotReplacementMetadata } from "@/clients/dashboards/DashboardClient/dashboardSnapshotHelpers/snapshotReplacementMetadata";
 import { DashboardSliceBuilder } from "@/clients/dashboards/DashboardSliceBuilder/DashboardSliceBuilder";
 import { getDatasetIdsFromDashboardConfig } from "@/clients/dashboards/getDatasetIdsFromDashboardConfig/getDatasetIdsFromDashboardConfig";
-import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { OpenDataDatasetClient } from "@/clients/datasets/source-datasets/OpenDataDatasetClient";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
-import { getColumnReplacementsFromColumns } from "@/clients/qetl/QueryMediator/relationLoading/getColumnReplacementsFromColumns/getColumnReplacementsFromColumns";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { DatasetParquetStorageClient } from "@/clients/storage/DatasetParquetStorageClient/DatasetParquetStorageClient";
 import { OpenDatasetParquetStorageClient } from "@/clients/storage/OpenDatasetParquetStorageClient/OpenDatasetParquetStorageClient";
@@ -41,6 +39,7 @@ type SnapshotDatasetOptions = {
   /** Whether the catalog renames, casts, converts, or fills columns. */
   hasColumnReplacements: boolean;
   queriedColumns: readonly string[];
+  requiredOutputColumns?: readonly string[];
   slice: PublishSliceConfig.T;
   treatAsAllColumns: boolean;
   workspaceId: Dashboard.T["workspaceId"];
@@ -65,6 +64,9 @@ type UploadDashboardSnapshotsOptions = {
   logger: ILogger;
   publishConfig: PublishSliceConfig.Dashboard;
   referenced: ReturnType<typeof DashboardSliceBuilder.extractReferencedColumns>;
+  requiredLocationOutputsByDatasetId: Readonly<
+    Record<string, readonly string[]>
+  >;
   snapshotRevision: string;
 };
 
@@ -77,6 +79,7 @@ async function _runWorkspaceSnapshotQuery(
     availableColumns: options.availableColumns,
     queriedColumns: options.queriedColumns,
     treatAsAllColumns: options.treatAsAllColumns,
+    requiredOutputColumns: options.requiredOutputColumns,
   });
   return await WorkspaceQuerySession.runQuery({
     rawSql: materializedSql,
@@ -212,56 +215,21 @@ async function _getPublishDatasets(
   return { datasets, datasetIds };
 }
 
-/**
- * The datasets with a convert binding. Read fresh, not from the query cache:
- * publishing writes what visitors see until the next publish.
- */
-async function _getConvertedDatasetIds(
+async function _getPublishColumns(
   options: Readonly<{
     datasetIds: readonly Dataset.Id[];
     workspaceId: Dashboard.T["workspaceId"];
   }>,
-): Promise<Dataset.Id[]> {
+): Promise<DatasetColumn.T[]> {
   if (options.datasetIds.length === 0) {
     return [];
   }
-  const bindings = await DictionaryBindingClient.getAll({
+  return await DatasetColumnClient.getAll({
     where: {
       dataset_id: { in: [...options.datasetIds] },
-      mode: { eq: "convert" },
       workspace_id: { eq: options.workspaceId },
     },
   });
-  return bindings.map(prop("datasetId"));
-}
-
-/**
- * The datasets whose stored Parquet differs from what a workspace query
- * reads: a column the catalog renames or casts, a column a dictionary
- * converts, or saved location settings whose columns are filled on load.
- * Their slices are read through the workspace query.
- */
-async function _getDatasetIdsWithColumnReplacements(
-  options: Readonly<{
-    columns: readonly DatasetColumn.T[];
-    datasetIds: readonly Dataset.Id[];
-    workspaceId: Dashboard.T["workspaceId"];
-  }>,
-): Promise<ReadonlySet<Dataset.Id>> {
-  const { columns, datasetIds, workspaceId } = options;
-  const [convertedDatasetIds, locatedDatasetIds] = await Promise.all([
-    _getConvertedDatasetIds({ datasetIds, workspaceId }),
-    getLocatedDatasetIds({ datasetIds, workspaceId }),
-  ]);
-  return new Set([
-    ...columns
-      .filter((column) => {
-        return getColumnReplacementsFromColumns([column]).length > 0;
-      })
-      .map(prop("datasetId")),
-    ...convertedDatasetIds,
-    ...locatedDatasetIds,
-  ]);
 }
 
 /** Collects the datasets, columns, and slice config a publish will need. */
@@ -280,25 +248,22 @@ export async function preparePublishSnapshot(
     dashboardConfig: dashboard.config,
     allDatasetIds: datasetIds,
   });
-  const columns =
-    datasetIds.length === 0
-      ? []
-      : await DatasetColumnClient.getAll({
-          where: {
-            dataset_id: { in: datasetIds },
-            workspace_id: { eq: dashboard.workspaceId },
-          },
-        });
+  const columns = await _getPublishColumns({
+    datasetIds,
+    workspaceId: dashboard.workspaceId,
+  });
   const columnsByDataset = makeBucketRecord(columns, {
     key: "datasetId",
     valueKey: "name",
   });
-  const datasetIdsWithColumnReplacements =
-    await _getDatasetIdsWithColumnReplacements({
-      columns,
-      datasetIds,
-      workspaceId: dashboard.workspaceId,
-    });
+  const {
+    datasetIdsWithColumnReplacements,
+    requiredLocationOutputsByDatasetId,
+  } = await getSnapshotReplacementMetadata({
+    columns,
+    datasetIds,
+    workspaceId: dashboard.workspaceId,
+  });
   return {
     columnsByDataset,
     datasetIdsWithColumnReplacements,
@@ -306,6 +271,7 @@ export async function preparePublishSnapshot(
     datasetIds,
     publishConfig,
     referenced,
+    requiredLocationOutputsByDatasetId,
   };
 }
 
@@ -328,6 +294,8 @@ async function _uploadDashboardSnapshots(
           queriedColumns: Array.from(
             options.referenced.perDataset[dataset.id] ?? new Set<string>(),
           ),
+          requiredOutputColumns:
+            options.requiredLocationOutputsByDatasetId[dataset.id],
           slice,
           snapshotRevision: options.snapshotRevision,
           treatAsAllColumns: options.referenced.unparseable.has(dataset.id),
@@ -374,6 +342,8 @@ export async function uploadPreparedSnapshots(
     logger: options.logger,
     publishConfig: options.prepared.publishConfig,
     referenced: options.prepared.referenced,
+    requiredLocationOutputsByDatasetId:
+      options.prepared.requiredLocationOutputsByDatasetId,
     snapshotRevision: options.snapshotRevision,
   });
 }
