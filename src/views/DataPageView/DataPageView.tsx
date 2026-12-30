@@ -31,7 +31,8 @@ type Props = {
   store: DataPageStore;
   startInTitle?: boolean;
   page?: DataPageIdentity;
-  onOpenCopy?: (dataPageId: DataPage.Id) => void | Promise<void>;
+  onReady?: () => void;
+  onOpenCopy?: (dataPageId: DataPage.Id) => void;
   onCopiesSaved?: (copies: SavedHeldVersion[]) => void;
 };
 
@@ -39,17 +40,19 @@ type Props = {
  * Opens a page and protects held versions even while its editor reloads.
  * Give it a new key to open another page or to bind another signed-in account.
  */
-export function DataPageView({ store, page, onOpenCopy, onCopiesSaved, startInTitle }: Readonly<Props>): ReactNode {
+export function DataPageView({ store, page, onReady, onOpenCopy, onCopiesSaved, startInTitle }: Readonly<Props>): ReactNode {
   const user = useCurrentUser();
   const { workspaceSlug } = useParams({ strict: false });
   const [accountId] = useState(user?.id);
   const isActive = page === undefined || (accountId !== undefined && accountId === user?.id);
   const { loading, attempt, onLoadAgain } = useLoadedDataPage({ store, dataPageId: page?.dataPageId });
+  const isReady = isActive && loading.status === "loaded" && loading.result.status === "ready";
   useEffect(() => {
-    if (page && loading.status === "loaded" && loading.result.status === "ready") {
+    if (page && isReady) {
       pageReloads.clear(page.dataPageId);
+      onReady?.();
     }
-  }, [page?.dataPageId, loading]);
+  }, [page?.dataPageId, isReady, onReady]);
   const heldVersions = useHeldVersions({ page, onLoadAgain });
   const controls = useRef<DataPageEditorGuardControls | undefined>(undefined);
   const onGuardControls = useCallback((next: DataPageEditorGuardControls | undefined) => {

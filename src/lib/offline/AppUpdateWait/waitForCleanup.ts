@@ -26,4 +26,3 @@ export async function waitForCleanup(): Promise<boolean> {
     clearTimeout(timeout);
   }
 }
-

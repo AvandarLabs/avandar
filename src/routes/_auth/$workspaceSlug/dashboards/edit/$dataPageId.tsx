@@ -20,7 +20,10 @@ const SavedDataPageView = lazy(async () => {
 });
 
 declare module "@tanstack/history" {
-  interface HistoryState { startInTitle?: true; }
+  interface HistoryState {
+    startInTitle?: true;
+    openDataPageCopy?: true;
+  }
 }
 
 async function _canEditPage(dataPageId: DataPage.Id): Promise<boolean> {

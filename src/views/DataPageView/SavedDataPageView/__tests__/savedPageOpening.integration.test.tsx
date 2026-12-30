@@ -45,6 +45,7 @@ let cache: Map<string, string>;
 let requests: Array<{ url: URL; method: string; account: string }>;
 let announceAccount: () => void;
 let saveResult: "saved" | "stale";
+let copyDraftRead: Promise<void> | undefined;
 
 // Compile the lazy editor before timing the route's user interactions.
 beforeAll(async () => {
@@ -68,6 +69,31 @@ async function _open(options: { startInTitle?: true; publicViewer?: boolean } = 
   return { router, queryClient };
 }
 
+async function _conflict(text: string): Promise<void> {
+  saveResult = "stale";
+  act(() => { mocks.session!.editor.commands.insertContent(text); });
+  await act(async () => { await mocks.session!.saving.saveNow(); });
+  await screen.findByText("Someone else changed this page");
+}
+
+async function _stayAfterCopyingOneVersion() {
+  const { router } = await _open();
+  await screen.findByRole("textbox", { name: "Page title" });
+  await _conflict("First edit");
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await screen.findByText("This is the newer version. Yours is still here.");
+  await _conflict("Second edit");
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await waitFor(() => expect(screen.getAllByText(/Your version from/)).toHaveLength(2));
+  fireEvent.click(screen.getAllByRole("button", { name: "Keep mine as a copy" })[0]!);
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("Keep your version?")).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(router.state.location.pathname).toBe(`/acme/dashboards/edit/${DATA_PAGE_ID}`);
+  return router;
+}
+
 beforeEach(() => {
   mocks.accountId = USER_ID;
   mocks.canAccess.mockReset().mockResolvedValue(true);
@@ -77,6 +103,8 @@ beforeEach(() => {
   hasDraft = true; offline = false; cache = new Map(); requests = []; saveResult = "saved";
   sessionStorage.clear(); notifications.clean();
   vi.stubEnv("VITE_FEATURE_FLAGS", "enable-data-pages");
+  copyDraftRead = undefined;
+  let revision = 1;
   const fetchDraft = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = init?.method ?? "GET";
@@ -84,7 +112,8 @@ beforeEach(() => {
     requests.push({ url, method, account });
     if (method !== "GET") {
       if (url.pathname.endsWith("rpc_data_pages__create_copy")) { return new Response(JSON.stringify(COPY_ID), { headers: { "content-type": "application/json" } }); }
-      return saveResult === "stale" ? new Response(JSON.stringify({ code: "P0001", hint: "stale_draft", message: "conflict" }), { status: 400, headers: { "content-type": "application/json" } }) : new Response("2", { headers: { "content-type": "application/json" } });
+      revision += 1;
+      return saveResult === "stale" ? new Response(JSON.stringify({ code: "P0001", hint: "stale_draft", message: "conflict" }), { status: 400, headers: { "content-type": "application/json" } }) : new Response(String(revision), { headers: { "content-type": "application/json" } });
     }
     const key = `${account}:${url.href}`;
     if (offline) {
@@ -92,7 +121,18 @@ beforeEach(() => {
       if (stored === undefined) { throw new TypeError("Offline without a cached draft"); }
       return new Response(stored, { headers: { "content-type": "application/json" } });
     }
-    const body = JSON.stringify(hasDraft ? (url.searchParams.get("select") === "data_page_id" ? { data_page_id: DATA_PAGE_ID } : { data_page_id: DATA_PAGE_ID, document: documentJson, revision: saveResult === "stale" ? 2 : 1, updated_at: "2026-12-30T00:00:00Z", updated_by: saveResult === "stale" ? "another-account" : USER_ID }) : null);
+    const dataPageId = url.searchParams.get("data_page_id")?.replace(/^eq\./u, "");
+    const existenceOnly = url.searchParams.get("select") === "data_page_id";
+    if (dataPageId === COPY_ID && !existenceOnly) {
+      await copyDraftRead;
+    }
+    const body = JSON.stringify(hasDraft ? (existenceOnly ? { data_page_id: dataPageId } : {
+      data_page_id: dataPageId,
+      document: documentJson,
+      revision,
+      updated_at: "2026-12-30T00:00:00Z",
+      updated_by: saveResult === "stale" ? "another-account" : USER_ID,
+    }) : null);
     cache.set(key, body);
     return new Response(body, { headers: { "content-type": "application/json" } });
   });
@@ -189,20 +229,70 @@ it("waits for an earlier legacy save before reading the row or draft existence",
   finish(); await pending; await opening;
   await screen.findByRole("textbox", { name: "Page title" });
 });
+it("keeps the other version's controls usable after staying on the original", async () => {
+  await _stayAfterCopyingOneVersion();
+  expect(screen.getByRole("button", { name: "Keep mine as a copy" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Close my version" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete my version" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Close my version" })).toBeNull());
+});
+it("does not announce a blocked copy when a later navigation opens the list", async () => {
+  const router = await _stayAfterCopyingOneVersion();
+  act(() => { void router.navigate({ to: "/$workspaceSlug/dashboards", params: { workspaceSlug: "acme" } }); });
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete my version" }));
+  await screen.findByText("Dashboard list");
+  expect(screen.queryByText("This is your copy")).toBeNull();
+  expect(screen.queryByRole("link", { name: "Open the original" })).toBeNull();
+});
+it("does not announce another account's copy when the account changes during navigation", async () => {
+  const { router } = await _open();
+  await screen.findByRole("textbox", { name: "Page title" });
+  await _conflict("My edits");
+  const otherId = "34000000-0000-4000-8000-000000000006";
+  router.update({ context: { ...router.options.context, user: { ..._user(), id: otherId as User.Id } } });
+  mocks.canAccess.mockImplementationOnce(async () => {
+    mocks.accountId = otherId;
+    announceAccount();
+    return true;
+  });
+  documentJson = { ...DataPageDocument.makeEmpty(), header: { title: "Second account page" } };
+  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
+  await screen.findByDisplayValue("Second account page");
+  expect(router.state.location.pathname).toBe(`/acme/dashboards/edit/${COPY_ID}`);
+  expect(screen.queryByText("This is your copy")).toBeNull();
+});
 it("opens the stored conflict copy with title focus and a working original link", async () => {
   const { router } = await _open(); await screen.findByRole("textbox", { name: "Page title" });
-  saveResult = "stale";
-  act(() => { mocks.session!.editor.commands.insertContent("My edits"); });
-  await act(async () => { await mocks.session!.saving.saveNow(); });
-  await screen.findByText("Someone else changed this page");
+  await _conflict("My edits");
+  const ready = Promise.withResolvers<void>();
+  copyDraftRead = ready.promise;
   documentJson = { ...(documentJson as object), header: { title: "Meals (copy)" } };
   fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
   await waitFor(() => expect(router.state.location.pathname).toBe(`/acme/dashboards/edit/${COPY_ID}`));
+  await waitFor(() => expect(requests.some(({ url }) =>
+    url.searchParams.get("data_page_id") === `eq.${COPY_ID}` &&
+    url.searchParams.get("select")?.includes("document"),
+  )).toBe(true));
+  expect(screen.queryByText("This is your copy")).toBeNull();
+  ready.resolve();
   const field = await screen.findByDisplayValue("Meals (copy)");
   expect(document.activeElement).toBe(field);
   expect((field as HTMLTextAreaElement).selectionStart).toBe(12);
   expect(await screen.findByText("This is your copy")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Open the original" })).toHaveAttribute("href", `/acme/dashboards/edit/${DATA_PAGE_ID}`);
+  const original = screen.getByRole("link", { name: "Open the original" });
+  expect(original).toHaveAttribute("href", `/acme/dashboards/edit/${DATA_PAGE_ID}`);
+  documentJson = { ...DataPageDocument.makeEmpty(), header: { title: "Meals" } };
+  fireEvent.click(original);
+  await screen.findByDisplayValue("Meals");
+  expect(router.state.location.pathname).toBe(`/acme/dashboards/edit/${DATA_PAGE_ID}`);
+  act(() => { notifications.clean(); });
+  await waitFor(() => expect(screen.queryByText("This is your copy")).toBeNull());
+  documentJson = { ...DataPageDocument.makeEmpty(), header: { title: "Meals (copy)" } };
+  act(() => { router.history.back(); });
+  await screen.findByDisplayValue("Meals (copy)");
+  expect(screen.queryByText("This is your copy")).toBeNull();
 });
 it("keeps the requested destination after a guarded copy and links the saved version", async () => {
   const { router } = await _open(); await screen.findByRole("textbox", { name: "Page title" });

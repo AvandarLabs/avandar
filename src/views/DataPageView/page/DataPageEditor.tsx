@@ -26,7 +26,7 @@ type Props = {
   isLeaveDialogActive: boolean;
   page: DataPageIdentity | undefined;
   heldVersions: HeldVersions;
-  onOpenCopy?: (dataPageId: DataPage.Id) => void | Promise<void>;
+  onOpenCopy?: (dataPageId: DataPage.Id) => void;
   document: DataPageDocument.T;
 
   /** The revision `document` was loaded at. */

@@ -23,7 +23,7 @@ export type DataPageEditorSession = {
   saving: DataPageSaving;
   page: DataPageIdentity | undefined;
   heldVersions: HeldVersions;
-  onOpenCopy: ((dataPageId: DataPage.Id) => void | Promise<void>) | undefined;
+  onOpenCopy: ((dataPageId: DataPage.Id) => void) | undefined;
   askToDropHeldVersion: (id: string) => void;
   /** The leave question owns focus through its closing transition. */
   isLeaveDialogActive: boolean;

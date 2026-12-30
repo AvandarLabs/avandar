@@ -10,6 +10,7 @@ import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEdit
 import { ReloadNotice } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
 import { copyFailureMessage } from "@/views/DataPageView/storage/HeldVersions/copyFailureMessage";
 import css from "./PageNotice.module.css";
+import type { DataPage } from "$/models/DataPage/DataPage";
 import type { ReactNode } from "react";
 
 /** Holds the conflict choice above the sheet and keeps earlier versions visible. */
@@ -55,21 +56,24 @@ export function PageNotice(): ReactNode {
     copying.current = true;
     setCopyingId(id);
     setError(undefined);
+    let dataPageId: DataPage.Id;
     try {
-      const dataPageId = await heldVersions.keepAsCopy(id);
-      if (mounted.current) {
-        await onOpenCopy?.(dataPageId);
-      }
+      dataPageId = await heldVersions.keepAsCopy(id);
     } catch (failure) {
       Logger.error(failure, { devMsg: "A held page version could not be copied" });
       if (mounted.current) {
         setError(i18n._(copyFailureMessage(failure)));
       }
+      return;
     } finally {
       copying.current = false;
       if (mounted.current) {
         setCopyingId(undefined);
       }
+    }
+    // Staying on this page can leave a blocked navigation pending.
+    if (mounted.current) {
+      onOpenCopy?.(dataPageId);
     }
   };
   return (
