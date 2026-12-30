@@ -69,6 +69,7 @@ vi.mock("@/clients/dataDictionaries/DictionaryBindingClient", () => {
 
 const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111" as Workspace.Id;
 const USER_A = "00000000-0000-4000-8000-000000000001" as User.Id;
+const USER_B = "00000000-0000-4000-8000-000000000002" as User.Id;
 const DATASET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
 const LOC_ID =
   "33333333-3333-4333-8333-333333333333" as DatasetGeocodingBinding.Id;
@@ -162,6 +163,20 @@ function _makeCodes(datasetColumnId: DatasetColumn.Id): ColumnCodes.T {
     isSourceDeleted: false,
     keepsOriginal: false,
   };
+}
+
+function _triggerAccessLoss(
+  kind: "sign-out" | "membership-revocation" | "owner-switch",
+): void {
+  if (kind === "sign-out") {
+    LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
+    return;
+  }
+  if (kind === "membership-revocation") {
+    LocationReadScope.revokeWorkspace(WORKSPACE_ID);
+    return;
+  }
+  LocationReadScope.onAuthChange("SIGNED_IN", USER_B);
 }
 
 let queryClient: QueryClient;
@@ -284,7 +299,7 @@ describe("CodeListPopover unlabeled value count gating", () => {
     );
   });
 
-  it("waits until location settings are verified and skips raw counts on failure or sign-out", async () => {
+  it("waits until location settings are verified before reading raw counts", async () => {
     let resolveSettings!: (
       binding: DatasetGeocodingBinding.T | undefined,
     ) => void;
@@ -307,16 +322,33 @@ describe("CodeListPopover unlabeled value count gating", () => {
         "3 values in the data have no target value.",
       );
     });
-
-    act(() => {
-      LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
-    });
-    await waitFor(() => {
-      expect(dialog).not.toHaveTextContent(
-        "3 values in the data have no target value.",
-      );
-    });
   });
+
+  it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
+    "clears the unlabeled value count on %s without starting a new raw query",
+    async (transition) => {
+      mocks.bindingsByColumnId.set(STREET_ID, [_makeConvertBinding(STREET_ID)]);
+      getBindingMock.mockResolvedValueOnce(undefined);
+
+      _renderPopover({ columnName: "street", columnId: STREET_ID });
+      const dialog = await screen.findByRole("dialog");
+      await waitFor(() => {
+        expect(dialog).toHaveTextContent(
+          "3 values in the data have no target value.",
+        );
+      });
+
+      act(() => {
+        _triggerAccessLoss(transition);
+      });
+      await waitFor(() => {
+        expect(dialog).not.toHaveTextContent(
+          "values in the data have no target value",
+        );
+      });
+      expect(mocks.runQuery).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("skips raw counts when location settings fail to load", async () => {
     getBindingMock.mockRejectedValueOnce(new Error("settings failed"));

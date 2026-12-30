@@ -1,10 +1,9 @@
 import { quoteSqlIdentifier } from "@avandar/utils/sql";
-import { useSyncExternalStore } from "react";
 import { ColumnConversion } from "$/models/dataDictionaries/ColumnConversion/ColumnConversion";
 import { getRawValuesViewName } from "@/clients/DuckDbClient/duckDbSqlText";
-import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { useLocationScopedReadKey } from "@/views/DataManagerApp/ApplyDictionariesView/useLocationScopedReadKey";
 import { useTaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
@@ -74,39 +73,18 @@ function _toPreviewRows({
   });
 }
 
-function _getPreviewScopeToken(
-  options: Readonly<{ workspaceId: Workspace.Id; datasetId: Dataset.Id }>,
+function _buildPreviewInputSignature(
+  options: Readonly<{
+    isEnabled: boolean;
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id;
+    columns: readonly PreviewColumn[];
+  }>,
 ): string | undefined {
-  if (LocationReadScope.isSignedOut()) {
-    return undefined;
-  }
-  const generation = LocationReadScope.getSessionGeneration();
-  const userId = LocationReadScope.getAuthenticatedUserId() ?? "";
-  const workspaceEpoch = LocationReadScope.getWorkspaceEpoch(
-    options.workspaceId,
-  );
-  const datasetEpoch = LocationReadScope.getDatasetEpoch(options.datasetId);
-  return `${generation}:${userId}:${workspaceEpoch}:${datasetEpoch}`;
-}
-
-type PreviewReadKeyOptions = Readonly<{
-  isEnabled: boolean;
-  scopeToken: string | undefined;
-  workspaceId: Workspace.Id;
-  datasetId: Dataset.Id;
-  columns: readonly PreviewColumn[];
-}>;
-
-function _buildPreviewKey(options: PreviewReadKeyOptions): string | undefined {
-  if (
-    !options.isEnabled ||
-    options.columns.length === 0 ||
-    options.scopeToken === undefined
-  ) {
+  if (!options.isEnabled || options.columns.length === 0) {
     return undefined;
   }
   return JSON.stringify([
-    options.scopeToken,
     options.workspaceId,
     options.datasetId,
     ...options.columns.map((item) => {
@@ -149,23 +127,16 @@ export function usePreviewRows(
 ): TaggedRead<PreviewRow[]> {
   const workspace = useCurrentWorkspace();
   const { dataset, columns } = options;
-  const getSnapshot = (): string | undefined => {
-    return _getPreviewScopeToken({
-      workspaceId: workspace.id,
-      datasetId: dataset.id,
-    });
-  };
-  const scopeToken = useSyncExternalStore(
-    LocationReadScope.subscribe,
-    getSnapshot,
-    getSnapshot,
-  );
-  const key = _buildPreviewKey({
+  const inputSignature = _buildPreviewInputSignature({
     isEnabled: options.isEnabled,
-    scopeToken,
     workspaceId: workspace.id,
     datasetId: dataset.id,
     columns,
+  });
+  const { key } = useLocationScopedReadKey({
+    workspaceId: workspace.id,
+    datasetId: dataset.id,
+    inputSignature,
   });
   return useTaggedRead({
     key,

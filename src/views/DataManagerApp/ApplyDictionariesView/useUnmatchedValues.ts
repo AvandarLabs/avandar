@@ -6,6 +6,7 @@ import { WorkspaceQuerySession } from "@/clients/qetl/WorkspaceQuerySession/Work
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { toValueKey } from "@/views/DataManagerApp/ApplyDictionariesView/applyDictionariesReducer/applyDictionariesReducer";
 import { buildMatchConversion } from "@/views/DataManagerApp/ApplyDictionariesView/applyInputs/applyInputs";
+import { useLocationScopedReadKey } from "@/views/DataManagerApp/ApplyDictionariesView/useLocationScopedReadKey";
 import { useTaggedRead } from "@/views/DataManagerApp/ApplyDictionariesView/useTaggedRead";
 import type { DataDictionaryCodeList } from "$/models/dataDictionaries/DataDictionaryCodeList/DataDictionaryCodeList";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -78,6 +79,46 @@ async function _readColumn(
   });
 }
 
+function _buildUnmatchedInputSignature(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id | undefined;
+    columns: readonly DatasetColumn.T[] | undefined;
+    requests: readonly UnmatchedRequest[];
+  }>,
+): string | undefined {
+  if (!options.datasetId || !options.columns) {
+    return undefined;
+  }
+  return JSON.stringify([
+    options.workspaceId,
+    options.datasetId,
+    ...options.requests.map((request) => {
+      return [request.column.id, request.column.name, request.conversion];
+    }),
+  ]);
+}
+
+async function _readAllColumns(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id | undefined;
+    requests: readonly UnmatchedRequest[];
+  }>,
+): Promise<Map<string, UnmatchedValue[]>> {
+  const { workspaceId, datasetId, requests } = options;
+  const entries = await Promise.all(
+    requests.map(async (request) => {
+      // `read` runs only with a key, and a key needs a dataset.
+      const values = datasetId
+        ? await _readColumn({ workspaceId, datasetId, request })
+        : [];
+      return [request.column.id, values] as const;
+    }),
+  );
+  return new Map(entries);
+}
+
 /**
  * Reads, on this device, each picked column's values that no pair in its
  * code list matches, with their row counts: the values the Unmatched
@@ -99,33 +140,26 @@ export function useUnmatchedValues(
   const requests = useMemo(() => {
     return _buildRequests({ columns: columns ?? [], picks, codeLists });
   }, [columns, picks, codeLists]);
-  const key =
-    datasetId && columns
-      ? JSON.stringify([
-          datasetId,
-          ...requests.map((request) => {
-            return [request.column.id, request.column.name, request.conversion];
-          }),
-        ])
-      : undefined;
+  const inputSignature = _buildUnmatchedInputSignature({
+    workspaceId: workspace.id,
+    datasetId,
+    columns,
+    requests,
+  });
+  const { key } = useLocationScopedReadKey({
+    workspaceId: workspace.id,
+    datasetId,
+    inputSignature,
+  });
   return useTaggedRead({
     key,
     devMsg: "Reading unmatched values failed",
-    read: async () => {
-      const entries = await Promise.all(
-        requests.map(async (request) => {
-          // `read` runs only with a key, and a key needs a dataset.
-          const values = datasetId
-            ? await _readColumn({
-                workspaceId: workspace.id,
-                datasetId,
-                request,
-              })
-            : [];
-          return [request.column.id, values] as const;
-        }),
-      );
-      return new Map(entries);
+    read: () => {
+      return _readAllColumns({
+        workspaceId: workspace.id,
+        datasetId,
+        requests,
+      });
     },
   });
 }

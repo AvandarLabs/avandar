@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { act, cleanup, renderHook, waitFor } from "@/test-utils";
 import {
   COUNTY,
   GENDER,
@@ -13,6 +14,8 @@ import {
   usePreviewRows,
 } from "@/views/DataManagerApp/ApplyDictionariesView/usePreviewRows";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 const mocks = vi.hoisted(() => {
   return { runQueryMock: vi.fn() };
@@ -24,11 +27,14 @@ vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   return {
     useCurrentWorkspace: () => {
-      return { id: "workspace-1" };
+      return { id: WORKSPACE_ID };
     },
   };
 });
 
+const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111" as Workspace.Id;
+const USER_A = "00000000-0000-4000-8000-000000000001" as User.Id;
+const USER_B = "00000000-0000-4000-8000-000000000002" as User.Id;
 const DATASET = { id: "dataset-1", name: "Bronx" } as Dataset.T;
 const CONVERSION = {
   ...buildMatchConversion({
@@ -43,9 +49,29 @@ const COLUMNS = [
   { column: COUNTY, conversion: undefined },
 ];
 
+function _triggerAccessChange(
+  kind: "sign-out" | "membership-revocation" | "owner-switch",
+): void {
+  if (kind === "sign-out") {
+    LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
+    return;
+  }
+  if (kind === "membership-revocation") {
+    LocationReadScope.revokeWorkspace(WORKSPACE_ID);
+    return;
+  }
+  LocationReadScope.onAuthChange("SIGNED_IN", USER_B);
+}
+
 describe("usePreviewRows", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    LocationReadScope.resetForTest();
+  });
+
+  afterEach(() => {
+    cleanup();
+    LocationReadScope.resetForTest();
   });
 
   it("reads 50 stored rows with each converted column's result beside it", () => {
@@ -121,4 +147,65 @@ describe("usePreviewRows", () => {
     expect(result.current).toEqual({ status: "reading" });
     expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
+    "drops an open preview read and starts no new query on %s with non-empty columns",
+    async (transition) => {
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+      let finishFirst: (value: { data: Record<string, unknown>[] }) => void =
+        () => {};
+      mocks.runQueryMock.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishFirst = resolve;
+        }),
+      );
+      const { result } = renderHook(() => {
+        return usePreviewRows({
+          dataset: DATASET,
+          columns: COLUMNS,
+          isEnabled: true,
+        });
+      });
+      await waitFor(() => {
+        expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+      });
+
+      act(() => {
+        _triggerAccessChange(transition);
+      });
+      await act(async () => {
+        finishFirst({ data: [{ r0: "1", c0: "Male", r1: "Bronx" }] });
+      });
+
+      expect(result.current).toEqual({ status: "reading" });
+      expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
+    "drops prior ready preview rows and starts no new query on %s with non-empty columns",
+    async (transition) => {
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+      mocks.runQueryMock.mockResolvedValueOnce({
+        data: [{ r0: "1", c0: "Male", r1: "Bronx" }],
+      });
+      const { result } = renderHook(() => {
+        return usePreviewRows({
+          dataset: DATASET,
+          columns: COLUMNS,
+          isEnabled: true,
+        });
+      });
+      await waitFor(() => {
+        expect(result.current.status).toBe("ready");
+      });
+
+      act(() => {
+        _triggerAccessChange(transition);
+      });
+
+      expect(result.current).toEqual({ status: "reading" });
+      expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+    },
+  );
 });

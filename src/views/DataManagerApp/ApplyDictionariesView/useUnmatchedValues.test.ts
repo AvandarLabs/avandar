@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { act, cleanup, renderHook, waitFor } from "@/test-utils";
 import {
   COUNTY,
   GENDER,
@@ -9,6 +10,8 @@ import {
 } from "@/views/DataManagerApp/ApplyDictionariesView/__tests__/applyFlow.fixtures";
 import { useUnmatchedValues } from "@/views/DataManagerApp/ApplyDictionariesView/useUnmatchedValues";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
+import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 const mocks = vi.hoisted(() => {
   return { runQueryMock: vi.fn(), toSqlMock: vi.fn() };
@@ -20,7 +23,7 @@ vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => {
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   return {
     useCurrentWorkspace: () => {
-      return { id: "workspace-1" };
+      return { id: WORKSPACE_ID };
     },
   };
 });
@@ -41,12 +44,30 @@ vi.mock(
   },
 );
 
+const WORKSPACE_ID = "workspace-1" as Workspace.Id;
+const USER_A = "00000000-0000-4000-8000-000000000001" as User.Id;
+const USER_B = "00000000-0000-4000-8000-000000000002" as User.Id;
 const DATASET = { id: "dataset-1", name: "Bronx" } as Dataset.T;
 const CODE_LISTS = new Map([[SEX_LIST.id, SEX_LIST]]);
+
+function _triggerAccessChange(
+  kind: "sign-out" | "membership-revocation" | "owner-switch",
+): void {
+  if (kind === "sign-out") {
+    LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
+    return;
+  }
+  if (kind === "membership-revocation") {
+    LocationReadScope.revokeWorkspace(WORKSPACE_ID);
+    return;
+  }
+  LocationReadScope.onAuthChange("SIGNED_IN", USER_B);
+}
 
 describe("useUnmatchedValues", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    LocationReadScope.resetForTest();
     mocks.toSqlMock.mockReturnValue("SELECT unmatched");
     mocks.runQueryMock.mockResolvedValue({
       data: [
@@ -54,6 +75,11 @@ describe("useUnmatchedValues", () => {
         { value: " X ", rows: 1n },
       ],
     });
+  });
+
+  afterEach(() => {
+    cleanup();
+    LocationReadScope.resetForTest();
   });
 
   it("reads each coded column's values no pair matches from the raw view", async () => {
@@ -115,4 +141,65 @@ describe("useUnmatchedValues", () => {
     });
     expect(mocks.runQueryMock).not.toHaveBeenCalled();
   });
+
+  it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
+    "drops open and ready unmatched reads and starts no new query on %s",
+    async (transition) => {
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+      let finishFirst: (value: {
+        data: ReadonlyArray<{ value: string; rows: bigint }>;
+      }) => void = () => {};
+      mocks.runQueryMock.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishFirst = resolve;
+        }),
+      );
+      const { result } = renderHook(() => {
+        return useUnmatchedValues({
+          dataset: DATASET,
+          columns: [GENDER, COUNTY],
+          picks: { [GENDER.id]: SEX_PICK },
+          codeLists: CODE_LISTS,
+        });
+      });
+      await waitFor(() => {
+        expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+      });
+
+      act(() => {
+        _triggerAccessChange(transition);
+      });
+      await act(async () => {
+        finishFirst({ data: [{ value: "7", rows: 3n }] });
+      });
+
+      expect(result.current).toEqual({ status: "reading" });
+      expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
+    "drops prior ready unmatched values and starts no new query on %s",
+    async (transition) => {
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+      const { result } = renderHook(() => {
+        return useUnmatchedValues({
+          dataset: DATASET,
+          columns: [GENDER, COUNTY],
+          picks: { [GENDER.id]: SEX_PICK },
+          codeLists: CODE_LISTS,
+        });
+      });
+      await waitFor(() => {
+        expect(result.current.status).toBe("ready");
+      });
+
+      act(() => {
+        _triggerAccessChange(transition);
+      });
+
+      expect(result.current).toEqual({ status: "reading" });
+      expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+    },
+  );
 });

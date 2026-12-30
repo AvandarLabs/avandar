@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
 import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { profileDatasetColumns } from "@/lib/dataDictionaries/profileDatasetColumns/profileDatasetColumns";
 import { Logger } from "@/utils/Logger";
+import { useLocationScopedReadKey } from "@/views/DataManagerApp/ApplyDictionariesView/useLocationScopedReadKey";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -26,16 +27,11 @@ type ProfileColumn = {
   dataType: DatasetColumn.T["dataType"];
 };
 
-type AcceptedReadScope = Readonly<{
-  inputSignature: string | undefined;
-  scopeToken: string | undefined;
-}>;
-
 type StartProfileReadOptions = Readonly<{
   workspaceId: Workspace.Id;
   dataset: Dataset.T;
   profileColumns: readonly ProfileColumn[];
-  scopeToken: string;
+  isScopeCurrent: () => boolean;
   onRead: (profiles: DatasetProfiles) => void;
 }>;
 
@@ -104,28 +100,6 @@ function useProfileColumns({
   }, [columns, bindings]);
 }
 
-/** Active auth generation and epoch token, or `undefined` when signed out. */
-function _getScopeToken(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    datasetId: Dataset.Id | undefined;
-  }>,
-): string | undefined {
-  if (LocationReadScope.isSignedOut()) {
-    return undefined;
-  }
-  const generation = LocationReadScope.getSessionGeneration();
-  const userId = LocationReadScope.getAuthenticatedUserId() ?? "";
-  const workspaceEpoch = LocationReadScope.getWorkspaceEpoch(
-    options.workspaceId,
-  );
-  const datasetEpoch =
-    options.datasetId !== undefined
-      ? LocationReadScope.getDatasetEpoch(options.datasetId)
-      : 0;
-  return `${generation}:${userId}:${workspaceEpoch}:${datasetEpoch}`;
-}
-
 /** Identifies the workspace, dataset, and columns to profile. */
 function _buildInputSignature(
   options: Readonly<{
@@ -144,57 +118,8 @@ function _buildInputSignature(
   return `${workspaceId}:${dataset.id}:${columnKeys.join(",")}`;
 }
 
-/**
- * Ties the dataset/column signature to the `LocationReadScope` generation it
- * arrived under. Sign-out, revocation, or owner switch drops the key without
- * restarting a read until fresh columns arrive under the new scope.
- */
-function useScopedReadKey(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    dataset: Dataset.T | undefined;
-    profileColumns: readonly ProfileColumn[] | undefined;
-  }>,
-): Readonly<{ key: string | undefined; scopeToken: string | undefined }> {
-  const { workspaceId, dataset, profileColumns } = options;
-  const inputSignature = _buildInputSignature({
-    workspaceId,
-    dataset,
-    profileColumns,
-  });
-  const getSnapshot = (): string | undefined => {
-    return _getScopeToken({ workspaceId, datasetId: dataset?.id });
-  };
-  const scopeToken = useSyncExternalStore(
-    LocationReadScope.subscribe,
-    getSnapshot,
-    getSnapshot,
-  );
-  const [accepted, setAccepted] = useState<AcceptedReadScope>(() => {
-    return { inputSignature, scopeToken };
-  });
-  let acceptedScopeToken = accepted.scopeToken;
-  if (accepted.inputSignature !== inputSignature) {
-    acceptedScopeToken = scopeToken;
-    setAccepted({ inputSignature, scopeToken });
-  }
-  const activeScopeToken =
-    scopeToken !== undefined && acceptedScopeToken === scopeToken
-      ? scopeToken
-      : undefined;
-  const key =
-    activeScopeToken !== undefined && inputSignature !== undefined
-      ? `${activeScopeToken}|${inputSignature}`
-      : undefined;
-  return { key, scopeToken: activeScopeToken };
-}
-
 function _createScopeGuard(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    datasetId: Dataset.Id;
-    scopeToken: string;
-  }>,
+  isScopeCurrent: () => boolean,
 ): Readonly<{
   signal: AbortSignal;
   isCurrent: () => boolean;
@@ -203,13 +128,7 @@ function _createScopeGuard(
   let isActive = true;
   const controller = new AbortController();
   const isCurrent = (): boolean => {
-    return (
-      isActive &&
-      _getScopeToken({
-        workspaceId: options.workspaceId,
-        datasetId: options.datasetId,
-      }) === options.scopeToken
-    );
+    return isActive && isScopeCurrent();
   };
   const unsubscribe = LocationReadScope.subscribe(() => {
     if (!isCurrent()) {
@@ -233,11 +152,7 @@ function _createScopeGuard(
  * invalidated by an access change before completion.
  */
 function _startProfileRead(options: StartProfileReadOptions): () => void {
-  const guard = _createScopeGuard({
-    workspaceId: options.workspaceId,
-    datasetId: options.dataset.id,
-    scopeToken: options.scopeToken,
-  });
+  const guard = _createScopeGuard(options.isScopeCurrent);
   profileDatasetColumns({
     workspaceId: options.workspaceId,
     dataset: options.dataset,
@@ -283,17 +198,22 @@ export function useDatasetProfiles(
     columns: options.columns,
     bindings: options.bindings,
   });
-  const { key, scopeToken } = useScopedReadKey({
+  const inputSignature = _buildInputSignature({
     workspaceId: workspace.id,
     dataset,
     profileColumns,
+  });
+  const { key, isScopeCurrent } = useLocationScopedReadKey({
+    workspaceId: workspace.id,
+    datasetId: dataset?.id,
+    inputSignature,
   });
   const [read, setRead] = useState<TaggedRead>({
     key: undefined,
     profiles: { status: "reading" },
   });
   useEffect(() => {
-    if (!dataset || !profileColumns || !scopeToken || key === undefined) {
+    if (!dataset || !profileColumns || key === undefined) {
       return;
     }
     // Each read is tagged with its scoped key, so a late reply cannot land.
@@ -301,7 +221,7 @@ export function useDatasetProfiles(
       workspaceId: workspace.id,
       dataset,
       profileColumns,
-      scopeToken,
+      isScopeCurrent,
       onRead: (profiles) => {
         setRead({ key, profiles });
       },

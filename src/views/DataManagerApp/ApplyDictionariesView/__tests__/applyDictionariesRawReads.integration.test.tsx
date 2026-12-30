@@ -226,9 +226,34 @@ describe("ApplyDictionaries raw reads gating", () => {
       expect(needed).not.toContain("location_match");
       expect(needed).not.toContain("street_original");
     });
-    expect(calls[0]?.neededColumnsByDatasetId[APPLY_DATASET_ID]).toEqual([
+    const summaryCall = calls.find((call) => {
+      return call.rawSql.includes("non_null_0");
+    });
+    const valuesCall = calls.find((call) => {
+      return call.rawSql.includes("column_index");
+    });
+    const previewCall = calls.find((call) => {
+      return call.rawSql.includes('AS "r0"');
+    });
+    const unmatchedCall = calls.find((call) => {
+      return (
+        call !== summaryCall && call !== valuesCall && call !== previewCall
+      );
+    });
+    expect(summaryCall?.neededColumnsByDatasetId[APPLY_DATASET_ID]).toEqual([
       "street",
       "latitude",
+    ]);
+    expect(valuesCall?.neededColumnsByDatasetId[APPLY_DATASET_ID]).toEqual([
+      "street",
+      "latitude",
+    ]);
+    expect(previewCall?.neededColumnsByDatasetId[APPLY_DATASET_ID]).toEqual([
+      "street",
+      "latitude",
+    ]);
+    expect(unmatchedCall?.neededColumnsByDatasetId[APPLY_DATASET_ID]).toEqual([
+      "street",
     ]);
   });
 
