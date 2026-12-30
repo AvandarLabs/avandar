@@ -1,7 +1,57 @@
+import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { match } from "ts-pattern";
 import { QueryErrorKind } from "@/lib/sql/QueryErrorKind/QueryErrorKind";
 import { OFFLINE_UNCACHED_MESSAGE } from "@/views/DataExplorerApp/formatOfflineQueryError/formatOfflineQueryError";
+import type { QueryErrorKindT } from "@/lib/sql/QueryErrorKind/QueryErrorKind";
+import type { I18n, MessageDescriptor } from "@lingui/core";
+
+/**
+ * Copy for query failures whose sentence does not interpolate a name from
+ * the classified error.
+ */
+const STATIC_QUERY_ERROR_MESSAGES: Readonly<
+  Record<
+    Exclude<QueryErrorKindT["kind"], "missing_column" | "missing_function">,
+    MessageDescriptor
+  >
+> = {
+  missing_table: msg`This query uses a dataset that isn't in this workspace or hasn't finished loading.`,
+  mismatched_values: msg`This query treats one kind of value as another, such as text as a number or a date, so it couldn't run.`,
+  grouping: msg`This query mixes totals with individual rows in a way that can't be calculated.`,
+  syntax: msg`This query isn't written correctly, so it couldn't be read.`,
+  blocked: msg`Avandar couldn't confirm that this query only reads your datasets, so it didn't run it.`,
+  out_of_memory: msg`This query needs more memory than your browser has available. Try a narrower question, such as a shorter date range or fewer places.`,
+  cancelled: msg`This query was stopped before it finished.`,
+  cyclic_dataset: msg`This query reads a dataset that is built from itself. Change that dataset's SQL so it no longer reads its own rows.`,
+  unknown: msg`Something went wrong while running this query.`,
+};
+
+/**
+ * The plain-language sentence for a classified query failure, in the active
+ * locale. Called by `useQueryErrorExplanation`. The names are destructured
+ * because Lingui builds each message ID from the interpolated variable's name.
+ */
+function _explainQueryErrorKind(
+  options: Readonly<{
+    i18n: I18n;
+    errorKind: QueryErrorKindT;
+  }>,
+): string {
+  const { i18n, errorKind } = options;
+  if (errorKind.kind === "missing_column") {
+    const { columnName } = errorKind;
+    return i18n._(
+      msg`This query uses a column named "${columnName}" that isn't in the data.`,
+    );
+  }
+  if (errorKind.kind === "missing_function") {
+    const { functionName } = errorKind;
+    return i18n._(
+      msg`This query uses a function, ${functionName}, that the query engine doesn't support.`,
+    );
+  }
+  return i18n._(STATIC_QUERY_ERROR_MESSAGES[errorKind.kind]);
+}
 
 /**
  * Turns a failed query's raw error message into one plain-language sentence
@@ -11,7 +61,7 @@ import { OFFLINE_UNCACHED_MESSAGE } from "@/views/DataExplorerApp/formatOfflineQ
 export function useQueryErrorExplanation(
   message: string | undefined,
 ): string | undefined {
-  const { t } = useLingui();
+  const { i18n } = useLingui();
   if (message === undefined) {
     return undefined;
   }
@@ -19,39 +69,8 @@ export function useQueryErrorExplanation(
   if (message === OFFLINE_UNCACHED_MESSAGE) {
     return message;
   }
-  return match(QueryErrorKind.fromMessage(message))
-    .with({ kind: "missing_column" }, ({ columnName }) => {
-      return t`This query uses a column named "${columnName}" that isn't in the data.`;
-    })
-    .with({ kind: "missing_table" }, () => {
-      return t`This query uses a dataset that isn't in this workspace or hasn't finished loading.`;
-    })
-    .with({ kind: "missing_function" }, ({ functionName }) => {
-      return t`This query uses a function, ${functionName}, that the query engine doesn't support.`;
-    })
-    .with({ kind: "mismatched_values" }, () => {
-      return t`This query treats one kind of value as another, such as text as a number or a date, so it couldn't run.`;
-    })
-    .with({ kind: "grouping" }, () => {
-      return t`This query mixes totals with individual rows in a way that can't be calculated.`;
-    })
-    .with({ kind: "syntax" }, () => {
-      return t`This query isn't written correctly, so it couldn't be read.`;
-    })
-    .with({ kind: "blocked" }, () => {
-      return t`Avandar couldn't confirm that this query only reads your datasets, so it didn't run it.`;
-    })
-    .with({ kind: "out_of_memory" }, () => {
-      return t`This query needs more memory than your browser has available. Try a narrower question, such as a shorter date range or fewer places.`;
-    })
-    .with({ kind: "cancelled" }, () => {
-      return t`This query was stopped before it finished.`;
-    })
-    .with({ kind: "cyclic_dataset" }, () => {
-      return t`This query reads a dataset that is built from itself. Change that dataset's SQL so it no longer reads its own rows.`;
-    })
-    .with({ kind: "unknown" }, () => {
-      return t`Something went wrong while running this query.`;
-    })
-    .exhaustive();
+  return _explainQueryErrorKind({
+    i18n,
+    errorKind: QueryErrorKind.fromMessage(message),
+  });
 }
