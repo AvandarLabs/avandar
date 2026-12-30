@@ -1,5 +1,5 @@
 import { propGte } from "@utils/objects/hofs/propGte/propGte.ts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 describe("propGte", () => {
   it("tells whether a property is greater than or equal to the threshold", () => {
@@ -8,7 +8,7 @@ describe("propGte", () => {
     expect(rows.map(propGte("count", 0))).toEqual([false, true, true]);
   });
 
-  it("compares string, bigint and date properties", () => {
+  it("tells whether a string, bigint, or date property is greater than or equal to the threshold", () => {
     const early = { name: "a", size: 1n, at: new Date("2026-01-01") };
     const late = { name: "b", size: 2n, at: new Date("2026-01-02") };
 
@@ -20,7 +20,7 @@ describe("propGte", () => {
     expect([early].some(propGte("at", late.at))).toBe(false);
   });
 
-  it("checks nested values via dot notation", () => {
+  it("tells whether a nested dot-path property is greater than or equal to the threshold", () => {
     const rows = [{ meta: { level: 1 } }, { meta: { level: 3 } }];
 
     expect(rows.map(propGte("meta.level", 2))).toEqual([false, true]);
@@ -36,7 +36,7 @@ describe("propGte", () => {
     rows.some(propGte("note", "a"));
     // @ts-expect-error -- the property does not exist
     rows.some(propGte("total", 0));
-    expect(rows).toEqual([]);
+    expectTypeOf(rows.some(propGte("count", 0))).toEqualTypeOf<boolean>();
   });
 
   it("rejects optional, nullable, missing-union, and dotted-conflict paths", () => {
@@ -63,8 +63,14 @@ describe("propGte", () => {
     // @ts-expect-error -- dotted traversal resolves to string, not number
     dottedConflict.some(propGte("meta.count", 2));
 
-    expect(dottedConflict.some(propGte("meta.count", "2"))).toBe(false);
-    expect(requiredNested.some(propGte("meta.count", 2))).toBe(false);
-    expect(requiredNested.some(propGte("meta.label", "a"))).toBe(false);
+    expectTypeOf(
+      dottedConflict.some(propGte("meta.count", "2")),
+    ).toEqualTypeOf<boolean>();
+    expectTypeOf(
+      requiredNested.some(propGte("meta.count", 2)),
+    ).toEqualTypeOf<boolean>();
+    expectTypeOf(
+      requiredNested.some(propGte("meta.label", "a")),
+    ).toEqualTypeOf<boolean>();
   });
 });

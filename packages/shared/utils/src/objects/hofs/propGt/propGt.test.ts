@@ -1,5 +1,5 @@
 import { propGt } from "@utils/objects/hofs/propGt/propGt.ts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 describe("propGt", () => {
   it("tells whether a property is greater than the threshold", () => {
@@ -8,7 +8,7 @@ describe("propGt", () => {
     expect(rows.map(propGt("count", 0))).toEqual([false, false, true]);
   });
 
-  it("compares string, bigint and date properties", () => {
+  it("tells whether a string, bigint, or date property is greater than the threshold", () => {
     const early = { name: "a", size: 1n, at: new Date("2026-01-01") };
     const late = { name: "b", size: 2n, at: new Date("2026-01-02") };
 
@@ -20,7 +20,7 @@ describe("propGt", () => {
     expect([early].some(propGt("at", late.at))).toBe(false);
   });
 
-  it("checks nested values via dot notation", () => {
+  it("tells whether a nested dot-path property is greater than the threshold", () => {
     const rows = [{ meta: { level: 1 } }, { meta: { level: 3 } }];
 
     expect(rows.map(propGt("meta.level", 2))).toEqual([false, true]);
@@ -36,7 +36,7 @@ describe("propGt", () => {
     rows.some(propGt("note", "a"));
     // @ts-expect-error -- the property does not exist
     rows.some(propGt("total", 0));
-    expect(rows).toEqual([]);
+    expectTypeOf(rows.some(propGt("count", 0))).toEqualTypeOf<boolean>();
   });
 
   it("rejects optional, nullable, missing-union, and dotted-conflict paths", () => {
@@ -65,11 +65,21 @@ describe("propGt", () => {
     // @ts-expect-error -- dotted traversal resolves to string, not number
     dottedConflict.some(propGt("meta.count", 2));
 
-    expect(dottedConflict.some(propGt("meta.count", "2"))).toBe(false);
-    expect(requiredNested.some(propGt("meta.count", 2))).toBe(false);
-    expect(requiredNested.some(propGt("meta.label", "a"))).toBe(false);
-    expect(anyRows.filter(propGt("n", "x"))).toEqual([]);
-    expect(anyRows.filter(propGt("n", new Date("2026-01-01")))).toEqual([]);
+    expectTypeOf(
+      dottedConflict.some(propGt("meta.count", "2")),
+    ).toEqualTypeOf<boolean>();
+    expectTypeOf(
+      requiredNested.some(propGt("meta.count", 2)),
+    ).toEqualTypeOf<boolean>();
+    expectTypeOf(
+      requiredNested.some(propGt("meta.label", "a")),
+    ).toEqualTypeOf<boolean>();
+    expectTypeOf(anyRows.filter(propGt("n", "x"))).toEqualTypeOf<
+      typeof anyRows
+    >();
+    expectTypeOf(
+      anyRows.filter(propGt("n", new Date("2026-01-01"))),
+    ).toEqualTypeOf<typeof anyRows>();
   });
 
   it("rejects unchecked index-signature keys while allowing declared keys", () => {
@@ -85,6 +95,6 @@ describe("propGt", () => {
     // @ts-expect-error -- the array element may be missing
     nestedItems.some(propGt("items.0.count", 1));
 
-    expect(mixed.some(propGt("score", 1))).toBe(false);
+    expectTypeOf(mixed.some(propGt("score", 1))).toEqualTypeOf<boolean>();
   });
 });

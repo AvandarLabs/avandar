@@ -1,5 +1,5 @@
 import { propLt } from "@utils/objects/hofs/propLt/propLt.ts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 describe("propLt", () => {
   it("tells whether a property is less than the threshold", () => {
@@ -8,7 +8,7 @@ describe("propLt", () => {
     expect(rows.map(propLt("count", 0))).toEqual([true, false, false]);
   });
 
-  it("compares string, bigint and date properties", () => {
+  it("tells whether a string, bigint, or date property is less than the threshold", () => {
     const early = { name: "a", size: 1n, at: new Date("2026-01-01") };
     const late = { name: "b", size: 2n, at: new Date("2026-01-02") };
 
@@ -20,7 +20,7 @@ describe("propLt", () => {
     expect([early].some(propLt("at", late.at))).toBe(true);
   });
 
-  it("checks nested values via dot notation", () => {
+  it("tells whether a nested dot-path property is less than the threshold", () => {
     const rows = [{ meta: { level: 1 } }, { meta: { level: 3 } }];
 
     expect(rows.map(propLt("meta.level", 2))).toEqual([true, false]);
@@ -36,7 +36,7 @@ describe("propLt", () => {
     rows.some(propLt("note", "a"));
     // @ts-expect-error -- the property does not exist
     rows.some(propLt("total", 0));
-    expect(rows).toEqual([]);
+    expectTypeOf(rows.some(propLt("count", 0))).toEqualTypeOf<boolean>();
   });
 
   it("rejects optional, nullable, missing-union, and dotted-conflict paths", () => {
@@ -63,8 +63,14 @@ describe("propLt", () => {
     // @ts-expect-error -- dotted traversal resolves to string, not number
     dottedConflict.some(propLt("meta.count", 2));
 
-    expect(dottedConflict.some(propLt("meta.count", "2"))).toBe(false);
-    expect(requiredNested.some(propLt("meta.count", 2))).toBe(false);
-    expect(requiredNested.some(propLt("meta.label", "a"))).toBe(false);
+    expectTypeOf(
+      dottedConflict.some(propLt("meta.count", "2")),
+    ).toEqualTypeOf<boolean>();
+    expectTypeOf(
+      requiredNested.some(propLt("meta.count", 2)),
+    ).toEqualTypeOf<boolean>();
+    expectTypeOf(
+      requiredNested.some(propLt("meta.label", "a")),
+    ).toEqualTypeOf<boolean>();
   });
 });

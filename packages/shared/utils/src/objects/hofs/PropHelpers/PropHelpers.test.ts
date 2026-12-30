@@ -51,7 +51,7 @@ describe("IsDiscriminatingValue", () => {
     >().toEqualTypeOf<false>();
   });
 
-  it("handles enums, branded strings, any, index signatures, missing keys, and bigints", () => {
+  it("is true only when enum or bigint literals split the union, and false for overlapping enums, brands, any, index signatures, and missing keys", () => {
     // oxlint-disable-next-line avandar/prefer-string-union -- enum overlap test
     enum Mode {
       X = "x",

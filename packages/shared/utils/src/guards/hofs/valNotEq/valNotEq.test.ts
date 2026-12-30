@@ -1,4 +1,4 @@
-import { valNotEq } from "@utils/guards/hofs/valNotEq.ts";
+import { valNotEq } from "@utils/guards/hofs/valNotEq/valNotEq.ts";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 describe("valNotEq", () => {
@@ -22,8 +22,8 @@ describe("valNotEq", () => {
 
   it("keeps the list's type when the value is not a single literal", () => {
     const names: string[] = ["a", "b"];
-    const name = "a" as string;
-    const statuses = ["open"] as Array<"open" | "closed" | "draft">;
+    const name: string = "a";
+    const statuses: Array<"open" | "closed" | "draft"> = ["open"];
     const status = "open" as "open" | "closed";
 
     expect(names.filter(valNotEq(name))).toEqual(["b"]);
@@ -53,7 +53,7 @@ describe("valNotEq", () => {
   it("narrows a bigint literal union only for a single bigint literal", () => {
     type BigIntBrand = bigint & { readonly brand: "BigIntBrand" };
     const values: Array<1n | 2n> = [1n, 2n];
-    const wide = 1n as bigint;
+    const wide: bigint = 1n;
     const branded = 1n as BigIntBrand;
     const union = 1n as 1n | 2n;
 

@@ -6,7 +6,7 @@ describe("valGte", () => {
     expect([-1, 0, 1].map(valGte(0))).toEqual([false, true, true]);
   });
 
-  it("compares strings, bigints and dates", () => {
+  it("tells whether a string, bigint, or date is greater than or equal to the threshold", () => {
     const start = new Date("2026-01-01");
     const end = new Date("2026-01-02");
 

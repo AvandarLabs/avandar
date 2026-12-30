@@ -75,8 +75,8 @@ export type { Empty } from "@utils/types/Empty/Empty.ts";
 export type { NonEmpty } from "@utils/types/NonEmpty/NonEmpty.ts";
 
 // guards - higher order functions
-export { valEq } from "@utils/guards/hofs/valEq.ts";
-export { valNotEq } from "@utils/guards/hofs/valNotEq.ts";
+export { valEq } from "@utils/guards/hofs/valEq/valEq.ts";
+export { valNotEq } from "@utils/guards/hofs/valNotEq/valNotEq.ts";
 export { valGt } from "@utils/guards/hofs/valGt/valGt.ts";
 export { valGte } from "@utils/guards/hofs/valGte/valGte.ts";
 export { valLt } from "@utils/guards/hofs/valLt/valLt.ts";

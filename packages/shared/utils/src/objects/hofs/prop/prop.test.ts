@@ -47,23 +47,23 @@ describe("prop", () => {
   });
 
   it("reads a key of a generic item type", () => {
-    function listKeys<T extends { key: string }>(
+    const listKeys = <T extends { key: string }>(
       items: readonly T[],
-    ): string[] {
+    ): string[] => {
       return items.map(prop("key"));
-    }
+    };
 
-    function listGenericId<T extends { id: string }>(
+    const listGenericId = <T extends { id: string }>(
       items: readonly T[],
-    ): Array<T["id"]> {
+    ): Array<T["id"]> => {
       return items.map(prop("id"));
-    }
+    };
 
     expect(listKeys([{ key: "a" }, { key: "b" }])).toEqual(["a", "b"]);
     expect(listGenericId([{ id: "1" }, { id: "2" }])).toEqual(["1", "2"]);
   });
 
-  it("preserves undefined for unchecked index signatures and dotted conflicts", () => {
+  it("adds undefined for unchecked index signatures and prefers dotted traversal over own dotted keys", () => {
     const dictRows: Array<Record<string, number>> = [];
     const mixedRows: Array<{ score: number; [key: string]: number }> = [];
     const nestedMixed: Array<{

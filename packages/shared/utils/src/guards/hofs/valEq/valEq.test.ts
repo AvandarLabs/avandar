@@ -1,4 +1,4 @@
-import { valEq } from "@utils/guards/hofs/valEq.ts";
+import { valEq } from "@utils/guards/hofs/valEq/valEq.ts";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 describe("valEq", () => {
@@ -24,9 +24,9 @@ describe("valEq", () => {
   });
 
   it("does not narrow when the value is not a single literal", () => {
-    const statuses = ["draft"] as Array<"" | "draft" | "open">;
+    const statuses: Array<"" | "draft" | "open"> = ["draft"];
     const status = "" as "" | "draft";
-    const text = "draft" as string;
+    const text: string = "draft";
 
     expectTypeOf(statuses.filter(valEq(status))).toEqualTypeOf<
       Array<"" | "draft" | "open">
@@ -39,7 +39,7 @@ describe("valEq", () => {
   it("narrows a bigint literal union only for a single bigint literal", () => {
     type BigIntBrand = bigint & { readonly brand: "BigIntBrand" };
     const values: Array<1n | 2n> = [1n, 2n];
-    const wide = 1n as bigint;
+    const wide: bigint = 1n;
     const branded = 1n as BigIntBrand;
     const union = 1n as 1n | 2n;
 

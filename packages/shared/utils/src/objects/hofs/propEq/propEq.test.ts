@@ -108,7 +108,7 @@ describe("propEq", () => {
       { k: 1n, a: 10 },
       { k: 2n, b: "two" },
     ];
-    const wide = 1n as bigint;
+    const wide: bigint = 1n;
     const branded = 1n as BigIntBrand;
     const union = 1n as 1n | 2n;
 
@@ -130,14 +130,14 @@ describe("propEq", () => {
     const nested: Array<{ meta: { amountType?: unknown } }> = [
       { meta: { amountType: "free" } },
     ];
-    const key = "domain" as string;
+    const key: string = "domain";
 
     expect(prices.some(propEq("amountType", "free"))).toBe(true);
     expect(metadata.some(propEq("key", key))).toBe(true);
     expect(nested.some(propEq("meta.amountType", "free"))).toBe(true);
   });
 
-  it("compares a value past an array index or record key", () => {
+  it("matches a value past an array index or record key", () => {
     type Item = { name: string };
     type Row = { id: string; items: Item[]; byId: Record<string, Item> };
     const rows: Row[] = [

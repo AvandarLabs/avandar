@@ -45,8 +45,7 @@ export type PlainKnownKeys<T> = {
 };
 
 type StepPropValue<T, Key> = 0 extends 1 & T
-  ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` object
-    ResolvedProp<any>
+  ? ResolvedProp<T>
   : T extends null | undefined | MissingPath
     ? MissingPath
     : T extends readonly unknown[]
@@ -72,8 +71,7 @@ type ResolveStep<Step, Rest> = Step extends UncheckedKey
     : MissingPath;
 
 type ResolvePropValue<T, Path> = 0 extends 1 & T
-  ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any` object
-    ResolvedProp<any>
+  ? ResolvedProp<T>
   : [T] extends [never]
     ? never
     : T extends unknown
@@ -99,10 +97,7 @@ export type PropValue<T, Path, Result = ResolvePropValue<T, Path>> = [
 ] extends [Result]
   ? never
   : Result extends ResolvedProp<infer Value>
-    ? IsAny<Value> extends true
-      ? // oxlint-disable-next-line typescript/no-explicit-any -- keeps `any`
-        any
-      : Value
+    ? Value
     : Result extends UncheckedKey
       ? undefined
       : never;
