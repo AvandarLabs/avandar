@@ -65,8 +65,8 @@ function _rpc(context: Readonly<CoverageContext>, node: ts.CallExpression): void
 function _remoteCall(context: Readonly<CoverageContext>, node: ts.CallExpression, access: Readonly<CallAccess>): boolean {
   const { method, receiver, unresolved } = access;
   const routeMethod = HTTP_METHODS.has(method.toUpperCase()) || method === "invokeFunction";
-  const route = routeMethod || unresolved ? CoverageSource.argumentProperty(context, node.arguments[0], "route") : undefined;
-  if (unresolved && receiver && (route || CoverageOperations.nativeInvoke(context, node) ||
+  const route = routeMethod ? CoverageSource.argumentProperty(context, node.arguments[0], "route") : undefined;
+  if (unresolved && receiver && (CoverageOperations.nativeInvoke(context, node) ||
     CoverageOperations.isTransport(context, receiver))) {
     const file = relative(context.root, context.source.fileName);
     const line = context.source.getLineAndCharacterOfPosition(node.getStart()).line + 1;

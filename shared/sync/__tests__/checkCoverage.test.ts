@@ -45,12 +45,20 @@ export function send() { api.post({ route: "chat/:workspaceId/messages" });
     expect(() => { checkCoverage(sites, baseline); }).toThrow(/unclassified live.*Chat\.ts:5.*send.*POST.*chat\/:workspaceId\/messages/);
   });
 
-  it.each(["api", "db", 'db.from("datasets")', "http", "transport", "remote"])("rejects an unresolved indexed method on %s with a remedy", (receiver) => {
+  it.each([
+    "api[method](request)",
+    "api[method]({ route })",
+    "db[method](request)",
+    'db.from("datasets")[method](request)',
+    "http[method](request)",
+    "transport[method](request)",
+    "remote[method](request)",
+  ])("rejects an unresolved indexed method in %s with a remedy", (call) => {
     const root = _fixture({ "src/features/Dynamic.ts": `import { APIClient as api } from "@/clients/APIClient";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import * as http from "@tauri-apps/plugin-http";
 const db = AvaSupabase.db();
-export function send(method, request, transport: typeof api, remote: SupabaseClient) { return ${receiver}[method](request); }` });
+export function send(method, request, route, transport: typeof api, remote: SupabaseClient) { return ${call}; }` });
     expect(() => { inventory(root); }).toThrow(/Unknown indexed method.*Dynamic\.ts:5.*send.*literal/);
   });
 
@@ -68,10 +76,17 @@ export function run(handlers, name) { handlers[name](); }` });
     expect(inventory(root).map((site) => { return site.method; })).toEqual(["import"]);
   });
 
-  it.each(["api[key]()", "Array.from(api)[key]()"])("ignores an unrelated indexed callback in %s", (call) => {
+  it.each([
+    "api[key]()",
+    "Array.from(api)[key]()",
+    "handlers[key]({ route })",
+    'api[key]({ route: "/settings" })',
+  ])("ignores an unrelated indexed callback in %s", (call) => {
     const root = _fixture({ "src/features/Callback.ts": `import { APIClient as api } from "@/clients/APIClient";
-export function run(api, key) { ${call}; }` });
-    expect(inventory(root).map((site) => { return site.method; })).toEqual(["import"]);
+export function run(api, handlers, key, route) { ${call}; }` });
+    let sites: CallSite[] = [];
+    expect(() => { sites = inventory(root); }).not.toThrow();
+    expect(sites.map((site) => { return site.method; })).toEqual(["import"]);
   });
 
   it("keeps indexed database and storage operations distinct across chains and builder variables", () => {
