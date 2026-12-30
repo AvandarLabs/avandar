@@ -5,7 +5,10 @@ import type { AxisStyle } from "$/models/vizs/ChartStyle.types";
 import type { ValueAxisData } from "@/lib/ui/viz/axis/makeValueAxisTickPropsFromExtent/makeValueAxisTickPropsFromExtent";
 
 function _makeTicks(
-  options: Partial<ValueAxisData> & { axisStyle?: AxisStyle },
+  options: Partial<ValueAxisData> & {
+    axisStyle?: AxisStyle;
+    locale?: string;
+  },
 ): ReturnType<typeof makeValueAxisTickPropsFromExtent> {
   return makeValueAxisTickPropsFromExtent({
     extent: { min: 0, max: 24 },
@@ -393,5 +396,102 @@ describe("makeValueAxisTickPropsFromExtent: typed bounds and raw data starts", (
       "1,000,009",
       "1,000,010",
     ]);
+  });
+});
+
+describe("makeValueAxisTickPropsFromExtent: axis-level compact guards", () => {
+  it.each(["zh-CN", "zh-TW"])(
+    "falls back to distinct full labels in %s when compact units collide at 100M",
+    (locale) => {
+      const ticks = [
+        100_000_000, 100_010_000, 100_020_000, 100_030_000, 100_040_000,
+      ];
+      const expected = [
+        "100,000,000",
+        "100,010,000",
+        "100,020,000",
+        "100,030,000",
+        "100,040,000",
+      ];
+      const result = _makeTicks({
+        extent: { min: 100_000_000, max: 100_040_000 },
+        areValuesWhole: true,
+        axisStyle: { min: 100_000_000 },
+        locale,
+      });
+      expect(ticks.map(result.axisProps.tickFormatter)).toEqual(expected);
+      expect(result.sampleLabels).toEqual(expected);
+    },
+  );
+
+  it("falls back to distinct full labels when Indian compact units collide", () => {
+    const enIn = _makeTicks({
+      extent: { min: 100_000, max: 100_400 },
+      areValuesWhole: true,
+      axisStyle: { min: 100_000 },
+      locale: "en-IN",
+    });
+    const lakhLabels = [100_000, 100_100, 100_200, 100_300, 100_400].map(
+      enIn.axisProps.tickFormatter,
+    );
+    expect(new Set(lakhLabels).size).toBe(5);
+    expect(enIn.sampleLabels).toEqual(lakhLabels);
+
+    const hiIn = _makeTicks({
+      extent: { min: 100_000_000_000, max: 100_040_000_000 },
+      areValuesWhole: true,
+      axisStyle: { min: 100_000_000_000 },
+      locale: "hi-IN",
+    });
+    const kharabLabels = [
+      100_000_000_000, 100_010_000_000, 100_020_000_000, 100_030_000_000,
+      100_040_000_000,
+    ].map(hiIn.axisProps.tickFormatter);
+    expect(new Set(kharabLabels).size).toBe(5);
+    expect(hiIn.sampleLabels).toEqual(kharabLabels);
+  });
+
+  it("keeps compact labels at 100M in en-US where M ticks stay distinct", () => {
+    expect(
+      _formatAll({
+        extent: { min: 100_000_000, max: 100_040_000 },
+        areValuesWhole: true,
+        axisStyle: { min: 100_000_000 },
+        locale: "en-US",
+        values: [
+          100_000_000, 100_010_000, 100_020_000, 100_030_000, 100_040_000,
+        ],
+      }),
+    ).toEqual(["100M", "100.01M", "100.02M", "100.03M", "100.04M"]);
+  });
+
+  it("uses full grouped labels across the whole axis when a tiny typed bound forces full millions", () => {
+    expect(
+      _formatAll({
+        extent: { min: 0, max: 2_000_000 },
+        axisStyle: { min: 500 },
+        locale: "en-US",
+        values: [500, 500_500, 1_000_500, 1_500_500, 2_000_000],
+      }),
+    ).toEqual(["500", "500,500", "1,000,500", "1,500,500", "2,000,000"]);
+
+    expect(
+      _formatAll({
+        extent: { min: -2_000_000, max: 500 },
+        axisStyle: { max: 500 },
+        locale: "en-US",
+        values: [-2_000_000, -1_450_000, -900_000, -350_000, 500],
+      }),
+    ).toEqual(["-2,000,000", "-1,450,000", "-900,000", "-350,000", "500"]);
+  });
+
+  it("still shortens an unbounded axis whose nice top tick reaches 1,000", () => {
+    expect(
+      _formatAll({
+        extent: { min: 0, max: 900 },
+        locale: "en-US",
+        values: [0, 250, 500, 750, 1000],
+      }),
+    ).toEqual(["0", "250", "500", "750", "1K"]);
   });
 });

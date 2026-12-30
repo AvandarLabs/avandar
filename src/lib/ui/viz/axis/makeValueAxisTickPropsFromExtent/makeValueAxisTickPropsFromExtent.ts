@@ -188,37 +188,98 @@ function _toFractionDigits(decimals: number): number {
   return Math.min(Math.max(decimals, 0), MAX_FRACTION_DIGITS);
 }
 
-function _formatNumberTick({
+function _getThousandsPower(value: number): number {
+  const abs = Math.abs(value);
+  return abs < 1000
+    ? 0
+    : Math.min(Math.floor(Math.log10(abs) / 3), MAX_THOUSANDS_POWER);
+}
+
+function _canFormatShort({
   value,
   decimals,
-}: Readonly<{ value: number; decimals: number }>): string {
-  const abs = Math.abs(value);
-  const thousandsPower =
-    abs < 1000
-      ? 0
-      : Math.min(Math.floor(Math.log10(abs) / 3), MAX_THOUSANDS_POWER);
-  const shortFormDecimals = decimals + thousandsPower * 3;
+}: Readonly<{ value: number; decimals: number }>): boolean {
+  const thousandsPower = _getThousandsPower(value);
+  if (thousandsPower === 0) {
+    return true;
+  }
   const maxShortDecimals =
     thousandsPower > 1
       ? MAX_LARGE_SHORT_DECIMALS
       : MAX_THOUSANDS_SHORT_DECIMALS;
-  const isShort = thousandsPower > 0 && shortFormDecimals <= maxShortDecimals;
+  return decimals + thousandsPower * 3 <= maxShortDecimals;
+}
+
+function _formatNumberTick({
+  value,
+  decimals,
+  allowCompact,
+  locale,
+}: Readonly<{
+  value: number;
+  decimals: number;
+  allowCompact: boolean;
+  locale: string | undefined;
+}>): string {
+  const thousandsPower = _getThousandsPower(value);
+  const isShort =
+    allowCompact &&
+    thousandsPower > 0 &&
+    _canFormatShort({ value, decimals });
   return formatNumber(value, {
+    ...(locale !== undefined ? { locale } : {}),
     ...(isShort ? { notation: "compact", compactDisplay: "short" } : {}),
     signDisplay: "negative",
     minimumFractionDigits: 0,
     maximumFractionDigits: _toFractionDigits(
-      isShort ? shortFormDecimals : decimals,
+      isShort ? decimals + thousandsPower * 3 : decimals,
     ),
   });
+}
+
+function _shouldAllowCompact({
+  sampleValues,
+  decimals,
+  locale,
+}: Readonly<{
+  sampleValues: readonly number[];
+  decimals: number;
+  locale: string | undefined;
+}>): boolean {
+  const uniqueValues = [...new Set(sampleValues)];
+  if (uniqueValues.length === 0) {
+    return true;
+  }
+  const maxAbs = uniqueValues.reduce((largest, value) => {
+    return Math.max(largest, Math.abs(value));
+  }, 0);
+  if (!_canFormatShort({ value: maxAbs, decimals })) {
+    return false;
+  }
+  if (uniqueValues.length < 2) {
+    return true;
+  }
+  const compactLabels = uniqueValues.map((value) => {
+    return _formatNumberTick({
+      value,
+      decimals,
+      allowCompact: true,
+      locale,
+    });
+  });
+  return new Set(compactLabels).size === uniqueValues.length;
 }
 
 function _makeTickFormatter({
   scale,
   decimals,
+  allowCompact,
+  locale,
 }: Readonly<{
   scale: ValueAxisScale;
   decimals: number;
+  allowCompact: boolean;
+  locale: string | undefined;
 }>): (value: unknown) => string {
   return (value) => {
     if (typeof value !== "number") {
@@ -228,12 +289,13 @@ function _makeTickFormatter({
     const number = value === 0 ? 0 : value;
     return scale === "percent"
       ? formatNumber(number, {
+          ...(locale !== undefined ? { locale } : {}),
           style: "percent",
           signDisplay: "negative",
           minimumFractionDigits: 0,
           maximumFractionDigits: _toFractionDigits(decimals - 2),
         })
-      : _formatNumberTick({ value: number, decimals });
+      : _formatNumberTick({ value: number, decimals, allowCompact, locale });
   };
 }
 
@@ -269,22 +331,17 @@ export function makeValueAxisTickPropsFromExtent({
   scale,
   isStacked = false,
   axisStyle,
+  locale,
 }: Readonly<
-  ValueAxisData & { axisStyle: Readonly<AxisStyle> | undefined }
+  ValueAxisData & {
+    axisStyle: Readonly<AxisStyle> | undefined;
+    locale?: string;
+  }
 >): ValueAxisTickProps {
   const scaleProps = makeAxisScalePropsFromBounds({ axis: axisStyle, extent });
   const { domain, ticks } = scaleProps;
   const range = _getAxisRange({ extent, domain, isStacked });
-  const tickFormatter = _makeTickFormatter({
-    scale,
-    decimals: _getTickDecimals({ ticks, domain, range, axisStyle }),
-  });
-  const isWhole =
-    scale === "number" &&
-    areValuesWhole &&
-    [...(domain ?? []), ...(ticks ?? [])].every((bound) => {
-      return bound === "auto" || Number.isInteger(bound);
-    });
+  const decimals = _getTickDecimals({ ticks, domain, range, axisStyle });
   const sampleValues =
     ticks ??
     (range === undefined
@@ -292,6 +349,21 @@ export function makeValueAxisTickPropsFromExtent({
       : SAMPLE_POSITIONS.map((position) => {
           return range.low + position * (range.high - range.low);
         }));
+  const allowCompact =
+    scale === "number" &&
+    _shouldAllowCompact({ sampleValues, decimals, locale });
+  const tickFormatter = _makeTickFormatter({
+    scale,
+    decimals,
+    allowCompact,
+    locale,
+  });
+  const isWhole =
+    scale === "number" &&
+    areValuesWhole &&
+    [...(domain ?? []), ...(ticks ?? [])].every((bound) => {
+      return bound === "auto" || Number.isInteger(bound);
+    });
 
   return {
     axisProps: {
