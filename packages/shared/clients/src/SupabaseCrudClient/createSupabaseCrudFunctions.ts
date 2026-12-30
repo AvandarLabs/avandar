@@ -1,4 +1,5 @@
 import { assertIsDefined, objectEntries } from "@avandar/utils";
+import { awaitSupabasePageResponse } from "@clients/SupabaseCrudClient/awaitSupabasePageResponse.ts";
 import { match } from "ts-pattern";
 import type { ILogger } from "@avandar/logger";
 import type {
@@ -120,11 +121,11 @@ async function _supabaseGetPage<M extends AnySupabaseCrudModelSpec>({
   }
   const startIndex = pageNum * pageSize;
   const endIndex = (pageNum + 1) * pageSize;
-  const { data: dbRows } = await query
-    .range(startIndex, endIndex)
-    .overrideTypes<Array<M["DBRead"]>, { merge: false }>()
-    .throwOnError();
-  return dbRows;
+  return await awaitSupabasePageResponse<Array<M["DBRead"]>>(
+    query
+      .range(startIndex, endIndex)
+      .overrideTypes<Array<M["DBRead"]>, { merge: false }>(),
+  );
 }
 
 async function _supabaseInsert<M extends AnySupabaseCrudModelSpec>({

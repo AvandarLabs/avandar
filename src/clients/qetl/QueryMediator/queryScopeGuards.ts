@@ -223,8 +223,10 @@ export async function retireObsoleteDatasetsUnderLease(
 
 /**
  * Runs `options.operation`, rechecks scope before returning, and retires
- * obsolete views under the held lease before throwing `LocationReadScopeError`
- * if scope changed before completion or when the operation rejects.
+ * obsolete views under the held lease when scope changed before completion or
+ * when the operation rejects. Preserves `LocationAuthDeniedError` after view
+ * retirement and throws `LocationReadScopeError` for other obsolete-scope
+ * failures.
  *
  * Called by `queryRunner` and `queryRunnerRelationLoading` around async steps
  * that execute while a `DatasetDuckDbLease` is held.

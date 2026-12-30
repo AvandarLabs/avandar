@@ -1,9 +1,7 @@
 import { GeocodedAddressParsers } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import { MAX_ADDRESS_KEY_BYTES } from "$/utils/geocoding/geocoding.constants";
-import {
-  awaitPostgrestPageRequest,
-  awaitSanitizedFoundLocationWebCall,
-} from "./awaitSanitizedFoundLocationWebCall";
+import { awaitPostgrestPageRequest } from "./awaitPostgrestPageRequest";
+import { awaitSanitizedFoundLocationWebCall } from "./awaitSanitizedFoundLocationWebCall";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 import type { Platform } from "$/platform/types/Platform.types";

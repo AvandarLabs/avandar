@@ -146,33 +146,3 @@ export function getVettedErrorCodeFromError(
     visited: new Set(),
   });
 }
-
-/**
- * Awaits a PostgREST query without `.throwOnError()` and throws an error with
- * both `response.error` fields and numeric HTTP `response.status` when
- * PostgREST reports an error or HTTP 401/403 status, while preserving plain
- * `{ data }` mock responses and direct rejections.
- */
-export async function awaitPostgrestPageRequest<
-  Response extends Readonly<{
-    data?: unknown;
-    error?: unknown;
-    status?: unknown;
-  }>,
->(request: PromiseLike<Response>): Promise<Response> {
-  const response = await request;
-  if (typeof response !== "object" || response === null) {
-    return response;
-  }
-  const hasError = response.error !== null && response.error !== undefined;
-  const hasAuthDeniedStatus =
-    response.status === 401 || response.status === 403;
-  if (hasError || hasAuthDeniedStatus) {
-    const errorFields =
-      hasError && typeof response.error === "object" ? response.error : {};
-    const statusField =
-      typeof response.status === "number" ? { status: response.status } : {};
-    throw Object.assign(new Error("PostgREST error"), errorFields, statusField);
-  }
-  return response;
-}

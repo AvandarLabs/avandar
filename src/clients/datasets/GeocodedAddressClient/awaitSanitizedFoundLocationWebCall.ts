@@ -7,7 +7,6 @@ import {
 import type { GeocodedAddress } from "$/models/datasets/GeocodedAddress/GeocodedAddress";
 
 export {
-  awaitPostgrestPageRequest,
   getHttpAuthDeniedStatusFromError,
   getVettedErrorCodeFromError,
   isLocationAuthDeniedError,
