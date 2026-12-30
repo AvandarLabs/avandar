@@ -101,6 +101,7 @@ export type TurnContextSnapshot = {
   generation: number;
   isGenerationStale: () => boolean;
   isTurnAbandoned: () => boolean;
+  getAbandonedResult: () => ChatModelRunResult;
   didShowQuestionCard: () => boolean;
   finishIfCurrent: (result: ChatModelRunResult) => ChatModelRunResult;
   workspaceId: Workspace.Id;
@@ -236,7 +237,7 @@ async function _dispatchConsentedTurn(
     return { result, isLocalMode };
   } catch (error) {
     if (snapshot.isTurnAbandoned()) {
-      return { result: { content: [] }, isLocalMode };
+      return { result: snapshot.getAbandonedResult(), isLocalMode };
     }
     throw error;
   }
@@ -303,7 +304,7 @@ async function _executeChatModelTurn(
     return tracker.wrap(
       consent.status === "stop" && !snapshot.isTurnAbandoned()
         ? consent.result
-        : { content: [] },
+        : snapshot.getAbandonedResult(),
     );
   }
   const dispatched = await _dispatchConsentedTurn({ turn, snapshot, consent });
@@ -321,7 +322,7 @@ async function _runChatModelTurn(
   const snapshot = captureTurnSnapshot(params);
   if (snapshot.isTurnAbandoned()) {
     snapshot.progress?.finish();
-    return { content: [] };
+    return snapshot.getAbandonedResult();
   }
   if (params.options.titleMaskRef) {
     params.options.titleMaskRef.current = undefined;
@@ -331,7 +332,7 @@ async function _runChatModelTurn(
     return await _executeChatModelTurn({ turn: params, snapshot, tracker });
   } catch (error) {
     if (snapshot.isTurnAbandoned()) {
-      return tracker.wrap({ content: [] });
+      return tracker.wrap(snapshot.getAbandonedResult());
     }
     throw error;
   } finally {

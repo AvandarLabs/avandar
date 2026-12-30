@@ -279,19 +279,39 @@ describe("createChatModelAdapter question-card reply marking", () => {
 
   it("does not mark a turn stopped via abortSignal after opening a question card", async () => {
     const controller = new AbortController();
-    runDataAgentTurnMock.mockImplementation(
-      async (turn: AgentTurnInput): Promise<ChatModelRunResult> => {
-        turn.chatPanelDispatch.setPendingClarification(CLARIFICATION);
-        controller.abort();
-        return BLANK_REPLY;
-      },
-    );
-
+    runDataAgentTurnMock.mockImplementation(async (turn: AgentTurnInput) => {
+      turn.chatPanelDispatch.setPendingClarification(CLARIFICATION);
+      controller.abort();
+      return BLANK_REPLY;
+    });
     const result = await _runTurn({ signal: controller.signal });
-
-    expect(result).toEqual({ content: [] });
+    expect(result).toStrictEqual({
+      content: [],
+      status: { type: "incomplete", reason: "cancelled" },
+    });
     expect(result.metadata?.custom?.askedOnCard).toBeUndefined();
   });
+
+  it.each([false, true])(
+    "returns an empty result without status when generation advances (aborted: %s)",
+    async (shouldAbort) => {
+      const chatGenerationRef = { current: 0 };
+      const controller = new AbortController();
+      runDataAgentTurnMock.mockImplementation(async (turn: AgentTurnInput) => {
+        turn.chatPanelDispatch.setPendingClarification(CLARIFICATION);
+        chatGenerationRef.current += 1;
+        if (shouldAbort) {
+          controller.abort();
+        }
+        return BLANK_REPLY;
+      });
+      const result = await _runTurn({
+        signal: shouldAbort ? controller.signal : undefined,
+        overrides: { chatGenerationRef },
+      });
+      expect(result).toStrictEqual({ content: [] });
+    },
+  );
 
   it("rejects without marking askedOnCard when a turn throws after opening a question card", async () => {
     OfflineModeStore.setOn(true);

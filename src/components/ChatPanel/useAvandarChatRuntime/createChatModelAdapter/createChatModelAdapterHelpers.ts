@@ -9,6 +9,7 @@ import type {
   TurnContextSnapshot,
 } from "@/components/ChatPanel/useAvandarChatRuntime/createChatModelAdapter/createChatModelAdapter";
 import type { ActivePlugin } from "@/lib/plugins/getActivePluginsFromLoadablePlugins/getActivePluginsFromLoadablePlugins";
+import type { ChatModelRunResult } from "@assistant-ui/react";
 import type { MutableRefObject } from "react";
 
 type TurnChatPanelDispatchParams = {
@@ -122,12 +123,18 @@ function _createAbandonmentGuards(
   const isTurnAbandoned = (): boolean => {
     return Boolean(options.abortSignal?.aborted) || isGenerationStale();
   };
+  const getAbandonedResult = (): ChatModelRunResult => {
+    return Boolean(options.abortSignal?.aborted) && !isGenerationStale()
+      ? { content: [], status: { type: "incomplete", reason: "cancelled" } }
+      : { content: [] };
+  };
   return {
     generation,
     isGenerationStale,
     isTurnAbandoned,
-    finishIfCurrent: <TResult>(result: TResult): TResult | { content: [] } => {
-      return isTurnAbandoned() ? { content: [] } : result;
+    getAbandonedResult,
+    finishIfCurrent: (result: ChatModelRunResult): ChatModelRunResult => {
+      return isTurnAbandoned() ? getAbandonedResult() : result;
     },
   };
 }

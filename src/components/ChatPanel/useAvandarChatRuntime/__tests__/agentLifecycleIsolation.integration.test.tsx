@@ -238,7 +238,10 @@ describe("agent lifecycle isolation and abandoned output suppression", () => {
       }),
     );
 
-    await expect(run).resolves.toEqual({ content: [] });
+    await expect(run).resolves.toEqual({
+      content: [],
+      status: { type: "incomplete", reason: "cancelled" },
+    });
     expect(setRawSql).not.toHaveBeenCalled();
     expect(setPendingClarification).not.toHaveBeenCalled();
     expect(lastTurnRef.current).toBeUndefined();
@@ -275,7 +278,10 @@ describe("agent lifecycle isolation and abandoned output suppression", () => {
       await vi.waitFor(() => {
         expect(settled).toBe(true);
       });
-      await expect(run).resolves.toEqual({ content: [] });
+      await expect(run).resolves.toEqual({
+        content: [],
+        status: { type: "incomplete", reason: "cancelled" },
+      });
       expect(streamProxyMock).not.toHaveBeenCalled();
     } finally {
       pendingSession.resolve({ data: { session: null } });
@@ -353,7 +359,10 @@ describe("agent lifecycle isolation and abandoned output suppression", () => {
         abortSignal: AbortSignal.abort(),
       }),
     );
-    expect(staleResult).toEqual({ content: [] });
+    expect(staleResult).toEqual({
+      content: [],
+      status: { type: "incomplete", reason: "cancelled" },
+    });
     expect(streamProxyMock).toHaveBeenCalledTimes(1);
   });
 });
