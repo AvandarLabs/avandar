@@ -4,6 +4,7 @@ import { msg } from "@lingui/core/macro";
 import { ImportJobsManager } from "@/clients/datasets/ImportJobsManager";
 import { DuckDbClient } from "@/clients/DuckDbClient/DuckDbClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
+import { getStoredDatasetColumns } from "@/lib/datasetLocations/getStoredDatasetColumns/getStoredDatasetColumns";
 import {
   notifyError,
   notifySuccess,
@@ -11,6 +12,7 @@ import {
 } from "@/utils/notifications/notify";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { DatasetGeocodingBinding } from "$/models/datasets/DatasetGeocodingBinding/DatasetGeocodingBinding";
 import type { UserId } from "$/models/User/User.types";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type {
@@ -29,16 +31,30 @@ type BackgroundTranscodeSource =
   | { kind: "xlsx"; file: File; options: LocalDatasetXlsxParseOptions };
 
 /**
- * The columns background transcoding may reconcile, by original name. A
- * keep-original copy shares its converted column's original name but is not
- * a column of the file, so it is left out and never shadows the column it
- * copies.
+ * Maps the stored catalog columns that background upload reconciliation may
+ * update, keyed by `originalName`.
+ *
+ * Used by background Parquet transcoding so bound location output columns
+ * and keep-original dictionary copies are excluded before mapping and never
+ * shadow a physical column that shares their original name.
  */
-export function getReconcilableColumnsByOriginalName(
-  columns: readonly DatasetColumn.T[],
-): Map<string, DatasetColumn.T> {
+export function getReconcilableColumnsByOriginalName({
+  columns,
+  binding,
+}: Readonly<{
+  columns: readonly DatasetColumn.T[];
+  binding:
+    | Readonly<
+        Pick<
+          DatasetGeocodingBinding.T,
+          "latitudeColumnId" | "longitudeColumnId" | "matchColumnId"
+        >
+      >
+    | null
+    | undefined;
+}>): Map<string, DatasetColumn.T> {
   return makeMap(
-    columns.filter((column) => {
+    getStoredDatasetColumns({ columns, binding }).filter((column) => {
       return column.dictionaryBindingId === undefined;
     }),
     { key: "originalName" },
@@ -47,33 +63,42 @@ export function getReconcilableColumnsByOriginalName(
 
 async function _loadReconcilableColumns(
   datasetId: DatasetId,
-): Promise<DatasetColumn.T[] | undefined> {
-  // Lazy import to avoid a circular module load; these clients pull in
-  // LocalDatasetClient transitively for cloud-fetch fallbacks.
-  const { DatasetClient } =
-    await import("@/clients/datasets/DatasetClient/DatasetClient");
-  const { DatasetColumnClient } =
-    await import("@/clients/datasets/DatasetColumnClient");
-
-  let existingDataset;
+): Promise<
+  | Readonly<{
+      columns: readonly DatasetColumn.T[];
+      binding: DatasetGeocodingBinding.T | null;
+    }>
+  | undefined
+> {
   try {
-    existingDataset = await DatasetClient.getOne({
+    // Lazy import to avoid a circular module load. These clients pull in
+    // LocalDatasetClient transitively for cloud-fetch fallbacks.
+    const { DatasetClient } =
+      await import("@/clients/datasets/DatasetClient/DatasetClient");
+    const { DatasetColumnClient } =
+      await import("@/clients/datasets/DatasetColumnClient");
+    const { DatasetGeocodingBindingClient } =
+      await import("@/clients/datasets/DatasetGeocodingBindingClient/DatasetGeocodingBindingClient");
+
+    const existingDataset = await DatasetClient.getOne({
       where: { id: { eq: datasetId } },
     });
-  } catch {
-    return undefined;
-  }
-  if (!existingDataset) {
-    return undefined;
-  }
-
-  try {
-    const existingColumns = await DatasetColumnClient.getAll({
-      where: { dataset_id: { eq: datasetId } },
-    });
-    return existingColumns && existingColumns.length > 0
-      ? existingColumns
-      : undefined;
+    if (!existingDataset) {
+      return undefined;
+    }
+    const [existingColumns, locationSettings] = await Promise.all([
+      DatasetColumnClient.getAll({
+        where: { dataset_id: { eq: datasetId } },
+      }),
+      DatasetGeocodingBindingClient.getByDatasetId({ datasetId }),
+    ]);
+    if (!existingColumns || existingColumns.length === 0) {
+      return undefined;
+    }
+    return {
+      columns: existingColumns,
+      binding: locationSettings ?? null,
+    };
   } catch {
     return undefined;
   }
@@ -81,19 +106,25 @@ async function _loadReconcilableColumns(
 
 /**
  * Reconciles the background parquet transcoding's authoritative column
- * schema against the Dataset's stored `detectedDataType`.
+ * schema against the Dataset's stored `detectedDataType`, skipping
+ * reconciliation when the catalog or location settings cannot be verified.
  */
-async function _reconcileColumns(params: {
-  datasetId: DatasetId;
-  transcodeColumns: DuckDbColumnSchema[];
-}): Promise<{ changedCount: number }> {
-  const existingColumns = await _loadReconcilableColumns(params.datasetId);
-  if (!existingColumns) {
+async function _reconcileColumns(
+  params: Readonly<{
+    datasetId: DatasetId;
+    transcodeColumns: readonly DuckDbColumnSchema[];
+  }>,
+): Promise<{ changedCount: number }> {
+  const loaded = await _loadReconcilableColumns(params.datasetId);
+  if (!loaded) {
     return { changedCount: 0 };
   }
   const { DatasetColumnClient } =
     await import("@/clients/datasets/DatasetColumnClient");
-  const byName = getReconcilableColumnsByOriginalName(existingColumns);
+  const byName = getReconcilableColumnsByOriginalName({
+    columns: loaded.columns,
+    binding: loaded.binding,
+  });
 
   let changedCount = 0;
   for (const detected of params.transcodeColumns) {
