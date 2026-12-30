@@ -280,7 +280,7 @@ describe("getConversationLocaleFromMessages", () => {
     ).toBeUndefined();
   });
 
-  it("stops thread fallback when a French chat switches to Italian or German using shared words", () => {
+  it("keeps French for an inconclusive Italian follow-up and stops for German", () => {
     expect(
       getConversationLocaleFromMessages({
         messages: [
@@ -288,7 +288,7 @@ describe("getConversationLocaleFromMessages", () => {
           _user("Mostrami i dati per mese e per regione"),
         ],
       }),
-    ).toBeUndefined();
+    ).toBe("fr");
     expect(
       getConversationLocaleFromMessages({
         messages: [

@@ -199,8 +199,7 @@ describe("getSupportedLocaleFromText", () => {
       getLanguageDetectionFromText("what about ER visits per month?"),
     ).toEqual({ kind: "supported", locale: "en" });
     expect(getLanguageDetectionFromText("patients who die per month")).toEqual({
-      kind: "supported",
-      locale: "en",
+      kind: "unknown",
     });
     expect(
       getLanguageDetectionFromText("quante richieste per settimana?"),
@@ -208,6 +207,40 @@ describe("getSupportedLocaleFromText", () => {
     expect(
       getLanguageDetectionFromText("wie viele Anträge haben wir?"),
     ).toEqual({ kind: "unsupported" });
+  });
+
+  it("keeps ambiguous technical and Italian phrases inconclusive while detecting Scandinavian prose", () => {
+    const ambiguousPhrases = [
+      "CO2e per employee",
+      "kg CO2e per shipment",
+      "CO₂e per passenger",
+      "e‑commerce orders per month",
+      "e coli cases per month",
+      "hepatitis e cases per month",
+      "hep e cases per week",
+      "Non vedo la mappa",
+      "La colonna non esiste",
+      "Il grafico non è corretto",
+      "Perché non vedo la mappa?",
+      ", 1 non appliqué",
+      ", 3 non appliqués",
+    ];
+    ambiguousPhrases.forEach((text) => {
+      expect(getLanguageDetectionFromText(text), text).toEqual({
+        kind: "unknown",
+      });
+    });
+    const unsupportedPhrases = [
+      "Hva er omsetningen i Oslo i år?",
+      "Hva er salget i Oslo i år?",
+      "Hvad er omsætningen i København i år?",
+      "er visits vs er admissions",
+    ];
+    unsupportedPhrases.forEach((text) => {
+      expect(getLanguageDetectionFromText(text), text).toEqual({
+        kind: "unsupported",
+      });
+    });
   });
 
   it("classifies dominant unsupported-script prose as unsupported even with an embedded Chinese or Arabic name", () => {
@@ -228,10 +261,10 @@ describe("getSupportedLocaleFromText", () => {
     });
   });
 
-  it("classifies Italian and German requests using shared words as unsupported without misclassifying English", () => {
+  it("keeps ambiguous Italian and English requests unknown while detecting German", () => {
     expect(
       getLanguageDetectionFromText("Mostrami i dati per mese e per regione"),
-    ).toEqual({ kind: "unsupported" });
+    ).toEqual({ kind: "unknown" });
     expect(
       getLanguageDetectionFromText(
         "Vergleiche die Kosten in Berlin und die Kosten in Hamburg",
@@ -245,16 +278,14 @@ describe("getSupportedLocaleFromText", () => {
       getLanguageDetectionFromText("visits per patient per month"),
     ).toEqual({ kind: "unknown" });
     expect(getLanguageDetectionFromText("patients who die per month")).toEqual({
-      kind: "supported",
-      locale: "en",
+      kind: "unknown",
     });
     expect(getLanguageDetectionFromText("patients who die in 2024")).toEqual({
       kind: "supported",
       locale: "en",
     });
     expect(getLanguageDetectionFromText("cases in Texas per month")).toEqual({
-      kind: "supported",
-      locale: "en",
+      kind: "unknown",
     });
     expect(getLanguageDetectionFromText("e-mail per day")).toEqual({
       kind: "unknown",
@@ -287,8 +318,7 @@ describe("getSupportedLocaleFromText", () => {
       kind: "unknown",
     });
     expect(getLanguageDetectionFromText("Non, par e-mail")).toEqual({
-      kind: "supported",
-      locale: "fr",
+      kind: "unknown",
     });
     expect(
       getLanguageDetectionFromText("non-emergency visits per week"),
@@ -304,7 +334,7 @@ describe("getSupportedLocaleFromText", () => {
     });
     expect(
       getLanguageDetectionFromText("what about er visits per month?"),
-    ).toEqual({ kind: "supported", locale: "en" });
+    ).toEqual({ kind: "unknown" });
     expect(getLanguageDetectionFromText("Hat er in Berlin gewohnt?")).toEqual({
       kind: "unknown",
     });

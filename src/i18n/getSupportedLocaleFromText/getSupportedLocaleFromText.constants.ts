@@ -17,7 +17,7 @@ export const LANGUAGE_WORDS = {
     when why show me make it by for with my our we i you did do does can
     get got each every that this these those as an a on from now add only
     most all had have has there please than their them they be or if not
-    your at more then just plus per non die
+    your at more then just plus
   `),
   es: _makeWordSet(`
     el la los las de del y e o en es son era fue fueron cuantos cuantas
@@ -45,7 +45,7 @@ export const LANGUAGE_WORDS = {
     une chaque ce cet cette ces ça au aux plus il elle y a ont seulement
     maintenant fais montre montrez ajoute donne je tu vous nous veux
     besoin sans tous toutes tout entre depuis se son sa ses leur dans sur
-    avons ne pas moi à été être votre vos si mais non
+    avons ne pas moi à été être votre vos si mais
   `),
   sw: _makeWordSet(`
     ya wa za la cha vya na ni kwa katika kwenye ngapi mangapi wangapi nini
@@ -56,10 +56,10 @@ export const LANGUAGE_WORDS = {
   `),
   unsupported: _makeWordSet(`
     der die das und ist sind nicht nach für wie viele wir haben mir zeig
-    zeige ein eine einen mit von auf aus bitte im den dem il gli che per
+    zeige ein eine einen mit von auf aus bitte im den dem il gli che
     non sono quanti quante quanto di della dei delle nel con una mostra
     ogni ho abbiamo het een van hoeveel hebben niet voor ons wij laat zien
-    elke og ikke hvor mange att och är inte hur många ile jest nie dla
+    elke og er ikke hvor mange att och är inte hur många ile jest nie dla
     pokaż yang dan berapa untuk dari tampilkan setiap
   `),
 } as const satisfies Record<string, ReadonlySet<string>>;

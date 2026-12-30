@@ -20,10 +20,6 @@ const OTHER_SCRIPT_WORD =
 // A short word written as a code ("LA", "ER") or opening a name ("El Paso").
 const SHORT_NAME_OR_CODE =
   /(?<!\p{L})(?:\p{Lu}{2,3}|\p{Lu}\p{L}{1,2}(?=[\s-]+\p{Lu}\p{L}))(?!\p{L})/gu;
-// Standalone lowercase Italian "e", skipping hyphenated compounds ("e-mail")
-// and abbreviations ("e.g.", "i.e.").
-const STANDALONE_ITALIAN_E = /(?<![\p{L}.-])e(?![\p{L}.-])/gu;
-
 /**
  * Result of classifying one text against the app's supported languages:
  * - `supported`: clear evidence of one of the app's locales.
@@ -48,26 +44,6 @@ function _getChineseDetection(text: string): TextLanguageDetection {
   };
 }
 
-function _getExtraUnsupportedScore(options: {
-  text: string;
-  words: readonly string[];
-}): number {
-  const { text, words } = options;
-  const hasItalianTrigger = words.includes("per") || words.includes("non");
-  const hasGermanTrigger = words.includes("die");
-  const italianPoints = hasItalianTrigger
-    ? words.filter((word) => {
-        return word === "i";
-      }).length + (text.match(STANDALONE_ITALIAN_E)?.length ?? 0)
-    : 0;
-  const germanPoints = hasGermanTrigger
-    ? words.filter((word) => {
-        return word === "in";
-      }).length
-    : 0;
-  return italianPoints + germanPoints;
-}
-
 function _scoreLanguage(options: {
   text: string;
   words: readonly string[];
@@ -81,16 +57,11 @@ function _scoreLanguage(options: {
   if (matchedWordCount === 0) {
     return 0;
   }
-  const initialScore =
-    matchedWordCount +
-    (language === "unsupported"
-      ? _getExtraUnsupportedScore({ text, words })
-      : 0);
   return SPELLING_CLUES.filter(propEq("language", language)).reduce(
     (score, clue) => {
       return clue.pattern.test(text) ? score + clue.points : score;
     },
-    initialScore,
+    matchedWordCount,
   );
 }
 

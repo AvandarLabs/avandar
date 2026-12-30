@@ -96,12 +96,10 @@ model fails.
   (such as "El Paso", "Los Angeles", "De La Cruz", "São Paulo") are stripped so
   lists of place names or codes do not accumulate score while English questions
   opening with pronoun "I" (such as "Can I", "Do I", "Did I") are kept. A word
-  shared by several languages (such as "plus", "per", "non", or "die") is
-  listed under each, so it favors none. When `unsupported` already matches at
-  least one common word, conditional cues reinforce Italian ("i" and standalone
-  lowercase "e", skipping hyphenated compounds like "e-mail", abbreviations
-  like "e.g." or "i.e.", and uppercase "E", when "per" or "non" is present) and
-  German ("in" when "die" is present). Spelling clues are tested against the
+  shared by several languages (such as "plus") is listed under each, so it
+  favors none. "per" is omitted because it is common in technical phrases;
+  "non", "die", and "er" appear only in the unsupported list. Spelling clues
+  are tested against the
   unstripped text once at least one common word for that language matches,
   preserving French elisions before uppercase acronyms (such as "l'IA" or
   "l’URL") while keeping stripped names and accented names alone from forcing a
@@ -111,23 +109,27 @@ model fails.
   and OS codes, and domains from forcing either a supported or unsupported
   classification. A clear win for the `unsupported` list returns `unsupported`.
 
-Measured on the app's own translation files, about 3,500 strings in each of 8
-languages:
+Measured on all 29,088 nonempty raw `msgstr` values in the eight PO catalogs.
+Length bins count Unicode whitespace-separated tokens; each locale's raw catalog
+is its expected language, and `unsupported` counts as wrong:
 
 | Length | Wrong language | Right language | Not sure |
 | --- | --- | --- | --- |
-| 6 words or more | 0.3% or less | 90.6% to 99.9% | the rest |
-| 3 to 5 words | 0.2% or less | 33.0% to 39.0% (Latin scripts); 90.6% to 99.0% (Arabic and Chinese) | the rest |
-| 1 or 2 words | 0.1% or less | 2.6% to 8.9% (Latin scripts); 58.5% to 94.2% (Arabic and Chinese) | the rest |
+| 6 words or more | 0.4% or less | 87.2% to 97.5% | the rest |
+| 3 to 5 words | 0.3% or less | 29.2% to 96.5% | the rest |
+| 1 or 2 words | 0.1% or less | 2.2% to 89.5% | the rest |
 
-Tightening the single-short-word, short-name/code, and spelling-clue guards
-lowered recall on 3 to 5 word Latin-script strings from 45.8%-65.1% to
-33.0%-39.0%, with 100% of the shift going to "not sure" (never to a wrong
-language), Spanish wrong detections dropping from 0.09% to 0.00%, and Swahili
-wrong detections on 6+ word strings dropping from 0.09% to 0.00%. Two caveats
-remain: the files hold interface text rather than chat messages, and lowercase
-city lists or multi-word names with lowercase prepositions (such as "los
-angeles and el paso" or "São Paulo and Rio de Janeiro") can still score above 1.
+Compared with the previous detector on this same corpus, eight French strings
+move from French to unknown. One raw French ICU plural template moves from
+unknown to unsupported: `, {ignored, plural, one {# non appliqué} other {# non
+appliqués}}`. Its mutually exclusive branches are not rendered together. The
+rendered examples `, 1 non appliqué` and `, 3 non appliqués` remain unknown.
+This reproducible raw corpus differs from the reported 28,375-string sample.
+
+Interface text is not a chat corpus. Ambiguous phrases such as "er visits vs er
+admissions" use the app fallback, and repeated standalone French "non" without
+other French evidence can be classified as unsupported. Lowercase city lists
+or multi-word names with lowercase prepositions can still score above 1.
 
 Three ready-made libraries were tried on 56 short messages before this. They
 got 40 to 51 right, confused short Spanish and Portuguese, and did not handle

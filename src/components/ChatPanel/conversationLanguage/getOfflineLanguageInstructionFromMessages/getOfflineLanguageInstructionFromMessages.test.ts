@@ -93,7 +93,7 @@ describe("getOfflineLanguageInstructionFromMessages", () => {
     ).toBeUndefined();
   });
 
-  it("keeps the Spanish app fallback instruction when a French thread switches to Italian or German", async () => {
+  it("keeps French for an inconclusive Italian follow-up and falls back for German", async () => {
     await activateLocale("es");
     const italianInstruction = getOfflineLanguageInstructionFromMessages([
       {
@@ -102,8 +102,7 @@ describe("getOfflineLanguageInstructionFromMessages", () => {
       },
       { role: "user", content: "Mostrami i dati per mese e per regione" },
     ]);
-    expect(italianInstruction).toContain("the language of the user's question");
-    expect(italianInstruction).toContain("in Spanish if that is unclear");
+    expect(italianInstruction).toContain("in French.");
 
     const germanInstruction = getOfflineLanguageInstructionFromMessages([
       {
