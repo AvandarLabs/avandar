@@ -257,10 +257,6 @@ msgstr "Dê um nome a este tipo de caso e informe de onde vêm os campos. Mapeie
 msgid "Value column"
 msgstr "Coluna de valor"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
-msgid "This page can't be opened. Nothing in it was changed."
-msgstr "Não é possível abrir esta página. Nada nela foi alterado."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/PadLengthInput.tsx
 msgid "Values made only of digits get leading zeros up to this length. Longer "
 "values stay as they are."
@@ -566,10 +562,6 @@ msgstr "HAVING compara \"{columnName}\" com uma expressão não literal."
 msgid "UNION/INTERSECT/EXCEPT is not supported in the form."
 msgstr "UNION/INTERSECT/EXCEPT não é compatível com o formulário."
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
-msgid "Not saved. This page was changed somewhere else"
-msgstr "Não salvo. Esta página foi alterada em outro lugar"
-
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsGroup.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/useChartSettingGroups.tsx
@@ -593,7 +585,7 @@ msgstr "Você precisa de acesso ao editor de Tipos de caso para alterar estes "
 msgid "Identifier: unique to each row, such as a case number"
 msgstr "Identificador: exclusivo para cada linha, como um número de caso"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saved in this browser"
 msgstr "Salvo neste navegador"
 
@@ -4535,6 +4527,13 @@ msgstr "Use o Data Explorer para analisar seus conjuntos de dados, criar "
 msgid "Case"
 msgstr "Caso"
 
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+msgid "This page can't be opened because its saved copy can't be read. Nothing "
+"in it was changed. Email {SUPPORT_EMAIL} for help with it."
+msgstr "Esta página não pode ser aberta porque não é possível ler a cópia "
+"salva. Nada nela foi alterado. Envie um e-mail para {SUPPORT_EMAIL} "
+"para obter ajuda com ela."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -7595,7 +7594,7 @@ msgstr "Tipo de rótulo"
 msgid "Displace within"
 msgstr "Deslocar dentro de"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Recarregar"
@@ -8036,7 +8035,7 @@ msgstr "A URL personalizada não pode conter espaços"
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "Você pode anexar até {MAX_ATTACHED_GADGETS} itens."
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page was made with a newer version of Avandar. Reload to edit it."
 msgstr "Esta página foi criada com uma versão mais recente do Avandar. "
 "Recarregue para editá-la."
@@ -9015,7 +9014,7 @@ msgstr "Criar Espaço de Trabalho"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -10683,7 +10682,7 @@ msgstr "Não vinculado"
 msgid "Running offline"
 msgstr "Executando offline"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page couldn't be loaded."
 msgstr "Não foi possível carregar esta página."
 
@@ -12319,6 +12318,13 @@ msgstr "Mover para cima"
 msgid "You can't edit any dataset in this workspace"
 msgstr "Você não pode editar nenhum conjunto de dados neste espaço de trabalho"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+"to keep, then reload. Reloading loses your unsaved changes."
+msgstr "Não salvo. Esta página foi alterada em outro local. Copie tudo o que "
+"deseja manter e recarregue a página. Ao recarregar, suas alterações não "
+"salvas serão perdidas."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "Qualquer pessoa com o link"
@@ -12782,7 +12788,7 @@ msgstr "Conjunto de dados de limites"
 msgid "Padded with zeros to {length}"
 msgstr "Preenchido com zeros até {length}"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Not saved. Trying again"
 msgstr "Não salvo. Tentando novamente"
 
@@ -16181,7 +16187,7 @@ msgstr "Reaplicar"
 msgid "Used by"
 msgstr "Usado por"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saving..."
 msgstr "Salvando..."
 

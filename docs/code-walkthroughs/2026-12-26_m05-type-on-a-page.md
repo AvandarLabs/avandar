@@ -737,10 +737,12 @@ Live screenshots are blocked because no development server is running in this en
 |                                                                              |     (empty page only)
 +------------------------------------------------------------------------------+
 
-PageBar when another tab saved a newer revision (SaveStatus stale state):
+App toolbar excerpt when another tab saved a newer revision (SaveStatus stale state, schematic: exact word breaks vary by width and language):
 +------------------------------------------------------------------------------+
-| Page  [ Not saved. This page was changed somewhere else ]  [ Undo ] [ Redo ] |
+| Page  [ Not saved. This page was changed somewhere ... ]   [ Undo ] [ Redo ] |
 +------------------------------------------------------------------------------+
+Full status text: "Not saved. This page was changed somewhere else. Copy anything you want to keep, then reload. Reloading loses your unsaved changes." The status wraps inside its max width of 380 beside Undo and Redo on one toolbar row at the checked window size, so the toolbar is taller in stale only and its height varies by language. The full toolbar row also holds the sidebar toggle, the Page title, the offline indicator, Send feedback when enabled, and Chat when available.
+Checked at 1440x720. At about 800px or less with chat open and Send feedback enabled, Chat can leave the toolbar in French and Swahili even when the page is saved: French measures 22 of 48px of Chat inside at 800px and 0 of 48px at 768px, against 44 of 44px and 34 of 42px before the one-row fix. Send feedback is off by default, and with it off Chat stays inside at those widths. Revisit narrow toolbar wrapping before this editor opens to users off its development-only route.
 
 Wireframe key:
   A  PageBar inside AppSlate toolbarButtonSection: SaveStatus + UndoRedoButtons
@@ -763,9 +765,11 @@ DataPageMessage (full-page error, invalid-document, or unreadable-newer state):
 |                                                                              |
 |   +----------------------------------------------------------------------+   |
 |   | (!) failed:  This page couldn't be loaded.           [ Try again ]   |   |  <- DataPageProblem
-|   |     invalid: This page can't be opened. Nothing in it was changed.   |   |     (one alert rendered
-|   |     newer:   This page was made with a newer version of Avandar.     |   |      per load failure
-|   |              Reload to edit it.                      [ Reload ]      |   |      reason)
+|   |     invalid: This page can't be opened because its saved copy can't  |   |     (one alert rendered
+|   |              be read. Nothing in it was changed. Email               |   |      per load failure
+|   |              support@avandarlabs.com for help with it.               |   |      reason)
+|   |     newer:   This page was made with a newer version of Avandar.     |   |
+|   |              Reload to edit it.                      [ Reload ]      |   |
 |   +----------------------------------------------------------------------+   |
 |                                                                              |
 +------------------------------------------------------------------------------+
@@ -927,7 +931,7 @@ marked "No action required".
 
 7. Confirm the top bar transitions from **Saving...** to **Saved in this browser** after about one second, then reload the page and verify the title, formatted text, quote, and link persist with `https://example.org/report`.
 
-8. Open a second browser tab to `/avandar-labs/page-editor-dev`, make an edit in the second tab and wait for **Saved in this browser**, then edit the first tab and wait for its save attempt. Confirm the first tab refuses to overwrite the newer revision<sup>G11</sup> and displays **Not saved. This page was changed somewhere else**.
+8. Open a second browser tab to `/avandar-labs/page-editor-dev`, make an edit in the second tab and wait for **Saved in this browser**, then edit the first tab and wait for its save attempt. Confirm the first tab refuses to overwrite the newer revision<sup>G11</sup> and displays **Not saved. This page was changed somewhere else. Copy anything you want to keep, then reload. Reloading loses your unsaved changes.**
 
 9. To exercise live gadget<sup>G6</sup> hosting, locked blocks<sup> G8</sup>, keyboard navigation, paste sanitization, and add-line undo history without manually crafting `localStorage` payloads, run the focused unit/integration suites and each data-page Playwright spec one at a time.
 
@@ -945,6 +949,10 @@ marked "No action required".
 
    ```sh
    pnpm test:e2e tests/e2e/data-page-gadget-blocks.spec.ts
+   ```
+
+   ```sh
+   pnpm test:e2e tests/e2e/data-page-toolbar.spec.ts
    ```
 
 </small>

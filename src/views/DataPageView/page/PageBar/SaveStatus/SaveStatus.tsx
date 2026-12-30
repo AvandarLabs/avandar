@@ -10,6 +10,7 @@ export function SaveStatus(): ReactNode {
   return isReadOnly ? null : (
     <Text
       size="sm"
+      maw={380}
       role="status"
       c={
         status === "saved" || status === "saving"
@@ -24,7 +25,10 @@ export function SaveStatus(): ReactNode {
       ) : status === "unsaved" ? (
         <Trans>Not saved. Trying again</Trans>
       ) : (
-        <Trans>Not saved. This page was changed somewhere else</Trans>
+        <Trans>
+          Not saved. This page was changed somewhere else. Copy anything you
+          want to keep, then reload. Reloading loses your unsaved changes.
+        </Trans>
       )}
     </Text>
   );

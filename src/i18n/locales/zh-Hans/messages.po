@@ -241,10 +241,6 @@ msgstr "为此案例类型命名，并说明其字段来源。您可以映射现
 msgid "Value column"
 msgstr "值列"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
-msgid "This page can't be opened. Nothing in it was changed."
-msgstr "无法打开此页面。其中的内容未被更改。"
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/PadLengthInput.tsx
 msgid "Values made only of digits get leading zeros up to this length. Longer "
 "values stay as they are."
@@ -533,10 +529,6 @@ msgstr "HAVING 将“{columnName}”与非字面量表达式进行比较。"
 msgid "UNION/INTERSECT/EXCEPT is not supported in the form."
 msgstr "表单不支持 UNION/INTERSECT/EXCEPT。"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
-msgid "Not saved. This page was changed somewhere else"
-msgstr "未保存。此页面已在其他位置更改"
-
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsGroup.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/useChartSettingGroups.tsx
@@ -559,7 +551,7 @@ msgstr "您需要“案例类型”编辑权限才能更改这些状态。"
 msgid "Identifier: unique to each row, such as a case number"
 msgstr "标识符：每行唯一，例如案件编号"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saved in this browser"
 msgstr "已保存在此浏览器中"
 
@@ -4332,6 +4324,11 @@ msgstr "使用数据探索器分析您的数据集，创建可视化并发现数
 msgid "Case"
 msgstr "案例"
 
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+msgid "This page can't be opened because its saved copy can't be read. Nothing "
+"in it was changed. Email {SUPPORT_EMAIL} for help with it."
+msgstr "无法打开此页面，因为无法读取其保存的副本。页面中的任何内容都未被更改。如需帮助，请发送电子邮件至 {SUPPORT_EMAIL}。"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -7256,7 +7253,7 @@ msgstr "标签类型"
 msgid "Displace within"
 msgstr "在以下范围内偏移"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "重新加载"
@@ -7683,7 +7680,7 @@ msgstr "自定义 URL 不能包含空格"
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "最多可附加 {MAX_ATTACHED_GADGETS} 项。"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page was made with a newer version of Avandar. Reload to edit it."
 msgstr "此页面由较新版本的 Avandar 创建。请重新加载以进行编辑。"
 
@@ -8612,7 +8609,7 @@ msgstr "创建工作区"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -10216,7 +10213,7 @@ msgstr "未绑定"
 msgid "Running offline"
 msgstr "正在离线运行"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page couldn't be loaded."
 msgstr "无法加载此页面。"
 
@@ -11785,6 +11782,11 @@ msgstr "上移"
 msgid "You can't edit any dataset in this workspace"
 msgstr "您无法编辑此工作区中的任何数据集"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+"to keep, then reload. Reloading loses your unsaved changes."
+msgstr "未保存。此页面已在其他位置被更改。请复制任何需要保留的内容，然后重新加载。重新加载将丢失未保存的更改。"
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "任何拥有链接的人"
@@ -12218,7 +12220,7 @@ msgstr "边界数据集"
 msgid "Padded with zeros to {length}"
 msgstr "已补零至 {length} 位"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Not saved. Trying again"
 msgstr "未保存。正在重试"
 
@@ -15465,7 +15467,7 @@ msgstr "重新应用"
 msgid "Used by"
 msgstr "使用者"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saving..."
 msgstr "正在保存..."
 

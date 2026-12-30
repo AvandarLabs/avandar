@@ -260,10 +260,6 @@ msgstr "Nommez ce type de dossier et indiquez l’origine de ses champs. Faites 
 msgid "Value column"
 msgstr "Colonne de valeur"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
-msgid "This page can't be opened. Nothing in it was changed."
-msgstr "Cette page ne peut pas être ouverte. Rien n'y a été modifié."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/PadLengthInput.tsx
 msgid "Values made only of digits get leading zeros up to this length. Longer "
 "values stay as they are."
@@ -571,10 +567,6 @@ msgstr "HAVING compare « {columnName} » à une expression non littérale."
 msgid "UNION/INTERSECT/EXCEPT is not supported in the form."
 msgstr "UNION/INTERSECT/EXCEPT n’est pas pris en charge sous cette forme."
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
-msgid "Not saved. This page was changed somewhere else"
-msgstr "Non enregistré. Cette page a été modifiée ailleurs"
-
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsGroup.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/useChartSettingGroups.tsx
@@ -598,7 +590,7 @@ msgstr "Vous devez disposer d’un accès à l’éditeur des types de dossiers 
 msgid "Identifier: unique to each row, such as a case number"
 msgstr "Identifiant : unique pour chaque ligne, comme un numéro de dossier"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saved in this browser"
 msgstr "Enregistré dans ce navigateur"
 
@@ -4582,6 +4574,13 @@ msgstr "Utilisez l'Explorateur de données pour analyser vos ensembles de "
 msgid "Case"
 msgstr "Dossier"
 
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+msgid "This page can't be opened because its saved copy can't be read. Nothing "
+"in it was changed. Email {SUPPORT_EMAIL} for help with it."
+msgstr "Cette page ne peut pas être ouverte, car sa copie enregistrée est "
+"illisible. Son contenu n’a pas été modifié. Pour obtenir de l’aide, "
+"écrivez à {SUPPORT_EMAIL}."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -7675,7 +7674,7 @@ msgstr "Type d'étiquette"
 msgid "Displace within"
 msgstr "Déplacer dans"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Recharger"
@@ -8120,7 +8119,7 @@ msgstr "L’URL personnalisée ne peut pas contenir d’espaces"
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "Vous pouvez joindre jusqu'à {MAX_ATTACHED_GADGETS} éléments."
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page was made with a newer version of Avandar. Reload to edit it."
 msgstr "Cette page a été créée avec une version plus récente d'Avandar. "
 "Rechargez-la pour la modifier."
@@ -9109,7 +9108,7 @@ msgstr "Créer un espace de travail"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -10794,7 +10793,7 @@ msgstr "Non lié"
 msgid "Running offline"
 msgstr "Exécution hors ligne"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page couldn't be loaded."
 msgstr "Cette page n'a pas pu être chargée."
 
@@ -12448,6 +12447,13 @@ msgstr "Monter"
 msgid "You can't edit any dataset in this workspace"
 msgstr "Vous ne pouvez modifier aucun jeu de données dans cet espace de travail"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+"to keep, then reload. Reloading loses your unsaved changes."
+msgstr "Non enregistrée. Cette page a été modifiée ailleurs. Copiez les "
+"éléments à conserver, puis rechargez la page. Le rechargement "
+"supprimera vos modifications non enregistrées."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "Toute personne disposant du lien"
@@ -12915,7 +12921,7 @@ msgstr "Jeu de données des limites"
 msgid "Padded with zeros to {length}"
 msgstr "Complété avec des zéros jusqu’à {length}"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Not saved. Trying again"
 msgstr "Non enregistré. Nouvelle tentative en cours"
 
@@ -16350,7 +16356,7 @@ msgstr "Réappliquer"
 msgid "Used by"
 msgstr "Utilisé par"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saving..."
 msgstr "Enregistrement..."
 

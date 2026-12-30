@@ -249,10 +249,6 @@ msgstr "سمِّ نوع الحالة هذا، واذكر مصدر حقوله. ط
 msgid "Value column"
 msgstr "عمود القيمة"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
-msgid "This page can't be opened. Nothing in it was changed."
-msgstr "تعذر فتح هذه الصفحة. لم يتغير أي شيء فيها."
-
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/PadLengthInput.tsx
 msgid "Values made only of digits get leading zeros up to this length. Longer "
 "values stay as they are."
@@ -550,10 +546,6 @@ msgstr "تقارن HAVING العمود \"{columnName}\" بتعبير غير حر
 msgid "UNION/INTERSECT/EXCEPT is not supported in the form."
 msgstr "لا يتم دعم UNION/INTERSECT/EXCEPT بهذا الشكل في النموذج."
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
-msgid "Not saved. This page was changed somewhere else"
-msgstr "لم يُحفظ. تم تغيير هذه الصفحة في مكان آخر"
-
 #: src/components/VisualizationContainer/VizSettingsForm/PieChartForm/PieChartForm.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/PluginVizSettingsForm/PluginVizSettingsGroup.tsx
 #: src/components/VisualizationContainer/VizSettingsForm/useChartSettingGroups.tsx
@@ -576,7 +568,7 @@ msgstr "تحتاج إلى صلاحية محرّر أنواع الحالات لت
 msgid "Identifier: unique to each row, such as a case number"
 msgstr "المعرّف: فريد لكل صف، مثل رقم الحالة"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saved in this browser"
 msgstr "تم الحفظ في هذا المتصفح"
 
@@ -4460,6 +4452,13 @@ msgstr "استخدم مستكشف البيانات لتحليل مجموعات �
 msgid "Case"
 msgstr "الحالة"
 
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+msgid "This page can't be opened because its saved copy can't be read. Nothing "
+"in it was changed. Email {SUPPORT_EMAIL} for help with it."
+msgstr "تعذّر فتح هذه الصفحة لأنه لا يمكن قراءة النسخة المحفوظة منها. لم يتغير "
+"أي شيء فيها. راسل {SUPPORT_EMAIL} عبر البريد الإلكتروني للحصول على "
+"المساعدة بشأنها."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
 msgid "Roles & Permissions"
@@ -7476,7 +7475,7 @@ msgstr "نوع التسمية"
 msgid "Displace within"
 msgstr "الإزاحة ضمن"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "إعادة التحميل"
@@ -7917,7 +7916,7 @@ msgstr "لا يمكن أن يحتوي عنوان URL المخصص على مسا�
 msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "يمكنك إرفاق ما يصل إلى {MAX_ATTACHED_GADGETS} عناصر."
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page was made with a newer version of Avandar. Reload to edit it."
 msgstr "أُنشئت هذه الصفحة بإصدار أحدث من Avandar. أعد التحميل لتحريرها."
 
@@ -8875,7 +8874,7 @@ msgstr "إنشاء مساحة عمل"
 
 #: src/components/AppErrorBoundary/GenericError.tsx
 #: src/components/ChatPanel/ChatThread/AssistantMessage/AssistantMessage.tsx
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -10521,7 +10520,7 @@ msgstr "غير مرتبط"
 msgid "Running offline"
 msgstr "يعمل دون اتصال"
 
-#: src/views/DataPageView/page/DataPageProblem.tsx
+#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
 msgid "This page couldn't be loaded."
 msgstr "تعذر تحميل هذه الصفحة."
 
@@ -12127,6 +12126,13 @@ msgstr "تحريك لأعلى"
 msgid "You can't edit any dataset in this workspace"
 msgstr "لا يمكنك تعديل أي مجموعة بيانات في مساحة العمل هذه"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+"to keep, then reload. Reloading loses your unsaved changes."
+msgstr "لم يتم الحفظ. تم تغيير هذه الصفحة في مكان آخر. انسخ أي شيء تريد "
+"الاحتفاظ به، ثم أعد التحميل. ستؤدي إعادة التحميل إلى فقدان تغييراتك غير "
+"المحفوظة."
+
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
 msgstr "أي شخص لديه الرابط"
@@ -12581,7 +12587,7 @@ msgstr "مجموعة بيانات الحدود"
 msgid "Padded with zeros to {length}"
 msgstr "تمت الإضافة بأصفار حتى {length}"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Not saved. Trying again"
 msgstr "لم يُحفظ. جارٍ إعادة المحاولة"
 
@@ -15930,7 +15936,7 @@ msgstr "إعادة التطبيق"
 msgid "Used by"
 msgstr "مستخدم بواسطة"
 
-#: src/views/DataPageView/page/PageBar/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 msgid "Saving..."
 msgstr "جارٍ الحفظ..."
 
