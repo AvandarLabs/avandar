@@ -35,73 +35,102 @@ export function createWorkspaceDataPageStore(
     client = DataPageDraftClient,
     getCurrentAccountId = async () => (await AuthClient.getCurrentSession())?.user.id as User.Id | undefined,
   } = options;
-  let unconfirmed: string[] = [];
-  let expired = false;
-
-  const isCurrentAccount = async () => {
-    if (!expired && await getCurrentAccountId() !== accountId) {
-      expired = true;
-      unconfirmed = [];
+  // Until a save succeeds the saver keeps sending its original revision.
+  // Only unanswered writes against the current base can explain its successor.
+  let pending: {
+    editorRevision: number;
+    expectedRevision: number;
+    unconfirmed: Set<string>;
+  } | undefined;
+  const getPending = (revision: number) => {
+    if (pending?.editorRevision !== revision) {
+      pending = {
+        editorRevision: revision,
+        expectedRevision: revision,
+        unconfirmed: new Set(),
+      };
     }
-    return !expired;
+    return pending;
+  };
+  let expired = false;
+  let accountUnavailable = false;
+  const getAccountFailure = async () => {
+    if (!expired) {
+      // A session lookup can fail offline. Only a known switch is permanent.
+      const current = await getCurrentAccountId().catch(() => undefined);
+      accountUnavailable = current === undefined;
+      if (current !== undefined && current !== accountId) {
+        expired = true;
+        pending = undefined;
+      }
+    }
+    if (expired) {
+      return { status: "stale" } as const;
+    }
+    return accountUnavailable ? { status: "failed" } as const : undefined;
   };
   const refreshLists = () => {
     void queryClient.invalidateQueries({ queryKey: DataPageClient.QueryKeys.getAll() });
     void queryClient.invalidateQueries({ queryKey: dataPageDraftKeys.summaries(workspaceId) });
   };
+  const onFailure = (error: unknown) => {
+    Logger.warn("The page could not be saved", { dataPageId, error });
+    return undefined;
+  };
   const save = async (document: DataPageDocument.T, revision: number): Promise<SaveDataPageResult> => {
+    const beforeWrite = await getAccountFailure();
+    if (beforeWrite) {
+      return beforeWrite;
+    }
+    const attempt = getPending(revision);
+    const { expectedRevision, unconfirmed } = attempt;
     // Stored JSON may have the same keys in a different order.
     const sent = hashKey([DataPageDocument.toJson(document)]);
-    try {
-      if (!await isCurrentAccount()) {
-        return { status: "stale" };
+    const result = await client.saveDraft({
+      dataPageId, document, expectedRevision, expectedAccountId: accountId,
+    }).catch(onFailure);
+    const afterWrite = await getAccountFailure();
+    if (result === undefined || afterWrite) {
+      if (result?.status !== "stale") {
+        unconfirmed.add(sent);
       }
-      const result = await client.saveDraft({
-        dataPageId, document, expectedRevision: revision, expectedAccountId: accountId,
-      });
-      if (!await isCurrentAccount()) {
-        return { status: "stale" };
-      }
-      if (result.status === "saved") {
-        unconfirmed = [];
-        refreshLists();
-        return result;
-      }
-      const stored = await client.getDraft({ dataPageId });
-      if (!await isCurrentAccount()) {
-        return { status: "stale" };
-      }
-      if (stored === undefined || stored.revision <= revision) {
-        // An offline read may only have the older cached draft.
-        return { status: "failed" };
-      }
-      const storedHash = hashKey([stored.document]);
-      if (stored.revision !== revision + 1 || !unconfirmed.includes(storedHash)) {
-        return { status: "stale" };
-      }
-      unconfirmed = [];
-      if (storedHash === sent) {
-        refreshLists();
-        return { status: "saved", revision: stored.revision };
-      }
-      return await save(document, stored.revision);
-    } catch (error) {
-      if (!await isCurrentAccount()) {
-        return { status: "stale" };
-      }
-      unconfirmed = [...unconfirmed, sent];
-      Logger.warn("The page could not be saved", { dataPageId, error });
+      return afterWrite ?? { status: "failed" };
+    }
+    if (result.status === "saved") {
+      pending = undefined;
+      refreshLists();
+      return result;
+    }
+    const stored = await client.getDraft({ dataPageId }).catch(onFailure);
+    const afterRead = await getAccountFailure();
+    if (afterRead) {
+      return afterRead;
+    }
+    if (stored === undefined || stored.revision <= expectedRevision) {
+      // An offline read may only have the older cached draft.
       return { status: "failed" };
     }
+    const storedHash = hashKey([stored.document]);
+    if (stored.revision !== expectedRevision + 1 || !unconfirmed.has(storedHash)) {
+      return { status: "stale" };
+    }
+    refreshLists();
+    if (storedHash === sent) {
+      pending = undefined;
+      return { status: "saved", revision: stored.revision };
+    }
+    attempt.expectedRevision = stored.revision;
+    unconfirmed.clear();
+    return save(document, revision);
   };
   return {
     load: async () => {
-      if (!await isCurrentAccount()) {
+      if (await getAccountFailure()) {
         throw new Error("The page's account is no longer signed in");
       }
       // Workbox owns the account-scoped offline copy of the draft.
       const draft = await client.getDraft({ dataPageId });
-      if (!await isCurrentAccount()) {
+      if (await getAccountFailure()) {
         throw new Error("The page's account is no longer signed in");
       }
       if (draft === undefined) {
@@ -114,15 +143,16 @@ export function createWorkspaceDataPageStore(
     },
     save,
     saveWhileClosing: (document, revision) => {
-      if (expired) {
+      if (expired || accountUnavailable) {
         return false;
       }
+      const { expectedRevision, unconfirmed } = getPending(revision);
       const sent = hashKey([DataPageDocument.toJson(document)]);
       const handedOver = client.saveDraftWhileClosing({
-        dataPageId, document, expectedRevision: revision, expectedAccountId: accountId,
+        dataPageId, document, expectedRevision, expectedAccountId: accountId,
       });
       if (handedOver) {
-        unconfirmed = [...unconfirmed, sent];
+        unconfirmed.add(sent);
       }
       return handedOver;
     },

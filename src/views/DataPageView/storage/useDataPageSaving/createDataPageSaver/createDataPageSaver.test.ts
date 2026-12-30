@@ -95,6 +95,22 @@ describe("createDataPageSaver", () => {
     ]);
   });
 
+  it("shares a failed saveNow attempt and waits two seconds before retrying", async () => {
+    const { save, saver } = _setUp([{ status: "saved", revision: 5 }]);
+    const first = Promise.withResolvers<SaveDataPageResult>();
+    save.mockReturnValueOnce(first.promise);
+    saver.markChanged();
+    const pending = Promise.all([saver.saveNow(), saver.saveNow()]);
+    first.resolve({ status: "failed" });
+    await expect(pending).resolves.toEqual([{ status: "failed" }, { status: "failed" }]);
+    expect(saver.getSnapshot()).toEqual({ status: "unsaved", revision: 4 });
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(save).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(saver.getSnapshot()).toEqual({ status: "saved", revision: 5 });
+  });
+
   it("holds automatic saves until every hold is released once", async () => {
     const { save, saver } = _setUp([{ status: "saved", revision: 5 }]);
     const release = saver.holdSaves();

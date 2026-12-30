@@ -53,7 +53,7 @@ type SaverState = {
   listeners: Set<() => void>;
   snapshot: DataPageSavingState;
   hasChanges: boolean;
-  running: Promise<SaveDataPageResult> | undefined;
+  running: { generation: number; result: Promise<SaveDataPageResult> } | undefined;
   timeoutId: ReturnType<typeof setTimeout> | undefined;
   disposed: boolean;
   generation: number;
@@ -103,7 +103,7 @@ function _saveAfter(options: { state: SaverState; delay: number }): void {
   state.timeoutId = setTimeout(() => {
     const generation = state.generation;
     if (state.running) {
-      void state.running.then(() => {
+      void state.running.result.then(() => {
         if (
           generation === state.generation &&
           !state.disposed &&
@@ -154,8 +154,10 @@ async function _saveOnce(state: SaverState): Promise<SaveDataPageResult> {
 
 async function _saveNow(state: SaverState): Promise<SaveDataPageResult> {
   if (state.running) {
-    await state.running;
-    return _saveNow(state);
+    const { generation, result } = state.running;
+    const outcome = await result;
+    // A failure also leaves changes pending. Only a newer edit needs a flush.
+    return generation === state.generation ? outcome : _saveNow(state);
   }
   const { status, revision } = state.snapshot;
   if (status === "stale") {
@@ -165,8 +167,8 @@ async function _saveNow(state: SaverState): Promise<SaveDataPageResult> {
     return { status: "saved", revision };
   }
   clearTimeout(state.timeoutId);
-  state.running = _saveOnce(state);
-  return state.running;
+  state.running = { generation: state.generation, result: _saveOnce(state) };
+  return state.running.result;
 }
 
 function _markChanged(state: SaverState): void {

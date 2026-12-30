@@ -122,20 +122,62 @@ describe("useDataPageSaving", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
-  it("warns before unload only when an unsaved change cannot be handed over", async () => {
-    const { change, save, result } = _setUp();
+  it("hands over a waiting change at beforeunload only once across pagehide", async () => {
+    const { change, save, saveWhileClosing } = _setUp();
     const clean = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(clean);
     expect(clean.defaultPrevented).toBe(false);
+    expect(saveWhileClosing).not.toHaveBeenCalled();
     change();
     const ready = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(ready);
     expect(ready.defaultPrevented).toBe(false);
-    save.mockResolvedValueOnce({ status: "failed" });
-    await act(async () => { await result.current.saveNow(); });
-    const failed = new Event("beforeunload", { cancelable: true });
-    window.dispatchEvent(failed);
-    expect(failed.defaultPrevented).toBe(true);
+    expect(saveWhileClosing).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      window.dispatchEvent(new Event("pagehide"));
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(saveWhileClosing).toHaveBeenCalledTimes(1);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("warns when the transport refuses a closing save and keeps the edit pending", async () => {
+    const { change, save, saveWhileClosing } = _setUp();
+    saveWhileClosing.mockReturnValue(false);
+    change();
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(saveWhileClosing).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["failed", "stale"] as const)(
+    "warns before unload after a %s save without another handoff",
+    async (status) => {
+      const { change, save, saveWhileClosing, result } = _setUp();
+      change();
+      save.mockResolvedValueOnce({ status });
+      await act(async () => { await result.current.saveNow(); });
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(saveWhileClosing).not.toHaveBeenCalled();
+    },
+  );
+
+  it("warns before unload while the save is still running", async () => {
+    const { change, saveWhileClosing, result } = _setUp();
+    change();
+    await act(async () => {
+      const pending = result.current.saveNow();
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+      expect(saveWhileClosing).not.toHaveBeenCalled();
+      await pending;
+    });
   });
 
   it("marks the editor and its accessible DOM read-only on stale", async () => {
