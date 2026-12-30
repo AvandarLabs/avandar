@@ -178,6 +178,11 @@ async fn accepted_quit_does_not_wait_for_an_awaited_retry() {
         state.dispatch_raw(&caller(), "host_close_reply", r#"{"id":1,"allow":true}"#)
     })
     .expect("accept quit");
+    crate::window::ManagedWindowState::new(None).finish_native_close(
+        &host,
+        &crate::signals::SignalBus::default(),
+        crate::host::CloseReason::Quit,
+    );
     assert!(start.elapsed() < Duration::from_secs(2));
     assert_eq!(
         host.with_state(|state| Ok(state.snapshot().parts.database))

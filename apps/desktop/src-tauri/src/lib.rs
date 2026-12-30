@@ -1,8 +1,10 @@
 #![forbid(unsafe_code)]
 
+pub mod files;
 pub mod host;
 pub mod profile;
 pub mod settings;
+pub mod signals;
 pub mod spike;
 pub mod window;
 
@@ -26,6 +28,8 @@ fn setup_app(app: &tauri::App) {
     window::restore_main_window(app.handle(), geometry_path.as_deref());
     let window_state = window::ManagedWindowState::new(geometry_path);
     app.manage(window_state);
+    app.manage(signals::SystemSignals::start());
+    signals::app_signals().record_now(signals::SignalKind::Start);
 
     let policy = host::policy_from_config(app.config());
     let mut host_state = window::build_host_state(Arc::new(window::DefaultPartLauncher), policy);
@@ -81,12 +85,9 @@ pub fn run() -> tauri::Result<()> {
         ])
         .build(tauri::generate_context!())?;
 
+    #[cfg(target_os = "macos")]
+    let _wake_monitor = signals::attach_wake_monitor();
     app.run(|app_handle, event| {
-        if matches!(event, tauri::RunEvent::Exit) {
-            if let Some(host) = app_handle.try_state::<host::ManagedHost>() {
-                let _ = host.with_state(host::HostState::close_parts);
-            }
-        }
         window::handle_run_event(app_handle, &event);
     });
     Ok(())

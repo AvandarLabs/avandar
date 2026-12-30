@@ -1,0 +1,340 @@
+//! Lease-confined immutable file publication.
+
+use crate::host::HostError;
+use crate::profile::{Lease, checked_metadata, storage_error, sync_directory, validate_path};
+use same_file::Handle;
+use sha2::{Digest as _, Sha256};
+#[cfg(windows)]
+use std::fs;
+use std::fs::File;
+use std::io::{self, Read, Seek, Write};
+use std::path::{Path, PathBuf};
+use uuid::Uuid;
+
+/// Verified workspace identifier.
+pub type WorkspaceId = Uuid;
+
+/// SHA-256 content digest supplied independently of staged storage.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Digest([u8; 32]);
+impl Digest {
+    /// Computes a digest for a caller's expected bytes.
+    #[must_use]
+    pub fn of(bytes: &[u8]) -> Self {
+        Self(Sha256::digest(bytes).into())
+    }
+}
+
+/// An opaque file name scoped to its workspace.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FileId {
+    workspace: Uuid,
+    id: Uuid,
+}
+impl FileId {
+    /// Accepts only canonical, non-nil UUID identifiers.
+    ///
+    /// # Errors
+    /// Rejects paths, noncanonical spellings and nil identifiers.
+    pub fn parse(workspace: Uuid, text: &str) -> Result<Self, HostError> {
+        let id = Uuid::parse_str(text).map_err(|_| HostError::invalid_payload())?;
+        if id.is_nil() || workspace.is_nil() || id.to_string() != text {
+            return Err(HostError::invalid_payload());
+        }
+        Ok(Self { workspace, id })
+    }
+    /// Opaque immutable filename for native storage consumers.
+    #[must_use]
+    pub fn name(self) -> String {
+        format!("{}.blob", self.id)
+    }
+}
+
+/// A private staging handle that cannot outlive its owning profile.
+pub struct TempFile<'lease> {
+    lease: &'lease Lease,
+    file: Option<File>,
+    directory: File,
+    parent: PathBuf,
+    temporary_name: String,
+    id: FileId,
+    published: bool,
+}
+impl TempFile<'_> {
+    /// Identifier reserved for the complete immutable file.
+    #[must_use]
+    pub const fn id(&self) -> FileId {
+        self.id
+    }
+
+    /// Writes staged bytes with the host's redacted storage error classification.
+    ///
+    /// # Errors
+    /// Returns typed storage errors, including insufficient space.
+    pub fn write_bytes(&mut self, bytes: &[u8]) -> Result<(), HostError> {
+        self.ensure_owned()?;
+        self.file
+            .as_mut()
+            .ok_or_else(HostError::internal)?
+            .write_all(bytes)
+            .map_err(storage_error)
+    }
+
+    fn ensure_owned(&self) -> Result<(), HostError> {
+        self.lease.ensure_active()?;
+        validate_path(&self.parent)?;
+        let expected = Handle::from_file(self.directory.try_clone().map_err(storage_error)?)
+            .map_err(storage_error)?;
+        if expected != Handle::from_path(&self.parent).map_err(storage_error)? {
+            return Err(HostError::invalid_payload());
+        }
+        let path = self.parent.join(&self.temporary_name);
+        checked_metadata(&path)?;
+        let file = self.file.as_ref().ok_or_else(HostError::internal)?;
+        if Handle::from_file(file.try_clone().map_err(storage_error)?).map_err(storage_error)?
+            != Handle::from_path(path).map_err(storage_error)?
+        {
+            return Err(HostError::invalid_payload());
+        }
+        Ok(())
+    }
+}
+impl Write for TempFile<'_> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.ensure_owned()
+            .map_err(|_| io::Error::other("storage ownership unavailable"))?;
+        self.file
+            .as_mut()
+            .ok_or_else(|| io::Error::other("staging is closed"))?
+            .write(bytes)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.file
+            .as_mut()
+            .ok_or_else(|| io::Error::other("staging is closed"))?
+            .flush()
+    }
+}
+impl Drop for TempFile<'_> {
+    fn drop(&mut self) {
+        if !self.published && self.ensure_owned().is_ok() {
+            drop(self.file.take());
+            #[cfg(unix)]
+            let _ = rustix::fs::unlinkat(
+                &self.directory,
+                &self.temporary_name,
+                rustix::fs::AtFlags::empty(),
+            );
+            #[cfg(windows)]
+            let _ = fs::remove_file(self.parent.join(&self.temporary_name));
+        }
+    }
+}
+
+fn open_directory(path: &Path) -> Result<File, HostError> {
+    validate_path(path)?;
+    #[cfg(unix)]
+    {
+        use rustix::fs::{Mode, OFlags, open};
+        open(
+            path,
+            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::empty(),
+        )
+        .map(File::from)
+        .map_err(io::Error::from)
+        .map_err(storage_error)
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0x1 | 0x2)
+            .custom_flags(0x0200_0000 | 0x0020_0000)
+            .open(path)
+            .map_err(storage_error)
+    }
+}
+
+/// Creates private staging storage beside the eventual immutable file.
+///
+/// # Errors
+/// Returns a typed ownership, invalid-identifier or storage error.
+pub fn stage(lease: &Lease, workspace: WorkspaceId) -> Result<TempFile<'_>, HostError> {
+    let parent = lease
+        .workspace_path(workspace)?
+        .parent()
+        .ok_or_else(HostError::internal)?
+        .to_owned();
+    let directory = open_directory(&parent)?;
+    let id = FileId {
+        workspace,
+        id: Uuid::new_v4(),
+    };
+    let temporary_name = format!(".{}.partial", id.id);
+    #[cfg(unix)]
+    let file = {
+        use rustix::fs::{Mode, OFlags, openat};
+        File::from(
+            openat(
+                &directory,
+                &temporary_name,
+                OFlags::RDWR | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+                Mode::RUSR | Mode::WUSR,
+            )
+            .map_err(io::Error::from)
+            .map_err(storage_error)?,
+        )
+    };
+    #[cfg(windows)]
+    let file = crate::profile::private_file(&parent.join(&temporary_name), true)?;
+    let temporary = TempFile {
+        lease,
+        file: Some(file),
+        directory,
+        parent,
+        temporary_name,
+        id,
+        published: false,
+    };
+    temporary.ensure_owned()?;
+    Ok(temporary)
+}
+
+/// Publication durability boundaries observed by native fault tests.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PublishBoundary {
+    BeforeVerify,
+    Verified,
+    FileSynced,
+    Renamed,
+    DirectorySynced,
+}
+
+fn publish_observed(
+    mut temp: TempFile<'_>,
+    len: u64,
+    digest: Digest,
+    mut boundary: impl FnMut(PublishBoundary) -> Result<(), HostError>,
+) -> Result<FileId, HostError> {
+    temp.ensure_owned()?;
+    boundary(PublishBoundary::BeforeVerify)?;
+    let file = temp.file.as_mut().ok_or_else(HostError::internal)?;
+    if file.metadata().map_err(storage_error)?.len() != len {
+        return Err(HostError::invalid_payload());
+    }
+    file.rewind().map_err(storage_error)?;
+    let mut hash = Sha256::new();
+    let mut buffer = [0_u8; 8192];
+    loop {
+        let count = file.read(&mut buffer).map_err(storage_error)?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buffer[..count]);
+    }
+    if Digest(hash.finalize().into()) != digest {
+        return Err(HostError::invalid_payload());
+    }
+    boundary(PublishBoundary::Verified)?;
+    file.sync_all().map_err(storage_error)?;
+    boundary(PublishBoundary::FileSynced)?;
+    temp.ensure_owned()?;
+    #[cfg(unix)]
+    {
+        rustix::fs::renameat_with(
+            &temp.directory,
+            &temp.temporary_name,
+            &temp.directory,
+            temp.id.name(),
+            rustix::fs::RenameFlags::NOREPLACE,
+        )
+        .map_err(io::Error::from)
+        .map_err(storage_error)?;
+    }
+    #[cfg(windows)]
+    {
+        // The safe wrapper uses same-volume MoveFileExW with WRITE_THROUGH only.
+        // Closing the staging handle permits its move. The directory stays pinned.
+        drop(temp.file.take());
+        atomicwrites::move_atomic(
+            &temp.parent.join(&temp.temporary_name),
+            &temp.parent.join(temp.id.name()),
+        )
+        .map_err(storage_error)?;
+    }
+    temp.published = true;
+    boundary(PublishBoundary::Renamed)?;
+    #[cfg(unix)]
+    temp.directory.sync_all().map_err(storage_error)?;
+    boundary(PublishBoundary::DirectorySynced)?;
+    Ok(temp.id)
+}
+
+/// Publishes only complete verified bytes without replacing an existing name.
+/// Callers may publish pointers only after this function succeeds.
+///
+/// # Errors
+/// Returns invalid payload for a size/digest mismatch, or typed storage errors.
+pub fn publish(temp: TempFile<'_>, len: u64, digest: Digest) -> Result<FileId, HostError> {
+    publish_observed(temp, len, digest, |_| Ok(()))
+}
+
+/// Debug-only storage fault seam, absent from release binaries.
+///
+/// # Errors
+/// Injects a storage error at the named production durability boundary.
+#[cfg(debug_assertions)]
+pub fn publish_with_fault(
+    temp: TempFile<'_>,
+    len: u64,
+    digest: Digest,
+    fault: PublishBoundary,
+    kind: io::ErrorKind,
+) -> Result<FileId, HostError> {
+    publish_observed(temp, len, digest, |point| {
+        if point == fault {
+            Err(storage_error(io::Error::from(kind)))
+        } else {
+            Ok(())
+        }
+    })
+}
+
+/// Available bytes on the profile's volume before beginning a write.
+///
+/// # Errors
+/// Returns typed ownership or unavailable-storage errors.
+pub fn free_bytes(lease: &Lease) -> Result<u64, HostError> {
+    lease.ensure_active()?;
+    fs2::available_space(lease.root()).map_err(storage_error)
+}
+
+/// Removes a complete file, permitting safe repeated removal.
+///
+/// # Errors
+/// Returns typed ownership or storage errors. Missing files are already removed.
+pub fn remove(lease: &Lease, id: FileId) -> Result<(), HostError> {
+    let parent = lease
+        .workspace_path(id.workspace)?
+        .parent()
+        .ok_or_else(HostError::internal)?
+        .to_owned();
+    #[cfg(unix)]
+    let directory = open_directory(&parent)?;
+    #[cfg(windows)]
+    let _directory_guard = open_directory(&parent)?;
+    checked_metadata(&parent.join(id.name()))?;
+    lease.ensure_active()?;
+    #[cfg(unix)]
+    let result = rustix::fs::unlinkat(&directory, id.name(), rustix::fs::AtFlags::empty())
+        .map_err(io::Error::from);
+    #[cfg(windows)]
+    let result = fs::remove_file(parent.join(id.name()));
+    match result {
+        Ok(()) => sync_directory(&parent),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(storage_error(error)),
+    }
+}

@@ -48,7 +48,7 @@ const REPO_FIXTURE_FILES: Readonly<Record<string, string>> = {
   "apps/desktop/src-tauri/tauri.conf.json":
     makeHostTauriConfigJson("../../../dist"),
   "apps/desktop/src-tauri/src/lib.rs":
-    "pub fn run() -> tauri::Result<()> {\n    tauri::Builder::default().run(tauri::generate_context!())\n}\n",
+    "pub fn run() -> tauri::Result<()> {\n    tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {})).run(tauri::generate_context!())\n}\n",
   "apps/desktop/src-tauri/capabilities/main.json": JSON.stringify({
     identifier: "main",
     permissions: ["core:default"],

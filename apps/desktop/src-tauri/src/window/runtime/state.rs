@@ -1,7 +1,8 @@
 //! Managed window runtime state and pure host-event delivery coordination.
 
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crate::host::{CloseReason, HostError, HostEvent, ManagedHost, MenuAction};
@@ -83,8 +84,12 @@ pub const fn exit_mode_for_reason(reason: CloseReason) -> CloseExitMode {
     }
 }
 
-/// Tauri-managed runtime state coordinating window geometry, menus, and safe shutdown.
+type CloseTask = Box<dyn FnOnce(Arc<AtomicBool>) -> bool + Send>;
+
+/// Shared shutdown and readiness state retained by the native host.
 pub struct ManagedWindowState {
+    close_tasks: Mutex<Vec<CloseTask>>,
+    cleanup_finished: AtomicBool,
     coordinator: Mutex<ShutdownCoordinator>,
     work_state: Mutex<WindowWorkState>,
     geometry_writer: Option<DebouncedGeometryWriter>,
@@ -102,6 +107,8 @@ impl ManagedWindowState {
     #[must_use]
     pub fn with_debounce(geometry_path: Option<PathBuf>, debounce: Duration) -> Self {
         Self {
+            close_tasks: Mutex::new(Vec::new()),
+            cleanup_finished: AtomicBool::new(false),
             coordinator: Mutex::new(ShutdownCoordinator::new()),
             work_state: Mutex::new(WindowWorkState {
                 dirty: false,
@@ -111,6 +118,47 @@ impl ManagedWindowState {
             geometry_writer: geometry_path.map(|path| DebouncedGeometryWriter::new(path, debounce)),
             cleanup_timeout: DEFAULT_CLEANUP_TIMEOUT,
         }
+    }
+
+    /// Registers bounded native cleanup work before its owning resources close.
+    pub fn add_close_task(&self, task: impl FnOnce(Arc<AtomicBool>) -> bool + Send + 'static) {
+        if let Ok(mut tasks) = self.close_tasks.lock() {
+            tasks.push(Box::new(task));
+        }
+    }
+
+    /// Finishes approved native work before releasing active part resources.
+    pub fn finish_native_close(
+        &self,
+        host: &ManagedHost,
+        signals: &crate::signals::SignalBus,
+        reason: CloseReason,
+    ) {
+        if self.cleanup_finished.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        signals.record_now(crate::signals::SignalKind::BeforeClose);
+        if reason == CloseReason::Update {
+            signals.record_now(crate::signals::SignalKind::BeforeUpdate);
+        }
+        let tasks = self
+            .close_tasks
+            .lock()
+            .map(|mut tasks| std::mem::take(&mut *tasks))
+            .unwrap_or_default();
+        let _ =
+            super::super::shutdown::run_bounded_cleanup(self.cleanup_timeout, move |cancelled| {
+                let mut completed = true;
+                for task in tasks {
+                    if cancelled.load(Ordering::Acquire) {
+                        return false;
+                    }
+                    // Failure in one service must not skip the other services.
+                    completed &= task(Arc::clone(&cancelled));
+                }
+                completed
+            });
+        let _ = host.with_state(crate::host::HostState::close_parts);
     }
 
     /// Returns the configured path for geometry-only persistence, if available.

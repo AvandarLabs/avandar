@@ -182,34 +182,32 @@ describe("buildDriver cacheKey, architecture guard, and staging", () => {
     }).toThrow(/must not already contain/i);
   });
 
-  it("injects driver or crash hooks at the single lib.rs builder anchor and fails closed otherwise", () => {
-    const sampleLib =
-      "// Keep tauri::Builder::default() ignored\npub fn run() -> tauri::Result<()> {\n    tauri::Builder::default().run(tauri::generate_context!())\n}";
-    const patchLib = ({
-      libRsSource,
-      flavor,
-    }: {
-      libRsSource: string;
-      flavor: "driver" | "driver-crash";
-    }) => {
-      return patchLibRsForDriver({ libRsSource, flavor });
-    };
-    expect(patchLib({ libRsSource: sampleLib, flavor: "driver" })).toContain(
-      "tauri_plugin_wdio_webdriver::init()",
+  it("registers exactly one single-instance plugin before either driver flavor", async () => {
+    const sampleLib = await readFile(
+      fileURLToPath(new URL("../../../src-tauri/src/lib.rs", import.meta.url)),
+      "utf8",
     );
-    expect(
-      patchLib({ libRsSource: sampleLib, flavor: "driver-crash" }),
-    ).toContain("process::exit(42)");
+    for (const flavor of ["driver", "driver-crash"] as const) {
+      const patched = patchLibRsForDriver({ libRsSource: sampleLib, flavor });
+      expect(patched.match(/tauri_plugin_single_instance::init/g)).toHaveLength(1);
+      expect(patched.indexOf("tauri_plugin_single_instance::init")).toBeLessThan(
+        patched.indexOf("tauri_plugin_wdio_webdriver::init"),
+      );
+      expect(patched.includes("process::exit(42)")).toBe(flavor === "driver-crash");
+    }
+    expect(sampleLib).not.toContain("tauri_plugin_wdio_webdriver");
     expect(() => {
-      patchLib({ libRsSource: "pub fn run() {}", flavor: "driver" });
+      patchLibRsForDriver({ libRsSource: "pub fn run() {}", flavor: "driver" });
     }).toThrow(/Failed to locate/i);
     expect(() => {
-      patchLib({
-        libRsSource:
-          "fn a() { tauri::Builder::default(); tauri::Builder::default(); }",
+      patchLibRsForDriver({ libRsSource: `${sampleLib}\n${sampleLib}`, flavor: "driver" });
+    }).toThrow(/found 2/i);
+    expect(() => {
+      patchLibRsForDriver({
+        libRsSource: sampleLib.replace("tauri_plugin_single_instance::init", "missing::init"),
         flavor: "driver",
       });
-    }).toThrow(/found 2/i);
+    }).toThrow(/single.instance/i);
   });
 
   it("appends the driver ACL permission to staged capabilities and rejects duplicates", () => {

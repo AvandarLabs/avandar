@@ -87,11 +87,11 @@ function _toOptionalRecord(value: unknown): Record<string, unknown> {
     : (value as Record<string, unknown>);
 }
 
-function _buildDriverAnchorSnippet(flavor: DriverBuildFlavor): string {
+function _buildDriverAnchorSnippet(flavor: DriverBuildFlavor, builderSource: string): string {
   if (flavor === "driver-crash") {
     return [
       "{",
-      "    let builder = tauri::Builder::default()",
+      `    let builder = ${builderSource}`,
       "        .plugin(tauri_plugin_wdio_webdriver::init());",
       "    if std::process::id() != 0 {",
       '        eprintln!("avandar-driver: injected startup crash");',
@@ -103,7 +103,7 @@ function _buildDriverAnchorSnippet(flavor: DriverBuildFlavor): string {
   }
   return [
     "{",
-    "    let builder = tauri::Builder::default();",
+    `    let builder = ${builderSource};`,
     '    if std::env::var_os("TAURI_WEBDRIVER_PORT").is_some() {',
     "        builder.plugin(tauri_plugin_wdio_webdriver::init())",
     "    } else {",
@@ -215,7 +215,29 @@ export function patchCargoManifestForDriver(manifestToml: string): string {
   return `${manifestToml.slice(0, insertAt)}${pinnedLine}${manifestToml.slice(insertAt)}`;
 }
 
-/** Injects driver setup at the single `tauri::Builder::default()` anchor. */
+function _getSingleInstanceEnd(source: string, builderEnd: number): number {
+  const tail = source.slice(builderEnd);
+  const prefix = /^\s*\.plugin\(tauri_plugin_single_instance::init\(/.exec(tail);
+  const registrations = source.match(/tauri_plugin_single_instance::init\(/g);
+  if (prefix === null || registrations?.length !== 1) {
+    throw new Error("Expected exactly one single-instance registration first in the builder");
+  }
+  const pluginOpen = tail.indexOf("(");
+  const tokens = tail.slice(pluginOpen).matchAll(
+    /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|[()]/g,
+  );
+  let depth = 0;
+  for (const token of tokens) {
+    if (token[0] === "(") { depth += 1; }
+    if (token[0] === ")") {
+      depth -= 1;
+      if (depth === 0) { return builderEnd + pluginOpen + (token.index ?? 0) + 1; }
+    }
+  }
+  throw new Error("Unclosed single-instance registration in staged src/lib.rs");
+}
+
+/** Injects WebDriver after the host's single-instance registration. */
 export function patchLibRsForDriver(
   options: Readonly<{
     libRsSource: string;
@@ -243,8 +265,12 @@ export function patchLibRsForDriver(
       `Unable to compute offset for ${DRIVER_BUILDER_ANCHOR} in staged src/lib.rs`,
     );
   }
-  const endIndex = startIndex + DRIVER_BUILDER_ANCHOR.length;
-  const replacement = _buildDriverAnchorSnippet(options.flavor);
+  const endIndex = _getSingleInstanceEnd(
+    options.libRsSource, startIndex + DRIVER_BUILDER_ANCHOR.length,
+  );
+  const replacement = _buildDriverAnchorSnippet(
+    options.flavor, options.libRsSource.slice(startIndex, endIndex),
+  );
   return `${options.libRsSource.slice(0, startIndex)}${replacement}${options.libRsSource.slice(endIndex)}`;
 }
 

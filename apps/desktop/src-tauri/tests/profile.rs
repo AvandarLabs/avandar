@@ -433,6 +433,11 @@ fn assert_responsive_while_waiting(host: &ManagedHost, launcher: &DelayedLaunche
         state.dispatch_raw(&caller(), "host_close_reply", r#"{"id":1,"allow":true}"#)
     })
     .expect("close works during native wait");
+    avandar_desktop::window::ManagedWindowState::new(None).finish_native_close(
+        host,
+        &avandar_desktop::signals::SignalBus::default(),
+        CloseReason::Quit,
+    );
     assert!(started.elapsed() < Duration::from_secs(2));
     assert_eq!(
         host.with_state(|state| Ok(state.snapshot().parts.database))

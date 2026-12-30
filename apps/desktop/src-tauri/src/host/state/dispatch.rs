@@ -212,9 +212,6 @@ impl HostState {
                 return Err(error);
             }
         }
-        if request.allow {
-            self.close_parts()?;
-        }
         self.pending_close_id = None;
         self.pending_close_reemitted_at_seq = None;
         self.record_diagnostic("host_close_reply", None, None, Some(request.id));

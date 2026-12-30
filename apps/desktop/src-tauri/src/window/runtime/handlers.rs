@@ -15,7 +15,7 @@ use crate::host::{
 
 use super::super::bounds::{capture_window_geometry, restore_window_geometry};
 use super::super::menu::{MenuDispatch, build_tauri_menu, dispatch_menu_id};
-use super::super::shutdown::{CloseAction, run_bounded_cleanup};
+use super::super::shutdown::CloseAction;
 #[cfg(target_os = "macos")]
 use super::super::startup::focus_main_window;
 use super::state::{
@@ -69,7 +69,7 @@ fn start_bounded_shutdown<R: Runtime>(app: &AppHandle<R>) {
         app.exit(0);
         return;
     };
-    let Some(_claimed_reason) = window_state.begin_cleanup() else {
+    let Some(claimed_reason) = window_state.begin_cleanup() else {
         return;
     };
 
@@ -81,12 +81,20 @@ fn start_bounded_shutdown<R: Runtime>(app: &AppHandle<R>) {
     }
     window_state.flush_geometry();
 
-    let timeout = window_state.cleanup_timeout;
     let app_handle = app.clone();
     let spawn_result = thread::Builder::new()
         .name("avandar-shutdown-driver".to_owned())
         .spawn(move || {
-            let _outcome = run_bounded_cleanup(timeout, |_cancelled| true);
+            if let (Some(window_state), Some(host)) = (
+                app_handle.try_state::<ManagedWindowState>(),
+                app_handle.try_state::<ManagedHost>(),
+            ) {
+                window_state.finish_native_close(
+                    &host,
+                    crate::signals::app_signals(),
+                    claimed_reason,
+                );
+            }
             let permitted_reason = app_handle
                 .try_state::<ManagedWindowState>()
                 .and_then(|state| state.mark_close_permitted());
@@ -99,6 +107,9 @@ fn start_bounded_shutdown<R: Runtime>(app: &AppHandle<R>) {
         });
 
     if spawn_result.is_err() {
+        if let Some(host) = app.try_state::<ManagedHost>() {
+            window_state.finish_native_close(&host, crate::signals::app_signals(), claimed_reason);
+        }
         if let Some(reason) = window_state.mark_close_permitted() {
             execute_single_close(app, reason);
         }
@@ -243,6 +254,9 @@ pub fn handle_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) 
     }
     let app = window.app_handle();
     match event {
+        WindowEvent::Focused(true) => {
+            crate::signals::app_signals().record_now(crate::signals::SignalKind::Foreground);
+        }
         WindowEvent::Moved(_)
         | WindowEvent::Resized(_)
         | WindowEvent::ScaleFactorChanged { .. } => {
@@ -296,6 +310,13 @@ pub fn handle_run_event<R: Runtime>(app: &AppHandle<R>, event: &RunEvent) {
         RunEvent::Exit => {
             if let Some(window_state) = app.try_state::<ManagedWindowState>() {
                 window_state.flush_geometry();
+                if let Some(host) = app.try_state::<ManagedHost>() {
+                    window_state.finish_native_close(
+                        &host,
+                        crate::signals::app_signals(),
+                        CloseReason::Quit,
+                    );
+                }
             }
         }
         #[cfg(target_os = "macos")]
