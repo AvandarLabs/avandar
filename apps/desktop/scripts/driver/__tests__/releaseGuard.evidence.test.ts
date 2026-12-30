@@ -228,16 +228,12 @@ describe("full-bundle release scanning and fail-closed evidence verification", (
       }),
     );
 
-    const [extZero, extEmpty, extMissingJs, extEmptyJs] = await Promise.all(
-      [
-        "ext-zero-acl",
-        "ext-empty-perms",
-        "ext-missing-script",
-        "ext-empty-script",
-      ].map((name) => {
-        return writeCleanExternalReleaseDirs(join(dir, name));
-      }),
-    );
+    const [extZero, extEmpty, extMissingJs, extEmptyJs] = await Promise.all([
+      writeCleanExternalReleaseDirs(join(dir, "ext-zero-acl")),
+      writeCleanExternalReleaseDirs(join(dir, "ext-empty-perms")),
+      writeCleanExternalReleaseDirs(join(dir, "ext-missing-script")),
+      writeCleanExternalReleaseDirs(join(dir, "ext-empty-script")),
+    ]);
     await mkdir(join(extEmptyJs.distDir, "assets"), { recursive: true });
     await Promise.all([
       writeFile(join(extZero.capsDir, "main.json"), "", "utf8"),
