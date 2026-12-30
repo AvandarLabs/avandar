@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { DuckDbDataTypeUtils } from "@/clients/DuckDbClient/DuckDbDataType";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { profileDatasetColumns } from "@/lib/dataDictionaries/profileDatasetColumns/profileDatasetColumns";
 import { Logger } from "@/utils/Logger";
@@ -15,11 +16,28 @@ export type DatasetProfiles =
   | { status: "ready"; profiles: readonly ColumnProfile.T[] }
   | { status: "failed" };
 
-/** A read and the dataset and columns it is for. */
+/** A read and the scoped dataset and columns it is for. */
 type TaggedRead = { key: string | undefined; profiles: DatasetProfiles };
 
-/** A column to profile: its name and the type its values are stored as. */
-type ProfileColumn = { name: string; dataType: DatasetColumn.T["dataType"] };
+/** A column to profile: its id, name, and the type its values are stored as. */
+type ProfileColumn = {
+  id: DatasetColumn.Id;
+  name: string;
+  dataType: DatasetColumn.T["dataType"];
+};
+
+type AcceptedReadScope = Readonly<{
+  inputSignature: string | undefined;
+  scopeToken: string | undefined;
+}>;
+
+type StartProfileReadOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  dataset: Dataset.T;
+  profileColumns: readonly ProfileColumn[];
+  scopeToken: string;
+  onRead: (profiles: DatasetProfiles) => void;
+}>;
 
 /**
  * The type a column's values are stored as. A converted column is read as
@@ -63,6 +81,7 @@ function _toProfileColumns({
     })
     .map((column) => {
       return {
+        id: column.id,
         name: column.name,
         dataType: _getStoredDataType({
           column,
@@ -85,64 +104,170 @@ function useProfileColumns({
   }, [columns, bindings]);
 }
 
-/** The tag of a read: the dataset and each column's name and stored type. */
-function _buildReadKey({
-  dataset,
-  profileColumns,
-}: {
-  dataset: Dataset.T | undefined;
-  profileColumns: readonly ProfileColumn[] | undefined;
-}): string | undefined {
+/** Active auth generation and epoch token, or `undefined` when signed out. */
+function _getScopeToken(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id | undefined;
+  }>,
+): string | undefined {
+  if (LocationReadScope.isSignedOut()) {
+    return undefined;
+  }
+  const generation = LocationReadScope.getSessionGeneration();
+  const userId = LocationReadScope.getAuthenticatedUserId() ?? "";
+  const workspaceEpoch = LocationReadScope.getWorkspaceEpoch(
+    options.workspaceId,
+  );
+  const datasetEpoch =
+    options.datasetId !== undefined
+      ? LocationReadScope.getDatasetEpoch(options.datasetId)
+      : 0;
+  return `${generation}:${userId}:${workspaceEpoch}:${datasetEpoch}`;
+}
+
+/** Identifies the workspace, dataset, and columns to profile. */
+function _buildInputSignature(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    dataset: Dataset.T | undefined;
+    profileColumns: readonly ProfileColumn[] | undefined;
+  }>,
+): string | undefined {
+  const { workspaceId, dataset, profileColumns } = options;
   if (!dataset || !profileColumns) {
     return undefined;
   }
   const columnKeys = profileColumns.map((column) => {
-    return `${column.name}:${column.dataType}`;
+    return `${column.id}:${column.name}:${column.dataType}`;
   });
-  return `${dataset.id}:${columnKeys.join(",")}`;
+  return `${workspaceId}:${dataset.id}:${columnKeys.join(",")}`;
 }
 
 /**
- * Profiles the columns as stored and reports the result, unless the
- * returned cancel ran first.
+ * Ties the dataset/column signature to the `LocationReadScope` generation it
+ * arrived under. Sign-out, revocation, or owner switch drops the key without
+ * restarting a read until fresh columns arrive under the new scope.
  */
-function _startProfileRead(
+function useScopedReadKey(
   options: Readonly<{
     workspaceId: Workspace.Id;
-    dataset: Dataset.T;
-    profileColumns: readonly ProfileColumn[];
-    onRead: (profiles: DatasetProfiles) => void;
+    dataset: Dataset.T | undefined;
+    profileColumns: readonly ProfileColumn[] | undefined;
   }>,
-): () => void {
-  let isCurrent = true;
+): Readonly<{ key: string | undefined; scopeToken: string | undefined }> {
+  const { workspaceId, dataset, profileColumns } = options;
+  const inputSignature = _buildInputSignature({
+    workspaceId,
+    dataset,
+    profileColumns,
+  });
+  const getSnapshot = (): string | undefined => {
+    return _getScopeToken({ workspaceId, datasetId: dataset?.id });
+  };
+  const scopeToken = useSyncExternalStore(
+    LocationReadScope.subscribe,
+    getSnapshot,
+    getSnapshot,
+  );
+  const [accepted, setAccepted] = useState<AcceptedReadScope>(() => {
+    return { inputSignature, scopeToken };
+  });
+  let acceptedScopeToken = accepted.scopeToken;
+  if (accepted.inputSignature !== inputSignature) {
+    acceptedScopeToken = scopeToken;
+    setAccepted({ inputSignature, scopeToken });
+  }
+  const activeScopeToken =
+    scopeToken !== undefined && acceptedScopeToken === scopeToken
+      ? scopeToken
+      : undefined;
+  const key =
+    activeScopeToken !== undefined && inputSignature !== undefined
+      ? `${activeScopeToken}|${inputSignature}`
+      : undefined;
+  return { key, scopeToken: activeScopeToken };
+}
+
+function _createScopeGuard(
+  options: Readonly<{
+    workspaceId: Workspace.Id;
+    datasetId: Dataset.Id;
+    scopeToken: string;
+  }>,
+): Readonly<{
+  signal: AbortSignal;
+  isCurrent: () => boolean;
+  dispose: () => void;
+}> {
+  let isActive = true;
+  const controller = new AbortController();
+  const isCurrent = (): boolean => {
+    return (
+      isActive &&
+      _getScopeToken({
+        workspaceId: options.workspaceId,
+        datasetId: options.datasetId,
+      }) === options.scopeToken
+    );
+  };
+  const unsubscribe = LocationReadScope.subscribe(() => {
+    if (!isCurrent()) {
+      isActive = false;
+      controller.abort();
+    }
+  });
+  return {
+    signal: controller.signal,
+    isCurrent,
+    dispose: () => {
+      isActive = false;
+      controller.abort();
+      unsubscribe();
+    },
+  };
+}
+
+/**
+ * Profiles the columns as stored and reports the result, unless canceled or
+ * invalidated by an access change before completion.
+ */
+function _startProfileRead(options: StartProfileReadOptions): () => void {
+  const guard = _createScopeGuard({
+    workspaceId: options.workspaceId,
+    datasetId: options.dataset.id,
+    scopeToken: options.scopeToken,
+  });
   profileDatasetColumns({
     workspaceId: options.workspaceId,
     dataset: options.dataset,
-    columns: options.profileColumns,
+    columns: options.profileColumns.map(({ name, dataType }) => {
+      return { name, dataType };
+    }),
     readsRawValues: true,
+    signal: guard.signal,
   })
     .then((profiles) => {
-      if (isCurrent) {
+      if (guard.isCurrent()) {
         options.onRead({ status: "ready", profiles });
       }
     })
     .catch((error: unknown) => {
-      Logger.error(error, { devMsg: "Reading a dataset to apply failed" });
-      if (isCurrent) {
-        options.onRead({ status: "failed" });
+      if (!guard.isCurrent()) {
+        return;
       }
+      Logger.error(error, { devMsg: "Reading a dataset to apply failed" });
+      options.onRead({ status: "failed" });
     });
-  return () => {
-    isCurrent = false;
-  };
+  return guard.dispose;
 }
 
 /**
  * Reads one dataset's columns on this device: their values and row counts,
  * for matching them to dictionary entries. A read that finishes after the
- * dataset or its columns changed, or after the view closed, is dropped.
- * It reads the values as stored, so a converted dataset is matched on its
- * codes, not on the labels its conversions show.
+ * dataset, columns, or authenticated access scope changed, or after the view
+ * closed, is dropped. It reads the values as stored, so a converted dataset
+ * is matched on its codes, not on the labels its conversions show.
  */
 export function useDatasetProfiles(
   options: Readonly<{
@@ -158,26 +283,33 @@ export function useDatasetProfiles(
     columns: options.columns,
     bindings: options.bindings,
   });
-  const key = _buildReadKey({ dataset, profileColumns });
+  const { key, scopeToken } = useScopedReadKey({
+    workspaceId: workspace.id,
+    dataset,
+    profileColumns,
+  });
   const [read, setRead] = useState<TaggedRead>({
     key: undefined,
     profiles: { status: "reading" },
   });
   useEffect(() => {
-    if (!dataset || !profileColumns || key === undefined) {
+    if (!dataset || !profileColumns || !scopeToken || key === undefined) {
       return;
     }
-    // Each read is tagged with its key, so a late reply cannot land.
+    // Each read is tagged with its scoped key, so a late reply cannot land.
     return _startProfileRead({
       workspaceId: workspace.id,
       dataset,
       profileColumns,
+      scopeToken,
       onRead: (profiles) => {
         setRead({ key, profiles });
       },
     });
-    // `key` stands for the dataset and the columns to profile.
+    // `key` stands for the scoped workspace, dataset, and columns to profile.
     // oxlint-disable-next-line react/exhaustive-deps
-  }, [key, workspace.id]);
-  return read.key === key ? read.profiles : { status: "reading" };
+  }, [key]);
+  return key !== undefined && read.key === key
+    ? read.profiles
+    : { status: "reading" };
 }

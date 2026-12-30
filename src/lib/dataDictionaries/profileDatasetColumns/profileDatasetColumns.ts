@@ -59,6 +59,20 @@ async function _readSummaryRow(
   return summary.data[0] ?? {};
 }
 
+/** Options for profiling a dataset's columns through QETL. */
+export type ProfileDatasetColumnsOptions = Readonly<{
+  workspaceId: Workspace.Id;
+  dataset: Readonly<{ id: Dataset.Id; name: string }>;
+  columns: readonly ProfiledColumn[];
+  /**
+   * Read the values as stored, through the dataset's raw-values view,
+   * rather than as its conversions show them.
+   */
+  readsRawValues?: boolean;
+  /** Stops before the summary or values query starts once aborted. */
+  signal?: AbortSignal;
+}>;
+
 /**
  * Profiles one dataset's columns on this device through the QETL query
  * layer, so it works for any dataset the workspace can query, offline-only
@@ -68,19 +82,10 @@ async function _readSummaryRow(
  * which is what matching it against dictionaries needs.
  */
 export async function profileDatasetColumns(
-  options: Readonly<{
-    workspaceId: Workspace.Id;
-    dataset: Readonly<{ id: Dataset.Id; name: string }>;
-    columns: readonly ProfiledColumn[];
-    /**
-     * Read the values as stored, through the dataset's raw-values view,
-     * rather than as its conversions show them.
-     */
-    readsRawValues?: boolean;
-  }>,
+  options: ProfileDatasetColumnsOptions,
 ): Promise<ColumnProfile.T[]> {
-  const { workspaceId, dataset, columns } = options;
-  if (columns.length === 0) {
+  const { workspaceId, dataset, columns, signal } = options;
+  if (columns.length === 0 || signal?.aborted) {
     return [];
   }
   const relationName = options.readsRawValues
@@ -92,6 +97,9 @@ export async function profileDatasetColumns(
     columns,
     relationName,
   });
+  if (signal?.aborted) {
+    return [];
+  }
   const listedColumnIndexes = ColumnProfileSql.getListedColumnIndexes({
     columns,
     summaryRow,

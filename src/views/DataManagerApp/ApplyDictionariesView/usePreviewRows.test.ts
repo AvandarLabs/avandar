@@ -97,4 +97,28 @@ describe("usePreviewRows", () => {
       });
     });
   });
+
+  it("drops preview results and runs no query when target columns clear", async () => {
+    let finishFirst: (value: { data: Record<string, unknown>[] }) => void =
+      () => {};
+    mocks.runQueryMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishFirst = resolve;
+      }),
+    );
+    const { result, rerender } = renderHook(
+      ({ columns }) => {
+        return usePreviewRows({ dataset: DATASET, columns, isEnabled: true });
+      },
+      { initialProps: { columns: COLUMNS } },
+    );
+    expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+
+    rerender({ columns: [] });
+    finishFirst({ data: [{ r0: "1", c0: "Male", r1: "Bronx" }] });
+    await Promise.resolve();
+
+    expect(result.current).toEqual({ status: "reading" });
+    expect(mocks.runQueryMock).toHaveBeenCalledTimes(1);
+  });
 });

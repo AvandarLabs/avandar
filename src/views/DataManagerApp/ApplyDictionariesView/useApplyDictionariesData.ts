@@ -1,11 +1,14 @@
 import { where } from "@avandar/utils";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { DictionaryMatch } from "$/models/dataDictionaries/DictionaryMatch/DictionaryMatch";
 import { DictionaryBindingClient } from "@/clients/dataDictionaries/DictionaryBindingClient";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { DatasetColumnClient } from "@/clients/datasets/DatasetColumnClient";
+import { CatalogReads } from "@/clients/qetl/QueryMediator/CatalogReads/CatalogReads";
 import { ALWAYS_REFETCH_ON_MOUNT } from "@/config/queryOptions.constants";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { getDictionaryTargetColumns } from "@/views/DataManagerApp/ApplyDictionariesView/getDictionaryTargetColumns/getDictionaryTargetColumns";
 import { useWorkspaceDictionaryContents } from "@/views/DataManagerApp/ApplyDictionariesView/useWorkspaceDictionaryContents";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
@@ -16,8 +19,8 @@ import type { WorkspaceDictionaryContents } from "@/views/DataManagerApp/ApplyDi
 export type ApplyDictionariesData = WorkspaceDictionaryContents & {
   dataset: Dataset.T | undefined;
   /**
-   * In the dataset's column order, without keep-original copies. Undefined
-   * while loading.
+   * In the dataset's column order, without keep-original copies or bound
+   * location output columns. Undefined while loading.
    */
   columns: readonly DatasetColumn.T[] | undefined;
   existingBindings: readonly DictionaryBinding.T[];
@@ -35,7 +38,7 @@ type UseDatasetWithBindingsResult = {
   hasLoadFailed: boolean;
 };
 
-/** One dataset, its columns in order, and its bindings. */
+/** One dataset, its target columns in order, and its bindings. */
 function useDatasetWithBindings(
   datasetId: Dataset.Id,
 ): UseDatasetWithBindingsResult {
@@ -47,25 +50,27 @@ function useDatasetWithBindings(
   const [columns, , columnsQuery] = DatasetColumnClient.useGetAll(ofDataset);
   const [bindings, , bindingsQuery] =
     DictionaryBindingClient.useGetAll(ofDataset);
+  const locationQuery = useQuery({
+    ...CatalogReads.getGeocodingBindingQuery(datasetId),
+    ...ALWAYS_REFETCH_ON_MOUNT,
+  });
+  const locationSettings = locationQuery.isError
+    ? undefined
+    : locationQuery.data;
   const sortedColumns = useMemo(() => {
-    // A `<column>_original` copy is part of its column's conversion, not a
-    // column to apply a dictionary to.
-    return columns
-      ?.filter((column) => {
-        return column.dictionaryBindingId === undefined;
-      })
-      .sort((columnA, columnB) => {
-        return columnA.columnIdx - columnB.columnIdx;
-      });
-  }, [columns]);
+    return getDictionaryTargetColumns({ columns, locationSettings });
+  }, [columns, locationSettings]);
   return {
     dataset,
     columns: sortedColumns,
     existingBindings: bindings ?? NO_BINDINGS,
-    isLoading: !dataset || !columns || !bindings,
-    hasLoadFailed: [datasetQuery, columnsQuery, bindingsQuery].some((query) => {
-      return query.isLoadingError;
-    }),
+    isLoading:
+      !dataset || !columns || !bindings || locationSettings === undefined,
+    hasLoadFailed:
+      locationQuery.isError ||
+      [datasetQuery, columnsQuery, bindingsQuery].some((query) => {
+        return query.isLoadingError;
+      }),
   };
 }
 

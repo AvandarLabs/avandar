@@ -122,4 +122,25 @@ describe("profileDatasetColumns", () => {
     ).resolves.toEqual([]);
     expect(runQueryMock).not.toHaveBeenCalled();
   });
+
+  it("stops before the values query when aborted during the summary read", async () => {
+    const controller = new AbortController();
+    runQueryMock.mockImplementationOnce(async () => {
+      controller.abort();
+      return {
+        data: [{ row_count: 3n, non_null_0: 3n, distinct_0: 2n }],
+      };
+    });
+
+    await expect(
+      profileDatasetColumns({
+        workspaceId: WORKSPACE_ID,
+        dataset: DATASET,
+        columns: [{ name: "sex", dataType: "varchar" }],
+        readsRawValues: true,
+        signal: controller.signal,
+      }),
+    ).resolves.toEqual([]);
+    expect(runQueryMock).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1,11 +1,14 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from "vitest";
-import { act, renderHook, waitFor } from "@/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LocationReadScope } from "@/clients/qetl/QueryMediator/CatalogReads/LocationReadScope/LocationReadScope";
+import { act, cleanup, renderHook, waitFor } from "@/test-utils";
 import { useDatasetProfiles } from "@/views/DataManagerApp/ApplyDictionariesView/useDatasetProfiles";
 import type { ColumnProfile } from "$/models/dataDictionaries/ColumnProfile/ColumnProfile";
 import type { DictionaryBinding } from "$/models/dataDictionaries/DictionaryBinding/DictionaryBinding";
 import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { DatasetColumn } from "$/models/datasets/DatasetColumn/DatasetColumn";
+import type { User } from "$/models/User/User";
+import type { Workspace } from "$/models/Workspace/Workspace";
 
 const { profileMock } = vi.hoisted(() => {
   return { profileMock: vi.fn() };
@@ -20,11 +23,14 @@ vi.mock(
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => {
   return {
     useCurrentWorkspace: () => {
-      return { id: "workspace-1", slug: "demo" };
+      return { id: WORKSPACE_ID, slug: "demo" };
     },
   };
 });
 
+const WORKSPACE_ID = "11111111-1111-4111-8111-111111111111" as Workspace.Id;
+const USER_A = "00000000-0000-4000-8000-000000000001" as User.Id;
+const USER_B = "00000000-0000-4000-8000-000000000002" as User.Id;
 const DATASET = { id: "dataset-1", name: "Kings" } as Dataset.T;
 
 function _column(name: string): DatasetColumn.T {
@@ -36,7 +42,30 @@ function _column(name: string): DatasetColumn.T {
   } as DatasetColumn.T;
 }
 
+function _triggerAccessChange(
+  kind: "sign-out" | "membership-revocation" | "owner-switch",
+): void {
+  if (kind === "sign-out") {
+    LocationReadScope.onAuthChange("SIGNED_OUT", undefined);
+    return;
+  }
+  if (kind === "membership-revocation") {
+    LocationReadScope.revokeWorkspace(WORKSPACE_ID);
+    return;
+  }
+  LocationReadScope.onAuthChange("SIGNED_IN", USER_B);
+}
+
 describe("useDatasetProfiles", () => {
+  beforeEach(() => {
+    profileMock.mockReset();
+    LocationReadScope.resetForTest();
+  });
+
+  afterEach(() => {
+    cleanup();
+    LocationReadScope.resetForTest();
+  });
   it("drops a read that finishes after the columns changed", async () => {
     let finishFirst: (profiles: ColumnProfile.T[]) => void = () => {
       return undefined;
@@ -132,4 +161,69 @@ describe("useDatasetProfiles", () => {
       { name: "GENDER", dataType: "bigint" },
     ]);
   });
+
+  it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
+    "drops an open profile read and starts no new call on %s",
+    async (transition) => {
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+      let finishRead: (profiles: ColumnProfile.T[]) => void = () => {};
+      profileMock.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishRead = resolve;
+        }),
+      );
+      const { result } = renderHook(() => {
+        return useDatasetProfiles({
+          dataset: DATASET,
+          columns: [_column("street")],
+          bindings: [],
+        });
+      });
+
+      await waitFor(() => {
+        expect(profileMock).toHaveBeenCalledTimes(1);
+      });
+
+      act(() => {
+        _triggerAccessChange(transition);
+      });
+      await act(async () => {
+        finishRead([{ columnName: "street" } as ColumnProfile.T]);
+      });
+
+      expect(result.current).toEqual({ status: "reading" });
+      expect(profileMock).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(["sign-out", "membership-revocation", "owner-switch"] as const)(
+    "drops prior ready profiles and starts no new call on %s",
+    async (transition) => {
+      LocationReadScope.onAuthChange("SIGNED_IN", USER_A);
+      profileMock.mockResolvedValueOnce([
+        { columnName: "street" } as ColumnProfile.T,
+      ]);
+      const { result } = renderHook(() => {
+        return useDatasetProfiles({
+          dataset: DATASET,
+          columns: [_column("street")],
+          bindings: [],
+        });
+      });
+
+      await waitFor(() => {
+        expect(result.current).toEqual({
+          status: "ready",
+          profiles: [{ columnName: "street" }],
+        });
+      });
+
+      act(() => {
+        _triggerAccessChange(transition);
+      });
+
+      expect(result.current).toEqual({ status: "reading" });
+      expect(profileMock).toHaveBeenCalledTimes(1);
+    },
+  );
 });
