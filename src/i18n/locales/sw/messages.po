@@ -888,7 +888,8 @@ msgstr "Eneo limeondolewa kwenye mkusanyiko wake wa data, kwa hivyo linatoweka "
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "You are offline, so progress cannot update. Reconnect to the internet to "
 "see the latest progress."
-msgstr ""
+msgstr "Uko nje ya mtandao, kwa hivyo maendeleo hayawezi kusasishwa. Unganisha "
+"tena kwenye intaneti ili uone maendeleo ya hivi karibuni."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar layout"
@@ -1413,7 +1414,8 @@ msgstr "Chagua hali chaguo-msingi kutoka kwenye orodha hii."
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Finding locations reached today's limit. Locations found so far are "
 "kept. You can continue tomorrow."
-msgstr ""
+msgstr "Kutafuta maeneo kumefikia kikomo cha leo. Maeneo yaliyopatikana hadi "
+"sasa yamehifadhiwa. Unaweza kuendelea kesho."
 
 #: src/views/GisApp/useGisAppLayerActions.tsx
 msgid "Layer name"
@@ -1531,7 +1533,7 @@ msgstr "Sehemu zote"
 
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Cancelling…"
-msgstr ""
+msgstr "Inaghairi…"
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -2716,7 +2718,10 @@ msgstr "Mwombe mmiliki wa dashibodi akushirikishe."
 msgid "Finding locations stopped unexpectedly. Locations found so far are kept. "
 "Start finding locations again from the dataset, and contact support if "
 "it keeps happening."
-msgstr ""
+msgstr "Kutafuta maeneo kulisitishwa bila kutarajiwa. Maeneo yaliyopatikana "
+"hadi sasa yamehifadhiwa. Anza tena kutafuta maeneo kutoka kwenye "
+"mkusanyiko wa data, na uwasiliane na usaidizi ikiwa hali hii itaendelea "
+"kutokea."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 msgid "Some data should come from existing datasets"
@@ -3192,7 +3197,8 @@ msgstr "Pangilia"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Finding locations stopped after several tries. Locations found so far "
 "are kept. Try again."
-msgstr ""
+msgstr "Kutafuta maeneo kulisitishwa baada ya majaribio kadhaa. Maeneo "
+"yaliyopatikana hadi sasa yamehifadhiwa. Jaribu tena."
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStamp.tsx
@@ -3814,7 +3820,9 @@ msgstr "avg"
 msgid "We could not confirm that this run was cancelled. Progress here will "
 "update if it stopped. If it keeps running, check your internet "
 "connection and select Cancel again."
-msgstr ""
+msgstr "Hatukuweza kuthibitisha kuwa mchakato huu umeghairiwa. Maendeleo hapa "
+"yatasasishwa ikiwa ulisitishwa. Ikiendelea kufanya kazi, angalia "
+"muunganisho wako wa intaneti na uchague Ghairi tena."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
@@ -3991,7 +3999,8 @@ msgstr "Plugin ya {pluginId} imekumbana na hitilafu ilipokuwa ikichora chati "
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
 "locations}}"
-msgstr ""
+msgstr "Yamepatikana {foundCount} kati ya {totalCount, plural, one {# eneo} "
+"other {# maeneo}}"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 msgid "Body"
@@ -4439,7 +4448,11 @@ msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
 "because the workspace has no lookups left this month.} other {# "
 "addresses are not located yet because the workspace has no lookups left "
 "this month.}}"
-msgstr ""
+msgstr "Yamepatikana {foundCount} kati ya {totalCount, plural, one {# eneo} "
+"other {# maeneo}}. {remainingCount, plural, one {# anwani bado "
+"haijapatikana kwa sababu nafasi ya kutafuta ya mkusanyiko wa data "
+"imekwisha mwezi huu.} other {# anwani bado hazijapatikana kwa sababu "
+"nafasi ya kutafuta ya mkusanyiko wa data imekwisha mwezi huu.}}"
 
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Use the Data Explorer to analyze your datasets, create visualizations, "
@@ -5376,7 +5389,7 @@ msgstr "Kagua zinazolingana"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.test.tsx
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Finished."
-msgstr ""
+msgstr "Imekamilika."
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"
@@ -5563,7 +5576,8 @@ msgstr "Jina la karatasi"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "The outside service that finds locations did not answer. Locations found "
 "so far are kept. Try again later."
-msgstr ""
+msgstr "Huduma ya nje inayotafuta maeneo haikujibu. Maeneo yaliyopatikana hadi "
+"sasa yamehifadhiwa. Jaribu tena baadaye."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{columns} from {datasets} became {entries}."
@@ -5931,7 +5945,7 @@ msgstr "Chagua anayepaswa kumiliki dashibodi na seti za data za faragha za "
 
 #: src/components/JobProgressPanel/JobProgressTitleAction.tsx
 msgid "Cancel {title}"
-msgstr ""
+msgstr "Ghairi {title}"
 
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendNoDataSwitch.tsx
 msgid "Kept on for a map that will be printed: a reader cannot otherwise tell "
@@ -6045,7 +6059,7 @@ msgstr "Huenda imefutwa, au huna ufikiaji. Mwombe mwandishi wa maoni ashiriki "
 
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Waiting to start…"
-msgstr ""
+msgstr "Inasubiri kuanza…"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
@@ -7722,7 +7736,7 @@ msgstr "Inapakia ramani"
 
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Finding locations"
-msgstr ""
+msgstr "Kutafuta maeneo"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -8704,7 +8718,9 @@ msgstr "Sherehekea"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Could not cancel. Only the person who started this run, or someone who "
 "can edit this dataset, can cancel it. Ask one of them to cancel it."
-msgstr ""
+msgstr "Haikuweza kughairiwa. Ni mtu aliyeanzisha mchakato huu pekee, au mtu "
+"anayeweza kuhariri mkusanyiko huu wa data, anayeweza kuughairi. Muombe "
+"mmoja wao auughairi."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label"
@@ -9467,7 +9483,7 @@ msgstr "Thamani yoyote"
 
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Cancelled. Locations found before you cancelled are kept."
-msgstr ""
+msgstr "Imeghairiwa. Maeneo yaliyopatikana kabla ya kughairi yamehifadhiwa."
 
 #: src/routes/update-password.tsx
 #: src/views/RegisterView/useRegistrationForm.ts
@@ -10382,7 +10398,7 @@ msgstr "Toleo lililotumika {appliedText}, sasa ni toleo {nowText}"
 
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "This keeps going if you close the tab."
-msgstr ""
+msgstr "Hii itaendelea hata ukifunga kichupo."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Missing from source since"
@@ -13629,7 +13645,8 @@ msgstr "Kila series ni wingu moja la (X, Y) la alama. Ongeza zaidi ili "
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Finding locations is not available right now. Try again later, and "
 "contact support if it keeps happening."
-msgstr ""
+msgstr "Kutafuta maeneo hakupatikani kwa sasa. Jaribu tena baadaye, na "
+"uwasiliane na usaidizi ikiwa hali hii itaendelea kutokea."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -14845,7 +14862,9 @@ msgstr "Acha wazi wakati thamani haina kitu"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Could not get the latest progress. We will keep trying. If this message "
 "stays, check your internet connection."
-msgstr ""
+msgstr "Hatukuweza kupata maendeleo ya hivi karibuni. Tutaendelea kujaribu. "
+"Ikiwa ujumbe huu utaendelea kuonekana, angalia muunganisho wako wa "
+"intaneti."
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "Value distribution"
@@ -15406,7 +15425,8 @@ msgstr "Juu"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "The addresses for this run could not be read. Start finding locations "
 "again from the dataset."
-msgstr ""
+msgstr "Anwani za mchakato huu hazikuweza kusomwa. Anza tena kutafuta maeneo "
+"kutoka kwenye mkusanyiko wa data."
 
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."

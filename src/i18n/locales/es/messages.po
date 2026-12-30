@@ -895,7 +895,8 @@ msgstr "El lugar se eliminó de su conjunto de datos, por lo que desaparece de "
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "You are offline, so progress cannot update. Reconnect to the internet to "
 "see the latest progress."
-msgstr ""
+msgstr "Está sin conexión, por lo que el progreso no puede actualizarse. Vuelva "
+"a conectarse a internet para ver el progreso más reciente."
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createSidebarLayoutConfig.tsx
 msgid "Sidebar layout"
@@ -1422,7 +1423,8 @@ msgstr "Elija un estado predeterminado de esta lista."
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Finding locations reached today's limit. Locations found so far are "
 "kept. You can continue tomorrow."
-msgstr ""
+msgstr "La búsqueda de ubicaciones alcanzó el límite de hoy. Se conservarán las "
+"ubicaciones encontradas hasta ahora. Puede continuar mañana."
 
 #: src/views/GisApp/useGisAppLayerActions.tsx
 msgid "Layer name"
@@ -1542,7 +1544,7 @@ msgstr "Todos los campos"
 
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Cancelling…"
-msgstr ""
+msgstr "Cancelando…"
 
 #: src/views/GisApp/shell/AnnotationTextOverlay/AnnotationTextSelectFrame.tsx
 msgid "Resize annotation text"
@@ -2731,7 +2733,10 @@ msgstr "Solicite al propietario del panel que lo comparta con usted."
 msgid "Finding locations stopped unexpectedly. Locations found so far are kept. "
 "Start finding locations again from the dataset, and contact support if "
 "it keeps happening."
-msgstr ""
+msgstr "La búsqueda de ubicaciones se detuvo inesperadamente. Se conservarán "
+"las ubicaciones encontradas hasta ahora. Vuelva a iniciar la búsqueda "
+"de ubicaciones desde el conjunto de datos y contacte al soporte si el "
+"problema persiste."
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 msgid "Some data should come from existing datasets"
@@ -3209,7 +3214,9 @@ msgstr "Alinear"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Finding locations stopped after several tries. Locations found so far "
 "are kept. Try again."
-msgstr ""
+msgstr "La búsqueda de ubicaciones se detuvo después de varios intentos. Se "
+"conservarán las ubicaciones encontradas hasta ahora. Inténtelo "
+"nuevamente."
 
 #: src/views/DataManagerApp/CrosswalkView/CrosswalkHeader/ExportMapping/useMappingCsvCopy.ts
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/LayoutStub/LayoutStamp.tsx
@@ -3834,7 +3841,9 @@ msgstr "promedio"
 msgid "We could not confirm that this run was cancelled. Progress here will "
 "update if it stopped. If it keeps running, check your internet "
 "connection and select Cancel again."
-msgstr ""
+msgstr "No pudimos confirmar que esta ejecución se haya cancelado. El progreso "
+"aquí se actualizará si se detuvo. Si continúa ejecutándose, compruebe "
+"su conexión a internet y seleccione Cancelar nuevamente."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
@@ -4010,7 +4019,8 @@ msgstr "El plugin {pluginId} encontró un error al dibujar este gráfico."
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
 "locations}}"
-msgstr ""
+msgstr "Se encontraron {foundCount} de {totalCount, plural, one {# ubicación} "
+"other {# ubicaciones}}"
 
 #: src/views/DashboardApp/DashboardEditorView/useDashboardPuckConfig/createCalloutBlockConfig.tsx
 msgid "Body"
@@ -4457,7 +4467,12 @@ msgid "Found {foundCount} of {totalCount, plural, one {# location} other {# "
 "because the workspace has no lookups left this month.} other {# "
 "addresses are not located yet because the workspace has no lookups left "
 "this month.}}"
-msgstr ""
+msgstr "Se encontraron {foundCount} de {totalCount, plural, one {# ubicación} "
+"other {# ubicaciones}}. {remainingCount, plural, one {# dirección aún "
+"no se ha ubicado porque el espacio de trabajo ya no tiene búsquedas "
+"disponibles este mes.} other {# direcciones aún no se han ubicado "
+"porque el espacio de trabajo ya no tiene búsquedas disponibles este "
+"mes.}}"
 
 #: src/views/WorkspaceHomeView/WorkspaceHomeNextSteps.tsx
 msgid "Use the Data Explorer to analyze your datasets, create visualizations, "
@@ -5398,7 +5413,7 @@ msgstr "Revisar coincidencias"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.test.tsx
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Finished."
-msgstr ""
+msgstr "Listo."
 
 #: src/views/DataManagerApp/CrosswalkView/CombineStep/CombineSettings.tsx
 msgid "Combined dataset"
@@ -5587,7 +5602,9 @@ msgstr "Nombre de la hoja"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "The outside service that finds locations did not answer. Locations found "
 "so far are kept. Try again later."
-msgstr ""
+msgstr "El servicio externo que busca ubicaciones no respondió. Se conservarán "
+"las ubicaciones encontradas hasta ahora. Inténtelo nuevamente más "
+"tarde."
 
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/useReviewHeadline.ts
 msgid "{columns} from {datasets} became {entries}."
@@ -5956,7 +5973,7 @@ msgstr "Elija quién debería ser propietario de los paneles y conjuntos de dato
 
 #: src/components/JobProgressPanel/JobProgressTitleAction.tsx
 msgid "Cancel {title}"
-msgstr ""
+msgstr "Cancelar {title}"
 
 #: src/views/GisApp/panels/LayerInspector/LegendSection/LegendNoDataSwitch.tsx
 msgid "Kept on for a map that will be printed: a reader cannot otherwise tell "
@@ -6073,7 +6090,7 @@ msgstr "Es posible que se haya eliminado o que no tengas acceso. Pide al autor "
 
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Waiting to start…"
-msgstr ""
+msgstr "Esperando para comenzar…"
 
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Give this code list a name."
@@ -7758,7 +7775,7 @@ msgstr "Cargando el mapa"
 
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Finding locations"
-msgstr ""
+msgstr "Buscando ubicaciones"
 
 #: src/views/GisApp/panels/LayerInspector/DataSection/BoundarySourceControls/BoundaryColumnFields.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/PointAggregationControls/BoundaryColumnControls.tsx
@@ -8746,7 +8763,9 @@ msgstr "Celebrar"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Could not cancel. Only the person who started this run, or someone who "
 "can edit this dataset, can cancel it. Ask one of them to cancel it."
-msgstr ""
+msgstr "No se pudo cancelar. Solo la persona que inició esta ejecución o "
+"alguien que pueda editar este conjunto de datos puede cancelarla. "
+"Pídale a una de esas personas que la cancele."
 
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label"
@@ -9515,7 +9534,8 @@ msgstr "Cualquier valor"
 
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Cancelled. Locations found before you cancelled are kept."
-msgstr ""
+msgstr "Cancelado. Se conservarán las ubicaciones encontradas antes de la "
+"cancelación."
 
 #: src/routes/update-password.tsx
 #: src/views/RegisterView/useRegistrationForm.ts
@@ -10431,7 +10451,7 @@ msgstr "Versión aplicada {appliedText}, versión actual {nowText}"
 
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "This keeps going if you close the tab."
-msgstr ""
+msgstr "El proceso continúa si cierra la pestaña."
 
 #: src/views/IndividualManagerApp/SingleIndividualView/RecordFactsGroup/RecordFactsGroup.tsx
 msgid "Missing from source since"
@@ -13699,7 +13719,9 @@ msgstr "Cada serie es una nube de puntos (X, Y). Agrega más para comparar "
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Finding locations is not available right now. Try again later, and "
 "contact support if it keeps happening."
-msgstr ""
+msgstr "La búsqueda de ubicaciones no está disponible en este momento. "
+"Inténtelo nuevamente más tarde y contacte al soporte si el problema "
+"persiste."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -14928,7 +14950,8 @@ msgstr "Déjelo vacío cuando el valor no tenga ninguno"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "Could not get the latest progress. We will keep trying. If this message "
 "stays, check your internet connection."
-msgstr ""
+msgstr "No se pudo obtener el progreso más reciente. Seguiremos intentándolo. "
+"Si este mensaje permanece, compruebe su conexión a internet."
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/ClassificationHistogram/ClassificationHistogram.tsx
 msgid "Value distribution"
@@ -15491,7 +15514,8 @@ msgstr "Superior"
 #: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
 msgid "The addresses for this run could not be read. Start finding locations "
 "again from the dataset."
-msgstr ""
+msgstr "No se pudieron leer las direcciones de esta ejecución. Vuelva a iniciar "
+"la búsqueda de ubicaciones desde el conjunto de datos."
 
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "{dictionaryName} was not re-applied to {datasetName}. Please try again."
