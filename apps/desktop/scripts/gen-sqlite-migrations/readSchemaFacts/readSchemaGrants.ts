@@ -48,12 +48,8 @@ function _grantees({
         `Unreadable grant on ${name}. Teach readSchemaFacts the grantee syntax in ${roles}.`,
       );
     }
-    // Only unquoted PUBLIC means everyone.
     const grantee = _identifier(role);
-    if (
-      grantee === "authenticated" ||
-      (grantee === "public" && !role.startsWith('"'))
-    ) {
+    if (grantee === "authenticated" || grantee === "public") {
       result.push(grantee);
     }
   });

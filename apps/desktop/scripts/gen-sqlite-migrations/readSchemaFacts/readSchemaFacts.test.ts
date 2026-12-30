@@ -99,6 +99,29 @@ it("grants only the columns assigned to the exact quoted authenticated role", ()
   expect(table?.grants.update).toEqual(["label"]);
 });
 
+it('combines grants to "public" and authenticated while ignoring "PUBLIC"', () => {
+  const [table] = readSchemaFacts([
+    `create table public.labels (id uuid primary key, label text);
+     grant update (id) on public.labels to "public";
+     grant update (label) on public.labels to authenticated;
+     grant delete on public.labels to "PUBLIC";`,
+  ]).tables;
+  expect(table?.grants).toMatchObject({
+    update: ["id", "label"],
+    delete: false,
+  });
+});
+
+it('revoking from "public" removes PUBLIC access and keeps the authenticated grant', () => {
+  const [table] = readSchemaFacts([
+    `create table public.labels (id uuid primary key, label text);
+     grant update on public.labels to PUBLIC;
+     grant update (label) on public.labels to authenticated;
+     revoke update on public.labels from "public" restrict;`,
+  ]).tables;
+  expect(table?.grants.update).toEqual(["label"]);
+});
+
 it.each([
   "grant update on public.labels to authenticated granted by postgres",
   "revoke update on public.labels from authenticated granted by postgres",
