@@ -5,9 +5,11 @@ import type { GradedAnswer } from "./gradeEvalAnswer";
 function _createGradedAnswer({
   id,
   isRepeat,
+  sharingPrompts,
 }: {
   id: string;
   isRepeat?: boolean;
+  sharingPrompts?: number;
 }): GradedAnswer {
   return {
     id,
@@ -23,6 +25,7 @@ function _createGradedAnswer({
       assistantText: "",
       clarifications: [],
       consentPrompts: 0,
+      sharingPrompts,
       valuesSentToModel: [],
       toolNames: [],
       usage: {
@@ -47,5 +50,15 @@ describe("summarizeEvalRun", () => {
     ]);
 
     expect(summary.repeatCount).toBe(1);
+  });
+
+  it("adds up how often users were asked to share labels", () => {
+    const summary = summarizeEvalRun("run", [
+      _createGradedAnswer({ id: "W01", sharingPrompts: 1 }),
+      _createGradedAnswer({ id: "W02", sharingPrompts: 2 }),
+      _createGradedAnswer({ id: "B01" }),
+    ]);
+
+    expect(summary.sharingPrompts).toBe(3);
   });
 });

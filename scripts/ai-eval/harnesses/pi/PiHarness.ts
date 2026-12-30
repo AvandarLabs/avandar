@@ -11,6 +11,7 @@ import { ExplorerPluginResultStore } from "@/lib/plugins/ExplorerPluginResultSto
 import { COVID_DATASETS } from "../../covid/covidWorkspace";
 import { addEvalUsage } from "../EvalHarness";
 import { buildPiTurnInputs } from "./buildPiTurnInputs";
+import { createEvalColumnSharing } from "./evalColumnSharing";
 import {
   getEvalPluginAiTools,
   publishFitRegressionResult,
@@ -188,8 +189,8 @@ async function _askPiQuestion({
   const shown = _withDefaultPage({ question, state });
   Object.assign(recorder, startQuestion(shown));
   recorder.isNextCardDeferred = attempt.isFirstCardDeferred;
-  const startedAt = performance.now();
   const firstIndex = dataAgent.agent.state.messages.length;
+  const start = { dataAgent, firstIndex, startedAt: performance.now() };
   const inputs = buildPiTurnInputs({
     question: shown,
     vault: state.vault,
@@ -211,13 +212,12 @@ async function _askPiQuestion({
     state.isLastAskKept = true;
     state.lastPageBlock = pageBlock ?? state.lastPageBlock;
     state.lastAttachedBlock = inputs.blocks.attachedBlock;
-    const toolNames = toolNamesSince({ dataAgent, firstIndex });
-    const answer = toEvalAnswer({ reply, recorder, startedAt, toolNames });
+    const answer = toEvalAnswer({ reply, recorder, ...start });
     state.explorer = _readExplorerFromAnswer(answer) ?? state.explorer;
     return answer;
   } catch (error) {
     state.isLastAskKept = false;
-    return _buildPiFailedAnswer({ dataAgent, firstIndex, startedAt, error });
+    return _buildPiFailedAnswer({ ...start, error });
   }
 }
 
@@ -276,16 +276,23 @@ export function createPiConversation(
   }>,
 ): EvalConversation {
   const recorder: QuestionRecorder = startQuestion(undefined);
+  const { database, privacy = "hosted" } = options;
   const vault = createSqlPlaceholderVault();
   const state: PiConversationState = {
     recorder,
     vault,
-    privacy: options.privacy ?? "hosted",
+    privacy,
     defaultPage: options.defaultPage,
     isLastAskKept: false,
     dataAgent: options.createAgent(
       createPlaceholderRestoringHost(
-        createEvalHost({ database: options.database, recorder }),
+        {
+          ...createEvalHost({ database, recorder }),
+          // The offline agent never describes columns.
+          ...(privacy === "hosted"
+            ? createEvalColumnSharing({ database, recorder })
+            : {}),
+        },
         vault,
       ),
     ),

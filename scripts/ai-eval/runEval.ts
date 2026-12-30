@@ -29,6 +29,11 @@
  * measles line list with its code lists attached, on the `pi` and
  * `pi-local` harnesses. It needs no `~/cleaned-test-data`.
  *
+ * `--workspace requests` asks the everyday-word questions (W) over an
+ * invented workbook of community requests, on the `pi` harness. The
+ * simulated user agrees to share column labels in W01 and W02 and refuses
+ * in W03. It needs no `~/cleaned-test-data`.
+ *
  * Needs `~/cleaned-test-data` (the JHU long-format CSVs) and
  * `OPEN_ROUTER_API_KEY` (read from `.env.development.edge` when not set).
  * Writes `results.jsonl` and `summary.md` under `.temp/ai-eval/runs/`.
@@ -41,6 +46,8 @@ import { createPiHarness } from "./harnesses/pi/PiHarness";
 import { createPiLocalHarness } from "./harnesses/pi/PiLocalHarness";
 import { MEASLES_QUESTIONS } from "./measles/measlesQuestions";
 import { MEASLES_DATASETS } from "./measles/measlesWorkspace";
+import { REQUESTS_QUESTIONS } from "./requests/requestsQuestions";
+import { REQUESTS_DATASETS } from "./requests/requestsWorkspace";
 import { EvalDatabase } from "./runtime/EvalDatabase";
 import { gradeEvalAnswer } from "./runtime/gradeEvalAnswer";
 import { readOpenRouterApiKey } from "./runtime/readOpenRouterApiKey";
@@ -183,8 +190,19 @@ function _getWorkspace(name: string): EvalWorkspace {
       dataDir: join(REPO_ROOT, "tests/data/measles-line-list-small"),
     };
   }
+  if (name === "requests") {
+    return {
+      name,
+      questions: REQUESTS_QUESTIONS,
+      datasets: REQUESTS_DATASETS,
+      databasePath: join(REPO_ROOT, ".temp/ai-eval/requests.duckdb"),
+      dataDir: join(REPO_ROOT, "tests/data/community-requests-small"),
+    };
+  }
   if (name !== "covid") {
-    throw new Error(`Unknown workspace "${name}": use "covid" or "measles"`);
+    throw new Error(
+      `Unknown workspace "${name}": use "covid", "measles", or "requests"`,
+    );
   }
   return {
     name,

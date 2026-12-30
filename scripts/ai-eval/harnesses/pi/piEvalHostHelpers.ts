@@ -5,6 +5,10 @@ import { resolveAgentDashboardTarget } from "@/lib/agent/dataAgent/dashboards/re
 import { runEvalSql } from "../../runtime/runEvalSql";
 import { SimulatedUser } from "../../runtime/SimulatedUser";
 import { EMPTY_EVAL_USAGE } from "../EvalHarness";
+import {
+  describeUnreadLabelUse,
+  getColumnDescriptionsSince,
+} from "./evalColumnSharing";
 import type { ChatGeneratedDashboardBlock } from "$/types/chat.types";
 import type { EvalQuestion } from "../../EvalQuestion";
 import type { EvalDatabase, EvalQueryResult } from "../../runtime/EvalDatabase";
@@ -32,6 +36,7 @@ export type QuestionRecorder = {
   error?: string;
   vizType?: string;
   consentPrompts: number;
+  sharingPrompts: number;
   dashboardWrites: EvalDashboardWrite[];
   /** Leaves the next card unanswered so the agent turn ends there. */
   isNextCardDeferred: boolean;
@@ -47,6 +52,7 @@ export function startQuestion(
     error: undefined,
     vizType: undefined,
     consentPrompts: 0,
+    sharingPrompts: 0,
     dashboardWrites: [],
     isNextCardDeferred: false,
   };
@@ -268,14 +274,16 @@ export type ToEvalAnswerOptions = {
   reply: DataAgentReply;
   recorder: QuestionRecorder;
   startedAt: number;
-  toolNames: readonly string[];
+  /** The agent that answered, and its message count before the question. */
+  dataAgent: DataAgent;
+  firstIndex: number;
 };
 
 /** What a finished answer produced, in the eval's shape. */
 export function toEvalAnswer(
   options: Readonly<ToEvalAnswerOptions>,
 ): EvalAnswer {
-  const { reply, recorder, startedAt, toolNames } = options;
+  const { reply, recorder, startedAt, dataAgent, firstIndex } = options;
   const lastQuery = reply.state.lastQuery;
   return {
     finalSql: lastQuery?.sql,
@@ -286,8 +294,10 @@ export function toEvalAnswer(
       : recorder.dashboardWrites.length > 0
         ? undefined
         : "Answered in text without running a query",
-    assistantText:
+    assistantText: [
       reply.failure === "chart_not_built" ? CHART_NOT_BUILT_TEXT : reply.text,
+      ...describeUnreadLabelUse(reply.state),
+    ].join("\n\n"),
     clarifications: reply.state.questions.map((record) => {
       return {
         kind: record.kind === "values" ? "discovery" : "fixed_options",
@@ -297,9 +307,11 @@ export function toEvalAnswer(
       };
     }),
     consentPrompts: recorder.consentPrompts,
+    sharingPrompts: recorder.sharingPrompts,
+    columnDescriptions: getColumnDescriptionsSince({ dataAgent, firstIndex }),
     dashboardWrites: [...recorder.dashboardWrites],
     valuesSentToModel: reply.state.valuesSentToModel,
-    toolNames,
+    toolNames: toolNamesSince({ dataAgent, firstIndex }),
     usage: {
       calls: reply.usage.calls,
       promptTokens: reply.usage.inputTokens,

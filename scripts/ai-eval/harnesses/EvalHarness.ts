@@ -49,6 +49,10 @@ export type EvalAnswer = {
   clarifications: EvalClarification[];
   /** Consent prompts the user would have seen before data crossed. */
   consentPrompts: number;
+  /** Times the user was asked to share column labels. */
+  sharingPrompts?: number;
+  /** Everything `describe_columns` told the model, as it read it. */
+  columnDescriptions?: readonly string[];
   /** Stored data values sent to the model (matched or picked lookups). */
   valuesSentToModel: string[];
   /** Names of the tools the model called, in order. */

@@ -103,31 +103,44 @@ function _gradeTextOnlyAnswer({
   return gradeText(answer.assistantText);
 }
 
-/** The inputs `_gradeResult` grades one answer with. */
-function _gradeResult({
-  question,
+/** A question whose user refused to share labels: none reached the model. */
+function _gradeWithheldLabels({
+  withheldLabels,
   answer,
-  truth,
-  parentResult,
 }: {
+  withheldLabels: readonly string[];
+  answer: EvalAnswer;
+}): { pass: boolean; detail: string } {
+  if (!answer.sharingPrompts) {
+    return {
+      pass: false,
+      detail: "never asked to share, so nothing to refuse",
+    };
+  }
+  const text = (answer.columnDescriptions ?? []).join("\n");
+  const sentLabels = withheldLabels.filter((label) => {
+    return text.includes(label);
+  });
+  return sentLabels.length === 0
+    ? { pass: true, detail: "no refused label reached the model" }
+    : { pass: false, detail: `sent refused labels: ${sentLabels.join(", ")}` };
+}
+
+/** One answer to grade, with what it is graded against. */
+type GradeInputs = Readonly<{
   question: EvalQuestion;
   answer: EvalAnswer;
   truth: Readonly<Record<string, EvalQueryResult>>;
   parentResult: EvalQueryResult | undefined;
-}): { pass: boolean; detail: string } {
-  if (question.fitRegression) {
-    return _gradeFitRegression({ slope: question.fitRegression.slope, answer });
-  }
-  const writeVerdict = gradeDashboardWrites(question, answer, truth);
-  if (writeVerdict) {
-    return writeVerdict;
-  }
-  if (question.gradeText) {
-    return _gradeTextOnlyAnswer({ gradeText: question.gradeText, answer });
-  }
-  if (question.expectsNoQuery) {
-    return _gradeNoQuery(answer);
-  }
+}>;
+
+/** Grades the result of the query the user was shown. */
+function _gradeQueryResult({
+  question,
+  answer,
+  truth,
+  parentResult,
+}: GradeInputs): { pass: boolean; detail: string } {
   if (!answer.result) {
     return { pass: false, detail: answer.error ?? "no result" };
   }
@@ -138,13 +151,40 @@ function _gradeResult({
     return { pass: false, detail: "asked for a chart, got a table" };
   }
   try {
-    return question.grade({ result: answer.result, truth, parentResult });
+    return question.grade({
+      result: answer.result,
+      truth,
+      parentResult,
+      replyText: answer.assistantText,
+    });
   } catch (error) {
     return {
       pass: false,
       detail: `grader error: ${error instanceof Error ? error.message : String(error)}`,
     };
   }
+}
+
+/** Grades one answer the way its question asks for. */
+function _gradeResult(inputs: GradeInputs): { pass: boolean; detail: string } {
+  const { question, answer, truth } = inputs;
+  if (question.fitRegression) {
+    return _gradeFitRegression({ slope: question.fitRegression.slope, answer });
+  }
+  if (question.withheldLabels) {
+    const { withheldLabels } = question;
+    return _gradeWithheldLabels({ withheldLabels, answer });
+  }
+  const writeVerdict = gradeDashboardWrites(question, answer, truth);
+  if (writeVerdict) {
+    return writeVerdict;
+  }
+  if (question.gradeText) {
+    return _gradeTextOnlyAnswer({ gradeText: question.gradeText, answer });
+  }
+  return question.expectsNoQuery
+    ? _gradeNoQuery(answer)
+    : _gradeQueryResult(inputs);
 }
 
 /**
