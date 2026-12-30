@@ -1,4 +1,5 @@
-import { join } from "node:path";
+/** Tests Cargo target resolution and binary lookup for the sync test host. */
+import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildSyncTestHostBinary,
@@ -6,12 +7,12 @@ import {
   makeSyncTestHostPathsFromConfig,
 } from "./syncTestHost";
 
-const REPO_ROOT = "/workspace/avandar";
-const DEFAULT_TARGET_DIR = join(
+const REPO_ROOT = resolve("/workspace/avandar");
+const DEFAULT_TARGET_DIR = resolve(
   REPO_ROOT,
   "packages/shared/sync/test-host/target",
 );
-const MANIFEST_PATH = join(
+const MANIFEST_PATH = resolve(
   REPO_ROOT,
   "packages/shared/sync/test-host/Cargo.toml",
 );
@@ -28,12 +29,12 @@ describe("makeSyncTestHostPathsFromConfig", () => {
       repoRoot: REPO_ROOT,
       manifestPath: MANIFEST_PATH,
       targetDir: DEFAULT_TARGET_DIR,
-      binaryPath: join(DEFAULT_TARGET_DIR, "debug", "sync-test-host"),
+      binaryPath: resolve(DEFAULT_TARGET_DIR, "debug", "sync-test-host"),
     });
   });
 
   it("points both targetDir and binaryPath at an absolute CARGO_TARGET_DIR", () => {
-    const redirected = "/tmp/shared-cargo-target";
+    const redirected = resolve("/tmp/shared-cargo-target");
     const paths = makeSyncTestHostPathsFromConfig({
       repoRoot: REPO_ROOT,
       cargoTargetDir: redirected,
@@ -41,9 +42,11 @@ describe("makeSyncTestHostPathsFromConfig", () => {
     });
 
     expect(paths.targetDir).toBe(redirected);
-    expect(paths.binaryPath).toBe(join(redirected, "debug", "sync-test-host"));
+    expect(paths.binaryPath).toBe(
+      resolve(redirected, "debug", "sync-test-host"),
+    );
     expect(paths.binaryPath).not.toBe(
-      join(DEFAULT_TARGET_DIR, "debug", "sync-test-host"),
+      resolve(DEFAULT_TARGET_DIR, "debug", "sync-test-host"),
     );
   });
 
@@ -54,18 +57,28 @@ describe("makeSyncTestHostPathsFromConfig", () => {
       platform: "win32",
     });
 
-    const expectedTargetDir = join(REPO_ROOT, ".cargo-cache/target");
+    const expectedTargetDir = resolve(REPO_ROOT, ".cargo-cache/target");
     expect(paths.targetDir).toBe(expectedTargetDir);
     expect(paths.binaryPath).toBe(
-      join(expectedTargetDir, "debug", "sync-test-host.exe"),
+      resolve(expectedTargetDir, "debug", "sync-test-host.exe"),
     );
+  });
+
+  it("preserves surrounding spaces in a nonblank CARGO_TARGET_DIR", () => {
+    const paths = makeSyncTestHostPathsFromConfig({
+      repoRoot: REPO_ROOT,
+      cargoTargetDir: " cargo-target ",
+      platform: "linux",
+    });
+
+    expect(paths.targetDir).toBe(resolve(REPO_ROOT, " cargo-target "));
   });
 });
 
 describe("buildSyncTestHostBinary", () => {
   it("passes --target-dir matching the returned redirected binaryPath", () => {
-    const redirected = "/tmp/redirected-sync-target";
-    const expectedBinary = join(redirected, "debug", "sync-test-host");
+    const redirected = resolve("/tmp/redirected-sync-target");
+    const expectedBinary = resolve(redirected, "debug", "sync-test-host");
     const runCargo = vi.fn();
     const hasBinary = vi.fn((candidate: string) => {
       return candidate === expectedBinary;
@@ -104,8 +117,8 @@ describe("buildSyncTestHostBinary", () => {
   });
 
   it("throws when the redirected binary is missing even if a default binary exists", () => {
-    const redirected = "/tmp/empty-sync-target";
-    const staleDefaultBinary = join(
+    const redirected = resolve("/tmp/empty-sync-target");
+    const staleDefaultBinary = resolve(
       DEFAULT_TARGET_DIR,
       "debug",
       "sync-test-host",
@@ -123,7 +136,7 @@ describe("buildSyncTestHostBinary", () => {
         hasBinary,
       });
     }).toThrow(
-      `Missing sync-test-host binary at ${join(redirected, "debug", "sync-test-host")}.`,
+      `Missing sync-test-host binary at ${resolve(redirected, "debug", "sync-test-host")}.`,
     );
   });
 });
