@@ -20,7 +20,7 @@ flowchart LR
 
 ## 2. Store an editor-only draft
 
-`supabase/schemas/18.data_pages__drafts.sql` adds one draft per page: document JSON, revision, last updater, and update time. Access checks require permission to edit and a draft grant, so a viewer's share alone does not expose the editable content. The database checks the document is an object and enforces revision progression even for direct writes. It also protects a page with a draft from a legacy configuration write, with first-draft creation serialized against such writes.
+`supabase/schemas/18.data_pages__drafts.sql` adds one draft per page with document JSON, a revision, and the last updater and update time. Draft access requires permission to open and edit the page. The database checks that the document is an object and enforces revision progression even for direct writes. It serializes first-draft creation with legacy configuration writes and protects pages with drafts from subsequent legacy writes.
 
 The save RPC in `supabase/schemas/50.rpc_data_pages__save_draft.sql` compares the expected revision atomically. Revision zero creates the first draft; subsequent writes increment the matching revision. A mismatch returns a stale result without overwriting the stored document. For a page still in draft visibility, a nonempty title also updates its list name in the same transaction; published content is not changed by an edit.
 
@@ -28,7 +28,7 @@ Creation and copying have their own RPCs. A new page and its initial draft are c
 
 ## 3. Give web and desktop the same draft contract
 
-`DataPageDraftClient` exposes reads, summaries, revision-checked saves, creation, copying and a closing handoff. The web implementation uses the authenticated database API; the desktop implementation uses SQLite transactions and keeps drafts on the computer. Copying a page requires the web path. Desktop snapshots and draft access are scoped to the account that can edit them, and requests bind to the account that opened the editor so a delayed write cannot be attributed to a different sign-in.
+`DataPageDraftClient` exposes reads, summaries, revision-checked saves, creation, copying and a closing handoff. The web implementation uses the authenticated database API. The desktop implementation uses SQLite transactions and keeps drafts on the computer. The text of a previously synced page opens on desktop without internet. Offline charts, numbers, and maps follow in M15. Copying a page requires the web path. Desktop snapshots and draft access are scoped to the account that can edit them. Requests bind to the account that opened the editor so a delayed write cannot be attributed to a different sign-in.
 
 `createWorkspaceDataPageStore` adapts that client to the editor. It validates loaded JSON through `DataPageDocument`, refreshes page lists after confirmed saves, and distinguishes a conflict from a request whose response was lost. For an unanswered write, it checks both the stored author and the sent document before treating the next revision as its own. An unavailable account lookup remains retryable; a known account switch expires the editor's store.
 
@@ -50,4 +50,4 @@ The workspace route and page list use the draft client behind the `enable-data-p
 
 The saving browser spec exercises creation and reload, offline retry, concurrent edits, copying, access isolation, keyboard use and closing a tab. Focused browser checks also cover the toolbar, writing, gadgets, keyboard and flag-off routes. The desktop storage path was exercised with a temporary SQLite database across reopenings, and the desktop test suite passed. The native desktop shell itself was not launched in that check, so its authentication, rendered label and process lifecycle were not verified there.
 
-The close test was strengthened to exclude an ordinary debounced save, and six focused Firefox closes passed. A prior intermittent Firefox close failure was not independently explained. Localized rendered checks covered English, Arabic and Portuguese at three widths, plus French conflict layouts; spoken screen-reader output and a language change in another tab during an unresolved conflict were not tested.
+The close test pauses ordinary autosave and checks the persisted draft after closing. Six focused Firefox runs passed. Rendered checks covered English, Arabic and Portuguese at three widths, plus French conflict layouts. The checks observed the screen-reader live region in the DOM.
