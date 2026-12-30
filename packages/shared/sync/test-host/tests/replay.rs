@@ -1477,3 +1477,113 @@ fn failed_local_commit_returns_typed_error_and_saves_nothing_through_restart() {
     assert_eq!(fixture.comment_count(bad_comment_id), 0);
     restarted.shutdown();
 }
+
+fn assert_rejected_local_commit(host: &SpawnedHost, op: &Value, label: &str) {
+    let (status, err) = host.page_request(op);
+    assert_eq!(status, 422, "{label} must fail locally: {err}");
+    assert_eq!(
+        err.get("code").and_then(Value::as_str),
+        Some("local_commit_failed")
+    );
+    let (ops_status, ops_body) = host.control_get("/control/operations");
+    assert_eq!(ops_status, 200);
+    assert_eq!(
+        ops_body.as_array().map(Vec::len),
+        Some(0),
+        "{label} must leave operations empty"
+    );
+}
+
+#[test]
+fn nul_comment_is_rejected_locally_and_subsequent_valid_comment_syncs() {
+    let fixture = LocalDbFixture::create();
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("nul-comment.sqlite");
+    let dispatch_log = dir.path().join("dispatch-nul.jsonl");
+    let page_token = format!("page-{}", Uuid::new_v4().simple());
+    let control_token = format!("ctrl-{}", Uuid::new_v4().simple());
+
+    let host = SpawnedHost::spawn(&HostSpawnSpec {
+        db_url: &fixture.db_url,
+        db_path: &db_path,
+        workspace_id: fixture.workspace_id,
+        person_id: fixture.author_id,
+        page_token: &page_token,
+        control_token: &control_token,
+        port: 0,
+        dispatch_log: &dispatch_log,
+        barrier: None,
+        start_disconnected: false,
+    });
+
+    let bad_id = Uuid::new_v4();
+    let bad_text_op = comment_insert_operation(
+        fixture.workspace_id,
+        fixture.individual_id,
+        Uuid::new_v4(),
+        bad_id,
+        "bad\0text",
+    );
+    assert_rejected_local_commit(&host, &bad_text_op, "NUL text comment");
+    assert_eq!(fixture.comment_count(bad_id), 0);
+
+    let bad_key_id = Uuid::new_v4();
+    let bad_key_op = json!({
+        "operationId": Uuid::new_v4().to_string(),
+        "workspaceId": fixture.workspace_id.to_string(),
+        "changes": [{
+            "table": "comments",
+            "key": bad_key_id.to_string(),
+            "kind": "insert",
+            "data": {
+                "id": bad_key_id.to_string(),
+                "workspace_id": fixture.workspace_id.to_string(),
+                "individual_id": fixture.individual_id.to_string(),
+                "body": { "type": "doc", "meta": { "k\0x": "ok" } },
+                "body_text": "clean text",
+                "body_schema_version": 1
+            }
+        }]
+    });
+    assert_rejected_local_commit(&host, &bad_key_op, "NUL JSON key comment");
+    assert_eq!(fixture.comment_count(bad_key_id), 0);
+
+    let literal_escape = r"\u0000";
+    let valid_id = Uuid::new_v4();
+    let valid_op = comment_insert_operation(
+        fixture.workspace_id,
+        fixture.individual_id,
+        Uuid::new_v4(),
+        valid_id,
+        literal_escape,
+    );
+    let (valid_status, valid_body) = host.page_request(&valid_op);
+    assert_eq!(
+        valid_status, 200,
+        "literal \\u0000 comment must commit locally: {valid_body}"
+    );
+
+    let (sync_status, sync_body) = host.control_post("/control/sync");
+    assert_eq!(
+        sync_status, 200,
+        "subsequent valid comment must sync cleanly: {sync_body}"
+    );
+    assert_eq!(fixture.comment_count(valid_id), 1);
+    assert_eq!(fixture.created_events_count(valid_id), 1);
+
+    let (read_status, rows) = host.page_request(&json!({
+        "table": "comments",
+        "filters": [
+            { "column": "id", "op": { "type": "eq", "value": valid_id.to_string() } }
+        ]
+    }));
+    assert_eq!(read_status, 200);
+    let comments = rows.as_array().expect("comments read must return array");
+    assert_eq!(comments.len(), 1);
+    assert_eq!(
+        comments[0].get("body_text").and_then(Value::as_str),
+        Some(literal_escape)
+    );
+
+    host.shutdown();
+}

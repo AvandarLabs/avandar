@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 use sync_core::{
     ApplyResponse, ApplyStatus, Catalog, Change, ColumnSpec, ColumnType, ColumnWritePolicy, Core,
     DeliveryError, Files, Filter, FilterOp, Host, LocalDataEngine, Operation, OperationState,
-    Profile, PullRequest, PullResponse, Read, Route, Session, SessionState, SignalControl,
+    Profile, PullRequest, PullResponse, Read, Receipt, Route, Session, SessionState, SignalControl,
     SignalKind, SortDirection, StubFiles, StubLocalDataEngine, StubProfile, StubSession, SyncError,
     TableSpec, Transport, observe_signals, pull, send_next,
 };
@@ -1523,4 +1523,111 @@ fn six_ports_and_signal_control_preserve_lifecycle_order() {
         .expect("open query handle");
     assert_eq!(query.allowed_files, vec![published]);
     engine.close_query(&query).expect("close query handle");
+}
+
+fn catalog_with_json_note_column() -> Catalog {
+    let mut catalog = fixture_catalog();
+    catalog.tables[1].columns.push(writable_col(
+        "metadata",
+        ColumnType::Json,
+        true,
+        ColumnWritePolicy::InsertOptionalUpdatable,
+        None,
+    ));
+    catalog
+}
+
+fn assert_invalid_value(res: Result<Receipt, SyncError>, expected_column: &str) {
+    match res {
+        Err(SyncError::InvalidValue { table, column, .. }) => {
+            assert_eq!(table, "notes");
+            assert_eq!(column, expected_column);
+        }
+        other => {
+            panic!("expected SyncError::InvalidValue for notes.{expected_column}, got {other:?}")
+        }
+    }
+}
+
+#[test]
+fn submit_rejects_nul_character_in_text_json_values_and_keys_but_allows_literal_escape() {
+    let dir = TempDir::new().expect("tempdir");
+    let db_path = dir.path().join("nul-validation.sqlite");
+    let mut core = Core::open(&db_path, catalog_with_json_note_column()).expect("open core");
+
+    let mut plain_text_op = insert_note_op(INSERT_ID, NOTE_ID, "clean");
+    plain_text_op.changes[0]
+        .data
+        .insert("body_text".to_owned(), json!("hello\0world"));
+    assert_invalid_value(core.submit(plain_text_op), "body_text");
+
+    let mut nested_json_value_op = insert_note_op(INSERT_ID, NOTE_ID, "clean");
+    nested_json_value_op.changes[0]
+        .data
+        .insert("body".to_owned(), doc_json("nested\0nul"));
+    assert_invalid_value(core.submit(nested_json_value_op), "body");
+
+    let mut nested_json_key_op = insert_note_op(INSERT_ID, NOTE_ID, "clean");
+    nested_json_key_op.changes[0].data.insert(
+        "body".to_owned(),
+        json!({ "type": "doc", "meta": { "bad\0key": "ok" } }),
+    );
+    assert_invalid_value(core.submit(nested_json_key_op), "body");
+
+    let mut nested_array_in_object_op = insert_note_op(INSERT_ID, NOTE_ID, "clean");
+    nested_array_in_object_op.changes[0].data.insert(
+        "body".to_owned(),
+        json!({ "type": "doc", "items": ["ok", { "k": "a\0b" }] }),
+    );
+    assert_invalid_value(core.submit(nested_array_in_object_op), "body");
+
+    let mut json_column_array_op = insert_note_op(INSERT_ID, NOTE_ID, "clean");
+    json_column_array_op.changes[0]
+        .data
+        .insert("metadata".to_owned(), json!(["ok", { "k": "a\0b" }]));
+    assert_invalid_value(core.submit(json_column_array_op), "metadata");
+
+    assert!(
+        core.operations().expect("read ops").is_empty(),
+        "rejected submits must leave operations queue empty"
+    );
+    assert!(
+        core.read(Read::table("notes"))
+            .expect("read notes")
+            .is_empty(),
+        "rejected submits must leave notes table empty"
+    );
+
+    let literal_escape = r"\u0000";
+    assert_eq!(literal_escape.len(), 6);
+    let mut allowed_op = insert_note_op(INSERT_ID, NOTE_ID, literal_escape);
+    allowed_op.changes[0].data.insert(
+        "metadata".to_owned(),
+        json!(["ok", { "k": literal_escape }]),
+    );
+    let receipt = core
+        .submit(allowed_op)
+        .expect("literal \\u0000 escape string must be accepted");
+    assert_eq!(receipt.operation_id, parse_uuid(INSERT_ID));
+    assert_eq!(receipt.rows.len(), 1);
+
+    drop(core);
+    let mut reopened = Core::open(&db_path, catalog_with_json_note_column()).expect("reopen core");
+    let rows = reopened
+        .read(Read::table("notes").filter_eq("id", json!(NOTE_ID)))
+        .expect("read reopened note");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].get("body_text"), Some(&json!(literal_escape)));
+    assert_eq!(rows[0].get("body"), Some(&doc_json(literal_escape)));
+    assert_eq!(
+        rows[0].get("metadata"),
+        Some(&json!(["ok", { "k": literal_escape }]))
+    );
+
+    let mut bad_update = edit_note_op(EDIT_ID, NOTE_ID, "clean");
+    bad_update.changes[0]
+        .data
+        .insert("body_text".to_owned(), json!("bad\0edit"));
+    assert_invalid_value(reopened.submit(bad_update), "body_text");
+    assert_eq!(reopened.operations().expect("read ops").len(), 1);
 }

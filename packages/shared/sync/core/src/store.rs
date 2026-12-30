@@ -1804,6 +1804,13 @@ fn validate_and_normalize_value(
                 column: col.name.clone(),
                 detail: "expected string".to_owned(),
             })?;
+            if s.contains('\0') {
+                return Err(SyncError::InvalidValue {
+                    table: table_name.to_owned(),
+                    column: col.name.clone(),
+                    detail: "null character (U+0000) is not allowed".to_owned(),
+                });
+            }
             Ok(Value::String(s.to_owned()))
         }
         ColumnType::Integer => {
@@ -1837,7 +1844,16 @@ fn validate_and_normalize_value(
             }
             Ok(Value::String(s.to_owned()))
         }
-        ColumnType::Json => Ok(value.clone()),
+        ColumnType::Json => {
+            if contains_nul_in_json(value) {
+                return Err(SyncError::InvalidValue {
+                    table: table_name.to_owned(),
+                    column: col.name.clone(),
+                    detail: "null character (U+0000) is not allowed".to_owned(),
+                });
+            }
+            Ok(value.clone())
+        }
         ColumnType::JsonObject => {
             if !value.is_object() {
                 return Err(SyncError::InvalidValue {
@@ -1846,8 +1862,26 @@ fn validate_and_normalize_value(
                     detail: "expected JSON object".to_owned(),
                 });
             }
+            if contains_nul_in_json(value) {
+                return Err(SyncError::InvalidValue {
+                    table: table_name.to_owned(),
+                    column: col.name.clone(),
+                    detail: "null character (U+0000) is not allowed".to_owned(),
+                });
+            }
             Ok(value.clone())
         }
+    }
+}
+
+fn contains_nul_in_json(value: &Value) -> bool {
+    match value {
+        Value::String(s) => s.contains('\0'),
+        Value::Array(items) => items.iter().any(contains_nul_in_json),
+        Value::Object(map) => map
+            .iter()
+            .any(|(k, v)| k.contains('\0') || contains_nul_in_json(v)),
+        Value::Null | Value::Bool(_) | Value::Number(_) => false,
     }
 }
 
