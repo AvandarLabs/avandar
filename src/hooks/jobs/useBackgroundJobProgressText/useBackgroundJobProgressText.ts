@@ -19,10 +19,10 @@ export const BACKGROUND_JOB_FEEDBACK_MESSAGES: Record<
   BackgroundJobFeedback,
   MessageDescriptor
 > = {
-  offline: msg`Finding locations needs an internet connection.`,
-  refresh: msg`Progress could not be updated.`,
-  refused: msg`Could not cancel. You do not have permission to cancel this run.`,
-  cancelFailed: msg`Could not cancel. Check your connection and try again.`,
+  offline: msg`You are offline, so progress cannot update. Finding locations keeps going. Reconnect to the internet to see the latest progress.`,
+  refresh: msg`Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.`,
+  refused: msg`Could not cancel. Only the person who started this run, or someone who can edit this dataset, can cancel it. Ask one of them to cancel it.`,
+  cancelFailed: msg`We could not confirm that this run was cancelled. Progress here will update if it stopped. If it keeps running, check your internet connection and select Cancel again.`,
 };
 
 const FAILED_PHASE_MESSAGES: Record<
@@ -33,8 +33,8 @@ const FAILED_PHASE_MESSAGES: Record<
   daily_capacity_reached: msg`Finding locations reached today's limit. Locations found so far are kept. You can continue tomorrow.`,
   gave_up: msg`Finding locations stopped after several tries. Locations found so far are kept. Try again.`,
   invalid_payload: msg`The addresses for this run could not be read. Start finding locations again from the dataset.`,
-  unsupported_job_type: msg`Finding locations is not available on this server.`,
-  unknown: msg`Finding locations stopped unexpectedly. Locations found so far are kept.`,
+  unsupported_job_type: msg`Finding locations is not available right now. Try again later, and contact support if it keeps happening.`,
+  unknown: msg`Finding locations stopped unexpectedly. Locations found so far are kept. Start finding locations again from the dataset, and contact support if it keeps happening.`,
 };
 
 function _formatSucceededMessage(

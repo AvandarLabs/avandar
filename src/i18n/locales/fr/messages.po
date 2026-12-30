@@ -2743,6 +2743,12 @@ msgstr "Remplacer le fichier importé"
 msgid "Ask the dashboard's owner to share it with you."
 msgstr "Demandez au propriétaire du tableau de bord de vous le partager."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations stopped unexpectedly. Locations found so far are kept. "
+"Start finding locations again from the dataset, and contact support if "
+"it keeps happening."
+msgstr ""
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorDataSources.tsx
 msgid "Some data should come from existing datasets"
 msgstr "Certaines données doivent provenir de jeux de données existants"
@@ -3053,10 +3059,6 @@ msgid "The invitation you are trying to accept is not valid. Please contact the 
 msgstr "L'invitation que vous essayez d'accepter n'est pas valide. Veuillez "
 "contacter le propriétaire de l'espace de travail pour obtenir une "
 "nouvelle invitation."
-
-#: src/components/JobProgressPanel/JobProgressTitleAction.tsx
-#~ msgid "Dismiss {title}"
-#~ msgstr ""
 
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/NormalizationControls/NormalizationControls.tsx
 msgid "Normalize by"
@@ -3631,10 +3633,6 @@ msgstr "{slug} est disponible"
 msgid "Keep the name under 200 characters."
 msgstr "Limitez le nom à 200 caractères."
 
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "Progress could not be updated."
-msgstr ""
-
 #: src/views/GisApp/panels/LayerInspector/AnnotationFeatureInspector/AnnotationFeatureFields.tsx
 msgid "Opacity"
 msgstr "Opacité"
@@ -3859,6 +3857,12 @@ msgstr "Barre d’échelle"
 msgid "avg"
 msgstr "moyenne"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "We could not confirm that this run was cancelled. Progress here will "
+"update if it stopped. If it keeps running, check your internet "
+"connection and select Cancel again."
+msgstr ""
+
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/DatasetCloudSyncMenuItem.tsx
 #: src/views/DataManagerApp/DatasetMetaView/useDatasetCloudSync/useDatasetCloudSync.tsx
 msgid "Sync online"
@@ -3982,10 +3986,6 @@ msgstr "Le nom de l'espace de travail est requis"
 msgid "An unexpected error occurred. You can try again, or return home."
 msgstr "Une erreur inattendue s’est produite. Vous pouvez réessayer ou "
 "retourner à l’accueil."
-
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "Finding locations is not available on this server."
-msgstr ""
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryCodeListsTab/CodeListDetail.tsx
 msgid "Remove code list"
@@ -4378,6 +4378,11 @@ msgstr "Manuel"
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Understanding your question…"
 msgstr "Compréhension de votre question…"
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "You are offline, so progress cannot update. Finding locations keeps "
+"going. Reconnect to the internet to see the latest progress."
+msgstr ""
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/LinkedDatasetCard.tsx
 msgid "Your plan's dataset limit is reached, so a linked dataset can't be "
@@ -5921,6 +5926,11 @@ msgid "Please use a permanent email address. Temporary email services are not "
 msgstr "Veuillez utiliser une adresse e-mail permanente. Les services "
 "d’adresses e-mail temporaires ne sont pas pris en charge."
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not get the latest progress. Finding locations keeps going, and "
+"progress will try to update again in a few seconds."
+msgstr ""
+
 #: src/views/DataManagerApp/ApplyDictionariesView/AttachStep/AttachSummaryTable.tsx
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveSummaryTable.tsx
 msgid "From"
@@ -6471,10 +6481,6 @@ msgid "{firstName} opens first. Apply it to the others from each dataset's "
 msgstr "{firstName} s’ouvre en premier. Appliquez-le aux autres depuis le menu "
 "de chaque jeu de données."
 
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "Finding locations needs an internet connection."
-msgstr ""
-
 #: src/views/DashboardApp/DashboardViewerView/DashboardPreviewBanner/DashboardPreviewBanner.tsx
 msgid "Back to editor"
 msgstr "Retour à l'éditeur"
@@ -6698,10 +6704,6 @@ msgstr "Recherche de colonnes ayant la même signification"
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/PlaceForm/PlaceForm.tsx
 msgid "The exposure must end after it starts."
 msgstr "L’exposition doit se terminer après son début."
-
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "Could not cancel. Check your connection and try again."
-msgstr ""
 
 #: src/views/DashboardApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
@@ -8819,6 +8821,11 @@ msgstr "Cette carte n’est plus disponible dans cet espace de travail."
 msgid "Celebrate"
 msgstr "Féliciter"
 
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Could not cancel. Only the person who started this run, or someone who "
+"can edit this dataset, can cancel it. Ask one of them to cancel it."
+msgstr ""
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "Y axis label"
 msgstr "Libellé de l’axe Y"
@@ -10893,10 +10900,6 @@ msgstr "Lignes de ce tableau"
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/convertControls/MultiplyPresetSelect.tsx
 msgid "Days to years"
 msgstr "Jours en années"
-
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "Could not cancel. You do not have permission to cancel this run."
-msgstr ""
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ApplyDictionaryMenuItem.tsx
 msgid "Convert values and add column descriptions"
@@ -13385,10 +13388,6 @@ msgstr "1 jeu de données"
 msgid "No numeric columns"
 msgstr "Aucune colonne numérique"
 
-#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
-msgid "Finding locations stopped unexpectedly. Locations found so far are kept."
-msgstr ""
-
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/DescribeColumnsStep/DescribeEntryBlock.tsx
 msgid "Suggested from the column. Edit it or keep it."
 msgstr "Suggérée à partir de la colonne. Modifiez-la ou conservez-la."
@@ -13817,6 +13816,11 @@ msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 "metric pairs on the same chart."
 msgstr "Chaque série est un nuage de points (X, Y). Ajoutez-en plus pour "
 "comparer plusieurs paires de métriques sur le même graphique."
+
+#: src/hooks/jobs/useBackgroundJobProgressText/useBackgroundJobProgressText.ts
+msgid "Finding locations is not available right now. Try again later, and "
+"contact support if it keeps happening."
+msgstr ""
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."

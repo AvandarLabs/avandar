@@ -298,7 +298,9 @@ describe("useBackgroundJob cancel handover, unmount, and retarget safety", () =>
     expect(settleSpy).not.toHaveBeenCalled();
     expect(syncSpy).not.toHaveBeenCalled();
     expect(reconcileSpy).not.toHaveBeenCalled();
-    expect(panelText()).not.toContain("Could not cancel");
+    expect(panelText()).not.toContain(
+      "We could not confirm that this run was cancelled",
+    );
 
     await advanceTimers(2_000);
     expect(panelText()).not.toContain("Cancelling…");

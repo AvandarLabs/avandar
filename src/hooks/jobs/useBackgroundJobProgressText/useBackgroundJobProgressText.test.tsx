@@ -150,7 +150,8 @@ describe("useBackgroundJobProgressText", () => {
         jobType: "geocode_dataset",
         phase: { kind: "failed", errorCode: "unsupported_job_type" },
       },
-      expectedMessage: "Finding locations is not available on this server.",
+      expectedMessage:
+        "Finding locations is not available right now. Try again later, and contact support if it keeps happening.",
     },
     {
       name: "failed with unknown error code",
@@ -159,7 +160,7 @@ describe("useBackgroundJobProgressText", () => {
         phase: { kind: "failed", errorCode: "unknown" },
       },
       expectedMessage:
-        "Finding locations stopped unexpectedly. Locations found so far are kept.",
+        "Finding locations stopped unexpectedly. Locations found so far are kept. Start finding locations again from the dataset, and contact support if it keeps happening.",
     },
   ];
 
@@ -184,20 +185,23 @@ describe("useBackgroundJobProgressText", () => {
   it.each<{ feedback: BackgroundJobFeedback; expected: string }>([
     {
       feedback: "offline",
-      expected: "Finding locations needs an internet connection.",
+      expected:
+        "You are offline, so progress cannot update. Finding locations keeps going. Reconnect to the internet to see the latest progress.",
     },
     {
       feedback: "refresh",
-      expected: "Progress could not be updated.",
+      expected:
+        "Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.",
     },
     {
       feedback: "refused",
       expected:
-        "Could not cancel. You do not have permission to cancel this run.",
+        "Could not cancel. Only the person who started this run, or someone who can edit this dataset, can cancel it. Ask one of them to cancel it.",
     },
     {
       feedback: "cancelFailed",
-      expected: "Could not cancel. Check your connection and try again.",
+      expected:
+        "We could not confirm that this run was cancelled. Progress here will update if it stopped. If it keeps running, check your internet connection and select Cancel again.",
     },
   ])(
     "translates inline feedback $feedback to the expected English message",

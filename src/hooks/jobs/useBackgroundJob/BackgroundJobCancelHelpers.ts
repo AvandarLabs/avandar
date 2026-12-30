@@ -7,6 +7,7 @@ import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/Bac
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
 import { BackgroundJobReadExecHelpers } from "@/hooks/jobs/useBackgroundJob/BackgroundJobReadExecHelpers";
+import { logSafeBackgroundJobFailure } from "@/hooks/jobs/useBackgroundJob/logSafeBackgroundJobFailure";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
@@ -254,6 +255,12 @@ function _onCancelError(options: {
   if (classified === "session_expired") {
     JobSession.suspend(lease);
     return;
+  }
+  if (classified !== "stale") {
+    logSafeBackgroundJobFailure({
+      caught,
+      devMsg: "Cancelling a background job failed",
+    });
   }
   WatchedBackgroundJobsStore.settleCancel(lease, classified);
   BackgroundJobProgressMirror.syncCancelState({

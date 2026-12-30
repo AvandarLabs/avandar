@@ -324,7 +324,7 @@ describe("JobProgressPanel rendering", () => {
     expect(screen.getByText("Waiting to start…")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Could not cancel. You do not have permission to cancel this run.",
+        "Could not cancel. Only the person who started this run, or someone who can edit this dataset, can cancel it. Ask one of them to cancel it.",
       ),
     ).toBeInTheDocument();
   });

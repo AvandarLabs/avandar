@@ -237,19 +237,19 @@ describe("useBackgroundJob cancel authorization and reconciliation", () => {
     clickCancelTwice();
     await advanceTimers(0);
     expect(cancelButton()).toBeNull();
-    expect(panelText()).not.toContain("You do not have permission");
+    expect(panelText()).not.toContain("Only the person who started this run");
 
     await settleDeferred(freshReadGate, {
       kind: "rows",
       rows: [state.rows.get(JOB_1_ID.toLowerCase())!],
     });
-    expect(panelText()).toContain("You do not have permission");
+    expect(panelText()).toContain("Only the person who started this run");
     expect(hook.result.current.isActive).toBe(true);
     expect(cancelButton()).not.toBeNull();
 
     await advanceTimers(2_000);
     expect(reads).toBeGreaterThanOrEqual(3);
-    expect(panelText()).toContain("You do not have permission");
+    expect(panelText()).toContain("Only the person who started this run");
     expect(queryClient.getQueryData(keys.foundKey)).toEqual(SAVED_LOCATIONS);
     expect(onError).not.toHaveBeenCalled();
     hook.unmount();
@@ -275,7 +275,9 @@ describe("useBackgroundJob cancel authorization and reconciliation", () => {
 
     clickCancelTwice();
     await advanceTimers(0);
-    const sawRefusal = panelText().includes("You do not have permission");
+    const sawRefusal = panelText().includes(
+      "Only the person who started this run",
+    );
     await settleDeferred(refusalRead, { kind: "rows", rows: [] });
     await advanceTimers(1);
     expect(sawRefusal).toBe(false);

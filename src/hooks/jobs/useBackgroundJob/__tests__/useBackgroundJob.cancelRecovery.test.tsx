@@ -85,7 +85,9 @@ describe("useBackgroundJob cancel failure recovery and races", () => {
 
     clickCancelTwice();
     await advanceTimers(0);
-    expect(panelText()).toContain("Could not cancel");
+    expect(panelText()).toContain(
+      "We could not confirm that this run was cancelled",
+    );
     expect(panelText()).not.toContain("Cancelling…");
     expect(cancelButton()).toBeNull();
     expect(hook.result.current.isActive).toBe(true);
@@ -146,7 +148,7 @@ describe("useBackgroundJob cancel failure recovery and races", () => {
       data: null,
     });
     expect(panelText()).toContain("Found 87 of 93 locations");
-    expect(panelText()).not.toContain("You do not have permission");
+    expect(panelText()).not.toContain("Only the person who started this run");
     expect(reads).toBe(2);
     expect(onError).not.toHaveBeenCalled();
     hook.unmount();
@@ -175,7 +177,9 @@ describe("useBackgroundJob cancel failure recovery and races", () => {
     clickCancelTwice();
     await advanceTimers(0);
     expect(panelText()).toContain("Cancelling…");
-    expect(panelText()).toContain("Progress could not be updated.");
+    expect(panelText()).toContain(
+      "Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.",
+    );
     expect(cancelButton()).toBeNull();
 
     shouldFailPostCancelRead = false;
@@ -262,7 +266,7 @@ describe("useBackgroundJob cancel failure recovery and races", () => {
         job: activeJob,
       });
     });
-    expect(panelText()).toContain("You do not have permission");
+    expect(panelText()).toContain("Only the person who started this run");
     expect(cancelButton()).not.toBeNull();
     expect(viewerCtx.onError).not.toHaveBeenCalled();
     viewerHook.unmount();
@@ -287,7 +291,9 @@ describe("useBackgroundJob cancel failure recovery and races", () => {
       fireEvent.click(retryBtn!);
       await vi.advanceTimersByTimeAsync(0);
     });
-    expect(panelText()).toContain("Could not cancel");
+    expect(panelText()).toContain(
+      "We could not confirm that this run was cancelled",
+    );
     expect(cancelButton()).not.toBeNull();
 
     act(() => {

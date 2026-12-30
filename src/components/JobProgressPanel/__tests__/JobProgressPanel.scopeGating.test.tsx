@@ -204,7 +204,9 @@ describe("JobProgressPanel scope gating", () => {
       "50",
     );
     expect(
-      screen.getByText("Progress could not be updated."),
+      screen.getByText(
+        "Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /cancel/i }),
@@ -219,7 +221,9 @@ describe("JobProgressPanel scope gating", () => {
     ).toBeInTheDocument();
 
     const pausedHtml = _renderMarkupWithoutEffects();
-    expect(pausedHtml).toContain("Progress could not be updated.");
+    expect(pausedHtml).toContain(
+      "Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.",
+    );
     expect(pausedHtml).not.toContain("Cancel");
 
     await act(async () => {
@@ -232,7 +236,9 @@ describe("JobProgressPanel scope gating", () => {
       screen.getByRole("button", { name: "Cancel Finding locations" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("Progress could not be updated."),
+      screen.queryByText(
+        "Could not get the latest progress. Finding locations keeps going, and progress will try to update again in a few seconds.",
+      ),
     ).not.toBeInTheDocument();
   });
 
@@ -260,7 +266,9 @@ describe("JobProgressPanel scope gating", () => {
     });
 
     expect(
-      screen.getByText("Finding locations needs an internet connection."),
+      screen.getByText(
+        "You are offline, so progress cannot update. Finding locations keeps going. Reconnect to the internet to see the latest progress.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /cancel/i })).toBeNull();
 

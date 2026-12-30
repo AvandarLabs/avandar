@@ -9,6 +9,7 @@ import { forJobSession } from "@/clients/jobs/BackgroundJobClient/BackgroundJobC
 import { BackgroundJobClientError } from "@/clients/jobs/BackgroundJobClient/BackgroundJobClientError";
 import { BackgroundJobKeys } from "@/clients/jobs/BackgroundJobClient/BackgroundJobKeys";
 import { BackgroundJobProgressMirror } from "@/hooks/jobs/useBackgroundJob/BackgroundJobProgressMirror";
+import { logSafeBackgroundJobFailure } from "@/hooks/jobs/useBackgroundJob/logSafeBackgroundJobFailure";
 import { BackgroundJobPolling } from "@/lib/jobs/BackgroundJobPolling/BackgroundJobPolling";
 import { WatchedBackgroundJobsStore } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStore";
 import { WatchedBackgroundJobsStoreScopeHelpers } from "@/lib/utils/state/WatchedBackgroundJobsStore/WatchedBackgroundJobsStoreScopeHelpers";
@@ -308,6 +309,10 @@ function _applyReadFailure(options: {
   if (!_isLeaseCurrent(lease)) {
     return decline();
   }
+  logSafeBackgroundJobFailure({
+    caught,
+    devMsg: "Reading background job progress failed",
+  });
   WatchedBackgroundJobsStore.recordReadFailure(lease);
   BackgroundJobProgressMirror.showTransientFailure(lease);
   return { kind: "transient", sequence: lease.readSequence };
