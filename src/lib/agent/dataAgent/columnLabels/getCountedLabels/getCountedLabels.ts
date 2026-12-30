@@ -8,6 +8,7 @@ import { findCountSites } from "@/lib/agent/dataAgent/columnLabels/getCountedLab
 import { parseReadableSql } from "@/lib/agent/dataAgent/columnLabels/getCountedLabels/parseReadableSql";
 import {
   getAstNodes,
+  getColumnName,
   isAstNode,
 } from "@/lib/agent/dataAgent/pagePrivacy/sqlAstHelpers";
 import type {
@@ -42,6 +43,8 @@ type NamedQuery = { query: AstNode; earlier: NamedQueries };
 type NamedQueries = ReadonlyMap<string, NamedQuery>;
 
 /** What reading a query needs to know about one shared column. */
+type UsedList = ColumnLabelList & { tableNames: readonly string[] };
+
 type ColumnScope = {
   labels: readonly string[];
   columnNames: ReadonlySet<string>;
@@ -260,23 +263,106 @@ function _dedupeGroups(groups: readonly LabelGroup[]): LabelGroup[] {
   ];
 }
 
+/** Nodes in a SELECT expression, excluding separately scoped queries. */
+function _getLocalNodes(value: unknown): AstNode[] {
+  if (Array.isArray(value)) {
+    return value.flatMap(_getLocalNodes);
+  }
+  if (!isAstNode(value) || value.type === "select") {
+    return [];
+  }
+  return [value, ...Object.values(value).flatMap(_getLocalNodes)];
+}
+
+/** Protects label matching from ambiguous join references. */
+function _resolveJoinReferences(statement: AstNode, list: UsedList): void {
+  const names = getColumnAliases({
+    statement,
+    names: new Set([list.columnName.toLowerCase()]),
+  });
+  const selects = getAstNodes(statement).filter((node) => {
+    return node.type === "select";
+  });
+  selects.forEach((select) => {
+    const sources = _toArray(select.from).filter(isAstNode);
+    if (sources.length < 2) {
+      return;
+    }
+    const localNodes = _getLocalNodes(
+      Object.entries(select)
+        .filter(([key]) => key !== "with" && key !== "_next")
+        .map(([, value]) => value),
+    );
+    const references = localNodes.filter((node) => {
+      return (
+        node.type === "column_ref" &&
+        names.has((getColumnName(node) ?? "").toLowerCase())
+      );
+    });
+    if (references.length === 0) {
+      return;
+    }
+    const sharedSources = sources.filter((source) => {
+      return list.tableNames.includes(String(source.table).toLowerCase());
+    });
+    if (
+      sharedSources.length !== 1 ||
+      sources.some((source) => typeof source.table !== "string")
+    ) {
+      throw new Error("The joined column's source is unclear.");
+    }
+    const sourceNames = sources.map((source) => {
+      return String(source.as ?? source.table).toLowerCase();
+    });
+    if (new Set(sourceNames).size !== sources.length) {
+      throw new Error("The joined column's source is unclear.");
+    }
+    const sharedSource = sharedSources[0]!;
+    const sharedName = String(sharedSource.as ?? sharedSource.table).toLowerCase();
+    const hasOuterCondition = sources.some((source) => {
+      const join = String(source.join ?? "").toUpperCase();
+      return (
+        /LEFT|RIGHT|FULL/.test(join) &&
+        _getLocalNodes(source.on).some((node) => references.includes(node))
+      );
+    });
+    if (hasOuterCondition) {
+      throw new Error("An outer join condition may preserve rows.");
+    }
+    references.forEach((reference) => {
+      const qualifier =
+        typeof reference.table === "string" ? reference.table.toLowerCase() : "";
+      if (!sourceNames.includes(qualifier)) {
+        throw new Error("The joined column's source is unclear.");
+      }
+      if (qualifier !== sharedName) {
+        // This copy is only read. Hide the other table's column from
+        // label matching while leaving the condition unknown.
+        reference.column = null;
+      }
+    });
+  });
+}
+
 /** The groups of one column's labels that a parsed query counts. */
 function _getColumnGroups({
   statement,
   list,
 }: {
   statement: AstNode;
-  list: ColumnLabelList;
+  list: UsedList;
 }): LabelGroup[] {
+  const scopedStatement = structuredClone(statement);
+  _resolveJoinReferences(scopedStatement, list);
   const columnNames = getColumnAliases({
-    statement,
+    statement: scopedStatement,
     names: new Set([list.columnName.toLowerCase()]),
   });
-  if (reusesChangedColumn({ statement, columnNames })) {
+  if (reusesChangedColumn({ statement: scopedStatement, columnNames })) {
     throw new Error("A changed form of the column is used again.");
   }
   const groups = _getQueryGroups({
-    query: statement,
+    query: scopedStatement,
     scope: {
       labels: list.labels,
       columnNames,
@@ -295,7 +381,7 @@ function _getUsedLists({
 }: {
   sql: string;
   lists: readonly SharedLabelList[];
-}): ColumnLabelList[] {
+}): UsedList[] {
   const lowerSql = sql.toLowerCase();
   const usedLists = lists.filter((list) => {
     return (
@@ -311,6 +397,9 @@ function _getUsedLists({
   return [...listsByName.values()].map((sameName) => {
     return {
       columnName: sameName[0]!.columnName,
+      tableNames: sameName.map((list) => {
+        return list.tableName.toLowerCase();
+      }),
       labels: [
         ...new Set(
           sameName.flatMap((list) => {
