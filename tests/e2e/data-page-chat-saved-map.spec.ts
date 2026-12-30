@@ -82,7 +82,10 @@ test.describe("dashboard chat → saved Map", () => {
       });
 
       const { dataPageId, composer } = await openFreshDataPageWithChat({
+        admin,
+        ownerEmail: primaryUser.email,
         page,
+        workspaceId,
         workspaceSlug,
       });
       dataPageIds.push(dataPageId);
@@ -176,7 +179,10 @@ test.describe("dashboard chat → saved Map", () => {
       });
 
       const { dataPageId, composer } = await openFreshDataPageWithChat({
+        admin,
+        ownerEmail: primaryUser.email,
         page,
+        workspaceId,
         workspaceSlug,
       });
       dataPageIds.push(dataPageId);

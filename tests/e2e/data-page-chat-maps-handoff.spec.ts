@@ -63,7 +63,10 @@ test.describe("dashboard chat → Maps hand-off", () => {
       });
 
       const { dataPageId, composer } = await openFreshDataPageWithChat({
+        admin,
+        ownerEmail: primaryUser.email,
         page,
+        workspaceId,
         workspaceSlug,
       });
       dataPageIds.push(dataPageId);
@@ -148,7 +151,10 @@ test.describe("dashboard chat → Maps hand-off", () => {
       });
 
       const { dataPageId, composer } = await openFreshDataPageWithChat({
+        admin,
+        ownerEmail: primaryUser.email,
         page,
+        workspaceId,
         workspaceSlug,
       });
       dataPageIds.push(dataPageId);
