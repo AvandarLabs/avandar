@@ -27,7 +27,7 @@ checkout's `.temp/data-pages-copy-files/` folder.
 | --- | --- | --- | --- |
 | 1 | 14 days before or earlier | Release the version with the update screen | Open tabs learn to wait |
 | 2 | Before | Merge or close every branch from before the rename. A branch that stays open runs `node scripts/rename-dashboards-to-data-pages/main.ts` after merging `develop` | |
-| 3 | Before | List reports, saved queries and scripts outside this repository that use `dashboards`, `dashboard_id` or `max_shareable_dashboards_allowed`. Change them after the release | Your own list |
+| 3 | Before | List reports, saved queries and scripts outside this repository that use `dashboards`, `dashboard_id`, `max_shareable_dashboards_allowed`, the `analytics.activation` columns `first_dashboard_published_at` and `days_to_first_dashboard_published`, or the `dashboard.*` event names (now `data_page.*`). Change them after the release | Your own list |
 | 4 | Before | Vercel: open the project, **Settings > Environments > Production**, section **Branch Tracking**. Find **Auto-assign Custom Production Domains** | The setting exists. Without it the website cannot be held back |
 | 5 | Before the pull request merges into `develop` | Rehearse on staging with `--env staging`: block A before the merge, because merging deploys staging at once, and block C after the staging job. Time the interruption. Open pages shared inside a workspace while signed in | The same results |
 | 6 | The day before | Build the command, look, then copy (block A) | The first command ends with `Nothing was changed.`, the second with `Everything is in place.` |
@@ -107,10 +107,13 @@ It can be run again as often as needed: it continues from what is stored.
 | `Outdated copies kept for now: N` | Some file is not copied and compared yet, so none of the N copies that no page uses was deleted | Solve the other lines and run it again |
 | `Missing before the change, so it does not count:` | The file was already missing on the day before | Nothing |
 | `Missing:` | A file that a published page needs is in neither folder | See "A file is reported missing" |
-| `Copied, but not the same:` | A copy differs from its original | Run it again. If it stays, stop the release and go back |
-| `A visitor cannot open` or `A visitor can open` | A file is not there, or the access rules are wrong | Check, then run it again. If it stays, stop the release and go back |
+| `Copied, but not the same:` | A copy differs from its original | Run it again. If it stays during the release, stop and go back |
+| `A visitor cannot open` or `A visitor can open` | A file is not there, or the access rules are wrong | Check, then run it again. If it stays during the release, stop and go back |
 | `Not the same in` | Going back or cleaning up found two copies that differ | Follow the `Next:` line |
 | `Storage did not delete` | A file stayed | Run it again. If it stays, delete it in the storage view |
+
+While you are already going back, there is nothing else to go back to: follow
+the `Next:` lines and run the same step again.
 
 ### A file is reported missing
 
@@ -134,6 +137,11 @@ it. The clean-up reads the same file. When going back, the file is
 during the release, go back, so that the page can be published again. Going
 back does not bring the file back.
 
+While going back, a file that was already missing at step 1 does not count.
+For one that went missing since, put your copy back. Without a copy, add the
+line to the going-back list, run step 4 again, and publish that page again
+after step 5.
+
 ### Putting a file back by hand
 
 Put it at the path the line names, below `data-pages/` (below `dashboards/`
@@ -154,13 +162,15 @@ A map file (`maps/<map id>.json`) has the type `application/json`.
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | The job fails with `canceling statement due to lock timeout` | A table was busy. Nothing changed, and Avandar still works | Run the failed job again |
-| The job fails at `supabase db push` with another message | Nothing changed, and Avandar still works | Do not promote. Turn **Auto-assign Custom Production Domains** on again, and fix it first |
+| The workflow fails before or at `supabase db push` with another message | Nothing changed, and Avandar still works | Do not promote. Leave **Auto-assign Custom Production Domains** off until the database change has succeeded and you have promoted, or `main` has been reverted. After the fix is merged, continue at step 5 |
 | `supabase db push` worked and `functions deploy` failed | The database has the new names | Run the job again: the migration is skipped, the functions are deployed |
 | Block C ends with exit code 1 | See "What the copy command prints" | Do not promote until it ends with 0 |
 | A person sees an error after the website is promoted | Their browser still has the old version | They reload the page once |
 
 Restoring the backup is the last resort: **Database > Backups**, last night's
 backup. **Everything saved since then is lost.** Backups do not contain files.
+The restored database has the old names and no record of the rename, so also
+go back in code (below). Otherwise the next push applies the rename again.
 
 ## Afterwards
 
@@ -194,12 +204,20 @@ ls -lh ~/avandar-backup/before-old-names-update.dump
 ```
 
 **Do not run the update if `pg_dump` printed an error, or the file is missing
-or empty.** To take one table back from that copy, restore it into a scratch
-database and copy the rows you need. Never restore it over the live table: rows
-saved since then would be lost.
+or empty.** To take rows back from that copy, write one table of it out as
+readable SQL, and copy back only the rows you need. This changes nothing in
+any database. Never restore a whole table over the live one: rows saved since
+then would be lost.
 
 ```bash
-# F: a week later. The first command only looks.
+/opt/homebrew/opt/libpq/bin/pg_restore --table=workspace_invites \
+  -f ~/avandar-backup/rows.sql ~/avandar-backup/before-old-names-update.dump
+```
+
+```bash
+# F: a week later, in the checkout with the rename. The first ava command
+# only looks.
+pnpm build:ava-cli
 ava data-pages copy-files --env production --clean-up --dry-run
 ava data-pages copy-files --env production --clean-up
 ```
@@ -218,6 +236,10 @@ Keep the checkout with the rename as it is: it has the command and its lists.
 Make the branch below in a second checkout. The revert removes this runbook
 there, so read it from the first one.
 
+**From now on, release nothing from `develop` to `main` until `develop` is
+reverted too, or until you have gone forward again.** `develop` still has the
+rename.
+
 ```bash
 # The one commit that the rename was merged as, not the release's merge commit
 RENAME=<commit on main>
@@ -231,6 +253,12 @@ git show "${RENAME}:supabase/migration-upgrade-tests/data_pages_rename.reverse.s
 # Browsers that already opened the new version
 git show "${RENAME}:scripts/rename-dashboards-to-data-pages/way-back.patch" \
   | git apply --3way
+```
+
+**If `git apply` prints an error or a conflict, stop and do not commit.**
+`Falling back to direct application...` is not an error. Then:
+
+```bash
 # Read this one: see below
 git diff HEAD -- vite.config.ts
 pnpm install
@@ -252,13 +280,18 @@ forward is then the better choice.
 
 | # | Do | You should see |
 | --- | --- | --- |
-| 1 | `ava data-pages copy-files --env production --reverse`, from the checkout **with** the rename | `Everything is in place.` |
+| 1 | In the checkout **with** the rename: `pnpm build:ava-cli`, then `ava data-pages copy-files --env production --reverse` | `Everything is in place.` |
 | 2 | Vercel: turn **Auto-assign Custom Production Domains** off, as above | The setting shows as off |
 | 3 | Merge `fix/restore-dashboard-names` into `main` and wait for the job. **The interruption starts** | The job is green |
 | 4 | Step 1 again | `Everything is in place.` |
-| 5 | Vercel: promote the new **Staged** deployment. Not an older one: only this build can read what the new version left in browsers. **This makes it public** | **The interruption ends** |
+| 5 | **Only if step 4 ended with `Everything is in place.`** Otherwise follow its `Next:` lines and run step 4 again. Vercel: promote the new **Staged** deployment. Not an older one: only this build can read what the new version left in browsers. **This makes it public** | **The interruption ends** |
 | 6 | Turn the setting on again | The setting shows as on |
 | 7 | `supabase functions delete data-pages --project-ref <ref>`. **This cannot be undone** | `Deleted Function` |
+
+If the workflow fails at step 3, do not promote. Leave **Auto-assign Custom
+Production Domains** off until the database change has succeeded and you have
+promoted, or the merge of `fix/restore-dashboard-names` has been reverted on
+`main`. After the fix is merged, continue at step 3.
 
 The job applies the new file in one transaction. If you ever run it by hand,
 use `psql --single-transaction -v ON_ERROR_STOP=1`.
@@ -297,14 +330,34 @@ rollback;
 ## Going forward again
 
 The first rename stays recorded as applied, so `supabase db push` does not run
-it a second time. A new attempt needs all of these:
+it a second time. Make a branch from `main` and revert the restore commit
+there. Two things from that commit have to stay: its migration file, which the
+database has applied, and the browser database versions 14 and 15, which
+browsers have opened.
+
+```bash
+# The commit that restored the dashboard names, not a merge commit
+RESTORE=<commit on main>
+git fetch origin && git switch -c fix/rename-to-data-pages-again origin/main
+git revert --no-commit "${RESTORE}"
+git checkout "${RESTORE}" -- 'supabase/migrations/*_restore_dashboard_names.sql' \
+  src/db/dexie/dexieVersions/avaDexieDatabase.ts \
+  src/db/dexie/dexieVersions/publicDatasetRekeyVersions.ts \
+  src/db/dexie/dexieVersions/dexieVersions.ts \
+  src/db/dexie/dexieVersions/dexieVersions.types.ts
+```
+
+Before this can be released it needs all of these:
 
 | What | Value |
 | --- | --- |
-| A new migration file with the same rename | A time later than every other migration |
-| Browser database versions | 16 and 17 |
+| A new migration file with the same rename | A time later than every other migration. Then run `pnpm desktop:sqlite:gen-migrations` |
+| Browser database versions | Keep 14 and 15. Add 16 and 17, which key the public snapshot cache by `dataPageId` again |
 | `CACHE_SCHEMA_VERSION` in `queryPersister.ts` | Higher than `v14` |
 | The database reply cache name in `vite.config.ts` | Higher than `supabase-rest-v3` |
+| `skipWaiting: true` in `vite.config.ts` | Present: the version that went back cannot work with the renamed database |
+
+Then release it with this runbook from the top.
 
 **Never release the first rename build again.** Its browser database version is
 older than the one the way back leaves behind, so it cannot open it.

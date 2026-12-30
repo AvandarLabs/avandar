@@ -26,8 +26,11 @@ the full rules.
 `scripts/rename-dashboards-to-data-pages/` does the mechanical part. The
 commits `b19308247`, `0a25c1234` and `6bfdb9cb3` write it. The commit
 `d6c680fe7` is only its output, about 1,210 files. So review the script, not the
-output, and check that the output is what the script writes. In a new worktree
-at `6bfdb9cb3`:
+output, and check that the output is what the script writes.
+
+The pull request is squash merged, so after the merge these commits are only in
+the pull request: fetch its head (`git fetch origin pull/<number>/head`)
+first. In a new worktree at `6bfdb9cb3`:
 
 ```bash
 pnpm install
@@ -150,6 +153,18 @@ workspace only, and a public page in the oldest storage form:
 | Browser specs that touch the renamed parts, one at a time | 17 of 18 pass. `agent-chat-mentions` fails the same way without this change |
 
 The times say nothing about production. Time the interruption on staging.
+
+The way back was also checked in code and in the database, on a tree with the
+rename reverted and `way-back.patch` applied:
+
+| Check | Result |
+| --- | --- |
+| `tsc -b --force`, the video producer's types and `deno check` | Exit 0 |
+| `vitest run src/db src/components/ChatPanel shared` | 3,729 pass |
+| `vitest run src/views/IndividualManagerApp apps/desktop/sync` | 161 pass |
+| `vitest run src/clients src/models` | 1,559 pass |
+| The desktop migrations | Generate |
+| The old code's 137 pgTAP files and 9 upgrade replays, against the restored database | Pass |
 
 ## Rebuilding before the merge
 
