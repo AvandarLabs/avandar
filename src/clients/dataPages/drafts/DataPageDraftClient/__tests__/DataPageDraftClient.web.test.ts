@@ -280,6 +280,23 @@ describe("DataPageDraftClient on the web", () => {
     expect(requestHeaders).toEqual([["Authorization", "Bearer refreshed-token"]]);
   });
 
+  it("rejects the first request if initial session A is followed by sign-out and session B", async () => {
+    const { client, getSession, authChanged, rpc } = createTestClient();
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof getSession>>>();
+    getSession.mockReturnValueOnce(pending.promise);
+    const saving = client.saveDraft(SAVE);
+    const rejected = expect(saving).rejects.toThrow("account changed");
+    await vi.waitFor(() => expect(getSession).toHaveBeenCalled());
+    authChanged("INITIAL_SESSION", makeSession());
+    authChanged("SIGNED_OUT", null);
+    const nextSession = createPartialDoubleForTest<Session>({ access_token: "other-token", user: { id: "other-user" } });
+    authChanged("SIGNED_IN", nextSession);
+    pending.resolve({ data: { session: nextSession }, error: null });
+    await rejected;
+    expect(rpc).not.toHaveBeenCalled();
+    expect(client.saveDraftWhileClosing(SAVE)).toBe(false);
+  });
+
   it("does not restore an unload token from a session read completed after sign-out", async () => {
     const { client, getSession, authChanged, fetch } = createTestClient();
     const pending = Promise.withResolvers<Awaited<ReturnType<typeof getSession>>>();

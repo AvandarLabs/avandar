@@ -62,6 +62,7 @@ export type DataPageDraftClientDependencies = {
   fetch: typeof fetch;
   sqliteTransport: SqliteTransport;
   transaction: (request: { statements: Array<{ sql: string; params: unknown[] }> }) => Promise<{ results: Array<{ changes: number }> }>;
+  handoffTransaction: (request: Parameters<DataPageDraftClientDependencies["transaction"]>[0]) => boolean;
   getCurrentSession: () => Promise<Session | undefined>;
   waitForPlatform: () => Promise<Platform>;
   isDesktop: () => boolean;

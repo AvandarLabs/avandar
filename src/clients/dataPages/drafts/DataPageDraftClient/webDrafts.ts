@@ -2,6 +2,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
+import type { Session } from "@supabase/supabase-js";
 import type { DataPageDraftClientApi, DataPageDraftClientDependencies, SaveDraftOptions } from "./DataPageDraftClient.types";
 
 const MAX_BYTES_WHILE_CLOSING = 60_000;
@@ -30,8 +31,22 @@ export function createWebDrafts(
   // Token refresh preserves a pending page request's account ownership.
   let authGeneration = 0;
   let accountGeneration = 0;
+  let hasKnownAccount = false;
   let subscribed = false;
   const pageAccounts = new Map<DataPage.Id, string>();
+
+  const rememberSession = (options: { session: Session | null; signedOut?: boolean }) => {
+    const { session, signedOut } = options;
+    if (signedOut || (hasKnownAccount && currentAccountId !== session?.user.id)) {
+      accountGeneration += 1;
+      pageAccounts.clear();
+    }
+    if (session !== null) {
+      hasKnownAccount = true;
+    }
+    currentAccountId = session?.user.id;
+    lastAccessToken = session?.access_token;
+  };
 
   const getDb = () => {
     const db = dependencies.getDbClient();
@@ -39,12 +54,7 @@ export function createWebDrafts(
       subscribed = true;
       db.auth.onAuthStateChange((event, session) => {
         authGeneration += 1;
-        if (currentAccountId !== session?.user.id || event === "SIGNED_OUT") {
-          accountGeneration += 1;
-          pageAccounts.clear();
-        }
-        currentAccountId = session?.user.id;
-        lastAccessToken = session?.access_token;
+        rememberSession({ session, signedOut: event === "SIGNED_OUT" });
       });
     }
     return db;
@@ -53,7 +63,6 @@ export function createWebDrafts(
   const getPageRequest = async (): Promise<PageRequest> => {
     const db = getDb();
     const generation = authGeneration;
-    const startingAccountId = currentAccountId;
     const startingAccountGeneration = accountGeneration;
     const { data: { session }, error } = await db.auth.getSession();
     if (error) {
@@ -62,17 +71,14 @@ export function createWebDrafts(
     if (generation !== authGeneration) {
       // Keep a token already refreshed for this account, but reject setup
       // that outlived the account even if it returns the new session.
-      if (session === null || currentAccountId !== session.user.id ||
-        (startingAccountId !== undefined && startingAccountGeneration !== accountGeneration)) {
+      if (session === null || currentAccountId !== session.user.id) {
         throw new Error("The account changed during the draft request");
       }
     } else {
-      if (currentAccountId !== session?.user.id) {
-        accountGeneration += 1;
-        pageAccounts.clear();
-      }
-      currentAccountId = session?.user.id;
-      lastAccessToken = session?.access_token;
+      rememberSession({ session });
+    }
+    if (startingAccountGeneration !== accountGeneration) {
+      throw new Error("The account changed during the draft request");
     }
     if (session === null) {
       throw new Error("A signed-in account is required for draft requests");

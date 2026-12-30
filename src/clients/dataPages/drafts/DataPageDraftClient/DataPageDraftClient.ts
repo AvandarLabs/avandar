@@ -1,6 +1,6 @@
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { getSupabaseApiKey } from "$/env/getSupabaseApiKey";
-import { callIpc } from "$/platform/ipc/client";
+import { callIpc, handoffIpcRequest } from "$/platform/ipc/client";
 import { RdbContracts } from "$/platform/ipc/contracts/RdbContracts";
 import { isDesktop } from "$/platform/isDesktop";
 import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform";
@@ -43,6 +43,7 @@ export const DataPageDraftClient = createDataPageDraftClient({
   getCurrentSession: () => AuthClient.getCurrentSession(),
   sqliteTransport: ipcSqliteTransport,
   transaction: (request) => callIpc(RdbContracts.transaction, request),
+  handoffTransaction: (request) => handoffIpcRequest(RdbContracts.transaction, request),
   waitForPlatform,
   isDesktop,
 });

@@ -95,6 +95,7 @@ export function createTestClient(
     getApiKey: () => "test-api-key",
     fetch,
     transaction,
+    handoffTransaction: () => false,
     sqliteTransport: { query, run: vi.fn() },
     getCurrentSession: async () => makeSession(),
     waitForPlatform,
