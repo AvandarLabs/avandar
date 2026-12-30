@@ -69,7 +69,7 @@ function _recordDatabaseSites(options: {
 }): void {
   const { context, node, operations, storage } = options;
   const targets = _values(context, node.arguments[0]);
-  const fallback = `dynamic:${node.arguments[0]?.getText(context.source) ?? "table"}`;
+  const fallback = `dynamic:${node.arguments[0] ? CoverageSource.target(context, node.arguments[0]) : "table"}`;
   (operations.length ? operations : [node]).forEach((operation) => {
     const { method } = _access(context, operation);
     const kind = storage ? "live" : WRITES.has(method) ? "mutation" : "query";
@@ -108,6 +108,9 @@ function _database(options: {
   }
   const source = _access(context, node).receiver;
   const receiver = source ? CoverageSource.path(context, source) : "";
+  if (receiver.startsWith("local:")) {
+    return;
+  }
   const storage = /\.storage$/.test(receiver);
   const dataChain = chain.some((call) => {
     const { method } = _access(context, call);
@@ -123,7 +126,7 @@ function _database(options: {
   }
   const operations =
     selected ??
-    chain.filter((call) => {
+    (storage ? chain.slice(0, 1) : chain.filter((call) => {
       const { method } = _access(context, call);
       return (
         WRITES.has(method) ||
@@ -131,7 +134,7 @@ function _database(options: {
         (storage && method === "list") ||
         /download|createSigned|getPublicUrl/.test(method)
       );
-    });
+    }));
   _recordDatabaseSites({
     context,
     node,

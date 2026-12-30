@@ -2,7 +2,7 @@ import { relative } from "node:path";
 import { CoverageOperations } from "$/sync/CoverageOperations.ts";
 import { CoverageSource } from "$/sync/CoverageSource.ts";
 import type { CoverageContext } from "$/sync/CoverageSource.ts";
-import type ts from "typescript";
+import ts from "typescript";
 
 const {
   values: _values,
@@ -107,7 +107,14 @@ function _directCall(options: {
     );
     return;
   }
-  if (/(?:^|\.)fetch$|^doFetch$/.test(expression)) {
+  const nativeFetchShadow = expression === "local:fetch" && context.source.statements.some(statement => {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || !statement.moduleSpecifier.text.startsWith("@tauri-apps/")) {
+      return false;
+    }
+    const bindings = statement.importClause?.namedBindings;
+    return bindings && ts.isNamedImports(bindings) && bindings.elements.some(binding => binding.name.text === "fetch");
+  });
+  if (/(?:^|\.)fetch$|^(?:local:)?doFetch$/.test(expression) || nativeFetchShadow) {
     const targets = _values(context, node.arguments[0]);
     context.calls.push(
       _site(context, node, {
@@ -115,7 +122,7 @@ function _directCall(options: {
           _values(context, _property(node.arguments[1], "method"))[0] ?? "GET",
         target:
           targets.join(" | ") ||
-          `dynamic:${node.arguments[0] ? CoverageSource.path(context, node.arguments[0]) : "url"}`,
+          `dynamic:${node.arguments[0] ? CoverageSource.target(context, node.arguments[0]) : "url"}`,
         kind: "live",
         transport: "fetch",
       }),

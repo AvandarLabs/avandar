@@ -2489,7 +2489,7 @@
     "symbol": "_downloadPipelineOpenDataParquet",
     "owner": "DatasetParquetWrapper",
     "method": "GET",
-    "target": "dynamic:parquetUrl",
+    "target": "dynamic:local:parquetUrl",
     "kind": "live",
     "transport": "fetch"
   },
@@ -2606,7 +2606,7 @@
     "symbol": "download",
     "owner": "OpenDatasetParquetStorageClient",
     "method": "GET",
-    "target": "dynamic:parquetUrl",
+    "target": "dynamic:local:parquetUrl",
     "kind": "live",
     "transport": "fetch"
   },
@@ -4007,7 +4007,7 @@
     "symbol": "downloadOpenDataParquetPart",
     "owner": "fetchOpenDataParquetCopy",
     "method": "GET",
-    "target": "dynamic:AvaSupabase.db().storage.from().getPublicUrl().data.publicUrl",
+    "target": "dynamic:AvaSupabase.db().storage.from([\"opendata\"]).getPublicUrl([]).data.publicUrl",
     "kind": "live",
     "transport": "fetch"
   },

@@ -323,18 +323,21 @@ function _binding(
   const binding = ts.isIdentifier(node)
     ? context.checker.getSymbolAtLocation(node)?.valueDeclaration
     : undefined;
-  const declaration = binding && ts.isBindingElement(binding)
-    ? binding.parent.parent : binding;
+  const parents = (entry: ts.Node | undefined): ts.Node[] => {
+    return entry && ts.isBindingElement(entry) && ts.isObjectBindingPattern(entry.parent)
+      ? [...parents(entry.parent.parent), entry] : entry ? [entry] : [];
+  };
+  const declarations = parents(binding);
+  const declaration = declarations[0];
   if (!declaration || !ts.isVariableDeclaration(declaration) ||
     !declaration.initializer || !(declaration.parent.flags & ts.NodeFlags.Const) ||
     declaration.getSourceFile() !== context.source || seen.has(declaration) ||
-    (binding && ts.isBindingElement(binding) && binding.dotDotDotToken)) {
+    declarations.some(entry => ts.isBindingElement(entry) && entry.dotDotDotToken)) {
     return node;
   }
-  const value = binding && ts.isBindingElement(binding) && !binding.dotDotDotToken
-    ? ts.factory.createPropertyAccessExpression(
-        declaration.initializer, _name(binding.propertyName ?? binding.name) ?? "",
-      ) : declaration.initializer;
+  const value = declarations.slice(1).reduce((value, entry) => ts.isBindingElement(entry)
+    ? ts.factory.createPropertyAccessExpression(value, _name(entry.propertyName ?? entry.name) ?? "")
+    : value, declaration.initializer);
   const nextSeen = new Set(seen).add(declaration);
   return /^(?:(?:APIClient|AvaSupabase(?:DBClient)?|[Ss]upabase(?:Admin)?(?:Client)?|db(?:Client)?|AvaDexie|Dexie|AvaDexieVersionManager|DexieDBVersionManager|localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$)|window\.(?:localStorage|sessionStorage|indexedDB|fetch)(?:[.(]|$))/.test(_path(context, value, nextSeen))
     ? _binding(context, value, nextSeen) : node;
@@ -344,25 +347,25 @@ function _path(
   context: Readonly<CoverageContext>,
   expression: ts.Expression,
   seen = new Set<ts.Node>(),
+  target = false,
 ): string {
   const node = _binding(context, expression, seen);
   if (_isMember(node)) {
     const name = _memberName({ context, node });
     return name === undefined
-      ? `${_path(context, node.expression, seen)}[?]`
-      : `${_path(context, node.expression, seen)}.${name}`;
+      ? `${_path(context, node.expression, seen, target)}[?]`
+      : `${_path(context, node.expression, seen, target)}.${name}`;
   }
   if (ts.isCallExpression(node)) {
-    return `${_path(context, node.expression, seen)}()`;
+    return `${_path(context, node.expression, seen, target)}(${target ? node.arguments.map(argument => JSON.stringify(_values(context, argument))).join(",") : ""})`;
   }
   if (ts.isBinaryExpression(node)) {
-    return `${_path(context, node.left, seen)} ${ts.tokenToString(node.operatorToken.kind)} ${_path(context, node.right, seen)}`;
+    return `${_path(context, node.left, seen, target)} ${ts.tokenToString(node.operatorToken.kind)} ${_path(context, node.right, seen, target)}`;
   }
   if (ts.isIdentifier(node)) {
     const declaration = context.checker.getSymbolAtLocation(node)?.declarations?.[0];
     if (declaration && (ts.isBindingElement(declaration) && declaration.dotDotDotToken ||
-      ts.isVariableDeclaration(declaration) && declaration.initializer &&
-      ts.isObjectLiteralExpression(_unwrap(declaration.initializer)))) {
+      ts.isVariableDeclaration(declaration) && declaration.initializer)) {
       return `local:${node.text}`;
     }
     return declaration && ts.isImportSpecifier(declaration)
@@ -420,6 +423,8 @@ export const CoverageSource = {
   binding: _binding,
   /** Gives equivalent dotted and statically indexed paths the same identity. */
   path: _path,
+  /** Keeps literal target segments when identifying dynamic URLs or buckets. */
+  target: (context: Readonly<CoverageContext>, node: ts.Expression): string => _path(context, node, new Set(), true),
   /** Finds the exported name of a named import. */
   importedName: _importedName,
   /** Stable site identity, excluding source line and column. */

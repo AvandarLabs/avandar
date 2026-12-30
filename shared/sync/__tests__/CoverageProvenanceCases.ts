@@ -47,6 +47,8 @@ const CASES = [
   ["session storage reference", "window.sessionStorage.setItem('x','y')", "const set = window.sessionStorage.setItem; set('x','y')", "setItem", "dexie", "local"],
   ["indexed DB", "window.indexedDB.open('db')", "const store = window.indexedDB; store.open('db')", "open", "dexie", "local"],
   ["destructured indexed DB", "window.indexedDB.open('db')", "const {indexedDB:store} = window; store.open('db')", "open", "dexie", "local"],
+  ["nested auth", "AvaSupabase.db().auth.getUser()", "const {auth:{getUser:read}} = AvaSupabase.db(); read()", "getUser", "supabase", "live"],
+  ["storage move", "AvaSupabase.db().storage.from('docs').move('x','y')", "const bucket = AvaSupabase.db().storage.from('docs'); bucket.move('x','y')", "move", "storage", "live"],
 ] as const;
 
 afterEach(CoverageFixtures.removeAll);
@@ -71,6 +73,9 @@ describe("transport provenance", () => {
     "function read(auth) { auth.getUser(); }",
     "const db = {auth:{focus() {}}}; db.auth.focus()",
     "const {...rest} = AvaSupabase.db(); rest.auth.getUser()",
+    "const fetch = cb; fetch('x')",
+    "const store = {storage:{from:()=>({list:()=>[]})}}; store.storage.from('names').list()",
+    "let bucket = AvaSupabase.db().storage.from('docs'); bucket.download('x')",
   ])("does not invent transport provenance for %s", (source) => {
     expect(_sites(source)).toEqual([]);
   });
@@ -80,6 +85,7 @@ describe("transport provenance", () => {
     ["fetch(buildUrl(a,b))", "fetch((buildUrl( a,\n b )))"],
     ["fetch(url + '/rows')", "fetch( url\n + '/rows' )"],
     ["fetch(flag ? one : two)", "fetch(flag\n ? one\n : two)"],
+    ["AvaSupabase.db().storage.from(bucket + '/images').download('x')", "AvaSupabase.db().storage.from(bucket\n + '/images').download('x')"],
   ])("keeps semantic identity for %s", (direct, formatted) => {
     const baseline = _sites(direct);
     const current = _sites(formatted);
@@ -97,6 +103,7 @@ describe("transport provenance", () => {
   });
 
   it.each([
+    ["fetch(base.concat('/inbox'))", "fetch(base.concat('/outbox'))"],
     ["AvaDexie.DB.LocalDataset.get(id)", "AvaDexie.DB.LocalPublicDataset.get(id)"],
     ["AvaDexie.DB.LocalDataset.get(id)", "AvaDexie.DB.LocalDataset.put(row)"],
     ["AvaSupabase.db().storage.from('avatars').download('x')", "AvaSupabase.db().storage.from('docs').download('x')"],
