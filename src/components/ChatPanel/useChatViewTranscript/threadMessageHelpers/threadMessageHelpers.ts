@@ -14,7 +14,9 @@ function _getUnfinishedStatus(
   message: Readonly<ThreadMessageSource>,
 ): ThreadMessageLike["status"] {
   const { role, status } = message;
-  return role === "assistant" && status !== undefined && status.type !== "complete"
+  return role === "assistant" &&
+    status !== undefined &&
+    status.type !== "complete"
     ? {
         type: "incomplete",
         reason: status.type === "incomplete" ? status.reason : "cancelled",
