@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   appearance: ReturnType<typeof useCompositionAppearance>;
-  /** A scene study plays plain storyboard scenes with its authored theme. */
+  /** A scene study plays plain storyboard scenes with authored shot overrides. */
   isScene: boolean;
 };
 
@@ -24,9 +24,9 @@ export function CompositionControls({
       <div className={css.compositionControlsControls}>
         {isScene ? (
           <p className={css.compositionControlsHelp}>
-            Storyboard scenes play with their authored theme and per-shot field
-            colors. Design tokens, camera motion, motion blur, and annotation
-            settings apply to continuity compositions only.
+            Playback and downloads use the selected theme. Authored shot colors
+            take precedence. Camera, motion blur, and annotation controls are
+            available on continuity compositions.
           </p>
         ) : null}
         <TransportControls appearance={appearance} isScene={isScene} />

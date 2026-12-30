@@ -22,7 +22,6 @@ export type CompositionThemeState = {
 };
 
 type MakeCompositionThemeStateOptions = {
-  isScene: boolean;
   hasDraftIssues: boolean;
   expectedHash: string | undefined;
   requestKey: string | undefined;
@@ -57,13 +56,12 @@ function _buildAcknowledgedIdentityField(
 export function makeCompositionThemeStateFromReplies(
   options: Readonly<MakeCompositionThemeStateOptions>,
 ): CompositionThemeState {
-  const { replies, requestKey, isScene, hasDraftIssues } = options;
+  const { replies, requestKey, hasDraftIssues } = options;
   const acknowledgement = ThemeExportStateModule.getCurrentAcknowledgement({
     acknowledgement: replies.currentAcknowledgement,
     requestKey,
   });
   const exportState = ThemeExportStateModule.getThemeExportState({
-    isScene,
     hasDraftIssues,
     expectedHash: options.expectedHash,
     expectedRequestKey: requestKey,
@@ -73,7 +71,6 @@ export function makeCompositionThemeStateFromReplies(
   });
   const hasValidFrame = replies.lastValidRevision !== undefined;
   const isPreviewStale =
-    !isScene &&
     hasValidFrame &&
     (hasDraftIssues || exportState.kind !== "ready");
   return {

@@ -66,3 +66,36 @@ test("composition categories filter the cards and count their entries", async ({
     count,
   );
 });
+
+for (const [section, id] of [
+  ["compositions", "brand-lockup"],
+  ["films", "shot-vocabulary"],
+]) {
+  for (const theme of ["avandar-daylight", "avandar-night"]) {
+    test(`scene export matches the acknowledged ${theme} preview for ${id}`, async ({ page }) => {
+      await page.route("**/api/exports", (route) => {
+        return route.fulfill({
+          status: 409,
+          json: { message: "Captured export options" },
+        });
+      });
+      await page.goto(`/motion.html?section=${section}&film=${id}&theme=${theme}`);
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("tab", { name: "Design tokens" })).toHaveCount(0);
+      const settings = dialog.locator("[data-acknowledged-theme-hash]");
+      await expect(settings).toHaveAttribute("data-acknowledged-theme-hash", /.+/);
+      const hash = await settings.getAttribute("data-acknowledged-theme-hash");
+      await expect(settings).toHaveAttribute(
+        "data-acknowledged-request-key",
+        new RegExp(`^${id}:r[0-9]+:${hash}:`),
+      );
+      const exporting = page.waitForRequest((request) => {
+        return request.method() === "POST" && new URL(request.url()).pathname === "/api/exports";
+      });
+      await dialog.getByRole("button", { name: "Download MP4" }).click();
+      const body = (await exporting).postDataJSON();
+      expect(body.id).toBe(id);
+      expect(body.options).toEqual({ captions: true, theme: { id: theme } });
+    });
+  }
+}
