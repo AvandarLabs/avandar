@@ -15,6 +15,7 @@ export default defineConfig({
     alias: {
       "@": "/src",
       $: "/shared",
+      "@sync": "/packages/shared/sync",
       "@clients": "/packages/shared/clients/src",
       "@logger": "/packages/shared/logger/src",
       "@models": "/packages/shared/models/src",

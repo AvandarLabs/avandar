@@ -110,6 +110,9 @@ importers:
       '@avandar/query-hooks':
         specifier: workspace:*
         version: link:packages/web/query-hooks
+      '@avandar/sync':
+        specifier: workspace:*
+        version: link:packages/shared/sync
       '@avandar/ui':
         specifier: workspace:*
         version: link:packages/web/ui
@@ -1221,6 +1224,31 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 3.2.4(@types/debug@4.1.13)(@types/node@22.19.19)(happy-dom@20.9.0)(jiti@2.7.0)(jsdom@26.1.0)(less@4.5.1)(lightningcss@1.33.0)(sass@1.97.3)(stylus@0.62.0)(sugarss@5.0.1(postcss@8.5.8))(terser@5.48.0)(tsx@4.23.16)(yaml@2.9.0)
+      zod:
+        specifier: 'catalog:'
+        version: 4.4.3
+
+  packages/shared/sync:
+    dependencies:
+      '@avandar/clients':
+        specifier: workspace:*
+        version: link:../clients
+      '@avandar/utils':
+        specifier: workspace:*
+        version: link:../utils
+      type-fest:
+        specifier: 'catalog:'
+        version: 5.6.0
+    devDependencies:
+      tsup:
+        specifier: 'catalog:'
+        version: 8.5.1(@microsoft/api-extractor@7.58.12(@types/node@25.3.4))(jiti@2.7.0)(postcss@8.5.8)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 3.2.4(@types/debug@4.1.13)(@types/node@25.3.4)(happy-dom@20.9.0)(jiti@2.7.0)(jsdom@26.1.0)(less@4.5.1)(lightningcss@1.33.0)(sass@1.97.3)(stylus@0.62.0)(sugarss@5.0.1(postcss@8.5.8))(terser@5.48.0)(tsx@4.23.16)(yaml@2.9.1)
       zod:
         specifier: 'catalog:'
         version: 4.4.3

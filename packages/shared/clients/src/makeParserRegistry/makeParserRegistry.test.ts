@@ -153,3 +153,9 @@ describe("makeParserRegistry", () => {
     }).toThrow();
   });
 });
+
+it("exposes immutable parser keys computed from an object schema", () => {
+  const parsers = _makeSparseParsers();
+  expect(parsers.dbKeys).toEqual(["id", "label", "note", "count"]);
+  expect(Object.isFrozen(parsers.dbKeys)).toBe(true);
+});

@@ -1,20 +1,21 @@
-import { describe, expect, it } from "vitest";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { bindCrud, type Read, type SyncHost } from "../bindCrud.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   BindCrudTestHarness,
   TEST_COMMENT_ID,
   TEST_INDIVIDUAL_ID,
   TEST_WORKSPACE_ID,
-} from "./BindCrudTestHarness.ts";
+} from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
 /**
  * Verifies `bindCrud` host error code classification, `where` filter
  * translation semantics, and rejection of invalid inputs or unsupported
  * operations without importing application modules.
  */
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { BindCrudWireFixture } from "./BindCrudWireFixture.ts";
+import { BindCrudWireFixture } from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
+import {
+  bindCrud,
+  type Read,
+  type SyncHost,
+} from "@sync/src/bindCrud/bindCrud.ts";
+import { describe, expect, it } from "vitest";
 
 type MinimalNoteRow = {
   id: string;

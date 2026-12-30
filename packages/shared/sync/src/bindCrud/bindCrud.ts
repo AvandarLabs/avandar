@@ -1,5 +1,4 @@
 import { pickProps, prop } from "@avandar/utils";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   BindCrudHelpers,
   failSyncBind,
@@ -7,10 +6,8 @@ import {
   getSyncPendingOutcomesFromStatusPayload,
   isSyncBindError,
   SYNC_OPERATION_OUTCOME_BY_STATE,
-} from "./BindCrudHelpers.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { SyncBindError } from "./SyncBindError.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
+} from "@sync/src/bindCrud/BindCrudHelpers.ts";
+import { SyncBindError } from "@sync/src/bindCrud/SyncBindError.ts";
 import type {
   Operation,
   Read,
@@ -30,7 +27,7 @@ import type {
   SyncReceipt,
   SyncRow,
   SyncWhereFilters,
-} from "./bindCrud.types.ts";
+} from "@sync/src/bindCrud/bindCrud.types.ts";
 
 export {
   getSyncOperationOutcomeFromState,

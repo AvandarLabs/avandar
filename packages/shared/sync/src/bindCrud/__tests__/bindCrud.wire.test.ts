@@ -1,16 +1,14 @@
+import { BindCrudTestHarness } from "@sync/src/bindCrud/__tests__/BindCrudTestHarness.ts";
+import {
+  BindCrudWireFixture,
+  TEST_INDIVIDUAL_ID,
+  TEST_WORKSPACE_ID,
+} from "@sync/src/bindCrud/__tests__/BindCrudWireFixture.ts";
 /**
  * Verifies `bindCrud` and structural parsers round-trip `wire.json` values
  * without importing application modules.
  */
 import { describe, expect, it } from "vitest";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { BindCrudTestHarness } from "./BindCrudTestHarness.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import {
-  BindCrudWireFixture,
-  TEST_INDIVIDUAL_ID,
-  TEST_WORKSPACE_ID,
-} from "./BindCrudWireFixture.ts";
 
 describe("bindCrud wire values", () => {
   it("round-trips wire.json values through bindCrud and structural parsers", async () => {

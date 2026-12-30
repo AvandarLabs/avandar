@@ -48,6 +48,7 @@ type CrudTransformerFunctions<M extends CrudModelSpec> = {
 /** Public type for model crud parser registry. */
 export type ModelCrudParserRegistry<M extends CrudModelSpec> = {
   DBReadSchema: GenericDBReadSchema<M>;
+  readonly dbKeys: ReadonlyArray<DBReadKey<M>>;
 } & CrudTransformerFunctions<M>;
 
 type ParserRegistrySchemaConfig<M extends CrudModelSpec> =
@@ -156,6 +157,17 @@ export function getErrorMap({
   };
 }
 
+function _getDbKeys<M extends CrudModelSpec>(
+  config: ParserRegistrySchemaConfig<M>,
+): ReadonlyArray<DBReadKey<M>> {
+  return (
+    config.dbKeys ??
+    (Object.keys((config.DBReadSchema as ObjectDBReadSchema<M>).shape) as Array<
+      DBReadKey<M>
+    >)
+  );
+}
+
 /**
  * Helper function which returns a builder function for creating a parser
  * registry.
@@ -172,15 +184,12 @@ export function makeParserRegistry<M extends CrudModelSpec = never>(): {
       } & ParserRegistrySchemaConfig<M> &
         CrudTransformerFunctions<M>,
     ): ModelCrudParserRegistry<M> => {
-      const dbKeys: ReadonlyArray<DBReadKey<M>> =
-        config.dbKeys ??
-        (Object.keys(
-          (config.DBReadSchema as ObjectDBReadSchema<M>).shape,
-        ) as Array<DBReadKey<M>>);
+      const dbKeys = _getDbKeys(config);
       const undefinableKeys = _getUndefinableKeys(config.DBReadSchema);
 
       return {
         ...config,
+        dbKeys: Object.freeze([...dbKeys]),
         fromDBReadToModelRead: (data: M["DBRead"]) => {
           return config.fromDBReadToModelRead(
             // run the DBReadSchema parser to be extra sure we are receiving

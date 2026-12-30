@@ -4,16 +4,16 @@ import {
   createSupabaseCrudClient,
   withSupabaseClient,
 } from "@avandar/clients";
-import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
-import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
-import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport.ts";
-// oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   bindCrud,
+  register,
   getSyncPendingOutcomesFromStatusPayload,
   type SyncHost,
   type SyncPendingOutcome,
-} from "../../packages/shared/sync/src/bindCrud/bindCrud.ts";
+} from "@avandar/sync";
+import { AvaSupabase } from "$/db/supabase/AvaSupabase.ts";
+import { waitForPlatform } from "$/platform/waitForPlatform/waitForPlatform.ts";
+import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport.ts";
 import type { RdbCrudModelSpec } from "$/RdbCrudClient/RdbCrudClient.types.ts";
 import type {
   AnySupabaseCrudModelSpec,
@@ -154,6 +154,22 @@ function _createPlatformCrudFunctions<M extends AnySupabaseCrudModelSpec>(
   };
 }
 
+/** Returns a client sentinel that refuses runtime calls during discovery. */
+function _createCollectionClient<
+  M extends AnySupabaseCrudModelSpec,
+  Q extends ClientReturningOnlyPromises,
+  W extends ClientReturningOnlyPromises,
+>(spec: RdbCrudModelSpec<M, Q, W>): SupabaseCrudClient<M, Q, W> {
+  register(spec);
+  return new Proxy({} as SupabaseCrudClient<M, Q, W>, {
+    get: (_target, property) => {
+      throw new Error(
+        `Cannot call ${String(property)} during client collection`,
+      );
+    },
+  });
+}
+
 /**
  * Creates a CRUD client for a table that is served by Supabase REST on web
  * and by the local SQLite mirror in the desktop shell. Use it, for example,
@@ -178,6 +194,9 @@ export function createRdbCrudClient<
     ExtendedMutationsClient
   >,
 ): SupabaseCrudClient<M, ExtendedQueriesClient, ExtendedMutationsClient> {
+  if (import.meta.env?.MODE === "sync-collect") {
+    return _createCollectionClient(modelSpec);
+  }
   const { modelName, parsers, queries, mutations } = modelSpec;
   const dbClient = AvaSupabase.db();
   const modelClient = createModelCrudClient({

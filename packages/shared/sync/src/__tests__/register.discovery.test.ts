@@ -1,0 +1,132 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, it } from "vitest";
+import {
+  discoverClients,
+  findClientModules,
+  generateCatalog,
+} from "$/sync/collect.ts";
+
+it(
+  "discovers all 40 factories and 23 standard clients with 36 workspace and four account scopes",
+  { timeout: 60_000 },
+  async () => {
+    const catalog = await discoverClients();
+    expect(
+      findClientModules().reduce((count, module) => {
+        return count + module.factories;
+      }, 0),
+    ).toBe(40);
+    expect(catalog.tables).toHaveLength(40);
+    expect(
+      catalog.tables.filter((table) => {
+        return table.standard;
+      }),
+    ).toHaveLength(23);
+    expect(
+      catalog.tables.filter((table) => {
+        return "column" in table.scope;
+      }),
+    ).toHaveLength(36);
+    expect(
+      catalog.tables
+        .filter((table) => {
+          return "account" in table.scope;
+        })
+        .map((table) => {
+          return table.name;
+        }),
+    ).toEqual([
+      "data_catalog_drives",
+      "data_catalog_listings",
+      "data_catalog_listings__relation_columns",
+      "workspaces",
+    ]);
+    expect(
+      catalog.tables
+        .filter((table) => {
+          return table.name.startsWith("crosswalks");
+        })
+        .map((table) => {
+          return table.name;
+        }),
+    ).toEqual([
+      "crosswalks",
+      "crosswalks__columns",
+      "crosswalks__datasets",
+      "crosswalks__layouts",
+      "crosswalks__mappings",
+    ]);
+    expect(
+      catalog.tables.find((table) => {
+        return table.name === "crosswalks";
+      })?.standard,
+    ).toBe(false);
+    expect(
+      catalog.tables
+        .find((table) => {
+          return table.name === "comments";
+        })
+        ?.columns.find((column) => {
+          return column.name === "created_at";
+        }),
+    ).toMatchObject({
+      defaultValue: { kind: "submitted_at" },
+      writePolicy: "insert_optional",
+    });
+    expect(
+      catalog.tables
+        .find((table) => {
+          return table.name === "dashboards";
+        })
+        ?.columns.find((column) => {
+          return column.name === "is_public";
+        })?.writePolicy,
+    ).toBe("read_only");
+    expect(
+      catalog.tables.find((table) => {
+        return table.name === "data_catalog_drives";
+      }),
+    ).toMatchObject({ writable: false, deletable: false });
+    const generated = readFileSync(
+      fileURLToPath(
+        new URL("../../../../../shared/sync/catalog.gen.json", import.meta.url),
+      ),
+      "utf8",
+    );
+    expect(`${JSON.stringify(catalog, null, 2)}\n`).toBe(generated);
+  },
+);
+
+it(
+  "reordered client modules generate identical bytes and stale output fails",
+  { timeout: 60_000 },
+  async () => {
+    const directory = mkdtempSync(join(tmpdir(), "avandar-catalog-test-"));
+    const output = join(directory, "catalog.json");
+    try {
+      await generateCatalog({
+        output,
+        modules: findClientModules().toReversed(),
+      });
+      const generated = readFileSync(
+        fileURLToPath(
+          new URL(
+            "../../../../../shared/sync/catalog.gen.json",
+            import.meta.url,
+          ),
+        ),
+        "utf8",
+      );
+      expect(readFileSync(output, "utf8")).toBe(generated);
+      writeFileSync(output, "stale\n");
+      await expect(generateCatalog({ output, check: true })).rejects.toThrow(
+        /Stale sync catalog.*sync:generate/,
+      );
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  },
+);
