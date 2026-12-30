@@ -23,8 +23,13 @@ export async function refreshQueriesAfterVirtualDatasetSave(
     queryClient.removeQueries({
       queryKey: [VirtualDatasetClient.getClientName()],
     });
-    await invalidateDatasetRowQueries(queryClient);
-    await invalidateMapRowQueries(queryClient);
+    // In parallel: marking the map queries stale must not wait for an
+    // active data query to finish re-running, or a map opened meanwhile
+    // can still act on the rows from before the save.
+    await Promise.all([
+      invalidateDatasetRowQueries(queryClient),
+      invalidateMapRowQueries(queryClient),
+    ]);
   } catch (error) {
     Logger.error(error, {
       devMsg: "Refreshing queries after a virtual dataset save failed",

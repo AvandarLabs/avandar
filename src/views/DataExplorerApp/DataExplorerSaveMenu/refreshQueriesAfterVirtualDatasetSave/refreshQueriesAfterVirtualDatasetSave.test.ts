@@ -1,5 +1,5 @@
 import { where } from "@avandar/utils";
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { Logger } from "@/utils/Logger";
@@ -67,6 +67,37 @@ describe("refreshQueriesAfterVirtualDatasetSave", () => {
     expect(queryClient.getQueryState(MAP_FEATURE_LIST_KEY)?.isInvalidated).toBe(
       true,
     );
+  });
+
+  it("marks map queries stale before an active data query finishes re-running", async () => {
+    const queryClient = _seedQueryClient();
+    const rerun = Promise.withResolvers<{ data: never[] }>();
+    const queryFn = vi
+      .fn()
+      .mockResolvedValueOnce({ data: [] })
+      .mockReturnValueOnce(rerun.promise);
+    const observer = new QueryObserver(queryClient, {
+      queryKey: DATA_QUERY_KEY,
+      queryFn,
+    });
+    const unsubscribe = observer.subscribe(() => {});
+    await vi.waitFor(() => {
+      expect(observer.getCurrentResult().fetchStatus).toBe("idle");
+    });
+
+    const refresh = refreshQueriesAfterVirtualDatasetSave(queryClient);
+    await vi.waitFor(() => {
+      expect(queryFn).toHaveBeenCalledTimes(2);
+    });
+
+    expect(queryClient.getQueryState(MAP_LAYER_KEY)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(MAP_FEATURE_LIST_KEY)?.isInvalidated).toBe(
+      true,
+    );
+
+    rerun.resolve({ data: [] });
+    await refresh;
+    unsubscribe();
   });
 
   it("leaves unrelated queries cached", async () => {
