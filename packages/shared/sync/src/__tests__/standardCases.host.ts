@@ -1,9 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { openStandardHostChannel } from "@sync/src/__tests__/openStandardHostChannel/openStandardHostChannel.ts";
 import {
   TEST_WORKSPACE_ID,
   TEST_AUTHOR_ID,
@@ -69,54 +67,6 @@ type CaseContext = {
   field: string;
   api: ReturnType<Controls["client"]>;
 };
-type Waiter = {
-  resolve: (value: unknown) => void;
-  reject: (error: Error) => void;
-};
-function _wireChild(child: ReturnType<typeof _spawn>) {
-  const pending: Waiter[] = [];
-  const lines = createInterface({ input: child.stdout });
-  lines.on("line", (line) => {
-    const reply = JSON.parse(line) as {
-      ok: boolean;
-      value?: unknown;
-      error?: string;
-    };
-    const waiter = pending.shift();
-    if (reply.ok) {
-      waiter?.resolve(reply.value);
-    } else {
-      waiter?.reject(new Error(reply.error));
-    }
-  });
-  child.on("error", (error) => {
-    pending.splice(0).forEach(({ reject }) => {
-      reject(error);
-    });
-  });
-  const exited = new Promise<void>((resolve) => {
-    child.once("close", () => {
-      pending.splice(0).forEach(({ reject }) => {
-        reject(new Error("Standard host exited before replying"));
-      });
-      resolve();
-    });
-  });
-  function command<T>(input: unknown): Promise<T> {
-    return new Promise<unknown>((resolve, reject) => {
-      pending.push({ resolve, reject });
-      child.stdin.write(`${JSON.stringify(input)}\n`);
-    }) as Promise<T>;
-  }
-  return {
-    command,
-    close: async () => {
-      child.stdin.end();
-      await exited;
-      lines.close();
-    },
-  };
-}
 function _spawn() {
   return spawn(
     join(
@@ -135,15 +85,11 @@ export async function openStandardHost(
 ): Promise<
   Controls & { adapter: ClientCaseAdapter; close: () => Promise<void> }
 > {
-  const directory = mkdtempSync(join(tmpdir(), "sync-standard-case-"));
-  const channel = _wireChild(_spawn());
-  async function close(): Promise<void> {
-    await channel.close();
-    rmSync(directory, { recursive: true, force: true });
-  }
+  const channel = openStandardHostChannel(_spawn);
+  const { close } = channel;
   try {
     await channel.command({
-      dbPath: join(directory, "store.sqlite"),
+      dbPath: channel.dbPath,
       catalog: JSON.stringify(catalog),
       workspaceId: TEST_WORKSPACE_ID,
       personId: TEST_AUTHOR_ID,
