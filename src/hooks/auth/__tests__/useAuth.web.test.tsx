@@ -1,6 +1,4 @@
-/**
- * Web-mode `INITIAL_SESSION` and `SIGNED_OUT` race tests for `useAuth`.
- */
+/** Web-mode `INITIAL_SESSION` and `SIGNED_OUT` race tests for `useAuth`. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { JobSession } from "$/ServerApiClient/jobs/JobSession/JobSession";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";

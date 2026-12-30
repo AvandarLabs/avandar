@@ -85,9 +85,7 @@ describe("JobSession offline-to-online return", () => {
   it("returns an unexpired desktop owner to ready via inspect without recover after offline/online", async () => {
     vi.useFakeTimers();
     const callDesktopSession = vi.fn(
-      async (
-        _request: Readonly<{ kind: string }>,
-      ): Promise<DesktopSession> => {
+      async (_request: Readonly<{ kind: string }>): Promise<DesktopSession> => {
         return {
           kind: "session",
           owner: { userId: "user-a", generation: 1 },
