@@ -161,9 +161,7 @@ function _processHostEvent(options: {
       previousSnapshot,
       snapshot: reconciled.state.snapshot,
     });
-    return;
-  }
-  if (reconciled.action === "resnapshot") {
+  } else if (reconciled.action === "resnapshot") {
     deferGapEventAndResnapshot({ session, event });
   }
 }
