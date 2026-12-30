@@ -61,10 +61,9 @@ function _keepCurrentChartQueries(node: unknown): unknown {
     return node;
   }
   const block = Object.fromEntries(
-    Object.entries(node).map(([key, value]) => [
-      key,
-      _keepCurrentChartQueries(value),
-    ]),
+    Object.entries(node).map(([key, value]) => {
+      return [key, _keepCurrentChartQueries(value)];
+    }),
   );
   const { type, props } = block;
   if (type !== "DataViz" || !isPlainObject(props)) {
