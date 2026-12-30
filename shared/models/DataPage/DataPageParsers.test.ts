@@ -57,11 +57,23 @@ describe("DataPageParsers.fromDBReadToModelRead", () => {
     );
   });
 
-  it("keeps a config it cannot read as text", () => {
+  it("keeps a web row's JSON-looking config string as text", () => {
     const page = DataPageParsers.fromDBReadToModelRead({
       ...WEB_ROW,
-      config: "{",
+      config: "{}",
     });
+
+    expect(page.config).toBe("{}");
+  });
+
+  it("keeps a desktop config it cannot read as text", () => {
+    const desktopRow = {
+      ...WEB_ROW,
+      is_public: 0,
+      is_restricted: 1,
+      config: "{",
+    };
+    const page = DataPageParsers.fromDBReadToModelRead(desktopRow as never);
 
     expect(page.config).toBe("{");
   });

@@ -70,6 +70,9 @@ function _fromDesktopRow(
   }
   const { is_public: isPublic, is_restricted: isRestricted, config } =
     row as Record<string, unknown>;
+  if (typeof isPublic !== "number" && typeof isRestricted !== "number") {
+    return row;
+  }
   return {
     ...row,
     ...(typeof isPublic === "number" ? { is_public: isPublic === 1 } : {}),
@@ -130,8 +133,9 @@ const baseParsers = makeParserRegistry<DataPageModel>().build({
 
 /**
  * Validates data pages when reading or writing model rows, such as loading a
- * page from Supabase or the desktop's SQLite copy. SQLite booleans and JSON
- * text are decoded before validating a read row.
+ * page from Supabase or the desktop's SQLite copy. Rows with numeric booleans
+ * have their SQLite booleans and JSON text decoded before validation. Web rows
+ * keep their already-decoded JSON values, including strings, unchanged.
  */
 export const DataPageParsers = {
   ...baseParsers,
