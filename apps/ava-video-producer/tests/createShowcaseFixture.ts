@@ -6,6 +6,7 @@ import { yamlPlugin } from "../scripts/yaml/yamlPlugin";
 import { createRealTempDirectory } from "./createRealTempDirectory";
 import { LicenseFixtures } from "./LicenseFixtures";
 import { linkAppDependencies } from "./linkAppDependencies";
+import { valNotEq } from "@avandar/utils";
 
 const REGISTRY = "src/stock/registry/stockContracts.ts";
 
@@ -89,9 +90,7 @@ async function _listContractSources(): Promise<string[]> {
       },
     ],
   });
-  return Object.keys(result.metafile.inputs).filter((file) => {
-    return file !== REGISTRY;
-  });
+  return Object.keys(result.metafile.inputs).filter(valNotEq(REGISTRY));
 }
 
 async function _writeFile({

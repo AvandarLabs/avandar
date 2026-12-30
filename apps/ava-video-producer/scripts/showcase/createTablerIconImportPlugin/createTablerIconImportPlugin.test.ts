@@ -10,6 +10,7 @@ import {
   makeShowcaseViteConfigFromAppRoot,
   SHOWCASE_PAGES,
 } from "../makeShowcaseViteConfigFromAppRoot";
+import { propEq } from "@avandar/utils";
 
 const SAMPLE_IMPORT = 'import { IconTrash } from "@tabler/icons-react";';
 const REPORT_FILE = "REPORT_FILE";
@@ -97,9 +98,7 @@ async function _buildShowcase({
     ],
   });
   assert.ok("output" in result);
-  const page = result.output.find((file) => {
-    return file.type === "chunk";
-  });
+  const page = result.output.find(propEq("type", "chunk"));
   assert.ok(page);
   return {
     iconFiles: iconFiles.sort(),
