@@ -5,11 +5,64 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { CoverageFixtures } from "$/sync/__tests__/CoverageFixtures.ts";
 import { AccessTables } from "$/sync/accessTables.ts";
 import { checkCoverage, inventory } from "$/sync/checkCoverage.ts";
-import { discoverClients, generateCatalog } from "$/sync/collect.ts";
+import { discoverClients, findClientModules, generateCatalog } from "$/sync/collect.ts";
 import type { CallSite } from "$/sync/checkCoverage.ts";
 
 const ROOT = CoverageFixtures.ROOT;
 const _fixture = CoverageFixtures.create;
+const FACTORY = "$/RdbCrudClient/createRdbCrudClient";
+const NAMED = `import {createRdbCrudClient as make} from "${FACTORY}";`;
+
+describe("factory discovery", () => {
+  afterEach(CoverageFixtures.removeAll);
+
+  it.each([
+    `import * as Crud from "${FACTORY}"; Crud.createRdbCrudClient({tableName:"notes"});`,
+    `${NAMED} const detached = make; detached({tableName:"notes"});`,
+    `${NAMED} export const lazy = () => make({tableName:"notes"});`,
+    `${NAMED} export const label = "notes";`,
+    `import {createRdbCrudClient as make, createRdbCrudClient as other} from "${FACTORY}"; make({tableName:"notes"});`,
+  ])("reports the source and supported form for unsupported factory imports in %s", (source) => {
+    const root = _fixture({ "src/Client.ts": `\n${source}`, "shared/Empty.ts": "" });
+    expect(() => {
+      findClientModules(root);
+    }).toThrow(/Client\.ts:2.*createRdbCrudClient/);
+  });
+
+  it.each([
+    "make()",
+    "make({})",
+    "make({tableName: unknownName})",
+    "const tableName = 'notes'; make({tableName})",
+    "const spec = {tableName:'notes'}; make(spec)",
+    "make({...spec, tableName:'notes'})",
+    "const queries = () => ({read}); make({tableName:'notes', queries})",
+    "make({tableName:'notes', mutations() { return {save}; }})",
+    "make({tableName:'notes', queries: unknownFactory})",
+    "make({tableName:'notes', mutations: () => ({})})",
+    "make({tableName:'notes', queries: () => ({[key]: read})})",
+  ])("reports the source and supported form for unsupported factory metadata in %s", (body) => {
+    const root = _fixture({ "src/Client.ts": `${NAMED}\n${body}` });
+    expect(() => {
+      inventory(root);
+    }).toThrow(/Client\.ts:2.*(?:inline|named)/);
+  });
+
+  it("keeps factory metadata for a named alias with an inline spec and constant table name", () => {
+    const root = _fixture({
+      "src/Client.ts": `${NAMED} const TABLE = "notes";
+        export const client = wrap(make({tableName: TABLE, queries: () => ({read})}));`,
+      "shared/Types.ts": `import type * as Crud from "${FACTORY}";
+        import {type createRdbCrudClient} from "${FACTORY}";`,
+    });
+    expect(findClientModules(root)).toEqual([{path: join(root, "src/Client.ts"), factories: 1}]);
+    expect(inventory(root)).toEqual(expect.arrayContaining([
+      expect.objectContaining({target:"notes", kind:"registered", transport:"client"}),
+      expect.objectContaining({target:"notes", symbol:"read", method:"custom-query"}),
+    ]));
+  });
+});
+
 describe("application inventory", () => {
   afterEach(CoverageFixtures.removeAll);
 
@@ -28,6 +81,25 @@ describe("application inventory", () => {
         return site.line === undefined && site.column === undefined;
       }),
     ).toBe(true);
+  });
+
+  it("matches factory registrations to the catalog and records every custom client's operations", () => {
+    const catalog = JSON.parse(
+      readFileSync(join(ROOT, "shared/sync/catalog.gen.json"), "utf8"),
+    ) as Awaited<ReturnType<typeof discoverClients>>;
+    const clients = sites.filter((site) => {
+      return site.transport === "client";
+    });
+    const registered = clients.flatMap((site) => {
+      return site.kind === "registered" ? [site.target] : [];
+    });
+    expect(registered.sort()).toEqual(catalog.tables.map(({name}) => name).sort());
+    const custom = new Set(clients.flatMap((site) => {
+      return site.method.startsWith("custom-") ? [site.target] : [];
+    }));
+    catalog.tables.filter(({ standard }) => !standard).forEach(({ name }) => {
+      expect(custom, name).toContain(name);
+    });
   });
 
   it.each([

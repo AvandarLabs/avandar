@@ -36,11 +36,17 @@ export const DatasetParquetStorageClient = AuthClient;
 export const PublicDatasetParquetStorageClient = AuthClient;
 export const PublicMapSnapshotStorageClient = AuthClient;`;
 
-function _factoryNames(source: ts.SourceFile): Set<string> {
-  return new Set(
+function _unsupportedFactory(node: ts.Node): never {
+  const source = node.getSourceFile();
+  throw new Error(`Unsupported factory at ${source.fileName}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1}. Use a named createRdbCrudClient import and call it directly at module scope.`);
+}
+
+function _factoryNames(source: ts.SourceFile): Map<string, ts.Identifier> {
+  return new Map(
     source.statements.flatMap((node) => {
       if (
         !ts.isImportDeclaration(node) ||
+        node.importClause?.isTypeOnly ||
         !ts.isStringLiteral(node.moduleSpecifier) ||
         !/\/RdbCrudClient\/createRdbCrudClient(?:\.ts)?$/.test(
           node.moduleSpecifier.text,
@@ -49,16 +55,20 @@ function _factoryNames(source: ts.SourceFile): Set<string> {
         return [];
       }
       const bindings = node.importClause?.namedBindings;
+      if (bindings && ts.isNamespaceImport(bindings)) {
+        _unsupportedFactory(bindings);
+      }
       return bindings && ts.isNamedImports(bindings)
         ? bindings.elements
             .filter((binding) => {
               return (
+                !binding.isTypeOnly &&
                 (binding.propertyName ?? binding.name).text ===
                 "createRdbCrudClient"
               );
             })
             .map((binding) => {
-              return binding.name.text;
+              return [binding.name.text, binding.name] as const;
             })
         : [];
     }),
@@ -72,6 +82,7 @@ function _readModule(path: string): ClientModule[] {
   }
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   const names = _factoryNames(source);
+  const unused = new Map(names);
   let factories = 0;
   const visit = (node: ts.Node): void => {
     if (
@@ -79,11 +90,16 @@ function _readModule(path: string): ClientModule[] {
       ts.isIdentifier(node.expression) &&
       names.has(node.expression.text)
     ) {
+      if (ts.findAncestor(node, ts.isFunctionLike)) {
+        _unsupportedFactory(node);
+      }
+      unused.delete(node.expression.text);
       factories += 1;
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
+  unused.forEach(_unsupportedFactory);
   return factories ? [{ path, factories }] : [];
 }
 

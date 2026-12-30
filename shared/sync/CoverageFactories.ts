@@ -154,6 +154,9 @@ function _recordCustomMethods(options: {
     const methods = factory
       ? _returnedMethods({ context, expression: factory })
       : [];
+    if (factory && !methods.some((entry) => CoverageSource.name(entry.name))) {
+      throw new Error(`Unsupported ${section} at ${context.source.fileName}:${context.source.getLineAndCharacterOfPosition(factory.getStart()).line + 1}. Supply a factory that returns named operations.`);
+    }
     methods.forEach((property) => {
       const method = CoverageSource.name(property.name);
       if (!method) {
@@ -188,8 +191,9 @@ function _collect(
     context,
     CoverageSource.property(node.arguments[0], "tableName"),
   )[0];
-  if (!table) {
-    return;
+  const spec = node.arguments[0];
+  if (!table || !spec || !ts.isObjectLiteralExpression(spec) || spec.properties.some((entry) => !CoverageSource.name(entry.name) || (!ts.isPropertyAssignment(entry) && !ts.isShorthandPropertyAssignment(entry)))) {
+    throw new Error(`Unsupported client at ${context.source.fileName}:${context.source.getLineAndCharacterOfPosition(node.getStart()).line + 1}. Use an inline spec with tableName: TABLE or a literal, named properties and no spread.`);
   }
   context.calls.push(
     CoverageSource.site(context, node, {
