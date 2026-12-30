@@ -38,10 +38,11 @@ export type DefaultRegistryOptions = {
    * defining SQL is itself a QETL query, so this must be bound per query with
    * the caller's `datasetDuckDbLease` closed over, or the nested query races
    * the outer one on the shared queryable relation cache. It returns the
-   * rows and when the datasets they were read from go stale.
+   * rows and when the datasets they were read from go stale. `datasetId` is
+   * the virtual dataset being acquired.
    */
   runParquetQuery: (
-    options: Readonly<{ rawSql: string }>,
+    options: Readonly<{ rawSql: string; datasetId: Dataset.Id }>,
   ) => Promise<NestedParquetQueryResult>;
 
   /**

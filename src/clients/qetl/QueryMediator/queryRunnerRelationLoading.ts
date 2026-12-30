@@ -156,6 +156,8 @@ function _reportRelationsInHand(
 }
 
 type AcquireRelationsOptions = {
+  /** The virtual datasets already being acquired around this query. */
+  acquiringDatasetIds: readonly Dataset.Id[];
   datasetIds: readonly Dataset.Id[];
   definitionByDatasetId: Readonly<Record<string, LogicalDefinition>>;
   neededByDatasetId: NeededColumnsByDatasetId;
@@ -163,6 +165,28 @@ type AcquireRelationsOptions = {
   runQuery: QetlRunQuery;
   runnerOptions: QetlRunnerOptions;
 };
+
+/**
+ * Refuses to acquire a dataset an outer level of the same query is already
+ * acquiring. Its SQL reads itself, directly or through other virtual
+ * datasets, so each nested query would miss on it again and never end.
+ */
+function _assertNoCyclicAcquisition(
+  options: Readonly<{
+    acquiringDatasetIds: readonly Dataset.Id[];
+    uncachedDatasetIds: readonly Dataset.Id[];
+  }>,
+): void {
+  const cyclicDatasetId = options.uncachedDatasetIds.find((datasetId) => {
+    return options.acquiringDatasetIds.includes(datasetId);
+  });
+  if (cyclicDatasetId !== undefined) {
+    // `QueryErrorKind` recognizes this message by its opening words.
+    throw new Error(
+      `Cyclic virtual dataset definition: dataset '${cyclicDatasetId}' cannot be loaded while it is already being loaded`,
+    );
+  }
+}
 
 /**
  * Serves the relations the storage tier holds and acquires the rest from
@@ -183,6 +207,12 @@ async function _acquireRelations(
       principalKey: options.runnerOptions.principalKey,
       relationCache: options.runnerOptions.relationCache,
     });
+  // Checked after the storage probe: a dataset either tier can serve ends the
+  // chain, so only one that would have to be acquired again is a cycle.
+  _assertNoCyclicAcquisition({
+    acquiringDatasetIds: options.acquiringDatasetIds,
+    uncachedDatasetIds,
+  });
   _reportRelationsInHand({
     datasetIds: cachedRelations.map(prop("datasetId")),
     onRelationFetched: options.queryOptions.onRelationFetched,
@@ -197,6 +227,7 @@ async function _acquireRelations(
     definitionByDatasetId: options.definitionByDatasetId,
   });
   const fetchedRelationBytes = await RelationLoading.fetchRelationBytes({
+    acquiringDatasetIds: options.acquiringDatasetIds,
     datasetDuckDbLease: options.queryOptions.datasetDuckDbLease,
     growFromColumnsByDatasetId,
     neededByDatasetId: options.neededByDatasetId,
@@ -244,6 +275,7 @@ export async function loadQueryRelations(
   });
   const { cachedRelations, fetchedRelationBytes } = await _acquireRelations({
     ...options,
+    acquiringDatasetIds: queryOptions.acquiringDatasetIds ?? [],
     datasetIds: notInQueryableTier,
     definitionByDatasetId: catalog.definitionByDatasetId,
     neededByDatasetId,

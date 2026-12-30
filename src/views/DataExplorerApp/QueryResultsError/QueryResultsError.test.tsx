@@ -45,6 +45,20 @@ describe("QueryResultsError", () => {
     expect(screen.getByRole("alert")).not.toHaveTextContent(/Binder Error/);
   });
 
+  it("says how to fix a dataset that is built from itself", () => {
+    render(
+      <AvandarAppProvider>
+        <QueryResultsError
+          message="Cyclic virtual dataset definition: dataset '86440223-249d-4b3d-9be4-159a4e615e0a' cannot be loaded while it is already being loaded"
+          sql="select 1"
+        />
+      </AvandarAppProvider>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /built from itself\. Change that dataset's SQL/,
+    );
+  });
+
   it("shows the technical message behind a disclosure, without dataset ids", () => {
     render(
       <AvandarAppProvider>

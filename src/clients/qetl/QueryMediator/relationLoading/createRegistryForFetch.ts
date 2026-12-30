@@ -4,6 +4,7 @@ import { QueryableRelationColumns } from "@/clients/qetl/QueryMediator/Queryable
 import { readRelationCsv } from "@/clients/qetl/QueryMediator/relationLoading/readRelationCsv/readRelationCsv";
 import { createDefaultRegistry } from "@/clients/qetl/wrappers/createDefaultRegistry";
 import { DuckDbSqlAnalyzer } from "@/lib/sql/DuckDbSqlAnalyzer/DuckDbSqlAnalyzer";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { RelationCsvReader } from "$/models/relations/SourceWrapper/SourceWrapper.types";
 import type { DatasetDuckDbLease } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
 import type {
@@ -95,6 +96,8 @@ export function createRegistryForFetch(
     datasetDuckDbLease: DatasetDuckDbLease;
     runQuery: QetlRunQuery;
     onRelationFetched?: RelationFetchedListener;
+    /** The virtual datasets already being acquired around this fetch. */
+    acquiringDatasetIds?: readonly Dataset.Id[];
   }>,
 ): RelationRegistry {
   const lookups = _lookupsForFetch(options.relationSources);
@@ -112,7 +115,7 @@ export function createRegistryForFetch(
         message: `Dataset '${id}' is not among the relations to fetch`,
       });
     },
-    runParquetQuery: async ({ rawSql }) => {
+    runParquetQuery: async ({ rawSql, datasetId }) => {
       // The caller's spine restrictions apply only to the outer statement's
       // concepts and must not reach this nested query: its bytes are cached in
       // the relation cache under a key that ignores them.
@@ -123,6 +126,10 @@ export function createRegistryForFetch(
         // The nested query's datasets are part of the outer query's work,
         // so they report through the same callback.
         onRelationFetched: options.onRelationFetched,
+        acquiringDatasetIds: [
+          ...(options.acquiringDatasetIds ?? []),
+          datasetId,
+        ],
       });
       return { parquetBlob, staleAt: _getDependencyStaleAt(rawSql) };
     },

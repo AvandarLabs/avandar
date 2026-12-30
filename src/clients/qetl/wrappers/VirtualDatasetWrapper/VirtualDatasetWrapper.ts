@@ -2,6 +2,7 @@ import { where } from "@avandar/utils";
 import { VirtualDatasetClient } from "@/clients/datasets/source-datasets/VirtualDatasetClient";
 import { readDatasetRelationSchema } from "@/clients/qetl/wrappers/DatasetParquetWrapper/readDatasetRelationSchema";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { RelationCapabilities } from "$/models/relations/RelationCapabilities/RelationCapabilities.types";
 import type { RelationRef } from "$/models/relations/RelationRef/RelationRef";
 import type {
@@ -80,9 +81,11 @@ export function createVirtualDatasetWrapper(
      * `WrapperContext` carries no lease, so the caller closes over it.
      * It also says when the datasets the SQL read go stale, so a virtual
      * dataset over a live source is materialized again with it.
+     * `datasetId` is the dataset being acquired, so the nested query can tell
+     * when its SQL reads a dataset that is already being acquired.
      */
     runParquetQuery: (
-      params: Readonly<{ rawSql: string }>,
+      params: Readonly<{ rawSql: string; datasetId: Dataset.Id }>,
     ) => Promise<NestedParquetQueryResult>;
     /** Reads the defining SQL. Injected so a test needs no client. */
     getRawSql?: (ref: DatasetRef) => Promise<string>;
@@ -107,6 +110,7 @@ export function createVirtualDatasetWrapper(
     acquire: async ({ ref }): Promise<AcquiredRelation> => {
       const { parquetBlob, staleAt } = await options.runParquetQuery({
         rawSql: await getRawSql(ref),
+        datasetId: ref.id,
       });
       return {
         ref,

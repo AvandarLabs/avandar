@@ -19,6 +19,8 @@ vi.mock("@/clients/qetl/wrappers/createDefaultRegistry", () => {
 });
 
 const SHEET_ID = "22222222-2222-4222-8222-222222222222" as Dataset.Id;
+const VIRTUAL_ID = "55555555-5555-4555-8555-555555555555" as Dataset.Id;
+const OUTER_VIRTUAL_ID = "66666666-6666-4666-8666-666666666666" as Dataset.Id;
 
 /**
  * A `runQuery` double that resolves every parquet query with the blob that
@@ -34,15 +36,18 @@ function _createParquetRunQuery(
 function _getRunParquetQuery({
   runQuery,
   onRelationFetched,
+  acquiringDatasetIds,
 }: {
   runQuery: QetlRunQuery;
   onRelationFetched?: RelationFetchedListener;
+  acquiringDatasetIds?: readonly Dataset.Id[];
 }): DefaultRegistryOptions["runParquetQuery"] {
   createRegistryForFetch({
     relationSources: [],
     datasetDuckDbLease: {} as DatasetDuckDbLease,
     runQuery,
     onRelationFetched,
+    acquiringDatasetIds,
   });
   const options = createDefaultRegistryMock.mock
     .calls[0]?.[0] as DefaultRegistryOptions;
@@ -69,6 +74,7 @@ describe("createRegistryForFetch runParquetQuery", () => {
 
     const result = await _getRunParquetQuery({ runQuery })({
       rawSql: `SELECT * FROM "${SHEET_ID}"`,
+      datasetId: VIRTUAL_ID,
     });
 
     expect(result).toEqual({ parquetBlob, staleAt: 123_456 });
@@ -81,6 +87,7 @@ describe("createRegistryForFetch runParquetQuery", () => {
 
     const result = await _getRunParquetQuery({ runQuery })({
       rawSql: "garbage ((",
+      datasetId: VIRTUAL_ID,
     });
 
     expect(result.staleAt).toBeUndefined();
@@ -97,10 +104,31 @@ describe("createRegistryForFetch runParquetQuery", () => {
       onRelationFetched,
     })({
       rawSql: `SELECT * FROM "${SHEET_ID}"`,
+      datasetId: VIRTUAL_ID,
     });
 
     expect(runQuery).toHaveBeenCalledWith(
       expect.objectContaining({ returnType: "parquet", onRelationFetched }),
+    );
+  });
+
+  it("adds the dataset being acquired to the chain the nested query carries", async () => {
+    const runQuery = _createParquetRunQuery(async () => {
+      return new Blob(["rows"]);
+    });
+
+    await _getRunParquetQuery({
+      runQuery,
+      acquiringDatasetIds: [OUTER_VIRTUAL_ID],
+    })({
+      rawSql: `SELECT * FROM "${SHEET_ID}"`,
+      datasetId: VIRTUAL_ID,
+    });
+
+    expect(runQuery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        acquiringDatasetIds: [OUTER_VIRTUAL_ID, VIRTUAL_ID],
+      }),
     );
   });
 });

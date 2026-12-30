@@ -231,6 +231,13 @@ export type RunQetlQueryOptions = {
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
   /** Reports each dataset as its relation is in hand. */
   onRelationFetched?: RelationFetchedListener;
+  /**
+   * The virtual datasets whose acquisition this query is nested inside,
+   * outermost first. Set only on the query that runs a virtual dataset's
+   * defining SQL, so relation loading can tell when that SQL reads a dataset
+   * already being acquired. Top-level callers omit it.
+   */
+  acquiringDatasetIds?: readonly Dataset.Id[];
 };
 
 /** The overloaded `runQuery` a Qetl client exposes. */
@@ -256,4 +263,9 @@ export type RunLeasedQueryOptions = {
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   /** The caller's progress callback, passed down to relation loading. */
   onRelationFetched?: RelationFetchedListener;
+  /**
+   * The virtual datasets whose acquisition this query is nested inside,
+   * outermost first. Undefined for a top-level query.
+   */
+  acquiringDatasetIds?: readonly Dataset.Id[];
 };

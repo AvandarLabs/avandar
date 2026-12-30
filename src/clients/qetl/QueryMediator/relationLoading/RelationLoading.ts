@@ -42,6 +42,8 @@ type FetchRelationSourceOptions = {
 
 /** Input to {@link RelationLoading.fetchRelationBytes}. */
 type FetchRelationBytesOptions = {
+  /** The virtual datasets already being acquired around this fetch. */
+  acquiringDatasetIds?: readonly Dataset.Id[];
   datasetDuckDbLease: DatasetDuckDbLease;
   growFromColumnsByDatasetId: NeededColumnsByDatasetId;
   neededByDatasetId: NeededColumnsByDatasetId;

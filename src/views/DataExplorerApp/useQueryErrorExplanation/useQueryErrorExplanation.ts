@@ -47,6 +47,9 @@ export function useQueryErrorExplanation(
     .with({ kind: "cancelled" }, () => {
       return t`This query was stopped before it finished.`;
     })
+    .with({ kind: "cyclic_dataset" }, () => {
+      return t`This query reads a dataset that is built from itself. Change that dataset's SQL so it no longer reads its own rows.`;
+    })
     .with({ kind: "unknown" }, () => {
       return t`Something went wrong while running this query.`;
     })

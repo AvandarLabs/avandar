@@ -141,6 +141,7 @@ function _toLeasedQueryOptions(
     signal: queryOptions.signal,
     neededColumnsByDatasetId: queryOptions.neededColumnsByDatasetId,
     onRelationFetched: queryOptions.onRelationFetched,
+    acquiringDatasetIds: queryOptions.acquiringDatasetIds,
   };
 }
 

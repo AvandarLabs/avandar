@@ -13,6 +13,7 @@ export type QueryErrorKindT =
   | { kind: "blocked" }
   | { kind: "out_of_memory" }
   | { kind: "cancelled" }
+  | { kind: "cyclic_dataset" }
   | { kind: "unknown" };
 
 const MISSING_COLUMN_REGEX =
@@ -60,6 +61,9 @@ function _fromMessage(message: string): QueryErrorKindT {
   }
   if (/^INTERRUPT Error|Interrupted|aborted/i.test(message)) {
     return { kind: "cancelled" };
+  }
+  if (/^Cyclic virtual dataset definition/.test(message)) {
+    return { kind: "cyclic_dataset" };
   }
   return { kind: "unknown" };
 }

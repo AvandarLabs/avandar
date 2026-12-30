@@ -211,7 +211,11 @@ A virtual dataset is acquired at step 11 by running its defining SQL through the
 same `runQuery` with the outer lease (`runParquetQuery` in
 `_createRegistryForFetch`). The nested query repeats steps 1 to 14 without
 taking locks, and without the outer statement's `conceptSpineRestrictions`,
-because its parquet bytes are cached without them.
+because its parquet bytes are cached without them. The nested query also
+carries the chain of virtual datasets already being acquired
+(`acquiringDatasetIds`): a dataset that is still uncached after step 9 while
+already in that chain fails the query with a cyclic-definition error instead of
+recursing, while one the queryable or storage tier can serve reads normally.
 
 **Progress.** A caller may pass `onRelationFetched` to `runQuery`. It is
 called at least once for each dataset the query loads, as soon as its
@@ -695,6 +699,7 @@ pnpm vitest run src/clients/qetl src/clients/DuckDbClient src/lib/sql src/client
 | Storage probe precedes dataset reads; cached Sheets are not re-acquired | `QueryMediator/__tests__/relationCacheOrdering.test.ts` |
 | Subset hits, wider misses, `growFrom`, `CREATE TABLE AS` overrides | `QueryMediator/__tests__/relationCacheProjection.test.ts` |
 | A loaded virtual dataset is reloaded when its SQL changes, and only then | `QueryMediator/__tests__/virtualDefinitionReload.integration.test.ts` |
+| A virtual dataset whose SQL reads itself, directly or through another virtual dataset, fails with a cyclic-definition error | `QueryMediator/__tests__/virtualDefinitionReload.integration.test.ts` |
 | Source-row reads per source type | `QueryMediator/__tests__/getRelationSources.test.ts` |
 | Lease reuse for nested virtual queries | `QueryMediator/QueryMediator.coordination.test.ts` |
 | Concepts load after their datasets | `QueryMediator/__tests__/QueryMediator.concepts.test.ts` |
