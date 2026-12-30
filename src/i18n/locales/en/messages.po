@@ -5621,7 +5621,7 @@ msgstr "We couldn't check which columns \"{chartName}\" uses from "
 msgid "Avandar is being updated"
 msgstr "Avandar is being updated"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "You can no longer edit this dashboard"
 msgstr "You can no longer edit this dashboard"
 
@@ -8973,7 +8973,7 @@ msgstr "Create Workspace"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -15179,7 +15179,7 @@ msgstr "Dictionary saved"
 msgid "Record"
 msgstr "Record"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "Your access was removed or the dashboard was deleted. Copy any text you "
 "want to keep. Ask the dashboard's owner or your workspace admin for "
 "access."

@@ -5620,7 +5620,7 @@ msgstr "تعذّر علينا التحقق من الأعمدة التي يستخ
 msgid "Avandar is being updated"
 msgstr "جارٍ تحديث Avandar"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "You can no longer edit this dashboard"
 msgstr "لم يعد بإمكانك تعديل لوحة المعلومات هذه"
 
@@ -8968,7 +8968,7 @@ msgstr "إنشاء مساحة عمل"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9546,7 +9546,8 @@ msgstr "جارٍ مزامنة مجموعة البيانات عبر الإنتر�
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
 msgid "The original dashboard can no longer be edited. Copy your text by hand "
 "to keep it."
-msgstr "لم يعد تعديل لوحة المعلومات الأصلية ممكنًا. انسخ نصك يدويًا للاحتفاظ به."
+msgstr "لم يعد تعديل لوحة المعلومات الأصلية ممكنًا. انسخ نصك يدويًا للاحتفاظ "
+"به."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
@@ -15154,11 +15155,12 @@ msgstr "تم حفظ القاموس"
 msgid "Record"
 msgstr "السجل"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "Your access was removed or the dashboard was deleted. Copy any text you "
 "want to keep. Ask the dashboard's owner or your workspace admin for "
 "access."
-msgstr "أُلغي وصولك أو حُذفت لوحة المعلومات. انسخ أي نص تريد الاحتفاظ به. اطلب الوصول من مالك لوحة المعلومات أو من مسؤول مساحة العمل."
+msgstr "أُلغي وصولك أو حُذفت لوحة المعلومات. انسخ أي نص تريد الاحتفاظ به. اطلب "
+"الوصول من مالك لوحة المعلومات أو من مسؤول مساحة العمل."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"

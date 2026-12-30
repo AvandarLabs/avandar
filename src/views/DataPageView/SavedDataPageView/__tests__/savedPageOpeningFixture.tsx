@@ -1,14 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import { createClient } from "@supabase/supabase-js";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
+import { act, cleanup, screen } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { DataPageDocument as draftDocumentModel } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
@@ -96,7 +89,9 @@ vi.mock("@/clients/AuthClient/AuthClient", () => {
   return {
     AuthClient: {
       getCurrentSession: mocks.getCurrentSession,
-      isManuallySignedOut: () => false,
+      isManuallySignedOut: () => {
+        return false;
+      },
       onAuthStateChange: (
         callback: (event: AuthChangeEvent, session: Session | null) => void,
       ) => {
@@ -259,39 +254,17 @@ export async function causeSavedPageConflict(text: string): Promise<void> {
   await screen.findByText("Someone else changed this page");
 }
 
-async function _stayAfterCopyingOneVersion() {
-  const { router } = await openSavedPage();
-  await screen.findByRole("textbox", { name: "Page title" });
-  await causeSavedPageConflict("First edit");
-  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
-  await screen.findByText("This is the newer version. Yours is still here.");
-  await causeSavedPageConflict("Second edit");
-  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
-  await waitFor(() => {
-    return expect(screen.getAllByText(/Your version from/)).toHaveLength(2);
-  });
-  fireEvent.click(
-    screen.getAllByRole("button", { name: "Keep mine as a copy" })[0]!,
-  );
-  const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByText("Keep your version?")).toBeTruthy();
-  fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
-  await waitFor(() => {
-    return expect(screen.queryByRole("dialog")).toBeNull();
-  });
-  expect(router.state.location.pathname).toBe(
-    `/acme/dashboards/edit/${DATA_PAGE_ID}`,
-  );
-  return router;
-}
-
 beforeEach(() => {
   mocks.accountId = USER_ID;
   mocks.authListeners.clear();
   mocks.getCurrentSession.mockReset().mockImplementation(async () => {
     return {
       ...makeSession(),
-      user: { ...makeSession().user, id: mocks.accountId, email: "test@example.test" },
+      user: {
+        ...makeSession().user,
+        id: mocks.accountId,
+        email: "test@example.test",
+      },
     };
   });
   mocks.canAccess.mockReset().mockResolvedValue(true);
@@ -337,7 +310,11 @@ beforeEach(() => {
     draftFixtureState.announceAccount = () => {
       const session = {
         ...makeSession(`token-${mocks.accountId}`),
-        user: { ...makeSession().user, id: mocks.accountId, email: "test@example.test" },
+        user: {
+          ...makeSession().user,
+          id: mocks.accountId,
+          email: "test@example.test",
+        },
       };
       void callback("SIGNED_IN", session);
       mocks.authListeners.forEach((listener) => {
@@ -399,11 +376,5 @@ export function openSavedPage(
  */
 export const preloadSavedPageLists: typeof _preloadPageLists =
   _preloadPageLists;
-
-/**
- * Leaves one stopped version unresolved after dismissing its leave question.
- */
-export const stayAfterCopyingOneVersion: typeof _stayAfterCopyingOneVersion =
-  _stayAfterCopyingOneVersion;
 
 export { mocks };

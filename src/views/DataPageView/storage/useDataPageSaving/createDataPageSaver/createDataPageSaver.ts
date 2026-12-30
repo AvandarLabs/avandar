@@ -211,7 +211,10 @@ async function _saveNow(state: SaverState): Promise<SaveDataPageResult> {
 }
 
 function _markChanged(state: SaverState): void {
-  if (state.snapshot.status === "stale" || state.snapshot.status === "refused") {
+  if (
+    state.snapshot.status === "stale" ||
+    state.snapshot.status === "refused"
+  ) {
     return;
   }
   state.hasChanges = true;

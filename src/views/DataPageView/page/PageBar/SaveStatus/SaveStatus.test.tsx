@@ -199,7 +199,12 @@ it("explains an offline failure when the retry action receives keyboard focus", 
   });
   expect(document.activeElement).toBe(retry);
   expect(
-    view.getByRole("button", { name: "Try again", description: "No connection" }),
+    view.getByRole("button", {
+      name: "Try again",
+      description: "No connection",
+    }),
   ).toBe(retry);
-  expect(await view.findByRole("tooltip", { name: "No connection" })).toBeTruthy();
+  expect(
+    await view.findByRole("tooltip", { name: "No connection" }),
+  ).toBeTruthy();
 });

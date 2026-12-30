@@ -7,8 +7,8 @@ import { isNewFormatConfig } from "@/clients/dataPages/drafts/isNewFormatConfig/
 import { UserClient } from "@/clients/UserClient";
 import { FeatureFlag, isFlagEnabled } from "@/config/FeatureFlagConfig";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
-import { DataPageAccessDeniedView } from "@/views/DataPagesApp/DataPageViewerView/DataPageAccessDeniedView/DataPageAccessDeniedView";
 import { DataPageEditorView } from "@/views/DataPagesApp/DataPageEditorView/DataPageEditorView";
+import { DataPageAccessDeniedView } from "@/views/DataPagesApp/DataPageViewerView/DataPageAccessDeniedView/DataPageAccessDeniedView";
 import { pageReloads } from "@/views/DataPageView/notices/ReloadNotice/pageReloads";
 import { ReloadNotice } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
 import { DataPageMessage } from "@/views/DataPageView/page/DataPageMessage";
@@ -132,8 +132,10 @@ function DataPageEditorPage(): JSX.Element {
   const loaded = Route.useLoaderData();
   const user = useCurrentUser();
   const dataPageId = loaded?.dataPage.id;
-  const isLegacy = loaded !== undefined &&
-    !loaded.hasDraft && !isNewFormatConfig(loaded.dataPage.config);
+  const isLegacy =
+    loaded !== undefined &&
+    !loaded.hasDraft &&
+    !isNewFormatConfig(loaded.dataPage.config);
   useEffect(() => {
     if (isLegacy && dataPageId !== undefined) {
       pageReloads.clear(dataPageId);

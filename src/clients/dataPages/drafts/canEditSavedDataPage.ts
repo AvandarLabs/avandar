@@ -38,12 +38,12 @@ async function _canUseOfflineDraft(
 }
 
 async function _readLivePermission(
-  dataPageId: DataPage.Id,
-  mirroredDraft: boolean,
+  options: Readonly<{ dataPageId: DataPage.Id; mirroredDraft: boolean }>,
 ): Promise<
   | { kind: "checked"; allowed: boolean }
   | { kind: "unavailable"; error: unknown }
 > {
+  const { dataPageId, mirroredDraft } = options;
   try {
     let allowed = await UserClient.canAccessResource({
       resourceType: "data_page",
@@ -65,31 +65,61 @@ async function _readLivePermission(
   }
 }
 
-async function _checkDraftAccess(
-  options: Readonly<{
-    accountPage: Readonly<{ accountId: User.Id; dataPageId: DataPage.Id }>;
-    assertCurrentAccount: (session: Session | undefined) => void;
-  }>,
-): Promise<EditorAccess> {
+type DraftAccessOptions = Readonly<{
+  accountPage: Readonly<{ accountId: User.Id; dataPageId: DataPage.Id }>;
+  assertCurrentAccount: (session: Session | undefined) => void;
+}>;
+
+async function _checkLocalCreation(
+  options: DraftAccessOptions,
+): Promise<boolean> {
   const { accountPage, assertCurrentAccount } = options;
   const { accountId, dataPageId } = accountPage;
+  const createdLocally = await DataPageDraftClient.isCreatedLocally({
+    dataPageId,
+    expectedAccountId: accountId,
+  }).catch(() => {
+    return false;
+  });
+  assertCurrentAccount(await AuthClient.getCurrentSession());
+  if (createdLocally) {
+    return true;
+  }
+  DataPageAccessDenials.record(accountPage);
+  return false;
+}
+
+async function _wasDraftCreatedHere(
+  options: DraftAccessOptions,
+): Promise<boolean> {
+  const { accountPage, assertCurrentAccount } = options;
+  const { accountId, dataPageId } = accountPage;
+  const createdHere = await DataPageDraftClient.isCreatedLocally({
+    dataPageId,
+    expectedAccountId: accountId,
+  });
+  assertCurrentAccount(await AuthClient.getCurrentSession());
+  return createdHere;
+}
+
+async function _checkDraftAccess(
+  options: DraftAccessOptions,
+): Promise<EditorAccess> {
+  const { accountPage, assertCurrentAccount } = options;
+  const { dataPageId } = accountPage;
   const observedDenial = DataPageAccessDenials.capture(accountPage);
   const desktop = isDesktop();
   const isLocalDraft =
     desktop && (await DataPageDraftClient.hasDraft({ dataPageId }));
-  if (isLocalDraft) {
-    const createdHere = await DataPageDraftClient.isCreatedLocally({
-      dataPageId,
-      expectedAccountId: accountId,
-    });
-    assertCurrentAccount(await AuthClient.getCurrentSession());
-    if (createdHere) {
-      return true;
-    }
+  if (isLocalDraft && (await _wasDraftCreatedHere(options))) {
+    return true;
   }
   // Only the permission request's rejection can use the offline fallback.
   // Identity failures stay outside this result and always reject the route.
-  const permission = await _readLivePermission(dataPageId, isLocalDraft);
+  const permission = await _readLivePermission({
+    dataPageId,
+    mirroredDraft: isLocalDraft,
+  });
   assertCurrentAccount(await AuthClient.getCurrentSession());
   if (permission.kind === "unavailable") {
     const canUseDraft = await _canUseOfflineDraft({
@@ -113,18 +143,7 @@ async function _checkDraftAccess(
     DataPageAccessDenials.record(accountPage);
     return "draft-denied";
   }
-  const createdLocally = await DataPageDraftClient.isCreatedLocally({
-    dataPageId,
-    expectedAccountId: accountId,
-  }).catch(() => {
-    return false;
-  });
-  assertCurrentAccount(await AuthClient.getCurrentSession());
-  if (createdLocally) {
-    return true;
-  }
-  DataPageAccessDenials.record(accountPage);
-  return false;
+  return _checkLocalCreation(options);
 }
 
 /**

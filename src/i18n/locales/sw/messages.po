@@ -5706,7 +5706,7 @@ msgstr "Hatukuweza kuangalia ni safu wima zipi \"{chartName}\" inatumia kutoka "
 msgid "Avandar is being updated"
 msgstr "Avandar inasasishwa"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "You can no longer edit this dashboard"
 msgstr "Huwezi kuhariri dashibodi hii tena"
 
@@ -9093,7 +9093,7 @@ msgstr "Unda Mahali pa Kazi"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9677,7 +9677,8 @@ msgstr "Inasawazisha seti ya data mtandaoni"
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
 msgid "The original dashboard can no longer be edited. Copy your text by hand "
 "to keep it."
-msgstr "Dashibodi ya asili haiwezi kuhaririwa tena. Nakili maandishi yako mwenyewe ili uyahifadhi."
+msgstr "Dashibodi ya asili haiwezi kuhaririwa tena. Nakili maandishi yako "
+"mwenyewe ili uyahifadhi."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
@@ -15364,11 +15365,13 @@ msgstr "Kamusi imehifadhiwa"
 msgid "Record"
 msgstr "Rekodi"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "Your access was removed or the dashboard was deleted. Copy any text you "
 "want to keep. Ask the dashboard's owner or your workspace admin for "
 "access."
-msgstr "Ruhusa yako imeondolewa au dashibodi imefutwa. Nakili maandishi yoyote unayotaka kuhifadhi. Omba ruhusa kwa mmiliki wa dashibodi au msimamizi wa nafasi yako ya kazi."
+msgstr "Ruhusa yako imeondolewa au dashibodi imefutwa. Nakili maandishi yoyote "
+"unayotaka kuhifadhi. Omba ruhusa kwa mmiliki wa dashibodi au msimamizi "
+"wa nafasi yako ya kazi."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"

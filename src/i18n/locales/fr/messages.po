@@ -5778,7 +5778,7 @@ msgstr "Nous n’avons pas pu vérifier quelles colonnes « {chartName} » uti
 msgid "Avandar is being updated"
 msgstr "Avandar est en cours de mise à jour"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "You can no longer edit this dashboard"
 msgstr "Vous ne pouvez plus modifier ce tableau de bord"
 
@@ -9216,7 +9216,7 @@ msgstr "Créer un espace de travail"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9807,7 +9807,8 @@ msgstr "Synchronisation du jeu de données en ligne"
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
 msgid "The original dashboard can no longer be edited. Copy your text by hand "
 "to keep it."
-msgstr "Le tableau de bord d’origine ne peut plus être modifié. Copiez votre texte manuellement pour le conserver."
+msgstr "Le tableau de bord d’origine ne peut plus être modifié. Copiez votre "
+"texte manuellement pour le conserver."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
@@ -15574,11 +15575,13 @@ msgstr "Dictionnaire enregistré"
 msgid "Record"
 msgstr "Enregistrement"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "Your access was removed or the dashboard was deleted. Copy any text you "
 "want to keep. Ask the dashboard's owner or your workspace admin for "
 "access."
-msgstr "Votre accès a été retiré ou le tableau de bord a été supprimé. Copiez le texte que vous souhaitez conserver. Demandez l’accès au propriétaire du tableau de bord ou à l’administrateur de votre espace de travail."
+msgstr "Votre accès a été retiré ou le tableau de bord a été supprimé. Copiez "
+"le texte que vous souhaitez conserver. Demandez l’accès au propriétaire "
+"du tableau de bord ou à l’administrateur de votre espace de travail."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"

@@ -113,7 +113,12 @@ export function useAuth(router: AnyRouter): { user: User.T | undefined } {
   }, [router]);
 
   useEffect(() => {
-    _syncRouterOnUserChange({ user, router, previousUserIdRef, pendingRedirectRef });
+    _syncRouterOnUserChange({
+      user,
+      router,
+      previousUserIdRef,
+      pendingRedirectRef,
+    });
   }, [user, router]);
 
   if (user && hasDefinedProps(user, "email")) {

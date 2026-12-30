@@ -60,7 +60,9 @@ it.each([false, true])(
     const content = screen.getByLabelText("Page content");
     const editor = mocks.session!.editor;
     if (editedBeforeAuth) {
-      act(() => { editor.commands.insertContent("My pending words"); });
+      act(() => {
+        editor.commands.insertContent("My pending words");
+      });
     }
     onWorkspaceLoad.mockImplementation(() => {
       throw new Error("Workspace unavailable");
@@ -70,7 +72,9 @@ it.each([false, true])(
     expect(invalidate).not.toHaveBeenCalled();
     expect(onWorkspaceLoad).not.toHaveBeenCalled();
     if (!editedBeforeAuth) {
-      act(() => { editor.commands.insertContent("My pending words"); });
+      act(() => {
+        editor.commands.insertContent("My pending words");
+      });
     }
     expect(content).toHaveTextContent("My pending words");
     expect(mocks.session!.editor).toBe(editor);
@@ -88,7 +92,9 @@ it("resumes same-account reruns when the saved page closes", async () => {
   await screen.findByText("Dashboard list");
   onWorkspaceLoad.mockClear();
   await _sameAccountEvent();
-  await waitFor(() => expect(onWorkspaceLoad).toHaveBeenCalled());
+  await waitFor(() => {
+    return expect(onWorkspaceLoad).toHaveBeenCalled();
+  });
 });
 
 it("reruns for a different account and clears its predecessor's text on sign-out", async () => {
@@ -116,13 +122,17 @@ it("still reruns while the old-format editor is open", async () => {
   const onWorkspaceLoad = vi.fn();
   draftFixtureState.hasDraft = false;
   const readPage = mocks.getById.getMockImplementation()!;
-  mocks.getById.mockImplementation(async (args) => ({
-    ...(await readPage(args)),
-    config: { content: [], root: {} },
-  }));
+  mocks.getById.mockImplementation(async (args) => {
+    return {
+      ...(await readPage(args)),
+      config: { content: [], root: {} },
+    };
+  });
   await openSavedPage({ authReruns: { onWorkspaceLoad } });
   await screen.findByText("Legacy editor");
   onWorkspaceLoad.mockClear();
   await _sameAccountEvent();
-  await waitFor(() => expect(onWorkspaceLoad).toHaveBeenCalled());
+  await waitFor(() => {
+    return expect(onWorkspaceLoad).toHaveBeenCalled();
+  });
 });

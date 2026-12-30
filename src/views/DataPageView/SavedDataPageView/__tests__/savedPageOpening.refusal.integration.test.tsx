@@ -23,7 +23,9 @@ it("keeps refused text readable, stops sending saves and asks before leaving", a
     expect(content).toHaveTextContent("Unsaved words");
     expect(content).toHaveAttribute("contenteditable", "false");
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Keep mine as a copy" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Keep mine as a copy" }),
+    ).toBeNull();
     await act(async () => {
       window.dispatchEvent(new Event("online"));
       await vi.advanceTimersByTimeAsync(65000);
@@ -45,28 +47,28 @@ it("keeps refused text readable, stops sending saves and asks before leaving", a
   }
 });
 
-it.each([
-  { code: "42501" },
-  new TypeError("Failed to fetch"),
-])("offers a retry without inventing a cause for %s", async (error) => {
-  await openSavedPage();
-  await screen.findByLabelText("Page content");
-  const save = vi.mocked(DataPageDraftClient.saveDraft);
-  save.mockRejectedValue(error);
-  vi.useFakeTimers();
-  try {
-    await act(async () => {
-      mocks.session!.editor.commands.insertContent("Pending words");
-      await mocks.session!.saving.saveNow();
-    });
-    expect(screen.getByText("Not saved yet", { selector: "p" })).toBeTruthy();
-    expect(screen.queryByText("Avandar did not answer")).toBeNull();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(2300);
-    });
-    expect(save).toHaveBeenCalledTimes(2);
-  } finally {
-    vi.useRealTimers();
-  }
-});
+it.each([{ code: "42501" }, new TypeError("Failed to fetch")])(
+  "offers a retry without inventing a cause for %s",
+  async (error) => {
+    await openSavedPage();
+    await screen.findByLabelText("Page content");
+    const save = vi.mocked(DataPageDraftClient.saveDraft);
+    save.mockRejectedValue(error);
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        mocks.session!.editor.commands.insertContent("Pending words");
+        await mocks.session!.saving.saveNow();
+      });
+      expect(screen.getByText("Not saved yet", { selector: "p" })).toBeTruthy();
+      expect(screen.queryByText("Avandar did not answer")).toBeNull();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2300);
+      });
+      expect(save).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);

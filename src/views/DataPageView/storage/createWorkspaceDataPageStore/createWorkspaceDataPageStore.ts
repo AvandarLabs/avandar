@@ -3,9 +3,9 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { isDesktop } from "$/platform/isDesktop";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
-import { isDataPageEditRefusal } from "@/clients/dataPages/drafts/isDataPageEditRefusal";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
+import { isDataPageEditRefusal } from "@/clients/dataPages/drafts/isDataPageEditRefusal";
 import { Logger } from "@/utils/Logger";
 import { isGadgetReadable } from "@/views/DataPageView/gadgets/isGadgetReadable";
 import type { DataPage } from "$/models/DataPage/DataPage";
@@ -154,14 +154,17 @@ function _writeDraft(
     });
 }
 
-function _createSaveDraft(
-  resources: Readonly<DraftStoreResources>,
-): DataPageStore["save"] {
-  const { dataPageId, account, refreshLists } = resources;
-  const onFailure = (error: unknown): undefined => {
+function _createSaveFailureLogger(dataPageId: DataPage.Id) {
+  return (error: unknown): undefined => {
     Logger.warn("The page could not be saved", { dataPageId, error });
     return undefined;
   };
+}
+
+function _createSaveDraft(
+  resources: Readonly<DraftStoreResources>,
+): DataPageStore["save"] {
+  const { account, refreshLists } = resources;
   const { getPending, getAccountFailure, clearPending } = account;
   const save: DataPageStore["save"] = async (document, revision) => {
     const beforeWrite = await getAccountFailure();
@@ -197,7 +200,7 @@ function _createSaveDraft(
       retry: () => {
         return save(document, revision);
       },
-      onFailure,
+      onFailure: _createSaveFailureLogger(resources.dataPageId),
     });
   };
   return save;

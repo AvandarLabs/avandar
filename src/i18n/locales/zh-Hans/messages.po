@@ -5448,7 +5448,7 @@ msgstr "我们无法检查“{chartName}”使用“{datasetName}”中的哪些
 msgid "Avandar is being updated"
 msgstr "Avandar 正在更新"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "You can no longer edit this dashboard"
 msgstr "你无法再编辑此仪表板"
 
@@ -8692,7 +8692,7 @@ msgstr "创建工作区"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -14705,7 +14705,7 @@ msgstr "字典已保存"
 msgid "Record"
 msgstr "记录"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "Your access was removed or the dashboard was deleted. Copy any text you "
 "want to keep. Ask the dashboard's owner or your workspace admin for "
 "access."

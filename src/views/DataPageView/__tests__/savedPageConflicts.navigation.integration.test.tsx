@@ -167,7 +167,9 @@ it("waits two seconds for an ordinary save before asking to leave", async () => 
     name: "We couldn't confirm your last save",
   });
   expect(
-    within(dialog).getByText("If you leave now, you may lose your last changes."),
+    within(dialog).getByText(
+      "If you leave now, you may lose your last changes.",
+    ),
   ).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
   pending.resolve({ status: "saved", revision: 2 });

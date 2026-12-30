@@ -9,8 +9,8 @@ import {
 } from "@tanstack/react-router";
 import { act, render } from "@testing-library/react";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { DATA_PAGE_ID } from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { DATA_PAGE_ID } from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
 import { useAuth } from "@/hooks/auth/useAuth";
 import { Route } from "@/routes/_auth/$workspaceSlug/dashboards/edit/$dataPageId";
 import { Route as PublicRoute } from "@/routes/d/$slugOrId";
@@ -121,9 +121,13 @@ function _createTestRouter(
   const [edit, listRoute, preview] = _createWorkspaceRoutes(workspace);
   const publicView = _createPublicRoute(root);
   const signin = createRoute({
-    getParentRoute: () => root,
+    getParentRoute: () => {
+      return root;
+    },
     path: "signin",
-    component: () => <p>Sign-in destination</p>,
+    component: () => {
+      return <p>Sign-in destination</p>;
+    },
   });
   const history = createMemoryHistory({ initialEntries: ["/acme/dashboards"] });
   const router = createRouter({
@@ -133,7 +137,10 @@ function _createTestRouter(
       signin,
     ]),
     history,
-    context: { user: publicViewer || authReruns ? undefined : getUser(), queryClient },
+    context: {
+      user: publicViewer || authReruns ? undefined : getUser(),
+      queryClient,
+    },
     defaultErrorComponent: ({ error }) => {
       return <p>{error.message}</p>;
     },
@@ -142,21 +149,27 @@ function _createTestRouter(
 }
 
 function AuthRerunRouter({
-  router, queryClient,
-}: Readonly<{ router: ReturnType<typeof _createTestRouter>; queryClient: QueryClient }>) {
+  router,
+  queryClient,
+}: Readonly<{
+  router: ReturnType<typeof _createTestRouter>;
+  queryClient: QueryClient;
+}>) {
   const { user } = useAuth(router);
   return <RouterProvider router={router} context={{ user, queryClient }} />;
 }
 
+type OpenSavedPageWithUserOptions = {
+  getUser: () => User.T;
+  authReruns?: AuthReruns;
+  startInTitle?: true;
+  publicViewer?: boolean;
+  dataPageId?: DataPage.Id;
+};
+
 /** Mounts the saved page route with the desired initial location and state. */
 export async function openSavedPageWithUser(
-  options: Readonly<{
-    getUser: () => User.T;
-    authReruns?: AuthReruns;
-    startInTitle?: true;
-    publicViewer?: boolean;
-    dataPageId?: DataPage.Id;
-  }>,
+  options: Readonly<OpenSavedPageWithUserOptions>,
 ): Promise<{
   router: ReturnType<typeof _createTestRouter>;
   queryClient: QueryClient;

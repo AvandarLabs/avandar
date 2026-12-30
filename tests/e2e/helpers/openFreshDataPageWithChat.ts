@@ -19,18 +19,20 @@ export type ChatDataPageBlockResponse = {
       };
 };
 
+type OpenFreshDataPageWithChatOptions = {
+  admin: SupabaseClient;
+  ownerEmail: string;
+  page: Page;
+  workspaceId: string;
+  workspaceSlug: string;
+};
+
 /**
- * Opens a newly seeded legacy data page editor with chat ready for a prompt. Use it in
- * data-page-chat E2E specs after sign-in, such as a chart or saved-map turn.
+ * Opens a newly seeded legacy data page editor with chat ready for a prompt.
+ * Use in data-page-chat E2E specs after sign-in, such as a saved-map turn.
  */
 export async function openFreshDataPageWithChat(
-  options: Readonly<{
-    admin: SupabaseClient;
-    ownerEmail: string;
-    page: Page;
-    workspaceId: string;
-    workspaceSlug: string;
-  }>,
+  options: Readonly<OpenFreshDataPageWithChatOptions>,
 ): Promise<{ dataPageId: string; composer: Locator }> {
   const { admin, ownerEmail, page, workspaceId, workspaceSlug } = options;
   const dataPageId = await seedDataPage({

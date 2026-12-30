@@ -1,9 +1,9 @@
-import { Tooltip } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
-import { Button, Group, Text, VisuallyHidden } from "@mantine/core";
-import { useEffect, useId, useRef, useState } from "react";
+import { Group, Text, VisuallyHidden } from "@mantine/core";
+import { useEffect, useRef, useState } from "react";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
+import { RetrySaveButton } from "./RetrySaveButton";
 import type { DataPageSaving } from "@/views/DataPageView/storage/useDataPageSaving/useDataPageSaving";
 import type { ReactNode } from "react";
 
@@ -103,9 +103,7 @@ function useSaveStatus(
 
 /** Shows calm save progress and announces only a failure or its recovery. */
 export function SaveStatus(): ReactNode {
-  const { t } = useLingui();
   const { saving, isReadOnly, page } = useDataPageEditorSession();
-  const reasonId = useId();
   const { label, labelWidth, announcement, failureEpisode, failureReason } =
     useSaveStatus({ status: saving.status, isDevelopment: page === undefined });
   if (isReadOnly || saving.status === "stale") {
@@ -126,22 +124,12 @@ export function SaveStatus(): ReactNode {
         {label}
       </Text>
       {failureEpisode ? (
-        <>
-          <Tooltip label={failureReason} disabled={failureReason === undefined}>
-            <Button
-              variant="subtle"
-              color="neutral"
-              size="compact-sm"
-              aria-describedby={failureReason === undefined ? undefined : reasonId}
-              onClick={() => {
-                void saving.saveNow();
-              }}
-            >{t`Try again`}</Button>
-          </Tooltip>
-          {failureReason === undefined ? null : (
-            <VisuallyHidden id={reasonId}>{failureReason}</VisuallyHidden>
-          )}
-        </>
+        <RetrySaveButton
+          failureReason={failureReason}
+          onRetry={() => {
+            void saving.saveNow();
+          }}
+        />
       ) : null}
       <VisuallyHidden role="status" aria-live="polite">
         {announcement}

@@ -1,4 +1,8 @@
 import { expect, test } from "../fixtures/e2e.fixture";
+import {
+  copyAfterLanguageChange,
+  type Locale,
+} from "./copyAfterLanguageChange";
 import { readDraft } from "./dataPageHelpers";
 import { parseDataPageIdFromEditorUrl } from "./parseDataPageIdFromEditorUrl";
 import { deleteDataPagesByIds } from "./seedDataPage";
@@ -9,13 +13,6 @@ import type { E2EWorkerDb } from "../fixtures/e2e.fixture";
 import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
 
 type Admin = ReturnType<typeof createSupabaseAdminClient>;
-type Locale = {
-  code: string;
-  direction: string;
-  content: string;
-  copy: string;
-};
-
 const locales: Record<string, Locale | undefined> = {
   "Spanish locale": {
     code: "es",
@@ -135,45 +132,6 @@ async function _copyWithKeyboard(
   await second.keyboard.press("Enter");
 }
 
-type LanguageChangeOptions = {
-  second: Page;
-  band: Locator;
-  other: BrowserContext;
-  workspaceSlug: string;
-  locale: Locale;
-};
-
-async function _copyAfterLanguageChange(
-  options: Readonly<LanguageChangeOptions>,
-): Promise<void> {
-  const { second, band, other, workspaceSlug, locale } = options;
-  await band.getByRole("button", { name: "Show their version" }).click();
-  await expect(second.getByLabel("Page content")).toContainText(
-    "First version",
-  );
-  // This tab shares localStorage with the editor. Choosing a language
-  // sends the browser's native storage event to the still-open page.
-  const settings = await other.newPage();
-  await settings.goto(`/${workspaceSlug}/settings/language`);
-  const language = settings.getByRole("radio", {
-    name: locale.code === "es" ? /Spanish/ : /Arabic/,
-  });
-  await language.check();
-  await expect(language).toBeChecked();
-  await expect(second.locator("html")).toHaveAttribute("lang", locale.code);
-  await expect(second.locator("html")).toHaveAttribute("dir", locale.direction);
-  await expect(second.getByLabel(locale.content)).toContainText(
-    "First version",
-  );
-  await expect(second.getByLabel(locale.content)).toHaveCSS(
-    "direction",
-    locale.direction,
-  );
-  const keepCopy = second.getByRole("button", { name: locale.copy });
-  await expect(keepCopy).toBeVisible();
-  await keepCopy.click();
-}
-
 type StoredCopyOptions = {
   second: Page;
   originalUrl: string;
@@ -255,7 +213,7 @@ async function _chooseConflictAction(
   } else if (choice === "keyboard") {
     await _copyWithKeyboard({ second, band, browserName });
   } else if (locale) {
-    await _copyAfterLanguageChange({
+    await copyAfterLanguageChange({
       second,
       band,
       other,
@@ -398,12 +356,21 @@ export function registerDataPageSignOutScenario(): void {
     try {
       const other = await _openCompetingContext({ browser, context, page });
       try {
-        const { second } = await _prepareConflict({ page, other, admin, original });
+        const { second } = await _prepareConflict({
+          page,
+          other,
+          admin,
+          original,
+        });
         await _chooseSignOut(second);
-        const dialog = second.getByRole("dialog", { name: "Keep your version?" });
+        const dialog = second.getByRole("dialog", {
+          name: "Keep your version?",
+        });
         await expect(dialog).toBeVisible();
         await dialog.getByRole("button", { name: "Stay" }).click();
-        await expect(second.getByLabel("Page content")).toContainText("Second version");
+        await expect(second.getByLabel("Page content")).toContainText(
+          "Second version",
+        );
         await _chooseSignOut(second);
         await dialog.getByRole("button", { name: "Delete my version" }).click();
         await expect(second).toHaveURL(/\/signin/);

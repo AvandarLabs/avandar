@@ -1,6 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
-import { Box, Text } from "@mantine/core";
-import css from "./PageNotice.module.css";
+import { Text } from "@mantine/core";
 import { useElementSize, useMergedRef } from "@mantine/hooks";
 import { useEffect, useRef, useState } from "react";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
@@ -10,6 +9,7 @@ import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEdit
 import { copyFailureMessage } from "@/views/DataPageView/storage/HeldVersions/copyFailureMessage";
 import { DataPageConflictBand } from "./DataPageConflictBand";
 import { DataPageHeldVersionList } from "./DataPageHeldVersionList";
+import { EditRefusalNotice } from "./EditRefusalNotice";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { ReactNode, Ref, RefObject } from "react";
@@ -144,17 +144,11 @@ function usePageNoticeState() {
 export function PageNotice(): ReactNode {
   const notice = usePageNoticeState();
   const { isReadOnly, heldVersions, page, saving } = notice.session;
-  const { t } = useLingui();
   const refused = saving.status === "refused";
   return (
     <>
       {refused ? (
-        <Box ref={notice.bandRef} className={css.band} tabIndex={-1} role="alert">
-          <Text fw={600}>{t`You can no longer edit this dashboard`}</Text>
-          <Text size="sm">
-            {t`Your access was removed or the dashboard was deleted. Copy any text you want to keep. Ask the dashboard's owner or your workspace admin for access.`}
-          </Text>
-        </Box>
+        <EditRefusalNotice bandRef={notice.bandRef} />
       ) : notice.stale ? (
         <DataPageConflictBand
           bandRef={notice.bandRef}
@@ -171,7 +165,9 @@ export function PageNotice(): ReactNode {
         <ReloadNotice dataPageId={page?.dataPageId} canRead />
       ) : null}
       <DataPageHeldVersionList
-        heldVersions={refused ? { ...heldVersions, canCopy: false } : heldVersions}
+        heldVersions={
+          refused ? { ...heldVersions, canCopy: false } : heldVersions
+        }
         copyingId={notice.copyingId}
         onKeep={notice.keep}
         onDrop={notice.session.askToDropHeldVersion}

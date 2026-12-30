@@ -5727,7 +5727,7 @@ msgstr "No pudimos comprobar qué columnas usa \"{chartName}\" de "
 msgid "Avandar is being updated"
 msgstr "Avandar se está actualizando"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "You can no longer edit this dashboard"
 msgstr "Ya no puedes editar este tablero"
 
@@ -9136,7 +9136,7 @@ msgstr "Crear espacio de trabajo"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/RetrySaveButton.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9724,7 +9724,8 @@ msgstr "Sincronizando el conjunto de datos en línea"
 #: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
 msgid "The original dashboard can no longer be edited. Copy your text by hand "
 "to keep it."
-msgstr "El tablero original ya no se puede editar. Copia tu texto manualmente para conservarlo."
+msgstr "El tablero original ya no se puede editar. Copia tu texto manualmente "
+"para conservarlo."
 
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/CustomBasemapFields.tsx
 msgid "WMTS"
@@ -15447,11 +15448,13 @@ msgstr "Diccionario guardado"
 msgid "Record"
 msgstr "Registro"
 
-#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/page/PageNotice/EditRefusalNotice.tsx
 msgid "Your access was removed or the dashboard was deleted. Copy any text you "
 "want to keep. Ask the dashboard's owner or your workspace admin for "
 "access."
-msgstr "Se te retiró el acceso o se eliminó el tablero. Copia el texto que quieras conservar. Pide acceso al propietario del tablero o al administrador del espacio de trabajo."
+msgstr "Se te retiró el acceso o se eliminó el tablero. Copia el texto que "
+"quieras conservar. Pide acceso al propietario del tablero o al "
+"administrador del espacio de trabajo."
 
 #: src/views/DataManagerApp/DatasetMetaView/DatasetSummaryView/columnVisuals/NumberColumnSummary.tsx
 msgid "integer"

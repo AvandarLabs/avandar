@@ -102,7 +102,8 @@ function useEditorSession(
       editor,
       widgetHosts,
       saving,
-      isReadOnly: isReadOnly || saving.status === "stale" || saving.status === "refused",
+      isReadOnly:
+        isReadOnly || saving.status === "stale" || saving.status === "refused",
       page,
       heldVersions,
       onOpenCopy,

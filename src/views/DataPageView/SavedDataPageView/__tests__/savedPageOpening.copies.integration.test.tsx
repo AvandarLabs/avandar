@@ -16,12 +16,37 @@ import {
   openSavedPage,
   preloadSavedPageLists,
   causeSavedPageConflict,
-  stayAfterCopyingOneVersion,
   DATA_PAGE_ID,
   DataPageDraftClient,
   DataPageDocument,
 } from "./savedPageOpeningFixture";
 import type { User } from "$/models/User/User";
+
+async function stayAfterCopyingOneVersion() {
+  const { router } = await openSavedPage();
+  await screen.findByRole("textbox", { name: "Page title" });
+  await causeSavedPageConflict("First edit");
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await screen.findByText("This is the newer version. Yours is still here.");
+  await causeSavedPageConflict("Second edit");
+  fireEvent.click(screen.getByRole("button", { name: "Show their version" }));
+  await waitFor(() => {
+    return expect(screen.getAllByText(/Your version from/)).toHaveLength(2);
+  });
+  fireEvent.click(
+    screen.getAllByRole("button", { name: "Keep mine as a copy" })[0]!,
+  );
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("Keep your version?")).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Stay" }));
+  await waitFor(() => {
+    return expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  expect(router.state.location.pathname).toBe(
+    `/acme/dashboards/edit/${DATA_PAGE_ID}`,
+  );
+  return router;
+}
 
 it("keeps the other version's controls usable after staying on the original", async () => {
   await stayAfterCopyingOneVersion();
@@ -235,20 +260,26 @@ it("keeps the requested destination after a guarded copy and links the saved ver
 it.each([
   {
     hint: "data_page_not_editable",
-    message: /The original dashboard can no longer be edited.*Copy your text by hand/,
+    message:
+      /The original dashboard can no longer be edited.*Copy your text by hand/,
   },
   {
     hint: undefined,
     message: /Ask your workspace admin for access to create dashboards/,
   },
-])("explains a refused copy when the hint is $hint", async ({ hint, message }) => {
-  await openSavedPage();
-  await screen.findByRole("textbox", { name: "Page title" });
-  await causeSavedPageConflict("Words to preserve");
-  vi.mocked(DataPageDraftClient.createPageCopy).mockRejectedValueOnce({
-    code: "42501",
-    hint,
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Keep mine as a copy" }));
-  await screen.findByText(message);
-});
+])(
+  "explains a refused copy when the hint is $hint",
+  async ({ hint, message }) => {
+    await openSavedPage();
+    await screen.findByRole("textbox", { name: "Page title" });
+    await causeSavedPageConflict("Words to preserve");
+    vi.mocked(DataPageDraftClient.createPageCopy).mockRejectedValueOnce({
+      code: "42501",
+      hint,
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Keep mine as a copy" }),
+    );
+    expect(await screen.findByText(message)).toBeTruthy();
+  },
+);

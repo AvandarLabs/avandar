@@ -1,6 +1,6 @@
 import { msg } from "@lingui/core/macro";
-import { isDataPageEditRefusal } from "@/clients/dataPages/drafts/isDataPageEditRefusal";
 import { CopyNeedsWebError } from "@/clients/dataPages/drafts/DataPageDraftClient/CopyNeedsWebError";
+import { isDataPageEditRefusal } from "@/clients/dataPages/drafts/isDataPageEditRefusal";
 import type { MessageDescriptor } from "@lingui/core";
 
 /** Gives conflict notices and the leave dialog an actionable copy failure. */
