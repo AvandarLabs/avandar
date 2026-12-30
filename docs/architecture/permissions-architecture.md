@@ -382,6 +382,7 @@ unless noted)**
 | `util__has_non_owner_share`                       | True when any `resource_shares` row grants a principal other than the owner passed in. No row lookup; RLS-hot.          |
 | `util__is_resource_private_to_owner`              | True when a resource is restricted with no non-owner share. Looks the row up by id; not for RLS-hot paths.               |
 | `rpc_workspaces__private_resource_counts`         | Per-member counts of private resources for a workspace, for Settings Admins (`supabase/schemas/70.rpc_workspaces__private_resource_counts.sql`). |
+| `rpc_workspaces__get_missing_source_reasons`      | Classifies unreadable datasets and maps as restricted or deleted for workspace members, without names or content (`supabase/schemas/50.rpc_workspaces__get_missing_source_reasons.sql`). |
 | `rpc_resources__transfer_ownership`               | Reassigns one resource's `owner_id` (`supabase/schemas/70.rpc_resources__transfer_ownership.sql`).                       |
 | `rpc_workspaces__transfer_all_owned_resources`     | Bulk wrapper over the above, by owner (`supabase/schemas/71.rpc_workspaces__transfer_all_owned_resources.sql`).          |
 | `rpc_resources__make_private`                     | Clears every non-owner share and sets `is_restricted` in one transaction (`supabase/schemas/70.rpc_resources__make_private.sql`); see §5.1. |
@@ -437,6 +438,21 @@ execute on it is revoked from `authenticated` so it cannot serve as a
 only call it if that revoke were undone.
 
 ---
+
+### 5.2 Missing-source classifications
+
+`rpc_workspaces__get_missing_source_reasons` lets a workspace member explain
+why a page block cannot load a dataset or map. Its `security definer` lookup
+returns only each requested source ID and `restricted` when it exists in that
+workspace, or `deleted` when it does not. A source in another workspace also
+returns `deleted`. It does not grant access to names, configuration, or rows.
+
+Membership is required regardless of app role, including for empty source
+lists. Only `authenticated` may execute the RPC. Callers outside the workspace
+receive SQLSTATE `42501` with hint `workspace_member_required`. The client
+uses `restricted` for every requested ID if the request fails, so a failed
+check never claims data was deleted. These boundaries are covered by
+`supabase/tests/database/rpc_workspaces__get_missing_source_reasons.test.sql`.
 
 ## 6. TypeScript surface (planned locations)
 
