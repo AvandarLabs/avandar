@@ -1,5 +1,6 @@
 import { match, P } from "ts-pattern";
 import { isSqlAnnouncement } from "@/components/ChatPanel/applyChatTurnResponse/isSqlAnnouncement";
+import { stripSqlFences } from "@/components/ChatPanel/applyChatTurnResponse/stripSqlFences";
 import { loadConversationCopy } from "@/components/ChatPanel/useAvandarChatRuntime/loadConversationCopy/loadConversationCopy";
 import type { ChatClientMessage } from "$/models/chat/ChatClientMessage/ChatClientMessage";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
@@ -53,7 +54,8 @@ export async function loadLocalizedReply(
 ): Promise<LocalizedReply> {
   const { response } = options;
   const isModelText =
-    !response.fixedReply && !isSqlAnnouncement(response.assistantText);
+    !response.fixedReply &&
+    !isSqlAnnouncement(stripSqlFences(response.assistantText));
   const copy = await loadConversationCopy({
     appCopy: options.appCopy,
     messages: options.messages,

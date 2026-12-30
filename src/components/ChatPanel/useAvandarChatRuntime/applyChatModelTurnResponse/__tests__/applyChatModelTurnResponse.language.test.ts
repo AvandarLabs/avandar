@@ -135,6 +135,19 @@ describe("applyChatModelTurnResponse language", () => {
     ).resolves.toBe(SPANISH_EMPTY);
   });
 
+  it("ignores an English SQL announcement after a code fence", async () => {
+    await expect(
+      _getReplyText({
+        question: "cuantas solicitudes hubo cada semana?",
+        response: {
+          assistantText:
+            "```sql\nSELECT 1\n```\nHere is the SQL I ran for that.",
+          generatedSql: { prompt: "", sql: "SELECT 1" },
+        },
+      }),
+    ).resolves.toBe(SPANISH_EMPTY);
+  });
+
   it("confirms a dashboard block in Spanish when the model wrote no text", async () => {
     await expect(
       _getReplyText({
