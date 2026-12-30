@@ -1737,6 +1737,7 @@ create or replace function public.util__analytics_event_category (p_event_name t
       when 'data_page.block_added_via_chat' then 'engagement'
       when 'data_page.filter_changed' then 'engagement'
       when 'data_page.share_settings_updated' then 'engagement'
+      when 'data_page.unpublished' then 'engagement'
       when 'data_page.pdf_export_opened' then 'engagement'
       when 'data_page.pdf_exported' then 'engagement'
       when 'query.failed' then 'engagement'
