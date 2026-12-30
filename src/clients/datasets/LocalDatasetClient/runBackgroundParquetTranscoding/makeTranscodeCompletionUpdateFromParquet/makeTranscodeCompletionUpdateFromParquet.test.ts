@@ -1,10 +1,10 @@
 import "fake-indexeddb/auto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { makeTranscodeCompletionUpdateFromParquet } from "./makeTranscodeCompletionUpdateFromParquet";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,
 } from "@/db/dexie/dexieVersions/dexieVersions";
+import { makeTranscodeCompletionUpdateFromParquet } from "./makeTranscodeCompletionUpdateFromParquet";
 import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
 import type { UserId } from "$/models/User/User.types";
 import type { WorkspaceId } from "$/models/Workspace/Workspace.types";
