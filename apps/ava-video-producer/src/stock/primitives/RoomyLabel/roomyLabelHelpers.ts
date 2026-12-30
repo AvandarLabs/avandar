@@ -1,4 +1,5 @@
 import { valLte } from "@avandar/utils";
+import { cacheByOwnerAndContent } from "../../caching/cacheByOwnerAndContent/cacheByOwnerAndContent";
 import { getTextFitInsideOwnBounds } from "../../textFit/getTextFitInsideOwnBounds";
 import {
   FIT_TEXT_SIZES,
@@ -89,32 +90,41 @@ function _isFitting({
   );
 }
 
+type RoomyTypeInput = {
+  themeSize: number;
+  usualSize: number;
+  rooms: readonly LabelRoom[];
+};
+
+/** Every frame asks for the sizes of the same labels, so they are kept. */
+const findRoomyType = cacheByOwnerAndContent(
+  (
+    role: ResolvedTypeStyle,
+    { themeSize, usualSize, rooms }: RoomyTypeInput,
+  ): RoomyType => {
+    const types = getRoomySizes(themeSize).map((fontSize) => {
+      return { fontSize, drop: Math.max(0, fontSize - usualSize) };
+    });
+    return (
+      types.find((type) => {
+        return (
+          type.fontSize <= usualSize ||
+          rooms.every((room) => {
+            return _isFitting({ room, role, type });
+          })
+        );
+      }) ?? types[types.length - 1]
+    );
+  },
+);
+
 /**
  * The size of labels that belong together. A theme's larger step is followed
  * as far as whole words fit every room, and a smaller one always.
  */
 export function getRoomyTypeFromRooms({
   role,
-  themeSize,
-  usualSize,
-  rooms,
-}: Readonly<{
-  role: ResolvedTypeStyle;
-  themeSize: number;
-  usualSize: number;
-  rooms: readonly LabelRoom[];
-}>): RoomyType {
-  const types = getRoomySizes(themeSize).map((fontSize) => {
-    return { fontSize, drop: Math.max(0, fontSize - usualSize) };
-  });
-  return (
-    types.find((type) => {
-      return (
-        type.fontSize <= usualSize ||
-        rooms.every((room) => {
-          return _isFitting({ room, role, type });
-        })
-      );
-    }) ?? types[types.length - 1]
-  );
+  ...input
+}: Readonly<RoomyTypeInput & { role: ResolvedTypeStyle }>): RoomyType {
+  return findRoomyType(role, input);
 }

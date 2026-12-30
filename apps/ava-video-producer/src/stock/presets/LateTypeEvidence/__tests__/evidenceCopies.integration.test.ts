@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propEq, propGte, prop } from "@avandar/utils";
-import { mountInDom } from "../../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getQuarterFrames } from "../../PrivateCaseConversation/__tests__/makePresetStage";
 import {
   EVIDENCE_INPUT_NAMES,

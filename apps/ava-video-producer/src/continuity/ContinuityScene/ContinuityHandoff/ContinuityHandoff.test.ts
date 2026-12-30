@@ -6,9 +6,9 @@ import "../../../../tests/helpers/registerRemotionTestHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propGt } from "@avandar/utils";
-import { JSDOM } from "jsdom";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { parseThemedMarkup } from "../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import { PLAIN_DISSOLVE } from "../../__tests__/plainDissolve.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";
@@ -78,7 +78,7 @@ function _drawScene({
   patches = [],
 }: Readonly<SceneFrame>): Document {
   Object.assign(globalThis, { __testFrame: frame });
-  return new JSDOM(
+  return parseThemedMarkup(
     renderToStaticMarkup(
       createElement(
         VideoThemeScope,
@@ -86,7 +86,7 @@ function _drawScene({
         createElement(ContinuityScene, { plan, frame }),
       ),
     ),
-  ).window.document;
+  );
 }
 
 /** The opacity and text of every title in a frame, by who draws it. */

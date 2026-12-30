@@ -128,10 +128,9 @@ testUnderEveryTheme("words stand clear of lines and words", (themeName) => {
           assert.ok(!isOverlapping(text, other), `${place}, ${other.label}`);
         });
         lines.forEach((line) => {
-          assert.ok(
-            !isOverlapping(text, line),
-            `${place} ${JSON.stringify([text, line])}`,
-          );
+          if (isOverlapping(text, line)) {
+            assert.fail(`${place} ${JSON.stringify([text, line])}`);
+          }
         });
       });
     });

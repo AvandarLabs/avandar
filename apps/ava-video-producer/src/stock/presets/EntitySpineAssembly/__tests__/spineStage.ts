@@ -1,4 +1,3 @@
-import { propGt } from "@avandar/utils";
 import { getWordsFromMarkup } from "../../GroupedValuePicker/__tests__/listWordClashes";
 import { makeCardStage } from "../../GroupedValuePicker/__tests__/makeCardStage";
 import {
@@ -92,7 +91,6 @@ export type SpineShot = {
 
 /** Frames that were already drawn, since the tests look at them many times. */
 const MARKUP = new Map<string, string>();
-const INK = new Map<string, Ink[]>();
 
 /** One frame's markup. */
 export function drawSpine({
@@ -111,16 +109,13 @@ export function getSpineInk({
   value,
   ...shot
 }: Readonly<SpineShot & Readonly<{ name: string; value?: string }>>): Ink[] {
-  const markup = drawSpine(shot);
-  const ink =
-    INK.get(markup) ??
-    getPaintedInkFromMarkup(markup).filter(propGt("opacity", 0));
-  INK.set(markup, ink);
-  return ink.filter(({ data }) => {
-    return value === undefined
-      ? data[name] !== undefined
-      : data[name] === value;
-  });
+  return getPaintedInkFromMarkup(drawSpine(shot)).filter(
+    ({ opacity, data }) => {
+      const isMarked =
+        value === undefined ? data[name] !== undefined : data[name] === value;
+      return opacity > 0 && isMarked;
+    },
+  );
 }
 
 /** What words say, and where and how they stand. */

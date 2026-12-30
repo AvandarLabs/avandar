@@ -8,7 +8,7 @@ import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
-import { mountInDom } from "../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../tests/helpers/mountInDom/mountInDom";
 import { STOCK_THEME_EXTREMES } from "../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type { VideoThemePatch } from "../../../videoTheme/videoTheme.types";

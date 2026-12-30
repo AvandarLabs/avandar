@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { prop } from "@avandar/utils";
-import { mountInDom } from "../../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../../tests/helpers/mountInDom/mountInDom";
 import { getPeopleFromMarkup } from "../../../primitives/PersonGlyph/__tests__/getPeopleFromMarkup";
 import { listFaintWords } from "../../GroupedValuePicker/__tests__/getWordContrastsFromMarkup";
 import {

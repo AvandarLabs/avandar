@@ -7,11 +7,11 @@ import "./registerPresentationHooks";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { propGt } from "@avandar/utils";
-import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 import apertureStudy from "../../../../storyboards/explainers/study-aperture-detail.json";
 import wipeStudy from "../../../../storyboards/explainers/study-occlusion-wipe.json";
-import { mountInDom } from "../../../../tests/helpers/mountInDom";
+import { mountInDom } from "../../../../tests/helpers/mountInDom/mountInDom";
+import { parseThemedMarkup } from "../../../../tests/helpers/parseThemedMarkup/parseThemedMarkup";
 import { listFrames } from "../../../__tests__/ContinuityToken.fixtures";
 import type { StudyScene } from "./bodyTransitionStudies.fixtures";
 // Loaded after the hooks register, so every renderer gets the test Remotion.
@@ -35,9 +35,9 @@ function _getTitles({
   scene,
   frame,
 }: Readonly<{ scene: StudyScene; frame: number }>): Title[] {
-  const { document } = new JSDOM(
+  const document = parseThemedMarkup(
     renderToStaticMarkup(makeSceneElement({ scene, frame })),
-  ).window;
+  );
   return Array.from(document.querySelectorAll("header")).map((header) => {
     return {
       text: header.textContent!,

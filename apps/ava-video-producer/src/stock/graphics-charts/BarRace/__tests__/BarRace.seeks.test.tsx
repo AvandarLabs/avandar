@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { commitReact } from "../../../../../tests/helpers/commitReact/commitReact";
 import {
   BAR_RACE_INPUTS,
   getFrames,
@@ -16,7 +16,7 @@ const SVG = "http://www.w3.org/2000/svg";
 /** Puts the page's globals in place and restores the old ones afterwards. */
 function _makePage(context: TestContext): Document {
   const { window } = new JSDOM("<main></main>");
-  const globals = { window, IS_REACT_ACT_ENVIRONMENT: true };
+  const globals = { window };
   const previous = Object.getOwnPropertyDescriptors(globalThis);
   Object.assign(globalThis, globals);
   context.after(() => {
@@ -52,13 +52,13 @@ function _makeTree(page: Document) {
   const root = createRoot(container);
   return {
     draw: async (element: ReactElement): Promise<string[]> => {
-      await act(() => {
+      await commitReact(() => {
         root.render(element);
       });
       return _getSortedMarkup(container);
     },
     unmount: async (): Promise<void> => {
-      await act(() => {
+      await commitReact(() => {
         root.unmount();
       });
     },

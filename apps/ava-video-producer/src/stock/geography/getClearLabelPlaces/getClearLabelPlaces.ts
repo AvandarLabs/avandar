@@ -1,4 +1,5 @@
 import { prop } from "@avandar/utils";
+import { cacheByContent } from "../../caching/cacheByContent/cacheByContent";
 
 type Point = { x: number; y: number };
 type Line = readonly [Readonly<Point>, Readonly<Point>];
@@ -174,15 +175,7 @@ function _getCoverCost({
   return numBoxes * COSTS.box + numMarks * COSTS.mark + numLines * COSTS.line;
 }
 
-/**
- * A place for every label on a map or a plot, near the point it belongs to and
- * clear of the marks, the lines, the taken areas and the labels before it.
- * Pass every line that is drawn at some time, so that a label can stay where it
- * is for the whole graphic, for example the number of a stop between roads that
- * are drawn later. Several labels of one point each get a place. Where nothing
- * is free, a label gets the place that covers least, and says so.
- */
-export function getClearLabelPlaces(
+function _getClearLabelPlaces(
   options: Readonly<ClearLabelOptions>,
 ): ClearLabelPlace[] {
   return options.labels
@@ -205,3 +198,16 @@ export function getClearLabelPlaces(
     }, [])
     .map(prop("place"));
 }
+
+/**
+ * A place for every label on a map or a plot, near the point it belongs to and
+ * clear of the marks, the lines, the taken areas and the labels before it.
+ * Pass every line that is drawn at some time, so that a label can stay where it
+ * is for the whole graphic, for example the number of a stop between roads that
+ * are drawn later. Several labels of one point each get a place. Where nothing
+ * is free, a label gets the place that covers least, and says so. The places
+ * are worked out once for a whole clip.
+ */
+export const getClearLabelPlaces: (
+  options: Readonly<ClearLabelOptions>,
+) => ClearLabelPlace[] = cacheByContent(_getClearLabelPlaces);

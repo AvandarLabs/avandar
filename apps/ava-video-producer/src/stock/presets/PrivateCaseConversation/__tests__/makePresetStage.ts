@@ -6,6 +6,7 @@ import {
   STOCK_THEME_EXTREMES,
   type StockThemeExtreme,
 } from "../../../../../tests/helpers/stockThemeExtremes/stockThemeExtremes";
+import { setBoundedCacheEntry } from "../../../../textMetrics/setBoundedCacheEntry/setBoundedCacheEntry";
 import { makeResolvedVideoThemeFromSource } from "../../../../videoTheme/makeResolvedVideoThemeFromSource/makeResolvedVideoThemeFromSource";
 import {
   makeVideoMotionFromTokens,
@@ -30,7 +31,11 @@ export type PresetStage<Input> = {
   themeNames: string[];
   /** One frame's element, for a tree a test mounts. */
   makeElement: (options: Readonly<StageOptions<Input>>) => ReactElement;
-  /** Draws one frame on its own. */
+  /**
+   * Draws one frame on its own, or returns it if it has been drawn before. To
+   * check that a preset draws a frame the same way twice, render
+   * `makeElement` instead.
+   */
   draw: (options: Readonly<StageOptions<Input>>) => string;
   getTheme: (themeName: string) => ResolvedVideoTheme;
   getMotion: (themeName: string) => VideoMotion;
@@ -185,6 +190,36 @@ function _makeThemeReaders({
   };
 }
 
+/** Most frames each stage keeps. */
+const MAX_DRAWINGS = 1024;
+
+/**
+ * Keeps what a stage has drawn. The tests of a preset look at the same frames
+ * for one rule after another, and a frame depends on nothing but its input,
+ * its number and its theme.
+ */
+function _keepDrawings<Input>(
+  draw: PresetStage<Input>["draw"],
+): PresetStage<Input>["draw"] {
+  const drawings = new Map<string, string>();
+  return (options) => {
+    const { input, frame, themeName } = options;
+    const key = JSON.stringify([frame, themeName, input]);
+    const known = drawings.get(key);
+    if (known !== undefined) {
+      return known;
+    }
+    const drawing = draw(options);
+    setBoundedCacheEntry({
+      cache: drawings,
+      key,
+      value: drawing,
+      maxEntries: MAX_DRAWINGS,
+    });
+    return drawing;
+  };
+}
+
 /**
  * A stage for one preset: the built-in themes, the extremes that apply to
  * every preset, and the preset's own, drawn through the real provider with
@@ -223,11 +258,11 @@ export function makePresetStage<Input>({
   return {
     themeNames: themes.map(prop("name")),
     makeElement,
-    draw: (options) => {
+    draw: _keepDrawings((options) => {
       return renderToStaticMarkup(
         createElement("svg", {}, makeElement(options)),
       );
-    },
+    }),
     ...readers,
   };
 }

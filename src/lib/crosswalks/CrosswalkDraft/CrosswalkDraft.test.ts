@@ -112,6 +112,7 @@ const CONTENTS: CrosswalkDraft.Contents = {
       reason: "name_and_type",
     },
   ] as CrosswalkMapping.T[],
+  hiddenLayoutCount: 0,
 };
 
 describe("CrosswalkDraft.makeEmpty", () => {
@@ -129,6 +130,7 @@ describe("CrosswalkDraft.makeEmpty", () => {
       codesOutputAs: "labels",
       addsSourceColumn: true,
       outputDatasetId: undefined,
+      hiddenLayoutCount: 0,
       columns: [],
       layouts: [],
       mappings: {},
@@ -287,5 +289,37 @@ describe("CrosswalkDraft helpers", () => {
     expect(
       CrosswalkDraft.isSameContent(draft, { ...draft, name: "Other" }),
     ).toBe(false);
+  });
+});
+
+describe("CrosswalkDraft hidden layouts", () => {
+  const draft = CrosswalkDraft.fromContents(
+    { ...CONTENTS, hiddenLayoutCount: 2 },
+    { datasetsById: DATASETS_BY_ID },
+  );
+
+  it("carries how many layouts the user cannot see", () => {
+    expect(draft.hiddenLayoutCount).toBe(2);
+  });
+
+  it("saves the same rows whatever the hidden-layout count", () => {
+    expect(
+      CrosswalkDraft.isSameContent(draft, { ...draft, hiddenLayoutCount: 0 }),
+    ).toBe(true);
+  });
+
+  it("says the reference is hidden when layouts are hidden and none it lists is the reference", () => {
+    const withoutReference = {
+      ...draft,
+      layouts: draft.layouts.map((layout) => {
+        return { ...layout, isReference: false };
+      }),
+    };
+
+    expect(CrosswalkDraft.hasHiddenReference(withoutReference)).toBe(true);
+  });
+
+  it("says the reference is not hidden when the user sees it", () => {
+    expect(CrosswalkDraft.hasHiddenReference(draft)).toBe(false);
   });
 });

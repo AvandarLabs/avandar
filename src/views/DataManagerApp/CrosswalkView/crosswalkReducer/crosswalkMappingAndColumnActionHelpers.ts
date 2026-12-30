@@ -215,12 +215,15 @@ export function addColumn(
   return refreshStatuses({ ...draft, columns: [...draft.columns, column] });
 }
 
-/** Removes a column and its fills from every layout, and renumbers the rest. */
+/** Removes a column and its fills when every layout is visible. */
 export function removeColumn(
   draft: CrosswalkDraft.T,
   columnId: CrosswalkColumn.Id,
 ): CrosswalkDraft.T {
-  if (!draft.columns.some(propEq("id", columnId))) {
+  if (
+    draft.hiddenLayoutCount !== 0 ||
+    !draft.columns.some(propEq("id", columnId))
+  ) {
     return draft;
   }
   const columns = draft.columns

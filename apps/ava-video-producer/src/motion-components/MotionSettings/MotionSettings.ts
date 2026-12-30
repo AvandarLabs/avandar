@@ -21,6 +21,8 @@ type GetMotionProgressOptions = {
   theme?: MotionSettingsTheme;
 };
 const controlPoint = z.number().min(0).max(1);
+/** Travel is authored in whole frames. */
+const framesSchema = z.number().int().nonnegative();
 /** Bounded curves keep camera viewports inside their authored endpoints. */
 const motionEasingSchema = z.union([
   z.enum(["linear", "ease-in", "ease-out", "ease-in-out", "ease-in-out-cubic"]),
@@ -167,7 +169,7 @@ function _getMotionDuration({
   options?: MotionOptions;
   theme?: MotionSettingsTheme;
 }>): number {
-  z.number().int().nonnegative().parse(frames);
+  framesSchema.parse(frames);
   const { speed } = _buildMotionSettings({ options, theme });
   return frames === 0 ? 0 : Math.max(1, Math.round(frames / speed));
 }

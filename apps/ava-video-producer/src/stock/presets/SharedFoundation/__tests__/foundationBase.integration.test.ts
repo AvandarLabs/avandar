@@ -1,6 +1,6 @@
 /** When the base closes or comes up, and when it is named. */
 import assert from "node:assert/strict";
-import { prop, propNotEq, propGt } from "@avandar/utils";
+import { propNotEq, propGt } from "@avandar/utils";
 import {
   getUnion,
   isInside,

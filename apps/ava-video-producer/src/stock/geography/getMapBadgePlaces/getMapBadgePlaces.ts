@@ -1,4 +1,5 @@
 import { propEq, valEq, prop } from "@avandar/utils";
+import { cacheByContent } from "../../caching/cacheByContent/cacheByContent";
 
 type Point = { x: number; y: number };
 type Box = Point & { width: number; height: number };
@@ -346,21 +347,7 @@ function _getPlacedGroups({
   );
 }
 
-/**
- * Finds places for round badges, such as numbers, beside points on a map that
- * must stay visible. A badge covers no point, no other badge and no other
- * line. Records on the same point stand together in rows and share one line.
- *
- * Where there is room, a badge stands on the same side of every border as its
- * point, so that it does not seem to belong to the neighboring area. A map
- * that must not have lines across its borders leaves out the lines with
- * `crossesBorder`. Records are placed in their order, so the same records
- * always get the same places. An area too small for the badges of one point
- * is an error.
- *
- * All lengths are canvas units.
- */
-export function getMapBadgePlaces(options: Readonly<Options>): MapBadgePlaces {
+function _getMapBadgePlaces(options: Readonly<Options>): MapBadgePlaces {
   const firstAtPoint = _getFirstAtPoints(options.points);
   const groups = _getPlacedGroups(options);
   return {
@@ -371,3 +358,20 @@ export function getMapBadgePlaces(options: Readonly<Options>): MapBadgePlaces {
     leaders: groups.map(prop("leader")),
   };
 }
+
+/**
+ * Finds places for round badges, such as numbers, beside points on a map that
+ * must stay visible. A badge covers no point, no other badge and no other
+ * line. Records on the same point stand together in rows and share one line.
+ *
+ * Where there is room, a badge stands on the same side of every border as its
+ * point, so that it does not seem to belong to the neighboring area. A map
+ * that must not have lines across its borders leaves out the lines with
+ * `crossesBorder`. Records are placed in their order, so the same records
+ * always get the same places. An area too small for the badges of one point
+ * is an error. The places are worked out once for a whole clip.
+ *
+ * All lengths are canvas units.
+ */
+export const getMapBadgePlaces: (options: Readonly<Options>) => MapBadgePlaces =
+  cacheByContent(_getMapBadgePlaces);
