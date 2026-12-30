@@ -76,6 +76,53 @@ describe("renameTypeScript", () => {
     );
   });
 
+  it("keeps the tool's argument in a call that is written out", () => {
+    const source = [
+      String.raw`const reply = '{"action":"add_dashboard_block","args":{"dashboard":"Budget","summary":"Added."}}';`,
+      String.raw`const escaped = "{\"dashboard\":\"current\",\"summary\":\"Added.\"}";`,
+      'const built = `{"dashboard":"${name}","summary":"Added."}`;',
+      'const call = { name: "add_dashboard_block", arguments: { dashboard: "current", block } };',
+    ];
+
+    expect(renameTypeScript("example.ts", source.join("\n"))).toBe(
+      source.join("\n"),
+    );
+  });
+
+  it("renames the same key where it is not the tool's argument", () => {
+    expect(
+      renameTypeScript(
+        "example.ts",
+        [
+          `const counts = '{"dashboard":1}';`,
+          'const call = { name: "open_page", arguments: { dashboard: "current" } };',
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        `const counts = '{"data_page":1}';`,
+        'const call = { name: "open_page", arguments: { dataPage: "current" } };',
+      ].join("\n"),
+    );
+  });
+
+  it("renames the stored value in the attributes of written HTML", () => {
+    expect(
+      renameTypeScript(
+        "example.ts",
+        [
+          'const html = `<span data-gadget-type="dashboard" data-gadget-id="${id}">A dashboard</span>`;',
+          `const plain = "<span data-gadget-type='dashboard'>A dashboard</span>";`,
+        ].join("\n"),
+      ),
+    ).toBe(
+      [
+        'const html = `<span data-gadget-type="data_page" data-gadget-id="${id}">A dashboard</span>`;',
+        `const plain = "<span data-gadget-type='data_page'>A dashboard</span>";`,
+      ].join("\n"),
+    );
+  });
+
   it("renames a comment wherever it stands", () => {
     expect(
       renameTypeScript(

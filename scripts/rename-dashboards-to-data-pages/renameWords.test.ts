@@ -104,6 +104,10 @@ describe("renameComment", () => {
     ['`app === "dashboards"`', '`app === "data_pages"`'],
     ["`kind !== 'dashboard'`", "`kind !== 'data_page'`"],
     ['`navigate("/dashboards")`', '`navigate("/dashboards")`'],
+    // A slash between two words is not a path, but a folder is
+    ["A slug for sharing/dashboard URLs", "A slug for sharing/data page URLs"],
+    ["One per dashboard/map.", "One per data page/map."],
+    ["Lives in clients/dashboards", "Lives in clients/dataPages"],
     // Backticks that nothing closes
     ["Write ``` before a dashboard", "Write ``` before a data page"],
   ])("writes %s as %s", (before, after) => {

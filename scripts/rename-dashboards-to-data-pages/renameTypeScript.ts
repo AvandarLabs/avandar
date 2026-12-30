@@ -110,6 +110,22 @@ function _isValueKey(node: ts.Identifier, fileName: string): boolean {
   );
 }
 
+/** Whether an object holds the arguments of a call of `add_dashboard_block`. */
+function _isToolArguments(object: ts.Node): boolean {
+  const property = object.parent;
+  return (
+    ts.isPropertyAssignment(property) &&
+    ["args", "arguments"].includes(property.name.getText()) &&
+    property.parent.properties.some((sibling) => {
+      return (
+        ts.isPropertyAssignment(sibling) &&
+        ts.isStringLiteralLike(sibling.initializer) &&
+        sibling.initializer.text === "add_dashboard_block"
+      );
+    })
+  );
+}
+
 /**
  * Whether `dashboard` is the parameter of the assistant's tool
  * `add_dashboard_block`. The assistant's instructions name it, so it stays
@@ -122,7 +138,8 @@ function _isToolParameter(node: ts.Node): boolean {
   }
   return (ts.isPropertyAssignment(parent) || ts.isPropertySignature(parent)) &&
       parent.name === node
-    ? _getMemberNames(parent.parent).includes("summary")
+    ? _getMemberNames(parent.parent).includes("summary") ||
+        _isToolArguments(parent.parent)
     : ts.isPropertyAccessExpression(parent) &&
         parent.name === node &&
         parent.expression.getText() === "params";
@@ -153,7 +170,22 @@ function _renameBetweenEscapes(
     .join("");
 }
 
-function _renameString(text: string): string {
+/** A call of the tool written as JSON, and the key of its argument in it. */
+const TOOL_CALL_REGEX = /add_dashboard_block|\\*"summary\\*"\s*:/u;
+const TOOL_KEY_REGEX = /(\\*"dashboard\\*"\s*:)/u;
+
+/**
+ * Renames a string. `whole` is all of it, when `text` is one part of a template.
+ */
+function _renameString(text: string, whole: string = text): string {
+  if (TOOL_CALL_REGEX.test(whole) && TOOL_KEY_REGEX.test(text)) {
+    return text
+      .split(TOOL_KEY_REGEX)
+      .map((part, index) => {
+        return index % 2 === 1 ? part : _renameString(part);
+      })
+      .join("");
+  }
   const withTables = renameTables(text);
   if (/\s|\\n/u.test(text.trim())) {
     return _renameBetweenEscapes(withTables, renameNamesInSentence);
@@ -246,12 +278,9 @@ export function renameTypeScript(fileName: string, source: string): string {
       ts.isTemplateTail(node)
     ) {
       if (!isTranslated) {
-        const sentence = node.parent.parent.getText(file);
-        const isSentence = /\s/u.test(sentence.replace(/\$\{[^}]*\}/gu, ""));
+        const template = ts.isTemplateHead(node) ? node.parent : node.parent.parent;
         _edit(node.getStart(file), node.getEnd(), (text) => {
-          return isSentence
-            ? _renameString(text.replace(/^/u, " ")).slice(1)
-            : renameValue(text);
+          return _renameString(text, template.getText(file));
         });
       }
     } else if (node.kind === ts.SyntaxKind.RegularExpressionLiteral) {

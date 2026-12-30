@@ -41,6 +41,17 @@ const STORAGE_FOLDER_REGEX = /(?<![\w/-])dashboards(?=\\?\/)/gu;
 const PUBLISHED_FOLDER_REGEX =
   /(?<=(?<![\w-])published(?:-private)?\\?\/)dashboards(?![\w-])/gu;
 
+/** A stored value in an attribute of HTML: `data-gadget-type="dashboard"`. */
+const DATA_ATTRIBUTE_REGEX =
+  /(?<=\bdata-[a-z-]+=\\?["'])dashboards?(?=\\?["'])/gu;
+
+/**
+ * Two words with a slash between them, `sharing/dashboard`. Folders are named
+ * in the plural, so this is a sentence and not a path.
+ */
+const WORDS_WITH_SLASH_REGEX =
+  /^\(?(?:[a-z]+\/dashboard|dashboard\/[a-z]+)[).,;:]*$/iu;
+
 /** A block of code, or a name or an expression between backticks. */
 const CODE_IN_COMMENT_REGEX = /(```[\s\S]*?```|`[^`\n]*`)/u;
 
@@ -135,6 +146,7 @@ export function renameWords(text: string, context: WordContext): string {
  */
 export function renameNamesInSentence(text: string): string {
   return text
+    .replace(DATA_ATTRIBUTE_REGEX, renameValue)
     .replace(PUBLISHED_FOLDER_REGEX, "data-pages")
     .replace(STORAGE_FOLDER_REGEX, "data-pages")
     .replace(NAME_REGEX, (name) => {
@@ -184,7 +196,8 @@ export function renameComment(text: string): string {
       return index % 2 === 1
         ? _renameCodeInComment(part)
         : part.replace(/\S*dashboard\S*/giu, (chunk) => {
-            return /[/]|::|\.(?:ts|tsx|sql)\b/u.test(chunk)
+            return /[/]|::|\.(?:ts|tsx|sql)\b/u.test(chunk) &&
+              !WORDS_WITH_SLASH_REGEX.test(chunk)
               ? renameValue(chunk)
               : renameWords(chunk, "prose");
           });
