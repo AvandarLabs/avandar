@@ -78,7 +78,8 @@ graph. Read it as two levels.
   never be renamed.
 
 See the `supabase-declarative-schema` skill for the full workflow, including
-how storage is handled.
+how storage is handled. Storage rules that must hold after a local reset live
+in `supabase/storage/` and are listed in `sql_paths`.
 
 ## Row level security (RLS)
 
