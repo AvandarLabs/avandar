@@ -1,16 +1,16 @@
-import { createPropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
+import { makePropertyHelperFixtureFromInput } from "./propertyHelperCallbacks.fixtures";
 import type { PropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
 
-type InlineCase = Readonly<{
+type InlineCase = {
   name: string;
   method: string;
   callback: string;
   helperCall: string;
   setup?: string;
   reportOnly?: boolean;
-}>;
+};
 
-const OPERATOR_CASES: readonly InlineCase[] = [
+const OPERATOR_CASES: InlineCase[] = [
   ["===", "Eq", "Eq"],
   ["!==", "NotEq", "NotEq"],
   [">", "Gt", "Lt"],
@@ -40,7 +40,7 @@ const OPERATOR_CASES: readonly InlineCase[] = [
   ];
 });
 
-const METHOD_CASES: readonly InlineCase[] = [
+const METHOD_CASES: InlineCase[] = [
   "filter",
   "find",
   "findIndex",
@@ -57,7 +57,7 @@ const METHOD_CASES: readonly InlineCase[] = [
   };
 });
 
-const SHAPE_CASES: readonly InlineCase[] = [
+const SHAPE_CASES: InlineCase[] = [
   {
     name: "mapRead",
     method: "map",
@@ -98,7 +98,7 @@ const SHAPE_CASES: readonly InlineCase[] = [
   },
 ];
 
-const OPERAND_CASES: readonly InlineCase[] = [
+const OPERAND_CASES: InlineCase[] = [
   { name: "negative", operand: "-1" },
   { name: "string", operand: '"open"' },
   { name: "template", operand: "`open`" },
@@ -119,14 +119,14 @@ const OPERAND_CASES: readonly InlineCase[] = [
   };
 });
 
-const CASE_FIXTURES: readonly PropertyHelperFixture[] = [
+const CASE_FIXTURES: PropertyHelperFixture[] = [
   ...OPERATOR_CASES,
   ...METHOD_CASES,
   ...SHAPE_CASES,
   ...OPERAND_CASES,
 ].map(({ name, method, callback, helperCall, setup = "", reportOnly }) => {
   const helper = helperCall.slice(0, helperCall.indexOf("("));
-  const buildLines = (argument: string) => {
+  const makeLines = (argument: string) => {
     return [
       `import { ${helper} } from "@avandar/utils";`,
       'import { read, rows } from "./rows";',
@@ -136,260 +136,259 @@ const CASE_FIXTURES: readonly PropertyHelperFixture[] = [
       "}",
     ];
   };
-  return createPropertyHelperFixture({
+  return makePropertyHelperFixtureFromInput({
     path: `src/cases/${name}.ts`,
-    lines: buildLines(callback),
+    lines: makeLines(callback),
     reports: [{ line: 5, method, helperCall }],
-    ...(reportOnly ? {} : { fixedLines: buildLines(helperCall) }),
+    ...(reportOnly ? {} : { fixedLines: makeLines(helperCall) }),
   });
 });
 
 /** Callbacks the rule reports and `--fix` replaces, one shape per file. */
-export const PROPERTY_HELPER_FIXED_FIXTURES: readonly PropertyHelperFixture[] =
-  [
-    ...CASE_FIXTURES,
-    createPropertyHelperFixture({
-      path: "src/versions.ts",
-      lines: [
-        'import { versions } from "./versions";',
-        "",
-        "export const hasRelease = versions.some((version) => {",
-        "  return version > 0;",
-        "});",
-        "export const isValid = versions.every((version) => {",
-        "  return version >= 0;",
-        "});",
-      ],
-      reports: [
-        { line: 3, method: "some", helperCall: "valGt(0)" },
-        { line: 6, method: "every", helperCall: "valGte(0)" },
-      ],
-      fixedLines: [
-        'import { versions } from "./versions";',
-        'import { valGt, valGte } from "@avandar/utils";',
-        "",
-        "export const hasRelease = versions.some(valGt(0));",
-        "export const isValid = versions.every(valGte(0));",
-      ],
-      // One edit fixes both, and Oxlint still lists the report it skipped.
-      reportsAfterFix: [{ line: 6, method: "every", helperCall: "valGte(0)" }],
-    }),
-    createPropertyHelperFixture({
-      path: "src/cases/detachedSameNameOtherScope.ts",
-      lines: [
-        'import { prop } from "@avandar/utils";',
-        "const read = () => [{ id: 1 }].map((x) => x.id);",
-        "page.evaluate(read as () => number[]);",
-        "export function run() {",
-        "  const read = () => [{ id: 1 }].map((x) => x.id);",
-        "  return read();",
-        "}",
-      ],
-      reports: [{ line: 5, method: "map", helperCall: 'prop("id")' }],
-      fixedLines: [
-        'import { prop } from "@avandar/utils";',
-        "const read = () => [{ id: 1 }].map((x) => x.id);",
-        "page.evaluate(read as () => number[]);",
-        "export function run() {",
-        '  const read = () => [{ id: 1 }].map(prop("id"));',
-        "  return read();",
-        "}",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/cases/priorConstBeforeFunction.ts",
-      lines: [
-        'import { valGt } from "@avandar/utils";',
-        "const limit = 2;",
-        "export function check(xs: number[]) {",
-        "  return xs.some((x) => x > limit);",
-        "}",
-      ],
-      reports: [{ line: 4, method: "some", helperCall: "valGt(limit)" }],
-      fixedLines: [
-        'import { valGt } from "@avandar/utils";',
-        "const limit = 2;",
-        "export function check(xs: number[]) {",
-        "  return xs.some(valGt(limit));",
-        "}",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/cases/earlierDefaultParameter.ts",
-      lines: [
-        'import { valGt } from "@avandar/utils";',
-        "export function check(",
-        "  limit = 1,",
-        "  xs: number[] = [],",
-        "  hit = xs.some((x) => x > limit),",
-        ") {",
-        "  return hit;",
-        "}",
-      ],
-      reports: [{ line: 5, method: "some", helperCall: "valGt(limit)" }],
-      fixedLines: [
-        'import { valGt } from "@avandar/utils";',
-        "export function check(",
-        "  limit = 1,",
-        "  xs: number[] = [],",
-        "  hit = xs.some(valGt(limit)),",
-        ") {",
-        "  return hit;",
-        "}",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/cases/forOfConst.ts",
-      lines: [
-        'import { valGt } from "@avandar/utils";',
-        "export function loop() {",
-        "  const results: boolean[] = [];",
-        "  for (const limit of [1, 2]) {",
-        "    results.push([2, 3].some((x) => x > limit));",
-        "  }",
-        "  return results;",
-        "}",
-      ],
-      reports: [{ line: 5, method: "some", helperCall: "valGt(limit)" }],
-      fixedLines: [
-        'import { valGt } from "@avandar/utils";',
-        "export function loop() {",
-        "  const results: boolean[] = [];",
-        "  for (const limit of [1, 2]) {",
-        "    results.push([2, 3].some(valGt(limit)));",
-        "  }",
-        "  return results;",
-        "}",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/cases/varBeforeHoistedCall.ts",
-      lines: [
-        'import { valGt } from "@avandar/utils";',
-        "var limit = 2;",
-        "export const found = pick([1, 2, 3]);",
-        "function pick(xs: number[]) {",
-        "  return xs.values().filter((x) => x > limit);",
-        "}",
-      ],
-      reports: [{ line: 5, method: "filter", helperCall: "valGt(limit)" }],
-      fixedLines: [
-        'import { valGt } from "@avandar/utils";',
-        "var limit = 2;",
-        "export const found = pick([1, 2, 3]);",
-        "function pick(xs: number[]) {",
-        "  return xs.values().filter(valGt(limit));",
-        "}",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/cases/switchSameClause.ts",
-      lines: [
-        'import { valGt } from "@avandar/utils";',
-        "export function check(kind: number, xs: number[]) {",
-        "  switch (kind) {",
-        "    case 1:",
-        "      const limit = 1;",
-        "      return xs.some((x) => x > limit);",
-        "    default:",
-        "      return false;",
-        "  }",
-        "}",
-      ],
-      reports: [{ line: 6, method: "some", helperCall: "valGt(limit)" }],
-      fixedLines: [
-        'import { valGt } from "@avandar/utils";',
-        "export function check(kind: number, xs: number[]) {",
-        "  switch (kind) {",
-        "    case 1:",
-        "      const limit = 1;",
-        "      return xs.some(valGt(limit));",
-        "    default:",
-        "      return false;",
-        "  }",
-        "}",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/cases/switchSiblingVar.ts",
-      lines: [
-        'import { valGt } from "@avandar/utils";',
-        "export function check(kind: number, xs: number[]) {",
-        "  switch (kind) {",
-        "    case 1:",
-        "      var limit = 1;",
-        "      return true;",
-        "    default:",
-        "      return xs.some((x) => x > limit);",
-        "  }",
-        "}",
-      ],
-      reports: [{ line: 8, method: "some", helperCall: "valGt(limit)" }],
-      fixedLines: [
-        'import { valGt } from "@avandar/utils";',
-        "export function check(kind: number, xs: number[]) {",
-        "  switch (kind) {",
-        "    case 1:",
-        "      var limit = 1;",
-        "      return true;",
-        "    default:",
-        "      return xs.some(valGt(limit));",
-        "  }",
-        "}",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/cases/doMockFactoryHelper.ts",
-      lines: [
-        'import { prop } from "@avandar/utils";',
-        'vi.doMock("./rows", () => ({ ids: list() }));',
-        "function list() {",
-        "  return [{ id: 1 }].map((x) => x.id);",
-        "}",
-      ],
-      reports: [{ line: 4, method: "map", helperCall: 'prop("id")' }],
-      fixedLines: [
-        'import { prop } from "@avandar/utils";',
-        'vi.doMock("./rows", () => ({ ids: list() }));',
-        "function list() {",
-        '  return [{ id: 1 }].map(prop("id"));',
-        "}",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/cases/helperNoMockReaches.ts",
-      lines: [
-        'import { prop } from "@avandar/utils";',
-        'vi.mock("./rows", () => ({ ids: [] }));',
-        "function list() {",
-        "  return [{ id: 1 }].map((x) => x.id);",
-        "}",
-      ],
-      reports: [{ line: 4, method: "map", helperCall: 'prop("id")' }],
-      fixedLines: [
-        'import { prop } from "@avandar/utils";',
-        'vi.mock("./rows", () => ({ ids: [] }));',
-        "function list() {",
-        '  return [{ id: 1 }].map(prop("id"));',
-        "}",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/cases/mockInsideFunction.ts",
-      lines: [
-        'import { prop } from "@avandar/utils";',
-        "export function setup(ids: number[]) {",
-        '  vi.mock("./rows", () => ({ ids }));',
-        "  return [{ id: 1 }].map((x) => x.id);",
-        "}",
-      ],
-      reports: [{ line: 4, method: "map", helperCall: 'prop("id")' }],
-      fixedLines: [
-        'import { prop } from "@avandar/utils";',
-        "export function setup(ids: number[]) {",
-        '  vi.mock("./rows", () => ({ ids }));',
-        '  return [{ id: 1 }].map(prop("id"));',
-        "}",
-      ],
-    }),
-  ];
+export const PROPERTY_HELPER_FIXED_FIXTURES: PropertyHelperFixture[] = [
+  ...CASE_FIXTURES,
+  makePropertyHelperFixtureFromInput({
+    path: "src/versions.ts",
+    lines: [
+      'import { versions } from "./versions";',
+      "",
+      "export const hasRelease = versions.some((version) => {",
+      "  return version > 0;",
+      "});",
+      "export const isValid = versions.every((version) => {",
+      "  return version >= 0;",
+      "});",
+    ],
+    reports: [
+      { line: 3, method: "some", helperCall: "valGt(0)" },
+      { line: 6, method: "every", helperCall: "valGte(0)" },
+    ],
+    fixedLines: [
+      'import { versions } from "./versions";',
+      'import { valGt, valGte } from "@avandar/utils";',
+      "",
+      "export const hasRelease = versions.some(valGt(0));",
+      "export const isValid = versions.every(valGte(0));",
+    ],
+    // One edit fixes both, and Oxlint still lists the report it skipped.
+    reportsAfterFix: [{ line: 6, method: "every", helperCall: "valGte(0)" }],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/cases/detachedSameNameOtherScope.ts",
+    lines: [
+      'import { prop } from "@avandar/utils";',
+      "const read = () => [{ id: 1 }].map((x) => x.id);",
+      "page.evaluate(read as () => number[]);",
+      "export function run() {",
+      "  const read = () => [{ id: 1 }].map((x) => x.id);",
+      "  return read();",
+      "}",
+    ],
+    reports: [{ line: 5, method: "map", helperCall: 'prop("id")' }],
+    fixedLines: [
+      'import { prop } from "@avandar/utils";',
+      "const read = () => [{ id: 1 }].map((x) => x.id);",
+      "page.evaluate(read as () => number[]);",
+      "export function run() {",
+      '  const read = () => [{ id: 1 }].map(prop("id"));',
+      "  return read();",
+      "}",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/cases/priorConstBeforeFunction.ts",
+    lines: [
+      'import { valGt } from "@avandar/utils";',
+      "const limit = 2;",
+      "export function check(xs: number[]) {",
+      "  return xs.some((x) => x > limit);",
+      "}",
+    ],
+    reports: [{ line: 4, method: "some", helperCall: "valGt(limit)" }],
+    fixedLines: [
+      'import { valGt } from "@avandar/utils";',
+      "const limit = 2;",
+      "export function check(xs: number[]) {",
+      "  return xs.some(valGt(limit));",
+      "}",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/cases/earlierDefaultParameter.ts",
+    lines: [
+      'import { valGt } from "@avandar/utils";',
+      "export function check(",
+      "  limit = 1,",
+      "  xs: number[] = [],",
+      "  hit = xs.some((x) => x > limit),",
+      ") {",
+      "  return hit;",
+      "}",
+    ],
+    reports: [{ line: 5, method: "some", helperCall: "valGt(limit)" }],
+    fixedLines: [
+      'import { valGt } from "@avandar/utils";',
+      "export function check(",
+      "  limit = 1,",
+      "  xs: number[] = [],",
+      "  hit = xs.some(valGt(limit)),",
+      ") {",
+      "  return hit;",
+      "}",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/cases/forOfConst.ts",
+    lines: [
+      'import { valGt } from "@avandar/utils";',
+      "export function loop() {",
+      "  const results: boolean[] = [];",
+      "  for (const limit of [1, 2]) {",
+      "    results.push([2, 3].some((x) => x > limit));",
+      "  }",
+      "  return results;",
+      "}",
+    ],
+    reports: [{ line: 5, method: "some", helperCall: "valGt(limit)" }],
+    fixedLines: [
+      'import { valGt } from "@avandar/utils";',
+      "export function loop() {",
+      "  const results: boolean[] = [];",
+      "  for (const limit of [1, 2]) {",
+      "    results.push([2, 3].some(valGt(limit)));",
+      "  }",
+      "  return results;",
+      "}",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/cases/varBeforeHoistedCall.ts",
+    lines: [
+      'import { valGt } from "@avandar/utils";',
+      "var limit = 2;",
+      "export const found = pick([1, 2, 3]);",
+      "function pick(xs: number[]) {",
+      "  return xs.values().filter((x) => x > limit);",
+      "}",
+    ],
+    reports: [{ line: 5, method: "filter", helperCall: "valGt(limit)" }],
+    fixedLines: [
+      'import { valGt } from "@avandar/utils";',
+      "var limit = 2;",
+      "export const found = pick([1, 2, 3]);",
+      "function pick(xs: number[]) {",
+      "  return xs.values().filter(valGt(limit));",
+      "}",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/cases/switchSameClause.ts",
+    lines: [
+      'import { valGt } from "@avandar/utils";',
+      "export function check(kind: number, xs: number[]) {",
+      "  switch (kind) {",
+      "    case 1:",
+      "      const limit = 1;",
+      "      return xs.some((x) => x > limit);",
+      "    default:",
+      "      return false;",
+      "  }",
+      "}",
+    ],
+    reports: [{ line: 6, method: "some", helperCall: "valGt(limit)" }],
+    fixedLines: [
+      'import { valGt } from "@avandar/utils";',
+      "export function check(kind: number, xs: number[]) {",
+      "  switch (kind) {",
+      "    case 1:",
+      "      const limit = 1;",
+      "      return xs.some(valGt(limit));",
+      "    default:",
+      "      return false;",
+      "  }",
+      "}",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/cases/switchSiblingVar.ts",
+    lines: [
+      'import { valGt } from "@avandar/utils";',
+      "export function check(kind: number, xs: number[]) {",
+      "  switch (kind) {",
+      "    case 1:",
+      "      var limit = 1;",
+      "      return true;",
+      "    default:",
+      "      return xs.some((x) => x > limit);",
+      "  }",
+      "}",
+    ],
+    reports: [{ line: 8, method: "some", helperCall: "valGt(limit)" }],
+    fixedLines: [
+      'import { valGt } from "@avandar/utils";',
+      "export function check(kind: number, xs: number[]) {",
+      "  switch (kind) {",
+      "    case 1:",
+      "      var limit = 1;",
+      "      return true;",
+      "    default:",
+      "      return xs.some(valGt(limit));",
+      "  }",
+      "}",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/cases/doMockFactoryHelper.ts",
+    lines: [
+      'import { prop } from "@avandar/utils";',
+      'vi.doMock("./rows", () => ({ ids: list() }));',
+      "function list() {",
+      "  return [{ id: 1 }].map((x) => x.id);",
+      "}",
+    ],
+    reports: [{ line: 4, method: "map", helperCall: 'prop("id")' }],
+    fixedLines: [
+      'import { prop } from "@avandar/utils";',
+      'vi.doMock("./rows", () => ({ ids: list() }));',
+      "function list() {",
+      '  return [{ id: 1 }].map(prop("id"));',
+      "}",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/cases/helperNoMockReaches.ts",
+    lines: [
+      'import { prop } from "@avandar/utils";',
+      'vi.mock("./rows", () => ({ ids: [] }));',
+      "function list() {",
+      "  return [{ id: 1 }].map((x) => x.id);",
+      "}",
+    ],
+    reports: [{ line: 4, method: "map", helperCall: 'prop("id")' }],
+    fixedLines: [
+      'import { prop } from "@avandar/utils";',
+      'vi.mock("./rows", () => ({ ids: [] }));',
+      "function list() {",
+      '  return [{ id: 1 }].map(prop("id"));',
+      "}",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/cases/mockInsideFunction.ts",
+    lines: [
+      'import { prop } from "@avandar/utils";',
+      "export function setup(ids: number[]) {",
+      '  vi.mock("./rows", () => ({ ids }));',
+      "  return [{ id: 1 }].map((x) => x.id);",
+      "}",
+    ],
+    reports: [{ line: 4, method: "map", helperCall: 'prop("id")' }],
+    fixedLines: [
+      'import { prop } from "@avandar/utils";',
+      "export function setup(ids: number[]) {",
+      '  vi.mock("./rows", () => ({ ids }));',
+      '  return [{ id: 1 }].map(prop("id"));',
+      "}",
+    ],
+  }),
+];

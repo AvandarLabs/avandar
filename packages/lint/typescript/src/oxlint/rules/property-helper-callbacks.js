@@ -9,15 +9,14 @@ import {
   isInDetachedCode,
 } from "./propertyHelperContexts.js";
 import {
-  getHelperCallText,
-  getPropertyHelperFixes,
+  getHelperCallTextFromSite,
+  makePropertyHelperFixesFromSites,
 } from "./propertyHelperFixes.js";
 import { isStableOperand } from "./propertyHelperOperands.js";
-import { getPropertyHelperShape } from "./propertyHelperShapes.js";
+import { getPropertyHelperShapeFromCall } from "./propertyHelperShapes.js";
 import { getUtilityImportFromSource } from "./utilityImports.js";
 
 const RULE_ID = "avlint-ts-012";
-const RULE_PAGE_PATH = "packages/lint/docs/rules/property-helper-callbacks.md";
 
 function _isLiteralArrayCallbackCall(call) {
   const method = call.callee;
@@ -156,14 +155,14 @@ function _reportLiteralRowCallback({ context, node }) {
 
 function _reportSites({ context, sites }) {
   const sourceCode = context.sourceCode;
-  const fixes = getPropertyHelperFixes({ sourceCode, sites });
+  const fixes = makePropertyHelperFixesFromSites({ sourceCode, sites });
   sites.forEach((site) => {
     context.report({
       node: site.callback,
       messageId: "inlineCallback",
       data: {
         method: site.method,
-        helperCall: getHelperCallText({ sourceCode, site }),
+        helperCall: getHelperCallTextFromSite({ sourceCode, site }),
       },
       fix: fixes.get(site.callback),
     });
@@ -179,10 +178,6 @@ function _reportSites({ context, sites }) {
  * The `canImportUtils` option says that the files it applies to can load
  * `@avandar/utils`. Without it, and in JavaScript, the rule covers only
  * literal arrays of plain data in files that already import the package.
- *
- * Reports wait for the end of the file, because one edit adds every import
- * the file's fixes need, and because a function can be sent into a browser
- * page by a call further down.
  */
 export const propertyHelperCallbacks = {
   meta: {
@@ -208,7 +203,7 @@ export const propertyHelperCallbacks = {
         fact: "This callback does the same as `{{helperCall}}`",
         objective:
           "Write `.{{method}}({{helperCall}})` with the helper from `@avandar/utils`",
-        rulePagePath: RULE_PAGE_PATH,
+        rulePagePath: "packages/lint/docs/rules/property-helper-callbacks.md",
       }),
       missingImport: buildDiagnosticMessage({
         ruleId: RULE_ID,
@@ -241,7 +236,7 @@ export const propertyHelperCallbacks = {
           call: node,
           detachedNodes,
         });
-        const site = getPropertyHelperShape(node);
+        const site = getPropertyHelperShapeFromCall(node);
         if (
           site &&
           (!site.operand ||
@@ -250,6 +245,9 @@ export const propertyHelperCallbacks = {
           sites.push(site);
         }
       },
+      // Reports wait for the end of the file because one edit adds every
+      // import the file's fixes need, and a function can be sent into a
+      // browser page by a call further down.
       "Program:exit": () => {
         _reportSites({
           context,

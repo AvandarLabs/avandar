@@ -11,7 +11,6 @@ import { writeRootConfigCopy } from "./writeRootConfigCopy";
  * fails at run time, which no type check catches.
  */
 
-const SOURCE = "export const ids = rows.map(({ id }) => {\n  return id;\n});\n";
 const COVERED_PATHS = [
   "apps/ava-video-producer/src/rows.ts",
   "apps/pipeline-server/src/rows.ts",
@@ -52,13 +51,16 @@ const UNCOVERED_PATHS = [
 ];
 
 const directory: string = mkdtempSync(join(tmpdir(), "property-helper-root-"));
-let reportedPaths: ReadonlySet<string>;
+let reportedPaths: Set<string>;
 
 beforeAll(async () => {
   const paths = [...COVERED_PATHS, ...UNCOVERED_PATHS];
   paths.forEach((path) => {
     mkdirSync(join(directory, dirname(path)), { recursive: true });
-    writeFileSync(join(directory, path), SOURCE);
+    writeFileSync(
+      join(directory, path),
+      "export const ids = rows.map(({ id }) => {\n  return id;\n});\n",
+    );
   });
   writeRootConfigCopy({
     directory,

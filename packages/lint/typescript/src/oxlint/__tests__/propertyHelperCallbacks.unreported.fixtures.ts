@@ -1,7 +1,7 @@
-import { createPropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
+import { makePropertyHelperFixtureFromInput } from "./propertyHelperCallbacks.fixtures";
 import type { PropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
 
-const STATEMENTS: Readonly<Record<string, string>> = {
+const STATEMENTS: Record<string, string> = {
   // The callback is not a plain one-parameter read or comparison.
   parameterType: "rows.map((row: Row) => row.id);",
   returnType: "rows.map((row): string => row.id);",
@@ -108,17 +108,15 @@ const STATEMENTS: Readonly<Record<string, string>> = {
     'function factory() { return [{ id: 1 }].map((x) => x.id); } vi.doMock("./rows", factory);',
 };
 
-type FixtureList = readonly PropertyHelperFixture[];
-
 /** Callbacks the rule must leave alone, one per file and per guard. */
-export const PROPERTY_HELPER_UNREPORTED_FIXTURES: FixtureList = [
+export const PROPERTY_HELPER_UNREPORTED_FIXTURES: PropertyHelperFixture[] = [
   ...Object.entries(STATEMENTS).map(([name, statement]) => {
-    return createPropertyHelperFixture({
+    return makePropertyHelperFixtureFromInput({
       path: `src/unreported/${name}.ts`,
       lines: ['import { settings } from "./settings";', statement],
     });
   }),
-  createPropertyHelperFixture({
+  makePropertyHelperFixtureFromInput({
     path: "src/unreported/javascript.js",
     lines: ["export const ids = rows.map((row) => row.id);"],
   }),

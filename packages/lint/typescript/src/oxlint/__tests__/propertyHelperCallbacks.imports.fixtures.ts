@@ -1,4 +1,4 @@
-import { createPropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
+import { makePropertyHelperFixtureFromInput } from "./propertyHelperCallbacks.fixtures";
 import type {
   ExpectedReport,
   PropertyHelperFixture,
@@ -7,11 +7,11 @@ import type {
 const READ = "export const ids = rows.map((row) => row.id);";
 const FIXED_READ = 'export const ids = rows.map(prop("id"));';
 
-function _createReadReport(line: number): ExpectedReport {
+function _makeReadReportFromLine(line: number): ExpectedReport {
   return { line, method: "map", helperCall: 'prop("id")' };
 }
 
-const PLACED_FIXTURES: readonly PropertyHelperFixture[] = [
+const PLACED_FIXTURES: PropertyHelperFixture[] = [
   {
     name: "mergesNamed",
     before: ['import { isDefined } from "@avandar/utils";'],
@@ -145,213 +145,212 @@ const PLACED_FIXTURES: readonly PropertyHelperFixture[] = [
     ],
   },
 ].map(({ name, before, after }) => {
-  return createPropertyHelperFixture({
+  return makePropertyHelperFixtureFromInput({
     path: `src/imports/${name}.ts`,
     lines: [...before, READ],
-    reports: [_createReadReport(before.length + 1)],
+    reports: [_makeReadReportFromLine(before.length + 1)],
     fixedLines: [...after, FIXED_READ],
   });
 });
 
 /** Imports the fix reuses, extends or adds, and names it must not capture. */
-export const PROPERTY_HELPER_IMPORT_FIXTURES: readonly PropertyHelperFixture[] =
-  [
-    ...PLACED_FIXTURES,
-    createPropertyHelperFixture({
-      path: "src/imports/reusesAlias.ts",
-      lines: ['import { prop as pick } from "@avandar/utils";', READ],
-      reports: [_createReadReport(2)],
-      fixedLines: [
-        'import { prop as pick } from "@avandar/utils";',
-        'export const ids = rows.map(pick("id"));',
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/nameTaken.ts",
-      lines: [
-        "const prop = 1;",
-        READ,
-        "export const open = rows.filter((row) => row.isOpen === true);",
-        "export { prop };",
-      ],
-      reports: [
-        _createReadReport(2),
-        { line: 3, method: "filter", helperCall: 'propEq("isOpen", true)' },
-      ],
-      fixedLines: [
-        'import { propEq } from "@avandar/utils";',
-        "",
-        "const prop = 1;",
-        READ,
-        'export const open = rows.filter(propEq("isOpen", true));',
-        "export { prop };",
-      ],
-      // Oxlint gives the line from before the import moved it down.
-      reportsAfterFix: [_createReadReport(2)],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/shadowed.ts",
-      lines: [
-        'import { prop } from "@avandar/utils";',
-        "export function list(prop: string) {",
-        "  return [prop, rows.map((row) => row.id)];",
-        "}",
-        'export const names = rows.map(prop("name"));',
-      ],
-      reports: [_createReadReport(3)],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/helperUsedAsType.ts",
-      lines: [
-        'import { prop } from "@avandar/utils";',
-        "export type Reader = typeof prop;",
-        READ,
-      ],
-      reports: [_createReadReport(3)],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/helperTypeReExport.ts",
-      lines: [
-        'import { prop } from "@avandar/utils";',
-        "export type { prop };",
-        READ,
-      ],
-      reports: [_createReadReport(3)],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/script.ts",
-      lines: ["const ids = rows.map((row) => row.id);"],
-      reports: [_createReadReport(1)],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/callbackComment.ts",
-      lines: [
-        'import { prop } from "@avandar/utils";',
-        "export const ids = rows.map((row) => {",
-        "  // The id is unique within a page.",
-        "  return row.id;",
-        "});",
-        'export const names = rows.map(prop("name"));',
-      ],
-      reports: [_createReadReport(2)],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/disabledNextLineMulti.ts",
-      lines: [
-        "/* oxlint-disable-next-line avandar/property-helper-callbacks --",
-        "   reason with comma, and more */",
-        READ,
-        "export const hasPositive = [0, 1].some((v) => v > 0);",
-      ],
-      reports: [{ line: 4, method: "some", helperCall: "valGt(0)" }],
-      fixedLines: [
-        'import { valGt } from "@avandar/utils";',
-        "",
-        "/* oxlint-disable-next-line avandar/property-helper-callbacks --",
-        "   reason with comma, and more */",
-        READ,
-        "export const hasPositive = [0, 1].some(valGt(0));",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/disabledNextLineMultiAfter.ts",
-      lines: [
-        "export const hasPositive = [0, 1].some((v) => v > 0);",
-        "/* oxlint-disable-next-line avandar/property-helper-callbacks --",
-        "   reason with comma, and more */",
-        READ,
-      ],
-      reports: [{ line: 1, method: "some", helperCall: "valGt(0)" }],
-      fixedLines: [
-        'import { valGt } from "@avandar/utils";',
-        "",
-        "export const hasPositive = [0, 1].some(valGt(0));",
-        "/* oxlint-disable-next-line avandar/property-helper-callbacks --",
-        "   reason with comma, and more */",
-        READ,
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/disabledSameLine.ts",
-      lines: [
-        `${READ} // oxlint-disable-line avandar/property-helper-callbacks -- keep`,
-        "export const hasPositive = [0, 1].some((v) => v > 0);",
-      ],
-      reports: [{ line: 2, method: "some", helperCall: "valGt(0)" }],
-      fixedLines: [
-        'import { valGt } from "@avandar/utils";',
-        "",
-        `${READ} // oxlint-disable-line avandar/property-helper-callbacks -- keep`,
-        "export const hasPositive = [0, 1].some(valGt(0));",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/disabledRegion.ts",
-      lines: [
-        "/* oxlint-disable avandar/property-helper-callbacks */",
-        READ,
-        "/* oxlint-enable avandar/property-helper-callbacks */",
-        "export const hasPositive = [0, 1].some((v) => v > 0);",
-      ],
-      reports: [{ line: 4, method: "some", helperCall: "valGt(0)" }],
-      fixedLines: [
-        "/* oxlint-disable avandar/property-helper-callbacks */",
-        'import { valGt } from "@avandar/utils";',
-        "",
-        READ,
-        "/* oxlint-enable avandar/property-helper-callbacks */",
-        "export const hasPositive = [0, 1].some(valGt(0));",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/disabledBlanketThenRuleEnable.ts",
-      lines: [
-        "/* oxlint-disable */",
-        "/* oxlint-enable avandar/property-helper-callbacks */",
-        READ,
-        "/* oxlint-enable */",
-        "export const hasPositive = [0, 1].some((v) => v > 0);",
-      ],
-      reports: [{ line: 5, method: "some", helperCall: "valGt(0)" }],
-      fixedLines: [
-        "/* oxlint-disable */",
-        "/* oxlint-enable avandar/property-helper-callbacks */",
-        'import { valGt } from "@avandar/utils";',
-        "",
-        READ,
-        "/* oxlint-enable */",
-        "export const hasPositive = [0, 1].some(valGt(0));",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/disabledRuleThenBlanketEnable.ts",
-      lines: [
-        "/* oxlint-disable avandar/property-helper-callbacks */",
-        "/* oxlint-enable */",
-        READ,
-        "/* oxlint-enable avandar/property-helper-callbacks */",
-        "export const hasPositive = [0, 1].some((v) => v > 0);",
-      ],
-      reports: [{ line: 5, method: "some", helperCall: "valGt(0)" }],
-      fixedLines: [
-        "/* oxlint-disable avandar/property-helper-callbacks */",
-        "/* oxlint-enable */",
-        'import { valGt } from "@avandar/utils";',
-        "",
-        READ,
-        "/* oxlint-enable avandar/property-helper-callbacks */",
-        "export const hasPositive = [0, 1].some(valGt(0));",
-      ],
-    }),
-    createPropertyHelperFixture({
-      path: "src/imports/disabledUnprefixedNotSuppressed.ts",
-      lines: ["/* oxlint-disable-next-line property-helper-callbacks */", READ],
-      reports: [_createReadReport(2)],
-      fixedLines: [
-        'import { prop } from "@avandar/utils";',
-        "",
-        "/* oxlint-disable-next-line property-helper-callbacks */",
-        FIXED_READ,
-      ],
-    }),
-  ];
+export const PROPERTY_HELPER_IMPORT_FIXTURES: PropertyHelperFixture[] = [
+  ...PLACED_FIXTURES,
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/reusesAlias.ts",
+    lines: ['import { prop as pick } from "@avandar/utils";', READ],
+    reports: [_makeReadReportFromLine(2)],
+    fixedLines: [
+      'import { prop as pick } from "@avandar/utils";',
+      'export const ids = rows.map(pick("id"));',
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/nameTaken.ts",
+    lines: [
+      "const prop = 1;",
+      READ,
+      "export const open = rows.filter((row) => row.isOpen === true);",
+      "export { prop };",
+    ],
+    reports: [
+      _makeReadReportFromLine(2),
+      { line: 3, method: "filter", helperCall: 'propEq("isOpen", true)' },
+    ],
+    fixedLines: [
+      'import { propEq } from "@avandar/utils";',
+      "",
+      "const prop = 1;",
+      READ,
+      'export const open = rows.filter(propEq("isOpen", true));',
+      "export { prop };",
+    ],
+    // Oxlint gives the line from before the import moved it down.
+    reportsAfterFix: [_makeReadReportFromLine(2)],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/shadowed.ts",
+    lines: [
+      'import { prop } from "@avandar/utils";',
+      "export function list(prop: string) {",
+      "  return [prop, rows.map((row) => row.id)];",
+      "}",
+      'export const names = rows.map(prop("name"));',
+    ],
+    reports: [_makeReadReportFromLine(3)],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/helperUsedAsType.ts",
+    lines: [
+      'import { prop } from "@avandar/utils";',
+      "export type Reader = typeof prop;",
+      READ,
+    ],
+    reports: [_makeReadReportFromLine(3)],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/helperTypeReExport.ts",
+    lines: [
+      'import { prop } from "@avandar/utils";',
+      "export type { prop };",
+      READ,
+    ],
+    reports: [_makeReadReportFromLine(3)],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/script.ts",
+    lines: ["const ids = rows.map((row) => row.id);"],
+    reports: [_makeReadReportFromLine(1)],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/callbackComment.ts",
+    lines: [
+      'import { prop } from "@avandar/utils";',
+      "export const ids = rows.map((row) => {",
+      "  // The id is unique within a page.",
+      "  return row.id;",
+      "});",
+      'export const names = rows.map(prop("name"));',
+    ],
+    reports: [_makeReadReportFromLine(2)],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/disabledNextLineMulti.ts",
+    lines: [
+      "/* oxlint-disable-next-line avandar/property-helper-callbacks --",
+      "   reason with comma, and more */",
+      READ,
+      "export const hasPositive = [0, 1].some((v) => v > 0);",
+    ],
+    reports: [{ line: 4, method: "some", helperCall: "valGt(0)" }],
+    fixedLines: [
+      'import { valGt } from "@avandar/utils";',
+      "",
+      "/* oxlint-disable-next-line avandar/property-helper-callbacks --",
+      "   reason with comma, and more */",
+      READ,
+      "export const hasPositive = [0, 1].some(valGt(0));",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/disabledNextLineMultiAfter.ts",
+    lines: [
+      "export const hasPositive = [0, 1].some((v) => v > 0);",
+      "/* oxlint-disable-next-line avandar/property-helper-callbacks --",
+      "   reason with comma, and more */",
+      READ,
+    ],
+    reports: [{ line: 1, method: "some", helperCall: "valGt(0)" }],
+    fixedLines: [
+      'import { valGt } from "@avandar/utils";',
+      "",
+      "export const hasPositive = [0, 1].some(valGt(0));",
+      "/* oxlint-disable-next-line avandar/property-helper-callbacks --",
+      "   reason with comma, and more */",
+      READ,
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/disabledSameLine.ts",
+    lines: [
+      `${READ} // oxlint-disable-line avandar/property-helper-callbacks -- keep`,
+      "export const hasPositive = [0, 1].some((v) => v > 0);",
+    ],
+    reports: [{ line: 2, method: "some", helperCall: "valGt(0)" }],
+    fixedLines: [
+      'import { valGt } from "@avandar/utils";',
+      "",
+      `${READ} // oxlint-disable-line avandar/property-helper-callbacks -- keep`,
+      "export const hasPositive = [0, 1].some(valGt(0));",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/disabledRegion.ts",
+    lines: [
+      "/* oxlint-disable avandar/property-helper-callbacks */",
+      READ,
+      "/* oxlint-enable avandar/property-helper-callbacks */",
+      "export const hasPositive = [0, 1].some((v) => v > 0);",
+    ],
+    reports: [{ line: 4, method: "some", helperCall: "valGt(0)" }],
+    fixedLines: [
+      "/* oxlint-disable avandar/property-helper-callbacks */",
+      'import { valGt } from "@avandar/utils";',
+      "",
+      READ,
+      "/* oxlint-enable avandar/property-helper-callbacks */",
+      "export const hasPositive = [0, 1].some(valGt(0));",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/disabledBlanketThenRuleEnable.ts",
+    lines: [
+      "/* oxlint-disable */",
+      "/* oxlint-enable avandar/property-helper-callbacks */",
+      READ,
+      "/* oxlint-enable */",
+      "export const hasPositive = [0, 1].some((v) => v > 0);",
+    ],
+    reports: [{ line: 5, method: "some", helperCall: "valGt(0)" }],
+    fixedLines: [
+      "/* oxlint-disable */",
+      "/* oxlint-enable avandar/property-helper-callbacks */",
+      'import { valGt } from "@avandar/utils";',
+      "",
+      READ,
+      "/* oxlint-enable */",
+      "export const hasPositive = [0, 1].some(valGt(0));",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/disabledRuleThenBlanketEnable.ts",
+    lines: [
+      "/* oxlint-disable avandar/property-helper-callbacks */",
+      "/* oxlint-enable */",
+      READ,
+      "/* oxlint-enable avandar/property-helper-callbacks */",
+      "export const hasPositive = [0, 1].some((v) => v > 0);",
+    ],
+    reports: [{ line: 5, method: "some", helperCall: "valGt(0)" }],
+    fixedLines: [
+      "/* oxlint-disable avandar/property-helper-callbacks */",
+      "/* oxlint-enable */",
+      'import { valGt } from "@avandar/utils";',
+      "",
+      READ,
+      "/* oxlint-enable avandar/property-helper-callbacks */",
+      "export const hasPositive = [0, 1].some(valGt(0));",
+    ],
+  }),
+  makePropertyHelperFixtureFromInput({
+    path: "src/imports/disabledUnprefixedNotSuppressed.ts",
+    lines: ["/* oxlint-disable-next-line property-helper-callbacks */", READ],
+    reports: [_makeReadReportFromLine(2)],
+    fixedLines: [
+      'import { prop } from "@avandar/utils";',
+      "",
+      "/* oxlint-disable-next-line property-helper-callbacks */",
+      FIXED_READ,
+    ],
+  }),
+];

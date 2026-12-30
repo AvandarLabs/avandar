@@ -12,7 +12,7 @@ import type { PropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
 
 const RULE_NAME = "property-helper-callbacks";
 const RULE_OPTIONS = { canImportUtils: true };
-const FIXTURES: readonly PropertyHelperFixture[] = [
+const FIXTURES: PropertyHelperFixture[] = [
   ...PROPERTY_HELPER_DIRECTIVE_FIXTURES,
   ...PROPERTY_HELPER_FIXED_FIXTURES,
   ...PROPERTY_HELPER_IMPORT_FIXTURES,

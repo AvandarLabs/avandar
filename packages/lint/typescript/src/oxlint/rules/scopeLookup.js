@@ -29,3 +29,13 @@ export function findVariableFromIdentifier(sourceCode, identifier) {
     name: identifier.name,
   });
 }
+
+/**
+ * Tells whether a scope variable keeps the value it was first given, with no
+ * later assignment or update expression writing to it.
+ */
+export function isVariableNeverReassigned(variable) {
+  return variable.references.every((reference) => {
+    return reference.init || !reference.isWrite();
+  });
+}

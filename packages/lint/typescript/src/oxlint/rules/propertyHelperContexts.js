@@ -1,4 +1,7 @@
-import { findVariableFromIdentifier } from "./scopeLookup.js";
+import {
+  findVariableFromIdentifier,
+  isVariableNeverReassigned,
+} from "./scopeLookup.js";
 
 const PAGE_METHODS = new Set([
   "$$eval",
@@ -43,12 +46,6 @@ function _unwrapExpression(node) {
   return current;
 }
 
-function _isNeverReassigned(variable) {
-  return variable.references.every((reference) => {
-    return reference.init || !reference.isWrite();
-  });
-}
-
 function _collectDetachedFromIdentifier({
   sourceCode,
   identifier,
@@ -77,7 +74,10 @@ function _collectDetachedFromIdentifier({
       init?.type === "FunctionExpression"
     ) {
       detachedNodes.add(init);
-    } else if (init?.type === "Identifier" && _isNeverReassigned(variable)) {
+    } else if (
+      init?.type === "Identifier" &&
+      isVariableNeverReassigned(variable)
+    ) {
       _collectDetachedFromIdentifier({
         sourceCode,
         identifier: init,

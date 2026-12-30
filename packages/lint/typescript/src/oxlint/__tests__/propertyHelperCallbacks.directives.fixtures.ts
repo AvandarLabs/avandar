@@ -1,16 +1,13 @@
-import { createPropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
+import { makePropertyHelperFixtureFromInput } from "./propertyHelperCallbacks.fixtures";
 import type { PropertyHelperFixture } from "./propertyHelperCallbacks.fixtures";
 
-type FixtureList = readonly PropertyHelperFixture[];
+type FixtureList = PropertyHelperFixture[];
 
 const READ = "export const ids = rows.map((row) => row.id);";
-const FIXED_READ = 'export const ids = rows.map(prop("id"));';
-const LIVE = "export const hasPositive = [0, 1].some((v) => v > 0);";
-const FIXED_LIVE = "export const hasPositive = [0, 1].some(valGt(0));";
 const RULE = "avandar/property-helper-callbacks";
 
 /** Sources whose disable comment covers `READ`, by the comment's form. */
-const DISABLED_SOURCES: Readonly<Record<string, readonly string[]>> = {
+const DISABLED_SOURCES: Record<string, string[]> = {
   reasonWithoutDashes: [
     `// oxlint-disable-next-line ${RULE} because the type fails`,
     READ,
@@ -29,9 +26,12 @@ const DISABLED_SOURCES: Readonly<Record<string, readonly string[]>> = {
 
 const DISABLED_FIXTURES: FixtureList = Object.entries(DISABLED_SOURCES).map(
   ([name, source]) => {
-    return createPropertyHelperFixture({
+    return makePropertyHelperFixtureFromInput({
       path: `src/disabled/${name}.ts`,
-      lines: [...source, LIVE],
+      lines: [
+        ...source,
+        "export const hasPositive = [0, 1].some((v) => v > 0);",
+      ],
       reports: [
         { line: source.length + 1, method: "some", helperCall: "valGt(0)" },
       ],
@@ -39,14 +39,14 @@ const DISABLED_FIXTURES: FixtureList = Object.entries(DISABLED_SOURCES).map(
         'import { valGt } from "@avandar/utils";',
         "",
         ...source,
-        FIXED_LIVE,
+        "export const hasPositive = [0, 1].some(valGt(0));",
       ],
     });
   },
 );
 
 /** Sources whose comment names the rule but does not cover `READ`. */
-const ENABLED_SOURCES: Readonly<Record<string, readonly string[]>> = {
+const ENABLED_SOURCES: Record<string, string[]> = {
   ruleOnlyInReason: [`// oxlint-disable-next-line no-console -- ${RULE}`, READ],
   lineCommentBeforeCallback: [`/* oxlint-disable-line ${RULE} */ ${READ}`],
   otherRuleSpanningLines: [
@@ -57,7 +57,7 @@ const ENABLED_SOURCES: Readonly<Record<string, readonly string[]>> = {
 
 const ENABLED_FIXTURES: FixtureList = Object.entries(ENABLED_SOURCES).map(
   ([name, source]) => {
-    return createPropertyHelperFixture({
+    return makePropertyHelperFixtureFromInput({
       path: `src/enabled/${name}.ts`,
       lines: source,
       reports: [
@@ -74,7 +74,7 @@ const ENABLED_FIXTURES: FixtureList = Object.entries(ENABLED_SOURCES).map(
         'import { prop } from "@avandar/utils";',
         "",
         ...source.map((line) => {
-          return line.replace(READ, FIXED_READ);
+          return line.replace(READ, 'export const ids = rows.map(prop("id"));');
         }),
       ],
     });

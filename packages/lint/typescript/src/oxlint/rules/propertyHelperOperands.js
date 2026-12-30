@@ -1,5 +1,8 @@
 import { isPrimitiveConstant } from "./collectionSafety.js";
-import { findVariableFromIdentifier } from "./scopeLookup.js";
+import {
+  findVariableFromIdentifier,
+  isVariableNeverReassigned,
+} from "./scopeLookup.js";
 
 const LOOP_TYPES = new Set([
   "DoWhileStatement",
@@ -22,13 +25,6 @@ function _isStableLiteral(node) {
   );
 }
 
-/** Tells whether a variable keeps the value it was first given. */
-function _isNeverReassigned(variable) {
-  return variable.references.every((reference) => {
-    return reference.init || !reference.isWrite();
-  });
-}
-
 function _isInsideRange({ node, container }) {
   return (
     node.range[0] >= container.range[0] && node.range[1] <= container.range[1]
@@ -43,31 +39,31 @@ function _isParameterUninitialized({ definition, callback }) {
   if (definition.name.range[1] > callback.range[0]) {
     return true;
   }
-  let cur = definition.name.parent;
-  while (cur && cur !== fn) {
+  let current = definition.name.parent;
+  while (current && current !== fn) {
     if (
-      cur.type === "AssignmentPattern" &&
-      _isInsideRange({ node: definition.name, container: cur.left }) &&
-      _isInsideRange({ node: callback, container: cur.right })
+      current.type === "AssignmentPattern" &&
+      _isInsideRange({ node: definition.name, container: current.left }) &&
+      _isInsideRange({ node: callback, container: current.right })
     ) {
       return true;
     }
-    cur = cur.parent;
+    current = current.parent;
   }
   return false;
 }
 
 function _getEnclosingHoistedFunctions({ sourceCode, variable, node }) {
   const result = [];
-  let cur = node.parent;
-  while (cur && cur !== variable.scope.block) {
-    if (cur.type === "FunctionDeclaration" && cur.id) {
-      const [fnVar] = sourceCode.getDeclaredVariables(cur);
-      if (fnVar?.scope === variable.scope) {
-        result.push(fnVar);
+  let current = node.parent;
+  while (current && current !== variable.scope.block) {
+    if (current.type === "FunctionDeclaration" && current.id) {
+      const [functionVariable] = sourceCode.getDeclaredVariables(current);
+      if (functionVariable?.scope === variable.scope) {
+        result.push(functionVariable);
       }
     }
-    cur = cur.parent;
+    current = current.parent;
   }
   return result;
 }
@@ -90,15 +86,15 @@ function _isBeforeDeclaration({ definition, node }) {
 function _hasEarlierReference({
   sourceCode,
   variable,
-  fnVar,
+  functionVariable,
   definition,
   visited,
 }) {
-  if (visited.has(fnVar)) {
+  if (visited.has(functionVariable)) {
     return false;
   }
-  visited.add(fnVar);
-  return fnVar.references.some((reference) => {
+  visited.add(functionVariable);
+  return functionVariable.references.some((reference) => {
     if (_isBeforeDeclaration({ definition, node: reference.identifier })) {
       return true;
     }
@@ -106,11 +102,11 @@ function _hasEarlierReference({
       sourceCode,
       variable,
       node: reference.identifier,
-    }).some((outerFnVar) => {
+    }).some((outerFunctionVariable) => {
       return _hasEarlierReference({
         sourceCode,
         variable,
-        fnVar: outerFnVar,
+        functionVariable: outerFunctionVariable,
         definition,
         visited,
       });
@@ -137,11 +133,11 @@ function _isUninitialized({ sourceCode, variable, definition, callback }) {
     sourceCode,
     variable,
     node: callback,
-  }).some((fnVar) => {
+  }).some((functionVariable) => {
     return _hasEarlierReference({
       sourceCode,
       variable,
-      fnVar,
+      functionVariable,
       definition,
       visited: new Set(),
     });
@@ -152,12 +148,12 @@ function _isVarInLoop({ variable, definition }) {
   if (definition.type !== "Variable" || definition.parent?.kind !== "var") {
     return false;
   }
-  let cur = definition.parent.parent;
-  while (cur && cur !== variable.scope.block) {
-    if (LOOP_TYPES.has(cur.type)) {
+  let current = definition.parent.parent;
+  while (current && current !== variable.scope.block) {
+    if (LOOP_TYPES.has(current.type)) {
       return true;
     }
-    cur = cur.parent;
+    current = current.parent;
   }
   return false;
 }
@@ -166,7 +162,8 @@ function _isVarInLoop({ variable, definition }) {
  * Tells whether an operand identifier resolves to a single ES module import
  * binding, which may be a live `export let` binding in another file.
  *
- * Used by `propertyHelperFixes` to withhold automatic edits on imported names.
+ * Used by `makePropertyHelperFixesFromSites` to withhold automatic edits on
+ * imported names.
  */
 export function isImportedOperand({ sourceCode, operand }) {
   if (operand?.type !== "Identifier") {
@@ -194,7 +191,7 @@ export function isStableOperand({ sourceCode, operand, callback }) {
   return (
     ["ImportBinding", "Variable", "Parameter"].includes(definition?.type) &&
     definition.node !== callback &&
-    _isNeverReassigned(variable) &&
+    isVariableNeverReassigned(variable) &&
     !_isVarInLoop({ variable, definition }) &&
     !_isUninitialized({ sourceCode, variable, definition, callback })
   );

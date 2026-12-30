@@ -3,7 +3,6 @@ import { isImportedOperand } from "./propertyHelperOperands.js";
 import { findVariableFromName } from "./scopeLookup.js";
 
 const UTILS_SOURCE = "@avandar/utils";
-const RULE_NAME = "avandar/property-helper-callbacks";
 const DIRECTIVE_COMMENT =
   /^\s*(?:eslint|oxlint)-(disable(?:-next-line|-line)?|enable)(?=\s|$)([^]*)$/u;
 const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/;
@@ -173,10 +172,10 @@ function _getReplacementText({ sourceCode, site, localName }) {
 
 /**
  * Returns the call each reported callback should become, such as
- * `propGt("count", 0)`, for the rule's message. It uses the helper's exported
- * name even where the file imports it under another one.
+ * `propGt("count", 0)`, using the helper's exported name even when imported
+ * under an alias. Used by `propertyHelperCallbacks` for its diagnostic text.
  */
-export function getHelperCallText({ sourceCode, site }) {
+export function getHelperCallTextFromSite({ sourceCode, site }) {
   return _getReplacementText({ sourceCode, site, localName: site.helper });
 }
 
@@ -192,7 +191,7 @@ function _getRuleDirectives(sourceCode) {
       .split(/[\s,]+/)
       .filter(Boolean);
     const isBlanket = !names.length;
-    return isBlanket || names.includes(RULE_NAME)
+    return isBlanket || names.includes("avandar/property-helper-callbacks")
       ? [{ comment, type, isBlanket }]
       : [];
   });
@@ -206,32 +205,35 @@ function _getRuleDirectives(sourceCode) {
 function _isDisabled({ sourceCode, node }) {
   const [start] = node.range;
   const { line } = node.loc.start;
-  let isAllDisabled = false;
-  let isRuleDisabled = false;
-  const isLineDisabled = _getRuleDirectives(sourceCode).some(
-    ({ comment, type, isBlanket }) => {
-      if (type === "disable-line") {
-        return start < comment.range[0] && line === comment.loc.start.line;
-      }
-      if (type === "disable-next-line") {
-        // The comment also covers the code after it on its own last line.
-        return (
-          start >= comment.range[1] &&
-          [0, 1].includes(line - comment.loc.end.line)
-        );
-      }
-      // Oxlint tracks blanket and named regions independently.
-      if (comment.range[1] <= start) {
-        if (isBlanket) {
-          isAllDisabled = type === "disable";
-        } else {
-          isRuleDisabled = type === "disable";
-        }
-      }
-      return false;
-    },
+  const directives = _getRuleDirectives(sourceCode);
+  const isLineDisabled = directives.some(({ comment, type }) => {
+    if (type === "disable-line") {
+      return start < comment.range[0] && line === comment.loc.start.line;
+    }
+    if (type === "disable-next-line") {
+      // The comment also covers the code after it on its own last line.
+      return (
+        start >= comment.range[1] &&
+        [0, 1].includes(line - comment.loc.end.line)
+      );
+    }
+    return false;
+  });
+  // Oxlint tracks blanket and named regions independently.
+  const regionDirectives = directives.filter(({ comment, type }) => {
+    return ["disable", "enable"].includes(type) && comment.range[1] <= start;
+  });
+  const lastBlanket = regionDirectives.findLast(({ isBlanket }) => {
+    return isBlanket;
+  });
+  const lastNamed = regionDirectives.findLast(({ isBlanket }) => {
+    return !isBlanket;
+  });
+  return (
+    isLineDisabled ||
+    lastBlanket?.type === "disable" ||
+    lastNamed?.type === "disable"
   );
-  return isLineDisabled || isAllDisabled || isRuleDisabled;
 }
 
 function _getFixPlans({ sourceCode, sites }) {
@@ -272,15 +274,11 @@ function _getImportEditForPlans({ sourceCode, plans }) {
 
 /**
  * Builds the `--fix` edit for each callback that can be replaced safely, keyed
- * by callback node. When the file already imports every helper, each callback
- * has its own edit. Otherwise every callback carries the same edit, which adds
- * the imports and replaces all of them, so a single pass can never leave a
- * helper without its import.
- *
- * A callback gets no edit when it contains a comment, when the helper's name
- * is taken in the file, or when the file has no safe place for the import.
+ * by callback node. Omits callbacks that contain a comment, collide with a
+ * local binding, or lack a safe place for a new import. Used by
+ * `propertyHelperCallbacks`.
  */
-export function getPropertyHelperFixes({ sourceCode, sites }) {
+export function makePropertyHelperFixesFromSites({ sourceCode, sites }) {
   const plans = _getFixPlans({ sourceCode, sites });
   const importEdit = _getImportEditForPlans({ sourceCode, plans });
   const fixable = importEdit
@@ -294,6 +292,8 @@ export function getPropertyHelperFixes({ sourceCode, sites }) {
       _getReplacementText({ sourceCode, site, localName: binding.localName }),
     );
   };
+  // When new imports are needed, every callback carries the combined edit so a
+  // single pass never leaves a helper call without its import.
   return new Map(
     fixable.map((plan) => {
       return [

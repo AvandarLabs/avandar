@@ -155,7 +155,7 @@ function _getTestShape({ expression, binding }) {
  * Used by `propertyHelperCallbacks`, which still has to check that `operand`
  * is safe to evaluate once, before the array method runs.
  */
-export function getPropertyHelperShape(call) {
+export function getPropertyHelperShapeFromCall(call) {
   const { callee } = call;
   const [callback] = call.arguments;
   const expression = _getReturnedExpression(callback);
