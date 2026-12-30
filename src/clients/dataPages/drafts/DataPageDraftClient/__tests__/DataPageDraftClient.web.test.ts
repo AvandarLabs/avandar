@@ -269,6 +269,18 @@ describe("DataPageDraftClient on the web", () => {
     expect(requestHeaders).toEqual([["Authorization", "Bearer refreshed-token"]]);
   });
 
+  it("keeps an offline tab open when its closing save cannot be sent", async () => {
+    const { client, fetch } = createTestClient();
+    await client.saveDraft(SAVE);
+    vi.stubGlobal("navigator", { onLine: false });
+    try {
+      expect(client.saveDraftWhileClosing(SAVE)).toBe(false);
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("hands a closing save to fetch with keepalive and named arguments", async () => {
     const { client, fetch } = createTestClient();
     await client.saveDraft(SAVE);

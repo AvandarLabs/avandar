@@ -120,6 +120,9 @@ export function createWebDrafts(
 
   const saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"] = (options) => {
     try {
+      if (navigator.onLine === false) {
+        return false;
+      }
       const body = JSON.stringify(_getSaveArguments(options));
       if (
         lastAccessToken === undefined || currentAccountId === undefined ||
