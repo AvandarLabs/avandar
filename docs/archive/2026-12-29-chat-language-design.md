@@ -236,6 +236,8 @@ the app language (D6).
 - A new prompt version, `chat-title-v2`, writes the title in the language of
   the person's message and uses the given locale only when that is unclear.
 - `chat-title-v1` stays available for tabs that are already open.
+- V2 omits the app's placeholder title from the model prompt. A blank reply
+  keeps the placeholder until the next answer.
 - The excerpt sent to the title model now uses the last typed message instead
   of the last user-role line, which can be a clicked option or a hidden line.
   It is still chosen from the messages the consent filter kept, and it still

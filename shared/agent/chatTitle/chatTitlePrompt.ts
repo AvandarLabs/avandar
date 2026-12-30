@@ -16,18 +16,32 @@ export const CHAT_TITLE_PROMPT_ID = "chat-title-v2";
 
 const TITLE_LIMIT = 80;
 
-/** How each title prompt picks the title's language. */
+/**
+ * How each title prompt picks the title's language, and what it asks for when
+ * a chat has no topic. A placeholder shown to the model can pull the title
+ * into the app's language, so only v1 shows it.
+ */
 const TITLE_LANGUAGE: Record<
   ChatTitlePromptId,
-  Readonly<{ rule: string; localeLabel: string }>
+  Readonly<{
+    rule: string;
+    localeLabel: string;
+    noTopicRule: string;
+    showsPlaceholder: boolean;
+  }>
 > = {
   "chat-title-v1": {
     rule: "Reply with a short noun phrase in the requested locale.",
     localeLabel: "Locale",
+    noTopicRule:
+      "If the excerpt has no topic, reply with the placeholder exactly as it is written.",
+    showsPlaceholder: true,
   },
   "chat-title-v2": {
     rule: "Reply with a short noun phrase in the language the user line of the excerpt is written in. Use the fallback locale only when there is no user line or its language is unclear.",
     localeLabel: "Fallback locale",
+    noTopicRule: "If the excerpt has no topic, reply with nothing.",
+    showsPlaceholder: false,
   },
 };
 
@@ -45,7 +59,8 @@ export function buildChatTitleMessages(
     promptId: ChatTitlePromptId;
   }>,
 ): ChatTitleMessage[] {
-  const { rule, localeLabel } = TITLE_LANGUAGE[options.promptId];
+  const { rule, localeLabel, noTopicRule, showsPlaceholder } =
+    TITLE_LANGUAGE[options.promptId];
   return [
     {
       role: "system",
@@ -53,14 +68,14 @@ export function buildChatTitleMessages(
         "You name one chat for a tab.",
         rule,
         "No quotes, no period, and no explanation.",
-        "If the excerpt has no topic, reply with the placeholder exactly as it is written.",
+        noTopicRule,
       ].join(" "),
     },
     {
       role: "user",
       content: [
         `${localeLabel}: ${options.locale}`,
-        `Placeholder: ${options.placeholder}`,
+        ...(showsPlaceholder ? [`Placeholder: ${options.placeholder}`] : []),
         "Excerpt:",
         options.excerpt,
       ].join("\n"),
