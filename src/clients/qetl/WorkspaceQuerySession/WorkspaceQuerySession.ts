@@ -44,6 +44,7 @@ export type IWorkspaceQetlClient = Module<
           workspaceId: Workspace.Id;
           returnType?: "js";
           signal?: AbortSignal;
+          includeStatementDiagnostics?: boolean;
           neededColumnsByDatasetId?: NeededColumnsByDatasetId;
           conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
           rebuildVirtualDatasets?: boolean;
@@ -277,6 +278,7 @@ type RunQueryOptions = {
   workspaceId: Workspace.Id;
   returnType?: "js" | "parquet";
   signal?: AbortSignal;
+  includeStatementDiagnostics?: boolean;
   neededColumnsByDatasetId?: NeededColumnsByDatasetId;
   conceptSpineRestrictions?: readonly ConceptSpineRestriction[];
   rebuildVirtualDatasets?: boolean;

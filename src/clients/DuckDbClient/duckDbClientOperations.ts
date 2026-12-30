@@ -31,6 +31,8 @@ export type RawQueryOptions = {
   datasetTableReadMode?: "public" | "workspace";
   publicSnapshotDuckDbOwner?: PublicSnapshotDuckDbOwner;
   signal?: AbortSignal;
+  /** Captures native statement diagnostics on an owned, non-streaming connection. */
+  includeStatementDiagnostics?: boolean;
   [TRUSTED_INTERNAL_SQL]?: true;
 };
 

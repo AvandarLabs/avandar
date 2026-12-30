@@ -1,6 +1,6 @@
 import { MIMEType } from "@avandar/utils";
 import { DuckDbStatementErrors } from "./DuckDbStatementErrors";
-import { Table } from "apache-arrow";
+import { Table, tableFromIPC } from "apache-arrow";
 import { uuid } from "$/lib/uuid";
 import { abortDuckDbQuery } from "@/clients/DuckDbClient/abortDuckDbQuery/abortDuckDbQuery";
 import { DatasetDuckDbCoordinator } from "@/clients/DuckDbClient/DatasetDuckDbCoordinator/DatasetDuckDbCoordinator";
@@ -134,16 +134,27 @@ async function _queryArrowTable(
     conn: duckdb.AsyncDuckDBConnection;
     sql: string;
     signal?: AbortSignal;
+    includeStatementDiagnostics?: boolean;
   }>,
 ): Promise<arrow.Table<Record<string, arrow.DataType>>> {
-  const { conn, sql, signal } = options;
+  const { conn, sql, signal, includeStatementDiagnostics } = options;
   if (!signal) {
-    try {
+    if (!includeStatementDiagnostics) {
       return await conn.query<Record<string, arrow.DataType>>(sql);
-    } catch (error) {
-      DuckDbStatementErrors.record(error, sql);
-      throw error;
     }
+    // This setting is local to this newly owned connection, closed by the
+    // caller. Its failure is unrelated to the author's statement.
+    await conn.query("SET errors_as_json = true");
+    const buffer = await conn.useUnsafe(async (bindings, connectionId) => {
+      try {
+        return await bindings.runQuery(connectionId, sql);
+      } catch (error) {
+        DuckDbStatementErrors.record(error, sql);
+        throw error;
+      }
+    });
+    // Arrow decoding must remain outside the native-error boundary.
+    return tableFromIPC<Record<string, arrow.DataType>>(buffer);
   }
   const reader = await conn.send<Record<string, arrow.DataType>>(sql);
   const batches = await reader.readAll();
@@ -188,6 +199,9 @@ async function _executeRawQuery<RowObject extends UnknownRow>(
         conn,
         sql: queryStringToUse,
         signal: options.signal,
+        includeStatementDiagnostics:
+          options.includeStatementDiagnostics === true &&
+          options.conn === undefined,
       });
       return arrowTableToJS<RowObject>(arrowTable, { logger: client.logger });
     }

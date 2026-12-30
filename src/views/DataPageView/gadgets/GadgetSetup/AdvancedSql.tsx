@@ -30,7 +30,7 @@ function SqlField({ sql, workspaceId, onChange }: Readonly<{ sql: string; worksp
     setPending(true);
     setFailure(false);
     try {
-      await WorkspaceQuerySession.runQuery({ workspaceId, rawSql: draft });
+      await WorkspaceQuerySession.runQuery({ workspaceId, rawSql: draft, includeStatementDiagnostics: true });
       save.current?.({ sql: draft });
     } catch (error) {
       Logger.error(error, { devMsg: "Running author-written chart SQL failed" });

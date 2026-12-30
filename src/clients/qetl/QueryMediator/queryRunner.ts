@@ -47,6 +47,9 @@ async function _runLeasedQuery<RowObject extends UnknownObject>(
     datasetTableReadMode: runnerOptions.duckDbReadMode,
     publicSnapshotDuckDbOwner: runnerOptions.publicSnapshotDuckDbOwner,
     signal: queryOptions.signal,
+    ...(queryOptions.includeStatementDiagnostics && !queryOptions.isNestedQuery
+      ? { includeStatementDiagnostics: true }
+      : {}),
   };
   return queryOptions.returnType === "parquet"
     ? DuckDbClient.runRawQuery(queryOptions.rawSql, {

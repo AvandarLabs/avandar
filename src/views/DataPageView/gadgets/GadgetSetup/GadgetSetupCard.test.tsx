@@ -1,7 +1,12 @@
 /** Exercises chart authoring with the workspace data and language service replaced at their boundaries. */
 import { AvaQueryProvider } from "@avandar/query-hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AsyncDuckDBConnection, VoidLogger } from "@duckdb/duckdb-wasm";
+import { tableFromArrays, tableToIPC } from "apache-arrow";
+import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DuckDbStatementErrors } from "@/clients/DuckDbClient/duckDbRawQuery/DuckDbStatementErrors";
+import { runDuckDbRawQuery } from "@/clients/DuckDbClient/duckDbRawQuery/duckDbRawQuery";
+import { Logger } from "@/utils/Logger";
 import { useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@/test-utils";
@@ -12,6 +17,8 @@ import { useNLPQuery } from "@/views/DataExplorerApp/QueryForm/useNLPQuery";
 import { GadgetSetupCard } from "./GadgetSetupCard";
 import type { ChartGadgetSettings as Settings } from "$/models/DataPage/gadgets/ChartGadgetDescriptor/ChartGadgetDescriptor";
 import type { Workspace } from "$/models/Workspace/Workspace";
+import type { DuckDbClientOperations } from "@/clients/DuckDbClient/duckDbClientOperations";
+import type { AsyncDuckDB } from "@duckdb/duckdb-wasm";
 import type { ReactElement, ReactNode } from "react";
 
 const mock = vi.hoisted(() => ({ workspaceId: "workspace", generate: vi.fn(), run: vi.fn(), notice: vi.fn(), log: vi.fn() }));
@@ -19,7 +26,7 @@ const datasets = [{ id: "b", name: "Beds", columns: [{ name: "beds", dataType: "
 vi.mock("@/clients/datasets/DatasetClient/DatasetClient", () => ({ DatasetClient: { useGetAllDatasetsWithColumns: () => [datasets], getAll: async () => datasets } }));
 vi.mock("@/hooks/workspaces/useCurrentWorkspace", () => ({ useCurrentWorkspace: () => ({ id: mock.workspaceId }) }));
 vi.mock("@/clients/APIClient", () => ({ APIClient: { get: mock.generate } }));
-vi.mock("@/utils/Logger", () => ({ Logger: { error: mock.log } }));
+vi.mock("@/utils/Logger", () => ({ Logger: { error: mock.log, log: vi.fn() } }));
 vi.mock("@/clients/qetl/WorkspaceQuerySession/WorkspaceQuerySession", () => ({ WorkspaceQuerySession: { runQuery: mock.run } }));
 vi.mock("@/components/sql/sql-helpers/useSqlDisplayCatalog", () => ({ useSqlDisplayCatalog: () => ({ catalog: { datasets: [] } }) }));
 vi.mock("@/components/sql/SqlEditor/SqlEditor", () => ({ SqlEditor: ({ value, onChange }: { value: string; onChange: (sql: string) => void }) => <textarea aria-label="SQL" value={value} onChange={event => onChange(event.currentTarget.value)} /> }));
@@ -30,7 +37,7 @@ function draw(element: ReactElement, pageData: string[] = []): ReturnType<typeof
   const client = new QueryClient();
   return render(element, { wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><AvaQueryProvider onError={mock.notice}><GadgetPageContext.Provider value={{ getDatasetIds: () => pageData }}>{children}</GadgetPageContext.Provider></AvaQueryProvider></QueryClientProvider> });
 }
-beforeEach(() => { vi.clearAllMocks(); mock.workspaceId = "workspace"; });
+beforeEach(() => { vi.clearAllMocks(); mock.run.mockReset(); mock.workspaceId = "workspace"; });
 
 it("makes a chart from two choices, without typing", () => {
   const onChange = vi.fn();
@@ -73,16 +80,75 @@ it("shows the engine error under author-written SQL and writes only a successful
   draw(<ChartGadgetSettings settings={initial} onChange={onChange} />);
   fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
   fireEvent.change(screen.getByRole("textbox", { name: "SQL" }), { target: { value: "SELECT missing" } });
-  const engineError = new Error("Binder Error: missing");
-  DuckDbStatementErrors.record(engineError, "SELECT missing");
-  mock.run.mockRejectedValueOnce(engineError).mockResolvedValueOnce({});
+  const engineError = new Error(JSON.stringify({ exception_type: "Binder", exception_message: "missing" }));
+  const runQuery = vi.fn()
+    .mockResolvedValueOnce(tableToIPC(tableFromArrays({}), "file"))
+    .mockRejectedValueOnce(engineError);
+  const connection = new AsyncDuckDBConnection(
+    createPartialDoubleForTest<AsyncDuckDB>({ runQuery, logger: new VoidLogger() }),
+    17,
+  );
+  const client = createPartialDoubleForTest<DuckDbClientOperations>({
+    connect: async () => connection,
+    closeConnection: vi.fn(),
+    logger: Logger,
+  });
+  mock.run.mockImplementationOnce((options: { rawSql: string; includeStatementDiagnostics?: boolean }) => {
+    return runDuckDbRawQuery({ client, queryString: options.rawSql, options: { includeStatementDiagnostics: options.includeStatementDiagnostics } });
+  }).mockResolvedValueOnce({});
   fireEvent.click(screen.getByRole("button", { name: "Run" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Binder Error: missing");
   expect(onChange).not.toHaveBeenCalled();
   fireEvent.change(screen.getByRole("textbox", { name: "SQL" }), { target: { value: "SELECT 3" } });
   fireEvent.click(screen.getByRole("button", { name: "Run" }));
   await waitFor(() => expect(onChange.mock.lastCall?.[0]).toEqual({ columns: initial.columns, query: { sql: "SELECT 3" } }));
-  expect(mock.run).toHaveBeenLastCalledWith({ rawSql: "SELECT 3", workspaceId: "workspace" });
+  expect(mock.run).toHaveBeenLastCalledWith({ rawSql: "SELECT 3", workspaceId: "workspace", includeStatementDiagnostics: true });
+});
+
+it.each(["transport", "Arrow decode"] as const)("keeps %s failures from the actual query boundary out of the SQL field", async (kind) => {
+  const runQuery = vi.fn(async (_connectionId: number, sql: string) => {
+    if (sql === "SET errors_as_json = true") {
+      return tableToIPC(tableFromArrays({}), "file");
+    }
+    if (kind === "transport") {
+      throw new Error("Binder Error: private worker transport details");
+    }
+    return new TextEncoder().encode("ARROW1 broken IPC footer ARROW1");
+  });
+  const connection = new AsyncDuckDBConnection(
+    createPartialDoubleForTest<AsyncDuckDB>({ runQuery, logger: new VoidLogger() }),
+    17,
+  );
+  const client = createPartialDoubleForTest<DuckDbClientOperations>({
+    connect: async () => connection,
+    closeConnection: vi.fn(),
+    logger: Logger,
+  });
+  mock.run.mockImplementationOnce((options: { rawSql: string; includeStatementDiagnostics?: boolean }) => {
+    return runDuckDbRawQuery({ client, queryString: options.rawSql, options: { includeStatementDiagnostics: options.includeStatementDiagnostics } });
+  });
+  const onChange = vi.fn();
+  draw(<ChartGadgetSettings settings={initial} onChange={onChange} />);
+  fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "SQL" }), { target: { value: "SELECT missing" } });
+  fireEvent.click(screen.getByRole("button", { name: "Run" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("This couldn't run. Check your SQL and try again.");
+  expect(screen.getByRole("textbox", { name: "SQL" })).toHaveValue("SELECT missing");
+  expect(mock.log).toHaveBeenCalledWith(expect.any(Error), expect.anything());
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it("requires the native statement diagnostic to match the author's SQL exactly", async () => {
+  const error = new Error(JSON.stringify({ exception_type: "Binder", exception_message: "missing" }));
+  DuckDbStatementErrors.record(error, "SELECT missing ");
+  mock.run.mockRejectedValueOnce(error);
+  const onChange = vi.fn();
+  draw(<ChartGadgetSettings settings={initial} onChange={onChange} />);
+  fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "SQL" }), { target: { value: "SELECT missing" } });
+  fireEvent.click(screen.getByRole("button", { name: "Run" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("This couldn't run. Check your SQL and try again.");
+  expect(onChange).not.toHaveBeenCalled();
 });
 
 it("offers to replace hand-written SQL with data choices", () => {
