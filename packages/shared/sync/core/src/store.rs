@@ -42,7 +42,8 @@ pub enum ColumnType {
     Integer,
     /// Boolean value.
     Boolean,
-    /// RFC 3339 timestamp string with explicit timezone offset.
+    /// Timestamp string. Local writes, catalog literal defaults, and read filters require
+    /// strict RFC 3339. Pulled rows accept server-stored timestamp text verbatim.
     Timestamp,
     /// Arbitrary JSON value.
     Json,
@@ -1993,7 +1994,7 @@ fn parse_postgres_timestamp_utc_nanos(input: &str) -> Option<(i128, u32)> {
         return None;
     }
     let year = match (is_bc, parse_ascii_u32(year.as_bytes())?) {
-        (true, year @ 1..=4_713) => 1 - i64::from(year),
+        (true, year @ 1..=4_714) => 1 - i64::from(year),
         (false, year @ 0..=294_276) => i64::from(year),
         _ => return None,
     };
@@ -2055,7 +2056,7 @@ fn parse_timestamp_utc_nanos(
     Some((local_seconds - offset_seconds, subsec_nanos))
 }
 
-fn parse_timestamp_offset(bytes: &[u8], allow_hour_offset: bool) -> Option<i64> {
+fn parse_timestamp_offset(bytes: &[u8], allow_postgres_format: bool) -> Option<i64> {
     if bytes == b"Z" {
         return Some(0);
     }
@@ -2063,15 +2064,19 @@ fn parse_timestamp_offset(bytes: &[u8], allow_hour_offset: bool) -> Option<i64> 
         return None;
     };
     let hours = parse_ascii_u32(offset.get(..2)?)?;
-    let minutes = match offset {
-        [_, _, b':', first, second] => parse_ascii_u32(&[*first, *second])?,
-        [_, _] if allow_hour_offset => 0,
+    let (minutes, seconds) = match offset {
+        [_, _, b':', _, _] => (parse_ascii_u32(&offset[3..5])?, 0),
+        [_, _, b':', _, _, b':', _, _] if allow_postgres_format => (
+            parse_ascii_u32(&offset[3..5])?,
+            parse_ascii_u32(&offset[6..8])?,
+        ),
+        [_, _] if allow_postgres_format => (0, 0),
         _ => return None,
     };
-    if hours > 23 || minutes > 59 {
+    if hours > 23 || minutes > 59 || seconds > 59 {
         return None;
     }
-    let magnitude = i64::from(hours) * 3_600 + i64::from(minutes) * 60;
+    let magnitude = i64::from(hours) * 3_600 + i64::from(minutes) * 60 + i64::from(seconds);
     Some(if sign == b'+' { magnitude } else { -magnitude })
 }
 
@@ -2850,14 +2855,68 @@ mod tests {
     use uuid::Uuid;
 
     use super::{
-        Catalog, ColumnSpec, ColumnType, ColumnWritePolicy, Core, TableSpec, compare_rfc3339_utc,
+        Catalog, ColumnSpec, ColumnType, ColumnWritePolicy, Core, TableSpec, TimestampSortKey,
+        compare_rfc3339_utc, parse_rfc3339_utc_nanos, timestamp_sort_key,
     };
+
+    #[test]
+    fn timestamp_collation_orders_the_earliest_postgres_timestamp() {
+        let minimum = "4714-11-24T00:00:00+00:00 BC";
+        assert!(compare_rfc3339_utc("-infinity", minimum).is_lt());
+        assert!(compare_rfc3339_utc(minimum, "0001-01-01T00:00:00+00:00 BC").is_lt());
+        assert!(compare_rfc3339_utc(minimum, "infinity").is_lt());
+    }
+
+    #[test]
+    fn timestamp_collation_validates_bc_leap_days() {
+        for leap_date in [
+            "0001-02-29T00:00:00+00:00 BC",
+            "0005-02-29T00:00:00+00:00 BC",
+        ] {
+            assert!(matches!(
+                timestamp_sort_key(leap_date),
+                TimestampSortKey::Finite(..)
+            ));
+        }
+        let invalid_date = "0004-02-29T00:00:00+00:00 BC";
+        assert_eq!(
+            timestamp_sort_key(invalid_date),
+            TimestampSortKey::Unparsed(invalid_date)
+        );
+    }
+
+    #[test]
+    fn timestamp_collation_applies_postgres_offset_seconds() {
+        for timestamp in [
+            "1900-01-01T00:09:21+00:09:21",
+            "1899-12-31T19:03:58-04:56:02",
+        ] {
+            assert!(compare_rfc3339_utc(timestamp, "1900-01-01T00:00:00Z").is_eq());
+            assert!(compare_rfc3339_utc(timestamp, "1900-01-01T00:00:01Z").is_lt());
+            assert!(compare_rfc3339_utc(timestamp, "infinity").is_lt());
+            assert!(parse_rfc3339_utc_nanos(timestamp).is_none());
+        }
+        let invalid_offset = "1900-01-01T00:00:00+00:00:60";
+        assert_eq!(
+            timestamp_sort_key(invalid_offset),
+            TimestampSortKey::Unparsed(invalid_offset)
+        );
+    }
 
     #[test]
     fn timestamp_collation_is_a_strict_total_order_across_parsed_and_unparsed_values() {
         let timestamps = [
             "-infinity",
+            "4714-11-24T00:00:00+00:00 BC",
             "0001-01-01T00:00:00+00:00 BC",
+            "0001-02-29T00:00:00+00:00 BC",
+            "0004-02-29T00:00:00+00:00 BC",
+            "0005-02-29T00:00:00+00:00 BC",
+            "1899-12-31T19:03:58-04:56:02",
+            "1900-01-01T00:00:00Z",
+            "1900-01-01T00:00:01Z",
+            "1900-01-01T00:00:00+00:00:60",
+            "1900-01-01T00:09:21+00:09:21",
             "2026-12-29T11:00:00Z",
             "2026-12-29T07:00:00-05:00",
             "10000-01-01T00:00:00+00:00",
