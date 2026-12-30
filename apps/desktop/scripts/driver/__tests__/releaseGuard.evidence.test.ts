@@ -29,6 +29,16 @@ async function _makeWorkspace(): Promise<string> {
   return dir;
 }
 
+async function _writeInBundleCapabilities(bundlePath: string): Promise<void> {
+  const capsDir = join(bundlePath, "Contents/Resources/capabilities");
+  await mkdir(capsDir, { recursive: true });
+  await writeFile(
+    join(capsDir, "main.json"),
+    JSON.stringify({ identifier: "main", permissions: ["core:default"] }),
+    "utf8",
+  );
+}
+
 afterEach(async () => {
   const dirs = tempDirs.splice(0, tempDirs.length);
   await Promise.all(
@@ -218,65 +228,47 @@ describe("full-bundle release scanning and fail-closed evidence verification", (
       }),
     );
 
-    const { capsDir, distDir } = await writeCleanExternalReleaseDirs(
-      join(dir, "ext-zero-acl"),
-    );
-    await writeFile(join(capsDir, "main.json"), "", "utf8");
-    await expect(
-      verifyRelease(iconOnlyApp, cleanGraph, {
-        capabilitiesDir: capsDir,
-        frontendDistDir: distDir,
+    const [extZero, extEmpty, extMissingJs, extEmptyJs] = await Promise.all(
+      [
+        "ext-zero-acl",
+        "ext-empty-perms",
+        "ext-missing-script",
+        "ext-empty-script",
+      ].map((name) => {
+        return writeCleanExternalReleaseDirs(join(dir, name));
       }),
-    ).rejects.toThrow(/empty|capability|ACL/i);
-
-    const extEmptyPerms = await writeCleanExternalReleaseDirs(
-      join(dir, "ext-empty-perms"),
     );
-    await writeFile(
-      join(extEmptyPerms.capsDir, "main.json"),
-      JSON.stringify({}),
-      "utf8",
-    );
-    await expect(
-      verifyRelease(iconOnlyApp, cleanGraph, {
-        capabilitiesDir: extEmptyPerms.capsDir,
-        frontendDistDir: extEmptyPerms.distDir,
-      }),
-    ).rejects.toThrow(/invalid|empty|capability|ACL/i);
-
-    const extMissingScript = await writeCleanExternalReleaseDirs(
-      join(dir, "ext-missing-script"),
-    );
-    await writeFile(
-      join(extMissingScript.distDir, "index.html"),
-      '<html><script src="/assets/missing.js"></script></html>',
-      "utf8",
-    );
-    await expect(
-      verifyRelease(iconOnlyApp, cleanGraph, {
-        capabilitiesDir: extMissingScript.capsDir,
-        frontendDistDir: extMissingScript.distDir,
-      }),
-    ).rejects.toThrow(/missing|script/i);
-
-    const extEmptyScript = await writeCleanExternalReleaseDirs(
-      join(dir, "ext-empty-script"),
-    );
-    await mkdir(join(extEmptyScript.distDir, "assets"), { recursive: true });
+    await mkdir(join(extEmptyJs.distDir, "assets"), { recursive: true });
     await Promise.all([
+      writeFile(join(extZero.capsDir, "main.json"), "", "utf8"),
+      writeFile(join(extEmpty.capsDir, "main.json"), "{}", "utf8"),
       writeFile(
-        join(extEmptyScript.distDir, "index.html"),
+        join(extMissingJs.distDir, "index.html"),
+        '<html><script src="/assets/missing.js"></script></html>',
+        "utf8",
+      ),
+      writeFile(
+        join(extEmptyJs.distDir, "index.html"),
         '<html><script src="/assets/empty.js"></script></html>',
         "utf8",
       ),
-      writeFile(join(extEmptyScript.distDir, "assets/empty.js"), "", "utf8"),
+      writeFile(join(extEmptyJs.distDir, "assets/empty.js"), "", "utf8"),
     ]);
-    await expect(
-      verifyRelease(iconOnlyApp, cleanGraph, {
-        capabilitiesDir: extEmptyScript.capsDir,
-        frontendDistDir: extEmptyScript.distDir,
+    await Promise.all(
+      [
+        { dirs: extZero, pattern: /empty|capability|ACL/i },
+        { dirs: extEmpty, pattern: /invalid|empty|capability|ACL/i },
+        { dirs: extMissingJs, pattern: /missing|script/i },
+        { dirs: extEmptyJs, pattern: /empty|missing|script/i },
+      ].map(async ({ dirs, pattern }) => {
+        await expect(
+          verifyRelease(iconOnlyApp, cleanGraph, {
+            capabilitiesDir: dirs.capsDir,
+            frontendDistDir: dirs.distDir,
+          }),
+        ).rejects.toThrow(pattern);
       }),
-    ).rejects.toThrow(/empty|missing|script/i);
+    );
   });
 
   it("rejects disconnected Cargo graph nodes, missing roots, and unknown dependency targets", async () => {
@@ -344,6 +336,33 @@ describe("full-bundle release scanning and fail-closed evidence verification", (
     await expect(
       verifyRelease(incompleteSiblingTree.bundlePath, cleanGraph),
     ).rejects.toThrow(/missing.*(?:capability|ACL)/i);
+
+    await _writeInBundleCapabilities(incompleteSiblingTree.bundlePath);
+    await expect(
+      verifyRelease(incompleteSiblingTree.bundlePath, cleanGraph),
+    ).rejects.toThrow(/missing.*(?:capability|ACL)/i);
+    await expect(
+      verifyRelease(incompleteSiblingTree.bundlePath, cleanGraph),
+    ).rejects.toThrow(/cargo-out\/capabilities\.json/i);
+
+    const missingPrimaryTree = await createSyntheticCargoBuildTree(
+      join(dir, "primary-missing-acl"),
+      {
+        includeCapabilitiesJson: false,
+        extraSiblingOutDirs: [{ dirName: "avandar-desktop-cleanhash" }],
+      },
+    );
+    await _writeInBundleCapabilities(missingPrimaryTree.bundlePath);
+    await expect(
+      verifyRelease(missingPrimaryTree.bundlePath, cleanGraph),
+    ).rejects.toThrow(/missing.*(?:capability|ACL)/i);
+
+    const selfContained = await createSyntheticBundle(dir, {
+      appName: "SelfContained.app",
+    });
+    await expect(
+      verifyRelease(selfContained, cleanGraph),
+    ).resolves.toBeUndefined();
   });
 
   it("rejects escaping script, asset directory, and HTML symlinks while allowing in-tree script aliases", async () => {

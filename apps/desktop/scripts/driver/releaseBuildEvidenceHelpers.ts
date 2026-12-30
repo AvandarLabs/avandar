@@ -29,18 +29,12 @@ export {
 const ASSET_SCAN_CONCURRENCY = 8;
 const HTML_EXTENSIONS = new Set([".html", ".htm"]);
 
-type CargoOutCandidate = {
-  outDir: string;
-  assetFiles: string[];
-};
+type CargoOutCandidate = { outDir: string; assetFiles: string[] };
 
-type MatchedAssetScan = {
-  ext: string;
-  text: string;
-  violations: string[];
-};
+type MatchedAssetScan = { ext: string; text: string; violations: string[] };
 
 type CargoBuildEvidence = {
+  matchedOutDirCount: number;
   foundAcl: boolean;
   foundFrontend: boolean;
   violations: string[];
@@ -331,6 +325,7 @@ async function _auditMatchingCargoOutDirs(
     },
   });
   return {
+    matchedOutDirCount: options.matches.length,
     foundAcl: audits.every((audit) => {
       return audit.acl.foundAcl;
     }),
@@ -355,14 +350,24 @@ export async function inspectSiblingCargoBuildEvidence(
   try {
     binaryBytes = await readFile(options.primaryExecutablePath);
   } catch {
-    return { foundAcl: false, foundFrontend: false, violations: [] };
+    return {
+      matchedOutDirCount: 0,
+      foundAcl: false,
+      foundFrontend: false,
+      violations: [],
+    };
   }
   const matches = await _findMatchingCargoOutDirs({
     bundlePath: options.bundlePath,
     binaryBytes,
   });
   if (matches.length === 0) {
-    return { foundAcl: false, foundFrontend: false, violations: [] };
+    return {
+      matchedOutDirCount: 0,
+      foundAcl: false,
+      foundFrontend: false,
+      violations: [],
+    };
   }
   return _auditMatchingCargoOutDirs({ matches, binaryBytes });
 }

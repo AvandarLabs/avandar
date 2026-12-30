@@ -149,6 +149,7 @@ async function _checkAclEvidence(
     bundlePath: string;
     capabilitiesDir?: string;
     foundSiblingAcl: boolean;
+    matchedSiblingOutDirs: number;
   }>,
 ): Promise<string[]> {
   if (options.capabilitiesDir !== undefined) {
@@ -156,6 +157,11 @@ async function _checkAclEvidence(
   }
   if (options.foundSiblingAcl) {
     return [];
+  }
+  if (options.matchedSiblingOutDirs > 0) {
+    return [
+      "missing capability/ACL file cargo-out/capabilities.json in matching Cargo build output",
+    ];
   }
   const inBundleCapsDir = join(
     options.bundlePath,
@@ -193,10 +199,7 @@ async function _checkFrontendEvidence(
 
 /** Scans an executable binary buffer for driver markers even if stripped. */
 export async function inspectBinaryForMarkers(
-  options: Readonly<{
-    binaryPath: string;
-    bundleIdentifier?: string;
-  }>,
+  options: Readonly<{ binaryPath: string; bundleIdentifier?: string }>,
 ): Promise<string[]> {
   let bytes: Buffer;
   try {
@@ -346,12 +349,18 @@ export async function inspectReleaseEvidence(
         bundlePath: options.bundlePath,
         primaryExecutablePath: options.primaryExecutablePath ?? "",
       })
-    : { foundAcl: false, foundFrontend: false, violations: [] };
+    : {
+        matchedOutDirCount: 0,
+        foundAcl: false,
+        foundFrontend: false,
+        violations: [],
+      };
   const [aclViolations, frontendViolations] = await Promise.all([
     _checkAclEvidence({
       bundlePath: options.bundlePath,
       capabilitiesDir: options.capabilitiesDir,
       foundSiblingAcl: sibling.foundAcl,
+      matchedSiblingOutDirs: sibling.matchedOutDirCount,
     }),
     _checkFrontendEvidence({
       bundlePath: options.bundlePath,
@@ -364,10 +373,7 @@ export async function inspectReleaseEvidence(
 
 /** Audits optional host capability and built frontend directories for leaks. */
 export async function inspectExternalReleaseInputs(
-  options: Readonly<{
-    capabilitiesDir?: string;
-    frontendDistDir?: string;
-  }>,
+  options: Readonly<{ capabilitiesDir?: string; frontendDistDir?: string }>,
 ): Promise<string[]> {
   const [capViolations, distViolations] = await Promise.all([
     options.capabilitiesDir !== undefined
