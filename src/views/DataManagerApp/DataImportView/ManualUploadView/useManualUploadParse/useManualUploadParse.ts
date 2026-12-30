@@ -68,7 +68,8 @@ function _fileMimeTypeToSourceType(
   if (
     file.type === MIMEType.APPLICATION_OPENXML_EXCEL ||
     file.type === MIMEType.APPLICATION_MS_EXCEL ||
-    lowerFileName.endsWith(".xlsx")
+    lowerFileName.endsWith(".xlsx") ||
+    lowerFileName.endsWith(".xls")
   ) {
     return "xlsx_file";
   }
@@ -78,10 +79,6 @@ function _fileMimeTypeToSourceType(
     lowerFileName.endsWith(".pdf")
   ) {
     return "pdf_file";
-  }
-
-  if (lowerFileName.endsWith(".xlsx")) {
-    return "xlsx_file";
   }
 
   throw new Error(`Unsupported file type: ${file.type}`);

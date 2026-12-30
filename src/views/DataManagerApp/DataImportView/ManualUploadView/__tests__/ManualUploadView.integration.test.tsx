@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
+import { notifications } from "@mantine/notifications";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { XlsxImportError } from "@/clients/DuckDbClient/xlsxParse/XlsxImportError";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
 import { fireEvent, screen, waitFor } from "@/test-utils";
@@ -38,6 +40,7 @@ describe("ManualUploadView", () => {
 
     dropLocalDatasetMock.mockClear();
     startCsvImportMock.mockClear();
+    startXlsxImportMock.mockReset();
     requestFileFromUrlMock.mockClear();
 
     startCsvImportMock.mockImplementation(async (params) => {
@@ -53,6 +56,30 @@ describe("ManualUploadView", () => {
         previewRows: previewRowsFromCovidSample(),
       };
     });
+  });
+
+  it("shows the legacy-xls message when importing a .xls file with an empty MIME type", async () => {
+    startXlsxImportMock.mockRejectedValueOnce(
+      new XlsxImportError({ code: "legacy-xls" }),
+    );
+    const showSpy = vi.spyOn(notifications, "show");
+    const file = new File(["legacy"], "old-report.xls", { type: "" });
+    renderWithProviders(<ManualUploadView initialFile={file} />);
+
+    await waitFor(() => {
+      expect(startXlsxImportMock).toHaveBeenCalledWith(
+        expect.objectContaining({ file }),
+      );
+    });
+    await waitFor(() => {
+      expect(showSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Could not read this file",
+          message: expect.stringContaining(".xls"),
+        }),
+      );
+    });
+    showSpy.mockRestore();
   });
 
   it("shows workbook dates and timestamps before COPY completes", async () => {
