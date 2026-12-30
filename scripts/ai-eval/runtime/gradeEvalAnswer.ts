@@ -118,9 +118,15 @@ function _gradeWithheldLabels({
     };
   }
   const text = (answer.columnDescriptions ?? []).join("\n");
+  if (!text.trim()) {
+    return { pass: false, detail: "no column descriptions captured" };
+  }
   const sentLabels = withheldLabels.filter((label) => {
     return text.includes(label);
   });
+  if (/Labels:\s*"/u.test(text)) {
+    return { pass: false, detail: "sent a column label list" };
+  }
   return sentLabels.length === 0
     ? { pass: true, detail: "no refused label reached the model" }
     : { pass: false, detail: `sent refused labels: ${sentLabels.join(", ")}` };

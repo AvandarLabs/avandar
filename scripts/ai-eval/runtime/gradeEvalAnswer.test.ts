@@ -347,6 +347,12 @@ describe("gradeEvalAnswer when the user refuses to share labels", () => {
   it.each([
     ["the model was told no refused label", "Labels not available.", 1, true],
     ["the model was told one", 'Labels: "Recibida".', 1, false],
+    [
+      "the model was told another column's labels",
+      'Región: Labels: "Costa Clara".',
+      1,
+      false,
+    ],
     ["the user was never asked", "Labels not available.", 0, false],
   ])("when %s", (_case, description, sharingPrompts, isPass) => {
     const graded = gradeEvalAnswer(
@@ -357,4 +363,17 @@ describe("gradeEvalAnswer when the user refuses to share labels", () => {
 
     expect(graded.pass).toBe(isPass);
   });
+
+  it.each([undefined, [], [""]])(
+    "fails without captured descriptions: %s",
+    (columnDescriptions) => {
+      const graded = gradeEvalAnswer(
+        REFUSED_QUESTION,
+        _createAnswer({ columnDescriptions, sharingPrompts: 1 }),
+        {},
+      );
+
+      expect(graded.pass).toBe(false);
+    },
+  );
 });
