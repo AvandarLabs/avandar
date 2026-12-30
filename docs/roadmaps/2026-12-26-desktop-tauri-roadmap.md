@@ -307,6 +307,8 @@ as done for the work that depends on it.
 | T02 | Drag the title bar with a real pointer | Needs direct interaction | U2 |
 | T02 | Check the window on real Intel hardware and macOS 15 | Local Intel checks use Rosetta | T33 |
 | T34 | Build the Windows kit and run its offline check. Repeat the Intel check on hardware | Requires the native runners | T33 |
+| T35 | On Windows x64 as a standard user, check owner-only access, exclusion from indexing, refusal of a second process and of reparse points, recovery after deleting a profile with a file open, faults at each file publication step, network change signals, and that the app can start listening for wake. Repeat the folder checks with the app started from PowerShell 7. Check that the window still opens when only this user can read the app folder. Repeat the Mac checks on real Intel hardware and macOS 15 | Requires the native runners | T33 |
+| T35 | Put a Mac and a Windows PC to sleep, then wake them. On each, an open profile must receive exactly one wake signal. On the Mac, Spotlight must find an ordinary file and must not find one in the private profile folder | Nobody can put a GitHub computer to sleep and wake it. The Spotlight check needs an active index | U2, with a build that has the test driver, apart from the clean installs |
 
 ### Checks every milestone passes
 
@@ -1352,6 +1354,7 @@ has the exact clicks and commands for U1 through U3.
 | 8 | Update from the first beta version to the second, from GitHub Releases. Still signed in with no new prompt, data intact |
 | 9 | Uninstall and check what remains |
 
+- **Also in this stage:** Every line in [Checks that wait](#checks-that-wait) that names U2.
 - **Out of scope:** New features. After a fix, the owner repeats the affected checks on a new beta version.
 - **Acceptance criteria:**
   - Nothing reached `develop`, staging or production before the approval in step 1.
