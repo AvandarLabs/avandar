@@ -14,6 +14,13 @@ describe("GadgetSql", () => {
     expect(GadgetSql.getSources(sql).datasetIds).toEqual(expected);
   });
 
+  it.each([
+    ["untagged", `$$text "${B}"$$`],
+    ["tagged", `$note$text "${B}"$note$`],
+  ])("ignores ids in %s dollar-quoted text", (_name, literal) => {
+    expect(GadgetSql.getSources(`SELECT ${literal} FROM "${A}"`).datasetIds).toEqual([A]);
+  });
+
   it("ignores comments and deduplicates case types and datasets", () => {
     const sql = `SELECT * FROM "${A.toUpperCase()}" JOIN "concept_${B.toUpperCase()}" c ON true
       JOIN "${A}" d ON true -- "${B}"

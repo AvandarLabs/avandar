@@ -6,7 +6,7 @@ import { getReadColumns, hasColumn } from "$/models/DataPage/publishing/planPubl
 import { RelationRef } from "$/models/relations/RelationRef/RelationRef.ts";
 
 const PARSER = new Parser();
-const SQL_TOKENS = /'(?:''|[^'])*'|--[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:[^"]|"")*"/g;
+const SQL_TOKENS = /(\$(?:[a-zA-Z_][a-zA-Z_0-9]*)?\$)[\s\S]*?\1|'(?:''|[^'])*'|--[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:[^"]|"")*"/g;
 
 /**
  * Inspects chart SQL for source relations and publishing needs. This lets
