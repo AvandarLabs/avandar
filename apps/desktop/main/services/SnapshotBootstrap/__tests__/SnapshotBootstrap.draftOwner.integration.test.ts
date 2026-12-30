@@ -10,8 +10,10 @@ import { SYNCABLE_TABLES } from "../../../../sync/syncable-tables";
 import { SnapshotBootstrap } from "../SnapshotBootstrap";
 import { clearDraftsOfAnotherAccount } from "../SnapshotBootstrapDraftOwner";
 import {
+  makeFailingRest,
   makeRest,
   makeSampleDatasetA,
+  makeSyntheticJwtWithSub,
   openLocationMirrorTestDb,
   readDatasetRows,
 } from "./SnapshotBootstrap.fixtures";
@@ -93,6 +95,121 @@ describe("desktop page draft ownership", () => {
       { ...DRAFT_ROW, document: '{"title":"Local meals"}', revision: 2 },
     ]);
     expect(nextSnapshot.calls).not.toContain("data_pages__drafts");
+  });
+
+  it("keeps a startup token's draft rows isolated from a restored account", async () => {
+    clearDraftsOfAnotherAccount({ db, accountId: "account-b" });
+    const { rest } = makeRest({ data_pages__drafts: [DRAFT_ROW] });
+
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
+      db,
+      rest,
+      accessToken: makeSyntheticJwtWithSub("account-a"),
+      tables: SYNCABLE_TABLES,
+    });
+
+    expect(_readDrafts(db)).toEqual([DRAFT_ROW]);
+    clearDraftsOfAnotherAccount({ db, accountId: "account-b" });
+    expect(_readDrafts(db)).toEqual([]);
+  });
+
+  it("keeps local edits when a startup token identifies the same account", async () => {
+    clearDraftsOfAnotherAccount({ db, accountId: "account-a" });
+    _insertDraft(db);
+    const { rest, calls } = makeRest({
+      data_pages__drafts: [{ ...DRAFT_ROW, document: '{"title":"Remote"}' }],
+    });
+
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
+      db,
+      rest,
+      accessToken: makeSyntheticJwtWithSub("account-a"),
+      tables: SYNCABLE_TABLES,
+    });
+
+    expect(_readDrafts(db)).toEqual([DRAFT_ROW]);
+    expect(calls).not.toContain("data_pages__drafts");
+  });
+
+  it("loads the startup account's drafts after clearing another account", async () => {
+    clearDraftsOfAnotherAccount({ db, accountId: "account-a" });
+    _insertDraft(db);
+    const nextDraft = { ...DRAFT_ROW, data_page_id: "page-b" };
+    const { rest } = makeRest({ data_pages__drafts: [nextDraft] });
+
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
+      db,
+      rest,
+      accessToken: makeSyntheticJwtWithSub("account-b"),
+      tables: SYNCABLE_TABLES,
+    });
+
+    expect(_readDrafts(db)).toEqual([nextDraft]);
+    clearDraftsOfAnotherAccount({ db, accountId: "account-b" });
+    expect(_readDrafts(db)).toEqual([nextDraft]);
+  });
+
+  it.each([
+    ["no stored owner", undefined],
+    ["a stored owner", "account-b"],
+  ])(
+    "skips unknown-token drafts while bootstrapping datasets with %s",
+    async (_label, accountId) => {
+      clearDraftsOfAnotherAccount({ db, accountId });
+      const dataset = makeSampleDatasetA();
+      const { rest, calls } = makeRest({
+        data_pages__drafts: [DRAFT_ROW],
+        datasets: [dataset],
+      });
+
+      await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
+        db,
+        rest,
+        accessToken: "opaque-token",
+        tables: SYNCABLE_TABLES,
+      });
+
+      expect(_readDrafts(db)).toEqual([]);
+      expect(calls).not.toContain("data_pages__drafts");
+      expect(readDatasetRows(db)).toEqual([dataset]);
+    },
+  );
+
+  it("keeps existing local drafts when the startup token has no account", async () => {
+    clearDraftsOfAnotherAccount({ db, accountId: "account-a" });
+    _insertDraft(db);
+    const { rest } = makeRest({});
+
+    await SnapshotBootstrap.bootstrapSnapshotIfNeeded({
+      db,
+      rest,
+      accessToken: "opaque-token",
+      tables: SYNCABLE_TABLES,
+    });
+
+    expect(_readDrafts(db)).toEqual([DRAFT_ROW]);
+    clearDraftsOfAnotherAccount({ db, accountId: "account-a" });
+    expect(_readDrafts(db)).toEqual([DRAFT_ROW]);
+  });
+
+  it("clears another account's drafts before a startup snapshot fetch fails", async () => {
+    clearDraftsOfAnotherAccount({ db, accountId: "account-a" });
+    _insertDraft(db);
+    const { rest } = makeFailingRest({
+      failOnTable: "datasets",
+      errorMessage: "offline",
+    });
+
+    await expect(
+      SnapshotBootstrap.bootstrapSnapshotIfNeeded({
+        db,
+        rest,
+        accessToken: makeSyntheticJwtWithSub("account-b"),
+        tables: SYNCABLE_TABLES,
+      }),
+    ).rejects.toThrow("offline");
+
+    expect(_readDrafts(db)).toEqual([]);
   });
 
   it("clears another account's drafts without deleting other local tables", () => {

@@ -6,9 +6,10 @@ const OWNER_TABLE = "_data_page_drafts_owner";
 
 /**
  * Deletes drafts left by another account and remembers whose drafts are here.
- * Called by `onPrepareAuthenticatedSession` and `onOfflineSessionRestored`
- * before showing a session, so it cannot expose another person's unpublished
- * pages. The same person signing in again keeps their local draft edits.
+ * Called by `SnapshotBootstrap.bootstrapSnapshotIfNeeded` before fetching
+ * drafts, and by `onPrepareAuthenticatedSession` and `onOfflineSessionRestored`
+ * before showing a session. The same person keeps their local edits, and
+ * another account cannot open their unpublished pages.
  */
 export function clearDraftsOfAnotherAccount(
   options: Readonly<{ db: AvaSqliteDatabase; accountId: string | undefined }>,

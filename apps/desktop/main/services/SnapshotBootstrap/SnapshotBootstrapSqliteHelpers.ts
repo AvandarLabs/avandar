@@ -118,7 +118,10 @@ function _insertRowsInActiveTransaction(
     insertStatement.run(
       ..._bindValues(
         columnNames.map((columnName) => {
-          return row[columnName] ?? null;
+          const value = row[columnName] ?? null;
+          return table === "data_pages" && columnName === "config"
+            ? JSON.stringify(value)
+            : value;
         }),
       ),
     );
@@ -127,23 +130,25 @@ function _insertRowsInActiveTransaction(
 
 /**
  * Low-level SQLite inspection and row-insertion helpers used by
- * `SnapshotBootstrap` and `SnapshotBootstrapLocationMirror` when reading
- * local tables and writing snapshot rows.
+ * `SnapshotBootstrap`, `SnapshotBootstrapLocationMirror`, and
+ * `clearDraftsOfAnotherAccount` when reading local tables and writing
+ * snapshot rows.
  */
 export const SnapshotBootstrapSqliteHelpers = {
   /**
    * Quotes a SQLite identifier with double quotes, escaping any embedded
    * quotes.
    *
-   * Called by `SnapshotBootstrapLocationMirror` when building dynamic table
-   * and column queries.
+   * Called by `SnapshotBootstrapLocationMirror` and
+   * `clearDraftsOfAnotherAccount` when building dynamic table queries.
    */
   makeQuotedSqliteIdentFromName: _makeQuotedSqliteIdentFromName,
 
   /**
    * Lists every table currently present in the local SQLite database so
    * `SnapshotBootstrap` can skip dropped tables and
-   * `SnapshotBootstrapLocationMirror` can guard local metadata queries.
+   * `SnapshotBootstrapLocationMirror` and `clearDraftsOfAnotherAccount` can
+   * guard local metadata queries.
    */
   listLocalSqliteTables: _listLocalSqliteTables,
 
@@ -174,7 +179,8 @@ export const SnapshotBootstrapSqliteHelpers = {
   /**
    * Inserts dense Supabase REST rows into a local SQLite table inside the
    * caller's active transaction, omitting generated columns and coercing
-   * JSON objects and booleans for `bun:sqlite`.
+   * JSON objects and booleans for `bun:sqlite`. Every `data_pages.config`
+   * value is JSON encoded, including strings, booleans, and null.
    *
    * Called by `SnapshotBootstrap` for one-shot table fills and by
    * `SnapshotBootstrapLocationMirror` for atomic location-mirror

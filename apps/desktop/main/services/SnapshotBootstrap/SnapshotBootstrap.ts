@@ -1,3 +1,4 @@
+import { clearDraftsOfAnotherAccount } from "./SnapshotBootstrapDraftOwner";
 import { SnapshotBootstrapLocationMirror } from "./SnapshotBootstrapLocationMirror";
 import { SnapshotBootstrapSqliteHelpers } from "./SnapshotBootstrapSqliteHelpers";
 import type { SupabaseRestClient } from "../createSupabaseRestClient/createSupabaseRestClient";
@@ -6,6 +7,7 @@ import type { AvaSqliteDatabase } from "../SqliteService/Sqlite";
 const LOCATION_MIRROR_TABLE_SET: ReadonlySet<string> = new Set(
   SnapshotBootstrapLocationMirror.LOCATION_MIRROR_TABLES,
 );
+const DRAFTS_TABLE = "data_pages__drafts";
 
 type Logger = {
   log: (msg: string) => void;
@@ -45,10 +47,11 @@ function _partitionBootstrapTables(
   options: Readonly<{
     tables: readonly string[];
     liveTables: ReadonlySet<string>;
+    accountId: string | undefined;
     logger: Logger;
   }>,
 ): { liveNonLocationTables: string[]; liveLocationTables: string[] } {
-  const { tables, liveTables, logger } = options;
+  const { tables, liveTables, accountId, logger } = options;
   const liveNonLocationTables: string[] = [];
   const liveLocationTables: string[] = [];
   const seenLocationTables = new Set<string>();
@@ -56,6 +59,10 @@ function _partitionBootstrapTables(
   tables.forEach((table) => {
     if (!liveTables.has(table)) {
       logger.log(`[snapshot-bootstrap] skip ${table}: not in local schema`);
+      return;
+    }
+    if (table === DRAFTS_TABLE && accountId === undefined) {
+      logger.log(`[snapshot-bootstrap] skip ${table}: account is unknown`);
       return;
     }
     if (LOCATION_MIRROR_TABLE_SET.has(table)) {
@@ -238,11 +245,21 @@ async function _bootstrapSnapshotIfNeeded(
       liveTables: SnapshotBootstrapSqliteHelpers.listLocalSqliteTables(
         context.db,
       ),
+      accountId: effectiveAccountId,
       logger: context.logger,
     });
 
   context.logger.log("[snapshot-bootstrap] starting");
   try {
+    if (
+      liveNonLocationTables.includes(DRAFTS_TABLE) &&
+      context.shouldCommit()
+    ) {
+      clearDraftsOfAnotherAccount({
+        db: context.db,
+        accountId: effectiveAccountId,
+      });
+    }
     if (liveLocationTables.length > 0 && context.shouldCommit()) {
       SnapshotBootstrapLocationMirror.clearLocationMirrorIfAccountChanged({
         db: context.db,
@@ -305,7 +322,8 @@ export const SnapshotBootstrap = {
   /**
    * Pulls syncable tables from Supabase REST into local SQLite: fills empty
    * non-location tables once, and atomically refreshes live location mirror
-   * tables with per-account isolation.
+   * tables with per-account isolation. Drafts are scoped to the resolved
+   * account before any fetch and are skipped when no account is known.
    *
    * Called by desktop auth hooks after sign-in or online session refresh and
    * by dev-token startup bootstrap.
