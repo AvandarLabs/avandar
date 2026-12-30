@@ -412,6 +412,10 @@ msgstr "為它命名"
 msgid "Drag to reorder, or hold Alt and press the up or down arrow"
 msgstr "拖曳以重新排序，或按住 Alt 並按向上或向下箭頭鍵"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "We couldn't open a new dashboard. Check your connection, then try again."
+msgstr "無法開啟新儀表板。請檢查連線，然後再試一次。"
+
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedCard.tsx
 msgid "Skip this step"
 msgstr "略過此步驟"
@@ -2433,6 +2437,10 @@ msgstr "請要求地圖擁有者與您分享地圖及其資料。"
 msgid "{fieldName} per month"
 msgstr "{fieldName}（每月）"
 
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "This page was made with a newer version of Avandar. You can read it."
+msgstr "此頁面由較新版本的 Avandar 建立。您可以閱讀它。"
+
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Coordinate is 0, 0"
 msgstr "座標為 0, 0"
@@ -2979,6 +2987,10 @@ msgid "These datasets could not be fully deleted. Their data may already be "
 "gone. Check them in Data Sources and delete them again: {incompleteList}"
 msgstr "這些資料集未能完全刪除。它們的資料可能已經不存在。請在資料來源中檢查並再次刪除：{incompleteList}"
 
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "Open the original"
+msgstr "開啟原始頁面"
+
 #. placeholder {0}: _formatProducedAt(producedAt)
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 msgid "Produced {0}"
@@ -3118,6 +3130,10 @@ msgstr "正在此裝置上讀取 {datasetName} 的值"
 msgid "Buffer around a layer"
 msgstr "圖層周圍的緩衝區"
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your version from {time} is still here."
+msgstr "您在 {time} 的版本仍在這裡。"
+
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Publish every column, all rows. Maximum flexibility for viewers, maximum "
 "exposure."
@@ -3196,6 +3212,10 @@ msgstr "乘以"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
 msgstr "我瞭解這會變更整個工作區的 {datasetName}"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Keep them as copies"
+msgstr "儲存為副本"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDataAccessSection.tsx
 msgid "Data it can read"
@@ -3619,6 +3639,10 @@ msgstr "將其套用至資料集，以說明其值並描述其欄位。套用此
 msgid "Map settings decide what each map publishes from this dataset."
 msgstr "地圖設定決定每張地圖從此資料集發布哪些內容。"
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your last changes are not saved."
+msgstr "您最近的變更尚未儲存。"
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/useValuePickerOptions.ts
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationOperationSelect.tsx
@@ -3925,6 +3949,10 @@ msgid "You shared your first dashboard with your workspace. Anyone there can "
 "open it whenever they need it."
 msgstr "您已與工作區分享第一個儀表板。工作區中的任何人都可以在需要時開啟它。"
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Someone else changed this page"
+msgstr "其他人變更了此頁面"
+
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "You can no longer read {dictionaryName}, so it was not re-applied."
 msgstr "您已無法再讀取 {dictionaryName}，因此未重新套用。"
@@ -3932,6 +3960,10 @@ msgstr "您已無法再讀取 {dictionaryName}，因此未重新套用。"
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "This dataset now reflects the current contents of the table."
 msgstr "此資料集現在反映資料表的目前內容。"
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "This page was made with a newer version of Avandar."
+msgstr "此頁面由較新版本的 Avandar 建立。"
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusSection.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusesSection.tsx
@@ -4302,9 +4334,9 @@ msgid "Case"
 msgstr "案件"
 
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-msgid "This page can't be opened because its saved copy can't be read. Nothing "
-"in it was changed. Email {SUPPORT_EMAIL} for help with it."
-msgstr "無法開啟此頁面，因為無法讀取其儲存的副本。頁面中的任何內容都未變更。如需協助，請寄送電子郵件至 {SUPPORT_EMAIL}。"
+#~ msgid "This page can't be opened because its saved copy can't be read. Nothing "
+#~ "in it was changed. Email {SUPPORT_EMAIL} for help with it."
+#~ msgstr "無法開啟此頁面，因為無法讀取其儲存的副本。頁面中的任何內容都未變更。如需協助，請寄送電子郵件至 {SUPPORT_EMAIL}。"
 
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -4711,6 +4743,10 @@ msgstr "篩選項目"
 msgid "Mention a teammate or link a dashboard, dataset, or case"
 msgstr "提及協作者，或連結儀表板、資料集或案件"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Avandar did not answer"
+msgstr "Avandar 沒有回應"
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
 msgstr "手動填寫"
@@ -4870,6 +4906,10 @@ msgstr "Avandar 無法開啟此 Google Sheet。它可能已被刪除，或您可
 #: src/routes/update-password.tsx
 msgid "Password updated successfully"
 msgstr "密碼更新成功"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "This page was changed in another tab or on another device."
+msgstr "此頁面已在其他分頁或裝置上變更。"
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "Narrowest"
@@ -5279,6 +5319,10 @@ msgstr "地址"
 msgid "You can't save to a dashboard until you've run a query."
 msgstr "執行查詢後才能儲存至儀表板。"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Delete them"
+msgstr "刪除它們"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingViewHeader.tsx
 msgid "You are currently on the <0>{currentFeaturePlanName}</0> plan."
 msgstr "您目前在<0>{currentFeaturePlanName}</0>計劃中。"
@@ -5550,6 +5594,10 @@ msgstr "儀表板儲存失敗：{0}"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Publish"
 msgstr "發布"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Close my version"
+msgstr "關閉我的版本"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/DictionaryUsedByTable.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTable.tsx
@@ -6066,6 +6114,10 @@ msgstr "沒有項目符合「{filter}」。項目會依自身名稱及其相符�
 msgid "Reading a sample of this dataset to find its columns."
 msgstr "正在讀取此資料集的範例，以找出其欄位。"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Your last changes are not saved"
+msgstr "您最近的變更尚未儲存"
+
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
 msgstr "儀表板成功儲存！"
@@ -6077,6 +6129,10 @@ msgstr "第 {pageNumber} 頁，共 {total} 頁"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMethodControls.tsx
 msgid "Method"
 msgstr "方法"
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "This page can't be opened here yet. Ask your workspace admin."
+msgstr "目前無法在此開啟此頁面。請聯絡工作區管理員。"
 
 #: src/components/dataDictionaries/CodeListPopover/CodeListPinnedSentence.tsx
 msgid "Converted with version {appliedVersion} of the dictionary."
@@ -6115,6 +6171,10 @@ msgstr "註冊需要連接到互聯網。"
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "There are no values"
 msgstr "沒有值"
+
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "Your version is saved as {name}"
+msgstr "您的版本已儲存為 {name}"
 
 #: src/components/caseFields/PeriodControls/DateColumnSelect.tsx
 msgid "Date column for {fieldName}"
@@ -6372,6 +6432,11 @@ msgstr "正在尋找意義相同的欄"
 msgid "The exposure must end after it starts."
 msgstr "暴露結束時間必須晚於開始時間。"
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your last changes are not saved. Copy any text you need before switching "
+"versions."
+msgstr "您最近的變更尚未儲存。切換版本前，請複製所需的文字。"
+
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
 "visualization."
@@ -6480,6 +6545,10 @@ msgstr "好笑"
 msgid "{0} distinct"
 msgstr "{0} 個不同值"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Stay"
+msgstr "留下"
+
 #: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "QR 碼"
@@ -6522,6 +6591,11 @@ msgid "{maxAllowed, plural, one {Your plan allows # shared or public "
 "dashboard.} other {Your plan allows # shared or public dashboards.}}"
 msgstr "{maxAllowed, plural, one {您的方案允許 # 個已分享或公開的儀表板。} other {您的方案允許 # "
 "個已分享或公開的儀表板。}}"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "The desktop app can't save a copy. Your changes are still here. Keep "
+"this page open to avoid losing them."
+msgstr "桌面應用程式無法儲存副本。您的變更仍在這裡。請保持此頁面開啟，以免遺失變更。"
 
 #: src/components/offline/OfflineIndicator/OfflineIndicator.tsx
 msgid "You are offline"
@@ -6628,6 +6702,10 @@ msgstr "正在檢查此外掛匯入的資料集。"
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfPagePreview/PdfPagePreview.tsx
 msgid "PDF page {0}"
 msgstr "PDF 第 {0} 頁"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Saved on this computer"
+msgstr "已儲存在此電腦上"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/index.tsx
 msgid "{attributeCount, plural, one {# attribute} other {# attributes}}"
@@ -6818,6 +6896,10 @@ msgstr "移除空格"
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Try a different lookup"
 msgstr "嘗試其他查詢"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Keep your {count} versions?"
+msgstr "保留您的 {count} 個版本？"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
@@ -7214,7 +7296,7 @@ msgstr "標籤類型"
 msgid "Displace within"
 msgstr "在範圍內位移"
 
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "重新載入"
@@ -7525,6 +7607,10 @@ msgstr "表單僅支援 SELECT 查詢。"
 msgid "Updating results"
 msgstr "正在更新結果"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Saved"
+msgstr "已儲存"
+
 #: src/views/GisApp/export/ExportSheet/ExportSheetSourceAndDisclaimerFields.tsx
 msgid "Disclaimer"
 msgstr "免責聲明"
@@ -7572,6 +7658,10 @@ msgstr "更新失敗"
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyStepLabels.ts
 msgid "Attach"
 msgstr "附加"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved yet"
+msgstr "尚未儲存"
 
 #: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Fix the problems above before publishing."
@@ -7643,8 +7733,8 @@ msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "最多可附加 {MAX_ATTACHED_GADGETS} 項。"
 
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-msgid "This page was made with a newer version of Avandar. Reload to edit it."
-msgstr "此頁面由較新版本的 Avandar 建立。請重新載入以進行編輯。"
+#~ msgid "This page was made with a newer version of Avandar. Reload to edit it."
+#~ msgstr "此頁面由較新版本的 Avandar 建立。請重新載入以進行編輯。"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "{convertedCount, plural, one {Change # column} other {Change # columns}}"
@@ -8165,6 +8255,11 @@ msgstr "段落 書寫 文字"
 msgid "Rows from this graphic"
 msgstr "來自這個圖像的列"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "You can't create dashboards in this workspace. Ask your workspace admin "
+"for access."
+msgstr "您無法在此工作區建立儀表板。請向工作區管理員申請存取權限。"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Seats purchased successfully"
 msgstr "座位購買成功"
@@ -8585,6 +8680,7 @@ msgstr "創建工作區"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9168,6 +9264,7 @@ msgid "A dictionary this crosswalk uses has changed."
 msgstr "此對照表使用的字典已變更。"
 
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateFooter.tsx
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
 msgid "Back to dashboards"
 msgstr "返回儀表板"
 
@@ -9233,6 +9330,11 @@ msgstr "尚無自定義群組。"
 msgid "Your workspace is on the Free plan, which supports up to 2 seats. To "
 "invite more team members, upgrade to a paid plan for unlimited seats."
 msgstr "您的工作區目前使用免費計劃，最多支持 2 個席位。要邀請更多團隊成員，請升級到付費計劃以獲得無限制席位。"
+
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
+msgid "The page is damaged. Nothing was changed. Email {SUPPORT_EMAIL}, and "
+"tell them the name of the page."
+msgstr "頁面已損壞。沒有變更任何內容。請傳送電子郵件至 {SUPPORT_EMAIL}，並告知頁面名稱。"
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
 msgid "\"{chartName}\" uses {columns} from \"{datasetName}\". People who open "
@@ -10341,6 +10443,11 @@ msgstr "升序"
 msgid "Suggested"
 msgstr "建議"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "You changed this page, and someone else did too. Your version is not "
+"saved yet."
+msgstr "您和其他人都變更了此頁面。您的版本尚未儲存。"
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsSectionBody.tsx
 msgid "Pick datasets that use the same values. Avandar reads each column, finds "
 "the ones with a set of values, and merges columns that mean the same "
@@ -10623,6 +10730,10 @@ msgstr "中標題"
 msgid "Add column as a field"
 msgstr "將列添加為字段"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Keep your version?"
+msgstr "保留您的版本？"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Case type name"
 msgstr "案件類型名稱"
@@ -10727,6 +10838,10 @@ msgstr "讓其他人查看您的儀表板"
 msgid "They were deleted from this computer. You can download them again at any "
 "time."
 msgstr "這些模型已從這台電腦刪除。您隨時可以再次下載。"
+
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
+msgid "We can't open this page"
+msgstr "無法開啟此頁面"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Records added by hand"
@@ -10932,6 +11047,10 @@ msgstr "數據探索器"
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "No basemap"
 msgstr "無底圖"
+
+#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+msgid "Untitled page (copy)"
+msgstr "未命名頁面（副本）"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggestions need a connection or the offline model. Mapping still works."
@@ -11737,6 +11856,7 @@ msgstr "資料處理失敗"
 msgid "And"
 msgstr "且"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "仍然離開"
@@ -11757,6 +11877,10 @@ msgstr "狀態未變更"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Share “{0}”"
 msgstr "分享「{0}」"
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "Reload to open this page"
+msgstr "重新載入以開啟此頁面"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryLargeDatasetLimitHint/ManualQueryLargeDatasetLimitHint.tsx
 msgid "This dataset is large, so we applied a 100-row limit. You can change it "
@@ -11780,9 +11904,9 @@ msgid "You can't edit any dataset in this workspace"
 msgstr "您無法編輯此工作區中的任何資料集"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Not saved. This page was changed somewhere else. Copy anything you want "
-"to keep, then reload. Reloading loses your unsaved changes."
-msgstr "未儲存。此頁面已在其他地方變更。請先複製任何要保留的內容，再重新載入。重新載入會遺失您未儲存的變更。"
+#~ msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+#~ "to keep, then reload. Reloading loses your unsaved changes."
+#~ msgstr "未儲存。此頁面已在其他地方變更。請先複製任何要保留的內容，再重新載入。重新載入會遺失您未儲存的變更。"
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
@@ -12225,8 +12349,8 @@ msgid "Padded with zeros to {length}"
 msgstr "以零填補至 {length}"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Not saved. Trying again"
-msgstr "未儲存。正在重試"
+#~ msgid "Not saved. Trying again"
+#~ msgstr "未儲存。正在重試"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/OpenCrosswalkLink.tsx
 msgid "Open crosswalk {crosswalkName}"
@@ -12315,6 +12439,10 @@ msgstr "歡迎回來！"
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarGroups.tsx
 msgid "Dictionaries"
 msgstr "字典"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Delete my version"
+msgstr "刪除我的版本"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "There was an error while trying to authenticate with Google Sheets."
@@ -13149,6 +13277,10 @@ msgid "The dictionary could not be deleted. Please try again or reach out to "
 "support."
 msgstr "無法刪除字典。請再試一次或聯絡支援團隊。"
 
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "No connection. Check your internet, then choose \"Reload\" again."
+msgstr "無連線。請檢查網路，然後再次選擇「重新載入」。"
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDataAccessSection.tsx
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "其圖表只能查看所繪製圖表中的資料列"
@@ -13279,6 +13411,10 @@ msgstr "多選"
 msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 "metric pairs on the same chart."
 msgstr "每個系列是一個 (X, Y) 點雲。添加更多以在同一圖表上比較多個指標對。"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "If you leave now, they are lost."
+msgstr "如果現在離開，這些變更將會遺失。"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -13567,6 +13703,7 @@ msgstr "文本包含"
 msgid "{distance} {unit}"
 msgstr "{distance} {unit}"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Saving"
 msgstr "儲存中"
@@ -13574,6 +13711,12 @@ msgstr "儲存中"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "有序：具有順序的層級，例如由低至高"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "We couldn't make a copy. Your changes are still here. Ask your workspace "
+"admin for access to create dashboards, then choose \"Keep mine as a "
+"copy\" again."
+msgstr "無法建立副本。您的變更仍在這裡。請向工作區管理員申請建立儀表板的權限，然後再次選擇「將我的版本儲存為副本」。"
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"
@@ -13992,6 +14135,10 @@ msgstr "新增篩選器"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/WorkspacePluginsTab.tsx
 msgid "Loading plugins"
 msgstr "正在載入插件"
+
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
+msgid "We can't open {name}"
+msgstr "無法開啟 {name}"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Schema version"
@@ -14998,6 +15145,10 @@ msgstr "這將從使用該用戶群組的成員和資源中移除該用戶群組
 msgid "Largest radius"
 msgstr "最大半徑"
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "This is the newer version. Yours is still here."
+msgstr "這是較新的版本。您的版本仍在這裡。"
+
 #: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
 msgid "This crosswalk's combined dataset changed while you were working. Reload "
 "the page and try again."
@@ -15022,6 +15173,11 @@ msgstr "來自您的提示："
 #: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "Keep this tab open until it finishes."
 msgstr "請保持這個分頁開啟，直到完成。"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "We couldn't make a copy. Your changes are still here. Check your "
+"connection, then choose \"Keep mine as a copy\" again."
+msgstr "無法建立副本。您的變更仍在這裡。請檢查連線，然後再次選擇「將我的版本儲存為副本」。"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
@@ -15070,6 +15226,14 @@ msgstr "停止使用 {name}"
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneList.tsx
 msgid "You can't go to this step until you create a new dashboard."
 msgstr "您必須先建立新的儀表板，才能前往此步驟。"
+
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "This is your copy"
+msgstr "這是您的副本"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "No connection"
+msgstr "無連線"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Source values become target values in the linked dataset"
@@ -15342,6 +15506,10 @@ msgstr "{columnCountText} · {codedText}"
 msgid "Click \"Save\" to open the menu."
 msgstr "按一下「儲存」以開啟選單。"
 
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "Reload to edit"
+msgstr "重新載入以編輯"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label color"
 msgstr "X 軸標籤顏色"
@@ -15458,6 +15626,10 @@ msgid "It's time to create your first workspace. Don't think for too long; you "
 "can always change these later!"
 msgstr "是時候建立您的第一個工作區了。不用想太久；之後隨時都可以變更這些設定！"
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Show their version"
+msgstr "顯示對方的版本"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Your changes may not have been saved. Try choosing {saveMenuItem} from "
 "the Save menu again in a moment. This updates the same dataset, so it "
@@ -15473,8 +15645,8 @@ msgid "Used by"
 msgstr "使用者"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Saving..."
-msgstr "正在儲存..."
+#~ msgid "Saving..."
+#~ msgstr "正在儲存..."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a value column to draw this chart."
@@ -15706,6 +15878,11 @@ msgstr "色彩模式"
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Suppressed"
 msgstr "已抑制"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Keep mine as a copy"
+msgstr "將我的版本儲存為副本"
 
 #: src/views/DataManagerApp/DataImportView/DatasetLimitReachedModal/DatasetLimitReachedModal.tsx
 msgid "Dataset limit reached"
@@ -16136,6 +16313,10 @@ msgstr "不離線"
 #: src/views/DataPagesApp/DataPageViewerView/DataPagePreviewBanner/DataPagePreviewVisibilitySummary.tsx
 msgid "This dashboard is published publicly."
 msgstr "此儀表板已公開發佈。"
+
+#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+msgid "{title} (copy)"
+msgstr "{title}（副本）"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dashboard tile"

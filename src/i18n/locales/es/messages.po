@@ -445,6 +445,11 @@ msgid "Drag to reorder, or hold Alt and press the up or down arrow"
 msgstr "Arrastre para reordenar o mantenga presionada la tecla Alt y presione "
 "la flecha hacia arriba o hacia abajo"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "We couldn't open a new dashboard. Check your connection, then try again."
+msgstr "No pudimos abrir un nuevo panel. Comprueba tu conexión y vuelve a "
+"intentarlo."
+
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedCard.tsx
 msgid "Skip this step"
 msgstr "Omitir este paso"
@@ -2564,6 +2569,11 @@ msgstr "Pida al propietario del mapa que comparta el mapa y sus datos con "
 msgid "{fieldName} per month"
 msgstr "{fieldName} por mes"
 
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "This page was made with a newer version of Avandar. You can read it."
+msgstr "Esta página se creó con una versión más reciente de Avandar. Puedes "
+"leerla."
+
 #: src/views/GisApp/panels/MapStatusCard/CoordinateValidationReport/CoordinateValidationReason.tsx
 msgid "Coordinate is 0, 0"
 msgstr "La coordenada es 0, 0"
@@ -3136,6 +3146,10 @@ msgstr "No se pudieron eliminar por completo estos conjuntos de datos. Es "
 "posible que sus datos ya no existan. Revíselos en Fuentes de datos y "
 "elimínelos de nuevo: {incompleteList}"
 
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "Open the original"
+msgstr "Abrir el original"
+
 #. placeholder {0}: _formatProducedAt(producedAt)
 #: src/views/GisApp/export/useExportPdfDownload/useExportPdfDownload.ts
 msgid "Produced {0}"
@@ -3280,6 +3294,10 @@ msgstr "Leyendo los valores de {datasetName} en este dispositivo"
 msgid "Buffer around a layer"
 msgstr "Área de influencia alrededor de una capa"
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your version from {time} is still here."
+msgstr "Tu versión de las {time} sigue aquí."
+
 #: src/views/DataPagesApp/DataPageShareModal/SliceModeEditor/SliceModeEditor.tsx
 msgid "Publish every column, all rows. Maximum flexibility for viewers, maximum "
 "exposure."
@@ -3363,6 +3381,10 @@ msgstr "Multiplicar por"
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveTargetDetailField.tsx
 msgid "I understand this changes {datasetName} for the whole workspace"
 msgstr "Entiendo que esto cambia {datasetName} para todo el espacio de trabajo"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Keep them as copies"
+msgstr "Conservarlas como copias"
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDataAccessSection.tsx
 msgid "Data it can read"
@@ -3803,6 +3825,10 @@ msgid "Map settings decide what each map publishes from this dataset."
 msgstr "La configuración del mapa determina qué publica cada mapa a partir de "
 "este conjunto de datos."
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your last changes are not saved."
+msgstr "Tus últimos cambios no se han guardado."
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/useValuePickerOptions.ts
 #: src/views/DataExplorerApp/AggregationSelect.tsx
 #: src/views/GisApp/panels/LayerInspector/DataSection/AreaAggregationControls/AggregationOperationSelect.tsx
@@ -4125,6 +4151,10 @@ msgid "You shared your first dashboard with your workspace. Anyone there can "
 msgstr "Compartió su primer panel con su espacio de trabajo. Cualquier persona "
 "allí puede abrirlo cuando lo necesite."
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Someone else changed this page"
+msgstr "Otra persona modificó esta página"
+
 #: src/hooks/dataDictionaries/useReapplyDictionary/useReapplyDictionary.ts
 msgid "You can no longer read {dictionaryName}, so it was not re-applied."
 msgstr "Ya no puede leer {dictionaryName}, por lo que no se volvió a aplicar."
@@ -4132,6 +4162,10 @@ msgstr "Ya no puede leer {dictionaryName}, por lo que no se volvió a aplicar."
 #: src/views/DataManagerApp/DatasetMetaView/useRefreshPostgresTableDataset/useRefreshPostgresTableDataset.ts
 msgid "This dataset now reflects the current contents of the table."
 msgstr "Este conjunto de datos ahora refleja el contenido actual de la tabla."
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "This page was made with a newer version of Avandar."
+msgstr "Esta página se creó con una versión más reciente de Avandar."
 
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftStatusSection.tsx
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeStatusesSection.tsx
@@ -4516,11 +4550,11 @@ msgid "Case"
 msgstr "Caso"
 
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-msgid "This page can't be opened because its saved copy can't be read. Nothing "
-"in it was changed. Email {SUPPORT_EMAIL} for help with it."
-msgstr "No se puede abrir esta página porque no se puede leer la copia "
-"guardada. No se modificó nada en ella. Escriba a {SUPPORT_EMAIL} para "
-"obtener ayuda con este problema."
+#~ msgid "This page can't be opened because its saved copy can't be read. Nothing "
+#~ "in it was changed. Email {SUPPORT_EMAIL} for help with it."
+#~ msgstr "No se puede abrir esta página porque no se puede leer la copia "
+#~ "guardada. No se modificó nada en ella. Escriba a {SUPPORT_EMAIL} para "
+#~ "obtener ayuda con este problema."
 
 #: src/views/WorkspaceSettingsPage/WorkspaceOwnerSettingsTabs.tsx
 #: src/views/WorkspaceSettingsPage/WorkspaceSettingsTabs.tsx
@@ -4950,6 +4984,10 @@ msgid "Mention a teammate or link a dashboard, dataset, or case"
 msgstr "Menciona a un compañero de equipo o enlaza un panel, conjunto de datos "
 "o caso"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Avandar did not answer"
+msgstr "Avandar no respondió"
+
 #: src/components/ChatPanel/CaseTypeDraftBlock/CaseTypeDraftManualEntrySection.tsx
 msgid "Filled in by hand"
 msgstr "Completado manualmente"
@@ -5118,6 +5156,10 @@ msgstr "Avandar no puede abrir este Google Sheet. Es posible que se haya "
 #: src/routes/update-password.tsx
 msgid "Password updated successfully"
 msgstr "Contraseña actualizada con éxito"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "This page was changed in another tab or on another device."
+msgstr "Esta página se modificó en otra pestaña o en otro dispositivo."
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishSliceSection/PublishSliceDatasetAccordionItem/PublishSliceBadge.tsx
 msgid "Narrowest"
@@ -5546,6 +5588,10 @@ msgstr "Dirección"
 msgid "You can't save to a dashboard until you've run a query."
 msgstr "No puedes guardar en un panel hasta que hayas ejecutado una consulta."
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Delete them"
+msgstr "Eliminarlas"
+
 #: src/views/WorkspaceSettingsPage/WorkspaceBillingView/BillingViewHeader.tsx
 msgid "You are currently on the <0>{currentFeaturePlanName}</0> plan."
 msgstr "Actualmente estás en el plan <0>{currentFeaturePlanName}</0>."
@@ -5839,6 +5885,10 @@ msgstr "No se pudo guardar el panel: {0}"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingActions/PrimaryActionLabel.tsx
 msgid "Publish"
 msgstr "Publicar"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Close my version"
+msgstr "Cerrar mi versión"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/DictionaryUsedByTable.tsx
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/ReviewColumnsStep/ReviewEntriesTable.tsx
@@ -6381,6 +6431,10 @@ msgid "Reading a sample of this dataset to find its columns."
 msgstr "Estamos leyendo una muestra de este conjunto de datos para encontrar "
 "sus columnas."
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Your last changes are not saved"
+msgstr "Tus últimos cambios no se han guardado"
+
 #: src/views/DataPagesApp/DataPageEditorView/DataPageEditorView.tsx
 msgid "Dashboard saved successfully!"
 msgstr "¡Panel guardado exitosamente!"
@@ -6392,6 +6446,11 @@ msgstr "Página {pageNumber} de {total}"
 #: src/views/GisApp/panels/LayerInspector/ClassificationEditor/GraduatedControls/GraduatedMethodControls.tsx
 msgid "Method"
 msgstr "Método"
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "This page can't be opened here yet. Ask your workspace admin."
+msgstr "Esta página aún no se puede abrir aquí. Consulta al administrador de tu "
+"espacio de trabajo."
 
 #: src/components/dataDictionaries/CodeListPopover/CodeListPinnedSentence.tsx
 msgid "Converted with version {appliedVersion} of the dictionary."
@@ -6432,6 +6491,10 @@ msgstr "El registro requiere una conexión a internet."
 #: src/components/providers/AvandarAppProvider.tsx
 msgid "There are no values"
 msgstr "No hay valores"
+
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "Your version is saved as {name}"
+msgstr "Tu versión se guardó como {name}"
 
 #: src/components/caseFields/PeriodControls/DateColumnSelect.tsx
 msgid "Date column for {fieldName}"
@@ -6700,6 +6763,12 @@ msgstr "Buscando columnas que significan lo mismo"
 msgid "The exposure must end after it starts."
 msgstr "La exposición debe terminar después de comenzar."
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Your last changes are not saved. Copy any text you need before switching "
+"versions."
+msgstr "Tus últimos cambios no se han guardado. Copia el texto que necesites "
+"antes de cambiar de versión."
+
 #: src/views/DataPagesApp/AvaPage/pfields/GlobalFilterSubscriptionPField/GlobalFilterSelectionList.tsx
 msgid "Add a Filter block to the dashboard to enable global filtering for this "
 "visualization."
@@ -6819,6 +6888,10 @@ msgstr "Gracioso"
 msgid "{0} distinct"
 msgstr "{0} distintos"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Stay"
+msgstr "Quedarse"
+
 #: src/views/DataPagesApp/DataPageShareModal/ShareUrlQrModal/ShareUrlQrModal.tsx
 msgid "QR code"
 msgstr "Código QR"
@@ -6862,6 +6935,12 @@ msgid "{maxAllowed, plural, one {Your plan allows # shared or public "
 "dashboard.} other {Your plan allows # shared or public dashboards.}}"
 msgstr "{maxAllowed, plural, one {Su plan permite # dashboard compartido o "
 "público.} other {Su plan permite # dashboards compartidos o públicos.}}"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "The desktop app can't save a copy. Your changes are still here. Keep "
+"this page open to avoid losing them."
+msgstr "La aplicación de escritorio no puede guardar una copia. Tus cambios "
+"siguen aquí. Mantén esta página abierta para no perderlos."
 
 #: src/components/offline/OfflineIndicator/OfflineIndicator.tsx
 msgid "You are offline"
@@ -6972,6 +7051,10 @@ msgstr "Comprobando si este plugin importó conjuntos de datos."
 #: src/views/DataManagerApp/DataImportView/ManualUploadView/PdfTablePicker/PdfPagePreview/PdfPagePreview.tsx
 msgid "PDF page {0}"
 msgstr "Página PDF {0}"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Saved on this computer"
+msgstr "Guardado en este equipo"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/index.tsx
 msgid "{attributeCount, plural, one {# attribute} other {# attributes}}"
@@ -7170,6 +7253,10 @@ msgstr "Quitar espacios"
 #: src/components/ChatPanel/ClarificationCard/DiscoveryUnavailableBody/DiscoveryRecoveryActions.tsx
 msgid "Try a different lookup"
 msgstr "Prueba una búsqueda diferente"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Keep your {count} versions?"
+msgstr "¿Conservar tus {count} versiones?"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
@@ -7579,7 +7666,7 @@ msgstr "Tipo de etiqueta"
 msgid "Displace within"
 msgstr "Desplazar dentro de"
 
-#: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Reload"
 msgstr "Volver a cargar"
@@ -7904,6 +7991,10 @@ msgstr "El formulario solo admite consultas SELECT."
 msgid "Updating results"
 msgstr "Actualizando resultados"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Saved"
+msgstr "Guardado"
+
 #: src/views/GisApp/export/ExportSheet/ExportSheetSourceAndDisclaimerFields.tsx
 msgid "Disclaimer"
 msgstr "Aviso"
@@ -7952,6 +8043,10 @@ msgstr "Actualización fallida"
 #: src/views/DataManagerApp/ApplyDictionariesView/useApplyStepLabels.ts
 msgid "Attach"
 msgstr "Adjuntar"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "Not saved yet"
+msgstr "Aún no se ha guardado"
 
 #: src/views/DataPagesApp/DataPageShareModal/DataPageShareModal.tsx
 msgid "Fix the problems above before publishing."
@@ -8025,9 +8120,9 @@ msgid "You can attach up to {MAX_ATTACHED_GADGETS} items."
 msgstr "Puedes adjuntar hasta {MAX_ATTACHED_GADGETS} elementos."
 
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
-msgid "This page was made with a newer version of Avandar. Reload to edit it."
-msgstr "Esta página se creó con una versión más reciente de Avandar. Vuelve a "
-"cargarla para editarla."
+#~ msgid "This page was made with a newer version of Avandar. Reload to edit it."
+#~ msgstr "Esta página se creó con una versión más reciente de Avandar. Vuelve a "
+#~ "cargarla para editarla."
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ConvertingSaveStep.tsx
 msgid "{convertedCount, plural, one {Change # column} other {Change # columns}}"
@@ -8583,6 +8678,12 @@ msgstr "párrafo escribir texto"
 msgid "Rows from this graphic"
 msgstr "Filas de este gráfico"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "You can't create dashboards in this workspace. Ask your workspace admin "
+"for access."
+msgstr "No puedes crear paneles en este espacio de trabajo. Pide acceso al "
+"administrador de tu espacio de trabajo."
+
 #: src/views/WorkspaceSettingsPage/WorkspaceUsersForm/PurchaseSeatsModalContents.tsx
 msgid "Seats purchased successfully"
 msgstr "Asientos comprados con éxito"
@@ -9023,6 +9124,7 @@ msgstr "Crear espacio de trabajo"
 #: src/views/DataPagesApp/DataPageShareModal/PublishingAdvancedOptions/MapColumnsError.tsx
 #: src/views/DataPagesApp/DataPageShareModal/PublishPreviewFailure/PublishPreviewFailure.tsx
 #: src/views/DataPageView/page/DataPageProblem/DataPageProblem.tsx
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 #: src/views/GisApp/shell/MapToolCluster/PlaceMapTool/AddressSearchField/AddressSearchRetryButton.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 #: src/views/IndividualManagerApp/AssignedToMeView/AssignedToMeError.tsx
@@ -9633,6 +9735,7 @@ msgid "A dictionary this crosswalk uses has changed."
 msgstr "Un diccionario que usa esta tabla de correspondencias ha cambiado."
 
 #: src/views/DataExplorerApp/SaveToDataPageModal/SaveToDataPageCreateFooter.tsx
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
 msgid "Back to dashboards"
 msgstr "Volver a los paneles"
 
@@ -9702,6 +9805,12 @@ msgid "Your workspace is on the Free plan, which supports up to 2 seats. To "
 msgstr "Tu espacio de trabajo está en el plan Gratuito, que admite hasta 2 "
 "asientos. Para invitar a más miembros del equipo, actualiza a un plan "
 "de pago para asientos ilimitados."
+
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
+msgid "The page is damaged. Nothing was changed. Email {SUPPORT_EMAIL}, and "
+"tell them the name of the page."
+msgstr "La página está dañada. No se cambió nada. Escribe a {SUPPORT_EMAIL} e "
+"indica el nombre de la página."
 
 #: src/views/DataPagesApp/DataPageShareModal/PublishPlanMessages/HeldBackColumnsMessage.tsx
 msgid "\"{chartName}\" uses {columns} from \"{datasetName}\". People who open "
@@ -10852,6 +10961,12 @@ msgstr "Ascendente"
 msgid "Suggested"
 msgstr "Sugerido"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "You changed this page, and someone else did too. Your version is not "
+"saved yet."
+msgstr "Has modificado esta página y otra persona también. Tu versión aún no se "
+"ha guardado."
+
 #: src/views/DataManagerApp/NewDictionaryFromDatasetsView/PickDatasetsStep/PickDatasetsSectionBody.tsx
 msgid "Pick datasets that use the same values. Avandar reads each column, finds "
 "the ones with a set of values, and merges columns that mean the same "
@@ -11144,6 +11259,10 @@ msgstr "Encabezado mediano"
 msgid "Add column as a field"
 msgstr "Agregar columna como un campo"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Keep your version?"
+msgstr "¿Conservar tu versión?"
+
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Case type name"
 msgstr "Nombre del tipo de caso"
@@ -11253,6 +11372,10 @@ msgid "They were deleted from this computer. You can download them again at any 
 "time."
 msgstr "Se eliminaron de esta computadora. Puedes descargarlos de nuevo en "
 "cualquier momento."
+
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
+msgid "We can't open this page"
+msgstr "No podemos abrir esta página"
 
 #: src/views/OntologyDesignerApp/ConceptMetaView/CaseTypeRail.tsx
 msgid "Records added by hand"
@@ -11464,6 +11587,10 @@ msgstr "Explorador de datos"
 #: src/views/GisApp/shell/MapTopBar/BasemapControl/BasemapMenuDropdown.tsx
 msgid "No basemap"
 msgstr "Sin mapa base"
+
+#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+msgid "Untitled page (copy)"
+msgstr "Página sin título (copia)"
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/SuggestMatchesButton/SuggestMatchesButton.tsx
 msgid "Suggestions need a connection or the offline model. Mapping still works."
@@ -12316,6 +12443,7 @@ msgstr "El procesamiento de datos falló"
 msgid "And"
 msgstr "Y"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
 #: src/views/GisApp/useConfirmLeavingFailedMapSave/useConfirmLeavingFailedMapSave.tsx
 msgid "Leave anyway"
 msgstr "Salir de todos modos"
@@ -12336,6 +12464,10 @@ msgstr "El estado no cambió"
 #: src/views/DataManagerApp/DatasetMetaView/DatasetActionsMenu/ShareDatasetMenuItem.tsx
 msgid "Share “{0}”"
 msgstr "Compartir “{0}”"
+
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "Reload to open this page"
+msgstr "Recargar para abrir esta página"
 
 #: src/views/DataExplorerApp/QueryForm/ManualQueryLargeDatasetLimitHint/ManualQueryLargeDatasetLimitHint.tsx
 msgid "This dataset is large, so we applied a 100-row limit. You can change it "
@@ -12360,11 +12492,11 @@ msgid "You can't edit any dataset in this workspace"
 msgstr "No puede editar ningún conjunto de datos en este espacio de trabajo"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Not saved. This page was changed somewhere else. Copy anything you want "
-"to keep, then reload. Reloading loses your unsaved changes."
-msgstr "No se guardó. Esta página se modificó en otro lugar. Copie todo lo que "
-"desee conservar y, luego, vuelva a cargarla. Al volver a cargarla, "
-"perderá los cambios no guardados."
+#~ msgid "Not saved. This page was changed somewhere else. Copy anything you want "
+#~ "to keep, then reload. Reloading loses your unsaved changes."
+#~ msgstr "No se guardó. Esta página se modificó en otro lugar. Copie todo lo que "
+#~ "desee conservar y, luego, vuelva a cargarla. Al volver a cargarla, "
+#~ "perderá los cambios no guardados."
 
 #: src/components/permissions/ShareResourceModal/ShareGeneralAccess/ShareGeneralAccess.tsx
 msgid "Anyone with the link"
@@ -12837,8 +12969,8 @@ msgid "Padded with zeros to {length}"
 msgstr "Rellenado con ceros hasta {length}"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Not saved. Trying again"
-msgstr "No guardado. Reintentando"
+#~ msgid "Not saved. Trying again"
+#~ msgstr "No guardado. Reintentando"
 
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryUsedByTab/OpenCrosswalkLink.tsx
 msgid "Open crosswalk {crosswalkName}"
@@ -12934,6 +13066,10 @@ msgstr "¡Bienvenido de nuevo!"
 #: src/views/DataManagerApp/DatasetNavbar/DatasetNavbarGroups.tsx
 msgid "Dictionaries"
 msgstr "Diccionarios"
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Delete my version"
+msgstr "Eliminar mi versión"
 
 #: src/views/DataManagerApp/DataImportView/GoogleSheetsImportView/GoogleSheetsConnectorRow/GoogleSheetsConnectorRow.tsx
 msgid "There was an error while trying to authenticate with Google Sheets."
@@ -13812,6 +13948,11 @@ msgid "The dictionary could not be deleted. Please try again or reach out to "
 msgstr "No se pudo eliminar el diccionario. Inténtalo de nuevo o comunícate con "
 "soporte."
 
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "No connection. Check your internet, then choose \"Reload\" again."
+msgstr "Sin conexión. Comprueba tu conexión a Internet y vuelve a elegir "
+"«Recargar»."
+
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/PluginDetails/PluginDataAccessSection.tsx
 msgid "Its charts see only the rows of the chart they draw"
 msgstr "Sus gráficos solo ven las filas del gráfico que representan"
@@ -13949,6 +14090,10 @@ msgid "Each series is one (X, Y) cloud of points. Add more to compare multiple "
 "metric pairs on the same chart."
 msgstr "Cada serie es una nube de puntos (X, Y). Agrega más para comparar "
 "múltiples pares de métricas en el mismo gráfico."
+
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "If you leave now, they are lost."
+msgstr "Si sales ahora, se perderán."
 
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/PluginSettingsCard/UninstallPluginModal/UninstallContentRow.tsx
 msgid "Kept. Only a dataset admin can delete it."
@@ -14246,6 +14391,7 @@ msgstr "El texto contiene"
 msgid "{distance} {unit}"
 msgstr "{distance} {unit}"
 
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
 #: src/views/GisApp/shell/MapTopBar/SaveStateIndicator/SaveStateIndicator.tsx
 msgid "Saving"
 msgstr "Guardando"
@@ -14253,6 +14399,14 @@ msgstr "Guardando"
 #: src/views/DataManagerApp/DataDictionaryView/useDictionaryCopy.ts
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "Ordenada: niveles con un orden, como de bajo a alto"
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "We couldn't make a copy. Your changes are still here. Ask your workspace "
+"admin for access to create dashboards, then choose \"Keep mine as a "
+"copy\" again."
+msgstr "No pudimos crear una copia. Tus cambios siguen aquí. Pide al "
+"administrador de tu espacio de trabajo acceso para crear paneles y "
+"vuelve a elegir «Conservar la mía como copia»."
 
 #: src/components/permissions/ShareResourceModal/ShareAddPrincipalRow/ShareAddPrincipalRow.tsx
 msgid "Role for new share"
@@ -14693,6 +14847,10 @@ msgstr "Agregar filtro"
 #: src/views/WorkspaceSettingsPage/WorkspacePluginsTab/WorkspacePluginsTab.tsx
 msgid "Loading plugins"
 msgstr "Cargando complementos"
+
+#: src/views/DataPageView/notices/BrokenPageNotice/BrokenPageNotice.tsx
+msgid "We can't open {name}"
+msgstr "No podemos abrir {name}"
 
 #: src/views/DataPagesApp/DataPageEditorView/useDataPagePuckConfig/createDataPageRootConfig.tsx
 msgid "Schema version"
@@ -15750,6 +15908,10 @@ msgstr "Esto elimina el grupo de usuarios de los miembros y recursos que lo "
 msgid "Largest radius"
 msgstr "Radio máximo"
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "This is the newer version. Yours is still here."
+msgstr "Esta es la versión más reciente. La tuya sigue aquí."
+
 #: src/views/DataManagerApp/CrosswalkView/useCrosswalkErrorMessage/useCrosswalkErrorMessage.ts
 msgid "This crosswalk's combined dataset changed while you were working. Reload "
 "the page and try again."
@@ -15776,6 +15938,12 @@ msgstr "De tu solicitud:"
 #: src/stores/OfflineChatEngineStore/offlineChatEngineState.ts
 msgid "Keep this tab open until it finishes."
 msgstr "Mantén esta pestaña abierta hasta que termine."
+
+#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+msgid "We couldn't make a copy. Your changes are still here. Check your "
+"connection, then choose \"Keep mine as a copy\" again."
+msgstr "No pudimos crear una copia. Tus cambios siguen aquí. Comprueba tu "
+"conexión y vuelve a elegir «Conservar la mía como copia»."
 
 #: src/views/DataManagerApp/CrosswalkView/MapLayoutsStep/MappingPane/ColumnSettings/RemoveColumnButton.tsx
 msgid "Remove column {columnName}"
@@ -15825,6 +15993,14 @@ msgstr "Dejar de usar {name}"
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistMilestoneList.tsx
 msgid "You can't go to this step until you create a new dashboard."
 msgstr "No puede avanzar a este paso hasta crear un dashboard nuevo."
+
+#: src/views/DataPageView/SavedDataPageView/SavedDataPageView.tsx
+msgid "This is your copy"
+msgstr "Esta es tu copia"
+
+#: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
+msgid "No connection"
+msgstr "Sin conexión"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/SaveConversionCell.tsx
 msgid "Source values become target values in the linked dataset"
@@ -16118,6 +16294,10 @@ msgstr "{columnCountText} · {codedText}"
 msgid "Click \"Save\" to open the menu."
 msgstr "Haga clic en «Guardar» para abrir el menú."
 
+#: src/views/DataPageView/notices/ReloadNotice/ReloadNotice.tsx
+msgid "Reload to edit"
+msgstr "Recargar para editar"
+
 #: shared/copy/vizSettingControlLabel/vizSettingControlLabel.ts
 msgid "X axis label color"
 msgstr "Color de la etiqueta del eje X"
@@ -16246,6 +16426,10 @@ msgid "It's time to create your first workspace. Don't think for too long; you "
 msgstr "Es momento de crear su primer espacio de trabajo. ¡No lo piense "
 "demasiado; siempre puede cambiar estas opciones más adelante!"
 
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+msgid "Show their version"
+msgstr "Mostrar su versión"
+
 #: src/views/DataExplorerApp/DataExplorerSaveMenu/useSaveOverDataset/useSaveOverDataset.ts
 msgid "Your changes may not have been saved. Try choosing {saveMenuItem} from "
 "the Save menu again in a moment. This updates the same dataset, so it "
@@ -16263,8 +16447,8 @@ msgid "Used by"
 msgstr "Usado por"
 
 #: src/views/DataPageView/page/PageBar/SaveStatus/SaveStatus.tsx
-msgid "Saving..."
-msgstr "Guardando..."
+#~ msgid "Saving..."
+#~ msgstr "Guardando..."
 
 #: src/components/VisualizationContainer/IncompleteChartEmptyState/IncompleteChartEmptyState.tsx
 msgid "Choose a value column to draw this chart."
@@ -16501,6 +16685,11 @@ msgstr "Modo de color"
 #: src/views/GisApp/panels/LegendPanel/MapLegend/MapLegendGroup/LegendEntries.tsx
 msgid "Suppressed"
 msgstr "Suprimido"
+
+#: src/views/DataPageView/page/PageNotice/PageNotice.tsx
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "Keep mine as a copy"
+msgstr "Conservar la mía como copia"
 
 #: src/views/DataManagerApp/DataImportView/DatasetLimitReachedModal/DatasetLimitReachedModal.tsx
 msgid "Dataset limit reached"
@@ -16956,6 +17145,10 @@ msgstr "No disponible sin conexión"
 #: src/views/DataPagesApp/DataPageViewerView/DataPagePreviewBanner/DataPagePreviewVisibilitySummary.tsx
 msgid "This dashboard is published publicly."
 msgstr "Este panel está publicado públicamente."
+
+#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+msgid "{title} (copy)"
+msgstr "{title} (copia)"
 
 #: src/components/RichText/Gadget/gadgetRegistry/gadgetRegistry.ts
 msgid "Unavailable dashboard tile"

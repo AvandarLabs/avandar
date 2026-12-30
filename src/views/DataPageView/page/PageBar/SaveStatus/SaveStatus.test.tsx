@@ -13,8 +13,8 @@ const platform = vi.hoisted(() => ({ value: "web" }));
 vi.mock("@/hooks/usePlatformInfo/usePlatformInfo", () => ({ usePlatformInfo: () => platform.value }));
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); platform.value = "web"; });
 
-function _render(saving: DataPageSaving) {
-  const session = { isReadOnly: false, saving } as DataPageEditorSession;
+function _render(saving: DataPageSaving, isDevelopment = false) {
+  const session = { isReadOnly: false, saving, page: isDevelopment ? undefined : {} } as DataPageEditorSession;
   return <I18nProvider i18n={i18n}><MantineProvider><DataPageEditorSessionContext.Provider value={session}><SaveStatus /></DataPageEditorSessionContext.Provider></MantineProvider></I18nProvider>;
 }
 function _saving(status: DataPageSaving["status"]): DataPageSaving {
@@ -44,6 +44,10 @@ it("announces only failure and the first saved result after it", () => {
   expect(view.getByRole("status").textContent).toBe("Saved");
   view.rerender(_render(_saving("saving")));
   expect(view.getByRole("status").textContent).toBe("");
+});
+
+it("names browser storage for the development page", () => {
+  expect(render(_render(_saving("saved"), true)).getByText("Saved in this browser")).toBeTruthy();
 });
 
 it("names desktop storage", () => {

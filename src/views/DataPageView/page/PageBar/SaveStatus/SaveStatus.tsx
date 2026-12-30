@@ -9,14 +9,14 @@ import type { ReactNode } from "react";
 /** Shows calm save progress and announces only a failure or its recovery. */
 export function SaveStatus(): ReactNode {
   const { t } = useLingui();
-  const { saving, isReadOnly } = useDataPageEditorSession();
+  const { saving, isReadOnly, page } = useDataPageEditorSession();
   const platform = usePlatformInfo();
   const [online, setOnline] = useState(() => navigator.onLine);
   const [showSaving, setShowSaving] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const hadFailure = useRef(false);
   const reasonId = useId();
-  const saved = platform === "desktop" ? t`Saved on this computer` : t`Saved`;
+  const saved = page === undefined ? t`Saved in this browser` : platform === "desktop" ? t`Saved on this computer` : t`Saved`;
   const failed = saving.status === "unsaved" || (!online && saving.status !== "saved");
   const failureEpisode = failed || (hadFailure.current && saving.status !== "saved");
   const failureReason = !online ? t`No connection` : t`Avandar did not answer`;

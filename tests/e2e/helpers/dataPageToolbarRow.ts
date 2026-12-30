@@ -4,10 +4,6 @@ import { LONG_WAIT } from "./timeouts";
 import type { E2EWorkerDb } from "../fixtures/e2e.fixture";
 import type { Locator, Page } from "@playwright/test";
 
-/** What the save status says when another tab stored a newer version. */
-export const STALE_STATUS =
-  "Not saved. This page was changed somewhere else. Copy anything you want to keep, then reload. Reloading loses your unsaved changes.";
-
 /** One language and chat state to measure the toolbar in. */
 export type ToolbarCell = {
   name: string;
@@ -24,7 +20,7 @@ export type ToolbarCell = {
 
 const ENGLISH_LABELS = {
   saved: "Saved in this browser",
-  saving: "Saving...",
+  saving: "Saving",
   undo: "Undo",
   redo: "Redo",
   chat: "Chat",
@@ -48,7 +44,7 @@ export const TOOLBAR_CELLS: readonly ToolbarCell[] = [
     isChatOpen: true,
     labels: {
       saved: "تم الحفظ في هذا المتصفح",
-      saving: "جارٍ الحفظ...",
+      saving: "جارٍ الحفظ",
       undo: "تراجع",
       redo: "إعادة",
       chat: "محادثة",
@@ -60,7 +56,7 @@ export const TOOLBAR_CELLS: readonly ToolbarCell[] = [
     isChatOpen: true,
     labels: {
       saved: "Enregistré dans ce navigateur",
-      saving: "Enregistrement...",
+      saving: "Enregistrement",
       undo: "Annuler",
       redo: "Rétablir",
       chat: "Chat",
@@ -72,7 +68,7 @@ export const TOOLBAR_CELLS: readonly ToolbarCell[] = [
     isChatOpen: true,
     labels: {
       saved: "Imehifadhiwa katika kivinjari hiki",
-      saving: "Inahifadhi...",
+      saving: "Inahifadhi",
       undo: "Futa",
       redo: "Rudia",
       chat: "Mazungumzo",
@@ -144,12 +140,13 @@ function _getToolbarParts(options: {
 }): ToolbarParts {
   const { page, cell } = options;
   const { labels } = cell;
-  const status = page.locator("p[role='status']");
-  const toolbar = status.locator("xpath=ancestor::*[.//h2][1]");
+  const title = page.locator("main h2").first();
+  const toolbar = title.locator("xpath=ancestor::*[.//button[@aria-pressed]][1]");
+  const status = toolbar.getByText(labels.saved, { exact: true });
   return {
     status,
     toolbar,
-    title: toolbar.locator("h2"),
+    title,
     undo: toolbar.getByRole("button", { name: labels.undo, exact: true }),
     redo: toolbar.getByRole("button", { name: labels.redo, exact: true }),
     chat: toolbar.locator("button[aria-pressed]", { hasText: labels.chat }),
@@ -202,23 +199,12 @@ async function _reachStale(options: {
   const savedHeight = (await _getBox(parts.toolbar)).height;
   await _storeNewerRevision(page);
   await page.keyboard.type("!");
-  await expect
-    .poll(
-      async () => {
-        const text = (await parts.status.textContent()) ?? "";
-        const { height } = await _getBox(parts.toolbar);
-        return [labels.saved, labels.saving, ""].includes(text) ||
-          height <= savedHeight
-          ? text
-          : "stale";
-      },
-      { timeout: LONG_WAIT },
-    )
-    .toBe("stale");
+  const band = page.getByRole("alert");
+  await expect(band).toBeVisible({ timeout: LONG_WAIT });
   if (!cell.language) {
-    await expect(parts.status).toHaveText(STALE_STATUS);
+    await expect(band).toContainText("Someone else changed this page");
   }
-  await expect(parts.status).toBeVisible();
+  await expect(parts.status).toBeHidden();
   return savedHeight;
 }
 
@@ -234,7 +220,7 @@ async function _record(options: {
     viewport: page.viewportSize(),
     savedHeight,
     staleHeight: (await _getBox(parts.toolbar)).height,
-    status: await parts.status.textContent(),
+    status: await page.getByRole("alert").textContent(),
   };
   test.info().annotations.push({
     type: "toolbar",
@@ -260,48 +246,39 @@ function _expectInsideToolbar(options: {
   });
 }
 
-function _expectStaleHeight(options: {
-  toolbarBox: Box;
-  statusBox: Box;
-  savedHeight: number;
-}): void {
-  const { toolbarBox, statusBox, savedHeight } = options;
-  expect(toolbarBox.height).toBeGreaterThan(savedHeight);
-  // On one row the toolbar exceeds its status by vertical padding and border.
-  expect(toolbarBox.height).toBeLessThanOrEqual(statusBox.height + 24);
-  // 120 is above the tallest one-row height measured plus one fallback line.
-  expect(toolbarBox.height).toBeLessThanOrEqual(120);
-  expect(savedHeight).toBeLessThan(45);
-}
-
 async function _expectOneRow(options: {
   parts: ToolbarParts;
   savedHeight: number;
+  stale: boolean;
 }): Promise<void> {
-  const { parts, savedHeight } = options;
+  const { parts, savedHeight, stale } = options;
   const { title, status, undo, redo, chat, toolbar } = parts;
-  const [titleBox, statusBox, undoBox, redoBox, chatBox, toolbarBox] =
+  const [titleBox, undoBox, redoBox, chatBox, toolbarBox] =
     await Promise.all([
       _getBox(title),
-      _getBox(status),
       _getBox(undo),
       _getBox(redo),
       _getBox(chat),
       _getBox(toolbar),
     ]);
   const sharedRows: Array<[first: Box, second: Box]> = [
-    [titleBox, statusBox],
     [titleBox, chatBox],
-    [statusBox, undoBox],
-    [statusBox, redoBox],
+    [titleBox, undoBox],
+    [titleBox, redoBox],
   ];
   sharedRows.forEach(([first, second]) => {
     expect(_getVerticalOverlap({ first, second })).toBeGreaterThan(0);
   });
   expect(await _isClipped(chat)).toBe(false);
-  expect(await _isClipped(status)).toBe(false);
+  const statusBoxes: Box[] = [];
+  if (!stale) {
+    const statusBox = await _getBox(status);
+    expect(_getVerticalOverlap({ first: titleBox, second: statusBox })).toBeGreaterThan(0);
+    expect(await _isClipped(status)).toBe(false);
+    statusBoxes.push(statusBox);
+  }
   _expectInsideToolbar({
-    boxes: [titleBox, statusBox, undoBox, redoBox, chatBox],
+    boxes: [titleBox, ...statusBoxes, undoBox, redoBox, chatBox],
     toolbarBox,
   });
   expect(
@@ -309,7 +286,7 @@ async function _expectOneRow(options: {
       return element.scrollWidth > element.clientWidth + 1;
     }),
   ).toBe(false);
-  _expectStaleHeight({ toolbarBox, statusBox, savedHeight });
+  expect(toolbarBox.height).toBeCloseTo(savedHeight, 0);
 }
 
 /**
@@ -326,10 +303,12 @@ export async function expectToolbarOnOneRowWhenStale(options: {
   await page.setViewportSize({ width: 1440, height: 720 });
   const parts = _getToolbarParts({ page, cell });
   await _openPage({ page, e2eWorkerDb, cell, parts });
+  const initialHeight = (await _getBox(parts.toolbar)).height;
+  await _expectOneRow({ parts, savedHeight: initialHeight, stale: false });
   const savedHeight = await _reachStale({ page, cell, parts });
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
   await _record({ page, cell, parts, savedHeight });
-  await _expectOneRow({ parts, savedHeight });
+  await _expectOneRow({ parts, savedHeight, stale: true });
 }
