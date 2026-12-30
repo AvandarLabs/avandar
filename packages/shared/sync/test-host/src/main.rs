@@ -36,27 +36,6 @@ use crate::local_transport::{
     validate_loopback_origin,
 };
 
-const FORBIDDEN_PAGE_KEYS: &[&str] = &[
-    "sql",
-    "query",
-    "dbUrl",
-    "db_url",
-    "databaseUrl",
-    "database_url",
-    "bearer",
-    "token",
-    "jwt",
-    "adminKey",
-    "admin_key",
-    "serviceRoleKey",
-    "service_role_key",
-    "personId",
-    "person_id",
-    "userId",
-    "user_id",
-    "role",
-];
-
 const MAX_WAIT_MS: u64 = 15_000;
 const MAX_RETAINED_CHANGE_EVENTS: usize = 256;
 const MAX_REQUEST_BODY_BYTES: usize = 2 * 1024 * 1024;
@@ -718,22 +697,6 @@ fn handle_page_request(state: &HostState, mut request: Request, cors_origin: Opt
         );
         return;
     };
-
-    if let Some(bad_key) = obj
-        .keys()
-        .find(|key| FORBIDDEN_PAGE_KEYS.contains(&key.as_str()))
-    {
-        let _ = respond_json(
-            request,
-            400,
-            &json!({
-                "code": "forbidden_message",
-                "error": format!("disallowed page request field: {bad_key}"),
-            }),
-            cors_origin,
-        );
-        return;
-    }
 
     let has_changes = obj.contains_key("changes");
     let has_table = obj.contains_key("table");

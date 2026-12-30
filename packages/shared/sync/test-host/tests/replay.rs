@@ -1130,17 +1130,41 @@ fn rejects_non_loopback_endpoints_and_forbidden_page_messages() {
         "page token must never authorize control endpoints"
     );
 
-    for forbidden in [
-        json!({ "sql": "SELECT * FROM public.comments" }),
-        json!({ "table": "comments", "dbUrl": "postgresql://127.0.0.1:54322/postgres" }),
-        json!({ "table": "comments", "personId": Uuid::new_v4().to_string() }),
-        json!({ "table": "comments", "bearer": "eyJfake" }),
-        json!({ "table": "comments", "adminKey": "secret" }),
+    for (key, forbidden) in [
+        (
+            "dbUrl",
+            json!({ "table": "comments", "dbUrl": "postgresql://127.0.0.1:54322/postgres" }),
+        ),
+        (
+            "personId",
+            json!({ "table": "comments", "personId": Uuid::new_v4().to_string() }),
+        ),
+        (
+            "bearer",
+            json!({ "table": "comments", "bearer": "eyJfake" }),
+        ),
+        (
+            "adminKey",
+            json!({ "table": "comments", "adminKey": "secret" }),
+        ),
+        ("sql", json!({ "sql": "SELECT * FROM public.comments" })),
+        (
+            "serviceRoleKey",
+            json!({ "operationId": Uuid::new_v4().to_string(), "changes": [], "serviceRoleKey": "secret-key" }),
+        ),
     ] {
-        let (status, _) = host.page_request(&forbidden);
+        let (status, body) = host.page_request(&forbidden);
+        assert_eq!(status, 400, "page message with {key} must be rejected");
         assert_eq!(
-            status, 400,
-            "forbidden page message must be rejected: {forbidden}"
+            body.get("code").and_then(Value::as_str),
+            Some("invalid_request"),
+            "unexpected response for page message with {key}: {body}"
+        );
+        let value = forbidden[key].as_str().expect("string test value");
+        let response = body.to_string();
+        assert!(
+            !response.contains(key) && !response.contains(value),
+            "rejection must not echo the {key} field or its value"
         );
     }
 

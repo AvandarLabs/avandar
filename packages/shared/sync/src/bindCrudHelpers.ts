@@ -93,11 +93,7 @@ function _classifyHostRequestError(error: unknown): {
   if (hostCode === "local_commit_failed") {
     return { code: "local_commit_failed", detail: "Local commit failed" };
   }
-  if (
-    hostCode === "invalid_input" ||
-    hostCode === "invalid_request" ||
-    hostCode === "forbidden_message"
-  ) {
+  if (hostCode === "invalid_input" || hostCode === "invalid_request") {
     return { code: "invalid_input", detail: "Sync host rejected input" };
   }
   if (hostCode === "transport_error") {
