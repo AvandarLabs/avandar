@@ -1,12 +1,12 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { valNotEq } from "@avandar/utils";
 import { build } from "esbuild";
 import { SHOWCASE_PAGES } from "../scripts/showcase/makeShowcaseViteConfigFromAppRoot";
 import { yamlPlugin } from "../scripts/yaml/yamlPlugin";
 import { createRealTempDirectory } from "./createRealTempDirectory";
 import { LicenseFixtures } from "./LicenseFixtures";
 import { linkAppDependencies } from "./linkAppDependencies";
-import { valNotEq } from "@avandar/utils";
 
 const REGISTRY = "src/stock/registry/stockContracts.ts";
 

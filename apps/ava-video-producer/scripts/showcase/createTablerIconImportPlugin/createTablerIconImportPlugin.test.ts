@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
+import { propEq } from "@avandar/utils";
 import { build } from "vite";
 import { createRealTempDirectory } from "../../../tests/createRealTempDirectory";
 import { linkAppDependencies } from "../../../tests/linkAppDependencies";
@@ -10,7 +11,6 @@ import {
   makeShowcaseViteConfigFromAppRoot,
   SHOWCASE_PAGES,
 } from "../makeShowcaseViteConfigFromAppRoot";
-import { propEq } from "@avandar/utils";
 
 const SAMPLE_IMPORT = 'import { IconTrash } from "@tabler/icons-react";';
 const REPORT_FILE = "REPORT_FILE";
