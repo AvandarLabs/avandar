@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import type {
   RunningSyncHostProcess,
+  SyncHostBarrierConfig,
   SyncHostFetchJsonOptions,
   SyncHostProcessConfig,
   SyncTestHostRequestErrorOptions,
@@ -226,8 +227,9 @@ export function spawnSyncHostProcess(options: {
   config: Readonly<SyncHostProcessConfig>;
   port: number;
   startDisconnected: boolean;
+  barrier?: SyncHostBarrierConfig | undefined;
 }): Promise<RunningSyncHostProcess> {
-  const { config, port, startDisconnected } = options;
+  const { barrier, config, port, startDisconnected } = options;
   const args = [
     "--db-path",
     config.dbPath,
@@ -242,6 +244,8 @@ export function spawnSyncHostProcess(options: {
   const child = spawn(config.binaryPath, args, {
     env: {
       ...process.env,
+      SYNC_TEST_HOST_BARRIER_POINT: barrier?.point,
+      SYNC_TEST_HOST_BARRIER_DIR: barrier?.dir,
       SYNC_TEST_HOST_DB_URL: config.dbUrl,
       SYNC_TEST_HOST_PAGE_TOKEN: config.pageToken,
       SYNC_TEST_HOST_CONTROL_TOKEN: config.controlToken,

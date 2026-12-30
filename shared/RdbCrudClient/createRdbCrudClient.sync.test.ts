@@ -9,6 +9,7 @@ import { CommentParsers } from "$/models/comments/Comment/Comment.ts";
 import { CommentReactionParsers } from "$/models/comments/CommentReaction/CommentReaction.ts";
 import {
   createRdbCrudClient,
+  getSyncPendingOutcomesForTable,
   SYNC_TEST_HOST_GLOBAL_KEY,
 } from "$/RdbCrudClient/createRdbCrudClient.ts";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
@@ -26,6 +27,7 @@ import {
 import {
   bindCrud,
   type SyncHost,
+  type SyncPendingOutcome,
 } from "../../packages/shared/sync/src/bindCrud.ts";
 import type { Comment } from "$/models/comments/Comment/Comment.ts";
 import type { CommentReaction } from "$/models/comments/CommentReaction/CommentReaction.ts";
@@ -138,9 +140,41 @@ function _bindCommentCrud(host: SyncHost) {
 afterEach(() => {
   _setGlobalTestHost(undefined);
   restFrom.mockReset();
+  vi.unstubAllEnvs();
 });
 
 describe("createRdbCrudClient sync integration", () => {
+  it("reads pending outcomes for bound tables via getSyncPendingOutcomesForTable and returns empty for unbound tables or PROD/dev", async () => {
+    const { host } = createInMemorySyncHost();
+    const pending: SyncPendingOutcome = {
+      operationId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      state: "sending",
+      outcome: "unconfirmed_send",
+    };
+    _setGlobalTestHost({
+      getHostForTable: (tableName) => {
+        return tableName === "comments" ? host : undefined;
+      },
+      getPendingOutcomes: () => {
+        return Promise.resolve([pending]);
+      },
+    });
+
+    expect(await getSyncPendingOutcomesForTable("comments")).toEqual([pending]);
+    expect(await getSyncPendingOutcomesForTable("comment_reactions")).toEqual(
+      [],
+    );
+
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("VITE_OFFLINE_CHAT_MOCK", "true");
+    expect(await getSyncPendingOutcomesForTable("comments")).toEqual([]);
+
+    vi.stubEnv("PROD", false);
+    vi.stubEnv("MODE", "development");
+    vi.stubEnv("VITE_OFFLINE_CHAT_MOCK", undefined);
+    expect(await getSyncPendingOutcomesForTable("comments")).toEqual([]);
+  });
+
   it("routes createRdbCrudClient through an injected test SyncHost and preserves REST for unbound tables", async () => {
     const harness = createInMemorySyncHost();
     _mockRestGetById(null);

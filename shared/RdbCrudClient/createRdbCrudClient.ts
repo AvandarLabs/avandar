@@ -10,7 +10,10 @@ import { ipcSqliteTransport } from "$/RdbCrudClient/ipcSqliteTransport.ts";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   bindCrud,
+  getSyncPendingOutcomesFromStatusPayload,
   type SyncHost,
+  type SyncPendingOutcome,
+  type SyncPendingOutcomeReader,
 } from "../../packages/shared/sync/src/bindCrud.ts";
 import type { RdbCrudModelSpec } from "$/RdbCrudClient/RdbCrudClient.types.ts";
 import type {
@@ -35,8 +38,32 @@ export const SYNC_TEST_HOST_GLOBAL_KEY = "__AVANDAR_SYNC_TEST_HOST__" as const;
  */
 export type SyncTestHostRegistry = {
   host?: SyncHost;
+  getPendingOutcomes?: SyncPendingOutcomeReader;
   getHostForTable: (tableName: string) => SyncHost | undefined;
 };
+
+/** Reads the injected test host's validated pending outcomes for a bound table. */
+export async function getSyncPendingOutcomesForTable(
+  tableName: string,
+): Promise<readonly SyncPendingOutcome[]> {
+  if (
+    !import.meta.env?.PROD &&
+    (import.meta.env?.MODE === "test" ||
+      import.meta.env?.VITE_OFFLINE_CHAT_MOCK === "true")
+  ) {
+    const registry = (
+      globalThis as Partial<
+        Record<typeof SYNC_TEST_HOST_GLOBAL_KEY, SyncTestHostRegistry>
+      >
+    )[SYNC_TEST_HOST_GLOBAL_KEY];
+    if (registry?.getHostForTable(tableName) && registry.getPendingOutcomes) {
+      return getSyncPendingOutcomesFromStatusPayload({
+        pendingOutcomes: await registry.getPendingOutcomes(),
+      });
+    }
+  }
+  return [];
+}
 
 /**
  * Builds a function that waits for the page's platform and returns the CRUD

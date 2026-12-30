@@ -80,6 +80,9 @@ export type SyncPendingOutcome = {
   outcome: SyncOperationOutcome;
 };
 
+/** Reads pending operation outcomes without changing the CRUD contract. */
+export type SyncPendingOutcomeReader = () => Promise<readonly SyncPendingOutcome[]>;
+
 /** Receipt returned by a `SyncHost` after committing an operation locally. */
 export type SyncReceipt = {
   operationId: string;

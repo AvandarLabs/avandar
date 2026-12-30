@@ -16,8 +16,9 @@ import {
 } from "./helpers/syncTestHostCaseHelpers";
 import {
   countServerCaseComments,
+  expectCommentAdapterRestartOutcomes,
+  expectCommentEditAudit,
   makeDeniedCommentOperation,
-  readCommentActivityAudit,
   readLocalCaseComments,
   readNormalCaseActivity,
   readProjectedCaseComments,
@@ -171,22 +172,7 @@ test("a local comment becomes one server card and shows a web edit", async ({
       count: 1,
     });
 
-    const audit = await readCommentActivityAudit({
-      admin,
-      individualId: setup.individualId,
-      commentId: localCommentId,
-    });
-    expect(audit.created).toHaveLength(1);
-    expect(audit.created[0]).toMatchObject({
-      source: "avandar",
-      actor_user_id: setup.ownerId,
-      payload: {},
-    });
-    expect(audit.editedCount).toBe(1);
-    expect(audit.revision).toMatchObject({
-      reason: "edit",
-      body_text: "first",
-    });
+    await expectCommentEditAudit({ admin, setup, commentId: localCommentId });
 
     await editCaseComment({
       page: web.page,
@@ -362,9 +348,8 @@ test("a caller without workspace access sees only what a normal read allows", as
     await expect(secondary.page).toHaveURL(/\/invalid-workspace/, {
       timeout: MEDIUM_WAIT,
     });
-    await expect(secondary.page.getByText("workspace member note")).toHaveCount(
-      0,
-    );
+    const deniedComment = secondary.page.getByText("workspace member note");
+    await expect(deniedComment).toHaveCount(0);
   } finally {
     await cleanupSyncCaseTest({
       contexts: [secondaryContext, primaryContext],
@@ -396,4 +381,18 @@ test("an open case page drops a refused comment card even when the following pul
   } finally {
     await cleanup();
   }
+});
+
+test("comment adapter distinguishes failed local commit from unconfirmed send through restart", async ({
+  browser,
+  baseURL,
+  e2eWorkerDb,
+}) => {
+  await expectCommentAdapterRestartOutcomes({
+    admin: createSupabaseAdminClient(),
+    browser,
+    baseURL,
+    workspaceSlug: e2eWorkerDb.workspaceSlug,
+    ...e2eWorkerDb.primaryUser,
+  });
 });

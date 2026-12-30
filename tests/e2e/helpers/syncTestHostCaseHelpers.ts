@@ -13,6 +13,8 @@ import { getWorkspaceIdBySlug } from "./supabaseAdminClient";
 import { getSupabaseUrlFromEnv } from "./supabaseEnv";
 import { installOfflineSupabaseGate, startSyncHost } from "./syncTestHost";
 import { LONG_WAIT, MEDIUM_WAIT } from "./timeouts";
+import type { Individual } from "$/models/ontology/Individual/Individual";
+import type { Workspace } from "$/models/Workspace/Workspace";
 import type { createSupabaseAdminClient } from "./supabaseAdminClient";
 import type { OfflineSupabaseGate, TestHost } from "./syncTestHost";
 import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
@@ -330,4 +332,50 @@ export async function expectOfflineCommentRefusal(options: Readonly<{
   });
   await expectCaseCommentCardCount({ page, text, count: 0 });
   expect((await host.status()).status.refusedCount).toBe(1);
+}
+
+/** Vite module URLs for the case adapter APIs exercised in browser callbacks. */
+export const SYNC_CASE_ADAPTER_MODULE_URLS = {
+  commentUrl: "/src/clients/comments/CommentClient.ts",
+  crudUrl: "/shared/RdbCrudClient/createRdbCrudClient.ts",
+};
+
+/** Inserts through the browser comment client and reads its pending outcomes. */
+export function insertAdapterCaseComment(options: {
+  page: Page;
+  setup: Pick<SeedSyncCaseContextResult, "workspaceId" | "individualId">;
+  text: string;
+}) {
+  return options.page.evaluate(
+    async ({ commentUrl, crudUrl, workspaceId, individualId, text }) => {
+      const { CommentClient } = (await import(commentUrl)) as typeof import(
+        "@/clients/comments/CommentClient"
+      );
+      const { getSyncPendingOutcomesForTable } = (await import(
+        crudUrl
+      )) as typeof import("$/RdbCrudClient/createRdbCrudClient");
+      const inserted = await CommentClient.insert({
+        data: {
+          workspaceId,
+          individualId,
+          body: {
+            type: "doc",
+            content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+          },
+          bodyText: text,
+          bodySchemaVersion: 1,
+        },
+      });
+      return {
+        id: inserted.id,
+        outcomes: await getSyncPendingOutcomesForTable("comments"),
+      };
+    },
+    {
+      ...SYNC_CASE_ADAPTER_MODULE_URLS,
+      workspaceId: options.setup.workspaceId as Workspace.Id,
+      individualId: options.setup.individualId as Individual.Id,
+      text: options.text,
+    },
+  );
 }

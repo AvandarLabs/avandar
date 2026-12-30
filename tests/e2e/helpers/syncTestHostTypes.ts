@@ -98,6 +98,12 @@ export type SyncTestHostRequestErrorOptions = {
   cause?: unknown;
 };
 
+/** A process barrier that pauses sync at a persistent transition. */
+export type SyncHostBarrierConfig = {
+  point: "after_local_commit" | "after_dispatch" | "after_server_commit";
+  dir: string;
+};
+
 /** Options for starting a local loopback sync test host process. */
 export type StartSyncHostOptions = {
   workspaceId: string;
@@ -106,6 +112,7 @@ export type StartSyncHostOptions = {
   allowedOrigin?: string;
   startDisconnected?: boolean;
   pollIntervalMs?: number;
+  barrier?: SyncHostBarrierConfig;
 };
 
 /** Running local sync test host with lifecycle and connectivity controls. */
@@ -120,12 +127,13 @@ export type TestHost = {
   disconnectAfterApply: () => Promise<void>;
   reconnect: () => Promise<void>;
   kill: () => Promise<void>;
-  restart: () => Promise<void>;
+  restart: (options?: { barrier?: SyncHostBarrierConfig }) => Promise<void>;
   dispose: () => Promise<void>;
   sync: () => Promise<SyncHostStatusResponse>;
   sendNext: () => Promise<SyncHostStatusResponse>;
   pull: () => Promise<SyncHostStatusResponse>;
   status: () => Promise<SyncHostStatusResponse>;
+  getPendingOutcomes: () => Promise<readonly SyncPendingOutcome[]>;
   operations: () => Promise<readonly SyncOperationRecord[]>;
   request: (op: Read | Operation) => Promise<unknown>;
   read: (query: Read) => Promise<readonly SyncRow[]>;

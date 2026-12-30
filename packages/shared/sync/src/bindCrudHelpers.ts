@@ -9,6 +9,7 @@ import type {
   SyncFilterOp,
   SyncOperationOutcome,
   SyncOperationState,
+  SyncPendingOutcome,
   SyncRow,
   SyncWhereFilters,
 } from "./bindCrud.types.ts";
@@ -110,6 +111,40 @@ export function getSyncOperationOutcomeFromState(
   state: SyncOperationState,
 ): SyncOperationOutcome {
   return SYNC_OPERATION_OUTCOME_BY_STATE[state];
+}
+
+function _isSyncOperationState(value: unknown): value is SyncOperationState {
+  return (
+    typeof value === "string" &&
+    Object.hasOwn(SYNC_OPERATION_OUTCOME_BY_STATE, value)
+  );
+}
+
+/** Validates the pending queue outcomes returned by the page status endpoint. */
+export function getSyncPendingOutcomesFromStatusPayload(
+  payload: unknown,
+): SyncPendingOutcome[] {
+  if (!_isPlainObject(payload) || !Array.isArray(payload.pendingOutcomes)) {
+    failSyncBind({
+      code: "host_protocol_error",
+      message: "Sync host status did not return a pending outcome array.",
+    });
+  }
+  return payload.pendingOutcomes.map((entry: unknown) => {
+    const { operationId, state, outcome } = _isPlainObject(entry) ? entry : {};
+    if (
+      typeof operationId !== "string" ||
+      !UUID_PATTERN.test(operationId) ||
+      !_isSyncOperationState(state) ||
+      outcome !== getSyncOperationOutcomeFromState(state)
+    ) {
+      failSyncBind({
+        code: "host_protocol_error",
+        message: "Sync host status returned an invalid pending outcome.",
+      });
+    }
+    return { operationId: operationId.toLowerCase(), state, outcome };
+  });
 }
 
 /** Type guard identifying errors thrown by `bindCrud`. */

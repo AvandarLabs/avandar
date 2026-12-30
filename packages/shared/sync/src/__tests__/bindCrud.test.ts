@@ -5,7 +5,12 @@
  */
 import { describe, expect, it } from "vitest";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
-import { isSyncBindError, SyncBindError, type Operation } from "../bindCrud.ts";
+import {
+  getSyncPendingOutcomesFromStatusPayload,
+  isSyncBindError,
+  SyncBindError,
+  type Operation,
+} from "../bindCrud.ts";
 // oxlint-disable-next-line no-restricted-imports -- Sync package has no alias.
 import {
   createInMemorySyncHost,
@@ -21,6 +26,36 @@ import {
 } from "./bindCrudWireFixture.ts";
 
 describe("bindCrud", () => {
+  it("validates typed pending outcomes from a host /status payload", () => {
+    const entry = {
+      operationId: "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+      state: "sending",
+      outcome: "unconfirmed_send",
+    };
+    expect(
+      getSyncPendingOutcomesFromStatusPayload({
+        connected: false,
+        pendingOutcomes: [entry],
+      }),
+    ).toEqual([{ ...entry, operationId: entry.operationId.toLowerCase() }]);
+
+    const malformed = [
+      {},
+      { pendingOutcomes: [{ ...entry, operationId: "not-a-uuid" }] },
+      { pendingOutcomes: [{ ...entry, state: "unknown" }] },
+      { pendingOutcomes: [{ ...entry, outcome: "queued_local" }] },
+    ];
+    for (const payload of malformed) {
+      const read = () => {
+        return getSyncPendingOutcomesFromStatusPayload(payload);
+      };
+      expect(read).toThrow(SyncBindError);
+      expect(read).toThrow(
+        expect.objectContaining({ code: "host_protocol_error" }),
+      );
+    }
+  });
+
   it("routes CRUD insert, update, getById, getPage, and getCount through SyncHost", async () => {
     const harness = createInMemorySyncHost();
     const client = createNoteClient(harness.host);

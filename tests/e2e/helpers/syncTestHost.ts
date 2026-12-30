@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { SYNC_TEST_HOST_GLOBAL_KEY } from "$/RdbCrudClient/createRdbCrudClient";
+import { getSyncPendingOutcomesFromStatusPayload } from "../../../packages/shared/sync/src/bindCrud";
 import { installBrowserSyncHost } from "./syncTestHostBrowser";
 import {
   assertLoopbackDbUrl,
@@ -226,12 +227,13 @@ function _createHostLifecycleMethods(
   };
   return {
     kill: killNow,
-    restart: async () => {
+    restart: async (options) => {
       await killNow();
       state.running = await spawnSyncHostProcess({
         config: state.config,
         port: state.boundPort,
         startDisconnected: state.isDisconnected,
+        barrier: options?.barrier,
       });
     },
     dispose: async () => {
@@ -284,7 +286,7 @@ function _createHostRequestMethods(
 
 function _createHostPageMethods(
   state: Readonly<MutableHostState>,
-): Pick<TestHost, "buildBrowserConfig" | "installInPage"> {
+): Pick<TestHost, "buildBrowserConfig" | "installInPage" | "getPendingOutcomes"> {
   const buildBrowserConfig = (
     tables: readonly string[] = DEFAULT_BOUND_TABLES,
   ): BrowserSyncHostConfig => {
@@ -297,6 +299,15 @@ function _createHostPageMethods(
   };
   return {
     buildBrowserConfig,
+    getPendingOutcomes: async () => {
+      const payload = await fetchSyncHostJson<unknown>({
+        url: `${_requireRunningHost(state).url}/status`,
+        method: "GET",
+        tokenHeader: "X-Sync-Host-Token",
+        token: state.config.pageToken,
+      });
+      return getSyncPendingOutcomesFromStatusPayload(payload);
+    },
     installInPage: async (page, installOptions) => {
       await page.addInitScript(
         installBrowserSyncHost,
@@ -351,6 +362,7 @@ export async function startSyncHost(
       config,
       port: 0,
       startDisconnected: isDisconnected,
+      barrier: options.barrier,
     });
   } catch (error) {
     rmSync(config.tempDir, { recursive: true, force: true });

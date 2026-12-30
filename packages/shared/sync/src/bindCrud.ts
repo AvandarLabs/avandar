@@ -4,6 +4,7 @@ import {
   failSyncBind,
   getSharedWorkspaceIdFromRows,
   getSyncOperationOutcomeFromState,
+  getSyncPendingOutcomesFromStatusPayload,
   isSyncBindError,
   makeCleanSyncRowFromInput,
   makeInsertChangeFromRow,
@@ -29,6 +30,7 @@ import type {
   SyncOperationOutcome,
   SyncOperationState,
   SyncPendingOutcome,
+  SyncPendingOutcomeReader,
   SyncReceipt,
   SyncRow,
   SyncWhereFilters,
@@ -36,6 +38,7 @@ import type {
 
 export {
   getSyncOperationOutcomeFromState,
+  getSyncPendingOutcomesFromStatusPayload,
   isSyncBindError,
   SYNC_OPERATION_OUTCOME_BY_STATE,
   SyncBindError,
@@ -54,6 +57,7 @@ export type {
   SyncOperationOutcome,
   SyncOperationState,
   SyncPendingOutcome,
+  SyncPendingOutcomeReader,
   SyncReceipt,
   SyncRow,
   SyncWhereFilters,

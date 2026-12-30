@@ -111,6 +111,39 @@ export function installBrowserSyncHost(config: BrowserSyncHostConfig): void {
       typeof record?.operationId === "string" ? record.operationId : undefined;
     return makeRequestError({ message, code, status, operationId });
   };
+  const getPendingOutcomes = async (): Promise<unknown[]> => {
+    let res: Response;
+    let text: string;
+    try {
+      res = await fetch(`${config.url}/status`, { headers });
+      text = await res.text();
+    } catch (error) {
+      throw makeRequestError({
+        message: "Sync host status request failed due to transport error.",
+        code: "transport_error",
+        cause: error,
+      });
+    }
+    if (!res.ok) {
+      throw makeRequestError({
+        message: `Sync host status request failed (HTTP ${res.status}).`,
+        code: "transport_error",
+        status: res.status,
+      });
+    }
+    const parsed = parseResponseBody({ text, status: res.status }) as
+      | { pendingOutcomes?: unknown }
+      | null
+      | undefined;
+    if (!Array.isArray(parsed?.pendingOutcomes)) {
+      throw makeRequestError({
+        message: "Sync host status did not return a pending outcome array.",
+        code: "host_protocol_error",
+        status: res.status,
+      });
+    }
+    return parsed.pendingOutcomes;
+  };
   const host = {
     request: async (op: unknown): Promise<unknown> => {
       let res: Response;
@@ -153,6 +186,7 @@ export function installBrowserSyncHost(config: BrowserSyncHostConfig): void {
   };
   (globalThis as Record<string, unknown>)[config.globalKey] = {
     host,
+    getPendingOutcomes,
     getHostForTable: (table: string) => {
       return allowed.has(table) ? host : undefined;
     },
