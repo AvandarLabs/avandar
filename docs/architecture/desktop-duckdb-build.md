@@ -823,8 +823,8 @@ host (`Apple clang version 21.0.0`, macOS SDK `26.4`, deployment target `15.0`)
 using two clean offline cold builds per architecture. Subsequent clean offline
 rebuilds after expanding the staged notice inventory to 62 files (8 top-level
 plus 54 vendored) and switching prefix mapping to `CMAKE_PROJECT_INCLUDE`
-completed in `192.0 s` (`191,963 ms`, load `54.51`) on `aarch64-apple-darwin`
-and `222.4 s` (`222,359 ms`, load `69.37`) on `x86_64-apple-darwin`, producing
+completed in `376.9 s` (`376,907 ms`, load `437.12`) on `aarch64-apple-darwin`
+and `506.7 s` (`506,693 ms`, load `242.31`) on `x86_64-apple-darwin`, producing
 byte-identical `lib/` archive sizes and identical 14-archive `ar -t` object
 member sets, extension loader classes, and embedded library versions against the
 two-cold-build repeatability baseline. Because the host carried concurrent
@@ -868,12 +868,12 @@ Shared verified source archive cache (`.temp/desktop-duckdb/sources/`):
 
 | Artifact | `aarch64-apple-darwin` | `x86_64-apple-darwin` | Notes |
 | --- | --- | --- | --- |
-| Total cached kit directory (apparent / APFS `du -sh`) | `150.14 MiB` (`157,431,050 B`) / `154M` | `154.21 MiB` (`161,704,629 B`) / `158M` | Build cache only, not shipped verbatim |
+| Total cached kit directory (apparent / APFS `du -sh`) | `150.15 MiB` (`157,448,485 B`) / `154M` | `154.23 MiB` (`161,722,062 B`) / `163M` | Build cache only, not shipped verbatim |
 | `lib/` (14 static archives combined) | `136.42 MiB` (`143,041,648 B`) | `140.49 MiB` (`147,315,304 B`) | Link inputs (`libduckdb_static.a` + 13 transitive) |
 | `include/` (DuckDB headers) | `5.43 MiB` (`5,689,624 B`) | `5.43 MiB` (`5,689,624 B`) | Compile-time only |
 | `share/proj/` (optional external PROJ data dir) | `8.04 MiB` (`8,433,594 B`) | `8.04 MiB` (`8,433,594 B`) | Optional; `ST_Transform` uses embedded `memvfs` `proj_db` |
 | `share/proj/proj.db` (external CRS SQLite database) | `7.92 MiB` (`8,302,592 B`) | `7.92 MiB` (`8,302,592 B`) | Validated via SQLite `PRAGMA quick_check` + CRS query |
-| `licenses/` (8 top-level + 54 vendored notices, 62 total) | `235.21 KiB` (`240,851 B`) | `235.21 KiB` (`240,851 B`) | Shipped with app notices |
+| `licenses/` (8 top-level + 54 vendored notices, 62 total) | `251.40 KiB` (`257,433 B`) | `251.40 KiB` (`257,433 B`) | Shipped with app notices |
 | Pre-sign standalone probe binary (`preSignSize`) | `80.25 MiB` (`84,147,512 B`) | `82.75 MiB` (`86,774,328 B`) | Before `codesign --options runtime` |
 | **Post-sign standalone probe binary (`size`)** | **`79.80 MiB` (`83,676,432 B`)** | **`83.42 MiB` (`87,470,544 B`)** | Minimum runtime binary (embedded `memvfs` `proj_db`) |
 | **Signed Rust smoke binary (`duckdb = "=1.10505.0"`)** | **`74.15 MiB` (`77,755,472 B`)** | **`77.45 MiB` (`81,214,992 B`)** | Release Rust binary with embedded `memvfs` `proj_db` |
