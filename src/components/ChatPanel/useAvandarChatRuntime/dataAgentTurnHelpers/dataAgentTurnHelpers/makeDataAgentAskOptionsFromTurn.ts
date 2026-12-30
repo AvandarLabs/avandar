@@ -1,6 +1,7 @@
 import { getUnavailableGadgetName } from "$/agent/mentions/AgentGadgetContext";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { ChatViewEvent } from "@/components/ChatPanel/ChatViewEvent/ChatViewEvent";
+import { getOfflineLanguageInstructionFromMessages } from "@/components/ChatPanel/conversationLanguage/getOfflineLanguageInstructionFromMessages/getOfflineLanguageInstructionFromMessages";
 import {
   DASHBOARD_MENTION_PLACEHOLDER,
   OTHER_MENTION_PLACEHOLDER,
@@ -168,11 +169,15 @@ export function makeDataAgentAskOptionsFromTurn(
       })
     : undefined;
   const previousUserText = priorUserTurns?.at(-1)?.text;
+  const languageInstruction = options.turn.isOffline
+    ? getOfflineLanguageInstructionFromMessages(options.turn.apiMessages)
+    : undefined;
   return {
     latestUserText,
     ...(latestIntentText !== undefined ? { latestIntentText } : {}),
     ...(latestAllowDatasetMention ? {} : { latestAllowDatasetMention: false }),
     ...(previousUserText !== undefined ? { previousUserText } : {}),
     ...(priorUserTurns && priorUserTurns.length > 0 ? { priorUserTurns } : {}),
+    ...(languageInstruction ? { languageInstruction } : {}),
   };
 }

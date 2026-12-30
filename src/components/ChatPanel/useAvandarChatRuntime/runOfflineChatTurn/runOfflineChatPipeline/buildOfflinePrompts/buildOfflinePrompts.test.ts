@@ -38,6 +38,29 @@ const SCHEMA_WITH_STATUSES = {
   ],
 } as const;
 
+describe("offline prompt language", () => {
+  const base = {
+    schema: SCHEMA,
+    pageContext: ChatPageContext.createDataExplorerViewContext(),
+    lastUserPrompt: "muertes por provincia",
+  } as const;
+  const languageInstruction = "Write every reply in Spanish.";
+
+  it.each([
+    ["analyze", buildOfflineAnalyzePrompt],
+    [
+      "SQL",
+      (options: Parameters<typeof buildOfflineAnalyzePrompt>[0]) => {
+        return buildOfflineSqlPrompt({ ...options, analysisSummary: "s" });
+      },
+    ],
+  ])("adds only the language to the %s prompt", (_name, buildPrompt) => {
+    expect(buildPrompt({ ...base, languageInstruction })).toBe(
+      `${buildPrompt(base)}\n\n${languageInstruction}`,
+    );
+  });
+});
+
 describe("buildOfflineSqlPrompt", () => {
   it("requires resolved dataset FROM by alias and SQL-only output", () => {
     const prompt = buildOfflineSqlPrompt({

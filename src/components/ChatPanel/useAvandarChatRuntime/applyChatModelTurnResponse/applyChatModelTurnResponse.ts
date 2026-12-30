@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { applyChatTurnResponse } from "@/components/ChatPanel/applyChatTurnResponse/applyChatTurnResponse";
 import { recordClarificationShown } from "@/components/ChatPanel/recordClarificationShown/recordClarificationShown";
 import { approveGeneratedSqlAssumptions } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/approveGeneratedSqlAssumptions";
+import { loadLocalizedReply } from "@/components/ChatPanel/useAvandarChatRuntime/applyChatModelTurnResponse/loadLocalizedReply";
 import { ChatAnalyticsPayloads } from "@/components/ChatPanel/useAvandarChatRuntime/ChatAnalyticsPayloads/ChatAnalyticsPayloads";
 import {
   assumptionNeedsSignInOrApproval,
@@ -64,20 +65,6 @@ type ApplyChatModelTurnResponseOptions = {
   chatPanelDispatch: ReturnType<typeof ChatPanelStateManager.useDispatch>;
 };
 
-type ReviewSqlOptions = Readonly<
-  Pick<
-    ApplyChatModelTurnResponseOptions,
-    | "apiMessages"
-    | "questionLabel"
-    | "currentUser"
-    | "workspaceId"
-    | "signal"
-    | "isGenerationStale"
-    | "parseSqlRef"
-    | "dataExplorerDispatch"
-  > & { sql: string }
->;
-
 function _isAbandoned(
   options: Readonly<{ signal?: AbortSignal; isGenerationStale: () => boolean }>,
 ): boolean {
@@ -85,7 +72,7 @@ function _isAbandoned(
 }
 
 async function _reviewAndApplySql(
-  options: Readonly<ReviewSqlOptions>,
+  options: Readonly<ApplyChatModelTurnResponseOptions & { sql: string }>,
 ): Promise<boolean> {
   const isApproved = await approveGeneratedSqlAssumptions(options);
   if (!isApproved || _isAbandoned(options)) {
@@ -119,12 +106,7 @@ async function _reviewAndApplySql(
  * so on any other page there is no run to wait for.
  */
 async function _getAppliedSqlOutcome(
-  options: Readonly<
-    Pick<
-      ApplyChatModelTurnResponseOptions,
-      "currentPageContext" | "workspaceId" | "signal"
-    >
-  > & { sql: string },
+  options: Readonly<ApplyChatModelTurnResponseOptions & { sql: string }>,
 ): Promise<AppliedSqlOutcome> {
   return options.currentPageContext.app === "data-explorer"
     ? await waitForAppliedSqlOutcome({
@@ -378,7 +360,24 @@ export async function applyChatModelTurnResponse(
     return { content: [] };
   }
   try {
-    return await _applyTurnResponseBody(rawOptions);
+    const { copy, response } = await runUntilAborted({
+      signal: rawOptions.signal,
+      operation: () => {
+        return loadLocalizedReply({
+          response: rawOptions.response,
+          messages: rawOptions.apiMessages,
+          appCopy: rawOptions.copyRef.current,
+        });
+      },
+    });
+    if (_isAbandoned(rawOptions)) {
+      return { content: [] };
+    }
+    return await _applyTurnResponseBody({
+      ...rawOptions,
+      response,
+      copyRef: { current: copy },
+    });
   } catch (error) {
     if (_isAbandoned(rawOptions)) {
       return { content: [] };

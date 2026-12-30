@@ -2,6 +2,8 @@ import "fake-indexeddb/auto";
 import { Model } from "@avandar/models";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
+import { makeChatReplyCopyFromI18n } from "@/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n";
+import { i18n } from "@/i18n/i18n";
 import { AnalyticsClient } from "@/lib/analytics/AnalyticsClient";
 import { applyChatModelTurnResponse } from "../applyChatModelTurnResponse";
 import type { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
@@ -92,6 +94,7 @@ describe("applyChatModelTurnResponse dashboard maps", () => {
       },
       copyRef: {
         current: {
+          ...makeChatReplyCopyFromI18n(i18n),
           dashboardOnlyBlock: "Open a dashboard first.",
         } as ChatRuntimeCopy,
       },

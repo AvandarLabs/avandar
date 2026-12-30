@@ -7,8 +7,9 @@ import { ClarificationAuditEntryClient } from "@/clients/privacy/ClarificationAu
 import { decideIfDataCanCrossBoundary } from "@/components/privacy/privacy-helpers/decideIfDataCanCrossBoundary";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { useCurrentWorkspace } from "@/hooks/workspaces/useCurrentWorkspace";
+import { activateLocale } from "@/i18n/i18n";
 import { render } from "@/test-utils";
-import { PendingClarificationBlock } from "./PendingClarificationBlock";
+import { PendingClarificationBlock } from "../PendingClarificationBlock";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatClarify.types";
@@ -39,6 +40,11 @@ const {
 
 vi.mock("@assistant-ui/react", () => {
   return {
+    useThread: (
+      selector: (state: { messages: readonly unknown[] }) => unknown,
+    ) => {
+      return selector({ messages: [] });
+    },
     useThreadRuntime: vi.fn(),
   };
 });
@@ -120,10 +126,11 @@ const pendingClarification = {
 } satisfies ChatClarifyRequestWithAudit;
 
 describe("PendingClarificationBlock", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
     clarificationCardHarness.onAnswer = undefined;
     clarificationCardHarness.onRequestDifferentDiscovery = undefined;
+    await activateLocale("en");
     getThreadStateMock.mockReturnValue({ isRunning: false });
     useStateMock.mockReturnValue({
       pendingClarification,

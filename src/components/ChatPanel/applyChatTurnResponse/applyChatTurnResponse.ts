@@ -1,3 +1,5 @@
+import { isSqlAnnouncement } from "@/components/ChatPanel/applyChatTurnResponse/isSqlAnnouncement";
+import { stripSqlFences } from "@/components/ChatPanel/applyChatTurnResponse/stripSqlFences";
 import { DiscoveryContinuationMessage } from "@/components/ChatPanel/DiscoveryContinuationMessage/DiscoveryContinuationMessage";
 import type { ChatResponse } from "$/models/chat/ChatResponse/ChatResponse";
 import type { ChatClarifyRequestWithAudit } from "@/components/ChatPanel/chatClarify.types";
@@ -41,14 +43,6 @@ export type ApplyChatTurnResponseOptions = {
   };
 };
 
-function _stripSqlFences(text: string): string {
-  return text.replace(/```(?:sql)?[\s\S]*?```/gi, "").trim();
-}
-
-function _isSqlAnnouncement(text: string): boolean {
-  return /^here is the sql i ran\b/i.test(text);
-}
-
 function _buildAssistantThreadText(
   options: Readonly<
     Pick<
@@ -57,9 +51,9 @@ function _buildAssistantThreadText(
     >
   >,
 ): string {
-  const withoutSql = _stripSqlFences(options.response.assistantText);
+  const withoutSql = stripSqlFences(options.response.assistantText);
   const hasNoOtherProse =
-    withoutSql.length === 0 || _isSqlAnnouncement(withoutSql);
+    withoutSql.length === 0 || isSqlAnnouncement(withoutSql);
   if (!options.response.generatedSql || !options.sqlOutcome) {
     return withoutSql || options.dashboardBlockFallback || "";
   }

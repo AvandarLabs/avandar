@@ -3,6 +3,7 @@ import { POST } from "@sbfn/_shared/MiniServer/MiniServer.ts";
 import { emitChatTurnAnalytics } from "@sbfn/chat/PostChatMessages/analytics/emitChatTurnAnalytics/emitChatTurnAnalytics.ts";
 import { verifyChatConsentAcks } from "@sbfn/chat/PostChatMessages/consent/verifyChatConsentAcks.ts";
 import { loadChatTurnInputs } from "@sbfn/chat/PostChatMessages/loadChatTurnInputs/loadChatTurnInputs.ts";
+import { ReplyLanguageRules } from "@sbfn/chat/PostChatMessages/prompt/ReplyLanguageRules/ReplyLanguageRules.ts";
 import { runChatTurn } from "@sbfn/chat/PostChatMessages/runChatTurn/runChatTurn.ts";
 import { z } from "zod";
 import { getAppURL } from "$/env/getAppURL.ts";
@@ -130,6 +131,13 @@ export const PostChatMessages = POST({
       })
       .optional(),
     supportsDashboardMaps: z.boolean().optional(),
+    // Written into the wizard's prompt, so only a recognized language tag is
+    // accepted.
+    appLocale: z
+      .string()
+      .max(35)
+      .refine(ReplyLanguageRules.isValidAppLocaleTag)
+      .optional(),
   })
   .action(
     async ({ pathParams, body, supabaseClient, supabaseAdminClient, user }) => {
@@ -140,6 +148,7 @@ export const PostChatMessages = POST({
         consentAcks,
         retryContext,
         supportsDashboardMaps,
+        appLocale,
       } = body;
       const model = ChatModelOption.Catalog.defaultId;
 
@@ -167,6 +176,7 @@ export const PostChatMessages = POST({
         retryContext,
         schema,
         dashboardMaps,
+        appLocale,
         apiKey: openRouterApiKey,
         referer: openRouterReferer,
       });

@@ -12,6 +12,8 @@ import { isAgentAccessDenied } from "@/components/ChatPanel/useAvandarChatRuntim
 import { isNetworkChatFailure } from "@/components/ChatPanel/useAvandarChatRuntime/isNetworkChatFailure";
 import { offerOfflineChatFallback } from "@/components/ChatPanel/useAvandarChatRuntime/offerOfflineChatFallback";
 import { resolveChatRuntimeMode } from "@/components/ChatPanel/useAvandarChatRuntime/resolveChatRuntimeMode/resolveChatRuntimeMode";
+import { i18n } from "@/i18n/i18n";
+import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { runUntilAborted } from "@/lib/utils/runUntilAborted";
 import { LocalChatModelStore } from "@/stores/LocalChatModelStore/LocalChatModelStore";
 import type { PluginAiToolDeclaration } from "$/agent/dataAgent/pluginAiTools.types";
@@ -82,6 +84,8 @@ type CreateApplyResponseIfCurrentOptions = {
 /** Inputs assembled once a turn passes consent and is ready to dispatch. */
 export type DispatchTurnArgs = Readonly<{
   options: Readonly<CreateChatModelAdapterOptions>;
+  /** The chat's copy, with the assistant's sentences in its language. */
+  copy: ChatRuntimeCopy;
   snapshot: TurnContextSnapshot;
   turnMessages: TurnMessages;
   consumeConsentAcks: Awaited<ReturnType<typeof preparePendingConsentAcks>>;
@@ -106,7 +110,7 @@ export function makeDataAgentTurnOptionsFromDispatch(
     conversationScope: args.conversationScope,
     isStale: snapshot.isGenerationStale,
     abortSignal: args.abortSignal,
-    copy: { chartNotBuilt: options.copyRef.current.chartNotBuilt },
+    copy: args.copy,
     titleMaskRef: options.titleMaskRef,
     parseSqlRef: options.parseSqlRef,
     dataExplorerDispatch: options.dataExplorerDispatch,
@@ -266,6 +270,7 @@ export async function runHostedAgentTurn(
 
 type RunOfflineModelTurnOptions = {
   adapterOptions: Readonly<CreateChatModelAdapterOptions>;
+  copy: ChatRuntimeCopy;
   dataAgentTurn: DataAgentTurnOptions;
   turnMessages: TurnMessages;
   sessionKind: ChatSessionKind;
@@ -299,7 +304,7 @@ export async function runOfflineModelTurn(
     },
     workspace: adapterOptions.workspaceRef.current,
     pageContext,
-    copy: adapterOptions.copyRef.current,
+    copy: options.copy,
     isGenerationStale: options.isGenerationStale,
     finishIfCurrent: options.finishIfCurrent,
     applyResponseIfCurrent: options.applyResponseIfCurrent,
@@ -338,6 +343,10 @@ function _buildHostedChatPostContext(options: HostedChatPostTurnOptions) {
     context: hostedPageContext,
     optionalFields: {
       ...(supportsDashboardMaps ? { supportsDashboardMaps: true } : {}),
+      // The wizard speaks before the user has typed anything to follow.
+      ...(options.sessionKind === "case-design"
+        ? { appLocale: i18n.locale || DEFAULT_LOCALE }
+        : {}),
       ...(options.consentAcks.length > 0
         ? { consentAcks: [...options.consentAcks] }
         : {}),

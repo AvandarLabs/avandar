@@ -4,7 +4,8 @@ import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
 /** The reply the chat gives once applied SQL has returned rows. */
-export const RESULTS_READY = "I ran the query. Your results are ready.";
+export const RESULTS_READY =
+  "Ejecuté la consulta. Sus resultados están listos.";
 
 /** The signed-in user, a member of both workspaces. */
 export const USER_ID = "11111111-1111-4111-8111-111111111111" as User.Id;

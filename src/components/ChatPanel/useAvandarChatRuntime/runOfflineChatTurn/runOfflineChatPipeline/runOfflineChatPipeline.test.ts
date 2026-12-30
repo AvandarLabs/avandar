@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { Model } from "@avandar/models";
+import { describe, expect, it, vi } from "vitest";
 import { ChatPageContext } from "$/models/chat/ChatPageContext/ChatPageContext";
 import { runOfflineChatPipeline } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/runOfflineChatPipeline";
 import { createMockLocalModelRuntime } from "@/stores/OfflineChatEngineStore/createLocalModelRuntime/createMockLocalModelRuntime";
@@ -94,6 +95,29 @@ describe("runOfflineChatPipeline", () => {
     expect(result.assistantText).toBe("");
     expect(result.phaseLabels).toContain("Reparando consulta…");
     expect(result.clarification).toBeUndefined();
+  });
+
+  it.each([
+    ChatPageContext.createDataExplorerViewContext(),
+    Model.make("ChatPageContext", { app: "case-manager" }),
+  ])("tells every model call which language to write in", async (context) => {
+    const languageInstruction = "Write every reply in Spanish.";
+    const complete = vi.fn().mockResolvedValue('{"proceed":true}');
+
+    await runOfflineChatPipeline({
+      engine: { preload: vi.fn(), complete, unload: vi.fn() },
+      schema: SCHEMA,
+      pageContext: context,
+      messages: [{ role: "user", content: "¿Cuántas ventas hubo?" }],
+      lastUserPrompt: "¿Cuántas ventas hubo?",
+      copy: COPY,
+      languageInstruction,
+    });
+
+    expect(complete).toHaveBeenCalled();
+    complete.mock.calls.forEach(([request]) => {
+      expect(request.messages[0].content).toContain(languageInstruction);
+    });
   });
 
   it("returns clarification when analyze does not proceed", async () => {

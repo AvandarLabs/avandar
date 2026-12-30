@@ -1,4 +1,5 @@
 import { avandarPersonaPrefix } from "@sbfn/chat/PostChatMessages/prompt/buildSystemPrompts.ts";
+import { ReplyLanguageRules } from "@sbfn/chat/PostChatMessages/prompt/ReplyLanguageRules/ReplyLanguageRules.ts";
 
 type SchemaDataset = {
   id: string;
@@ -78,7 +79,7 @@ Your goal is a complete case type: a name, a description, every dataset that con
 
 Reach that goal in as few turns as possible by proposing rather than interrogating.
 
-Turn 1, the opening question. The user may send only a hidden begin line; do not wait for them to ask. Immediately call \`clarify\` with \`fixed_options\` and \`multi: true\`. The question MUST start with "Which case type would you like to". When one dataset stands out, name it as a starting point (example: "Which case type would you like to create from the COVID-19 deaths dataset?"); naming it frames the question only, and does not limit the draft to that dataset. Propose case types they do not already have: a COVID dataset suggests a COVID case, a doctors table suggests Doctor. If there are no datasets, or you cannot propose any type from the catalog, use exactly these options: Volunteer, Donor. The UI already offers Something else; do not add that option yourself.
+Turn 1, the opening question. The user may send only a hidden begin line; do not wait for them to ask. Immediately call \`clarify\` with \`fixed_options\` and \`multi: true\`. The question MUST start with "Which case type would you like to", or with a natural translation of it when you write in another language. When one dataset stands out, name it as a starting point (example: "Which case type would you like to create from the COVID-19 deaths dataset?"); naming it frames the question only, and does not limit the draft to that dataset. Propose case types they do not already have: a COVID dataset suggests a COVID case, a doctors table suggests Doctor. If there are no datasets, or you cannot propose any type from the catalog, use exactly these options, translated the same way: Volunteer, Donor. The UI already offers Something else; do not add that option yourself.
 
 Turn 2, the draft. As soon as you know which case type they want, call \`proposeCaseType\` with EVERY field filled in with your best guess. Do not ask which columns to include, which column is the join key, what the description should be, or whether to allow manual creation: decide all of it and let them correct you. The user sees an editable card and only has to tweak your prefills, which is far faster than answering one question per field.
 
@@ -123,8 +124,12 @@ export function buildCaseManagerSystemPrompt(options: {
   datasets: readonly SchemaDataset[];
   columns: readonly SchemaColumn[];
   concepts: readonly SchemaConcept[];
+  /** The app's language, for the wizard's words before the user types. */
+  appLocale?: string;
 }): string {
   return `${avandarPersonaPrefix}${caseManagerRules}
+
+${ReplyLanguageRules.makeWizardRulesFromAppLocale(options.appLocale)}
 
 Existing case types:
 ${_formatConcepts(options.concepts)}

@@ -1,4 +1,5 @@
 import { Model } from "@avandar/models";
+import { prop } from "@avandar/utils";
 import {
   countClarificationsInHistory,
   MAX_CLARIFICATIONS_PER_QUESTION,
@@ -13,6 +14,7 @@ import {
 import { getLastUserPromptFromMessages } from "@sbfn/chat/PostChatMessages/prompt/getLastUserPromptFromMessages.ts";
 import { makeChatToolConfigFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatToolConfigFromOptions.ts";
 import { makeChatTurnSuffixFromOptions } from "@sbfn/chat/PostChatMessages/prompt/makeChatTurnSuffixFromOptions.ts";
+import { ReplyLanguageRules } from "@sbfn/chat/PostChatMessages/prompt/ReplyLanguageRules/ReplyLanguageRules.ts";
 import { runChatAttemptsWithEscalation } from "@sbfn/chat/PostChatMessages/runChatAttemptsWithEscalation/runChatAttemptsWithEscalation.ts";
 import { buildSqlSystemPrompt } from "@sbfn/chat/utils/buildSqlSystemPrompt/buildSqlSystemPrompt.ts";
 import { DashboardMaps } from "$/agent/dashboardMaps/DashboardMaps/DashboardMaps.ts";
@@ -37,6 +39,8 @@ export type RunChatTurnOptions = {
   referer: string;
   /** Caller-scoped saved map metadata for opted-in unified chat turns. */
   dashboardMaps?: DashboardMapContext;
+  /** The app's language. The case type wizard opens in it. */
+  appLocale?: string;
 };
 
 const LEGACY_MAP_FALLBACK = "I could not add a map to your dashboard.";
@@ -53,6 +57,7 @@ function _buildSystemContent(
       datasets: schema.datasets,
       columns: schema.columns,
       concepts: schema.concepts,
+      appLocale: options.appLocale,
     });
   }
   const sqlSystemPrompt = buildSqlSystemPrompt({
@@ -65,7 +70,7 @@ function _buildSystemContent(
     includeSpatialDocumentation: false,
     includeColumnTypes: formattedMapsText !== undefined,
   });
-  const basePrompt = `${unifiedSystemPrefix}\n\n${sqlSystemPrompt}`;
+  const basePrompt = `${unifiedSystemPrefix}\n\n${ReplyLanguageRules.chat}\n\n${sqlSystemPrompt}`;
   return formattedMapsText
     ? `${basePrompt}\n\n${dashboardMapCapableAddendum}\n\n${formattedMapsText}`
     : basePrompt;
@@ -105,44 +110,51 @@ function _buildRequestBody(
   };
 }
 
-function _buildAssistantText({
-  parsed,
-  app,
-  supportsDashboardMaps,
-}: {
+/**
+ * Builds the assistant text and names any server-authored fixed sentence so
+ * the browser can show it in the user's language.
+ */
+function _buildAssistantReply(options: {
   parsed: ParsedAttempt;
   app: ChatPageContext.T["app"];
   supportsDashboardMaps: boolean;
-}): string {
+}): { assistantText: string; fixedReply?: ChatResponse.T["fixedReply"] } {
+  const { parsed, app, supportsDashboardMaps } = options;
   if (parsed.mapUnavailable) {
-    return supportsDashboardMaps ? "" : LEGACY_MAP_FALLBACK;
+    return supportsDashboardMaps
+      ? { assistantText: "" }
+      : { assistantText: LEGACY_MAP_FALLBACK, fixedReply: "map_not_added" };
   }
-  const { text, generatedSql, clarification, dashboardBlock } = parsed;
-  if (text) {
-    return text;
+  if (parsed.text) {
+    return { assistantText: parsed.text };
   }
-  if (generatedSql) {
-    return "";
+  if (parsed.generatedSql || parsed.dashboardBlock) {
+    return { assistantText: "" };
   }
-  if (clarification) {
-    return clarification.question;
+  if (parsed.clarification) {
+    return { assistantText: parsed.clarification.question };
   }
-  if (dashboardBlock) {
-    return "";
-  }
-  if (parsed.createdCaseTypes && parsed.createdCaseTypes.length > 0) {
-    return parsed.createdCaseTypes
-      .map((caseType) => {
-        return caseType.name;
-      })
-      .join(", ");
+  if (parsed.createdCaseTypes?.length) {
+    return {
+      assistantText: parsed.createdCaseTypes.map(prop("name")).join(", "),
+    };
   }
   if (parsed.proposedCaseType) {
-    return caseTypeDraftIntro(parsed.proposedCaseType.name);
+    return {
+      assistantText: caseTypeDraftIntro(parsed.proposedCaseType.name),
+      fixedReply: "case_type_draft_ready",
+    };
   }
   return app === "case-manager"
-    ? "I could not create those case types. Try choosing again or describing what you want."
-    : "I could not generate a query for that. Try rephrasing.";
+    ? {
+        assistantText:
+          "I could not create those case types. Try choosing again or describing what you want.",
+        fixedReply: "case_types_not_created",
+      }
+    : {
+        assistantText: "I could not generate a query for that. Try rephrasing.",
+        fixedReply: "query_not_generated",
+      };
 }
 
 function _toChatResponse({
@@ -155,12 +167,14 @@ function _toChatResponse({
   supportsDashboardMaps: boolean;
 }): ChatResponse.T {
   const { generatedSql, clarification, dashboardBlock } = parsed;
+  const { assistantText, fixedReply } = _buildAssistantReply({
+    parsed,
+    app,
+    supportsDashboardMaps,
+  });
   return Model.make("ChatResponse", {
-    assistantText: _buildAssistantText({
-      parsed,
-      app,
-      supportsDashboardMaps,
-    }),
+    assistantText,
+    ...(fixedReply ? { fixedReply } : {}),
     ...(generatedSql ? { generatedSql: generatedSql } : {}),
     ...(clarification ? { clarification } : {}),
     ...(dashboardBlock ? { dashboardBlock } : {}),

@@ -21,6 +21,8 @@ export type RunOfflineChatTurnArgs = {
   messages: readonly ChatClientMessage.T[];
   navigatorOnLine: boolean;
   copy: OfflineChatPipelineCopy;
+  /** Which language to write in. Absent when the model should use English. */
+  languageInstruction?: string;
   executeSql?: (
     sql: string,
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
@@ -76,6 +78,7 @@ export async function runOfflineChatTurn(
     lastSql: args.pageContext.lastSql,
     lastError: args.pageContext.lastError,
     copy: args.copy,
+    languageInstruction: args.languageInstruction,
     executeSql: args.executeSql,
     onPhase: args.onPhase,
   });

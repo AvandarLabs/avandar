@@ -321,11 +321,12 @@ describe("askConversationDataAgent conversations and interruptions", () => {
       const conversation = createFakeConversation(async () => {
         return { text: failure ? "" : "Here it is.", failure };
       });
+      const turn = makeConversationTurn("Add a chart");
       return askConversationDataAgent({
         conversations: new Map([[DEFAULT_CONVERSATION_KEY, conversation]]),
         turn: {
-          ...makeConversationTurn("Add a chart"),
-          copy: { chartNotBuilt: "Translated: chart not built." },
+          ...turn,
+          copy: { ...turn.copy, chartNotBuilt: "Translated: chart not built." },
         },
         createConversation: vi.fn(),
       });

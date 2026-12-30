@@ -204,7 +204,7 @@ describe("createChatModelAdapter with the agent on", () => {
   it("gives the agent the translated chart-not-built copy", async () => {
     await askSimple(createTestAdapter("dashboards"));
 
-    expect(runDataAgentTurnMock.mock.calls[0]![0].copy).toEqual({
+    expect(runDataAgentTurnMock.mock.calls[0]![0].copy).toMatchObject({
       chartNotBuilt: CHART_NOT_BUILT,
     });
   });

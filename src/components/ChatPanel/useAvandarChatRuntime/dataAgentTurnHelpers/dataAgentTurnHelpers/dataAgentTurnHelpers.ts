@@ -1,5 +1,3 @@
-import { i18n } from "@lingui/core";
-import { msg } from "@lingui/core/macro";
 import { HostedAnswerText } from "$/agent/HostedAnswerText/HostedAnswerText";
 import { ChatMentionToken } from "$/agent/mentions/ChatMentionToken";
 import { buildAgentTurnText } from "$/agent/pageContext/buildAgentTurnText";
@@ -156,37 +154,24 @@ function _replyTextOf(options: {
   turn: Readonly<DataAgentTurnOptions>;
 }): string {
   const { reply, turn } = options;
+  const { copy } = turn;
   const mapPlacement = reply.state?.dashboardBlock?.mapPlacement;
   return mapPlacement === "added_to_editor"
-    ? i18n._(
-        msg`Added the map to your dashboard (unsaved). Save the dashboard to keep it.`,
-      )
+    ? copy.mapAdded
     : mapPlacement === "card_shown"
-      ? i18n._(
-          msg`Ready to add the map to your dashboard. Confirm the card below to save it.`,
-        )
+      ? copy.mapReadyToConfirm
       : reply.failure === "map_network_error" || reply.state?.mapNetworkError
-        ? i18n._(
-            msg`Could not verify access to this map right now. Check your connection and try again.`,
-          )
+        ? copy.mapAccessUnverified
         : reply.failure === "map_no_current"
-          ? i18n._(
-              msg`Open a dashboard or name which dashboard you want to add this map to.`,
-            )
+          ? copy.mapNeedsDashboard
           : reply.failure === "map_target_unavailable"
-            ? i18n._(
-                msg`Could not find an editable dashboard to add this map to. Open a dashboard or name one you can edit.`,
-              )
+            ? copy.mapDashboardNotFound
             : reply.failure === "map_unavailable" || reply.state?.mapUnavailable
               ? turn.isOffline
-                ? i18n._(
-                    msg`Saved maps cannot be added while offline. Reconnect to discover or add saved maps.`,
-                  )
-                : i18n._(
-                    msg`That map is no longer available in this workspace.`,
-                  )
+                ? copy.mapsUnavailableOffline
+                : copy.mapUnavailable
               : reply.failure === "chart_not_built"
-                ? turn.copy.chartNotBuilt
+                ? copy.chartNotBuilt
                 : reply.text;
 }
 

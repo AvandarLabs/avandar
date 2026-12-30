@@ -312,7 +312,8 @@ describe("hosted reply privacy", () => {
       expect(apiPostMock).toHaveBeenCalledOnce();
     });
     const { excerpt } = apiPostMock.mock.calls[0]![0].body;
-    expect(excerpt).toContain(`user: ${wireAnswer}`);
+    expect(excerpt).toContain("user: Who visited?");
+    expect(excerpt).not.toContain(wireAnswer);
     expect(JSON.stringify(apiPostMock.mock.calls[0])).not.toContain(label);
   });
 

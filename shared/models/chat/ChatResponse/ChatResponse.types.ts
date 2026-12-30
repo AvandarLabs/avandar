@@ -15,6 +15,21 @@ export type ChatGeneratedSql = {
   sql: string;
 };
 
+/**
+ * A sentence the server says when the model wrote none.
+ *
+ * - `query_not_generated`: the turn produced no query, block or question.
+ * - `case_types_not_created`: the case type wizard produced no case type.
+ * - `case_type_draft_ready`: introduces the draft in `proposedCaseType`.
+ * - `map_not_added`: a Map tool call was rejected on a client that does not
+ *   accept dashboard maps.
+ */
+export type ChatFixedReply =
+  | "query_not_generated"
+  | "case_types_not_created"
+  | "case_type_draft_ready"
+  | "map_not_added";
+
 /** Public type for chat response ID. */
 export type ChatResponseId = UUID<ModelType>;
 
@@ -42,6 +57,12 @@ export type ChatResponseRead = Model.Base<
      * The browser renders a localized fallback instead of server prose.
      */
     mapUnavailable?: true;
+    /**
+     * Names the fixed English sentence in `assistantText`, when the server
+     * wrote it because the model wrote none. The browser shows its own
+     * translation instead.
+     */
+    fixedReply?: ChatFixedReply;
     /**
      * Present when the model called `createCaseTypes` in Case Manager.
      * The client inserts the concepts with the same path as the creator form.

@@ -148,6 +148,27 @@ describe("runOfflineDataAgentTurn", () => {
     expect(result.content).toEqual([{ type: "text", text: "42" }]);
   });
 
+  it("tells the offline model to write in the language of the question", async () => {
+    await runOfflineDataAgentTurn(
+      _createTurnOptions({
+        chatGeneration: 13,
+        apiMessages: [
+          Model.make("ChatClientMessage", {
+            role: "user",
+            content: "¿Cuántos casos hay por barrio?",
+          }),
+        ],
+      }),
+    );
+    await runOfflineDataAgentTurn(_createTurnOptions({ chatGeneration: 14 }));
+
+    const [spanishAsk, englishAsk] = askMock.mock.calls.map(([options]) => {
+      return options.askOptions;
+    });
+    expect(spanishAsk.languageInstruction).toContain("in Spanish.");
+    expect(englishAsk).not.toHaveProperty("languageInstruction");
+  });
+
   it("runs the agent on the offline bundle through the engine store", async () => {
     await runOfflineDataAgentTurn(
       _createTurnOptions({ chatGeneration: 2, workspaceSlug: "acme" }),

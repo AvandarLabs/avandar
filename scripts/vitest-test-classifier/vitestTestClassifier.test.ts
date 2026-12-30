@@ -37,6 +37,12 @@ afterEach(() => {
 });
 
 describe("doesSourceRequireIsolation", () => {
+  it("isolates tests that activate the shared app locale", () => {
+    expect(doesSourceRequireIsolation('await activateLocale("es");')).toBe(
+      true,
+    );
+  });
+
   it("returns false for a pure unit test with no mocks or env mutations", () => {
     const source = [
       'import { describe, expect, it } from "vitest";',

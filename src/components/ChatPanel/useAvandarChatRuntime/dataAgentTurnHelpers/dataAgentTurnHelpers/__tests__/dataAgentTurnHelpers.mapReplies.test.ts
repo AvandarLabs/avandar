@@ -300,6 +300,7 @@ describe("askConversationDataAgent map replies", () => {
       latestUserText: "¿Cuántas solicitudes hubo ayer?",
       previousUserText: "¿Y un mapa de dónde vienen las solicitudes?",
       priorUserTurns: [{ text: "¿Y un mapa de dónde vienen las solicitudes?" }],
+      languageInstruction: expect.stringContaining("in Spanish."),
     });
   });
 
@@ -354,6 +355,7 @@ describe("askConversationDataAgent map replies", () => {
         { text: "¿Y un mapa de dónde vienen las solicitudes?" },
         { text: "¿Cuántas solicitudes hubo ayer?" },
       ],
+      languageInstruction: expect.stringContaining("in Spanish."),
     });
   });
 });

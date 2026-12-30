@@ -93,6 +93,11 @@ export type DataAgentAskOptions = {
    * offline map follow-up intent without parsing recap text.
    */
   priorUserTurns?: readonly DataAgentPriorUserTurn[];
+  /**
+   * Tells the offline model which language to write in. Absent when it
+   * should write English, and online, where the agent's prompt covers it.
+   */
+  languageInstruction?: string;
 };
 
 /** A data agent bound to one conversation. */

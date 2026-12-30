@@ -1,3 +1,4 @@
+import { isDefined } from "@avandar/utils";
 import { devLogOfflineChat } from "@/components/ChatPanel/offlineChatHelpers/devLogOfflineChat";
 import { getOfflineDatasetFromPrompt } from "@/components/ChatPanel/offlineChatHelpers/getOfflineDatasetFromPrompt/getOfflineDatasetFromPrompt";
 import { buildOfflineAnalyzePrompt } from "@/components/ChatPanel/useAvandarChatRuntime/runOfflineChatTurn/runOfflineChatPipeline/buildOfflinePrompts/buildOfflinePrompts";
@@ -28,8 +29,12 @@ async function _runPlainReplyPass({
     messages: [
       {
         role: "system",
-        content:
+        content: [
           "You are Avandar offline assistant. Answer briefly in plain language.",
+          args.languageInstruction,
+        ]
+          .filter(isDefined)
+          .join("\n\n"),
       },
       ...args.messages.filter((message) => {
         return message.role !== "system";
@@ -56,6 +61,7 @@ async function _runAnalyzePass({
           schema: args.schema,
           pageContext: args.pageContext,
           lastUserPrompt: args.lastUserPrompt,
+          languageInstruction: args.languageInstruction,
         }),
       },
       { role: "user", content: args.lastUserPrompt },

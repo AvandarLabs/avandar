@@ -3,6 +3,8 @@
 import { Model } from "@avandar/models";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyHostedMapOrBlockedResponse } from "@/components/ChatPanel/useAvandarChatRuntime/dashboardBlocks/applyHostedMapOrBlockedResponse/applyHostedMapOrBlockedResponse";
+import { makeChatReplyCopyFromI18n } from "@/components/ChatPanel/useAvandarChatRuntime/makeChatReplyCopyFromI18n";
+import { i18n } from "@/i18n/i18n";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { ChatRuntimeCopy } from "@/components/ChatPanel/useAvandarChatRuntime/chatRuntimeTurnHelpers";
 import type { DashboardEditorAppState } from "@/views/DashboardApp/DashboardEditorStateManager/DashboardEditorStateManager";
@@ -48,6 +50,7 @@ function _run(options: { isStale?: () => boolean } = {}) {
         }),
       copyRef: {
         current: {
+          ...makeChatReplyCopyFromI18n(i18n),
           dashboardOnlyBlock: "Open a dashboard first.",
         } as ChatRuntimeCopy,
       },

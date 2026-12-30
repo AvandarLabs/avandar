@@ -21,7 +21,7 @@ describe("requestChatSessionTitle", () => {
 
     expect(post).toHaveBeenCalledWith({
       route: "chat/:workspaceId/title/:promptId",
-      pathParams: { workspaceId: "ws-1", promptId: "chat-title-v1" },
+      pathParams: { workspaceId: "ws-1", promptId: "chat-title-v2" },
       body: {
         excerpt: "user: How many cases?\nassistant: 42",
         locale: "en",

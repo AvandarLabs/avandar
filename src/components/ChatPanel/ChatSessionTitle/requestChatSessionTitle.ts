@@ -39,7 +39,10 @@ export async function requestChatSessionTitle(
   options: Readonly<RequestChatSessionTitleOptions>,
 ): Promise<void> {
   try {
-    const messages = buildChatTitleMessages(options);
+    const messages = buildChatTitleMessages({
+      ...options,
+      promptId: CHAT_TITLE_PROMPT_ID,
+    });
     const reply = options.isOffline
       ? (
           await options.completeOffline({
