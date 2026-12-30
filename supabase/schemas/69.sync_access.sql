@@ -813,3 +813,35 @@ from
 
 grant
 execute on function private.sync_missing_reason (text, uuid) to authenticated;
+
+-- Kept versions go with their workspace.
+alter table public.sync_replaced_versions
+add constraint sync_replaced_versions__workspace_id_fkey foreign key (workspace_id) references public.workspaces (id) on update cascade on delete cascade;
+
+create index sync_replaced_versions__workspace on public.sync_replaced_versions (workspace_id);
+
+/**
+ * Removes the kept versions of a workspace's own record. An edit of a
+ * workspace is stored without a workspace id, so the foreign key cannot.
+ */
+create or replace function private.sync_replaced_versions__remove_workspace () returns trigger language plpgsql security definer
+set
+  search_path = '' as $$
+begin
+  delete from public.sync_replaced_versions v
+  where v.table_id = 'workspaces' and v.row_id = old.id;
+  return null;
+end;
+$$;
+
+revoke
+execute on function private.sync_replaced_versions__remove_workspace ()
+from
+  public,
+  anon,
+  authenticated,
+  service_role;
+
+create trigger tr__workspaces__remove_replaced_versions
+after delete on public.workspaces for each row
+execute function private.sync_replaced_versions__remove_workspace ();

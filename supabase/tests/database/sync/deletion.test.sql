@@ -848,6 +848,24 @@ select is((select count(*) from private.sync_deletion_roles where workspace_owne
 rollback to savepoint scenario;
 
 savepoint scenario;
+-- Kept versions go with their workspace. An edit of the workspace itself is
+-- stored without a workspace id.
+select is(pg_temp.apply_as('owner', jsonb_build_object('table', 'individuals', 'key', id, 'kind', 'update',
+  'from', '{"name": "Older"}'::jsonb, 'data', '{"name": "Mine"}'::jsonb)) ->> 'status', 'accepted', 'an edit replaces a case name')
+from seeded where name = 'case';
+select is(pg_temp.apply_as(name, jsonb_build_object('table', 'workspaces', 'key', id, 'kind', 'update',
+  'from', '{"name": "Older"}'::jsonb, 'data', '{"name": "Mine"}'::jsonb), null) ->> 'status', 'accepted',
+  format('%s renames their workspace', name))
+from (values ('owner', 'd7100001-0000-4000-8000-000000000001'), ('stranger', 'd7100002-0000-4000-8000-000000000002')) v (name, id);
+insert into public.sync_replaced_versions (workspace_id, table_id, row_id, field_name, value, replacing_user_id, operation_id)
+values ('d7100002-0000-4000-8000-000000000002', 'individuals', gen_random_uuid(), 'name', '"Kept"',
+  'd7000008-0000-4000-8000-000000000008', gen_random_uuid());
+select results_eq(
+  $q$select table_id, workspace_id is null, count(*)::int from public.sync_replaced_versions group by 1, 2 order by 1$q$,
+  $q$values ('individuals', false, 2), ('workspaces', true, 2)$q$, 'each workspace has a kept version of a case and of itself');
+create temporary table elsewhere as
+select id from public.sync_replaced_versions
+where workspace_id = 'd7100002-0000-4000-8000-000000000002' or row_id = 'd7100002-0000-4000-8000-000000000002';
 select pg_temp.delete_as('owner', 'individuals', id) from seeded where name = 'case';
 set local session_replication_role = replica;
 delete from public.subscriptions where workspace_id = 'd7100001-0000-4000-8000-000000000001';
@@ -856,6 +874,8 @@ delete from public.data_dictionaries where workspace_id = 'd7100001-0000-4000-80
 delete from public.workspaces where id = 'd7100001-0000-4000-8000-000000000001';
 select is((select count(*) from private.sync_deletion_evidence), 0::bigint, 'removing a workspace removes its proof');
 select is((select count(*) from private.sync_deletion_roles), 0::bigint, 'and the roles stored with it');
+select set_eq('select id from public.sync_replaced_versions', 'select id from elsewhere',
+  'removing a workspace removes its kept versions and no others');
 rollback to savepoint scenario;
 
 -- Clients cannot reach the proof, the rules or the hooks.
@@ -864,7 +884,7 @@ select is_empty(
   $q$select p.oid::regprocedure from pg_proc p
     where p.pronamespace = 'private'::regnamespace
       and (p.proname like 'sync\_access\_\_%' or p.proname like 'sync\_deletion\_%' or p.proname like 'util\_\_person\_%'
-        or p.proname = 'util__resource_access_facts')
+        or p.proname in ('util__resource_access_facts', 'sync_replaced_versions__remove_workspace'))
       and (has_function_privilege('authenticated', p.oid, 'EXECUTE') or has_function_privilege('anon', p.oid, 'EXECUTE')
         or has_function_privilege('service_role', p.oid, 'EXECUTE'))$q$,
   'no client role can ask what another person may read');
