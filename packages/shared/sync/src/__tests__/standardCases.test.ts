@@ -273,11 +273,12 @@ it("production adapters are explicitly unavailable instead of passing unimplemen
   const unavailable = catalog.tables.filter(({ standard }) => {
     return standard;
   });
-  expect(unavailable).toHaveLength(23);
   const cases = standardCases(catalog).filter((test) => {
     return test.run;
   });
-  expect(cases.length).toBeGreaterThan(0);
+  const caseTables = new Set(cases.map(({ table }) => table));
+  expect(caseTables.size).toBeGreaterThan(0);
+  expect(caseTables).toEqual(new Set(unavailable.map(({ name }) => name)));
   await Promise.all(
     cases.map(async (test) => {
       await expect(test.run!()).rejects.toThrow(

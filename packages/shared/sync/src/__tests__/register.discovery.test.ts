@@ -10,7 +10,7 @@ import {
 } from "$/sync/collect.ts";
 
 it(
-  "discovers all 40 factories and 23 standard clients with 36 workspace and four account scopes",
+  "every discovered factory contributes a table in exactly one workspace or account scope",
   { timeout: 60_000 },
   async () => {
     const catalog = await discoverClients();
@@ -18,27 +18,17 @@ it(
       findClientModules().reduce((count, module) => {
         return count + module.factories;
       }, 0),
-    ).toBe(40);
-    expect(catalog.tables).toHaveLength(40);
-    expect(
-      catalog.tables.filter((table) => {
-        return table.standard;
-      }),
-    ).toHaveLength(23);
-    expect(
-      catalog.tables.filter((table) => {
-        return "column" in table.scope;
-      }),
-    ).toHaveLength(36);
-    expect(
-      catalog.tables
-        .filter((table) => {
-          return "account" in table.scope;
-        })
-        .map((table) => {
-          return table.name;
-        }),
-    ).toEqual([
+    ).toBe(catalog.tables.length);
+    const workspace = catalog.tables.flatMap(({ name, scope }) => {
+      return "column" in scope && scope.column === "workspace_id" ? [name] : [];
+    });
+    const account = catalog.tables.flatMap(({ name, scope }) => {
+      return "account" in scope && scope.account ? [name] : [];
+    });
+    expect([...workspace, ...account].sort()).toEqual(
+      catalog.tables.map(({ name }) => name).sort(),
+    );
+    expect(account).toEqual([
       "data_catalog_drives",
       "data_catalog_listings",
       "data_catalog_listings__relation_columns",

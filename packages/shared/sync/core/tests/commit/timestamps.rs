@@ -498,12 +498,11 @@ fn generated_catalog_binds_scoped_defaults_and_preserves_replay_after_reopen() {
             "real generated catalog must parse: {parsed:?}"
         );
         let catalog = parsed.expect("asserted generated catalog");
-        assert_eq!(catalog.tables.len(), 40);
         let raw: Value = serde_json::from_slice(bytes).expect("raw generated catalog");
+        let tables = raw["tables"].as_array().expect("tables");
+        assert_eq!(catalog.tables.len(), tables.len());
         for table in &catalog.tables {
-            let fact = raw["tables"]
-                .as_array()
-                .expect("tables")
+            let fact = tables
                 .iter()
                 .find(|fact| fact["name"] == table.name)
                 .expect("matching table");

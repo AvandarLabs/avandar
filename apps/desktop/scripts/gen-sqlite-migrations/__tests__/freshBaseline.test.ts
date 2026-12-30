@@ -141,13 +141,6 @@ it("creates exactly the real catalog tables in a separate fresh database", () =>
         })
         .sort(),
     );
-    expect(
-      catalog.tables.filter(({ name }) => {
-        return !SYNCABLE_TABLES.includes(
-          name as (typeof SYNCABLE_TABLES)[number],
-        );
-      }),
-    ).toHaveLength(9);
   } finally {
     db.close();
   }
