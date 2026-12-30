@@ -4,18 +4,23 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  redirect,
   RouterProvider,
 } from "@tanstack/react-router";
 import { act, render } from "@testing-library/react";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
 import { DATA_PAGE_ID } from "@/clients/dataPages/drafts/DataPageDraftClient/__tests__/DataPageDraftClientTestFixtures";
+import { AuthClient } from "@/clients/AuthClient/AuthClient";
+import { useAuth } from "@/hooks/auth/useAuth";
 import { Route } from "@/routes/_auth/$workspaceSlug/dashboards/edit/$dataPageId";
 import { Route as PublicRoute } from "@/routes/d/$slugOrId";
 import { TestProviders } from "@/test-utils";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { User } from "$/models/User/User";
 
-function _createWorkspaceBranch() {
+type AuthReruns = { onWorkspaceLoad: () => void };
+
+function _createWorkspaceBranch(authReruns?: AuthReruns) {
   const root = createRootRouteWithContext<{
     user: User.T | undefined;
     queryClient: QueryClient;
@@ -25,12 +30,18 @@ function _createWorkspaceBranch() {
       return root;
     },
     id: "_auth",
+    beforeLoad: async () => {
+      if (authReruns && !(await AuthClient.getCurrentSession())?.user) {
+        throw redirect({ href: "/signin", replace: true });
+      }
+    },
   });
   const workspace = createRoute({
     getParentRoute: () => {
       return auth;
     },
     path: "$workspaceSlug",
+    beforeLoad: authReruns?.onWorkspaceLoad,
   });
   return { root, auth, workspace };
 }
@@ -100,22 +111,29 @@ function _createPublicRoute(
 function _createTestRouter(
   options: Readonly<{
     publicViewer: boolean | undefined;
+    authReruns?: AuthReruns;
     queryClient: QueryClient;
     getUser: () => User.T;
   }>,
 ) {
-  const { publicViewer, queryClient, getUser } = options;
-  const { root, auth, workspace } = _createWorkspaceBranch();
+  const { publicViewer, authReruns, queryClient, getUser } = options;
+  const { root, auth, workspace } = _createWorkspaceBranch(authReruns);
   const [edit, listRoute, preview] = _createWorkspaceRoutes(workspace);
   const publicView = _createPublicRoute(root);
+  const signin = createRoute({
+    getParentRoute: () => root,
+    path: "signin",
+    component: () => <p>Sign-in destination</p>,
+  });
   const history = createMemoryHistory({ initialEntries: ["/acme/dashboards"] });
   const router = createRouter({
     routeTree: root.addChildren([
       auth.addChildren([workspace.addChildren([edit, listRoute, preview])]),
       publicView,
+      signin,
     ]),
     history,
-    context: { user: publicViewer ? undefined : getUser(), queryClient },
+    context: { user: publicViewer || authReruns ? undefined : getUser(), queryClient },
     defaultErrorComponent: ({ error }) => {
       return <p>{error.message}</p>;
     },
@@ -123,10 +141,18 @@ function _createTestRouter(
   return router;
 }
 
+function AuthRerunRouter({
+  router, queryClient,
+}: Readonly<{ router: ReturnType<typeof _createTestRouter>; queryClient: QueryClient }>) {
+  const { user } = useAuth(router);
+  return <RouterProvider router={router} context={{ user, queryClient }} />;
+}
+
 /** Mounts the saved page route with the desired initial location and state. */
 export async function openSavedPageWithUser(
   options: Readonly<{
     getUser: () => User.T;
+    authReruns?: AuthReruns;
     startInTitle?: true;
     publicViewer?: boolean;
     dataPageId?: DataPage.Id;
@@ -140,16 +166,24 @@ export async function openSavedPageWithUser(
   });
   const router = _createTestRouter({
     publicViewer: options.publicViewer,
+    authReruns: options.authReruns,
     queryClient,
     getUser: options.getUser,
   });
   render(
     <TestProviders>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        {options.authReruns ? (
+          <AuthRerunRouter router={router} queryClient={queryClient} />
+        ) : (
+          <RouterProvider router={router} />
+        )}
       </QueryClientProvider>
     </TestProviders>,
   );
+  if (options.authReruns) {
+    await act(async () => {});
+  }
   await act(async () => {
     await router.navigate({
       to: options.publicViewer

@@ -23,3 +23,8 @@ export async function shouldBlockSavedPageSignOut(
 ): Promise<boolean> {
   return (await activeGuards.get(router)?.()) ?? false;
 }
+
+/** Reports whether this router currently has an active saved-page editor. */
+export function hasOpenSavedPage(router: AnyRouter): boolean {
+  return activeGuards.has(router);
+}

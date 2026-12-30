@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
+import { hasOpenSavedPage } from "@/lib/auth/savedPageSignOutGuard";
 import { DataExplorerSessionKeys } from "@/views/DataExplorerApp/DataExplorerSessionKeys";
 import type { User } from "$/models/User/User";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
@@ -54,26 +55,30 @@ function _subscribeToAuthSession(options: {
 function _syncRouterOnUserChange(options: {
   user: SupabaseUser | undefined;
   router: AnyRouter;
-  hadUserRef: RefObject<boolean>;
+  previousUserIdRef: RefObject<string | undefined>;
   pendingRedirectRef: RefObject<string | null>;
 }): void {
-  const { user, router, hadUserRef, pendingRedirectRef } = options;
+  const { user, router, previousUserIdRef, pendingRedirectRef } = options;
+  const previousUserId = previousUserIdRef.current;
+  previousUserIdRef.current = user?.id;
   if (user === undefined) {
     // Only invalidate on sign-out, not on the initial mount before
     // the session check has resolved (user starts as undefined)
-    if (hadUserRef.current) {
-      hadUserRef.current = false;
+    if (previousUserId !== undefined) {
       router.invalidate();
     }
     return;
   }
-  hadUserRef.current = true;
-
   // Invalidate workspace cache on sign-in so the incoming user always
   // gets fresh workspace data (prevents stale data from a prior user)
   AvaQueryClient.invalidateQueries({
     queryKey: [WorkspaceClient.getClientName()],
   });
+  if (previousUserId === user.id && hasOpenSavedPage(router)) {
+    // A failed route refresh can unmount the editor and lose its local edits.
+    pendingRedirectRef.current = null;
+    return;
+  }
   if (pendingRedirectRef.current) {
     const redirect = pendingRedirectRef.current;
     pendingRedirectRef.current = null;
@@ -97,7 +102,7 @@ function _syncRouterOnUserChange(options: {
 export function useAuth(router: AnyRouter): { user: User.T | undefined } {
   const [user, setUser] = useState<SupabaseUser | undefined>(undefined);
   const pendingRedirectRef = useRef<string | null>(null);
-  const hadUserRef = useRef(false);
+  const previousUserIdRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     return _subscribeToAuthSession({
@@ -108,7 +113,7 @@ export function useAuth(router: AnyRouter): { user: User.T | undefined } {
   }, [router]);
 
   useEffect(() => {
-    _syncRouterOnUserChange({ user, router, hadUserRef, pendingRedirectRef });
+    _syncRouterOnUserChange({ user, router, previousUserIdRef, pendingRedirectRef });
   }, [user, router]);
 
   if (user && hasDefinedProps(user, "email")) {

@@ -114,7 +114,7 @@ export function emitSavedPageAuth(
   const session =
     accountId === undefined
       ? null
-      : { ...makeSession(), user: { ...makeSession().user, id: accountId } };
+      : { ...makeSession(), user: { ...makeSession().user, id: accountId, email: "test@example.test" } };
   mocks.authListeners.forEach((listener) => {
     listener(event, session);
   });

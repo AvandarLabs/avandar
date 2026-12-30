@@ -96,6 +96,7 @@ vi.mock("@/clients/AuthClient/AuthClient", () => {
   return {
     AuthClient: {
       getCurrentSession: mocks.getCurrentSession,
+      isManuallySignedOut: () => false,
       onAuthStateChange: (
         callback: (event: AuthChangeEvent, session: Session | null) => void,
       ) => {
@@ -290,7 +291,7 @@ beforeEach(() => {
   mocks.getCurrentSession.mockReset().mockImplementation(async () => {
     return {
       ...makeSession(),
-      user: { ...makeSession().user, id: mocks.accountId },
+      user: { ...makeSession().user, id: mocks.accountId, email: "test@example.test" },
     };
   });
   mocks.canAccess.mockReset().mockResolvedValue(true);
@@ -336,7 +337,7 @@ beforeEach(() => {
     draftFixtureState.announceAccount = () => {
       const session = {
         ...makeSession(`token-${mocks.accountId}`),
-        user: { ...makeSession().user, id: mocks.accountId },
+        user: { ...makeSession().user, id: mocks.accountId, email: "test@example.test" },
       };
       void callback("SIGNED_IN", session);
       mocks.authListeners.forEach((listener) => {
