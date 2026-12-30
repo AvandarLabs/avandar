@@ -10,9 +10,9 @@ import type { CallSite } from "$/sync/checkCoverage.ts";
 
 const ROOT = CoverageFixtures.ROOT;
 const _fixture = CoverageFixtures.create;
-afterEach(CoverageFixtures.removeAll);
-
 describe("application inventory", () => {
+  afterEach(CoverageFixtures.removeAll);
+
   let sites: CallSite[];
   beforeAll(() => {
     sites = inventory(ROOT);

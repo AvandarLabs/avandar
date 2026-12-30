@@ -14,9 +14,9 @@ const CLOUD_CALL: CallSite = {
   owner: "datasets",
 };
 const _fixture = CoverageFixtures.create;
-afterEach(CoverageFixtures.removeAll);
-
 describe("sync coverage policy", () => {
+  afterEach(CoverageFixtures.removeAll);
+
   it("retains privacy restrictions beside feature data import restrictions", () => {
     const diagnostics = CoverageFixtures.lintImports();
     [

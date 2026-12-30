@@ -14,9 +14,9 @@ const CLOUD_CALL: CallSite = {
 };
 
 const _fixture = CoverageFixtures.create;
-afterEach(CoverageFixtures.removeAll);
-
 describe("sync coverage", () => {
+  afterEach(CoverageFixtures.removeAll);
+
   it("A new direct cloud call fails with its site", () => {
     expect(() => {
       checkCoverage([CLOUD_CALL], []);

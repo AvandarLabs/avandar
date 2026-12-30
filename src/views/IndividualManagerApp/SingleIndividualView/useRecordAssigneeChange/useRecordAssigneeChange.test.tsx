@@ -1,9 +1,10 @@
-import { PostgrestError } from "@supabase/supabase-js";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, TestProviders } from "@/test-utils";
+import { createPostgrestErrorForTest } from "@/test-utils/__tests__/supabaseFixtures";
 import { useRecordAssigneeChange } from "@/views/IndividualManagerApp/SingleIndividualView/useRecordAssigneeChange/useRecordAssigneeChange";
+import type { PostgrestError } from "@supabase/supabase-js";
 import type { Concept } from "$/models/ontology/Concept/Concept";
 import type { ConceptStatus } from "$/models/ontology/ConceptStatus/ConceptStatus";
 import type { Individual } from "$/models/ontology/Individual/Individual";
@@ -105,15 +106,14 @@ function _renderAssigneeChange(individual: Individual.T = RECORD): {
 }
 
 function _failWithHint(hint: string): void {
+  const error: PostgrestError = createPostgrestErrorForTest({
+    message: "refused",
+    details: "",
+    hint,
+    code: "P0001",
+  });
   act(() => {
-    updateOptionsRef.current?.onError(
-      new PostgrestError({
-        message: "refused",
-        details: "",
-        hint,
-        code: "P0001",
-      }),
-    );
+    updateOptionsRef.current?.onError(error);
   });
 }
 
