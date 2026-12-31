@@ -1,20 +1,24 @@
 /** Covers the picture storage requests, retries and safeguards for draft cleanup. */
+import { StorageApiError } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DataPagePictureClient } from "@/clients/dataPages/pictures/DataPagePictureClient/DataPagePictureClient";
 import { createDraftPictureSource } from "@/clients/dataPages/pictures/DataPagePictureSource";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { User } from "$/models/User/User";
 import type { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
 
-const { bucket, storageFrom, tableFrom, select, eq, revisionCheck, prepare, isDesktop } =
+const { bucket, storageFrom, tableFrom, select, eq, revisionHeader, revisionCheck, prepare, isDesktop, getCurrentSession } =
   vi.hoisted(() => {
     const bucket = {
       upload: vi.fn(),
       download: vi.fn(),
       copy: vi.fn(),
+      exists: vi.fn(),
       list: vi.fn(),
       remove: vi.fn<(paths: string[]) => Promise<unknown>>(),
       throwOnError: vi.fn(),
+      setHeader: vi.fn(),
     };
     return {
       bucket,
@@ -22,9 +26,11 @@ const { bucket, storageFrom, tableFrom, select, eq, revisionCheck, prepare, isDe
       tableFrom: vi.fn(),
       select: vi.fn(),
       eq: vi.fn(),
+      revisionHeader: vi.fn(),
       revisionCheck: vi.fn(),
       prepare: vi.fn<typeof PictureFiles.prepare>(),
       isDesktop: vi.fn<() => boolean>(),
+      getCurrentSession: vi.fn(),
     };
   });
 
@@ -40,12 +46,18 @@ vi.mock("$/db/supabase/AvaSupabase", () => {
 vi.mock("$/platform/isDesktop", () => {
   return { isDesktop };
 });
+vi.mock("@/clients/AuthClient/AuthClient", () => {
+  return { AuthClient: { getCurrentSession } };
+});
 vi.mock("@/clients/dataPages/pictures/PictureFiles/PictureFiles", () => {
   return { PictureFiles: { prepare } };
 });
 
 const PAGE_ID = "34000000-0000-4000-8000-000000000001" as DataPage.Id;
 const OTHER_PAGE_ID = "34000000-0000-4000-8000-000000000002" as DataPage.Id;
+const ACCOUNT_ID = "34000000-0000-4000-8000-000000000006" as User.Id;
+const OWNER_SESSION = { user: { id: ACCOUNT_ID }, access_token: "owner-token" };
+const OTHER_SESSION = { user: { id: "another-account" }, access_token: "other-token" };
 const PNG_ID = "34000000-0000-4000-8000-000000000003.png";
 const JPEG_ID = "34000000-0000-4000-8000-000000000004.jpg";
 const WEBP_ID = "34000000-0000-4000-8000-000000000005.webp";
@@ -60,6 +72,7 @@ const OLD = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
 const RECENT = new Date(Date.now() - 23 * 60 * 60 * 1000).toISOString();
 const CLEANUP = {
   dataPageId: PAGE_ID,
+  expectedAccountId: ACCOUNT_ID,
   storedText: '{"blocks":[]}',
   revision: 7,
   draftUpdatedAt: OLD,
@@ -68,19 +81,22 @@ const CLEANUP = {
 beforeEach(() => {
   vi.resetAllMocks();
   isDesktop.mockReturnValue(false);
+  getCurrentSession.mockResolvedValue(OWNER_SESSION);
   prepare.mockResolvedValue(PREPARED);
   storageFrom.mockReturnValue(bucket);
   bucket.throwOnError.mockReturnValue(bucket);
+  bucket.setHeader.mockReturnValue(bucket);
   bucket.upload.mockResolvedValue({ data: { path: PNG_ID }, error: null });
   bucket.list.mockResolvedValue({ data: [], error: null });
   bucket.remove.mockImplementation(async (paths) => {
     return { data: paths.map((name) => ({ name })), error: null };
   });
 
-  const filters = { eq, throwOnError: revisionCheck };
+  const filters = { eq, setHeader: revisionHeader, throwOnError: revisionCheck };
   tableFrom.mockReturnValue({ select });
   select.mockReturnValue(filters);
   eq.mockReturnValue(filters);
+  revisionHeader.mockReturnValue(filters);
   revisionCheck.mockResolvedValue({ data: null, count: 1, error: null });
 });
 
@@ -177,6 +193,40 @@ describe("DataPagePictureClient.copyAll", () => {
       [`${PAGE_ID}/${PNG_ID}`, `${OTHER_PAGE_ID}/${PNG_ID}`],
       [`${PAGE_ID}/${JPEG_ID}`, `${OTHER_PAGE_ID}/${JPEG_ID}`],
     ]);
+    expect(bucket.exists).not.toHaveBeenCalled();
+  });
+
+  it("counts a copy whose lost response is followed by a conflict and an existing destination", async () => {
+    bucket.copy
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new StorageApiError("Resource already exists", 409, "409"));
+    bucket.exists.mockResolvedValueOnce({ data: true, error: null });
+
+    await expect(DataPagePictureClient.copyAll({
+      from: PAGE_ID,
+      to: OTHER_PAGE_ID,
+      fileIds: [PNG_ID],
+    })).resolves.toEqual([]);
+    expect(bucket.exists).toHaveBeenCalledExactlyOnceWith(
+      `${OTHER_PAGE_ID}/${PNG_ID}`,
+    );
+    expect(bucket.copy).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports a picture missing when a conflicting retry has no destination object", async () => {
+    bucket.copy
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new StorageApiError("Resource already exists", 400, "409"));
+    bucket.exists.mockRejectedValueOnce(new StorageApiError("Object not found", 404, "404"));
+
+    await expect(DataPagePictureClient.copyAll({
+      from: PAGE_ID,
+      to: OTHER_PAGE_ID,
+      fileIds: [PNG_ID],
+    })).resolves.toEqual([PNG_ID]);
+    expect(bucket.exists).toHaveBeenCalledExactlyOnceWith(
+      `${OTHER_PAGE_ID}/${PNG_ID}`,
+    );
   });
 
   it("counts the copy until the last retry settles", async () => {
@@ -218,11 +268,58 @@ describe("DataPagePictureClient.deleteUnused", () => {
     expect(tableFrom).toHaveBeenCalledExactlyOnceWith("data_pages__drafts");
     expect(select).toHaveBeenCalledExactlyOnceWith("data_page_id", { count: "exact", head: true });
     expect(eq.mock.calls).toEqual([["data_page_id", PAGE_ID], ["revision", 7]]);
+    expect(revisionHeader).toHaveBeenCalledExactlyOnceWith("Authorization", "Bearer owner-token");
+    expect(bucket.setHeader).toHaveBeenCalledExactlyOnceWith("Authorization", "Bearer owner-token");
+    expect(bucket.setHeader).toHaveBeenCalledBefore(bucket.list);
     expect(bucket.remove).not.toHaveBeenCalled();
 
     revision.resolve({ count: 1 });
     await cleanup;
     expect(bucket.remove).toHaveBeenCalledExactlyOnceWith([`${PAGE_ID}/${PNG_ID}`]);
+  });
+
+  it("skips a cleanup that starts under a different account", async () => {
+    getCurrentSession.mockResolvedValue(OTHER_SESSION);
+
+    await DataPagePictureClient.deleteUnused(CLEANUP);
+
+    expect(storageFrom).not.toHaveBeenCalled();
+  });
+
+  it("stops cleanup when the account switches during listing", async () => {
+    const listingStarted = Promise.withResolvers<void>();
+    const listing = Promise.withResolvers<{ data: { name: string; created_at: string }[]; error: null }>();
+    bucket.list.mockImplementationOnce(() => {
+      listingStarted.resolve();
+      return listing.promise;
+    });
+
+    const cleanup = DataPagePictureClient.deleteUnused(CLEANUP);
+    await listingStarted.promise;
+    getCurrentSession.mockResolvedValue(OTHER_SESSION);
+    listing.resolve({ data: [{ name: PNG_ID, created_at: OLD }], error: null });
+    await cleanup;
+
+    expect(revisionCheck).not.toHaveBeenCalled();
+    expect(bucket.remove).not.toHaveBeenCalled();
+  });
+
+  it("stops cleanup when the account switches during revision confirmation", async () => {
+    bucket.list.mockResolvedValueOnce({ data: [{ name: PNG_ID, created_at: OLD }], error: null });
+    const revisionStarted = Promise.withResolvers<void>();
+    const revision = Promise.withResolvers<{ count: number }>();
+    revisionCheck.mockImplementationOnce(() => {
+      revisionStarted.resolve();
+      return revision.promise;
+    });
+
+    const cleanup = DataPagePictureClient.deleteUnused(CLEANUP);
+    await revisionStarted.promise;
+    getCurrentSession.mockResolvedValue(OTHER_SESSION);
+    revision.resolve({ count: 1 });
+    await cleanup;
+
+    expect(bucket.remove).not.toHaveBeenCalled();
   });
 
   it("skips listing when the draft changed less than a day ago", async () => {

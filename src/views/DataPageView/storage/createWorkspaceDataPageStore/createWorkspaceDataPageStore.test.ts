@@ -109,6 +109,7 @@ describe("createWorkspaceDataPageStore", () => {
 
     expect(DataPagePictureClient.deleteUnused).toHaveBeenCalledExactlyOnceWith({
       dataPageId: DATA_PAGE_ID,
+      expectedAccountId: ACCOUNT_ID,
       storedText: JSON.stringify(document),
       revision: DRAFT.revision,
       draftUpdatedAt: DRAFT.updatedAt,

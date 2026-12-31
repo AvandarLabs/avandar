@@ -1,19 +1,24 @@
 import { isDefined, promiseMapSequential, prop } from "@avandar/utils";
+import { StorageApiError } from "@supabase/supabase-js";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DataPagePictures } from "$/models/DataPage/DataPagePictures/DataPagePictures";
 import { isDesktop } from "$/platform/isDesktop";
+import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { PictureFiles } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
 import { UploadsInProgress } from "@/lib/offline/UploadsInProgress/UploadsInProgress";
 import type { DataPage } from "$/models/DataPage/DataPage";
+import type { User } from "$/models/User/User";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type { PictureRefusal } from "@/clients/dataPages/pictures/PictureFiles/PictureFiles";
 
 export type { PictureRefusal };
 
 type ListedFile = { name: string; created_at: string | null };
+type PictureBucket = ReturnType<AvaSupabaseDBClient["storage"]["from"]>;
 
 type DeleteUnusedOptions = {
   dataPageId: DataPage.Id;
+  expectedAccountId: User.Id;
   storedText: string;
   revision: number;
   draftUpdatedAt: string;
@@ -31,7 +36,7 @@ export class PicturesNeedWebError extends Error {
   }
 }
 
-function _getBucket(): ReturnType<AvaSupabaseDBClient["storage"]["from"]> {
+function _getBucket(): PictureBucket {
   return AvaSupabase.db()
     .storage.from(DataPagePictures.BUCKET)
     .throwOnError();
@@ -72,6 +77,16 @@ async function _download(
   return data;
 }
 
+function _isCopyConflict(error: unknown): boolean {
+  return (
+    error instanceof StorageApiError &&
+    (error.status === 409 ||
+      String(error.statusCode) === "409" ||
+      error.code === "ResourceAlreadyExists" ||
+      error.code === "Duplicate")
+  );
+}
+
 async function _copyAll(
   options: Readonly<{
     from: DataPage.Id;
@@ -83,26 +98,47 @@ async function _copyAll(
     return [];
   }
   const { from, to, fileIds } = options;
-  const copy = async (fileId: string) => {
+  const copy = async (options: Readonly<{ fileId: string; isRetry: boolean }>) => {
+    const { fileId, isRetry } = options;
     try {
       const fromPath = DataPagePictures.getDraftPath({
         dataPageId: from,
         fileId,
       });
       const toPath = DataPagePictures.getDraftPath({ dataPageId: to, fileId });
-      await _getBucket().copy(fromPath, toPath);
+      const bucket = _getBucket();
+      await bucket.copy(fromPath, toPath).catch(async (error: unknown) => {
+        if (!isRetry || !_isCopyConflict(error)) {
+          throw error;
+        }
+        // The first copy may have stored the immutable destination before
+        // its response was lost.
+        const { data, error: lookupError } = await bucket.exists(toPath);
+        if (!data || lookupError !== null) {
+          throw error;
+        }
+      });
       return undefined;
     } catch {
       return fileId;
     }
   };
-  const firstPass = await promiseMapSequential(fileIds, copy);
-  const retry = await promiseMapSequential(firstPass.filter(isDefined), copy);
+  const firstPass = await promiseMapSequential(fileIds, (fileId) => {
+    return copy({ fileId, isRetry: false });
+  });
+  const retry = await promiseMapSequential(
+    firstPass.filter(isDefined),
+    (fileId) => {
+      return copy({ fileId, isRetry: true });
+    },
+  );
   return retry.filter(isDefined);
 }
 
-async function _listFiles(dataPageId: DataPage.Id): Promise<ListedFile[]> {
-  const bucket = _getBucket();
+async function _listFiles(
+  options: Readonly<{ bucket: PictureBucket; dataPageId: DataPage.Id }>,
+): Promise<ListedFile[]> {
+  const { bucket, dataPageId } = options;
   const files: ListedFile[] = [];
   const listFromOffset = async (offset: number): Promise<void> => {
     const { data } = await bucket.list(dataPageId, {
@@ -122,12 +158,21 @@ async function _listFiles(dataPageId: DataPage.Id): Promise<ListedFile[]> {
   return files;
 }
 
-async function _removeFiles(paths: readonly string[]): Promise<void> {
+async function _removeFiles(
+  options: Readonly<{
+    bucket: PictureBucket;
+    paths: readonly string[];
+    canRemove?: () => Promise<boolean>;
+  }>,
+): Promise<void> {
+  const { bucket, paths, canRemove } = options;
   if (paths.length === 0) {
     return;
   }
-  const bucket = _getBucket();
   const removeFromOffset = async (offset: number): Promise<void> => {
+    if (canRemove && !(await canRemove())) {
+      return;
+    }
     const batch = paths.slice(offset, offset + REMOVE_BATCH_SIZE);
     const { data } = await bucket.remove(batch);
     // Storage can omit objects the caller lacked permission to delete.
@@ -144,13 +189,18 @@ async function _removeFiles(paths: readonly string[]): Promise<void> {
 }
 
 async function _isStillStored(
-  options: Readonly<{ dataPageId: DataPage.Id; revision: number }>,
+  options: Readonly<{
+    dataPageId: DataPage.Id;
+    revision: number;
+    authorization: string;
+  }>,
 ): Promise<boolean> {
   const { count } = await AvaSupabase.db()
     .from("data_pages__drafts")
     .select("data_page_id", { count: "exact", head: true })
     .eq("data_page_id", options.dataPageId)
     .eq("revision", options.revision)
+    .setHeader("Authorization", options.authorization)
     .throwOnError();
   return count === 1;
 }
@@ -158,7 +208,8 @@ async function _isStillStored(
 async function _deleteUnused(
   options: Readonly<DeleteUnusedOptions>,
 ): Promise<void> {
-  const { dataPageId, storedText, revision, draftUpdatedAt } = options;
+  const { dataPageId, expectedAccountId, storedText, revision, draftUpdatedAt } =
+    options;
   const restCutoff = Date.now() - REST_MS;
   const isOld = (timestamp: string | null) => {
     return timestamp !== null && Date.parse(timestamp) < restCutoff;
@@ -166,7 +217,17 @@ async function _deleteUnused(
   if (isDesktop() || !isOld(draftUpdatedAt)) {
     return;
   }
-  const files = (await _listFiles(dataPageId)).filter((file) => {
+  const session = await AuthClient.getCurrentSession();
+  if (session?.user.id !== expectedAccountId) {
+    return;
+  }
+  // The SDK's shared client can switch sessions while a request is pending.
+  const authorization = `Bearer ${session.access_token}`;
+  const bucket = _getBucket().setHeader("Authorization", authorization);
+  const isCurrentAccount = async () => {
+    return (await AuthClient.getCurrentSession())?.user.id === expectedAccountId;
+  };
+  const files = (await _listFiles({ bucket, dataPageId })).filter((file) => {
     return (
       DataPagePictures.isFileId(file.name) &&
       isOld(file.created_at) &&
@@ -174,14 +235,20 @@ async function _deleteUnused(
     );
   });
   // The editor may have read an offline copy. HEAD always checks the server.
-  if (files.length === 0 || !(await _isStillStored({ dataPageId, revision }))) {
+  if (
+    files.length === 0 ||
+    !(await isCurrentAccount()) ||
+    !(await _isStillStored({ dataPageId, revision, authorization }))
+  ) {
     return;
   }
-  await _removeFiles(
-    files.map(({ name }) => {
+  await _removeFiles({
+    bucket,
+    canRemove: isCurrentAccount,
+    paths: files.map(({ name }) => {
       return DataPagePictures.getDraftPath({ dataPageId, fileId: name });
     }),
-  );
+  });
 }
 
 async function _deleteAll(
@@ -191,12 +258,14 @@ async function _deleteAll(
     return;
   }
   const { dataPageId } = options;
-  const files = await _listFiles(dataPageId);
-  await _removeFiles(
-    files.map(({ name }) => {
+  const bucket = _getBucket();
+  const files = await _listFiles({ bucket, dataPageId });
+  await _removeFiles({
+    bucket,
+    paths: files.map(({ name }) => {
       return `${dataPageId}/${name}`;
     }),
-  );
+  });
 }
 
 /**

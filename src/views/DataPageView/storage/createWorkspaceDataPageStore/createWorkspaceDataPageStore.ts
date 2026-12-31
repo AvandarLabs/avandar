@@ -252,7 +252,7 @@ async function _reconcileDraftSave(
 async function _loadDraft(
   resources: Readonly<DraftStoreResources>,
 ): ReturnType<DataPageStore["load"]> {
-  const { client, dataPageId, account } = resources;
+  const { client, dataPageId, account, accountId } = resources;
   const { getAccountFailure } = account;
   if (await getAccountFailure()) {
     throw new Error("The page's account is no longer signed in");
@@ -271,6 +271,7 @@ async function _loadDraft(
   if (parsedDraft.status === "ready") {
     void DataPagePictureClient.deleteUnused({
       dataPageId,
+      expectedAccountId: accountId,
       storedText: JSON.stringify(draft.document),
       revision: draft.revision,
       draftUpdatedAt: draft.updatedAt,
