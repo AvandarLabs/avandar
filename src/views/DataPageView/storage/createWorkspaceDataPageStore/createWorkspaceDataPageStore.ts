@@ -154,13 +154,6 @@ function _writeDraft(
     });
 }
 
-function _createSaveFailureLogger(dataPageId: DataPage.Id) {
-  return (error: unknown): undefined => {
-    Logger.warn("The page could not be saved", { dataPageId, error });
-    return undefined;
-  };
-}
-
 function _createSaveDraft(
   resources: Readonly<DraftStoreResources>,
 ): DataPageStore["save"] {
@@ -200,7 +193,6 @@ function _createSaveDraft(
       retry: () => {
         return save(document, revision);
       },
-      onFailure: _createSaveFailureLogger(resources.dataPageId),
     });
   };
   return save;
@@ -212,18 +204,21 @@ type ReconcileDraftOptions = {
   expectedRevision: number;
   sent: string;
   retry: () => Promise<SaveDataPageResult>;
-  onFailure: (error: unknown) => undefined;
 };
 
 async function _reconcileDraftSave(
   options: Readonly<ReconcileDraftOptions>,
 ): Promise<SaveDataPageResult> {
-  const { resources, attempt, expectedRevision, sent, retry, onFailure } =
-    options;
+  const { resources, attempt, expectedRevision, sent, retry } = options;
   const { client, dataPageId, accountId, account, refreshLists } = resources;
   const { getAccountFailure, clearPending } = account;
   const { unconfirmed } = attempt;
-  const stored = await client.getDraft({ dataPageId }).catch(onFailure);
+  const stored = await client
+    .getDraft({ dataPageId })
+    .catch((error: unknown) => {
+      Logger.warn("The page could not be saved", { dataPageId, error });
+      return undefined;
+    });
   const afterRead = await getAccountFailure();
   if (afterRead) {
     return afterRead;

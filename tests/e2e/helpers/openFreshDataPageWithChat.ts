@@ -23,6 +23,7 @@ export type ChatDataPageBlockResponse = {
 
 type OpenFreshDataPageWithChatOptions = {
   admin: SupabaseClient;
+  dataPageIds: string[];
   ownerEmail: string;
   page: Page;
   workspaceId: string;
@@ -36,13 +37,15 @@ type OpenFreshDataPageWithChatOptions = {
 export async function openFreshDataPageWithChat(
   options: Readonly<OpenFreshDataPageWithChatOptions>,
 ): Promise<{ dataPageId: string; composer: Locator }> {
-  const { admin, ownerEmail, page, workspaceId, workspaceSlug } = options;
+  const { admin, dataPageIds, ownerEmail, page, workspaceId, workspaceSlug } =
+    options;
   const dataPageId = await seedDataPage({
     admin,
     ownerEmail,
     workspaceId,
     name: `Chat dashboard ${crypto.randomUUID()}`,
   });
+  dataPageIds.push(dataPageId);
   await page.goto(`/${workspaceSlug}/dashboards/edit/${dataPageId}`);
   const chatToggle = page.getByRole("button", { name: /^chat$/i });
   await expect(chatToggle).toBeVisible({ timeout: LONG_WAIT });

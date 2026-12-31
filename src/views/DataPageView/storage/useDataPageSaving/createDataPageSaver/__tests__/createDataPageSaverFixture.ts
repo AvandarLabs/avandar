@@ -6,13 +6,15 @@ import type {
   SaveDataPageResult,
 } from "@/views/DataPageView/storage/DataPageStore.types";
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+/** Gives the saver tests a fake clock for each test. */
+export function registerSavingTestTimers(): void {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+}
 
 /** A saver whose store answers with `results`, one for each save. */
 function _setUp(results: SaveDataPageResult[]) {

@@ -81,14 +81,14 @@ test.describe("dashboard chat → saved Map", () => {
         workspaceSlug,
       });
 
-      const { dataPageId, composer } = await openFreshDataPageWithChat({
+      const { composer } = await openFreshDataPageWithChat({
         admin,
+        dataPageIds,
         ownerEmail: primaryUser.email,
         page,
         workspaceId,
         workspaceSlug,
       });
-      dataPageIds.push(dataPageId);
 
       await composer.fill("¿Y un mapa de dónde vienen las solicitudes?");
       await composer.press("Enter");
@@ -180,12 +180,12 @@ test.describe("dashboard chat → saved Map", () => {
 
       const { dataPageId, composer } = await openFreshDataPageWithChat({
         admin,
+        dataPageIds,
         ownerEmail: primaryUser.email,
         page,
         workspaceId,
         workspaceSlug,
       });
-      dataPageIds.push(dataPageId);
 
       const { data: beforeSave } = await admin
         .from("data_pages")

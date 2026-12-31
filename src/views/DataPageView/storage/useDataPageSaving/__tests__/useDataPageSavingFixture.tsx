@@ -6,7 +6,7 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { DataPageUpkeep } from "@/views/DataPageView/editor/DataPageUpkeep/DataPageUpkeep";
-import { useDataPageSaving } from "./useDataPageSaving";
+import { useDataPageSaving } from "../useDataPageSaving";
 import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
 import type { ReactNode } from "react";
 

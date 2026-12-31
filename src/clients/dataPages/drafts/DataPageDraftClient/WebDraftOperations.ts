@@ -11,14 +11,11 @@ import type { PageRequest, RequestContext } from "./webDrafts";
 
 const SUMMARY_PAGE_SIZE = 1_000;
 
-/** Builds the named save RPC arguments for normal and closing writes. */
-export function getDraftSaveArguments(
-  options: Readonly<SaveDraftOptions>,
-): Readonly<{
+function _getSaveArguments(options: Readonly<SaveDraftOptions>): {
   p_data_page_id: DataPage.Id;
   p_expected_revision: number;
   p_document: Json;
-}> {
+} {
   return {
     p_data_page_id: options.dataPageId,
     p_expected_revision: options.expectedRevision,
@@ -26,8 +23,7 @@ export function getDraftSaveArguments(
   };
 }
 
-/** Reads a stored draft without altering its JSON. */
-export async function webGetDraft(
+async function _getDraft(
   params: Readonly<{
     context: Readonly<RequestContext>;
     options: Parameters<DataPageDraftClientApi["getDraft"]>[0];
@@ -63,8 +59,7 @@ export async function webGetDraft(
       };
 }
 
-/** Checks the draft row without requesting its contents. */
-export async function webHasDraft(
+async function _hasDraft(
   params: Readonly<{
     context: Readonly<RequestContext>;
     options: Parameters<DataPageDraftClientApi["hasDraft"]>[0];
@@ -110,8 +105,7 @@ function _readSummaryPage(
     .throwOnError();
 }
 
-/** Reads every summary page for the pinned account. */
-export async function webGetDraftSummaries(
+async function _getDraftSummaries(
   params: Readonly<{
     context: Readonly<RequestContext>;
     options: Parameters<DataPageDraftClientApi["getDraftSummaries"]>[0];
@@ -148,8 +142,7 @@ export async function webGetDraftSummaries(
   }
 }
 
-/** Saves the next revision with the pinned access token. */
-export async function webSaveDraft(
+async function _saveDraft(
   params: Readonly<{
     context: Readonly<RequestContext>;
     options: Parameters<DataPageDraftClientApi["saveDraft"]>[0];
@@ -166,7 +159,7 @@ export async function webSaveDraft(
   }
   rememberPageAccount({ dataPageId: options.dataPageId, request });
   const { data: revision, error } = await request.db
-    .rpc("rpc_data_pages__save_draft", getDraftSaveArguments(options))
+    .rpc("rpc_data_pages__save_draft", _getSaveArguments(options))
     .setHeader("Authorization", `Bearer ${request.accessToken}`);
   assertRequestAccount(request);
   if (error?.hint === "stale_draft") {
@@ -178,8 +171,7 @@ export async function webSaveDraft(
   return { status: "saved", revision };
 }
 
-/** Creates the page and its first draft atomically. */
-export async function webCreatePage(
+async function _createPage(
   params: Readonly<{
     context: Readonly<RequestContext>;
     options: Parameters<DataPageDraftClientApi["createPage"]>[0];
@@ -201,8 +193,7 @@ export async function webCreatePage(
   return data as DataPage.Id;
 }
 
-/** Copies a draft through the authenticated web RPC. */
-export async function webCreatePageCopy(
+async function _createPageCopy(
   params: Readonly<{
     context: Readonly<RequestContext>;
     options: Parameters<DataPageDraftClientApi["createPageCopy"]>[0];
@@ -232,3 +223,21 @@ export async function webCreatePageCopy(
   rememberPageAccount({ dataPageId: data as DataPage.Id, request });
   return data as DataPage.Id;
 }
+
+/** Gives createWebDrafts the reads and writes for its pinned web account. */
+export const WebDraftOperations = {
+  /** Builds the named save RPC arguments for normal and closing writes. */
+  getSaveArguments: _getSaveArguments,
+  /** Reads a stored draft without altering its JSON. */
+  getDraft: _getDraft,
+  /** Checks the draft row without requesting its contents. */
+  hasDraft: _hasDraft,
+  /** Reads every summary page for the pinned account. */
+  getDraftSummaries: _getDraftSummaries,
+  /** Saves the next revision with the pinned access token. */
+  saveDraft: _saveDraft,
+  /** Creates the page and its first draft atomically. */
+  createPage: _createPage,
+  /** Copies a draft through the authenticated web RPC. */
+  createPageCopy: _createPageCopy,
+};

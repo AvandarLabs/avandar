@@ -9,7 +9,7 @@ set search_path to extensions, public;
 create extension if not exists dblink with schema extensions;
 
 /** Runs a shared editor's copy against a concurrent source-owner change. */
-create function pg_temp.overlap_copy (p_change text) returns jsonb language plpgsql as $$
+create function pg_temp.data_pages__overlap_copy (p_change text) returns jsonb language plpgsql as $$
 declare
   v_connection text := format(
     'dbname=%s user=postgres password=postgres host=%s port=%s',
@@ -17,8 +17,8 @@ declare
   );
   v_cleanup text := $cleanup$
     set statement_timeout = '5s';
-    drop trigger if exists tr__test_pause_page_copy on public.data_pages;
-    drop function if exists public.test_pause_page_copy();
+    drop trigger if exists tr__data_pages__test_pause_copy on public.data_pages;
+    drop function if exists public.data_pages__test_pause_copy();
     delete from public.workspaces where id = 'dc001001-0000-4000-8000-000000000001';
     delete from public.usage_analytics_events where user_id in (
       'dc000001-0000-4000-8000-000000000001', 'dc000002-0000-4000-8000-000000000002'
@@ -28,7 +28,7 @@ declare
     );
   $cleanup$;
   v_copy_query text;
-  v_change_query text := format('select pg_temp.change_source(%L)', p_change);
+  v_change_query text := format('select pg_temp.data_pages__change_source(%L)', p_change);
   v_copy_pid int;
   v_change_pid int;
   v_change_waited boolean;
@@ -66,15 +66,15 @@ begin
     values ('dc005001-0000-4000-8000-000000000001', '{"version":1,"slices":{},"later":true}');
 
     -- The copy has read its source when it reaches this new-row insert.
-    create function public.test_pause_page_copy() returns trigger language plpgsql as $pause$
+    create function public.data_pages__test_pause_copy() returns trigger language plpgsql as $pause$
     begin
       perform pg_advisory_xact_lock(8008003);
       return new;
     end;
     $pause$;
-    create trigger tr__test_pause_page_copy before insert on public.data_pages
+    create trigger tr__data_pages__test_pause_copy before insert on public.data_pages
     for each row when (new.workspace_id = 'dc001001-0000-4000-8000-000000000001' and new.name = 'Kept copy')
-    execute function public.test_pause_page_copy();
+    execute function public.data_pages__test_pause_copy();
   $setup$);
 
   if p_change = 'revoke_before' then
@@ -91,7 +91,7 @@ begin
     set local statement_timeout = '5s';
     set local role authenticated;
     set local "request.jwt.claims" = '{"sub":"dc000002-0000-4000-8000-000000000002"}';
-    create function pg_temp.try_copy(p_document jsonb) returns jsonb language plpgsql as $body$
+    create function pg_temp.data_pages__try_copy(p_document jsonb) returns jsonb language plpgsql as $body$
     declare
       v_copy_id uuid;
       v_hint text;
@@ -109,7 +109,7 @@ begin
     set local statement_timeout = '5s';
     set local role authenticated;
     set local "request.jwt.claims" = '{"sub":"dc000001-0000-4000-8000-000000000001"}';
-    create function pg_temp.change_source(p_change text) returns text language plpgsql as $body$
+    create function pg_temp.data_pages__change_source(p_change text) returns text language plpgsql as $body$
     begin
       if p_change in ('delete_after', 'delete_before', 'claim_before') then
         update public.data_pages set snapshot_transition_kind = 'delete',
@@ -141,9 +141,9 @@ begin
   select pid into v_copy_pid from dblink('page_copier', 'select pg_backend_pid()') as writer(pid int);
   select pid into v_change_pid from dblink('source_changer', 'select pg_backend_pid()') as writer(pid int);
   v_copy_query := case when p_change in ('draft_before', 'config_before', 'revoke_before') then
-    'select pg_temp.try_copy(null)'
+    'select pg_temp.data_pages__try_copy(null)'
   else
-    $query$select pg_temp.try_copy('{"version":1,"header":{"title":"Kept copy"}}')$query$
+    $query$select pg_temp.data_pages__try_copy('{"version":1,"header":{"title":"Kept copy"}}')$query$
   end;
 
   if p_change in ('delete_after', 'revoke_after') then
@@ -222,7 +222,7 @@ $$;
 
 select plan(20);
 create temporary table copy_races (change text, result jsonb);
-insert into copy_races values ('delete_after', pg_temp.overlap_copy('delete_after'));
+insert into copy_races values ('delete_after', pg_temp.data_pages__overlap_copy('delete_after'));
 select is((select result ->> 'error' from copy_races where change = 'delete_after'), null::text,
   'a copy already reading the source completes before its deletion');
 select is((select result -> 'copy_count' from copy_races where change = 'delete_after'), '1'::jsonb,
@@ -234,7 +234,7 @@ select is((select result -> 'settings' from copy_races where change = 'delete_af
 select is((select result -> 'source_count' from copy_races where change = 'delete_after'), '0'::jsonb,
   'the overlapping authenticated source deletion commits');
 
-insert into copy_races values ('delete_before', pg_temp.overlap_copy('delete_before'));
+insert into copy_races values ('delete_before', pg_temp.data_pages__overlap_copy('delete_before'));
 select is((select result ->> 'error' from copy_races where change = 'delete_before'), '42501:data_page_not_editable',
   'a copy waiting on deletion reports that its source is no longer editable');
 select is((select result -> 'copy_count' from copy_races where change = 'delete_before'), '0'::jsonb,
@@ -242,24 +242,24 @@ select is((select result -> 'copy_count' from copy_races where change = 'delete_
 select is((select result -> 'draft_count' from copy_races where change = 'delete_before'), '0'::jsonb,
   'a source deleted before the copy leaves no copied draft');
 
-insert into copy_races values ('claim_before', pg_temp.overlap_copy('claim_before'));
+insert into copy_races values ('claim_before', pg_temp.data_pages__overlap_copy('claim_before'));
 select is((select result ->> 'error' from copy_races where change = 'claim_before'), '42501:data_page_not_editable',
   'a shared editor cannot copy after a waiting delete claim takes effect');
 select is((select result -> 'copy_count' from copy_races where change = 'claim_before'), '0'::jsonb,
   'a delete claim that excludes the shared editor leaves no copied page');
 
-insert into copy_races values ('draft_before', pg_temp.overlap_copy('draft_before'));
+insert into copy_races values ('draft_before', pg_temp.data_pages__overlap_copy('draft_before'));
 select is((select result ->> 'error' from copy_races where change = 'draft_before'), '23514:data_page_has_draft',
   'a legacy copy waiting on the first draft recognizes the new format');
 select is((select result -> 'copy_count' from copy_races where change = 'draft_before'), '0'::jsonb,
   'the first draft prevents a concurrent legacy copy');
 
-insert into copy_races values ('config_before', pg_temp.overlap_copy('config_before'));
+insert into copy_races values ('config_before', pg_temp.data_pages__overlap_copy('config_before'));
 select is((select result -> 'config' from copy_races where change = 'config_before'),
   '{"content":["latest"],"root":{}}'::jsonb, 'a legacy copy waiting on a source save keeps its committed config');
 select is((select result -> 'settings' from copy_races where change = 'config_before'),
   '{"version":1,"slices":{},"later":true}'::jsonb, 'the accepted legacy copy also keeps the source settings');
-insert into copy_races values ('revoke_after', pg_temp.overlap_copy('revoke_after'));
+insert into copy_races values ('revoke_after', pg_temp.data_pages__overlap_copy('revoke_after'));
 select ok(
   (select
     (result ->> 'error' is null and result -> 'copy_count' = '1'::jsonb and result -> 'draft_count' = '1'::jsonb and
@@ -273,7 +273,7 @@ select ok(
 select is((select result -> 'share_count' from copy_races where change = 'revoke_after'), '0'::jsonb,
   'the source owner actually revokes the share while the copy is paused');
 
-insert into copy_races values ('revoke_before', pg_temp.overlap_copy('revoke_before'));
+insert into copy_races values ('revoke_before', pg_temp.data_pages__overlap_copy('revoke_before'));
 select is((select result ->> 'error' from copy_races where change = 'revoke_before'), '42501:data_page_not_editable',
   'a copy rechecks source access after waiting for the parent lock');
 select is((select result -> 'copy_count' from copy_races where change = 'revoke_before'), '0'::jsonb,

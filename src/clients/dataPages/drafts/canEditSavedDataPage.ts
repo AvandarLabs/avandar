@@ -65,13 +65,13 @@ async function _readLivePermission(
   }
 }
 
-type DraftAccessOptions = Readonly<{
+type DraftAccessOptions = {
   accountPage: Readonly<{ accountId: User.Id; dataPageId: DataPage.Id }>;
   assertCurrentAccount: (session: Session | undefined) => void;
-}>;
+};
 
 async function _checkLocalCreation(
-  options: DraftAccessOptions,
+  options: Readonly<DraftAccessOptions>,
 ): Promise<boolean> {
   const { accountPage, assertCurrentAccount } = options;
   const { accountId, dataPageId } = accountPage;
@@ -90,7 +90,7 @@ async function _checkLocalCreation(
 }
 
 async function _wasDraftCreatedHere(
-  options: DraftAccessOptions,
+  options: Readonly<DraftAccessOptions>,
 ): Promise<boolean> {
   const { accountPage, assertCurrentAccount } = options;
   const { accountId, dataPageId } = accountPage;
@@ -103,7 +103,7 @@ async function _wasDraftCreatedHere(
 }
 
 async function _checkDraftAccess(
-  options: DraftAccessOptions,
+  options: Readonly<DraftAccessOptions>,
 ): Promise<EditorAccess> {
   const { accountPage, assertCurrentAccount } = options;
   const { dataPageId } = accountPage;

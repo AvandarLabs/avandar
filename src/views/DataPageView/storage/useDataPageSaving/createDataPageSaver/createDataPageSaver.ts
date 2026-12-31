@@ -80,7 +80,7 @@ function _readDocument(state: SaverState): DataPageDocument.T | undefined {
   try {
     return state.getDocument();
   } catch (error) {
-    Logger.error("A page could not be read from the editor", { error });
+    Logger.error(error, { devMsg: "A page could not be read from the editor" });
     return undefined;
   }
 }
@@ -278,8 +278,8 @@ function _queueClosingSave(state: SaverState): boolean {
       return false;
     }
   } catch (error) {
-    Logger.error("A page could not be handed over while its tab closed", {
-      error,
+    Logger.error(error, {
+      devMsg: "A page could not be handed over while its tab closed",
     });
     return false;
   }

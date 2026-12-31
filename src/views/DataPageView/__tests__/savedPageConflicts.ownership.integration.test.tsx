@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import {
   act,
   fireEvent,
@@ -198,9 +199,7 @@ it("never lets consent to close one held row authorize navigation over another",
     return expect(screen.queryByRole("dialog")).toBeNull();
   });
   expect(
-    conflictFixtureState.session!.heldVersions.versions.map((version) => {
-      return version.id;
-    }),
+    conflictFixtureState.session!.heldVersions.versions.map(prop("id")),
   ).toEqual([versionB!.id]);
   expect(
     conflictFixtureState.session!.heldVersions.versions.some((version) => {

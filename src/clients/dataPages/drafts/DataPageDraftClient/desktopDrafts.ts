@@ -1,15 +1,6 @@
 import { CopyNeedsWebError } from "./CopyNeedsWebError";
-import {
-  desktopGetDraft,
-  desktopIsCreatedLocally,
-  desktopHasDraft,
-  desktopGetDraftSummaries,
-} from "./desktopDraftReads";
-import {
-  desktopCreatePage,
-  desktopHandoffDraft,
-  desktopSaveDraft,
-} from "./desktopDraftWrites";
+import { DesktopDraftReads } from "./DesktopDraftReads";
+import { DesktopDraftWrites } from "./DesktopDraftWrites";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type {
   DataPageDraftClientApi,
@@ -194,22 +185,22 @@ function _createRequestApi(
   const request = _createDesktopRequest({ state, dependencies });
   return {
     getDraft: (options) => {
-      return desktopGetDraft({ request, options });
+      return DesktopDraftReads.getDraft({ request, options });
     },
     isCreatedLocally: (options) => {
-      return desktopIsCreatedLocally({ request, options });
+      return DesktopDraftReads.isCreatedLocally({ request, options });
     },
     hasDraft: (options) => {
-      return desktopHasDraft({ request, options });
+      return DesktopDraftReads.hasDraft({ request, options });
     },
     getDraftSummaries: (options) => {
-      return desktopGetDraftSummaries({ request, options });
+      return DesktopDraftReads.getDraftSummaries({ request, options });
     },
     saveDraft: (options) => {
-      return desktopSaveDraft({ request, options });
+      return DesktopDraftWrites.saveDraft({ request, options });
     },
     createPage: (options) => {
-      return desktopCreatePage({ request, options });
+      return DesktopDraftWrites.createPage({ request, options });
     },
     createPageCopy: async () => {
       throw new CopyNeedsWebError();
@@ -234,7 +225,7 @@ export function createDesktopDrafts(
   };
   const saveDraftWhileClosing: DataPageDraftClientApi["saveDraftWhileClosing"] =
     (options) => {
-      return desktopHandoffDraft({
+      return DesktopDraftWrites.handoffDraft({
         dependencies,
         pageAccounts: state.pageAccounts,
         options,

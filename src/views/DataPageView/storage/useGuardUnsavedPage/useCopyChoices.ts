@@ -1,8 +1,9 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { useRef, useState } from "react";
-import { makeCopyTitle } from "@/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle";
+import { makeCopyNameAndTitleFromTitle } from "@/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle";
 import { Logger } from "@/utils/Logger";
-import { copyFailureMessage } from "@/views/DataPageView/storage/HeldVersions/copyFailureMessage";
+import { getCopyFailureMessageDescriptorFromError } from "@/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError";
 import type { LeavePageQuestion } from "./LeavePageDialog";
 import type {
   GuardOptionsRef,
@@ -25,7 +26,7 @@ function _copyHeldVersions(
       const version = latest.current.heldVersions.versions.find((held) => {
         return held.id === id;
       });
-      const { name } = makeCopyTitle({
+      const { name } = makeCopyNameAndTitleFromTitle({
         translate: (message) => {
           return i18n._(message);
         },
@@ -69,10 +70,10 @@ function _finishCopyChoice(options: Readonly<CopyResultOptions>): void {
   const { failed, question, latest, questionState, i18n } = options;
   const { setQuestion, setError, finish } = questionState;
   if (failed.length > 0) {
-    setError(i18n._(copyFailureMessage(failed[0]!.reason)));
-    const remaining = latest.current.heldVersions.versions.map((version) => {
-      return version.id;
-    });
+    setError(
+      i18n._(getCopyFailureMessageDescriptorFromError(failed[0]!.reason)),
+    );
+    const remaining = latest.current.heldVersions.versions.map(prop("id"));
     setQuestion({
       kind: "held",
       ids: question.ids.filter((id) => {

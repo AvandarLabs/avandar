@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { WorkspaceClient } from "@/clients/WorkspaceClient";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
-import { hasOpenSavedPage } from "@/lib/auth/savedPageSignOutGuard";
+import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
 import { DataExplorerSessionKeys } from "@/views/DataExplorerApp/DataExplorerSessionKeys";
 import type { User } from "$/models/User/User";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
@@ -74,7 +74,7 @@ function _syncRouterOnUserChange(options: {
   AvaQueryClient.invalidateQueries({
     queryKey: [WorkspaceClient.getClientName()],
   });
-  if (previousUserId === user.id && hasOpenSavedPage(router)) {
+  if (previousUserId === user.id && SavedPageSignOutGuard.hasOpenPage(router)) {
     // A failed route refresh can unmount the editor and lose its local edits.
     pendingRedirectRef.current = null;
     return;

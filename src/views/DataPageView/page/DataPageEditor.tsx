@@ -125,16 +125,17 @@ function useEditorSession(
 }
 
 /** An open page: its bar, its title and its blocks, all editable. */
-export function DataPageEditor(props: Readonly<Props>): ReactNode {
-  const {
-    document: pageDocument,
-    store,
-    revision,
-    heldVersions,
-    onGuardControls,
-  } = props;
-  const isReadOnly = props.isReadOnly ?? false;
-  const startInTitle = props.startInTitle ?? false;
+export function DataPageEditor({
+  document: pageDocument,
+  store,
+  revision,
+  heldVersions,
+  onGuardControls,
+  onOpenCopy,
+  isReadOnly = false,
+  startInTitle = false,
+  ...sessionOptions
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { editor, widgetHosts } = useDataPageEditor({
     document: pageDocument,
@@ -147,14 +148,14 @@ export function DataPageEditor(props: Readonly<Props>): ReactNode {
   const saving = useDataPageSaving({ editor, store, revision, isReadOnly });
   useEditorGuardControls({ editor, saving, heldVersions, onGuardControls });
   const session = useEditorSession({
-    ...props,
     startInTitle,
     editor,
     widgetHosts,
     saving,
     isReadOnly,
-    page: props.page,
-    onOpenCopy: props.onOpenCopy,
+    heldVersions,
+    onOpenCopy,
+    ...sessionOptions,
   });
   return (
     <DataPageEditorSessionContext.Provider value={session}>

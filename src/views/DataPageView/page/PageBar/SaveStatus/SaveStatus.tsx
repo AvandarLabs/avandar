@@ -11,7 +11,7 @@ function useOnline(): boolean {
   const [online, setOnline] = useState(() => {
     return navigator.onLine;
   });
-  useEffect(() => {
+  useEffect(function trackConnection() {
     const onOnline = () => {
       return setOnline(true);
     };
@@ -36,18 +36,21 @@ function useDelayedSaving(
 ): boolean {
   const { status, failureEpisode } = options;
   const [showSaving, setShowSaving] = useState(false);
-  useEffect(() => {
-    if (status !== "saving" || failureEpisode) {
-      setShowSaving(false);
-      return undefined;
-    }
-    const timer = setTimeout(() => {
-      return setShowSaving(true);
-    }, 400);
-    return () => {
-      return clearTimeout(timer);
-    };
-  }, [status, failureEpisode]);
+  useEffect(
+    function delaySavingLabel() {
+      if (status !== "saving" || failureEpisode) {
+        setShowSaving(false);
+        return undefined;
+      }
+      const timer = setTimeout(() => {
+        return setShowSaving(true);
+      }, 400);
+      return () => {
+        return clearTimeout(timer);
+      };
+    },
+    [status, failureEpisode],
+  );
   return showSaving;
 }
 
@@ -81,17 +84,20 @@ function useSaveStatus(
   const failureEpisode = failed || (hadFailure.current && status !== "saved");
   const failureReason = noConnection ? t`No connection` : undefined;
   const showSaving = useDelayedSaving({ status, failureEpisode });
-  useEffect(() => {
-    if (failureEpisode) {
-      hadFailure.current = true;
-      setAnnouncement(t`Not saved yet`);
-    } else if (status === "saved" && hadFailure.current) {
-      hadFailure.current = false;
-      setAnnouncement(saved);
-    } else {
-      setAnnouncement("");
-    }
-  }, [failureEpisode, status, saved, t]);
+  useEffect(
+    function announceSaveStatus() {
+      if (failureEpisode) {
+        hadFailure.current = true;
+        setAnnouncement(t`Not saved yet`);
+      } else if (status === "saved" && hadFailure.current) {
+        hadFailure.current = false;
+        setAnnouncement(saved);
+      } else {
+        setAnnouncement("");
+      }
+    },
+    [failureEpisode, status, saved, t],
+  );
   const label = failureEpisode
     ? t`Not saved yet`
     : showSaving

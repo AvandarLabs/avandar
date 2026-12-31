@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { createDataPageSaver } from "@/views/DataPageView/storage/useDataPageSaving/createDataPageSaver/createDataPageSaver";
-import { setUpSavingTest } from "./createDataPageSaverFixture";
+import {
+  setUpSavingTest,
+  registerSavingTestTimers,
+} from "./createDataPageSaverFixture";
 import type {
   DataPageStore,
   SaveDataPageResult,
 } from "@/views/DataPageView/storage/DataPageStore.types";
 
 describe("createDataPageSaver", () => {
+  registerSavingTestTimers();
   it("hands over the newest document once and cancels its scheduled save", async () => {
     const save = vi.fn<DataPageStore["save"]>();
     const saveWhileClosing = vi.fn(() => {

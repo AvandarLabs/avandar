@@ -14,7 +14,7 @@ create extension if not exists dblink with schema extensions;
  * Runs overlapping saves as the same page owner. The second writer reports
  * the content it stored, or the reason the database refused it.
  */
-create function pg_temp.overlap_saves (p_draft_first boolean) returns text language plpgsql as $$
+create function pg_temp.data_pages__drafts__overlap_saves (p_draft_first boolean) returns text language plpgsql as $$
 declare
   v_connection text := format(
     'dbname=%s user=postgres password=postgres host=%s port=%s',
@@ -117,11 +117,11 @@ $$;
 select plan(2);
 
 select is(
-  pg_temp.overlap_saves(false), 'last save',
+  pg_temp.data_pages__drafts__overlap_saves(false), 'last save',
   'a first draft keeps the config committed by a concurrent legacy save'
 );
 select is(
-  pg_temp.overlap_saves(true), '23514:data_page_has_draft',
+  pg_temp.data_pages__drafts__overlap_saves(true), '23514:data_page_has_draft',
   'a legacy write that overlaps an earlier first draft is refused'
 );
 

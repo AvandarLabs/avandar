@@ -57,11 +57,17 @@ export const USER_ID: typeof DRAFT_USER_ID = DRAFT_USER_ID;
 
 /** Shares test authentication, access, and rendered session state. */
 const mocks = vi.hoisted(() => {
+  const initialState: {
+    accountId: string;
+    session: DataPageEditorSession | undefined;
+  } = {
+    accountId: "",
+    session: undefined,
+  };
   return {
+    ...initialState,
     canAccess: vi.fn(),
     getById: vi.fn(),
-    accountId: "",
-    session: undefined as DataPageEditorSession | undefined,
     getCurrentSession: vi.fn<() => Promise<Session | undefined>>(),
     authListeners: new Set<
       (event: AuthChangeEvent, session: Session | null) => void

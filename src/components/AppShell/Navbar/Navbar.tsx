@@ -10,7 +10,7 @@ import { NavbarHeader } from "@/components/AppShell/Navbar/NavbarHeader";
 import { NavbarLinkSections } from "@/components/AppShell/Navbar/NavbarLinkSections";
 import { CreateWorkspaceForm } from "@/components/forms/CreateWorkspaceForm/CreateWorkspaceForm";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
-import { shouldBlockSavedPageSignOut } from "@/lib/auth/savedPageSignOutGuard";
+import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
 import { useIsOnline } from "@/lib/hooks/browser/useIsOnline/useIsOnline";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { AppLink } from "@/config/AppLinks/AppLinks";
@@ -35,7 +35,7 @@ function useSignOutMutation(onSignedOut: () => void): [() => void, boolean] {
   const router = useRouter();
   const [sendSignOutRequest, isSignOutPending] = useMutation({
     mutationFn: async () => {
-      if (await shouldBlockSavedPageSignOut(router)) {
+      if (await SavedPageSignOutGuard.shouldBlock(router)) {
         return false;
       }
       await AuthClient.signOut();

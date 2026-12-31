@@ -18,8 +18,7 @@ const SummaryRow = z.object({
   updated_at: z.string(),
 });
 
-/** Reads the draft document from the requesting account's SQLite mirror. */
-export async function desktopGetDraft(
+async function _getDraft(
   params: Readonly<{
     request: Readonly<DesktopDraftRequest>;
     options: Parameters<DataPageDraftClientApi["getDraft"]>[0];
@@ -57,8 +56,7 @@ export async function desktopGetDraft(
   };
 }
 
-/** Checks whether the desktop account created this page offline. */
-export async function desktopIsCreatedLocally(
+async function _isCreatedLocally(
   params: Readonly<{
     request: Readonly<DesktopDraftRequest>;
     options: Parameters<DataPageDraftClientApi["isCreatedLocally"]>[0];
@@ -83,8 +81,7 @@ export async function desktopIsCreatedLocally(
   return rows.length > 0;
 }
 
-/** Checks SQLite for a draft without reading the document. */
-export async function desktopHasDraft(
+async function _hasDraft(
   params: Readonly<{
     request: Readonly<DesktopDraftRequest>;
     options: Parameters<DataPageDraftClientApi["hasDraft"]>[0];
@@ -105,8 +102,7 @@ export async function desktopHasDraft(
   return rows.length > 0;
 }
 
-/** Reads the requesting account's workspace draft summaries. */
-export async function desktopGetDraftSummaries(
+async function _getDraftSummaries(
   params: Readonly<{
     request: Readonly<DesktopDraftRequest>;
     options: Parameters<DataPageDraftClientApi["getDraftSummaries"]>[0];
@@ -135,3 +131,15 @@ export async function desktopGetDraftSummaries(
     };
   });
 }
+
+/** Gives createDesktopDrafts its account-scoped reads from SQLite. */
+export const DesktopDraftReads = {
+  /** Reads the draft document from the requesting account's SQLite mirror. */
+  getDraft: _getDraft,
+  /** Checks whether the desktop account created this page offline. */
+  isCreatedLocally: _isCreatedLocally,
+  /** Checks SQLite for a draft without reading the document. */
+  hasDraft: _hasDraft,
+  /** Reads the requesting account's workspace draft summaries. */
+  getDraftSummaries: _getDraftSummaries,
+};

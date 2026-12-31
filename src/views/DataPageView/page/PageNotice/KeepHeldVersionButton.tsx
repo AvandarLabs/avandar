@@ -9,8 +9,11 @@ type Props = {
 };
 
 /** Lets the conflict band and held version rows copy the selected edit. */
-export function KeepHeldVersionButton(props: Readonly<Props>): ReactNode {
-  const { id, copyingId, onKeep } = props;
+export function KeepHeldVersionButton({
+  id,
+  copyingId,
+  onKeep,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
     <Button

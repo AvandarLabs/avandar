@@ -1,6 +1,7 @@
+import { prop } from "@avandar/utils";
 import { useBlocker, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { registerSavedPageSignOutGuard } from "@/lib/auth/savedPageSignOutGuard";
+import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
 import { useCopyChoices } from "./useCopyChoices";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { LeavePageDialog, LeavePageQuestion } from "./LeavePageDialog";
@@ -95,19 +96,22 @@ function useQuestionState(isActive: boolean): QuestionState {
   const [question, setQuestion] = useState<LeavePageQuestion>();
   const [isDialogActive, setIsDialogActive] = useState(false);
   const [error, setError] = useState<string>();
-  useEffect(() => {
-    mounted.current = isActive;
-    if (!isActive) {
-      setQuestion(undefined);
-      setIsDialogActive(false);
-      setError(undefined);
-    }
-    return () => {
-      mounted.current = false;
-      pending.current?.resolve("stay");
-      pending.current = undefined;
-    };
-  }, [isActive]);
+  useEffect(
+    function resetLeaveQuestion() {
+      mounted.current = isActive;
+      if (!isActive) {
+        setQuestion(undefined);
+        setIsDialogActive(false);
+        setError(undefined);
+      }
+      return () => {
+        mounted.current = false;
+        pending.current?.resolve("stay");
+        pending.current = undefined;
+      };
+    },
+    [isActive],
+  );
   const slots = { mounted, pending, setQuestion, setIsDialogActive, setError };
   const actions = useQuestionActions(slots);
   return { ...slots, ...actions, question, isDialogActive, error };
@@ -239,9 +243,7 @@ function useNavigationGuard(
   const { mounted, pending, ask } = questionState;
   const navigationPending = useRef(false);
   const askAboutHeldVersions = useCallback(() => {
-    const ids = latest.current.heldVersions.versions.map((version) => {
-      return version.id;
-    });
+    const ids = latest.current.heldVersions.versions.map(prop("id"));
     return ids.length === 0
       ? Promise.resolve<Choice>("leave")
       : ask({ question: { kind: "held", ids }, scope: "navigation" });
@@ -260,12 +262,15 @@ function useNavigationGuard(
     return latest.current.heldVersions.versions.length > 0;
   }, [latest]);
   useBlocker({ shouldBlockFn, enableBeforeUnload, disabled: !isActive });
-  useEffect(() => {
-    if (isActive && guardSignOut) {
-      return registerSavedPageSignOutGuard(router, shouldBlockFn);
-    }
-    return undefined;
-  }, [router, isActive, guardSignOut, shouldBlockFn]);
+  useEffect(
+    function registerSignOutGuard() {
+      if (isActive && guardSignOut) {
+        return SavedPageSignOutGuard.register(router, shouldBlockFn);
+      }
+      return undefined;
+    },
+    [router, isActive, guardSignOut, shouldBlockFn],
+  );
   return navigationPending;
 }
 

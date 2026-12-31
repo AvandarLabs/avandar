@@ -93,10 +93,9 @@ export const Route = createFileRoute(
         replace: true,
       });
     }
-    if (isFlagEnabled(FeatureFlag.EnableDataPages)) {
-      return { draftAccessDenied: canEdit === "draft-denied" };
-    }
-    return undefined;
+    return isFlagEnabled(FeatureFlag.EnableDataPages)
+      ? { draftAccessDenied: canEdit === "draft-denied" }
+      : undefined;
   },
   loader: async ({ params, context }) => {
     if (
@@ -143,11 +142,14 @@ function DataPageEditorPage(): JSX.Element {
     loaded !== undefined &&
     !loaded.hasDraft &&
     !isNewFormatConfig(loaded.dataPage.config);
-  useEffect(() => {
-    if (isLegacy && dataPageId !== undefined) {
-      pageReloads.clear(dataPageId);
-    }
-  }, [isLegacy, dataPageId]);
+  useEffect(
+    function clearReadyLegacyPageReload() {
+      if (isLegacy && dataPageId !== undefined) {
+        pageReloads.clear(dataPageId);
+      }
+    },
+    [isLegacy, dataPageId],
+  );
   if (loaded === undefined) {
     return <DataPageAccessDeniedView />;
   }

@@ -1,5 +1,5 @@
 import { Modal } from "@avandar/ui";
-import { useLingui } from "@lingui/react/macro";
+import { Plural, useLingui } from "@lingui/react/macro";
 import { LeavePageDialogContent } from "./LeavePageDialogContent";
 import type { ReactNode } from "react";
 
@@ -23,14 +23,10 @@ type Props = {
 /** Protects unsaved versions with a keyboard-accessible, explicit choice. */
 export function LeavePageDialog({
   question,
-  canCopy,
   isWorking,
-  error,
   onStay,
-  onKeep,
-  onDelete,
-  onLeave,
   onExitTransitionEnd,
+  ...choices
 }: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const count = question?.kind === "held" ? question.ids.length : 0;
@@ -41,11 +37,15 @@ export function LeavePageDialog({
       onClose={onStay}
       onExitTransitionEnd={onExitTransitionEnd}
       title={
-        held
-          ? count > 1
-            ? t`Keep your ${count} versions?`
-            : t`Keep your version?`
-          : t`We couldn't confirm your last save`
+        held ? (
+          <Plural
+            value={count}
+            one="Keep your version?"
+            other="Keep your # versions?"
+          />
+        ) : (
+          t`We couldn't confirm your last save`
+        )
       }
       size={440}
       withCloseButton={false}
@@ -55,13 +55,9 @@ export function LeavePageDialog({
       <LeavePageDialogContent
         held={held}
         count={count}
-        canCopy={canCopy}
         isWorking={isWorking}
-        error={error}
         onStay={onStay}
-        onKeep={onKeep}
-        onDelete={onDelete}
-        onLeave={onLeave}
+        {...choices}
       />
     </Modal>
   );

@@ -1,9 +1,9 @@
 /** Copy names keep a translated suffix without inventing a page title. */
 import { describe, expect, it } from "vitest";
 import { i18n } from "@/i18n/i18n";
-import { makeCopyTitle } from "./makeCopyTitle";
+import { makeCopyNameAndTitleFromTitle } from "./makeCopyNameAndTitleFromTitle";
 
-describe("makeCopyTitle", () => {
+describe("makeCopyNameAndTitleFromTitle", () => {
   it.each([
     ["Meals", "Meals (copy)", "Meals (copy)"],
     ["", "Untitled page (copy)", ""],
@@ -11,7 +11,7 @@ describe("makeCopyTitle", () => {
     ["Meals (copy)", "Meals (copy) (copy)", "Meals (copy) (copy)"],
   ])("gives %j its own copy name and title", (title, name, copyTitle) => {
     expect(
-      makeCopyTitle({
+      makeCopyNameAndTitleFromTitle({
         title,
         translate: (message) => {
           return i18n._(message);
@@ -22,7 +22,7 @@ describe("makeCopyTitle", () => {
 
   it("keeps the copy suffix after a long title", () => {
     expect(
-      makeCopyTitle({
+      makeCopyNameAndTitleFromTitle({
         title: "M".repeat(200),
         translate: (message) => {
           return i18n._(message);

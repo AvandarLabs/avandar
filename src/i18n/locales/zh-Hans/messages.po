@@ -391,6 +391,10 @@ msgstr "大写"
 msgid "Skip to map tools"
 msgstr "跳转到地图工具"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
+msgstr ""
+
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Redo {redoKeys}"
 msgstr "重做 {redoKeys}"
@@ -413,8 +417,8 @@ msgid "Drag to reorder, or hold Alt and press the up or down arrow"
 msgstr "拖动以重新排序，或按住 Alt 并按向上或向下箭头键"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-msgid "We couldn't open a new dashboard. Check your connection, then try again."
-msgstr "无法打开新仪表板。请检查连接，然后重试。"
+#~ msgid "We couldn't open a new dashboard. Check your connection, then try again."
+#~ msgstr "无法打开新仪表板。请检查连接，然后重试。"
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedCard.tsx
 msgid "Skip this step"
@@ -2228,7 +2232,7 @@ msgstr "{totalCount, plural, one {已读取 # 个数据集中的 {readLabel}} ot
 msgid "{fieldName} per week"
 msgstr "{fieldName}（每周）"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "We couldn't confirm the copy. Keep this tab open and check your "
 "dashboard list in another tab before trying again."
 msgstr "我们无法确认副本是否已创建。请保持此标签页打开，在另一个标签页中查看你的仪表板列表，然后再试。"
@@ -4556,6 +4560,11 @@ msgstr "导入数据"
 msgid "Descending"
 msgstr "降序"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "We couldn't confirm your dashboard was created. Check the dashboard list "
+"before trying again."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"
 msgstr "最低有效值"
@@ -6604,7 +6613,7 @@ msgid "{maxAllowed, plural, one {Your plan allows # shared or public "
 msgstr "{maxAllowed, plural, one {您的套餐允许 # 个已分享或公开的仪表板。} other {您的套餐允许 # "
 "个已分享或公开的仪表板。}}"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "The desktop app can't save a copy. Your changes are still here. Keep "
 "this page open to avoid losing them."
 msgstr "桌面应用无法保存副本。您的更改仍在这里。请保持此页面打开，以免丢失更改。"
@@ -6910,8 +6919,8 @@ msgid "Try a different lookup"
 msgstr "尝试其他查找方式"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Keep your {count} versions?"
-msgstr "保留您的 {count} 个版本？"
+#~ msgid "Keep your {count} versions?"
+#~ msgstr "保留您的 {count} 个版本？"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
@@ -9250,7 +9259,7 @@ msgstr "这些列似乎包含人员姓名，因此其中的值不会发送用于
 msgid "Syncing dataset online"
 msgstr "正在在线同步数据集"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "The original dashboard can no longer be edited. Copy your text by hand "
 "to keep it."
 msgstr "原仪表板已无法编辑。请手动复制你的文本以便保留。"
@@ -10751,8 +10760,8 @@ msgid "Add column as a field"
 msgstr "将列添加为字段"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Keep your version?"
-msgstr "保留您的版本？"
+#~ msgid "Keep your version?"
+#~ msgstr "保留您的版本？"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Case type name"
@@ -11068,7 +11077,7 @@ msgstr "数据探索器"
 msgid "No basemap"
 msgstr "无底图"
 
-#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+#: src/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle.ts
 msgid "Untitled page (copy)"
 msgstr "无标题页面（副本）"
 
@@ -13733,7 +13742,7 @@ msgstr "正在保存"
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "有序：具有顺序的级别，例如从低到高"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "We couldn't make a copy. Your changes are still here. Ask your workspace "
 "admin for access to create dashboards, then choose \"Keep mine as a "
 "copy\" again."
@@ -16345,7 +16354,7 @@ msgstr "不离线"
 msgid "This dashboard is published publicly."
 msgstr "此仪表板已公开发布。"
 
-#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+#: src/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle.ts
 msgid "{title} (copy)"
 msgstr "{title}（副本）"
 

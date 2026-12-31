@@ -17,7 +17,7 @@ export function BrokenPageNotice({
   const { t } = useLingui();
   return (
     <AppSlateEmptyState
-      className={css.notice}
+      className={css.brokenPageNotice}
       title={name ? t`We can't open ${name}` : t`We can't open this page`}
       message={t`The page is damaged. Nothing was changed. Email ${SUPPORT_EMAIL}, and tell them the name of the page.`}
       action={

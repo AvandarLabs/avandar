@@ -1,0 +1,6 @@
+.heldVersionLine {
+  border-block-end: 1px solid var(--ava-border-default);
+  min-block-size: calc(2.5rem * var(--mantine-scale));
+  padding-block: var(--mantine-spacing-xxs);
+  padding-inline: var(--mantine-spacing-lg);
+}

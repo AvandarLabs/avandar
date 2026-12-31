@@ -4,7 +4,9 @@ import { isDataPageEditRefusal } from "@/clients/dataPages/drafts/isDataPageEdit
 import type { MessageDescriptor } from "@lingui/core";
 
 /** Gives conflict notices and the leave dialog an actionable copy failure. */
-export function copyFailureMessage(error: unknown): MessageDescriptor {
+export function getCopyFailureMessageDescriptorFromError(
+  error: unknown,
+): MessageDescriptor {
   if (error instanceof CopyNeedsWebError) {
     return msg`The desktop app can't save a copy. Your changes are still here. Keep this page open to avoid losing them.`;
   }

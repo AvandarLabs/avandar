@@ -20,12 +20,14 @@ import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEd
 import type { DataPageStore } from "@/views/DataPageView/storage/DataPageStore.types";
 import type { ReactNode } from "react";
 
-const state = vi.hoisted(() => {
-  return {
-    session: undefined as DataPageEditorSession | undefined,
-    accountId: "account-a",
-  };
-});
+const state = vi.hoisted(
+  (): { session: DataPageEditorSession | undefined; accountId: string } => {
+    return {
+      session: undefined,
+      accountId: "account-a",
+    };
+  },
+);
 vi.mock("@/hooks/users/useCurrentUser", () => {
   return {
     useCurrentUser: () => {

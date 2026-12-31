@@ -176,7 +176,7 @@ function useCreateDataPageAction(
           "code" in error &&
           error.code === "42501"
           ? t`You can't create dashboards in this workspace. Ask your workspace admin for access.`
-          : t`We couldn't open a new dashboard. Check your connection, then try again.`,
+          : t`We couldn't confirm your dashboard was created. Check the dashboard list before trying again.`,
       );
     },
     onSettled: () => {

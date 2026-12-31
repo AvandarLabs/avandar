@@ -96,7 +96,7 @@ create temporary table saved_results (label text primary key, id uuid, value jso
 grant all on saved_results to authenticated;
 
 /** Captures the database code, hint, and message returned to the client. */
-create function pg_temp.call_error (p_sql text) returns text language plpgsql as $$
+create function pg_temp.util__call_error (p_sql text) returns text language plpgsql as $$
 declare
   v_hint text;
 begin
@@ -138,7 +138,7 @@ select throws_ok(
 );
 select set_config('request.jwt.claims', '{"sub":"dd000009-0000-4000-8000-000000000009"}', true);
 select is(
-  pg_temp.call_error($$select public.rpc_data_pages__create('dd001001-0000-4000-8000-000000000001', 'Other workspace creation', '{"version":1}')$$),
+  pg_temp.util__call_error($$select public.rpc_data_pages__create('dd001001-0000-4000-8000-000000000001', 'Other workspace creation', '{"version":1}')$$),
   '42501:data_page_not_editable:You cannot create pages in this workspace',
   'creation in another workspace reports the edit permission hint'
 );
@@ -161,7 +161,7 @@ select results_eq(
   'a first save preserves legacy content and exact document keys'
 );
 select is(
-  pg_temp.call_error($$select public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 0, '{"version":1,"lost":true}')$$),
+  pg_temp.util__call_error($$select public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 0, '{"version":1,"lost":true}')$$),
   '23514:stale_draft:This page was changed by someone else', 'a duplicate first save reports stale_draft'
 );
 select is(public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 1, '{"version":1,"header":{"title":" New title "}}'),
@@ -169,7 +169,7 @@ select is(public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-00000000000
 select is((select name from public.data_pages where id = 'dd005002-0000-4000-8000-000000000002'),
   'New title', 'an unpublished page follows its trimmed draft title');
 select is(
-  pg_temp.call_error($$select public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 1, '{"version":1,"header":{"title":"Lost title"}}')$$),
+  pg_temp.util__call_error($$select public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 1, '{"version":1,"header":{"title":"Lost title"}}')$$),
   '23514:stale_draft:This page was changed by someone else', 'an outdated save reports stale_draft'
 );
 select results_eq(
@@ -239,10 +239,10 @@ where id = 'dd005002-0000-4000-8000-000000000002';
 set local role authenticated;
 
 select set_config('request.jwt.claims', '{"sub":"dd000005-0000-4000-8000-000000000005"}', true);
-select is(pg_temp.call_error($$select public.rpc_data_pages__save_draft('dd005005-0000-4000-8000-000000000005', 1, '{"version":1}')$$),
+select is(pg_temp.util__call_error($$select public.rpc_data_pages__save_draft('dd005005-0000-4000-8000-000000000005', 1, '{"version":1}')$$),
   '42501:data_page_not_editable:You cannot edit this page', 'an app viewer cannot save a public page draft');
 select set_config('request.jwt.claims', '{"sub":"dd000008-0000-4000-8000-000000000008"}', true);
-select is(pg_temp.call_error($$select public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 1, '{"version":1}')$$),
+select is(pg_temp.util__call_error($$select public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 1, '{"version":1}')$$),
   '42501:data_page_not_editable:You cannot edit this page', 'an unshared app editor cannot save a private page draft');
 reset role;
 update public.data_pages set snapshot_transition_kind = 'publish',
@@ -256,15 +256,15 @@ update public.data_pages set visibility = 'public', snapshot_revision = snapshot
   snapshot_transition_target_visibility = null
 where id = 'dd005002-0000-4000-8000-000000000002';
 set local role authenticated;
-select is(pg_temp.call_error($$select public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 5, '{"version":1}')$$),
+select is(pg_temp.util__call_error($$select public.rpc_data_pages__save_draft('dd005002-0000-4000-8000-000000000002', 5, '{"version":1}')$$),
   '42501:data_page_not_editable:You cannot edit this page', 'public visibility does not let an unshared app editor save the draft');
-select is(pg_temp.call_error($$select public.rpc_data_pages__create_copy('dd005002-0000-4000-8000-000000000002', 'Unauthorized copy', '{"version":1}')$$),
+select is(pg_temp.util__call_error($$select public.rpc_data_pages__create_copy('dd005002-0000-4000-8000-000000000002', 'Unauthorized copy', '{"version":1}')$$),
   '42501:data_page_not_editable:You cannot copy this page', 'public visibility does not let an unshared app editor copy the draft');
 select set_config('request.jwt.claims', '{"sub":"dd000003-0000-4000-8000-000000000003"}', true);
-select is(pg_temp.call_error($$select public.rpc_data_pages__create_copy('dd005001-0000-4000-8000-000000000001', 'Unauthorized copy', '{"version":1}')$$),
+select is(pg_temp.util__call_error($$select public.rpc_data_pages__create_copy('dd005001-0000-4000-8000-000000000001', 'Unauthorized copy', '{"version":1}')$$),
   '42501:data_page_not_editable:You cannot copy this page', 'a viewer by share cannot copy the page');
 select set_config('request.jwt.claims', '{"sub":"dd000009-0000-4000-8000-000000000009"}', true);
-select is(pg_temp.call_error($$select public.rpc_data_pages__create_copy('dd005002-0000-4000-8000-000000000002', 'Unauthorized copy', '{"version":1}')$$),
+select is(pg_temp.util__call_error($$select public.rpc_data_pages__create_copy('dd005002-0000-4000-8000-000000000002', 'Unauthorized copy', '{"version":1}')$$),
   '42501:data_page_not_editable:You cannot copy this page', 'another workspace cannot copy the page');
 reset role;
 select is((select count(*) from public.data_pages where name = 'Unauthorized copy'), 0::bigint,
@@ -335,18 +335,18 @@ select is((select config from public.data_pages where id = (select id from saved
   '{"content":["old"],"root":{}}'::jsonb, 'a null-document copy retains old-format content');
 select is((select count(*) from public.data_pages__drafts where data_page_id = (select id from saved_results where label = 'legacy')),
   0::bigint, 'an old-format copy has no draft');
-select is(pg_temp.call_error($$select public.rpc_data_pages__create_copy('dd005002-0000-4000-8000-000000000002', 'Invalid legacy copy', null)$$),
+select is(pg_temp.util__call_error($$select public.rpc_data_pages__create_copy('dd005002-0000-4000-8000-000000000002', 'Invalid legacy copy', null)$$),
   '23514:data_page_has_draft:This page is in a newer format', 'a page with a draft cannot be copied as old-format content');
 
 reset role;
 /** Refuses publish-settings insertion to exercise the copy transaction. */
-create function pg_temp.refuse_copy_settings () returns trigger language plpgsql as $$
+create function pg_temp.data_pages__publish_settings__refuse_copy () returns trigger language plpgsql as $$
 begin
   raise exception 'Publish settings unavailable';
 end;
 $$;
-create trigger tr__test_refuse_copy_settings before insert on public.data_pages__publish_settings
-for each row execute function pg_temp.refuse_copy_settings();
+create trigger tr__data_pages__publish_settings__refuse_copy before insert on public.data_pages__publish_settings
+for each row execute function pg_temp.data_pages__publish_settings__refuse_copy();
 insert into saved_results (label, value)
 select 'before_failure', jsonb_build_object('pages', (select count(*) from public.data_pages),
   'drafts', (select count(*) from public.data_pages__drafts));
@@ -358,7 +358,7 @@ select is(
   jsonb_build_object('pages', (select count(*) from public.data_pages), 'drafts', (select count(*) from public.data_pages__drafts)),
   (select value from saved_results where label = 'before_failure'), 'a failed copy leaves no new page or draft'
 );
-drop trigger tr__test_refuse_copy_settings on public.data_pages__publish_settings;
+drop trigger tr__data_pages__publish_settings__refuse_copy on public.data_pages__publish_settings;
 delete from public.data_pages where id = 'dd005002-0000-4000-8000-000000000002';
 set local role authenticated;
 select is((select name from public.data_pages where id = (select id from saved_results where label = 'copy')),

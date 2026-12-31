@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { setUpSavingTest } from "./createDataPageSaverFixture";
+import {
+  setUpSavingTest,
+  registerSavingTestTimers,
+} from "./createDataPageSaverFixture";
 import type { User } from "$/models/User/User";
 import type { SaveDataPageResult } from "@/views/DataPageView/storage/DataPageStore.types";
 
 describe("createDataPageSaver", () => {
+  registerSavingTestTimers();
   it("keeps the conflicting author available after saving stops", async () => {
     const authorId = "account-a" as User.Id;
     const { saver } = setUpSavingTest([

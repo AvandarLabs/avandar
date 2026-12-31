@@ -404,6 +404,10 @@ msgstr "أحرف كبيرة"
 msgid "Skip to map tools"
 msgstr "الانتقال إلى أدوات الخريطة"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
+msgstr ""
+
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Redo {redoKeys}"
 msgstr "إعادة {redoKeys}"
@@ -428,8 +432,8 @@ msgstr "اسحب لإعادة الترتيب، أو اضغط باستمرار ع
 "لأسفل"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-msgid "We couldn't open a new dashboard. Check your connection, then try again."
-msgstr "تعذر فتح لوحة معلومات جديدة. تحقق من اتصالك ثم حاول مجددًا."
+#~ msgid "We couldn't open a new dashboard. Check your connection, then try again."
+#~ msgstr "تعذر فتح لوحة معلومات جديدة. تحقق من اتصالك ثم حاول مجددًا."
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedCard.tsx
 msgid "Skip this step"
@@ -2298,7 +2302,7 @@ msgstr "{totalCount, plural, one {تمت قراءة {readLabel} من # مجمو�
 msgid "{fieldName} per week"
 msgstr "{fieldName} لكل أسبوع"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "We couldn't confirm the copy. Keep this tab open and check your "
 "dashboard list in another tab before trying again."
 msgstr "لم نتمكن من تأكيد إنشاء النسخة. أبقِ علامة التبويب هذه مفتوحة وتحقق من "
@@ -4700,6 +4704,11 @@ msgstr "استيراد البيانات"
 msgid "Descending"
 msgstr "تنازلي"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "We couldn't confirm your dashboard was created. Check the dashboard list "
+"before trying again."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"
 msgstr "أدنى قيمة صالحة"
@@ -6814,7 +6823,7 @@ msgid "{maxAllowed, plural, one {Your plan allows # shared or public "
 msgstr "{maxAllowed, plural, one {تسمح خطتك بمشاركة لوحة معلومات واحدة أو "
 "نشرها.} other {تسمح خطتك بمشاركة # من لوحات المعلومات أو نشرها.}}"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "The desktop app can't save a copy. Your changes are still here. Keep "
 "this page open to avoid losing them."
 msgstr "لا يمكن لتطبيق سطح المكتب حفظ نسخة. لا تزال تغييراتك هنا. أبقِ هذه "
@@ -7127,8 +7136,8 @@ msgid "Try a different lookup"
 msgstr "جرّب بحثًا مختلفًا"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Keep your {count} versions?"
-msgstr "هل تريد الاحتفاظ بإصداراتك البالغ عددها {count}؟"
+#~ msgid "Keep your {count} versions?"
+#~ msgstr "هل تريد الاحتفاظ بإصداراتك البالغ عددها {count}؟"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
@@ -9543,7 +9552,7 @@ msgstr "تبدو هذه الأعمدة وكأنها تحتوي على أسماء
 msgid "Syncing dataset online"
 msgstr "جارٍ مزامنة مجموعة البيانات عبر الإنترنت"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "The original dashboard can no longer be edited. Copy your text by hand "
 "to keep it."
 msgstr "لم يعد تعديل لوحة المعلومات الأصلية ممكنًا. انسخ نصك يدويًا للاحتفاظ "
@@ -11084,8 +11093,8 @@ msgid "Add column as a field"
 msgstr "إضافة عمود كحقل"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Keep your version?"
-msgstr "هل تريد الاحتفاظ بإصدارك؟"
+#~ msgid "Keep your version?"
+#~ msgstr "هل تريد الاحتفاظ بإصدارك؟"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Case type name"
@@ -11405,7 +11414,7 @@ msgstr "مستكشف البيانات"
 msgid "No basemap"
 msgstr "لا توجد خريطة أساس"
 
-#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+#: src/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle.ts
 msgid "Untitled page (copy)"
 msgstr "صفحة بلا عنوان (نسخة)"
 
@@ -14153,7 +14162,7 @@ msgstr "جارٍ الحفظ"
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "ترتيبي: مستويات لها ترتيب، مثل من منخفض إلى مرتفع"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "We couldn't make a copy. Your changes are still here. Ask your workspace "
 "admin for access to create dashboards, then choose \"Keep mine as a "
 "copy\" again."
@@ -16858,7 +16867,7 @@ msgstr "ليس في وضع عدم الاتصال"
 msgid "This dashboard is published publicly."
 msgstr "تم نشر هذه اللوحة للجمهور."
 
-#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+#: src/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle.ts
 msgid "{title} (copy)"
 msgstr "{title} (نسخة)"
 

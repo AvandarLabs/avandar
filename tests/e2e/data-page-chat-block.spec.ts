@@ -67,14 +67,14 @@ test.describe("dashboard chat → P-block", () => {
     });
 
     try {
-      const { dataPageId, composer } = await openFreshDataPageWithChat({
+      const { composer } = await openFreshDataPageWithChat({
         admin,
+        dataPageIds,
         ownerEmail: primaryUser.email,
         page,
         workspaceId,
         workspaceSlug,
       });
-      dataPageIds.push(dataPageId);
       await composer.fill("add a bar chart of California cases by region");
       await composer.press("Enter");
 

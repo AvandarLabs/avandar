@@ -5,8 +5,11 @@ import type { ReactNode } from "react";
 type Props = { isSameAuthor: boolean; isSavedPage: boolean; canCopy: boolean };
 
 /** Describes who saved and which edits remain in DataPageConflictBand. */
-export function DataPageConflictMessage(props: Readonly<Props>): ReactNode {
-  const { isSameAuthor, isSavedPage, canCopy } = props;
+export function DataPageConflictMessage({
+  isSameAuthor,
+  isSavedPage,
+  canCopy,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
     <Stack gap="xxs">

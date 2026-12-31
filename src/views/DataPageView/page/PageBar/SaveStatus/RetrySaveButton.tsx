@@ -5,10 +5,13 @@ import { useId } from "react";
 import type { ReactNode } from "react";
 
 /** Offers a retry and describes the save failure when available. */
-export function RetrySaveButton(
-  props: Readonly<{ failureReason: string | undefined; onRetry: () => void }>,
-): ReactNode {
-  const { failureReason, onRetry } = props;
+export function RetrySaveButton({
+  failureReason,
+  onRetry,
+}: Readonly<{
+  failureReason: string | undefined;
+  onRetry: () => void;
+}>): ReactNode {
   const { t } = useLingui();
   const reasonId = useId();
   return (

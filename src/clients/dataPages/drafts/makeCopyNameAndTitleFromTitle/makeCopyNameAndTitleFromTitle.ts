@@ -2,7 +2,7 @@ import { msg } from "@lingui/core/macro";
 import type { MessageDescriptor } from "@lingui/core";
 
 /** Names a copied page for the list while keeping an untitled page empty. */
-export function makeCopyTitle(
+export function makeCopyNameAndTitleFromTitle(
   options: Readonly<{
     translate: (message: MessageDescriptor) => string;
     title: string;

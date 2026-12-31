@@ -418,6 +418,10 @@ msgstr "MAIÚSCULAS"
 msgid "Skip to map tools"
 msgstr "Ir para as ferramentas do mapa"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
+msgstr ""
+
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Redo {redoKeys}"
 msgstr "Refazer {redoKeys}"
@@ -442,9 +446,9 @@ msgstr "Arraste para reordenar ou mantenha Alt pressionada e pressione a seta "
 "para cima ou para baixo"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-msgid "We couldn't open a new dashboard. Check your connection, then try again."
-msgstr "Não foi possível abrir um novo painel. Verifique sua conexão e tente "
-"novamente."
+#~ msgid "We couldn't open a new dashboard. Check your connection, then try again."
+#~ msgstr "Não foi possível abrir um novo painel. Verifique sua conexão e tente "
+#~ "novamente."
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedCard.tsx
 msgid "Skip this step"
@@ -2346,7 +2350,7 @@ msgstr "{totalCount, plural, one {Leu {readLabel} de # conjunto de dados} other 
 msgid "{fieldName} per week"
 msgstr "{fieldName} por semana"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "We couldn't confirm the copy. Keep this tab open and check your "
 "dashboard list in another tab before trying again."
 msgstr "Não pudemos confirmar se a cópia foi criada. Mantenha esta aba aberta e "
@@ -4785,6 +4789,11 @@ msgstr "Importar dados"
 msgid "Descending"
 msgstr "Decrescente"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "We couldn't confirm your dashboard was created. Check the dashboard list "
+"before trying again."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"
 msgstr "Menor valor válido"
@@ -6936,7 +6945,7 @@ msgstr "{maxAllowed, plural, one {Seu plano permite # dashboard compartilhado "
 "ou público.} other {Seu plano permite # dashboards compartilhados ou "
 "públicos.}}"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "The desktop app can't save a copy. Your changes are still here. Keep "
 "this page open to avoid losing them."
 msgstr "O aplicativo para computador não pode salvar uma cópia. Suas alterações "
@@ -7255,8 +7264,8 @@ msgid "Try a different lookup"
 msgstr "Tente uma pesquisa diferente"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Keep your {count} versions?"
-msgstr "Manter suas {count} versões?"
+#~ msgid "Keep your {count} versions?"
+#~ msgstr "Manter suas {count} versões?"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
@@ -9701,7 +9710,7 @@ msgstr "Estas colunas parecem identificar pessoas, então seus valores não são
 msgid "Syncing dataset online"
 msgstr "Sincronizando o conjunto de dados online"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "The original dashboard can no longer be edited. Copy your text by hand "
 "to keep it."
 msgstr "O painel original não pode mais ser editado. Copie seu texto "
@@ -11263,8 +11272,8 @@ msgid "Add column as a field"
 msgstr "Adicionar coluna como um campo"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Keep your version?"
-msgstr "Manter sua versão?"
+#~ msgid "Keep your version?"
+#~ msgstr "Manter sua versão?"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Case type name"
@@ -11591,7 +11600,7 @@ msgstr "Explorador de Dados"
 msgid "No basemap"
 msgstr "Sem mapa-base"
 
-#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+#: src/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle.ts
 msgid "Untitled page (copy)"
 msgstr "Página sem título (cópia)"
 
@@ -14391,7 +14400,7 @@ msgstr "Salvando"
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "Ordenado: níveis com uma ordem, como de baixo a alto"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "We couldn't make a copy. Your changes are still here. Ask your workspace "
 "admin for access to create dashboards, then choose \"Keep mine as a "
 "copy\" again."
@@ -17141,7 +17150,7 @@ msgstr "Não offline"
 msgid "This dashboard is published publicly."
 msgstr "Este painel está publicado publicamente."
 
-#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+#: src/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle.ts
 msgid "{title} (copy)"
 msgstr "{title} (cópia)"
 

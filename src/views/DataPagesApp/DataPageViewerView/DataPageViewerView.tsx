@@ -8,11 +8,12 @@ type Props = ComponentProps<typeof DataPageOldFormatViewer>;
 /**
  * Opens legacy viewer content or a public-safe notice for a new page format.
  */
-export function DataPageViewerView(props: Readonly<Props>): ReactNode {
-  if (isNewFormatConfig(props.dataPage.config)) {
-    return (
-      <ReloadNotice key={props.dataPage.id} dataPageId={props.dataPage.id} />
-    );
+export function DataPageViewerView({
+  dataPage,
+  ...viewerProps
+}: Readonly<Props>): ReactNode {
+  if (isNewFormatConfig(dataPage.config)) {
+    return <ReloadNotice key={dataPage.id} dataPageId={dataPage.id} />;
   }
-  return <DataPageOldFormatViewer {...props} />;
+  return <DataPageOldFormatViewer {...viewerProps} dataPage={dataPage} />;
 }

@@ -9,7 +9,7 @@ set search_path to extensions, public;
 create extension if not exists dblink with schema extensions;
 
 /** Runs two RPC calls with an observed overlap before either can finish. */
-create function pg_temp.overlap_draft_rpcs (p_scenario text default 'stale') returns jsonb language plpgsql as $$
+create function pg_temp.data_pages__drafts__overlap_rpcs (p_scenario text default 'stale') returns jsonb language plpgsql as $$
 declare
   v_connection text := format(
     'dbname=%s user=postgres password=postgres host=%s port=%s',
@@ -17,8 +17,8 @@ declare
   );
   v_cleanup text := $cleanup$
     set statement_timeout = '5s';
-    drop trigger if exists tr__test_pause_draft_save on public.data_pages__drafts;
-    drop function if exists public.test_pause_draft_save();
+    drop trigger if exists tr__data_pages__drafts__test_pause_save on public.data_pages__drafts;
+    drop function if exists public.data_pages__drafts__test_pause_save();
     delete from public.workspaces where id = 'de001001-0000-4000-8000-000000000001';
     delete from public.usage_analytics_events where user_id in (
       'de000001-0000-4000-8000-000000000001', 'de000002-0000-4000-8000-000000000002'
@@ -32,7 +32,7 @@ declare
     set local statement_timeout = '5s';
     set local role authenticated;
     set local "request.jwt.claims" = '{"sub":"de000001-0000-4000-8000-000000000001"}';
-    create function pg_temp.try_save(p_expected bigint, p_title text default 'Accepted title') returns text language plpgsql as $body$
+    create function pg_temp.data_pages__drafts__try_save(p_expected bigint, p_title text default 'Accepted title') returns text language plpgsql as $body$
     declare
       v_hint text;
       v_revision bigint;
@@ -97,15 +97,15 @@ begin
       'user', 'de000002-0000-4000-8000-000000000002', 'editor');
 
     -- Pause the valid RPC after its draft write, before its page title write.
-    create function public.test_pause_draft_save() returns trigger language plpgsql as $pause$
+    create function public.data_pages__drafts__test_pause_save() returns trigger language plpgsql as $pause$
     begin
       perform pg_advisory_xact_lock(8008002);
       return new;
     end;
     $pause$;
-    create trigger tr__test_pause_draft_save after update on public.data_pages__drafts
+    create trigger tr__data_pages__drafts__test_pause_save after update on public.data_pages__drafts
     for each row when (new.data_page_id = 'de005001-0000-4000-8000-000000000001')
-    execute function public.test_pause_draft_save();
+    execute function public.data_pages__drafts__test_pause_save();
   $setup$);
 
   if p_scenario in ('published', 'claimed') then
@@ -138,7 +138,7 @@ begin
   select pid into v_stale_pid from dblink('stale_draft_save', 'select pg_backend_pid()') as writer(pid int);
 
   perform pg_advisory_lock(8008002);
-  perform dblink_send_query('valid_draft_save', format('select pg_temp.try_save(1, %L)', v_title));
+  perform dblink_send_query('valid_draft_save', format('select pg_temp.data_pages__drafts__try_save(1, %L)', v_title));
   while not (pg_backend_pid() = any(pg_blocking_pids(v_valid_pid))) loop
     if clock_timestamp() > v_deadline or dblink_is_busy('valid_draft_save') = 0 then
       raise exception 'The valid save did not reach the overlap gate';
@@ -147,7 +147,7 @@ begin
   end loop;
 
   if p_scenario = 'stale' then
-    perform dblink_send_query('stale_draft_save', 'select pg_temp.try_save(0)');
+    perform dblink_send_query('stale_draft_save', 'select pg_temp.data_pages__drafts__try_save(0)');
     while not (v_valid_pid = any(pg_blocking_pids(v_stale_pid))) loop
       if clock_timestamp() > v_deadline or dblink_is_busy('stale_draft_save') = 0 then
         raise exception 'The stale first-save request did not overlap the valid save';
@@ -199,7 +199,7 @@ end;
 $$;
 
 select plan(14);
-create temporary table race_result as select pg_temp.overlap_draft_rpcs() as value;
+create temporary table race_result as select pg_temp.data_pages__drafts__overlap_rpcs() as value;
 select is((select value ->> 'valid_result' from race_result), 'saved:2',
   'the current revision saves while a stale first-save request overlaps');
 select is((select value ->> 'stale_result' from race_result), '23514:stale_draft',
@@ -212,7 +212,7 @@ select is((select value ->> 'name' from race_result), 'Accepted title',
 select is((select value -> 'revision' from race_result), '2'::jsonb,
   'only the valid concurrent save advances the revision');
 create temporary table revoked_saves (scenario text, value jsonb);
-insert into revoked_saves values ('rename', pg_temp.overlap_draft_rpcs('rename'));
+insert into revoked_saves values ('rename', pg_temp.data_pages__drafts__overlap_rpcs('rename'));
 select is((select value ->> 'valid_result' from revoked_saves where scenario = 'rename'), '42501:data_page_not_editable',
   'a save fails when revocation prevents its required page rename');
 select is((select value -> 'document' from revoked_saves where scenario = 'rename'), '{"version":1}'::jsonb,
@@ -224,28 +224,28 @@ select is((select value ->> 'name' from revoked_saves where scenario = 'rename')
 select is((select value -> 'share_count' from revoked_saves where scenario = 'rename'), '0'::jsonb,
   'the owner revokes the share after the draft write passes RLS');
 
-insert into revoked_saves values ('published', pg_temp.overlap_draft_rpcs('published'));
+insert into revoked_saves values ('published', pg_temp.data_pages__drafts__overlap_rpcs('published'));
 select results_eq(
   $$select value ->> 'valid_result', value -> 'revision', value -> 'document', value ->> 'name', value -> 'share_count'
     from revoked_saves where scenario = 'published'$$,
   $$values ('saved:2'::text, '2'::jsonb, '{"version":1,"header":{"title":"Accepted title"}}'::jsonb, 'Page'::text, '0'::jsonb)$$,
   'a published-page save needs no rename after concurrent revocation'
 );
-insert into revoked_saves values ('claimed', pg_temp.overlap_draft_rpcs('claimed'));
+insert into revoked_saves values ('claimed', pg_temp.data_pages__drafts__overlap_rpcs('claimed'));
 select results_eq(
   $$select value ->> 'valid_result', value -> 'revision', value -> 'document', value ->> 'name', value -> 'share_count'
     from revoked_saves where scenario = 'claimed'$$,
   $$values ('saved:2'::text, '2'::jsonb, '{"version":1,"header":{"title":"Accepted title"}}'::jsonb, 'Page'::text, '0'::jsonb)$$,
   'a publication-claimed save needs no rename after concurrent revocation'
 );
-insert into revoked_saves values ('blank', pg_temp.overlap_draft_rpcs('blank'));
+insert into revoked_saves values ('blank', pg_temp.data_pages__drafts__overlap_rpcs('blank'));
 select results_eq(
   $$select value ->> 'valid_result', value -> 'revision', value -> 'document', value ->> 'name', value -> 'share_count'
     from revoked_saves where scenario = 'blank'$$,
   $$values ('saved:2'::text, '2'::jsonb, '{"version":1,"header":{"title":"   "}}'::jsonb, 'Page'::text, '0'::jsonb)$$,
   'a blank-title save needs no rename after concurrent revocation'
 );
-insert into revoked_saves values ('unchanged', pg_temp.overlap_draft_rpcs('unchanged'));
+insert into revoked_saves values ('unchanged', pg_temp.data_pages__drafts__overlap_rpcs('unchanged'));
 select results_eq(
   $$select value ->> 'valid_result', value -> 'revision', value -> 'document', value ->> 'name', value -> 'share_count'
     from revoked_saves where scenario = 'unchanged'$$,

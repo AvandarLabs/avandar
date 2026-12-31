@@ -37,10 +37,11 @@ const choices = [
 type Choice = (typeof choices)[number];
 
 async function _openOriginal(
-  options: Readonly<{ page: Page; e2eWorkerDb: E2EWorkerDb }>,
+  options: Readonly<{ page: Page; e2eWorkerDb: E2EWorkerDb; ids: string[] }>,
 ): Promise<string> {
   const {
     page,
+    ids,
     e2eWorkerDb: { workspaceSlug, primaryUser },
   } = options;
   await signInToDataPageWorkspace({
@@ -52,13 +53,17 @@ async function _openOriginal(
     .getByRole("button", { name: "Create a dashboard" })
     .first()
     .click();
-  await expect(page.getByLabel("Page content")).toBeVisible({
+  await expect(page).toHaveURL(/dashboards\/edit\/[0-9a-f-]{36}/i, {
     timeout: LONG_WAIT,
   });
   const original = parseDataPageIdFromEditorUrl(page.url());
   if (!original) {
     throw new Error("No page id in editor URL");
   }
+  ids.push(original);
+  await expect(page.getByLabel("Page content")).toBeVisible({
+    timeout: LONG_WAIT,
+  });
   return original;
 }
 
@@ -134,7 +139,6 @@ async function _copyWithKeyboard(
 
 type StoredCopyOptions = {
   second: Page;
-  originalUrl: string;
   original: string;
   admin: Admin;
   ids: string[];
@@ -143,8 +147,14 @@ type StoredCopyOptions = {
 async function _expectStoredCopy(
   options: Readonly<StoredCopyOptions>,
 ): Promise<string> {
-  const { second, originalUrl, original, admin, ids } = options;
-  await expect(second).not.toHaveURL(originalUrl, { timeout: LONG_WAIT });
+  const { second, original, admin, ids } = options;
+  await expect(second).toHaveURL(
+    (url) => {
+      const openedId = parseDataPageIdFromEditorUrl(url.href);
+      return openedId !== undefined && openedId !== original;
+    },
+    { timeout: LONG_WAIT },
+  );
   const copy = parseDataPageIdFromEditorUrl(second.url());
   if (!copy) {
     throw new Error("No copy id in editor URL");
@@ -233,10 +243,9 @@ type ConflictCopyVerificationOptions = StoredCopyOptions & {
 async function _verifyConflictCopy(
   options: Readonly<ConflictCopyVerificationOptions>,
 ): Promise<void> {
-  const { second, originalUrl, original, admin, ids, locale, choice } = options;
+  const { second, original, admin, ids, locale, choice } = options;
   const copy = await _expectStoredCopy({
     second,
-    originalUrl,
     original,
     admin,
     ids,
@@ -279,8 +288,7 @@ async function _exerciseConflict(
   const admin = createSupabaseAdminClient();
   const ids: string[] = [];
   try {
-    const original = await _openOriginal({ page, e2eWorkerDb });
-    ids.push(original);
+    const original = await _openOriginal({ page, e2eWorkerDb, ids });
     const other = await _openCompetingContext({ browser, context, page });
     try {
       const { second, band } = await _prepareConflict({
@@ -301,7 +309,6 @@ async function _exerciseConflict(
       });
       await _verifyConflictCopy({
         second,
-        originalUrl: page.url(),
         original,
         admin,
         ids,
@@ -352,8 +359,9 @@ export function registerDataPageSignOutScenario(): void {
     e2eWorkerDb,
   }) => {
     const admin = createSupabaseAdminClient();
-    const original = await _openOriginal({ page, e2eWorkerDb });
+    const ids: string[] = [];
     try {
+      const original = await _openOriginal({ page, e2eWorkerDb, ids });
       const other = await _openCompetingContext({ browser, context, page });
       try {
         const { second } = await _prepareConflict({
@@ -378,7 +386,7 @@ export function registerDataPageSignOutScenario(): void {
         await other.close();
       }
     } finally {
-      await deleteDataPagesByIds({ admin, dataPageIds: [original] });
+      await deleteDataPagesByIds({ admin, dataPageIds: ids });
     }
   });
 }

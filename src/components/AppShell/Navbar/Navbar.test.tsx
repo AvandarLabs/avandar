@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { registerSavedPageSignOutGuard } from "@/lib/auth/savedPageSignOutGuard";
+import { SavedPageSignOutGuard } from "@/lib/auth/SavedPageSignOutGuard";
 import { TestProviders } from "@/test-utils";
 import { Navbar } from "./Navbar";
 
@@ -79,7 +79,7 @@ it("ends the session only after the open saved page agrees", async () => {
   const shouldBlock = vi.fn(async () => {
     return true;
   });
-  const unregister = registerSavedPageSignOutGuard(router, shouldBlock);
+  const unregister = SavedPageSignOutGuard.register(router, shouldBlock);
   render(
     <TestProviders>
       <QueryClientProvider client={new QueryClient()}>

@@ -115,12 +115,15 @@ function useEditorPage(
     isActive &&
     loading.status === "loaded" &&
     loading.result.status === "ready";
-  useEffect(() => {
-    if (dataPageId !== undefined && isReady) {
-      pageReloads.clear(dataPageId);
-      onReady?.();
-    }
-  }, [dataPageId, isReady, onReady]);
+  useEffect(
+    function announceReadyDraft() {
+      if (dataPageId !== undefined && isReady) {
+        pageReloads.clear(dataPageId);
+        onReady?.();
+      }
+    },
+    [dataPageId, isReady, onReady],
+  );
   return { loading, attempt, onLoadAgain, isActive };
 }
 

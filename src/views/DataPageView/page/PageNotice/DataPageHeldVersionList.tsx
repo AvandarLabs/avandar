@@ -1,5 +1,5 @@
 import { DataPageHeldVersionLine } from "./DataPageHeldVersionLine";
-import css from "./PageNotice.module.css";
+import css from "./DataPageHeldVersionList.module.css";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { ReactNode } from "react";
 
@@ -11,15 +11,19 @@ type Props = {
 };
 
 /** Displays off-screen held versions newest first below the conflict band. */
-export function DataPageHeldVersionList(props: Readonly<Props>): ReactNode {
-  const { heldVersions, copyingId, onKeep, onDrop } = props;
+export function DataPageHeldVersionList({
+  heldVersions,
+  copyingId,
+  onKeep,
+  onDrop,
+}: Readonly<Props>): ReactNode {
   const offScreen = heldVersions.versions
     .filter((version) => {
       return !version.isOnScreen;
     })
     .toReversed();
   return (
-    <div className={css.lines}>
+    <div className={css.heldVersionList}>
       {offScreen.map((version) => {
         return (
           <DataPageHeldVersionLine

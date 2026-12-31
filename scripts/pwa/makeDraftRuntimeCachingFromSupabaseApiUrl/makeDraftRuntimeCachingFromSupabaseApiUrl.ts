@@ -77,7 +77,7 @@ const draftCachePlugin = {
 };
 
 /** Gives draft GETs an account-owned offline copy in the service worker. */
-export function createDraftRuntimeCaching(
+export function makeDraftRuntimeCachingFromSupabaseApiUrl(
   supabaseApiUrl: string,
 ): DraftRuntimeCaching {
   const escapedOrigin = supabaseApiUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

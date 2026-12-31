@@ -414,6 +414,10 @@ msgstr "HERUFI KUBWA"
 msgid "Skip to map tools"
 msgstr "Ruka hadi zana za ramani"
 
+#: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
+msgid "{count, plural, one {Keep your version?} other {Keep your # versions?}}"
+msgstr ""
+
 #: src/views/DataPageView/page/PageBar/UndoRedoButtons.tsx
 msgid "Redo {redoKeys}"
 msgstr "Rudia {redoKeys}"
@@ -439,9 +443,9 @@ msgstr "Buruta ili kupanga upya, au shikilia Alt na ubonyeze mshale wa juu au "
 "chini"
 
 #: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
-msgid "We couldn't open a new dashboard. Check your connection, then try again."
-msgstr "Hatukuweza kufungua dashibodi mpya. Angalia muunganisho wako, kisha "
-"ujaribu tena."
+#~ msgid "We couldn't open a new dashboard. Check your connection, then try again."
+#~ msgstr "Hatukuweza kufungua dashibodi mpya. Angalia muunganisho wako, kisha "
+#~ "ujaribu tena."
 
 #: src/components/Nux/NuxChecklistPanel/NuxChecklistExpandedCard.tsx
 msgid "Skip this step"
@@ -2340,7 +2344,7 @@ msgstr "{totalCount, plural, one {Imesomwa {readLabel} kati ya seti # ya data} "
 msgid "{fieldName} per week"
 msgstr "{fieldName} kwa wiki"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "We couldn't confirm the copy. Keep this tab open and check your "
 "dashboard list in another tab before trying again."
 msgstr "Hatukuweza kuthibitisha kuwa nakala iliundwa. Acha kichupo hiki wazi na "
@@ -4775,6 +4779,11 @@ msgstr "Ingiza data"
 msgid "Descending"
 msgstr "Kushuka"
 
+#: src/views/DataPagesApp/DataPageListView/DataPageListView.tsx
+msgid "We couldn't confirm your dashboard was created. Check the dashboard list "
+"before trying again."
+msgstr ""
+
 #: src/views/DataManagerApp/DataDictionaryView/DictionaryEntryPane/EntryNumberFields.tsx
 msgid "Lowest valid value"
 msgstr "Thamani ya chini kabisa halali"
@@ -6918,7 +6927,7 @@ msgstr "{maxAllowed, plural, one {Mpango wako unaruhusu dashibodi # "
 "iliyoshirikiwa au ya hadharani.} other {Mpango wako unaruhusu dashibodi "
 "# zilizoshirikiwa au za hadharani.}}"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "The desktop app can't save a copy. Your changes are still here. Keep "
 "this page open to avoid losing them."
 msgstr "Programu ya kompyuta haiwezi kuhifadhi nakala. Mabadiliko yako bado "
@@ -7236,8 +7245,8 @@ msgid "Try a different lookup"
 msgstr "Jaribu utafutaji tofauti"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Keep your {count} versions?"
-msgstr "Uhifadhi matoleo yako {count}?"
+#~ msgid "Keep your {count} versions?"
+#~ msgstr "Uhifadhi matoleo yako {count}?"
 
 #: src/views/DataManagerApp/ApplyDictionariesView/SaveAsStep/ChangeDatasetCard.tsx
 msgid "It is offline only, so nobody else is affected."
@@ -9674,7 +9683,7 @@ msgstr "Safu hizi zinaonekana kuwa zinataja watu, kwa hivyo thamani zake "
 msgid "Syncing dataset online"
 msgstr "Inasawazisha seti ya data mtandaoni"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "The original dashboard can no longer be edited. Copy your text by hand "
 "to keep it."
 msgstr "Dashibodi ya asili haiwezi kuhaririwa tena. Nakili maandishi yako "
@@ -11234,8 +11243,8 @@ msgid "Add column as a field"
 msgstr "Ongeza safu kama uwanja"
 
 #: src/views/DataPageView/storage/useGuardUnsavedPage/LeavePageDialog.tsx
-msgid "Keep your version?"
-msgstr "Uhifadhi toleo lako?"
+#~ msgid "Keep your version?"
+#~ msgstr "Uhifadhi toleo lako?"
 
 #: src/views/OntologyDesignerApp/ConceptCreatorView/ConceptCreatorBasicsFields.tsx
 msgid "Case type name"
@@ -11562,7 +11571,7 @@ msgstr "Mchambuzi wa Data"
 msgid "No basemap"
 msgstr "Hakuna ramani msingi"
 
-#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+#: src/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle.ts
 msgid "Untitled page (copy)"
 msgstr "Ukurasa usio na jina (nakala)"
 
@@ -14350,7 +14359,7 @@ msgstr "Inahifadhi"
 msgid "Ordered: levels with an order, such as low to high"
 msgstr "Zilizopangwa: viwango vilivyo na mpangilio, kama chini hadi juu"
 
-#: src/views/DataPageView/storage/HeldVersions/copyFailureMessage.ts
+#: src/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError.ts
 msgid "We couldn't make a copy. Your changes are still here. Ask your workspace "
 "admin for access to create dashboards, then choose \"Keep mine as a "
 "copy\" again."
@@ -17087,7 +17096,7 @@ msgstr "Sio mtandaoni"
 msgid "This dashboard is published publicly."
 msgstr "Dashibodi hii imechapishwa hadharani."
 
-#: src/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle.ts
+#: src/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle.ts
 msgid "{title} (copy)"
 msgstr "{title} (nakala)"
 

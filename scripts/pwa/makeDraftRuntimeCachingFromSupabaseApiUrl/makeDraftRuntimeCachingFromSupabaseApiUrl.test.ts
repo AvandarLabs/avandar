@@ -7,7 +7,7 @@ import { runInNewContext } from "node:vm";
 import * as fakeIndexedDb from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { createPartialDoubleForTest } from "$/test-utils/createPartialDoubleForTest";
-import { createDraftRuntimeCaching } from "./createDraftRuntimeCaching";
+import { makeDraftRuntimeCachingFromSupabaseApiUrl } from "./makeDraftRuntimeCachingFromSupabaseApiUrl";
 import type { VitePWAOptions } from "vite-plugin-pwa";
 
 const DRAFT_URL =
@@ -30,9 +30,11 @@ function _request({
   });
 }
 
-describe("createDraftRuntimeCaching", () => {
+describe("makeDraftRuntimeCachingFromSupabaseApiUrl", () => {
   it("matches draft reads and leaves other REST routes alone", () => {
-    const route = createDraftRuntimeCaching("https://example.test");
+    const route = makeDraftRuntimeCachingFromSupabaseApiUrl(
+      "https://example.test",
+    );
     expect(route.urlPattern.test(DRAFT_URL)).toBe(true);
     expect(
       route.urlPattern.test(
@@ -47,8 +49,9 @@ describe("createDraftRuntimeCaching", () => {
   });
 
   it("uses the same account key after a token refresh and different keys for other accounts", async () => {
-    const plugin = createDraftRuntimeCaching("https://example.test").options
-      .plugins[0];
+    const plugin = makeDraftRuntimeCachingFromSupabaseApiUrl(
+      "https://example.test",
+    ).options.plugins[0];
     const key = (request: Request) => {
       return plugin.cacheKeyWillBeUsed({ request, state: {} });
     };
@@ -69,8 +72,9 @@ describe("createDraftRuntimeCaching", () => {
   ])(
     "refuses to read or write cached drafts without an identifiable session",
     async (request) => {
-      const plugin = createDraftRuntimeCaching("https://example.test").options
-        .plugins[0];
+      const plugin = makeDraftRuntimeCachingFromSupabaseApiUrl(
+        "https://example.test",
+      ).options.plugins[0];
       const state = {};
       await plugin.cacheKeyWillBeUsed({ request, state });
       const response = new Response("private draft");
@@ -102,7 +106,9 @@ describe("createDraftRuntimeCaching", () => {
         swDest: join(directory, "sw.js"),
         mode: "production",
         inlineWorkboxRuntime: true,
-        runtimeCaching: [createDraftRuntimeCaching("https://example.test")],
+        runtimeCaching: [
+          makeDraftRuntimeCachingFromSupabaseApiUrl("https://example.test"),
+        ],
       });
       const source = await readFile(join(directory, "sw.js"), "utf8");
       const listeners = new Map<string, (event: unknown) => void>();

@@ -13,9 +13,14 @@ type Props = {
 };
 
 /** Links a copy notification to the saved original or its new copy. */
-export function SavedDataPageLink(props: Readonly<Props>): ReactNode {
-  const { workspaceSlug, router, navigate, dataPageId, label, startInTitle } =
-    props;
+export function SavedDataPageLink({
+  workspaceSlug,
+  router,
+  navigate,
+  dataPageId,
+  label,
+  startInTitle,
+}: Readonly<Props>): ReactNode {
   const destination = {
     to: "/$workspaceSlug/dashboards/edit/$dataPageId" as const,
     params: { workspaceSlug, dataPageId },

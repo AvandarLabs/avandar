@@ -221,11 +221,11 @@ it.each(["", "enable-data-pages"])(
 it.each([
   [
     "Unknown failure",
-    "We couldn't open a new dashboard. Check your connection, then try again.",
+    "We couldn't confirm your dashboard was created. Check the dashboard list before trying again.",
   ],
   [
     new TypeError("Failed to fetch"),
-    "We couldn't open a new dashboard. Check your connection, then try again.",
+    "We couldn't confirm your dashboard was created. Check the dashboard list before trying again.",
   ],
   [
     Object.assign(new Error("permission"), { code: "42501" }),

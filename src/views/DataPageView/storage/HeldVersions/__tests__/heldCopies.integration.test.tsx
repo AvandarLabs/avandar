@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 /** Held documents remain available after refusal and never cross accounts. */
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -112,11 +113,7 @@ it("shares simultaneous requests for one version while another version saves ind
     await expect(result.current.keepAsCopy(second)).resolves.toBe("second");
   });
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledTimes(2);
-  expect(
-    result.current.versions.map((version) => {
-      return version.id;
-    }),
-  ).toEqual([first]);
+  expect(result.current.versions.map(prop("id"))).toEqual([first]);
   await act(async () => {
     pending.resolve("first" as DataPageIdentity["dataPageId"]);
     await expect(Promise.all([fromDialog, fromNotice])).resolves.toEqual([
@@ -149,11 +146,7 @@ it("binds a held copy request to the account that opened its editor", async () =
   expect(DataPageDraftClient.createPageCopy).toHaveBeenCalledWith(
     expect.objectContaining({ expectedAccountId: "account-a" }),
   );
-  expect(
-    result.current.versions.map((version) => {
-      return version.id;
-    }),
-  ).toEqual([id]);
+  expect(result.current.versions.map(prop("id"))).toEqual([id]);
 });
 
 it("refuses an old account's pending copy before the client is called", async () => {

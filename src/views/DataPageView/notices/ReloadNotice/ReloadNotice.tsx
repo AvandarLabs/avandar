@@ -70,7 +70,7 @@ export function ReloadNotice({
     />
   );
   return canRead ? (
-    <Box className={css.band} px="lg" py="sm">
+    <Box className={css.reloadNoticeBand} px="lg" py="sm">
       <Group justify="space-between" gap="sm">
         <Text size="sm">{message}</Text>
         {action}
@@ -78,7 +78,7 @@ export function ReloadNotice({
     </Box>
   ) : (
     <AppSlateEmptyState
-      className={css.notice}
+      className={css.reloadNotice}
       title={alreadyTried ? message : t`Reload to open this page`}
       message={
         alreadyTried

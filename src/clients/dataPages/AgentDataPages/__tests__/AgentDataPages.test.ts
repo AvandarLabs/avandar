@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AgentDataPages } from "@/clients/dataPages/AgentDataPages/AgentDataPages";
 
@@ -121,9 +122,5 @@ it("leaves new-format pages out of legacy agent candidates", async () => {
   ]);
   const candidates =
     await AgentDataPages.loadWorkspaceDataPageCandidates("ws-1");
-  expect(
-    candidates.map((page) => {
-      return page.id;
-    }),
-  ).toEqual(["d-1"]);
+  expect(candidates.map(prop("id"))).toEqual(["d-1"]);
 });

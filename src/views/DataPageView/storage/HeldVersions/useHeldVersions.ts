@@ -5,7 +5,7 @@ import { AuthClient } from "@/clients/AuthClient/AuthClient";
 import { DataPageClient } from "@/clients/dataPages/DataPageClient/DataPageClient";
 import { DataPageDraftClient } from "@/clients/dataPages/drafts/DataPageDraftClient/DataPageDraftClient";
 import { dataPageDraftKeys } from "@/clients/dataPages/drafts/dataPageDraftQueries";
-import { makeCopyTitle } from "@/clients/dataPages/drafts/makeCopyTitle/makeCopyTitle";
+import { makeCopyNameAndTitleFromTitle } from "@/clients/dataPages/drafts/makeCopyNameAndTitleFromTitle/makeCopyNameAndTitleFromTitle";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
 import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { reduceHeldVersions } from "./HeldVersions";
@@ -53,7 +53,7 @@ function useHeldVersionState(): HeldVersionState {
     },
     [],
   );
-  useEffect(() => {
+  useEffect(function trackHeldVersionMount() {
     mounted.current = true;
     return () => {
       mounted.current = false;
@@ -120,7 +120,7 @@ async function _copyVersion(
 ): Promise<DataPage.Id> {
   const { page, version, accountId, i18n } = options;
   await _assertCopyAuthor(options);
-  const { name, title } = makeCopyTitle({
+  const { name, title } = makeCopyNameAndTitleFromTitle({
     translate: (message) => {
       return i18n._(message);
     },
@@ -238,7 +238,8 @@ function _makeHeldVersionApi(
 }
 
 /**
- * Keeps conflict snapshots above editor remounts, bound to the opening account.
+ * Gives DataPageView controls to hold, show, copy, and release versions.
+ * Keeps the versions across editor remounts under the opening account.
  */
 export function useHeldVersions(
   options: Readonly<{

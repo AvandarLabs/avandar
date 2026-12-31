@@ -2,8 +2,8 @@ import { ActionIcon } from "@avandar/ui";
 import { useLingui } from "@lingui/react/macro";
 import { Group, Text } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
+import css from "./DataPageHeldVersionLine.module.css";
 import { KeepHeldVersionButton } from "./KeepHeldVersionButton";
-import css from "./PageNotice.module.css";
 import type { HeldVersions } from "@/views/DataPageView/storage/HeldVersions/useHeldVersions";
 import type { ReactNode } from "react";
 
@@ -16,19 +16,23 @@ type Props = {
   onDrop: (id: string) => void;
 };
 
+const TIME_FORMAT = { hour: "2-digit", minute: "2-digit" } as const;
+
 /** Shows the copy and close actions for one off-screen held version. */
-export function DataPageHeldVersionLine(props: Readonly<Props>): ReactNode {
-  const { version, hasSeveralVersions, canCopy, copyingId, onKeep, onDrop } =
-    props;
+export function DataPageHeldVersionLine({
+  version,
+  hasSeveralVersions,
+  canCopy,
+  copyingId,
+  onKeep,
+  onDrop,
+}: Readonly<Props>): ReactNode {
   const { i18n, t } = useLingui();
-  const time = i18n.date(version.heldAt ?? Date.now(), {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const time = i18n.date(version.heldAt ?? Date.now(), TIME_FORMAT);
   return (
     <Group
       key={version.id}
-      className={css.line}
+      className={css.heldVersionLine}
       justify="space-between"
       gap="sm"
     >

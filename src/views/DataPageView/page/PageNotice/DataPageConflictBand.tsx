@@ -1,8 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
-import { Box, Button, Group, Text } from "@mantine/core";
+import { Button, Group, Text } from "@mantine/core";
+import css from "./DataPageConflictBand.module.css";
 import { DataPageConflictMessage } from "./DataPageConflictMessage";
 import { KeepHeldVersionButton } from "./KeepHeldVersionButton";
-import css from "./PageNotice.module.css";
+import { PageNoticeBand } from "./PageNoticeBand";
 import type { ReactNode, Ref } from "react";
 
 type Props = {
@@ -18,29 +19,38 @@ type Props = {
 };
 
 /** Shows the current conflict's choices and copy feedback in PageNotice. */
-export function DataPageConflictBand(props: Readonly<Props>): ReactNode {
-  const { onScreenId, copyingId, error } = props;
+export function DataPageConflictBand({
+  bandRef,
+  isSameAuthor,
+  isSavedPage,
+  canCopy,
+  onScreenId,
+  copyingId,
+  error,
+  onShowTheirs,
+  onKeep,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
-    <Box ref={props.bandRef} className={css.band} tabIndex={-1} role="alert">
+    <PageNoticeBand bandRef={bandRef}>
       <div className={css.conflictContent}>
         <DataPageConflictMessage
-          isSameAuthor={props.isSameAuthor}
-          isSavedPage={props.isSavedPage}
-          canCopy={props.canCopy}
+          isSameAuthor={isSameAuthor}
+          isSavedPage={isSavedPage}
+          canCopy={canCopy}
         />
-        <Group gap="sm" className={css.actions}>
+        <Group gap="sm" className={css.conflictActions}>
           <Button
             variant="default"
             size="compact-sm"
             disabled={copyingId !== undefined}
-            onClick={props.onShowTheirs}
+            onClick={onShowTheirs}
           >{t`Show their version`}</Button>
-          {props.canCopy && onScreenId !== undefined ? (
+          {canCopy && onScreenId !== undefined ? (
             <KeepHeldVersionButton
               id={onScreenId}
               copyingId={copyingId}
-              onKeep={props.onKeep}
+              onKeep={onKeep}
             />
           ) : null}
         </Group>
@@ -50,6 +60,6 @@ export function DataPageConflictBand(props: Readonly<Props>): ReactNode {
           {error}
         </Text>
       ) : null}
-    </Box>
+    </PageNoticeBand>
   );
 }

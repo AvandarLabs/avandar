@@ -1,12 +1,4 @@
-import {
-  getDraftSaveArguments,
-  webCreatePage,
-  webCreatePageCopy,
-  webGetDraft,
-  webGetDraftSummaries,
-  webHasDraft,
-  webSaveDraft,
-} from "./webDraftOperations";
+import { WebDraftOperations } from "./WebDraftOperations";
 import type { DataPage } from "$/models/DataPage/DataPage";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types";
 import type {
@@ -171,7 +163,7 @@ function _handoffDraft(
     if (navigator.onLine === false) {
       return false;
     }
-    const body = JSON.stringify(getDraftSaveArguments(options));
+    const body = JSON.stringify(WebDraftOperations.getSaveArguments(options));
     if (
       state.lastAccessToken === undefined ||
       state.currentAccountId === undefined ||
@@ -236,22 +228,22 @@ function _createRequestApi(
   const context = _createRequestContext({ state, dependencies });
   return {
     getDraft: (options) => {
-      return webGetDraft({ context, options });
+      return WebDraftOperations.getDraft({ context, options });
     },
     hasDraft: (options) => {
-      return webHasDraft({ context, options });
+      return WebDraftOperations.hasDraft({ context, options });
     },
     getDraftSummaries: (options) => {
-      return webGetDraftSummaries({ context, options });
+      return WebDraftOperations.getDraftSummaries({ context, options });
     },
     saveDraft: (options) => {
-      return webSaveDraft({ context, options });
+      return WebDraftOperations.saveDraft({ context, options });
     },
     createPage: (options) => {
-      return webCreatePage({ context, options });
+      return WebDraftOperations.createPage({ context, options });
     },
     createPageCopy: (options) => {
-      return webCreatePageCopy({ context, options });
+      return WebDraftOperations.createPageCopy({ context, options });
     },
     isCreatedLocally: async () => {
       return false;

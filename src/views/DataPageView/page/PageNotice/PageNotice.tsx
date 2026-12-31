@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/users/useCurrentUser";
 import { Logger } from "@/utils/Logger";
 import { ReloadNotice } from "@/views/DataPageView/notices/ReloadNotice/ReloadNotice";
 import { useDataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
-import { copyFailureMessage } from "@/views/DataPageView/storage/HeldVersions/copyFailureMessage";
+import { getCopyFailureMessageDescriptorFromError } from "@/views/DataPageView/storage/HeldVersions/getCopyFailureMessageDescriptorFromError";
 import { DataPageConflictBand } from "./DataPageConflictBand";
 import { DataPageHeldVersionList } from "./DataPageHeldVersionList";
 import { EditRefusalNotice } from "./EditRefusalNotice";
@@ -22,34 +22,40 @@ function useConflictBand(
   const band = useRef<HTMLDivElement>(null);
   const bandRef = useMergedRef(ref, band);
   const focusedConflict = useRef(false);
-  useEffect(() => {
-    if (!active) {
-      focusedConflict.current = false;
-    } else if (
-      !isLeaveDialogActive &&
-      !focusedConflict.current &&
-      band.current
-    ) {
-      focusedConflict.current = true;
-      band.current.focus();
-    }
-  }, [active, isLeaveDialogActive]);
-  useEffect(() => {
-    const scrollArea = band.current?.parentElement;
-    if (!active || !scrollArea) {
-      return undefined;
-    }
-    scrollArea.style.setProperty("--data-page-sticky-offset", `${height}px`);
-    return () => {
-      scrollArea.style.removeProperty("--data-page-sticky-offset");
-    };
-  }, [height, active, ref]);
+  useEffect(
+    function focusPageNotice() {
+      if (!active) {
+        focusedConflict.current = false;
+      } else if (
+        !isLeaveDialogActive &&
+        !focusedConflict.current &&
+        band.current
+      ) {
+        focusedConflict.current = true;
+        band.current.focus();
+      }
+    },
+    [active, isLeaveDialogActive],
+  );
+  useEffect(
+    function setNoticeScrollOffset() {
+      const scrollArea = band.current?.parentElement;
+      if (!active || !scrollArea) {
+        return undefined;
+      }
+      scrollArea.style.setProperty("--data-page-sticky-offset", `${height}px`);
+      return () => {
+        scrollArea.style.removeProperty("--data-page-sticky-offset");
+      };
+    },
+    [height, active, ref],
+  );
   return bandRef;
 }
 
 function useNoticeMountState(): RefObject<boolean> {
   const mounted = useRef(true);
-  useEffect(() => {
+  useEffect(function trackNoticeMount() {
     mounted.current = true;
     return () => {
       mounted.current = false;
@@ -91,7 +97,7 @@ function useKeepHeldVersion(
         devMsg: "A held page version could not be copied",
       });
       if (mounted.current) {
-        setError(i18n._(copyFailureMessage(failure)));
+        setError(i18n._(getCopyFailureMessageDescriptorFromError(failure)));
       }
       return;
     } finally {

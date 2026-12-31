@@ -135,10 +135,10 @@ function _createNativeTransport() {
       results: [{ changes: 1 }, { changes: 1 }],
     };
   });
-  const query = vi.fn(async () => {
-    return {
-      rows: [] as Array<Record<string, unknown>>,
-    };
+  const query = vi.fn<
+    DataPageDraftClientDependencies["sqliteTransport"]["query"]
+  >(async () => {
+    return { rows: [] };
   });
   const waitForPlatform = vi.fn(async () => {
     return "web" as const;

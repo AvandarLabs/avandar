@@ -12,8 +12,14 @@ type Props = {
 };
 
 /** Renders the choices for held edits in LeavePageDialogContent. */
-export function HeldPageDialogActions(props: Readonly<Props>): ReactNode {
-  const { count, canCopy, isWorking, onStay, onKeep, onDelete } = props;
+export function HeldPageDialogActions({
+  count,
+  canCopy,
+  isWorking,
+  onStay,
+  onKeep,
+  onDelete,
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
     <Stack gap="md">

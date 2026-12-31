@@ -1,8 +1,8 @@
-.band {
+.reloadNoticeBand {
   background: var(--ava-surface-raised);
   border-block-end: 1px solid var(--ava-border-default);
 }
 
-.notice h2 {
+.reloadNotice h2 {
   text-wrap: balance;
 }

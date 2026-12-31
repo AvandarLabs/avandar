@@ -103,8 +103,7 @@ function _makeCreateTransaction(
   };
 }
 
-/** Creates a page and its first local draft for the desktop editor. */
-export async function desktopCreatePage(
+async function _createPage(
   params: Readonly<{
     request: Readonly<DesktopDraftRequest>;
     options: Parameters<DataPageDraftClientApi["createPage"]>[0];
@@ -140,8 +139,7 @@ export async function desktopCreatePage(
   return dataPageId;
 }
 
-/** Saves a new revision in the requesting editor's SQLite mirror. */
-export async function desktopSaveDraft(
+async function _saveDraft(
   params: Readonly<{
     request: Readonly<DesktopDraftRequest>;
     options: Readonly<SaveDraftOptions>;
@@ -178,8 +176,7 @@ export async function desktopSaveDraft(
   return { status: "stale" };
 }
 
-/** Hands the closing editor's save to the native transaction queue. */
-export function desktopHandoffDraft(
+function _handoffDraft(
   params: Readonly<{
     dependencies: Readonly<DataPageDraftClientDependencies>;
     pageAccounts: ReadonlyMap<DataPage.Id, string>;
@@ -203,3 +200,13 @@ export function desktopHandoffDraft(
     return false;
   }
 }
+
+/** Gives createDesktopDrafts its account-scoped SQLite transactions. */
+export const DesktopDraftWrites = {
+  /** Creates a page and its first local draft for the desktop editor. */
+  createPage: _createPage,
+  /** Saves a new revision in the requesting editor's SQLite mirror. */
+  saveDraft: _saveDraft,
+  /** Hands the closing editor's save to the native transaction queue. */
+  handoffDraft: _handoffDraft,
+};

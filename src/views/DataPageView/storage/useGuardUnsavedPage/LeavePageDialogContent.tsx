@@ -10,8 +10,12 @@ type Props = ComponentProps<typeof HeldPageDialogActions> & {
 };
 
 /** Renders the warning and choices inside LeavePageDialog. */
-export function LeavePageDialogContent(props: Readonly<Props>): ReactNode {
-  const { held, error, onLeave, ...actions } = props;
+export function LeavePageDialogContent({
+  held,
+  error,
+  onLeave,
+  ...actions
+}: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   return (
     <Stack gap="md">
