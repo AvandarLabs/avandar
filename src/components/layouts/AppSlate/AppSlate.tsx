@@ -2,7 +2,7 @@ import { Container, Flex, Paper } from "@mantine/core";
 import css from "@/components/layouts/AppSlate/AppSlate.module.css";
 import { AppToolbar } from "@/components/layouts/AppSlate/AppToolbar/AppToolbar";
 import { usePlatformInfo } from "@/hooks/usePlatformInfo/usePlatformInfo";
-import type { ContainerProps } from "@mantine/core";
+import type { ContainerProps, FlexProps } from "@mantine/core";
 import type { CSSProperties, ReactNode } from "react";
 
 /**
@@ -39,6 +39,8 @@ type Props = {
 
   /** Props to pass to the container wrapping the main content. */
   containerProps?: ContainerProps;
+  /** Props for the outer frame, for example to mark a view for its guard. */
+  frameProps?: FlexProps & { "data-data-page-editor"?: string };
 };
 
 /**
@@ -51,11 +53,13 @@ export function AppSlate({
   title,
   toolbarButtonSection,
   containerProps,
+  frameProps,
 }: Props): JSX.Element {
   const isDesktopPlatform = usePlatformInfo() === "desktop";
 
   return (
     <Flex
+      {...frameProps}
       direction="column"
       className={css.frame}
       // On desktop, drop the Flex's top padding so the drag spacer below

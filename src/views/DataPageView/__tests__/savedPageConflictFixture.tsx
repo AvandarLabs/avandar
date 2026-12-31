@@ -49,12 +49,14 @@ vi.mock("@/components/layouts/AppSlate/AppSlate", () => {
     AppSlate: ({
       children,
       toolbarButtonSection,
+      frameProps,
     }: {
       children: ReactNode;
       toolbarButtonSection: ReactNode;
+      frameProps?: { "data-data-page-editor"?: string };
     }) => {
       return (
-        <div>
+        <div {...frameProps}>
           {toolbarButtonSection}
           <div data-testid="scroll-area">{children}</div>
         </div>

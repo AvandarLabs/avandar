@@ -77,9 +77,17 @@ function useEditorGuardControls(
         if (focused instanceof HTMLInputElement && sheet.contains(focused) && focused.hasAttribute("data-picture-description")) {
           focused.blur();
         }
-        const wasInert = sheet.inert;
-        sheet.inert = true;
-        return () => { sheet.inert = wasInert; };
+        const frame = sheet.closest<HTMLElement>("[data-data-page-editor]");
+        const menus = [...document.querySelectorAll<HTMLElement>("[data-picture-menu]")].filter((menu) => {
+          const id = menu.getAttribute("aria-labelledby");
+          return id !== null && frame?.contains(document.getElementById(id));
+        });
+        const listId = editor.view.dom.getAttribute("aria-controls");
+        const slashMenu = listId ? document.getElementById(listId)?.closest<HTMLElement>("[data-slash-menu]") : null;
+        const elements = [sheet, frame, ...menus, slashMenu].filter((element): element is HTMLElement => element != null);
+        const previous = elements.map((element) => element.inert);
+        elements.forEach((element) => { element.inert = true; });
+        return () => { elements.forEach((element, index) => { element.inert = previous[index] ?? false; }); };
       },
     });
     return () => {
@@ -187,6 +195,7 @@ export function DataPageEditor({
   return (
     <DataPageEditorSessionContext.Provider value={session}>
       <AppSlate
+        frameProps={{ "data-data-page-editor": "" }}
         title={t`Page`}
         containerProps={{ bg: "white" }}
         toolbarButtonSection={<PageBar />}

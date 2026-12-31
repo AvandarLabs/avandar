@@ -353,3 +353,62 @@ it("locks the page during a delayed stale save after committing a description", 
   await act(async () => { await vi.advanceTimersByTimeAsync(0); });
   expect(sheet.inert).toBe(false);
 });
+
+it("locks an already open picture menu through the final leave save", async () => {
+  const upload = Promise.withResolvers<Awaited<ReturnType<typeof DataPagePictureClient.upload>>>();
+  const finalSave = Promise.withResolvers<Awaited<ReturnType<DataPageStore["save"]>>>();
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:picture");
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(DataPagePictureClient, "upload").mockReturnValue(upload.promise);
+  const save = vi.fn<DataPageStore["save"]>().mockResolvedValueOnce({ status: "saved", revision: 2 }).mockReturnValueOnce(finalSave.promise).mockResolvedValue({ status: "failed" });
+  const { router } = await openConflictEditor({ save });
+  vi.useFakeTimers();
+  act(() => { conflictFixtureState.session!.editor.commands.insertContent({ type: "image", attrs: { id: "stored", picture: { fileId: "stored.png" }, alt: "Original" } }); });
+  await act(async () => { await conflictFixtureState.session!.saving.saveNow(); });
+  fireEvent.click(screen.getByRole("button", { name: "Change this picture" }));
+  const description = screen.getByLabelText("Describe it for people who cannot see it");
+  const menu = description.closest<HTMLElement>("[role=dialog]")!;
+  expect(menu).toBeTruthy();
+  act(() => {
+    startPicture("one", () => { updatePictureBlock(conflictFixtureState.session!.editor, { id: "stored", changes: { width: 20 } }); });
+    startPicture("two");
+    void SavedPageSignOutGuard.shouldBlock(router);
+  });
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect(menu.inert).toBe(true);
+  expect(document.querySelector<HTMLElement>("[data-data-page-editor]")?.inert).toBe(true);
+  const dialog = screen.getByRole("dialog", { name: "2 pictures are still being added" });
+  await act(async () => { upload.resolve({ status: "stored", fileId: "one.png", width: 20, height: 20 }); await vi.advanceTimersByTimeAsync(0); });
+  const leave = within(dialog).getByRole("button", { name: "Leave anyway" });
+  leave.focus();
+  fireEvent.keyDown(leave, { key: "Enter" });
+  fireEvent.click(leave);
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(menu.inert).toBe(true);
+  await act(async () => { finalSave.resolve({ status: "failed" }); await vi.advanceTimersByTimeAsync(0); });
+  expect(menu.inert).toBe(false);
+});
+
+it("locks the open slash menu and toolbar during a guarded save", async () => {
+  const pending = Promise.withResolvers<Awaited<ReturnType<DataPageStore["save"]>>>();
+  const { router } = await openConflictEditor({ save: () => pending.promise });
+  vi.useFakeTimers();
+  act(() => {
+    const editor = conflictFixtureState.session!.editor;
+    editor.commands.focus();
+    editor.commands.insertContent("/");
+  });
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  const menu = document.querySelector<HTMLElement>("[data-slash-menu]");
+  expect(menu).toBeTruthy();
+  act(() => { void SavedPageSignOutGuard.shouldBlock(router); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(document.querySelector<HTMLElement>("[data-data-page-editor]")?.inert).toBe(true);
+  expect(menu?.inert).toBe(true);
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  fireEvent.click(within(screen.getByRole("dialog", { name: "We couldn't confirm your last save" })).getByRole("button", { name: "Stay" }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(document.querySelector<HTMLElement>("[data-data-page-editor]")?.inert).toBe(false);
+  if (menu?.isConnected) expect(menu.inert).toBe(false);
+  await act(async () => { pending.resolve({ status: "failed" }); await vi.advanceTimersByTimeAsync(0); });
+});

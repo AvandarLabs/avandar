@@ -11,7 +11,7 @@ export function PictureMenu({ unavailable, opened, onClose, onChoose, onRemove, 
   const focusDescription = useCallback((element: HTMLTextAreaElement | null) => { element?.focus(); }, []);
   return <Popover opened={opened} onChange={(value) => { if (!value) onClose(); }} position="bottom-start" width={300} shadow="md" withinPortal>
     <Popover.Target>{children}</Popover.Target>
-    <Popover.Dropdown onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); const trigger = event.currentTarget.getAttribute("aria-labelledby"); if (trigger) document.getElementById(trigger)?.focus(); } }}>
+    <Popover.Dropdown data-picture-menu onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); const trigger = event.currentTarget.getAttribute("aria-labelledby"); if (trigger) document.getElementById(trigger)?.focus(); } }}>
       <Stack gap="sm">
         <Button variant="default" fullWidth disabled={unavailable !== undefined} onClick={onChoose}><Trans>Choose another picture</Trans></Button>
         {unavailable && <Text size="sm">{unavailable === "desktop" ? <Trans>Add pictures in your browser. They show up here as descriptions.</Trans> : <Trans>Pictures can be added once the page is saved in a workspace.</Trans>}</Text>}

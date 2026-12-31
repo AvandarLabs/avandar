@@ -13,6 +13,7 @@ type Props = {
   question: LeavePageQuestion | undefined;
   canCopy: boolean;
   isWorking: boolean;
+  isFinalizingPictures: boolean;
   error: string | undefined;
   onStay: () => void;
   onKeep: () => void;
@@ -25,6 +26,7 @@ type Props = {
 export function LeavePageDialog({
   question,
   isWorking,
+  isFinalizingPictures,
   onStay,
   onExitTransitionEnd,
   ...choices
@@ -35,7 +37,7 @@ export function LeavePageDialog({
   return (
     <Modal
       opened={question !== undefined}
-      onClose={() => { if (!isWorking) onStay(); }}
+      onClose={() => { if (!isFinalizingPictures) onStay(); }}
       onExitTransitionEnd={onExitTransitionEnd}
       title={
         held ? (
@@ -53,13 +55,14 @@ export function LeavePageDialog({
       size={440}
       withCloseButton={false}
       closeOnClickOutside={!isWorking}
-      closeOnEscape={!isWorking}
+      closeOnEscape={!isFinalizingPictures}
     >
       <LeavePageDialogContent
         held={held}
         pictures={question?.kind === "pictures"}
         count={count}
         isWorking={isWorking}
+        isFinalizingPictures={isFinalizingPictures}
         onStay={onStay}
         {...choices}
       />

@@ -7,6 +7,7 @@ import type { ComponentProps, ReactNode } from "react";
 type Props = ComponentProps<typeof HeldPageDialogActions> & {
   held: boolean;
   pictures: boolean;
+  isFinalizingPictures: boolean;
   error: string | undefined;
   onLeave: () => void;
 };
@@ -15,6 +16,7 @@ type Props = ComponentProps<typeof HeldPageDialogActions> & {
 export function LeavePageDialogContent({
   held,
   pictures,
+  isFinalizingPictures,
   error,
   onLeave,
   ...actions
@@ -22,10 +24,10 @@ export function LeavePageDialogContent({
   const { t } = useLingui();
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (actions.isWorking) content.current?.focus();
-  }, [actions.isWorking]);
+    if (isFinalizingPictures) content.current?.focus();
+  }, [isFinalizingPictures]);
   return (
-    <Stack ref={content} tabIndex={actions.isWorking ? 0 : undefined} gap="md">
+    <Stack ref={content} tabIndex={isFinalizingPictures ? 0 : undefined} gap="md">
       <Text>
         {held
           ? t`You changed this page, and someone else did too. Your version is not saved yet.`

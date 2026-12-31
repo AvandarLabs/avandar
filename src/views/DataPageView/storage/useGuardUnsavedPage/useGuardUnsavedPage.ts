@@ -264,6 +264,7 @@ async function _shouldBlockNavigation(
   navigationPending.current = true;
   let unlockPage: (() => void) | undefined;
   try {
+    unlockPage = latest.current.lockPage();
     const heldChoice = await askAboutHeldVersions();
     if (
       heldChoice === "stay" ||
@@ -275,7 +276,6 @@ async function _shouldBlockNavigation(
       // The on-screen version was among the held versions just settled.
       return false;
     }
-    unlockPage = latest.current.lockPage();
     const result = await _saveBeforeLeaving({ latest, mounted, cancel });
     if (!mounted.current) {
       return true;
@@ -370,6 +370,7 @@ function _buildDialogProps(
       latest.current.saving.getSnapshot().status !== "refused" &&
       latest.current.heldVersions.canCopy,
     isWorking: isWorking || isFinishing,
+    isFinalizingPictures: isFinishing,
     error,
     onExitTransitionEnd: () => {
       if (mounted.current && !pending.current) {
