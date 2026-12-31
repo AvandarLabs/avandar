@@ -308,7 +308,7 @@ describe("live gadget data with filters", () => {
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
-  it("lists the values of every target once, without blanks", async () => {
+  it("lists the values of every target once, most common first", async () => {
     mocks.columns.mockResolvedValue([
       COUNTY_COLUMN,
       { ...COUNTY_COLUMN, datasetId: B },
@@ -324,7 +324,7 @@ describe("live gadget data with filters", () => {
       .mockResolvedValueOnce({
         values: [
           { value: "Kern", count: 1 },
-          { value: "Alpine", count: 1 },
+          { value: "Alpine", count: 50 },
         ],
         hasMore: true,
       });
@@ -336,7 +336,7 @@ describe("live gadget data with filters", () => {
       search: "e",
       limit: 100,
     });
-    expect(listed).toEqual({ values: ["Kern", "Alpine"], hasMore: true });
+    expect(listed).toEqual({ values: ["Alpine", "Kern"], hasMore: true });
     expect(mocks.distinct).toHaveBeenCalledWith(
       expect.objectContaining({
         dataSource: { id: B },
@@ -347,6 +347,38 @@ describe("live gadget data with filters", () => {
         }),
       }),
     );
+  });
+
+  it("adds up each value's counts before it cuts the list", async () => {
+    mocks.columns.mockResolvedValue([
+      COUNTY_COLUMN,
+      { ...COUNTY_COLUMN, datasetId: B },
+    ]);
+    mocks.distinct
+      .mockResolvedValueOnce({
+        values: [
+          { value: "Yolo", count: 3 },
+          { value: "Kern", count: 2 },
+        ],
+        hasMore: false,
+      })
+      .mockResolvedValueOnce({
+        values: [
+          { value: "Kern", count: 2 },
+          { value: "Butte", count: 3 },
+        ],
+        hasMore: false,
+      });
+    // Butte and Yolo are level, so their names order them.
+    expect(
+      await source.getFieldValues({
+        targets: [
+          { datasetId: A, columnName: "county" },
+          { datasetId: B, columnName: "county" },
+        ],
+        limit: 2,
+      }),
+    ).toEqual({ values: ["Kern", "Butte"], hasMore: true });
   });
 
   it("says there are more when the joined values pass the limit", async () => {

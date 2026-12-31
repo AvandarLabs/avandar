@@ -233,7 +233,7 @@ async function _getValueLists({
   );
 }
 
-/** The values of every readable target, each one once. */
+/** The values of every readable target, each one once, most common first. */
 async function _getLiveFieldValues(
   options: Parameters<GadgetDataSource["getFieldValues"]>[0] & {
     inWorkspace: WorkspaceFilter;
@@ -241,17 +241,21 @@ async function _getLiveFieldValues(
 ): ReturnType<GadgetDataSource["getFieldValues"]> {
   const { limit } = options;
   const lists = await _getValueLists(options);
-  const values = [
-    ...new Set(
-      lists.flatMap((list) => {
-        return list.values.map(({ value }) => {
-          return value;
-        });
-      }),
-    ),
-  ].filter((value) => {
-    return value !== "";
+  const counts = new Map<string, number>();
+  lists.forEach((list) => {
+    list.values.forEach(({ value, count }) => {
+      counts.set(value, (counts.get(value) ?? 0) + count);
+    });
   });
+  counts.delete("");
+  // Ordered as one target's own list is: by count, and then by name.
+  const values = [...counts]
+    .toSorted(([name, count], [otherName, otherCount]) => {
+      return otherCount - count || (name < otherName ? -1 : 1);
+    })
+    .map(([name]) => {
+      return name;
+    });
   return {
     values: values.slice(0, limit),
     hasMore:
