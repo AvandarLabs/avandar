@@ -226,7 +226,7 @@ impl HostState {
             .error
             .filter(|_| transition.state == PartState::Failed);
         let settled = self.sync_session_of(part).and_then(|()| match failure {
-            Some(error) => self.set_part_failed(part, error),
+            Some(error) => self.fail_part_of_attempt(part, error),
             None => self.set_part_state(part, transition.state),
         });
         let is_retained =
@@ -251,7 +251,7 @@ impl HostState {
     ) -> Result<(), HostError> {
         if self.accepts_launch(part, generation) {
             self.sync_session_of(part)?;
-            self.set_part_failed(part, error)?;
+            self.fail_part_of_attempt(part, error)?;
         }
         Ok(())
     }

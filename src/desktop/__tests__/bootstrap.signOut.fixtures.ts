@@ -3,12 +3,21 @@
  * window, and what a person reads when it did not finish.
  */
 
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { noop } from "@avandar/utils";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect } from "vitest";
-import { makeHostSnapshot, makeSinglePartState } from "./bootstrap.fixtures";
-import { bootDesktopWithSnapshot } from "./bootstrap.harness.fixtures";
+import {
+  makeDeferred,
+  makeHostSnapshot,
+  makeSinglePartState,
+} from "./bootstrap.fixtures";
+import {
+  bootDesktopWithSnapshot,
+  emitPartsEventInAct,
+} from "./bootstrap.harness.fixtures";
 import {
   bootSignedIn,
+  emitSession,
   expectPersonHidden,
   expectPersonShown,
   expectSignInOffered,
@@ -135,6 +144,51 @@ export async function expectUnfinishedSignOutCompletedByRetry(
   await waitFor(expectSignInOffered);
   expectPersonHidden();
   expect(screen.queryByRole("alert")).toBeNull();
+}
+
+/**
+ * Signs out of a running session part. The person disappears first, then the
+ * credential store refuses the removal, and the command answers last.
+ */
+export async function expectRefusedSignOutOfRunningPartExplained(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  await bootSignedIn(hostController);
+  const answer = makeDeferred<undefined>();
+  hostController.session.onSignOut = () => {
+    return answer.promise;
+  };
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  serveSession({ hostController, seq: 2, state: "signedOut" });
+  await emitSession({ hostController, seq: 2, state: "signedOut" });
+  expectPersonHidden();
+  expectSignInOffered();
+
+  serveSession({ hostController, seq: 4, state: "storeLocked" });
+  await emitSession({ hostController, seq: 3, state: "storeLocked" });
+  const storeError: HostError = {
+    code: "credential_store_locked",
+    retryable: true,
+    details: {},
+  };
+  await emitPartsEventInAct({
+    hostController,
+    seq: 4,
+    parts: makeSinglePartState({ part: "session", state: "failed" }),
+    partErrors: { session: storeError },
+  });
+  await act(async () => {
+    answer.reject(storeError);
+    await answer.promise.catch(noop);
+  });
+  expect(screen.getByText("Could not finish signing you out")).toBeVisible();
+  expect(
+    screen.getByText(/unlock .* select Retry .* to finish signing out/i),
+  ).toBeVisible();
+  expectPersonHidden();
+  expect(
+    screen.queryByRole("button", { name: "Continue in your browser" }),
+  ).toBeNull();
 }
 
 /** Names no Retry when the credential store will not ask the person again. */

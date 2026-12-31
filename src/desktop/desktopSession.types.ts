@@ -35,6 +35,11 @@ export type DesktopAccountState = {
    * the counter of the host events. Undefined until the first answer.
    */
   session?: SessionSnapshot;
+  /**
+   * The last renewal that ended did not reach the server. This stays while the
+   * next one runs.
+   */
+  isOffline: boolean;
   hasReadError: boolean;
   isSigningOut: boolean;
   hasSignOutError: boolean;
@@ -43,6 +48,8 @@ export type DesktopAccountState = {
 /** Slice in which `DesktopAccount` follows the account session. */
 export type DesktopAccountSession = {
   disposed: boolean;
+  /** The host's parts as `DesktopAccount` reads them. Never changed there. */
+  reconciler?: HostReconcilerState;
   account: DesktopAccountState;
   isReadingAccount: boolean;
   isAccountReadWanted: boolean;
@@ -51,7 +58,6 @@ export type DesktopAccountSession = {
 
 /** Mutable resnapshot slice owned by an active desktop bootstrap session. */
 export type DesktopResnapshotSession = DesktopAccountSession & {
-  reconciler?: HostReconcilerState;
   pendingClose?: HostClosePayload;
   hasCloseReplyError: boolean;
   settledCloseIds: Set<number>;

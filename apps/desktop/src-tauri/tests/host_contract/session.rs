@@ -1,12 +1,15 @@
 //! What the window learns about the session, and in which order.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
+use std::time::Duration;
 
 use avandar_desktop::host::{
-    HostErrorCode, HostEventPayload, HostResponse, HostSessionPayload, HostState,
-    MAX_PAYLOAD_BYTES, ManagedHost, MenuAction, Part, PartState, SessionSnapshot,
+    HostError, HostErrorCode, HostEventPayload, HostResponse, HostSessionPayload, HostState,
+    MAX_PAYLOAD_BYTES, ManagedHost, MenuAction, Part, PartReporter, PartState, PartTransition,
+    SessionSnapshot,
 };
 use avandar_desktop::session::{Identity, SessionError, SessionState, SessionStatus};
+use avandar_desktop::window::startup::LaunchedPart;
 use tauri::ipc::InvokeBody;
 use uuid::Uuid;
 
@@ -137,15 +140,114 @@ fn only_a_failed_part_takes_over_why_a_sign_out_did_not_finish() {
             .host
             .set_part_state(Part::Session, part)
             .expect("part state");
-        followed.change(SessionStatus {
-            sign_out_error: Some(SessionError::StoreLocked),
-            ..status(SessionState::StoreLocked, NAME)
-        });
+        followed.change(refused_sign_out());
         let snapshot = followed.host.snapshot();
         assert_eq!(snapshot.parts.session, part);
         let shown = snapshot.part_errors.get(&Part::Session);
         assert_eq!(shown.map(|error| error.code), expected);
     }
+}
+
+/// The person's sign-out beside the part that the store refused.
+fn refused_sign_out() -> SessionStatus {
+    SessionStatus {
+        sign_out_error: Some(SessionError::StoreLocked),
+        ..status(SessionState::StoreLocked, NAME)
+    }
+}
+
+/// A host with one attempt of the session part, which the test ends.
+struct Attempt {
+    host: ManagedHost,
+    session: Arc<Mutex<SessionStatus>>,
+    outcome: mpsc::Sender<PartTransition>,
+    reporter: mpsc::Receiver<PartReporter>,
+    /// The code of each failure of the session part.
+    failures: mpsc::Receiver<HostErrorCode>,
+}
+
+impl Attempt {
+    fn start() -> Self {
+        let mut followed = Followed::new();
+        let (outcome, outcomes) = mpsc::channel::<PartTransition>();
+        let outcomes = Mutex::new(outcomes);
+        let (accepted, reporter) = mpsc::channel();
+        followed.host.set_background_launcher(move |part, _| {
+            if part != Part::Session {
+                return LaunchedPart::new(PartTransition::from_state(PartState::Inactive));
+            }
+            let outcome = outcomes
+                .lock()
+                .expect("outcomes")
+                .recv_timeout(Duration::from_secs(5))
+                .expect("outcome");
+            let accepted = accepted.clone();
+            LaunchedPart::new(outcome).on_accepted(move |reporter| {
+                let _ = accepted.send(reporter);
+            })
+        });
+        followed.host.start_parts();
+        let (failed, failures) = mpsc::channel();
+        let host = ManagedHost::with_event_sink(followed.host, move |event| {
+            if let HostEventPayload::Parts(parts) = &event.payload
+                && let Some(error) = parts.part_errors.get(&Part::Session)
+            {
+                let _ = failed.send(error.code);
+            }
+            Ok(())
+        });
+        Self {
+            host,
+            session: followed.session,
+            outcome,
+            reporter,
+            failures,
+        }
+    }
+
+    fn change(&self, status: SessionStatus) {
+        *self.session.lock().expect("status") = status;
+        self.host
+            .with_state(HostState::sync_session)
+            .expect("followed session");
+    }
+
+    fn failure(&self) -> HostErrorCode {
+        self.failures
+            .recv_timeout(Duration::from_secs(5))
+            .expect("a failure")
+    }
+}
+
+const fn profile_in_use() -> HostError {
+    HostError::simple(HostErrorCode::ProfileInUse, true)
+}
+
+#[test]
+fn a_refused_sign_out_outranks_why_a_start_beside_it_failed() {
+    let attempt = Attempt::start();
+    attempt.change(refused_sign_out());
+    attempt
+        .outcome
+        .send(PartTransition::failed(profile_in_use()))
+        .expect("running start");
+    assert_eq!(attempt.failure(), HostErrorCode::CredentialStoreLocked);
+}
+
+#[test]
+fn a_refused_sign_out_outranks_why_a_running_part_failed() {
+    let attempt = Attempt::start();
+    attempt
+        .outcome
+        .send(PartTransition::from_state(PartState::Ready))
+        .expect("running start");
+    let reporter = attempt
+        .reporter
+        .recv_timeout(Duration::from_secs(5))
+        .expect("accepted attempt");
+    attempt.change(refused_sign_out());
+    reporter.fail(profile_in_use());
+    assert_eq!(attempt.failure(), HostErrorCode::CredentialStoreLocked);
 }
 
 #[test]

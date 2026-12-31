@@ -212,11 +212,12 @@ mod profile_driver {
     }
 
     /// Quits through the menu when the spec asks for it, so the app ends as it
-    /// does for a person.
+    /// does for a person. The spec may ask at any time while the app runs.
     fn quit_on_request(app: &AppHandle, home: &Path) {
-        if wait_for(|| home.join("request-quit").exists()) {
-            window::handle_menu_event(app, "menu.quit");
+        while !home.join("request-quit").exists() {
+            thread::sleep(Duration::from_millis(20));
         }
+        window::handle_menu_event(app, "menu.quit");
     }
 
     pub struct Launcher {

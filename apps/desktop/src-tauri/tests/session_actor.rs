@@ -897,20 +897,24 @@ async fn a_sign_out_reaches_the_server_even_after_the_retry() {
 }
 
 #[tokio::test]
-async fn sign_out_works_while_the_profile_cannot_be_opened() {
+async fn sign_out_while_the_profile_cannot_be_opened_makes_the_part_ready_again() {
     let server = SignInServer::start().await;
     let computer = Computer::with_session(&server);
     let other = computer.open_profile(&server).expect("other process");
     let app = computer.start_settled(&server).await;
     assert_eq!(app.part_error().code, HostErrorCode::ProfileInUse);
     assert_eq!(app.session.sign_out().await, Ok(()));
+    app.assert_start_was_shown_with(State::SignedOut);
+    app.part_settled().await;
+    assert_eq!(app.part(), PartState::Ready);
+    assert!(app.snapshot().part_errors.is_empty());
     assert_eq!(app.session.state(), SessionStatus::default());
     assert_eq!(computer.store.entry(), None);
     until("the server hears of it", || !server.logouts().is_empty()).await;
+
+    server.issue_to(Uuid::from_u128(8));
+    assert_eq!(app.session.sign_in(CODE, VERIFIER).await, Ok(State::Online));
     other.close();
-    app.retry().await;
-    assert_eq!(app.part(), PartState::Ready);
-    assert_eq!(app.session.state(), SessionStatus::default());
 }
 
 #[tokio::test]

@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { connect, createServer } from "node:net";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -32,18 +32,22 @@ import type { Server, Socket } from "node:net";
 const HOME_DIR = process.env[DRIVER_RUN_ENV.userDir] ?? "";
 const BINARY_PATH = process.env[DRIVER_RUN_ENV.binaryPath] ?? "";
 const DRIVER_PORT = process.env[DRIVER_RUN_ENV.port] ?? "";
+const WDIO_LOG_DIR = process.env[DRIVER_RUN_ENV.wdioLogDir] ?? "";
 const API_URL = process.env.VITE_SUPABASE_API_URL ?? "";
 const UPSTREAM_URL = process.env.AVANDAR_DRIVER_UPSTREAM_URL ?? "";
 const SEED_EMAIL = process.env.AVANDAR_DRIVER_SEED_EMAIL ?? "";
 const SEED_PASSWORD = process.env.AVANDAR_DRIVER_SEED_PASSWORD ?? "";
 
 const CREDENTIAL_FILE = join(HOME_DIR, "driver-session");
+/** File to which WebdriverIO writes what the app that it started prints. */
+const STARTED_APP_LOG = /^wdio-\d{4}-.*\.log$/;
 const PERSON_SELECTOR = '[role="status"] p';
 const SIGNED_IN = /^Signed in as \S/;
 const OFFLINE_TEXT = "Avandar cannot reach its server right now.";
 const STEP_TIMEOUT_MS = 30000;
 
 type Relay = { close: () => Promise<void> };
+type StoredSession = { refreshToken: string; identity: { lastCheck: number } };
 type ReopenedApp = { child: ChildProcess; readOutput: () => string };
 
 async function _waitUntil(options: {
@@ -139,27 +143,39 @@ async function _isOfflineTextShown(): Promise<boolean> {
 }
 
 /**
- * Reads when the server last confirmed the stored session. The app replaces
- * the file in one step, so a read never sees half of it.
+ * Reads the stored session. The app replaces the file in one step, so a read
+ * never sees half of it.
  */
-async function _readLastCheck(): Promise<number> {
+async function _readStoredSession(): Promise<StoredSession> {
   const file = await readFile(CREDENTIAL_FILE, "utf8");
   // The entry follows a header line.
-  const entry = JSON.parse(file.slice(file.indexOf("\n") + 1)) as {
-    identity: { lastCheck: number };
-  };
-  return entry.identity.lastCheck;
+  return JSON.parse(file.slice(file.indexOf("\n") + 1)) as StoredSession;
+}
+
+/** Reads everything that both app processes of this run have printed. */
+async function _readAppLogs(app: ReopenedApp): Promise<string> {
+  const names = (await readdir(WDIO_LOG_DIR)).filter((name) => {
+    return STARTED_APP_LOG.test(name);
+  });
+  assert.ok(names.length > 0, "The log of the first app process is missing");
+  const logs = await Promise.all(
+    names.map((name) => {
+      return readFile(join(WDIO_LOG_DIR, name), "utf8");
+    }),
+  );
+  return [...logs, app.readOutput()].join("\n");
 }
 
 /**
- * Waits for a renewal after `offlineCheck`. The window alone cannot prove one,
- * because it also hides the offline text while a renewal is still running.
+ * Waits until the server has confirmed the session after `lastCheck`, and the
+ * window has dropped the offline text.
  */
-async function _waitForRenewal(offlineCheck: number): Promise<void> {
+async function _waitForRenewal(lastCheck: number): Promise<void> {
   await _waitUntil({
     isDone: async () => {
       const isOffline = await _isOfflineTextShown();
-      return !isOffline && (await _readLastCheck()) > offlineCheck;
+      const { identity } = await _readStoredSession();
+      return !isOffline && identity.lastCheck > lastCheck;
     },
     failure: "The session did not renew after the network came back",
   });
@@ -279,6 +295,7 @@ describe("packaged native session", () => {
 
     await _quit();
     assert.ok(existsSync(CREDENTIAL_FILE), "The sign-in must survive a quit");
+    const kept = await _readStoredSession();
     await relay?.close();
     relay = undefined;
     reopened = await _reopen();
@@ -289,10 +306,10 @@ describe("packaged native session", () => {
     });
     await captureSessionScreenshot("session-offline.png");
 
-    const offlineCheck = await _readLastCheck();
     relay = await _openRelay();
-    await _waitForRenewal(offlineCheck);
+    await _waitForRenewal(kept.identity.lastCheck);
     assert.equal(await _waitForPerson(), person);
+    const renewed = await _readStoredSession();
 
     await _signOut();
     await $(CONTINUE_SELECTOR).waitForDisplayed({ timeout: STEP_TIMEOUT_MS });
@@ -305,10 +322,14 @@ describe("packaged native session", () => {
       },
       failure: "Sign-out must remove the sign-in",
     });
-    const output = reopened.readOutput();
+    const logs = await _readAppLogs(reopened);
     assert.ok(
-      !output.includes(name) && !output.includes(SEED_EMAIL),
-      "The log must not name the person",
+      !logs.includes(name) && !logs.includes(SEED_EMAIL),
+      "The logs must not name the person",
+    );
+    assert.ok(
+      !logs.includes(kept.refreshToken) && !logs.includes(renewed.refreshToken),
+      "The logs must not contain a refresh token",
     );
     const screenshot = await captureSessionScreenshot("session-signed-out.png");
     assert.ok(screenshot.screenshotBytes > 0);

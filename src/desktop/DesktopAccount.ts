@@ -15,7 +15,12 @@ const MAX_READ_RETRIES = 3;
 const READ_BACKOFF_MS = 10;
 
 function _makeInitialState(): DesktopAccountState {
-  return { hasReadError: false, isSigningOut: false, hasSignOutError: false };
+  return {
+    isOffline: false,
+    hasReadError: false,
+    isSigningOut: false,
+    hasSignOutError: false,
+  };
 }
 
 function _hidesPerson(state: SessionState): boolean {
@@ -29,6 +34,42 @@ function _update(options: {
   const { session, patch } = options;
   session.account = { ...session.account, ...patch };
   session.renderStart?.();
+}
+
+function _isOffline(options: {
+  session: DesktopAccountSession;
+  state: SessionState;
+}): boolean {
+  const { session, state } = options;
+  if (state !== "refreshing") {
+    return state === "offlineKnown";
+  }
+  // A part that starts again has not asked the server yet. It may have stopped
+  // for another reason than the connection.
+  return (
+    session.account.isOffline &&
+    session.reconciler?.snapshot.parts.session === "ready"
+  );
+}
+
+/**
+ * Takes over a session from an event or a read. A person who is no longer
+ * signed in is dropped, so that no later state can show them again.
+ */
+function _applySession(options: {
+  session: DesktopAccountSession;
+  nextSession: SessionSnapshot;
+  patch?: Partial<DesktopAccountState>;
+}): void {
+  const { session, nextSession, patch } = options;
+  const { seq, state } = nextSession;
+  const isOffline = _isOffline({ session, state });
+  _update({
+    session,
+    patch: _hidesPerson(state)
+      ? { ...patch, session: { seq, state }, isOffline, hasSignOutError: false }
+      : { ...patch, session: nextSession, isOffline },
+  });
 }
 
 function _isOutdated(options: {
@@ -49,7 +90,11 @@ async function _tryRead(session: DesktopAccountSession): Promise<boolean> {
   try {
     const snapshot = await DesktopHostRuntime.fetchValidatedSessionSnapshot();
     if (!session.disposed && !_isOutdated({ session, seq: snapshot.seq })) {
-      _update({ session, patch: { session: snapshot, hasReadError: false } });
+      _applySession({
+        session,
+        nextSession: snapshot,
+        patch: { hasReadError: false },
+      });
     }
     return true;
   } catch (error) {
@@ -95,18 +140,14 @@ function _applyEvent(options: {
     return;
   }
   const { state } = event.payload;
-  const isPersonHidden = _hidesPerson(state);
-  const identity = isPersonHidden
-    ? undefined
-    : session.account.session?.identity;
-  const nextSession: SessionSnapshot = identity
-    ? { seq: event.seq, state, identity }
-    : { seq: event.seq, state };
-  _update({
+  const identity = session.account.session?.identity;
+  _applySession({
     session,
-    patch: isPersonHidden
-      ? { session: nextSession, hasSignOutError: false }
-      : { session: nextSession },
+    nextSession: identity
+      ? { seq: event.seq, state, identity }
+      : { seq: event.seq, state },
+    // The server confirmed the session after the sign-out that had no answer.
+    patch: state === "online" ? { hasSignOutError: false } : undefined,
   });
   void _refresh(session);
 }

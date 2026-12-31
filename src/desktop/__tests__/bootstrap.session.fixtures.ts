@@ -31,7 +31,8 @@ const PERSON = {
   lastCheck: 1_800_000_000_000,
 };
 
-function _makeSessionSnapshot(options: {
+/** The answer to a session read, with the person unless nobody is known. */
+export function makeSessionSnapshot(options: {
   seq: number;
   state: SessionState;
 }): SessionSnapshot {
@@ -48,11 +49,12 @@ export function serveSession(options: {
 }): void {
   const { hostController, seq, state } = options;
   hostController.session.onRead = async () => {
-    return _makeSessionSnapshot({ seq, state });
+    return makeSessionSnapshot({ seq, state });
   };
 }
 
-async function _emitSession(options: {
+/** Delivers a `session` host event to the running app inside `act`. */
+export async function emitSession(options: {
   hostController: MockDesktopHost;
   seq: number;
   state: SessionState;
@@ -134,14 +136,14 @@ export async function expectPersonHiddenOnEvent(options: {
   hostController.session.onRead = () => {
     return read.promise;
   };
-  await _emitSession({ hostController, seq: 2, state: "refreshing" });
+  await emitSession({ hostController, seq: 2, state: "refreshing" });
   expectPersonShown();
-  await _emitSession({ hostController, seq: 3, state });
+  await emitSession({ hostController, seq: 3, state });
   expectPersonHidden();
   expectSignInOffered();
   // This read began before the person was signed out.
   await act(async () => {
-    read.resolve(_makeSessionSnapshot({ seq: 2, state: "refreshing" }));
+    read.resolve(makeSessionSnapshot({ seq: 2, state: "refreshing" }));
     await read.promise;
   });
   expectPersonHidden();
@@ -156,7 +158,7 @@ export async function expectSessionReadLeavesEventOrderAlone(
 ): Promise<void> {
   await bootSignedIn(hostController);
   serveSession({ hostController, seq: 5, state: "online" });
-  await _emitSession({ hostController, seq: 2, state: "refreshing" });
+  await emitSession({ hostController, seq: 2, state: "refreshing" });
   const hostCalls = hostController.snapshotCalls;
   await emitPartsEventInAct({
     hostController,
@@ -171,7 +173,7 @@ export async function expectSessionReadLeavesEventOrderAlone(
     "Could not open local storage",
   );
   // The read is newer than this event, so its state stays.
-  await _emitSession({ hostController, seq: 4, state: "offlineKnown" });
+  await emitSession({ hostController, seq: 4, state: "offlineKnown" });
   expect(screen.queryByText(/cannot reach its server/i)).toBeNull();
   expect(hostController.snapshotCalls).toBe(hostCalls);
 }

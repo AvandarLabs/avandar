@@ -12,6 +12,7 @@ import { makeHostSnapshot, makeSinglePartState } from "./bootstrap.fixtures";
 import { bootDesktopWithSnapshot } from "./bootstrap.harness.fixtures";
 import type {
   HostErrorCode,
+  HostPartErrors,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
 import type { MockDesktopHost } from "./bootstrap.fixtures";
@@ -103,6 +104,47 @@ export const PART_ERROR_CASES: readonly PartErrorCase[] = [
     nextStep: "Descarga Avandar de nuevo",
   },
 ];
+
+/** Keeps the cause after a failed Retry, and adds what to do next. */
+export async function expectCauseKeptAfterFailedRetry(
+  hostController: MockDesktopHost,
+): Promise<void> {
+  const parts = makeSinglePartState({ part: "session", state: "failed" });
+  const partErrors: HostPartErrors = {
+    session: { code: "profile_in_use", retryable: true, details: {} },
+  };
+  await bootDesktopWithSnapshot({
+    hostController,
+    snapshot: makeHostSnapshot({ seq: 1, parts, partErrors }),
+  });
+  expect(screen.getByRole("alert")).not.toHaveTextContent(/last try/i);
+  hostController.setSnapshotHandler(async () => {
+    return makeHostSnapshot({ seq: 3, parts, partErrors });
+  });
+  hostController.setRetryHandler(async () => {
+    hostController.emitHostEvent({
+      seq: 2,
+      kind: "parts",
+      payload: makeSinglePartState({ part: "session", state: "starting" }),
+    });
+    hostController.emitHostEvent({
+      seq: 3,
+      kind: "parts",
+      payload: { ...parts, partErrors },
+    });
+    return undefined;
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await waitFor(() => {
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /the last try did not work.*restart your computer.*contact support/i,
+    );
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    /another open copy of Avandar .* close that copy, then select Retry/i,
+  );
+  expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+}
 
 /** Boots in Spanish with one failure and checks its alert and side effects. */
 export async function expectTranslatedPartError(options: {

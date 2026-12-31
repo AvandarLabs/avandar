@@ -10,6 +10,7 @@ import {
   resetBootstrapHarness,
   tearDownBootstrapHarness,
 } from "./bootstrap.harness.fixtures";
+import { expectCauseKeptAfterFailedRetry } from "./bootstrap.partErrors.fixtures";
 import {
   expectFailedPartIsNotCalledOffline,
   expectFailedSessionReadExplained,
@@ -19,6 +20,14 @@ import {
   expectSessionReadLeavesEventOrderAlone,
 } from "./bootstrap.session.fixtures";
 import {
+  expectNoOfflineNoticeAfterFailedPart,
+  expectOfflineNoticeKeptWhileRenewing,
+  expectOnlineEventEndsUnansweredSignOut,
+  expectRejectedPersonForgotten,
+  expectSignedOutReadEndsUnansweredSignOut,
+} from "./bootstrap.sessionOrder.fixtures";
+import {
+  expectRefusedSignOutOfRunningPartExplained,
   expectSignOutFromWindow,
   expectUnfinishedSignOutCompletedByRetry,
   expectUnfinishedSignOutWithoutRetry,
@@ -70,6 +79,24 @@ describe("desktop account session", () => {
     },
   );
 
+  it.each([
+    { order: "the read comes after the event", isReadFirst: false },
+    { order: "the read overtakes the event", isReadFirst: true },
+  ])(
+    "never names a rejected person after the next sign-in when $order",
+    async ({ isReadFirst }) => {
+      await expectRejectedPersonForgotten({ hostController, isReadFirst });
+    },
+  );
+
+  it("says that the app is offline until a renewal succeeds", async () => {
+    await expectOfflineNoticeKeptWhileRenewing(hostController);
+  });
+
+  it("does not blame the connection when a failed session part starts again", async () => {
+    await expectNoOfflineNoticeAfterFailedPart(hostController);
+  });
+
   it("keeps the event order when a session read is ahead of it", async () => {
     await expectSessionReadLeavesEventOrderAlone(hostController);
   });
@@ -82,8 +109,24 @@ describe("desktop account session", () => {
     await expectFailedPartIsNotCalledOffline(hostController);
   });
 
+  it("keeps the cause and adds a next step after a failed Retry", async () => {
+    await expectCauseKeptAfterFailedRetry(hostController);
+  });
+
   it("signs out from the window and explains a missing answer", async () => {
     await expectSignOutFromWindow(hostController);
+  });
+
+  it("forgets an unanswered sign-out when an online event follows", async () => {
+    await expectOnlineEventEndsUnansweredSignOut(hostController);
+  });
+
+  it("forgets an unanswered sign-out when a read says it worked", async () => {
+    await expectSignedOutReadEndsUnansweredSignOut(hostController);
+  });
+
+  it("explains a refused sign-out of a running session part", async () => {
+    await expectRefusedSignOutOfRunningPartExplained(hostController);
   });
 
   it("says that unlocking the store and Retry finish a refused sign-out", async () => {

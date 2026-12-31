@@ -53,6 +53,17 @@ impl SessionStatus {
     }
 }
 
+/// What the host has to do about a change of the session.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SessionChange {
+    /// Show the new status.
+    Status,
+    /// Show that nobody is signed in, and start the session part again. A
+    /// sign-out has ended while no actor ran, so the reason why the part stopped
+    /// is gone with the person.
+    SignedOutAlone,
+}
+
 /// Why a renewal is wanted.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RefreshReason {
@@ -96,7 +107,7 @@ pub(super) enum Request {
     },
 }
 
-type ChangeHandler = Arc<dyn Fn() + Send + Sync>;
+type ChangeHandler = Arc<dyn Fn(SessionChange) + Send + Sync>;
 
 #[derive(Default)]
 struct Shared {
@@ -108,6 +119,14 @@ struct Shared {
     /// sign anybody in.
     service: Option<Arc<Service>>,
     on_change: Option<ChangeHandler>,
+}
+
+impl Shared {
+    fn has_actor(&self) -> bool {
+        self.requests
+            .as_ref()
+            .is_some_and(|requests| !requests.is_closed())
+    }
 }
 
 /// Reads and changes the session. Every clone reaches the same session, also
@@ -142,7 +161,7 @@ impl Session {
 
     /// Calls `handler` after every published change of [`Self::state`]. The
     /// handler must not wait for the session.
-    pub fn set_change_handler(&self, handler: impl Fn() + Send + Sync + 'static) {
+    pub fn set_change_handler(&self, handler: impl Fn(SessionChange) + Send + Sync + 'static) {
         self.shared().on_change = Some(Arc::new(handler));
     }
 
@@ -185,7 +204,8 @@ impl Session {
     /// this computer. The server hears of it afterwards, also when the store
     /// refused, and as soon as it can be reached.
     ///
-    /// This also works after the session part has failed.
+    /// This also works after the session part has failed. The part then starts
+    /// again, so that the next person can sign in.
     ///
     /// # Errors
     /// Returns a store failure when the credentials are still on this computer.
@@ -207,11 +227,7 @@ impl Session {
     /// actor runs after all.
     fn sign_out_without_actor(&self) -> Result<Option<LoneSignOut>, SessionError> {
         let shared = self.shared();
-        if shared
-            .requests
-            .as_ref()
-            .is_some_and(|requests| !requests.is_closed())
-        {
+        if shared.has_actor() {
             return Ok(None);
         }
         let service = shared.service.as_ref().ok_or(SessionError::NotRunning)?;
@@ -255,10 +271,26 @@ impl Session {
     /// Shows a status, unless a newer actor replaced the caller.
     pub(super) fn publish(&self, attempt: u64, status: SessionStatus) {
         self.record(attempt, status);
+        self.report(SessionChange::Status);
+    }
+
+    /// Shows the end of a sign-out that no actor carried out. An actor that
+    /// runs by now has found the removal in the vault, and goes on.
+    fn publish_signed_out(&self, attempt: u64) {
+        self.record(attempt, SessionStatus::default());
+        let change = if self.shared().has_actor() {
+            SessionChange::Status
+        } else {
+            SessionChange::SignedOutAlone
+        };
+        self.report(change);
+    }
+
+    fn report(&self, change: SessionChange) {
         // The host reads the status in the handler, so the lock must be free.
         let on_change = self.shared().on_change.clone();
         if let Some(on_change) = on_change {
-            on_change();
+            on_change(change);
         }
     }
 
@@ -291,15 +323,17 @@ impl LoneSignOut {
             .removed
             .await
             .unwrap_or(Err(SessionError::StoreUnavailable));
-        let status = match removed {
-            Ok(()) => SessionStatus::default(),
-            Err(error) => SessionStatus {
-                state: SessionState::StoreLocked,
-                identity: self.identity,
-                sign_out_error: Some(error),
-            },
-        };
-        session.publish(self.attempt, status);
+        match removed {
+            Ok(()) => session.publish_signed_out(self.attempt),
+            Err(error) => session.publish(
+                self.attempt,
+                SessionStatus {
+                    state: SessionState::StoreLocked,
+                    identity: self.identity,
+                    sign_out_error: Some(error),
+                },
+            ),
+        }
         removed
     }
 }

@@ -58,6 +58,9 @@ const PART_FAILURE_COPY: Record<Part, PartFailureCopy> = {
   },
 };
 
+/** Follows a cause and its steps, which a person may already have tried. */
+const FAILED_RETRY_NOTE = msg`The last try did not work. If it fails again after these steps, restart your computer. If that does not help, contact support.`;
+
 function _getPartFailureDescription(options: {
   copy: PartFailureCopy;
   errorCopy?: DesktopPartErrorCopy;
@@ -82,9 +85,9 @@ function _getPartFailureDescription(options: {
 
 /**
  * Displays an independent recovery alert for one failed native desktop part,
- * explaining the cause that its error code names. It offers a scoped Retry
- * button for temporary failures, Check status when a retry outcome could not be
- * confirmed, and manual next steps otherwise.
+ * explaining the cause that its error code names, also after a failed retry. It
+ * offers a scoped Retry button for temporary failures, Check status when a retry
+ * outcome could not be confirmed, and manual next steps otherwise.
  *
  * Rendered by `DesktopFailedPartsList` once per failing subsystem.
  */
@@ -115,6 +118,11 @@ export function DesktopPartAlert({
     hasFailedRetryAttempt,
     isStatusUnconfirmed,
   });
+  const hasFailedRetryNote =
+    errorCopy !== undefined &&
+    canRetry &&
+    hasFailedRetryAttempt &&
+    !isStatusUnconfirmed;
   const onRetryClick = () => {
     onRetry(part);
   };
@@ -133,6 +141,7 @@ export function DesktopPartAlert({
     <DesktopAlertCard
       title={i18n._(title)}
       description={i18n._(description)}
+      note={hasFailedRetryNote ? i18n._(FAILED_RETRY_NOTE) : undefined}
       actionLabel={isStatusUnconfirmed ? i18n._(msg`Check status`) : undefined}
       isRetrying={isRetrying}
       onRetry={onAction}

@@ -18,7 +18,7 @@ mod vault;
 
 pub use error::SessionError;
 pub use exchange::AuthServer;
-pub use handle::{RefreshReason, Session, SessionState, SessionStatus};
+pub use handle::{RefreshReason, Session, SessionChange, SessionState, SessionStatus};
 pub use launcher::{
     SessionLimits, SessionPartLauncher, SessionResources, launcher, launcher_with_store,
 };

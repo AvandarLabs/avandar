@@ -2,10 +2,10 @@
 
 use super::super::error::HostError;
 use super::super::protocol::{
-    HostEventPayload, HostSessionPayload, Part, PartState, SessionSnapshot,
+    HostEvent, HostEventPayload, HostSessionPayload, Part, PartState, SessionSnapshot,
 };
 use super::HostState;
-use crate::session::SessionStatus;
+use crate::session::{SessionChange, SessionError, SessionStatus};
 
 impl HostState {
     /// Follows the session behind `source`, which must only read memory and
@@ -41,13 +41,47 @@ impl HostState {
             .push(HostEventPayload::Session(HostSessionPayload { state }))?;
         self.session = status;
         self.record_diagnostic("session_changed", None, Some(event.seq), None);
-        // A part that already starts again reports its own outcome.
+        // A part that still runs or starts takes it over when it fails.
         if let Some(error) = sign_out_error
             && self.parts.session == PartState::Failed
         {
             self.set_part_failed(Part::Session, error.as_part_error())?;
         }
         Ok(())
+    }
+
+    /// Shows a changed session, and starts its part again when a sign-out has
+    /// ended without it. Both happen under one host lock, so no reader sees the
+    /// signed-out state with the reason why the part had stopped.
+    ///
+    /// The new start replaces one that has already failed and only waits to
+    /// report it.
+    pub(crate) fn follow_session(&mut self, change: SessionChange) -> Result<(), HostError> {
+        self.sync_session()?;
+        match change {
+            SessionChange::Status => Ok(()),
+            SessionChange::SignedOutAlone => {
+                self.begin_part_launch(Part::Session, true).map(|_| ())
+            }
+        }
+    }
+
+    /// Fails `part` on behalf of one of its attempts. A sign-out beside the
+    /// attempt that did not finish outranks the attempt's own reason, because
+    /// the next start ends that sign-out first.
+    pub(super) fn fail_part_of_attempt(
+        &mut self,
+        part: Part,
+        error: HostError,
+    ) -> Result<HostEvent, HostError> {
+        let sign_out_error = self
+            .session
+            .sign_out_error
+            .filter(|_| part == Part::Session);
+        self.set_part_failed(
+            part,
+            sign_out_error.map_or(error, SessionError::as_part_error),
+        )
     }
 
     /// Queues a changed session directly before the outcome of its own part, so

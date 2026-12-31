@@ -2,7 +2,7 @@ import { noop } from "@avandar/utils";
 import { setupI18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { MantineProvider } from "@mantine/core";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { prop } from "@utils/objects/hofs/prop/prop";
 import { messages as arabic } from "@/i18n/locales/ar/messages";
@@ -18,6 +18,7 @@ import type {
   HostErrorCode,
   Part,
 } from "$/platform/ipc/contracts/HostContracts";
+import type { ReactNode } from "react";
 
 const PARTS: readonly Part[] = ["session", "database", "query"];
 
@@ -37,6 +38,17 @@ const CODES_WITHOUT_RETRY: readonly HostErrorCode[] = [
 ];
 
 const MISSING = "(missing catalog entry)";
+
+const CATALOGS = [
+  { locale: "ar", catalog: arabic },
+  { locale: "en", catalog: english },
+  { locale: "es", catalog: spanish },
+  { locale: "fr", catalog: french },
+  { locale: "pt", catalog: portuguese },
+  { locale: "sw", catalog: swahili },
+  { locale: "zh-Hans", catalog: simplifiedChinese },
+  { locale: "zh-Hant", catalog: traditionalChinese },
+];
 
 afterEach(cleanup);
 
@@ -96,49 +108,82 @@ it.each([
   expect(screen.getAllByRole("button", { name: actionLabel })).toHaveLength(3);
 });
 
-it.each([
-  { locale: "ar", catalog: arabic },
-  { locale: "en", catalog: english },
-  { locale: "es", catalog: spanish },
-  { locale: "fr", catalog: french },
-  { locale: "pt", catalog: portuguese },
-  { locale: "sw", catalog: swahili },
-  { locale: "zh-Hans", catalog: simplifiedChinese },
-  { locale: "zh-Hant", catalog: traditionalChinese },
-])("explains every startup failure from the $locale catalog", (fixture) => {
-  const { locale, catalog } = fixture;
-  const i18n = setupI18n({
-    locale,
-    messages: { [locale]: catalog },
-    missing: MISSING,
-  });
-  render(
-    <I18nProvider i18n={i18n}>
-      <MantineProvider>
-        {[true, false].flatMap((canRetry) => {
-          return CODES_WITH_OWN_COPY.map((errorCode) => {
-            return (
-              <DesktopPartAlert
-                key={`${errorCode}-${canRetry}`}
-                part="session"
-                errorCode={errorCode}
-                canRetry={canRetry}
-                isRetrying={false}
-                onRetry={noop}
-              />
-            );
-          });
-        })}
-      </MantineProvider>
-    </I18nProvider>,
-  );
-  const alertTexts = screen.getAllByRole("alert").map(prop("textContent"));
-  // A failure without a retry reads the same whatever the part allows.
-  expect(new Set(alertTexts).size).toBe(
-    alertTexts.length - CODES_WITHOUT_RETRY.length,
-  );
-  expect(alertTexts.join()).not.toContain(MISSING);
-  expect(screen.getAllByRole("button")).toHaveLength(
-    CODES_WITH_OWN_COPY.length - CODES_WITHOUT_RETRY.length,
-  );
-});
+it.each(CATALOGS)(
+  "explains every startup failure from the $locale catalog",
+  (fixture) => {
+    const { locale, catalog } = fixture;
+    const i18n = setupI18n({
+      locale,
+      messages: { [locale]: catalog },
+      missing: MISSING,
+    });
+    render(
+      <I18nProvider i18n={i18n}>
+        <MantineProvider>
+          {[true, false].flatMap((canRetry) => {
+            return CODES_WITH_OWN_COPY.map((errorCode) => {
+              return (
+                <DesktopPartAlert
+                  key={`${errorCode}-${canRetry}`}
+                  part="session"
+                  errorCode={errorCode}
+                  canRetry={canRetry}
+                  isRetrying={false}
+                  onRetry={noop}
+                />
+              );
+            });
+          })}
+        </MantineProvider>
+      </I18nProvider>,
+    );
+    const alertTexts = screen.getAllByRole("alert").map(prop("textContent"));
+    // A failure without a retry reads the same whatever the part allows.
+    expect(new Set(alertTexts).size).toBe(
+      alertTexts.length - CODES_WITHOUT_RETRY.length,
+    );
+    expect(alertTexts.join()).not.toContain(MISSING);
+    expect(screen.getAllByRole("button")).toHaveLength(
+      CODES_WITH_OWN_COPY.length - CODES_WITHOUT_RETRY.length,
+    );
+  },
+);
+
+it.each(CATALOGS)(
+  "adds the next step after a failed Retry from the $locale catalog",
+  ({ locale, catalog }) => {
+    const i18n = setupI18n({
+      locale,
+      messages: { [locale]: catalog },
+      missing: MISSING,
+    });
+    const makeAlert = (hasFailedRetryAttempt: boolean): ReactNode => {
+      return (
+        <DesktopPartAlert
+          part="session"
+          errorCode="profile_in_use"
+          canRetry
+          hasFailedRetryAttempt={hasFailedRetryAttempt}
+          isRetrying={false}
+          onRetry={noop}
+        />
+      );
+    };
+    render(
+      <I18nProvider i18n={i18n}>
+        <MantineProvider>
+          {makeAlert(false)}
+          {makeAlert(true)}
+        </MantineProvider>
+      </I18nProvider>,
+    );
+    const [first, afterRetry] = screen.getAllByRole("alert").map((alert) => {
+      return within(alert)
+        .getAllByText(/\S/, { selector: "p" })
+        .map(prop("textContent"));
+    });
+    expect(first).toHaveLength(1);
+    expect(afterRetry).toEqual([...(first ?? []), expect.stringMatching(/\S/)]);
+    expect(afterRetry).not.toContain(MISSING);
+  },
+);

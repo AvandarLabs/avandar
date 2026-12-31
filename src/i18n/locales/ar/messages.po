@@ -1905,6 +1905,12 @@ msgstr "المراحل التي يمر بها السجل. تبدأ السجلا�
 msgid "I understand this data will be sent to the AI provider"
 msgstr "أفهم أن هذه البيانات ستُرسل إلى مزود الذكاء الاصطناعي"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "The last try did not work. If it fails again after these steps, restart "
+"your computer. If that does not help, contact support."
+msgstr "لم تنجح المحاولة الأخيرة. إذا فشلت مرة أخرى بعد هذه الخطوات، فأعد تشغيل "
+"الكمبيوتر. إذا لم يساعد ذلك، فاتصل بالدعم."
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4326 - WGS 84"
 msgstr "4326 - WGS 84"

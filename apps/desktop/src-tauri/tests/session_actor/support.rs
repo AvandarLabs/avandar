@@ -609,6 +609,26 @@ impl App {
         );
     }
 
+    /// The last start of the session part directly follows the session's state,
+    /// so the window never shows that state with an earlier failure.
+    pub fn assert_start_was_shown_with(&self, state: SessionState) {
+        let events = lock(&self.events).clone();
+        let started = events
+            .iter()
+            .rposition(|event| {
+                matches!(&event.payload, HostEventPayload::Parts(parts)
+                    if parts.parts().session == PartState::Starting)
+            })
+            .expect("a start event");
+        let before = started.checked_sub(1).map(|index| &events[index]);
+        assert!(
+            before.is_some_and(|event| event.seq + 1 == events[started].seq
+                && matches!(&event.payload, HostEventPayload::Session(shown)
+                    if shown.state == state)),
+            "the start came without its state"
+        );
+    }
+
     pub fn part(&self) -> PartState {
         self.snapshot().parts.session
     }

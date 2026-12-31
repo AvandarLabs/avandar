@@ -152,11 +152,9 @@ export function DesktopAccountSection({
       ) : (
         <SignedInPerson
           session={session}
-          // A failed part also stops at the known person, for another reason.
-          isOffline={
-            session.state === "offlineKnown" &&
-            snapshot.parts.session !== "failed"
-          }
+          // A failed part also stops at the known person, for another reason,
+          // and one that starts again has not asked the server yet.
+          isOffline={account.isOffline && snapshot.parts.session === "ready"}
           isSigningOut={account.isSigningOut}
           hasSignOutError={account.hasSignOutError}
           onSignOut={onSignOut}

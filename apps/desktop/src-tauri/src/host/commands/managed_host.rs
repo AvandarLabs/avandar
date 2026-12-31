@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use super::super::state::{GuardRelease, GuardReleases};
 use super::super::{CallerContext, HostError, HostErrorCode, HostEvent, HostState};
-use crate::session::Session;
+use crate::session::{Session, SessionChange};
 
 mod part_reporter;
 #[cfg(test)]
@@ -256,24 +256,34 @@ impl ManagedHost {
 
     /// Sends every later change of `session` to the window, and the current
     /// status at once. The state must already read this session as its source.
+    ///
+    /// A sign-out beside a stopped session part also starts that part again.
     pub fn follow_session(&self, session: &Session) {
         let state = Arc::downgrade(&self.state);
+        let guard_releases = Arc::clone(&self.guard_releases);
         let sink = self.sink.clone();
-        let show = move || {
+        let spawn = self.spawn;
+        let follow = move |change| {
             let Some(state) = state.upgrade() else {
                 return;
             };
-            let Ok(mut state) = state.lock() else {
-                return;
+            let host = Self {
+                state,
+                guard_releases: Arc::clone(&guard_releases),
+                sink: sink.clone(),
+                spawn,
             };
-            let _ = state.sync_session();
-            if let Some(sink) = &sink {
-                Self::emit_queued(&mut state, |event| sink(event));
-            }
+            let _ = host.with_state(|state| {
+                let followed = state.follow_session(change);
+                if let Some(sink) = &host.sink {
+                    Self::emit_queued(state, |event| sink(event));
+                }
+                followed
+            });
         };
         // In the other order a change in between would be lost.
-        session.set_change_handler(show.clone());
-        show();
+        session.set_change_handler(follow.clone());
+        follow(SessionChange::Status);
     }
 
     /// Executes `operation` against the locked [`HostState`].

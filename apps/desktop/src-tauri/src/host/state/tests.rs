@@ -9,7 +9,9 @@ use super::super::protocol::{
     MAX_SAFE_WIRE_INT, Part, PartState,
 };
 use super::super::sequencing::HostEventQueue;
-use super::{HostRequest, HostState};
+use super::{HostRequest, HostState, PartTransition};
+use crate::session::SessionChange;
+use crate::window::startup::LaunchedPart;
 
 fn trusted_caller() -> CallerContext {
     let origin_url = if cfg!(target_os = "windows") {
@@ -74,4 +76,25 @@ fn queue_overflow_leaves_parts_and_pending_close_unchanged() {
         HostErrorCode::InternalError
     );
     assert_eq!(host.pending_close_id(), None);
+}
+
+#[test]
+fn a_sign_out_replaces_a_start_that_has_yet_to_report_its_failure() {
+    let mut host = HostState::default();
+    host.set_background_launcher(|_, _| panic!("the test ends each start itself"));
+    host.begin_part_launch(Part::Session, false)
+        .expect("first start");
+    let first = host.take_launches().remove(0).generation;
+    host.follow_session(SessionChange::SignedOutAlone)
+        .expect("sign-out");
+    let second = host.take_launches().remove(0).generation;
+
+    let failed = PartTransition::failed(HostError::simple(HostErrorCode::ProfileInUse, true));
+    let reported = host.finish_launch(Part::Session, first, LaunchedPart::new(failed));
+    assert_eq!(reported.expect("ignored report"), None);
+    assert_eq!(host.snapshot().parts.session, PartState::Starting);
+    let ready = LaunchedPart::new(PartTransition::from_state(PartState::Ready));
+    host.finish_launch(Part::Session, second, ready)
+        .expect("accepted report");
+    assert_eq!(host.snapshot().parts.session, PartState::Ready);
 }

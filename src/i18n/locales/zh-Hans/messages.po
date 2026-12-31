@@ -1844,6 +1844,11 @@ msgstr "记录经历的各个阶段。新记录从默认状态开始。"
 msgid "I understand this data will be sent to the AI provider"
 msgstr "我理解这些数据将发送给 AI 提供者"
 
+#: src/desktop/DesktopPartAlert.tsx
+msgid "The last try did not work. If it fails again after these steps, restart "
+"your computer. If that does not help, contact support."
+msgstr "上次尝试没有成功。如果按照这些步骤操作后仍然失败，请重启电脑。如果仍无法解决，请联系支持团队。"
+
 #: src/views/GisApp/panels/LayerInspector/DataSection/CrsOverrideField/CrsOverrideField.tsx
 msgid "4326 - WGS 84"
 msgstr "4326 - WGS 84"
