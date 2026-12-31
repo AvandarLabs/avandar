@@ -13,7 +13,7 @@ use super::{
         QUOTE, Sniffed, dialect_from_options, has_zero_byte, merged, read_arguments,
         sniff_arguments, token,
     },
-    csv_quotes::{Marks, RowLines, check_quotes},
+    csv_quotes::{EqualLineEnds, Marks, RowLines, check_quotes},
     utf8_text::Utf8Text,
 };
 use crate::engine::literal;
@@ -128,6 +128,8 @@ impl CsvFile<'_> {
     ) -> Result<Vec<(u64, RowLines)>, Failure> {
         let positions = match result {
             Ok(_) | Err(Failure::Known(ImportError::NoRows)) => Some(self.rejected_positions()?),
+            // The engine takes back all of such an attempt, also its table of
+            // rejected rows. The fault can still be a broken quotation mark.
             Err(Failure::Engine(error))
                 if is_cut_in_character(error) || is_invalid_state(error) =>
             {
@@ -137,7 +139,7 @@ impl CsvFile<'_> {
         };
         let has_rejects = positions.is_some();
         let positions = positions.unwrap_or_default();
-        let lines = self.check(marks, &positions)?;
+        let lines = self.check(marks, EqualLineEnds::AboveTable, &positions)?;
         // Two kinds of line ends in one file can hide a fault from the check
         // that the engine sees.
         if has_rejects && self.has_rejects_of("'UNQUOTED VALUE'")? {
@@ -146,8 +148,15 @@ impl CsvFile<'_> {
         Ok(positions.into_iter().zip(lines).collect())
     }
 
-    fn check(&self, marks: &Marks, positions: &[u64]) -> Result<Vec<RowLines>, ImportError> {
-        check_quotes(self.text.read()?, marks, positions, || self.reader.go_on())
+    fn check(
+        &self,
+        marks: &Marks,
+        equal_line_ends: EqualLineEnds,
+        positions: &[u64],
+    ) -> Result<Vec<RowLines>, ImportError> {
+        check_quotes(self.text.read()?, marks, equal_line_ends, positions, || {
+            self.reader.go_on()
+        })
     }
 
     /// Returns where the rejected rows start, in ascending order.
@@ -179,7 +188,8 @@ impl CsvFile<'_> {
         let chosen = dialect_from_options(self.options);
         let result = self.sniff(&chosen);
         if matches!(&result, Err(Failure::Engine(error)) if !is_refused_option(error)) {
-            self.check(&Marks::new(&chosen, true), &[])?;
+            let marks = Marks::new(&chosen, true);
+            self.check(&marks, EqualLineEnds::Everywhere, &[])?;
         }
         result
     }
@@ -350,5 +360,7 @@ fn is_refused_option(error: &duckdb::Error) -> bool {
     ]
     .iter()
     .any(|start| message_of(error).starts_with(start));
+    // What the engine says about a line that ends differently starts with "The "
+    // too.
     is_refused && !is_invalid_state(error)
 }

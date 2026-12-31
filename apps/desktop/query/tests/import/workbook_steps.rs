@@ -149,7 +149,7 @@ fn rows_that_need_too_much_scratch_space_name_the_limit() {
 #[test]
 fn a_cancelled_helper_stops_writing_the_result() {
     let sheet = long_texts(NUM_ROWS, 256);
-    assert_stops_when(sheet, has_result, Duration::ZERO, |_, _| true);
+    assert_stops_when(sheet, has_result, Duration::from_millis(1), |_, _| true);
 }
 
 #[test]

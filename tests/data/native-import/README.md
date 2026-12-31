@@ -53,8 +53,8 @@ repository, so `expected.json` does not have them:
 - The engine reads a CSV above 8,000,000 bytes in parts, and guesses where a row
   starts. When a quoted cell with line ends lies across two parts, the web can
   lose valid rows and invent others without a word. The desktop reads each CSV in
-  one part and keeps every row. A test in `apps/desktop/query/tests/import/csv.rs`
-  builds such a file.
+  one part and keeps every row. A test in
+  `apps/desktop/query/tests/import/csv_quotes.rs` builds such a file.
 - When a CSV above 32,000,000 bytes has a broken quotation mark or a second kind
   of line end above its table, the web loses every row up to the next 32,000,000
   bytes without a word. The desktop refuses the file. A test in the same file

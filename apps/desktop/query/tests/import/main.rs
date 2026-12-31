@@ -4,6 +4,7 @@
 #[path = "../common/mod.rs"]
 mod common;
 mod csv;
+mod csv_quotes;
 mod helper;
 mod jobs;
 #[cfg(target_os = "macos")]

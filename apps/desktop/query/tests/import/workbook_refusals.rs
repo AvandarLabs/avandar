@@ -120,6 +120,13 @@ fn a_broken_workbook_is_refused_and_leaves_nothing() {
                 &format!("<dimension ref=\"A:B\"/><sheetData>{row}{SHEET_END}"),
             )),
         ),
+        (
+            "a dimension without a reference",
+            with_sheet(&sheet_start().replace(
+                "<sheetData>",
+                &format!("<dimension/><sheetData>{row}{SHEET_END}"),
+            )),
+        ),
         ("another compression", with_another_compression()),
         (
             "a fault below the table",
@@ -148,6 +155,25 @@ fn a_workbook_with_one_wrong_digit_is_refused() {
     assert_eq!(both(&importer, admit(&importer, &bytes)), [Ok(()); 2]);
     let place = bytes.windows(DIGIT.len()).position(|part| part == DIGIT);
     bytes[place.unwrap() + 4] = b'7';
+
+    let file = admit(&importer, &bytes);
+
+    assert_eq!(both(&importer, file), [Err(ImportError::BrokenFile); 2]);
+    importer.assert_nothing_left();
+}
+
+/// No import needs the picture, but the workbook is damaged all the same.
+#[test]
+fn a_workbook_with_a_wrong_checksum_in_a_picture_is_refused() {
+    const PICTURE: &[u8] = b"a picture";
+    let importer = importer();
+    let mut parts = parts(&[numbers(500, 1)]);
+    parts.push(("xl/media/image1.png".into(), PICTURE.to_vec()));
+    let mut bytes = uncompressed(&parts);
+    assert_eq!(both(&importer, admit(&importer, &bytes)), [Ok(()); 2]);
+    let mut places = bytes.windows(PICTURE.len());
+    let place = places.position(|part| part == PICTURE).unwrap();
+    bytes[place] ^= 0xff;
 
     let file = admit(&importer, &bytes);
 
