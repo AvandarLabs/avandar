@@ -62,6 +62,22 @@ describe("PictureFiles.prepare", () => {
     expect(image.decode).not.toHaveBeenCalled();
   });
 
+  it("gives the decoder the complete PNG as image/png when the file declares SVG", async () => {
+    const { canvas, createObjectURL } = _mockPictureBrowser();
+    const file = new Blob([PNG_HEADER, "the rest of the picture"], { type: "image/svg+xml" });
+    const redrawn = new Blob(["redrawn"], { type: "image/png" });
+    canvas.toBlob.mockImplementationOnce((callback) => callback(redrawn));
+
+    await PictureFiles.prepare(file);
+
+    const [decodeBlob] = createObjectURL.mock.lastCall ?? [];
+    expect(decodeBlob?.type).toBe("image/png");
+    const decodeBytes = await decodeBlob?.arrayBuffer();
+    expect(decodeBytes && new Uint8Array(decodeBytes)).toEqual(
+      new Uint8Array(await file.arrayBuffer()),
+    );
+  });
+
   it("refuses a 51 MiB picture before reading or decoding it", async () => {
     const { image, createObjectURL } = _mockPictureBrowser();
     const file = new Blob([PNG_HEADER]);

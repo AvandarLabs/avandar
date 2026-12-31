@@ -45,7 +45,8 @@ function _isPictureType(value: string): value is PictureFileType {
 
 async function _drawAgain(options: { file: Blob; type: PictureFileType }): Promise<ReadyPicture | undefined> {
   const { file, type } = options;
-  const address = URL.createObjectURL(file);
+  // The blob URL's MIME type controls which decoder the browser uses.
+  const address = URL.createObjectURL(file.slice(0, file.size, type));
   try {
     const image = new Image();
     image.src = address;
