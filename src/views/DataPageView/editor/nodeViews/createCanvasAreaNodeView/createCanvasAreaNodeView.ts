@@ -9,6 +9,7 @@ import { createSelectionMark } from "@/views/DataPageView/editor/nodeViews/creat
 import { selectDataPageBlock } from "@/views/DataPageView/editor/selectDataPageBlock";
 import type { DataPageNodeViewContext } from "@/views/DataPageView/editor/nodeViews/DataPageNodeViewContext.types";
 import type { NodeViewRenderer, NodeViewRendererProps } from "@tiptap/core";
+import type { EditorView } from "@tiptap/pm/view";
 
 type NodeViewPart = ReturnType<typeof createNodeViewPart>;
 
@@ -32,6 +33,7 @@ function _createBar(
     }
   });
   bar.setIsShown(view.editable);
+  bar.element.hidden = !view.editable;
   return bar;
 }
 
@@ -48,6 +50,7 @@ function _createControls(
     onChange: (isEditable) => {
       heightHandle.hidden = !isEditable;
       bar.setIsShown(isEditable);
+      bar.element.hidden = !isEditable;
     },
   });
   return {
@@ -59,13 +62,31 @@ function _createControls(
   };
 }
 
-/** What an area without anything on it says. */
-function _createHint(): HTMLElement {
-  const hint = document.createElement("div");
-  hint.className = css.canvasAreaHint ?? "";
-  hint.contentEditable = "false";
-  hint.textContent = t`Put text and data anywhere in this area, even on top of each other.`;
-  return hint;
+/** What an area without anything on it says, while it can be edited. */
+function _createHint(options: { view: EditorView; itemCount: number }): {
+  element: HTMLElement;
+  setItemCount: (itemCount: number) => void;
+  destroy: () => void;
+} {
+  const { view } = options;
+  let { itemCount } = options;
+  const element = document.createElement("div");
+  element.className = css.canvasAreaHint ?? "";
+  element.contentEditable = "false";
+  element.dataset.canvasHint = "";
+  element.textContent = t`Put text and data anywhere in this area, even on top of each other.`;
+  const show = () => {
+    element.hidden = itemCount > 0 || !view.editable;
+  };
+  show();
+  return {
+    element,
+    destroy: DataPageEditability.subscribe({ view, onChange: show }),
+    setItemCount: (count) => {
+      itemCount = count;
+      show();
+    },
+  };
 }
 
 /**
@@ -82,18 +103,17 @@ export function createCanvasAreaNodeView(
     dom.dataset.tileId = node.attrs.id;
     const contentDOM = document.createElement("div");
     contentDOM.className = canvasCss.items ?? "";
-    const hint = _createHint();
-    hint.hidden = node.childCount > 0;
+    const hint = _createHint({ view, itemCount: node.childCount });
     const { interactions } = context;
     const controls = _createControls({ editor, view, getPos, interactions });
-    dom.append(contentDOM, hint, ...controls.elements);
+    dom.append(contentDOM, hint.element, ...controls.elements);
     return {
       dom,
       contentDOM,
       ...createSelectionMark(dom),
       update: (updated) => {
         dom.dataset.tileId = updated.attrs.id;
-        hint.hidden = updated.childCount > 0;
+        hint.setItemCount(updated.childCount);
         return updated.type === node.type;
       },
       stopEvent: ({ target }) => {
@@ -102,7 +122,10 @@ export function createCanvasAreaNodeView(
       ignoreMutation: ({ target, type }) => {
         return type !== "selection" && !contentDOM.contains(target);
       },
-      destroy: controls.destroy,
+      destroy: () => {
+        hint.destroy();
+        controls.destroy();
+      },
     };
   };
 }
