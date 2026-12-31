@@ -1,12 +1,18 @@
+import { ThemePicker } from "../../videoThemeEditor/ThemeBar/ThemePicker";
+import { AtlasChromeProvider } from "../AtlasLayout/AtlasChromeProvider";
+import { atlasThemeHref, useAtlasTheme } from "../atlasThemeHref";
+import { useGalleryVideoTheme } from "../GalleryVideoTheme/useGalleryVideoTheme";
 import { Icon } from "./Icon";
 import type { ReactNode } from "react";
 
-/** Navigation to the motion library and other showcases. */
+/** The Atlas theme choice and navigation to other showcases. */
 export function GalleryHeader(): ReactNode {
+  const explicitTheme = useAtlasTheme();
+  const { themes, themeId, selectTheme, status } = useGalleryVideoTheme();
   return (
     <header className="site-header">
       <a
-        href="motion.html"
+        href={atlasThemeHref("motion.html", explicitTheme)}
         className="brand"
         aria-label="Avandar Motion Atlas home"
       >
@@ -30,10 +36,17 @@ export function GalleryHeader(): ReactNode {
           <Icon name="arrow" size={15} />
         </a>
       </nav>
-      <span className="header-edition">
-        A LIBRARY IN MOTION
-        <span className="tiny-dot" />
-      </span>
+      <div className="header-theme">
+        <AtlasChromeProvider>
+          <ThemePicker
+            label="Atlas theme"
+            themes={themes}
+            themeId={themeId}
+            isDisabled={status.kind === "saving"}
+            onSelectTheme={selectTheme}
+          />
+        </AtlasChromeProvider>
+      </div>
     </header>
   );
 }

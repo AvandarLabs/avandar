@@ -20,7 +20,7 @@ use crate::session::AgentKind;
 
 use super::app::{App, Panel};
 use super::main_diff_view::MainDiffView;
-use super::selection;
+use super::mouse::Target;
 use super::shortcuts::{self, Group};
 
 /// How long a statusline notice (e.g. "Copied 42 characters") stays up.
@@ -32,17 +32,24 @@ pub fn draw(f: &mut Frame, app: &mut App) {
     let root = Layout::vertical([Constraint::Min(0), Constraint::Length(1)]).split(f.area());
     let cols =
         Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)]).split(root[0]);
+    app.hit_areas.clear();
     draw_main_diff(f, cols[0], app);
     draw_llm(f, cols[1], app);
-    if let Some((sel, origin)) = app.selection_origin() {
-        selection::paint(f.buffer_mut(), app.pane_areas.of(sel.panel), origin, &sel);
+    if let Some(highlight) = app.selection_highlight() {
+        highlight.render(f.buffer_mut(), Style::new().bg(Color::Rgb(62, 88, 140)));
     }
-    let notice = app
+    if let Some(position) = app.select_mode_position() {
+        f.set_cursor_position(position);
+    }
+    let hint = (!app.modal_open() && app.mouse.select_mode_target().is_some())
+        .then_some("Select text  v cell · W word · V line · y copy · Esc cancel");
+    let status = app
         .notice
         .as_ref()
         .filter(|(_, at)| at.elapsed() < NOTICE_TTL)
-        .map(|(text, _)| text.as_str());
-    draw_statusline(f, root[1], notice);
+        .map(|(text, _)| text.as_str())
+        .or(hint);
+    draw_statusline(f, root[1], status);
     // The command palette and help modal overlay both panes when open; drawn
     // last so their borders and cursor sit on top. Only one is ever open.
     if let Some(palette) = app.palette.as_ref() {
@@ -122,7 +129,6 @@ fn draw_main_diff(f: &mut Frame, area: Rect, app: &mut App) {
     let block = bordered(&title, focused);
     let inner = block.inner(area);
     f.render_widget(block, area);
-    app.pane_areas.main = Rect::default();
     if inner.height == 0 || inner.width == 0 {
         return;
     }
@@ -132,11 +138,19 @@ fn draw_main_diff(f: &mut Frame, area: Rect, app: &mut App) {
         Constraint::Min(0),
     ])
     .split(inner);
+    register_tabs(&mut app.hit_areas, rows[0]);
     f.render_widget(Paragraph::new(tab_strip(app.active_diff_view)), rows[0]);
     if let Some(url) = app.open_url.as_deref() {
         f.render_widget(Paragraph::new(review_url_line(url)), rows[1]);
     }
-    app.pane_areas.main = rows[2];
+    app.hit_areas
+        .push(rows[2], Target::Main(app.active_diff_view));
+    let selection_column = app
+        .mouse
+        .select_mode_target()
+        .filter(|target| **target == Target::Main(app.active_diff_view))
+        .and_then(|_| app.mouse.select_mode_cursor())
+        .map(|cursor| u16::try_from(cursor.column).unwrap_or(u16::MAX));
 
     match app.active_diff_view {
         MainDiffView::Log => draw_log_view(f, rows[2], &mut app.difit, focused),
@@ -144,6 +158,7 @@ fn draw_main_diff(f: &mut Frame, area: Rect, app: &mut App) {
             f,
             rows[2],
             &mut app.test_plan,
+            selection_column,
             "No test plan yet.",
             "Press Ctrl+G to ask the LLM to generate one.",
         ),
@@ -151,9 +166,20 @@ fn draw_main_diff(f: &mut Frame, area: Rect, app: &mut App) {
             f,
             rows[2],
             &mut app.guide,
+            selection_column,
             "No diff guide yet.",
             "Press Ctrl+G to ask the LLM to generate one.",
         ),
+    }
+}
+
+fn register_tabs(areas: &mut ratatui_mouse::HitAreas<Target>, strip: Rect) {
+    let mut x = strip.x.saturating_add(8); // " view · "
+    for view in MainDiffView::CYCLE {
+        let width = u16::try_from(view.label().len()).unwrap_or_default();
+        let tab = Rect::new(x, strip.y, width, strip.height).intersection(strip);
+        areas.push(tab, Target::Tab(view));
+        x = x.saturating_add(width + 3); // " · "
     }
 }
 
@@ -216,6 +242,7 @@ fn draw_markdown_view(
     f: &mut Frame,
     area: Rect,
     doc: &mut super::guide::Guide,
+    selection_column: Option<u16>,
     empty_title: &'static str,
     empty_hint: &'static str,
 ) {
@@ -223,6 +250,7 @@ fn draw_markdown_view(
         return;
     }
     let Some(md) = doc.text() else {
+        doc.set_lines(Vec::new());
         let hint = Style::default().fg(Color::Rgb(122, 134, 173));
         f.render_widget(
             Paragraph::new(vec![
@@ -250,20 +278,22 @@ fn draw_markdown_view(
         })
         .collect();
     doc.set_lines(lines);
-    doc.set_viewport(area.height, area.width);
+    doc.set_viewport_with_selection((area.height, area.width), selection_column);
     let (vscroll, hscroll) = doc.scroll();
     f.render_widget(Paragraph::new(text).scroll((vscroll, hscroll)), area);
-    if let Some(pos) = doc.cursor_screen_pos((area.x, area.y)) {
+    if selection_column.is_none()
+        && let Some(pos) = doc.cursor_screen_pos((area.x, area.y))
+    {
         f.set_cursor_position(pos);
     }
 }
 
 fn draw_llm(f: &mut Frame, area: Rect, app: &mut App) {
     let focused = app.focus == Panel::Llm;
-    app.pane_areas.llm = Rect::default();
     if let Some(llm) = app.llm.as_mut() {
         let title = llm_title(app.agent_kind);
-        app.pane_areas.llm = render_pane(f, area, &title, llm, focused);
+        let content = render_pane(f, area, &title, llm, focused);
+        app.hit_areas.push(content, Target::Agent);
     } else {
         let title = llm_session_ended_title(app.agent_kind);
         let block = bordered(&title, focused);
