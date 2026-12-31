@@ -4,26 +4,37 @@ import type { GadgetLoad } from "@/views/DataPageView/gadgets/GadgetDataSource.t
 
 type Inputs = Pick<GadgetFrameProps, "block" | "scope">;
 
+/** The inputs of what is on screen, and the choices its block's chips read. */
+type Shown = Inputs & { saidChoices: GadgetFrameProps["choices"] };
+
 /**
- * The block and filters that what is on screen was loaded with, so that it is
- * never drawn under the names of what is still loading. Once nothing of it is
- * on screen, the earlier result is not shown again.
+ * The block, filters and choices that what is on screen was loaded with, so
+ * that it is never drawn under the names of what is still loading. Once
+ * nothing of it is on screen, the earlier result is not shown again.
  */
 export function useShownLoad({
   block,
   scope,
+  choices,
+  isScopeLoading,
   load,
   isPlaceholderData,
   isRemoved,
 }: Inputs & {
+  choices: GadgetFrameProps["choices"];
+  isScopeLoading: boolean;
   load: GadgetLoad | undefined;
   isPlaceholderData: boolean;
 
   /** True when the block is drawing no result, ready or not. */
   isRemoved: boolean;
-}): { shown: Inputs; shownLoad: GadgetLoad | undefined } {
-  const [onScreen, setOnScreen] = useState<Inputs>();
-  const current = load ? { block, scope } : undefined;
+}): { shown: Shown; shownLoad: GadgetLoad | undefined } {
+  const [onScreen, setOnScreen] = useState<Shown>();
+  // While the scope is still being read, a newer choice has narrowed nothing.
+  const saidChoices =
+    isScopeLoading && onScreen ? onScreen.saidChoices : choices;
+  const latest = { block, scope, saidChoices };
+  const current = load ? latest : undefined;
   const nextFrame = isRemoved
     ? undefined
     : isPlaceholderData
@@ -31,12 +42,13 @@ export function useShownLoad({
       : current;
   if (
     nextFrame?.block !== onScreen?.block ||
-    nextFrame?.scope !== onScreen?.scope
+    nextFrame?.scope !== onScreen?.scope ||
+    nextFrame?.saidChoices !== onScreen?.saidChoices
   ) {
     setOnScreen(nextFrame);
   }
   return {
-    shown: (isPlaceholderData && onScreen) || { block, scope },
+    shown: (isPlaceholderData && onScreen) || latest,
     shownLoad: isPlaceholderData && !onScreen ? undefined : load,
   };
 }

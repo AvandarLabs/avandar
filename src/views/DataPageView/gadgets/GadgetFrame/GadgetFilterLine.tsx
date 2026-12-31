@@ -22,7 +22,7 @@ type Props = Pick<
 > &
   Pick<
     ComponentProps<typeof OwnFilterChips>,
-    "addedFilterId" | "onAddedClose"
+    "addedFilterId" | "onAddedClose" | "saidChoices"
   > & {
     /** The block as it is now, which its chips and buttons change. */
     currentBlock: GadgetFrameProps["block"];

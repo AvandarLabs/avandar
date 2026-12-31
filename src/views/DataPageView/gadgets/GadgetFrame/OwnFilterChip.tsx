@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 type Props = {
   filter: DataPageDocument.Filter;
   test: FilterTest | undefined;
+  saidTest: FilterTest | undefined;
   data: GadgetDataSource;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;

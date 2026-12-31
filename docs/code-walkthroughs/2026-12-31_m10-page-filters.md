@@ -56,7 +56,9 @@ A block keeps what is on screen together with the block and filters it was loade
 with. The drawing, the automatic title, and the filter line's sentences and
 values come from that pair. The typed title and the settings come from the block
 as it is now. A block's sentences name Kern only once Kern's numbers are there.
-A block's own filter chip is the control, so it shows the current choice at once.
+A block's own filter chip is worded the same way, from the choices of what is on
+screen, also while the fields are still being read. The ticks in its list and its
+clear button answer at once.
 
 Loads are keyed on what changes the result (the field and the choice), so
 renaming a filter does not load anything. A result on screen is not loaded again

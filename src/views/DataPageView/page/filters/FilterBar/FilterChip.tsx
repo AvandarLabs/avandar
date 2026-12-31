@@ -12,6 +12,8 @@ import type { ReactNode } from "react";
 type Props = {
   filter: DataPageDocument.Filter;
   test: FilterTest | undefined;
+  /** What the chip reads, which can trail what is chosen. */
+  saidTest: FilterTest | undefined;
   data: GadgetDataSource;
   /** Absent where nothing can be chosen: the chip only says what is. */
   onChoose?: (test: FilterTest | undefined) => void;
@@ -30,18 +32,19 @@ type Props = {
 export function FilterChip({
   onChoose,
   isCompact = false,
+  saidTest,
   ...chipProps
 }: Readonly<Props>): ReactNode {
   const { i18n } = useLingui();
-  const { filter, test } = chipProps;
-  const value = describeFilterTest({ test, i18n });
+  const { filter } = chipProps;
+  const value = describeFilterTest({ test: saidTest, i18n });
   const contents = (
     <>
       <Text span inherit className={css.label} title={filter.label}>
         {filter.label}
       </Text>
       <VisuallyHidden>, </VisuallyHidden>
-      <FilterValueText text={value} isInUse={!!test} />
+      <FilterValueText text={value} isInUse={!!saidTest} />
     </>
   );
 

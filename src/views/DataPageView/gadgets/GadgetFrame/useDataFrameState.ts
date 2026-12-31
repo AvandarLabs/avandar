@@ -18,6 +18,7 @@ export function useDataFrameState({
   block,
   data,
   scope,
+  choices,
   isScopeLoading = false,
   hasScopeFailed = false,
   retryScope,
@@ -32,6 +33,8 @@ export function useDataFrameState({
   const { shown, shownLoad } = useShownLoad({
     block,
     scope,
+    choices,
+    isScopeLoading,
     load,
     isPlaceholderData,
     isRemoved: !opened?.isReady || hasScopeFailed,

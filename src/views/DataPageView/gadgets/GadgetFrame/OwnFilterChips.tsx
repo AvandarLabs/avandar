@@ -11,6 +11,8 @@ import type { ReactNode } from "react";
 type Props = {
   filters: readonly DataPageDocument.Filter[];
   choices: FilterChoices;
+  /** What the chips read, where that is not yet what is chosen. */
+  saidChoices?: FilterChoices;
   data: GadgetDataSource;
   /** A filter just added to the block, whose chip opens at once. */
   addedFilterId?: string;
@@ -59,6 +61,7 @@ function useOpenChip({
 export function OwnFilterChips({
   filters,
   choices,
+  saidChoices = choices,
   data,
   addedFilterId,
   onAddedClose,
@@ -83,6 +86,7 @@ export function OwnFilterChips({
             key={filter.id}
             filter={filter}
             test={choices[filter.id]}
+            saidTest={saidChoices[filter.id]}
             data={data}
             isOpen={open.openId === filter.id}
             onOpenChange={(isOpen) => {

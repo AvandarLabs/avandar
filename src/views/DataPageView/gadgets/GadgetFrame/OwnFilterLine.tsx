@@ -10,7 +10,7 @@ type Props = Pick<
 > &
   Pick<
     ComponentProps<typeof OwnFilterChips>,
-    "addedFilterId" | "onAddedClose"
+    "addedFilterId" | "onAddedClose" | "saidChoices"
   > & {
     ownFilters: readonly DataPageDocument.Filter[];
     isAuthor: boolean;

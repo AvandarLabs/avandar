@@ -34,6 +34,7 @@ export function BarFilterChip({
     <FilterChip
       filter={filter}
       test={test}
+      saidTest={test}
       data={data}
       isOpen={openId === filter.id}
       onOpenChange={(isOpen) => {
