@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 /** Behavioral tests for persisted chat session loading and archiving. */
+import { sleep } from "@avandar/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
@@ -26,9 +27,7 @@ const DATASET_REF: Gadget.Ref = {
 
 /** Waits until every change that was requested so far has been stored. */
 async function _settleWrites(): Promise<void> {
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
+  await sleep(0);
 }
 
 afterEach(async () => {

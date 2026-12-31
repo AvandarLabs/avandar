@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BROWSER_PROJECT,
   createBrowserStorageLocalStore,
-} from "@/clients/localRecords/createBrowserStorageLocalStore";
+} from "@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { useLocalRecords } from "@/clients/localRecords/useLocalRecords";
 import { Logger } from "@/utils/Logger";
@@ -36,7 +36,7 @@ describe("createBrowserStorageLocalStore", () => {
       "ava:case-activity-draft:ana:workspace-1:case-1",
     ],
   ])("keeps %s under the name %s", async (key, name) => {
-    const store = createBrowserStorageLocalStore({ person: "ana" });
+    const store = createBrowserStorageLocalStore("ana");
     await store.write(ANA, key, { text: "hello" });
 
     expect(window.localStorage.getItem(name)).toBe('{"text":"hello"}');
@@ -46,8 +46,8 @@ describe("createBrowserStorageLocalStore", () => {
   });
 
   it("lists one kind of record of one person and workspace", async () => {
-    const store = createBrowserStorageLocalStore({ person: "ana" });
-    const other = createBrowserStorageLocalStore({ person: "ben" });
+    const store = createBrowserStorageLocalStore("ana");
+    const other = createBrowserStorageLocalStore("ben");
     await store.write(ANA, "ChatThread/legacy", { text: "old" });
     await store.write(ANA, "ChatThread/chat-1", { text: "hello" });
     await store.write(ANA, "ChatContextTray/chat-1", { refs: [] });
@@ -64,7 +64,7 @@ describe("createBrowserStorageLocalStore", () => {
   });
 
   it("neither reads nor writes for anybody but its own person", async () => {
-    const store = createBrowserStorageLocalStore({ person: "ana" });
+    const store = createBrowserStorageLocalStore("ana");
     await store.write(ANA, "ChatThread/chat-1", { text: "hello" });
     const ben = { ...ANA, person: "ben" };
 
@@ -117,7 +117,7 @@ describe("createBrowserStorageLocalStore", () => {
   });
 
   it("rejects a write that does not fit without naming its owner", async () => {
-    const store = createBrowserStorageLocalStore({ person: "ana" });
+    const store = createBrowserStorageLocalStore("ana");
     vi.spyOn(Storage.prototype, "setItem").mockImplementation((name) => {
       throw new DOMException(
         `Setting the value of '${name}' exceeded the quota.`,

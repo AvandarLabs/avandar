@@ -4,7 +4,7 @@ import type {
   LocalRecordCache,
   LocalRecordCacheStatus,
 } from "@/clients/localRecords/createLocalRecordCache";
-import type { CacheContext } from "@/clients/localRecords/localRecordCacheChanges";
+import type { CacheContext } from "@/clients/localRecords/localRecordCacheChangeHelpers";
 import type { LocalRecord } from "@avandar/sync";
 
 async function _loadRecords(context: CacheContext): Promise<void> {
@@ -57,7 +57,7 @@ async function _waitUntilIdle(context: CacheContext): Promise<void> {
 export type CacheLoader = Pick<LocalRecordCache, "getStatus" | "load">;
 
 /** Creates the part of a cache that loads its records and tells their state. */
-export function createCacheLoader(context: CacheContext): CacheLoader {
+export function createCacheLoader(context: Readonly<CacheContext>): CacheLoader {
   const { store, onStatusChange } = context;
   let status: LocalRecordCacheStatus = "loading";
   let loading: Promise<void> | undefined;

@@ -6,10 +6,10 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { SignedInPerson } from "@/clients/localRecords/SignedInPerson";
-import { useSyncLocalDatasets } from "@/components/layouts/RootLayout/useRootWorkspaceChecks/useSyncLocalDatasets";
+import { useSyncLocalDatasets } from "@/components/layouts/RootLayout/useRootWorkspaceChecks/useSyncLocalDatasets/useSyncLocalDatasets";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
-import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { ReactNode } from "react";
 
@@ -96,7 +96,7 @@ it("opens a dataset that somebody else stored in this browser, without asking fo
   });
 
   const dataset = await LocalDatasetClient.getById({
-    id: DATASET_ID as DatasetId,
+    id: DATASET_ID as Dataset.Id,
   });
   await expect(dataset?.parquetData?.text()).resolves.toBe("PAR1 rows PAR1");
   expect(openModal).not.toHaveBeenCalled();

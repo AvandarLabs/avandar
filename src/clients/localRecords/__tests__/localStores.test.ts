@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { LOCAL_STORE_HARNESSES } from "@/clients/localRecords/__tests__/LocalStoreHarnesses";
 import { createConsentAuditEntryClient } from "@/clients/privacy/ConsentAuditEntryClient/ConsentAuditEntryClient";
-import type { DatasetId } from "$/models/datasets/Dataset/Dataset.types";
+import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LocalDataset } from "@/models/LocalDataset/LocalDataset.types";
@@ -19,7 +19,7 @@ const A_1 = "a1000000-0000-4000-8000-000000000001" as ConsentAuditEntry.Id;
 const A_2 = "a2000000-0000-4000-8000-000000000002" as ConsentAuditEntry.Id;
 const B_1 = "b1000000-0000-4000-8000-000000000001" as ConsentAuditEntry.Id;
 const B_2 = "b2000000-0000-4000-8000-000000000002" as ConsentAuditEntry.Id;
-const DATASET_ID = "11111111-1111-4111-8111-111111111111" as DatasetId;
+const DATASET_ID = "11111111-1111-4111-8111-111111111111" as Dataset.Id;
 
 function _createEntry(
   overrides: Pick<ConsentAuditEntry.T, "id" | "userId"> &

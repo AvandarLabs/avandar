@@ -3,6 +3,7 @@
  * read: `ChatSessionIndexProvider`, `ChatSessionsPlaceholder` and the case
  * draft hook over `LocalRecordCaches`.
  */
+import { sleep } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocalDeviceFixture } from "@/clients/localRecords/__tests__/LocalDeviceFixture";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
@@ -19,7 +20,7 @@ import { useCaseActivityDraft } from "@/views/IndividualManagerApp/SingleIndivid
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LocalDevice } from "@/clients/localRecords/__tests__/LocalDeviceFixture";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 const refs = vi.hoisted(() => {
   return {
@@ -29,14 +30,14 @@ const refs = vi.hoisted(() => {
 });
 
 vi.mock(
-  "@/clients/localRecords/createBrowserStorageLocalStore",
+  "@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore",
   async (importOriginal) => {
     return {
       ...(await importOriginal<
-        typeof import("@/clients/localRecords/createBrowserStorageLocalStore")
+        typeof import("@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore")
       >()),
-      createBrowserStorageLocalStore: (options: { person: string }) => {
-        return refs.device!.openStore(options);
+      createBrowserStorageLocalStore: (person: string) => {
+        return refs.device!.openStore({ person });
       },
     };
   },
@@ -59,7 +60,7 @@ function Chats(): ReactNode {
   );
 }
 
-function _renderChats(workspaceId: string) {
+function _renderChats(workspaceId: string): ReactElement {
   return (
     <ChatSessionIndexProvider workspaceId={workspaceId}>
       <Chats />
@@ -240,9 +241,7 @@ describe("chat hydration", () => {
     clearCaseActivityDraftIfUnchanged(scope, posted);
     await act(async () => {
       letListsGo();
-      await new Promise((resolve) => {
-        setTimeout(resolve, 0);
-      });
+      await sleep(0);
     });
     expect(result.current.status).toBe("loading");
 

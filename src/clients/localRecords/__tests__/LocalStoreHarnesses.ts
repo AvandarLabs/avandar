@@ -129,7 +129,7 @@ async function _seedSqliteRows(
 }
 
 function _createSqliteRulesHarness(): LocalStoreHarness {
-  let profiles = InMemoryLocalProfiles.create({ workspaces: WORKSPACES });
+  let profiles = InMemoryLocalProfiles.create(WORKSPACES);
   let { files } = InMemoryLocalProfiles.createFileStore();
   const open = (person: string | undefined) => {
     return profiles.openStore({ project: PROJECT, person }, { files });
@@ -155,7 +155,7 @@ function _createSqliteRulesHarness(): LocalStoreHarness {
       });
     },
     reset: async () => {
-      profiles = InMemoryLocalProfiles.create({ workspaces: WORKSPACES });
+      profiles = InMemoryLocalProfiles.create(WORKSPACES);
       ({ files } = InMemoryLocalProfiles.createFileStore());
     },
   };

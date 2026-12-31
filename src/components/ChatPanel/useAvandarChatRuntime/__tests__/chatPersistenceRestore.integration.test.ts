@@ -3,6 +3,7 @@
  * Verifies what each person finds after a restart, and what happens when
  * signing out, removal or failing storage gets between a change and its save.
  */
+import { prop, sleep } from "@avandar/utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage";
 import { LocalDeviceFixture } from "@/clients/localRecords/__tests__/LocalDeviceFixture";
@@ -14,7 +15,7 @@ import {
   CLARIFICATION,
   DATASET_REF,
   PROJECT,
-  getChatIdentity,
+  makeChatIdentityFromThreadOwner,
   installSyncHost,
   loadChatApp,
   makeUserMessage,
@@ -34,14 +35,14 @@ const deviceRef = vi.hoisted(() => {
 });
 
 vi.mock(
-  "@/clients/localRecords/createBrowserStorageLocalStore",
+  "@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore",
   async (importOriginal) => {
     return {
       ...(await importOriginal<
-        typeof import("@/clients/localRecords/createBrowserStorageLocalStore")
+        typeof import("@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore")
       >()),
-      createBrowserStorageLocalStore: (options: { person: string }) => {
-        return deviceRef.current!.openStore(options);
+      createBrowserStorageLocalStore: (person: string) => {
+        return deviceRef.current!.openStore({ person });
       },
     };
   },
@@ -93,8 +94,8 @@ describe("chat persistence across sign-ins and failures", () => {
         { type: "paragraph", content: [{ type: "text", text: "Unsent" }] },
       ],
     };
-    const draftScope = { ...getChatIdentity(ANA_CHAT), individualId: "case-1" };
-    const cards = { ...getChatIdentity(ANA_CHAT), sessionId: CHAT };
+    const draftScope = { ...makeChatIdentityFromThreadOwner(ANA_CHAT), individualId: "case-1" };
+    const cards = { ...makeChatIdentityFromThreadOwner(ANA_CHAT), sessionId: CHAT };
     const cancelled = { status: "cancelled", isReported: false } as const;
     const caseTypeDraft = {
       name: "Measles",
@@ -104,7 +105,7 @@ describe("chat persistence across sign-ins and failures", () => {
       manualEntryAttributes: [],
     };
     await signIn(ANA_CHAT);
-    const index = app.loadChatSessions(getChatIdentity(ANA_CHAT));
+    const index = app.loadChatSessions(makeChatIdentityFromThreadOwner(ANA_CHAT));
     await saveThread(ANA_CHAT, {
       messages: [makeUserMessage("hello")],
       pendingClarification: CLARIFICATION,
@@ -113,7 +114,7 @@ describe("chat persistence across sign-ins and failures", () => {
     });
     await app.AgentDashboardCardStore.setStatus(cards, CARD_ID, cancelled);
     app.saveCaseActivityDraft(draftScope, draft);
-    await app.LocalRecordCaches.load(getChatIdentity(ANA_CHAT));
+    await app.LocalRecordCaches.load(makeChatIdentityFromThreadOwner(ANA_CHAT));
     await vi.waitFor(() => {
       expect(device.storedText()).toContain("Unsent");
     });
@@ -121,7 +122,7 @@ describe("chat persistence across sign-ins and failures", () => {
     await signIn(ANA_CHAT);
     await signIn(BEN_CHAT);
 
-    expect(app.loadChatSessions(getChatIdentity(ANA_CHAT))).toEqual(index);
+    expect(app.loadChatSessions(makeChatIdentityFromThreadOwner(ANA_CHAT))).toEqual(index);
     expect(await restoreThread(ANA_CHAT)).toEqual({
       messages: [makeUserMessage("hello")],
       pendingClarification: CLARIFICATION,
@@ -205,7 +206,7 @@ describe("chat persistence across sign-ins and failures", () => {
   });
 
   it("keeps the earlier card statuses when one arrives after sign-out", async () => {
-    const cards = { ...getChatIdentity(ANA_CHAT), sessionId: CHAT };
+    const cards = { ...makeChatIdentityFromThreadOwner(ANA_CHAT), sessionId: CHAT };
     const cancelled = { status: "cancelled", isReported: false } as const;
     const close = await signIn(ANA_CHAT);
     await app.AgentDashboardCardStore.setStatus(cards, "card-1", cancelled);
@@ -221,14 +222,12 @@ describe("chat persistence across sign-ins and failures", () => {
   });
 
   it("shows a card as confirmed once the chats load, although it was confirmed meanwhile", async () => {
-    const cards = { ...getChatIdentity(ANA_CHAT), sessionId: CHAT };
+    const cards = { ...makeChatIdentityFromThreadOwner(ANA_CHAT), sessionId: CHAT };
     const cancelled = { status: "cancelled", isReported: false } as const;
     await app.AgentDashboardCardStore.setStatus(cards, "card-1", cancelled);
     await restartWithoutBrowserStorage();
     const listIds = () => {
-      return app.AgentDashboardCardStore.listUnreported(cards).map((card) => {
-        return card.cardId;
-      });
+      return app.AgentDashboardCardStore.listUnreported(cards).map(prop("cardId"));
     };
     const letListsGo = device.hold("lists");
     const letWritesGo = device.hold("writes");
@@ -241,9 +240,7 @@ describe("chat persistence across sign-ins and failures", () => {
       isReported: false,
     });
     letListsGo();
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
+    await sleep(0);
     letWritesGo();
 
     expect(await idsWhenOpened).toEqual(["card-1", "card-2"]);
@@ -255,15 +252,13 @@ describe("chat persistence across sign-ins and failures", () => {
   });
 
   it("tells a card's screen again once a change to an unloaded card is stored", async () => {
-    const cards = { ...getChatIdentity(ANA_CHAT), sessionId: CHAT };
+    const cards = { ...makeChatIdentityFromThreadOwner(ANA_CHAT), sessionId: CHAT };
     const letGo = device.hold("lists");
     const opened = signIn(ANA_CHAT);
     const shownIds: string[][] = [];
     const unsubscribe = app.AgentDashboardCardStore.subscribe(() => {
       shownIds.push(
-        app.AgentDashboardCardStore.listUnreported(cards).map((card) => {
-          return card.cardId;
-        }),
+        app.AgentDashboardCardStore.listUnreported(cards).map(prop("cardId")),
       );
     });
     const setStatus = app.AgentDashboardCardStore.setStatus(cards, CARD_ID, {
@@ -278,7 +273,7 @@ describe("chat persistence across sign-ins and failures", () => {
   });
 
   it("keeps a newer draft when an earlier post finishes after sign-out", async () => {
-    const scope = { ...getChatIdentity(ANA_CHAT), individualId: "case-1" };
+    const scope = { ...makeChatIdentityFromThreadOwner(ANA_CHAT), individualId: "case-1" };
     const makeDraft = (text: string) => {
       return {
         type: "doc" as const,
@@ -348,7 +343,7 @@ describe("chat persistence across sign-ins and failures", () => {
 
   it("keeps a chat with the composer and the project it was started in", async () => {
     await signIn(ANA_CHAT);
-    const index = app.loadChatSessions(getChatIdentity(ANA_CHAT));
+    const index = app.loadChatSessions(makeChatIdentityFromThreadOwner(ANA_CHAT));
     const owner = { ...ANA_CHAT, chat: index.selectedId };
     await saveThread(owner, { messages: [makeUserMessage("hello")] });
     await restartWithoutBrowserStorage();

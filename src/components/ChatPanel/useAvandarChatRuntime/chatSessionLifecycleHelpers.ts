@@ -1,5 +1,5 @@
 /** Persistence and owner helpers shared by `useChatSessionLifecycle`. */
-import { BROWSER_PROJECT } from "@/clients/localRecords/createBrowserStorageLocalStore";
+import { BROWSER_PROJECT } from "@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
 import { readChatSessionKind } from "@/components/ChatPanel/ChatSessionStore/ChatSessionStore";
@@ -154,7 +154,14 @@ class ThreadNotSavedError extends Error {
   }
 }
 
-function _makeIdentityFromThreadOwner(owner: Readonly<ThreadOwner>) {
+function _makeIdentityFromThreadOwner(
+  owner: Readonly<ThreadOwner>,
+): {
+  project: ThreadOwner["project"];
+  userId: ThreadOwner["person"];
+  workspaceId: ThreadOwner["workspace"];
+  sessionId: ThreadOwner["chat"];
+} {
   return {
     project: owner.project,
     userId: owner.person,

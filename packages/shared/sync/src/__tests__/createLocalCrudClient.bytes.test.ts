@@ -18,9 +18,7 @@ describe("createLocalCrudClient byte fields", () => {
   let client: ReturnType<typeof createNoteClient>;
 
   beforeEach(() => {
-    profiles = InMemoryLocalProfiles.create({
-      workspaces: [WORKSPACE_A, WORKSPACE_B],
-    });
+    profiles = InMemoryLocalProfiles.create([WORKSPACE_A, WORKSPACE_B]);
     fileStore = InMemoryLocalProfiles.createFileStore();
     client = createNoteClient(profiles.openStore(ANA, fileStore));
   });

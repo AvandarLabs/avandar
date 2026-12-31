@@ -1,3 +1,5 @@
+import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
 import { AgentDashboardCardStore } from "@/components/ChatPanel/AgentDashboardCardStore/AgentDashboardCardStore";
 import { ChatContextTrayStore } from "@/components/ChatPanel/ChatContextTrayStore/ChatContextTrayStore";
@@ -31,11 +33,13 @@ function _hasIdentity(identity: Readonly<ChatSessionIdentity>): boolean {
   return identity.workspaceId.length > 0 && identity.userId.length > 0;
 }
 
-function _getAddress(identity: Readonly<ChatSessionIdentity>) {
+function _getAddress(
+  identity: Readonly<ChatSessionIdentity>,
+): LocalRecordAddress {
   const { workspaceId, userId, project } = identity;
   return {
     owner: { workspaceId, userId, project },
-    kind: "ChatSessionIndex" as const,
+    kind: "ChatSessionIndex",
     rowId: "index",
   };
 }
@@ -104,7 +108,7 @@ async function _storeMigratedChat(
     return;
   }
   await LocalRecordCaches.remove(_getAddress(identity), (current) => {
-    return JSON.stringify(current) === JSON.stringify(index);
+    return isSameStoredValue({ left: current, right: index });
   });
   _clearSession({ identity, sessionId: index.selectedId });
 }

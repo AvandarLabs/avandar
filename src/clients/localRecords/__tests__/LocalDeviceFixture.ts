@@ -1,8 +1,3 @@
-/**
- * A computer whose chats and drafts are in files with the SQLite rules, for
- * tests of the code above `LocalRecordCaches`. A test replaces the module
- * `createBrowserStorageLocalStore` and opens this device's stores instead.
- */
 import { InMemoryLocalProfiles } from "@sync/src/__tests__/InMemoryLocalProfiles";
 import type { LocalStore } from "@avandar/sync";
 
@@ -91,7 +86,7 @@ function _createDevice(
   options: Readonly<{ project: string; workspaces: readonly string[] }>,
 ): LocalDevice {
   const { project, workspaces } = options;
-  const profiles = InMemoryLocalProfiles.create({ workspaces });
+  const profiles = InMemoryLocalProfiles.create(workspaces);
   const faults = _createFaults();
   return {
     openStore: ({ person }) => {
@@ -107,7 +102,11 @@ function _createDevice(
   };
 }
 
-/** Creates the computer that a test runs the app on. */
+/**
+ * A computer whose chats and drafts are in files with the SQLite rules, for
+ * tests of the code above `LocalRecordCaches`. A test replaces the module
+ * `createBrowserStorageLocalStore` and opens this device's stores instead.
+ */
 export const LocalDeviceFixture = {
   /** Creates an empty computer with the given workspaces on it. */
   create: _createDevice,

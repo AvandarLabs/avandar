@@ -1,3 +1,4 @@
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import { pick, prop } from "@avandar/utils";
 import { HostedUserMessage } from "$/agent/HostedUserMessage/HostedUserMessage";
 import { LocalRecordCaches } from "@/clients/localRecords/LocalRecordCaches";
@@ -42,8 +43,6 @@ export type StoredChatThread = {
 /** The cards of a chat that wait for the person to answer or decide. */
 export type StoredChatCards = Omit<StoredChatThread, "messages">;
 
-const CARD_FIELDS = ["pendingClarification", "pendingCaseTypeDraft"] as const;
-
 type StorableChatThread = Omit<StoredChatThread, "messages"> & {
   messages: readonly ThreadMessageLike[];
 };
@@ -84,11 +83,13 @@ function _hasIdentity(options: Readonly<ChatThreadIdentity>): boolean {
   return options.workspaceId.length > 0 && options.userId.length > 0;
 }
 
-function _getAddress(options: Readonly<ChatThreadIdentity>) {
+function _getAddress(
+  options: Readonly<ChatThreadIdentity>,
+): LocalRecordAddress {
   const { workspaceId, userId, project, sessionId } = options;
   return {
     owner: { workspaceId, userId, project },
-    kind: "ChatThread" as const,
+    kind: "ChatThread",
     rowId: sessionId || "legacy",
   };
 }
@@ -150,7 +151,7 @@ function _replaceCards(
   if (!_isNonNullObject(current)) {
     return undefined;
   }
-  const changedFields = CARD_FIELDS.filter((field) => {
+  const changedFields = (["pendingClarification", "pendingCaseTypeDraft"] as const).filter((field) => {
     return (
       !isSameStoredValue({ left: from[field], right: to[field] }) &&
       isSameStoredValue({ left: from[field], right: current[field] })
@@ -166,8 +167,10 @@ function _replaceCards(
  * and optional session. Open the owner in `LocalRecordCaches` before reading:
  * until its records are loaded, every thread reads as empty.
  *
- * `useAvandarChatRuntime` reads the selected session's slot. `readRecord` and
- * `writeRecord` keep pending cards on the same record as the messages.
+ * Used by `useAvandarChatRuntime`, `useChatSessionLifecycle`,
+ * `useCaseTypeDraftCreation`, `ChatSessionStore`, `saveThread`,
+ * `restoreThread` and `loadChatSessionState`. Pending cards are kept on the
+ * same record as the messages.
  */
 export const ChatThreadStore = {
   /** Tells whether the slot holds a thread. */

@@ -27,7 +27,7 @@ type UnsavedValue = {
 };
 
 /** What the functions of one cache work with. */
-export type CacheContext = Readonly<CreateCacheOptions> & {
+export type CacheContext = CreateCacheOptions & {
   /** What the store held when it was last read or written. */
   stored: Map<string, unknown>;
   unsaved: Map<string, UnsavedValue>;
@@ -72,7 +72,10 @@ function _hasStoreMovedOn(
 }
 
 /** Returns the value under a key, with a change that is not stored yet. */
-export function readRecord(context: CacheContext, key: string): unknown {
+export function readRecord(
+  options: Readonly<{ context: CacheContext; key: string }>,
+): unknown {
+  const { context, key } = options;
   const { unsaved } = context;
   const storedValue = _readStored({ context, key });
   const change = unsaved.get(key);
@@ -103,7 +106,7 @@ function _setStored(
 
 /** Keeps a change readable while `save` stores it, and after it failed. */
 export async function saveChange(
-  context: CacheContext,
+  context: Readonly<CacheContext>,
   options: Readonly<{
     key: string;
     value: unknown;
@@ -134,7 +137,7 @@ export async function saveChange(
 
 /** Stores a value and keeps it readable meanwhile. */
 export function writeRecord(
-  context: CacheContext,
+  context: Readonly<CacheContext>,
   options: Readonly<{ key: string; value: object }>,
 ): Promise<boolean> {
   const { store, scope } = context;
@@ -186,7 +189,7 @@ async function _changeUnloaded(
 
 /** Changes a record that has not been loaded. */
 export function updateUnloaded(
-  context: CacheContext,
+  context: Readonly<CacheContext>,
   options: Readonly<{
     key: string;
     change: (current: unknown) => object | undefined;
@@ -211,7 +214,7 @@ export function updateUnloaded(
 
 /** Deletes a record that has not been loaded. */
 export function removeUnloaded(
-  context: CacheContext,
+  context: Readonly<CacheContext>,
   options: Readonly<{
     key: string;
     shouldRemove: (current: unknown) => boolean;

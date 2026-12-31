@@ -1,9 +1,11 @@
 import { LocalStoreError } from "@avandar/sync";
+import { constant } from "@avandar/utils";
 import {
   getNamesFromKey,
   getRowIdsFromStorageNames,
   makeStorageNameFromKey,
-} from "@/clients/localRecords/browserStorageNames";
+} from "@/clients/localRecords/browserStorageNameHelpers";
+import { isOwner } from "@/clients/localRecords/dexieLocalTableHelpers";
 import type { LocalScope, LocalStore } from "@avandar/sync";
 
 /**
@@ -45,16 +47,11 @@ function _makeRefusalFromStorageError(error: unknown): Error {
  * while somebody else signs in is therefore still saved for its own author.
  */
 // oxlint-disable-next-line avandar/function-length -- one declared store
-export function createBrowserStorageLocalStore(
-  options: Readonly<{ person: string }>,
-): LocalStore {
-  const owner = { project: BROWSER_PROJECT, person: options.person };
+export function createBrowserStorageLocalStore(person: string): LocalStore {
+  const owner = { project: BROWSER_PROJECT, person };
   const parsed = new Map<string, { text: string; value: unknown }>();
-  const isOwner = (scope: Readonly<LocalScope>): boolean => {
-    return scope.project === owner.project && scope.person === owner.person;
-  };
   const assertOwner = (scope: Readonly<LocalScope>): void => {
-    if (!isOwner(scope)) {
+    if (!isOwner({ owner, scope })) {
       throw new LocalStoreError({
         code: "wrong_person",
         message: "This store is open for somebody else.",
@@ -66,7 +63,7 @@ export function createBrowserStorageLocalStore(
   const store: LocalStore = {
     owner,
     readNow: (scope, key) => {
-      if (!isOwner(scope)) {
+      if (!isOwner({ owner, scope })) {
         return undefined;
       }
       const name = makeStorageNameFromKey({ scope, key });
@@ -87,9 +84,7 @@ export function createBrowserStorageLocalStore(
       return store.readNow?.(scope, key);
     },
     write: (scope, key, value) => {
-      return store.update(scope, key, () => {
-        return value;
-      });
+      return store.update(scope, key, constant(value));
     },
     update: async (scope, key, change) => {
       assertOwner(scope);
@@ -107,7 +102,7 @@ export function createBrowserStorageLocalStore(
       parsed.set(name, { text, value });
     },
     list: async (scope, prefix) => {
-      if (!isOwner(scope)) {
+      if (!isOwner({ owner, scope })) {
         return [];
       }
       const { kind, rowId, names } = getNamesFromKey({ scope, key: prefix });

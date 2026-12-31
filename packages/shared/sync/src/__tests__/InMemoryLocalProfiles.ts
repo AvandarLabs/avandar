@@ -1,8 +1,4 @@
 import { LocalStoreError } from "@sync/src/LocalStoreError.ts";
-/**
- * In-memory local storage with the rules of the desktop's SQLite files, shared
- * by the tests of `createLocalCrudClient` and of the app's local clients.
- */
 import { vi } from "vitest";
 import type {
   LocalFileStore,
@@ -244,9 +240,8 @@ function _openStore(options: {
 }
 
 function _createProfiles(
-  options: Readonly<{ workspaces: readonly string[] }>,
+  workspaces: readonly string[],
 ): InMemoryLocalProfiles {
-  const { workspaces } = options;
   const profiles = new Map<string, InMemoryProfile>();
   const allFiles = () => {
     return [...profiles.values()].flatMap((profile) => {
@@ -335,7 +330,10 @@ function _createFailingStore(store: LocalStore): FailingLocalStore {
   };
 }
 
-/** Creates in-memory storage that follows the rules of the SQLite files. */
+/**
+ * In-memory local storage with the rules of the desktop's SQLite files, shared
+ * by the tests of `createLocalCrudClient` and of the app's local clients.
+ */
 export const InMemoryLocalProfiles = {
   /**
    * Creates the storage of one computer. Every person has the given

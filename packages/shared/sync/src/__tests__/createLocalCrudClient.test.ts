@@ -30,9 +30,7 @@ describe("createLocalCrudClient", () => {
   };
 
   beforeEach(() => {
-    profiles = InMemoryLocalProfiles.create({
-      workspaces: [WORKSPACE_A, WORKSPACE_B],
-    });
+    profiles = InMemoryLocalProfiles.create([WORKSPACE_A, WORKSPACE_B]);
     fileStore = InMemoryLocalProfiles.createFileStore();
     syncHost = BindCrudTestHarness.createInMemorySyncHost();
     client = createNoteClient(profiles.openStore(ANA, fileStore));

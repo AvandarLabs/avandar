@@ -25,6 +25,7 @@ import {
 import {
   renderAppAt,
   resetHarness,
+  getThreadNameFromChat,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/useAvandarChatRuntime.harness";
 import {
   harness,
@@ -68,22 +69,18 @@ const OTHER_CHAT = { ...ANA, sessionId: "s2" };
 const DRAFT = makeDraft();
 const OTHER_DRAFT = { ...makeDraft(), name: "Clinic visit" };
 
-type Chat = Readonly<{
+type Chat = {
   workspaceId: string;
   userId: string;
   sessionId: string;
-}>;
-
-function _getThreadName(chat: Chat): string {
-  return `ava.chat.thread.${chat.workspaceId}.${chat.userId}.${chat.sessionId}`;
-}
+};
 
 function _storeDraft(
   options: Readonly<{ chat: Chat; draft?: ChatProposedCaseType }>,
 ): void {
   const { chat, draft } = options;
   window.localStorage.setItem(
-    _getThreadName(chat),
+    getThreadNameFromChat(chat),
     JSON.stringify({
       messages: [
         { id: "m1", role: "user", content: [{ type: "text", text: "Hello" }] },
@@ -94,8 +91,8 @@ function _storeDraft(
 }
 
 /** Reads a chat's proposal from the browser itself, past everything cached. */
-function _readDraft(chat: Chat): ChatProposedCaseType | undefined {
-  const text = window.localStorage.getItem(_getThreadName(chat));
+function _readDraft(chat: Readonly<Chat>): ChatProposedCaseType | undefined {
+  const text = window.localStorage.getItem(getThreadNameFromChat(chat));
   return JSON.parse(text ?? "{}").pendingCaseTypeDraft;
 }
 

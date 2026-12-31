@@ -1,4 +1,4 @@
-import { noop } from "@avandar/utils";
+import { noop, sleep } from "@avandar/utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LocalDeviceFixture } from "@/clients/localRecords/__tests__/LocalDeviceFixture";
 import { createLocalRecordCache } from "@/clients/localRecords/createLocalRecordCache";
@@ -7,13 +7,6 @@ import type { LocalRecordCache } from "@/clients/localRecords/createLocalRecordC
 
 const SCOPE = { project: "project-1", person: "ana", workspace: "workspace-1" };
 const KEY = "ChatThread/chat-1";
-
-/** Lets everything run that does not wait for the device. */
-async function _flushAsyncTasks(): Promise<void> {
-  await new Promise((resolve) => {
-    setTimeout(resolve, 0);
-  });
-}
 
 describe("createLocalRecordCache", () => {
   let device: LocalDevice;
@@ -161,7 +154,7 @@ describe("createLocalRecordCache", () => {
       const load = cache.load();
       const update = firstUpdate ?? cache.update(KEY, addOne);
       letListsGo();
-      await _flushAsyncTasks();
+      await sleep(0);
       expect(cache.getStatus()).toBe("loading");
 
       letWritesGo();

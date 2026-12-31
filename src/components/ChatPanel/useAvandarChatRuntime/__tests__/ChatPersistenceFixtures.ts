@@ -75,7 +75,7 @@ export const CLARIFICATION = {
 };
 
 /** Returns the address of the records of a thread's owner. */
-export function getChatIdentity(owner: ThreadOwner): {
+export function makeChatIdentityFromThreadOwner(owner: ThreadOwner): {
   workspaceId: string;
   userId: string;
 } {
@@ -92,8 +92,8 @@ export async function signInToChats(
   options: Readonly<{ app: ChatApp; owner: ThreadOwner }>,
 ): Promise<() => void> {
   const { app, owner } = options;
-  const close = app.LocalRecordCaches.open(getChatIdentity(owner));
-  await app.LocalRecordCaches.load(getChatIdentity(owner));
+  const close = app.LocalRecordCaches.open(makeChatIdentityFromThreadOwner(owner));
+  await app.LocalRecordCaches.load(makeChatIdentityFromThreadOwner(owner));
   return close;
 }
 
@@ -104,9 +104,9 @@ export async function openStoredChat(
   const { app, owner } = options;
   await signInToChats(options);
   return app.loadChatSessionState({
-    ...getChatIdentity(owner),
+    ...makeChatIdentityFromThreadOwner(owner),
     sessionId: owner.chat,
-    index: app.loadChatSessions(getChatIdentity(owner)),
+    index: app.loadChatSessions(makeChatIdentityFromThreadOwner(owner)),
     pageContext: Model.make("ChatPageContext", { app: "other" }),
     pathname: "/alpha/settings",
   });

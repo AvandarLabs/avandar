@@ -20,7 +20,7 @@ import {
   CHAT,
   DATASET_REF,
   PROJECT,
-  getChatIdentity,
+  makeChatIdentityFromThreadOwner,
   installSyncHost,
   loadChatApp,
   makeUserMessage,
@@ -43,14 +43,14 @@ const deviceRef = vi.hoisted(() => {
 });
 
 vi.mock(
-  "@/clients/localRecords/createBrowserStorageLocalStore",
+  "@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore",
   async (importOriginal) => {
     return {
       ...(await importOriginal<
-        typeof import("@/clients/localRecords/createBrowserStorageLocalStore")
+        typeof import("@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore")
       >()),
-      createBrowserStorageLocalStore: (options: { person: string }) => {
-        return deviceRef.current!.openStore(options);
+      createBrowserStorageLocalStore: (person: string) => {
+        return deviceRef.current!.openStore({ person });
       },
     };
   },
@@ -191,7 +191,7 @@ describe("chat persistence", () => {
     await signIn(ANA_CHAT);
 
     expect(await restoredCardIds()).toEqual([CARD_ID]);
-    const cards = { ...getChatIdentity(ANA_CHAT), sessionId: CHAT };
+    const cards = { ...makeChatIdentityFromThreadOwner(ANA_CHAT), sessionId: CHAT };
     expect(app.AgentDashboardCardStore.listUnreported(cards)).toEqual([]);
   });
 
@@ -223,7 +223,7 @@ describe("chat persistence", () => {
         { type: "paragraph", content: [{ type: "text", text: "Unsent" }] },
       ],
     };
-    const cards = { ...getChatIdentity(ANA_CHAT), sessionId: CHAT };
+    const cards = { ...makeChatIdentityFromThreadOwner(ANA_CHAT), sessionId: CHAT };
     await openChat(ANA_CHAT);
     await saveThread(ANA_CHAT, {
       messages: [makeUserMessage("hello")],
@@ -234,7 +234,7 @@ describe("chat persistence", () => {
       isReported: false,
     });
     app.saveCaseActivityDraft(
-      { ...getChatIdentity(ANA_CHAT), individualId: "case-1" },
+      { ...makeChatIdentityFromThreadOwner(ANA_CHAT), individualId: "case-1" },
       document,
     );
     await vi.waitFor(() => {

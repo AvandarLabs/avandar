@@ -6,12 +6,12 @@ import {
   saveChange,
   updateUnloaded,
   writeRecord,
-} from "@/clients/localRecords/localRecordCacheChanges";
-import { createCacheLoader } from "@/clients/localRecords/localRecordCacheLoader";
+} from "@/clients/localRecords/localRecordCacheChangeHelpers";
+import { createCacheLoader } from "@/clients/localRecords/createCacheLoader";
 import type {
   CacheContext,
   CreateCacheOptions,
-} from "@/clients/localRecords/localRecordCacheChanges";
+} from "@/clients/localRecords/localRecordCacheChangeHelpers";
 
 /**
  * Whether the records can be read. While it is `loading` or `failed`, an
@@ -74,7 +74,7 @@ function _remove(
       shouldRemove: shouldRemove ?? constant(true),
     });
   }
-  if (shouldRemove && !shouldRemove(readRecord(context, key))) {
+  if (shouldRemove && !shouldRemove(readRecord({ context, key }))) {
     return Promise.resolve(true);
   }
   return saveChange(context, {
@@ -113,7 +113,7 @@ export function createLocalRecordCache(
     getStatus,
     load,
     read: (key) => {
-      return readRecord(context, key);
+      return readRecord({ context, key });
     },
     write: (key, value) => {
       return writeRecord(context, { key, value });
@@ -122,7 +122,7 @@ export function createLocalRecordCache(
       if (getStatus() !== "ready") {
         return updateUnloaded(context, { key, change });
       }
-      const value = change(readRecord(context, key));
+      const value = change(readRecord({ context, key }));
       return value === undefined ? true : writeRecord(context, { key, value });
     },
     remove: async (key, shouldRemove) => {

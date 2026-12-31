@@ -12,7 +12,7 @@ import {
   readRow,
   removeRow,
   updateRow,
-} from "@sync/src/localRowChanges.ts";
+} from "@sync/src/localRowChangeHelpers.ts";
 import { LocalStoreError } from "@sync/src/LocalStoreError.ts";
 import type {
   ClientReturningOnlyPromises,
@@ -21,7 +21,7 @@ import type {
   ModelCrudParserRegistry,
 } from "@avandar/clients";
 import type { FiltersByColumn } from "@avandar/utils";
-import type { LocalContext, LocalRow } from "@sync/src/localRowFiles.ts";
+import type { LocalContext, LocalRow } from "@sync/src/localRowFileHelpers.ts";
 import type { LocalStore } from "@sync/src/LocalStore.types.ts";
 import type { EmptyObject } from "type-fest";
 
@@ -111,10 +111,10 @@ function _createLocalRecords<M extends CrudModelSpec>(
       return person;
     },
     read: (id) => {
-      return readRow(context, id) as Promise<M["DBRead"] | undefined>;
+      return readRow({ context, id }) as Promise<M["DBRead"] | undefined>;
     },
     list: ({ workspace } = {}) => {
-      return listRows(context, workspace) as Promise<Array<M["DBRead"]>>;
+      return listRows({ context, workspace }) as Promise<Array<M["DBRead"]>>;
     },
     write: async (row) => {
       await insertRow(context, { row, upsert: true });
@@ -125,7 +125,7 @@ function _createLocalRecords<M extends CrudModelSpec>(
       >;
     },
     remove: (id) => {
-      return removeRow(context, id);
+      return removeRow({ context, id });
     },
     clear: () => {
       return clearRows(context);
@@ -153,10 +153,10 @@ async function _listMatchingRows<M extends CrudModelSpec>(
         context.workspaceColumn
       ]?.eq
     : undefined;
-  const rows = (await listRows(
+  const rows = (await listRows({
     context,
-    typeof workspace === "string" ? workspace : undefined,
-  )) as Array<M["DBRead"]>;
+    workspace: typeof workspace === "string" ? workspace : undefined,
+  })) as Array<M["DBRead"]>;
   return where ? applyFiltersToRows(rows, where) : rows;
 }
 
@@ -185,7 +185,7 @@ function _createReadFunctions<M extends CrudModelSpec>(
     getById: async ({ id }) => {
       return isNullish(id)
         ? undefined
-        : (readRow(context, id) as Promise<M["DBRead"] | undefined>);
+        : (readRow({ context, id }) as Promise<M["DBRead"] | undefined>);
     },
     getCount: async ({ where }) => {
       return (await _listMatchingRows<M>({ context, where })).length;
@@ -230,11 +230,11 @@ function _createWriteFunctions<M extends CrudModelSpec>(
       return row as M["DBRead"];
     },
     delete: ({ id }) => {
-      return removeRow(context, id);
+      return removeRow({ context, id });
     },
     bulkDelete: async ({ ids }) => {
       await promiseMapSequential(ids, (id) => {
-        return removeRow(context, id);
+        return removeRow({ context, id });
       });
     },
   };

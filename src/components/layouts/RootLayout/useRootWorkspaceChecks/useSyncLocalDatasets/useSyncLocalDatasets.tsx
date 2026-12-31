@@ -24,6 +24,9 @@ import type { Dataset } from "$/models/datasets/Dataset/Dataset";
 import type { User } from "$/models/User/User";
 import type { Workspace } from "$/models/Workspace/Workspace";
 
+/** Whose local datasets to check. */
+type LocalDatasetScope = { workspaceId: Workspace.Id; userId: User.Id };
+
 async function _isSignedInAs(userId: User.Id): Promise<boolean> {
   return (await AuthClient.getCurrentSession())?.user.id === userId;
 }
@@ -33,7 +36,7 @@ async function _isSignedInAs(userId: User.Id): Promise<boolean> {
  * undefined when only an older or incomplete list could be had.
  */
 async function _fetchServerDatasetIds(
-  options: Readonly<{ workspaceId: Workspace.Id; userId: User.Id }>,
+  options: Readonly<LocalDatasetScope>,
 ): Promise<Dataset.Id[] | undefined> {
   const { workspaceId, userId } = options;
   // The desktop app answers from its own copy, which can be behind the server.
@@ -64,7 +67,7 @@ async function _fetchServerDatasetIds(
  * cached list, which can be older than the dataset.
  */
 async function _deleteStaleLocalDatasets(
-  options: Readonly<{ workspaceId: Workspace.Id; userId: User.Id }>,
+  options: Readonly<LocalDatasetScope>,
 ): Promise<void> {
   const { workspaceId, userId } = options;
   // Read before the server is asked, so that a dataset saved in the meantime

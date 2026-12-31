@@ -101,7 +101,7 @@ describe.each(LOCAL_STORE_HARNESSES)(
 
     it("preserves a pinned row's sourceBytes end-to-end through a stored update", async () => {
       // NOTE: fake-indexeddb's structured clone (under jsdom's `Blob`) does not
-      // round-trip a Blob's internal data faithfully; `.size`/`.text()` on a
+      // round-trip a Blob's internal data faithfully. `.size`/`.text()` on a
       // Blob read back out of the fake store are unreliable (see the same
       // caveat in LocalDatasetParsers.test.ts). So this test proves retention
       // the way the rest of this codebase's Dexie tests do: by asserting the
@@ -222,9 +222,9 @@ describe.each(LOCAL_STORE_HARNESSES)(
       ]);
     });
 
-    async function _runWithDisplayName(
+    const _runWithDisplayName = async (
       displayName: string | undefined,
-    ): Promise<void> {
+    ): Promise<void> => {
       await runBackgroundParquetTranscoding({
         records: openLocalDatasetRecords(harness.open(userId)),
         datasetId,
@@ -237,7 +237,7 @@ describe.each(LOCAL_STORE_HARNESSES)(
           options: { type: "csv" },
         },
       });
-    }
+    };
 
     it("names the dataset when a display name is given", async () => {
       await _runWithDisplayName("Mozambique provinces");

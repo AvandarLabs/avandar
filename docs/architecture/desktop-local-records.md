@@ -12,7 +12,7 @@ where each kind lives, who owns it, and what clearing it does.
 | `LocalStore` | `packages/shared/sync/src/LocalStore.types.ts` | The calls a store offers: `read`, `write`, `update`, `list`, `remove` and `removeAll`. Every call names a project, a person and optionally a workspace. A store that can answer without waiting also has `readNow`. |
 | `createDexieLocalStore` | `src/clients/localRecords/createDexieLocalStore.ts` | The store of the web app, over the Dexie tables. |
 | `LocalRecords` | `packages/shared/sync/core/src/local_records.rs` | The store for the desktop app, over the person's SQLite files. It offers the same calls. The desktop app does not call it yet. |
-| `createBrowserStorageLocalStore` | `src/clients/localRecords/createBrowserStorageLocalStore.ts` | The web app's store of chats and drafts, over the browser's local storage. It has `readNow`. |
+| `createBrowserStorageLocalStore` | `src/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore.ts` | The web app's store of chats and drafts, over the browser's local storage. It has `readNow`. |
 | `createLocalRecordCache` | `src/clients/localRecords/createLocalRecordCache.ts` | Lets a screen read one person's records of one workspace while it renders, over a store that answers later. |
 | `LocalRecordCaches` | `src/clients/localRecords/LocalRecordCaches.ts` | The caches of the chats and drafts that screens show. Every store of chats goes through it. |
 | `getLocalStore` | `src/clients/localRecords/getLocalStore.ts` | Returns the store for the person the app shows as signed in. |
@@ -235,12 +235,12 @@ The rest still call browser storage directly. Only the storage behind a declared
 1. Give the model a column that names the person, and add a Dexie table with an
    index on `userId`.
 2. Add the model to `IS_SHARED_BY_KEY` in
-   `src/clients/localRecords/dexieLocalTables.ts`.
+   `src/clients/localRecords/dexieLocalTableHelpers.ts`.
 3. Create the client with `createLocalCrudClient` and `getLocalStore()`.
 4. Add the client to `LocalRecordQueries` if screens read it through query
    hooks.
 5. Add the table to this document. A test fails while it is missing.
 
 A kind that a screen reads while it renders goes into `STORAGE_NAMES` in
-`src/clients/localRecords/browserStorageNames.ts` instead. Read and change it
+`src/clients/localRecords/browserStorageNameHelpers.ts` instead. Read and change it
 through `LocalRecordCaches`.

@@ -1,4 +1,4 @@
-import { promiseMapSequential } from "@avandar/utils";
+import { constant, promiseMapSequential } from "@avandar/utils";
 import {
   getFileIdsFromRow,
   getPrefix,
@@ -9,12 +9,12 @@ import {
   removeFiles,
   removeUnusedFiles,
   storeBytes,
-} from "@sync/src/localRowFiles.ts";
+} from "@sync/src/localRowFileHelpers.ts";
 import { LocalStoreError } from "@sync/src/LocalStoreError.ts";
-import type { LocalContext, LocalRow } from "@sync/src/localRowFiles.ts";
+import type { LocalContext, LocalRow } from "@sync/src/localRowFileHelpers.ts";
 import type { LocalOwner, LocalScope } from "@sync/src/LocalStore.types.ts";
 
-async function readStoredRow(
+async function _readStoredRow(
   options: Readonly<{
     context: Readonly<LocalContext>;
     owner: LocalOwner;
@@ -52,7 +52,7 @@ type ChangeRowOptions = {
  * names are deleted after, so a failure at any point leaves a record whose
  * files exist. Rejects only if the change was not saved.
  */
-async function changeStoredRow(
+async function _changeStoredRow(
   options: Readonly<ChangeRowOptions>,
 ): Promise<LocalRow | undefined> {
   const { context, scope, key, changes, resolve } = options;
@@ -73,10 +73,10 @@ async function changeStoredRow(
     throw error;
   }
   const { before, after } = result;
-  const usedFileIds = getFileIdsFromRow(context, after);
+  const usedFileIds = getFileIdsFromRow({ context, row: after });
   await removeUnusedFiles(context, {
     scope,
-    fileIds: [...newFileIds, ...getFileIdsFromRow(context, before)].filter(
+    fileIds: [...newFileIds, ...getFileIdsFromRow({ context, row: before })].filter(
       (fileId) => {
         return !usedFileIds.includes(fileId);
       },
@@ -88,9 +88,7 @@ async function changeStoredRow(
         readFile: async (fileId) => {
           return (
             stored.blobs.get(fileId) ??
-            files?.get(scope, fileId).catch(() => {
-              return undefined;
-            })
+            files?.get(scope, fileId).catch(constant(undefined))
           );
         },
       })
@@ -99,23 +97,26 @@ async function changeStoredRow(
 
 /** Returns one row with its bytes, or undefined when there is none. */
 export async function readRow(
-  context: Readonly<LocalContext>,
-  id: unknown,
+  options: Readonly<{ context: Readonly<LocalContext>; id: unknown }>,
 ): Promise<LocalRow | undefined> {
+  const { context, id } = options;
   const { owner } = context.store;
-  const row = await readStoredRow({
+  const row = await _readStoredRow({
     context,
     owner,
-    key: makeKeyFromId(context, id),
+    key: makeKeyFromId({ context, id }),
   });
   return row ? loadRow(context, { owner, row }) : undefined;
 }
 
 /** Returns the person's rows, in one workspace or in all of them. */
 export async function listRows(
-  context: Readonly<LocalContext>,
-  workspace: string | undefined,
+  options: Readonly<{
+    context: Readonly<LocalContext>;
+    workspace: string | undefined;
+  }>,
 ): Promise<LocalRow[]> {
+  const { context, workspace } = options;
   const { owner } = context.store;
   const records = await context.store.list(
     { ...owner, ...(workspace === undefined ? {} : { workspace }) },
@@ -147,9 +148,9 @@ export async function insertRow(
       message: `${context.modelName} records only conflict on ${context.key}.`,
     });
   }
-  const key = makeKeyFromId(context, row[context.key]);
+  const key = makeKeyFromId({ context, id: row[context.key] });
   return context.queue.runForKey(key, async () => {
-    const saved = await changeStoredRow({
+    const saved = await _changeStoredRow({
       context,
       scope: getScopeFromRow(context, { owner, row }),
       key,
@@ -175,11 +176,11 @@ export function updateRow(
 ): Promise<LocalRow | undefined> {
   const { id, changes } = options;
   const { owner } = context.store;
-  const key = makeKeyFromId(context, id);
+  const key = makeKeyFromId({ context, id });
   return context.queue.runForKey(key, async () => {
     // Tells which workspace holds the record. The change itself applies to
     // the row that the store holds when it is written.
-    const found = await readStoredRow({ context, owner, key });
+    const found = await _readStoredRow({ context, owner, key });
     if (!found) {
       return undefined;
     }
@@ -196,7 +197,7 @@ export function updateRow(
         message: `An update cannot move a ${context.modelName} record to another workspace.`,
       });
     }
-    return changeStoredRow({
+    return _changeStoredRow({
       context,
       scope,
       key,
@@ -212,7 +213,7 @@ export function updateRow(
  * Deletes one record and its files. The files go first, so that a record
  * whose deletion failed still names what is left to delete.
  */
-async function removeStoredRow(
+async function _removeStoredRow(
   options: Readonly<{
     context: Readonly<LocalContext>;
     owner: LocalOwner;
@@ -224,7 +225,7 @@ async function removeStoredRow(
   if (row) {
     await removeFiles(context, {
       scope: getScopeFromRow(context, { owner, row }),
-      fileIds: getFileIdsFromRow(context, row),
+      fileIds: getFileIdsFromRow({ context, row: row }),
     });
   }
   await context.store.remove(owner, key);
@@ -232,16 +233,16 @@ async function removeStoredRow(
 
 /** Deletes one record and its files. */
 export function removeRow(
-  context: Readonly<LocalContext>,
-  id: unknown,
+  options: Readonly<{ context: Readonly<LocalContext>; id: unknown }>,
 ): Promise<void> {
+  const { context, id } = options;
   const { owner, files } = context.store;
-  const key = makeKeyFromId(context, id);
+  const key = makeKeyFromId({ context, id });
   return context.queue.runForKey(key, async () => {
     const row = files
-      ? await readStoredRow({ context, owner, key })
+      ? await _readStoredRow({ context, owner, key })
       : undefined;
-    await removeStoredRow({ context, owner, key, row });
+    await _removeStoredRow({ context, owner, key, row });
   });
 }
 
@@ -259,7 +260,7 @@ export function clearRows(context: Readonly<LocalContext>): Promise<void> {
     const failures: unknown[] = [];
     await promiseMapSequential(records, async ({ key, value }) => {
       try {
-        await removeStoredRow({ context, owner, key, row: value as LocalRow });
+        await _removeStoredRow({ context, owner, key, row: value as LocalRow });
       } catch (error) {
         failures.push(error);
       }

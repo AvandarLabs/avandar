@@ -1,4 +1,4 @@
-import { isNullish, noop, promiseMapSequential } from "@avandar/utils";
+import { isNullish, isString, noop, promiseMapSequential } from "@avandar/utils";
 import type { LocalQueue } from "@sync/src/createLocalQueue.ts";
 import type {
   LocalOwner,
@@ -27,9 +27,9 @@ export function getPrefix(context: Readonly<LocalContext>): string {
 
 /** Returns the key of the record with this ID. */
 export function makeKeyFromId(
-  context: Readonly<LocalContext>,
-  id: unknown,
+  options: Readonly<{ context: Readonly<LocalContext>; id: unknown }>,
 ): string {
+  const { context, id } = options;
   return `${getPrefix(context)}${String(id)}`;
 }
 
@@ -90,17 +90,18 @@ export function loadRow(
 
 /** Returns the file IDs that a stored row names. */
 export function getFileIdsFromRow(
-  context: Readonly<LocalContext>,
-  row: Readonly<LocalRow> | undefined,
+  options: Readonly<{
+    context: Readonly<LocalContext>;
+    row: Readonly<LocalRow> | undefined;
+  }>,
 ): string[] {
+  const { context, row } = options;
   return context.store.files && row
     ? context.byteFields
         .map((field) => {
           return row[field];
         })
-        .filter((fileId): fileId is string => {
-          return typeof fileId === "string";
-        })
+        .filter(isString)
     : [];
 }
 

@@ -1,5 +1,5 @@
 import { CaseTypeCard } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeCard";
-import css from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.module.css";
+import css from "./CaseTypeGrid.module.css";
 import { NewCaseTypeCard } from "@/views/OntologyDesignerApp/CaseTypeHome/NewCaseTypeCard";
 import type { CaseTypeHomeItem } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome";
 import type { ReactNode } from "react";
@@ -21,7 +21,7 @@ export function CaseTypeGrid({
   onDeleteCaseType,
 }: Readonly<Props>): ReactNode {
   return (
-    <div className={css.grid}>
+    <div className={css.caseTypeGrid}>
       {caseTypes.map((caseType) => {
         return (
           <CaseTypeCard

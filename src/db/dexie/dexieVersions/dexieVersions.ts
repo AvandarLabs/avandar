@@ -43,7 +43,7 @@ import { Dexie } from "dexie";
 import { AvaSupabase } from "$/db/supabase/AvaSupabase";
 import { DexieDBVersionManager } from "@/clients/dexie/DexieDBVersionManager";
 import { deleteObsoleteIndexedDBs } from "@/db/dexie/deleteObsoleteIndexedDBs";
-import { V11_MODELS } from "@/db/dexie/dexieVersions/dexieV11Models";
+import { V11_MODELS } from "@/db/dexie/dexieVersions/dexieV11Models.constants";
 import { Logger } from "@/utils/Logger";
 import type { AvaDexieSchemas } from "./dexieVersions.types";
 

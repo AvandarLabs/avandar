@@ -1,7 +1,7 @@
+import { prop } from "@avandar/utils";
 import ts from "typescript";
 import { CoverageSource } from "$/sync/CoverageSource/CoverageSource.ts";
 
-const SYNC_PACKAGE = "@avandar/sync";
 const DEXIE_MODULE = /(?:\/AvaDexie(?:\.ts)?$|^dexie$)/;
 
 /** Tells whether a name in a file is one of the sync package's exports. */
@@ -14,7 +14,7 @@ function _isSyncExport(options: {
     const bindings =
       ts.isImportDeclaration(statement) &&
       ts.isStringLiteral(statement.moduleSpecifier) &&
-      statement.moduleSpecifier.text === SYNC_PACKAGE
+      statement.moduleSpecifier.text === "@avandar/sync"
         ? statement.importClause?.namedBindings
         : undefined;
     return (
@@ -40,13 +40,11 @@ function _isStoreType(type: ts.TypeNode | undefined): boolean {
 }
 
 function _isInsideStore(node: ts.Node): boolean {
-  if (
-    (ts.isFunctionLike(node) || ts.isVariableDeclaration(node)) &&
-    _isStoreType(node.type)
-  ) {
-    return true;
-  }
-  return node.parent !== undefined && _isInsideStore(node.parent);
+  return (
+    ((ts.isFunctionLike(node) || ts.isVariableDeclaration(node)) &&
+      _isStoreType(node.type)) ||
+    (node.parent !== undefined && _isInsideStore(node.parent))
+  );
 }
 
 function _getImportedNames(node: ts.ImportDeclaration): string[] {
@@ -57,9 +55,7 @@ function _getImportedNames(node: ts.ImportDeclaration): string[] {
           .filter((binding) => {
             return !binding.isTypeOnly;
           })
-          .map((binding) => {
-            return binding.name.text;
-          })
+          .map(prop("name.text"))
       : [];
   const namespace =
     namedBindings && ts.isNamespaceImport(namedBindings)

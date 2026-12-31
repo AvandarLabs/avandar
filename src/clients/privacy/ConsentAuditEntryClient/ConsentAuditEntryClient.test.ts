@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCAL_STORE_HARNESSES } from "@/clients/localRecords/__tests__/LocalStoreHarnesses";
@@ -163,9 +164,7 @@ describe.each(LOCAL_STORE_HARNESSES)(
       ]);
 
       expect(
-        (await client.listConsentLog()).map((entry) => {
-          return entry.timestamp;
-        }),
+        (await client.listConsentLog()).map(prop("timestamp")),
       ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
       expect(parserSpy).toHaveBeenCalledTimes(3);
     });

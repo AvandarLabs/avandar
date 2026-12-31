@@ -82,7 +82,7 @@ describe.each(LOCAL_STORE_HARNESSES)(
     it("fully drops an unpinned row", async () => {
       // CSV / XLSX source bytes are only ever a resume cache and the parquet
       // can be re-downloaded or re-uploaded, so losing the row is a recoverable
-      // cache miss and the old behaviour must not change.
+      // cache miss, and the whole row must still be dropped.
       await putRow({
         sourceFileName: "sales.csv",
         sourceFileType: "csv",

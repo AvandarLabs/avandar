@@ -2,6 +2,7 @@
  * Verifies what `CaseActivityComposer` does when the draft on this computer
  * cannot be read, over storage that answers later than a browser's.
  */
+import type { RenderResult } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,21 +16,21 @@ import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { RichTextDocument } from "$/models/RichTextDocument/RichTextDocument";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { LocalDevice } from "@/clients/localRecords/__tests__/LocalDeviceFixture";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 const deviceRef = vi.hoisted(() => {
   return { current: undefined as LocalDevice | undefined };
 });
 
 vi.mock(
-  "@/clients/localRecords/createBrowserStorageLocalStore",
+  "@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore",
   async (importOriginal) => {
     return {
       ...(await importOriginal<
-        typeof import("@/clients/localRecords/createBrowserStorageLocalStore")
+        typeof import("@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore")
       >()),
-      createBrowserStorageLocalStore: (options: { person: string }) => {
-        return deviceRef.current!.openStore(options);
+      createBrowserStorageLocalStore: (person: string) => {
+        return deviceRef.current!.openStore({ person });
       },
     };
   },
@@ -53,7 +54,7 @@ function _document(text: string): RichTextDocument.T {
   };
 }
 
-function _wrapper({ children }: { children: ReactNode }) {
+function _wrapper({ children }: { children: ReactNode }): ReactElement {
   return (
     <QueryClientProvider client={new QueryClient()}>
       {children}
@@ -61,7 +62,7 @@ function _wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function _renderComposer() {
+function _renderComposer(): RenderResult {
   return render(
     <CaseActivityComposer
       workspaceId={WORKSPACE_ID}

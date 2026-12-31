@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { prop } from "@avandar/utils";
 import "fake-indexeddb/auto";
 import {
   dehydrate,
@@ -132,9 +133,7 @@ function PrivacyLogProbe({ shown }: { shown: Shown[] }): JSX.Element {
   const [entries] = ConsentAuditEntryClient.useListConsentLog({
     workspaceId: WORKSPACE_ID,
   });
-  const entryIds = (entries ?? []).map((entry) => {
-    return entry.id;
-  });
+  const entryIds = (entries ?? []).map(prop("id"));
   shown.push({ userId: user?.id, entryIds });
   return (
     <p>

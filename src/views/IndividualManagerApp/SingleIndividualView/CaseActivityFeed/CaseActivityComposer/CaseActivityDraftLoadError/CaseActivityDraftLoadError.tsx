@@ -1,7 +1,7 @@
 import { Callout } from "@avandar/ui";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@mantine/core";
-import classes from "@/views/IndividualManagerApp/SingleIndividualView/CaseActivityFeed/CaseActivityFeed.module.css";
+import classes from "./CaseActivityDraftLoadError.module.css";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -28,7 +28,7 @@ export function CaseActivityDraftLoadError({
       <Button
         variant="default"
         size="compact-sm"
-        className={classes.retry}
+        className={classes.caseActivityDraftRetry}
         onClick={onRetry}
       >
         <Trans>Try again</Trans>

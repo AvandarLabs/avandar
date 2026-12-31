@@ -1,6 +1,6 @@
 import { Trans } from "@lingui/react/macro";
 import { Loader, Text, Title } from "@mantine/core";
-import { CaseTypeGrid } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeGrid";
+import { CaseTypeGrid } from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeGrid/CaseTypeGrid";
 import css from "@/views/OntologyDesignerApp/CaseTypeHome/CaseTypeHome.module.css";
 import type { ReactNode } from "react";
 

@@ -1,11 +1,11 @@
 import { noop } from "@avandar/utils";
-import { CHAT_RECORD_KINDS } from "@/clients/localRecords/browserStorageNames";
+import { CHAT_RECORD_KINDS } from "@/clients/localRecords/browserStorageNameHelpers";
 import {
   BROWSER_PROJECT,
   createBrowserStorageLocalStore,
-} from "@/clients/localRecords/createBrowserStorageLocalStore";
+} from "@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore";
 import { createLocalRecordCache } from "@/clients/localRecords/createLocalRecordCache";
-import type { ChatRecordKind } from "@/clients/localRecords/browserStorageNames";
+import type { ChatRecordKind } from "@/clients/localRecords/browserStorageNameHelpers";
 import type {
   LocalRecordCache,
   LocalRecordCacheStatus,
@@ -23,7 +23,7 @@ export type LocalRecordOwner = {
 };
 
 /** One chat or draft record of a person in a workspace. */
-type LocalRecordAddress = {
+export type LocalRecordAddress = {
   owner: Readonly<LocalRecordOwner>;
   kind: ChatRecordKind;
   rowId: string;
@@ -67,7 +67,7 @@ function _getOpenCache(owner: Readonly<LocalRecordOwner>): OpenCache {
     cache: createLocalRecordCache({
       // Open for this person for as long as the cache exists, so a change
       // that finishes after somebody else signed in still belongs to them.
-      store: createBrowserStorageLocalStore({ person: userId }),
+      store: createBrowserStorageLocalStore(userId),
       scope: { project, person: userId, workspace: workspaceId },
       prefixes: CHAT_RECORD_KINDS.map((kind) => {
         return `${kind}/`;

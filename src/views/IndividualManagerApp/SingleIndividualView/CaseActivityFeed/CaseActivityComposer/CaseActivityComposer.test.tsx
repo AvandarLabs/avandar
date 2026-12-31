@@ -8,7 +8,7 @@ import type { Comment } from "$/models/comments/Comment/Comment";
 import type { Individual } from "$/models/ontology/Individual/Individual";
 import type { Workspace } from "$/models/Workspace/Workspace";
 import type { Editor } from "@tiptap/core";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 const { isOnline, signedInUser } = vi.hoisted(() => {
   return {
@@ -40,7 +40,7 @@ vi.mock("@/utils/notifications/notify", () => {
   return { notifyError: vi.fn() };
 });
 
-function _wrapper({ children }: { children: ReactNode }) {
+function _wrapper({ children }: { children: ReactNode }): ReactElement {
   return (
     <QueryClientProvider client={new QueryClient()}>
       {children}
@@ -56,7 +56,9 @@ const COMPOSER = (
   />
 );
 
-function _storeDraft(options: Readonly<{ userId: string; text: string }>) {
+function _storeDraft(
+  options: Readonly<{ userId: string; text: string }>,
+): void {
   const { userId, text } = options;
   window.localStorage.setItem(
     `ava:case-activity-draft:${userId}:w1:i1`,

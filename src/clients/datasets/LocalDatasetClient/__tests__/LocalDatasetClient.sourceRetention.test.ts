@@ -85,8 +85,8 @@ describe.each(LOCAL_STORE_HARNESSES)(
       // The ceiling exists so a huge spreadsheet does not fill IndexedDB for
       // the sake of a resumable parse. A PDF is not that: its bytes are the
       // only copy of the thing extraction is lossy against, and large PDFs are
-      // ordinary in this corpus. Dropping them here used to produce a pinned
-      // row with nothing in it, and the failure only surfaced at save time as
+      // ordinary in this corpus. Never drop them here: that pins a row with
+      // nothing in it, and the failure only surfaces at save time as
       // "no original file is cached locally".
       await client.startPdfImport({
         datasetId,

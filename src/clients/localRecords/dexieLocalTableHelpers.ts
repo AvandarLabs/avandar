@@ -36,7 +36,10 @@ export function parseKey(key: string): { modelName: string; rowId: string } {
 }
 
 /** Returns the table of the model that a key names. */
-export function getLocalTable(db: AvaDexieDB, key: string): LocalTable {
+export function getLocalTableFromKey(
+  options: Readonly<{ db: AvaDexieDB; key: string }>,
+): LocalTable {
+  const { db, key } = options;
   const { modelName } = parseKey(key);
   if (!Object.hasOwn(IS_SHARED_BY_KEY, modelName)) {
     throw new LocalStoreError({
@@ -53,9 +56,12 @@ export function getLocalTable(db: AvaDexieDB, key: string): LocalTable {
 
 /** Tells whether a scope belongs to the owner of a store. */
 export function isOwner(
-  owner: Readonly<LocalOwner>,
-  scope: Readonly<LocalScope>,
+  options: Readonly<{
+    owner: Readonly<LocalOwner>;
+    scope: Readonly<LocalScope>;
+  }>,
 ): boolean {
+  const { owner, scope } = options;
   return (
     owner.person !== undefined &&
     scope.person === owner.person &&
@@ -65,10 +71,13 @@ export function isOwner(
 
 /** Throws unless a scope belongs to the owner of a store. */
 export function assertOwner(
-  owner: Readonly<LocalOwner>,
-  scope: Readonly<LocalScope>,
+  options: Readonly<{
+    owner: Readonly<LocalOwner>;
+    scope: Readonly<LocalScope>;
+  }>,
 ): void {
-  if (!isOwner(owner, scope)) {
+  const { owner, scope } = options;
+  if (!isOwner({ owner, scope })) {
     throw new LocalStoreError({
       code: owner.person === undefined ? "no_person" : "wrong_person",
       message: "This record does not belong to the signed-in person.",
@@ -78,9 +87,9 @@ export function assertOwner(
 
 /** Tells whether a row belongs to the person and workspace of a scope. */
 export function isRowInScope(
-  row: LocalRow,
-  scope: Readonly<LocalScope>,
+  options: Readonly<{ row: LocalRow; scope: Readonly<LocalScope> }>,
 ): boolean {
+  const { row, scope } = options;
   return (
     row.userId === scope.person &&
     (scope.workspace === undefined || row.workspaceId === scope.workspace)
@@ -91,12 +100,14 @@ export function isRowInScope(
  * Finds the person's rows under a prefix. Rows that name nobody are not in
  * the `userId` index, so they are never found.
  */
-export function findRows(options: {
-  target: LocalTable;
-  scope: Readonly<LocalScope>;
-  person: string;
-  prefix: string;
-}): Collection<LocalRow, string> {
+export function findRows(
+  options: Readonly<{
+    target: LocalTable;
+    scope: Readonly<LocalScope>;
+    person: string;
+    prefix: string;
+  }>,
+): Collection<LocalRow, string> {
   const { target, scope, person, prefix } = options;
   const { rowId } = parseKey(prefix);
   const keyPath = String(target.table.schema.primKey.keyPath);
@@ -104,6 +115,6 @@ export function findRows(options: {
     .where("userId")
     .equals(person)
     .filter((row) => {
-      return isRowInScope(row, scope) && String(row[keyPath]).startsWith(rowId);
+      return isRowInScope({ row, scope }) && String(row[keyPath]).startsWith(rowId);
     });
 }

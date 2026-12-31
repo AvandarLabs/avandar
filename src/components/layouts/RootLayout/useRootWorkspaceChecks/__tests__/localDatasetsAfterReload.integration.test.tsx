@@ -4,6 +4,7 @@
  * provider, dataset client and browser database. Only the network, the session
  * and the route's user and workspace are replaced.
  */
+import { sleep } from "@avandar/utils";
 import "fake-indexeddb/auto";
 import { modals } from "@mantine/modals";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
@@ -12,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatasetClient } from "@/clients/datasets/DatasetClient/DatasetClient";
 import { LocalDatasetClient } from "@/clients/datasets/LocalDatasetClient/LocalDatasetClient";
 import { SignedInPerson } from "@/clients/localRecords/SignedInPerson";
-import { useSyncLocalDatasets } from "@/components/layouts/RootLayout/useRootWorkspaceChecks/useSyncLocalDatasets";
+import { useSyncLocalDatasets } from "@/components/layouts/RootLayout/useRootWorkspaceChecks/useSyncLocalDatasets/useSyncLocalDatasets";
 import { AvandarQueryClientProvider } from "@/components/providers/AvandarQueryClientProvider/AvandarQueryClientProvider";
 import { AvaQueryClient } from "@/config/AvaQueryClient";
 import { AvaDexie } from "@/db/dexie/AvaDexie";
@@ -96,7 +97,9 @@ function _setServerDatasets(datasetIds: readonly string[] | undefined): void {
   });
 }
 
-async function _saveLocalDatasets(datasetIds: readonly string[]) {
+async function _saveLocalDatasets(
+  datasetIds: readonly string[],
+): Promise<void> {
   await AvaDexie.DB.table("LocalDataset").bulkPut(
     datasetIds.map((datasetId) => {
       return {
@@ -135,9 +138,7 @@ async function _waitForChecks(): Promise<void> {
     expect(answers).toContainEqual([expect.anything(), []]);
   });
   await act(async () => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 200);
-    });
+    await sleep(200);
   });
 }
 

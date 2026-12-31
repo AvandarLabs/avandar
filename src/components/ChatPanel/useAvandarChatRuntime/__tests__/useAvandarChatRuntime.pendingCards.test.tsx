@@ -24,6 +24,7 @@ import {
   renderAppAt,
   resetHarness,
   sendChatMessage,
+  getThreadNameFromChat,
 } from "@/components/ChatPanel/useAvandarChatRuntime/__tests__/useAvandarChatRuntime.harness";
 import {
   apiPostMock,
@@ -90,17 +91,11 @@ function _removeCard(card: keyof StoredChatCards): void {
   });
 }
 
-function _getThreadName(
-  chat: Readonly<{ workspaceId: string; userId: string; sessionId: string }>,
-): string {
-  return `ava.chat.thread.${chat.workspaceId}.${chat.userId}.${chat.sessionId}`;
-}
-
 /** Reads a chat from the browser itself, past everything kept in memory. */
 function _readFromBrowser(
-  chat: Parameters<typeof _getThreadName>[0],
+  chat: Parameters<typeof getThreadNameFromChat>[0],
 ): StoredChatThread | undefined {
-  const text = window.localStorage.getItem(_getThreadName(chat));
+  const text = window.localStorage.getItem(getThreadNameFromChat(chat));
   return text === null ? undefined : (JSON.parse(text) as StoredChatThread);
 }
 
@@ -269,7 +264,7 @@ describe("storing a pending card while its chat is open", () => {
       ),
     ];
     window.localStorage.setItem(
-      _getThreadName(chat),
+      getThreadNameFromChat(chat),
       JSON.stringify({ messages, pendingCaseTypeDraft: DRAFT }),
     );
     void ChatContextTrayStore.write({ ...chat, refs: [DATASET_REF] });
@@ -284,7 +279,7 @@ describe("storing a pending card while its chat is open", () => {
     _removeCard("pendingCaseTypeDraft");
     expect({ ...window.localStorage }).toEqual({
       ...stored,
-      [_getThreadName(chat)]: JSON.stringify({ messages }),
+      [getThreadNameFromChat(chat)]: JSON.stringify({ messages }),
     });
   });
 
@@ -312,7 +307,7 @@ describe("storing a pending card while its chat is open", () => {
     _storeChats({ owner: ANA, s1: { pendingCaseTypeDraft: DRAFT } });
     await renderAppAt("/alpha/data-explorer");
     await _waitForCards({ pendingCaseTypeDraft: DRAFT });
-    window.localStorage.removeItem(_getThreadName(chat));
+    window.localStorage.removeItem(getThreadNameFromChat(chat));
     _removeCard("pendingCaseTypeDraft");
     expect(_readFromBrowser(chat)).toBeUndefined();
   });
@@ -325,7 +320,7 @@ describe("storing a pending card while its chat is open", () => {
       messages: [STORED_MESSAGE],
       pendingClarification: NEXT_QUESTION,
     };
-    window.localStorage.setItem(_getThreadName(chat), JSON.stringify(stored));
+    window.localStorage.setItem(getThreadNameFromChat(chat), JSON.stringify(stored));
     _removeCard("pendingClarification");
     expect(_readFromBrowser(chat)).toEqual(stored);
   });

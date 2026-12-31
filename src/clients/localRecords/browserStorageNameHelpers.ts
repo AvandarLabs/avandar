@@ -1,4 +1,5 @@
 import { LocalStoreError } from "@avandar/sync";
+import { objectKeys } from "@avandar/utils";
 import type { LocalScope } from "@avandar/sync";
 
 /** The names in local storage of one kind of record, in one workspace. */
@@ -49,7 +50,7 @@ const STORAGE_NAMES = {
 export type ChatRecordKind = keyof typeof STORAGE_NAMES;
 
 /** Every kind of chat and draft record, for loading all of them. */
-export const CHAT_RECORD_KINDS = Object.keys(STORAGE_NAMES) as ChatRecordKind[];
+export const CHAT_RECORD_KINDS = objectKeys(STORAGE_NAMES);
 
 function _throwUnknownRecord(): never {
   throw new LocalStoreError({
@@ -59,10 +60,9 @@ function _throwUnknownRecord(): never {
 }
 
 /** Splits a key or a prefix, `<kind>/<row ID>`, into its names and row ID. */
-export function getNamesFromKey(options: {
-  scope: Readonly<LocalScope>;
-  key: string;
-}): { kind: string; rowId: string; names: StorageNames } {
+export function getNamesFromKey(
+  options: Readonly<{ scope: Readonly<LocalScope>; key: string }>,
+): { kind: string; rowId: string; names: StorageNames } {
   const { scope, key } = options;
   const { person, workspace } = scope;
   const slashIndex = key.indexOf("/");
@@ -84,10 +84,9 @@ export function getNamesFromKey(options: {
 }
 
 /** Returns the name in local storage of the record with this key. */
-export function makeStorageNameFromKey(options: {
-  scope: Readonly<LocalScope>;
-  key: string;
-}): string {
+export function makeStorageNameFromKey(
+  options: Readonly<{ scope: Readonly<LocalScope>; key: string }>,
+): string {
   const { rowId, names } = getNamesFromKey(options);
   const { namedRows = {}, rowPrefix } = names;
   return (
@@ -97,10 +96,12 @@ export function makeStorageNameFromKey(options: {
 }
 
 /** Returns the row IDs that a list of storage names holds for one kind. */
-export function getRowIdsFromStorageNames(options: {
-  storageNames: readonly string[];
-  names: StorageNames;
-}): string[] {
+export function getRowIdsFromStorageNames(
+  options: Readonly<{
+    storageNames: readonly string[];
+    names: StorageNames;
+  }>,
+): string[] {
   const { storageNames, names } = options;
   const { namedRows = {}, rowPrefix } = names;
   const namedRowIds = Object.keys(namedRows).filter((rowId) => {

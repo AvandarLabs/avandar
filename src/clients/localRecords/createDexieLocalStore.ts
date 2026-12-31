@@ -1,31 +1,35 @@
+import { constant } from "@avandar/utils";
 import {
   assertOwner,
   findRows,
-  getLocalTable,
+  getLocalTableFromKey,
   isOwner,
   isRowInScope,
   parseKey,
-} from "@/clients/localRecords/dexieLocalTables";
-import type { LocalRow } from "@/clients/localRecords/dexieLocalTables";
+} from "@/clients/localRecords/dexieLocalTableHelpers";
+import type { LocalRow } from "@/clients/localRecords/dexieLocalTableHelpers";
 import type { AvaDexieDB } from "@/db/dexie/AvaDexie";
 import type { LocalOwner, LocalStore } from "@avandar/sync";
 
-type DexieStoreContext = Readonly<{ db: AvaDexieDB; owner: LocalOwner }>;
+type DexieStoreContext = { db: AvaDexieDB; owner: LocalOwner };
 
-function _createUpdate({ db, owner }: DexieStoreContext): LocalStore["update"] {
+function _createUpdate({
+  db,
+  owner,
+}: Readonly<DexieStoreContext>): LocalStore["update"] {
   return async (scope, key, change) => {
-    const { table, isSharedByKey } = getLocalTable(db, key);
+    const { table, isSharedByKey } = getLocalTableFromKey({ db, key });
     if (!isSharedByKey) {
-      assertOwner(owner, scope);
+      assertOwner({ owner, scope });
     }
     // One transaction, so that no other tab changes the row between the read
     // and the write.
     await db.transaction("rw", table, async () => {
       const current = await table.get(parseKey(key).rowId);
       if (current && !isSharedByKey) {
-        assertOwner(owner, {
-          ...scope,
-          person: current.userId as string | undefined,
+        assertOwner({
+          owner,
+          scope: { ...scope, person: current.userId as string | undefined },
         });
       }
       const row = change(current);
@@ -39,20 +43,20 @@ function _createUpdate({ db, owner }: DexieStoreContext): LocalStore["update"] {
 function _createReads({
   db,
   owner,
-}: DexieStoreContext): Pick<LocalStore, "read" | "list"> {
+}: Readonly<DexieStoreContext>): Pick<LocalStore, "read" | "list"> {
   return {
     read: async (scope, key) => {
-      const target = getLocalTable(db, key);
+      const target = getLocalTableFromKey({ db, key });
       const row = await target.table.get(parseKey(key).rowId);
       return row &&
         (target.isSharedByKey ||
-          (isOwner(owner, scope) && isRowInScope(row, scope)))
+          (isOwner({ owner, scope }) && isRowInScope({ row, scope })))
         ? row
         : undefined;
     },
     list: async (scope, prefix) => {
-      const target = getLocalTable(db, prefix);
-      if (!isOwner(owner, scope) || owner.person === undefined) {
+      const target = getLocalTableFromKey({ db, key: prefix });
+      if (!isOwner({ owner, scope }) || owner.person === undefined) {
         return [];
       }
       const { modelName, table } = target;
@@ -73,26 +77,26 @@ function _createReads({
 function _createRemovals({
   db,
   owner,
-}: DexieStoreContext): Pick<LocalStore, "remove" | "removeAll"> {
+}: Readonly<DexieStoreContext>): Pick<LocalStore, "remove" | "removeAll"> {
   return {
     remove: async (scope, key) => {
-      const { table, isSharedByKey } = getLocalTable(db, key);
+      const { table, isSharedByKey } = getLocalTableFromKey({ db, key });
       const { rowId } = parseKey(key);
       if (isSharedByKey) {
         await table.delete(rowId);
         return;
       }
-      assertOwner(owner, scope);
+      assertOwner({ owner, scope });
       await db.transaction("rw", table, async () => {
         const existing = await table.get(rowId);
-        if (existing && isRowInScope(existing, scope)) {
+        if (existing && isRowInScope({ row: existing, scope })) {
           await table.delete(rowId);
         }
       });
     },
     removeAll: async (scope, prefix) => {
-      const target = getLocalTable(db, prefix);
-      assertOwner(owner, scope);
+      const target = getLocalTableFromKey({ db, key: prefix });
+      assertOwner({ owner, scope });
       await findRows({
         target,
         scope,
@@ -121,9 +125,7 @@ export function createDexieLocalStore(
     ..._createReads(options),
     ..._createRemovals(options),
     write: (scope, key, value) => {
-      return update(scope, key, () => {
-        return value;
-      });
+      return update(scope, key, constant(value));
     },
     update,
   };

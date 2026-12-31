@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { propEq } from "@avandar/utils";
+import { prop, propEq } from "@avandar/utils";
 import { InMemoryLocalProfiles } from "@sync/src/__tests__/InMemoryLocalProfiles";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCAL_STORE_HARNESSES } from "@/clients/localRecords/__tests__/LocalStoreHarnesses";
@@ -174,9 +174,7 @@ describe.each(LOCAL_STORE_HARNESSES)(
       ]);
 
       expect(
-        (await client.listClarificationLog("workspace-1")).map((entry) => {
-          return entry.timestamp;
-        }),
+        (await client.listClarificationLog("workspace-1")).map(prop("timestamp")),
       ).toEqual([NOW - 1, NOW - 2, NOW - 3]);
       expect(parserSpy).toHaveBeenCalledTimes(3);
     });

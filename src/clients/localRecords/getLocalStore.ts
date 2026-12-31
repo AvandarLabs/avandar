@@ -1,4 +1,4 @@
-import { BROWSER_PROJECT } from "@/clients/localRecords/createBrowserStorageLocalStore";
+import { BROWSER_PROJECT } from "@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore";
 import { createDexieLocalStore } from "@/clients/localRecords/createDexieLocalStore";
 import { SignedInPerson } from "@/clients/localRecords/SignedInPerson";
 import { AvaDexie } from "@/db/dexie/AvaDexie";

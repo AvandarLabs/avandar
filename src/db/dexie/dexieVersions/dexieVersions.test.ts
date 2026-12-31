@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { Dexie } from "dexie";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createDexieLocalStore } from "@/clients/localRecords/createDexieLocalStore";
-import { readStoredKeyPath, readStoredTableNames } from "./dexieStoredSchema";
+import { readStoredKeyPath, readStoredTableNames } from "./dexieStoredSchemaHelpers";
 import {
   AvaDexieVersionManager,
   CURRENT_AVA_DEXIE_VERSION,

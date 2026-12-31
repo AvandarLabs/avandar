@@ -32,14 +32,14 @@ const { apiPostMock, deviceRef } = vi.hoisted(() => {
 });
 
 vi.mock(
-  "@/clients/localRecords/createBrowserStorageLocalStore",
+  "@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore",
   async (importOriginal) => {
     return {
       ...(await importOriginal<
-        typeof import("@/clients/localRecords/createBrowserStorageLocalStore")
+        typeof import("@/clients/localRecords/createBrowserStorageLocalStore/createBrowserStorageLocalStore")
       >()),
-      createBrowserStorageLocalStore: (options: { person: string }) => {
-        return deviceRef.current!.openStore(options);
+      createBrowserStorageLocalStore: (person: string) => {
+        return deviceRef.current!.openStore({ person });
       },
     };
   },
@@ -78,16 +78,12 @@ const QUESTION = "Count the clinic visits";
 const LATE_REPLY = "There were 42 visits.";
 const ANA_CHAT = { workspaceId: "ws-1", userId: "ana", sessionId: "s1" };
 
-function _readStoredChat(owner: ChatSessionOwner) {
+function _readStoredChat(
+  owner: ChatSessionOwner,
+): ReturnType<typeof restoreThread> {
   return restoreThread(
     makeThreadOwnerFromSession({ ...owner, sessionKind: "data" }),
   );
-}
-
-function _countRequests(route: string): number {
-  return apiPostMock.mock.calls.filter(([request]) => {
-    return request.route === route;
-  }).length;
 }
 
 describe("switching during a turn on a slow device", () => {
@@ -111,7 +107,11 @@ describe("switching during a turn on a slow device", () => {
     const harness = mountHostedConsentLifecycle(ANA_CHAT);
     sendThreadMessage(harness.getRuntime(), QUESTION);
     await vi.waitFor(() => {
-      expect(_countRequests("chat/:workspaceId/messages")).toBe(1);
+      expect(
+        apiPostMock.mock.calls.filter(([request]) => {
+          return request.route === "chat/:workspaceId/messages";
+        }).length,
+      ).toBe(1);
     });
     return {
       harness,

@@ -1,3 +1,5 @@
+import { isSameStoredValue } from "@/components/ChatPanel/isSameStoredValue";
+import type { LocalRecordAddress } from "@/clients/localRecords/LocalRecordCaches";
 import {
   isRichTextDocument,
   richTextToPlainText,
@@ -15,11 +17,13 @@ export type CaseActivityDraftScope = Readonly<{
   individualId: string;
 }>;
 
-function _getAddress(scope: CaseActivityDraftScope) {
+function _getAddress(
+  scope: CaseActivityDraftScope,
+): LocalRecordAddress {
   const { userId, workspaceId, individualId } = scope;
   return {
     owner: { userId, workspaceId },
-    kind: "CaseActivityDraft" as const,
+    kind: "CaseActivityDraft",
     rowId: individualId,
   };
 }
@@ -68,7 +72,7 @@ export function clearCaseActivityDraftIfUnchanged(
   void LocalRecordCaches.remove(_getAddress(scope), (stored) => {
     return (
       !isRichTextDocument(stored) ||
-      JSON.stringify(stored) === JSON.stringify(postedDocument)
+      isSameStoredValue({ left: stored, right: postedDocument })
     );
   });
 }
