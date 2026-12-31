@@ -1,0 +1,60 @@
+// @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
+import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import { i18n } from "@/i18n/i18n";
+import { ImageBlock } from "./ImageBlock";
+import { PageCoverPicture } from "../PageCoverPicture";
+import { PageLogoPicture } from "../PageLogoPicture";
+import type { ReactNode } from "react";
+
+afterEach(cleanup);
+function _render(children: ReactNode) {
+  return render(<I18nProvider i18n={i18n}><QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider></I18nProvider>);
+}
+
+it("renders no empty picture block", () => {
+  const view = _render(<ImageBlock block={{ type: "image", id: "empty", picture: null, alt: "" }} />);
+  expect(view.container.innerHTML).toBe("");
+});
+
+it.each([PageCoverPicture, PageLogoPicture])("hides undescribed missing header pictures for readers, but not authors", (Component) => {
+  const picture = { picture: { fileId: "missing" }, alt: "   " };
+  const reader = _render(<Component picture={picture} />);
+  expect(reader.container.innerHTML).toBe("");
+  reader.unmount();
+  _render(<Component picture={picture} isOptional={false} />);
+  expect(screen.getByRole("img", { name: "Picture without a description" })).toBeTruthy();
+});
+
+it.each([PageCoverPicture, PageLogoPicture])("shows a missing header picture's description", (Component) => {
+  _render(<Component picture={{ picture: { fileId: "missing" }, alt: "A tree" }} />);
+  expect(screen.getByRole("img", { name: "A tree" })).toBeTruthy();
+});
+
+it("does not couple reader blocks to the editor", () => {
+  const files = import.meta.glob("../**/*.{ts,tsx}", { eager: true, query: "?raw", import: "default" });
+  Object.entries(files).filter(([name]) => !name.endsWith("CanvasArea.tsx") && !name.includes(".test.")).forEach(([, source]) => {
+    expect(source).not.toMatch(/from ["']@tiptap/);
+  });
+});
+
+it.each([PageCoverPicture, PageLogoPicture])("renders no null header picture", (Component) => {
+  const view = _render(<Component picture={{ picture: null, alt: "" }} />);
+  expect(view.container.innerHTML).toBe("");
+});
+
+it.each([PageCoverPicture, PageLogoPicture])("shows described missing pictures for authors", (Component) => {
+  _render(<Component picture={{ picture: { fileId: "missing" }, alt: "A tree" }} isOptional={false} />);
+  expect(screen.getByRole("img", { name: "A tree" })).toBeTruthy();
+});
+
+it("keeps the picture and caption sized within a lone drawing", () => {
+  const css = readFileSync("src/views/DataPageView/blocks/ImageBlock/ImageBlock.module.css", "utf8");
+  expect(css).toMatch(/\[data-lone-drawing\] \.imageBlock\s*\{[^}]*block-size:\s*100%/);
+  expect(css).toMatch(/\[data-lone-drawing\][^{]+\{[^}]*flex:\s*1/);
+  expect(css).toMatch(/\[data-lone-drawing\] \.imageBlockCaption\s*\{[^}]*flex:\s*none/);
+  expect(css).toMatch(/\[data-tile-id\]:has\([^}]+--block-gap:\s*24px/);
+});

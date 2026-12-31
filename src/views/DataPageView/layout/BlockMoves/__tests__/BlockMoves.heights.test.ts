@@ -1,3 +1,5 @@
+import { EditorState } from "@tiptap/pm/state";
+import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import { undo } from "@tiptap/pm/history";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BlockMoves } from "@/views/DataPageView/layout/BlockMoves/BlockMoves";
@@ -373,4 +375,17 @@ describe("BlockMoves into an empty column", () => {
       "#map": null,
     });
   });
+});
+
+
+it("does not use a tall picture's pixel height as a gadget height", () => {
+  SizedGadgets.mockKinds();
+  const page = DataPageDocument.makeEmpty();
+  page.blocks = [
+    { type: "image", id: "picture", picture: { url: "https://example.org/picture.png" }, alt: "", width: 1500, height: 2000 },
+    { type: "gadget", id: "#chart", kind: "chart", settings: {} },
+  ];
+  const state = EditorState.create({ doc: LayoutPages.open(page) });
+  expect(_putBeside({ state, id: "#chart", other: "picture" })).toEqual({ "#chart": null });
+  vi.restoreAllMocks();
 });

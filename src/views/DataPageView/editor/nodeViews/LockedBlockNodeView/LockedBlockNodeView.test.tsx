@@ -7,13 +7,6 @@ import { LockedBlockNodeView } from "@/views/DataPageView/editor/nodeViews/Locke
 import type { Node } from "@tiptap/core";
 import type { ReactNodeViewProps } from "@tiptap/react";
 
-vi.mock("@/views/DataPageView/blocks/PictureBlock", () => {
-  return {
-    PictureBlock: () => {
-      return <span>picture</span>;
-    },
-  };
-});
 vi.mock("@/views/DataPageView/blocks/CanvasArea", () => {
   return {
     CanvasArea: () => {
@@ -33,7 +26,6 @@ vi.mock(
 );
 
 it.each([
-  ["image", "picture"],
   ["canvas", "canvas"],
   ["container", "locked"],
 ])("draws the %s block with its view", (type, expected) => {

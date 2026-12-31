@@ -8,7 +8,7 @@ import type {
 } from "@tiptap/pm/model";
 import type { EditorState, Selection } from "@tiptap/pm/state";
 
-const KEPT_NODE_NAMES = ["gadget", "lockedBlock"];
+const KEPT_NODE_NAMES = ["gadget", "lockedBlock", "image"];
 
 /** Returns the active block NodeSelection, if one is selected. */
 export function getSelectedBlock(

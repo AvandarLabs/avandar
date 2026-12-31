@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
 import { Editor } from "@tiptap/core";
+import { closeHistory, undo } from "@tiptap/pm/history";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import { AllSelection } from "@tiptap/pm/state";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import * as notifications from "@/utils/notifications/notify";
 import { createDataPageNodes } from "@/views/DataPageView/document/createDataPageNodes";
 import { BlockGuards } from "@/views/DataPageView/editor/BlockGuards/BlockGuards";
 
@@ -141,4 +143,101 @@ it("refuses a locked block copy-drop but permits a move", () => {
   };
   expect(run(false)).toBe(true);
   expect(run(true)).toBeUndefined();
+});
+
+it("keeps an image between selected paragraphs when deleting", () => {
+  const editor = editorWithGadget();
+  editor.commands.setContent({ type: "doc", content: [
+    { type: "paragraph", content: [{ type: "text", text: "before" }] },
+    { type: "image", attrs: { id: "picture", picture: null, alt: "" } },
+    { type: "paragraph", content: [{ type: "text", text: "after" }] },
+  ] });
+  expect(editor.state.doc.child(1).type.name).toBe("image");
+  editor.commands.setTextSelection({ from: 2, to: editor.state.doc.content.size - 2 });
+  const before = editor.getJSON();
+  editor.view.someProp("handleKeyDown", (handler) => handler(editor.view, new KeyboardEvent("keydown", { key: "Backspace" })));
+  expect(editor.getJSON()).toEqual(before);
+});
+
+it("warns when deleting a range containing a gadget", () => {
+  const editor = editorWithGadget();
+  const before = editor.getJSON();
+  const warning = vi.spyOn(notifications, "notifyWarning").mockImplementation(() => {});
+  editor.view.someProp("handleKeyDown", (handler) => handler(editor.view, new KeyboardEvent("keydown", { key: "Delete" })));
+  expect(editor.getJSON()).toEqual(before);
+  expect(warning).toHaveBeenCalledOnce();
+  warning.mockRestore();
+});
+
+it("does not repeat the warning for a held key and warns for phone deletion", () => {
+  const editor = editorWithGadget();
+  const warning = vi.spyOn(notifications, "notifyWarning").mockImplementation(() => {});
+  editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", repeat: true, bubbles: true }));
+  expect(warning).not.toHaveBeenCalled();
+  editor.view.dom.dispatchEvent(new InputEvent("beforeinput", { inputType: "deleteContentBackward", cancelable: true }));
+  expect(warning).toHaveBeenCalledOnce();
+  warning.mockRestore();
+});
+
+it.each([
+  { key: "d", altKey: true },
+  { key: "Backspace", altKey: true, ctrlKey: true },
+])("selects the following gadget for the macOS forward shortcut $key", (shortcut) => {
+  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const editor = editorWithGadget();
+  editor.commands.setTextSelection(7);
+  const event = new KeyboardEvent("keydown", shortcut);
+  editor.view.someProp("handleKeyDown", (handler) => handler(editor.view, event));
+  expect(editor.state.selection).toMatchObject({ from: 8, node: { type: { name: "gadget" } } });
+  platform.mockRestore();
+});
+
+function editorWithImage(): Editor {
+  const editor = editorWithGadget();
+  editor.commands.setContent({ type: "doc", content: [
+    { type: "paragraph", content: [{ type: "text", text: "before" }] },
+    { type: "image", attrs: { id: "picture", picture: null, alt: "" } },
+    { type: "paragraph", content: [{ type: "text", text: "after" }] },
+  ] });
+  editor.commands.setTextSelection({ from: 2, to: editor.state.doc.content.size - 2 });
+  return editor;
+}
+
+it.each(["gadget", "image"])('warns once for %s range deletion in either direction', (type) => {
+  const warning = vi.spyOn(notifications, "notifyWarning").mockImplementation(() => {});
+  const editor = type === "image" ? editorWithImage() : editorWithGadget();
+  const before = editor.getJSON();
+  ["Backspace", "Delete"].forEach((key) => {
+    editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    expect(editor.getJSON()).toEqual(before);
+  });
+  expect(warning).toHaveBeenCalledTimes(2);
+  expect(warning).toHaveBeenCalledWith("Nothing was deleted. To delete a chart, map or picture, select it by itself.");
+  warning.mockRestore();
+});
+
+it("preserves a picture when typing and pastes after it without warning", () => {
+  const warning = vi.spyOn(notifications, "notifyWarning").mockImplementation(() => {});
+  const editor = editorWithImage();
+  const before = editor.getJSON();
+  expect(editor.view.someProp("handleTextInput", (handler) => handler(editor.view, 2, editor.state.selection.to, "x", () => editor.state.tr))).toBe(true);
+  expect(editor.getJSON()).toEqual(before);
+  editor.view.pasteText("pasted");
+  expect(editor.state.doc.children.map((node) => node.type.name === "image" ? "image" : node.textContent)).toEqual(["before", "image", "after", "pasted"]);
+  expect(warning).not.toHaveBeenCalled();
+  warning.mockRestore();
+});
+
+it("deletes a selected picture without warning and restores it on undo", () => {
+  const warning = vi.spyOn(notifications, "notifyWarning").mockImplementation(() => {});
+  const editor = editorWithImage();
+  editor.commands.setNodeSelection(8);
+  const before = editor.getJSON();
+  editor.view.dispatch(closeHistory(editor.state.tr));
+  editor.view.dom.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
+  expect(editor.state.doc.children.some((node) => node.type.name === "image")).toBe(false);
+  expect(warning).not.toHaveBeenCalled();
+  expect(undo(editor.state, editor.view.dispatch)).toBe(true);
+  expect(editor.getJSON()).toEqual(before);
+  warning.mockRestore();
 });

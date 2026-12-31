@@ -1,0 +1,6 @@
+.imageBlock { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.imageBlockCaption { margin-block-start: 8px; max-inline-size: 38em; align-self: center; inline-size: min(100%, var(--picture-width, 100%)); color: var(--mantine-color-neutral-7); font-size: 14px; text-align: start; }
+[data-tile-id]:has(> .imageBlock, > [data-node-view-wrapper] .imageBlock) { --block-gap: 24px; }
+[data-lone-drawing] .imageBlock { block-size: 100%; display: flex; flex-direction: column; }
+[data-lone-drawing] :is([data-page-picture], [data-page-picture-placeholder]) { aspect-ratio: auto; block-size: auto; flex: 1; inline-size: 100%; max-inline-size: none; min-block-size: 0; }
+[data-lone-drawing] .imageBlockCaption { flex: none; }

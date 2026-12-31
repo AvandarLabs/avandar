@@ -1,4 +1,5 @@
 import { ContainerBlockAdapter } from "@/views/DataPageView/document/blockAdapters/ContainerBlockAdapter";
+import { ImageBlockAdapter } from "@/views/DataPageView/document/blockAdapters/ImageBlockAdapter";
 import { GadgetBlockAdapter } from "@/views/DataPageView/document/blockAdapters/GadgetBlockAdapter";
 import { RowBlockAdapter } from "@/views/DataPageView/document/blockAdapters/RowBlockAdapter";
 import { TextBlockAdapters } from "@/views/DataPageView/document/blockAdapters/TextBlockAdapters";
@@ -7,6 +8,7 @@ import type { AnyDataPageBlockAdapter } from "@/views/DataPageView/document/Data
 const ALL_ADAPTERS: readonly AnyDataPageBlockAdapter[] = [
   ...TextBlockAdapters,
   GadgetBlockAdapter,
+  ImageBlockAdapter,
   RowBlockAdapter,
   ContainerBlockAdapter,
 ];
