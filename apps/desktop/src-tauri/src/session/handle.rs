@@ -40,6 +40,9 @@ pub struct SessionStatus {
     /// Why a sign-out beside a failed session part did not finish. The part
     /// then fails for this reason, because its next start ends the sign-out.
     pub sign_out_error: Option<SessionError>,
+    /// Set for the status with which an actor gave up. The host shows it only
+    /// together with the failure of the session part.
+    pub comes_with_failure: bool,
 }
 
 impl SessionStatus {
@@ -50,6 +53,7 @@ impl SessionStatus {
             state,
             identity,
             sign_out_error: None,
+            comes_with_failure: false,
         }
     }
 }
@@ -380,6 +384,7 @@ impl LoneSignOut {
                     state: SessionState::StoreLocked,
                     identity: self.identity,
                     sign_out_error: Some(error),
+                    comes_with_failure: false,
                 },
             ),
         }

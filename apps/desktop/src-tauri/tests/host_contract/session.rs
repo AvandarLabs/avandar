@@ -31,6 +31,7 @@ fn status(state: SessionState, name: &str) -> SessionStatus {
         state,
         identity: Some(person(name, 1)),
         sign_out_error: None,
+        comes_with_failure: false,
     }
 }
 

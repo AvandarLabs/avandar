@@ -18,8 +18,9 @@ impl HostState {
     }
 
     /// Takes over the current status and queues its event. Nothing happens
-    /// when the window already knows it. The event carries only the state, so
-    /// the window reads a [`SessionSnapshot`] to learn who the person is.
+    /// when the window already knows it, or when only the failure of the
+    /// session part may show it. The event carries only the state, so the
+    /// window reads a [`SessionSnapshot`] to learn who the person is.
     ///
     /// A failed session part takes over why a sign-out did not finish, so that
     /// no reader sees the new state with an earlier reason.
@@ -29,9 +30,17 @@ impl HostState {
     /// Returns [`crate::host::HostErrorCode::InternalError`] if sequence
     /// numbering overflows. Without its event the known status stays unchanged.
     pub fn sync_session(&mut self) -> Result<(), HostError> {
-        let Some(status) = self.session_source.as_ref().map(|source| source()) else {
-            return Ok(());
-        };
+        match self.current_session() {
+            Some(status) if !status.comes_with_failure => self.take_over_session(status),
+            Some(_) | None => Ok(()),
+        }
+    }
+
+    fn current_session(&self) -> Option<SessionStatus> {
+        self.session_source.as_ref().map(|source| source())
+    }
+
+    fn take_over_session(&mut self, status: SessionStatus) -> Result<(), HostError> {
         if status == self.session {
             return Ok(());
         }
@@ -84,12 +93,12 @@ impl HostState {
         )
     }
 
-    /// Queues a changed session directly before the outcome of its own part, so
+    /// Queues a changed session directly before the failure of its own part, so
     /// that no reader sees one without the other.
-    pub(super) fn sync_session_of(&mut self, part: Part) -> Result<(), HostError> {
-        match part {
-            Part::Session => self.sync_session(),
-            Part::Database | Part::Query => Ok(()),
+    pub(super) fn sync_session_of_failed(&mut self, part: Part) -> Result<(), HostError> {
+        match (part, self.current_session()) {
+            (Part::Session, Some(status)) => self.take_over_session(status),
+            (Part::Session, None) | (Part::Database | Part::Query, _) => Ok(()),
         }
     }
 

@@ -117,10 +117,17 @@ impl HostState {
         let failure = transition
             .error
             .filter(|_| transition.state == PartState::Failed);
-        let settled = self.sync_session_of(part).and_then(|()| match failure {
-            Some(error) => self.fail_part_of_attempt(part, error),
-            None => self.set_part_state(part, transition.state),
-        });
+        let settled = match failure {
+            Some(error) => self
+                .sync_session_of_failed(part)
+                .and_then(|()| self.fail_part_of_attempt(part, error)),
+            // An actor that has given up by now reports its failure next.
+            None => match part {
+                Part::Session => self.sync_session(),
+                Part::Database | Part::Query => Ok(()),
+            }
+            .and_then(|()| self.set_part_state(part, transition.state)),
+        };
         let is_retained =
             settled.is_ok() && !matches!(transition.state, PartState::Failed | PartState::Inactive);
         let unused = if is_retained {
@@ -142,7 +149,7 @@ impl HostState {
         error: HostError,
     ) -> Result<(), HostError> {
         if self.accepts_launch(part, generation) {
-            self.sync_session_of(part)?;
+            self.sync_session_of_failed(part)?;
             self.fail_part_of_attempt(part, error)?;
         }
         Ok(())

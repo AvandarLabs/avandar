@@ -3,8 +3,8 @@
 use std::sync::{Arc, Mutex};
 
 use avandar_desktop::host::{
-    CallerContext, CloseReason, HostError, HostEvent, HostEventPayload, HostSnapshot, ManagedHost,
-    Part, PartState, SessionSnapshot, TrustedOriginPolicy,
+    CallerContext, CloseReason, HostError, HostEvent, HostEventPayload, HostPartsPayload,
+    HostSnapshot, ManagedHost, Part, PartState, SessionSnapshot, TrustedOriginPolicy,
 };
 use avandar_desktop::session::{
     Session, SessionError, SessionPartLauncher, SessionResources, SessionState,
@@ -90,41 +90,56 @@ impl App {
 
     /// The last failure of the session part directly follows its state.
     pub fn assert_failure_was_shown_with(&self, state: SessionState) {
-        let events = lock(&self.events).clone();
-        let failed = events
-            .iter()
-            .rposition(|event| {
-                matches!(&event.payload, HostEventPayload::Parts(parts)
-                    if parts.part_errors.contains_key(&Part::Session))
-            })
-            .expect("a failure event");
-        let before = events[..failed]
-            .iter()
-            .rfind(|event| event.seq + 1 == events[failed].seq)
-            .expect("an event directly before the failure");
-        assert!(
-            matches!(&before.payload, HostEventPayload::Session(shown) if shown.state == state),
-            "the failure came without its state"
+        self.assert_session_part_change_was_shown_with(
+            state,
+            |before, after| {
+                let error = after.part_errors.get(&Part::Session);
+                error.is_some() && before.is_none_or(|b| b.part_errors.get(&Part::Session) != error)
+            },
+            "the failure came without its state",
         );
     }
 
     /// The last start of the session part directly follows the session's state,
     /// so the window never shows that state with an earlier failure.
     pub fn assert_start_was_shown_with(&self, state: SessionState) {
+        self.assert_session_part_change_was_shown_with(
+            state,
+            |before, after| {
+                after.parts().session == PartState::Starting
+                    && before.is_none_or(|b| b.parts().session != PartState::Starting)
+            },
+            "the start came without its state",
+        );
+    }
+
+    /// The event directly before the last change of the session part is its
+    /// state. Every parts event repeats the session part, so only the event
+    /// that first tells of the change counts.
+    fn assert_session_part_change_was_shown_with(
+        &self,
+        state: SessionState,
+        is_change: impl Fn(Option<&HostPartsPayload>, &HostPartsPayload) -> bool,
+        failure: &str,
+    ) {
         let events = lock(&self.events).clone();
-        let started = events
-            .iter()
-            .rposition(|event| {
-                matches!(&event.payload, HostEventPayload::Parts(parts)
-                    if parts.parts().session == PartState::Starting)
-            })
-            .expect("a start event");
-        let before = started.checked_sub(1).map(|index| &events[index]);
+        let mut previous = None;
+        let mut changed = None;
+        for (index, event) in events.iter().enumerate() {
+            if let HostEventPayload::Parts(parts) = &event.payload {
+                if is_change(previous, parts) {
+                    changed = Some(index);
+                }
+                previous = Some(parts);
+            }
+        }
+        let changed = changed.expect("a change of the session part");
+        let before = changed.checked_sub(1).map(|index| &events[index]);
         assert!(
-            before.is_some_and(|event| event.seq + 1 == events[started].seq
+            before.is_some_and(|event| event.seq + 1 == events[changed].seq
                 && matches!(&event.payload, HostEventPayload::Session(shown)
                     if shown.state == state)),
-            "the start came without its state"
+            "{failure}"
         );
     }
 

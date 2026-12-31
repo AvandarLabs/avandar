@@ -437,7 +437,10 @@ impl Actor {
     }
 
     fn give_up(&mut self, failure: Failure) -> HostError {
-        let status = SessionStatus::new(failure.state, failure.identity);
+        let status = SessionStatus {
+            comes_with_failure: true,
+            ..SessionStatus::new(failure.state, failure.identity)
+        };
         self.session.record(self.attempt, status);
         self.answer(Err(failure.answer));
         failure.part

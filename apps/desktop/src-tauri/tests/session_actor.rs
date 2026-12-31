@@ -16,6 +16,8 @@ use futures_util::future::join_all;
 use uuid::Uuid;
 use wiremock::ResponseTemplate;
 
+#[path = "session_actor/event_order.rs"]
+mod event_order;
 #[path = "session_actor/recorded_sign_out.rs"]
 mod recorded_sign_out;
 #[path = "session_actor/rejected_session.rs"]
