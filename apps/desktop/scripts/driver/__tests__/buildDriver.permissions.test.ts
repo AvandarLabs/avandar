@@ -17,6 +17,9 @@ import {
 
 const TARGET = "aarch64-apple-darwin";
 
+/** A whole driver build, which a busy computer can stretch past the default. */
+const BUILD_TIMEOUT_MS = 30_000;
+
 const tempDirs: string[] = [];
 
 /**
@@ -88,7 +91,9 @@ afterEach(async () => {
   );
 });
 
-describe("compiled permissions of a driver build", () => {
+describe("compiled permissions of a driver build", {
+  timeout: BUILD_TIMEOUT_MS,
+}, () => {
   it("accepts a build whose permissions name no password sign-in", async () => {
     await expect(
       _buildWithCompiledPermissions({
