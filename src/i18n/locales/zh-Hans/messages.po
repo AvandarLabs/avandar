@@ -7775,6 +7775,10 @@ msgstr "列名"
 msgid "View details for {0}"
 msgstr "查看 {0} 的详细信息"
 
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Save or cancel your custom URL change before publishing."
+msgstr "发布前请保存或取消自定义 URL 的更改。"
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Generating SQL…"
 msgstr "正在生成 SQL…"

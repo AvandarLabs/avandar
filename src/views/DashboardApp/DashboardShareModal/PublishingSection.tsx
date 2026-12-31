@@ -57,6 +57,8 @@ export function PublishingSection({ publishing }: Readonly<Props>): ReactNode {
         }
         pathPrefix={publishing.shareUrls.pathPrefix}
         vanitySlug={isPublished ? _vanitySlugProps(publishing) : undefined}
+        isEditingUrl={publishing.isEditingUrl}
+        onEditingUrlChange={publishing.onEditingUrlChange}
       />
       {isPublished ? null : (
         <VanitySlugField {..._vanitySlugProps(publishing)} />

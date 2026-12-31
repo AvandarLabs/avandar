@@ -7773,6 +7773,10 @@ msgstr "欄名稱"
 msgid "View details for {0}"
 msgstr "查看 {0} 的詳細資料"
 
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Save or cancel your custom URL change before publishing."
+msgstr "請在發布前儲存或取消自訂 URL 變更。"
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Generating SQL…"
 msgstr "正在產生 SQL…"

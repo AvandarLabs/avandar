@@ -14,7 +14,13 @@ import type { ReactNode } from "react";
 type Props = {
   targetUrl: string;
   pathPrefix: string;
-  vanitySlug: VanitySlugFieldProps | undefined;
+  vanitySlug?: VanitySlugFieldProps;
+  /**
+   * Whether the path is being edited. The caller holds this because the publish
+   * button has to wait until the edit is saved or cancelled.
+   */
+  isEditingUrl: boolean;
+  onEditingUrlChange: (isEditingUrl: boolean) => void;
 };
 
 type PublishedUrlEditState = {
@@ -58,12 +64,12 @@ function useReplaceUrlConfirmState(
 }
 
 function usePublishedUrlEditState(
-  vanitySlug: VanitySlugFieldProps | undefined,
+  props: Readonly<Props>,
 ): PublishedUrlEditState {
-  const [isEditingUrl, setIsEditingUrl] = useState(false);
+  const { vanitySlug, isEditingUrl, onEditingUrlChange } = props;
   const { onAskToReplace, ...replaceConfirm } = useReplaceUrlConfirmState(
     () => {
-      setIsEditingUrl(false);
+      onEditingUrlChange(false);
     },
   );
   const slugAtEditStartRef = useRef(vanitySlug?.slugInput ?? "");
@@ -73,7 +79,7 @@ function usePublishedUrlEditState(
       return;
     }
     slugAtEditStartRef.current = vanitySlug.slugInput;
-    setIsEditingUrl(true);
+    onEditingUrlChange(true);
   };
 
   const onSaveEdit = (): void => {
@@ -89,12 +95,12 @@ function usePublishedUrlEditState(
       onAskToReplace();
       return;
     }
-    setIsEditingUrl(false);
+    onEditingUrlChange(false);
   };
 
   const onCancelEdit = (): void => {
     vanitySlug?.onChange(slugAtEditStartRef.current);
-    setIsEditingUrl(false);
+    onEditingUrlChange(false);
   };
 
   return {
@@ -114,7 +120,7 @@ function usePublishedUrlEditState(
 export function PublishedTargetUrl(props: Readonly<Props>): ReactNode {
   const { t } = useLingui();
   const { targetUrl, pathPrefix, vanitySlug } = props;
-  const edit = usePublishedUrlEditState(vanitySlug);
+  const edit = usePublishedUrlEditState(props);
 
   if (!vanitySlug) {
     return (

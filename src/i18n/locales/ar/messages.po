@@ -8018,6 +8018,10 @@ msgstr "اسم العمود"
 msgid "View details for {0}"
 msgstr "عرض تفاصيل {0}"
 
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Save or cancel your custom URL change before publishing."
+msgstr "احفظ تغيير عنوان URL المخصص أو ألغِه قبل النشر."
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Generating SQL…"
 msgstr "جارٍ إنشاء SQL…"

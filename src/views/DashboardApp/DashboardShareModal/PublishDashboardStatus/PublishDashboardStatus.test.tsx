@@ -44,16 +44,22 @@ function renderStatus({
   isUsingVanity?: boolean;
   vanitySlug?: VanitySlug;
 }): void {
-  render(
-    <PublishDashboardStatus
-      visibility={visibility}
-      targetVisibility={targetVisibility}
-      isUsingVanity={isUsingVanity}
-      targetUrl={`${PATH_PREFIX}dash-1`}
-      pathPrefix={PATH_PREFIX}
-      vanitySlug={vanitySlug}
-    />,
-  );
+  function Harness(): ReactElement {
+    const [isEditingUrl, setIsEditingUrl] = useState(false);
+    return (
+      <PublishDashboardStatus
+        visibility={visibility}
+        targetVisibility={targetVisibility}
+        isUsingVanity={isUsingVanity}
+        targetUrl={`${PATH_PREFIX}dash-1`}
+        pathPrefix={PATH_PREFIX}
+        vanitySlug={vanitySlug}
+        isEditingUrl={isEditingUrl}
+        onEditingUrlChange={setIsEditingUrl}
+      />
+    );
+  }
+  render(<Harness />);
 }
 
 async function renderPublishedWithLiveSlug(
@@ -61,6 +67,7 @@ async function renderPublishedWithLiveSlug(
 ): Promise<void> {
   function Harness(): ReactElement {
     const [slugInput, setSlugInput] = useState(vanitySlug.slugInput);
+    const [isEditingUrl, setIsEditingUrl] = useState(false);
     return (
       <PublishDashboardStatus
         visibility="workspace"
@@ -77,6 +84,8 @@ async function renderPublishedWithLiveSlug(
             setSlugInput(nextSlug);
           },
         }}
+        isEditingUrl={isEditingUrl}
+        onEditingUrlChange={setIsEditingUrl}
       />
     );
   }

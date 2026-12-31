@@ -8160,6 +8160,10 @@ msgstr "Nombre de columna"
 msgid "View details for {0}"
 msgstr "Ver detalles de {0}"
 
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Save or cancel your custom URL change before publishing."
+msgstr "Guarde o cancele el cambio de su URL personalizada antes de publicar."
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Generating SQL…"
 msgstr "Generando SQL…"

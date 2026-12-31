@@ -8124,6 +8124,10 @@ msgstr "Jina la safu"
 msgid "View details for {0}"
 msgstr "Tazama maelezo ya {0}"
 
+#: src/views/DashboardApp/DashboardShareModal/DashboardShareModal.tsx
+msgid "Save or cancel your custom URL change before publishing."
+msgstr "Hifadhi au ghairi mabadiliko ya URL yako maalum kabla ya kuchapisha."
+
 #: src/components/ChatPanel/useAvandarChatRuntime/useChatRuntimeCopy.ts
 msgid "Generating SQL…"
 msgstr "Inazalisha SQL…"
