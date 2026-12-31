@@ -34,8 +34,7 @@ use crate::web;
 use super::app::{App, DiffSettlement, Panel};
 use super::guide::Guide;
 use super::main_diff_view::MainDiffView;
-use super::mouse::PaneAreas;
-use super::multi_click::ClickTracker;
+use super::mouse;
 use super::start_review::StartReviewModal;
 use super::vim::VimState;
 
@@ -217,9 +216,8 @@ fn create_app(target: LaunchTarget, surface: LaunchSurface, panes: LaunchPanes) 
         vim: VimState::new(),
         palette: None,
         help_open: false,
-        pane_areas: PaneAreas::default(),
-        selection: None,
-        clicks: ClickTracker::default(),
+        mouse: mouse::controller(),
+        hit_areas: ratatui_mouse::HitAreas::new(),
         notice: None,
         web_shell: surface.web_shell,
         open_url: Some(surface.open_url),

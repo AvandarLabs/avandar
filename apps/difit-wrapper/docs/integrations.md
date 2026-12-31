@@ -117,8 +117,8 @@ you're mid-typing in the browser is never dropped. The flow:
    `server::wait_until_port_free` so the port is released before rebinding.
 3. It writes `[dif] Refreshing diff: starting difit…` and calls
    `PtyPane::respawn_shell_command_with_env`, which spawns the new difit into a
-   fresh PTY **reusing the same `vt100` parser** - so the log is continuous, not
-   cleared.
+   fresh PTY. The new parser takes over the main screen and scrollback so
+   the log stays continuous.
 4. It bumps the running `WebShell`'s restart counter
    (`WebShell::note_difit_restart`). The shell serves it as `difitRestarts` in
    `/__wrap/meta.json`, which the open tab polls every 2s and reloads itself on.
