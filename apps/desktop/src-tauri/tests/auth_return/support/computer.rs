@@ -1,6 +1,7 @@
 //! What the computer keeps while the app is closed, and its clock.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -11,14 +12,21 @@ use tempfile::TempDir;
 use url::Url;
 use uuid::Uuid;
 
-use super::{App, EARLIER_PERSON, RETURN_ADDRESS, SignInServer, lock, until};
+use super::{
+    App, EARLIER_PERSON, Gate, Paused, RETURN_ADDRESS, SignInServer, lock, pass, pause, until,
+};
 
-/// A credential store in memory that can refuse every call.
+/// A credential store in memory. It can refuse every call, or stop in the middle
+/// of a save.
 #[derive(Default)]
 pub struct FakeStore {
     failure: Mutex<Option<SessionError>>,
+    /// Stops the next save of a session.
+    save_gate: Mutex<Option<Gate>>,
     session: Mutex<Option<StoredSession>>,
     attempt: Mutex<Option<LoginAttempt>>,
+    /// How often the app has asked for the removal of the session.
+    removals: AtomicUsize,
 }
 
 impl FakeStore {
@@ -26,9 +34,17 @@ impl FakeStore {
         *lock(&self.failure) = failure;
     }
 
+    pub fn pause_next_save(&self) -> Paused {
+        pause(&self.save_gate)
+    }
+
     pub fn person(&self) -> Option<Uuid> {
         let session = lock(&self.session);
         session.as_ref().map(|session| session.identity.person)
+    }
+
+    pub fn removals(&self) -> usize {
+        self.removals.load(Ordering::SeqCst)
     }
 
     pub fn has_attempt(&self) -> bool {
@@ -52,12 +68,14 @@ impl SessionStore for FakeStore {
     }
 
     fn save(&self, session: &StoredSession) -> Result<(), SessionError> {
+        pass(&self.save_gate);
         self.check()?;
         *lock(&self.session) = Some(session.clone());
         Ok(())
     }
 
     fn clear(&self) -> Result<(), SessionError> {
+        self.removals.fetch_add(1, Ordering::SeqCst);
         self.check()?;
         *lock(&self.session) = None;
         Ok(())
@@ -118,6 +136,14 @@ impl Computer {
             },
         };
         self.store.save(&session).expect("earlier session");
+    }
+
+    /// Lets no store call that still runs change what the next app finds, as
+    /// when the process of that call has ended.
+    pub fn abandon_store_calls(&mut self) {
+        let abandoned = std::mem::take(&mut self.store);
+        abandoned.fail_with(Some(SessionError::StoreLocked));
+        (*lock(&self.store.session)).clone_from(&lock(&abandoned.session));
     }
 
     pub fn profiles(&self) -> PathBuf {

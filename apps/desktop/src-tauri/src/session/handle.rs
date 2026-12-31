@@ -211,8 +211,8 @@ impl Session {
     }
 
     /// Ends the browser sign-in with this ID, so that no link can finish it any
-    /// more. Nothing happens if a newer one has replaced it or if a person is
-    /// signed in by now.
+    /// more. A session that it has brought by now ends too. Nothing happens if a
+    /// newer sign-in has replaced it or if the app shows the person as signed in.
     ///
     /// # Errors
     /// Returns a store failure when the next start of the app could take the

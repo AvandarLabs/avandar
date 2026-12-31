@@ -1,6 +1,7 @@
 //! Trading a one-time code for a session, and taking that session over.
 
 use std::future::Future;
+use std::sync::Arc;
 
 use tokio::time::Instant;
 
@@ -30,7 +31,7 @@ impl Actor {
             }
             Some(Ok(session)) => {
                 self.waiters.push(reply);
-                self.adopt(session).await
+                self.adopt(session, None).await
             }
             // This says nothing about a person who is already signed in.
             Some(Err(error)) => {
@@ -80,32 +81,90 @@ impl Actor {
         }
     }
 
+    /// Returns the result of `work`, a step that follows the exchange. The cancel
+    /// of the browser sign-in `login` ends it early, and is carried out here.
+    /// Leaving drops the work.
+    ///
+    /// Any other request comes afterwards. A sign-out cancels every request that
+    /// waits by then, so none is read after it.
+    pub(super) async fn finish_unless_cancelled<T: Send>(
+        &mut self,
+        work: impl Future<Output = T> + Send,
+        login: Option<LoginId>,
+    ) -> Option<T> {
+        let Some(login) = login else {
+            return Some(work.await);
+        };
+        tokio::pin!(work);
+        loop {
+            let request = tokio::select! {
+                biased;
+                Some(request) = self.requests.recv(), if !self.has_postponed_sign_out() => request,
+                finished = &mut work => return Some(finished),
+            };
+            match request {
+                Request::CancelLogin { id, reply } if id == login => {
+                    self.cancel_login(id, reply);
+                    // No renewal is due any more, because nobody is signed in.
+                    self.repeat = None;
+                    self.answer(self.without_person);
+                    return None;
+                }
+                sign_out @ Request::SignOut { .. } => self.postponed.push_front(sign_out),
+                other @ (Request::Refresh { .. }
+                | Request::SignIn { .. }
+                | Request::StartLogin { .. }
+                | Request::CancelLogin { .. }
+                | Request::CheckLogin
+                | Request::BrowserNotOpened { .. }) => self.postponed.push_back(other),
+            }
+        }
+    }
+
+    fn has_postponed_sign_out(&self) -> bool {
+        self.postponed
+            .iter()
+            .any(|request| matches!(request, Request::SignOut { .. }))
+    }
+
     /// Stores a new session, and only then ends the one before it and opens the
     /// person's profile. A quit before the session is stored cancels the
-    /// sign-in. A browser sign-in that still waits is no longer needed.
-    pub(super) async fn adopt(&mut self, session: NativeSession) -> Result<(), Failure> {
-        self.replace_login();
+    /// sign-in. If it came through the browser, the cancel of `login` does so
+    /// until the app shows the person. Otherwise a browser sign-in that still
+    /// waits is no longer needed.
+    pub(super) async fn adopt(
+        &mut self,
+        session: NativeSession,
+        login: Option<LoginId>,
+    ) -> Result<(), Failure> {
+        if login.is_none() {
+            self.replace_login();
+        }
         let stored = session.stored.clone();
         let identity = stored.identity.clone();
         self.service.people.replace_current(session.into());
         self.service.vault.request_first_save(stored);
         SignInWatch::start(&self.service);
-        self.service
-            .vault
-            .finish_change()
-            .await
-            .map_err(|error| Failure::store(error, Some(identity.clone())))?;
+        let service = Arc::clone(&self.service);
+        let saving = service.vault.finish_change();
+        let Some(saved) = self.finish_unless_cancelled(saving, login).await else {
+            return Ok(());
+        };
+        saved.map_err(|error| Failure::store(error, Some(identity.clone())))?;
         self.finish_saved_sign_in();
         if self.service.vault.has_requested_removal() || self.service.people.stored().is_none() {
             // The app quit during the save, and that signed everyone out.
             self.repeat = None;
+            self.forget_login();
             self.close_profile().await;
             self.without_person = Ok(SessionState::SignedOut);
             self.show_signed_out();
             return Ok(());
         }
-        self.open_profile(&identity).await?;
-        self.go_online(identity);
+        if self.open_profile(&identity, login).await? {
+            self.forget_login();
+            self.go_online(identity);
+        }
         Ok(())
     }
 

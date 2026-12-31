@@ -12,7 +12,7 @@ use super::super::failure::Failure;
 use super::super::person::Exchange;
 use super::super::request::{Reply, Request, forward_signals};
 use super::super::service::Service;
-use super::super::sign_out::Holder;
+use super::super::sign_out::{Ended, Holder, end_cancelled_session};
 use super::super::{
     Login, LoginAttempt, LoginFailure, LoginId, LoginStatus, SessionChange, SessionError,
     SessionState, Token,
@@ -25,6 +25,8 @@ pub(super) struct BrowserLogin {
     shown: Login,
     /// Present while the attempt waits for its link.
     waiting: Option<Waiting>,
+    /// Whether the exchange has brought the new session.
+    has_session: bool,
 }
 
 struct Waiting {
@@ -98,6 +100,7 @@ impl Actor {
             self.login = Some(BrowserLogin {
                 shown: attempt.as_login(LoginStatus::Expired),
                 waiting: None,
+                has_session: false,
             });
             self.service.links.clear();
             drop(end_attempt(&self.service, self.holder.clone()));
@@ -123,6 +126,7 @@ impl Actor {
                 end: Instant::now() + left,
                 _wakes: wakes.ok(),
             }),
+            has_session: false,
         });
     }
 
@@ -188,7 +192,8 @@ impl Actor {
     }
 
     /// Removes the attempt from the store, so that no crash can bring it back,
-    /// and then signs in with the code and the stored verifier.
+    /// and then signs in with the code and the stored verifier. The sign-in stays
+    /// until the app shows the person, so that a cancel still finds it.
     async fn finish_login(&mut self, code: &Token) -> Result<(), Failure> {
         let Some(login) = &mut self.login else {
             return Ok(());
@@ -218,7 +223,12 @@ impl Actor {
             return Ok(());
         };
         let error = match exchanged.unwrap_or(Err(SessionError::NotRunning)) {
-            Ok(session) => return self.adopt(session).await,
+            Ok(session) => {
+                if let Some(login) = &mut self.login {
+                    login.has_session = true;
+                }
+                return self.adopt(session, Some(id)).await;
+            }
             Err(error) => error,
         };
         let status = match error {
@@ -277,24 +287,19 @@ impl Actor {
     }
 
     fn finish_cancel(&mut self, id: LoginId, reply: Reply<()>) {
-        let is_open =
-            self.is_newest_login(id) && self.login.as_ref().is_some_and(BrowserLogin::is_open);
-        if self.is_newest_login(id) {
-            self.forget_login();
-        }
-        if !is_open {
+        let Some(login) = self.login.take_if(|login| login.shown.id == id) else {
             let _ = reply.send(Ok(()));
             return;
+        };
+        self.service.links.clear();
+        let holder = self.holder.clone();
+        if login.has_session {
+            answer_cancel(end_cancelled_session(&self.service, holder), reply);
+        } else if login.is_open() {
+            answer_cancel(end_attempt(&self.service, holder), reply);
+        } else {
+            let _ = reply.send(Ok(()));
         }
-        let ending = end_attempt(&self.service, self.holder.clone());
-        tauri::async_runtime::spawn(async move {
-            let ended = ending.await;
-            let _ = reply.send(if ended.is_recorded {
-                Ok(())
-            } else {
-                ended.removed
-            });
-        });
     }
 
     /// Ends the browser sign-in, because a person is signed in by now.
@@ -349,11 +354,17 @@ impl Actor {
     }
 }
 
-/// How the end of an attempt went.
-struct EndedAttempt {
-    /// Whether the next start of the app knows of the end.
-    is_recorded: bool,
-    removed: Result<(), SessionError>,
+/// Answers a cancel, with success once the end is recorded or the store has
+/// carried it out, and with the store's error otherwise.
+fn answer_cancel(ending: impl Future<Output = Ended> + Send + 'static, reply: Reply<()>) {
+    tauri::async_runtime::spawn(async move {
+        let ended = ending.await;
+        let _ = reply.send(if ended.is_recorded {
+            Ok(())
+        } else {
+            ended.removed
+        });
+    });
 }
 
 /// Ends the attempt that the store holds. It never counts again from this call
@@ -364,7 +375,7 @@ struct EndedAttempt {
 fn end_attempt(
     service: &Arc<Service>,
     holder: Holder,
-) -> impl Future<Output = EndedAttempt> + Send + use<> {
+) -> impl Future<Output = Ended> + Send + use<> {
     service.vault.request_attempt_end();
     let service = Arc::clone(service);
     let ending = tauri::async_runtime::spawn(async move {
@@ -372,15 +383,10 @@ fn end_attempt(
         let holder = Some(holder).filter(|_| !is_recorded);
         let removed = service.vault.remove_attempt().await;
         drop(holder);
-        EndedAttempt {
+        Ended {
             is_recorded,
             removed,
         }
     });
-    async {
-        ending.await.unwrap_or(EndedAttempt {
-            is_recorded: false,
-            removed: Err(SessionError::StoreUnavailable),
-        })
-    }
+    async { ending.await.unwrap_or(Ended::UNKNOWN) }
 }

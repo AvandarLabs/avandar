@@ -25,6 +25,7 @@ use crate::signals::SignalBus;
 use crate::window::{ManagedWindowState, build_host_state};
 
 pub(super) const PERSON: Uuid = Uuid::from_u128(7);
+pub(super) const RETURN_ADDRESS: &str = "avandar-test://auth";
 const SIGN_OUT_PATH: &str = "/auth/v1/logout";
 
 /// Keeps both entries in memory. It can refuse a change, or take its time.
@@ -165,6 +166,31 @@ pub(super) async fn until(what: &str, mut is_met: impl FnMut() -> bool) {
         .unwrap_or_else(|_| panic!("never happened: {what}"));
 }
 
+/// Prepares the session part and starts nothing.
+pub(super) fn launcher(
+    store_wait: Duration,
+    settings: &NativeSettings,
+    profiles: &Path,
+    store: &Arc<MemoryStore>,
+    signals: &Arc<SignalBus>,
+) -> SessionPartLauncher {
+    SessionPartLauncher::new(Ok(SessionResources {
+        server: AuthServer::new(settings, RETURN_ADDRESS).expect("local client"),
+        store: Arc::clone(store) as Arc<dyn SessionStore>,
+        profiles: Ok(profiles.to_path_buf()),
+        signals: Arc::clone(signals),
+        links: ReturnLinks::new(Some(RETURN_ADDRESS)),
+        open_browser: Arc::new(|_| Ok(())),
+        clock: Arc::new(SystemTime::now),
+        limits: SessionLimits {
+            store_wait,
+            // No repeat during a test.
+            first_retry: Duration::from_secs(3600),
+            longest_sign_out_pause: Duration::from_secs(3600),
+        },
+    }))
+}
+
 pub(super) struct App {
     host: ManagedHost,
     pub(super) session: Session,
@@ -193,21 +219,7 @@ impl App {
         store: &Arc<MemoryStore>,
     ) -> Self {
         let signals = Arc::new(SignalBus::default());
-        let launcher = Arc::new(SessionPartLauncher::new(Ok(SessionResources {
-            server: AuthServer::new(settings, "avandar-test://auth").expect("local client"),
-            store: Arc::clone(store) as Arc<dyn SessionStore>,
-            profiles: Ok(profiles.to_path_buf()),
-            signals: Arc::clone(&signals),
-            links: ReturnLinks::new(None),
-            open_browser: Arc::new(|_| Ok(())),
-            clock: Arc::new(SystemTime::now),
-            limits: SessionLimits {
-                store_wait,
-                // No repeat during a test.
-                first_retry: Duration::from_secs(3600),
-                longest_sign_out_pause: Duration::from_secs(3600),
-            },
-        })));
+        let launcher = Arc::new(launcher(store_wait, settings, profiles, store, &signals));
         let session = launcher.session();
         let mut state = build_host_state(
             launcher,

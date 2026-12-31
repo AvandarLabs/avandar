@@ -11,8 +11,8 @@ use crate::signals::{Signal, SignalKind};
 /// start asks the person to sign in.
 ///
 /// The [`Service`] keeps this value from before the first save until the store
-/// has confirmed it or a sign-out has taken the session. Whoever takes the value
-/// out of the service is the one who deals with the session.
+/// has confirmed it, or a sign-out or a cancel has taken the session. Whoever
+/// takes the value out of the service is the one who deals with the session.
 pub(super) struct SignInWatch {
     /// Lets quitting wait for the cancellation. It never waits for the save.
     _delayed_quit: Option<Box<dyn Send>>,

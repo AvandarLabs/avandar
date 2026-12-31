@@ -1,6 +1,7 @@
 //! The one task that owns the session, its renewals and the open profile.
 
 use std::collections::VecDeque;
+use std::pin::pin;
 use std::sync::Arc;
 
 use tokio::sync::mpsc;
@@ -15,7 +16,8 @@ use super::service::Service;
 use super::sign_out::{Holder, finish_sign_out, sign_out};
 use super::vault::AnnouncedSignOut;
 use super::{
-    Identity, LoginStatus, RefreshReason, Session, SessionError, SessionState, SessionStatus,
+    Identity, LoginId, LoginStatus, RefreshReason, Session, SessionError, SessionState,
+    SessionStatus,
 };
 use crate::backoff::Backoff;
 use crate::host::HostError;
@@ -149,7 +151,7 @@ impl Actor {
             self.publish(SessionState::SignedOut, None);
             return Ok(());
         };
-        self.open_profile(&identity).await?;
+        self.open_profile(&identity, None).await?;
         self.publish(SessionState::Refreshing, Some(identity));
         Ok(())
     }
@@ -312,26 +314,37 @@ impl Actor {
     }
 
     /// Opens the profile that belongs to an identity from the credential store.
-    async fn open_profile(&mut self, identity: &Identity) -> Result<(), Failure> {
+    /// Returns whether it is open. The cancel of the browser sign-in `login`
+    /// closes it again.
+    async fn open_profile(
+        &mut self,
+        identity: &Identity,
+        login: Option<LoginId>,
+    ) -> Result<bool, Failure> {
         let (project, person) = (identity.project, identity.person);
         if self
             .profile
             .as_ref()
             .is_some_and(|profile| profile.person() == person)
         {
-            return Ok(());
+            return Ok(true);
         }
         self.close_profile().await;
-        let opened = OpenProfile::open(
+        let mut opening = pin!(OpenProfile::open(
             self.service.profiles.clone(),
             (project, person),
             Arc::clone(&self.service.signals),
             self.own_requests.clone(),
             self.holder.clone(),
-        )
-        .await;
+        ));
+        let Some(opened) = self.finish_unless_cancelled(&mut opening, login).await else {
+            // Otherwise the next sign-in could find the profile in use.
+            self.profile = opening.await.ok();
+            self.close_profile().await;
+            return Ok(false);
+        };
         self.profile = Some(opened.map_err(|error| Failure::profile(error, identity.clone()))?);
-        Ok(())
+        Ok(true)
     }
 
     async fn close_profile(&mut self) {

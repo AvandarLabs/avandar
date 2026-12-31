@@ -13,6 +13,21 @@ use super::vault::AnnouncedSignOut;
 /// Keeps the release of an actor waiting for as long as it exists.
 pub(super) type Holder = crossbeam_channel::Sender<Infallible>;
 
+/// How the end of an entry in the credential store went.
+pub(super) struct Ended {
+    /// Whether the next start of the app knows of the end.
+    pub is_recorded: bool,
+    pub removed: Result<(), SessionError>,
+}
+
+impl Ended {
+    /// For work that was lost before it could say how it went.
+    pub(super) const UNKNOWN: Self = Self {
+        is_recorded: false,
+        removed: Err(SessionError::StoreUnavailable),
+    };
+}
+
 /// Records that the server rejected the session, so that no later start opens
 /// it. The rejection counts from this call on, like a sign-out.
 ///
@@ -39,7 +54,19 @@ pub(super) fn remove_rejected(
     service: &Arc<Service>,
     holder: Holder,
 ) -> impl Future<Output = Result<(), SessionError>> + Send + use<> {
-    finish_removal(service, Some(holder), |_| Vec::new())
+    let removal = finish_removal(service, Some(holder), |_| Vec::new());
+    async { removal.await.removed }
+}
+
+/// Ends the new session of a browser sign-in that the person has cancelled. A
+/// save of it can still run, or have ended. The end counts from this call on,
+/// like a sign-out.
+pub(super) fn end_cancelled_session(
+    service: &Arc<Service>,
+    holder: Holder,
+) -> impl Future<Output = Ended> + Send + use<> {
+    service.vault.request_removal();
+    finish_removal(service, Some(holder), People::take_all)
 }
 
 /// Signs everyone out who is known here. Returns and replies how the removal
@@ -57,7 +84,7 @@ pub(super) fn sign_out(
     service.vault.request_sign_out(announced);
     let removal = finish_removal(service, holder, People::take_all);
     let signing_out = tauri::async_runtime::spawn(async move {
-        let removed = removal.await;
+        let removed = removal.await.removed;
         let _ = reply.send(removed);
         removed
     });
@@ -82,7 +109,9 @@ pub(super) async fn finish_sign_out(
         service.people.replace_current(stored.into());
     }
     service.vault.request_removal();
-    finish_removal(service, Some(holder), People::take_all).await
+    finish_removal(service, Some(holder), People::take_all)
+        .await
+        .removed
 }
 
 /// Records the requested removal, carries it out, and ends the sessions of the
@@ -96,7 +125,7 @@ fn finish_removal(
     service: &Arc<Service>,
     holder: Option<Holder>,
     take_ended: fn(&People) -> Vec<Person>,
-) -> impl Future<Output = Result<(), SessionError>> + Send + use<> {
+) -> impl Future<Output = Ended> + Send + use<> {
     let service = Arc::clone(service);
     // Before anyone is taken. A quit that cancels their sign-in right now finds
     // nobody any more, and stops delaying itself.
@@ -105,7 +134,8 @@ fn finish_removal(
     // `ended` holds the watched session too, so no quit has to cancel it.
     drop(service.take_sign_in_watch());
     let removal = tauri::async_runtime::spawn(async move {
-        let removed = if service.vault.record_removal().await {
+        let is_recorded = service.vault.record_removal().await;
+        let removed = if is_recorded {
             end_on_server(&service, ended);
             // By now each request delays quitting itself.
             drop(delayed_quit);
@@ -117,9 +147,12 @@ fn finish_removal(
             removed
         };
         drop(holder);
-        removed
+        Ended {
+            is_recorded,
+            removed,
+        }
     });
-    async { removal.await.unwrap_or(Err(SessionError::StoreUnavailable)) }
+    async { removal.await.unwrap_or(Ended::UNKNOWN) }
 }
 
 /// Ends the sessions of `people` on the server, each on its own.

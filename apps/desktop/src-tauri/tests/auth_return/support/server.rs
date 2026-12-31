@@ -18,7 +18,8 @@ use super::{Gate, PERSON, Paused, lock, pass, pause, until};
 struct Requests {
     /// The forms of all codes that the app traded in, oldest first.
     exchanges: Mutex<Vec<HashMap<String, String>>>,
-    sign_outs: Mutex<usize>,
+    /// Query and bearer of all sign-out requests, oldest first.
+    sign_outs: Mutex<Vec<(String, String)>>,
     /// Answers an exchange in the place of a new session.
     refusal: Mutex<Option<ResponseTemplate>>,
     gate: Mutex<Option<Gate>>,
@@ -26,10 +27,19 @@ struct Requests {
 
 struct Endpoint(Arc<Requests>);
 
+/// The access token that every code brings.
+fn access_token() -> String {
+    let claims = URL_SAFE_NO_PAD.encode(json!({ "sub": PERSON }).to_string());
+    format!("header.{claims}.signature")
+}
+
 impl Respond for Endpoint {
     fn respond(&self, request: &Request) -> ResponseTemplate {
         if request.url.path() == "/auth/v1/logout" {
-            *lock(&self.0.sign_outs) += 1;
+            let query = request.url.query().unwrap_or_default().to_owned();
+            let bearer = request.headers.get("authorization").expect("bearer");
+            let bearer = bearer.to_str().expect("bearer").to_owned();
+            lock(&self.0.sign_outs).push((query, bearer));
             return ResponseTemplate::new(204);
         }
         let form: HashMap<_, _> = form_urlencoded::parse(&request.body).into_owned().collect();
@@ -40,9 +50,8 @@ impl Respond for Endpoint {
         lock(&self.0.exchanges).push(form);
         pass(&self.0.gate);
         lock(&self.0.refusal).clone().unwrap_or_else(|| {
-            let claims = URL_SAFE_NO_PAD.encode(json!({ "sub": PERSON }).to_string());
             ResponseTemplate::new(200).set_body_json(json!({
-                "access_token": format!("header.{claims}.signature"),
+                "access_token": access_token(),
                 "expires_in": 3600,
                 "refresh_token": "refresh-of-the-browser-sign-in",
             }))
@@ -87,7 +96,14 @@ impl SignInServer {
     }
 
     pub fn sign_outs(&self) -> usize {
-        *lock(&self.requests.sign_outs)
+        lock(&self.requests.sign_outs).len()
+    }
+
+    /// Whether the server heard exactly once that the session of the code has
+    /// ended, and only that one.
+    pub fn has_ended_only_the_new_session(&self) -> bool {
+        let bearer = format!("Bearer {}", access_token());
+        *lock(&self.requests.sign_outs) == [("scope=local".to_owned(), bearer)]
     }
 
     /// Brings no session for any later code. With the status 400 the server
