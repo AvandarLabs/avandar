@@ -8,12 +8,13 @@ record. A thread writer stages its batch at the returned pendingThreads
 path. On failure `finish` restores the snapshot and discards the batch.
 Only a successful finish returns acceptedThreads for publication.
 
-The record refuses what the orchestration contract forbids: a second open dispatch, a
+The record refuses what the subagent contract forbids: a second open dispatch, a
 fourth attempt in a row, a round past its dispatch cap, a pass before its
 predecessor, a pass the round's pass tier skips, and a style confirmation that is not owed or has already run.
 `finish` forces a failure for a reused agent, and for a clarity pass that
 reports `done` after editing the draft: it records `failed` in place of the
-reported outcome, and restores the draft.
+reported outcome, and restores the draft. It refuses `done` for a role that
+ran in an Orca worker unless --orca-reason holds the native tool's error.
 
 Usage:
   python3 dispatch-record.py begin --record <file>
@@ -23,6 +24,7 @@ Usage:
       [--inline-authorization "<the user's words>"]
   python3 dispatch-record.py finish --record <file> --id <id>
       --outcome done|blocked|failed [--agent-id <id>] [--note <text>]
+      [--orca-reason "<the native subagent tool's error>"]
   python3 dispatch-record.py summary --record <file>
 
 `begin`, `start`, and `finish` print one JSON object on stdout, and `summary`
@@ -51,6 +53,8 @@ RECORD_VERSION = 2
 OUTCOMES = ("done", "blocked", "failed")
 MODES = ("prepare", "walkthrough")
 STYLE_DONE_COPY = "style-done.md"
+# An Orca worker is a whole new primary session, not a subagent of this one.
+ORCA_WORKER_PREFIXES = ("ctx_", "structworker_", "task_", "term_")
 EXAMPLES = """roles:
   author, background, clarity, reviser, content-review, open-questions, style,
   thread-writer
@@ -249,6 +253,13 @@ def finish(args: argparse.Namespace) -> tuple[dict[str, Any], str | None]:
     entry = find_open(record, args.id)
     if entry["inlineAuthorization"] is None and not args.agent_id:
         raise RefusalError("A subagent dispatch needs --agent-id.", "Pass the launcher's agent id, or the dispatch id when it gives none.")
+    is_orca_worker = (args.agent_id or "").startswith(ORCA_WORKER_PREFIXES)
+    if is_orca_worker and args.outcome == "done" and args.orca_reason is None:
+        raise RefusalError(
+            f"{args.agent_id} is an Orca worker, not a native subagent.",
+            "Record the dispatch as failed and launch it with the native subagent tool. "
+            "Pass --orca-reason with that tool's error if it could not run this role.",
+        )
     reason = forced_failure(record, entry, args.agent_id, args.outcome)
     batch = pending_threads_path(record_path, entry["id"]) if entry["role"] == "thread-writer" else None
     if batch and not reason and args.outcome == "done" and not batch.is_file():
@@ -257,7 +268,7 @@ def finish(args: argparse.Namespace) -> tuple[dict[str, Any], str | None]:
     if batch and outcome != "done":
         batch.unlink(missing_ok=True)
     restored = restore_draft(record, entry) if outcome != "done" else False
-    entry.update({"agentId": args.agent_id, "outcome": outcome, "note": reason or args.note or ""})
+    entry.update({"agentId": args.agent_id, "outcome": outcome, "note": reason or args.note or "", "orcaReason": args.orca_reason if is_orca_worker else None})
     entry["endHash"] = hash_file(Path(record["draft"]))
     if outcome == "done":
         record_style_done(record, record_path, entry)
@@ -297,6 +308,7 @@ def summary_row(entry: dict[str, Any]) -> str:
 def summary(record: dict[str, Any]) -> str:
     """Return the dispatch table and the round's closing lines as markdown."""
     inline_lines = [f'Inline work the user authorized: "{entry["inlineAuthorization"]}"' for entry in record["dispatches"] if entry["inlineAuthorization"] is not None]
+    orca_lines = [f"Orca worker instead of a native subagent ({entry['role']}): {entry['orcaReason']}" for entry in record["dispatches"] if entry.get("orcaReason")]
     lines = [
         "| Dispatch | Role | Tier | Attempt | Launched with | Outcome | Note |",
         "| --- | --- | --- | --- | --- | --- | --- |",
@@ -304,6 +316,7 @@ def summary(record: dict[str, Any]) -> str:
         "",
         f"Pass tier: {record['passTier']}. {len(record['dispatches'])} of {MAX_DISPATCHES} dispatches. Style confirmation: {confirmation_status(record)}.",
         *inline_lines,
+        *orca_lines,
         "Launch settings are as requested; the runtime confirmed no model.",
     ]
     return "\n".join(lines) + "\n"
@@ -347,6 +360,7 @@ def build_parser() -> _Parser:
     finish_parser.add_argument("--outcome", required=True, choices=OUTCOMES)
     finish_parser.add_argument("--agent-id", metavar="<id>", help="the launcher's agent id, or the dispatch id")
     finish_parser.add_argument("--note", metavar="<text>", help="why a dispatch failed")
+    finish_parser.add_argument("--orca-reason", metavar="<error>", help="the native subagent tool's error, when an Orca worker ran the role instead")
     commands.add_parser("summary", parents=[record_option_parser], help="print the dispatch table")
     return parser
 
@@ -380,6 +394,8 @@ def main(argv: Sequence[str], *, stdout: TextIO | None = None, stderr: TextIO | 
         args = parser.parse_args(list(argv[1:]))
         if getattr(args, "inline_authorization", None) is not None and not args.inline_authorization.strip():
             raise UsageError("--inline-authorization needs the user's own words.")
+        if getattr(args, "orca_reason", None) is not None and not args.orca_reason.strip():
+            raise UsageError("--orca-reason needs the native subagent tool's own error.")
     except UsageError as error:
         emit_error(err, str(error), f"Run python3 {PROGRAM_NAME} --help for usage.")
         return 2

@@ -87,7 +87,7 @@ class OneWriterTests(unittest.TestCase):
                 self.assertRegex(one_line(read(name)), NEVER_RE)
 
     def test_the_controller_never_writes_one(self) -> None:
-        contract = one_line(read("contracts/orchestration.md"))
+        contract = one_line(read("contracts/subagents.md"))
         self.assertIn("Never write an open question, a recommendation, or an alternative yourself", contract)
 
     def test_no_question_is_a_complete_result_for_the_writer(self) -> None:
@@ -98,7 +98,7 @@ class OneWriterTests(unittest.TestCase):
             "roles/author.md",
             "roles/reviser.md",
             "roles/thread-writer.md",
-            "contracts/orchestration.md",
+            "contracts/subagents.md",
             "modes/walkthrough.md",
             "modes/prepare.md",
             "walkthrough/pass-content-review.md",
@@ -113,7 +113,7 @@ class OneWriterTests(unittest.TestCase):
         self.assertNotIn("Never report that a walkthrough has no open questions", text)
 
     def test_a_round_without_the_phase_publishes_no_walkthrough(self) -> None:
-        text = one_line(read("contracts/orchestration.md"))
+        text = one_line(read("contracts/subagents.md"))
         self.assertIn("cannot publish a walkthrough", text)
         self.assertNotIn("asks the reviewer nothing", text)
 
@@ -135,7 +135,7 @@ class NoBiasTests(unittest.TestCase):
                 self.assertNotRegex(row, MENTION_RE)
 
     def test_the_example_decision_file_adds_no_open_question(self) -> None:
-        rows = re.findall(r"^\| Q\d+ \|.*$", read("contracts/orchestration.md"), re.MULTILINE)
+        rows = re.findall(r"^\| Q\d+ \|.*$", read("contracts/subagents.md"), re.MULTILINE)
         self.assertTrue(rows)
         for row in rows:
             with self.subTest(row=row):
