@@ -147,6 +147,39 @@ function _getFilterScope(
   };
 }
 
+/** What one block does with each of some filters that is in use. */
+function _getFilterScopes({
+  block,
+  candidates,
+  isPageFilter,
+  choices,
+  ...scopeOptions
+}: Readonly<
+  Pick<
+    GetFilterScopeOptions,
+    "opened" | "filterFields" | "fields" | "overridingFilters"
+  > & {
+    block: Readonly<DataPageDocument.GadgetBlock>;
+    candidates: readonly DataPageDocument.Filter[];
+    choices: FilterChoices;
+
+    /** Whether the block can turn these filters off. */
+    isPageFilter: boolean;
+  }
+>): BlockFilterScope[] {
+  return candidates.flatMap((filter) => {
+    const test = choices[filter.id];
+    if (!test) {
+      return [];
+    }
+    const isTurnedOff =
+      isPageFilter &&
+      (block.pageFilters === "none" ||
+        (block.pageFilters?.except.includes(filter.id) ?? false));
+    return [_getFilterScope({ ...scopeOptions, filter, test, isTurnedOff })];
+  });
+}
+
 type GetOptions = {
   block: Readonly<DataPageDocument.GadgetBlock>;
   filters: readonly DataPageDocument.Filter[];
@@ -177,40 +210,27 @@ export const BlockFilterScope = {
     if (!opened?.isReady) {
       return EMPTY_SCOPE;
     }
-    const filterFields = opened.getFilterFields(fields);
     const ownFilters = block.ownFilters ?? [];
-    const getScopes = ({
-      candidates,
-      isPageFilter,
-    }: {
-      candidates: readonly DataPageDocument.Filter[];
-      isPageFilter: boolean;
-    }): BlockFilterScope[] => {
-      return candidates.flatMap((filter) => {
-        const test = choices[filter.id];
-        if (!test) {
-          return [];
-        }
-        const isTurnedOff =
-          isPageFilter &&
-          (block.pageFilters === "none" ||
-            (block.pageFilters?.except.includes(filter.id) ?? false));
-        return [
-          _getFilterScope({
-            filter,
-            test,
-            opened,
-            filterFields,
-            fields,
-            overridingFilters: isPageFilter ? ownFilters : [],
-            isTurnedOff,
-          }),
-        ];
-      });
+    const shared = {
+      block,
+      choices,
+      opened,
+      fields,
+      filterFields: opened.getFilterFields(fields),
     };
     const scopes = [
-      ...getScopes({ candidates: filters, isPageFilter: true }),
-      ...getScopes({ candidates: ownFilters, isPageFilter: false }),
+      ..._getFilterScopes({
+        ...shared,
+        candidates: filters,
+        overridingFilters: ownFilters,
+        isPageFilter: true,
+      }),
+      ..._getFilterScopes({
+        ...shared,
+        candidates: ownFilters,
+        overridingFilters: [],
+        isPageFilter: false,
+      }),
     ];
     return {
       applied: scopes.flatMap((scope) => {

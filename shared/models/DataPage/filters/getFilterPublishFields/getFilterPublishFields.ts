@@ -3,6 +3,40 @@ import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDoc
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope.ts";
 import type { SourceFields } from "$/models/DataPage/gadgets/GadgetDescriptor.types.ts";
 
+/** Each time a block follows a filter on a field. */
+function _getFieldReads({
+  document,
+  fields,
+}: Readonly<{
+  document: Readonly<DataPageDocument.T>;
+  fields: Readonly<SourceFields>;
+}>) {
+  const blocks = DataPageDocument.getGadgetBlocks(document);
+  // A block's scope leaves out a filter with no choice, so every filter gets a
+  // stand-in one. Which fields it follows does not depend on the choice.
+  const choices = Object.fromEntries(
+    [
+      ...document.filters,
+      ...blocks.flatMap((block) => {
+        return block.ownFilters ?? [];
+      }),
+    ].map((filter) => {
+      return [filter.id, { contains: "" }];
+    }),
+  );
+  return blocks.flatMap((block) => {
+    const { applied } = BlockFilterScope.get({
+      block,
+      filters: document.filters,
+      choices,
+      fields,
+    });
+    return applied.map(({ filterId, target }) => {
+      return { filterId, target, blockId: block.id };
+    });
+  });
+}
+
 /**
  * Lists the fields that a page's filters and its blocks' own filters read, for
  * example so that publishing a page makes those fields readable along with the
@@ -24,31 +58,7 @@ export function getFilterPublishFields(
   /** The blocks that follow one of those filters on this field. */
   blockIds: string[];
 }> {
-  const { document, fields } = options;
-  const blocks = DataPageDocument.getGadgetBlocks(document);
-  // A block's scope leaves out a filter with no choice, so every filter gets a
-  // stand-in one. Which fields it follows does not depend on the choice.
-  const choices = Object.fromEntries(
-    [
-      ...document.filters,
-      ...blocks.flatMap((block) => {
-        return block.ownFilters ?? [];
-      }),
-    ].map((filter) => {
-      return [filter.id, { contains: "" }];
-    }),
-  );
-  const reads = blocks.flatMap((block) => {
-    const { applied } = BlockFilterScope.get({
-      block,
-      filters: document.filters,
-      choices,
-      fields,
-    });
-    return applied.map(({ filterId, target }) => {
-      return { filterId, target, blockId: block.id };
-    });
-  });
+  const reads = _getFieldReads(options);
   const readsByTarget = makeBucketMap(reads, {
     keyFn: ({ target }) => {
       return JSON.stringify(

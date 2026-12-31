@@ -7,9 +7,7 @@ import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
 const A = "dataset-a";
 const B = "dataset-b";
 
-function multi(
-  options: Readonly<{ defaults: string[] }>,
-): DataPageDocument.Filter {
+function multi(defaults: string[]): DataPageDocument.Filter {
   return {
     id: "f",
     label: "County",
@@ -17,7 +15,7 @@ function multi(
     keepOutOfLinks: true,
     mode: "select_multi",
     options: ["Kern", "Alpine"],
-    ...options,
+    defaults,
   };
 }
 
@@ -117,7 +115,7 @@ describe("DataPageFilters", () => {
   it("keeps the first value when several become one", () => {
     expect(
       DataPageFilters.withMode(
-        multi({ defaults: ["Kern", "Alpine"] }),
+        multi(["Kern", "Alpine"]),
         "select_single",
       ),
     ).toEqual({
@@ -133,7 +131,7 @@ describe("DataPageFilters", () => {
 
   it("starts with nothing chosen when values become text", () => {
     expect(
-      DataPageFilters.withMode(multi({ defaults: ["Kern"] }), "contains"),
+      DataPageFilters.withMode(multi(["Kern"]), "contains"),
     ).toEqual({
       id: "f",
       label: "County",
@@ -147,7 +145,7 @@ describe("DataPageFilters", () => {
   it("keeps the first value that is not blank when one is kept", () => {
     expect(
       DataPageFilters.withMode(
-        multi({ defaults: ["", "  ", "Alpine", "Kern"] }),
+        multi(["", "  ", "Alpine", "Kern"]),
         "select_single",
       ),
     ).toMatchObject({ defaults: ["Alpine"] });
@@ -155,7 +153,7 @@ describe("DataPageFilters", () => {
 
   it("drops the chosen values and options when values become dates", () => {
     expect(
-      DataPageFilters.withMode(multi({ defaults: ["Kern"] }), "date_range"),
+      DataPageFilters.withMode(multi(["Kern"]), "date_range"),
     ).toStrictEqual({
       id: "f",
       label: "County",
@@ -185,7 +183,7 @@ describe("DataPageFilters", () => {
   );
 
   it("leaves a filter alone when its kind does not change", () => {
-    const filter = multi({ defaults: ["Kern"] });
+    const filter = multi(["Kern"]);
 
     expect(DataPageFilters.withMode(filter, "select_multi")).toEqual(filter);
   });
