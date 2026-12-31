@@ -1,7 +1,7 @@
 import { LinkFilterButtons } from "./LinkFilterButtons";
 import { TurnOnFilterButtons } from "./TurnOnFilterButtons";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { SkippedFilterLineData } from "./makeSkippedFilterLines";
+import type { SkippedFilterLineData } from "./SkippedFilterPresentation";
 import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadgetBlock";
 import type { ReactNode } from "react";
 

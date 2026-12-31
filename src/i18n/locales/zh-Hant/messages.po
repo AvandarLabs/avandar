@@ -5232,7 +5232,7 @@ msgstr "具有相同欄位的資料集會一起對應一次。"
 msgid "Data scope"
 msgstr "數據範圍"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {value}."
 msgstr "{label}為{value}。"
 
@@ -5421,7 +5421,7 @@ msgstr "已新增{label}"
 msgid "and is also equal to..."
 msgstr "並且也等於..."
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {from} to {to}."
 msgstr "{label}為 {from} 至 {to}。"
 
@@ -11052,7 +11052,7 @@ msgstr "已將分隔線新增至您的儀表板。"
 msgid "Stacked"
 msgstr "堆疊"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} contains \"{text}\"."
 msgstr "{label}包含「{text}」。"
 
@@ -13583,7 +13583,7 @@ msgstr "已達到您方案的資料集上限，因此無法新增資料集。"
 msgid "Install"
 msgstr "安裝"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is until {to}."
 msgstr "{label}截至 {to}。"
 
@@ -14880,7 +14880,7 @@ msgstr "更新顯示名稱失敗"
 msgid "Code list"
 msgstr "代碼清單"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is from {from}."
 msgstr "{label}自 {from} 起。"
 

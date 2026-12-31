@@ -1,5 +1,6 @@
 import { useQuery } from "@avandar/query-hooks";
 import { getRouteApi } from "@tanstack/react-router";
+import { Logger } from "@/utils/Logger";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 
@@ -36,8 +37,13 @@ export function useFieldValues({
       search,
       limit,
     ],
-    queryFn: () => {
-      return data.getFieldValues({ targets, search, limit });
+    queryFn: async () => {
+      try {
+        return await data.getFieldValues({ targets, search, limit });
+      } catch (error) {
+        Logger.error(error, { devMsg: "Loading filter values failed" });
+        throw error;
+      }
     },
     // A list being searched stays up until its next values are there.
     usePreviousDataAsPlaceholder: true,

@@ -1,4 +1,5 @@
 /** A drawing and what it says change together, never one before the other. */
+import { prop } from "@avandar/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
@@ -28,17 +29,28 @@ vi.mock("@/components/VisualizationContainer/VisualizationContainer", () => {
       columns,
       vizConfig,
     }: {
-      columns: ReadonlyArray<{ name: string }>;
-      vizConfig: unknown;
+      columns: readonly QueryResult.ColumnWithId[];
+      vizConfig: {
+        xAxisKey?: string;
+        series?: ReadonlyArray<{ key: string; renderAs: string }>;
+      };
     }) => {
+      const columnNames = new Map<string, string>(
+        columns.map(({ id, name }) => {
+          return [id, name];
+        }),
+      );
       return (
-        <div data-testid="chart">
-          {columns
-            .map(({ name }) => {
-              return name;
-            })
-            .join(",")}
-          {JSON.stringify(vizConfig)}
+        <div
+          data-testid="chart"
+          data-axis={columnNames.get(vizConfig.xAxisKey ?? "")}
+          data-series={JSON.stringify(
+            vizConfig.series?.map(({ key, renderAs }) => {
+              return { key: columnNames.get(key), renderAs };
+            }),
+          )}
+        >
+          {columns.map(prop("name")).join(",")}
         </div>
       );
     },
@@ -240,11 +252,20 @@ it("keeps a chart's title, axis and series with its rows", async () => {
   test.change(_chart({ measure: "deaths", field: "district" }));
   expect(screen.getByText("cases by county")).toBeVisible();
   expect(chart).toHaveTextContent("county,cases");
-  expect(chart).toHaveTextContent('"xAxisKey"');
+  expect(chart).toHaveAttribute("data-axis", "county");
+  expect(chart).toHaveAttribute(
+    "data-series",
+    JSON.stringify([{ key: "cases", renderAs: "bar" }]),
+  );
   expect(chart).not.toHaveTextContent("deaths");
   await test.settle(_rows({ district: "North", deaths: 2 }));
   expect(await screen.findByText("deaths by district")).toBeVisible();
-  expect(screen.getByTestId("chart")).toHaveTextContent("district,deaths");
+  expect(chart).toHaveTextContent("district,deaths");
+  expect(chart).toHaveAttribute("data-axis", "district");
+  expect(chart).toHaveAttribute(
+    "data-series",
+    JSON.stringify([{ key: "deaths", renderAs: "bar" }]),
+  );
   expect(screen.getByTestId("chart")).not.toHaveTextContent("cases");
 });
 

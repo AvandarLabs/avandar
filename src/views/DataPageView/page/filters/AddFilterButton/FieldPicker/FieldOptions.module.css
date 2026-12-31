@@ -1,0 +1,5 @@
+/* The fields scroll up and down only: whatever is too long is cut to fit. */
+.fieldOptions {
+  max-block-size: 280px;
+  overflow: hidden auto;
+}

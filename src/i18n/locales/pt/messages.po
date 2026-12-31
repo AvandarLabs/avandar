@@ -5481,7 +5481,7 @@ msgstr "Conjuntos de dados com as mesmas colunas são mapeados uma única vez, e
 msgid "Data scope"
 msgstr "Escopo de dados"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {value}."
 msgstr "{label} é {value}."
 
@@ -5680,7 +5680,7 @@ msgstr "{label} adicionado"
 msgid "and is also equal to..."
 msgstr "e também é igual a..."
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {from} to {to}."
 msgstr "{label} vai de {from} a {to}."
 
@@ -11563,7 +11563,7 @@ msgstr "Um separador foi adicionado ao seu painel."
 msgid "Stacked"
 msgstr "Empilhado"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} contains \"{text}\"."
 msgstr "{label} contém \"{text}\"."
 
@@ -14221,7 +14221,7 @@ msgstr "O limite de conjuntos de dados do seu plano foi atingido, portanto não 
 msgid "Install"
 msgstr "Instalar"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is until {to}."
 msgstr "{label} vai até {to}."
 
@@ -15575,7 +15575,7 @@ msgstr "Falha ao atualizar o nome exibido"
 msgid "Code list"
 msgstr "Lista de códigos"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is from {from}."
 msgstr "{label} começa em {from}."
 

@@ -1,5 +1,5 @@
 import { Popover } from "@mantine/core";
-import css from "@/views/DataPageView/page/filters/FilterBar/FilterBar.module.css";
+import css from "./FilterPopoverShell.module.css";
 import type { KeyboardEvent, ReactElement, ReactNode } from "react";
 
 type Props = {
@@ -68,7 +68,7 @@ export function FilterPopoverShell({
     >
       <Popover.Target>{target}</Popover.Target>
       <Popover.Dropdown
-        className={css.dropdown}
+        className={css.filterPopoverDropdown}
         data-fixed={withinPortal ? undefined : true}
         aria-label={label}
         // Otherwise the dialog takes the name of the button that opened it. An

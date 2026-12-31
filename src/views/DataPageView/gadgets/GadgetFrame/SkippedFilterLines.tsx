@@ -1,8 +1,8 @@
-import { makeSkippedFilterLines } from "./makeSkippedFilterLines";
 import { SkippedFilterLine } from "./SkippedFilterLine";
+import { SkippedFilterPresentation } from "./SkippedFilterPresentation";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
-import type { UnlinkedData } from "./makeSkippedFilterLines";
+import type { UnlinkedData } from "./SkippedFilterPresentation";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = Pick<
@@ -26,16 +26,18 @@ export function SkippedFilterLines({
   ...lineProps
 }: Readonly<Props>): ReactNode {
   const { isAuthor } = lineProps;
-  return makeSkippedFilterLines({ skipped, isAuthor, getUnlinked }).map(
-    (line) => {
-      return (
-        <SkippedFilterLine
-          key={line.skipped[0]!.filterId}
-          line={line}
-          isMap={block.kind === "map"}
-          {...lineProps}
-        />
-      );
-    },
-  );
+  return SkippedFilterPresentation.fromSkippedFilters({
+    skipped,
+    isAuthor,
+    getUnlinked,
+  }).map((line) => {
+    return (
+      <SkippedFilterLine
+        key={line.skipped[0]!.filterId}
+        line={line}
+        isMap={block.kind === "map"}
+        {...lineProps}
+      />
+    );
+  });
 }

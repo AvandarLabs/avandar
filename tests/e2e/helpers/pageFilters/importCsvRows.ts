@@ -16,7 +16,7 @@ type ImportRowsOptions = {
   e2eWorkerDb: E2EWorkerDb;
   fileName: string;
   rows: ReadonlyArray<Record<string, string | number>>;
-  /** Gets the id once the dataset is saved, even if the import fails after. */
+  /** Gets the dataset ID after navigation, before waiting for cloud sync. */
   onDatasetCreated: (datasetId: string) => void;
 };
 

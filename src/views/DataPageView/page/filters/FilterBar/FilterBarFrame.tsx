@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { Box, VisuallyHidden } from "@mantine/core";
-import css from "./FilterBar.module.css";
+import css from "./FilterBarFrame.module.css";
 import { useStickyBar } from "./useStickyBar";
 import type { ReactNode } from "react";
 
@@ -26,14 +26,15 @@ export function FilterBarFrame({
   const { markRef, barRef, isStuck } = useStickyBar({ isEnabled: hasFilters });
   return (
     <>
-      <div ref={markRef} className={css.mark} />
+      <div ref={markRef} className={css.filterBarMarker} />
       <Box
         ref={barRef}
-        className={css.bar}
+        className={css.filterBarFrame}
         role={hasFilters ? "group" : undefined}
         aria-label={hasFilters ? t`Page filters` : undefined}
         data-sticky={hasFilters || undefined}
         data-stuck={(hasFilters && isStuck) || undefined}
+        data-page-filter-bar
         data-limited={isLimited || undefined}
       >
         {children}

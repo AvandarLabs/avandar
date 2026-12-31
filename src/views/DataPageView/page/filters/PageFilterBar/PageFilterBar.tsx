@@ -9,7 +9,7 @@ import {
   useDataPageEditorSession,
 } from "@/views/DataPageView/page/DataPageEditorSession";
 import { FilterBar } from "@/views/DataPageView/page/filters/FilterBar/FilterBar";
-import { makePageFilterChanges } from "@/views/DataPageView/page/filters/makePageFilterChanges";
+import { PageFilterChanges } from "@/views/DataPageView/page/filters/PageFilterChanges";
 import { useCountUnfollowed } from "./useCountUnfollowed";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { GadgetSources } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
@@ -73,7 +73,7 @@ export function PageFilterBar(): ReactNode {
     filters,
     sources,
   });
-  const changes = makePageFilterChanges(editor);
+  const changes = PageFilterChanges.forEditor(editor);
   const isFiltering = Object.keys(choices).length > 0;
 
   return (

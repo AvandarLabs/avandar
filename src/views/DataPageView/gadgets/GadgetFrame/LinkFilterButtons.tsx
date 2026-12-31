@@ -1,9 +1,9 @@
 import { Trans } from "@lingui/react/macro";
 import { Button } from "@mantine/core";
-import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
+import { DataPageFilters } from "@/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { focusBlock } from "./focusBlock";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { SkippedFilterLineData } from "./makeSkippedFilterLines";
+import type { SkippedFilterLineData } from "./SkippedFilterPresentation";
 import type { ReactNode } from "react";
 
 type Props = {

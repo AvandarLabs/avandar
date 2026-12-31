@@ -9,8 +9,14 @@ import type { ReactNode } from "react";
  * The filters under a page's title, which stay in sight while it scrolls. The
  * editor and published pages both use it.
  */
-export function FilterBar(props: FilterBarProps): ReactNode {
-  const { filters, choices, editing, maxLines, countUnfollowed } = props;
+export function FilterBar({
+  filters,
+  choices,
+  editing,
+  maxLines,
+  countUnfollowed,
+  ...itemsProps
+}: FilterBarProps): ReactNode {
   const [isExpanded, setIsExpanded] = useState(false);
   const { announcement, announceChoice, announceReset } = useAnnouncement({
     filters,
@@ -29,7 +35,12 @@ export function FilterBar(props: FilterBarProps): ReactNode {
       announcement={announcement}
     >
       <FilterBarItems
-        {...props}
+        {...itemsProps}
+        filters={filters}
+        choices={choices}
+        editing={editing}
+        maxLines={maxLines}
+        countUnfollowed={countUnfollowed}
         canAdd={canAdd}
         isExpanded={isExpanded}
         onExpand={() => {

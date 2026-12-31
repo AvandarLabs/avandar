@@ -1,8 +1,8 @@
 import { Trans } from "@lingui/react/macro";
 import { Stack, Text } from "@mantine/core";
-import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { doesSqlShowShares } from "$/models/DataPage/filters/doesSqlShowShares/doesSqlShowShares";
 import { GadgetDescriptors } from "$/models/DataPage/gadgets/GadgetDescriptors/GadgetDescriptors";
+import { DataPageFilters } from "@/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { AddFilterButton } from "@/views/DataPageView/page/filters/AddFilterButton/AddFilterButton";
 import { FollowSwitches } from "@/views/DataPageView/page/filters/BlockFilterSettings/FollowSwitches";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";

@@ -40,10 +40,9 @@ function useMatchedBlock({
   const copy = useMemo(() => {
     return result && ChartResultMatch.match({ block, result });
   }, [block, result]);
-  if (!isEnabled) {
-    return { matched: block, isLoading: false };
-  }
-  return { matched: copy, isLoading: !load || isPlaceholderData };
+  return isEnabled
+    ? { matched: copy, isLoading: !load || isPlaceholderData }
+    : { matched: block, isLoading: false };
 }
 
 /**

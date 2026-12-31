@@ -1,10 +1,11 @@
+import { prop } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Group, Text } from "@mantine/core";
 import { IconFilterOff } from "@tabler/icons-react";
-import css from "./GadgetFrame.module.css";
 import { SkipActions } from "./SkipActions";
+import css from "./SkippedFilterLine.module.css";
 import { SkipReason } from "./SkipReason";
-import type { SkippedFilterLineData } from "./makeSkippedFilterLines";
+import type { SkippedFilterLineData } from "./SkippedFilterPresentation";
 import type { ComponentProps, ReactNode } from "react";
 
 type Props = ComponentProps<typeof SkipActions> & {
@@ -24,13 +25,9 @@ export function SkippedFilterLine({
   const { line } = actionProps;
   const names = new Intl.ListFormat(i18n.locale, {
     type: "disjunction",
-  }).format(
-    line.skipped.map(({ label }) => {
-      return label;
-    }),
-  );
+  }).format(line.skipped.map(prop("label")));
   return (
-    <Group gap={6} wrap="wrap" className={css.filterLine}>
+    <Group gap={6} wrap="wrap" className={css.skippedFilterLine}>
       <IconFilterOff size={14} aria-hidden />
       <Text span inherit>
         {line.skipped[0]!.reason === "own_filter" ? (

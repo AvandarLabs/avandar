@@ -1,0 +1,29 @@
+.filterChipButton {
+  max-inline-size: 100%;
+}
+
+/* Room for the button that clears the filter. */
+:global([data-choosable-filter-chip][data-in-use]) .filterChipButton {
+  padding-inline-end: 34px;
+}
+
+/*
+ * The name takes the room it needs, and the value gives way. A name does not
+ * shrink, because even a fraction of a pixel less than its text paints an
+ * ellipsis. It is cut only where it would leave the value less than
+ * `--value-room`, which is in whole pixels so that rounding takes nothing from
+ * a name that fits.
+ */
+.filterChipButtonLabel {
+  --value-gap: 6px;
+  --value-room: 24px;
+
+  align-items: center;
+  display: flex;
+  gap: var(--value-gap);
+  min-inline-size: 0;
+}
+
+.filterChipButtonLabel:has([data-active-filter-value]) {
+  --value-room: 32px;
+}

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vitest";
 import {
@@ -30,9 +31,7 @@ describe("describeAppliedValues", () => {
       describeAppliedValues({
         applied: [_applied(test)],
         i18n,
-      }).map(({ value }) => {
-        return value;
-      }),
+      }).map(prop("value")),
     ).toEqual([expected]);
   });
 });

@@ -1,7 +1,7 @@
 import { Button } from "@mantine/core";
 import { IconChevronDown } from "@tabler/icons-react";
 import { clsx } from "clsx";
-import css from "./FilterBar.module.css";
+import css from "./FilterChipButton.module.css";
 import type { ButtonProps } from "@mantine/core";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 
@@ -29,8 +29,8 @@ export function FilterChipButton({
       variant="default"
       size={isCompact ? "compact-xs" : "sm"}
       h={isCompact ? 24 : undefined}
-      className={clsx(css.chipButton, className)}
-      classNames={{ label: css.chipLabel }}
+      className={clsx(css.filterChipButton, className)}
+      classNames={{ label: css.filterChipButtonLabel }}
       rightSection={<IconChevronDown size={14} aria-hidden />}
       onClick={() => {
         onOpenChange(!isOpen);

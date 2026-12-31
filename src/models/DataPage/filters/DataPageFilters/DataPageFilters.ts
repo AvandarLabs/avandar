@@ -1,12 +1,12 @@
 import { match } from "ts-pattern";
-import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
-import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
+import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 
 /** A text field with more different values than this is searched by text. */
 const MAX_LISTED_VALUES = 500;
 
 /** A field of the page's data that a new filter can be made for. */
-export type FilterableField = {
+type FilterableField = {
   /** The field's name. */
   label: string;
   dataType: AvaDataType.T;
@@ -163,3 +163,10 @@ export const DataPageFilters = {
       .exhaustive();
   },
 };
+
+/** Types used when choosing fields for a data page filter. */
+/* oxlint-disable-next-line typescript/no-namespace */
+export namespace DataPageFilters {
+  /** A dataset field that the editor can offer when adding a filter. */
+  export type Field = FilterableField;
+}

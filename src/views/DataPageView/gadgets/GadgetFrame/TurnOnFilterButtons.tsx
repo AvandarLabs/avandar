@@ -1,9 +1,10 @@
+import { prop } from "@avandar/utils";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Button } from "@mantine/core";
 import { followPageFilter } from "@/views/DataPageView/page/filters/followPageFilter";
 import { focusBlock } from "./focusBlock";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { SkippedFilterLineData } from "./makeSkippedFilterLines";
+import type { SkippedFilterLineData } from "./SkippedFilterPresentation";
 import type { GadgetBlockChanges } from "@/views/DataPageView/widgets/updateGadgetBlock";
 import type { ReactNode } from "react";
 
@@ -37,9 +38,7 @@ export function TurnOnFilterButtons({
               pageFilters: currentBlock.pageFilters,
               filterId,
               isFollowed: true,
-              filterIds: filters.map(({ id }) => {
-                return id;
-              }),
+              filterIds: filters.map(prop("id")),
             }),
           });
         }}

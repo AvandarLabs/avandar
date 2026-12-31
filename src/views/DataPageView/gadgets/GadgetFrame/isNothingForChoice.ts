@@ -17,30 +17,29 @@ export function isNothingForChoice({
   block: DataPageDocument.GadgetBlock;
   scope: BlockFilterScope;
 }>): boolean {
-  if (scope.applied.length === 0) {
-    return false;
+  if (scope.applied.length > 0) {
+    if (state.kind === "empty") {
+      return true;
+    }
+    if (
+      block.kind === "number" &&
+      state.kind === "ready" &&
+      state.result.type === "rows"
+    ) {
+      const row = state.result.rows.data[0];
+      if (row) {
+        const { valueColumn } = block.settings as NumberGadgetSettings;
+        const values =
+          valueColumn === undefined ? Object.values(row) : [row[valueColumn]];
+        return (
+          values.length > 0 &&
+          values.every((value) => {
+            return value === null;
+          })
+        );
+      }
+      return true;
+    }
   }
-  if (state.kind === "empty") {
-    return true;
-  }
-  if (
-    block.kind !== "number" ||
-    state.kind !== "ready" ||
-    state.result.type !== "rows"
-  ) {
-    return false;
-  }
-  const row = state.result.rows.data[0];
-  if (!row) {
-    return true;
-  }
-  const { valueColumn } = block.settings as NumberGadgetSettings;
-  const values =
-    valueColumn === undefined ? Object.values(row) : [row[valueColumn]];
-  return (
-    values.length > 0 &&
-    values.every((value) => {
-      return value === null;
-    })
-  );
+  return false;
 }

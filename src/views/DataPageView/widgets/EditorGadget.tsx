@@ -6,11 +6,7 @@ import {
   useDataPageAttribute,
   useDataPageEditorSession,
 } from "@/views/DataPageView/page/DataPageEditorSession";
-import {
-  isFilterRenamed,
-  isTypedChoice,
-  makePageFilterChanges,
-} from "@/views/DataPageView/page/filters/makePageFilterChanges";
+import { PageFilterChanges } from "@/views/DataPageView/page/filters/PageFilterChanges";
 import { useBlockFilterScope } from "@/views/DataPageView/page/filters/useBlockFilterScope/useBlockFilterScope";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { GadgetFrameProps } from "@/views/DataPageView/gadgets/GadgetFrame/GadgetFrame.types";
@@ -65,18 +61,18 @@ function useEditorFilterChanges({
           block,
           onChange,
           filter: FilterChoices.toDefaults(own, test),
-          isBurst: isTypedChoice(own, test),
+          isBurst: PageFilterChanges.isTypedChoice(own, test),
         });
       } else {
-        makePageFilterChanges(editor).choose(filterId, test);
+        PageFilterChanges.forEditor(editor).choose(filterId, test);
       }
     },
     onChangeFilter: (filter) => {
       if (findOwn(filter.id)) {
-        const isBurst = isFilterRenamed(ownFilters, filter);
+        const isBurst = PageFilterChanges.isFilterRenamed(ownFilters, filter);
         _saveOwnFilter({ block, onChange, filter, isBurst });
       } else {
-        makePageFilterChanges(editor).change(filter);
+        PageFilterChanges.forEditor(editor).change(filter);
       }
     },
   };

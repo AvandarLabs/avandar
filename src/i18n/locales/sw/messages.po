@@ -5468,7 +5468,7 @@ msgstr "Seti za data zilizo na safu wima zilezile hupangiliwa mara moja, "
 msgid "Data scope"
 msgstr "Muktadha wa data"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {value}."
 msgstr "{label} ni {value}."
 
@@ -5666,7 +5666,7 @@ msgstr "{label} imeongezwa"
 msgid "and is also equal to..."
 msgstr "na pia ni sawa na..."
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {from} to {to}."
 msgstr "{label} ni kuanzia {from} hadi {to}."
 
@@ -11532,7 +11532,7 @@ msgstr "Imeongeza kitenganishi kwenye dashibodi yako."
 msgid "Stacked"
 msgstr "Zilizopangwa kwa tabaka"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} contains \"{text}\"."
 msgstr "{label} ina \"{text}\"."
 
@@ -14181,7 +14181,7 @@ msgstr "Kikomo cha seti za data cha mpango wako kimefikiwa, hivyo seti mpya ya "
 msgid "Install"
 msgstr "Sakinisha"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is until {to}."
 msgstr "{label} ni hadi {to}."
 
@@ -15527,7 +15527,7 @@ msgstr "Imeshindwa kuboresha jina la kuonyesha"
 msgid "Code list"
 msgstr "Orodha ya misimbo"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is from {from}."
 msgstr "{label} ni kuanzia {from}."
 

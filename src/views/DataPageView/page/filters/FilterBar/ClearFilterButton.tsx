@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { ActionIcon } from "@mantine/core";
 import { IconX } from "@tabler/icons-react";
-import css from "./FilterBar.module.css";
+import css from "./ClearFilterButton.module.css";
 import type { ReactNode } from "react";
 
 /** The cross on a chip that is in use, which drops its choice. */
@@ -20,7 +20,7 @@ export function ClearFilterButton({
       variant="subtle"
       color="neutral"
       size={isCompact ? "xs" : "sm"}
-      className={css.clear}
+      className={css.clearFilterButton}
       aria-label={t`Clear ${label}`}
       onClick={onClear}
     >

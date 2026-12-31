@@ -1,7 +1,7 @@
 /** Reading what the blocks of the page filter specs show. */
 import { expect } from "../../fixtures/e2e.fixture";
 import { MEDIUM_WAIT } from "../timeouts";
-import { getPageFilterBlock } from "./pageFilterBlocks";
+import { getPageFilterBlock } from "./pageFilterBlocksHelpers";
 import type { Locator, Page } from "@playwright/test";
 
 /** The last cell of each row of a table block, without its header. */

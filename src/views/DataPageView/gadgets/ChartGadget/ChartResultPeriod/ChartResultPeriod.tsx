@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Text } from "@mantine/core";
 import { formatQueryResultDate } from "@/lib/ui/viz/formatQueryResultDate/formatQueryResultDate";
@@ -55,9 +56,7 @@ function _getNamedFilters({
           target.columnName === periodField.columnName
         );
       })
-      .map(({ filterId }) => {
-        return filterId;
-      }),
+      .map(prop("filterId")),
   );
   return filters.filter(({ filterId }) => {
     return !saidByPeriod.has(filterId);
@@ -93,9 +92,7 @@ export function ChartResultPeriod({
       applied: named,
       i18n,
       isBesidePeriod: !!days,
-    }).map(({ value }) => {
-      return value;
-    }),
+    }).map(prop("value")),
   ];
   return parts.length > 0 ? (
     <Text fz={13} c="dimmed">

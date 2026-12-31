@@ -5,8 +5,8 @@ import { FieldOptions } from "./FieldOptions";
 import { FieldSearchInput } from "./FieldSearchInput";
 import { getFieldKey } from "./getFieldKey";
 import { usePageFields } from "./usePageFields";
-import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetSources } from "$/models/DataPage/gadgets/GadgetDescriptor.types";
+import type { DataPageFilters } from "@/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { ReactNode } from "react";
 
@@ -19,7 +19,7 @@ type Props = {
   data: GadgetDataSource;
   /** Lists a dataset once for each block that reads it. */
   sources: GadgetSources;
-  onPick: (field: FilterableField) => void;
+  onPick: (field: DataPageFilters.Field) => void;
 };
 
 /** The first step of adding a filter: which field to filter the page by. */

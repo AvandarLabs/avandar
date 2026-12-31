@@ -2,6 +2,7 @@
  * The rows the page filter specs import, and the numbers computed from them
  * that their blocks then show.
  */
+import { prop } from "@avandar/utils";
 
 /** The cases of each county on the first day of some months. */
 export const CASE_ROWS = [
@@ -55,13 +56,7 @@ export function getMonthTotals(county?: string): number[] {
   const rows = CASE_ROWS.filter((row) => {
     return !county || row.county === county;
   });
-  const months = [
-    ...new Set(
-      rows.map(({ date }) => {
-        return date;
-      }),
-    ),
-  ].toSorted();
+  const months = [...new Set(rows.map(prop("date")))].toSorted();
   return months.map((month) => {
     return _sumCases(
       rows.filter(({ date }) => {

@@ -1,15 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
 import { Box, Combobox } from "@mantine/core";
 import { FieldOption } from "./FieldOption";
-import css from "./FieldPicker.module.css";
+import css from "./FieldOptions.module.css";
 import { getFieldKey } from "./getFieldKey";
-import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
+import type { DataPageFilters } from "@/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { ReactNode } from "react";
 
 type Props = {
   /** The fields to list, the most used data's first. */
-  fields: readonly FilterableField[];
+  fields: readonly DataPageFilters.Field[];
 
   /** The name of each dataset, in the order its group is made. */
   names: ReadonlyMap<string, string>;
@@ -42,7 +42,7 @@ export function FieldOptions({
       );
     });
   return (
-    <Box className={css.fields}>
+    <Box className={css.fieldOptions}>
       <Combobox.Options aria-label={t`Fields`}>
         {groups.map(({ datasetId, fields: group }) => {
           return (

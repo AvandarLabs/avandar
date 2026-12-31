@@ -5488,7 +5488,7 @@ msgstr "Los conjuntos de datos con las mismas columnas se mapean una sola vez, "
 msgid "Data scope"
 msgstr "Alcance de datos"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {value}."
 msgstr "{label} es {value}."
 
@@ -5686,7 +5686,7 @@ msgstr "Se añadió {label}"
 msgid "and is also equal to..."
 msgstr "y también es igual a..."
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {from} to {to}."
 msgstr "{label} va de {from} a {to}."
 
@@ -11582,7 +11582,7 @@ msgstr "Se agregó un separador a su panel."
 msgid "Stacked"
 msgstr "Apilado"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} contains \"{text}\"."
 msgstr "{label} contiene \"{text}\"."
 
@@ -14249,7 +14249,7 @@ msgstr "Se alcanzó el límite de conjuntos de datos de tu plan, por lo que no s
 msgid "Install"
 msgstr "Instalar"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is until {to}."
 msgstr "{label} llega hasta {to}."
 
@@ -15609,7 +15609,7 @@ msgstr "Error al actualizar el nombre para mostrar"
 msgid "Code list"
 msgstr "Lista de códigos"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is from {from}."
 msgstr "{label} empieza en {from}."
 

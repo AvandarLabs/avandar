@@ -5390,7 +5390,7 @@ msgstr "Datasets with the same columns are mapped once, together."
 msgid "Data scope"
 msgstr "Data scope"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {value}."
 msgstr "{label} is {value}."
 
@@ -5583,7 +5583,7 @@ msgstr "{label} added"
 msgid "and is also equal to..."
 msgstr "and is also equal to..."
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {from} to {to}."
 msgstr "{label} is {from} to {to}."
 
@@ -11393,7 +11393,7 @@ msgstr "Added a divider to your dashboard."
 msgid "Stacked"
 msgstr "Stacked"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} contains \"{text}\"."
 msgstr "{label} contains \"{text}\"."
 
@@ -14012,7 +14012,7 @@ msgstr "Your plan's dataset limit is reached, so a new dataset can't be added."
 msgid "Install"
 msgstr "Install"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is until {to}."
 msgstr "{label} is until {to}."
 
@@ -15344,7 +15344,7 @@ msgstr "Failed to update display name"
 msgid "Code list"
 msgstr "Code list"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is from {from}."
 msgstr "{label} is from {from}."
 

@@ -13,9 +13,12 @@ import {
   getWorkspaceIdBySlug,
 } from "../supabaseAdminClient";
 import { MEDIUM_WAIT } from "../timeouts";
-import { installDataHold } from "./dataHold";
+import { installDataHold } from "./dataHoldHelpers";
 import { importCsvRows } from "./importCsvRows";
-import { getPageFilterBlock, makePageFilterBlocks } from "./pageFilterBlocks";
+import {
+  getPageFilterBlock,
+  makePageFilterBlocks,
+} from "./pageFilterBlocksHelpers";
 import {
   BED_ROWS,
   BEDS_FILE,
@@ -24,10 +27,10 @@ import {
   CLINIC_ROWS,
   CLINICS_FILE,
   TOTAL,
-} from "./pageFilterRows";
+} from "./pageFilterRowsHelpers";
 import type { E2EWorkerDb } from "../../fixtures/e2e.fixture";
 import type { DevDataPage } from "../openDevDataPage";
-import type { SeededPageFilterData } from "./pageFilterBlocks";
+import type { SeededPageFilterData } from "./pageFilterBlocksHelpers";
 import type { Browser, Page } from "@playwright/test";
 
 type WithPageOptions = {

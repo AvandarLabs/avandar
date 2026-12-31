@@ -5535,7 +5535,7 @@ msgstr "Les jeux de données comportant les mêmes colonnes sont mis en "
 msgid "Data scope"
 msgstr "Portée des données"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {value}."
 msgstr "{label} : {value}."
 
@@ -5734,7 +5734,7 @@ msgstr "{label} ajouté"
 msgid "and is also equal to..."
 msgstr "et est également égal à..."
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is {from} to {to}."
 msgstr "{label} : du {from} au {to}."
 
@@ -11684,7 +11684,7 @@ msgstr "Un séparateur a été ajouté à votre tableau de bord."
 msgid "Stacked"
 msgstr "Empilé"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} contains \"{text}\"."
 msgstr "{label} contient « {text} »."
 
@@ -14370,7 +14370,7 @@ msgstr "La limite de jeux de données de votre forfait est atteinte. Impossible 
 msgid "Install"
 msgstr "Installer"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is until {to}."
 msgstr "{label} : jusqu'au {to}."
 
@@ -15729,7 +15729,7 @@ msgstr "Échec de la mise à jour du nom d'affichage"
 msgid "Code list"
 msgstr "Liste de codes"
 
-#: src/views/DataPageView/page/filters/describeFilterSentence.ts
+#: src/views/DataPageView/page/filters/FilterBar/useAnnouncementText.ts
 msgid "{label} is from {from}."
 msgstr "{label} : à partir du {from}."
 

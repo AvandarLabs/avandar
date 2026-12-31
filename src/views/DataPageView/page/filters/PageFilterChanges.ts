@@ -4,16 +4,14 @@ import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPa
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
 import type { Editor } from "@tiptap/core";
 
-/** Typing a word or a date is one step to undo. A ticked box is its own. */
-export function isTypedChoice(
+function _isTypedChoice(
   filter: Readonly<DataPageDocument.Filter>,
   test: Readonly<FilterTest> | undefined,
 ): boolean {
   return !!test && (filter.mode === "contains" || filter.mode === "date_range");
 }
 
-/** Whether a filter was given another name than the one it has in `filters`. */
-export function isFilterRenamed(
+function _isFilterRenamed(
   filters: readonly DataPageDocument.Filter[],
   filter: Readonly<DataPageDocument.Filter>,
 ): boolean {
@@ -22,7 +20,7 @@ export function isFilterRenamed(
   });
 }
 
-type PageFilterChanges = {
+type PageFilterEditActions = {
   choose: (filterId: string, test: FilterTest | undefined) => void;
   clearAll: () => void;
   add: (filter: DataPageDocument.Filter) => void;
@@ -77,15 +75,14 @@ function _choose({
     _replace({
       editor,
       filter: FilterChoices.toDefaults(filter, test),
-      burst: isTypedChoice(filter, test)
+      burst: _isTypedChoice(filter, test)
         ? `filter-choice-${filterId}`
         : undefined,
     });
   }
 }
 
-/** What the author can do with the page's filters. Each is an undo step. */
-export function makePageFilterChanges(editor: Editor): PageFilterChanges {
+function _forEditor(editor: Editor): PageFilterEditActions {
   return {
     choose: (filterId: string, test: FilterTest | undefined): void => {
       _choose({ editor, filterId, test });
@@ -103,7 +100,7 @@ export function makePageFilterChanges(editor: Editor): PageFilterChanges {
       _replace({
         editor,
         filter,
-        burst: isFilterRenamed(_getFilters(editor), filter)
+        burst: _isFilterRenamed(_getFilters(editor), filter)
           ? `filter-name-${filter.id}`
           : undefined,
       });
@@ -116,3 +113,15 @@ export function makePageFilterChanges(editor: Editor): PageFilterChanges {
     },
   };
 }
+
+/** Edits filters in the editor and keeps related changes in one undo step. */
+export const PageFilterChanges = {
+  /** Gets the page filter actions for an editor. */
+  forEditor: _forEditor,
+
+  /** Whether typing a choice belongs to one undo step. */
+  isTypedChoice: _isTypedChoice,
+
+  /** Whether the filter's current name differs from the saved one. */
+  isFilterRenamed: _isFilterRenamed,
+};

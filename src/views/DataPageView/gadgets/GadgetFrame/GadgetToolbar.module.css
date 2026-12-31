@@ -17,7 +17,7 @@
 }
 
 /* Settings taller than their room scroll here, never the app behind them. */
-.settings {
+.gadgetToolbarSettings {
   overflow-y: auto;
   overscroll-behavior: contain;
 }

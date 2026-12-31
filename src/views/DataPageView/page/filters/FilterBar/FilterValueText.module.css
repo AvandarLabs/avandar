@@ -1,0 +1,9 @@
+.filterValueText {
+  color: var(--mantine-color-text);
+  flex: 0 1 auto;
+  min-inline-size: var(--value-room);
+}
+
+.filterValueText[data-active-filter-value] {
+  color: var(--mantine-color-primary-7);
+}

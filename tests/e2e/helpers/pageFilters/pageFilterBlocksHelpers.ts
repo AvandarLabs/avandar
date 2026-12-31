@@ -1,5 +1,5 @@
 /** The blocks of the page the page filter specs open, and finding them. */
-import { BEDS_FILE, CASES_FILE, CLINICS_FILE } from "./pageFilterRows";
+import { BEDS_FILE, CASES_FILE, CLINICS_FILE } from "./pageFilterRowsHelpers";
 import type { Locator, Page } from "@playwright/test";
 
 /** What a spec writes to the workspace before it opens the page. */

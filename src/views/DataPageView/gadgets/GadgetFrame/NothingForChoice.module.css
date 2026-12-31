@@ -1,0 +1,12 @@
+/* A button whose label is long is as tall as the label needs. */
+.nothingForChoiceButton {
+  block-size: auto;
+  max-inline-size: 100%;
+  min-block-size: 2rem;
+  padding-block: var(--mantine-spacing-xs);
+}
+
+.nothingForChoiceButton :global(.mantine-Button-label) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

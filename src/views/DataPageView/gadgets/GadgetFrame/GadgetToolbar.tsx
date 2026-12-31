@@ -24,6 +24,13 @@ function _closeOnEscape({
   }
 }
 
+// It only fades: moving into place would leave a transform behind,
+// which keeps a list opened from in here inside this box.
+const POPOVER_TRANSITION = {
+  ...AnimationTheme.mantine.popover,
+  transition: "fade",
+} as const;
+
 type Props = {
   kind: string;
   opened: boolean;
@@ -52,12 +59,7 @@ export function GadgetToolbar({
         width={340}
         shadow="md"
         returnFocus
-        // It only fades: moving into place would leave a transform behind,
-        // which keeps a list opened from in here inside this box.
-        transitionProps={{
-          ...AnimationTheme.mantine.popover,
-          transition: "fade",
-        }}
+        transitionProps={POPOVER_TRANSITION}
         // Limits the settings to the room the window has for them.
         middlewares={{ flip: true, shift: true, size: { padding: 16 } }}
       >
@@ -76,7 +78,9 @@ export function GadgetToolbar({
             {label}
           </Button>
         </Popover.Target>
-        <Popover.Dropdown className={css.settings}>{children}</Popover.Dropdown>
+        <Popover.Dropdown className={css.gadgetToolbarSettings}>
+          {children}
+        </Popover.Dropdown>
       </Popover>
     </div>
   );

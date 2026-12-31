@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { Box, Text, VisuallyHidden } from "@mantine/core";
 import { describeFilterTest } from "@/views/DataPageView/page/filters/describeFilterTest";
 import { ChoosableFilterChip } from "./ChoosableFilterChip";
-import css from "./FilterBar.module.css";
+import css from "./FilterChip.module.css";
 import { FilterValueText } from "./FilterValueText";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { FilterTest } from "$/models/DataPage/filters/AppliedFilter.types";
@@ -40,7 +40,7 @@ export function FilterChip({
   const value = describeFilterTest({ test: saidTest, i18n });
   const contents = (
     <>
-      <Text span inherit className={css.label} title={filter.label}>
+      <Text span inherit className={css.filterChipName} title={filter.label}>
         {filter.label}
       </Text>
       <VisuallyHidden>, </VisuallyHidden>
@@ -51,7 +51,7 @@ export function FilterChip({
   if (!onChoose) {
     return (
       <Box
-        className={css.staticChip}
+        className={css.filterChipStatic}
         data-compact={isCompact || undefined}
         data-filter-chip={filter.id}
         tabIndex={-1}

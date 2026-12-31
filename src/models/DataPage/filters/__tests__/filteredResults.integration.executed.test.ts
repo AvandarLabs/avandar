@@ -89,7 +89,7 @@ async function _readRows({
     await (await statements.prepare(index)).run();
   }
   const last = await statements.prepare(statements.count - 1);
-  return (await last.runAndReadAll()).getRowsJson() as unknown[][];
+  return (await last.runAndReadAll()).getRowsJson();
 }
 
 function _filter(

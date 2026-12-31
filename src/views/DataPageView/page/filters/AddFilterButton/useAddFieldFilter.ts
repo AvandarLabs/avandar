@@ -1,10 +1,9 @@
 import { useRef, useState } from "react";
 import { uuid } from "$/lib/uuid";
-import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { DataPageFilters } from "@/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { Logger } from "@/utils/Logger";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 
 /**
@@ -15,7 +14,7 @@ async function _countValues({
   field,
   data,
 }: Readonly<{
-  field: FilterableField;
+  field: DataPageFilters.Field;
   data: GadgetDataSource;
 }>): Promise<number | undefined> {
   if (!AvaDataType.isText(field.dataType)) {
@@ -47,7 +46,7 @@ export function useAddFieldFilter({
 }>): {
   isOpen: boolean;
   changeOpen: (shouldOpen: boolean) => void;
-  pick: (field: FilterableField) => void;
+  pick: (field: DataPageFilters.Field) => void;
 } {
   const [isOpen, setIsOpen] = useState(false);
   // Names the field being added, until it is added or the list is closed.
@@ -58,7 +57,7 @@ export function useAddFieldFilter({
     }
     setIsOpen(shouldOpen);
   };
-  const add = async (field: FilterableField) => {
+  const add = async (field: DataPageFilters.Field) => {
     if (pending.current) {
       return;
     }

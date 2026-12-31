@@ -1,14 +1,12 @@
 /** A block's own chip names a choice only beside the result of that choice. */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Editor } from "@tiptap/core";
 import { afterEach, expect, it, vi } from "vitest";
 import { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
-import { act, fireEvent, render, screen, waitFor } from "@/test-utils";
+import { fireEvent, screen, waitFor } from "@/test-utils";
 import { DataPageEditorAdapter } from "@/views/DataPageView/document/DataPageEditorAdapter/DataPageEditorAdapter";
 import { createDataPageExtensions } from "@/views/DataPageView/editor/createDataPageExtensions/createDataPageExtensions";
-import { DataPageEditorSessionContext } from "@/views/DataPageView/page/DataPageEditorSession";
 import { createWidgetHostRegistry } from "@/views/DataPageView/widgets/createWidgetHostRegistry/createWidgetHostRegistry";
-import { WidgetHostLayer } from "@/views/DataPageView/widgets/WidgetHostLayer";
+import { OwnFilterChipTestHelpers } from "./OwnFilterChipTestHelpers";
 import {
   A,
   B,
@@ -19,7 +17,6 @@ import {
   READY,
 } from "./pageFiltersInEditor.fixtures";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
-import type { DataPageEditorSession } from "@/views/DataPageView/page/DataPageEditorSession";
 
 const source = vi.hoisted(() => {
   return {
@@ -156,62 +153,7 @@ function _setup({
       ],
     }),
   });
-  _renderWidgetHosts(widgetHosts);
-}
-
-function _renderWidgetHosts(
-  widgetHosts: ReturnType<typeof createWidgetHostRegistry>,
-): void {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  render(
-    <QueryClientProvider client={client}>
-      <DataPageEditorSessionContext.Provider
-        value={{ editor, widgetHosts } as DataPageEditorSession}
-      >
-        <WidgetHostLayer />
-      </DataPageEditorSessionContext.Provider>
-    </QueryClientProvider>,
-  );
-}
-
-/** Makes later calls wait, and returns the way to answer them. */
-function _holdFrom<T>(mock: ReturnType<typeof vi.fn>): (answer: T) => void {
-  const held = Promise.withResolvers<T>();
-  mock.mockReturnValue(held.promise);
-  return (answer) => {
-    act(() => {
-      held.resolve(answer);
-    });
-  };
-}
-
-async function _tick(chip: string, ...values: string[]): Promise<void> {
-  fireEvent.click(await screen.findByRole("button", { name: chip }));
-  for (const name of values) {
-    fireEvent.click(await screen.findByRole("option", { name }));
-  }
-}
-
-/** What the block's chip reads and is called, also behind its open list. */
-function _expectChip(name: string): void {
-  const chip = document.querySelector('[data-filter-chip="own"]');
-  expect(chip).toHaveAttribute("aria-label", name);
-  expect(chip).toHaveTextContent(name);
-}
-
-/** Waits for the page to hold the values that were ticked. */
-async function _waitForChoice(...values: string[]): Promise<void> {
-  await waitFor(() => {
-    const [own] = editor.state.doc.lastChild!.attrs.ownFilters;
-    expect(own.defaults).toEqual(values);
-  });
-  await act(async () => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
-  });
+  OwnFilterChipTestHelpers.renderWidgetHosts({ editor, widgetHosts });
 }
 
 it("keeps the old choice on the chip until the new result is there", async () => {
@@ -219,12 +161,12 @@ it("keeps the old choice on the chip until the new result is there", async () =>
   source.getFields.mockResolvedValue(FIELDS);
   _setup({ chosen: ["Kern"] });
   await screen.findByText(BY_KERN);
-  const answer = _holdFrom(source.load);
+  const answer = OwnFilterChipTestHelpers.holdFrom(source.load);
 
-  await _tick("County, Kern", "Alpine", "Kern");
-  await _waitForChoice("Alpine");
+  await OwnFilterChipTestHelpers.tick("County, Kern", "Alpine", "Kern");
+  await OwnFilterChipTestHelpers.waitForChoice({ editor, values: ["Alpine"] });
 
-  _expectChip("County, Kern");
+  OwnFilterChipTestHelpers.expectChip("County, Kern");
   expect(screen.getByText(BY_KERN)).toBeInTheDocument();
   expect(screen.getByRole("option", { name: "Alpine" })).toHaveAttribute(
     "aria-selected",
@@ -236,30 +178,30 @@ it("keeps the old choice on the chip until the new result is there", async () =>
   ]);
   answer(READY);
   expect(await screen.findByText(BY_ALPINE)).toBeInTheDocument();
-  _expectChip("County, Alpine");
+  OwnFilterChipTestHelpers.expectChip("County, Alpine");
 });
 
 it("keeps All on the chip while the fields and then the result load", async () => {
   source.load.mockResolvedValue(READY);
   _setup();
   await screen.findByText(UNNARROWED);
-  const answerFields = _holdFrom(source.getFields);
-  const answerLoad = _holdFrom(source.load);
+  const answerFields = OwnFilterChipTestHelpers.holdFrom(source.getFields);
+  const answerLoad = OwnFilterChipTestHelpers.holdFrom(source.load);
 
-  await _tick("County, All", "Kern");
-  await _waitForChoice("Kern");
-  _expectChip("County, All");
+  await OwnFilterChipTestHelpers.tick("County, All", "Kern");
+  await OwnFilterChipTestHelpers.waitForChoice({ editor, values: ["Kern"] });
+  OwnFilterChipTestHelpers.expectChip("County, All");
 
   answerFields(FIELDS);
   await waitFor(() => {
     return expect(source.load).toHaveBeenCalledTimes(2);
   });
-  _expectChip("County, All");
+  OwnFilterChipTestHelpers.expectChip("County, All");
   expect(screen.getByText(UNNARROWED)).toBeInTheDocument();
 
   answerLoad(READY);
   expect(await screen.findByText(BY_KERN)).toBeInTheDocument();
-  _expectChip("County, Kern");
+  OwnFilterChipTestHelpers.expectChip("County, Kern");
 });
 
 it("offers no clearing at once, and names All once all is shown", async () => {
@@ -267,16 +209,16 @@ it("offers no clearing at once, and names All once all is shown", async () => {
   source.getFields.mockResolvedValue(FIELDS);
   _setup({ chosen: ["Kern"] });
   await screen.findByText(BY_KERN);
-  const answer = _holdFrom(source.load);
+  const answer = OwnFilterChipTestHelpers.holdFrom(source.load);
 
   fireEvent.click(screen.getByRole("button", { name: "Clear County" }));
-  await _waitForChoice();
+  await OwnFilterChipTestHelpers.waitForChoice({ editor, values: [] });
 
-  _expectChip("County, Kern");
+  OwnFilterChipTestHelpers.expectChip("County, Kern");
   expect(screen.queryByRole("button", { name: "Clear County" })).toBeNull();
   answer(READY);
   expect(await screen.findByText(UNNARROWED)).toBeInTheDocument();
-  _expectChip("County, All");
+  OwnFilterChipTestHelpers.expectChip("County, All");
 });
 
 it("names All when all is shown while a newer choice is read", async () => {
@@ -284,29 +226,29 @@ it("names All when all is shown while a newer choice is read", async () => {
   source.getFields.mockResolvedValue(FIELDS);
   _setup({ chosen: ["Kern"] });
   await screen.findByText(BY_KERN);
-  const answerUnfiltered = _holdFrom(source.load);
+  const answerUnfiltered = OwnFilterChipTestHelpers.holdFrom(source.load);
 
-  await _tick("County, Kern", "Kern");
-  await _waitForChoice();
-  const answerFields = _holdFrom(source.getFields);
+  await OwnFilterChipTestHelpers.tick("County, Kern", "Kern");
+  await OwnFilterChipTestHelpers.waitForChoice({ editor, values: [] });
+  const answerFields = OwnFilterChipTestHelpers.holdFrom(source.getFields);
   fireEvent.click(screen.getByRole("option", { name: "Alpine" }));
-  await _waitForChoice("Alpine");
-  const answerAlpine = _holdFrom(source.load);
+  await OwnFilterChipTestHelpers.waitForChoice({ editor, values: ["Alpine"] });
+  const answerAlpine = OwnFilterChipTestHelpers.holdFrom(source.load);
 
   answerUnfiltered(READY);
   expect(await screen.findByText(UNNARROWED)).toBeInTheDocument();
-  _expectChip("County, All");
+  OwnFilterChipTestHelpers.expectChip("County, All");
 
   answerFields(FIELDS);
   await waitFor(() => {
     return expect(source.load).toHaveBeenCalledTimes(3);
   });
   expect(screen.getByText(UNNARROWED)).toBeInTheDocument();
-  _expectChip("County, All");
+  OwnFilterChipTestHelpers.expectChip("County, All");
 
   answerAlpine(READY);
   expect(await screen.findByText(BY_ALPINE)).toBeInTheDocument();
-  _expectChip("County, Alpine");
+  OwnFilterChipTestHelpers.expectChip("County, Alpine");
   expect(source.load).toHaveBeenCalledTimes(3);
 });
 
@@ -319,12 +261,12 @@ it.each([
     source.load.mockResolvedValue(READY);
     _setup(options);
     await screen.findByText(UNNARROWED);
-    const answerFields = _holdFrom(source.getFields);
+    const answerFields = OwnFilterChipTestHelpers.holdFrom(source.getFields);
 
     // Until the fields are read, the number on screen is all there is to name.
-    await _tick("County, All", "Kern");
-    await _waitForChoice("Kern");
-    _expectChip("County, All");
+    await OwnFilterChipTestHelpers.tick("County, All", "Kern");
+    await OwnFilterChipTestHelpers.waitForChoice({ editor, values: ["Kern"] });
+    OwnFilterChipTestHelpers.expectChip("County, All");
     expect(screen.getByTestId("filter-line")).not.toHaveTextContent(
       "Not filtered by",
     );
@@ -335,11 +277,14 @@ it.each([
         "Not filtered by County.",
       );
     });
-    _expectChip("County, Kern");
+    OwnFilterChipTestHelpers.expectChip("County, Kern");
 
     fireEvent.click(screen.getByRole("option", { name: "Alpine" }));
-    await _waitForChoice("Kern", "Alpine");
-    _expectChip("County, Kern, Alpine");
+    await OwnFilterChipTestHelpers.waitForChoice({
+      editor,
+      values: ["Kern", "Alpine"],
+    });
+    OwnFilterChipTestHelpers.expectChip("County, Kern, Alpine");
     expect(source.load).toHaveBeenCalledTimes(1);
   },
 );
@@ -356,11 +301,11 @@ it.each(["fields", "result"] as const)(
     _setup();
     await screen.findByText(UNNARROWED);
 
-    await _tick("County, All", "Kern");
-    await _waitForChoice("Kern");
+    await OwnFilterChipTestHelpers.tick("County, All", "Kern");
+    await OwnFilterChipTestHelpers.waitForChoice({ editor, values: ["Kern"] });
 
     expect(await screen.findByText("This couldn't load.")).toBeVisible();
-    _expectChip("County, Kern");
+    OwnFilterChipTestHelpers.expectChip("County, Kern");
   },
 );
 
@@ -370,26 +315,26 @@ function _getDrawings(): HTMLElement[] {
 
 it("draws no unfiltered result beside a copied block's own choice", async () => {
   source.load.mockResolvedValueOnce(READY);
-  const answerLoad = _holdFrom(source.load);
-  const answerFields = _holdFrom(source.getFields);
+  const answerLoad = OwnFilterChipTestHelpers.holdFrom(source.load);
+  const answerFields = OwnFilterChipTestHelpers.holdFrom(source.getFields);
   _setup({ chosen: ["Kern"], withPlainCopy: true });
 
   // The block without a filter draws the result that both queries share.
   await screen.findByText(UNNARROWED);
   expect(_getDrawings()).toHaveLength(1);
-  _expectChip("County, Kern");
+  OwnFilterChipTestHelpers.expectChip("County, Kern");
 
   answerFields(FIELDS);
   await waitFor(() => {
     return expect(source.load).toHaveBeenCalledTimes(2);
   });
   expect(_getDrawings()).toHaveLength(1);
-  _expectChip("County, Kern");
+  OwnFilterChipTestHelpers.expectChip("County, Kern");
 
   answerLoad(READY);
   expect(await screen.findByText(BY_KERN)).toBeInTheDocument();
   expect(screen.getByText(UNNARROWED)).toBeInTheDocument();
-  _expectChip("County, Kern");
+  OwnFilterChipTestHelpers.expectChip("County, Kern");
 });
 
 it("draws no unfiltered result beside the choice while trying again", async () => {
@@ -397,28 +342,28 @@ it("draws no unfiltered result beside the choice while trying again", async () =
   source.getFields.mockRejectedValueOnce(new Error("offline"));
   _setup();
   await screen.findByText(UNNARROWED);
-  const answerLoad = _holdFrom(source.load);
-  await _tick("County, All", "Kern");
+  const answerLoad = OwnFilterChipTestHelpers.holdFrom(source.load);
+  await OwnFilterChipTestHelpers.tick("County, All", "Kern");
   await screen.findByText("This couldn't load.");
-  const answerFields = _holdFrom(source.getFields);
+  const answerFields = OwnFilterChipTestHelpers.holdFrom(source.getFields);
 
   fireEvent.click(screen.getByText("Try again"));
   await waitFor(() => {
     return expect(source.getFields).toHaveBeenCalledTimes(2);
   });
   expect(_getDrawings()).toHaveLength(0);
-  _expectChip("County, Kern");
+  OwnFilterChipTestHelpers.expectChip("County, Kern");
 
   answerFields(FIELDS);
   await waitFor(() => {
     return expect(source.load).toHaveBeenCalledTimes(2);
   });
   expect(_getDrawings()).toHaveLength(0);
-  _expectChip("County, Kern");
+  OwnFilterChipTestHelpers.expectChip("County, Kern");
 
   answerLoad(READY);
   expect(await screen.findByText(BY_KERN)).toBeInTheDocument();
-  _expectChip("County, Kern");
+  OwnFilterChipTestHelpers.expectChip("County, Kern");
 });
 
 it("names the choice a page opens with before anything is drawn", async () => {

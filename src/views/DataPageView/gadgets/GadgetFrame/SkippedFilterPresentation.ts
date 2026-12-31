@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { BlockFilterScope } from "$/models/DataPage/filters/BlockFilterScope/BlockFilterScope";
 import type { useSetupDatasets } from "@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets";
@@ -17,8 +18,7 @@ export type SkippedFilterLineData = {
   unlinked?: UnlinkedData;
 };
 
-/** The first of the block's data that has a field of the filter's name. */
-export function findUnlinkedData({
+function _findUnlinkedData({
   filter,
   datasetIds,
   datasets,
@@ -46,18 +46,12 @@ export function findUnlinkedData({
         .filter(({ detectedDataType }) => {
           return detectedDataType !== "LIST";
         })
-        .map(({ name }) => {
-          return name;
-        }),
+        .map(prop("name")),
     }
   );
 }
 
-/**
- * One line for filters that are skipped for the same reason, and otherwise one
- * each. Readers are given no reasons, so theirs share a line.
- */
-export function makeSkippedFilterLines({
+function _fromSkippedFilters({
   skipped,
   isAuthor,
   getUnlinked,
@@ -101,3 +95,12 @@ export function makeSkippedFilterLines({
     ? [{ skipped, unlinked: lines[0]!.unlinked }]
     : lines;
 }
+
+/** Describes the filters a gadget skipped and the data that can be linked. */
+export const SkippedFilterPresentation = {
+  /** Finds a matching field that the author can link to the filter. */
+  findUnlinkedData: _findUnlinkedData,
+
+  /** Groups skipped filters into the lines shown under the gadget. */
+  fromSkippedFilters: _fromSkippedFilters,
+};

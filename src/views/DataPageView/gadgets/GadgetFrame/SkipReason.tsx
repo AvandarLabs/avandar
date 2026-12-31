@@ -1,7 +1,7 @@
 import { plural } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { match } from "ts-pattern";
-import type { SkippedFilterLineData } from "./makeSkippedFilterLines";
+import type { SkippedFilterLineData } from "./SkippedFilterPresentation";
 import type { ReactNode } from "react";
 
 /** Why the author's block did not follow, where there is something to say. */

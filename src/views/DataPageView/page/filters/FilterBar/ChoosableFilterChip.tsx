@@ -1,7 +1,7 @@
 import { Box } from "@mantine/core";
 import { useRef } from "react";
+import css from "./ChoosableFilterChip.module.css";
 import { ClearFilterButton } from "./ClearFilterButton";
-import css from "./FilterBar.module.css";
 import { FilterChipPopover } from "./FilterChipPopover";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -11,8 +11,14 @@ type Props = Omit<
 >;
 
 /** A chip that can be chosen from, and cleared while it is in use. */
-export function ChoosableFilterChip(props: Readonly<Props>): ReactNode {
-  const { filter, test, isCompact, onChoose, onOpenChange } = props;
+export function ChoosableFilterChip({
+  filter,
+  test,
+  isCompact,
+  onChoose,
+  onOpenChange,
+  ...popoverProps
+}: Readonly<Props>): ReactNode {
   const chip = useRef<HTMLButtonElement>(null);
   const close = () => {
     onOpenChange(false);
@@ -20,11 +26,21 @@ export function ChoosableFilterChip(props: Readonly<Props>): ReactNode {
   };
   return (
     <Box
-      className={css.chip}
+      className={css.choosableFilterChip}
       data-compact={isCompact || undefined}
+      data-choosable-filter-chip
       data-in-use={test ? true : undefined}
     >
-      <FilterChipPopover {...props} chipRef={chip} onDone={close} />
+      <FilterChipPopover
+        {...popoverProps}
+        filter={filter}
+        test={test}
+        isCompact={isCompact}
+        onChoose={onChoose}
+        onOpenChange={onOpenChange}
+        chipRef={chip}
+        onDone={close}
+      />
       {test ? (
         <ClearFilterButton
           label={filter.label}

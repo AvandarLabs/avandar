@@ -3,14 +3,14 @@
  * with long names, over the same page as the page filter specs.
  */
 import { expect, test } from "./fixtures/e2e.fixture";
-import { getPageFilterBlock } from "./helpers/pageFilters/pageFilterBlocks";
+import { getPageFilterBlock } from "./helpers/pageFilters/pageFilterBlocksHelpers";
 import {
   addCountyFilter,
   chooseCounty,
   measureChip,
   renameFilter,
   searchCountyText,
-} from "./helpers/pageFilters/pageFilterControls";
+} from "./helpers/pageFilters/pageFilterControlsHelpers";
 import { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilterSuite";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
 

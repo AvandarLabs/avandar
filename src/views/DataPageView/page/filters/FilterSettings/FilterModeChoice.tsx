@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import { Radio, Stack } from "@mantine/core";
-import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType";
+import { DataPageFilters } from "@/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { useSetupDatasets } from "@/views/DataPageView/gadgets/GadgetSetup/useSetupDatasets";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument";
 import type { ReactNode } from "react";

@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { msg } from "@lingui/core/macro";
 import {
   formatValueList,
@@ -44,11 +45,7 @@ export function describeNothingForChoice({
   if (choices.length === 1 && first) {
     return _describeOne({ choice: first, i18n });
   }
-  const values = formatValueList(
-    choices.map(({ value }) => {
-      return value;
-    }),
-  );
+  const values = formatValueList(choices.map(prop("value")));
   const areAllFewValues = choices.every(({ test }) => {
     return isFewValues(test);
   });

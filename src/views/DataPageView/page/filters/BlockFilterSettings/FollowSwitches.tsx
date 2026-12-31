@@ -1,3 +1,4 @@
+import { prop } from "@avandar/utils";
 import { useLingui } from "@lingui/react/macro";
 import { Switch } from "@mantine/core";
 import { FollowFilterSwitch } from "./FollowFilterSwitch";
@@ -18,9 +19,7 @@ export function FollowSwitches({
 }>): ReactNode {
   const { t } = useLingui();
   const { pageFilters } = block;
-  const filterIds = filters.map(({ id }) => {
-    return id;
-  });
+  const filterIds = filters.map(prop("id"));
   return (
     <>
       <Switch

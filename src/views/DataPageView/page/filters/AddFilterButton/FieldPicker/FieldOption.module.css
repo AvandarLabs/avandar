@@ -1,18 +1,12 @@
-/* The fields scroll up and down only: whatever is too long is cut to fit. */
-.fields {
-  max-block-size: 280px;
-  overflow: hidden auto;
-}
-
 /* The name is kept whole where it can be, and wraps if it is very long. */
-.name {
+.fieldOptionName {
   flex: 0 1 auto;
   max-inline-size: 70%;
   overflow-wrap: anywhere;
 }
 
 /* The examples take what is left, and end in an ellipsis. */
-.examples {
+.fieldOptionExamples {
   flex: 1 1 0;
   min-inline-size: 0;
 }

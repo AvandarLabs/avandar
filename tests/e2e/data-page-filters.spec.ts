@@ -9,16 +9,16 @@ import {
   countHeldData,
   holdData,
   releaseData,
-} from "./helpers/pageFilters/dataHold";
-import { getPageFilterBlock } from "./helpers/pageFilters/pageFilterBlocks";
+} from "./helpers/pageFilters/dataHoldHelpers";
+import { getPageFilterBlock } from "./helpers/pageFilters/pageFilterBlocksHelpers";
 import {
   addCountyFilter,
   chooseCounty,
-} from "./helpers/pageFilters/pageFilterControls";
+} from "./helpers/pageFilters/pageFilterControlsHelpers";
 import {
   expectLastColumn,
   expectShares,
-} from "./helpers/pageFilters/pageFilterResults";
+} from "./helpers/pageFilters/pageFilterResultsHelpers";
 import {
   BED_ROWS,
   BEDS_FILE,
@@ -26,7 +26,7 @@ import {
   getShares,
   KERN_TOTAL,
   TOTAL,
-} from "./helpers/pageFilters/pageFilterRows";
+} from "./helpers/pageFilters/pageFilterRowsHelpers";
 import { setUpPageFilterSuite } from "./helpers/pageFilters/setUpPageFilterSuite";
 import { tabTo } from "./helpers/tabTo";
 import { MEDIUM_WAIT } from "./helpers/timeouts";
@@ -113,8 +113,7 @@ test.describe("page filters", () => {
         await addCountyFilter(page);
         await chooseCounty({ page, county: "Kern" });
         await expect(getPageFilterBlock({ page, name: "beds" })).toContainText(
-          "Not filtered by county. The county in " +
-            `${BEDS_FILE} isn't linked yet.`,
+          `Not filtered by county. The county in ${BEDS_FILE} isn't linked yet.`,
         );
         await expect(getPageFilterBlock({ page, name: "doses" })).toContainText(
           "Not filtered by county. This data has no county.",

@@ -2,8 +2,8 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { Button, Group, Stack, Text } from "@mantine/core";
 import { describeAppliedValues } from "@/views/DataPageView/page/filters/describeAppliedValues/describeAppliedValues";
 import { describeNothingForChoice } from "@/views/DataPageView/page/filters/describeNothingForChoice";
-import css from "../GadgetSetup/GadgetSetup.module.css";
 import { focusBlock } from "./focusBlock";
+import css from "./NothingForChoice.module.css";
 import type {
   AppliedFilter,
   FilterTest,
@@ -34,7 +34,7 @@ export function NothingForChoice({
                 key={filterId}
                 variant="default"
                 size="compact-sm"
-                className={css.wrapButton}
+                className={css.nothingForChoiceButton}
                 onClick={(event) => {
                   onChoose(filterId, undefined);
                   // After the choice: redrawing the page moves the block,

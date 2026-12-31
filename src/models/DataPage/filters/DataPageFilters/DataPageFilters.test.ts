@@ -1,6 +1,6 @@
 import { prop } from "@avandar/utils";
 import { describe, expect, it } from "vitest";
-import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters.ts";
+import { DataPageFilters } from "@/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { DataPageDocument } from "$/models/DataPage/DataPageDocument/DataPageDocument.ts";
 import type { AvaDataType } from "$/models/datasets/AvaDataType/AvaDataType.ts";
 

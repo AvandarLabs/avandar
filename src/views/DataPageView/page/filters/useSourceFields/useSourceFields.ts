@@ -1,5 +1,6 @@
 import { useQuery } from "@avandar/query-hooks";
 import { getRouteApi } from "@tanstack/react-router";
+import { Logger } from "@/utils/Logger";
 import type {
   GadgetSources,
   SourceFields,
@@ -29,16 +30,20 @@ export function useSourceFields({
   const { user } = ROOT_ROUTE.useRouteContext();
   const [fields, , query] = useQuery({
     enabled: isEnabled,
-    /* oxlint-disable-next-line @tanstack/query/exhaustive-deps --
-       While not wanted it holds no list, so the next read is a new one. */
+    // While not wanted it holds no list, so the next read is a new one.
     queryKey: [
       "data-page-source-fields",
       data.key,
       user?.id,
       isEnabled ? sources : "released",
     ],
-    queryFn: () => {
-      return data.getFields(sources);
+    queryFn: async () => {
+      try {
+        return await data.getFields(sources);
+      } catch (error) {
+        Logger.error(error, { devMsg: "Loading filter source fields failed" });
+        throw error;
+      }
     },
     gcTime: 0,
     meta: { persist: false },

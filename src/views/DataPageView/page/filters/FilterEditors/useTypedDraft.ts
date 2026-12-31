@@ -52,13 +52,16 @@ export function useTypedDraft({
   const held = useRef(value);
   const apply = useDebouncedWrite({ held, toValue, write });
 
-  useEffect(() => {
-    if (value !== held.current) {
-      apply.cancel();
-      held.current = value;
-      setDraft(value);
-    }
-  }, [value, apply]);
+  useEffect(
+    function syncDraftFromValue() {
+      if (value !== held.current) {
+        apply.cancel();
+        held.current = value;
+        setDraft(value);
+      }
+    },
+    [value, apply],
+  );
 
   return {
     draft,

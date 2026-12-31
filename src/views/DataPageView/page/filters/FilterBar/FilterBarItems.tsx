@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { DataPageFilters } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
+import { DataPageFilters } from "@/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import { AddFilterButton } from "@/views/DataPageView/page/filters/AddFilterButton/AddFilterButton";
 import { FilterBarChips } from "./FilterBarChips";
 import { ResetFiltersButton } from "./ResetFiltersButton";

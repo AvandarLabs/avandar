@@ -1,8 +1,8 @@
 import { Combobox, Group, Text } from "@mantine/core";
 import { useFieldValues } from "@/views/DataPageView/page/filters/useFieldValues/useFieldValues";
-import css from "./FieldPicker.module.css";
+import css from "./FieldOption.module.css";
 import { getFieldKey } from "./getFieldKey";
-import type { FilterableField } from "$/models/DataPage/filters/DataPageFilters/DataPageFilters";
+import type { DataPageFilters } from "@/models/DataPage/filters/DataPageFilters/DataPageFilters";
 import type { GadgetDataSource } from "@/views/DataPageView/gadgets/GadgetDataSource.types";
 import type { ReactNode } from "react";
 
@@ -10,7 +10,10 @@ import type { ReactNode } from "react";
 export function FieldOption({
   field,
   data,
-}: Readonly<{ field: FilterableField; data: GadgetDataSource }>): ReactNode {
+}: Readonly<{
+  field: DataPageFilters.Field;
+  data: GadgetDataSource;
+}>): ReactNode {
   const { values } = useFieldValues({
     data,
     targets: [field.target],
@@ -19,14 +22,14 @@ export function FieldOption({
   return (
     <Combobox.Option value={getFieldKey(field)}>
       <Group gap="xs" wrap="nowrap">
-        <Text span inherit className={css.name} dir="auto">
+        <Text span inherit className={css.fieldOptionName} dir="auto">
           {field.label}
         </Text>
         <Text
           span
           inherit
           truncate
-          className={css.examples}
+          className={css.fieldOptionExamples}
           c="neutral.7"
           dir="auto"
         >
