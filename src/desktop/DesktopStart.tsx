@@ -183,6 +183,25 @@ function useCloseReply({
   return { isSubmitting, onStay, onConfirm };
 }
 
+/** The dialog of a close that waits for the person, if there is one. */
+function useCloseOverlay({
+  pendingClose,
+  hasCloseReplyError = false,
+  onReplyClose,
+}: Pick<
+  Props,
+  "pendingClose" | "hasCloseReplyError" | "onReplyClose"
+>): ReactNode {
+  const closeReplyControls = useCloseReply({ pendingClose, onReplyClose });
+  return pendingClose ? (
+    <DesktopCloseDialog
+      request={pendingClose}
+      hasReplyError={hasCloseReplyError}
+      {...closeReplyControls}
+    />
+  ) : undefined;
+}
+
 /**
  * Renders the local desktop start surface from a validated `HostSnapshot`,
  * showing who is signed in, surfacing pre-mount About events, handling close
@@ -200,27 +219,17 @@ export function DesktopStart({
   onStartLogin,
   onCancelLogin,
   onRefreshAccount,
-  pendingClose,
-  hasCloseReplyError = false,
-  onReplyClose,
+  ...closeProps
 }: Props): ReactNode {
   const { isAboutOpen, onDismissAbout } = useAboutNotice();
   const partRetryControls = usePartRetry({ retry, onRefreshPartStatus });
-  const closeReplyControls = useCloseReply({ pendingClose, onReplyClose });
-
-  const closeOverlay = pendingClose ? (
-    <DesktopCloseDialog
-      request={pendingClose}
-      hasReplyError={hasCloseReplyError}
-      {...closeReplyControls}
-    />
-  ) : undefined;
+  const closeOverlay = useCloseOverlay(closeProps);
 
   return (
     <DesktopShellLayout
       lead={<DesktopStartLead account={account} snapshot={snapshot} />}
       overlay={closeOverlay}
-      isInert={Boolean(pendingClose)}
+      isInert={Boolean(closeProps.pendingClose)}
     >
       {isAboutOpen ? <DesktopAboutNotice onDismiss={onDismissAbout} /> : null}
       <DesktopAccountSection

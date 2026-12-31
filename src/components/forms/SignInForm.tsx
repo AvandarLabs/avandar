@@ -56,10 +56,7 @@ export function SignInForm({
           <Trans>Sign in</Trans>
           {isSignInPending ? <Loader /> : null}
         </Button>
-        <Link
-          to="/forgot-password"
-          search={{ redirect: desktopAuthorizePath }}
-        >
+        <Link to="/forgot-password" search={{ redirect: desktopAuthorizePath }}>
           <Trans>Forgot your password?</Trans>
         </Link>
       </Stack>

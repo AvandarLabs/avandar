@@ -147,9 +147,7 @@ describe("steps on the web pages", () => {
     vi.stubEnv("AVANDAR_DRIVER_SEED_PASSWORD", "seed-password-word");
     const failure = await _readFailure(
       signInAsSeedUser(
-        await openPage(
-          '<input name="email"><input name="password" disabled>',
-        ),
+        await openPage('<input name="email"><input name="password" disabled>'),
       ),
     );
     expect(failure).toMatch(/did not sign the seed user in/);
@@ -182,9 +180,7 @@ describe("steps on the web pages", () => {
   it("fails without repeating the password when it cannot be restored", async () => {
     vi.stubEnv("VITE_APP_URL", BLOCKED_ORIGIN);
     vi.stubEnv("AVANDAR_DRIVER_SEED_PASSWORD", "seed-password-word");
-    const failure = await _readFailure(
-      restoreSeedPassword(await openPage("")),
-    );
+    const failure = await _readFailure(restoreSeedPassword(await openPage("")));
     expect(failure).toMatch(/did not restore the password of the seed user/);
     expect(failure).not.toMatch(PRIVATE_TEXTS);
   });

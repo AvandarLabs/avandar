@@ -704,9 +704,7 @@
         }
       }
     ],
-    "cancelLoginRequests": [
-      { "id": "22222222-2222-4222-8222-222222222222" }
-    ],
+    "cancelLoginRequests": [{ "id": "22222222-2222-4222-8222-222222222222" }],
     "retryRequests": [
       { "part": "session" },
       { "part": "database" },
@@ -1634,7 +1632,10 @@
       },
       {
         "name": "unknown_field",
-        "value": { "id": "22222222-2222-4222-8222-222222222222", "code": "MARKER_SECRET_TOKEN_001" }
+        "value": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "code": "MARKER_SECRET_TOKEN_001"
+        }
       },
       {
         "name": "positional_array",

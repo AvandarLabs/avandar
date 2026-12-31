@@ -5,29 +5,19 @@ import {
   AuthRetryableFetchError,
   AuthSessionMissingError,
 } from "@supabase/supabase-js";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Route as DesktopAuthorizeRoute } from "@/routes/desktop-authorize";
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@/test-utils";
+import { act, cleanup, fireEvent, screen, waitFor } from "@/test-utils";
 import { Logger } from "@/utils/Logger";
+import {
+  findContinueButton,
+  selectContinue,
+  passTime,
+  expectEnded,
+  renderAuthorizePage,
+  AUTHORIZE_PATH,
+} from "@/views/DesktopAuthorizeView/DesktopAuthorizeView.testHelpers";
 
-const AUTHORIZE_PATH = "/desktop-authorize?authorization_id=abc123";
 const RETURN_LINK = "avandar-test://auth?code=c&state=s";
-const ENDED_TITLE = "This sign-in request has ended";
 const MINUTE_MS = 60_000;
 
 const supabaseAuth = vi.hoisted(() => {
@@ -61,63 +51,6 @@ function _setSession(email: string | undefined): void {
   });
 }
 
-/** Opens `path` as a page load in this tab does. */
-function _renderAuthorizePage(path: string = AUTHORIZE_PATH): void {
-  const rootRoute = createRootRoute();
-  const authorizeRoute = createRoute({
-    ...DesktopAuthorizeRoute.options,
-    getParentRoute: () => {
-      return rootRoute;
-    },
-    path: "/desktop-authorize",
-  });
-  const signInRoute = createRoute({
-    getParentRoute: () => {
-      return rootRoute;
-    },
-    path: "/signin",
-    component: function SignInStub() {
-      const search: Readonly<{ redirect?: string }> = signInRoute.useSearch();
-      return <p>Sign-in page for {search.redirect}</p>;
-    },
-  });
-  const router = createRouter({
-    routeTree: rootRoute.addChildren([authorizeRoute, signInRoute]),
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-}
-
-function _findContinueButton(): Promise<HTMLElement> {
-  return screen.findByRole("button", { name: "Continue" });
-}
-
-async function _continue(): Promise<void> {
-  fireEvent.click(await _findContinueButton());
-}
-
-/** Lets the clock and the page's own timer go on. */
-function _passTime(durationMs: number): void {
-  act(() => {
-    vi.advanceTimersByTime(durationMs);
-  });
-}
-
-async function _expectEnded(): Promise<void> {
-  expect(
-    await screen.findByRole("heading", { name: ENDED_TITLE }),
-  ).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent(ENDED_TITLE);
-  expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("link", { name: "Open Avandar" }),
-  ).not.toBeInTheDocument();
-}
-
 describe("DesktopAuthorizeView", () => {
   const openAddress = vi.fn();
 
@@ -148,11 +81,11 @@ describe("DesktopAuthorizeView", () => {
   });
 
   it("asks the server for nothing before the person continues", async () => {
-    _renderAuthorizePage();
-    await _findContinueButton();
+    renderAuthorizePage();
+    await findContinueButton();
     expect(supabaseAuth.oauth.getAuthorizationDetails).not.toHaveBeenCalled();
 
-    await _continue();
+    await selectContinue();
 
     await waitFor(() => {
       expect(openAddress).toHaveBeenCalled();
@@ -161,17 +94,17 @@ describe("DesktopAuthorizeView", () => {
   });
 
   it("names the account of the browser's own session", async () => {
-    _renderAuthorizePage();
+    renderAuthorizePage();
 
     expect(await screen.findByText("person@example.com")).toBeInTheDocument();
   });
 
   it("names the new account and approves nothing after a switch of accounts", async () => {
-    _renderAuthorizePage();
-    await _findContinueButton();
+    renderAuthorizePage();
+    await findContinueButton();
     _setSession("other@example.com");
 
-    await _continue();
+    await selectContinue();
 
     expect(await screen.findByText("other@example.com")).toBeInTheDocument();
     expect(supabaseAuth.oauth.getAuthorizationDetails).not.toHaveBeenCalled();
@@ -181,7 +114,7 @@ describe("DesktopAuthorizeView", () => {
   it("sends a person without a session to sign in and keeps the request", async () => {
     _setSession(undefined);
 
-    _renderAuthorizePage();
+    renderAuthorizePage();
 
     expect(
       await screen.findByText(`Sign-in page for ${AUTHORIZE_PATH}`),
@@ -189,9 +122,9 @@ describe("DesktopAuthorizeView", () => {
   });
 
   it("opens the app after Continue", async () => {
-    _renderAuthorizePage();
+    renderAuthorizePage();
 
-    await _continue();
+    await selectContinue();
 
     await waitFor(() => {
       expect(openAddress).toHaveBeenCalledExactlyOnceWith(RETURN_LINK);
@@ -199,9 +132,9 @@ describe("DesktopAuthorizeView", () => {
   });
 
   it("keeps a focused button that opens the app again", async () => {
-    _renderAuthorizePage();
+    renderAuthorizePage();
 
-    await _continue();
+    await selectContinue();
 
     const openButton = await screen.findByRole("link", {
       name: "Open Avandar",
@@ -230,11 +163,11 @@ describe("DesktopAuthorizeView", () => {
       data: { redirect_url: address },
       error: null,
     });
-    _renderAuthorizePage();
+    renderAuthorizePage();
 
-    await _continue();
+    await selectContinue();
 
-    await _expectEnded();
+    await expectEnded();
     expect(openAddress).not.toHaveBeenCalled();
   });
 
@@ -247,9 +180,9 @@ describe("DesktopAuthorizeView", () => {
       data: { redirect_url: address },
       error: null,
     });
-    _renderAuthorizePage();
+    renderAuthorizePage();
 
-    await _continue();
+    await selectContinue();
 
     await waitFor(() => {
       expect(openAddress).toHaveBeenCalledExactlyOnceWith(address);
@@ -266,60 +199,60 @@ describe("DesktopAuthorizeView", () => {
     async (operation, code) => {
       const error = new AuthApiError("The server's own words", 400, code);
       supabaseAuth.oauth[operation].mockResolvedValue({ data: null, error });
-      _renderAuthorizePage();
+      renderAuthorizePage();
 
-      await _continue();
+      await selectContinue();
 
-      await _expectEnded();
+      await expectEnded();
       expect(Logger.error).toHaveBeenCalledWith(error, expect.anything());
     },
   );
 
   it("ends 10 minutes after the page opened, before Continue", async () => {
-    _renderAuthorizePage();
-    await _findContinueButton();
+    renderAuthorizePage();
+    await findContinueButton();
 
-    _passTime(10 * MINUTE_MS - 1000);
-    expect(await _findContinueButton()).toBeEnabled();
-    _passTime(1000);
+    passTime(10 * MINUTE_MS - 1000);
+    expect(await findContinueButton()).toBeEnabled();
+    passTime(1000);
 
-    await _expectEnded();
+    await expectEnded();
   });
 
   it("ends 10 minutes after the page opened, after Continue", async () => {
-    _renderAuthorizePage();
-    await _continue();
+    renderAuthorizePage();
+    await selectContinue();
     await screen.findByRole("link", { name: "Open Avandar" });
 
-    _passTime(10 * MINUTE_MS);
+    passTime(10 * MINUTE_MS);
 
-    await _expectEnded();
+    await expectEnded();
   });
 
   it("counts from before the person signed in", async () => {
     _setSession(undefined);
-    _renderAuthorizePage();
+    renderAuthorizePage();
     await screen.findByText(/^Sign-in page/);
     cleanup();
-    _passTime(9 * MINUTE_MS);
+    passTime(9 * MINUTE_MS);
     _setSession("person@example.com");
 
-    _renderAuthorizePage();
-    await _findContinueButton();
-    _passTime(MINUTE_MS);
+    renderAuthorizePage();
+    await findContinueButton();
+    passTime(MINUTE_MS);
 
-    await _expectEnded();
+    await expectEnded();
   });
 
   it("gives another request its own 10 minutes", async () => {
-    _renderAuthorizePage();
-    await _findContinueButton();
+    renderAuthorizePage();
+    await findContinueButton();
     cleanup();
-    _passTime(10 * MINUTE_MS);
+    passTime(10 * MINUTE_MS);
 
-    _renderAuthorizePage("/desktop-authorize?authorization_id=def456");
+    renderAuthorizePage("/desktop-authorize?authorization_id=def456");
 
-    expect(await _findContinueButton()).toBeEnabled();
+    expect(await findContinueButton()).toBeEnabled();
   });
 
   it("does not open the app when the answer comes after the end", async () => {
@@ -329,15 +262,15 @@ describe("DesktopAuthorizeView", () => {
         answer = resolve;
       }),
     );
-    _renderAuthorizePage();
-    await _continue();
-    _passTime(10 * MINUTE_MS);
+    renderAuthorizePage();
+    await selectContinue();
+    passTime(10 * MINUTE_MS);
 
     await act(async () => {
       answer({ data: { redirect_url: RETURN_LINK }, error: null });
     });
 
-    await _expectEnded();
+    await expectEnded();
     expect(openAddress).not.toHaveBeenCalled();
   });
 
@@ -362,12 +295,12 @@ describe("DesktopAuthorizeView", () => {
       data: null,
       error,
     });
-    _renderAuthorizePage();
+    renderAuthorizePage();
 
-    await _continue();
+    await selectContinue();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
-    expect(await _findContinueButton()).toBeEnabled();
+    expect(await findContinueButton()).toBeEnabled();
     expect(Logger.error).toHaveBeenCalledWith(error, expect.anything());
   });
 
@@ -376,7 +309,7 @@ describe("DesktopAuthorizeView", () => {
       _setSession(undefined);
       return { error: null };
     });
-    _renderAuthorizePage();
+    renderAuthorizePage();
 
     fireEvent.click(
       await screen.findByRole("button", { name: "Use another account" }),
@@ -394,7 +327,7 @@ describe("DesktopAuthorizeView", () => {
       _setSession(undefined);
       return { error: new AuthRetryableFetchError("Failed to fetch", 0) };
     });
-    _renderAuthorizePage();
+    renderAuthorizePage();
 
     fireEvent.click(
       await screen.findByRole("button", { name: "Use another account" }),
@@ -407,8 +340,8 @@ describe("DesktopAuthorizeView", () => {
 
   it("keeps Continue disabled from the sign-out until the sign-in page", async () => {
     let answer: (value: unknown) => void = () => {};
-    _renderAuthorizePage();
-    const continueButton = await _findContinueButton();
+    renderAuthorizePage();
+    const continueButton = await findContinueButton();
     supabaseAuth.getSession.mockClear();
     supabaseAuth.getSession.mockReturnValue(
       new Promise((resolve) => {
@@ -440,7 +373,7 @@ describe("DesktopAuthorizeView", () => {
     supabaseAuth.signOut.mockResolvedValue({
       error: new AuthRetryableFetchError("Failed to fetch", 0),
     });
-    _renderAuthorizePage();
+    renderAuthorizePage();
 
     fireEvent.click(
       await screen.findByRole("button", { name: "Use another account" }),
@@ -457,8 +390,8 @@ describe("DesktopAuthorizeView", () => {
   ])("asks for a new start at %s, also without a session", async (path) => {
     _setSession(undefined);
 
-    _renderAuthorizePage(path);
+    renderAuthorizePage(path);
 
-    await _expectEnded();
+    await expectEnded();
   });
 });

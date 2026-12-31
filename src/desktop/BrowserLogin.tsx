@@ -41,6 +41,83 @@ const ENDED_LOGIN_COPY: Record<
   },
 };
 
+/** Says what an open sign-in is doing and what the person can do about it. */
+function _OpenLoginStatus({
+  isWaiting,
+}: Readonly<{ isWaiting: boolean }>): ReactNode {
+  return (
+    <Stack gap="xxs" role="status">
+      <Text fw={600}>
+        {isWaiting ? (
+          <Trans>Waiting for the browser</Trans>
+        ) : (
+          <Trans>Finishing your sign-in</Trans>
+        )}
+      </Text>
+      <Text size="sm">
+        {isWaiting ? (
+          <Trans>
+            Sign in on the page that opened in your browser. Avandar then signs
+            you in here.
+          </Trans>
+        ) : (
+          <Trans>
+            You are done in the browser. Avandar is signing you in on this
+            computer.
+          </Trans>
+        )}
+      </Text>
+      {isWaiting ? (
+        // Dimmed text has too little contrast on this white card for a
+        // step the person may need.
+        <Text size="sm" c="neutral.6">
+          <Trans>
+            If the browser does not bring you back, select Open Avandar on that
+            page. If you closed the page, select Try again to open a new one.
+          </Trans>
+        </Text>
+      ) : null}
+    </Stack>
+  );
+}
+
+/** Cancels an open sign-in, or replaces it before the browser has answered. */
+function _OpenLoginActions({
+  isWaiting,
+  pendingRequest,
+  onCancel,
+  onTryAgain,
+}: Readonly<Omit<Props, "login"> & { isWaiting: boolean }>): ReactNode {
+  return (
+    <Group gap="sm">
+      <Button
+        type="button"
+        variant="default"
+        radius="sm"
+        loading={pendingRequest === "cancel"}
+        disabled={pendingRequest !== undefined}
+        data-testid="browser-login-cancel"
+        onClick={onCancel}
+      >
+        <Trans>Cancel</Trans>
+      </Button>
+      {isWaiting ? (
+        <Button
+          type="button"
+          variant="default"
+          radius="sm"
+          loading={pendingRequest === "start"}
+          disabled={pendingRequest !== undefined}
+          data-testid="browser-login-try-again"
+          onClick={onTryAgain}
+        >
+          <Trans>Try again</Trans>
+        </Button>
+      ) : null}
+    </Group>
+  );
+}
+
 /**
  * Shows how the sign-in in the person's browser stands. While it is open the
  * person can cancel it, and as long as the browser has not answered they can
@@ -81,65 +158,13 @@ export function BrowserLogin({
       <Group gap="sm" align="flex-start" wrap="nowrap">
         <Loader size={16} mt={4} aria-hidden="true" />
         <Stack gap="md" flex={1} miw={0}>
-          <Stack gap="xxs" role="status">
-            <Text fw={600}>
-              {isWaiting ? (
-                <Trans>Waiting for the browser</Trans>
-              ) : (
-                <Trans>Finishing your sign-in</Trans>
-              )}
-            </Text>
-            <Text size="sm">
-              {isWaiting ? (
-                <Trans>
-                  Sign in on the page that opened in your browser. Avandar then
-                  signs you in here.
-                </Trans>
-              ) : (
-                <Trans>
-                  You are done in the browser. Avandar is signing you in on this
-                  computer.
-                </Trans>
-              )}
-            </Text>
-            {isWaiting ? (
-              // Dimmed text has too little contrast on this white card for a
-              // step the person may need.
-              <Text size="sm" c="neutral.6">
-                <Trans>
-                  If the browser does not bring you back, select Open Avandar on
-                  that page. If you closed the page, select Try again to open a
-                  new one.
-                </Trans>
-              </Text>
-            ) : null}
-          </Stack>
-          <Group gap="sm">
-            <Button
-              type="button"
-              variant="default"
-              radius="sm"
-              loading={pendingRequest === "cancel"}
-              disabled={pendingRequest !== undefined}
-              data-testid="browser-login-cancel"
-              onClick={onCancel}
-            >
-              <Trans>Cancel</Trans>
-            </Button>
-            {isWaiting ? (
-              <Button
-                type="button"
-                variant="default"
-                radius="sm"
-                loading={pendingRequest === "start"}
-                disabled={pendingRequest !== undefined}
-                data-testid="browser-login-try-again"
-                onClick={onTryAgain}
-              >
-                <Trans>Try again</Trans>
-              </Button>
-            ) : null}
-          </Group>
+          <_OpenLoginStatus isWaiting={isWaiting} />
+          <_OpenLoginActions
+            isWaiting={isWaiting}
+            pendingRequest={pendingRequest}
+            onCancel={onCancel}
+            onTryAgain={onTryAgain}
+          />
         </Stack>
       </Group>
     </Paper>

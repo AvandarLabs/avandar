@@ -123,8 +123,8 @@ const SessionSnapshotSchema: z.ZodType<SessionSnapshot> = z
 
 /**
  * Typed contracts of the desktop session commands. With them the window reads
- * who is signed in, signs a person in through the browser, and signs out. Tokens
- * stay on the native side.
+ * who is signed in, signs a person in through the browser, and signs out.
+ * Tokens stay on the native side.
  */
 export const SessionContracts = {
   /** Reads who is signed in. It never closes a gap in the host events. */

@@ -12,20 +12,12 @@ import type { ReactNode } from "react";
 type Props = Pick<DesktopRequest, "accountEmail"> &
   Omit<DesktopRequestController, "isEnded" | "returnLink">;
 
-/**
- * Asks a person whether to sign in to the desktop app with the account of this
- * browser. Rendered by `ActiveDesktopRequest` until they continue.
- */
-export function DesktopRequestConfirmation({
-  accountEmail,
-  failure,
-  isApprovalPending,
-  isSignOutPending,
-  onContinue,
-  onUseAnotherAccount,
-}: Readonly<Props>): ReactNode {
+/** Says why the last action did not work, and what to do next. */
+function useFailureMessage(
+  failure: DesktopRequestController["failure"],
+): string | undefined {
   const { t } = useLingui();
-  const failureMessage = match(failure)
+  return match(failure)
     .with(undefined, () => {
       return undefined;
     })
@@ -42,6 +34,52 @@ export function DesktopRequestConfirmation({
       return t`Avandar could not continue to the app. Select Continue again in a moment. If that does not help, start again from the app.`;
     })
     .exhaustive();
+}
+
+/** The two answers to the question: continue, or use another account. */
+function _ConfirmationActions({
+  isApprovalPending,
+  isSignOutPending,
+  onContinue,
+  onUseAnotherAccount,
+}: Readonly<Omit<Props, "accountEmail" | "failure">>): ReactNode {
+  return (
+    <Stack gap="xs">
+      <Button
+        fullWidth
+        loading={isApprovalPending}
+        disabled={isSignOutPending}
+        onClick={onContinue}
+      >
+        <Trans>Continue</Trans>
+      </Button>
+      <Button
+        fullWidth
+        variant="default"
+        loading={isSignOutPending}
+        disabled={isApprovalPending}
+        onClick={onUseAnotherAccount}
+      >
+        <Trans>Use another account</Trans>
+      </Button>
+    </Stack>
+  );
+}
+
+/**
+ * Asks a person whether to sign in to the desktop app with the account of this
+ * browser. Rendered by `ActiveDesktopRequest` until they continue.
+ */
+export function DesktopRequestConfirmation({
+  accountEmail,
+  failure,
+  isApprovalPending,
+  isSignOutPending,
+  onContinue,
+  onUseAnotherAccount,
+}: Readonly<Props>): ReactNode {
+  const { t } = useLingui();
+  const failureMessage = useFailureMessage(failure);
 
   return (
     <AuthLayout
@@ -59,25 +97,12 @@ export function DesktopRequestConfirmation({
             </Text>
           </Trans>
         </Text>
-        <Stack gap="xs">
-          <Button
-            fullWidth
-            loading={isApprovalPending}
-            disabled={isSignOutPending}
-            onClick={onContinue}
-          >
-            <Trans>Continue</Trans>
-          </Button>
-          <Button
-            fullWidth
-            variant="default"
-            loading={isSignOutPending}
-            disabled={isApprovalPending}
-            onClick={onUseAnotherAccount}
-          >
-            <Trans>Use another account</Trans>
-          </Button>
-        </Stack>
+        <_ConfirmationActions
+          isApprovalPending={isApprovalPending}
+          isSignOutPending={isSignOutPending}
+          onContinue={onContinue}
+          onUseAnotherAccount={onUseAnotherAccount}
+        />
       </Stack>
     </AuthLayout>
   );

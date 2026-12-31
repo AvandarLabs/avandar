@@ -37,8 +37,7 @@ async function _runClickStep(
 ): Promise<ClickResult> {
   if (
     options.config.clickSelector !== undefined &&
-    options.config.clickSelector !==
-      BROWSER_LOGIN_SELECTORS.continueInBrowser
+    options.config.clickSelector !== BROWSER_LOGIN_SELECTORS.continueInBrowser
   ) {
     const target = await $(options.config.clickSelector);
     await target.waitForClickable({ timeout: options.timeoutMs });

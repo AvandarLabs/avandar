@@ -16,6 +16,7 @@ import { makeIsolatedUserHomeEnv } from "../../scripts/driver/driverIsolationHel
 import { getIncumbentPidFromExecutablePath } from "../../scripts/driver/driverRunHelpers";
 import { isRelayUpstreamUrl } from "../../scripts/driver/makeDriverServiceEnv";
 import { deliverLink } from "../../scripts/driver/signIn";
+import { MINIMIZE_FILES } from "./driverMinimizeFiles";
 import { readVisibleText } from "./driverSessionHelpers";
 import type { DeleteSessionOverwrite } from "./driverSessionHelpers";
 import type { Server, Socket } from "node:net";
@@ -54,16 +55,6 @@ export const CREDENTIAL_FILE = join(HOME_DIR, "driver-session");
 
 /** The entry of an open sign-in in the store of a driver build. */
 export const ATTEMPT_FILE = join(HOME_DIR, "driver-sign-in");
-
-/**
- * Files in the run folder that minimize the window: the request of
- * `minimizeWindow`, and the two answers of the native fixture.
- */
-export const MINIMIZE_FILES = {
-  request: "request-minimize",
-  minimized: "minimized",
-  restored: "focused",
-} as const;
 
 /** File to which WebdriverIO writes what the app that it started prints. */
 const STARTED_APP_LOG = /^wdio-\d{4}-.*\.log$/;
@@ -295,7 +286,10 @@ export async function quitApp(): Promise<void> {
 
 function _makeAppEnv(): Record<string, string> {
   return {
-    ...makeIsolatedUserHomeEnv({ userDir: HOME_DIR, includeTauriDataDir: true }),
+    ...makeIsolatedUserHomeEnv({
+      userDir: HOME_DIR,
+      includeTauriDataDir: true,
+    }),
     [DRIVER_RUN_ENV.userDir]: HOME_DIR,
     [DRIVER_RUN_ENV.specPath]: SPEC_PATH,
     TAURI_WEBDRIVER_PORT: DRIVER_PORT,

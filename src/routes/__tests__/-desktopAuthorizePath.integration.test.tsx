@@ -28,6 +28,12 @@ const REFUSED_REDIRECTS = [
   `${AUTHORIZE_PATH}&next=x`,
 ];
 
+// Spread without the types that tie them to the app's own root route.
+const signInRouteOptions: object = SignInRoute.options;
+const registerRouteOptions: object = RegisterRoute.options;
+const forgotPasswordRouteOptions: object = ForgotPasswordRoute.options;
+const updatePasswordRouteOptions: object = UpdatePasswordRoute.options;
+
 const supabaseAuth = vi.hoisted(() => {
   return {
     getSession: vi.fn(),
@@ -52,12 +58,12 @@ function _setSession(session: typeof SESSION | null): void {
   supabaseAuth.getSession.mockResolvedValue({ data: { session }, error: null });
 }
 
-/** Opens one of the pages, with `redirect` in its address if there is one. */
-function _renderAuthPage(
-  options: Readonly<{ pathname: string; redirect?: string }>,
-): void {
-  const { pathname, redirect } = options;
-  const rootRoute = createRootRoute();
+function _createRootRoute() {
+  return createRootRoute();
+}
+
+/** The pages that the auth pages lead to. */
+function _createStubRoutes(rootRoute: ReturnType<typeof _createRootRoute>) {
   const getParentRoute = () => {
     return rootRoute;
   };
@@ -77,27 +83,50 @@ function _renderAuthPage(
       return <p>Home page</p>;
     },
   });
+  return [authorizeRoute, homeRoute] as const;
+}
+
+/** The auth pages of the app, beside stand-ins for where they lead. */
+function _createRouteTree() {
+  const rootRoute = _createRootRoute();
+  const getParentRoute = () => {
+    return rootRoute;
+  };
+  const [authorizeRoute, homeRoute] = _createStubRoutes(rootRoute);
+
+  return rootRoute.addChildren([
+    authorizeRoute,
+    homeRoute,
+    createRoute({
+      ...signInRouteOptions,
+      getParentRoute,
+      path: "/signin",
+    }),
+    createRoute({
+      ...registerRouteOptions,
+      getParentRoute,
+      path: "/register",
+    }),
+    createRoute({
+      ...forgotPasswordRouteOptions,
+      getParentRoute,
+      path: "/forgot-password",
+    }),
+    createRoute({
+      ...updatePasswordRouteOptions,
+      getParentRoute,
+      path: "/update-password",
+    }),
+  ]);
+}
+
+/** Opens one of the pages, with `redirect` in its address if there is one. */
+function _renderAuthPage(
+  options: Readonly<{ pathname: string; redirect?: string }>,
+): void {
+  const { pathname, redirect } = options;
   const router = createRouter({
-    routeTree: rootRoute.addChildren([
-      authorizeRoute,
-      homeRoute,
-      createRoute({ ...SignInRoute.options, getParentRoute, path: "/signin" }),
-      createRoute({
-        ...RegisterRoute.options,
-        getParentRoute,
-        path: "/register",
-      }),
-      createRoute({
-        ...ForgotPasswordRoute.options,
-        getParentRoute,
-        path: "/forgot-password",
-      }),
-      createRoute({
-        ...UpdatePasswordRoute.options,
-        getParentRoute,
-        path: "/update-password",
-      }),
-    ]),
+    routeTree: _createRouteTree(),
     context: { user: SESSION.user },
     history: createMemoryHistory({
       initialEntries: [
@@ -114,7 +143,10 @@ function _renderAuthPage(
   );
 }
 
-async function _fillField(label: string, value: string): Promise<void> {
+async function _fillField({
+  label,
+  value,
+}: Readonly<{ label: string; value: string }>): Promise<void> {
   // Mantine marks a required field with an asterisk in its label.
   const field = await screen.findByLabelText(new RegExp(`^${label}( \\*)?$`));
   fireEvent.change(field, { target: { value } });
@@ -129,15 +161,15 @@ async function _signIn(): Promise<void> {
     _setSession(SESSION);
     return { data: SESSION, error: null };
   });
-  await _fillField("Email", "person@example.com");
-  await _fillField("Password", "a-password");
+  await _fillField({ label: "Email", value: "person@example.com" });
+  await _fillField({ label: "Password", value: "a-password" });
   _press("Sign in");
 }
 
 async function _register(): Promise<void> {
-  await _fillField("Email", "person@example.com");
-  await _fillField("Password", "a-password");
-  await _fillField("Confirm Password", "a-password");
+  await _fillField({ label: "Email", value: "person@example.com" });
+  await _fillField({ label: "Password", value: "a-password" });
+  await _fillField({ label: "Confirm Password", value: "a-password" });
   _press("Register");
 }
 
@@ -147,8 +179,8 @@ async function _saveNewPassword(): Promise<void> {
     data: SESSION,
     error: null,
   });
-  await _fillField("Password", "a-password");
-  await _fillField("Confirm Password", "a-password");
+  await _fillField({ label: "Password", value: "a-password" });
+  await _fillField({ label: "Confirm Password", value: "a-password" });
   _press("Update password");
 }
 
@@ -287,7 +319,7 @@ describe("the desktop sign-in on the auth pages", () => {
     async (redirect, redirectTo) => {
       _renderAuthPage({ pathname: "/forgot-password", redirect });
 
-      await _fillField("Email", "person@example.com");
+      await _fillField({ label: "Email", value: "person@example.com" });
       _press("Reset password");
 
       await waitFor(() => {

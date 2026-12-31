@@ -9,6 +9,8 @@ import type {
   RegistrationMutationController,
 } from "@/views/RegisterView/RegisterView.types";
 
+type Credentials = Pick<RegistrationFormValues, "email" | "password">;
+
 /**
  * Submits registration credentials and exposes the resulting UI state. Called
  * only by `useRegistrationRequest`.
@@ -34,13 +36,10 @@ export function useRegisterUser(
   const { t } = useLingui();
   const [isRegistrationSuccess, setIsRegistrationSuccess] = useState(false);
   const [sendRegistrationRequest, isRegistrationPending] = useMutation({
-    mutationFn: (
-      values: Pick<RegistrationFormValues, "email" | "password">,
-    ) => {
+    mutationFn: (values: Credentials) => {
       return runWithCaptchaToken((captchaToken) => {
         return AuthClient.register({
-          email: values.email,
-          password: values.password,
+          ...values,
           captchaToken,
           desktopAuthorizePath,
         });

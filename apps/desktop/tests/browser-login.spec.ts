@@ -11,8 +11,8 @@
  * It needs the services and variables of `session.spec.ts`, and also
  * AVANDAR_DRIVER_MAILBOX_URL, the mailbox of the local stack. The seed user has
  * another password during the last test. When the stack requires a captcha, the
- * pages solve it on the way. With AVANDAR_DRIVER_EXPECT_CAPTCHA the run fails on
- * a stack that requires none.
+ * pages solve it on the way. With AVANDAR_DRIVER_EXPECT_CAPTCHA the run fails
+ * on a stack that requires none.
  */
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -63,7 +63,10 @@ import {
   minimizeWindow,
   waitForRestoredWindow,
 } from "./driverSessionHelpers/driverWindowHelpers";
-import type { Relay, ShownState } from "./driverSessionHelpers/driverAppHelpers";
+import type {
+  Relay,
+  ShownState,
+} from "./driverSessionHelpers/driverAppHelpers";
 import type { Page } from "@playwright/test";
 
 const SEED_EMAIL = process.env.AVANDAR_DRIVER_SEED_EMAIL ?? "";

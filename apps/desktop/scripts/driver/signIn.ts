@@ -1,12 +1,3 @@
-/*
- * Signs in to the packaged app the way a person does: over the web pages, in a
- * headless browser, and back to the app with the link of the last page.
- *
- * The name and the password of the seed user stay in the process of the spec.
- * The app gets only the link. A failure of a step says only which step it was,
- * because the driver saves its text as evidence.
- */
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
@@ -40,7 +31,8 @@ const STEP_TIMEOUT_MS = 30000;
 const POLL_INTERVAL_MS = 100;
 
 /** The link in a mail of the local sign-in server. */
-const MAIL_LINK_PATTERN = /https?:\/\/[^\s"<>()]+\/auth\/v1\/verify\?[^\s"<>()]+/;
+const MAIL_LINK_PATTERN =
+  /https?:\/\/[^\s"<>()]+\/auth\/v1\/verify\?[^\s"<>()]+/;
 
 function _readRequiredEnv(name: string): string {
   const value = process.env[name] ?? "";
@@ -261,7 +253,7 @@ export async function resetPasswordOnWeb(options: {
     failure: "The web page did not send the reset mail",
     run: async () => {
       await page.getByRole("link", { name: "Forgot your password?" }).click();
-      // The page before it has a field of the same name, so wait for the button.
+      // The page before has a field of the same name, so wait for the button.
       const resetButton = page.getByRole("button", { name: "Reset password" });
       await resetButton.waitFor();
       await page.locator('input[name="email"]').fill(email);
@@ -344,6 +336,12 @@ export async function deliverLink(
  *
  * Specs that need a signed-in app call it. The build must use the local stack
  * and a running web app: see `docs/rules/desktop-testing.md`.
+ *
+ * The sign-in goes over the web pages, in a headless browser, and back to the
+ * app with the link of the last page. The name and the password of the seed
+ * user stay in the process of the spec, and the app gets only the link. A
+ * failure of a step says only which step it was, because the driver saves its
+ * text as evidence.
  */
 export async function signIn(driver: Readonly<DriverWindow>): Promise<void> {
   const page = await openSignInPage();

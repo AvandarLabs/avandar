@@ -141,7 +141,9 @@ describe("desktop browser sign-in", () => {
   it("offers only Cancel while the app finishes the sign-in", async () => {
     await bootWithLogin({ hostController, status: "waiting" });
     await changeLogin({ hostController, seq: 2, status: "finishing" });
-    await waitFor(expectFinishingScreen);
+    await waitFor(() => {
+      expectFinishingScreen();
+    });
   });
 
   it.each(["waiting", "finishing"] as const)(

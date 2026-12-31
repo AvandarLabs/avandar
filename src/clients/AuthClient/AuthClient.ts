@@ -34,7 +34,7 @@ type AuthClient = {
     params: Readonly<{
       email: string;
       captchaToken?: string;
-      /** Where the person continues to the desktop app, if they came from it. */
+      /** Where the person continues to the app, if they came from it. */
       desktopAuthorizePath?: string;
     }>,
   ) => Promise<void>;
@@ -58,7 +58,7 @@ type AuthClient = {
       email: string;
       password: string;
       captchaToken?: string;
-      /** Where the person continues to the desktop app, if they came from it. */
+      /** Where the person continues to the app, if they came from it. */
       desktopAuthorizePath?: string;
     }>,
   ) => Promise<{ user: User; session: Session | undefined }>;

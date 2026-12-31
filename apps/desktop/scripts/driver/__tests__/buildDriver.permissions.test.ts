@@ -74,10 +74,7 @@ async function _buildWithCompiledPermissions(
       return chmod(join(repoRoot, path), 0o755);
     }),
   );
-  vi.stubEnv(
-    "PATH",
-    [join(repoRoot, "bin"), process.env.PATH].join(delimiter),
-  );
+  vi.stubEnv("PATH", [join(repoRoot, "bin"), process.env.PATH].join(delimiter));
   return buildDriver(TARGET, { repoRoot });
 }
 
@@ -91,35 +88,39 @@ afterEach(async () => {
   );
 });
 
-describe("compiled permissions of a driver build", {
-  timeout: BUILD_TIMEOUT_MS,
-}, () => {
-  it("accepts a build whose permissions name no password sign-in", async () => {
-    await expect(
-      _buildWithCompiledPermissions({
-        "capabilities.json": { main: { permissions: ["session-sign-out"] } },
-        "acl-manifests.json": {
-          __app__: { permissions: { "session-sign-out": {} } },
-        },
-      }),
-    ).resolves.toMatch(/avandar-desktop$/);
-  });
-
-  it("refuses a command with credentials that only the native build declares", async () => {
-    await expect(
-      _buildWithCompiledPermissions({
-        "acl-manifests.json": {
-          __app__: {
-            permissions: { "allow-session-sign-in-with-credentials": {} },
+describe(
+  "compiled permissions of a driver build",
+  {
+    timeout: BUILD_TIMEOUT_MS,
+  },
+  () => {
+    it("accepts a build whose permissions name no password sign-in", async () => {
+      await expect(
+        _buildWithCompiledPermissions({
+          "capabilities.json": { main: { permissions: ["session-sign-out"] } },
+          "acl-manifests.json": {
+            __app__: { permissions: { "session-sign-out": {} } },
           },
-        },
-      }),
-    ).rejects.toThrow(/password sign-in.*acl-manifests\.json/s);
-  });
+        }),
+      ).resolves.toMatch(/avandar-desktop$/);
+    });
 
-  it("refuses a build without compiled permissions", async () => {
-    await expect(_buildWithCompiledPermissions({})).rejects.toThrow(
-      /failed to read .*gen\/schemas/,
-    );
-  });
-});
+    it("refuses a command with credentials that only the native build declares", async () => {
+      await expect(
+        _buildWithCompiledPermissions({
+          "acl-manifests.json": {
+            __app__: {
+              permissions: { "allow-session-sign-in-with-credentials": {} },
+            },
+          },
+        }),
+      ).rejects.toThrow(/password sign-in.*acl-manifests\.json/s);
+    });
+
+    it("refuses a build without compiled permissions", async () => {
+      await expect(_buildWithCompiledPermissions({})).rejects.toThrow(
+        /failed to read .*gen\/schemas/,
+      );
+    });
+  },
+);

@@ -227,8 +227,9 @@ export async function signOutUser(state: AuthClientState): Promise<void> {
  * Approves a sign-in to the desktop app for the account of this browser, and
  * returns the link that takes the one-time code to the app. The first request
  * ties the sign-in to this account, so call it only after the person agreed.
- * Pass the `userId` of the account they agreed to. When this browser has another
- * account or none by now, nothing is approved and the result is undefined.
+ * Pass the `userId` of the account they agreed to. When this browser has
+ * another account or none by now, nothing is approved and the result is
+ * undefined.
  */
 export async function approveDesktopAuthorization(
   params: Readonly<{ authorizationId: string; userId: string }>,

@@ -50,25 +50,41 @@ function _getFailureFromError(error: Error): DesktopRequestFailure {
   return isAuthSessionMissingError(error) ? "signed-out" : "unknown";
 }
 
-/**
- * Continues one desktop sign-in with the account of this browser, or signs this
- * browser out for another account. `ActiveDesktopRequest` renders the result.
- */
-export function useDesktopRequest(
-  request: Readonly<
-    Pick<DesktopRequest, "authorizationId" | "openedAt" | "userId">
-  >,
-): DesktopRequestController {
-  const { authorizationId, openedAt, userId } = request;
-  const router = useRouter();
-  const isTimeOver = useIsDesktopRequestOver(openedAt);
-  const [isRefused, setIsRefused] = useState(false);
-  // The link holds a one-time code, so it stays in memory only.
-  const [returnLink, setReturnLink] = useState<string | undefined>(undefined);
-  const [failure, setFailure] = useState<DesktopRequestFailure | undefined>(
-    undefined,
-  );
+/** Opens the app with the address of the answer, if the page may still. */
+function _openReturnAddress({
+  address,
+  openedAt,
+  onRefused,
+  onReturnLink,
+}: Readonly<{
+  address: string;
+  openedAt: number;
+  onRefused: () => void;
+  onReturnLink: (returnLink: string) => void;
+}>): void {
+  if (!isDesktopReturnLink(address)) {
+    Logger.error("The sign-in server answered with an unexpected address");
+    onRefused();
+    return;
+  }
+  if (!DesktopRequestTimeLimit.isOver(openedAt)) {
+    onReturnLink(address);
+    window.location.assign(address);
+  }
+}
 
+/** Approves the request and opens the app with the link of the answer. */
+function useApproveRequest(
+  options: Readonly<{
+    request: Pick<DesktopRequest, "authorizationId" | "openedAt" | "userId">;
+    onRefused: () => void;
+    onFailure: (failure: DesktopRequestFailure) => void;
+    onReturnLink: (returnLink: string) => void;
+  }>,
+): readonly [approve: () => void, isApprovalPending: boolean] {
+  const { onRefused, onFailure, onReturnLink } = options;
+  const { authorizationId, openedAt, userId } = options.request;
+  const router = useRouter();
   const [approve, isApprovalPending] = useMutation({
     mutationFn: async () => {
       const address = await AuthClient.approveDesktopAuthorization({
@@ -83,29 +99,33 @@ export function useDesktopRequest(
       return address;
     },
     onSuccess: (address) => {
-      if (address === undefined) {
-        return;
-      }
-      if (!isDesktopReturnLink(address)) {
-        Logger.error("The sign-in server answered with an unexpected address");
-        setIsRefused(true);
-        return;
-      }
-      if (!DesktopRequestTimeLimit.isOver(openedAt)) {
-        setReturnLink(address);
-        window.location.assign(address);
+      if (address !== undefined) {
+        _openReturnAddress({ address, openedAt, onRefused, onReturnLink });
       }
     },
     onError: (error) => {
       Logger.error(error, { devMsg: "Continuing to the desktop app failed" });
       if (isAuthApiError(error) && ENDED_REQUEST_CODES.includes(error.code)) {
-        setIsRefused(true);
+        onRefused();
       } else {
-        setFailure(_getFailureFromError(error));
+        onFailure(_getFailureFromError(error));
       }
     },
   });
 
+  return [
+    () => {
+      approve();
+    },
+    isApprovalPending,
+  ];
+}
+
+/** Signs this browser out, so that the person can use another account. */
+function useSignOutForAnotherAccount(
+  onFailure: (failure: DesktopRequestFailure) => void,
+): readonly [signOut: () => void, isSignOutPending: boolean] {
+  const router = useRouter();
   const [signOut, isSignOutPending] = useMutation({
     mutationFn: async () => {
       try {
@@ -117,7 +137,7 @@ export function useDesktopRequest(
         // The session in this browser usually ends also when the server did not
         // answer. Then the person can go on.
         if ((await AuthClient.getCurrentSession()) !== undefined) {
-          setFailure("not-signed-out");
+          onFailure("not-signed-out");
           return;
         }
       }
@@ -126,6 +146,42 @@ export function useDesktopRequest(
       await router.invalidate();
     },
   });
+
+  return [
+    () => {
+      signOut();
+    },
+    isSignOutPending,
+  ];
+}
+
+/**
+ * Continues one desktop sign-in with the account of this browser, or signs this
+ * browser out for another account. `ActiveDesktopRequest` renders the result.
+ */
+export function useDesktopRequest(
+  request: Readonly<
+    Pick<DesktopRequest, "authorizationId" | "openedAt" | "userId">
+  >,
+): DesktopRequestController {
+  const { openedAt } = request;
+  const isTimeOver = useIsDesktopRequestOver(openedAt);
+  const [isRefused, setIsRefused] = useState(false);
+  // The link holds a one-time code, so it stays in memory only.
+  const [returnLink, setReturnLink] = useState<string | undefined>(undefined);
+  const [failure, setFailure] = useState<DesktopRequestFailure | undefined>(
+    undefined,
+  );
+
+  const [approve, isApprovalPending] = useApproveRequest({
+    request,
+    onRefused: () => {
+      setIsRefused(true);
+    },
+    onFailure: setFailure,
+    onReturnLink: setReturnLink,
+  });
+  const [signOut, isSignOutPending] = useSignOutForAnotherAccount(setFailure);
 
   return {
     isEnded: isTimeOver || isRefused,

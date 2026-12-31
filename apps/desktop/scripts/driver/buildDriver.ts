@@ -208,8 +208,8 @@ async function _compileStagedDriverBundle(
   await verifyExecutableLipoArch({ target: options.target, executablePath });
   await assertNoPasswordSignIn({
     executablePath,
-    // The native build writes here what it made of all permission files, also of
-    // those that belong to a plugin.
+    // The native build writes here what it made of all permission files, also
+    // of those that belong to a plugin.
     permissionsDir: join(options.paths.stageSrcTauriDir, "gen/schemas"),
   });
   return executablePath;

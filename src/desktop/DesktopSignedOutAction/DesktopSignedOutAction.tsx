@@ -5,8 +5,9 @@ import { useEffect, useRef } from "react";
 import { BrowserLogin } from "../BrowserLogin";
 import { DesktopLoginRequestAlert } from "../DesktopLoginRequestAlert";
 import css from "./DesktopSignedOutAction.module.css";
+import type { SessionLogin } from "$/platform/ipc/contracts/SessionContracts/SessionContracts";
 import type { DesktopAccountState } from "../desktopSession.types";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 type Props = Readonly<{
   account: DesktopAccountState;
@@ -15,23 +16,18 @@ type Props = Readonly<{
 }>;
 
 /**
- * Offers to sign in through the browser, and then shows how that sign-in
- * stands. The browser opens only when the person selects a button here.
- *
- * Rendered by `DesktopSignedOutContent` when nobody is signed in, and by
- * `DesktopSessionEndedNotice`.
+ * Moves the focus to the returned region when a change of the sign-in took the
+ * focused control away.
  */
-export function DesktopSignedOutAction({
-  account,
-  onStartLogin,
-  onCancelLogin,
-}: Props): ReactNode {
-  const { t } = useLingui();
-  const { session, loginRequest, loginFailure } = account;
-  const login = session?.login;
-  const loginId = login?.id;
-  const status = login?.status;
-  const isRequesting = loginRequest !== undefined;
+function useKeepFocusInRegion({
+  loginId,
+  status,
+  isRequesting,
+}: Readonly<{
+  loginId: string | undefined;
+  status: string | undefined;
+  isRequesting: boolean;
+}>): RefObject<HTMLDivElement | null> {
   const regionRef = useRef<HTMLDivElement>(null);
   const shownRef = useRef({ loginId, status, isRequesting });
 
@@ -53,15 +49,86 @@ export function DesktopSignedOutAction({
     [loginId, status, isRequesting],
   );
 
+  return regionRef;
+}
+
+/** Opens the sign-in page in the browser. */
+function _ContinueButton({
+  isStarting,
+  onClick,
+}: Readonly<{ isStarting: boolean; onClick: () => void }>): ReactNode {
+  return (
+    <Button
+      type="button"
+      variant="filled"
+      color="primary"
+      radius="sm"
+      loading={isStarting}
+      leftSection={<IconExternalLink size={16} aria-hidden="true" />}
+      className={css.continueButton}
+      data-testid="browser-login-continue"
+      onClick={onClick}
+    >
+      <Trans>Continue in your browser</Trans>
+    </Button>
+  );
+}
+
+/** The open or ended sign-in, or the button that starts one. */
+function _LoginStep({
+  login,
+  loginRequest,
+  onStartLogin,
+  onCancelLogin,
+}: Readonly<
+  Pick<Props, "onStartLogin" | "onCancelLogin"> &
+    Pick<DesktopAccountState, "loginRequest"> & {
+      login: SessionLogin | undefined;
+    }
+>): ReactNode {
   const onStart = () => {
     void onStartLogin?.();
   };
+  if (!login) {
+    return (
+      <_ContinueButton
+        isStarting={loginRequest?.kind === "start"}
+        onClick={onStart}
+      />
+    );
+  }
+  return (
+    <BrowserLogin
+      login={login}
+      pendingRequest={loginRequest?.kind}
+      onCancel={() => {
+        void onCancelLogin?.(login.id);
+      }}
+      onTryAgain={onStart}
+    />
+  );
+}
 
-  const onCancel = () => {
-    if (login) {
-      void onCancelLogin?.(login.id);
-    }
-  };
+/**
+ * Offers to sign in through the browser, and then shows how that sign-in
+ * stands. The browser opens only when the person selects a button here.
+ *
+ * Rendered by `DesktopSignedOutContent` when nobody is signed in, and by
+ * `DesktopSessionEndedNotice`.
+ */
+export function DesktopSignedOutAction({
+  account,
+  onStartLogin,
+  onCancelLogin,
+}: Props): ReactNode {
+  const { t } = useLingui();
+  const { session, loginRequest, loginFailure } = account;
+  const login = session?.login;
+  const regionRef = useKeepFocusInRegion({
+    loginId: login?.id,
+    status: login?.status,
+    isRequesting: loginRequest !== undefined,
+  });
 
   return (
     <Stack
@@ -78,28 +145,12 @@ export function DesktopSignedOutAction({
           isLoginShown={login !== undefined}
         />
       ) : null}
-      {login ? (
-        <BrowserLogin
-          login={login}
-          pendingRequest={loginRequest?.kind}
-          onCancel={onCancel}
-          onTryAgain={onStart}
-        />
-      ) : (
-        <Button
-          type="button"
-          variant="filled"
-          color="primary"
-          radius="sm"
-          loading={loginRequest?.kind === "start"}
-          leftSection={<IconExternalLink size={16} aria-hidden="true" />}
-          className={css.continueButton}
-          data-testid="browser-login-continue"
-          onClick={onStart}
-        >
-          <Trans>Continue in your browser</Trans>
-        </Button>
-      )}
+      <_LoginStep
+        login={login}
+        loginRequest={loginRequest}
+        onStartLogin={onStartLogin}
+        onCancelLogin={onCancelLogin}
+      />
     </Stack>
   );
 }

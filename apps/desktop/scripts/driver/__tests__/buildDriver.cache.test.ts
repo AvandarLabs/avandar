@@ -40,7 +40,7 @@ const BUILD_SCRIPT_NAMES = [
   "passwordSignInPatterns.ts",
 ] as const;
 
-/** The inputs of one staged build, with build scripts that a test can change. */
+/** The inputs of one staged build, with build scripts a test can change. */
 async function _createOverlay() {
   const repoRoot = await _makeWorkspace();
   const { hostSrcTauriDir, stageSrcTauriDir } =

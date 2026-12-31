@@ -12,7 +12,8 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { browser } from "@wdio/globals";
 import { DRIVER_RUN_ENV } from "../../scripts/driver/driverEvidenceHelpers";
-import { MINIMIZE_FILES, waitUntil } from "./driverAppHelpers";
+import { waitUntil } from "./driverAppHelpers";
+import { MINIMIZE_FILES } from "./driverMinimizeFiles";
 
 const execFileAsync = promisify(execFile);
 
