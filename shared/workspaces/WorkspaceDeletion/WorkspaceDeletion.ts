@@ -1,4 +1,4 @@
-import { prop } from "@avandar/utils";
+import { isDefined, promiseMapSequential, prop } from "@avandar/utils";
 import { readAllRows } from "$/db/supabase/readAllRows.ts";
 import { OLD_SNAPSHOT_FOLDER } from "$/models/DataPage/translateStoredNames/translateStoredNames.ts";
 import type { AvaSupabaseDBClient } from "$/types/AvaSupabaseDbClient.types.ts";
@@ -259,7 +259,7 @@ async function _runCleanup<TResult>(
   }
 }
 
-async function _deleteDataPageFiles(
+async function _deleteDataPageSnapshots(
   options: DeleteWorkspaceOptions,
 ): Promise<number> {
   const { supabaseAdminClient } = options;
@@ -271,8 +271,8 @@ async function _deleteDataPageFiles(
       return _listDataPageIds(options);
     },
   });
-  const { snapshots, pictures } = _getDataPageFolders(dataPageIds);
-  const removedSnapshotCount = await _runCleanup({
+  const { snapshots } = _getDataPageFolders(dataPageIds);
+  return _runCleanup({
     step: "dataPageSnapshots",
     deleteOptions: options,
     fallback: 0,
@@ -283,22 +283,50 @@ async function _deleteDataPageFiles(
       });
     },
   });
-  let removedPictureCount = 0;
-  await _runCleanup({
-    step: "dataPagePictures",
-    deleteOptions: options,
-    fallback: undefined,
-    run: async () => {
-      await _removeFilesInFolders({
-        supabaseAdminClient,
-        folders: pictures,
-        onBatchRemoved: (count) => {
-          removedPictureCount += count;
-        },
-      });
+}
+
+async function _sweepDataPagePictures(options: {
+  supabaseAdminClient: AvaSupabaseDBClient;
+  dataPageIds: readonly string[];
+  onBatchRemoved: (count: number) => void;
+}): Promise<void> {
+  const { supabaseAdminClient, dataPageIds, onBatchRemoved } = options;
+  const bucket = DATA_PAGE_PICTURES_BUCKET;
+  const listings = await Promise.allSettled(
+    dataPageIds.map((prefix) => {
+      return _listFilePaths({ supabaseAdminClient, bucket, prefix });
+    }),
+  );
+  const results = await promiseMapSequential(
+    [...listings.entries()],
+    async ([index, listing]) => {
+      try {
+        if (listing.status === "rejected") {
+          throw listing.reason;
+        }
+        await _removeFiles({
+          supabaseAdminClient,
+          fileLists: [{ bucket, paths: listing.value }],
+          onBatchRemoved,
+        });
+      } catch (cause: unknown) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        return new Error(`Draft picture folder ${dataPageIds[index]}: ${message}`, {
+          cause,
+        });
+      }
+      return undefined;
     },
-  });
-  return removedSnapshotCount + removedPictureCount;
+  );
+  const failures = results.filter(isDefined);
+  if (failures.length > 0) {
+    // The database no longer has these IDs. Include every failed prefix so
+    // an administrator can finish the sweep.
+    throw new AggregateError(
+      failures,
+      `The workspace was deleted. ${failures.map(prop("message")).join("\n")}`,
+    );
+  }
 }
 
 /** Revokes and deletes the workspace's subscription. False when it has none. */
@@ -351,25 +379,42 @@ async function _deleteWorkspace(
       return _removeFiles({ supabaseAdminClient, fileLists });
     },
   });
-  // The workspace cascade drops the page IDs that identify these files.
-  const removedDataPageFileCount = await _deleteDataPageFiles(options);
-  // ON DELETE CASCADE removes every workspace-scoped row.
-  await supabaseAdminClient
-    .from("workspaces")
-    .delete()
-    .eq("id", workspaceId)
+  const removedSnapshotCount = await _deleteDataPageSnapshots(options);
+  const { data: dataPageIds } = await supabaseAdminClient
+    .rpc("rpc_workspaces__delete_returning_data_page_ids", {
+      p_workspace_id: workspaceId,
+    })
     .throwOnError();
+
+  // The cascade waits for earlier picture writes. The private bucket's
+  // insert guard refuses any later ones once the page is gone.
+  let removedPictureCount = 0;
+  await _runCleanup({
+    step: "dataPagePictures",
+    deleteOptions: options,
+    fallback: undefined,
+    run: () => {
+      return _sweepDataPagePictures({
+        supabaseAdminClient,
+        dataPageIds,
+        onBatchRemoved: (count) => {
+          removedPictureCount += count;
+        },
+      });
+    },
+  });
   return {
     hadSubscription,
-    removedFileCount: removedWorkspaceFileCount + removedDataPageFileCount,
+    removedFileCount:
+      removedWorkspaceFileCount + removedSnapshotCount + removedPictureCount,
   };
 }
 
 /**
  * Deletes a workspace the way the product does: its subscription (revoked in
- * Polar first), its files in the `workspaces` bucket, its data page snapshots
- * and pictures, and then the row, which cascades to every workspace-scoped
- * table.
+ * Polar first), its files in the `workspaces` bucket, and its data page
+ * snapshots. The workspace deletion cascades through its tables and yields
+ * the page IDs for the final draft picture sweep.
  *
  * Used by the workspace delete route and by `ava user delete`.
  */
@@ -387,9 +432,9 @@ export const WorkspaceDeletion = {
 
   /**
    * Deletes the workspace. When `onCleanupFailure` is given, a failed Polar
-   * revoke or Storage purge is reported to it and the deletion goes on. When
-   * it is omitted, the first such failure throws before the workspace row is
-   * deleted.
+   * revoke or Storage purge is reported to it and the deletion goes on.
+   * Without it, the failure throws. A draft picture failure occurs after the
+   * cascade and includes the affected folder prefixes for manual cleanup.
    */
   deleteWorkspace: _deleteWorkspace,
 };

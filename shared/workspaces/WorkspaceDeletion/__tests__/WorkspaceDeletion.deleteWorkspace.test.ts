@@ -19,12 +19,12 @@ const PICTURE_FAILURES = [
   {
     operation: "listing",
     failure: { failingListBucket: PICTURE_BUCKET },
-    message: /^Listing data-page-pictures\/.*storage is down/u,
+    message: /Listing data-page-pictures\/.*storage is down/u,
   },
   {
     operation: "removing",
     failure: { failingRemoveBucket: PICTURE_BUCKET },
-    message: /^Removing files from data-page-pictures.*storage is down/u,
+    message: /Removing files from data-page-pictures.*storage is down/u,
   },
 ] as const;
 
@@ -51,6 +51,7 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
       "remove:workspaces:1",
       "remove:published:1",
       "delete:workspaces",
+      `list:${PICTURE_BUCKET}:${DATA_PAGE_ID}`,
     ]);
   });
 
@@ -104,6 +105,94 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
     expect(store.filesByBucket).toEqual({
       published: [],
       "data-page-pictures": [otherPagePicture],
+    });
+  });
+
+  it("sweeps pictures from the page IDs returned by the committed cascade", async () => {
+    const store = createStore({
+      dataPageIds: [DATA_PAGE_ID],
+      picturesAddedAtCascade: [
+        `${DATA_PAGE_ID}/latest.png`,
+        `${ANOTHER_DATA_PAGE_ID}/new-page.png`,
+      ],
+      filesByBucket: {
+        published: [`data-pages/${DATA_PAGE_ID}/snapshot.json`],
+        [PICTURE_BUCKET]: [
+          `${DATA_PAGE_ID}/existing.png`,
+          "other-page/other.png",
+        ],
+      },
+    });
+
+    const result = await WorkspaceDeletion.deleteWorkspace({
+      supabaseAdminClient: createFakeClient(store),
+      workspaceId: WORKSPACE_ID,
+      revokePolarSubscription: createRevoker(store),
+    });
+
+    expect(result.removedFileCount).toBe(4);
+    expect(store.calls).toEqual([
+      "remove:published:1",
+      "delete:workspaces",
+      `list:${PICTURE_BUCKET}:${DATA_PAGE_ID}`,
+      `list:${PICTURE_BUCKET}:${ANOTHER_DATA_PAGE_ID}`,
+      `remove:${PICTURE_BUCKET}:2`,
+      `remove:${PICTURE_BUCKET}:1`,
+    ]);
+    expect(store.filesByBucket[PICTURE_BUCKET]).toEqual([
+      "other-page/other.png",
+    ]);
+  });
+
+  it("does not touch draft pictures when the cascade fails", async () => {
+    const picture = `${DATA_PAGE_ID}/cover.png`;
+    const store = createStore({
+      dataPageIds: [DATA_PAGE_ID],
+      filesByBucket: { [PICTURE_BUCKET]: [picture] },
+      workspaceDeleteFailure: new Error("workspace deletion failed"),
+    });
+
+    await expect(
+      WorkspaceDeletion.deleteWorkspace({
+        supabaseAdminClient: createFakeClient(store),
+        workspaceId: WORKSPACE_ID,
+        revokePolarSubscription: createRevoker(store),
+      }),
+    ).rejects.toThrow("workspace deletion failed");
+    expect(store.filesByBucket[PICTURE_BUCKET]).toEqual([picture]);
+    expect(store.calls).toEqual([]);
+  });
+
+  it("sweeps the other page pictures after one folder listing fails", async () => {
+    const failedPicture = `${DATA_PAGE_ID}/cover.png`;
+    const store = createStore({
+      dataPageIds: [DATA_PAGE_ID, ANOTHER_DATA_PAGE_ID],
+      filesByBucket: {
+        [PICTURE_BUCKET]: [failedPicture, `${ANOTHER_DATA_PAGE_ID}/logo.webp`],
+      },
+      failingListPrefix: DATA_PAGE_ID,
+    });
+
+    const failures: WorkspaceCleanupFailure[] = [];
+    const result = await WorkspaceDeletion.deleteWorkspace({
+      supabaseAdminClient: createFakeClient(store),
+      workspaceId: WORKSPACE_ID,
+      revokePolarSubscription: createRevoker(store),
+      onCleanupFailure: (failure) => {
+        failures.push(failure);
+      },
+    });
+
+    expect(result.removedFileCount).toBe(1);
+    expect(store.filesByBucket[PICTURE_BUCKET]).toEqual([failedPicture]);
+    expect(failures).toMatchObject([
+      {
+        step: "dataPagePictures",
+        error: { message: expect.stringContaining(DATA_PAGE_ID) },
+      },
+    ]);
+    expect(failures[0]?.error).not.toMatchObject({
+      message: expect.stringContaining(ANOTHER_DATA_PAGE_ID),
     });
   });
 
@@ -261,7 +350,12 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
           error: { message: expect.stringMatching(message) },
         },
       ]);
-      expect(store.calls.at(-1)).toBe("delete:workspaces");
+      const firstPictureCall = store.calls.findIndex((call) => {
+        return call.startsWith(`list:${PICTURE_BUCKET}:`);
+      });
+      expect(firstPictureCall).toBeGreaterThan(
+        store.calls.indexOf("delete:workspaces"),
+      );
     },
   );
 
@@ -297,11 +391,21 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
       [PICTURE_BUCKET]: [remainingPicture],
     });
     expect(failures).toMatchObject([{ step: "dataPagePictures" }]);
-    expect(store.calls.at(-1)).toBe("delete:workspaces");
+    expect(
+      store.calls.filter((call) => {
+        return !call.startsWith("list:");
+      }),
+    ).toEqual([
+      "remove:published:1",
+      "remove:published-private:1",
+      "delete:workspaces",
+      "remove:data-page-pictures:1000",
+      "remove:data-page-pictures:1",
+    ]);
   });
 
   it.each(PICTURE_FAILURES)(
-    "preserves the workspace row when $operation draft pictures fails without a failure handler",
+    "reports the failed picture prefix after the cascade when $operation fails without a handler",
     async ({ failure, message }) => {
       const store = createStore({
         ...failure,
@@ -315,8 +419,9 @@ describe("WorkspaceDeletion.deleteWorkspace", () => {
           workspaceId: WORKSPACE_ID,
           revokePolarSubscription: createRevoker(store),
         }),
-      ).rejects.toThrow(message);
-      expect(store.calls).not.toContain("delete:workspaces");
+      ).rejects.toThrow(new RegExp(`${DATA_PAGE_ID}.*${message.source}`, "u"));
+      expect(store.dataPageIds).toEqual([]);
+      expect(store.calls[0]).toBe("delete:workspaces");
     },
   );
 

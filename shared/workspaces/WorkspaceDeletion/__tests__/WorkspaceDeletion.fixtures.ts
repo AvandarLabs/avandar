@@ -14,6 +14,9 @@ export const POSTGREST_MAX_ROWS = 1000;
 type FakeStore = {
   subscription: { id: string; polar_subscription_id: string | null } | null;
   dataPageIds: string[];
+  picturesAddedAtCascade: string[];
+  workspaceDeleteFailure: Error | undefined;
+  failingListPrefix: string | undefined;
   filesByBucket: Record<string, string[]>;
   failingListBucket: string | undefined;
   failingRemoveBucket: string | undefined;
@@ -31,6 +34,9 @@ export function createStore(overrides: Partial<FakeStore> = {}): FakeStore {
   return {
     subscription: null,
     dataPageIds: [],
+    picturesAddedAtCascade: [],
+    workspaceDeleteFailure: undefined,
+    failingListPrefix: undefined,
     filesByBucket: {},
     failingListBucket: undefined,
     failingRemoveBucket: undefined,
@@ -100,7 +106,13 @@ function _createFakeStorage(store: FakeStore) {
           prefix: string,
           options: { limit: number; offset: number },
         ) => {
-          if (store.failingListBucket === bucket) {
+          if (bucket === "data-page-pictures") {
+            store.calls.push(`list:${bucket}:${prefix}`);
+          }
+          if (
+            store.failingListBucket === bucket ||
+            store.failingListPrefix === prefix
+          ) {
             return { data: null, error: { message: "storage is down" } };
           }
           const children = _listChildren({
@@ -205,10 +217,43 @@ function _createFakeTables(store: FakeStore) {
   };
 }
 
+function _createFakeWorkspaceRpc(store: FakeStore) {
+  return (
+    name: string,
+    args: { p_workspace_id: string },
+  ) => {
+    return {
+      throwOnError: async () => {
+        if (
+          name !== "rpc_workspaces__delete_returning_data_page_ids" ||
+          args.p_workspace_id !== WORKSPACE_ID
+        ) {
+          throw new Error("Unexpected workspace RPC");
+        }
+        if (store.workspaceDeleteFailure) {
+          throw store.workspaceDeleteFailure;
+        }
+        store.calls.push("delete:workspaces");
+        const data = store.dataPageIds.splice(0);
+        if (store.picturesAddedAtCascade.length > 0) {
+          const pictures = store.filesByBucket["data-page-pictures"] ?? [];
+          pictures.push(...store.picturesAddedAtCascade);
+          store.filesByBucket["data-page-pictures"] = pictures;
+          data.push(...new Set(store.picturesAddedAtCascade.map((path) => {
+            return path.split("/")[0]!;
+          })));
+        }
+        return { data: [...new Set(data)] };
+      },
+    };
+  };
+}
+
 /** Connects workspace cleanup to the fixture's records and files. */
 export function createFakeClient(store: FakeStore): AvaSupabaseDBClient {
   return createPartialDoubleForTest<AvaSupabaseDBClient>({
     from: _createFakeTables(store),
+    rpc: _createFakeWorkspaceRpc(store),
     storage: _createFakeStorage(store),
   });
 }
